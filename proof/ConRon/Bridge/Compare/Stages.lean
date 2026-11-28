@@ -43,7 +43,7 @@ universe w
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:290 streamEnv_consts — **an accepted pure
 fold's stream has distinct names**: its push chain from the empty environment. -/
-theorem pure_nodup {pinsP : List NatOpPinSet} {ds : List Declaration}
+theorem pure_nodup {pinsP : List NatOpPinSet} {F : Nat} {ds : List Declaration}
     (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP ds =
       .ok (ConLeche.streamEnv ds)) :
     ((ConLeche.Cached.recsConsts ds).map (·.name)).Nodup := by
@@ -155,7 +155,7 @@ theorem stagesC_model (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hpersPre, hpersRC, rcC, rcS, preC, hclC, -,
     hrelPre, hrelC, hdenS⟩ := stagesC_frame hA hB hC hCS hDS hE
   -- the solution: the pure fold accepts it
-  have hpure :=
+  obtain ⟨F, hpure⟩ :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hdenS hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=

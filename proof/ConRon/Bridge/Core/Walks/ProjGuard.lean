@@ -465,9 +465,9 @@ theorem checkGuardRows_run {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (g :
         obtain ⟨hok5, hx5, hp5, hF3⟩ := checkGuardRows_run hsim g rows k (i + 1) s4 s' u restP
           (by omega) hok4 (denoteRows_ext hx04 hrest) hwr z4
         refine ⟨hok5, hx04.trans hx5, hp5.trans hp04, ?_⟩
-        have e1 : (pureFns .verified eager env (max F1 (max F2 F3))).inferIO d x = .ok tv :=
+        have e1 : (pureFns .verified eager env).inferIO d x = .ok tv :=
           hF1
-        have e2 : (pureFns .verified eager env (max F1 (max F2 F3))).whnf d tv = .ok (.sort l) :=
+        have e2 : (pureFns .verified eager env).whnf d tv = .ok (.sort l) :=
           hF2
         simp only [ConLeche.checkGuardRows, e1, e2, bind, Except.bind, hz]
         exact hF3
@@ -511,11 +511,12 @@ theorem checkProjGuard_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         obtain ⟨og, s1, k1, z1⟩ := AM.bind_ok hrun
         obtain ⟨hok1, hx1, hp1, hF1⟩ := AM.of_run (P := fun t => t = s₀) rfl k1
           (projGuardSort_spec hsim s₀ cvT cvP caps capsP us ls hok hcvP hcapsP hus hcl)
+        simp only [GS] at hF1
         cases og with
         | none =>
           obtain ⟨-, rfl⟩ := AM.pure_ok z1
           refine ⟨hok1, hx1, hp1, ?_⟩
-          simp only [ConLeche.checkProjGuard, hfind, hF1, bind, Except.bind]; rfl
+          simp only [GuardOK, ConLeche.checkProjGuard, hfind, hF1, bind, Except.bind]; rfl
         | some gs =>
           dsimp only at z1
           obtain ⟨orow, s2, k2, z2⟩ := AM.bind_ok z1
@@ -531,7 +532,7 @@ theorem checkProjGuard_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
             obtain ⟨hok3, hx3, hp3, hF3⟩ := checkGuardRows_run hsim gs rows rows.size 0 s2 s' u
               rowsP (by omega) hok2 (by simpa using hdr) (projGuardRows_wsE henv hpr') z2
             refine ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), ?_⟩
-            simp only [ConLeche.checkProjGuard, hfind,
+            simp only [GuardOK, ConLeche.checkProjGuard, hfind,
               hF1, bind, Except.bind, hpr']
             exact hF3
     | _ => exact absurd hrun AM.fail_ok

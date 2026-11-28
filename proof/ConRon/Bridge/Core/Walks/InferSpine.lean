@@ -106,7 +106,7 @@ syntactic-`∀` step, certificate passed. -/
 theorem inferSpine_pi_step {d : Nat} {dom body x ta : Expr}
     {ws xs : List Expr}
     (hi : ConLeche.inferTypeCore mode eager env d x = .ok ta)
-    (hd : ConLeche.isDefEqCore mode (argEager eager x) env F d ta (dom.instantiateList ws)
+    (hd : ConLeche.isDefEqCore mode (argEager eager x) env d ta (dom.instantiateList ws)
       = .ok true) :
     ConLeche.inferSpine (pureFns mode eager env) d (.forallE dom body) ws
         (x :: xs) =
@@ -126,7 +126,7 @@ theorem inferSpine_whnf_step {d : Nat} {ty dom body x ta : Expr}
     (hw : ConLeche.whnf mode eager env d (ty.instantiateList ws)
       = .ok (.forallE dom body))
     (hi : ConLeche.inferTypeCore mode eager env d x = .ok ta)
-    (hd : ConLeche.isDefEqCore mode (argEager eager x) env F d ta dom = .ok true) :
+    (hd : ConLeche.isDefEqCore mode (argEager eager x) env d ta dom = .ok true) :
     ConLeche.inferSpine (pureFns mode eager env) d ty ws (x :: xs) =
       ConLeche.inferSpine (pureFns mode eager env) d body [x] xs := by
   have e0 : (pureFns mode eager env).whnf d (ty.instantiateList ws)

@@ -9,7 +9,7 @@ same position for the same reason.
 
 **`CoreSpec F` — the CORE tier's.**  Its main field is **`Bridge/Core/
 Knot.lean`'s own `KnotSpec`**, taken as written: the six slots of
-`ConRon.Arena.coreKnot .verified false fe id f` against con-leche's six fueled entry
+`ConRon.Arena.coreKnot .verified false fe id f` against con-leche's six entry
 points, at `CheckOK`/`Ext` with the `SimE`/`SimV` answer relations and the
 `Expr.WScoped d e` precondition.  Nothing of it is restated here —
 `Bridge/Core/Induction.lean`'s `knot_spec_checkFuel` is what discharges it, and
@@ -270,7 +270,7 @@ structure IndSpec : Prop where
     FoldOK env fe s → Frontend.denoteCIList s.store block = some b →
     checkIndRoute fe block nP s = .ok (fe', s') →
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-      ∃ env' F,
+      ∃ env',
         ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
           = .ok env'
 

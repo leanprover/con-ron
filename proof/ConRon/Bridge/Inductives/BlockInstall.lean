@@ -120,12 +120,12 @@ theorem checkBlockTele_specF {env : Env} (fe : IFEnv)
   dsimp only at hcv
   simp only [Arena.checkBlockTele] at hrun
   obtain ⟨_, s₁, k1, z1⟩ := AM.bind_ok hrun
-  obtain ⟨c1, hF₁⟩ := checkConstantVal_bridge hk hok henv hcv k1
+  obtain ⟨c1, F₁, hF₁⟩ := checkConstantVal_bridge hk hok henv hcv k1
   have hcA := denoteCV_ext hcv c1.ext
   have hw1 : Expr.WScoped 0 cv.type :=
     Expr.WScoped.of_not_hasFvar (ConLeche.checkConstantVal_typeWF hF₁).1
   have fk1 : FOk (ConLeche.checkConstantVal (fueledOpsM .verified) env cv) () :=
-    ⟨by rw [checkConstantVal_datF]; exact hF₁⟩
+    ⟨F₁, by rw [checkConstantVal_datF]; exact hF₁⟩
   obtain ⟨t2, s₂, k2, z2⟩ := AM.bind_ok z1
   obtain ⟨c2, ⟨cvTaP, sP⟩, ⟨h2a, h2b, hw2⟩, fk2⟩ := checkSumTele_specF (env := env) fe
     (nP + ms.nIdx) ms.cvT cv hw1 s₁ s₂ t2 c1.ok hcA k2
@@ -552,7 +552,7 @@ theorem checkBlockCtors_types {μ : CheckMode} {env₀ env : Env} {q : ConLeche.
     {l : List ConLeche.MemberShape}
     (h : FOk (ConLeche.checkBlockCtors (fueledOpsM μ) env₀ env q l) ()) :
     ∀ ctorList ∈ l.map (·.ctors), ∀ c ∈ ctorList, Expr.WScoped 0 c.1.type := by
-  have hF := h
+  obtain ⟨F, hF⟩ := h
   rw [checkBlockCtors_datF] at hF
   exact ConLeche.Cached.checkBlockCtors_types hF
 

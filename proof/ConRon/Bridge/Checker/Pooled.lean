@@ -135,7 +135,7 @@ con-leche: ConLeche/Verify/Cached/PushChain.lean:48 PushChain — **an accepted 
 the record says, at fresh names**, for con-leche's pure `checkDecl`.  con-leche's `checkDecl_pushes`/`checkDecl_fresh`
 proves it. -/
 @[expose] def KernelPushes (pinsP : List NatOpPinSet) : Prop :=
-  ∀ {env env' : Env} {d : Declaration},
+  ∀ {F : Nat} {env env' : Env} {d : Declaration},
     ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP env d = .ok env' →
     env' = env.pushDelta (declConstants d) (declTables d) ∧
       ((declConstants d).map (·.name)).Nodup ∧ ∀ c ∈ declConstants d, env.find? c.name = none
@@ -164,13 +164,13 @@ theorem WorkerOK.start {s₁ : AState} (hst : StateOK s₁) : WorkerOK s₁ s₁
 accepted**: con-leche's pure fold accepts it at every fuel from some on, with the environment its
 records denote. -/
 @[expose] def PrefixOK (pinsP : List NatOpPinSet) (dsP : List Declaration) (k : Nat) : Prop :=
-  ∀ F', F ≤ F' →
+  ∃ F, ∀ F', F ≤ F' →
     (dsP.take k).foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP)
       Env.empty = .ok (ConLeche.streamEnv (dsP.take k))
 
 /-- con-leche: ConLeche/Verify/Cached/BridgeCS4.lean:56 FueledM.up — `checkDecl` at a larger
 fuel. -/
-theorem checkDecl_up {pinsP : List NatOpPinSet} {: Nat} (hle : F ≤ F') {env env' : Env}
+theorem checkDecl_up {pinsP : List NatOpPinSet} {F F' : Nat} (hle : F ≤ F') {env env' : Env}
     {d : Declaration}
     (h : ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP env d = .ok env') :
     ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP env d = .ok env' := by
@@ -219,17 +219,18 @@ theorem prefix_step {dsP : List Declaration} {k : Nat} (hk : k < dsP.length) {en
 length `k` accepted and the record at `k` accepted at its environment give the prefix of length
 `k + 1`, and the names so far stay distinct. -/
 theorem PrefixOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {k : Nat}
-    (hpush : KernelPushes pinsP) (hk : k < dsP.length) (hP : PrefixOK pinsP dsP k) {env' : Env}
+    (hpush : KernelPushes pinsP) (hk : k < dsP.length) (hP : PrefixOK pinsP dsP k)
+    {F : Nat} {env' : Env}
     (hd : ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP
       (ConLeche.streamEnv (dsP.take k)) dsP[k] = .ok env')
     (hnd : ((ConLeche.Cached.recsConsts (dsP.take k)).map (·.name)).Nodup) :
     PrefixOK pinsP dsP (k + 1) ∧
       ((ConLeche.Cached.recsConsts (dsP.take (k + 1))).map (·.name)).Nodup := by
-  have hF₀ := hP
+  obtain ⟨F₀, hF₀⟩ := hP
   obtain ⟨henv', hndD, hfr⟩ := hpush hd
   obtain ⟨hstream, hnd'⟩ := prefix_step hk henv' hndD hfr hnd
   have hsplit := take_succ_eq hk
-  refine ⟨⟨fun F' hle => ?_⟩, hnd'⟩
+  refine ⟨⟨max F₀ F, fun F' hle => ?_⟩, hnd'⟩
   rw [hsplit, List.foldlM_append, hF₀ F' (by omega)]
   simp only [List.foldlM, Bind.bind, Except.bind]
   rw [checkDecl_up (by omega) hd, ← hstream, hsplit]
@@ -239,7 +240,7 @@ theorem PrefixOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {k : N
 environment is well formed. -/
 theorem PrefixOK.envWF {pinsP : List NatOpPinSet} {dsP : List Declaration} {k : Nat}
     (hP : PrefixOK pinsP dsP k) : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k)) := by
-  have hF₀ := hP
+  obtain ⟨F₀, hF₀⟩ := hP
   exact ConLeche.Semantics.foldlM_checkDecl_envWF (pins := pinsP) (dsP.take k)
     ConLeche.Semantics.EnvWF.empty (hF₀ F₀ (Nat.le_refl _))
 
@@ -294,7 +295,7 @@ theorem job_spec
     (hwf : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k)))
     (hnd : ((ConLeche.Cached.recsConsts (dsP.take k)).map (·.name)).Nodup)
     (hjob : recordJob .verified pins none I k ds[k] w = .ok ((), w')) :
-    WorkerOK s₁ w' ∧ ∃ (env' : Env),
+    WorkerOK s₁ w' ∧ ∃ (env' : Env) (F : Nat),
       ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP
         (ConLeche.streamEnv (dsP.take k)) dsP[k] = .ok env' := by
   -- the bracket
@@ -325,11 +326,11 @@ theorem job_spec
       (CacheOK.of_empty hcj) hpj
     have hpinsj := PinsDenote.pmono hxj pins pinsP hpp hpins
     have hdj := denoteDecl_pext hxj (hpd _ (Array.getElem_mem_toList hk)) hdk
-    obtain ⟨hst', hx', hp', env', hF⟩ := hrec hok hpinsj hdj (by cases u; exact hrc)
+    obtain ⟨hst', hx', hp', env', F, hF⟩ := hrec hok hpinsj hdj (by cases u; exact hrc)
     refine ⟨{ state := ⟨EStore.dropScratch_wf hst'.wf⟩
               pext := (hxj.trans (PExt.of_ext hx')).trans (PExt.dropScratch hst'.wf)
               caches := rfl
-              pins := hp'.trans hpj }, env', hF⟩
+              pins := hp'.trans hpj }, env', F, hF⟩
 
 /-! ## A worker's list
 
@@ -355,7 +356,7 @@ prefix's environment. -/
   ∀ {k : Nat} {w w' : σ} (hk : k < dsP.length), Inv w →
     ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k)) →
     ((ConLeche.Cached.recsConsts (dsP.take k)).map (·.name)).Nodup → Run k w w' →
-    Inv w' ∧ ∃ (env' : Env),
+    Inv w' ∧ ∃ (env' : Env) (F : Nat),
       ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP
         (ConLeche.streamEnv (dsP.take k)) (dsP[k]'hk) = .ok env'
 
@@ -422,21 +423,21 @@ theorem pooled_fold {σ : Type} {Inv : σ → Prop} {Run : Nat → σ → σ →
     (hcov : ∀ t < dsP.length, ∃ w ∈ parts, t ∈ w)
     (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
     (hacc : ∀ w ∈ parts, ∃ w₀, Inv w₀ ∧ JobChain Run w₀ w) :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
+    ∃ F, ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
       = .ok (ConLeche.streamEnv dsP) := by
   have h0 : (ConLeche.Cached.recsConsts ([] : List Declaration)).length = 0 := by
     have := (ConLeche.Cached.buildIndex_spec (#[] : Array Declaration)).next
     simpa [ConLeche.Cached.buildIndex] using this.symm
-  obtain ⟨⟨hF⟩, -⟩ := pooled_foldP (Inv := Inv) (Run := Run) (N := dsP.length)
+  obtain ⟨⟨F, hF⟩, -⟩ := pooled_foldP (Inv := Inv) (Run := Run) (N := dsP.length)
     (P := fun t => PrefixOK pinsP dsP t ∧
       ((ConLeche.Cached.recsConsts (dsP.take t)).map (·.name)).Nodup)
     ⟨⟨0, fun _ _ => rfl⟩, by rw [List.take_zero, List.eq_nil_of_length_eq_zero h0]; exact List.nodup_nil⟩
     (fun hk hw hP hr => by
-      obtain ⟨hw', env', hF⟩ := hspec hk hw hP.1.envWF hP.2 hr
+      obtain ⟨hw', env', F, hF⟩ := hspec hk hw hP.1.envWF hP.2 hr
       exact ⟨hw', PrefixOK.step hpush hk hP.1 hF hP.2⟩)
     hrange parts hcov hinc hacc
   rw [List.take_of_length_le (Nat.le_refl _)] at hF
-  exact ⟨hF F (Nat.le_refl _)⟩
+  exact ⟨F, hF F (Nat.le_refl _)⟩
 
 /-! ## The stream's jobs -/
 
@@ -501,7 +502,7 @@ theorem pooled_fold_records
     (hcov : ∀ t < ds.size, ∃ w ∈ parts, t ∈ w)
     (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
     (hacc : ∀ w ∈ parts, ∃ s'', checkJobList .verified pins none I ds w s₁.worker = .ok (.ok (), s'')) :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
+    ∃ F, ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
       = .ok (ConLeche.streamEnv dsP) := by
   refine pooled_fold (Inv := WorkerOK s₁) (Run := RecordRun pins I ds) ?_ ?_ hpush parts
     (fun t ht => hcov t (by omega)) hinc
@@ -509,9 +510,9 @@ theorem pooled_fold_records
   · intro k w w' _ hw hP hnd hrun
     obtain ⟨hk, hj⟩ := hrun
     obtain ⟨hk', hdk⟩ := hden k hk
-    obtain ⟨hw', env', hF⟩ :=
+    obtain ⟨hw', env', F, hF⟩ :=
       job_spec hrec hpp hpinsOK hpersPins hpins hpd hI hpI hw hk hk' hdk hP hnd hj
-    exact ⟨hw', env', hF⟩
+    exact ⟨hw', env', F, hF⟩
   · intro t w w' hr
     obtain ⟨hk, -⟩ := hr
     omega

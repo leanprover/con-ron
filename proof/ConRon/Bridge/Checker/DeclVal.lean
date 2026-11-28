@@ -63,7 +63,7 @@ monotonicity: an arm composes two or three of these and needs them all at one fu
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:857 checkDefnVal_datF. -/
 theorem checkDefnVal_mono {μ : CheckMode} {env env' : Env} {c : ConstantVal}
-    {x : Expr} {hint : ReducibilityHint} {: Nat} (hle : F ≤ F')
+    {x : Expr} {hint : ReducibilityHint} {F F' : Nat} (hle : F ≤ F')
     (h : ConLeche.checkDefnVal (ConLeche.pureOps μ) env c x hint
       = .ok env') :
     ConLeche.checkDefnVal (ConLeche.pureOps μ) env c x hint = .ok env' := by
@@ -72,7 +72,7 @@ theorem checkDefnVal_mono {μ : CheckMode} {env env' : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:864 checkThmVal_datF. -/
 theorem checkThmVal_mono {μ : CheckMode} {env env' : Env} {c : ConstantVal}
-    {x : Expr} {: Nat} (hle : F ≤ F')
+    {x : Expr} {F F' : Nat} (hle : F ≤ F')
     (h : ConLeche.checkThmVal (ConLeche.pureOps μ) env c x = .ok env') :
     ConLeche.checkThmVal (ConLeche.pureOps μ) env c x = .ok env' := by
   rw [← ConLeche.checkThmVal_datF (mode := μ)] at h ⊢
@@ -80,7 +80,7 @@ theorem checkThmVal_mono {μ : CheckMode} {env env' : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:871 checkOpaqueVal_datF. -/
 theorem checkOpaqueVal_mono {μ : CheckMode} {env env' : Env} {c : ConstantVal}
-    {x : Expr} {: Nat} (hle : F ≤ F')
+    {x : Expr} {F F' : Nat} (hle : F ≤ F')
     (h : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env') :
     ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env' := by
   rw [← ConLeche.checkOpaqueVal_datF (mode := μ)] at h ⊢
@@ -88,7 +88,7 @@ theorem checkOpaqueVal_mono {μ : CheckMode} {env env' : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:878 certifyNatEqs_datF. -/
 theorem certifyNatEqs_mono {μ : CheckMode} {env : Env}
-    {xs : List (Expr × Expr)} {r : Bool} {: Nat} (hle : F ≤ F')
+    {xs : List (Expr × Expr)} {r : Bool} {F F' : Nat} (hle : F ≤ F')
     (h : ConLeche.certifyNatEqs (ConLeche.pureOps μ) env xs = .ok r) :
     ConLeche.certifyNatEqs (ConLeche.pureOps μ) env xs = .ok r := by
   rw [← ConLeche.certifyNatEqs_datF (mode := μ)] at h ⊢
@@ -96,7 +96,7 @@ theorem certifyNatEqs_mono {μ : CheckMode} {env : Env}
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:954 checkDivModPin_datF. -/
 theorem checkDivModPin_mono {μ : CheckMode} {pinsP : List NatOpPinSet}
-    {env env2 : Env} {nm : ConLeche.Name} {: Nat} (hle : F ≤ F')
+    {env env2 : Env} {nm : ConLeche.Name} {F F' : Nat} (hle : F ≤ F')
     (h : ConLeche.checkDivModPin (ConLeche.pureOps μ) pinsP env env2 nm
       = .ok ()) :
     ConLeche.checkDivModPin (ConLeche.pureOps μ) pinsP env env2 nm
@@ -107,7 +107,7 @@ theorem checkDivModPin_mono {μ : CheckMode} {pinsP : List NatOpPinSet}
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:965 checkReducePin_datF. -/
 theorem checkReducePin_mono {μ : CheckMode} {env env2 : Env}
-    {nm : ConLeche.Name} {x : Expr} {: Nat} (hle : F ≤ F')
+    {nm : ConLeche.Name} {x : Expr} {F F' : Nat} (hle : F ≤ F')
     (h : ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 nm x
       = .ok ()) :
     ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 nm x = .ok () := by
@@ -264,7 +264,7 @@ theorem CVTypeWF.cons {env : Env} {cv : ConstantVal} {c : ConstantInfo}
 con-leche: ConLeche/Verify/Extend/Inversions.lean:122 checkConstantVal_litShapeAt
 **The type clauses of a CHECKED constant**, off con-leche's own inversions:
 four guards on the type as stored, and the literal shape. -/
-theorem checkConstantVal_typeWF {μ : CheckMode} {env : Env}
+theorem checkConstantVal_typeWF {μ : CheckMode} {F : Nat} {env : Env}
     {cv : ConstantVal} {a b c : Bool}
     (h : ConLeche.checkConstantVal (ConLeche.pureOps μ) env cv a b c = .ok ()) :
     CVTypeWF env cv := by
@@ -312,7 +312,7 @@ accepted check is one `simp` over its guards and its two core verdicts. -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:33-46 checkDefnVal — the pure side
 of an accepted check, at ONE fuel. -/
-theorem checkDefnVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkDefnVal_pure {μ : CheckMode} {F : Nat} {env : Env} {c : ConstantVal}
     {x vt : Expr} {hint : ReducibilityHint}
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
@@ -326,7 +326,7 @@ theorem checkDefnVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:58-78 checkThmVal — the pure side
 of an accepted check, at ONE fuel. -/
-theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkThmVal_pure {μ : CheckMode} {F : Nat} {env : Env} {c : ConstantVal}
     {x sty vt : Expr} {u : Level}
     (hs : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
     (hu : ConLeche.ensureSortCore μ false env 0 sty = .ok u)
@@ -344,7 +344,7 @@ theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — the pure
 side of an accepted check, at ONE fuel. -/
-theorem checkOpaqueVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkOpaqueVal_pure {μ : CheckMode} {F : Nat} {env : Env} {c : ConstantVal}
     {x vt : Expr}
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
@@ -381,7 +381,7 @@ theorem checkDefnVal_bridge {env : Env}
       Frontend.denoteCI s'.store ci = some (.defnInfo c x hint) ∧
       ConstWF ⟨.defnInfo c x hint :: env.consts, env.tables⟩ (.defnInfo c x hint) ∧
       ConLeche.litShapeOk (.defnInfo c x hint) = true ∧
-      ConLeche.checkDefnVal (ConLeche.pureOps .verified) env c x hint
+      ∃ F, ConLeche.checkDefnVal (ConLeche.pureOps .verified) env c x hint
         = .ok ⟨.defnInfo c x hint :: env.consts, env.tables⟩ := by
   have hknot := hk.knot env fe hok.envWF
   simp only [Arena.checkDefnVal] at hrun
@@ -398,7 +398,7 @@ theorem checkDefnVal_bridge {env : Env}
       t.pins = s1.pins ∧
       Core.SimE (ConLeche.inferTypeCore .verified false env) 0 x t.store r)
     rfl g2 (hknot.infer s1 0 value x hstep1.ok hy1 hwsy)
-  obtain ⟨vt, hvt2, hwsvt, hF2⟩ := hsim2
+  obtain ⟨vt, hvt2, hwsvt, F2, hF2⟩ := hsim2
   -- 3. the conversion
   have hcv2 : Frontend.denoteCV s2.store cv = some c :=
     denoteCV_ext hcv (hstep1.ext.trans hx2)
@@ -410,7 +410,7 @@ theorem checkDefnVal_bridge {env : Env}
       Core.SimV (ConLeche.isDefEqCore .verified false env) 0 vt c.type r)
     rfl g3 (hknot.defeq s2 0 vtype cv.type vt c.type hck2 hvt2 hty2 hwsvt
       (ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar))
-  have hF3 := hsim3
+  obtain ⟨F3, hF3⟩ := hsim3
   obtain ⟨hb, r4⟩ := AM.dunless_ok AM.Never.fail_any r3
   replace r4 := AM.pure_bind_ok r4
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
@@ -421,11 +421,11 @@ theorem checkDefnVal_bridge {env : Env}
   have hy3 : denoteE s'.store value = some x := denote_ext (denote_ext hy1 hx2) hx3
   refine ⟨⟨hck3, hext, by rw [hp3, hp2, hstep1.pins]⟩, rfl, ?_,
     constWF_defnInfo htw.cons gf gl (ConLeche.Expr.constsResolve_mono gr) gb,
-    htw.shape _ rfl, ?_⟩
+    htw.shape _ rfl, max F2 F3, ?_⟩
   · simp only [Frontend.denoteCI, hcv3, hy3]
   · exact checkDefnVal_pure gb gf gl gr
-      (hF2)
-      (hF3)
+      (ConLeche.inferTypeCore_mono (by omega) hF2)
+      (ConLeche.isDefEqCore_mono (by omega) hF3)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:58-78 checkThmVal — **a theorem is
 stored by its statement**: the value is a witness, guarded, checked and
@@ -450,7 +450,7 @@ theorem checkThmVal_bridge {env : Env}
       Frontend.denoteCI s'.store ci = some (.thmInfo c) ∧
       ConstWF ⟨.thmInfo c :: env.consts, env.tables⟩ (.thmInfo c) ∧
       ConLeche.litShapeOk (.thmInfo c) = true ∧
-      ConLeche.checkThmVal (ConLeche.pureOps .verified) env c x
+      ∃ F, ConLeche.checkThmVal (ConLeche.pureOps .verified) env c x
         = .ok ⟨.thmInfo c :: env.consts, env.tables⟩ := by
   have hknot := hk.knot env fe hok.envWF
   have hsortS := hk.sort env fe hok.envWF
@@ -518,7 +518,7 @@ theorem checkThmVal_bridge {env : Env}
       t.pins = s6.pins ∧
       Core.SimE (ConLeche.inferTypeCore .verified false env) 0 x t.store r)
     rfl gg (hknot.infer s6 0 value x hstep6.ok hy6 hwsy)
-  obtain ⟨vt, hvt7, hwsvt, hF2⟩ := hsim7
+  obtain ⟨vt, hvt7, hwsvt, F2, hF2⟩ := hsim7
   -- 8. the conversion
   have hcv7 : Frontend.denoteCV s7.store cv = some c :=
     denoteCV_ext hcv4 (hstep6.ext.trans hx7)
@@ -529,7 +529,7 @@ theorem checkThmVal_bridge {env : Env}
       t.pins = s7.pins ∧
       Core.SimV (ConLeche.isDefEqCore .verified false env) 0 vt c.type r)
     rfl gi (hknot.defeq s7 0 vtype cv.type vt c.type hck7 hvt7 hty7 hwsvt hwsty)
-  have hF3 := hsim8
+  obtain ⟨F3, hF3⟩ := hsim8
   obtain ⟨hb, rj⟩ := AM.dunless_ok AM.Never.fail_any ri
   replace rj := AM.pure_bind_ok rj
   obtain ⟨rfl, rfl⟩ := AM.pure_ok rj
@@ -539,14 +539,14 @@ theorem checkThmVal_bridge {env : Env}
     hext4.trans (hstep6.ext.trans (hx7.trans hx8))
   have hcv8 : Frontend.denoteCV s'.store cv = some c := denoteCV_ext hcv7 hx8
   refine ⟨⟨hck8, hext, by rw [hp8, hp7, hstep6.pins, hpin4]⟩, rfl, ?_,
-    constWF_thmInfo htw.cons, htw.shape _ rfl, ?_⟩
+    constWF_thmInfo htw.cons, htw.shape _ rfl, max (max Fa Fb) (max F2 F3), ?_⟩
   · simp only [Frontend.denoteCI, hcv8, Option.map_some]
   · exact checkThmVal_pure
-      (hFa)
-      (hFb)
+      (ConLeche.inferTypeCore_mono (by omega) hFa)
+      (ConLeche.ensureSortCore_mono (by omega) hFb)
       heqv gbv gfv glv grv
-      (hF2)
-      (hF3)
+      (ConLeche.inferTypeCore_mono (by omega) hF2)
+      (ConLeche.isDefEqCore_mono (by omega) hF3)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — the
 theorem check without the is-a-proposition requirement; the record is an
@@ -567,7 +567,7 @@ theorem checkOpaqueVal_bridge {env : Env}
       Frontend.denoteCI s'.store ci = some (.axiomInfo c) ∧
       ConstWF ⟨.axiomInfo c :: env.consts, env.tables⟩ (.axiomInfo c) ∧
       ConLeche.litShapeOk (.axiomInfo c) = true ∧
-      ConLeche.checkOpaqueVal (ConLeche.pureOps .verified) env c x
+      ∃ F, ConLeche.checkOpaqueVal (ConLeche.pureOps .verified) env c x
         = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   have hknot := hk.knot env fe hok.envWF
   simp only [Arena.checkOpaqueVal] at hrun
@@ -582,7 +582,7 @@ theorem checkOpaqueVal_bridge {env : Env}
       t.pins = s1.pins ∧
       Core.SimE (ConLeche.inferTypeCore .verified false env) 0 x t.store r)
     rfl g2 (hknot.infer s1 0 value x hstep1.ok hy1 hwsy)
-  obtain ⟨vt, hvt2, hwsvt, hF2⟩ := hsim2
+  obtain ⟨vt, hvt2, hwsvt, F2, hF2⟩ := hsim2
   have hcv2 : Frontend.denoteCV s2.store cv = some c :=
     denoteCV_ext hcv (hstep1.ext.trans hx2)
   obtain ⟨-, -, hty2⟩ := denoteCV_inv hcv2
@@ -593,7 +593,7 @@ theorem checkOpaqueVal_bridge {env : Env}
       Core.SimV (ConLeche.isDefEqCore .verified false env) 0 vt c.type r)
     rfl g3 (hknot.defeq s2 0 vtype cv.type vt c.type hck2 hvt2 hty2 hwsvt
       (ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar))
-  have hF3 := hsim3
+  obtain ⟨F3, hF3⟩ := hsim3
   obtain ⟨hb, r4⟩ := AM.dunless_ok AM.Never.fail_any r3
   replace r4 := AM.pure_bind_ok r4
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
@@ -601,11 +601,11 @@ theorem checkOpaqueVal_bridge {env : Env}
   have hext : Ext s.store s'.store := hstep1.ext.trans (hx2.trans hx3)
   have hcv3 : Frontend.denoteCV s'.store cv = some c := denoteCV_ext hcv2 hx3
   refine ⟨⟨hck3, hext, by rw [hp3, hp2, hstep1.pins]⟩, rfl, ?_,
-    constWF_axiomInfo htw.cons, htw.shape _ rfl, ?_⟩
+    constWF_axiomInfo htw.cons, htw.shape _ rfl, max F2 F3, ?_⟩
   · simp only [Frontend.denoteCI, hcv3, Option.map_some]
   · exact checkOpaqueVal_pure gb gf gl gr
-      (hF2)
-      (hF3)
+      (ConLeche.inferTypeCore_mono (by omega) hF2)
+      (ConLeche.isDefEqCore_mono (by omega) hF3)
 
 /-! ## The gates' popped index -/
 
@@ -683,7 +683,7 @@ theorem EqPairsDenote.mono {st st' : EStore} (hx : Ext st st') :
 /-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — the cons
 step, on the pure side: an accepted head and an accepted tail are an accepted
 list, at ONE fuel. -/
-theorem certifyNatEqs_cons_pure {μ : CheckMode} {env : Env}
+theorem certifyNatEqs_cons_pure {μ : CheckMode} {env : Env} {F : Nat}
     {q : Expr × Expr} {qs : List (Expr × Expr)}
     (h1 : (ConLeche.pureOps μ).isDefEq env 2 q.1 q.2 = .ok true)
     (h2 : ConLeche.certifyNatEqs (ConLeche.pureOps μ) env qs = .ok true) :
@@ -1578,7 +1578,7 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
       (∀ q ∈ xs, Expr.WScoped 2 q.1 ∧ Expr.WScoped 2 q.2) →
       certifyNatEqs .verified fe eqs s = .ok (r, s') →
       CoreStep env fe s s' ∧
-        (r = true → ConLeche.certifyNatEqs (ConLeche.pureOps .verified) env xs
+        (r = true → ∃ F, ConLeche.certifyNatEqs (ConLeche.pureOps .verified) env xs
           = .ok true) := by
   have hknot := hk.knot env fe henv
   intro eqs
@@ -1590,7 +1590,7 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
     | nil =>
       simp only [Arena.certifyNatEqs] at hrun
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-      exact ⟨CoreStep.refl hok, fun _ => rfl⟩
+      exact ⟨CoreStep.refl hok, fun _ => ⟨0, rfl⟩⟩
   | cons e es ih =>
     intro xs r s s' hok hden hws hrun
     cases xs with
@@ -1605,7 +1605,7 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
           u.pins = s.pins ∧
           Core.SimV (ConLeche.isDefEqCore .verified false env) 2 q.1 q.2 x)
         rfl g1 (hknot.defeq s 2 e.1 e.2 q.1 q.2 hok hd1 hd2 hw1 hw2)
-      have hF1 := hsim1
+      obtain ⟨F1, hF1⟩ := hsim1
       rcases AM.ite_ok r1 with ⟨hb, r2⟩ | ⟨hb, r2⟩
       · subst hb
         obtain ⟨hstep2, hpure2⟩ := ih qs r s1 s' hok1
@@ -1613,10 +1613,11 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
           (fun z hz => hws z (by simp [hz])) r2
         refine ⟨⟨hstep2.ok, hx1.trans hstep2.ext, by rw [hstep2.pins, hp1]⟩,
           fun hr => ?_⟩
-        have hF2 := hpure2 hr
+        obtain ⟨F2, hF2⟩ := hpure2 hr
+        refine ⟨max F1 F2, ?_⟩
         exact certifyNatEqs_cons_pure
-          (hF1)
-          (hF2)
+          (ConLeche.isDefEqCore_mono (Nat.le_max_left F1 F2) hF1)
+          (certifyNatEqs_mono (Nat.le_max_right F1 F2) hF2)
       · obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
         exact ⟨⟨hok1, hx1, hp1⟩, fun hr => absurd hr (by simp)⟩
 
@@ -1628,7 +1629,7 @@ theorem certifyNatEqs_bridge {env : Env}
     (hws : ∀ q ∈ xs, Expr.WScoped 2 q.1 ∧ Expr.WScoped 2 q.2)
     (hrun : certifyNatEqs .verified fe eqs s = .ok (r, s')) :
     CoreStep env fe s s' ∧
-      (r = true → ConLeche.certifyNatEqs (ConLeche.pureOps .verified) env xs
+      (r = true → ∃ F, ConLeche.certifyNatEqs (ConLeche.pureOps .verified) env xs
         = .ok true) :=
   certifyNatEqs_bridge_aux hk henv eqs xs r s s' hck hden hws hrun
 
@@ -1956,7 +1957,7 @@ theorem reducePinGuard_run {env : Env} {fe : IFEnv}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:445-461 checkReducePin — the pure
 side of an accepted gate, at ONE fuel. -/
-theorem checkReducePin_pure {μ : CheckMode} {env env2 : Env}
+theorem checkReducePin_pure {μ : CheckMode} {env env2 : Env} {F : Nat}
     {nm : ConLeche.Name} {x : Expr}
     (h0 : ConLeche.reduceStoredOk env2 nm = true)
     (h1 : ConLeche.reduceElemOk env nm = true)
@@ -1970,7 +1971,7 @@ theorem checkReducePin_pure {μ : CheckMode} {env env2 : Env}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — an
 accepted opaque's raw value has no free variable (the second guard). -/
-theorem checkOpaqueVal_noFvar {μ : CheckMode} {env env' : Env}
+theorem checkOpaqueVal_noFvar {μ : CheckMode} {env env' : Env} {F : Nat}
     {c : ConstantVal} {x : Expr}
     (h : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env') :
     x.hasFvar = false := by
@@ -1997,7 +1998,8 @@ theorem checkReducePinPre_bridge {env : Env}
     (hv : denoteE s.store value = some x) (hws : Expr.WScoped 0 x)
     (hrun : checkReducePinPre .verified fe cn value s = .ok ((), s')) :
     CoreStep env fe s s' ∧ ConLeche.reduceElemOk env nm = true ∧
-      ConLeche.reducePinGuard env nm = true ∧ ConLeche.isDefEqCore .verified false env 0 x (ConLeche.reduceDeclPin nm) = .ok true ∧
+      ConLeche.reducePinGuard env nm = true ∧ ∃ F,
+        ConLeche.isDefEqCore .verified false env 0 x (ConLeche.reduceDeclPin nm) = .ok true ∧
         ConLeche.isDefEqCore .verified false env 1 (.app x (ConLeche.reduceCertVar nm))
           (ConLeche.reduceCertVar nm) = .ok true := by
   have hknot := hk.knot env fe henv
@@ -2033,7 +2035,7 @@ theorem checkReducePinPre_bridge {env : Env}
       t.pins = s5.pins ∧
       Core.SimV (ConLeche.isDefEqCore .verified false env) 0 x (ConLeche.reduceDeclPin nm) r)
     rfl g7 (hknot.defeq s5 0 value p x _ hck5 (denote_ext hx3v hs5.ext) hpd hws hwsP)
-  have hF7 := hsim7
+  obtain ⟨F7, hF7⟩ := hsim7
   rcases AM.ite_ok r9 with ⟨hc7, r10⟩ | ⟨-, r10⟩
   rotate_left
   · exact absurd r10 (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
@@ -2068,7 +2070,7 @@ theorem checkReducePinPre_bridge {env : Env}
         (ConLeche.reduceCertVar nm) r)
     rfl g10 (hknot.defeq s9 1 ax xv _ _ hck9 hax' (denote_ext hxv hs9.ext)
       hwsA hwsC)
-  have hF10 := hsim10
+  obtain ⟨F10, hF10⟩ := hsim10
   rcases AM.ite_ok r13 with ⟨hc10, r14⟩ | ⟨-, r14⟩
   rotate_left
   · exact absurd r14 (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
@@ -2078,8 +2080,8 @@ theorem checkReducePinPre_bridge {env : Env}
   refine ⟨⟨hck10,
     ((hx03.trans hx37).trans (hs8.ext.trans hs9.ext)).trans hx10,
     by rw [hp10, hs9.pins, hs8.pins, hp7, hs5.pins, hp3, hs2.pins]⟩,
-    hc1, hc2, hF7,
-    hF10⟩
+    hc1, hc2, max F7 F10, ConLeche.isDefEqCore_mono (by omega) hF7,
+    ConLeche.isDefEqCore_mono (by omega) hF10⟩
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:445-461 checkReducePin — **the
 `Lean.reduceNat` / `Lean.reduceBool` gate**: the stored constant carries the
@@ -2097,7 +2099,7 @@ theorem checkReducePin_bridge {env env2 : Env}
     (hv : denoteE s.store value = some x) (hws : Expr.WScoped 0 x)
     (hrun : checkReducePin .verified fe ci cn value s = .ok (fe', s')) :
     CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
-      ConLeche.checkReducePin (ConLeche.pureOps .verified) env env2 nm x
+      ∃ F, ConLeche.checkReducePin (ConLeche.pureOps .verified) env env2 nm x
         = .ok () := by
   subst hcn
   have hsv := IFEnv.sameView_popTemp fe ci
@@ -2109,13 +2111,13 @@ theorem checkReducePin_bridge {env env2 : Env}
   · exact absurd r1' (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
   have hck1 : CheckOK false env fe s1 := hck.mono hs1.ok hs1.ext hs1.caches hs1.pins
   obtain ⟨u, s2, g2, r2⟩ := AM.bind_ok r1'
-  obtain ⟨hstep2, he, hg, h5, h6⟩ :=
+  obtain ⟨hstep2, he, hg, F, h5, h6⟩ :=
     checkReducePinPre_bridge hk (hck1.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)) henv
       (denoteN_ext hn hs1.ext) (denote_ext hv hs1.ext) hws g2
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
   have hstep2' := hstep2.congr_find (fun n => (hsv.find n).symm) hsv.tbls.symm hsv.base.symm
     hck.ienv.flags
   exact ⟨⟨hstep2'.ok, hs1.ext.trans hstep2'.ext, by rw [hstep2'.pins, hs1.pins]⟩, hsv,
-    checkReducePin_pure hc0 he hg h5 h6⟩
+    F, checkReducePin_pure hc0 he hg h5 h6⟩
 
 end ConRon.Bridge

@@ -72,7 +72,7 @@ reserved names' check passed, and its axiom pushed. -/
     ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
   (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
     justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
-    ConstantValRun F env cv cv.type)
+    ConstantValRun env cv cv.type)
 
 /-- con-leche: ConLeche/Cached/Decls.lean:61-67 DeclsRun — **an accepting run of a fold with a
 solution**, as pure steps (`MixedStep`). -/

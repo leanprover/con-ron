@@ -37,6 +37,7 @@ a twin SUCCESS is what each success lemma is the licence for.
 module
 
 import ConRon.Bridge.Core.Memo
+import ConLeche.Verify.InferLemmas
 import ConRon.Bridge.Core.Walks.Proj
 import ConRon.Bridge.Core.Walks.StrLit
 public import ConRon.Bridge.Core.Walks.ProjGuard
@@ -71,7 +72,8 @@ variable {mode : CheckMode} {eager : Bool} {env : Env}
 next sort. -/
 theorem infer_sort {d : Nat} {u : Level} :
     ConLeche.inferTypeCore mode eager env d (.sort u) =
-      .ok (.sort (.succ u)) := rfl
+      .ok (.sort (.succ u)) := by
+  rw [ConLeche.inferTypeCore_unfold]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1116-1125 inferBody — a free
 variable's type is the one its node carries (DESIGN §8.3, "Free variables":
@@ -118,7 +120,7 @@ pattern). -/
     (hd : denoteE st r = some (.const ConLeche.natName []))
     (h : ConLeche.natLitStored env = true) :
     SimE (ConLeche.inferTypeCore mode eager env) d (.lit (.natVal n)) st r :=
-  ⟨_, hd, by unfold Expr.WScoped; trivial, 1, infer_natLit h⟩
+  ⟨_, hd, by unfold Expr.WScoped; trivial, infer_natLit h⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1141-1147 inferBody — the string
 literal clause as an answer. -/
@@ -126,7 +128,7 @@ literal clause as an answer. -/
     (hd : denoteE st r = some (.const ConLeche.stringName []))
     (h : ConLeche.strLitStored env = true) :
     SimE (ConLeche.inferTypeCore mode eager env) d (.lit (.strVal str)) st r :=
-  ⟨_, hd, by unfold Expr.WScoped; trivial, 1, infer_strLit h⟩
+  ⟨_, hd, by unfold Expr.WScoped; trivial, infer_strLit h⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1126-1137 inferBody — the constant
 clause as an answer, at the denoted level list's length (the
@@ -140,7 +142,7 @@ theorem SimE.of_constTy {st : EStore} {r : EIdx} {d : Nat} {n : Name}
     (hd : denoteE st r = some (c.toConstantVal.type.instantiateLevelParams
       c.toConstantVal.levelParams ls)) :
     SimE (ConLeche.inferTypeCore mode eager env) d (.const n ls) st r :=
-  ⟨_, hd, Expr.WScoped.of_not_hasFvar (const_ty_hasFvar henv hfind _), 1,
+  ⟨_, hd, Expr.WScoped.of_not_hasFvar (const_ty_hasFvar henv hfind _),
     infer_const hfind hl⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1116-1125 inferBody — the free
@@ -148,7 +150,7 @@ variable clause as an answer. -/
 @[bridge_grind ←] theorem SimE.of_fvar {st : EStore} {r : EIdx} {d k : Nat} {t : Expr}
     (hk : k < d) (hd : denoteE st r = some t) (hw : Expr.WScoped d t) :
     SimE (ConLeche.inferTypeCore mode eager env) d (.fvar k t) st r :=
-  ⟨_, hd, hw, 1, infer_fvar hk⟩
+  ⟨_, hd, hw, infer_fvar hk⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1166-1171 inferBody — **the `let`
 clause**, official `infer_let` (con-leche's task #342 S0): the type is a
@@ -231,10 +233,9 @@ theorem inferBody_app_batched {fe : IFEnv} {fuel : Nat}
     (Expr.WScoped.getAppArgs hw)) ?_
   rintro r s3 ⟨hok3, hx3, hp3, v, hv, hwv, hF2⟩
   refine ⟨hok3, hx2.trans hx3, hp3.trans hp2, v, hv, hwv, ?_⟩
-  have hF' := ConLeche.inferSpine_sound e.getAppArgs e.getAppFn th v
-    F1 F2 hF1 hF2
+  have hF' := ConLeche.inferSpine_sound e.getAppArgs e.getAppFn th v hF1 hF2
   rw [ConLeche.Expr.mkAppN_getApp] at hF'
-  exact ⟨hF'⟩
+  exact (hF')
 
 #print axioms inferBody_app_batched
 
@@ -440,7 +441,7 @@ theorem inferProj_spec {fe : IFEnv} (henv : ConLeche.EnvWF env)
     ⦃fun x s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ ∃ v, denoteE s'.store x = some v ∧
         Expr.WScoped d v ∧
-        ∃ F2 vt vte T ls p, inf F1 d es = .ok vt ∧
+        ∃ vt vte T ls p, inf d es = .ok vt ∧
           ConLeche.whnf .verified eager env d vt = .ok vte ∧
           vte.getAppFn = .const T ls ∧ env.findProj? T k = some p ∧
           (T = nm ∧ vte.getAppArgs.length = p.numParams ∧
@@ -564,8 +565,8 @@ theorem inferBody_proj {fe : IFEnv} {fuel : Nat}
         checkProjGuard_spec hsim henv s₁ entry p us ls h1 h2 h3)
       s₀ d sn k pe nm es hok hsn hpe hwes) ?_
     rintro r s' ⟨hok', hx', hp', v, hv', hwv, vt, vte, T, ls, p, hF1,
-      hF2, hgf, hfp, hgP, ⟨hF3⟩, rfl⟩
-    refine ⟨hok', hx', hp', _, hv', hwv, max F1 (max F2 F3) + 1, ?_⟩
+      hF2, hgf, hfp, hgP, hF3, rfl⟩
+    refine ⟨hok', hx', hp', _, hv', hwv,  ?_⟩
     have hinf := hF1
     have hwhnf := hF2
     exact infer_proj hinf hwhnf hgf hfp hgP
@@ -635,7 +636,7 @@ theorem inferBody_letE {fe : IFEnv} {fuel : Nat}
       rintro r s6 ⟨hok6, hx6, hp6, R, hdR, hwR, hF5⟩
       refine ⟨hok6, hx05.trans hx6,
         by rw [hp6, hp5, hp4, hp3, hp2, hp1], R, hdR, hwR,
-        max F1 (max F2 (max F3 (max F4 F5))) + 1, ?_⟩
+         ?_⟩
       exact infer_letE
         (hF1)
         (hF2)
@@ -703,7 +704,7 @@ theorem inferBody_leaf {fe : IFEnv} {fuel : Nat}
     rintro r s2 ⟨hwf2, hx2, -, -, -, hc2, hp2, -, hd2⟩
     refine ⟨hok.mono ⟨hwf2⟩ (hx1.trans hx2) (hc2.trans hc1) (hp2.trans hp1),
       hx1.trans hx2, hp2.trans hp1, .sort (.succ l), ?_,
-      by unfold Expr.WScoped; trivial, 1, infer_sort⟩
+      by unfold Expr.WScoped; trivial, infer_sort⟩
     rw [hd2]; simp [denoteEView, denoteL_ext hs1 hx2]
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC5.lean inferBodyC_sim — **THEOREM 1

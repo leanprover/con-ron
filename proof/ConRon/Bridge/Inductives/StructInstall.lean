@@ -37,7 +37,7 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 /-- con-leche: none — the pure walk is monotone in the fuel of its `isDefEq`:
 `ConLeche.isDefEqCore_mono` at every pair. -/
-theorem checkStructDomsAt_mono {μ : CheckMode} {env : Env} {: Nat}
+theorem checkStructDomsAt_mono {μ : CheckMode} {env : Env} {F F' : Nat}
     (hle : F ≤ F') {off : Nat} {fvsP domsP : List Expr} :
     ∀ {j : Nat}, ConLeche.checkStructDomsAt (ConLeche.pureOps μ) env off fvsP
         domsP j = (.ok () : CheckM Unit) →
@@ -62,7 +62,7 @@ theorem checkStructDomsAt_mono {μ : CheckMode} {env : Env} {: Nat}
     | error e => rw [hd] at h; exact nomatch h
     | ok c =>
       rw [hd] at h
-      rw [hd]
+      rw [ConLeche.isDefEqCore_mono hle hd]
       cases c with
       | false => exact nomatch h
       | true =>
@@ -96,7 +96,7 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
       (fun st => Frontend.denoteEList st fvs = some fvsP ∧
         Frontend.denoteEList st doms = some domsP)
       (Arena.checkStructDomsAt .verified fe off fvs doms j)
-      (fun _ _ => ConLeche.checkStructDomsAt (ConLeche.pureOps .verified)
+      (fun _ _ => ∃ F, ConLeche.checkStructDomsAt (ConLeche.pureOps .verified)
         env off fvsP domsP j = (.ok () : CheckM Unit)) := by
   have hknot := hk.knot env fe henv
   induction j with
@@ -104,7 +104,7 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
     intro s₀ s' r hok _ hrun
     simp only [Arena.checkStructDomsAt] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-    exact ⟨CoreStep.refl hok, rfl⟩
+    exact ⟨CoreStep.refl hok, 0, rfl⟩
   | succ j ih =>
     intro s₀ s' r hok hpre hrun
     obtain ⟨hfvs, hdoms⟩ := hpre
@@ -137,15 +137,15 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
         u.pins = s₀.pins ∧
         Core.SimV (ConLeche.isDefEqCore .verified false env) (off + j) aP.fvarTypeD bP r)
       rfl k4 (hknot.defeq s₀ (off + j) t b aP.fvarTypeD bP hok ht hdb hws1 hws2)
-    have hF1 := hsim
+    obtain ⟨F1, hF1⟩ := hsim
     obtain ⟨hc, hz5⟩ := AM.dunless_ok AM.Never.fail_any hz4
     replace hz5 := AM.pure_bind_ok hz5
     subst hc
-    obtain ⟨hstep, hF2⟩ := ih (fun i hi => hws i (Nat.lt_succ_of_lt hi)) s4 s' r
+    obtain ⟨hstep, F2, hF2⟩ := ih (fun i hi => hws i (Nat.lt_succ_of_lt hi)) s4 s' r
       hok4 ⟨denoteEList_ext hx4 _ _ hfvs, denoteEList_ext hx4 _ _ hdoms⟩ hz5
-    refine ⟨⟨hstep.ok, hx4.trans hstep.ext, by rw [hstep.pins, hp4]⟩, ?_⟩
-    have h1 := hF1
-    have h2 := hF2
+    refine ⟨⟨hstep.ok, hx4.trans hstep.ext, by rw [hstep.pins, hp4]⟩, max F1 F2, ?_⟩
+    have h1 := ConLeche.isDefEqCore_mono (Nat.le_max_left F1 F2) hF1
+    have h2 := checkStructDomsAt_mono (Nat.le_max_right F1 F2) hF2
     simp only [ConLeche.checkStructDomsAt, haP, hbP, ConLeche.unwrapOr,
       ConLeche.fueledOps, bind, Except.bind, pure, Except.pure, h1, ite_true]
     exact h2
@@ -274,6 +274,6 @@ theorem checkStructProjTable_runF (fe : IFEnv) (env : Env)
       (fun _ _ => FOk (ConLeche.checkStructProjTable tP env : FueledM Unit) ()) := by
   intro s₀ s' r hok hpins hpre hrun
   obtain ⟨hstep, hP⟩ := checkStructProjTable_run fe env t tP s₀ s' r hok hpins hpre hrun
-  exact ⟨hstep, by rw [checkStructProjTable_datF]; exact hP⟩
+  exact ⟨hstep, 0, by rw [checkStructProjTable_datF]; exact hP⟩
 
 end ConRon.Bridge.Inductives

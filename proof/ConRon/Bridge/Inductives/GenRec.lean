@@ -2034,7 +2034,7 @@ theorem classMajorOf_shape {fe : FEnv} {p : ConLeche.BlockShape}
     M.pfvs = pfvs ∧ (∀ t, M.member = some t → M.ds = pfvs.take p.nP) ∧
       (M.member = none → M.ds.length = M.nPc ∧
         ∀ x ∈ M.ds, x ∈ mty.getAppArgs ∧ x.bvarB = 0 ∧ x.fvarB ≤ p.nP) := by
-  have hF := h
+  obtain ⟨F, hF⟩ := h
   rw [targetMajorOf_datF] at hF
   obtain ⟨⟨R⟩, hpf⟩ := targetMajorOf_run hF
   refine ⟨hpf, ?_, ?_⟩
@@ -2955,7 +2955,7 @@ theorem classStreamRecs_spec {env : Env} (fe : IFEnv)
     have hcvR := (dRec_inv hrc).1
     simp only [Arena.classStreamRecs] at hrun
     obtain ⟨_, s1, k1, z1⟩ := AM.bind_ok hrun
-    obtain ⟨c1, hF⟩ := checkConstantVal_bridge hk hok henv hcvR k1
+    obtain ⟨c1, F, hF⟩ := checkConstantVal_bridge hk hok henv hcvR k1
     have hcA := dExt_denoteCV c1.ext _ _ hcvR
     have hwA : Expr.WScoped 0 rcP.cvR.type :=
       Expr.WScoped.of_not_hasFvar (ConLeche.checkConstantVal_typeWF hF).1
@@ -2971,7 +2971,7 @@ theorem classStreamRecs_spec {env : Env} (fe : IFEnv)
       · exact hwA
       · exact hwcvs x hx
     · simp only [ConLeche.classStreamRecs]
-      exact FOk.bind ⟨by rw [checkConstantValF_datF, checkConstantValF_eq]; exact hF⟩
+      exact FOk.bind ⟨F, by rw [checkConstantValF_datF, checkConstantValF_eq]; exact hF⟩
         (FOk.bind hF2 (FOk.pure _))
 
 /-! ### The rule-less recursors, pushed and popped (`classFeR`) -/
@@ -3406,12 +3406,12 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     have hfeR := GR.classFeR_go_ok c10.ok.state p pP (dShape_ext c110.ext _ _ hsh)
       (fun c => (Ms2P.getD c default).nIdx) cvGs cvGsP rd.recCls 0 fe₂ env₂ []
       (hok.ienv.mono c110.ext) hgate (TablesStored.of_envWF henv₂) hcvGs
-    have hF10' := id hF10
+    obtain ⟨F10, hF10'⟩ := id hF10
     rw [classRecTysOk_datF] at hF10'
     obtain ⟨hlenG, hallG⟩ := classRecTysOk_run hF10'
     -- the pushed names are the stream's recursors', none of them reserved
     have hun : ∀ cv ∈ cvGsP, ConLeche.reservedRecName cv.name = false := by
-      have hF1' := id hF1
+      obtain ⟨F1, hF1'⟩ := id hF1
       rw [targetRecPins_datF] at hF1'
       have hunR := ConLeche.Cached.targetRecPins_unreserved hF1'
       intro cv hcv
@@ -3483,7 +3483,7 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
       exact hF12
     refine ⟨hframe, outP, ⟨by rw [hst13]; exact hout, ?_, GR.classFeR_pop p cvGs rd.recCls fe₂,
       GR.classFeR_pop_flags p cvGs rd.recCls⟩, hFOk⟩
-    have hF := hFOk
+    obtain ⟨F, hF⟩ := hFOk
     rw [genRecCheck_datF] at hF
     exact genRecCheck_out_fresh hF
 

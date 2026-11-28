@@ -57,6 +57,7 @@ module
 
 -- `Semantics.declThmRun_of` and `Model.no_proof_of_False_pure`, which
 -- `ConLeche.MainTheorem` imports privately
+import ConLeche.Verify.CheckDeclInv
 import ConLeche.Semantics.Bridge.DeclRun
 import ConLeche.Model.Fold
 public import ConLeche.SetTheory.Core
@@ -87,8 +88,8 @@ have.
 original — the note is here so that whoever takes it knows where it goes. -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:630 checkDeclsPure — **every
-PREFIX of an accepted pure run is an accepted pure run**, at the same mode,
-the same ops and the same fuel.
+PREFIX of an accepted pure run is an accepted pure run**, at the same mode
+and the same ops.
 
 `checkDeclsPure` is `ds.foldlM (checkDecl …) Env.empty` and nothing else, so
 this is `List.foldlM_append` read left to right. -/
