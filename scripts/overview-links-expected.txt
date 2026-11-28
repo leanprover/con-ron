@@ -2726,32 +2726,32 @@
    127      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
    128      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
 
-== proof/ConRon/Bridge/Core/Induction.lean#L67-L91
-    67  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
-    68      ∀ f {eager : Bool}, KnotSpec eager env fe f
-    69    | 0, eager => knotSpec_zero eager env fe
-    70    | f + 1, _ =>
-    71      { whnfCore := fun {c} s₀ d i e hok hden hw =>
-    72          memoWhnfCore_step
-    73            (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
-    74            s₀ d i e hok hden hw
-    75        whnf := fun s₀ d i e hok hden hw =>
-    76          memoWhnf_step henv
-    77            (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-    78        infer := fun s₀ d i e hok hden hw =>
-    79          memoInfer_step henv
-    80            (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-    81        defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
-    82          memoDefeq_step henv
-    83            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-    84            hdb hwa hwb
-    85        defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
-    86          memoDefeqE_step henv
-    87            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-    88            hdb hwa hwb
-    89        inferIO := fun s₀ d i e hok hden hw =>
-    90          memoInferIO_step henv
-    91            (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
+== proof/ConRon/Bridge/Core/Induction.lean#L68-L92
+    68  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
+    69      ∀ f {eager : Bool}, KnotSpec eager env fe f
+    70    | 0, eager => knotSpec_zero eager env fe
+    71    | f + 1, _ =>
+    72      { whnfCore := fun {c} s₀ d i e hok hden hw =>
+    73          memoWhnfCore_step
+    74            (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
+    75            s₀ d i e hok hden hw
+    76        whnf := fun s₀ d i e hok hden hw =>
+    77          memoWhnf_step henv
+    78            (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
+    79        infer := fun s₀ d i e hok hden hw =>
+    80          memoInfer_step henv
+    81            (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
+    82        defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
+    83          memoDefeq_step henv
+    84            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
+    85            hdb hwa hwb
+    86        defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
+    87          memoDefeqE_step henv
+    88            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
+    89            hdb hwa hwb
+    90        inferIO := fun s₀ d i e hok hden hw =>
+    91          memoInferIO_step henv
+    92            (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
 
 == proof/ConRon/Refine2/AbsState.lean#L359-L373
    359    /-- **Finding 16**: the TWIN store is well formed — Theorem 1's invariant,
