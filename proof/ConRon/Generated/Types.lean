@@ -1111,7 +1111,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 10783:0-10790:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 10785:0-10792:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1119,7 +1119,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 10550:0-10563:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 10552:0-10565:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where
@@ -1129,7 +1129,7 @@ inductive arena.core.DeltaStepA where
 | Unknown : arena.core.DeltaStepA
 
 /-- [con_ron_core::arena::core::WhnfStep]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 7269:0-7272:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 7271:0-7274:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.WhnfStep where
@@ -1137,7 +1137,7 @@ inductive arena.core.WhnfStep where
 | Cont : arena.handle.EIdx → arena.core.WhnfStep
 
 /-- [con_ron_core::arena::core::NatBinOp]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 3147:0-3162:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 3149:0-3164:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.NatBinOp where
@@ -1157,7 +1157,7 @@ inductive arena.core.NatBinOp where
 | ShiftRight : arena.core.NatBinOp
 
 /-- [con_ron_core::arena::core::NatOpPins]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2642:0-2658:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2644:0-2660:1
     Visibility: public -/
 structure arena.core.NatOpPins where
   pr : arena.handle.NIdx
@@ -1177,7 +1177,7 @@ structure arena.core.NatOpPins where
   sr : arena.handle.NIdx
 
 /-- [con_ron_core::arena::core::MajorView]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 890:0-893:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 892:0-895:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.MajorView where
@@ -1377,7 +1377,7 @@ structure arena.inductives.positivity.NestState where
   ctor_nfs : alloc.vec.Vec arena.inductives.positivity.NestCtorNf
 
 /-- [con_ron_core::arena::core::NatEqCtx]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2863:0-2872:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2865:0-2874:1
     Visibility: public -/
 structure arena.core.NatEqCtx where
   x : arena.handle.EIdx

@@ -1453,27 +1453,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12194-L12213
- 12194  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12195  pub fn flush_caches(st: &mut AState) {
- 12196      st.caches.reset();
- 12197  }
- 12198  
- 12199  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12200  /// Lean twin: `proof/ConRon/Arena/Core.lean:4578-4586 dropScratch` —
- 12201  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12202  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12203  /// worker's store is frozen for its whole life, so between two jobs it is
- 12204  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12205  /// is interned there.
- 12206  pub fn leave_record(st: &mut AState) {
- 12207      flush_caches(st);
- 12208      st.store.clear_scratch();
- 12209  }
- 12210  
- 12211  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12212  /// Lean twin: `proof/ConRon/Arena/Core.lean:4588-4595 enterScratch` —
- 12213  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12053-L12072
+ 12053  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12054  pub fn flush_caches(st: &mut AState) {
+ 12055      st.caches.reset();
+ 12056  }
+ 12057  
+ 12058  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12059  /// Lean twin: `proof/ConRon/Arena/Core.lean:4586-4594 dropScratch` —
+ 12060  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12061  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12062  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12063  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12064  /// is interned there.
+ 12065  pub fn leave_record(st: &mut AState) {
+ 12066      flush_caches(st);
+ 12067      st.store.clear_scratch();
+ 12068  }
+ 12069  
+ 12070  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12071  /// Lean twin: `proof/ConRon/Arena/Core.lean:4596-4603 enterScratch` —
+ 12072  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1795,21 +1795,24 @@
    376      pub eager_memos: ModeMemos,
    377  }
 
-== crates/con-ron-core/src/arena/core.rs#L422-L435
+== crates/con-ron-core/src/arena/core.rs#L422-L438
    422  
    423  // ---------------------------------------------------------------------------
    424  // The lanes: the twin's `r : CoreFnsA`, defunctionalized (the module note)
    425  // ---------------------------------------------------------------------------
    426  
-   427  /// con-leche: ConLeche/Kernel/Core.lean:1888-1923 coreKnot
-   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4432-4511 coreKnot` — **the
-   429  /// executed knot**: the memoized one, `pureFnsA`'s.
-   430  pub const LANE_FULL: u32 = 0;
-   431  
-   432  /// con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO
-   433  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — the io knot
-   434  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
-   435  /// unmemoized; every other slot is the full knot's.
+   427  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
+   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4432-4519 coreKnot` — **the
+   429  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
+   430  /// mutual block `whnfCore` … `isDefEqCore` heads).
+   431  pub const LANE_FULL: u32 = 0;
+   432  
+   433  /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+   434  /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
+   435  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the io knot
+   436  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
+   437  /// unmemoized; every other slot is the full knot's.
+   438  pub const LANE_IO: u32 = 2;
 
 == crates/con-ron-core/src/ron/hashmap2.rs#L1-L40
      1  //! con-leche: none — arena infrastructure; a second `Std.HashMap` replacement, proved

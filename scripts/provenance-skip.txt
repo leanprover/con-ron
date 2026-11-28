@@ -21,13 +21,14 @@
 # ---------------------------------------------------------------------------
 # Elaboration-time meta code: the Rust core has no elaborator (DESIGN.md §4)
 # ---------------------------------------------------------------------------
+ConLeche/Kernel/RecordMono.lean * `@[record_monotone]`, an elaboration-time attribute that proves the core bodies' monotonicity for the pure knot's `partial_fixpoint`: meta code (DESIGN.md §4).
 
 
 # ---------------------------------------------------------------------------
 # Proof-tier and mode-gated variants of bodies the port has once (§3.1)
 # ---------------------------------------------------------------------------
 
-ConLeche/Kernel/CoreIO.lean * The io-grade knot variant: the port's `infer_at_i` carries the io grade as a runtime flag (task #18's deviation 4), so `coreKnotIO`/`pureFnsIO`/`inferTypeCoreIO` have no second spelling.
+ConLeche/Kernel/CoreOrder.lean * The flat order on `CheckM` that the pure knot's `partial_fixpoint` is taken in (its bottom `CheckM.bot`, the record as a tuple `CoreFns.Tup`/`toTup`): proof apparatus of the pure specification knot, which the port does not run (§3.1).
 ConLeche/Kernel/TypeChecker.lean pureFns The PURE knot at `CheckM`; §3.1 gives the port one knot — the cached one it executes (`cached::core_c`) — and `kernel/type_checker.rs`'s module note records the deviation, with every refinement lemma stated against `coreKnotI`.
 
 # ---------------------------------------------------------------------------

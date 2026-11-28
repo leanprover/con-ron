@@ -2817,7 +2817,6 @@ pub fn check_reduce_identity(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs
-/// con-leche: CHANGED since 4d398342 — re-port, re-test, re-prove decl_check::certify_nat_eqs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:798-807 certifyNatEqs` —
 /// certify a list of recurrence equations by definitional equality (at depth 2:
 /// the equations' variables are `fvar 0`/`fvar 1`).

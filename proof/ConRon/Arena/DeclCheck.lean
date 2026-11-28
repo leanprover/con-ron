@@ -796,7 +796,6 @@ def checkReducePin (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo) (c : NId
 /-! ## The structural-`Nat` recurrence certification -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — certify a
--- con-leche: CHANGED since 4d398342 — re-port, re-test, re-prove DeclCheck.certifyNatEqs_bridge, then delete this line
 list of recurrence equations by definitional equality (at depth 2: the
 equations' variables are `fvar 0`/`fvar 1`). -/
 def certifyNatEqs (mode : CheckMode) (fe : IFEnv) :
