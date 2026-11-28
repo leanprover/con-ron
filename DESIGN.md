@@ -75168,3 +75168,61 @@ this branch 165 373 829 692 (−0.13 %, as `renovation` measured for #634 alone)
 Left: `provenance.py coverage` reports `ModelIO` in `scripts/provenance-skip.txt` as
 REDUNDANT (the by-name skip also matches the cited `ModelIO.read`); `check` does not fail on it,
 and it was there before this sync.
+
+### Task #188 — con-leche sync 4d398342 → ec489447 (`agent/fuelfree`, not yet on con-leche master): the fuel-free pure tier; Theorem 1 loses its fuel (2026-11-28, Opus)
+
+con-leche's 56 commits on `agent/fuelfree` (its DESIGN record "The fuel-free pure tier"): the
+pure knot (`Kernel/TypeChecker.lean`) is a mutual `partial_fixpoint` of the five entry points,
+`whnf mode eager env d e` etc. take no fuel, `fueledOps mode F` is `pureOps mode`, every
+pure-side `∃ F` is gone, `Verify/{Mono,Fueled,PairM,BridgeDecl}` and `Kernel/CoreIO.lean`
+are deleted, `CoreFns` has no monad parameter, `certifyNatEqs` takes `(ops.isDefEq env)`.
+**The executed checker is unchanged**: the cached knot keeps `checkFuel`, every e2e verdict is
+the same (`diff-e2e.sh` with master's binary at the new pin: 773/773).  The pin is a commit of
+con-leche's local `agent/fuelfree` branch, fetched into the bump's private package clone from
+the local repository (`start` ran with `GIT_ALTERNATE_OBJECT_DIRECTORIES` pointing at it, the
+commit was then fetched for real); `land` must wait until that commit is on con-leche's GitHub.
+
+* **Rust and twin: no code change.**  `update --auto`: 264 findings (252 `CHANGED`, 12 `GONE`),
+  4 doc-only; 260 markers → 0 by reading: 248 cite bodies that only lost their monad
+  parameter or `certifyNatEqs`'s argument shape; the 12 `GONE` cite `coreKnot`/`coreKnotIO`,
+  now cited at `TypeChecker.lean`'s entries (`whnfCore` … `isDefEqCore`, `inferTypeIO`,
+  `CoreFns.ioView`).  New skips: `Kernel/CoreOrder.lean` (the flat order), `Kernel/RecordMono.lean`
+  (meta code); `Kernel/CoreIO.lean`'s skip went with the file.  The twin keeps its fueled
+  `coreKnot` and its io leaf lane `coreKnotIO`, documented as the twin of con-leche's io slot.
+  Extraction: comment lines only.  `Arena/{CoreTest,CheckerTest}.lean` evaluate con-leche's knot
+  without fuel (`#guard`s unchanged otherwise).
+* **Theorem 1.**  The fuel existential sat inside the answer relations, so the change is at the
+  bottom and every consumer simplifies: `SimE`/`SimV` (`Bridge/Core/Knot.lean`) and
+  `SimEOp`/`SimOOp`/`SimBOp` (`Walks/Spec.lean`) are equations over `CheckM` values;
+  `EntryCacheOK`/`DefeqCacheOK` (`StateOK.lean`) are `∀ d, a.wscopedB d → op d a = .ok b` (was
+  `∃ F, ∀ d`); `row_of_run`/`SimE.of_row` and the five miss lemmas (`Memo.lean`) use con-leche's
+  fuel-free `*_depth_inv`/`*_WScoped`.  `KnotSpec` and `knot_spec_all` keep their shape: the
+  induction is on the TWIN's level only, and each body walk meets con-leche's entry point by its
+  `*_unfold` equation.  Deleted: `Walks/Mono.lean` (563 lines: one `…_mono` per knot-calling
+  walk), every local `*_mono` (`mWA`, `projScrut`, `iotaFam`, `mInferLams/Pis`,
+  `checkConstantVal`, `checkDefnVal`, `checkThmVal`, `checkOpaqueVal`, `certifyNatEqs`,
+  `checkDivModPin*`, `checkReducePin`, `checkTypePins`, `checkStructDomsAt`,
+  `checkStructFieldSortsI`, `checkSumCtor_up`, `checkDecl_up`, `defeqProjPairF`), the defeq
+  arms' `Ev` ("from some fuel on") with its rules, every `max F₁ F₂` witness.  The inductive
+  tier's `FOk p v` is `p = .ok v` (was `∃ F` over `FueledM`).  The whnf loop's four `_eq`
+  lemmas lose their `isOk` premise (it existed only so `grind` need not guess a merged fuel).
+* **Statements.**  No main-theorem statement changed (`ConRon/MainTheorem/**` untouched but for
+  one proof).  Theorem 1's own statements drop fuel: `pooledAccepts_bridge` and the `--olean`
+  pool theorem conclude `checkDeclsPure … (pureOps .verified) … = .ok …` (was `∃ F, … fueledOps
+  .verified F …`); `IndSpec`, `RecordSpec`, `JobSpecAt`, `DeclOut`/`DeclKindOut.run` are
+  `∃ env', …`; every walk theorem is stated at the fuel-free entry points.  Theorem 2 untouched.
+* **Numbers.**  `proof/ConRon/Bridge/**` 118 542 → 117 325 lines (−1 217; 67 files,
+  +3 069/−4 286); `proof/` 460 954 → 459 661.  Most-changed: `Walks/Stuck.lean` (743 lines
+  changed), `Walks/Mono.lean` (deleted), `Walks/IotaMajor.lean` (518), `Arms/DefeqStuck.lean`
+  (413), `Arms/Defeq.lean` (390).  The count moves little because most statements change in place
+  (an `∃ F,` or a fuel argument less per line).  No new axiom, no `maxHeartbeats` raised, no new
+  `grind` limit.  `Init`, `--verified --jobs=1`, instructions:u, one run each
+  (`bump-con-leche.sh measure`), 57 919 accepted by both: master 62cd8aba 165 373 824 882,
+  this branch 165 373 734 353 (−0.000 %: the Rust only changed comments).
+* **Harder.**  con-leche's `iotaRec_WScoped` now takes a scoping premise on the record
+  (`CoreFns.Scoped`), whose pure-knot instance is private upstream; `Walks/Iota.lean` restates it
+  as a private `pureFns_scoped`.  Named answer predicates (`NZ`, `GS`, `FullE`, …) that the old
+  `⟨0, …⟩` anonymous constructors unfolded implicitly are now unfolded by `dsimp only [X, SimBOp]`.
+
+Left: `land` waits for the con-leche commit to reach GitHub (the shared checkout cannot be moved to
+a commit its remote does not have).
