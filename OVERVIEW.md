@@ -1223,10 +1223,10 @@ The work is in `structPsAt_go_run`, just above it: an induction on the
 number of nodes left, composing `internBVarE`'s spec with `PStep.trans`.
 
 The type checker itself (con-leche's knot of `whnfCore`, `whnf`, `infer`,
-`inferIO`, `defeq` and the eager tower's `defeqE`) is one statement indexed by
-fuel and eager flag,
+`inferIO`, `defeq` and the eager tower's `defeqE`, a least fixed point with
+no fuel) is one statement indexed by the twin's fuel and the eager flag,
 [`KnotSpec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Knot.lean#L111-L128),
-proved by induction on the fuel, over both flags at once (the eager slot runs
+proved by induction on the twin's fuel, over both flags at once (the eager slot runs
 the knot one level down with the flag set), in
 [`knot_spec_all`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L68-L92).
 

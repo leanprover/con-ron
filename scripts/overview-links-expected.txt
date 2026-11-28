@@ -883,10 +883,10 @@
     69  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
     70      (env' : Env) : Prop :=
     71    (justifiable pd = none ∧
-    72      ∃ F, ConLeche.checkDecl .verified (fueledOps .verified F) pinsP env pd = .ok env') ∨
+    72      ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
     73    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
     74      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
-    75      ∃ F, ConstantValRun F env cv cv.type)
+    75      ConstantValRun env cv cv.type)
     76  
 
 == proof/ConRon/MainTheorem/Stages.lean#L1535-L1597
@@ -2582,7 +2582,7 @@
    105      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
    106      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
    107      (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-   108      ∃ F, ConLeche.checkDeclsPure .verified (ConLeche.fueledOps .verified F) pinsP dsP
+   108      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
    109        = .ok (ConLeche.streamEnv dsP) := by
 
 == proof/ConRon/Bridge/Specs.lean#L1-L31
@@ -2650,7 +2650,7 @@
     70  
     71  /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — **the CORE grade's
     72  statement**: the same at a function that calls the knot, so the invariant is
-    73  `CheckOK` and the frame is `CoreStep`.  The pure side's fuel existential lives
+    73  `CheckOK` and the frame is `CoreStep`.  The pure side's equation lives
     74  inside `R`, as `Bridge/Core/Knot.lean`'s `SimE` has it. -/
     75  @[expose] def CSpec (env : Env) (fe : IFEnv) {α : Type}
     76      (P : EStore → Prop) (c : AM α) (R : EStore → α → Prop) : Prop :=
@@ -2707,24 +2707,24 @@
    174    simpa only [ConLeche.structPsAt, Nat.zero_add] using hd
 
 == proof/ConRon/Bridge/Core/Knot.lean#L111-L128
-   111  rule 8 — "the record of knot hypotheses costs nothing"). -/
-   112  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
-   113      Prop where
-   114    /-- Head normalization without delta, in either mode (`c` is the official
-   115    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
-   116    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   117      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   118      Expr.WScoped d e →
-   119      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
-   120      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-   121          s'.pins = s₀.pins ∧
-   122          SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d e s'.store r; ⊤⦄
-   123    /-- The full reduction loop. -/
-   124    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   125      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   126      Expr.WScoped d e →
-   127      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
-   128      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+   111  list like any other `@[spec]` theorem (DESIGN `### Task #97s`,
+   112  rule 8 — "the record of knot hypotheses costs nothing"). -/
+   113  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
+   114      Prop where
+   115    /-- Head normalization without delta, in either mode (`c` is the official
+   116    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
+   117    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   118      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+   119      Expr.WScoped d e →
+   120      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
+   121      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+   122          s'.pins = s₀.pins ∧
+   123          SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄
+   124    /-- The full reduction loop. -/
+   125    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   126      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+   127      Expr.WScoped d e →
+   128      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
 
 == proof/ConRon/Bridge/Core/Induction.lean#L68-L92
     68  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
