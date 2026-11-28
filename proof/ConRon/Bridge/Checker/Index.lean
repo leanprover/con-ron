@@ -429,7 +429,7 @@ theorem buildIndexGo_run (hcs : ConstsSpec) (hts : TablesSpec) :
     cases hf : I.freeze s with
     | error e => rw [hf] at h; simp at h
     | ok r =>
-      obtain ⟨F, s1⟩ := r
+      obtain ⟨s1⟩ := r
       rw [hf] at h
       simp only [Except.ok.injEq, Prod.mk.injEq] at h
       obtain ⟨⟨⟩, rfl⟩ := h

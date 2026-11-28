@@ -560,7 +560,7 @@ theorem name_eq_iff_of_denoteN {st : NStore} (hwf : NStoreWF st)
 (`defEqList_go`'s, as a named predicate on the two denotation terms). -/
 def ListDefEq (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) :
     Option (List Expr) → Option (List Expr) → Bool → Prop
-  | some xs, some ys, r => SimBOp (fun F => ConLeche.defEqListFueled mode eager env F d xs ys) r
+  | some xs, some ys, r => SimBOp (ConLeche.defEqList (ConLeche.pureFns mode eager env) env d xs ys) r
   | _, _, _ => True
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1213-1222 defEqList — `Walks/Owed.lean`'s
@@ -605,16 +605,16 @@ element of the list is. -/
   simp only [AllWS, List.mem_reverse]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1291-1303 defeqSpine — `defeqSpine`'s
-answer, named (the statement's `SimBOp (fun F => …)`, which `grind` must not
+answer, named (the statement's `SimBOp (…)`, which `grind` must not
 see as a `fun`). -/
 def SpineDefEq (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.defeqSpineFueled mode eager env F d x y) r
+  SimBOp (ConLeche.defeqSpine (ConLeche.pureFns mode eager env) env d x y) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1291-1303 defeqSpine — the answer as
 ONE equation over tags and projections: the comparison of the REVERSED spines
 (last to first, official `is_def_eq_args`) when the heads are the same constant
 with level-equivalent universes and the spines have one length, `false`
-otherwise (the fuel is the same on both sides). -/
+otherwise. -/
 @[bridge_grind =] theorem spineDefEq_eq (d : Nat) (x y : Expr) (r : Bool) :
     SpineDefEq mode eager env d x y r =
       (if (exprTag x.getAppFn == ETag.const && exprTag y.getAppFn == ETag.const &&
@@ -624,13 +624,12 @@ otherwise (the fuel is the same on both sides). -/
             == some true) = true
         then ListDefEq mode eager env d (some x.getAppArgs.reverse) (some y.getAppArgs.reverse) r
         else r = false) := by
-  have hfalse : (∃ F : Nat, (pure false : CheckM Bool) = .ok r) = (r = false) :=
-    propext ⟨fun ⟨_, h⟩ => (Except.ok.inj h).symm, fun h => ⟨0, h ▸ rfl⟩⟩
+  have hfalse : ((pure false : CheckM Bool) = .ok r) = (r = false) :=
+    propext ⟨fun h => (Except.ok.inj h).symm, fun h => h ▸ rfl⟩
   have hnc : ∀ g : Expr, (∀ n us, g = .const n us → False) →
       (exprTag g == ETag.const) = false := by
     intro g hg; cases g <;> first | rfl | exact absurd rfl (hg _ _)
-  simp only [SpineDefEq, SimBOp, ListDefEq, ConLeche.defeqSpineFueled,
-    ConLeche.defEqListFueled, ConLeche.defeqSpine]
+  simp only [SpineDefEq, SimBOp, ListDefEq, ConLeche.defeqSpine]
   split
   · rename_i n us hx
     split
@@ -674,7 +673,7 @@ theorem defeqSpine_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       ConRon.Arena.defeqSpine (coreKnot .verified eager fe id fuel) fe d a b
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.defeqSpineFueled .verified eager env F d x y) r; ⊤⦄ := by
+        SimBOp (ConLeche.defeqSpine (ConLeche.pureFns .verified eager env) env d x y) r; ⊤⦄ := by
   show ⦃fun s => s = s₀⦄ _ ⦃fun r s' => _ ∧ _ ∧ _ ∧ SpineDefEq .verified eager env d x y r; ⊤⦄
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.defeqSpine, ExprOps.getAppFn_spec coreWalkFuel,
@@ -785,7 +784,7 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       ConRon.Arena.etaCert .verified (coreKnot .verified eager fe id fuel) fe d ty₁ body₁ b
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.etaCertFueled .verified eager env F d t x y)
+        SimBOp (ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env) env d t x y)
           r; ⊤⦄ := by
   have hwt : Expr.WScoped d t := by unfold Expr.WScoped at hwa; exact hwa.1
   have hwx : Expr.WScoped d x := by unfold Expr.WScoped at hwa; exact hwa.2
@@ -801,13 +800,13 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
   rintro nb s1 ⟨rfl, rfl⟩
   cases hn : y.ioNeutral
   · simp only [Bool.not_false, ite_true]
-    exact tpure ⟨hok, Ext.refl _, rfl, 0, etaCertFueled_notNeutral hn⟩
+    exact tpure ⟨hok, Ext.refl _, rfl, etaCertFueled_notNeutral hn⟩
   simp only [Bool.not_true, Bool.false_eq_true, ite_false]
   -- the comparand's type, reduced
   refine triple_seq (hsim.inferIO s1 d b y hok hdy hwb) ?_
-  rintro tb s2 ⟨hok2, hx2, hp2, vtb, hvtb, hwvtb, F1, hF1⟩
+  rintro tb s2 ⟨hok2, hx2, hp2, vtb, hvtb, hwvtb, hF1⟩
   refine triple_seq (hsim.whnf s2 d tb vtb hok2 hvtb hwvtb) ?_
-  rintro w s3 ⟨hok3, hx3, hp3, vw, hvw, hwvw, F2, hF2⟩
+  rintro w s3 ⟨hok3, hx3, hp3, vw, hvw, hwvw, hF2⟩
   have hx03 := hx2.trans hx3
   obtain ⟨v, hv⟩ := denoteE_view hvw
   refine tag_view_bind_triple hv ?_
@@ -821,14 +820,14 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     -- the domains
     refine triple_seq (hsim.defeq s3 d ty₂ ty₁ p t hok3 hp
       (denote_ext hdt hx03) hwpq.1 hwt) ?_
-    rintro bd s4 ⟨hok4, hx4, hp4, F3, hF3⟩
+    rintro bd s4 ⟨hok4, hx4, hp4, hF3⟩
     cases bd
     · simp only [Bool.false_eq_true, ite_false]
       exact tpure ⟨hok4, hx03.trans hx4, by rw [hp4, hp3, hp2],
-        F1 + F2 + F3, etaCertFueled_dom hn
-          (ConLeche.inferTypeIO_mono (by omega) hF1)
-          (ConLeche.whnf_mono (by omega) hF2)
-          (ConLeche.isDefEqCore_mono (by omega) hF3)⟩
+        etaCertFueled_dom hn
+          (hF1)
+          (hF2)
+          (hF3)⟩
     simp only [ite_true]
     have hx04 := hx03.trans hx4
     -- the fresh variable
@@ -864,23 +863,23 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     -- the bodies
     refine triple_seq (hsim.defeq s7 (d + 1) lhs rhs _ _ hok7
       (denote_ext hlhs hx7) hrhs hwl hwr) ?_
-    rintro bb s8 ⟨hok8, hx8, hp8, F4, hF4⟩
+    rintro bb s8 ⟨hok8, hx8, hp8, hF4⟩
     have hx08 := hx07.trans hx8
     have hp80 : s8.pins = s1.pins := by
       rw [hp8, hp7, hp6, hp5, hp4, hp3, hp2]
     cases bb
     · simp only [Bool.not_false, ite_true]
-      exact tpure ⟨hok8, hx08, hp80, F1 + F2 + F3 + F4, etaCertFueled_body hn
-          (ConLeche.inferTypeIO_mono (by omega) hF1)
-          (ConLeche.whnf_mono (by omega) hF2)
-          (ConLeche.isDefEqCore_mono (by omega) hF3)
-          (ConLeche.isDefEqCore_mono (by omega) hF4)⟩
+      exact tpure ⟨hok8, hx08, hp80, etaCertFueled_body hn
+          (hF1)
+          (hF2)
+          (hF3)
+          (hF4)⟩
     simp only [Bool.not_true, Bool.false_eq_true, ite_false]
     simp only [CheckMode.verifiedChecks, ite_true]
     -- the λ/η tax: the λ body's full-grade type against the codomain
     refine triple_seq (hsim.infer s8 (d + 1) lhs _ hok8
       (denote_ext hlhs (hx7.trans hx8)) hwl) ?_
-    rintro t₁ s9 ⟨hok9, hx9, hp9, vt₁, hvt₁, hwvt₁, F5, hF5⟩
+    rintro t₁ s9 ⟨hok9, hx9, hp9, vt₁, hvt₁, hwvt₁, hF5⟩
     have hx39 := (hx4.trans hx5).trans
       ((hx6.trans hx7).trans (hx8.trans hx9))
     refine triple_seq (instantiate1Fast_ok_spec s9 cod₂ fv q (.fvar d t) hok9
@@ -890,21 +889,21 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     refine triple_mono (hsim.defeq s10 (d + 1) t₁ t₂ _ _ hok10
       (denote_ext hvt₁ hx10) ht₂ hwvt₁
       (Expr.WScoped.instantiate1 hwt 0 hwpq.2)) ?_
-    rintro r s11 ⟨hok11, hx11, hp11, F6, hF6⟩
+    rintro r s11 ⟨hok11, hx11, hp11, hF6⟩
     refine ⟨hok11, ((hx08.trans hx9).trans hx10).trans hx11,
-      by rw [hp11, hp10, hp9, hp80], F1 + F2 + F3 + F4 + F5 + F6, ?_⟩
+      by rw [hp11, hp10, hp9, hp80], ?_⟩
     exact etaCertFueled_tax hn
-      (ConLeche.inferTypeIO_mono (by omega) hF1)
-      (ConLeche.whnf_mono (by omega) hF2)
-      (ConLeche.isDefEqCore_mono (by omega) hF3)
-      (ConLeche.isDefEqCore_mono (by omega) hF4)
-      (ConLeche.inferTypeCore_mono (by omega) hF5)
-      (ConLeche.isDefEqCore_mono (by omega) hF6)
+      (hF1)
+      (hF2)
+      (hF3)
+      (hF4)
+      (hF5)
+      (hF6)
   all_goals
     dsimp only
-    exact tpure ⟨hok3, hx03, by rw [hp3, hp2], F1 + F2, etaCertFueled_nf hn
-      (ConLeche.inferTypeIO_mono (by omega) hF1)
-      (ConLeche.whnf_mono (by omega) hF2)
+    exact tpure ⟨hok3, hx03, by rw [hp3, hp2], etaCertFueled_nf hn
+      (hF1)
+      (hF2)
       (denote_not_forallE hok3.state.wf hv hvw (fun _ _ h => nomatch h))⟩
 
 /-! ## 5. The axiom census -/

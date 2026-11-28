@@ -69,46 +69,46 @@ variable {mode : CheckMode} {eager : Bool} {env : Env}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1115 inferBody — a sort's type is the
 next sort. -/
-theorem infer_sort {F d : Nat} {u : Level} :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.sort u) =
+theorem infer_sort {d : Nat} {u : Level} :
+    ConLeche.inferTypeCore mode eager env d (.sort u) =
       .ok (.sort (.succ u)) := rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1116-1125 inferBody — a free
 variable's type is the one its node carries (DESIGN §8.3, "Free variables":
 this is what makes every handle-keyed cache sound). -/
-theorem infer_fvar {F d idx : Nat} {ty : Expr} (h : idx < d) :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.fvar idx ty) = .ok ty := by
-  rw [ConLeche.inferTypeCore_succ]
+theorem infer_fvar {d idx : Nat} {ty : Expr} (h : idx < d) :
+    ConLeche.inferTypeCore mode eager env d (.fvar idx ty) = .ok ty := by
+  rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, ite_eq_left h, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1126-1137 inferBody — a stored
 constant's type at its universe instantiation. -/
-theorem infer_const {F d : Nat} {n : Name} {us : List Level}
+theorem infer_const {d : Nat} {n : Name} {us : List Level}
     {ci : ConstantInfo} (hf : env.find? n = some ci)
     (hl : us.length = ci.toConstantVal.levelParams.length) :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.const n us) =
+    ConLeche.inferTypeCore mode eager env d (.const n us) =
       .ok (ci.toConstantVal.type.instantiateLevelParams
         ci.toConstantVal.levelParams us) := by
-  rw [ConLeche.inferTypeCore_succ]
+  rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, hf, hl, bind, Except.bind, pure,
     Except.pure]
   simp
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1138-1140 inferBody — a `Nat`
 literal types as `Nat`, once the basis declarations are pinned. -/
-theorem infer_natLit {F d n : Nat} (h : ConLeche.natLitStored env = true) :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.lit (.natVal n)) =
+theorem infer_natLit {d n : Nat} (h : ConLeche.natLitStored env = true) :
+    ConLeche.inferTypeCore mode eager env d (.lit (.natVal n)) =
       .ok (.const ConLeche.natName []) := by
-  rw [ConLeche.inferTypeCore_succ]
+  rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, h, ite_true, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1141-1147 inferBody — a string
 literal types as `String`. -/
-theorem infer_strLit {F d : Nat} {s : String}
+theorem infer_strLit {d : Nat} {s : String}
     (h : ConLeche.strLitStored env = true) :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.lit (.strVal s)) =
+    ConLeche.inferTypeCore mode eager env d (.lit (.strVal s)) =
       .ok (.const ConLeche.stringName []) := by
-  rw [ConLeche.inferTypeCore_succ]
+  rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, h, ite_true, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1138-1140 inferBody — the `Nat`
@@ -153,19 +153,19 @@ variable clause as an answer. -/
 /-- con-leche: ConLeche/Kernel/Core.lean:1166-1171 inferBody — **the `let`
 clause**, official `infer_let` (con-leche's task #342 S0): the type is a
 type, the value's type is the type, then the body at the value. -/
-theorem infer_letE {F d : Nat} {ty v b tty tv res : Expr} {u : Level}
-    (htty : ConLeche.inferTypeCore mode eager env F d ty = .ok tty)
-    (hs : ConLeche.ensureSortCore mode eager env F d tty = .ok u)
-    (htv : ConLeche.inferTypeCore mode eager env F d v = .ok tv)
-    (hde : ConLeche.isDefEqCore mode eager env F d tv ty = .ok true)
-    (hr : ConLeche.inferTypeCore mode eager env F d (b.instantiate1 v) = .ok res) :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.letE ty v b) = .ok res := by
-  have e1 : (ConLeche.pureFns mode eager env F).infer d ty = .ok tty := htty
-  have e2 : ConLeche.ensureSort (ConLeche.pureFns mode eager env F) env d tty = .ok u := hs
-  have e3 : (ConLeche.pureFns mode eager env F).infer d v = .ok tv := htv
-  have e4 : (ConLeche.pureFns mode eager env F).defeq d tv ty = .ok true := hde
-  have e5 : (ConLeche.pureFns mode eager env F).infer d (b.instantiate1 v) = .ok res := hr
-  rw [ConLeche.inferTypeCore_succ]
+theorem infer_letE {d : Nat} {ty v b tty tv res : Expr} {u : Level}
+    (htty : ConLeche.inferTypeCore mode eager env d ty = .ok tty)
+    (hs : ConLeche.ensureSortCore mode eager env d tty = .ok u)
+    (htv : ConLeche.inferTypeCore mode eager env d v = .ok tv)
+    (hde : ConLeche.isDefEqCore mode eager env d tv ty = .ok true)
+    (hr : ConLeche.inferTypeCore mode eager env d (b.instantiate1 v) = .ok res) :
+    ConLeche.inferTypeCore mode eager env d (.letE ty v b) = .ok res := by
+  have e1 : (ConLeche.pureFns mode eager env).infer d ty = .ok tty := htty
+  have e2 : ConLeche.ensureSort (ConLeche.pureFns mode eager env) env d tty = .ok u := hs
+  have e3 : (ConLeche.pureFns mode eager env).infer d v = .ok tv := htv
+  have e4 : (ConLeche.pureFns mode eager env).defeq d tv ty = .ok true := hde
+  have e5 : (ConLeche.pureFns mode eager env).infer d (b.instantiate1 v) = .ok res := hr
+  rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, e1, e2, e3, e4, e5, bind, Except.bind]
   rfl
 
@@ -177,19 +177,19 @@ One success exit, past official `infer_proj`'s restriction at this use
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1195-1222 inferBody — the
 projection: the table entry's type, once the guard passes. -/
-theorem infer_proj {F d i : Nat} {sn T : Name} {pe te tpe : Expr}
+theorem infer_proj {d i : Nat} {sn T : Name} {pe te tpe : Expr}
     {us : List Level} {entry : ProjEntry}
-    (hpe : ConLeche.inferTypeCore mode eager env F d pe = .ok tpe)
-    (hw : ConLeche.whnf mode eager env F d tpe = .ok te)
+    (hpe : ConLeche.inferTypeCore mode eager env d pe = .ok tpe)
+    (hw : ConLeche.whnf mode eager env d tpe = .ok te)
     (hh : te.getAppFn = .const T us)
     (ht : env.findProj? T i = some entry)
     (hg : T = sn ∧ te.getAppArgs.length = entry.numParams ∧
       us.length = entry.levelParams.length)
-    (hgd : checkProjGuard (ConLeche.pureFns mode eager env F).inferIO
-      (ConLeche.pureFns mode eager env F).whnf env entry us = .ok ()) :
-    ConLeche.inferTypeCore mode eager env (F + 1) d (.proj sn i pe) =
+    (hgd : checkProjGuard (ConLeche.pureFns mode eager env).inferIO
+      (ConLeche.pureFns mode eager env).whnf env entry us = .ok ()) :
+    ConLeche.inferTypeCore mode eager env d (.proj sn i pe) =
       .ok (entry.typeAt us te.getAppArgs pe) := by
-  rw [ConLeche.inferTypeCore_succ]
+  rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, ConLeche.infer_def, ConLeche.whnf_def,
     hpe, hw, hh, ht, bind, Except.bind]
   rw [ite_eq_left hg]
@@ -222,19 +222,19 @@ theorem inferBody_app_batched {fe : IFEnv} {fuel : Nat}
   -- stage 2: the head's type, once
   refine triple_seq (hsim.infer s₀ d hd e.getAppFn hok hhd
     (Expr.WScoped.getAppFn hw)) ?_
-  rintro tf s2 ⟨hok2, hx2, hp2, th, hth, hwth, F1, hF1⟩
+  rintro tf s2 ⟨hok2, hx2, hp2, th, hth, hwth, hF1⟩
   -- stage 3: the batched spine, then con-leche's identification
   refine triple_mono (inferSpine_go hsim d args _ tf #[] 0 s2 th []
     e.getAppArgs rfl hok2 hth (InstLVec.empty _)
     (by rw [ConLeche.Expr.instantiateList_nil]; exact hwth)
     (by rw [List.drop_zero]; exact denoteEList_ext hx2 _ _ hargs)
     (Expr.WScoped.getAppArgs hw)) ?_
-  rintro r s3 ⟨hok3, hx3, hp3, v, hv, hwv, F2, hF2⟩
+  rintro r s3 ⟨hok3, hx3, hp3, v, hv, hwv, hF2⟩
   refine ⟨hok3, hx2.trans hx3, hp3.trans hp2, v, hv, hwv, ?_⟩
-  obtain ⟨F', hF'⟩ := ConLeche.inferSpine_sound e.getAppArgs e.getAppFn th v
+  have hF' := ConLeche.inferSpine_sound e.getAppArgs e.getAppFn th v
     F1 F2 hF1 hF2
   rw [ConLeche.Expr.mkAppN_getApp] at hF'
-  exact ⟨F', hF'⟩
+  exact ⟨hF'⟩
 
 #print axioms inferBody_app_batched
 
@@ -413,7 +413,7 @@ theorem triple_of_noOk {α : Type} {x : AM α} {s₀ : AState}
 answer is the table entry's type at the subject type's arguments, and the
 facts the pure clause reads hold at some fuels. -/
 theorem inferProj_spec {fe : IFEnv} (henv : ConLeche.EnvWF env)
-    (r : CoreFnsA) (inf : Nat → Nat → Expr → CheckM Expr)
+    (r : CoreFnsA) (inf : Nat → Expr → CheckM Expr)
     (hinf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
       CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
       Expr.WScoped d e →
@@ -440,8 +440,8 @@ theorem inferProj_spec {fe : IFEnv} (henv : ConLeche.EnvWF env)
     ⦃fun x s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ ∃ v, denoteE s'.store x = some v ∧
         Expr.WScoped d v ∧
-        ∃ F1 F2 vt vte T ls p, inf F1 d es = .ok vt ∧
-          ConLeche.whnf .verified eager env F2 d vt = .ok vte ∧
+        ∃ F2 vt vte T ls p, inf F1 d es = .ok vt ∧
+          ConLeche.whnf .verified eager env d vt = .ok vte ∧
           vte.getAppFn = .const T ls ∧ env.findProj? T k = some p ∧
           (T = nm ∧ vte.getAppArgs.length = p.numParams ∧
             ls.length = p.levelParams.length) ∧
@@ -450,10 +450,10 @@ theorem inferProj_spec {fe : IFEnv} (henv : ConLeche.EnvWF env)
   unfold ConRon.Arena.inferProj
   -- stage 1: the subject's type
   refine triple_seq (hinf s₀ d pe es hok hpe hwes) ?_
-  rintro t1 s1 ⟨hok1, hx1, hp1, vt, hvt, hwvt, F1, hF1⟩
+  rintro t1 s1 ⟨hok1, hx1, hp1, vt, hvt, hwvt, hF1⟩
   -- stage 2: its head normal form
   refine triple_seq (hwh s1 d t1 vt hok1 hvt hwvt) ?_
-  rintro te s2 ⟨hok2, hx2, hp2, vte, hvte, hwvte, F2, hF2⟩
+  rintro te s2 ⟨hok2, hx2, hp2, vte, hvte, hwvte, hF2⟩
   have hx02 : Ext s₀.store s2.store := hx1.trans hx2
   have hp02 : s2.pins = s₀.pins := hp2.trans hp1
   have hwf2 := hok2.state.wf
@@ -531,7 +531,7 @@ theorem inferProj_spec {fe : IFEnv} (henv : ConLeche.EnvWF env)
           (denote_ext hpe (hx04.trans hx7))) ?_
         rintro x s' ⟨hok', hx', hp', hd'⟩
         exact ⟨hok', hx04.trans (hx7.trans hx'), hp'.trans (hp7.trans hp04), _, hd', hwty,
-          F1, F2, vt, vte, Tn, ls, p, hF1, hF2, hgf, hfp, hgP, hgd, rfl⟩
+          vt, vte, Tn, ls, p, hF1, hF2, hgf, hfp, hgP, hgd, rfl⟩
       next => exact triple_fail
   all_goals (dsimp only; exact triple_fail)
 
@@ -563,13 +563,13 @@ theorem inferBody_proj {fe : IFEnv} {fuel : Nat}
       hsim.infer hsim.whnf (fun s₁ entry p us ls h1 h2 h3 =>
         checkProjGuard_spec hsim henv s₁ entry p us ls h1 h2 h3)
       s₀ d sn k pe nm es hok hsn hpe hwes) ?_
-    rintro r s' ⟨hok', hx', hp', v, hv', hwv, F1, F2, vt, vte, T, ls, p, hF1,
-      hF2, hgf, hfp, hgP, ⟨F3, hF3⟩, rfl⟩
+    rintro r s' ⟨hok', hx', hp', v, hv', hwv, vt, vte, T, ls, p, hF1,
+      hF2, hgf, hfp, hgP, ⟨hF3⟩, rfl⟩
     refine ⟨hok', hx', hp', _, hv', hwv, max F1 (max F2 F3) + 1, ?_⟩
-    have hinf := ConLeche.inferTypeCore_mono (by omega : F1 ≤ max F1 (max F2 F3)) hF1
-    have hwhnf := ConLeche.whnf_mono (by omega : F2 ≤ max F1 (max F2 F3)) hF2
+    have hinf := hF1
+    have hwhnf := hF2
     exact infer_proj hinf hwhnf hgf hfp hgP
-      (checkProjGuardFueled_mono (by omega : F3 ≤ max F1 (max F2 F3)) hF3)
+      (hF3)
   all_goals
     exfalso
     rw [htag] at htg
@@ -606,20 +606,20 @@ theorem inferBody_letE {fe : IFEnv} {fuel : Nat}
     dsimp only
     -- the type's type
     refine triple_seq (hsim.infer s₀ d ty et hok hdt hwt) ?_
-    rintro tty s1 ⟨hok1, hx1, hp1, Tty, hdtty, hwtty, F1, hF1⟩
+    rintro tty s1 ⟨hok1, hx1, hp1, Tty, hdtty, hwtty, hF1⟩
     -- is a sort
     refine triple_seq (ensureSortK_spec hsim s1 d tty Tty hok1 hdtty hwtty) ?_
-    rintro u s2 ⟨hok2, hx2, hp2, U, _, F2, hF2'⟩
+    rintro u s2 ⟨hok2, hx2, hp2, U, _, hF2'⟩
     have hF2 := ensureSortCore_of_whnf hF2'
     have hx02 : Ext s₀.store s2.store := hx1.trans hx2
     -- the value's type
     refine triple_seq (hsim.infer s2 d w ew hok2 (denote_ext hdw hx02) hww) ?_
-    rintro tv s3 ⟨hok3, hx3, hp3, Tv, hdtv, hwtv, F3, hF3⟩
+    rintro tv s3 ⟨hok3, hx3, hp3, Tv, hdtv, hwtv, hF3⟩
     have hx03 : Ext s₀.store s3.store := hx02.trans hx3
     -- against the type
     refine triple_seq (hsim.defeq s3 d tv ty Tv et hok3 hdtv
       (denote_ext hdt hx03) hwtv hwt) ?_
-    rintro ok s4 ⟨hok4, hx4, hp4, F4, hF4⟩
+    rintro ok s4 ⟨hok4, hx4, hp4, hF4⟩
     have hx04 : Ext s₀.store s4.store := hx03.trans hx4
     cases ok with
     | false => exact triple_fail
@@ -632,16 +632,16 @@ theorem inferBody_letE {fe : IFEnv} {fuel : Nat}
       have hx05 : Ext s₀.store s5.store := hx04.trans hx5
       refine triple_mono (hsim.infer s5 d ob (eb.instantiate1 ew) hok5 hdob
         (Expr.WScoped.instantiate1_gen hww 0 hwb)) ?_
-      rintro r s6 ⟨hok6, hx6, hp6, R, hdR, hwR, F5, hF5⟩
+      rintro r s6 ⟨hok6, hx6, hp6, R, hdR, hwR, hF5⟩
       refine ⟨hok6, hx05.trans hx6,
         by rw [hp6, hp5, hp4, hp3, hp2, hp1], R, hdR, hwR,
         max F1 (max F2 (max F3 (max F4 F5))) + 1, ?_⟩
       exact infer_letE
-        (ConLeche.inferTypeCore_mono (by omega) hF1)
-        (ConLeche.ensureSortCore_mono (by omega) hF2)
-        (ConLeche.inferTypeCore_mono (by omega) hF3)
-        (ConLeche.isDefEqCore_mono (by omega) hF4)
-        (ConLeche.inferTypeCore_mono (by omega) hF5)
+        (hF1)
+        (hF2)
+        (hF3)
+        (hF4)
+        (hF5)
   all_goals
     exfalso
     rw [htag] at htg

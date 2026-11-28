@@ -56,7 +56,7 @@ theorem denoteProjEntry_ext {st st' : EStore} {e : IProjEntry} {p : ProjEntry}
 guard's answer**: the pure guard passes at some fuel (it answers `()` or
 throws, so passing is all a run says). -/
 @[expose] def GuardOK (eager : Bool) (env : Env) (p : ProjEntry) (us : List Level) : Prop :=
-  ∃ F, checkProjGuard (pureFns .verified eager env F).inferIO (pureFns .verified eager env F).whnf
+  checkProjGuard (pureFns .verified eager env).inferIO (pureFns .verified eager env).whnf
     env p us = .ok ()
 
 /-! ## The rows, read off the opened constructor telescope -/
@@ -410,15 +410,15 @@ theorem checkGuardRows_run {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (g :
       ConRon.Arena.checkGuardRows (coreKnot .verified eager fe id fuel) g rows i s₀ =
         .ok (u, s') →
       CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-        ∃ F, ConLeche.checkGuardRows (pureFns .verified eager env F).inferIO
-          (pureFns .verified eager env F).whnf g rowsP = .ok ()
+        ConLeche.checkGuardRows (pureFns .verified eager env).inferIO
+          (pureFns .verified eager env).whnf g rowsP = .ok ()
   | 0, i, s₀, s', u, rowsP, hk, hok, hd, _, hrun => by
     rw [ConRon.Arena.checkGuardRows.eq_1, dite_eq_right (by omega)] at hrun
     obtain ⟨-, rfl⟩ := AM.pure_ok hrun
     rw [List.drop_eq_nil_of_le (by simp; omega)] at hd
     simp only [denoteRows, Option.some.injEq] at hd
     subst hd
-    exact ⟨hok, Ext.refl _, rfl, 0, rfl⟩
+    exact ⟨hok, Ext.refl _, rfl, rfl⟩
   | k + 1, i, s₀, s', u, rowsP, hk, hok, hd, hws, hrun => by
     have hi : i < rows.size := by omega
     rw [ConRon.Arena.checkGuardRows.eq_1, dite_eq_left hi] at hrun
@@ -438,10 +438,10 @@ theorem checkGuardRows_run {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (g :
     have hwr := hws.tail
     dsimp only at hrun
     obtain ⟨tt, s1, k1, z1⟩ := AM.bind_ok hrun
-    obtain ⟨hok1, hx1, hp1, tv, htv, hwtv, F1, hF1⟩ :=
+    obtain ⟨hok1, hx1, hp1, tv, htv, hwtv, hF1⟩ :=
       AM.of_run (P := fun t => t = s₀) rfl k1 (hsim.inferIO s₀ d dom x hok hdom hwx)
     obtain ⟨w, s2, k2, z2⟩ := AM.bind_ok z1
-    obtain ⟨hok2, hx2, hp2, wv, hwv, -, F2, hF2⟩ :=
+    obtain ⟨hok2, hx2, hp2, wv, hwv, -, hF2⟩ :=
       AM.of_run (P := fun t => t = s1) rfl k2 (hsim.whnf s1 d tt tv hok1 htv hwtv)
     by_cases ht : (w.tag == ETag.sort) = true
     · rw [ite_eq_left ht] at z2
@@ -462,15 +462,15 @@ theorem checkGuardRows_run {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (g :
       have hp04 : s4.pins = s₀.pins := hp4.trans (hp2.trans hp1)
       by_cases hz : Level.zeroWhereZero g l = true
       · rw [ite_eq_left hz] at z4
-        obtain ⟨hok5, hx5, hp5, F3, hF3⟩ := checkGuardRows_run hsim g rows k (i + 1) s4 s' u restP
+        obtain ⟨hok5, hx5, hp5, hF3⟩ := checkGuardRows_run hsim g rows k (i + 1) s4 s' u restP
           (by omega) hok4 (denoteRows_ext hx04 hrest) hwr z4
-        refine ⟨hok5, hx04.trans hx5, hp5.trans hp04, max F1 (max F2 F3), ?_⟩
+        refine ⟨hok5, hx04.trans hx5, hp5.trans hp04, ?_⟩
         have e1 : (pureFns .verified eager env (max F1 (max F2 F3))).inferIO d x = .ok tv :=
-          ConLeche.inferTypeIO_mono (by omega) hF1
+          hF1
         have e2 : (pureFns .verified eager env (max F1 (max F2 F3))).whnf d tv = .ok (.sort l) :=
-          ConLeche.whnf_mono (by omega) hF2
+          hF2
         simp only [ConLeche.checkGuardRows, e1, e2, bind, Except.bind, hz]
-        exact checkGuardRowsFueled_mono (by omega) hF3
+        exact hF3
       · rw [ite_eq_right hz] at z4
         exact absurd z4 AM.fail_ok
     · rw [ite_eq_right ht] at z2
@@ -509,12 +509,12 @@ theorem checkProjGuard_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         obtain ⟨cvP, capsP, hcvP, hcapsP, rfl⟩ := denoteCI_indInfo_split hci
         have hcl : cvP.type.hasFvar = false := (henv.consts _ (Env.find?_mem hfind)).1
         obtain ⟨og, s1, k1, z1⟩ := AM.bind_ok hrun
-        obtain ⟨hok1, hx1, hp1, F1, hF1⟩ := AM.of_run (P := fun t => t = s₀) rfl k1
+        obtain ⟨hok1, hx1, hp1, hF1⟩ := AM.of_run (P := fun t => t = s₀) rfl k1
           (projGuardSort_spec hsim s₀ cvT cvP caps capsP us ls hok hcvP hcapsP hus hcl)
         cases og with
         | none =>
           obtain ⟨-, rfl⟩ := AM.pure_ok z1
-          refine ⟨hok1, hx1, hp1, F1, ?_⟩
+          refine ⟨hok1, hx1, hp1, ?_⟩
           simp only [ConLeche.checkProjGuard, hfind, hF1, bind, Except.bind]; rfl
         | some gs =>
           dsimp only at z1
@@ -528,12 +528,12 @@ theorem checkProjGuard_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
             simp only [denoteRowsO, Option.map_eq_some_iff] at hrows
             obtain ⟨rowsP, hdr, hpr⟩ := hrows
             have hpr' : ConLeche.projGuardRows env.find? p ls = some rowsP := hpr.symm
-            obtain ⟨hok3, hx3, hp3, F3, hF3⟩ := checkGuardRows_run hsim gs rows rows.size 0 s2 s' u
+            obtain ⟨hok3, hx3, hp3, hF3⟩ := checkGuardRows_run hsim gs rows rows.size 0 s2 s' u
               rowsP (by omega) hok2 (by simpa using hdr) (projGuardRows_wsE henv hpr') z2
-            refine ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), max F1 F3, ?_⟩
+            refine ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), ?_⟩
             simp only [ConLeche.checkProjGuard, hfind,
-              projGuardSortFueled_mono (Nat.le_max_left F1 F3) hF1, bind, Except.bind, hpr']
-            exact checkGuardRowsFueled_mono (Nat.le_max_right F1 F3) hF3
+              hF1, bind, Except.bind, hpr']
+            exact hF3
     | _ => exact absurd hrun AM.fail_ok
 
 /-! ## The io view's guard is the record's

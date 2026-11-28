@@ -20,11 +20,9 @@ module
 import ConRon.Bridge.Core.Memo
 import ConRon.Bridge.Core.Walks.Stuck
 import ConRon.Bridge.Core.Walks.Guards
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.ExprOps.Ranges
 import ConRon.Bridge.Core.Walks.Spine
 public import ConRon.Bridge.Core.Knot
-public import ConLeche.Verify.Mono
 public import ConLeche.Verify.EnvWF
 import ConRon.Bridge.GrindAttr
 
@@ -52,42 +50,42 @@ lemma (§6). -/
 on.  The fuel-monotone facts of the pure tier are exactly the ones that can
 be put in this form, and two of them combine with no arithmetic at the use
 site. -/
-@[expose] def Ev (p : Nat → Prop) : Prop := ∃ F₀, ∀ F, F₀ ≤ F → p F
+@[expose] def Ev (p : Nat → Prop) : Prop := ∀ F, F₀ ≤ F → p F
 
 /-- con-leche: none — `Ev` is closed under conjunction. -/
 theorem Ev.and {p q : Nat → Prop} (hp : Ev p) (hq : Ev q) :
     Ev (fun F => p F ∧ q F) := by
-  obtain ⟨F₁, h₁⟩ := hp
-  obtain ⟨F₂, h₂⟩ := hq
-  exact ⟨max F₁ F₂, fun F hF =>
+  have h₁ := hp
+  have h₂ := hq
+  exact ⟨fun F hF =>
     ⟨h₁ F (Nat.le_trans (Nat.le_max_left _ _) hF),
      h₂ F (Nat.le_trans (Nat.le_max_right _ _) hF)⟩⟩
 
 /-- con-leche: none — a fuel-free fact holds eventually. -/
-theorem Ev.const {P : Prop} (h : P) : Ev (fun _ => P) := ⟨0, fun _ _ => h⟩
+theorem Ev.const {P : Prop} (h : P) : Ev (fun _ => P) := (h)
 
 /-- con-leche: none — the consequence rule of `Ev`. -/
 theorem Ev.imp {p q : Nat → Prop} (hp : Ev p) (h : ∀ F, p F → q F) : Ev q := by
-  obtain ⟨F₀, h₀⟩ := hp
-  exact ⟨F₀, fun F hF => h F (h₀ F hF)⟩
+  have h₀ := hp
+  exact ⟨fun F hF => h F (h₀ F hF)⟩
 
 /-- con-leche: ConLeche/Verify/Mono.lean:158 isDefEqCore_mono — **the
 entry into `Ev`**: a fuel-monotone fact that holds at some fuel holds
 eventually. -/
 theorem Ev.of_mono {p : Nat → Prop} (hm : ∀ {f f' : Nat}, f ≤ f' → p f → p f')
-    (h : ∃ F, p F) : Ev p := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, fun F' h' => hm h' hF⟩
+    (h : p F) : Ev p := by
+  have hF := h
+  exact ⟨fun F' h' => hm h' hF⟩
 
 /-- con-leche: none — **the exit from `Ev`**: the fuel the exit names. -/
-theorem Ev.exists {p : Nat → Prop} (h : Ev p) : ∃ F, p F := by
-  obtain ⟨F₀, h₀⟩ := h
-  exact ⟨F₀, h₀ F₀ (Nat.le_refl _)⟩
+theorem Ev.exists {p : Nat → Prop} (h : Ev p) : p F := by
+  have h₀ := h
+  exact ⟨h₀ F₀ (Nat.le_refl _)⟩
 
 /-- con-leche: none — `Ev` at the exit: a goal that follows eventually from a
 fact that holds eventually holds at some fuel. -/
 theorem Ev.finish {P G : Nat → Prop} (hG : Ev (fun F => P F → G F))
-    (hP : Ev P) : ∃ F, G F :=
+    (hP : Ev P) : G F :=
   (Ev.exists (hG.and hP)).imp fun _ h => h.1 h.2
 
 /-- con-leche: none — the frame-and-verdict postcondition every stage of the
@@ -96,7 +94,7 @@ untouched since `s₀`, and the pure goal `G` at some fuel. -/
 @[expose] def DqPost (eager : Bool) (env : Env) (fe : IFEnv) (s₀ : AState)
     (G : Nat → Bool → Prop) (r : Bool) (s' : AState) : Prop :=
   CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-    ∃ F, G F r
+    G F r
 
 /-- con-leche: none — **a join point**: the do-compiler's
 `if c then x >>= jp else y >>= jp` is the bind of the `if`. -/
@@ -170,7 +168,7 @@ theorem reduceNatIf_spec {fe : IFEnv} {fuel : Nat}
         ∃ v, denoteEO s'.store o = some v ∧
           (∀ z, v = some z → Expr.WScoped d z) ∧
           Ev (fun F => (if c then
-            ConLeche.reduceNat (ConLeche.pureFns .verified eager env F) env d x
+            ConLeche.reduceNat (ConLeche.pureFns .verified eager env) env d x
             else pure none) = (.ok v : CheckM (Option Expr))); ⊤⦄ := by
   cases c
   · simp only [Bool.false_eq_true, ite_false]
@@ -182,8 +180,8 @@ theorem reduceNatIf_spec {fe : IFEnv} {fuel : Nat}
     obtain ⟨v, hv, hwv, hF⟩ := hsim1 x hx
     exact ⟨hok1, hx1, hp1, v, hv, hwv,
       Ev.of_mono (p := fun F => ConLeche.reduceNat
-        (ConLeche.pureFns .verified eager env F) env d x = .ok v)
-        (fun hle h => reduceNatFueled_mono hle h) hF⟩
+        (ConLeche.pureFns .verified eager env) env d x = .ok v)
+        (fun hle h => h) hF⟩
 
 /-! ## 3. The exits, once
 
@@ -209,7 +207,7 @@ theorem dq_defeq_exit {fe : IFEnv} {fuel d : Nat}
     (hps : s.pins = s₀.pins) (hp : denoteE s.store p = some u)
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
-    (hG : Ev (fun F => ∀ r, ConLeche.isDefEqCore .verified eager env F d u w = .ok r →
+    (hG : Ev (fun F => ∀ r, ConLeche.isDefEqCore .verified eager env d u w = .ok r →
       G F r)) :
     ⦃fun s' => s' = s⦄ (coreKnot .verified eager fe id fuel).defeq d p q
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
@@ -217,7 +215,7 @@ theorem dq_defeq_exit {fe : IFEnv} {fuel d : Nat}
   rintro r s' ⟨hok', hx', hp', hr⟩
   exact ⟨hok', hxs.trans hx', hp'.trans hps,
     Ev.finish (hG.imp fun _ h => h r)
-      (Ev.of_mono (fun hle h => ConLeche.isDefEqCore_mono hle h) hr)⟩
+      (hr)⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:569-576 stuckIrrel — **the stuck
 fallback** as the verdict, over `stuckIrrel_spec` (`Walks/Stuck.lean`).
@@ -231,7 +229,7 @@ theorem dq_stuck_exit {fe : IFEnv} {fuel d : Nat}
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
     (hG : Ev (fun F => ∀ r, ConLeche.stuckIrrel
-      (ConLeche.pureFns .verified eager env F) env d u w = .ok r → G F r)) :
+      (ConLeche.pureFns .verified eager env) env d u w = .ok r → G F r)) :
     ⦃fun s' => s' = s⦄
       ConRon.Arena.stuckIrrel (coreKnot .verified eager fe id fuel) fe d p q
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
@@ -239,7 +237,7 @@ theorem dq_stuck_exit {fe : IFEnv} {fuel d : Nat}
   rintro r s' ⟨hok', hx', hp', hr⟩
   exact ⟨hok', hxs.trans hx', hp'.trans hps,
     Ev.finish (hG.imp fun _ h => h r)
-      (Ev.of_mono (fun hle h => stuckIrrelFueled_mono hle h) hr)⟩
+      (hr)⟩
 
 /-! ### The congruence arms
 
@@ -334,7 +332,7 @@ already cover. -/
 
 section MonoDefeq
 
-variable {r₁ r₂ : CoreFns CheckM}
+variable {r₁ r₂ : CoreFns}
 
 /-- con-leche: ConLeche/Verify/Mono.lean:52 whnfCoreBody_mono — the proj/proj
 check. -/
@@ -350,8 +348,8 @@ end MonoDefeq
 `defeqProjPair`. -/
 theorem defeqProjPairF_mono {f f' : Nat} (hle : f ≤ f') {d : Nat} {a b : Expr}
     {r : Bool}
-    (hr : ConLeche.defeqProjPair mode (pureFns mode eager env f) env d a b = .ok r) :
-    ConLeche.defeqProjPair mode (pureFns mode eager env f') env d a b = .ok r :=
+    (hr : ConLeche.defeqProjPair mode (pureFns mode eager env) env d a b = .ok r) :
+    ConLeche.defeqProjPair mode (pureFns mode eager env) env d a b = .ok r :=
   defeqProjPair_monoR (pureFns_mono env hle) d a b r hr
 
 end ConRon.Bridge.Core

@@ -25,7 +25,7 @@ import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Memo
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
-import ConLeche.Verify.BridgeDecl
+import ConLeche.Verify.CheckDeclInv
 
 public section
 
@@ -260,7 +260,7 @@ then `allLevelParamsDefined_run`,
 Inductives tier: the inductive routes call it at an index that already holds
 a scratch constant, where `FoldOK`'s `PersIFEnv` is false, and the proof
 does not read `PersIFEnv`.  The arms use `checkConstantVal_bridge_of_fold`. -/
-theorem checkConstantVal_pure {μ : CheckMode} {F : Nat} {env : Env}
+theorem checkConstantVal_pure {μ : CheckMode} {env : Env}
     {c : ConstantVal} {a ar aq : Bool} {sty : Expr} {u : Level}
     (h1 : env.find? c.name = none)
     (h3 : (ConLeche.natOpName c.name && !a) = false)
@@ -272,9 +272,9 @@ theorem checkConstantVal_pure {μ : CheckMode} {F : Nat} {env : Env}
     (h6 : c.type.hasFvar = false)
     (h8 : c.type.allLevelParamsDefined c.levelParams = true)
     (h9 : c.type.constsResolve env = true)
-    (h10 : ConLeche.inferTypeCore μ false env F 0 c.type = .ok sty)
-    (h11 : ConLeche.ensureSortCore μ false env F 0 sty = .ok u) :
-    ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c a ar aq = .ok () := by
+    (h10 : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
+    (h11 : ConLeche.ensureSortCore μ false env 0 sty = .ok u) :
+    ConLeche.checkConstantVal (ConLeche.pureOps μ) env c a ar aq = .ok () := by
   simp only [ConLeche.checkConstantVal, ConLeche.fueledOps, h1, h3, h3r, h3q, h3s, h4, h5,
     h6, h8, h9, h10, h11, Option.isSome_none, Bool.false_eq_true, ite_false,
     ite_true, bind, Except.bind, pure, Except.pure]
@@ -285,8 +285,7 @@ theorem checkConstantVal_bridge {env : Env}
     (hck0 : CheckOK false env fe s) (henv : EnvWF env)
     (hcv : Frontend.denoteCV s.store cv = some c) {allowOp allowReduce allowSorry : Bool}
     (hrun : checkConstantVal .verified fe cv allowOp allowReduce allowSorry s = .ok ((), s')) :
-    CoreStep env fe s s' ∧ ∃ F,
-      ConLeche.checkConstantVal (ConLeche.fueledOps .verified F) env c allowOp allowReduce
+    CoreStep env fe s s' ∧ ConLeche.checkConstantVal (ConLeche.pureOps .verified) env c allowOp allowReduce
         allowSorry = .ok () := by
   obtain ⟨hnm, hlps, hty⟩ := denoteCV_inv hcv
   have hknot := hk.knot env fe henv
@@ -449,7 +448,7 @@ theorem checkConstantVal_bridge {env : Env}
       t.pins = s9.pins ∧
       Core.SimE (ConLeche.inferTypeCore .verified false env) 0 c.type t.store r)
     rfl g10r (hknot.infer s9 0 cv.type c.type hck9 hty9 hws)
-  obtain ⟨w, hw10, hwsw, F10, hF10⟩ := hsim10
+  obtain ⟨w, hw10, hwsw, hF10⟩ := hsim10
   -- 9. the sort test
   obtain ⟨u, s11, g11r, r17⟩ := AM.bind_ok r16
   obtain ⟨hck11, hx11, hp11, hsim11⟩ := AM.of_run (P := fun t => t = s10)
@@ -457,7 +456,7 @@ theorem checkConstantVal_bridge {env : Env}
       t.pins = s10.pins ∧
       SimL (ConLeche.ensureSortCore .verified false env) 0 w t.store r)
     rfl g11r (hsortS s10 0 stype w hck10 hw10 hwsw)
-  obtain ⟨uu, huu, F11, hF11⟩ := hsim11
+  obtain ⟨uu, huu, hF11⟩ := hsim11
   -- 10. the answer: the run ENDS at the sort test
   obtain ⟨-, rfl⟩ := AM.pure_ok r17
   -- the frame
@@ -469,11 +468,11 @@ theorem checkConstantVal_bridge {env : Env}
     rw [hp11, hp10, h9p, h8p, h6p, h5p, hp02]
   have hle10 : F10 ≤ max F10 F11 := Nat.le_max_left F10 F11
   have hle11 : F11 ≤ max F10 F11 := Nat.le_max_right F10 F11
-  refine ⟨⟨hck11, hext, hpins⟩, max F10 F11, ?_⟩
+  refine ⟨⟨hck11, hext, hpins⟩, ?_⟩
   exact checkConstantVal_pure hfindP hopP hredP hsorP hshapeP hnodP hlbbP hfvP
     hlpdP hcrP
-    (ConLeche.inferTypeCore_mono hle10 hF10)
-    (ConLeche.ensureSortCore_mono hle11 hF11)
+    (hF10)
+    (hF11)
 
 /-- con-leche: ConLeche/Verify/Cached/BridgeCS1.lean:43 checkConstantValS_sim —
 `checkConstantVal_bridge` at the fold's invariant, which is what the seven
@@ -484,17 +483,16 @@ theorem checkConstantVal_bridge_of_fold {env : Env}
     (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
     {allowOp allowReduce allowSorry : Bool}
     (hrun : checkConstantVal .verified fe cv allowOp allowReduce allowSorry s = .ok ((), s')) :
-    CoreStep env fe s s' ∧ ∃ F,
-      ConLeche.checkConstantVal (ConLeche.fueledOps .verified F) env c allowOp allowReduce
+    CoreStep env fe s s' ∧ ConLeche.checkConstantVal (ConLeche.pureOps .verified) env c allowOp allowReduce
         allowSorry = .ok () :=
   checkConstantVal_bridge hk hok.check hok.envWF hcv hrun
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:279 checkConstantVal_datF —
 one fuel for the front door, through con-leche's own monotone family. -/
 theorem checkConstantVal_mono {μ : CheckMode} {env : Env} {c : ConstantVal}
-    {a ar aq : Bool} {F F' : Nat} (hle : F ≤ F')
-    (h : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c a ar aq = .ok ()) :
-    ConLeche.checkConstantVal (ConLeche.fueledOps μ F') env c a ar aq = .ok () := by
+    {a ar aq : Bool} {: Nat} (hle : F ≤ F')
+    (h : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c a ar aq = .ok ()) :
+    ConLeche.checkConstantVal (ConLeche.pureOps μ) env c a ar aq = .ok () := by
   rw [← ConLeche.checkConstantVal_datF (mode := μ)] at h ⊢
   exact (ConLeche.checkConstantVal (ConLeche.fueledOpsM μ) env c a ar aq).property hle h
 

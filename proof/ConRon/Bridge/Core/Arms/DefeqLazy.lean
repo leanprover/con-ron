@@ -5,7 +5,7 @@ con-leche's definitional equality follows the official `is_def_eq_core`
 (DESIGN `### Task #109`); this module holds one spec per twin function of
 the part between the cheap head normalization and the stuck comparison,
 each relating `Arena/Core.lean`'s function to con-leche's at
-`pureFns .verified eager env F` with the frame (`CheckOK`, `Ext`, pins) and the answer
+`pureFns .verified eager env` with the frame (`CheckOK`, `Ext`, pins) and the answer
 in the eventual form `Ev` (`Arms/DefeqBase.lean`):
 
 | twin function | spec | answer relation |
@@ -31,7 +31,6 @@ import ConRon.Bridge.ExprOps.Walks
 import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.Core.Memo
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
@@ -54,7 +53,7 @@ variable {mode : CheckMode} {eager : Bool} {env : Env}
 /-- con-leche: ConLeche/Kernel/Core.lean:1478-1515 quickDefEq — a pair that is
 not one of the four easy kinds (two sorts, two literals, two `∀`s, two `λ`s)
 answers `none`. -/
-theorem quickDefEq_none {r : CoreFns CheckM} {d : Nat} {x y : Expr}
+theorem quickDefEq_none {r : CoreFns} {d : Nat} {x y : Expr}
     (hne : (x == y) = false)
     (h : ¬ (exprTag x = exprTag y ∧ (exprTag x = ETag.sort ∨
       exprTag x = ETag.lit ∨ exprTag x = ETag.forallE ∨ exprTag x = ETag.lam))) :
@@ -78,9 +77,9 @@ theorem qd_none_exit (hok : CheckOK eager env fe s₀) (hne : (x == y) = false)
     ⦃fun s => s = s₀⦄ (pure none : AM (Option Bool))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d x y
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d x y
           = .ok o); ⊤⦄ :=
-  triple_pure_post ⟨hok, Ext.refl _, rfl, ⟨0, fun _ _ => quickDefEq_none hne h⟩⟩
+  triple_pure_post ⟨hok, Ext.refl _, rfl, (quickDefEq_none hne h)⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1478-1515 quickDefEq — **two sorts**:
 the level comparison. -/
@@ -95,7 +94,7 @@ theorem qdArm_sort (u v : LIdx) (lu lv : ConLeche.Level)
         pure (some ok))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d
           (.sort lu) (.sort lv) = .ok o); ⊤⦄ := by
   refine triple_seq (lvlEq?_spec s₀ u v hok) ?_
   rintro o s2 ⟨hok2, hst2, hp2, lu', lv', hu', hv', rfl⟩
@@ -107,12 +106,12 @@ theorem qdArm_sort (u v : LIdx) (lu lv : ConLeche.Level)
     exact triple_seq (Q := fun _ _ => False) triple_fail (fun _ _ h => h.elim)
   | some b =>
     exact triple_pure_post ⟨hok2, by rw [hst2]; exact Ext.refl _, hp2,
-      ⟨0, fun _ _ => by
+      (by
         dsimp only
         unfold ConLeche.quickDefEq
         rw [ite_eq_right (by simp [hne])]
         simp only [ConLeche.liftFueled, ho, bind, Except.bind, pure,
-          Except.pure]⟩⟩
+          Except.pure])⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1478-1515 quickDefEq — **two
 literals**: the literal comparison. -/
@@ -121,10 +120,10 @@ theorem qdArm_lit {l₁ l₂ : ConLeche.Literal} (hok : CheckOK eager env fe s�
     ⦃fun s => s = s₀⦄ (pure (some (l₁ == l₂)) : AM (Option Bool))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d
           (.lit l₁) (.lit l₂) = .ok o); ⊤⦄ :=
-  triple_pure_post ⟨hok, Ext.refl _, rfl, ⟨0, fun _ _ => by
-    dsimp only; unfold ConLeche.quickDefEq; rw [ite_eq_right (by simp [hne])]; rfl⟩⟩
+  triple_pure_post ⟨hok, Ext.refl _, rfl, (by
+    dsimp only; unfold ConLeche.quickDefEq; rw [ite_eq_right (by simp [hne])]; rfl)⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1487-1509 quickDefEq — **two binders
 of a kind** (`Expr.binderOf lam`): `defeqBinders` at its budget from the empty
@@ -144,7 +143,7 @@ theorem qdArm_binders (hsim : KnotSpec eager env fe fuel) (lam : Bool)
         pure (some ok))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d
           (Expr.binderOf lam t₁ c₁) (Expr.binderOf lam t₂ c₂) = .ok o); ⊤⦄ := by
   rw [wscoped_binderOf] at hwa hwb
   have hvec : ExprOps.InstLVec s₀.store #[] [] := rfl
@@ -159,8 +158,8 @@ theorem qdArm_binders (hsim : KnotSpec eager env fe fuel) (lam : Bool)
   rw [hbf] at hF
   refine triple_pure_post ⟨hok1, hx1, hp1,
     Ev.of_mono (p := fun F => ConLeche.defeqBinders .verified
-      (ConLeche.pureFns .verified eager env F) lam ConLeche.bindersFuel d [] t₁ c₁ t₂ c₂ = .ok ok)
-      (fun hle h => defeqBindersFueled_mono hle h) hF |>.imp fun F h => ?_⟩
+      (ConLeche.pureFns .verified eager env) lam ConLeche.bindersFuel d [] t₁ c₁ t₂ c₂ = .ok ok)
+      (fun hle h => h) hF |>.imp fun F h => ?_⟩
   cases lam <;> simp only [Expr.binderOf] at hne ⊢ <;> unfold ConLeche.quickDefEq <;>
     simp [hne, h, bind, Except.bind, pure, Except.pure]
 
@@ -181,7 +180,7 @@ theorem qdArm_forallE (hsim : KnotSpec eager env fe fuel)
         pure (some ok))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d
           (.forallE t₁ c₁) (.forallE t₂ c₂) = .ok o); ⊤⦄ :=
   qdArm_binders hsim false ty₁ bd₁ ty₂ bd₂ t₁ c₁ t₂ c₂ hok h1 h2 h3 h4 hwa hwb hne
 
@@ -202,7 +201,7 @@ theorem qdArm_lam (hsim : KnotSpec eager env fe fuel)
         pure (some ok))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d
           (.lam t₁ c₁) (.lam t₂ c₂) = .ok o); ⊤⦄ :=
   qdArm_binders hsim true ty₁ bd₁ ty₂ bd₂ t₁ c₁ t₂ c₂ hok h1 h2 h3 h4 hwa hwb hne
 
@@ -219,16 +218,16 @@ theorem quickDefEq_spec {fe : IFEnv} {fuel : Nat}
     ⦃fun s => s = s₀⦄ ConRon.Arena.quickDefEq .verified (coreKnot .verified eager fe id fuel) d a b
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d x y
+        Ev (fun F => ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d x y
           = .ok o); ⊤⦄ := by
   have hwf := hok.state.wf
   unfold ConRon.Arena.quickDefEq
   rw [beq_of_denoteE hwf hx hy]
   split
   · rename_i hab
-    exact triple_pure_post ⟨hok, Ext.refl _, rfl, ⟨0, fun _ _ => by
+    exact triple_pure_post ⟨hok, Ext.refl _, rfl, (by
       dsimp only
-      unfold ConLeche.quickDefEq; rw [ite_eq_left hab]; rfl⟩⟩
+      unfold ConLeche.quickDefEq; rw [ite_eq_left hab]; rfl)⟩
   rename_i hab
   have hne : (x == y) = false := by simpa using hab
   simp only [tag_of_denote hwf hx, tag_of_denote hwf hy]
@@ -542,7 +541,7 @@ theorem defeqOffset_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     ⦃fun s => s = s₀⦄ ConRon.Arena.defeqOffset (coreKnot .verified eager fe id fuel) d a b
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        Ev (fun F => ConLeche.defeqOffset (ConLeche.pureFns .verified eager env F) d x y
+        Ev (fun F => ConLeche.defeqOffset (ConLeche.pureFns .verified eager env) d x y
           = .ok o); ⊤⦄ := by
   have hwf := hok.state.wf
   unfold ConRon.Arena.defeqOffset
@@ -554,14 +553,14 @@ theorem defeqOffset_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
   subst s1
   split
   · rename_i hz
-    exact triple_pure_post ⟨hok, Ext.refl _, rfl, ⟨0, fun _ _ => by
-      dsimp only; unfold ConLeche.defeqOffset; rw [ite_eq_left hz]; rfl⟩⟩
+    exact triple_pure_post ⟨hok, Ext.refl _, rfl, (by
+      dsimp only; unfold ConLeche.defeqOffset; rw [ite_eq_left hz]; rfl)⟩
   rename_i hz
   rw [tag_of_denote hwf hx, tag_of_denote hwf hy, exprTag_lit, exprTag_lit]
   split
   · rename_i hl
-    exact triple_pure_post ⟨hok, Ext.refl _, rfl, ⟨0, fun _ _ => by
-      dsimp only; unfold ConLeche.defeqOffset; rw [ite_eq_right hz, ite_eq_left hl]; rfl⟩⟩
+    exact triple_pure_post ⟨hok, Ext.refl _, rfl, (by
+      dsimp only; unfold ConLeche.defeqOffset; rw [ite_eq_right hz, ite_eq_left hl]; rfl)⟩
   rename_i hl
   refine triple_seq (natPred?_spec s₀ a x hok hx) ?_
   rintro o1 s1 ⟨hok1, hx1, hp1, ho1⟩
@@ -596,13 +595,13 @@ theorem defeqOffset_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       dsimp only
       refine triple_seq (hsim.defeq s2 d p q px qy hok2 (denote_ext hdp hx2) hdq
         (natPred?_WScoped hpx hwx) (natPred?_WScoped hqy hwy)) ?_
-      rintro ok s3 ⟨hok3, hx3, hp3, F3, hF3⟩
+      rintro ok s3 ⟨hok3, hx3, hp3, hF3⟩
       exact triple_pure_post ⟨hok3, (hx1.trans hx2).trans hx3,
-        hp3.trans (hp2.trans hp1), ⟨F3, fun F hF => by
+        hp3.trans (hp2.trans hp1), ⟨fun _ => by
           dsimp only
           unfold ConLeche.defeqOffset
           rw [ite_eq_right hz, ite_eq_right hl, hpx, hqy]
-          simp only [ConLeche.defeq_def, ConLeche.isDefEqCore_mono hF hF3, bind,
+          simp only [ConLeche.defeq_def, hF3, bind,
             Except.bind, pure, Except.pure]⟩⟩
 
 end Offsets
@@ -645,7 +644,7 @@ theorem tryUnfoldProjApp_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         ∃ v, denoteEO s'.store o = some v ∧ (∀ z, v = some z → Expr.WScoped d z) ∧
-          Ev (fun F => ConLeche.tryUnfoldProjApp (ConLeche.pureFns .verified eager env F) d x
+          Ev (fun F => ConLeche.tryUnfoldProjApp (ConLeche.pureFns .verified eager env) d x
             = .ok v); ⊤⦄ := by
   unfold ConRon.Arena.tryUnfoldProjApp
   refine triple_seq (headIsProj_spec s₀ e x hok hx) ?_
@@ -654,15 +653,15 @@ theorem tryUnfoldProjApp_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
   split
   · rename_i hh
     refine triple_seq (hsim.whnfCore (c := false) s₀ d e x hok hx hwx) ?_
-    rintro e' s1 ⟨hok1, hx1, hp1, v, hv, hwv, F1, hF1⟩
-    have hE : Ev (fun F => ConLeche.whnfCore .verified eager env F d x false = .ok v) :=
-      Ev.of_mono (fun hle h => ConLeche.whnfCore_mono hle h) ⟨F1, hF1⟩
+    rintro e' s1 ⟨hok1, hx1, hp1, v, hv, hwv, hF1⟩
+    have hE : Ev (fun F => ConLeche.whnfCore .verified eager env d x false = .ok v) :=
+      ⟨hF1⟩
     have hbeq := beq_of_denoteE hok1.state.wf hv (denote_ext hx hx1)
     split
     · rename_i heq
       rw [hbeq] at heq
       exact triple_pure_post ⟨hok1, hx1, hp1, none, rfl, (fun _ h => nomatch h),
-        hE.imp fun F hF => by
+        hE.imp fun _ => by
           unfold ConLeche.tryUnfoldProjApp
           simp only [hh, ite_true, ConLeche.whnfCore_def, hF, heq, bind,
             Except.bind, pure, Except.pure]⟩
@@ -670,14 +669,14 @@ theorem tryUnfoldProjApp_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       rw [hbeq] at heq
       exact triple_pure_post ⟨hok1, hx1, hp1, some v, by simp [denoteEO, hv],
         (fun _ h => by cases h; exact hwv),
-        hE.imp fun F hF => by
+        hE.imp fun _ => by
           unfold ConLeche.tryUnfoldProjApp
           simp only [hh, ite_true, ConLeche.whnfCore_def, hF, heq, bind,
             Except.bind, pure, Except.pure, Bool.false_eq_true, ite_false]⟩
   · rename_i hh
     exact triple_pure_post ⟨hok, Ext.refl _, rfl, none, rfl, (fun _ h => nomatch h),
-      ⟨0, fun _ _ => by
-        dsimp only; unfold ConLeche.tryUnfoldProjApp; rw [ite_eq_right hh]; rfl⟩⟩
+      (by
+        dsimp only; unfold ConLeche.tryUnfoldProjApp; rw [ite_eq_right hh]; rfl)⟩
 
 end ProjHeads
 
@@ -709,19 +708,19 @@ theorem deltaQuick_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         ∃ v, DSRel s'.store d o v ∧
-          Ev (fun F => ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env F) d x y
+          Ev (fun F => ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env) d x y
             = .ok v); ⊤⦄ := by
   unfold ConRon.Arena.deltaQuick
   refine triple_seq (quickDefEq_spec hsim d s₀ a b x y hok hx hy hwx hwy) ?_
   rintro q s1 ⟨hok1, hx1, hp1, hq⟩
   have fin : ∀ (o : DeltaStepA) (v : DeltaStep), DSRel s1.store d o v →
-      (∀ F, ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env F) d x y = .ok q →
-        ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env F) d x y = .ok v) →
+      (ConLeche.quickDefEq .verified (ConLeche.pureFns .verified eager env) d x y = .ok q →
+        ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env) d x y = .ok v) →
       ⦃fun s => s = s1⦄ (pure o : AM DeltaStepA)
       ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         ∃ v, DSRel s'.store d o v ∧
-          Ev (fun F => ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env F) d x y
+          Ev (fun F => ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env) d x y
             = .ok v); ⊤⦄ := fun o v hr hv =>
     triple_pure_post ⟨hok1, hx1, hp1, v, hr, hq.imp fun F h => hv F h⟩
   rcases q with _ | _ | _
@@ -767,7 +766,7 @@ theorem ds_quick_exit (hsim : KnotSpec eager env fe fuel) (p q : EIdx) (u w : Ex
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
     (hred : Ev (fun F => P F =
-      ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env F) d u w)) :
+      ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env) d u w)) :
     ⦃fun s' => s' = s⦄ ConRon.Arena.deltaQuick .verified (coreKnot .verified eager fe id fuel) d p q
     ⦃fun o s' => DSPost eager env fe s₀ d P o s'; ⊤⦄ := by
   refine triple_mono (deltaQuick_spec hsim d s p q u w hok hp hq hwu hww) ?_
@@ -783,16 +782,16 @@ theorem ds_whnf_quick_exit_l (hsim : KnotSpec eager env fe fuel) (p q : EIdx)
     (hps : s.pins = s₀.pins) (hp : denoteE s.store p = some u)
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
-    (hred : Ev (fun F => ∀ u₃, ConLeche.whnfCore .verified eager env F d u true = .ok u₃ →
-      P F = ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env F) d u₃ w)) :
+    (hred : Ev (fun F => ∀ u₃, ConLeche.whnfCore .verified eager env d u true = .ok u₃ →
+      P F = ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env) d u₃ w)) :
     ⦃fun s' => s' = s⦄ (do
         let p₃ ← (coreKnot .verified eager fe id fuel).whnfCore true d p
         ConRon.Arena.deltaQuick .verified (coreKnot .verified eager fe id fuel) d p₃ q)
     ⦃fun o s' => DSPost eager env fe s₀ d P o s'; ⊤⦄ := by
   refine triple_seq (hsim.whnfCore (c := true) s d p u hok hp hwu) ?_
-  rintro p₃ s1 ⟨hok1, hx1, hp1, u₃, hd3, hw3, F1, hF1⟩
-  have hW : Ev (fun F => ConLeche.whnfCore .verified eager env F d u true = .ok u₃) :=
-    Ev.of_mono (fun hle h => ConLeche.whnfCore_mono hle h) ⟨F1, hF1⟩
+  rintro p₃ s1 ⟨hok1, hx1, hp1, u₃, hd3, hw3, hF1⟩
+  have hW : Ev (fun F => ConLeche.whnfCore .verified eager env d u true = .ok u₃) :=
+    ⟨hF1⟩
   exact ds_quick_exit hsim p₃ q u₃ w hok1 (hxs.trans hx1) (hp1.trans hps) hd3
     (denote_ext hq hx1) hw3 hww ((hred.and hW).imp fun _ ⟨h1, h2⟩ => h1 u₃ h2)
 
@@ -803,16 +802,16 @@ theorem ds_whnf_quick_exit_r (hsim : KnotSpec eager env fe fuel) (p q : EIdx)
     (hps : s.pins = s₀.pins) (hp : denoteE s.store p = some u)
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
-    (hred : Ev (fun F => ∀ w₃, ConLeche.whnfCore .verified eager env F d w true = .ok w₃ →
-      P F = ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env F) d u w₃)) :
+    (hred : Ev (fun F => ∀ w₃, ConLeche.whnfCore .verified eager env d w true = .ok w₃ →
+      P F = ConLeche.deltaQuick .verified (ConLeche.pureFns .verified eager env) d u w₃)) :
     ⦃fun s' => s' = s⦄ (do
         let q₃ ← (coreKnot .verified eager fe id fuel).whnfCore true d q
         ConRon.Arena.deltaQuick .verified (coreKnot .verified eager fe id fuel) d p q₃)
     ⦃fun o s' => DSPost eager env fe s₀ d P o s'; ⊤⦄ := by
   refine triple_seq (hsim.whnfCore (c := true) s d q w hok hq hww) ?_
-  rintro q₃ s1 ⟨hok1, hx1, hp1, w₃, hd3, hw3, F1, hF1⟩
-  have hW : Ev (fun F => ConLeche.whnfCore .verified eager env F d w true = .ok w₃) :=
-    Ev.of_mono (fun hle h => ConLeche.whnfCore_mono hle h) ⟨F1, hF1⟩
+  rintro q₃ s1 ⟨hok1, hx1, hp1, w₃, hd3, hw3, hF1⟩
+  have hW : Ev (fun F => ConLeche.whnfCore .verified eager env d w true = .ok w₃) :=
+    ⟨hF1⟩
   exact ds_quick_exit hsim p q₃ u w₃ hok1 (hxs.trans hx1) (hp1.trans hps)
     (denote_ext hp hx1) hd3 hwu hw3 ((hred.and hW).imp fun _ ⟨h1, h2⟩ => h1 w₃ h2)
 
@@ -852,12 +851,12 @@ theorem ds_try_seq (hsim : KnotSpec eager env fe fuel) (e : EIdx) (u : Expr)
     (hsome : ∀ (s' : AState) (e₂ : EIdx) (u₂ : Expr),
       CheckOK eager env fe s' → Ext s.store s'.store → s'.pins = s.pins →
       denoteE s'.store e₂ = some u₂ → Expr.WScoped d u₂ →
-      Ev (fun F => ConLeche.tryUnfoldProjApp (ConLeche.pureFns .verified eager env F) d u
+      Ev (fun F => ConLeche.tryUnfoldProjApp (ConLeche.pureFns .verified eager env) d u
         = .ok (some u₂)) →
       ⦃fun t => t = s'⦄ f (some e₂) ⦃fun r t => DSPost eager env fe s₀ d P r t; ⊤⦄)
     (hnone : ∀ (s' : AState), CheckOK eager env fe s' →
       Ext s.store s'.store → s'.pins = s.pins →
-      Ev (fun F => ConLeche.tryUnfoldProjApp (ConLeche.pureFns .verified eager env F) d u
+      Ev (fun F => ConLeche.tryUnfoldProjApp (ConLeche.pureFns .verified eager env) d u
         = .ok none) →
       ⦃fun t => t = s'⦄ f none ⦃fun r t => DSPost eager env fe s₀ d P r t; ⊤⦄) :
     ⦃fun t => t = s⦄
@@ -889,7 +888,7 @@ theorem lazyDeltaStep_spec {fe : IFEnv} {fuel : Nat} (henv : ConLeche.EnvWF env)
     ⦃fun s => s = s₀⦄
       ConRon.Arena.lazyDeltaStep .verified (coreKnot .verified eager fe id fuel) fe d a b
     ⦃fun o s' => DSPost eager env fe s₀ d
-      (fun F => ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env F) env d x y)
+      (fun F => ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env) env d x y)
       o s'; ⊤⦄ := by
   unfold ConRon.Arena.lazyDeltaStep
   refine triple_seq (unfoldableHead_spec s₀ a x hok hx) ?_
@@ -904,8 +903,8 @@ theorem lazyDeltaStep_spec {fe : IFEnv} {fuel : Nat} (henv : ConLeche.EnvWF env)
   cases hua : ConLeche.unfoldableHead env x <;>
     cases hub : ConLeche.unfoldableHead env y
   · -- neither unfolds
-    exact ds_pure_exit (v := .unknown) hok3 hx03 hp03 trivial ⟨0, fun _ _ => by
-      dsimp only; unfold ConLeche.lazyDeltaStep; rw [hua, hub]; rfl⟩
+    exact ds_pure_exit (v := .unknown) hok3 hx03 hp03 trivial (by
+      dsimp only; unfold ConLeche.lazyDeltaStep; rw [hua, hub]; rfl)
   · -- only the right unfolds: the left's projection application first
     refine ds_try_seq hsim a x _ hok3 hx3 hwx ?_ ?_
     · intro s' a₂ u₂ hok' hx' hp' hd₂ hw₂ hT
@@ -1008,7 +1007,7 @@ theorem lazyDeltaStep_spec {fe : IFEnv} {fuel : Nat} (henv : ConLeche.EnvWF env)
         ⦃fun sp s' => CheckOK eager env fe s' ∧ Ext s6.store s'.store ∧
           s'.pins = s6.pins ∧
           Ev (fun F => (if c = true then ConLeche.defeqSpine
-            (ConLeche.pureFns .verified eager env F) env d x y else pure false)
+            (ConLeche.pureFns .verified eager env) env d x y else pure false)
             = (.ok sp : CheckM Bool)); ⊤⦄ := by
       intro c
       cases c
@@ -1016,8 +1015,8 @@ theorem lazyDeltaStep_spec {fe : IFEnv} {fuel : Nat} (henv : ConLeche.EnvWF env)
       · refine triple_mono (defeqSpine_spec hsim s6 d a b x y hok6 hx6 hy6 hwx hwy) ?_
         rintro sp s7 ⟨hok7, hx7, hp7, hspF⟩
         exact ⟨hok7, hx7, hp7, Ev.of_mono (p := fun F => ConLeche.defeqSpine
-          (ConLeche.pureFns .verified eager env F) env d x y = .ok sp)
-          (fun hle h => defeqSpineFueled_mono hle h) hspF⟩
+          (ConLeche.pureFns .verified eager env) env d x y = .ok sp)
+          (fun hle h => h) hspF⟩
     dsimp only
     refine triple_ite_bind ?_
     refine triple_seq (hsp _) ?_
@@ -1038,10 +1037,10 @@ theorem lazyDeltaStep_spec {fe : IFEnv} {fuel : Nat} (henv : ConLeche.EnvWF env)
           refine triple_seq (hsim.whnfCore (c := true) t1 d b₂ w₂ hokt1
             (denote_ext hd₂' hxt1) hw₂') ?_
           rintro b₃ t2 ⟨hokt2, hxt2, hpt2, w₃, hdw₃, hww₃, Fb, hFb⟩
-          have hWa : Ev (fun F => ConLeche.whnfCore .verified eager env F d u₂ true = .ok u₃) :=
-            Ev.of_mono (fun hle h => ConLeche.whnfCore_mono hle h) ⟨Fa, hFa⟩
-          have hWb : Ev (fun F => ConLeche.whnfCore .verified eager env F d w₂ true = .ok w₃) :=
-            Ev.of_mono (fun hle h => ConLeche.whnfCore_mono hle h) ⟨Fb, hFb⟩
+          have hWa : Ev (fun F => ConLeche.whnfCore .verified eager env d u₂ true = .ok u₃) :=
+            ⟨Fa, hFa⟩
+          have hWb : Ev (fun F => ConLeche.whnfCore .verified eager env d w₂ true = .ok w₃) :=
+            ⟨Fb, hFb⟩
           exact ds_quick_exit hsim a₃ b₃ u₃ w₃ hokt2
             ((((hx07.trans hx').trans hx'').trans hxt1).trans hxt2)
             (hpt2.trans (hpt1.trans (hp''.trans (hp'.trans hp07))))
@@ -1112,7 +1111,7 @@ theorem lazyDeltaReduction_spec {fe : IFEnv} {fuel : Nat}
           s'.pins = s₀.pins ∧
           ∃ v, LRRel s'.store d o v ∧
             Ev (fun F => ConLeche.lazyDeltaReduction .verified eager
-              (ConLeche.pureFns .verified eager env F) env d n x y = .ok v); ⊤⦄
+              (ConLeche.pureFns .verified eager env) env d n x y = .ok v); ⊤⦄
   | 0, s₀, a, b, x, y, _, _, _, _, _ => by
     rw [ConRon.Arena.lazyDeltaReduction]
     exact triple_fail
@@ -1146,9 +1145,9 @@ theorem lazyDeltaReduction_spec {fe : IFEnv} {fuel : Nat}
       dsimp only
       refine triple_seq (hsim.defeq s3 d a₂ b z y hok3 hz (denote_ext hdy2 hx3)
         (hwv1 z rfl) hwy) ?_
-      rintro v s4 ⟨hok4, hx4, hp4, F4, hF4⟩
-      have hD : Ev (fun F => ConLeche.isDefEqCore .verified eager env F d z y = .ok v) :=
-        Ev.of_mono (fun hle h => ConLeche.isDefEqCore_mono hle h) ⟨F4, hF4⟩
+      rintro v s4 ⟨hok4, hx4, hp4, hF4⟩
+      have hD : Ev (fun F => ConLeche.isDefEqCore .verified eager env d z y = .ok v) :=
+        ⟨hF4⟩
       exact triple_pure_post ⟨hok4, hx03.trans hx4, hp4.trans hp03, .verdict v, rfl,
         ((hO.and hN1).and hD).imp fun F ⟨⟨h1, h2⟩, h3⟩ => by
           rw [ConLeche.lazyDeltaReduction]
@@ -1172,9 +1171,9 @@ theorem lazyDeltaReduction_spec {fe : IFEnv} {fuel : Nat}
       dsimp only
       refine triple_seq (hsim.defeq s4 d a b₂ x z hok4 hdx4 hz hwx
         (hwv2 z rfl)) ?_
-      rintro v s5 ⟨hok5, hx5, hp5, F5, hF5⟩
-      have hD : Ev (fun F => ConLeche.isDefEqCore .verified eager env F d x z = .ok v) :=
-        Ev.of_mono (fun hle h => ConLeche.isDefEqCore_mono hle h) ⟨F5, hF5⟩
+      rintro v s5 ⟨hok5, hx5, hp5, hF5⟩
+      have hD : Ev (fun F => ConLeche.isDefEqCore .verified eager env d x z = .ok v) :=
+        ⟨hF5⟩
       exact triple_pure_post ⟨hok5, hx04.trans hx5, hp5.trans hp04, .verdict v, rfl,
         (((hO.and hN1).and hN2).and hD).imp fun F ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ => by
           rw [ConLeche.lazyDeltaReduction]
@@ -1192,20 +1191,20 @@ theorem lazyDeltaReduction_spec {fe : IFEnv} {fuel : Nat}
     rintro st s5 ⟨hok5, hx5, hp5, w, hr, hS⟩
     have hx05 := hx04.trans hx5
     have hp05 : s5.pins = s₀.pins := hp5.trans hp04
-    have hpre : ∀ F, ConLeche.defeqOffset (ConLeche.pureFns .verified eager env F) d x y
+    have hpre : ConLeche.defeqOffset (ConLeche.pureFns .verified eager env) d x y
           = .ok none →
         (if (eager || !x.hasFvar && !y.hasFvar) = true then
-          ConLeche.reduceNat (ConLeche.pureFns .verified eager env F) env d x
+          ConLeche.reduceNat (ConLeche.pureFns .verified eager env) env d x
           else pure none) = (.ok none : CheckM (Option Expr)) →
         (if (eager || !x.hasFvar && !y.hasFvar) = true then
-          ConLeche.reduceNat (ConLeche.pureFns .verified eager env F) env d y
+          ConLeche.reduceNat (ConLeche.pureFns .verified eager env) env d y
           else pure none) = (.ok none : CheckM (Option Expr)) →
-        ConLeche.lazyDeltaReduction .verified eager (ConLeche.pureFns .verified eager env F) env d (n + 1)
+        ConLeche.lazyDeltaReduction .verified eager (ConLeche.pureFns .verified eager env) env d (n + 1)
           x y =
-        (ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env F) env d x y >>=
+        (ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env) env d x y >>=
           fun r => match r with
             | .cont a' b' => ConLeche.lazyDeltaReduction .verified eager
-                (ConLeche.pureFns .verified eager env F) env d n a' b'
+                (ConLeche.pureFns .verified eager env) env d n a' b'
             | .eq => pure (.verdict true)
             | .diff => pure (.verdict false)
             | .unknown => pure (.unknown x y)) := by
@@ -1226,25 +1225,25 @@ theorem lazyDeltaReduction_spec {fe : IFEnv} {fuel : Nat}
       rintro o s6 ⟨hok6, hx6, hp6, v, hrv, hL⟩
       exact ⟨hok6, hx05.trans hx6, hp6.trans hp05, v, hrv,
         ((hP.and hS).and hL).imp fun F ⟨⟨h1, h2⟩, h3⟩ => by
-          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env F) env d x y
+          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env) env d x y
             = _ from h2]; exact h3⟩
     · -- `eq`
       exact triple_pure_post ⟨hok5, hx05, hp05, .verdict true, rfl,
         (hP.and hS).imp fun F ⟨h1, h2⟩ => by
-          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env F) env d
+          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env) env d
             x y = _ from h2]
           rfl⟩
     · -- `diff`
       exact triple_pure_post ⟨hok5, hx05, hp05, .verdict false, rfl,
         (hP.and hS).imp fun F ⟨h1, h2⟩ => by
-          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env F) env d
+          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env) env d
             x y = _ from h2]
           rfl⟩
     · -- `unknown`: the pair the loop got stuck on
       exact triple_pure_post ⟨hok5, hx05, hp05, .unknown x y,
         ⟨denote_ext hx hx05, denote_ext hy hx05, hwx, hwy⟩,
         (hP.and hS).imp fun F ⟨h1, h2⟩ => by
-          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env F) env d
+          rw [h1, show ConLeche.lazyDeltaStep .verified (ConLeche.pureFns .verified eager env) env d
             x y = _ from h2]
           rfl⟩
 

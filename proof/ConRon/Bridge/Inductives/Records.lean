@@ -21,7 +21,7 @@ of the foundation only (`Bridge/Rel.lean`).
 module
 
 import ConRon.Bridge.Rel
-public import ConLeche.Verify.BridgeDecl
+public import ConLeche.Verify.CheckDeclInv
 public import ConRon.Arena.Inductives.BlockShape
 public import ConRon.Arena.Frontend.Readback
 
@@ -38,15 +38,14 @@ open ConLeche ConRon.Arena ConRon.Bridge
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:39 bridgeRel — **the pure side
 succeeds with `v` at some fuel**.  At a `FueledM` computation this is
 monotone in the fuel, which is what makes it compose. -/
-@[expose] def FOk {α : Type} (p : FueledM α) (v : α) : Prop := ∃ F, p.val F = .ok v
+@[expose] def FOk {α : Type} (p : FueledM α) (v : α) : Prop := p.val F = .ok v
 
-theorem FOk.pure {α : Type} (a : α) : FOk (Pure.pure a : FueledM α) a := ⟨0, rfl⟩
+theorem FOk.pure {α : Type} (a : α) : FOk (Pure.pure a : FueledM α) a := rfl
 
 theorem FOk.bind {α β : Type} {x : FueledM α} {f : α → FueledM β} {a : α} {b : β}
     (hx : FOk x a) (hf : FOk (f a) b) : FOk (x >>= f) b := by
-  obtain ⟨F₁, h₁⟩ := hx
-  obtain ⟨F₂, h₂⟩ := hf
-  refine ⟨max F₁ F₂, ?_⟩
+  have h₁ := hx
+  have h₂ := hf
   rw [FueledM.atF_bind, x.property (Nat.le_max_left F₁ F₂) h₁]
   exact (f a).property (Nat.le_max_right F₁ F₂) h₂
 
@@ -72,28 +71,28 @@ theorem FOk.liftFueled {α : Type} {a : α} {w : String} :
 answer, as the Core tier's `SimE` states it, IS an `FOk` of the fueled
 operation. -/
 theorem FOk.whnf {μ : CheckMode} {env : Env} {d : Nat} {e v : Expr}
-    (h : ∃ F, ConLeche.whnf μ false env F d e = .ok v) :
+    (h : ConLeche.whnf μ false env d e = .ok v) :
     FOk ((fueledOpsM μ).whnf env d e) v := h
 
 theorem FOk.inferType {μ : CheckMode} {env : Env} {d : Nat} {e v : Expr}
-    (h : ∃ F, ConLeche.inferTypeCore μ false env F d e = .ok v) :
+    (h : ConLeche.inferTypeCore μ false env d e = .ok v) :
     FOk ((fueledOpsM μ).inferType env d e) v := h
 
 theorem FOk.isDefEq {μ : CheckMode} {env : Env} {d : Nat} {a b : Expr} {v : Bool}
-    (h : ∃ F, ConLeche.isDefEqCore μ false env F d a b = .ok v) :
+    (h : ConLeche.isDefEqCore μ false env d a b = .ok v) :
     FOk ((fueledOpsM μ).isDefEq env d a b) v := h
 
 theorem FOk.ensureSort {μ : CheckMode} {env : Env} {d : Nat} {e : Expr} {v : Level}
-    (h : ∃ F, ConLeche.ensureSortCore μ false env F d e = .ok v) :
+    (h : ConLeche.ensureSortCore μ false env d e = .ok v) :
     FOk ((fueledOpsM μ).ensureSort env d e) v := h
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean:1180 checkDeclKind_datF — the
 tier's conclusion in the shape `IndSpec` states. -/
 theorem FOk.checkDeclKind {μ : CheckMode} {pins : List NatOpPinSet} {env env' : Env}
     {d : Declaration} (h : FOk (ConLeche.checkDeclKind (fueledOpsM μ) pins env d) env') :
-    ∃ F, ConLeche.checkDeclKind (fueledOps μ F) pins env d = .ok env' := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, by rw [← checkDeclKind_datF]; exact hF⟩
+    ConLeche.checkDeclKind (pureOps μ) pins env d = .ok env' := by
+  have hF := h
+  exact ⟨by rw [← checkDeclKind_datF]; exact hF⟩
 
 /-! ## A generic list denotation, and its transport -/
 

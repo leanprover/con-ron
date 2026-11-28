@@ -50,9 +50,9 @@ relation for its hypothesis; the two are the same definition, so its
 
 /-- con-leche: ConLeche/Verify/SimI.lean:254 RelL — the level-valued answer
 relation of a core entry point. -/
-@[expose] def SimL (op : Nat → Nat → Expr → CheckM Level) (d : Nat) (e : Expr)
+@[expose] def SimL (op : Nat → Expr → CheckM Level) (d : Nat) (e : Expr)
     (st' : EStore) (r : LIdx) : Prop :=
-  ∃ u, denoteL st'.ls r = some u ∧ ∃ F, op F d e = .ok u
+  ∃ u, denoteL st'.ls r = some u ∧ op d e = .ok u
 
 /-! ## 2. The pure side's one step lemma
 
@@ -62,9 +62,9 @@ reduction loop lands on a sort.  con-leche's `ensureSort_def`
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1101-1107 ensureSort — the entry's
 only exit: `whnf` answered a sort, so `ensureSortCore` answers its level. -/
-theorem ensureSortCore_of_whnf {F d : Nat} {e : Expr} {l : Level}
-    (h : ConLeche.whnf mode eager env F d e = .ok (.sort l)) :
-    ConLeche.ensureSortCore mode eager env F d e = .ok l := by
+theorem ensureSortCore_of_whnf {d : Nat} {e : Expr} {l : Level}
+    (h : ConLeche.whnf mode eager env d e = .ok (.sort l)) :
+    ConLeche.ensureSortCore mode eager env d e = .ok l := by
   rw [← ConLeche.ensureSort_def]
   simp only [ConLeche.ensureSort, ConLeche.whnf_def] at h ⊢
   simp only [h, bind, Except.bind, pure, Except.pure]
@@ -77,9 +77,9 @@ theorem SimL.of_whnfSort {st : EStore} {r : EIdx} {u : LIdx} {d : Nat} {e : Expr
     (hs : SimE (ConLeche.whnf mode eager env) d e st r) (hwf : StoreWF st)
     (hv : st.view r = some (.sort u)) :
     SimL (ConLeche.ensureSortCore mode eager env) d e st u := by
-  obtain ⟨v, hd, _, F, hF⟩ := hs
+  obtain ⟨v, hd, _, hF⟩ := hs
   obtain ⟨l, rfl, hl⟩ := denote_sort_inv hwf hv hd
-  exact ⟨l, hl, F, ensureSortCore_of_whnf hF⟩
+  exact ⟨l, hl, ensureSortCore_of_whnf hF⟩
 grind_pattern [bridge_grind] SimL.of_whnfSort =>
   SimL (ConLeche.ensureSortCore mode eager env) d e st u, SimE (ConLeche.whnf mode eager env) d e st r
 

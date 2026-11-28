@@ -169,9 +169,9 @@ theorem CoreStep.congr_find {env : Env} {fe fe' : IFEnv}
 /-- con-leche: none — the LEVEL-valued answer relation, for `ensureSort`.
 `Bridge/Core/Knot.lean`'s `SimE` at a `Level` answer; no well-scopedness
 conjunct, because a level has no binder depth. -/
-@[expose] def SimL (op : Nat → Nat → Expr → CheckM Level) (d : Nat) (e : Expr)
+@[expose] def SimL (op : Nat → Expr → CheckM Level) (d : Nat) (e : Expr)
     (st' : EStore) (r : LIdx) : Prop :=
-  ∃ u, denoteL st'.ls r = some u ∧ ∃ F, op F d e = .ok u
+  ∃ u, denoteL st'.ls r = some u ∧ op d e = .ok u
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:56-58 ensureSortCore — **the
 seventh entry point, which is not a slot**.  `Bridge/Core/Knot.lean`'s
@@ -271,7 +271,7 @@ structure IndSpec : Prop where
     checkIndRoute fe block nP s = .ok (fe', s') →
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ∃ env' F,
-        ConLeche.checkDeclKind (ConLeche.fueledOps .verified F) pinsP env (.indDecl b nP)
+        ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
           = .ok env'
 
 end ConRon.Bridge

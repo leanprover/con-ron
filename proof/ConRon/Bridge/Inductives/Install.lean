@@ -971,7 +971,7 @@ theorem blockConstants_run {s s' : AState} {p : Arena.BlockShape} {pP : ConLeche
   simp only [RV] at hr
   subst hr
   have hp1 := dShape_ext p1.ext _ _ hp
-  obtain ⟨F, sF, kF, zF⟩ := AM.bind_ok z1
+  obtain ⟨sF, kF, zF⟩ := AM.bind_ok z1
   obtain ⟨pF, eF, hF⟩ := blockFormers_run p1.ok (p1.cframe.readL hrl) hp1 kF
   obtain ⟨R, s₂, k2, z2⟩ := AM.bind_ok zF
   have hpF := dShape_ext pF.ext _ _ hp1

@@ -932,7 +932,7 @@ theorem familyKeyCheck_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
       (denoteLs_ext hus c2.ext) hty k3
     have c23 := c2.trans c3
     have hcl : tyP.hasFvar = false := by
-      obtain ⟨F, hFt⟩ := hF1
+      have hFt := hF1
       rw [familyTelescope_datF] at hFt
       exact ConLeche.familyTelescope_hasFvar (fun _ _ _ hw he => whnf_WScoped henv F hw he) hFt
         (henv.consts _ (Env.find?_mem he)).1
@@ -1043,7 +1043,7 @@ theorem nestInstType_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
   obtain ⟨c2', tyCP, htyCP, hFt⟩ := familyTelescope_specF hk henv cv0 cvP caps0 capsP
     (Expr.WScoped.of_not_hasFvar hcl) _ s₂' tyC hok ⟨hcvP, hcapsP⟩ h4a
   have hclT : tyCP.hasFvar = false := by
-    obtain ⟨F, hFt'⟩ := hFt
+    have hFt' := hFt
     rw [familyTelescope_datF] at hFt'
     exact ConLeche.familyTelescope_hasFvar (fun _ _ _ hw he => whnf_WScoped henv F hw he) hFt' hcl
   obtain ⟨o, s₃, h5, h6⟩ := AM.bind_ok h4b
@@ -1694,7 +1694,7 @@ A constructor's field telescope through the walk at fuel `F` (con-leche's
 `nestFieldsS_sim`): the accumulators are the prefix of con-leche's lists, every
 walked domain well scoped at its own depth, the result at the depth past the
 fields. -/
-theorem nestFields_spec {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} {F : Nat}
+theorem nestFields_spec {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx}
     (hF : NestPosSpec env fe ctx ctxP F) (prog : List Arena.NestHole)
     (progP : List ConLeche.NestHole) (base : Nat) (err : ConLeche.CheckError) :
     ∀ (nF j : Nat) (cur : EIdx) (curP : Expr) (ns : Arena.NestState)

@@ -31,7 +31,6 @@ import ConRon.Bridge.Core.Walks.StrCtor
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.Owed
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.InferLemmas
 import ConRon.Bridge.Specs
@@ -60,9 +59,9 @@ theorem dqArm_stuck
     (hx₁ : Ext s₀.store s₁.store) (hp₁ : s₁.pins = s₀.pins)
     (hx : denoteE s₁.store a' = some x') (hy : denoteE s₁.store b' = some y')
     (hwx : Expr.WScoped d x') (hwy : Expr.WScoped d y')
-    (hred : ∀ F, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d x' y' =
-      ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env F) env d x' y')
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hred : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d x' y' =
+      ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env) env d x' y')
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       x' y' = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       ConRon.Arena.stuckIrrel (coreKnot .verified eager fe id fuel) fe d a' b'
@@ -82,13 +81,13 @@ theorem dqArm_etaL
     (hbd : denoteE s₁.store bd₁ = some c₁)
     (hy : denoteE s₁.store b' = some y')
     (hwx : Expr.WScoped d (.lam t₁ c₁)) (hwy : Expr.WScoped d y')
-    (hred : ∀ F, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hred : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
         (.lam t₁ c₁) y' =
-      (ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env F) env d t₁ c₁ y'
+      (ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env) env d t₁ c₁ y'
         >>= fun b => if b then pure true else
-          ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env F) env d
+          ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env) env d
             (.lam t₁ c₁) y'))
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.lam t₁ c₁) y' = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (do
@@ -100,9 +99,9 @@ theorem dqArm_etaL
   refine triple_seq (etaCert_spec hsim s₁ d ty₁ bd₁ b' t₁ c₁ y' hok hty hbd
     hy hwx hwy) ?_
   rintro e s2 ⟨hok2, hx2, hp2, he⟩
-  have hE : Ev (fun F => ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env F)
+  have hE : Ev (fun F => ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env)
       env d t₁ c₁ y' = .ok e) :=
-    Ev.of_mono (fun hle h => etaCertFueled_mono hle h) he
+    he
   cases e
   · simp only [Bool.false_eq_true, ↓reduceIte]
     exact dq_stuck_exit henv hsim a' b' _ y' hok2 (hx₁.trans hx2) (hp2.trans hp₁)
@@ -127,13 +126,13 @@ theorem dqArm_etaR
     (hty : denoteE s₁.store ty₂ = some t₂)
     (hbd : denoteE s₁.store bd₂ = some c₂)
     (hwx : Expr.WScoped d x') (hwy : Expr.WScoped d (.lam t₂ c₂))
-    (hred : ∀ F, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hred : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
         x' (.lam t₂ c₂) =
-      (ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env F) env d t₂ c₂ x'
+      (ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env) env d t₂ c₂ x'
         >>= fun b => if b then pure true else
-          ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env F) env d
+          ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env) env d
             x' (.lam t₂ c₂)))
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       x' (.lam t₂ c₂) = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (do
@@ -145,9 +144,9 @@ theorem dqArm_etaR
   refine triple_seq (etaCert_spec hsim s₁ d ty₂ bd₂ a' t₂ c₂ x' hok hty hbd
     hx hwy hwx) ?_
   rintro e s2 ⟨hok2, hx2, hp2, he⟩
-  have hE : Ev (fun F => ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env F)
+  have hE : Ev (fun F => ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env)
       env d t₂ c₂ x' = .ok e) :=
-    Ev.of_mono (fun hle h => etaCertFueled_mono hle h) he
+    he
   cases e
   · simp only [Bool.false_eq_true, ↓reduceIte]
     exact dq_stuck_exit henv hsim a' b' x' _ hok2 (hx₁.trans hx2) (hp2.trans hp₁)
@@ -171,7 +170,7 @@ theorem dqArm_fvar
     (hx : denoteE s₁.store a' = some (.fvar i t₁))
     (hy : denoteE s₁.store b' = some (.fvar j t₂))
     (hwx : Expr.WScoped d (.fvar i t₁)) (hwy : Expr.WScoped d (.fvar j t₂))
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.fvar i t₁) (.fvar j t₂) = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (if (i == j) = true then pure true
@@ -201,7 +200,7 @@ theorem dqArm_const
     (hn : denoteN s₁.store.ns n = some nm) (hn' : denoteN s₁.store.ns n' = some nm')
     (hus : denoteLs s₁.store.lss us = some ls)
     (hus' : denoteLs s₁.store.lss us' = some ls')
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.const nm ls) (.const nm' ls') = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (if n = n' then do
@@ -230,10 +229,10 @@ theorem dqArm_const
       refine triple_seq (triple_pure_post (Q := fun r s => r = b ∧ s = s2) ⟨rfl, rfl⟩) ?_
       rintro bb s3 ⟨hbb, hs3⟩
       subst bb; subst s3
-      have hpure : ∀ F, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+      have hpure : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
           (.const nm ls) (.const nm' ls') =
           (if b = true then pure true else ConLeche.stuckIrrel
-            (ConLeche.pureFns .verified eager env F) env d (.const nm ls) (.const nm' ls')) := by
+            (ConLeche.pureFns .verified eager env) env d (.const nm ls) (.const nm' ls')) := by
         intro F
         exact (ite_eq_left h').trans (by rw [ho]; rfl)
       split
@@ -262,7 +261,7 @@ theorem dqArm_strL
     (hy : denoteE s₁.store b' = some (.app ef ex))
     (hf : denoteE s₁.store fo = some ef)
     (hwy : Expr.WScoped d (.app ef ex))
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.lit (.strVal st)) (.app ef ex) = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (do
@@ -331,7 +330,7 @@ theorem dqArm_strR
     (hy : denoteE s₁.store b' = some (.lit (.strVal st)))
     (hf : denoteE s₁.store fo = some ef)
     (hwx : Expr.WScoped d (.app ef ex))
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.app ef ex) (.lit (.strVal st)) = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (do
@@ -400,7 +399,7 @@ theorem dqArm_app
     (hx : denoteE s₁.store a' = some (.app ef₁ ea₁))
     (hy : denoteE s₁.store b' = some (.app ef₂ ea₂))
     (hwx : Expr.WScoped d (.app ef₁ ea₁)) (hwy : Expr.WScoped d (.app ef₂ ea₂))
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.app ef₁ ea₁) (.app ef₂ ea₂) = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄
       (do
@@ -417,21 +416,21 @@ theorem dqArm_app
           else ConRon.Arena.stuckIrrel (coreKnot .verified eager fe id fuel) fe d a' b'
         else ConRon.Arena.stuckIrrel (coreKnot .verified eager fe id fuel) fe d a' b')
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
-  have hpure : ∀ F, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F) env d
+  have hpure : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
       (.app ef₁ ea₁) (.app ef₂ ea₂) =
       (if (Expr.app ef₁ ea₁).getAppArgs.length =
           (Expr.app ef₂ ea₂).getAppArgs.length then
-        (ConLeche.isDefEqCore .verified eager env F d (Expr.app ef₁ ea₁).getAppFn
+        (ConLeche.isDefEqCore .verified eager env d (Expr.app ef₁ ea₁).getAppFn
             (Expr.app ef₂ ea₂).getAppFn >>= fun b =>
           if b = true then
-            (ConLeche.defEqList (ConLeche.pureFns .verified eager env F) env d
+            (ConLeche.defEqList (ConLeche.pureFns .verified eager env) env d
                 (Expr.app ef₁ ea₁).getAppArgs (Expr.app ef₂ ea₂).getAppArgs
               >>= fun b2 => if b2 = true then pure true
-                else ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env F) env d
+                else ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env) env d
                   (.app ef₁ ea₁) (.app ef₂ ea₂))
-          else ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env F) env d
+          else ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env) env d
             (.app ef₁ ea₁) (.app ef₂ ea₂))
-      else ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env F) env d
+      else ConLeche.stuckIrrel (ConLeche.pureFns .verified eager env) env d
         (.app ef₁ ea₁) (.app ef₂ ea₂)) := by
     intro F; cases ef₁ <;> rfl
   refine triple_seq (ExprOps.getAppArgs_spec coreWalkFuel s₁ a' hok.state
@@ -461,9 +460,9 @@ theorem dqArm_app
     refine triple_seq (hsim.defeq s₁ d fa fb _ _ hok (hfa _ hx) (hfb _ hy)
       (Expr.WScoped.getAppFn hwx) (Expr.WScoped.getAppFn hwy)) ?_
     rintro dq s6 ⟨hok6, hx6, hp6, hdq⟩
-    have hD : Ev (fun F => ConLeche.isDefEqCore .verified eager env F d
+    have hD : Ev (fun F => ConLeche.isDefEqCore .verified eager env d
         (Expr.app ef₁ ea₁).getAppFn (Expr.app ef₂ ea₂).getAppFn = .ok dq) :=
-      Ev.of_mono (fun hle h => ConLeche.isDefEqCore_mono hle h) hdq
+      hdq
     have hx06 := hx₁.trans hx6
     have hp06 : s6.pins = s₀.pins := hp6.trans hp₁
     cases dq
@@ -479,9 +478,9 @@ theorem dqArm_app
         (denoteEList_ext hx6 _ _ haa') (denoteEList_ext hx6 _ _ hbb')
         (Expr.WScoped.getAppArgs hwx) (Expr.WScoped.getAppArgs hwy)) ?_
       rintro dl s7 ⟨hok7, hx7, hp7, hdl⟩
-      have hL : Ev (fun F => ConLeche.defEqList (ConLeche.pureFns .verified eager env F) env d
+      have hL : Ev (fun F => ConLeche.defEqList (ConLeche.pureFns .verified eager env) env d
           (Expr.app ef₁ ea₁).getAppArgs (Expr.app ef₂ ea₂).getAppArgs = .ok dl) :=
-        Ev.of_mono (fun hle h => defEqListFueled_mono hle h) hdl
+        hdl
       have hx07 := hx06.trans hx7
       have hp07 : s7.pins = s₀.pins := hp7.trans hp06
       cases dl
@@ -518,7 +517,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     (hx : denoteE s₁.store a' = some x') (hy : denoteE s₁.store b' = some y')
     (hwx : Expr.WScoped d x') (hwy : Expr.WScoped d y')
     (G : Nat → Bool → Prop)
-    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env F)
+    (hG : Ev (fun F => ∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env)
       env d x' y' = .ok r → G F r)) :
     ⦃fun s => s = s₁⦄ ConRon.Arena.defeqStuck .verified (coreKnot .verified eager fe id fuel) fe d a' b'
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by

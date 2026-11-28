@@ -23,7 +23,7 @@ import ConRon.Bridge.Checker.DeclVal
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.Names
-import ConLeche.Verify.BridgeDecl
+import ConLeche.Verify.CheckDeclInv
 import Std.Data.HashMap.Lemmas
 
 public section
@@ -191,8 +191,8 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
   | some bb =>
   obtain ⟨hbb, rfl⟩ := AM.pure_ok rd
   refine ⟨hckd, by rw [hstd]; exact hxa.trans hxb, by rw [hpd, hpb, hpa], ?_⟩
-  refine ⟨max Fa Fb, sty, uu, ConLeche.inferTypeCore_mono (Nat.le_max_left _ _) hFa,
-    ConLeche.ensureSortCore_mono (Nat.le_max_right _ _) hFb, ?_⟩
+  refine ⟨max Fa Fb, sty, uu, hFa,
+    hFb, ?_⟩
   rw [← hod, hbb]
 
 theorem denoteStmt_parts3 {st : EStore} {cv : ConRon.Arena.Frontend.Olean.StmtRec} {c : ConstantVal}

@@ -26,7 +26,7 @@ module
 import ConRon.Bridge.Core.Walks.IotaLeaves
 import ConRon.Bridge.Core.Walks.Nat
 public import ConRon.Bridge.Checker.Decl
-import ConLeche.Verify.BridgeDecl
+import ConLeche.Verify.CheckDeclInv
 import ConRon.Bridge.Checker.Names
 public import ConRon.Bridge.Checker.Hyp
 import ConRon.Bridge.ExprOps.Ranges
@@ -85,21 +85,21 @@ theorem typePinsGuardP_eq (env : Env) (tps : List (ConLeche.Name × Expr)) :
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the
 comparison loop as a fueled family (`SimBOp`'s argument). -/
 @[expose] def typePinsOp (μ : CheckMode) (env : Env) (tps : List (ConLeche.Name × Expr)) :
-    Nat → CheckM Bool :=
-  fun F => ConLeche.checkTypePins (ConLeche.fueledOps μ F) env tps
+    CheckM Bool :=
+  ConLeche.checkTypePins (ConLeche.pureOps μ) env tps
 
 /-- con-leche: ConLeche/Verify/BridgeDecl.lean checkTypePins_datF — the loop
 is monotone in its fuel. -/
-theorem checkTypePins_mono {tps : List (ConLeche.Name × Expr)} {r : Bool} {F F' : Nat}
+theorem checkTypePins_mono {tps : List (ConLeche.Name × Expr)} {r : Bool} {: Nat}
     (hle : F ≤ F')
-    (h : ConLeche.checkTypePins (ConLeche.fueledOps μ F) env tps = .ok r) :
-    ConLeche.checkTypePins (ConLeche.fueledOps μ F') env tps = .ok r := by
+    (h : ConLeche.checkTypePins (ConLeche.pureOps μ) env tps = .ok r) :
+    ConLeche.checkTypePins (ConLeche.pureOps μ) env tps = .ok r := by
   rw [← ConLeche.checkTypePins_datF (mode := μ)] at h ⊢
   exact (ConLeche.checkTypePins (ConLeche.fueledOpsM μ) env tps).property hle h
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the empty
 list (at any fuel). -/
-theorem typePins_nil_sim : SimBOp (typePinsOp μ env []) true := ⟨0, rfl⟩
+theorem typePins_nil_sim : SimBOp (typePinsOp μ env []) true := rfl
 grind_pattern [bridge_grind] typePins_nil_sim => typePinsOp μ env []
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:332-340 checkTypePins — the head
@@ -109,12 +109,11 @@ theorem typePins_cons_true_sim {n : ConLeche.Name} {ty : Expr}
     (h : SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty true)
     (ht : SimBOp (typePinsOp μ env rest) r) :
     SimBOp (typePinsOp μ env ((n, ty) :: rest)) r := by
-  obtain ⟨F₁, h⟩ := h
-  obtain ⟨F₂, ht⟩ := ht
-  refine ⟨max F₁ F₂, ?_⟩
+  have h := h
+  have ht := ht
   simp only [typePinsOp, ConLeche.checkTypePins, ConLeche.fueledOps,
-    ConLeche.isDefEqCore_mono (Nat.le_max_left _ _) h, bind, Except.bind, ite_true]
-  exact checkTypePins_mono (Nat.le_max_right _ _) ht
+    h, bind, Except.bind, ite_true]
+  exact ht
 grind_pattern [bridge_grind] typePins_cons_true_sim =>
   SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty true,
   SimBOp (typePinsOp μ env rest) r, typePinsOp μ env ((n, ty) :: rest)
@@ -125,8 +124,7 @@ theorem typePins_cons_false_sim {n : ConLeche.Name} {ty : Expr}
     {rest : List (ConLeche.Name × Expr)}
     (h : SimV (ConLeche.isDefEqCore μ false env) 0 (ConLeche.typePinStored env n) ty false) :
     SimBOp (typePinsOp μ env ((n, ty) :: rest)) false := by
-  obtain ⟨F, h⟩ := h
-  refine ⟨F, ?_⟩
+  have h := h
   simp only [typePinsOp, ConLeche.checkTypePins, ConLeche.fueledOps, h, bind,
     Except.bind, Bool.false_eq_true, ite_false]
   rfl

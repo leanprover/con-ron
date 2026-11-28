@@ -35,7 +35,7 @@ first time in the Core tier.
 The other two branches are con-leche's:
 
 * **the hit** consumes `CacheOK`'s clause at the query key.  The clause is
-  depth-universal (`∃ F, ∀ d, a.wscopedB d → op F d a = .ok b`, the history
+  depth-universal (`∀ d, a.wscopedB d → op d a = .ok b`, the history
   report's lesson 8), so it yields the pure run at the CALL's depth with no
   further work — which is the whole reason the depth is not in the key;
 * **the miss** runs the body walk and re-inserts, and the insert is where the
@@ -270,11 +270,11 @@ generic lemma so that the six per-table versions are one line each. -/
 generic entry-cache insert.  The row's backing is the depth-universal run,
 which is exactly what the wrapper's miss branch builds from the body's answer
 plus con-leche's depth invariance. -/
-theorem EntryCacheOK.insert {op : Nat → Nat → Expr → CheckM Expr}
+theorem EntryCacheOK.insert {op : Nat → Expr → CheckM Expr}
     {tbl : Std.HashMap EIdx EIdx} {st : EStore} (h : EntryCacheOK op tbl st)
     {i j : EIdx} {a b : Expr} (ha : denoteE st i = some a)
     (hb : denoteE st j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true → op F d a = .ok b) :
+    (hrun : ∀ d, Expr.wscopedB d a = true → op d a = .ok b) :
     EntryCacheOK op (tbl.insert i j) st := by
   intro i' j' hl
   rw [Std.HashMap.getElem?_insert] at hl
@@ -288,12 +288,12 @@ theorem EntryCacheOK.insert {op : Nat → Nat → Expr → CheckM Expr}
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:146 CSOK.insertDefeqC — the
 `defeq` verdict cache's insert, BOTH SIGNS (the row carries the `Bool` the
 pure run answered). -/
-theorem DefeqCacheOK.insert {op : Nat → Nat → Expr → Expr → CheckM Bool}
+theorem DefeqCacheOK.insert {op : Nat → Expr → Expr → CheckM Bool}
     {tbl : Std.HashMap (EIdx × EIdx) Bool} {st : EStore}
     (h : DefeqCacheOK op tbl st) {i j : EIdx} {a b : Expr} {x : Bool}
     (ha : denoteE st i = some a) (hb : denoteE st j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
-      op F d a b = .ok x) :
+    (hrun : ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
+      op d a b = .ok x) :
     DefeqCacheOK op
       (tbl.insert (i, j) x) st := by
   have key : ∀ (t : Std.HashMap (EIdx × EIdx) Bool), DefeqCacheOK op t st →
@@ -319,8 +319,8 @@ updated is different in each. -/
 theorem CacheOK.insertWhnfCore {eager : Bool} {env : Env} {s : AState}
     (hc : CacheOK eager env s) {i j : EIdx} {a b : Expr}
     (ha : denoteE s.store i = some a) (hb : denoteE s.store j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true →
-      ConLeche.whnfCore .verified eager env F d a = .ok b) :
+    (hrun : ∀ d, Expr.wscopedB d a = true →
+      ConLeche.whnfCore .verified eager env d a = .ok b) :
     CacheOK eager env { s with caches := { s.caches with
       whnfCoreC := s.caches.whnfCoreC.insert i j } } :=
   { hc with whnfCore := EntryCacheOK.insert hc.whnfCore ha hb hrun }
@@ -329,8 +329,8 @@ theorem CacheOK.insertWhnfCore {eager : Bool} {env : Env} {s : AState}
 theorem CacheOK.insertWhnfCoreCheap {eager : Bool} {env : Env} {s : AState}
     (hc : CacheOK eager env s) {i j : EIdx} {a b : Expr}
     (ha : denoteE s.store i = some a) (hb : denoteE s.store j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true →
-      ConLeche.whnfCore .verified eager env F d a true = .ok b) :
+    (hrun : ∀ d, Expr.wscopedB d a = true →
+      ConLeche.whnfCore .verified eager env d a true = .ok b) :
     CacheOK eager env { s with caches := { s.caches with
       whnfCoreCheapC := s.caches.whnfCoreCheapC.insert i j } } :=
   { hc with whnfCoreCheap := EntryCacheOK.insert hc.whnfCoreCheap ha hb hrun }
@@ -339,8 +339,8 @@ theorem CacheOK.insertWhnfCoreCheap {eager : Bool} {env : Env} {s : AState}
 theorem CacheOK.insertWhnf {eager : Bool} {env : Env} {s : AState}
     (hc : CacheOK eager env s) {i j : EIdx} {a b : Expr}
     (ha : denoteE s.store i = some a) (hb : denoteE s.store j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true →
-      ConLeche.whnf .verified eager env F d a = .ok b) :
+    (hrun : ∀ d, Expr.wscopedB d a = true →
+      ConLeche.whnf .verified eager env d a = .ok b) :
     CacheOK eager env { s with caches := { s.caches with
       whnfC := s.caches.whnfC.insert i j } } :=
   { hc with whnf := EntryCacheOK.insert hc.whnf ha hb hrun }
@@ -349,8 +349,8 @@ theorem CacheOK.insertWhnf {eager : Bool} {env : Env} {s : AState}
 theorem CacheOK.insertInfer {eager : Bool} {env : Env} {s : AState}
     (hc : CacheOK eager env s) {i j : EIdx} {a b : Expr}
     (ha : denoteE s.store i = some a) (hb : denoteE s.store j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true →
-      ConLeche.inferTypeCore .verified eager env F d a = .ok b) :
+    (hrun : ∀ d, Expr.wscopedB d a = true →
+      ConLeche.inferTypeCore .verified eager env d a = .ok b) :
     CacheOK eager env { s with caches := { s.caches with
       inferC := s.caches.inferC.insert i j } } :=
   { hc with infer := EntryCacheOK.insert hc.infer ha hb hrun }
@@ -359,8 +359,8 @@ theorem CacheOK.insertInfer {eager : Bool} {env : Env} {s : AState}
 theorem CacheOK.insertInferIO {eager : Bool} {env : Env} {s : AState}
     (hc : CacheOK eager env s) {i j : EIdx} {a b : Expr}
     (ha : denoteE s.store i = some a) (hb : denoteE s.store j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true →
-      ConLeche.inferTypeIO .verified eager env F d a = .ok b) :
+    (hrun : ∀ d, Expr.wscopedB d a = true →
+      ConLeche.inferTypeIO .verified eager env d a = .ok b) :
     CacheOK eager env { s with caches := { s.caches with
       inferIOC := s.caches.inferIOC.insert i j } } :=
   { hc with inferIO := EntryCacheOK.insert hc.inferIO ha hb hrun }
@@ -369,8 +369,8 @@ theorem CacheOK.insertInferIO {eager : Bool} {env : Env} {s : AState}
 theorem CacheOK.insertDefeq {eager : Bool} {env : Env} {s : AState}
     (hc : CacheOK eager env s) {i j : EIdx} {a b : Expr} {x : Bool}
     (ha : denoteE s.store i = some a) (hb : denoteE s.store j = some b)
-    (hrun : ∃ F, ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
-      ConLeche.isDefEqCore .verified eager env F d a b = .ok x) :
+    (hrun : ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
+      ConLeche.isDefEqCore .verified eager env d a b = .ok x) :
     CacheOK eager env { s with caches := { s.caches with
       defeqC := s.caches.defeqC.insert (i, j) x } } :=
   { hc with defeq := DefeqCacheOK.insert hc.defeq ha hb hrun }
@@ -412,7 +412,7 @@ verification condition has and registered with `@[bridge_grind]`, so that
 each wrapper's proof is `vcgen` with `finish` (`Bridge/Grind.lean`), not a
 list of arms.  Every variable of a registered lemma occurs in its pattern: the
 miss lemmas take the body's answer as ONE premise (`SimE`/`SimV`, the
-callee's own postcondition atom) instead of its parts, whose answer and fuel
+callee's own postcondition atom) instead of its parts, whose answer
 `grind` could not bind; the hit lemmas' patterns name the state invariant and
 the table probe besides the answer.
 `row_of_run` is the depth-universal row from one run at the query's depth
@@ -421,35 +421,35 @@ the table probe besides the answer.
 /-- con-leche: ConLeche/Verify/SimI.lean:250 RelE — **a `SimE` answer, opened**:
 the answer handle's denotation, its scope and the run, for a
 caller that composes the answer with another walk's. -/
-theorem SimE.inv {op : Nat → Nat → Expr → CheckM Expr} {d : Nat} {e : Expr}
+theorem SimE.inv {op : Nat → Expr → CheckM Expr} {d : Nat} {e : Expr}
     {st : EStore} {r : EIdx} (h : SimE op d e st r) :
-    ∃ v, denoteE st r = some v ∧ Expr.WScoped d v ∧ ∃ F, op F d e = .ok v := h
+    ∃ v, denoteE st r = some v ∧ Expr.WScoped d v ∧ op d e = .ok v := h
 grind_pattern [bridge_grind] SimE.inv => SimE op d e st r
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:175 memoEI_whnfCore_sim —
 the depth-universal row a miss inserts, from the one run at the query's
 depth and the slot's depth invariance. -/
-theorem row_of_run {P : Nat → Nat → Expr → CheckM Expr}
-    (hdep : ∀ F d₁ d₂ e, Expr.wscopedB d₁ e = true → Expr.wscopedB d₂ e = true →
-      P F d₁ e = P F d₂ e)
-    {F d : Nat} {a b : Expr} (hw : Expr.WScoped d a) (hF : P F d a = .ok b) :
-    ∃ F, ∀ d', Expr.wscopedB d' a = true → P F d' a = .ok b :=
-  ⟨F, fun d' hd' => by rw [hdep F d' d a hd' hw.to_wscopedB]; exact hF⟩
+theorem row_of_run {P : Nat → Expr → CheckM Expr}
+    (hdep : ∀ d₁ d₂ e, Expr.wscopedB d₁ e = true → Expr.wscopedB d₂ e = true →
+      P d₁ e = P d₂ e)
+    {d : Nat} {a b : Expr} (hw : Expr.WScoped d a) (hF : P d a = .ok b) :
+    ∀ d', Expr.wscopedB d' a = true → P d' a = .ok b :=
+  fun d' hd' => by rw [hdep d' d a hd' hw.to_wscopedB]; exact hF
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:175 memoEI_whnfCore_sim —
 **the hit**: a row of a depth-universal table answers the query at its own
 depth, with the slot's scope preservation. -/
-theorem SimE.of_row {P : Nat → Nat → Expr → CheckM Expr}
-    (hpres : ∀ F d a b, P F d a = .ok b → Expr.WScoped d a → Expr.WScoped d b)
+theorem SimE.of_row {P : Nat → Expr → CheckM Expr}
+    (hpres : ∀ d a b, P d a = .ok b → Expr.WScoped d a → Expr.WScoped d b)
     {st : EStore} {i j : EIdx} {d : Nat} {e : Expr}
     (hrow : ∃ a b, denoteE st i = some a ∧ denoteE st j = some b ∧
-      ∃ F, ∀ d, Expr.wscopedB d a = true → P F d a = .ok b)
+      ∀ d, Expr.wscopedB d a = true → P d a = .ok b)
     (hden : denoteE st i = some e) (hw : Expr.WScoped d e) : SimE P d e st j := by
-  obtain ⟨a, b, ha, hb, F, hall⟩ := hrow
+  obtain ⟨a, b, ha, hb, hall⟩ := hrow
   rw [hden] at ha
   obtain rfl := Option.some.inj ha
   have hrun := hall d hw.to_wscopedB
-  exact ⟨b, hb, hpres F d _ _ hrun hw, F, hrun⟩
+  exact ⟨b, hb, hpres d _ _ hrun hw, hrun⟩
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:175 memoEI_whnfCore_sim —
 **the hit** at each table, from the state invariant (its pattern names the
@@ -458,8 +458,8 @@ answer, the invariant and the probe, so that `grind` binds `fe` and `i`). -/
     {i j : EIdx} {d : Nat} {e : Expr} (henv : ConLeche.EnvWF env)
     (hok : CheckOK eager env fe s) (hx : s.caches.whnfCoreC[i]? = some j)
     (hden : denoteE s.store i = some e) (hw : Expr.WScoped d e) :
-    SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e false) d e s.store j :=
-  SimE.of_row (fun F _ _ _ h hw => ConLeche.whnfCore_WScoped henv F h hw)
+    SimE (fun d e => ConLeche.whnfCore .verified eager env d e false) d e s.store j :=
+  SimE.of_row (fun _ _ _ h hw => ConLeche.whnfCore_WScoped henv h hw)
     (hok.caches.whnfCore _ _ hx) hden hw
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:175 memoEI_whnfCore_sim —
@@ -468,8 +468,8 @@ the hit, cheap mode. -/
     {s : AState} {i j : EIdx} {d : Nat} {e : Expr} (henv : ConLeche.EnvWF env)
     (hok : CheckOK eager env fe s) (hx : s.caches.whnfCoreCheapC[i]? = some j)
     (hden : denoteE s.store i = some e) (hw : Expr.WScoped d e) :
-    SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e true) d e s.store j :=
-  SimE.of_row (fun F _ _ _ h hw => ConLeche.whnfCore_WScoped henv F h hw)
+    SimE (fun d e => ConLeche.whnfCore .verified eager env d e true) d e s.store j :=
+  SimE.of_row (fun _ _ _ h hw => ConLeche.whnfCore_WScoped henv h hw)
     (hok.caches.whnfCoreCheap _ _ hx) hden hw
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:230 memoEI_whnf_sim — the
@@ -479,7 +479,7 @@ hit, `whnf`. -/
     (hok : CheckOK eager env fe s) (hx : s.caches.whnfC[i]? = some j)
     (hden : denoteE s.store i = some e) (hw : Expr.WScoped d e) :
     SimE (ConLeche.whnf .verified eager env) d e s.store j :=
-  SimE.of_row (fun F _ _ _ h hw => ConLeche.whnf_WScoped henv F h hw)
+  SimE.of_row (fun _ _ _ h hw => ConLeche.whnf_WScoped henv h hw)
     (hok.caches.whnf _ _ hx) hden hw
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:283 memoEI_infer_sim — the
@@ -489,7 +489,7 @@ hit, `infer`. -/
     (hok : CheckOK eager env fe s) (hx : s.caches.inferC[i]? = some j)
     (hden : denoteE s.store i = some e) (hw : Expr.WScoped d e) :
     SimE (ConLeche.inferTypeCore .verified eager env) d e s.store j :=
-  SimE.of_row (fun F _ _ _ h hw => ConLeche.inferTypeCore_WScoped henv F h hw)
+  SimE.of_row (fun _ _ _ h hw => ConLeche.inferTypeCore_WScoped henv h hw)
     (hok.caches.infer _ _ hx) hden hw
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:341 memoEI_inferIO_sim — the
@@ -499,7 +499,7 @@ hit, the io grade. -/
     (hok : CheckOK eager env fe s) (hx : s.caches.inferIOC[i]? = some j)
     (hden : denoteE s.store i = some e) (hw : Expr.WScoped d e) :
     SimE (ConLeche.inferTypeIO .verified eager env) d e s.store j :=
-  SimE.of_row (fun F _ _ _ h hw => ConLeche.inferTypeIO_WScoped henv F h hw)
+  SimE.of_row (fun _ _ _ h hw => ConLeche.inferTypeIO_WScoped henv h hw)
     (hok.caches.inferIO _ _ hx) hden hw
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:463 memoBI_defeq_sim — the
@@ -510,36 +510,36 @@ hit, `defeq`: the row carries the verdict, so both signs are sound. -/
     (hda : denoteE s.store i = some a) (hdb : denoteE s.store j = some b)
     (hwa : Expr.WScoped d a) (hwb : Expr.WScoped d b) :
     SimV (ConLeche.isDefEqCore .verified eager env) d a b x := by
-  obtain ⟨a', b', ha', hb', F, hall⟩ := hok.caches.defeq _ _ hx
+  obtain ⟨a', b', ha', hb', hall⟩ := hok.caches.defeq _ _ hx
   obtain rfl := Option.some.inj (ha'.symm.trans hda)
   obtain rfl := Option.some.inj (hb'.symm.trans hdb)
-  exact ⟨F, hall d hwa.to_wscopedB hwb.to_wscopedB⟩
+  exact hall d hwa.to_wscopedB hwb.to_wscopedB
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:175 memoEI_whnfCore_sim —
 **the miss**, full `whnfCore`: the body's answer re-inserted. -/
 @[bridge_grind .] theorem CheckOK.insertWhnfCoreAt {eager : Bool} {env : Env} {fe : IFEnv}
     {s : AState} {i j : EIdx} {a : Expr} {d : Nat} (henv : ConLeche.EnvWF env)
     (hck : CheckOK eager env fe s) (ha : denoteE s.store i = some a)
-    (hw : Expr.WScoped d a) (hs : SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e false) d a s.store j) :
+    (hw : Expr.WScoped d a) (hs : SimE (fun d e => ConLeche.whnfCore .verified eager env d e false) d a s.store j) :
     CheckOK eager env fe { s with caches := { s.caches with
       whnfCoreC := s.caches.whnfCoreC.insert i j } } :=
-  let ⟨_, hb, _, _, hF⟩ := hs
+  let ⟨_, hb, _, hF⟩ := hs
   CheckOK.ofCache hck (CacheOK.insertWhnfCore hck.caches ha hb
-    (row_of_run (P := fun F d e => ConLeche.whnfCore .verified eager env F d e false)
-      (fun F _ _ _ h1 h2 => ConLeche.whnfCore_depth_inv henv F h1 h2) hw hF)) rfl rfl
+    (row_of_run (P := fun d e => ConLeche.whnfCore .verified eager env d e false)
+      (fun _ _ _ h1 h2 => ConLeche.whnfCore_depth_inv henv h1 h2) hw hF)) rfl rfl
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:175 memoEI_whnfCore_sim —
 **the miss**, cheap `whnfCore`. -/
 @[bridge_grind .] theorem CheckOK.insertWhnfCoreCheapAt {eager : Bool} {env : Env} {fe : IFEnv}
     {s : AState} {i j : EIdx} {a : Expr} {d : Nat} (henv : ConLeche.EnvWF env)
     (hck : CheckOK eager env fe s) (ha : denoteE s.store i = some a)
-    (hw : Expr.WScoped d a) (hs : SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e true) d a s.store j) :
+    (hw : Expr.WScoped d a) (hs : SimE (fun d e => ConLeche.whnfCore .verified eager env d e true) d a s.store j) :
     CheckOK eager env fe { s with caches := { s.caches with
       whnfCoreCheapC := s.caches.whnfCoreCheapC.insert i j } } :=
-  let ⟨_, hb, _, _, hF⟩ := hs
+  let ⟨_, hb, _, hF⟩ := hs
   CheckOK.ofCache hck (CacheOK.insertWhnfCoreCheap hck.caches ha hb
-    (row_of_run (P := fun F d e => ConLeche.whnfCore .verified eager env F d e true)
-      (fun F _ _ _ h1 h2 => ConLeche.whnfCore_depth_inv henv F h1 h2) hw hF)) rfl rfl
+    (row_of_run (P := fun d e => ConLeche.whnfCore .verified eager env d e true)
+      (fun _ _ _ h1 h2 => ConLeche.whnfCore_depth_inv henv h1 h2) hw hF)) rfl rfl
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:230 memoEI_whnf_sim —
 **the miss**, `whnf`. -/
@@ -549,10 +549,10 @@ hit, `defeq`: the row carries the verdict, so both signs are sound. -/
     (hw : Expr.WScoped d a) (hs : SimE (ConLeche.whnf .verified eager env) d a s.store j) :
     CheckOK eager env fe { s with caches := { s.caches with
       whnfC := s.caches.whnfC.insert i j } } :=
-  let ⟨_, hb, _, _, hF⟩ := hs
+  let ⟨_, hb, _, hF⟩ := hs
   CheckOK.ofCache hck (CacheOK.insertWhnf hck.caches ha hb
     (row_of_run (P := ConLeche.whnf .verified eager env)
-      (fun F _ _ _ h1 h2 => ConLeche.whnf_depth_inv henv F h1 h2) hw hF)) rfl rfl
+      (fun _ _ _ h1 h2 => ConLeche.whnf_depth_inv henv h1 h2) hw hF)) rfl rfl
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:283 memoEI_infer_sim —
 **the miss**, `infer`. -/
@@ -562,10 +562,10 @@ hit, `defeq`: the row carries the verdict, so both signs are sound. -/
     (hw : Expr.WScoped d a) (hs : SimE (ConLeche.inferTypeCore .verified eager env) d a s.store j) :
     CheckOK eager env fe { s with caches := { s.caches with
       inferC := s.caches.inferC.insert i j } } :=
-  let ⟨_, hb, _, _, hF⟩ := hs
+  let ⟨_, hb, _, hF⟩ := hs
   CheckOK.ofCache hck (CacheOK.insertInfer hck.caches ha hb
     (row_of_run (P := ConLeche.inferTypeCore .verified eager env)
-      (fun F _ _ _ h1 h2 => ConLeche.inferTypeCore_depth_inv henv F h1 h2) hw hF)) rfl rfl
+      (fun _ _ _ h1 h2 => ConLeche.inferTypeCore_depth_inv henv h1 h2) hw hF)) rfl rfl
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:341 memoEI_inferIO_sim —
 **the miss**, the io grade. -/
@@ -575,10 +575,10 @@ hit, `defeq`: the row carries the verdict, so both signs are sound. -/
     (hw : Expr.WScoped d a) (hs : SimE (ConLeche.inferTypeIO .verified eager env) d a s.store j) :
     CheckOK eager env fe { s with caches := { s.caches with
       inferIOC := s.caches.inferIOC.insert i j } } :=
-  let ⟨_, hb, _, _, hF⟩ := hs
+  let ⟨_, hb, _, hF⟩ := hs
   CheckOK.ofCache hck (CacheOK.insertInferIO hck.caches ha hb
     (row_of_run (P := ConLeche.inferTypeIO .verified eager env)
-      (fun F _ _ _ h1 h2 => ConLeche.inferTypeIO_depth_inv henv F h1 h2) hw hF)) rfl rfl
+      (fun _ _ _ h1 h2 => ConLeche.inferTypeIO_depth_inv henv h1 h2) hw hF)) rfl rfl
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:463 memoBI_defeq_sim —
 **the miss**, `defeq`: the verdict re-inserted at the pair. -/
@@ -590,12 +590,11 @@ hit, `defeq`: the row carries the verdict, so both signs are sound. -/
     (hwb : Expr.WScoped d b) (hs : SimV (ConLeche.isDefEqCore .verified eager env) d a b x) :
     CheckOK eager env fe { s with caches := { s.caches with
       defeqC := s.caches.defeqC.insert (i, j) x } } :=
-  let ⟨F, hF⟩ := hs
   CheckOK.ofCache hck (CacheOK.insertDefeq hck.caches ha hb
-    ⟨F, fun d' hda' hdb' => by
-      rw [ConLeche.isDefEqCore_depth_inv henv F hda' hdb' hwa.to_wscopedB
+    (fun d' hda' hdb' => by
+      rw [ConLeche.isDefEqCore_depth_inv henv hda' hdb' hwa.to_wscopedB
         hwb.to_wscopedB]
-      exact hF⟩) rfl rfl
+      exact hs)) rfl rfl
 
 /-! ## 4. The stuck-tag branch (DESIGN, task #97-P6-7)
 
@@ -664,8 +663,8 @@ theorem whnfCore_of_stuck {mode : CheckMode} {eager : Bool} {env : Env} {e : Exp
     (h : (∃ k t, e = .fvar k t) ∨ (∃ u, e = .sort u) ∨
       (∃ n us, e = .const n us) ∨ (∃ l, e = .lit l) ∨
       (∃ t b, e = .lam t b) ∨ (∃ t b, e = .forallE t b))
-    (F d : Nat) : ConLeche.whnfCore mode eager env (F + 1) d e c = .ok e := by
-  rw [ConLeche.whnfCore_succ]
+    (d : Nat) : ConLeche.whnfCore mode eager env d e c = .ok e := by
+  rw [ConLeche.whnfCore_unfold]
   rcases h with ⟨k, t, rfl⟩ | ⟨u, rfl⟩ | ⟨n, us, rfl⟩ | ⟨l, rfl⟩ |
       ⟨t, b, rfl⟩ | ⟨t, b, rfl⟩ <;>
     simp [ConLeche.whnfCoreBody, pure, Except.pure]
@@ -709,29 +708,28 @@ theorem denote_stuck_of_whnfStuckTag {st : EStore} (hwf : StoreWF st)
   | proj n i sub => rw [htag] at htg; simp [ENodeView.tagOf, ETag.proj,
       ETag.sort, ETag.fvar, ETag.lam, ETag.forallE, ETag.lit] at htg
 
-/-- con-leche: ConLeche/Verify/Knot.lean:42 whnfCore_succ — the pure knot's
-`whnfCore` slot at `F + 1`, in the record spelling `whnfBody` calls it by. -/
-theorem pureFns_whnfCore_succ (mode : CheckMode) (eager : Bool) (env : Env) (F d : Nat) (e : Expr)
+/-- con-leche: ConLeche/Verify/Knot.lean:50 whnfCore_unfold — the pure knot's
+`whnfCore` slot, in the record spelling `whnfBody` calls it by, unfolded. -/
+theorem pureFns_whnfCore_unfold (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (e : Expr)
     (c : Bool) :
-    (pureFns mode eager env (F + 1)).whnfCore c d e =
-      ConLeche.whnfCoreBody mode (pureFns mode eager env F) env c d e := rfl
+    (pureFns mode eager env).whnfCore c d e =
+      ConLeche.whnfCoreBody mode (pureFns mode eager env) env c d e :=
+  ConLeche.whnfCore_unfold env d e
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1073-1099 whnfStep/whnfBody — the
 five constructors the reduction loop cannot move: `whnfCore` returns them
 unchanged, `reduceNat`'s match needs an `.app` and `unfoldDefinition`'s needs
-a `.const` head, so the first iteration of the loop is `pure e`.  **Two fuel
-levels**, because the loop's own `whnfCore` call consumes one. -/
+a `.const` head, so the first iteration of the loop is `pure e`. -/
 theorem whnf_of_stuck {mode : CheckMode} {eager : Bool} {env : Env} {e : Expr}
     (h : (∃ k t, e = .fvar k t) ∨ (∃ u, e = .sort u) ∨
       (∃ t b, e = .lam t b) ∨ (∃ t b, e = .forallE t b) ∨
       (∃ l, e = .lit l))
-    (F d : Nat) : ConLeche.whnf mode eager env (F + 2) d e = .ok e := by
+    (d : Nat) : ConLeche.whnf mode eager env d e = .ok e := by
   obtain ⟨n, hn⟩ := ConLeche.whnfLoopFuel_succ
-  rw [show F + 2 = (F + 1) + 1 from rfl, ConLeche.whnf_succ,
-    ConLeche.whnfBody, hn, ConLeche.whnfLoop, ConLeche.whnfStep]
+  rw [ConLeche.whnf_unfold, ConLeche.whnfBody, hn, ConLeche.whnfLoop, ConLeche.whnfStep]
   rcases h with ⟨k, t, rfl⟩ | ⟨u, rfl⟩ | ⟨t, b, rfl⟩ | ⟨t, b, rfl⟩ |
       ⟨l, rfl⟩ <;>
-    simp [pureFns_whnfCore_succ, ConLeche.whnfCoreBody, ConLeche.reduceNat,
+    simp [pureFns_whnfCore_unfold, ConLeche.whnfCoreBody, ConLeche.reduceNat,
       ConLeche.unfoldDefinition, ConLeche.Expr.getAppFn, pure, Except.pure,
       bind, Except.bind]
 
@@ -743,7 +741,7 @@ stuck tag of the `whnf` wrapper. -/
     (hs : whnfStuckTag i = true) (hden : denoteE st i = some e)
     (hw : Expr.WScoped d e) :
     SimE (ConLeche.whnf mode eager env) d e st i :=
-  ⟨e, hden, hw, 2, whnf_of_stuck (denote_stuck_of_whnfStuckTag hwf hden hs) 0 d⟩
+  ⟨e, hden, hw, whnf_of_stuck (denote_stuck_of_whnfStuckTag hwf hden hs) d⟩
 
 /-! ## 5. The six memo-wrapper steps
 
@@ -757,14 +755,14 @@ theorem memoWhnfCore_step {eager : Bool} {env : Env} {fe : IFEnv}
     {fuel : Nat}
     (hbody : ∀ c, BodySpec eager env fe
       (whnfCoreBody .verified (coreKnot .verified eager fe id fuel) fe c)
-      (fun F d e => ConLeche.whnfCore .verified eager env F d e c))
+      (fun d e => ConLeche.whnfCore .verified eager env d e c))
     {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr)
     (hok : CheckOK eager env fe s₀) (hden : denoteE s₀.store i = some e)
     (hw : Expr.WScoped d e) :
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id (fuel + 1)).whnfCore c d i
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d e s'.store r; ⊤⦄ := by
+        SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄ := by
   rw [coreKnot_whnfCore_succ]
   exact hbody c s₀ d i e hok hden hw
 
@@ -973,11 +971,11 @@ def SavedOK (eager : Bool) (env : Env) : Option ModeMemos → EStore → Prop
   | some mm, st => ModeMemosOK eager env mm st
 
 /-- con-leche: none — an empty table is valid at any operation. -/
-theorem EntryCacheOK.empty {op : Nat → Nat → Expr → CheckM Expr} {st : EStore} :
+theorem EntryCacheOK.empty {op : Nat → Expr → CheckM Expr} {st : EStore} :
     EntryCacheOK op ∅ st := fun _ _ h => by simp at h
 
 /-- con-leche: none — an empty verdict table is valid at any operation. -/
-theorem DefeqCacheOK.empty {op : Nat → Nat → Expr → Expr → CheckM Bool} {st : EStore} :
+theorem DefeqCacheOK.empty {op : Nat → Expr → Expr → CheckM Bool} {st : EStore} :
     DefeqCacheOK op ∅ st := fun _ _ h => by simp at h
 
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean ModeMemosOK.empty — the empty

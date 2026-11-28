@@ -50,7 +50,6 @@ module
 import ConRon.Bridge.Core.Walks.Cached
 public import ConRon.Bridge.Core.Walks.Spec
 public import ConRon.Bridge.ExprOps.Subst
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.Core.Walks.Spine
 public import ConRon.Bridge.Grind
 import ConRon.Bridge.ExprOps.Owed
@@ -239,44 +238,44 @@ own cached-tier simulation, and the induction is its lexicographic measure
 
 /-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — the spine
 ran out: certified. -/
-theorem iotaCertsFullFueled_nil {F d : Nat} {ty : Expr} :
-    ConLeche.iotaCertsFullFueled mode eager env F d ty [] = .ok true := by
-  simp only [ConLeche.iotaCertsFullFueled, ConLeche.iotaCertsFull]; rfl
+theorem iotaCertsFullFueled_nil {d : Nat} {ty : Expr} :
+    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d ty [] = .ok true := by
+  simp only [ConLeche.iotaCertsFull]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — a certified
 slot: the argument's FULL-grade type agrees with the domain, and the walk
 continues. -/
-theorem iotaCertsFullFueled_cert {F d : Nat} {t b : Expr} {x ta : Expr}
+theorem iotaCertsFullFueled_cert {d : Nat} {t b : Expr} {x ta : Expr}
     {xs : List Expr}
-    (h1 : ConLeche.inferTypeCore mode eager env F d x = .ok ta)
-    (h2 : ConLeche.isDefEqCore mode eager env F d ta t = .ok true) :
-    ConLeche.iotaCertsFullFueled mode eager env F d (.forallE t b) (x :: xs) =
-      ConLeche.iotaCertsFullFueled mode eager env F d (b.instantiate1 x) xs := by
-  have e1 : (ConLeche.pureFns mode eager env F).infer d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env F).defeq d ta t = .ok true := h2
-  simp only [ConLeche.iotaCertsFullFueled, ConLeche.iotaCertsFull, e1, e2,
+    (h1 : ConLeche.inferTypeCore mode eager env d x = .ok ta)
+    (h2 : ConLeche.isDefEqCore mode eager env d ta t = .ok true) :
+    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d (.forallE t b) (x :: xs) =
+      ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d (b.instantiate1 x) xs := by
+  have e1 : (ConLeche.pureFns mode eager env).infer d x = .ok ta := h1
+  have e2 : (ConLeche.pureFns mode eager env).defeq d ta t = .ok true := h2
+  simp only [ConLeche.iotaCertsFull, e1, e2,
     bind, Except.bind, ite_true]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — a slot
 whose argument's type does not agree: declined. -/
-theorem iotaCertsFullFueled_fail {F d : Nat} {t b : Expr} {x ta : Expr}
+theorem iotaCertsFullFueled_fail {d : Nat} {t b : Expr} {x ta : Expr}
     {xs : List Expr}
-    (h1 : ConLeche.inferTypeCore mode eager env F d x = .ok ta)
-    (h2 : ConLeche.isDefEqCore mode eager env F d ta t = .ok false) :
-    ConLeche.iotaCertsFullFueled mode eager env F d (.forallE t b) (x :: xs) =
+    (h1 : ConLeche.inferTypeCore mode eager env d x = .ok ta)
+    (h2 : ConLeche.isDefEqCore mode eager env d ta t = .ok false) :
+    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d (.forallE t b) (x :: xs) =
       .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).infer d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env F).defeq d ta t = .ok false := h2
-  simp only [ConLeche.iotaCertsFullFueled, ConLeche.iotaCertsFull, e1, e2,
+  have e1 : (ConLeche.pureFns mode eager env).infer d x = .ok ta := h1
+  have e2 : (ConLeche.pureFns mode eager env).defeq d ta t = .ok false := h2
+  simp only [ConLeche.iotaCertsFull, e1, e2,
     bind, Except.bind]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — arguments
 left over and no binder to take them: declined. -/
-theorem iotaCertsFullFueled_notpi {F d : Nat} {ty x : Expr}
+theorem iotaCertsFullFueled_notpi {d : Nat} {ty x : Expr}
     {xs : List Expr} (h : ∀ t b, ty ≠ .forallE t b) :
-    ConLeche.iotaCertsFullFueled mode eager env F d ty (x :: xs) = .ok false := by
-  cases ty <;> simp_all [ConLeche.iotaCertsFullFueled, ConLeche.iotaCertsFull] <;> rfl
+    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d ty (x :: xs) = .ok false := by
+  cases ty <;> simp_all [ConLeche.iotaCertsFull] <;> rfl
 
 /-- con-leche: none — a denoting suffix of an argument array, peeled at its
 first index. -/
@@ -363,7 +362,7 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
           ∀ tyx ws xs, denoteE s₀.store h = some tyx →
             ExprOps.InstLVec s₀.store acc ws →
             Frontend.denoteEList s₀.store (args.toList.drop i) = some xs →
-            SimBOp (fun F => ConLeche.iotaCertsFullFueled .verified eager env F d
+            SimBOp (ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d
               (tyx.instantiateList ws) xs) r; ⊤⦄ := by
   have tpure : ∀ {s : AState} {v : Bool} {Q : Bool → AState → Prop}, Q v s →
       ⦃fun s' => s' = s⦄ (pure v : AM Bool) ⦃fun r s' => Q r s'; ⊤⦄ := by
@@ -384,7 +383,7 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       ConRon.Arena.iotaCertsFullAux (coreKnot .verified eager fe id fuel) fe d h acc args i
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.iotaCertsFullFueled .verified eager env F d
+        SimBOp (ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d
           (tyx.instantiateList ws) xs) r; ⊤⦄ by
     refine triple_mono key ?_
     rintro r s' ⟨h1, h2, h3, h4⟩
@@ -416,16 +415,15 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         hrel1 _ hp
       refine triple_seq (hsim.infer s1 d args[i] x hok1 (denote_ext hx hx1)
         hwx) ?_
-      rintro ta s2 ⟨hok2, hx2, hp2, vta, hvta, hwvta, F1, hF1⟩
+      rintro ta s2 ⟨hok2, hx2, hp2, vta, hvta, hwvta, hF1⟩
       refine triple_seq (hsim.defeq s2 d ta ty2 vta _ hok2 hvta
         (denote_ext hty2 hx2) hwvta hwty.1) ?_
-      rintro bb s3 ⟨hok3, hx3, hp3, F2, hF2⟩
+      rintro bb s3 ⟨hok3, hx3, hp3, hF2⟩
       have hx03 : Ext s₀.store s3.store := hx1.trans (hx2.trans hx3)
       cases bb
       · simp only [Bool.false_eq_true, ite_false]
-        exact tpure ⟨hok3, hx03, by rw [hp3, hp2, hp1], F1 + F2,
-          iotaCertsFullFueled_fail (ConLeche.inferTypeCore_mono (by omega) hF1)
-            (ConLeche.isDefEqCore_mono (by omega) hF2)⟩
+        exact tpure ⟨hok3, hx03, by rw [hp3, hp2, hp1],           iotaCertsFullFueled_fail (hF1)
+            (hF2)⟩
       · simp only [ite_true]
         have hwq : Expr.WScoped d (q.instantiateList (x :: ws)) := by
           rw [Expr.instantiateList_cons]
@@ -436,16 +434,16 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
             InstLVec.push (hacc.ext hx03) (denote_ext hx hx03), hwq,
             denoteEList_ext hx03 _ _ hxs', hwxs'⟩) ?_
         rintro r s4 ⟨hok4, hx4, hp4, hr⟩
-        obtain ⟨F3, hF3⟩ := hr q (x :: ws) xs' (denote_ext hq hx03)
+        have hF3 := hr q (x :: ws) xs' (denote_ext hq hx03)
           (InstLVec.push (hacc.ext hx03) (denote_ext hx hx03))
           (denoteEList_ext hx03 _ _ hxs')
         refine ⟨hok4, hx03.trans hx4, by rw [hp4, hp3, hp2, hp1],
-          F1 + F2 + F3, ?_⟩
-        show ConLeche.iotaCertsFullFueled .verified eager env _ d _ _ = _
-        rw [iotaCertsFullFueled_cert (ConLeche.inferTypeCore_mono (by omega) hF1)
-          (ConLeche.isDefEqCore_mono (by omega) hF2),
+          ?_⟩
+        show ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d _ _ = _
+        rw [iotaCertsFullFueled_cert (hF1)
+          (hF2),
           ← Expr.instantiateList_cons]
-        exact iotaCertsFullFueled_mono (by omega) hF3
+        exact hF3
     case bvar k0 =>
       dsimp only
       by_cases hz : acc.size = 0
@@ -455,7 +453,7 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
           subst h0
           exact InstLVec.unique hacc (InstLVec.empty _)
         subst hws
-        refine tpure ⟨hok, Ext.refl _, rfl, 0, ?_⟩
+        refine tpure ⟨hok, Ext.refl _, rfl, ?_⟩
         rw [denote_bvar_inv hwf hv hh, ConLeche.Expr.instantiateList_nil]
         exact iotaCertsFullFueled_notpi (by simp)
       · rw [ite_eq_right hz]
@@ -478,7 +476,7 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       dsimp only
       obtain ⟨hne, hnb⟩ := denote_not_forallE_bvar hwf hv hh
         (fun _ _ h => nomatch h) (fun _ h => nomatch h)
-      exact tpure ⟨hok, Ext.refl _, rfl, 0,
+      exact tpure ⟨hok, Ext.refl _, rfl, 
         iotaCertsFullFueled_notpi (instantiateList_not_forallE hne hnb)⟩
   · rw [dite_eq_right hi]
     have hnil : xs = [] := by
@@ -487,7 +485,7 @@ theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       rw [h0] at hxs
       exact denoteEList_nil_inv hxs
     subst hnil
-    exact tpure ⟨hok, Ext.refl _, rfl, 0, iotaCertsFullFueled_nil⟩
+    exact tpure ⟨hok, Ext.refl _, rfl, iotaCertsFullFueled_nil⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — **THEOREM 1
 for `iotaCertsFull`**, the empty-accumulator entry of `iotaCertsFullAux_go`,
@@ -504,7 +502,7 @@ theorem iotaCertsFull_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         s'.pins = s₀.pins ∧
         ∀ tyx xs, denoteE s₀.store h = some tyx →
           Frontend.denoteEList s₀.store args = some xs →
-          SimBOp (fun F => ConLeche.iotaCertsFullFueled .verified eager env F d tyx xs)
+          SimBOp (ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d tyx xs)
             r; ⊤⦄ := by
   obtain ⟨tyx, xs, hh, hw, hxs, hwxs⟩ := hpre
   have hg := iotaCertsFullAux_go hsim d args.toArray _ _ h #[] 0 s₀

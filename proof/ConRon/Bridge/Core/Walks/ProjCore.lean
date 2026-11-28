@@ -23,6 +23,7 @@ module
 
 public import ConRon.Bridge.Core.Walks.ProjLit
 import ConLeche.Verify.BetaSpine
+import ConLeche.Verify.InferLemmas
 import ConRon.Bridge.Core.Walks.IotaLeaves
 import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Core.Walks.Proj
@@ -68,13 +69,13 @@ attribute [bridge_grind =] projRuleFn
 
 /-- con-leche: ConLeche/Kernel/Core.lean:905-925 reduceProjCore — the
 function is the literal expansion followed by `projRuleFn`. -/
-theorem reduceProjCore_eq (F d : Nat) (nm : Name) (k : Nat) (c : Expr) :
-    ConLeche.reduceProjCoreFueled mode eager env F d nm k c =
-      (ConLeche.projLitToCtorFueled mode eager env F d c).bind
+theorem reduceProjCore_eq (d : Nat) (nm : Name) (k : Nat) (c : Expr) :
+    ConLeche.reduceProjCore mode (ConLeche.pureFns mode eager env) env d nm k c =
+      (ConLeche.projLitToCtor (ConLeche.pureFns mode eager env) env d c).bind
         (fun v => .ok (projRuleFn mode env nm k v)) := by
-  simp only [ConLeche.reduceProjCoreFueled, ConLeche.reduceProjCore,
-    ConLeche.projLitToCtorFueled, bind, Except.bind]
-  cases ConLeche.projLitToCtor (ConLeche.pureFns mode eager env F) env d c with
+  simp only [ConLeche.reduceProjCore,
+    bind, Except.bind]
+  cases ConLeche.projLitToCtor (ConLeche.pureFns mode eager env) env d c with
   | error e => rfl
   | ok v =>
     simp only [projRuleFn]
@@ -99,14 +100,6 @@ theorem reduceProjCore_eq (F d : Nat) (nm : Name) (k : Nat) (c : Expr) :
       | _ => simp [exprTag, pure, Except.pure, ETag.const, ETag.bvar, ETag.fvar, ETag.sort,
           ETag.app, ETag.lam, ETag.forallE, ETag.letE, ETag.lit, ETag.proj]
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:466 reduceProjCore_mono — at
-the pure knot. -/
-theorem reduceProjCoreFueled_mono {F F' d i : Nat} {sn : Name} {c : Expr}
-    (hle : F ≤ F') {o : Option Expr}
-    (h : ConLeche.reduceProjCoreFueled mode eager env F d sn i c = .ok o) :
-    ConLeche.reduceProjCoreFueled mode eager env F' d sn i c = .ok o :=
-  ConLeche.reduceProjCore_mono hle h
-
 /-! ## 2. The answer and the callees in answer shape -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:905-925 reduceProjCore — **the
@@ -114,7 +107,7 @@ answer** of the walk (a named predicate: `SimOOp` at the pure call, its
 `fun` hidden from `grind`). -/
 def ProjCoreAns (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (nm : Name) (k : Nat) (c : Expr)
     (st : EStore) (r : Option EIdx) : Prop :=
-  SimOOp (fun F => ConLeche.reduceProjCoreFueled mode eager env F d nm k c) d st r
+  SimOOp (ConLeche.reduceProjCore mode (ConLeche.pureFns mode eager env) env d nm k c) d st r
 
 /-- con-leche: none — a literal expansion's answer denotes. -/
 theorem ProjLitAns.isSome {d : Nat} {x : Expr} {st : EStore} {r : EIdx}
@@ -131,9 +124,9 @@ theorem ProjCoreAns.of_lit {d : Nat} {nm : Name} {k : Nat} {c : Expr}
     (hl : ProjLitAns mode eager env d c st₁ e)
     (hr : denoteEO st₂ r = some ((denoteE st₁ e).bind (projRuleFn mode env nm k))) :
     ProjCoreAns mode eager env d nm k c st₂ r := by
-  obtain ⟨v, hv, hwv, F, hF⟩ := hl
+  obtain ⟨v, hv, hwv, hF⟩ := hl
   rw [hv, Option.bind_some] at hr
-  refine ⟨_, hr, fun y hy => ?_, F, ?_⟩
+  refine ⟨_, hr, fun y hy => ?_, ?_⟩
   · simp only [projRuleFn] at hy
     split at hy
     · cases hy
@@ -143,7 +136,7 @@ theorem ProjCoreAns.of_lit {d : Nat} {nm : Name} {k : Nat} {c : Expr}
       simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj, Option.getD_some]
       exact Expr.WScoped.getAppArgs hwv _ (List.getElem_mem _)
     · cases hy
-  · dsimp only at hF ⊢
+  ·
     rw [reduceProjCore_eq, hF]; rfl
 grind_pattern [bridge_grind] ProjCoreAns.of_lit =>
   ProjCoreAns mode eager env d nm k c st₂ r, ProjLitAns mode eager env d c st₁ e
@@ -220,7 +213,7 @@ theorem reduceProjCore_spec {fuel : Nat} (_henv : ConLeche.EnvWF env)
       ConRon.Arena.reduceProjCore .verified (coreKnot .verified eager fe id fuel) fe d sn k c
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimOOp (fun F => ConLeche.reduceProjCoreFueled .verified eager env F d nm k ce) d
+        SimOOp (ConLeche.reduceProjCore .verified (ConLeche.pureFns .verified eager env) env d nm k ce) d
           s'.store r; ⊤⦄ :=
   reduceProjCore_specA hsim s₀ d sn k c nm ce hok hsn hden hw
 

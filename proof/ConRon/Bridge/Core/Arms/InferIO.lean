@@ -21,7 +21,7 @@ the same proofs at `inferTypeIO`.  The io slot is the io body
 
 `inferBodyIO` recurses through `r.infer`, and the knot hands it
 `CoreFns.ioView (coreKnot … fuel)` — the record whose `infer` slot is the io
-slot.  So every `r.infer` below is `ConLeche.inferTypeIO .verified eager env F`, which
+slot.  So every `r.infer` below is `ConLeche.inferTypeIO .verified eager env`, which
 is what the hypotheses say.  This is official's `infer_type_core` passing
 `infer_only` down, without a textual twin.
 -/
@@ -62,22 +62,22 @@ variable {mode : CheckMode} {eager : Bool} {env : Env}
 /-- con-leche: ConLeche/Kernel/Core.lean:1225-1234 inferBodyIO — the io λ
 clause: no domain-sort run (official's `infer_lambda` skips it at
 `infer_only`), the body's io type abstracted. -/
-theorem inferIO_lam {F d : Nat} {ty body bt : Expr}
-    (hb : ConLeche.inferTypeIO mode eager env F (d + 1)
+theorem inferIO_lam {d : Nat} {ty body bt : Expr}
+    (hb : ConLeche.inferTypeIO mode eager env (d + 1)
       (body.instantiate1 (.fvar d ty)) = .ok bt) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.lam ty body) =
+    ConLeche.inferTypeIO mode eager env d (.lam ty body) =
       .ok (.forallE ty (bt.abstract1 d)) := by
-  rw [ConLeche.inferTypeIO_succ]
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, CoreFns.ioView, ConLeche.inferTypeIO_def,
     hb, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1267-1270 inferBodyIO — the io
 `let` clause, official `infer_let` at `infer_only`: the body at its value, no
 check of the type or the value (con-leche's task #342 R-C). -/
-theorem inferIO_letE {F d : Nat} {ty v b res : Expr}
-    (hr : ConLeche.inferTypeIO mode eager env F d (b.instantiate1 v) = .ok res) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.letE ty v b) = .ok res := by
-  rw [ConLeche.inferTypeIO_succ]
+theorem inferIO_letE {d : Nat} {ty v b res : Expr}
+    (hr : ConLeche.inferTypeIO mode eager env d (b.instantiate1 v) = .ok res) :
+    ConLeche.inferTypeIO mode eager env d (.letE ty v b) = .ok res := by
+  rw [ConLeche.inferTypeIO_unfold]
   exact hr
 
 /-! ## 3. The body theorem -/
@@ -86,19 +86,19 @@ theorem inferIO_letE {F d : Nat} {ty v b res : Expr}
 /-- con-leche: ConLeche/Kernel/Core.lean:1231-1317 inferBodyIO — the
 projection at the io grade: `inferBody`'s clause verbatim, with the subject's
 type read through the io slot, past the projection guard. -/
-theorem inferIO_proj {F d i : Nat} {sn T : Name} {pe te tpe : Expr}
+theorem inferIO_proj {d i : Nat} {sn T : Name} {pe te tpe : Expr}
     {us : List Level} {entry : ProjEntry}
-    (hpe : ConLeche.inferTypeIO mode eager env F d pe = .ok tpe)
-    (hw : ConLeche.whnf mode eager env F d tpe = .ok te)
+    (hpe : ConLeche.inferTypeIO mode eager env d pe = .ok tpe)
+    (hw : ConLeche.whnf mode eager env d tpe = .ok te)
     (hh : te.getAppFn = .const T us)
     (ht : env.findProj? T i = some entry)
     (hg : T = sn ∧ te.getAppArgs.length = entry.numParams ∧
       us.length = entry.levelParams.length)
-    (hgd : checkProjGuard (ConLeche.pureFns mode eager env F).inferIO
-      (ConLeche.pureFns mode eager env F).whnf env entry us = .ok ()) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.proj sn i pe) =
+    (hgd : checkProjGuard (ConLeche.pureFns mode eager env).inferIO
+      (ConLeche.pureFns mode eager env).whnf env entry us = .ok ()) :
+    ConLeche.inferTypeIO mode eager env d (.proj sn i pe) =
       .ok (entry.typeAt us te.getAppArgs pe) := by
-  rw [ConLeche.inferTypeIO_succ]
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, CoreFns.ioView, ConLeche.inferTypeIO_def,
     ConLeche.whnf_def, hpe, hw, hh, ht, bind, Except.bind]
   rw [ite_eq_left hg]
@@ -112,49 +112,49 @@ Stated once here, at any mode. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1295 inferBodyIO — a sort's type is
 the next sort, at the io grade. -/
-theorem inferIO_sort {F d : Nat} {u : Level} :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.sort u) =
+theorem inferIO_sort {d : Nat} {u : Level} :
+    ConLeche.inferTypeIO mode eager env d (.sort u) =
       .ok (.sort (.succ u)) := by
-  rw [ConLeche.inferTypeIO_succ]; rfl
+  rw [ConLeche.inferTypeIO_unfold]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1296-1298 inferBodyIO — the scope
 check, at the io grade. -/
-theorem inferIO_fvar {F d idx : Nat} {ty : Expr} (h : idx < d) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.fvar idx ty) = .ok ty := by
-  rw [ConLeche.inferTypeIO_succ]
+theorem inferIO_fvar {d idx : Nat} {ty : Expr} (h : idx < d) :
+    ConLeche.inferTypeIO mode eager env d (.fvar idx ty) = .ok ty := by
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, ite_eq_left h,
     pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1299-1310 inferBodyIO — a stored
 constant's type at its universe instantiation, at the io grade. -/
-theorem inferIO_const {F d : Nat} {n : Name} {us : List Level}
+theorem inferIO_const {d : Nat} {n : Name} {us : List Level}
     {ci : ConstantInfo} (hf : env.find? n = some ci)
     (hl : us.length = ci.toConstantVal.levelParams.length) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.const n us) =
+    ConLeche.inferTypeIO mode eager env d (.const n us) =
       .ok (ci.toConstantVal.type.instantiateLevelParams
         ci.toConstantVal.levelParams us) := by
-  rw [ConLeche.inferTypeIO_succ]
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, hf, hl,
     bind, Except.bind, pure, Except.pure]
   simp
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1311-1313 inferBodyIO — a `Nat`
 literal types as `Nat`, at the io grade. -/
-theorem inferIO_natLit {F d n : Nat}
+theorem inferIO_natLit {d n : Nat}
     (h : ConLeche.natLitStored env = true) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.lit (.natVal n)) =
+    ConLeche.inferTypeIO mode eager env d (.lit (.natVal n)) =
       .ok (.const ConLeche.natName []) := by
-  rw [ConLeche.inferTypeIO_succ]
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, h, ite_true,
     pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1314-1317 inferBodyIO — a string
 literal types as `String`, at the io grade. -/
-theorem inferIO_strLit {F d : Nat} {s : String}
+theorem inferIO_strLit {d : Nat} {s : String}
     (h : ConLeche.strLitStored env = true) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.lit (.strVal s)) =
+    ConLeche.inferTypeIO mode eager env d (.lit (.strVal s)) =
       .ok (.const ConLeche.stringName []) := by
-  rw [ConLeche.inferTypeIO_succ]
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, h, ite_true,
     pure, Except.pure]
 
@@ -199,15 +199,15 @@ variable clause as an answer, at the io grade. -/
 /-- con-leche: ConLeche/Kernel/Core.lean:1318-1327 inferBodyIO — **the io
 ∀-formation rule**: `Infer.lean`'s `infer_forallE` with both inferences at
 the io grade (the record `CoreFns.ioView` passes down). -/
-theorem inferIO_forallE {F d : Nat} {ty body tty bt : Expr}
-    {u v : Level} (hty : ConLeche.inferTypeIO mode eager env F d ty = .ok tty)
-    (hw : ConLeche.whnf mode eager env F d tty = .ok (.sort u))
-    (hb : ConLeche.inferTypeIO mode eager env F (d + 1)
+theorem inferIO_forallE {d : Nat} {ty body tty bt : Expr}
+    {u v : Level} (hty : ConLeche.inferTypeIO mode eager env d ty = .ok tty)
+    (hw : ConLeche.whnf mode eager env d tty = .ok (.sort u))
+    (hb : ConLeche.inferTypeIO mode eager env (d + 1)
       (body.instantiate1 (.fvar d ty)) = .ok bt)
-    (hv : ConLeche.whnf mode eager env F (d + 1) bt = .ok (.sort v)) :
-    ConLeche.inferTypeIO mode eager env (F + 1) d (.forallE ty body) =
+    (hv : ConLeche.whnf mode eager env (d + 1) bt = .ok (.sort v)) :
+    ConLeche.inferTypeIO mode eager env d (.forallE ty body) =
       .ok (.sort (.imax u v)) := by
-  rw [ConLeche.inferTypeIO_succ]
+  rw [ConLeche.inferTypeIO_unfold]
   simp only [ConLeche.inferBodyIO, CoreFns.ioView, ConLeche.inferTypeIO_def,
     ConLeche.ensureSort, ConLeche.whnf_def, hty, hw, hb, hv, bind, Except.bind,
     pure, Except.pure]
@@ -256,7 +256,7 @@ theorem ensureSort_ioView_spec {fe : IFEnv} {fuel : Nat}
     ⦃fun u s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         ∃ U, denoteL s'.store.ls u = some U ∧
-          ∃ F, ConLeche.whnf .verified eager env F d t = .ok (.sort U); ⊤⦄ := by
+          ConLeche.whnf .verified eager env d t = .ok (.sort U); ⊤⦄ := by
   unfold ConRon.Arena.ensureSort
   have hn : ⦃fun s => s = s₀⦄
       (CoreFnsA.ioView (coreKnot .verified eager fe id fuel)).whnf d j
@@ -265,14 +265,14 @@ theorem ensureSort_ioView_spec {fe : IFEnv} {fuel : Nat}
         SimE (ConLeche.whnf .verified eager env) d t s'.store r; ⊤⦄ :=
     hsim.whnf s₀ d j t hok hd hw
   refine triple_seq hn ?_
-  rintro wr s1 ⟨hok1, hx1, hp1, W, hW, _, F, hF⟩
+  rintro wr s1 ⟨hok1, hx1, hp1, W, hW, _, hF⟩
   obtain ⟨vw, hvw⟩ := denoteE_view hW
   refine tag_view_bind_triple hvw ?_
     (fun hne => by cases vw <;> first | rfl | exact absurd rfl hne)
   cases vw
   case sort u =>
     obtain ⟨U, rfl, hU⟩ := denote_sort_inv hok1.state.wf hvw hW
-    exact triple_pure_lam ⟨hok1, hx1, hp1, U, hU, F, hF⟩
+    exact triple_pure_lam ⟨hok1, hx1, hp1, U, hU, hF⟩
   all_goals exact triple_fail
 
 /-! ### The dispatch's children
@@ -317,19 +317,19 @@ theorem inferBodyIO_app {fe : IFEnv} {fuel : Nat}
     -- stage 2: the head's io-grade type, once
     refine triple_seq (hsim.inferIO s₀ d hd e.getAppFn hok hhd
       (Expr.WScoped.getAppFn hw)) ?_
-    rintro tf s2 ⟨hok2, hx2, hp2, th, hth, hwth, F1, hF1⟩
+    rintro tf s2 ⟨hok2, hx2, hp2, th, hth, hwth, hF1⟩
     -- stage 3: the batched io spine, then con-leche's identification
     refine triple_mono (inferSpineIO_go hsim d args _ tf #[] 0 s2 th []
       e.getAppArgs rfl hok2 hth (InstLVec.empty _)
       (by rw [ConLeche.Expr.instantiateList_nil]; exact hwth)
       (by rw [List.drop_zero]; exact denoteEList_ext hx2 _ _ hargs)
       (Expr.WScoped.getAppArgs hw)) ?_
-    rintro r s3 ⟨hok3, hx3, hp3, v, hv, hwv, F2, hF2⟩
+    rintro r s3 ⟨hok3, hx3, hp3, v, hv, hwv, hF2⟩
     refine ⟨hok3, hx2.trans hx3, hp3.trans hp2, v, hv, hwv, ?_⟩
-    obtain ⟨F', hF'⟩ := ConLeche.inferSpineIO_sound e.getAppArgs e.getAppFn
+    have hF' := ConLeche.inferSpineIO_sound e.getAppArgs e.getAppFn
       th v F1 F2 hF1 hF2
     rw [ConLeche.Expr.mkAppN_getApp] at hF'
-    exact ⟨F', hF'⟩
+    exact ⟨hF'⟩
   all_goals (rw [htg] at htag; exact absurd htag (by simp [ENodeView.tagOf]; decide))
 
 #print axioms inferBodyIO_app
@@ -362,9 +362,9 @@ theorem inferBodyIO_forallE {fe : IFEnv} {fuel : Nat}
     dsimp only
     -- the domain's io type, reduced to a sort
     refine triple_seq (hsim.inferIO s₀ d ty et hok hdt hwt) ?_
-    rintro tty s1 ⟨hok1, hx1, hp1, T, hT, hwT, F1, hF1⟩
+    rintro tty s1 ⟨hok1, hx1, hp1, T, hT, hwT, hF1⟩
     refine triple_seq (hsim.whnf s1 d tty T hok1 hT hwT) ?_
-    rintro hh s2 ⟨hok2, hx2, hp2, W, hW, _, F2, hF2⟩
+    rintro hh s2 ⟨hok2, hx2, hp2, W, hW, _, hF2⟩
     obtain ⟨vw, hvw⟩ := denoteE_view hW
     refine tag_view_bind_triple hvw ?_
       (fun hne => by cases vw <;> first | rfl | exact absurd rfl hne)
@@ -389,10 +389,10 @@ theorem inferBodyIO_forallE {fe : IFEnv} {fuel : Nat}
       -- its io type, a sort
       refine triple_seq (hsim.inferIO s4 (d + 1) ob _ hok4 hob
         (Expr.WScoped.instantiate1 hwt 0 hwb)) ?_
-      rintro bt s5 ⟨hok5, hx5, hp5, TB, hTB, hwTB, F3, hF3⟩
+      rintro bt s5 ⟨hok5, hx5, hp5, TB, hTB, hwTB, hF3⟩
       refine triple_seq (ensureSort_ioView_spec hsim s5 (d + 1) bt TB hok5 hTB
         hwTB) ?_
-      rintro v s6 ⟨hok6, hx6, hp6, U0, hU0, F4, hF4⟩
+      rintro v s6 ⟨hok6, hx6, hp6, U0, hU0, hF4⟩
       have hx26 := hx3.trans (hx4.trans (hx5.trans hx6))
       have hU1' := denoteL_ext hU1 hx26
       -- the `imax`, and the sort node
@@ -418,10 +418,10 @@ theorem inferBodyIO_forallE {fe : IFEnv} {fuel : Nat}
         by rw [hd8]; simp [denoteEView, denoteL_ext hl hx8],
         by unfold Expr.WScoped; trivial, F1 + F2 + F3 + F4 + 1, ?_⟩
       exact inferIO_forallE
-        (ConLeche.inferTypeIO_mono (by omega) hF1)
-        (ConLeche.whnf_mono (by omega) hF2)
-        (ConLeche.inferTypeIO_mono (by omega) hF3)
-        (ConLeche.whnf_mono (by omega) hF4)
+        (hF1)
+        (hF2)
+        (hF3)
+        (hF4)
     all_goals (dsimp only; exact triple_fail)
   all_goals (rw [htg] at htag; exact absurd htag (by simp [ENodeView.tagOf]; decide))
 
@@ -479,7 +479,7 @@ theorem inferBodyIO_lam {fe : IFEnv} {fuel : Nat}
             (eb.instantiate1 (.fvar d et) 0) s'.store r; ⊤⦄ :=
       hsim.inferIO s2 (d + 1) ob _ hok2 hob hwob
     refine triple_seq hi3 ?_
-    rintro bt s3 ⟨hok3, hx3, hp3, vbt, hvbt, hwvbt, F1, hF1⟩
+    rintro bt s3 ⟨hok3, hx3, hp3, vbt, hvbt, hwvbt, hF1⟩
     have hx03 : Ext s₀.store s3.store := hx02.trans hx3
     have hp03 : s3.pins = s₀.pins := hp3.trans (hp2.trans hp1)
     have hwres : Expr.WScoped d (.forallE et (vbt.abstract1 d)) := by
@@ -601,13 +601,13 @@ theorem inferBodyIO_proj {fe : IFEnv} {fuel : Nat}
         rw [checkProjGuard_ioView]
         exact checkProjGuard_spec hsim henv s₁ entry p us ls h1 h2 h3)
       s₀ d sn k pe nm es hok hsn hpe hwes) ?_
-    rintro r s' ⟨hok', hx', hp', v, hv', hwv, F1, F2, vt, vte, T, ls, p, hF1,
-      hF2, hgf, hfp, hgP, ⟨F3, hF3⟩, rfl⟩
+    rintro r s' ⟨hok', hx', hp', v, hv', hwv, vt, vte, T, ls, p, hF1,
+      hF2, hgf, hfp, hgP, ⟨hF3⟩, rfl⟩
     refine ⟨hok', hx', hp', _, hv', hwv, max F1 (max F2 F3) + 1, ?_⟩
-    have hinf := ConLeche.inferTypeIO_mono (by omega : F1 ≤ max F1 (max F2 F3)) hF1
-    have hwhnf := ConLeche.whnf_mono (by omega : F2 ≤ max F1 (max F2 F3)) hF2
+    have hinf := hF1
+    have hwhnf := hF2
     exact inferIO_proj hinf hwhnf hgf hfp hgP
-      (checkProjGuardFueled_mono (by omega : F3 ≤ max F1 (max F2 F3)) hF3)
+      (hF3)
   all_goals
     exfalso
     rw [htag] at htg
@@ -649,7 +649,7 @@ theorem inferBodyIO_letE {fe : IFEnv} {fuel : Nat}
             s'.store r; ⊤⦄ :=
       hsim.inferIO s1 d ob _ hok1 hdob (Expr.WScoped.instantiate1_gen hww 0 hwb)
     refine triple_mono hi ?_
-    rintro r s' ⟨hok', hx', hp', R, hdR, hwR, F, hF⟩
+    rintro r s' ⟨hok', hx', hp', R, hdR, hwR, hF⟩
     exact ⟨hok', hx1.trans hx', hp'.trans hp1, R, hdR, hwR, F + 1,
       inferIO_letE hF⟩
   all_goals

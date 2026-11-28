@@ -1313,8 +1313,8 @@ theorem canonRuleHead_eq {st : EStore} (hwf : StoreWF st) {r r' : IRecRule}
   rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]
   obtain ⟨c1, n1, f1, x1⟩ := r
   obtain ⟨c2, n2, f2, x2⟩ := r'
-  obtain ⟨C1, N1, F1, X1⟩ := R
-  obtain ⟨C2, N2, F2, X2⟩ := R'
+  obtain ⟨C1, N1, X1⟩ := R
+  obtain ⟨C2, N2, X2⟩ := R'
   simp only at hc hf hn hc' hf' hn'
   subst hn
   subst hn'

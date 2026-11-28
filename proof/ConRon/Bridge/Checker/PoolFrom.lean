@@ -57,8 +57,8 @@ theorem FromOK.start {pinsP : List NatOpPinSet} {dsP : List Declaration} {start 
 (at or past `start`) accepted at the prefix's environment extends the run. -/
 theorem FromOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {start k : Nat}
     (hpush : KernelPushes pinsP) (hs : start ≤ k) (hk : k < dsP.length)
-    (h : FromOK pinsP dsP start k) {F : Nat} {env' : Env}
-    (hd : checkDecl .verified (fueledOps .verified F) pinsP (streamEnv (dsP.take k)) dsP[k] =
+    (h : FromOK pinsP dsP start k) {env' : Env}
+    (hd : checkDecl .verified (pureOps .verified) pinsP (streamEnv (dsP.take k)) dsP[k] =
       .ok env') :
     FromOK pinsP dsP start (k + 1) := by
   obtain ⟨hwf, hnd, hrun⟩ := h
@@ -68,7 +68,7 @@ theorem FromOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {start k
   have hdrop : (dsP.take (k + 1)).drop start = (dsP.take k).drop start ++ [dsP[k]] := by
     rw [take_succ_eq hk, List.drop_append_of_le_length (by simp; omega)]
   rw [hdrop, hstream]
-  exact hrun.append (.cons ⟨F, hd⟩ (.nil _))
+  exact hrun.append (.cons ⟨hd⟩ (.nil _))
 
 /-! ## The jobs, shifted by `start` -/
 

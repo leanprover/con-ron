@@ -225,7 +225,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : checkIndRoute fe block nP s = .ok (fe', s')) :
     IndOut s s' (∃ env' F,
-      ConLeche.checkDeclKind (ConLeche.fueledOps .verified F) pinsP env (.indDecl b nP)
+      ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
         = .ok env') := by
   simp only [checkIndRoute] at hrun
   -- the parameter-count gate

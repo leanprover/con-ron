@@ -144,7 +144,7 @@ theorem blockNestCtx_params_scoped {pP : ConLeche.BlockShape}
     (hT : ∀ cv ∈ pP.formers, Expr.WScoped 0 cv.type)
     (h : FOk (ConLeche.blockNestCtx (m := FueledM) pP find?) v) :
     ∀ x ∈ v.1.params, Expr.WScoped pP.nP x := by
-  obtain ⟨F, hF⟩ := h
+  have hF := h
   rw [blockNestCtx_datF] at hF
   obtain ⟨ctx, holes⟩ := v
   obtain ⟨cv0, fvs, rest, h0, hop, rfl, -⟩ := ConLeche.blockNestCtx_inv hF
@@ -467,7 +467,7 @@ theorem checkBlockPass_of (hk : CoreSpec Arena.checkFuel)
   obtain ⟨c1, ⟨env₁, p₁P⟩, ⟨hrel1, hsh1⟩, hF1⟩ :=
     checkBlockInds_spec fe hk henv p₀ p₀P isRec s s₁ _ hck ⟨hp, hrel⟩ h1
   dsimp only at h2 hrel1 hsh1 hF1
-  obtain ⟨F1, hF1'⟩ := id hF1
+  have hF1' := id hF1
   rw [checkBlockInds_datF] at hF1'
   obtain ⟨henv₁, hTf⟩ := direct_block_inds_wf henv hdecl hF1'
   have hfor : p₁P.formers = p₀P.formers := by
@@ -544,7 +544,7 @@ theorem checkBlockPass_of (hk : CoreSpec Arena.checkFuel)
     unfold ConLeche.checkBlockPass
     exact FOk.bind hF1 (FOk.seq hF3 (FOk.bind hF4 (FOk.bind hF5 (FOk.bind hF6
       (FOk.bind hF8 (FOk.pure _))))))
-  obtain ⟨F3, hF3'⟩ := id hF3
+  have hF3' := id hF3
   rw [checkBlockCtors_datF] at hF3'
   obtain ⟨_, hF3r⟩ := ConLeche.checkBlockCtors_inv hF3'
   refine ⟨env₁, _, (c1.toInst.trans i2).trans (c3.toInst.trans (c4.toInst.trans
@@ -622,7 +622,7 @@ theorem reduceMember_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFue
     rw [hdc] at z2
     simp only [Bool.false_eq_true, ↓reduceIte] at z2 ⊢
     obtain ⟨u3, s₃, k3, z3⟩ := AM.bind_ok z2
-    obtain ⟨c3, F3, hF3⟩ := checkConstantVal_bridge hk hok henv hcvT k3
+    obtain ⟨c3, hF3⟩ := checkConstantVal_bridge hk hok henv hcvT k3
     have hws : Expr.WScoped 0 mP.cvT.type :=
       Expr.WScoped.of_not_hasFvar (ConLeche.checkConstantVal_typeWF hF3).1
     obtain ⟨cvR, s₄, k4, z4⟩ := AM.bind_ok z3
@@ -642,7 +642,7 @@ theorem reduceMember_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFue
     refine ⟨(c3.trans c4).trans c5, { mP with cvT := cvRP }, ?_, ?_⟩
     · simp only [dMember, denoteCV_ext hcvR c5.ext, hnI, dCtors_ext x _ _ hcs,
         denoteCV_ext hdecl x, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
-    · refine FOk.seq ⟨F3, ?_⟩ (FOk.bind hF4 (FOk.bind hF5 ?_))
+    · refine FOk.seq ⟨?_⟩ (FOk.bind hF4 (FOk.bind hF5 ?_))
       · rw [checkConstantVal_datF]; exact hF3
       · rw [ite_eq_left hd5]
         exact FOk.seq (FOk.pure ()) (FOk.pure _)
@@ -744,7 +744,7 @@ theorem checkBlock_bridge (hk : CoreSpec Arena.checkFuel)
     s s₁ ms hok hms₀ h1
   have hnP₀ := (dShape_inv hp).2.2.1
   rw [hnP₀] at hF1
-  obtain ⟨F1, hF1'⟩ := id hF1
+  have hF1' := id hF1
   rw [reduceMembers_datF] at hF1'
   obtain ⟨hAt, -⟩ := ConLeche.reduceMembers_inv hd hF1'
   -- the flush

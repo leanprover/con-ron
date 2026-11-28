@@ -58,7 +58,6 @@ import ConRon.Bridge.Core.Walks.Cached
 public import ConRon.Bridge.Core.Walks.Spec
 import ConRon.Bridge.Core.Memo
 public import ConRon.Bridge.Core.Knot
-import ConLeche.Verify.Mono
 public import ConLeche.Verify.Knot
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs
@@ -827,96 +826,96 @@ theorem map_eq_some_at {α β : Type} {o : Option α} {f : α → β} {r : β} {
 
 /-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the "not a
 proof" arm refuses, at any fuel. -/
-theorem propIrrel_no {F d : Nat} {x y : Expr}
+theorem propIrrel_no {d : Nat} {x y : Expr}
     (h : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = true) :
-    ConLeche.propIrrelFueled mode eager env F d x y = .ok false := by
-  simp only [ConLeche.propIrrelFueled, ConLeche.propIrrel, h, ite_true, pure,
+    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok false := by
+  simp only [ConLeche.propIrrel, h, ite_true, pure,
     Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the "yes" arm
 (the squash-regime licence), at any fuel. -/
-theorem propIrrel_yes {F d : Nat} {x y : Expr}
+theorem propIrrel_yes {d : Nat} {x y : Expr}
     (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = false)
     (h : (ConLeche.isProofFast env.find? env.findTable? x &&
       ConLeche.isProofFast env.find? env.findTable? y) = true) :
-    ConLeche.propIrrelFueled mode eager env F d x y = .ok true := by
-  simp only [ConLeche.propIrrelFueled, ConLeche.propIrrel, hn, h,
+    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok true := by
+  simp only [ConLeche.propIrrel, hn, h,
     Bool.false_eq_true, ite_false, ite_true, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path:
 the first subject's type's type does not reduce to a sort. -/
-theorem propIrrel_slow_a {F d : Nat} {x y ta tta w : Expr}
+theorem propIrrel_slow_a {d : Nat} {x y ta tta w : Expr}
     (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = false)
     (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
       ConLeche.isProofFast env.find? env.findTable? y) = false)
-    (h1 : ConLeche.inferTypeIO mode eager env F d x = .ok ta)
-    (h2 : ConLeche.inferTypeIO mode eager env F d ta = .ok tta)
-    (h3 : ConLeche.whnf mode eager env F d tta = .ok w)
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
+    (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
+    (h3 : ConLeche.whnf mode eager env d tta = .ok w)
     (hw : ∀ l, w ≠ .sort l) :
-    ConLeche.propIrrelFueled mode eager env F d x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env F).inferIO d ta = .ok tta := h2
-  have e3 : (ConLeche.pureFns mode eager env F).whnf d tta = .ok w := h3
-  simp only [ConLeche.propIrrelFueled, ConLeche.propIrrel, hn, hi,
+    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
+  have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
+  have e3 : (ConLeche.pureFns mode eager env).whnf d tta = .ok w := h3
+  simp only [ConLeche.propIrrel, hn, hi,
     Bool.false_eq_true, ite_false, e1, e2, e3, bind, Except.bind]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path:
 the first subject's side is a sort, the second's type's type does not reduce
 to one. -/
-theorem propIrrel_slow_b {F d : Nat} {x y ta tta tb ttb w : Expr} {uT : Level}
+theorem propIrrel_slow_b {d : Nat} {x y ta tta tb ttb w : Expr} {uT : Level}
     {okA : Bool}
     (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = false)
     (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
       ConLeche.isProofFast env.find? env.findTable? y) = false)
-    (h1 : ConLeche.inferTypeIO mode eager env F d x = .ok ta)
-    (h2 : ConLeche.inferTypeIO mode eager env F d ta = .ok tta)
-    (h3 : ConLeche.whnf mode eager env F d tta = .ok (.sort uT))
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
+    (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
+    (h3 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
     (h4 : Level.isEquiv uT Level.zero = some okA)
-    (h5 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h6 : ConLeche.inferTypeIO mode eager env F d tb = .ok ttb)
-    (h7 : ConLeche.whnf mode eager env F d ttb = .ok w)
+    (h5 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h6 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
+    (h7 : ConLeche.whnf mode eager env d ttb = .ok w)
     (hw : ∀ l, w ≠ .sort l) :
-    ConLeche.propIrrelFueled mode eager env F d x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env F).inferIO d ta = .ok tta := h2
-  have e3 : (ConLeche.pureFns mode eager env F).whnf d tta = .ok (.sort uT) := h3
-  have e5 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h5
-  have e6 : (ConLeche.pureFns mode eager env F).inferIO d tb = .ok ttb := h6
-  have e7 : (ConLeche.pureFns mode eager env F).whnf d ttb = .ok w := h7
-  simp only [ConLeche.propIrrelFueled, ConLeche.propIrrel, hn, hi,
+    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
+  have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
+  have e3 : (ConLeche.pureFns mode eager env).whnf d tta = .ok (.sort uT) := h3
+  have e5 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h5
+  have e6 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h6
+  have e7 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok w := h7
+  simp only [ConLeche.propIrrel, hn, hi,
     Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7, ConLeche.liftFueled,
     h4, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path
 to its end: both sides are sorts, and the verdict is the two level
 comparisons' conjunction. -/
-theorem propIrrel_slow {F d : Nat} {x y ta tta tb ttb : Expr} {uT vT : Level}
+theorem propIrrel_slow {d : Nat} {x y ta tta tb ttb : Expr} {uT vT : Level}
     {okA okB : Bool}
     (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = false)
     (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
       ConLeche.isProofFast env.find? env.findTable? y) = false)
-    (h1 : ConLeche.inferTypeIO mode eager env F d x = .ok ta)
-    (h2 : ConLeche.inferTypeIO mode eager env F d ta = .ok tta)
-    (h3 : ConLeche.whnf mode eager env F d tta = .ok (.sort uT))
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
+    (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
+    (h3 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
     (h4 : Level.isEquiv uT Level.zero = some okA)
-    (h5 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h6 : ConLeche.inferTypeIO mode eager env F d tb = .ok ttb)
-    (h7 : ConLeche.whnf mode eager env F d ttb = .ok (.sort vT))
+    (h5 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h6 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
+    (h7 : ConLeche.whnf mode eager env d ttb = .ok (.sort vT))
     (h8 : Level.isEquiv vT Level.zero = some okB) :
-    ConLeche.propIrrelFueled mode eager env F d x y = .ok (okA && okB) := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env F).inferIO d ta = .ok tta := h2
-  have e3 : (ConLeche.pureFns mode eager env F).whnf d tta = .ok (.sort uT) := h3
-  have e5 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h5
-  have e6 : (ConLeche.pureFns mode eager env F).inferIO d tb = .ok ttb := h6
-  have e7 : (ConLeche.pureFns mode eager env F).whnf d ttb = .ok (.sort vT) := h7
-  simp only [ConLeche.propIrrelFueled, ConLeche.propIrrel, hn, hi,
+    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok (okA && okB) := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
+  have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
+  have e3 : (ConLeche.pureFns mode eager env).whnf d tta = .ok (.sort uT) := h3
+  have e5 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h5
+  have e6 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h6
+  have e7 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok (.sort vT) := h7
+  simp only [ConLeche.propIrrel, hn, hi,
     Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7, ConLeche.liftFueled,
     h4, h8, bind, Except.bind, pure, Except.pure]
 
@@ -937,7 +936,7 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       ConRon.Arena.propIrrel (coreKnot .verified eager fe id fuel) fe d a b
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.propIrrelFueled .verified eager env F d x y) r; ⊤⦄ := by
+        SimBOp (ConLeche.propIrrel (ConLeche.pureFns .verified eager env) env d x y) r; ⊤⦄ := by
   have hwf := hok.state.wf
   unfold ConRon.Arena.propIrrel
   -- the two fast arms
@@ -953,7 +952,7 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     rw [map_eq_some_at hna hda, map_eq_some_at hnb (denote_ext hdb hx1)]
   by_cases hNT : (na || nb) = true
   · rw [ite_eq_left hNT]
-    exact triple_pureR ⟨hok2, hx02, hp02, 0, propIrrel_no (hN ▸ hNT)⟩
+    exact triple_pureR ⟨hok2, hx02, hp02, propIrrel_no (hN ▸ hNT)⟩
   rw [ite_eq_right hNT]
   have hNF : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = false := by
@@ -972,18 +971,18 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       map_eq_some_at hib (denote_ext hdb (hx02.trans hx3))]
   by_cases hIT : (ia && ib) = true
   · rw [ite_eq_left hIT]
-    exact triple_pureR ⟨hok4, hx04, hp04, 0, propIrrel_yes hNF (hI ▸ hIT)⟩
+    exact triple_pureR ⟨hok4, hx04, hp04, propIrrel_yes hNF (hI ▸ hIT)⟩
   rw [ite_eq_right hIT]
   have hIF : (ConLeche.isProofFast env.find? env.findTable? x &&
       ConLeche.isProofFast env.find? env.findTable? y) = false := by
     rw [← hI]; simpa using hIT
   -- the slow path: the first side's type's type
   refine triple_seq (hsim.inferIO s4 d a x hok4 (denote_ext hda hx04) hwa) ?_
-  rintro ta s5 ⟨hok5, hx5, hp5, vta, hvta, hwvta, F1, hF1⟩
+  rintro ta s5 ⟨hok5, hx5, hp5, vta, hvta, hwvta, hF1⟩
   refine triple_seq (hsim.inferIO s5 d ta vta hok5 hvta hwvta) ?_
-  rintro tta s6 ⟨hok6, hx6, hp6, vtta, hvtta, hwvtta, F2, hF2⟩
+  rintro tta s6 ⟨hok6, hx6, hp6, vtta, hvtta, hwvtta, hF2⟩
   refine triple_seq (hsim.whnf s6 d tta vtta hok6 hvtta hwvtta) ?_
-  rintro hh s7 ⟨hok7, hx7, hp7, vw, hvw, _, F3, hF3⟩
+  rintro hh s7 ⟨hok7, hx7, hp7, vw, hvw, _, hF3⟩
   have hx07 := ((hx04.trans hx5).trans hx6).trans hx7
   have hp07 : s7.pins = s₀.pins := hp7.trans (hp6.trans (hp5.trans hp04))
   obtain ⟨vv, hvv⟩ := denoteE_view hvw
@@ -992,10 +991,10 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
   · -- not a sort
     have hns := denote_not_sort hok7.state.wf hvv hvw
       (fun u hh => hne (by rw [hh]; rfl))
-    exact triple_pureR ⟨hok7, hx07, hp07, F1 + F2 + F3, propIrrel_slow_a hNF hIF
-      (ConLeche.inferTypeIO_mono (by omega) hF1)
-      (ConLeche.inferTypeIO_mono (by omega) hF2)
-      (ConLeche.whnf_mono (by omega) hF3) hns⟩
+    exact triple_pureR ⟨hok7, hx07, hp07, propIrrel_slow_a hNF hIF
+      (hF1)
+      (hF2)
+      (hF3) hns⟩
   cases vv
   case sort uT =>
     obtain ⟨lT, rfl, hlT⟩ := denote_sort_inv hok7.state.wf hvv hvw
@@ -1019,11 +1018,11 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       have hp09 : s9.pins = s₀.pins := hp9.trans hp07
       -- the second side
       refine triple_seq (hsim.inferIO s9 d b y hok9 (denote_ext hdb hx09) hwb) ?_
-      rintro tb s10 ⟨hok10, hx10, hp10, vtb, hvtb, hwvtb, F4, hF4⟩
+      rintro tb s10 ⟨hok10, hx10, hp10, vtb, hvtb, hwvtb, hF4⟩
       refine triple_seq (hsim.inferIO s10 d tb vtb hok10 hvtb hwvtb) ?_
-      rintro ttb s11 ⟨hok11, hx11, hp11, vttb, hvttb, hwvttb, F5, hF5⟩
+      rintro ttb s11 ⟨hok11, hx11, hp11, vttb, hvttb, hwvttb, hF5⟩
       refine triple_seq (hsim.whnf s11 d ttb vttb hok11 hvttb hwvttb) ?_
-      rintro hh2 s12 ⟨hok12, hx12, hp12, vw2, hvw2, _, F6, hF6⟩
+      rintro hh2 s12 ⟨hok12, hx12, hp12, vw2, hvw2, _, hF6⟩
       have hx012 := ((hx09.trans hx10).trans hx11).trans hx12
       have hp012 : s12.pins = s₀.pins := hp12.trans (hp11.trans (hp10.trans hp09))
       obtain ⟨vv2, hvv2⟩ := denoteE_view hvw2
@@ -1031,14 +1030,13 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       rotate_left
       · have hns := denote_not_sort hok12.state.wf hvv2 hvw2
           (fun u hh => hne (by rw [hh]; rfl))
-        exact triple_pureR ⟨hok12, hx012, hp012, F1 + F2 + F3 + F4 + F5 + F6,
-          propIrrel_slow_b hNF hIF
-            (ConLeche.inferTypeIO_mono (by omega) hF1)
-            (ConLeche.inferTypeIO_mono (by omega) hF2)
-            (ConLeche.whnf_mono (by omega) hF3) hq.symm
-            (ConLeche.inferTypeIO_mono (by omega) hF4)
-            (ConLeche.inferTypeIO_mono (by omega) hF5)
-            (ConLeche.whnf_mono (by omega) hF6) hns⟩
+        exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
+            (hF1)
+            (hF2)
+            (hF3) hq.symm
+            (hF4)
+            (hF5)
+            (hF6) hns⟩
       cases vv2
       case sort vT =>
         obtain ⟨lV, rfl, hlV⟩ := denote_sort_inv hok12.state.wf hvv2 hvw2
@@ -1058,30 +1056,29 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
           simp only [pure_bind]
           exact triple_pureR ⟨hok14,
             hx012.trans (by rw [hst14]; exact Ext.refl _), hp14.trans hp012,
-            F1 + F2 + F3 + F4 + F5 + F6, propIrrel_slow hNF hIF
-              (ConLeche.inferTypeIO_mono (by omega) hF1)
-              (ConLeche.inferTypeIO_mono (by omega) hF2)
-              (ConLeche.whnf_mono (by omega) hF3) hq.symm
-              (ConLeche.inferTypeIO_mono (by omega) hF4)
-              (ConLeche.inferTypeIO_mono (by omega) hF5)
-              (ConLeche.whnf_mono (by omega) hF6) hq2.symm⟩
+            propIrrel_slow hNF hIF
+              (hF1)
+              (hF2)
+              (hF3) hq.symm
+              (hF4)
+              (hF5)
+              (hF6) hq2.symm⟩
       all_goals
         dsimp only
-        exact triple_pureR ⟨hok12, hx012, hp012, F1 + F2 + F3 + F4 + F5 + F6,
-          propIrrel_slow_b hNF hIF
-            (ConLeche.inferTypeIO_mono (by omega) hF1)
-            (ConLeche.inferTypeIO_mono (by omega) hF2)
-            (ConLeche.whnf_mono (by omega) hF3) hq.symm
-            (ConLeche.inferTypeIO_mono (by omega) hF4)
-            (ConLeche.inferTypeIO_mono (by omega) hF5)
-            (ConLeche.whnf_mono (by omega) hF6)
+        exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
+            (hF1)
+            (hF2)
+            (hF3) hq.symm
+            (hF4)
+            (hF5)
+            (hF6)
             (denote_not_sort hok12.state.wf hvv2 hvw2 (fun _ h => nomatch h))⟩
   all_goals
     dsimp only
-    exact triple_pureR ⟨hok7, hx07, hp07, F1 + F2 + F3, propIrrel_slow_a hNF hIF
-      (ConLeche.inferTypeIO_mono (by omega) hF1)
-      (ConLeche.inferTypeIO_mono (by omega) hF2)
-      (ConLeche.whnf_mono (by omega) hF3)
+    exact triple_pureR ⟨hok7, hx07, hp07, propIrrel_slow_a hNF hIF
+      (hF1)
+      (hF2)
+      (hF3)
       (denote_not_sort hok7.state.wf hvv hvw (fun _ h => nomatch h))⟩
 
 /-! ## 6. The axiom census -/

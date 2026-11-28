@@ -27,8 +27,6 @@ public import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.ExprOps.Spine
 import ConRon.Bridge.ExprOps.Walks
 public import ConRon.Bridge.Core.Knot
-import ConRon.Bridge.Core.Walks.Mono
-import ConLeche.Verify.Mono
 public import ConLeche.Verify.Knot
 import ConRon.Bridge.Specs
 
@@ -49,7 +47,7 @@ variable {mode : CheckMode} {eager : Bool} {env : Env}
 
 section Pure
 
-variable {r : CoreFns CheckM}
+variable {r : CoreFns}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1456-1460 defeqDomain — two equal
 raw domains. -/
@@ -149,41 +147,41 @@ theorem defeqBindersInner_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) 
       ConRon.Arena.defeqBindersInner .verified (coreKnot .verified eager fe id fuel) lam d b₁ b₂
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        ∃ F, ConLeche.defeqBindersInner .verified (ConLeche.pureFns .verified eager env F) lam d
+        ConLeche.defeqBindersInner .verified (ConLeche.pureFns .verified eager env) lam d
           x₁ x₂ = .ok r; ⊤⦄ := by
   unfold ConRon.Arena.defeqBindersInner
   refine triple_seq (hsim.defeq s₀ (d + 1) b₁ b₂ x₁ x₂ hok hd1 hd2 hw1 hw2) ?_
-  rintro v s1 ⟨hok1, hx1, hp1, F1, hF1⟩
-  have e1 : (ConLeche.pureFns .verified eager env F1).defeq (d + 1) x₁ x₂ = .ok v := hF1
+  rintro v s1 ⟨hok1, hx1, hp1, hF1⟩
+  have e1 : (ConLeche.pureFns .verified eager env).defeq (d + 1) x₁ x₂ = .ok v := hF1
   cases v
   · simp only [Bool.not_false, ite_true]
-    exact triple_pure_post ⟨hok1, hx1, hp1, F1, by
+    exact triple_pure_post ⟨hok1, hx1, hp1, by
       simp [ConLeche.defeqBindersInner, e1, bind, Except.bind, pure, Except.pure]⟩
   simp only [Bool.not_true, Bool.false_eq_true, ite_false, CheckMode.verifiedChecks,
     Bool.and_true]
   cases lam
   · simp only [Bool.false_eq_true, ite_false]
-    exact triple_pure_post ⟨hok1, hx1, hp1, F1, by
+    exact triple_pure_post ⟨hok1, hx1, hp1, by
       simp [ConLeche.defeqBindersInner, e1, bind, Except.bind, pure, Except.pure]⟩
   simp only [ite_true]
   refine triple_seq (hsim.infer s1 (d + 1) b₁ x₁ hok1 (denote_ext hd1 hx1) hw1) ?_
-  rintro t₁ s2 ⟨hok2, hx2, hp2, T1, hT1, hwT1, F2, hF2⟩
+  rintro t₁ s2 ⟨hok2, hx2, hp2, T1, hT1, hwT1, hF2⟩
   refine triple_seq (hsim.infer s2 (d + 1) b₂ x₂ hok2
     (denote_ext hd2 (hx1.trans hx2)) hw2) ?_
-  rintro t₂ s3 ⟨hok3, hx3, hp3, T2, hT2, hwT2, F3, hF3⟩
+  rintro t₂ s3 ⟨hok3, hx3, hp3, T2, hT2, hwT2, hF3⟩
   refine triple_mono (hsim.defeq s3 (d + 1) t₁ t₂ T1 T2 hok3
     (denote_ext hT1 hx3) hT2 hwT1 hwT2) ?_
-  rintro r s4 ⟨hok4, hx4, hp4, F4, hF4⟩
+  rintro r s4 ⟨hok4, hx4, hp4, hF4⟩
   refine ⟨hok4, hx1.trans (hx2.trans (hx3.trans hx4)),
-    by rw [hp4, hp3, hp2, hp1], F1 + F2 + F3 + F4, ?_⟩
-  have e1 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).defeq (d + 1) x₁ x₂
-      = .ok true := ConLeche.isDefEqCore_mono (by omega) hF1
-  have e2 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).infer (d + 1) x₁
-      = .ok T1 := ConLeche.inferTypeCore_mono (by omega) hF2
-  have e3 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).infer (d + 1) x₂
-      = .ok T2 := ConLeche.inferTypeCore_mono (by omega) hF3
-  have e4 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).defeq (d + 1) T1 T2
-      = .ok r := ConLeche.isDefEqCore_mono (by omega) hF4
+    by rw [hp4, hp3, hp2, hp1], ?_⟩
+  have e1 : (ConLeche.pureFns .verified eager env).defeq (d + 1) x₁ x₂
+      = .ok true := hF1
+  have e2 : (ConLeche.pureFns .verified eager env).infer (d + 1) x₁
+      = .ok T1 := hF2
+  have e3 : (ConLeche.pureFns .verified eager env).infer (d + 1) x₂
+      = .ok T2 := hF3
+  have e4 : (ConLeche.pureFns .verified eager env).defeq (d + 1) T1 T2
+      = .ok r := hF4
   cases r <;>
     simp [ConLeche.defeqBindersInner, e1, e2, e3, e4, CheckMode.verifiedChecks, bind,
       Except.bind, pure, Except.pure]
@@ -191,8 +189,7 @@ theorem defeqBindersInner_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) 
 /-- con-leche: ConLeche/Kernel/Core.lean:1456-1460 defeqDomain — **one
 level's domains**: the same raw handle is `true` (the specification's
 `ty₁ == ty₂` on the denotations); otherwise the left domain is opened over
-the vector and compared through the knot.  The answer holds from some fuel on
-(`DefeqBase`'s `Ev` spelled out: this module sits below `DefeqBase`). -/
+the vector and compared through the knot. -/
 theorem defeqDomain_spec (hsim : KnotSpec eager env fe fuel) (d : Nat) {s₀ : AState}
     (fvs : Array EIdx) (ws : List Expr) (ty₁ ty₂ dom₂ : EIdx) (t₁ t₂ D : Expr)
     (hok : CheckOK eager env fe s₀) (hvec : ExprOps.InstLVec s₀.store fvs ws)
@@ -203,13 +200,13 @@ theorem defeqDomain_spec (hsim : KnotSpec eager env fe fuel) (d : Nat) {s₀ : A
       ConRon.Arena.defeqDomain (coreKnot .verified eager fe id fuel) d fvs ty₁ ty₂ dom₂
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        ∃ F₀, ∀ F, F₀ ≤ F → ConLeche.defeqDomain (ConLeche.pureFns .verified eager env F) d ws
+        ConLeche.defeqDomain (ConLeche.pureFns .verified eager env) d ws
           t₁ t₂ D = .ok r; ⊤⦄ := by
   unfold ConRon.Arena.defeqDomain
   rw [beq_of_denoteE hok.state.wf h1 h2]
   split
   · rename_i hsame
-    exact triple_pure_post ⟨hok, Ext.refl _, rfl, 0, fun _ _ => defeqDomain_same hsame⟩
+    exact triple_pure_post ⟨hok, Ext.refl _, rfl, defeqDomain_same hsame⟩
   · rename_i hne
     have hne' : (t₁ == t₂) = false := by simpa using hne
     refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s₀ ty₁ fvs 0 ws
@@ -218,9 +215,8 @@ theorem defeqDomain_spec (hsim : KnotSpec eager env fe fuel) (d : Nat) {s₀ : A
     have hok1 := hok.mono hst1 hx1 hc1 hp1
     refine triple_mono (hsim.defeq s1 d o1 dom₂ _ _ hok1 (hrel1 _ h1)
       (denote_ext hD hx1) hw1 hwD) ?_
-    rintro v s2 ⟨hok2, hx2, hp2, F1, hF1⟩
-    exact ⟨hok2, hx1.trans hx2, hp2.trans hp1, F1, fun F hF =>
-      defeqDomain_cmp hne' (ConLeche.isDefEqCore_mono hF hF1)⟩
+    rintro v s2 ⟨hok2, hx2, hp2, hF1⟩
+    exact ⟨hok2, hx1.trans hx2, hp2.trans hp1, defeqDomain_cmp hne' hF1⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1462-1485 defeqBinders — **the
 innermost level on the twin side**: both raw bodies opened over the pushed
@@ -239,7 +235,7 @@ theorem bindersLeaf_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) (d : N
           b₁ b₂ : AM Bool)
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        ∃ F, ConLeche.defeqBindersInner .verified (ConLeche.pureFns .verified eager env F) lam d
+        ConLeche.defeqBindersInner .verified (ConLeche.pureFns .verified eager env) lam d
           (c₁.instantiateList ws 0) (c₂.instantiateList ws 0) = .ok r; ⊤⦄ := by
   refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s₀ bd₁ fvs 0 ws
     hok.state hvec (by rw [h1]; rfl)) ?_
@@ -276,7 +272,7 @@ theorem defeqBinders_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) (n : 
           ty₁ bd₁ ty₂ bd₂
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧
-          ∃ F, ConLeche.defeqBinders .verified (ConLeche.pureFns .verified eager env F) lam n d
+          ConLeche.defeqBinders .verified (ConLeche.pureFns .verified eager env) lam n d
             ws t₁ c₁ t₂ c₂ = .ok r; ⊤⦄ := by
   intro d s₀ fvs ws ty₁ bd₁ ty₂ bd₂ t₁ c₁ t₂ c₂ hok hvec h1 h2 h3 h4 hw1 hwc1 hw2 hwc2
   rw [ConRon.Arena.defeqBinders.eq_def]
@@ -290,11 +286,11 @@ theorem defeqBinders_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) (n : 
   -- the domains
   refine triple_seq (defeqDomain_spec hsim d fvs ws ty₁ ty₂ dom₂ t₁ t₂ _ hok1
     (hvec.ext hx1) (denote_ext h1 hx1) (denote_ext h3 hx1) hD hw1 hw2) ?_
-  rintro v s2 ⟨hok2, hx2, hp2, F1, hF1⟩
+  rintro v s2 ⟨hok2, hx2, hp2, hF1⟩
   cases v
   · simp only [Bool.not_false, ite_true]
-    exact triple_pure_post ⟨hok2, hx1.trans hx2, hp2.trans hp1, F1,
-      binders_dom_false (hF1 F1 (Nat.le_refl _))⟩
+    exact triple_pure_post ⟨hok2, hx1.trans hx2, hp2.trans hp1,
+      binders_dom_false hF1⟩
   simp only [Bool.not_true, Bool.false_eq_true, ite_false]
   -- the level's variable, at the opened right domain
   have hD2 := denote_ext hD hx2
@@ -324,15 +320,13 @@ theorem defeqBinders_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) (n : 
             b₁ b₂ : AM Bool)
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧
-          ∃ F, ConLeche.defeqBinders .verified (ConLeche.pureFns .verified eager env F) lam n d
+          ConLeche.defeqBinders .verified (ConLeche.pureFns .verified eager env) lam n d
             ws t₁ c₁ t₂ c₂ = .ok r; ⊤⦄ := by
     intro hstop
     refine triple_mono (bindersLeaf_spec hsim lam d (fvs.push fv) _ bd₁ bd₂ c₁ c₂ hok3 hvec3
       hb1 hb2 hwo1 hwo2) ?_
-    rintro r s' ⟨hok', hx', hp', F2, hF2⟩
-    exact ⟨hok', hx03.trans hx', hp'.trans hp03, max F1 F2,
-      binders_leaf (hF1 _ (by omega)) hstop
-        (defeqBindersInnerFueled_mono (by omega) hF2)⟩
+    rintro r s' ⟨hok', hx', hp', hF2⟩
+    exact ⟨hok', hx03.trans hx', hp'.trans hp03, binders_leaf hF1 hstop hF2⟩
   cases n with
   | zero => exact leaf (.inl rfl)
   | succ m =>
@@ -360,10 +354,9 @@ theorem defeqBinders_spec (hsim : KnotSpec eager env fe fuel) (lam : Bool) (n : 
         (binders_wscoped_next (k := 1) hw2 hwc1.2)
         (binders_wscoped_next (k := 0) hw2 hwc2.1)
         (binders_wscoped_next (k := 1) hw2 hwc2.2)) ?_
-      rintro r s' ⟨hok', hx', hp', F2, hF2⟩
-      exact ⟨hok', hx03.trans hx', hp'.trans hp03, max F1 F2,
-        binders_descend (hF1 _ (by omega)) (binderPair?_binderOf lam _ _ _ _)
-          (defeqBindersFueled_mono (by omega) hF2)⟩
+      rintro r s' ⟨hok', hx', hp', hF2⟩
+      exact ⟨hok', hx03.trans hx', hp'.trans hp03,
+        binders_descend hF1 (binderPair?_binderOf lam _ _ _ _) hF2⟩
 termination_by n
 
 /-! ## The axiom census -/

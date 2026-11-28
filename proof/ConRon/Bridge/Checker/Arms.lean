@@ -68,55 +68,55 @@ One lemma per clause of con-leche's `checkDeclKind`, in the shape the arm's last
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.thmDecl`
 arm). -/
-theorem checkDecl_thm_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_thm_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c = .ok ())
-    (h2 : ConLeche.checkThmVal (ConLeche.fueledOps μ F) env c x = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.thmDecl c x)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c = .ok ())
+    (h2 : ConLeche.checkThmVal (ConLeche.pureOps μ) env c x = .ok env') :
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.thmDecl c x)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, h1, h2, bind, Except.bind]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.opaqueDecl` arm) with the compiler-trust gate NOT taken. -/
-theorem checkDecl_opaque_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_opaque_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env env2 : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c false true = .ok ())
-    (h2 : ConLeche.checkOpaqueVal (ConLeche.fueledOps μ F) env c x = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
+    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = false) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, Bool.false_eq_true, ite_false, bind,
     Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.opaqueDecl` arm) with the compiler-trust gate TAKEN. -/
-theorem checkDecl_opaque_pin_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_opaque_pin_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env env2 : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c false true = .ok ())
-    (h2 : ConLeche.checkOpaqueVal (ConLeche.fueledOps μ F) env c x = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
+    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = true)
-    (h4 : ConLeche.checkReducePin (ConLeche.fueledOps μ F) env env2 c.name x
+    (h4 : ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 c.name x
       = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_true, bind, Except.bind,
     pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.defnDecl` arm) — the two
 gates, each taken exactly when its name list contains the definition's name. -/
-theorem checkDecl_defn_pure {F : Nat} {pinsP : List NatOpPinSet} {env env2 : Env}
+theorem checkDecl_defn_pure {pinsP : List NatOpPinSet} {env env2 : Env}
     {c : ConstantVal} {x : Expr} {hint : ReducibilityHint}
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps .verified F) env c true = .ok ())
-    (h2 : ConLeche.checkDefnVal (ConLeche.fueledOps .verified F) env c x hint = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps .verified) env c true = .ok ())
+    (h2 : ConLeche.checkDefnVal (ConLeche.pureOps .verified) env c x hint = .ok env2)
     (h3 : ConLeche.natOpNames.contains c.name = true →
       (ConLeche.natOpGuard env2 c.name && ConLeche.natOpStoredOk env2 c.name) = true ∧
       ∃ cv' v' hint', env2.find? c.name = some (.defnInfo cv' v' hint') ∧
-        ConLeche.certifyNatEqs (ConLeche.fueledOps .verified F) env
+        ConLeche.certifyNatEqs (ConLeche.pureOps .verified) env
           ((ConLeche.natOpEquations 0 c.name).map fun eq =>
             (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true)
     (h4 : ConLeche.natDivModNames.contains c.name = true →
-      ConLeche.checkDivModPin (ConLeche.fueledOps .verified F) pinsP env env2 c.name = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps .verified F) pinsP env (.defnDecl c x hint)
+      ConLeche.checkDivModPin (ConLeche.pureOps .verified) pinsP env env2 c.name = .ok ()) :
+    ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.defnDecl c x hint)
       = .ok env2 := by
   cases hn : ConLeche.natOpNames.contains c.name <;>
     cases hd : ConLeche.natDivModNames.contains c.name
@@ -136,36 +136,36 @@ theorem checkDecl_defn_pure {F : Nat} {pinsP : List NatOpPinSet} {env env2 : Env
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — the
 `Quot.sound` record: the quotient package's own record, compared with its pin and
 installed at its names. -/
-theorem checkDecl_axiom_quotSound_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_axiom_quotSound_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal}
     (hnm : c.name = ConLeche.quotSoundName)
     (h : ConLeche.checkQuotRecord (m := CheckM) env .sound c = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, hnm, ite_true]; exact h
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — a standard
 axiom, installed. -/
-theorem checkDecl_axiom_std_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_axiom_std_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, ite_true, bind, Except.bind,
     pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind —
 `Lean.trustCompiler`, installed. -/
-theorem checkDecl_axiom_trust_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_axiom_trust_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : c.name = ConLeche.trustCompilerName)
     (h4 : ConLeche.trustCompilerOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   have hnm' : ¬ (ConLeche.trustCompilerName = ConLeche.quotSoundName) := h3 ▸ hnm
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_eq_right hnm', Bool.false_eq_true,
@@ -173,16 +173,16 @@ theorem checkDecl_axiom_trust_pure {μ : CheckMode} {F : Nat}
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — an
 `ofReduce*` axiom, installed. -/
-theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : ¬ (c.name = ConLeche.trustCompilerName))
     (h4 : c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName)
     (h5 : ConLeche.ofReduceAxOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, h5, Bool.false_eq_true,
     ite_false, ite_true, ite_eq_right h3, ite_eq_left h4, bind, Except.bind, pure,
@@ -191,17 +191,17 @@ theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode} {F : Nat}
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — `sorryAx`, the
 one axiom the checker tolerates as a DECLARATION: skipped, installing
 nothing. -/
-theorem checkDecl_axiom_sorryAx_pure {μ : CheckMode} {F : Nat}
+theorem checkDecl_axiom_sorryAx_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.fueledOps μ F) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : ¬ (c.name = ConLeche.trustCompilerName))
     (h4 : ¬ (c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName))
     (h5 : ¬ (c.name = ConLeche.propextName ∨ c.name = ConLeche.choiceName))
     (h6 : c.name = ConLeche.sorryAxName) :
-    ConLeche.checkDeclKind (ConLeche.fueledOps μ F) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
       = .ok env := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, Bool.false_eq_true,
     ite_false, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_left h6, bind, Except.bind,
@@ -223,17 +223,17 @@ theorem checkDeclKind_bridge_thm
     DeclKindOut pinsP env (.thmDecl c x) s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
-  obtain ⟨hstep1, F1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
+  obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
   have hcA : Frontend.denoteCV s1.store cv = some c := denoteCV_ext hcv hstep1.ext
   have hok1 : FoldOK env fe s1 := hok.ofCore hstep1
   have hv1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨ci, s2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨hstep2, -, -, -, -, F2, hpure2⟩ :=
+  obtain ⟨hstep2, -, -, -, -, hpure2⟩ :=
     checkThmVal_bridge hk hok1 hcA (checkConstantVal_typeWF hpure1) hv1 g2
   obtain ⟨-, rfl⟩ := AM.pure_ok r2
   exact ⟨hstep2.ok.state, hstep1.ext.trans hstep2.ext, by rw [hstep2.pins, hstep1.pins], _,
-    max F1 F2, checkDecl_thm_pure (checkConstantVal_mono (Nat.le_max_left _ _) hpure1)
-      (checkThmVal_mono (Nat.le_max_right _ _) hpure2)⟩
+    checkDecl_thm_pure (hpure1)
+      (hpure2)⟩
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.opaqueDecl` arm), with the
 compiler-trust `reduce*` gate behind it. -/
@@ -249,12 +249,12 @@ theorem checkDeclKind_bridge_opaque
     DeclKindOut pinsP env (.opaqueDecl c x) s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
-  obtain ⟨hstep1, F1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
+  obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
   have hcA : Frontend.denoteCV s1.store cv = some c := denoteCV_ext hcv hstep1.ext
   have hok1 : FoldOK env fe s1 := hok.ofCore hstep1
   have hv1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨ci, s2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨hstep2, rfl, hci2, hcw2, hsh2, F2, hpure2⟩ :=
+  obtain ⟨hstep2, rfl, hci2, hcw2, hsh2, hpure2⟩ :=
     checkOpaqueVal_bridge hk hok1 hcA (checkConstantVal_typeWF hpure1) hv1 g2
   have hx2 : Ext s1.store s2.store := hstep2.ext
   have hok2 : FoldOK env fe s2 := hok1.ofCore hstep2
@@ -273,16 +273,16 @@ theorem checkDeclKind_bridge_opaque
   · obtain ⟨fe4, s4, g4, r4⟩ := AM.bind_ok hgood
     have hok2' : StepOK ⟨.axiomInfo c :: env.consts, env.tables⟩ (fe.push (.axiomInfo cv)) s3 :=
       hok2.toStepOK.push hok2.check.state hci2 hsh2 hcw2
-    obtain ⟨hstep4, -, F4, hpure4⟩ :=
+    obtain ⟨hstep4, -, hpure4⟩ :=
       checkReducePin_bridge hk hok2.check hok2.envWF hok2' rfl hnm2 hv2
         (ConLeche.Expr.WScoped.of_not_hasFvar (checkOpaqueVal_noFvar hpure2)) g4
     obtain ⟨-, rfl⟩ := AM.pure_ok r4
     exact ⟨hstep4.ok.state, (hstep1.ext.trans hx2).trans hstep4.ext,
       by rw [hstep4.pins, hstep2.pins, hstep1.pins], _, max (max F1 F2) F4,
       checkDecl_opaque_pin_pure
-        (checkConstantVal_mono (Nat.le_trans hle1 (Nat.le_max_left _ F4)) hpure1)
-        (checkOpaqueVal_mono (Nat.le_trans hle2 (Nat.le_max_left _ F4)) hpure2) (hcont ▸ hyes)
-        (checkReducePin_mono (Nat.le_max_right _ F4) hpure4)⟩
+        (hpure1)
+        (hpure2) (hcont ▸ hyes)
+        (hpure4)⟩
   · replace hgood := AM.pure_bind_ok hgood
     obtain ⟨-, rfl⟩ := AM.pure_ok hgood
     have hnoP : ConLeche.reduceOpNames.contains c.name = false := by
@@ -290,9 +290,8 @@ theorem checkDeclKind_bridge_opaque
       cases hb : ns.contains cv.name with
       | false => rfl
       | true => rw [hb] at hno; exact absurd rfl hno
-    exact ⟨hstep2.ok.state, hstep1.ext.trans hx2, by rw [hstep2.pins, hstep1.pins], _, max F1 F2,
-      checkDecl_opaque_pure (checkConstantVal_mono hle1 hpure1)
-        (checkOpaqueVal_mono hle2 hpure2) hnoP⟩
+    exact ⟨hstep2.ok.state, hstep1.ext.trans hx2, by rw [hstep2.pins, hstep1.pins], _,       checkDecl_opaque_pure (hpure1)
+        (hpure2) hnoP⟩
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.defnDecl` arm): the front
 door with a certified operation's name allowed, the value check, the structural-`Nat` gate and the
@@ -309,12 +308,12 @@ theorem checkDeclKind_bridge_defn
     DeclKindOut pinsP env (.defnDecl c x hint) s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
-  obtain ⟨hstep1, F1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
+  obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
   have hcA : Frontend.denoteCV s1.store cv = some c := denoteCV_ext hcv hstep1.ext
   have hok1 : FoldOK env fe s1 := hok.ofCore hstep1
   have hv1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨ci, s2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨hstep2, rfl, hci2, hcw2, hsh2, F2, hpure2⟩ :=
+  obtain ⟨hstep2, rfl, hci2, hcw2, hsh2, hpure2⟩ :=
     checkDefnVal_bridge hk hok1 hcA (checkConstantVal_typeWF hpure1) hv1 g2
   have hok2 : FoldOK env fe s2 := hok1.ofCore hstep2
   have hnm2 : denoteN s2.store.ns cv.name = some c.name :=
@@ -361,17 +360,17 @@ theorem checkDeclKind_bridge_defn
         (denoteNL_toList ds ConLeche.natDivModNames hds) cv.name c.name hnm4
     have hx4 : Ext s.store s4.store := (hstep1.ext.trans hstep2.ext).trans hstep4.ext
     have hp4 : s4.pins = s.pins := by rw [hstep4.pins, hstep2.pins, hstep1.pins]
-    have hGF : ∀ F, max (max F1 F2) Fa ≤ F → ConLeche.natOpNames.contains c.name = true →
+    have hGF : ConLeche.natOpNames.contains c.name = true →
         (ConLeche.natOpGuard ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name &&
           ConLeche.natOpStoredOk ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name) = true ∧
         ∃ cv' v' hint', (⟨.defnInfo c x hint :: env.consts, env.tables⟩ : Env).find? c.name =
             some (.defnInfo cv' v' hint') ∧
-          ConLeche.certifyNatEqs (ConLeche.fueledOps .verified F) env
+          ConLeche.certifyNatEqs (ConLeche.pureOps .verified) env
             ((ConLeche.natOpEquations 0 c.name).map fun eq =>
               (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true := by
       intro F hF hn
       obtain ⟨hg, cv', v', hint', hf, hc⟩ := hG hn
-      exact ⟨hg, cv', v', hint', hf, certifyNatEqs_mono (by omega) hc⟩
+      exact ⟨hg, cv', v', hint', hf, hc⟩
     rcases AM.ite_ok r5 with ⟨hyes, k5⟩ | ⟨hno, k5⟩
     · obtain ⟨fe5, s6, g6, r6⟩ := AM.bind_ok k5
       obtain ⟨-, rfl⟩ := AM.pure_ok r6
@@ -380,19 +379,19 @@ theorem checkDeclKind_bridge_defn
         (PinsDenote.mono hx4 _ _ hpins) hnm4 g6
       exact ⟨hstep6.ok.state, hx4.trans hstep6.ext, by rw [hstep6.pins, hp4], _,
         max (max (max F1 F2) Fa) Fb,
-        checkDecl_defn_pure (checkConstantVal_mono (by omega) hpure1)
-          (checkDefnVal_mono (by omega) hpure2) (hGF _ (by omega))
-          (fun _ => checkDivModPin_mono (by omega) hFb)⟩
+        checkDecl_defn_pure (hpure1)
+          (hpure2) (hGF _ (by omega))
+          (fun _ => hFb)⟩
     · replace k5 := AM.pure_bind_ok k5
       obtain ⟨-, rfl⟩ := AM.pure_ok k5
       exact ⟨hok4.check.state, hx4, hp4, _, max (max F1 F2) Fa,
-        checkDecl_defn_pure (checkConstantVal_mono (by omega) hpure1)
-          (checkDefnVal_mono (by omega) hpure2) (hGF _ (Nat.le_refl _))
+        checkDecl_defn_pure (hpure1)
+          (hpure2) (hGF _ (Nat.le_refl _))
           (fun h => absurd (hcontD ▸ h) hno)⟩
   rcases AM.ite_ok r3 with ⟨hyes, k3⟩ | ⟨hno, k3⟩
   · obtain ⟨fe3, s4, g4, r4⟩ := AM.bind_ok k3
     have hok2' := hok2.toStepOK.push hok2.check.state hci2 hsh2 hcw2
-    obtain ⟨hs, hsv, hgd, cv', v', hint', F, hf, hc⟩ :=
+    obtain ⟨hs, hsv, hgd, cv', v', hint', hf, hc⟩ :=
       checkStructuralNatPin_bridge hk hok2.check hok2.envWF hok2' rfl hnm2 g4
     exact tail fe3 s4 F hs hsv (fun _ => ⟨hgd, cv', v', hint', hf, hc⟩) r4
   · replace k3 := AM.pure_bind_ok k3
@@ -439,7 +438,7 @@ theorem checkDeclKind_bridge_axiom
   · -- the ordinary axiom route
     have hnmP : ¬ (c.name = ConLeche.quotSoundName) := fun h => hno (hqs.mpr h)
     obtain ⟨_, s2, g2, r2⟩ := AM.bind_ok hgood
-    obtain ⟨hstep2, F2, hpure2⟩ :=
+    obtain ⟨hstep2, hpure2⟩ :=
       checkConstantVal_bridge_of_fold hk hok hcv g2
     have hcA : Frontend.denoteCV s2.store cv = some c := denoteCV_ext hcv hstep2.ext
     have hok2 : FoldOK env fe s2 := hok.ofCore hstep2
@@ -461,7 +460,7 @@ theorem checkDeclKind_bridge_axiom
       have hpureS := checkDecl_axiom_std_pure (pinsP := pinsP) hnmP hpure2
         (he3 ▸ hy3)
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hg3
-      exact ⟨hst3, hext02, hpin02, ⟨.axiomInfo c :: env.consts, env.tables⟩, F2, hpureS⟩
+      exact ⟨hst3, hext02, hpin02, ⟨.axiomInfo c :: env.consts, env.tables⟩, hpureS⟩
     · -- not a standard axiom: the three named families, then `sorryAx`
       have hstdP : ConLeche.stdAxiomOk env c = false := by
         rw [← he3]
@@ -484,7 +483,7 @@ theorem checkDeclKind_bridge_axiom
           have hpureT := checkDecl_axiom_trust_pure (pinsP := pinsP) hnmP
             hpure2 hstdP (htc.mp hy4) (he5 ▸ hy5)
           obtain ⟨rfl, rfl⟩ := AM.pure_ok hg5
-          exact ⟨hst5, hext, hpins5, ⟨.axiomInfo c :: env.consts, env.tables⟩, F2, hpureT⟩
+          exact ⟨hst5, hext, hpins5, ⟨.axiomInfo c :: env.consts, env.tables⟩, hpureT⟩
         · exact absurd hbad5 (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
       · -- not `trustCompiler`
         have htcP : ¬ (c.name = ConLeche.trustCompilerName) :=
@@ -516,7 +515,7 @@ theorem checkDeclKind_bridge_axiom
             have hpureR := checkDecl_axiom_ofReduce_pure (pinsP := pinsP) hnmP
               hpure2 hstdP htcP hor (he8 ▸ hy8)
             obtain ⟨rfl, rfl⟩ := AM.pure_ok hg8
-            exact ⟨hst8, hext, hpins8, ⟨.axiomInfo c :: env.consts, env.tables⟩, F2, hpureR⟩
+            exact ⟨hst8, hext, hpins8, ⟨.axiomInfo c :: env.consts, env.tables⟩, hpureR⟩
           · exact absurd hbad8 (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
         · -- neither: `propext`/`choice` decline, `sorryAx` skip, else decline
           have horP : ¬ (c.name = ConLeche.ofReduceNatName ∨
@@ -557,7 +556,7 @@ theorem checkDeclKind_bridge_axiom
             · have hpureA := checkDecl_axiom_sorryAx_pure (pinsP := pinsP) hnmP
                 hpure2 hstdP htcP horP hstdShape (hsa.mp hy11)
               obtain ⟨rfl, rfl⟩ := AM.pure_ok hg11
-              exact ⟨hst3, hext02, hpin02, env, F2, hpureA⟩
+              exact ⟨hst3, hext02, hpin02, env, hpureA⟩
             · -- the decline reads the name back for its message, then fails
               exact absurd hbad11 (AM.Never.bind (fun _ => AM.Never.fail _) _ _ _)
 
