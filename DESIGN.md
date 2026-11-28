@@ -75211,8 +75211,8 @@ commit was then fetched for real); `land` must wait until that commit is on con-
   pool theorem conclude `checkDeclsPure … (pureOps .verified) … = .ok …` (was `∃ F, … fueledOps
   .verified F …`); `IndSpec`, `RecordSpec`, `JobSpecAt`, `DeclOut`/`DeclKindOut.run` are
   `∃ env', …`; every walk theorem is stated at the fuel-free entry points.  Theorem 2 untouched.
-* **Numbers.**  `proof/ConRon/Bridge/**` 118 542 → 117 325 lines (−1 217; 67 files,
-  +3 069/−4 286); `proof/` 460 954 → 459 661.  Most-changed: `Walks/Stuck.lean` (743 lines
+* **Numbers.**  `proof/ConRon/Bridge/**` 118 542 → 117 285 lines (−1 257; 67 files,
+  +3 055/−4 312); `proof/` 460 954 → 459 621.  Most-changed: `Walks/Stuck.lean` (743 lines
   changed), `Walks/Mono.lean` (deleted), `Walks/IotaMajor.lean` (518), `Arms/DefeqStuck.lean`
   (413), `Arms/Defeq.lean` (390).  The count moves little because most statements change in place
   (an `∃ F,` or a fuel argument less per line).  No new axiom, no `maxHeartbeats` raised, no new
