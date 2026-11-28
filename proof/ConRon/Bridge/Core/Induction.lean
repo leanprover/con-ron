@@ -172,8 +172,8 @@ memo layer of Theorem 1's Core tier, at the three standard axioms. -/
 #print axioms mStep_proj_some
 #print axioms reduceProjCore_eq
 
-#print axioms whnfLoop_reduceNat
-#print axioms whnfLoop_delta
+#print axioms whnfLoop_reduceNat_eq
+#print axioms whnfLoop_delta_eq
 #print axioms whnfLoop_done
 #print axioms whnf_of_loop
 

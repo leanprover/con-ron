@@ -9,8 +9,8 @@ the entry bracket.
 | clause | exit | lemma |
 |---|---|---|
 | `whnfStep` | literal acceleration computes a literal — the answer | `whnfLoop_reduceNat_lit` |
-| `whnfStep` | literal acceleration computes anything else | `whnfLoop_reduceNat` |
-| `whnfStep` | a definition unfolds | `whnfLoop_delta` |
+| `whnfStep` | literal acceleration computes anything else | `whnfLoop_reduceNat_eq` |
+| `whnfStep` | a definition unfolds | `whnfLoop_delta_eq` |
 | `whnfStep` | neither — the reduct is the head normal form | `whnfLoop_done` |
 | `whnfBody` | the entry at `whnfLoopFuel` | `whnf_of_loop` |
 | the five values | the wrapper's stuck tag | `Bridge/Core/Memo.lean`'s `whnf_of_stuck` |
@@ -77,39 +77,6 @@ theorem whnfLoop_reduceNat_lit {d n : Nat} {e e₁ e₂ : Expr}
   rw [ConLeche.whnfLoop, ConLeche.whnfStep]
   simp only [ConLeche.whnfCore_def, h1, h2, hl', bind, Except.bind, ↓reduceIte, pure,
     Except.pure]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:1135-1139 whnfStep — **literal
-acceleration computes anything else** (a `Bool` constructor from `Nat.beq` or
-`Nat.ble`), and the loop continues on it. -/
-theorem whnfLoop_reduceNat {d n : Nat} {e e₁ e₂ res : Expr}
-    (h1 : ConLeche.whnfCore mode eager env d e = .ok e₁)
-    (h2 : ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d e₁
-      = .ok (some e₂))
-    (hl : exprTag e₂ ≠ ETag.lit)
-    (hk : ConLeche.whnfLoop (ConLeche.pureFns mode eager env) env d n e₂
-      = .ok res) :
-    ConLeche.whnfLoop (ConLeche.pureFns mode eager env) env d (n + 1) e
-      = .ok res := by
-  have hl' : e₂.isLit = false := by rw [isLit_eq_tag]; simpa using hl
-  rw [ConLeche.whnfLoop, ConLeche.whnfStep]
-  simp only [ConLeche.whnfCore_def, h1, h2, hl', bind, Except.bind]
-  exact hk
-
-/-- con-leche: ConLeche/Kernel/Core.lean:1140-1142 whnfStep — **the delta
-step**: the head is an unfoldable constant, and the loop continues on the
-unfolding. -/
-theorem whnfLoop_delta {d n : Nat} {e e₁ e₂ res : Expr}
-    (h1 : ConLeche.whnfCore mode eager env d e = .ok e₁)
-    (h2 : ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d e₁
-      = .ok none)
-    (h3 : ConLeche.unfoldDefinition env e₁ = some e₂)
-    (hk : ConLeche.whnfLoop (ConLeche.pureFns mode eager env) env d n e₂
-      = .ok res) :
-    ConLeche.whnfLoop (ConLeche.pureFns mode eager env) env d (n + 1) e
-      = .ok res := by
-  rw [ConLeche.whnfLoop, ConLeche.whnfStep]
-  simp only [ConLeche.whnfCore_def, h1, h2, h3, bind, Except.bind]
-  exact hk
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1143 whnfStep — **the loop's exit**:
 nothing further reduces, so the `whnfCore` reduct is the answer. -/
@@ -353,8 +320,6 @@ theorem whnfBody_spec {fe : IFEnv} {fuel : Nat}
 section Census
 
 #print axioms whnfLoop_reduceNat_lit
-#print axioms whnfLoop_reduceNat
-#print axioms whnfLoop_delta
 #print axioms whnfLoop_done
 #print axioms whnf_of_loop
 #print axioms whnfLoopFuel_eq
