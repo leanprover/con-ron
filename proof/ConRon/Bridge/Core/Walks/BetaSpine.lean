@@ -8,7 +8,7 @@ con-leche proves the `Expr`-level identification of that batched walk with
 the chained one (`Verify/BetaSpine.lean`: the pure mirrors `whnfApp` /
 `betaPeel` and `whnfApp_sound`).  What this module owes is the **carry**: the
 twin's handle-level `whnfApp` / `betaPeel` denote the mirrors at
-`pureFns .verified eager env F`, with `whnfCore` as the continuation.
+`pureFns .verified eager env`, with `whnfCore` as the continuation.
 
 | walk | twin | con-leche mirror |
 |---|---|---|
@@ -27,6 +27,8 @@ module
 import ConRon.Bridge.Core.Walks.PropRead
 import ConRon.Bridge.Core.Walks.StrCtor
 public import ConLeche.Verify.BetaSpine
+public import ConLeche.Verify.EnvWF
+import ConLeche.Verify.InferLemmas
 import ConRon.Bridge.Core.Walks.Iota
 import ConRon.Bridge.Core.Walks.Proj
 import ConRon.Bridge.Core.Walks.Cached
@@ -253,7 +255,7 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
         (vargs.push a) (vargs.push a).size
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d (.app V A)) d
+        SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d (.app V A)) d
           s'.store r; ⊤⦄ := by
   have hwf := hok.state.wf
   have happ : Expr.mkAppN V.getAppFn (V.getAppArgs ++ [A]) = .app V A := by
@@ -290,8 +292,8 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
         have hlenlps := denoteNList_len hlps
         by_cases hne : (vargs.push a).size ≠ mI + 1
         · rw [ite_eq_left hne]
-          refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none (F := 0)
-            (iotaRecFueled_guard hE1 hfind (by
+          refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none
+            (iotaRecP_guard hE1 hfind (by
               rw [hE2]; intro hg; apply hne; rw [hsz, ← hg.1]; simp))⟩
         · rw [ite_eq_right hne]
           have hmI : (vargs.push a).size = mI + 1 := by simpa using hne
@@ -303,8 +305,8 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
           dsimp only
           by_cases hlv : ls.length ≠ icv.levelParams.length
           · rw [ite_eq_left hlv]
-            refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none (F := 0)
-              (iotaRecFueled_guard hE1 hfind (by
+            refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none
+              (iotaRecP_guard hE1 hfind (by
                 intro hg; apply hlv; rw [hg.2.1, hlenlps]))⟩
           · rw [ite_eq_right hlv]
             have h := iotaRecAt_spec henv hsim s₀ d c us icv mI rP isK rules (vargs.push a)
@@ -315,7 +317,7 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
       next hnd =>
         have hnr := env_not_rec_of_index hok hcn (fun v mI rP k rs h => hnd v mI rP k rs h)
         exact triple_pure_at ⟨hok, Ext.refl _, rfl,
-          simOOp_none (F := 0) (iotaRecFueled_norec hE1 hnr)⟩
+          simOOp_none (iotaRecP_norec hE1 hnr)⟩
   · rw [ite_eq_right htc]
     have hnc : ∀ c us, (Expr.app V A).getAppFn ≠ .const c us := by
       obtain ⟨w, hw'⟩ := denoteE_view hdh
@@ -330,89 +332,77 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
       | exact Ext.refl _
       | rfl
       | exact ⟨rfl, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) => by
-          simp at hx, 0, iotaRecFueled_nohead hnc⟩⟩
+          simp at hx, iotaRecP_nohead hnc⟩⟩
       | exact ⟨Ext.refl _, rfl, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) =>
-          by simp at hx, 0, iotaRecFueled_nohead hnc⟩⟩
+          by simp at hx, iotaRecP_nohead hnc⟩⟩
       | exact ⟨none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) => by simp at hx,
-          0, iotaRecFueled_nohead hnc⟩⟩
+          iotaRecP_nohead hnc⟩⟩
       | exact ⟨Ext.refl _, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) => by
-          simp at hx, 0, iotaRecFueled_nohead hnc⟩⟩
+          simp at hx, iotaRecP_nohead hnc⟩⟩
       | exact ⟨hok, Ext.refl _, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) =>
-          by simp at hx, 0, iotaRecFueled_nohead hnc⟩⟩
+          by simp at hx, iotaRecP_nohead hnc⟩⟩
 
 /-! ## 3. The pure mirrors at the pure knot
 
 con-leche's step-returning `whnfAppW`/`betaPeelW` (`Verify/BetaSpine.lean`)
-at `pureFns mode eager env F`: the batched walks (con-leche's task #342 R2)
+at `pureFns mode eager env`: the batched walks (con-leche's task #342 R2)
 RETURN their continuation (`WhnfStep.cont`), so the carry targets the `W`
 mirrors and the loop (`Arms/WhnfCore.lean`) runs `whnfCoreLoopM` over them.
-One equation per clause, and the fuel monotonicity through the mirrors'
-`_atF` equations and the `FueledM` bundle. -/
+One equation per clause. -/
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:202 whnfAppW — at the pure
 knot. -/
-abbrev mWA (mode : CheckMode) (eager : Bool) (env : Env) (F d : Nat) (V : Expr)
+abbrev mWA (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (V : Expr)
     (xs : List Expr) : CheckM ConLeche.WhnfStep :=
-  ConLeche.whnfAppW mode (ConLeche.pureFns mode eager env F) env d V xs
+  ConLeche.whnfAppW mode (ConLeche.pureFns mode eager env) env d V xs
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:220 betaPeelW — at the pure
 knot. -/
-abbrev mBP (mode : CheckMode) (eager : Bool) (env : Env) (F d : Nat) (t : Expr)
+abbrev mBP (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (t : Expr)
     (acc xs : List Expr) : CheckM ConLeche.WhnfStep :=
-  ConLeche.betaPeelW mode (ConLeche.pureFns mode eager env F) env d t acc xs
-
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:411 whnfAppW_atF — fuel
-monotonicity. -/
-theorem mWA_mono {F F' d : Nat} {V : Expr} {xs : List Expr}
-    {r : ConLeche.WhnfStep} (hle : F ≤ F') (h : mWA mode eager env F d V xs = .ok r) :
-    mWA mode eager env F' d V xs = .ok r := by
-  simp only [mWA] at h ⊢
-  rw [← ConLeche.whnfAppW_atF] at h ⊢
-  exact (ConLeche.whnfAppW mode (ConLeche.fueledFns mode eager env) env d V xs).property hle h
+  ConLeche.betaPeelW mode (ConLeche.pureFns mode eager env) env d t acc xs
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:236 whnfAppW_nil. -/
-theorem mWA_nil {F d : Nat} {V : Expr} : mWA mode eager env F d V [] = .ok (.done V) := by
+theorem mWA_nil {d : Nat} {V : Expr} : mWA mode eager env d V [] = .ok (.done V) := by
   simp only [mWA, ConLeche.whnfAppW_nil]; rfl
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:240 whnfAppW_lam — uniform β
 (con-leche's task #342 S0: no certificate). -/
-theorem mWA_lam {F d : Nat} {ty b a : Expr} {rest : List Expr} :
-    mWA mode eager env F d (.lam ty b) (a :: rest) = mBP mode eager env F d b [a] rest := by
+theorem mWA_lam {d : Nat} {ty b a : Expr} {rest : List Expr} :
+    mWA mode eager env d (.lam ty b) (a :: rest) = mBP mode eager env d b [a] rest := by
   simp only [mWA, mBP, ConLeche.whnfAppW_lam]
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:246 whnfAppW_ne_lam — ι fires. -/
-theorem mWA_iota_some {F d : Nat} {V a e2 : Expr} {rest : List Expr}
+theorem mWA_iota_some {d : Nat} {V a e2 : Expr} {rest : List Expr}
     (hV : ∀ ty b, V ≠ .lam ty b)
-    (hi : ConLeche.iotaRecFueled mode eager env F d (.app V a) = .ok (some e2)) :
-    mWA mode eager env F d V (a :: rest) = .ok (.cont (Expr.mkAppN e2 rest)) := by
+    (hi : ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d (.app V a) = .ok (some e2)) :
+    mWA mode eager env d V (a :: rest) = .ok (.cont (Expr.mkAppN e2 rest)) := by
   simp only [mWA, ConLeche.whnfAppW_ne_lam _ _ _ hV]
-  simp only [ConLeche.iotaRecFueled] at hi
   simp only [hi, bind, Except.bind]; rfl
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:246 whnfAppW_ne_lam — ι does
 not fire: one more stuck application. -/
-theorem mWA_iota_none {F d : Nat} {V a : Expr} {rest : List Expr}
+theorem mWA_iota_none {d : Nat} {V a : Expr} {rest : List Expr}
     (hV : ∀ ty b, V ≠ .lam ty b)
-    (hi : ConLeche.iotaRecFueled mode eager env F d (.app V a) = .ok none) :
-    mWA mode eager env F d V (a :: rest) = mWA mode eager env F d (.app V a) rest := by
+    (hi : ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d (.app V a) = .ok none) :
+    mWA mode eager env d V (a :: rest) = mWA mode eager env d (.app V a) rest := by
   simp only [mWA, ConLeche.whnfAppW_ne_lam _ _ _ hV]
-  simp only [ConLeche.iotaRecFueled] at hi
   simp only [hi, bind, Except.bind]
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:258 betaPeelW_nil. -/
-theorem mBP_nil {F d : Nat} {t : Expr} {acc : List Expr} :
-    mBP mode eager env F d t acc [] = .ok (.cont (t.instantiateList acc)) := by
+theorem mBP_nil {d : Nat} {t : Expr} {acc : List Expr} :
+    mBP mode eager env d t acc [] = .ok (.cont (t.instantiateList acc)) := by
   simp only [mBP, ConLeche.betaPeelW_nil]; rfl
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:263 betaPeelW_lam. -/
-theorem mBP_lam {F d : Nat} {ty b a : Expr} {acc rest : List Expr} :
-    mBP mode eager env F d (.lam ty b) acc (a :: rest) = mBP mode eager env F d b (a :: acc) rest := by
+theorem mBP_lam {d : Nat} {ty b a : Expr} {acc rest : List Expr} :
+    mBP mode eager env d (.lam ty b) acc (a :: rest) = mBP mode eager env d b (a :: acc) rest := by
   simp only [mBP, ConLeche.betaPeelW_lam]
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:269 betaPeelW_ne_lam. -/
-theorem mBP_nonlam {F d : Nat} {t a : Expr} {acc rest : List Expr}
+theorem mBP_nonlam {d : Nat} {t a : Expr} {acc rest : List Expr}
     (ht : ∀ ty b, t ≠ .lam ty b) :
-    mBP mode eager env F d t acc (a :: rest) =
+    mBP mode eager env d t acc (a :: rest) =
       .ok (.cont (Expr.mkAppN (t.instantiateList acc) (a :: rest))) := by
   simp only [mBP, ConLeche.betaPeelW_ne_lam _ _ _ ht]; rfl
 
@@ -437,10 +427,10 @@ a twin step outcome. -/
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:202 whnfAppW — the carry's
 postcondition at a step-returning walk whose pure side is `P`. -/
 @[expose] def StepPost (eager : Bool) (env : Env) (fe : IFEnv) (d : Nat) (s₀ : AState)
-    (P : Nat → CheckM ConLeche.WhnfStep) (r : ConRon.Arena.WhnfStep) (s' : AState) :
+    (P : CheckM ConLeche.WhnfStep) (r : ConRon.Arena.WhnfStep) (s' : AState) :
     Prop :=
   CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-  ∃ R, denoteStep s'.store r = some R ∧ StepWS d R ∧ ∃ F, P F = .ok R
+  ∃ R, denoteStep s'.store r = some R ∧ StepWS d R ∧ P = .ok R
 
 /-- con-leche: none — the argument vector of one batched spine walk, at a
 store: it denotes `xs`, each well scoped. -/
@@ -551,7 +541,7 @@ theorem betaPeel_carry (d : Nat) (args : Array EIdx) (xs : List Expr) :
       Expr.WScoped d (T.instantiateList ws) →
       ⦃fun st => st = s₀⦄ ConRon.Arena.betaPeel t s args i
       ⦃fun r s' => StepPost eager env fe d s₀
-          (fun F => mBP .verified eager env F d T ws (xs.drop i)) r s'; ⊤⦄ := by
+          (mBP .verified eager env d T ws (xs.drop i)) r s'; ⊤⦄ := by
   intro k
   induction k with
   | zero =>
@@ -565,7 +555,7 @@ theorem betaPeel_carry (d : Nat) (args : Array EIdx) (xs : List Expr) :
     vcgen
     subst_vars
     refine ⟨hok1, hx1, hp1, .cont (T.instantiateList ws),
-      by simp [denoteStep, hde2], hwT, 0, ?_⟩
+      by simp [denoteStep, hde2], hwT, ?_⟩
     rw [hnil]; exact mBP_nil
   | succ k ih =>
     intro t s i s₀ T ws hk hsi hok hctx hdt hacc hwT
@@ -600,9 +590,8 @@ theorem betaPeel_carry (d : Nat) (args : Array EIdx) (xs : List Expr) :
         rw [extract_succ_push args hsi hi]; exact InstLVec.push hacc hdA
       refine triple_mono (ih body s (i + 1) s₀ Body (A :: ws)
         (by omega) (by omega) hok hctx hbody hacc1 hwB1) ?_
-      rintro r s' ⟨hck, hx, hp, R, hdR, hwR, F, hF⟩
-      refine ⟨hck, hx, hp, R, hdR, hwR, F, ?_⟩
-      dsimp only at hF ⊢
+      rintro r s' ⟨hck, hx, hp, R, hdR, hwR, hF⟩
+      refine ⟨hck, hx, hp, R, hdR, hwR, ?_⟩
       rw [hdrop', mBP_lam, ← hdrop1]
       exact hF
     · simp only [htl, Bool.false_eq_true, ite_false]
@@ -621,15 +610,14 @@ theorem betaPeel_carry (d : Nat) (args : Array EIdx) (xs : List Expr) :
         hok1.state (by rw [hde2]; rfl) (by rw [hrest1]; rfl)) ?_
       rintro r s2 ⟨hst2, hx2, _, hc2, hp2, hrel⟩
       have hpost : StepPost eager env fe d s₀
-          (fun F => mBP .verified eager env F d T ws (xs.drop i)) (.cont r) s2 := by
+          (mBP .verified eager env d T ws (xs.drop i)) (.cont r) s2 := by
         refine ⟨hok1.mono hst2 hx2 hc2 hp2, hx1.trans hx2, by rw [hp2, hp1],
           .cont (Expr.mkAppN (T.instantiateList ws) (A :: rest)),
           by simp [denoteStep, hrel _ _ hde2 hrest1],
           Expr.WScoped.mkAppN hwT (by
             intro x hx; rcases List.mem_cons.mp hx with rfl | hx
             · exact hwA
-            · exact hwrest x hx), 0, ?_⟩
-        dsimp only
+            · exact hwrest x hx), ?_⟩
         rw [hdrop']
         exact mBP_nonlam hnl
       vcgen
@@ -653,7 +641,7 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
         ConRon.Arena.whnfApp .verified (coreKnot .verified eager fe id fuel) fe d v hd vargs same
           args nodes i
       ⦃fun r s' => StepPost eager env fe d s₀
-          (fun F => mWA .verified eager env F d V (xs.drop i)) r s'; ⊤⦄ := by
+          (mWA .verified eager env d V (xs.drop i)) r s'; ⊤⦄ := by
   intro k
   induction k with
   | zero =>
@@ -664,7 +652,7 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
     rw [ConRon.Arena.whnfApp, dite_eq_right (by omega)]
     vcgen
     subst_vars
-    exact ⟨hok, Ext.refl _, rfl, .done V, by simp [denoteStep, hdv], hwV, 0,
+    exact ⟨hok, Ext.refl _, rfl, .done V, by simp [denoteStep, hdv], hwV,
       by rw [hnil]; exact mWA_nil⟩
   | succ k ih =>
     intro v hd vargs same i s₀ V hk hok hctx hdv hwV hdh hdva hsame
@@ -699,9 +687,8 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
         exact Expr.WScoped.instantiate1_gen hwA 0 hwTB.2
       refine triple_mono (betaPeel_carry d args xs _ body i (i + 1) s₀
         Body [A] rfl (by omega) hok ⟨hctx.1, hctx.2.1⟩ hbody hvec hwB1) ?_
-      rintro r s' ⟨hck, hx, hp, R, hdR, hwR, F, hF⟩
-      refine ⟨hck, hx, hp, R, hdR, hwR, F, ?_⟩
-      dsimp only at hF ⊢
+      rintro r s' ⟨hck, hx, hp, R, hdR, hwR, hF⟩
+      refine ⟨hck, hx, hp, R, hdR, hwR, ?_⟩
       rw [hdrop', mWA_lam, ← hdrop1]
       exact hF
     · simp only [htl, Bool.false_eq_true, ite_false]
@@ -717,7 +704,7 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
       refine triple_seq (whnfAppIota_spec henv hsim s1 d hd args[i]
         vargs V A hok1 (denote_ext hdh hx1) (denoteEList_ext' hx1 hdva)
         (denote_ext hdA hx1) (wscoped_app hwV hwA)) ?_
-      rintro step s2 ⟨hok2, hx2, hp2, ov, hov, hwov, F1, hF1⟩
+      rintro step s2 ⟨hok2, hx2, hp2, ov, hov, hwov, hF1⟩
       have hx02 : Ext s₀.store s2.store := hx1.trans hx2
       cases step with
       | none =>
@@ -746,13 +733,12 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
         refine triple_mono (ih ap hd (vargs.push args[i]) (ap == nodes[i]!)
           (i + 1) s2 (.app V A) (by omega) hok2 (hctx.ext hx02)
           (denote_ext hdap hx2) (wscoped_app hwV hwA) hdh' hdva' hsame2) ?_
-        rintro r s' ⟨hck, hx, hp, R, hdR, hwR, F2, hF2⟩
+        rintro r s' ⟨hck, hx, hp, R, hdR, hwR, hF2⟩
         refine ⟨hck, hx02.trans hx, by rw [hp, hp2, hp1], R, hdR, hwR,
-          F1 + F2, ?_⟩
-        dsimp only at hF2 ⊢
-        rw [hdrop', mWA_iota_none hnl (ConLeche.iotaRec_mono (by omega) hF1),
+          ?_⟩
+        rw [hdrop', mWA_iota_none hnl hF1,
           ← hdrop1]
-        exact mWA_mono (by omega) hF2
+        exact hF2
       | some e2 =>
         simp only [denoteEO, Option.map_eq_some_iff] at hov
         obtain ⟨E2, hdE2, rfl⟩ := hov
@@ -765,12 +751,11 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
           hok2.state (by rw [hdE2]; rfl) (by rw [hrest2]; rfl)) ?_
         rintro r s3 ⟨hst3, hx3, _, hc3, hp3, hrel⟩
         have hpost : StepPost eager env fe d s₀
-            (fun F => mWA .verified eager env F d V (xs.drop i)) (.cont r) s3 := by
+            (mWA .verified eager env d V (xs.drop i)) (.cont r) s3 := by
           refine ⟨hok2.mono hst3 hx3 hc3 hp3, hx02.trans hx3,
             by rw [hp3, hp2, hp1], .cont (Expr.mkAppN E2 rest),
             by simp [denoteStep, hrel _ _ hdE2 hrest2],
-            Expr.WScoped.mkAppN hwE2 hwrest, F1, ?_⟩
-          dsimp only
+            Expr.WScoped.mkAppN hwE2 hwrest, ?_⟩
           rw [hdrop']
           exact mWA_iota_some hnl hF1
         vcgen
@@ -783,7 +768,6 @@ section Census
 #print axioms getAppSpine_spec
 #print axioms headAndArgs_spec
 #print axioms internAppRebuilt_spec
-#print axioms mWA_mono
 #print axioms mWA_iota_some
 #print axioms mBP_nonlam
 #print axioms instantiateRevRange_ok_spec

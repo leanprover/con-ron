@@ -2,7 +2,7 @@
 # `ConRon.Bridge.Core.Knot` — Theorem 1's statement for the checker core
 
 DESIGN §8.2's **Theorem 1** at the knot: the slots of the arena twin's
-`coreKnot` at fuel `f` refine con-leche's own fueled entry points on
+`coreKnot` at fuel `f` refine con-leche's own entry points on
 well-scoped inputs.  This module holds the STATEMENT (`KnotSpec`), the answer
 relations it is phrased with, and the fuel-zero base case; the per-body arm
 lemmas are `Bridge/Core/Arms/*.lean`, the memo-wrapper steps are
@@ -23,12 +23,12 @@ one knot induction**.  `KnotSpec` is `SSimC` with
 | `CSOK mode eager env s` | `CheckOK eager env fe s` (`Bridge/StateOK.lean`) |
 | `RelC i e` (the cached tier's erasure) | `denoteE s₀.store i = some e` |
 | `SimC mode env s₀ (RelEC d) c p` | the `Std.WP` triple `⦃fun s => s = s₀⦄ c ⦃fun r s' => …; ⊤⦄` |
-| `(fueledFns .verified eager env).whnfCore d e` | `∃ F, ConLeche.whnfCore mode eager env F d e = .ok v` |
+| `(pureFns .verified eager env).whnfCore d e` | `ConLeche.whnfCore .verified eager env d e = .ok v` |
 
-The `FueledM` wrapper con-leche uses to carry fuel monotonicity through a
-`bind` is not needed here, because the arena's side of every statement is a
-`Std.WP` triple rather than a monadic value that has to be composed: the fuel
-existential sits inside the answer relation and `vcgen` never touches it.
+Only the twin has fuel.  con-leche's pure knot is a least fixed point
+(`ConLeche/Kernel/TypeChecker.lean`, unfolded by `Verify/Knot.lean`'s
+`*_unfold`), so the induction is on the twin's level `f` alone, and every
+level's answers are the fixed point's.
 
 ## Why the exception postcondition is `⊤`
 
@@ -37,14 +37,15 @@ function may fail and Theorem 1 claims nothing then — con-leche's `SimAt`
 (`Verify/SimI.lean:244`) has the same shape, and DESIGN §8.2's statement of
 Theorem 1 is an implication out of `= .ok …`.
 
-## Why the pure side is `∃ F` and not a fixed fuel
+## Why the pure side is an equation
 
-DESIGN §8.2: the bridge delivers `∃ F, ConLeche.checkDecl .verified (fueledOps .verified F) …`,
-and `checkDeclsPure_sound_of` consumes it at any `F`.  The memo makes the
-existential unavoidable rather than merely convenient: a cache row records an
-answer the body computed at SOME earlier fuel, and re-deriving it at the
-query's fuel is exactly what `CacheOK`'s depth-universal `∃ F, ∀ d` clause
-(`Bridge/StateOK.lean`) exists to avoid.
+DESIGN §8.2: the bridge delivers `ConLeche.checkDecl .verified (pureOps .verified) … = .ok …`,
+and `checkDeclsPure_sound_of` consumes it.  Until con-leche's fuel-free pure tier
+the answer relations carried an `∃ F`, merged by `max` and fuel monotonicity
+wherever a walk combined two answers; now an answer is the equation
+`op d e = .ok v` and two answers combine by rewriting.  A cache row is used at
+the query's depth rather than the insert's, so `CacheOK`'s clause is
+depth-universal, `∀ d, a.wscopedB d → op d a = .ok b` (`Bridge/StateOK.lean`).
 -/
 module
 
@@ -67,42 +68,42 @@ open scoped Lean.Order
 
 Two shapes, because the slots have two result types: four answer a handle
 and `defeq`/`defeqE` answer a `Bool`.  Both are `Bridge/Rel.lean`'s `RelE`/`RelV`
-pattern with the pure side's fuel existential and the well-scopedness of the
+pattern with the pure side's equation and the well-scopedness of the
 answer folded in — the two extra facts every CALLER of a slot needs and that
 con-leche's `RelEC` carries for the same reason. -/
 
 /-- con-leche: ConLeche/Verify/SimI.lean:250 RelE — **the handle-valued
 answer relation of a core entry point**: the answer handle denotes a
-well-scoped `v` that con-leche's own fueled operation produces at some fuel.
+well-scoped `v` that con-leche's own operation answers.
 
 The `WScoped d v` conjunct is not decoration: the memo insert
 (`Bridge/Core/Memo.lean`) needs it to restate the run in `CacheOK`'s
 depth-universal form, and every caller that feeds an answer back into another
 slot needs it as that call's precondition. -/
-@[expose] def SimE (op : Nat → Nat → Expr → CheckM Expr) (d : Nat) (e : Expr)
+@[expose] def SimE (op : Nat → Expr → CheckM Expr) (d : Nat) (e : Expr)
     (st' : EStore) (r : EIdx) : Prop :=
-  ∃ v, denoteE st' r = some v ∧ Expr.WScoped d v ∧ ∃ F, op F d e = .ok v
+  ∃ v, denoteE st' r = some v ∧ Expr.WScoped d v ∧ op d e = .ok v
 
 /-- con-leche: ConLeche/Verify/SimI.lean:252 RelV — the `Bool`-valued answer
 relation, for the `defeq` slot.  No store and no scope check: the answer names
 no handle. -/
-@[expose] def SimV (op : Nat → Nat → Expr → Expr → CheckM Bool) (d : Nat)
+@[expose] def SimV (op : Nat → Expr → Expr → CheckM Bool) (d : Nat)
     (a b : Expr) (x : Bool) : Prop :=
-  ∃ F, op F d a b = .ok x
+  op d a b = .ok x
 
 /-! ## The knot statement
 
 The slots of `ConRon.Arena.coreKnot .verified eager fe id f` — which is
 `Arena/Core.lean`'s `pureFnsA .verified eager fe f`, the MEMOIZED knot (deviation 5 of
 task #97c: the arena has one knot and the memo probes are inline in its
-slots) — against con-leche's fueled entry points of
+slots) — against con-leche's entry points of
 `ConLeche/Kernel/TypeChecker.lean`; the eager slot against the eager tower's
 `isDefEqCore` (`eager := true`, con-leche's `defeqE_def`). -/
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC1.lean:34 SSimC
 con-leche: ConLeche/Verify/SimIKnot.lean:28 SSimI
 **THEOREM 1 AT THE KNOT.**  At fuel `f`, every slot of the arena's memoized
-knot refines con-leche's corresponding fueled entry point on inputs that
+knot refines con-leche's corresponding entry point on inputs that
 denote and are well scoped at the query's depth.
 
 The record is what makes the arms writable: a body's theorem takes
@@ -119,7 +120,7 @@ structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d e s'.store r; ⊤⦄
+        SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄
   /-- The full reduction loop. -/
   whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
     CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
@@ -214,13 +215,13 @@ theorem DenWS.isSome {d : Nat} {o : Option Expr} (h : DenWS d o) : o.isSome = tr
 
 /-- con-leche: none — a knot slot's answer about an optional subject: at a
 denoting subject `e`, the slot's `SimE` at `e`. -/
-@[expose] def SlotAns (op : Nat → Nat → Expr → CheckM Expr) (d : Nat) (st : EStore) (r : EIdx) :
+@[expose] def SlotAns (op : Nat → Expr → CheckM Expr) (d : Nat) (st : EStore) (r : EIdx) :
     Option Expr → Prop
   | some e => SimE op d e st r
   | none => True
 
 /-- con-leche: none — `SlotAns` at a denoting subject. -/
-@[bridge_grind =] theorem SlotAns.some_eq (op : Nat → Nat → Expr → CheckM Expr) (d : Nat)
+@[bridge_grind =] theorem SlotAns.some_eq (op : Nat → Expr → CheckM Expr) (d : Nat)
     (st : EStore) (r : EIdx) (e : Expr) : SlotAns op d st r (some e) = SimE op d e st r :=
   rfl
 
@@ -286,25 +287,24 @@ theorem KnotSpec.defeqS {eager : Bool} {env : Env} {fe : IFEnv} {f : Nat}
 /-! ## The body statement, once
 
 Every one of the six body theorems has the same shape — the body at a knot
-record `r` that satisfies `KnotSpec … f`, against con-leche's body at the
-fueled record.  Rather than restate it six times with the pure comparand
-changed, `BodySpec` fixes the four things that vary: the twin's body, the
-pure operation one fuel level up, and the two result shapes.
+record `r` that satisfies `KnotSpec … f`, against con-leche's entry point.
+Rather than restate it six times with the pure comparand changed, `BodySpec`
+fixes the four things that vary: the twin's body, the pure operation, and the
+two result shapes.
 
 `Arms/*.lean` state their body theorem as `BodySpec …`, `Memo.lean` consumes
 it, and `Induction.lean` never sees a body at all. -/
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean whnfCoreBodyC_sim — the
 common shape of the five handle-valued body theorems: at a knot record one
-fuel level down, the twin's body refines con-leche's fueled entry point at
-`f + 1`.
+fuel level down, the twin's body refines con-leche's entry point.
 
-The pure comparand is the fueled ENTRY (`ConLeche.whnfCore .verified eager env (F + 1)`)
-rather than con-leche's body applied to `fueledFns`, because
-`Verify/Knot.lean`'s `whnfCore_succ` identifies the two and the entry is what
+The pure comparand is the ENTRY (`ConLeche.whnfCore .verified eager env`)
+rather than con-leche's body applied to `pureFns`, because
+`Verify/Knot.lean`'s `whnfCore_unfold` identifies the two and the entry is what
 `CacheOK` is stated at. -/
 @[expose] def BodySpec (eager : Bool) (env : Env) (fe : IFEnv)
-    (body : Nat → EIdx → AM EIdx) (op : Nat → Nat → Expr → CheckM Expr) :
+    (body : Nat → EIdx → AM EIdx) (op : Nat → Expr → CheckM Expr) :
     Prop :=
   ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
     CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
@@ -318,7 +318,7 @@ rather than con-leche's body applied to `fueledFns`, because
 at the `Bool`-valued body, which takes two subjects. -/
 @[expose] def BodySpecV (eager : Bool) (env : Env) (fe : IFEnv)
     (body : Nat → EIdx → EIdx → AM Bool)
-    (op : Nat → Nat → Expr → Expr → CheckM Bool) : Prop :=
+    (op : Nat → Expr → Expr → CheckM Bool) : Prop :=
   ∀ (s₀ : AState) (d : Nat) (i j : EIdx) (a b : Expr),
     CheckOK eager env fe s₀ → denoteE s₀.store i = some a →
     denoteE s₀.store j = some b →

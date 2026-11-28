@@ -346,7 +346,7 @@ def projMissError (fe : IFEnv) (hasTable : Bool) (T sn : NIdx) (i nArgs : Nat) :
     .notImplemented "projection on an indexed structure-like type"
   else .invalid "invalid projection: not a structure-like type, or no such field"
 
-/-- con-leche: ConLeche/Kernel/Core.lean:155-166 liftFueled — lift a
+/-- con-leche: ConLeche/Kernel/Core.lean:154-166 liftFueled — lift a
 fuel-style partial result; `none` is OUR resource limit running out, so a
 DECLINE (con-leche's charter item 9), never a verdict. -/
 def liftFueled {α : Type} (what : String) : Option α → AM α
@@ -4429,7 +4429,11 @@ the six fields; nothing moves when `enterEager` moved nothing. -/
                whnfC := mm.whnfC, inferC := mm.inferC, inferIOC := mm.inferIOC,
                defeqC := mm.defeqC } }
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1888-1923 coreKnot
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
+con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
+con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
+con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
 con-leche: ConLeche/Cached/CoreC.lean:1979-1984 whnfCoreI
 con-leche: ConLeche/Cached/CoreC.lean:1986-1995 whnfI
 con-leche: ConLeche/Cached/CoreC.lean:1997-2010 inferI
@@ -4441,7 +4445,11 @@ tier's knot is the five entry points of one mutual block at a level `lv`
 (`inferI`'s `io` flag is this record's `inferIO` slot); the twin keeps the
 specification's record (`CoreFns`), with the level as the fuel.  Fuel is *only*
 here — exhaustion is an internal error, never a verdict — and the next level
-is constructed lazily inside each entry point's closure.
+is constructed lazily inside each entry point's closure.  (con-leche's pure
+knot has had no fuel since its fuel-free tier: it is a least fixed point,
+`partial_fixpoint`, of the same five bodies.  The twin keeps its level, as the
+Rust and the cached tier do; Theorem 1 relates a success at any level to the
+fixed point's answer, `Bridge/Core/Knot.lean`.)
 
 The io slot is the io body at both modes (con-leche's task #346: official's
 `infer_only`), tied to the io-grade view of the previous level.  The io body runs under its own table (`inferIOC`), the full body under
@@ -4510,7 +4518,7 @@ def coreKnot (mode : CheckMode) (eager : Bool) (fe : IFEnv) (wrap : CoreFnsA →
             inferIOSet e x
             pure x }
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1925-1944 checkFuel — the shared
+/-- con-leche: ConLeche/Kernel/Core.lean:1888-1907 checkFuel — the shared
 fuel for the checker core, counted in knot levels.  **Effectively
 unbounded** (`2^62`, as `whnfCoreLoopFuel`): the fuel exists so that the knot
 is a structural recursion the proofs can induct over, and running out of it
@@ -4526,7 +4534,7 @@ because the arena has ONE knot (deviation 5): con-leche's `pureFns` is
 `coreKnot` already carries the memos, so `pureFnsA` is the same expression
 over handles and the seven entries call it. -/
 
-/-- con-leche: ConLeche/Kernel/TypeChecker.lean:23-25 pureFns — the core, tied
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:101-105 pureFns — the core, tied
 at `AM`, fuel in the knot.  Named `pureFnsA` because the arena's is the
 MEMOIZED knot; con-leche's `pureFns` is its unmemoized specification, whose
 verdicts the memo does not change (DESIGN §8.3: the memo answers what the
@@ -4534,14 +4542,14 @@ body would have answered). -/
 def pureFnsA (mode : CheckMode) (eager : Bool) (fe : IFEnv) : Nat → CoreFnsA :=
   coreKnot mode eager fe id
 
-/-- con-leche: ConLeche/Kernel/TypeChecker.lean:33-35 whnf
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
 con-leche: ConLeche/Cached/CheckerC.lean:160-162 opW — the full
 reduction loop (fueled; the cited `opW` is this at `checkFuel`). -/
 def whnf (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat) (e : EIdx) :
     AM EIdx :=
   (pureFnsA mode false fe fuel).whnf depth e
 
-/-- con-leche: ConLeche/Kernel/TypeChecker.lean:37-40 inferTypeCore
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
 con-leche: ConLeche/Cached/CheckerC.lean:155-158 opI —
 full-grade type inference (fueled): the declaration front door's entry (the
 cited `opI` is this at `checkFuel`). -/
@@ -4549,13 +4557,13 @@ def inferTypeCore (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat)
     (e : EIdx) : AM EIdx :=
   (pureFnsA mode false fe fuel).infer depth e
 
-/-- con-leche: ConLeche/Kernel/TypeChecker.lean:48-50 isDefEqCore —
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore —
 definitional equality (fueled). -/
 def isDefEqCore (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat)
     (a b : EIdx) : AM Bool :=
   (pureFnsA mode false fe fuel).defeq depth a b
 
-/-- con-leche: ConLeche/Kernel/TypeChecker.lean:52-54 ensureSortCore —
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:107-109 ensureSortCore —
 `ensureSort` over the knot (fueled). -/
 def ensureSortCore (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat)
     (e : EIdx) : AM LIdx :=

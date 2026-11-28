@@ -17,7 +17,7 @@ the same scoping side conditions (`WScoped` of every knot call's argument,
 `ConLeche/Verify/Inductives/NestScope.lean`), with handles DENOTING where the
 template has `v = w`.  The walk calls the knot (`whnf`, `inferTypeCore`,
 `ensureSortCore`), so the core-grade statements are `CSpecF` against the
-monad-generic con-leche function run at `fueledOpsM .verified`, related through
+monad-generic con-leche function run at `pureOps .verified`, related through
 `Records.lean`'s denotations (`dCtx`, `dProg`, `dState`, `dKey`, `kindOf`).
 The twin's deviations (its module note) are absorbed as follows:
 
@@ -578,7 +578,7 @@ theorem nestGroupCtors_spec {env : Env} {fe : IFEnv} (ctxP : ConLeche.NestCtx)
         dCtors st out = some outP)
       (Arena.nestGroupCtors fe nPc cs out)
       (fun st r => ∃ v, dCtors st r = some (outP ++ v) ∧
-        FOk (ConLeche.nestGroupCtors (m := FueledM) ctxP nPc csP) v ∧
+        FOk (ConLeche.nestGroupCtors (m := CheckM) ctxP nPc csP) v ∧
         ∀ x ∈ v, x.1.type.hasFvar = false) := by
   intro cs
   induction cs with
@@ -647,7 +647,7 @@ theorem viewLsLen_run {s s' : AState} {h : LsIdx} {r : Option Nat}
 `checkSpineAt`, `familyKeyCheck`
 
 CORE grade: the telescope loop calls `whnf`, the spine check `inferType` and
-`isDefEq`.  Each is stated against con-leche's `FueledM` function (`CSpecF`),
+`isDefEq`.  Each is stated against con-leche's `CheckM` function (`CSpecF`),
 so a caller composes them with `FOk.bind` and needs no monotonicity lemma. -/
 
 section FamilyTele
@@ -673,7 +673,7 @@ theorem whnfTelescope_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) :
         (Arena.whnfTelescope .verified fe i n e out)
         (fun st r v => Frontend.denoteEList st r.1 = some (outP ++ v.1) ∧
           denoteL st.ls r.2 = some v.2)
-        (ConLeche.whnfTelescope (fueledOpsM .verified) env i n eP) := by
+        (ConLeche.whnfTelescope (pureOps .verified) env i n eP) := by
   intro n
   induction n with
   | zero =>
@@ -750,7 +750,7 @@ theorem reducedFormer_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     CSpecF env fe (fun st => Frontend.denoteCV st cv = some cvP)
       (Arena.reducedFormer .verified fe cv n)
       (fun st r v => Frontend.denoteCV st r = some v)
-      (ConLeche.reducedFormer (fueledOpsM .verified) env cvP n) := by
+      (ConLeche.reducedFormer (pureOps .verified) env cvP n) := by
   intro s₀ s' r hok hcv hrun
   simp only [Arena.reducedFormer] at hrun
   obtain ⟨q, s₁, k1, z1⟩ := AM.bind_ok hrun
@@ -781,7 +781,7 @@ theorem familyTelescope_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         Frontend.denoteCaps st caps = some capsP)
       (Arena.familyTelescope .verified fe cv caps)
       (fun st r v => denoteE st r = some v)
-      (ConLeche.familyTelescope (fueledOpsM .verified) env cvP capsP) := by
+      (ConLeche.familyTelescope (pureOps .verified) env cvP capsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hcv, hcaps⟩ := hpre
   obtain ⟨-, -, hnp, hni⟩ := denoteCaps_inv hcaps
@@ -815,7 +815,7 @@ theorem checkSpineAt_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (d
       CSpecF env fe (fun st => denoteE st t = some tP ∧ Frontend.denoteEList st ds = some dsP)
         (Arena.checkSpineAt .verified fe d t ds)
         (fun _ _ _ => True)
-        (ConLeche.checkSpineAt (fueledOpsM .verified) env d tP dsP) := by
+        (ConLeche.checkSpineAt (pureOps .verified) env d tP dsP) := by
   have hknot := hk.knot env fe henv
   intro ds
   induction ds with
@@ -894,7 +894,7 @@ theorem familyKeyCheck_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         Frontend.denoteEList st ds = some dsP)
       (Arena.familyKeyCheck .verified fe d c us ds)
       (fun _ _ _ => True)
-      (ConLeche.familyKeyCheck (fueledOpsM .verified) env env.find? d cP usP dsP) := by
+      (ConLeche.familyKeyCheck (pureOps .verified) env env.find? d cP usP dsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hc, hus, hds⟩ := hpre
   simp only [Arena.familyKeyCheck] at hrun
@@ -932,9 +932,7 @@ theorem familyKeyCheck_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
       (denoteLs_ext hus c2.ext) hty k3
     have c23 := c2.trans c3
     have hcl : tyP.hasFvar = false := by
-      obtain ⟨F, hFt⟩ := hF1
-      rw [familyTelescope_datF] at hFt
-      exact ConLeche.familyTelescope_hasFvar (fun _ _ _ hw he => whnf_WScoped henv F hw he) hFt
+      exact ConLeche.familyTelescope_hasFvar (fun _ _ _ hw he => whnf_WScoped henv hw he) hF1
         (henv.consts _ (Env.find?_mem he)).1
     obtain ⟨c4, _, _, hF2⟩ := checkSpineAt_specF hk henv d ds dsP t _
       (Expr.WScoped.of_not_hasFvar (by rw [Expr.hasFvar_instantiateLevelParams]; exact hcl)) hwds
@@ -955,7 +953,7 @@ theorem familyKeyChecks_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
           denoteLs st.lss us = some usP ∧ Frontend.denoteEList st ds = some dsP)
         (Arena.familyKeyChecks .verified fe d us ds cs)
         (fun _ _ _ => True)
-        (ConLeche.familyKeyChecks (fueledOpsM .verified) env env.find? d usP dsP csP) := by
+        (ConLeche.familyKeyChecks (pureOps .verified) env env.find? d usP dsP csP) := by
   intro cs
   induction cs with
   | nil =>
@@ -1007,7 +1005,7 @@ theorem nestInstType_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
       (Arena.nestInstType .verified fe ctx hi key)
       (fun st r v => r.1 = v.1 ∧ denoteE st r.2 = some v.2 ∧
         ∀ d, (∀ x ∈ keyP.ds, Expr.WScoped d x) → Expr.WScoped d v.2)
-      (ConLeche.nestInstType ctxP (fueledOpsM .verified) env hi keyP) := by
+      (ConLeche.nestInstType ctxP (pureOps .verified) env hi keyP) := by
   intro s₀ s' r hok hp hrun
   obtain ⟨hctx, hkey⟩ := hp
   obtain ⟨hcn, hlv, hds⟩ := dKey_inv hkey
@@ -1043,9 +1041,7 @@ theorem nestInstType_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
   obtain ⟨c2', tyCP, htyCP, hFt⟩ := familyTelescope_specF hk henv cv0 cvP caps0 capsP
     (Expr.WScoped.of_not_hasFvar hcl) _ s₂' tyC hok ⟨hcvP, hcapsP⟩ h4a
   have hclT : tyCP.hasFvar = false := by
-    obtain ⟨F, hFt'⟩ := hFt
-    rw [familyTelescope_datF] at hFt'
-    exact ConLeche.familyTelescope_hasFvar (fun _ _ _ hw he => whnf_WScoped henv F hw he) hFt' hcl
+    exact ConLeche.familyTelescope_hasFvar (fun _ _ _ hw he => whnf_WScoped henv hw he) hFt hcl
   obtain ⟨o, s₃, h5, h6⟩ := AM.bind_ok h4b
   obtain ⟨hs3, hbp⟩ := stripPis_pstep c2'.ok.state htyCP h5
   rw [hs3] at h6
@@ -1190,7 +1186,7 @@ theorem nestGrowGroup_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         (Arena.nestGrowGroup .verified fe ctx hi us ds cs grp)
         (fun st r v => dGrp st r = some v ∧
           ∀ x ∈ v, ∀ d, (∀ y ∈ dsP, Expr.WScoped d y) → Expr.WScoped d x.2)
-        (ConLeche.nestGrowGroup ctxP (fueledOpsM .verified) env hi usP dsP csP grpP) := by
+        (ConLeche.nestGrowGroup ctxP (pureOps .verified) env hi usP dsP csP grpP) := by
   intro cs
   induction cs with
   | nil =>
@@ -1679,7 +1675,7 @@ def RPos (dep : Nat) (st : EStore) (r : Arena.NestFieldKind × EIdx × Arena.Nes
 
 /-- con-leche: ConLeche/Verify/Cached/NestPosC.lean RecSimC — **`nestPos` at
 `fuel` is correct**: at a well-scoped input, an accepting twin run denotes a
-run of con-leche's `nestPos` at `fueledOpsM .verified`. -/
+run of con-leche's `nestPos` at `pureOps .verified`. -/
 def NestPosSpec (env : Env) (fe : IFEnv) (ctx : Arena.NestCtx)
     (ctxP : ConLeche.NestCtx) (fuel : Nat) : Prop :=
   ∀ (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (dep kb : Nat) (e : EIdx)
@@ -1687,7 +1683,7 @@ def NestPosSpec (env : Env) (fe : IFEnv) (ctx : Arena.NestCtx)
     CSpecF env fe (fun st => dCtx st env.find? ctx = some ctxP ∧
         dProg st prog = some progP ∧ denoteE st e = some eP ∧ dState st ns = some nsP)
       (Arena.nestPos .verified fe ctx fuel prog dep kb e ns) (RPos dep)
-      (ConLeche.nestPos (fueledOpsM .verified) env ctxP fuel progP dep kb eP nsP)
+      (ConLeche.nestPos (pureOps .verified) env ctxP fuel progP dep kb eP nsP)
 
 /-- con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1169-1186 nestFields
 A constructor's field telescope through the walk at fuel `F` (con-leche's
@@ -1711,7 +1707,7 @@ theorem nestFields_spec {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} {F : Nat
           (∀ (i : Nat) (nd : Expr), v.2.1[i]? = some nd →
             Expr.WScoped (base + j + i) nd) ∧
           Expr.WScoped (base + j + v.2.1.length) v.2.2.1)
-        (ConLeche.nestFields (ConLeche.nestPos (fueledOpsM .verified) env ctxP F) progP base err
+        (ConLeche.nestFields (ConLeche.nestPos (pureOps .verified) env ctxP F) progP base err
           nF j curP nsP) := by
   intro nF
   induction nF with
@@ -1822,9 +1818,9 @@ answer; every walked form is well scoped at the frame's depth. -/
 theorem nestCtors_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (root : Bool) (fuel : Nat)
     (rec : Expr → List ConLeche.NestHole → Nat → Nat → Expr → ConLeche.NestState →
-      FueledM (ConLeche.NestFieldKind × Expr × ConLeche.NestState))
+      CheckM (ConLeche.NestFieldKind × Expr × ConLeche.NestState))
     (hrec : ∀ crestP, rec crestP =
-      ConLeche.nestPos (fueledOpsM .verified) env ctxP (if root then whnfWalkFuel crestP else fuel))
+      ConLeche.nestPos (pureOps .verified) env ctxP (if root then whnfWalkFuel crestP else fuel))
     (hps : ∀ crestP, NestPosSpec env fe ctx ctxP (if root then whnfWalkFuel crestP else fuel))
     (prog : List Arena.NestHole) (progP : List ConLeche.NestHole) (hi : Nat) (us : LsIdx)
     (usP : List Level) (ds : List EIdx) (dsP : List Expr) (names : List NIdx)
@@ -1845,7 +1841,7 @@ theorem nestCtors_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         (Arena.nestCtors .verified fe ctx root fuel prog hi us ds names holes cs ns outs)
         (fun st r v => r.1.mapM (dOut st) = some (outsP ++ v.1) ∧ dState st r.2 = some v.2 ∧
           ∀ o ∈ v.1, Expr.WScoped hi o.2)
-        (ConLeche.nestCtors ctxP (fueledOpsM .verified) env rec progP hi usP dsP namesP holesP csP
+        (ConLeche.nestCtors ctxP (pureOps .verified) env rec progP hi usP dsP namesP holesP csP
           nsP) := by
   intro cs
   induction cs with
@@ -2090,7 +2086,7 @@ theorem nestFrame_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         dState st ns = some nsP)
       (Arena.nestFrame .verified fe ctx fuel prog hi us ds nPc grp ns)
       (fun st r v => dState st r = some v)
-      (ConLeche.nestFrame ctxP (fueledOpsM .verified) env (ConLeche.nestPos (fueledOpsM .verified) env ctxP fuel)
+      (ConLeche.nestFrame ctxP (pureOps .verified) env (ConLeche.nestPos (pureOps .verified) env ctxP fuel)
         progP hi usP dsP nPc grpP nsP) := by
   intro s₀ s' r hok hp hrun
   obtain ⟨hctx, hprog, hus, hds', hgrp, hns⟩ := hp
@@ -2137,7 +2133,7 @@ theorem nestFrame_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     exact dProg_append (dProg_ext hx06 _ _ hprog)
       (dHole_ext.list (p5.ext.trans p6.ext) _ _ hfr)
   obtain ⟨c7, v, ⟨-, hv2, -⟩, hFv⟩ := nestCtors_spec hk henv false fuel
-    (fun _ => ConLeche.nestPos (fueledOpsM .verified) env ctxP fuel) (fun _ => by simp)
+    (fun _ => ConLeche.nestPos (pureOps .verified) env ctxP fuel) (fun _ => by simp)
     (fun _ => by simpa using ih) _ _ (hi + grpP.length) us usP ds dsP _ _ holes _
     (fun d hd => Expr.WScoped.mono (Nat.le_add_right _ _) (hds d hd))
     (Cached.frameHoles_wscoped hg) (by simp [Cached.frameHoles]) ctors vc ns nsP [] [] hvcl s₆ s₇ q c6.ok
@@ -2175,8 +2171,8 @@ theorem nestContNew_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         denoteE st cty = some ctyP ∧ dState st ns = some nsP)
       (Arena.nestContNew .verified fe ctx fuel prog kb n us ds nPc cty ns)
       (fun st r v => v.1 = kindOf r.1 ∧ dState st r.2 = some v.2)
-      (ConLeche.nestContNew ctxP (fueledOpsM .verified) env
-        (ConLeche.nestPos (fueledOpsM .verified) env ctxP fuel) progP kb nP usP dsP nPc ctyP nsP) := by
+      (ConLeche.nestContNew ctxP (pureOps .verified) env
+        (ConLeche.nestPos (pureOps .verified) env ctxP fuel) progP kb nP usP dsP nPc ctyP nsP) := by
   intro s₀ s' r hok hp hrun
   obtain ⟨hctx, hprog, hn, hus, hds', hcty, hns⟩ := hp
   obtain ⟨-, -, hfind, -, -, -⟩ := dCtx_fields hctx
@@ -2268,8 +2264,8 @@ theorem nestContKey_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         denoteE st cty = some ctyP ∧ dState st ns = some nsP)
       (Arena.nestContKey .verified fe ctx fuel prog kb n us ds nPc cty ns)
       (fun st r v => v.1 = kindOf r.1 ∧ dState st r.2 = some v.2)
-      (ConLeche.nestContKey ctxP (fueledOpsM .verified) env
-        (ConLeche.nestPos (fueledOpsM .verified) env ctxP fuel) progP kb nP usP dsP nPc ctyP nsP) := by
+      (ConLeche.nestContKey ctxP (pureOps .verified) env
+        (ConLeche.nestPos (pureOps .verified) env ctxP fuel) progP kb nP usP dsP nPc ctyP nsP) := by
   intro s₀ s' r hok hp hrun
   obtain ⟨hctx, hprog, hn, hus, hds', hcty, hns⟩ := hp
   rw [Arena.nestContKey.eq_def] at hrun
@@ -2364,8 +2360,8 @@ theorem nestCont_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         dState st ns = some nsP)
       (Arena.nestCont .verified fe ctx fuel prog kb n us args ns)
       (fun st r v => v.1 = kindOf r.1 ∧ dState st r.2 = some v.2)
-      (ConLeche.nestCont ctxP (fueledOpsM .verified) env
-        (ConLeche.nestPos (fueledOpsM .verified) env ctxP fuel) progP kb nP usP argsP nsP) := by
+      (ConLeche.nestCont ctxP (pureOps .verified) env
+        (ConLeche.nestPos (pureOps .verified) env ctxP fuel) progP kb nP usP argsP nsP) := by
   intro s₀ s' r hok hp hrun
   obtain ⟨hctx, hprog, hn, hus, hargs', hns⟩ := hp
   obtain ⟨hcnames, hcnP, hfind, -, -, -⟩ := dCtx_fields hctx
@@ -2691,7 +2687,7 @@ theorem nestPos_succ (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
 /-- con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1442-1496 nestPos
 **THE POSITIVITY FUNCTION** (con-leche's `nestPosS_sim`): at every fuel, an
 accepting twin run at a well-scoped input denotes a run of con-leche's
-`nestPos` at `fueledOpsM .verified` — the kind read, the walked form (well scoped at
+`nestPos` at `pureOps .verified` — the kind read, the walked form (well scoped at
 the walk's depth) and the state. -/
 theorem nestPos_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     {ctx : Arena.NestCtx} {ctxP : ConLeche.NestCtx} (hc : NestCtxOk ctxP) :
@@ -2974,7 +2970,7 @@ theorem nestUniform_spec (fnd : ConLeche.Name → Option ConstantInfo)
     ∀ (css : List (List (IConstantVal × Nat))) (cssP : List (List (ConstantVal × Nat))),
       CSpecF env fe (fun st => dCtx st fnd ctx = some ctxP ∧ css.mapM (dCtors st) = some cssP)
         (Arena.nestUniform ctx css) (fun _ _ _ => True)
-        (ConLeche.nestUniform (m := FueledM) ctxP cssP) := by
+        (ConLeche.nestUniform (m := CheckM) ctxP cssP) := by
   have hall : ∀ (css : List (List (IConstantVal × Nat))) (cssP : List (List (ConstantVal × Nat))),
       CSpec env fe (fun st => dCtx st fnd ctx = some ctxP ∧ css.mapM (dCtors st) = some cssP)
         (Arena.nestUniform ctx css)
@@ -3069,7 +3065,7 @@ theorem nestRoot_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
         (Arena.nestRoot .verified fe ctx holes css ns outs)
         (fun st r v => dOutss st r.1 = some (outsP ++ v.1) ∧ dState st r.2 = some v.2 ∧
           ∀ os ∈ v.1, ∀ o ∈ os, Expr.WScoped (ctxP.hiAt 0) o.2)
-        (ConLeche.nestRoot (fueledOpsM .verified) env ctxP holesP cssP nsP) := by
+        (ConLeche.nestRoot (pureOps .verified) env ctxP holesP cssP nsP) := by
   intro css
   induction css with
   | nil =>
@@ -3100,7 +3096,7 @@ theorem nestRoot_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     rw [hiAt_eq hctx] at hrun
     obtain ⟨q, s₁, h1, h2⟩ := AM.bind_ok hrun
     obtain ⟨c1, v1, ⟨hv1, hns1, hw1⟩, hF1⟩ := nestCtors_spec hk henv true 0
-      (fun crestP => ConLeche.nestPos (fueledOpsM .verified) env ctxP (whnfWalkFuel crestP))
+      (fun crestP => ConLeche.nestPos (pureOps .verified) env ctxP (whnfWalkFuel crestP))
       (fun _ => by simp) (fun crestP => by simpa using nestPos_spec hk henv hc _)
       [] [] (ctxP.hiAt 0) ctx.lvls _ ctx.params ctxP.params ctx.names ctxP.names holes holesP
       hpar hholes hlen cs csP ns nsP [] [] (hcl csP List.mem_cons_self) s₀ s₁ q hok
@@ -3206,7 +3202,7 @@ theorem nestSeeds_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
       CSpecF env fe (fun st => dCtx st env.find? ctx = some ctxP ∧
           ks.mapM (fun k => (dKey st k.1).map (·, k.2)) = some ksP ∧ dState st ns = some nsP)
         (Arena.nestSeeds .verified fe ctx ks ns) (fun st r v => dState st r = some v)
-        (ConLeche.nestSeeds (fueledOpsM .verified) env ctxP ksP nsP) := by
+        (ConLeche.nestSeeds (pureOps .verified) env ctxP ksP nsP) := by
   intro ks
   induction ks with
   | nil =>

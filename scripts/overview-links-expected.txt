@@ -883,10 +883,10 @@
     69  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
     70      (env' : Env) : Prop :=
     71    (justifiable pd = none ∧
-    72      ∃ F, ConLeche.checkDecl .verified (fueledOps .verified F) pinsP env pd = .ok env') ∨
+    72      ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
     73    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
     74      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
-    75      ∃ F, ConstantValRun F env cv cv.type)
+    75      ConstantValRun env cv cv.type)
     76  
 
 == proof/ConRon/MainTheorem/Stages.lean#L1535-L1597
@@ -1453,27 +1453,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12051-L12070
- 12051  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12052  pub fn flush_caches(st: &mut AState) {
- 12053      st.caches.reset();
- 12054  }
- 12055  
- 12056  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12057  /// Lean twin: `proof/ConRon/Arena/Core.lean:4578-4586 dropScratch` —
- 12058  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12059  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12060  /// worker's store is frozen for its whole life, so between two jobs it is
- 12061  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12062  /// is interned there.
- 12063  pub fn leave_record(st: &mut AState) {
- 12064      flush_caches(st);
- 12065      st.store.clear_scratch();
- 12066  }
- 12067  
- 12068  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12069  /// Lean twin: `proof/ConRon/Arena/Core.lean:4588-4595 enterScratch` —
- 12070  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12053-L12072
+ 12053  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12054  pub fn flush_caches(st: &mut AState) {
+ 12055      st.caches.reset();
+ 12056  }
+ 12057  
+ 12058  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12059  /// Lean twin: `proof/ConRon/Arena/Core.lean:4586-4594 dropScratch` —
+ 12060  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12061  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12062  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12063  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12064  /// is interned there.
+ 12065  pub fn leave_record(st: &mut AState) {
+ 12066      flush_caches(st);
+ 12067      st.store.clear_scratch();
+ 12068  }
+ 12069  
+ 12070  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12071  /// Lean twin: `proof/ConRon/Arena/Core.lean:4596-4603 enterScratch` —
+ 12072  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1795,21 +1795,24 @@
    376      pub eager_memos: ModeMemos,
    377  }
 
-== crates/con-ron-core/src/arena/core.rs#L422-L435
+== crates/con-ron-core/src/arena/core.rs#L422-L438
    422  
    423  // ---------------------------------------------------------------------------
    424  // The lanes: the twin's `r : CoreFnsA`, defunctionalized (the module note)
    425  // ---------------------------------------------------------------------------
    426  
-   427  /// con-leche: ConLeche/Kernel/Core.lean:1888-1923 coreKnot
-   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4432-4511 coreKnot` — **the
-   429  /// executed knot**: the memoized one, `pureFnsA`'s.
-   430  pub const LANE_FULL: u32 = 0;
-   431  
-   432  /// con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO
-   433  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — the io knot
-   434  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
-   435  /// unmemoized; every other slot is the full knot's.
+   427  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
+   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4432-4519 coreKnot` — **the
+   429  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
+   430  /// mutual block `whnfCore` … `isDefEqCore` heads).
+   431  pub const LANE_FULL: u32 = 0;
+   432  
+   433  /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+   434  /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
+   435  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the io knot
+   436  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
+   437  /// unmemoized; every other slot is the full knot's.
+   438  pub const LANE_IO: u32 = 2;
 
 == crates/con-ron-core/src/ron/hashmap2.rs#L1-L40
      1  //! con-leche: none — arena infrastructure; a second `Std.HashMap` replacement, proved
@@ -2579,7 +2582,7 @@
    105      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
    106      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
    107      (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-   108      ∃ F, ConLeche.checkDeclsPure .verified (ConLeche.fueledOps .verified F) pinsP dsP
+   108      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
    109        = .ok (ConLeche.streamEnv dsP) := by
 
 == proof/ConRon/Bridge/Specs.lean#L1-L31
@@ -2647,7 +2650,7 @@
     70  
     71  /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — **the CORE grade's
     72  statement**: the same at a function that calls the knot, so the invariant is
-    73  `CheckOK` and the frame is `CoreStep`.  The pure side's fuel existential lives
+    73  `CheckOK` and the frame is `CoreStep`.  The pure side's equation lives
     74  inside `R`, as `Bridge/Core/Knot.lean`'s `SimE` has it. -/
     75  @[expose] def CSpec (env : Env) (fe : IFEnv) {α : Type}
     76      (P : EStore → Prop) (c : AM α) (R : EStore → α → Prop) : Prop :=
@@ -2704,51 +2707,51 @@
    174    simpa only [ConLeche.structPsAt, Nat.zero_add] using hd
 
 == proof/ConRon/Bridge/Core/Knot.lean#L111-L128
-   111  rule 8 — "the record of knot hypotheses costs nothing"). -/
-   112  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
-   113      Prop where
-   114    /-- Head normalization without delta, in either mode (`c` is the official
-   115    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
-   116    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   117      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   118      Expr.WScoped d e →
-   119      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
-   120      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-   121          s'.pins = s₀.pins ∧
-   122          SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d e s'.store r; ⊤⦄
-   123    /-- The full reduction loop. -/
-   124    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   125      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   126      Expr.WScoped d e →
-   127      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
-   128      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+   111  list like any other `@[spec]` theorem (DESIGN `### Task #97s`,
+   112  rule 8 — "the record of knot hypotheses costs nothing"). -/
+   113  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
+   114      Prop where
+   115    /-- Head normalization without delta, in either mode (`c` is the official
+   116    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
+   117    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   118      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+   119      Expr.WScoped d e →
+   120      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
+   121      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+   122          s'.pins = s₀.pins ∧
+   123          SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄
+   124    /-- The full reduction loop. -/
+   125    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   126      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+   127      Expr.WScoped d e →
+   128      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
 
-== proof/ConRon/Bridge/Core/Induction.lean#L67-L91
-    67  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
-    68      ∀ f {eager : Bool}, KnotSpec eager env fe f
-    69    | 0, eager => knotSpec_zero eager env fe
-    70    | f + 1, _ =>
-    71      { whnfCore := fun {c} s₀ d i e hok hden hw =>
-    72          memoWhnfCore_step
-    73            (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
-    74            s₀ d i e hok hden hw
-    75        whnf := fun s₀ d i e hok hden hw =>
-    76          memoWhnf_step henv
-    77            (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-    78        infer := fun s₀ d i e hok hden hw =>
-    79          memoInfer_step henv
-    80            (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-    81        defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
-    82          memoDefeq_step henv
-    83            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-    84            hdb hwa hwb
-    85        defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
-    86          memoDefeqE_step henv
-    87            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-    88            hdb hwa hwb
-    89        inferIO := fun s₀ d i e hok hden hw =>
-    90          memoInferIO_step henv
-    91            (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
+== proof/ConRon/Bridge/Core/Induction.lean#L68-L92
+    68  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
+    69      ∀ f {eager : Bool}, KnotSpec eager env fe f
+    70    | 0, eager => knotSpec_zero eager env fe
+    71    | f + 1, _ =>
+    72      { whnfCore := fun {c} s₀ d i e hok hden hw =>
+    73          memoWhnfCore_step
+    74            (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
+    75            s₀ d i e hok hden hw
+    76        whnf := fun s₀ d i e hok hden hw =>
+    77          memoWhnf_step henv
+    78            (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
+    79        infer := fun s₀ d i e hok hden hw =>
+    80          memoInfer_step henv
+    81            (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
+    82        defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
+    83          memoDefeq_step henv
+    84            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
+    85            hdb hwa hwb
+    86        defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
+    87          memoDefeqE_step henv
+    88            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
+    89            hdb hwa hwb
+    90        inferIO := fun s₀ d i e hok hden hw =>
+    91          memoInferIO_step henv
+    92            (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
 
 == proof/ConRon/Refine2/AbsState.lean#L359-L373
    359    /-- **Finding 16**: the TWIN store is well formed — Theorem 1's invariant,

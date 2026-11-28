@@ -16,7 +16,7 @@ split, and for the same reason con-leche split `ISOK` from `ISOKF`:
 * **`CacheOK eager env s`** is the per-DECLARATION tables' clause, in
   con-leche's `CacheOK` shape and **depth-universal** (the history report's
   lesson 8: "memo keys carry no ambient depth … entries are justified by a
-  depth-universal fact `∃ F, ∀ d, a.wscopedB d → op env F d a = .ok b`").
+  depth-universal fact `∀ d, a.wscopedB d → op env F d a = .ok b`").
 * **`PinsOK s`** is the pin record denoting the reserved names
   (`Arena/Pins.lean`'s `pinNames` and `reservedBasisNameValues`, which are
   con-leche's `reservedBasisNames` and the `natOpNames` the Nat-op pin sets
@@ -319,28 +319,28 @@ abbrev InstLPLsMemoA (ks : List ConLeche.Name) (us : List Level) (s : AState) :
 
 con-leche's `CacheOK` shape, verbatim: *every entry `i ↦ j` is backed by
 expressions `a, b` with `denote i = some a`, `denote j = some b`, and a pure
-run `∀ d, a.wscopedB d → … = .ok b` at some fuel.*  The `∃ F, ∀ d` is
+run `∀ d, a.wscopedB d → … = .ok b`.*  The `∀ d` is
 **lesson 8**, and it is what makes a hit usable at the CALL's depth: the key
 carries no ambient depth because a handle determines its own typing context
 (an `fvar` node carries its type, DESIGN §8.3 "Free variables"). -/
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `whnfC` clause) — the
 generic unary entry-point cache clause, at a fuel-indexed pure operation. -/
-@[expose] def EntryCacheOK (op : Nat → Nat → Expr → CheckM Expr)
+@[expose] def EntryCacheOK (op : Nat → Expr → CheckM Expr)
     (tbl : Std.HashMap EIdx EIdx) (st : EStore) : Prop :=
   ∀ (i j : EIdx), tbl[i]? = some j →
     ∃ a b, denoteE st i = some a ∧ denoteE st j = some b ∧
-      ∃ F, ∀ d, Expr.wscopedB d a = true → op F d a = .ok b
+      ∀ d, Expr.wscopedB d a = true → op d a = .ok b
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `defeqC` clause) — the
 `defeq` verdict cache, BOTH SIGNS: the pure run at the fixed fuel answered
 `r`, and the memo answers `r`.  This is what makes a negative memo sound. -/
-@[expose] def DefeqCacheOK (op : Nat → Nat → Expr → Expr → CheckM Bool)
+@[expose] def DefeqCacheOK (op : Nat → Expr → Expr → CheckM Bool)
     (tbl : Std.HashMap (EIdx × EIdx) Bool) (st : EStore) : Prop :=
   ∀ (k : EIdx × EIdx) (r : Bool), tbl[k]? = some r →
     ∃ a b, denoteE st k.1 = some a ∧ denoteE st k.2 = some b ∧
-      ∃ F, ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
-        op F d a b = .ok r
+      ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
+        op d a b = .ok r
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `lsimp`/`eqv` clauses) —
 the level-verdict cache: a recorded verdict is `Level.isEquiv`'s. -/
@@ -421,7 +421,7 @@ mode-dependent tables of a `ModeMemos` set, valid at `.verified` over the store
 structure ModeMemosOK (eager : Bool) (env : Env) (mm : ModeMemos) (st : EStore) :
     Prop where
   whnfCore : EntryCacheOK (ConLeche.whnfCore .verified eager env) mm.whnfCoreC st
-  whnfCoreCheap : EntryCacheOK (fun F d e => ConLeche.whnfCore .verified eager env F d e true)
+  whnfCoreCheap : EntryCacheOK (fun d e => ConLeche.whnfCore .verified eager env d e true)
     mm.whnfCoreCheapC st
   whnf : EntryCacheOK (ConLeche.whnf .verified eager env) mm.whnfC st
   infer : EntryCacheOK (ConLeche.inferTypeCore .verified eager env) mm.inferC st
@@ -430,13 +430,13 @@ structure ModeMemosOK (eager : Bool) (env : Env) (mm : ModeMemos) (st : EStore) 
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the fourteen
 per-declaration tables of `Caches`, in one record, at the pure knot the
-bridge's Theorem 1 is stated against (`pureFns .verified eager env F`, con-leche's
+bridge's Theorem 1 is stated against (`pureFns .verified eager env`, con-leche's
 `ConLeche/Kernel/TypeChecker.lean`), and the eager tower's stored set at
 `eager := true` (con-leche's `CSOK.eager`). -/
 structure CacheOK (eager : Bool) (env : Env) (s : AState) : Prop where
   whnfCore : EntryCacheOK (ConLeche.whnfCore .verified eager env) s.caches.whnfCoreC s.store
   /-- The cheap-projection mode's own table (con-leche `whnfCoreCheapC`). -/
-  whnfCoreCheap : EntryCacheOK (fun F d e => ConLeche.whnfCore .verified eager env F d e true)
+  whnfCoreCheap : EntryCacheOK (fun d e => ConLeche.whnfCore .verified eager env d e true)
     s.caches.whnfCoreCheapC s.store
   whnf : EntryCacheOK (ConLeche.whnf .verified eager env) s.caches.whnfC s.store
   infer : EntryCacheOK (ConLeche.inferTypeCore .verified eager env) s.caches.inferC s.store
@@ -942,14 +942,14 @@ invariant.  This is con-leche's `flushS_isok`/`ISOKF.residue` pair played the
 other way round — there the environment moved and the store stood still, here
 the store moves and the environment stands still. -/
 
-theorem EntryCacheOK.mono {op : Nat → Nat → Expr → CheckM Expr}
+theorem EntryCacheOK.mono {op : Nat → Expr → CheckM Expr}
     {tbl : Std.HashMap EIdx EIdx} {st st' : EStore} (h : EntryCacheOK op tbl st)
     (hx : Ext st st') : EntryCacheOK op tbl st' := by
   intro i j hk
   obtain ⟨a, b, h1, h2, hF⟩ := h i j hk
   exact ⟨a, b, denote_ext h1 hx, denote_ext h2 hx, hF⟩
 
-theorem DefeqCacheOK.mono {op : Nat → Nat → Expr → Expr → CheckM Bool}
+theorem DefeqCacheOK.mono {op : Nat → Expr → Expr → CheckM Bool}
     {tbl : Std.HashMap (EIdx × EIdx) Bool} {st st' : EStore}
     (h : DefeqCacheOK op tbl st) (hx : Ext st st') :
     DefeqCacheOK op tbl st' := by

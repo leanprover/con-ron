@@ -8,23 +8,20 @@ so that the three can build in parallel:
 
 | group | contents |
 |---|---|
-| fuel | `Ev` ("from some fuel on") and its rules; `DqPost`, the frame-and-verdict postcondition |
+| postcondition | `DqPost`, the frame-and-verdict postcondition |
 | stage rules | `triple_ite_bind`, `CheckOK.of_store_eq` (`triple_pure_post` is `Memo.lean`'s) |
 | guarded calls | `defeqNoFvars_spec`, `reduceNatIf_spec` |
 | denotations | `VD` / `VD.of_view`, `ls_eq_iff_nil`, `n_eq_iff_pin` |
 | exits | `dq_pure_exit`, `dq_defeq_exit`, `dq_stuck_exit` |
-| monotonicity | `…F_mono` for the helpers of the defeq block the specs merge at (`Walks/Mono.lean`'s shape) |
 -/
 module
 
 import ConRon.Bridge.Core.Memo
 import ConRon.Bridge.Core.Walks.Stuck
 import ConRon.Bridge.Core.Walks.Guards
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.ExprOps.Ranges
 import ConRon.Bridge.Core.Walks.Spine
 public import ConRon.Bridge.Core.Knot
-public import ConLeche.Verify.Mono
 public import ConLeche.Verify.EnvWF
 import ConRon.Bridge.GrindAttr
 
@@ -41,62 +38,21 @@ open scoped Lean.Order
 
 variable {mode : CheckMode} {eager : Bool} {env : Env}
 
-/-! ## 1. Fuel: `Ev`
+/-! ## 1. The postcondition
 
-Every stage of a spec names a pure fact at SOME fuel.  The facts are carried
-in the **eventually** form `Ev` — "from some fuel on" — which is closed under
-conjunction for free, and one `Ev.exists` at the exit picks the fuel.  Each
-stage turns its callee's `∃ F` into `Ev` by the callee's own monotonicity
-lemma (§6). -/
-/-- con-leche: none — **eventually at every fuel**: `p` holds from some fuel
-on.  The fuel-monotone facts of the pure tier are exactly the ones that can
-be put in this form, and two of them combine with no arithmetic at the use
-site. -/
-@[expose] def Ev (p : Nat → Prop) : Prop := ∃ F₀, ∀ F, F₀ ≤ F → p F
-
-/-- con-leche: none — `Ev` is closed under conjunction. -/
-theorem Ev.and {p q : Nat → Prop} (hp : Ev p) (hq : Ev q) :
-    Ev (fun F => p F ∧ q F) := by
-  obtain ⟨F₁, h₁⟩ := hp
-  obtain ⟨F₂, h₂⟩ := hq
-  exact ⟨max F₁ F₂, fun F hF =>
-    ⟨h₁ F (Nat.le_trans (Nat.le_max_left _ _) hF),
-     h₂ F (Nat.le_trans (Nat.le_max_right _ _) hF)⟩⟩
-
-/-- con-leche: none — a fuel-free fact holds eventually. -/
-theorem Ev.const {P : Prop} (h : P) : Ev (fun _ => P) := ⟨0, fun _ _ => h⟩
-
-/-- con-leche: none — the consequence rule of `Ev`. -/
-theorem Ev.imp {p q : Nat → Prop} (hp : Ev p) (h : ∀ F, p F → q F) : Ev q := by
-  obtain ⟨F₀, h₀⟩ := hp
-  exact ⟨F₀, fun F hF => h F (h₀ F hF)⟩
-
-/-- con-leche: ConLeche/Verify/Mono.lean:158 isDefEqCore_mono — **the
-entry into `Ev`**: a fuel-monotone fact that holds at some fuel holds
-eventually. -/
-theorem Ev.of_mono {p : Nat → Prop} (hm : ∀ {f f' : Nat}, f ≤ f' → p f → p f')
-    (h : ∃ F, p F) : Ev p := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, fun F' h' => hm h' hF⟩
-
-/-- con-leche: none — **the exit from `Ev`**: the fuel the exit names. -/
-theorem Ev.exists {p : Nat → Prop} (h : Ev p) : ∃ F, p F := by
-  obtain ⟨F₀, h₀⟩ := h
-  exact ⟨F₀, h₀ F₀ (Nat.le_refl _)⟩
-
-/-- con-leche: none — `Ev` at the exit: a goal that follows eventually from a
-fact that holds eventually holds at some fuel. -/
-theorem Ev.finish {P G : Nat → Prop} (hG : Ev (fun F => P F → G F))
-    (hP : Ev P) : ∃ F, G F :=
-  (Ev.exists (hG.and hP)).imp fun _ h => h.1 h.2
+Until con-leche's fuel-free pure tier every stage carried its pure facts in
+an "eventually at every fuel" form `Ev`, closed under conjunction, with one
+`Ev.exists` at the exit picking the fuel and each callee's `∃ F` entered by
+its monotonicity lemma.  The facts are plain equations now, so a stage hands
+them on as they are. -/
 
 /-- con-leche: none — the frame-and-verdict postcondition every stage of the
 step ends in: the state invariant, the store only grown and the pins
-untouched since `s₀`, and the pure goal `G` at some fuel. -/
+untouched since `s₀`, and the pure goal `G`. -/
 @[expose] def DqPost (eager : Bool) (env : Env) (fe : IFEnv) (s₀ : AState)
-    (G : Nat → Bool → Prop) (r : Bool) (s' : AState) : Prop :=
+    (G : Bool → Prop) (r : Bool) (s' : AState) : Prop :=
   CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-    ∃ F, G F r
+    G r
 
 /-- con-leche: none — **a join point**: the do-compiler's
 `if c then x >>= jp else y >>= jp` is the bind of the `if`. -/
@@ -155,8 +111,8 @@ theorem lazyFoldOk_spec {fe : IFEnv} (s₀ : AState) (a b : EIdx) (x y : Expr)
     vcgen [ConRon.Arena.lazyFoldOk, defeqNoFvars_spec s₀ a b x y hok hx hy] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1656-1689 lazyDeltaReduction — **the
-guarded literal acceleration**, both guard outcomes, in the `SimOOp` shape
-with the fuel carried eventually. -/
+guarded literal acceleration**, both guard outcomes, in the `SimOOp`
+shape. -/
 theorem reduceNatIf_spec {fe : IFEnv} {fuel : Nat}
     (hsim : KnotSpec eager env fe fuel) (s₀ : AState) (d : Nat) (e : EIdx)
     (x : Expr) (c : Bool) (hok : CheckOK eager env fe s₀)
@@ -169,55 +125,49 @@ theorem reduceNatIf_spec {fe : IFEnv} {fuel : Nat}
         s'.pins = s₀.pins ∧
         ∃ v, denoteEO s'.store o = some v ∧
           (∀ z, v = some z → Expr.WScoped d z) ∧
-          Ev (fun F => (if c then
-            ConLeche.reduceNat (ConLeche.pureFns .verified eager env F) env d x
-            else pure none) = (.ok v : CheckM (Option Expr))); ⊤⦄ := by
+          (if c then
+            ConLeche.reduceNat (ConLeche.pureFns .verified eager env) env d x
+            else pure none) = (.ok v : CheckM (Option Expr)); ⊤⦄ := by
   cases c
   · simp only [Bool.false_eq_true, ite_false]
     exact triple_pure_post ⟨hok, Ext.refl _, rfl, none, rfl,
-      (fun _ h => nomatch h), Ev.const rfl⟩
+      (fun _ h => nomatch h), rfl⟩
   · simp only [ite_true]
     refine triple_mono (reduceNat_spec hsim s₀ d e hok ⟨x, hx, hwx⟩) ?_
     rintro o s1 ⟨hok1, hx1, hp1, hsim1⟩
     obtain ⟨v, hv, hwv, hF⟩ := hsim1 x hx
-    exact ⟨hok1, hx1, hp1, v, hv, hwv,
-      Ev.of_mono (p := fun F => ConLeche.reduceNat
-        (ConLeche.pureFns .verified eager env F) env d x = .ok v)
-        (fun hle h => reduceNatFueled_mono hle h) hF⟩
+    exact ⟨hok1, hx1, hp1, v, hv, hwv, hF⟩
 
 /-! ## 3. The exits, once
 
 Every exit of a `Bool`-valued spec ends in a `pure` verdict, a knot `defeq`,
 or the stuck fallback; each is proved here once, at an arbitrary pure goal
-`G` that follows eventually from the exit's own pure run. -/
+`G` that follows from the exit's own pure run. -/
 
 /-- con-leche: none — **a `pure` verdict** at the end of a stage. -/
-theorem dq_pure_exit {fe : IFEnv} {s₀ s : AState} {G : Nat → Bool → Prop}
+theorem dq_pure_exit {fe : IFEnv} {s₀ s : AState} {G : Bool → Prop}
     {v : Bool} (hok : CheckOK eager env fe s) (hxs : Ext s₀.store s.store)
-    (hps : s.pins = s₀.pins) (hG : Ev (fun F => G F v)) :
+    (hps : s.pins = s₀.pins) (hG : G v) :
     ⦃fun s' => s' = s⦄ (pure v : AM Bool)
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ :=
-  triple_pure_post ⟨hok, hxs, hps, hG.exists⟩
+  triple_pure_post ⟨hok, hxs, hps, hG⟩
 
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:51 isDefEqCore — **a knot
 `defeq`** as the verdict. -/
 theorem dq_defeq_exit {fe : IFEnv} {fuel d : Nat}
     (hsim : KnotSpec eager env fe fuel) {s₀ s : AState}
-    {G : Nat → Bool → Prop} (p q : EIdx) (u w : Expr)
+    {G : Bool → Prop} (p q : EIdx) (u w : Expr)
     (hok : CheckOK eager env fe s) (hxs : Ext s₀.store s.store)
     (hps : s.pins = s₀.pins) (hp : denoteE s.store p = some u)
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
-    (hG : Ev (fun F => ∀ r, ConLeche.isDefEqCore .verified eager env F d u w = .ok r →
-      G F r)) :
+    (hG : ∀ r, ConLeche.isDefEqCore .verified eager env d u w = .ok r → G r) :
     ⦃fun s' => s' = s⦄ (coreKnot .verified eager fe id fuel).defeq d p q
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
   refine triple_mono (hsim.defeq s d p q u w hok hp hq hwu hww) ?_
   rintro r s' ⟨hok', hx', hp', hr⟩
-  exact ⟨hok', hxs.trans hx', hp'.trans hps,
-    Ev.finish (hG.imp fun _ h => h r)
-      (Ev.of_mono (fun hle h => ConLeche.isDefEqCore_mono hle h) hr)⟩
+  exact ⟨hok', hxs.trans hx', hp'.trans hps, hG r hr⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:569-576 stuckIrrel — **the stuck
 fallback** as the verdict, over `stuckIrrel_spec` (`Walks/Stuck.lean`).
@@ -225,21 +175,19 @@ The one call site of that rule in this module. -/
 theorem dq_stuck_exit {fe : IFEnv} {fuel d : Nat}
     (henv : ConLeche.EnvWF env)
     (hsim : KnotSpec eager env fe fuel) {s₀ s : AState}
-    {G : Nat → Bool → Prop} (p q : EIdx) (u w : Expr)
+    {G : Bool → Prop} (p q : EIdx) (u w : Expr)
     (hok : CheckOK eager env fe s) (hxs : Ext s₀.store s.store)
     (hps : s.pins = s₀.pins) (hp : denoteE s.store p = some u)
     (hq : denoteE s.store q = some w) (hwu : Expr.WScoped d u)
     (hww : Expr.WScoped d w)
-    (hG : Ev (fun F => ∀ r, ConLeche.stuckIrrel
-      (ConLeche.pureFns .verified eager env F) env d u w = .ok r → G F r)) :
+    (hG : ∀ r, ConLeche.stuckIrrel
+      (ConLeche.pureFns .verified eager env) env d u w = .ok r → G r) :
     ⦃fun s' => s' = s⦄
       ConRon.Arena.stuckIrrel (coreKnot .verified eager fe id fuel) fe d p q
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
   refine triple_mono (stuckIrrel_spec henv hsim s d p q u w hok hp hq hwu hww) ?_
   rintro r s' ⟨hok', hx', hp', hr⟩
-  exact ⟨hok', hxs.trans hx', hp'.trans hps,
-    Ev.finish (hG.imp fun _ h => h r)
-      (Ev.of_mono (fun hle h => stuckIrrelFueled_mono hle h) hr)⟩
+  exact ⟨hok', hxs.trans hx', hp'.trans hps, hG r hr⟩
 
 /-! ### The congruence arms
 
@@ -324,34 +272,5 @@ theorem n_eq_iff_pin {st : EStore} (hwf : StoreWF st) {c nz : NIdx}
     (hnz : denoteN st.ns nz = some x) : c = nz ↔ nm = x := by
   obtain ⟨rk, hrk⟩ := hwf
   exact name_eq_iff_of_denoteN hrk.nsWF hc hnz
-
-/-! ## 4. Monotonicity of the defeq block
-
-`Walks/Mono.lean`'s shape (the record-level `MRefines` from `Verify/PairM`'s
-two projections, then the fueled corollary at `pureFns_mono`), for every
-helper of the restructured `is_def_eq_core` that `Walks/Mono.lean` does not
-already cover. -/
-
-section MonoDefeq
-
-variable {r₁ r₂ : CoreFns CheckM}
-
-/-- con-leche: ConLeche/Verify/Mono.lean:52 whnfCoreBody_mono — the proj/proj
-check. -/
-theorem defeqProjPair_monoR (h : FnsRefines r₁ r₂) (d : Nat) (a b : Expr) :
-    MRefines (ConLeche.defeqProjPair mode r₁ env d a b)
-      (ConLeche.defeqProjPair mode r₂ env d a b) := by
-  have := (ConLeche.defeqProjPair mode (pairFns r₁ r₂ h) env d a b).property
-  rwa [defeqProjPair_fst_proj, defeqProjPair_snd_proj] at this
-
-end MonoDefeq
-
-/-- con-leche: ConLeche/Verify/Mono.lean:158 isDefEqCore_mono — the merge at
-`defeqProjPair`. -/
-theorem defeqProjPairF_mono {f f' : Nat} (hle : f ≤ f') {d : Nat} {a b : Expr}
-    {r : Bool}
-    (hr : ConLeche.defeqProjPair mode (pureFns mode eager env f) env d a b = .ok r) :
-    ConLeche.defeqProjPair mode (pureFns mode eager env f') env d a b = .ok r :=
-  defeqProjPair_monoR (pureFns_mono env hle) d a b r hr
 
 end ConRon.Bridge.Core

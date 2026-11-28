@@ -15,7 +15,7 @@ public import ConRon.Bridge.Checker.DeclVal
 public import ConRon.Bridge.Checker.Basis
 public import ConRon.Bridge.Checker.Decl
 import ConRon.Bridge.Checker.Base
-import ConLeche.Verify.BridgeDecl
+import ConLeche.Verify.CheckDeclInv
 import ConRon.Bridge.Checker.Names
 public import ConRon.Bridge.Checker.Hyp
 import ConRon.Bridge.ExprOps.Ranges
@@ -39,9 +39,8 @@ the variant loop; the loop's step is two syntactic guards and one ATTEMPT —
 the variant's type pins (`Bridge/Checker/TypePins.lean`), its pin and its
 certificates.  Every step is a boolean decision on both sides, so the proof
 lines the two up decision by decision: the guards are exact (the arena's
-answer IS con-leche's `Bool`), the attempt's answer is con-leche's at some
-fuel, and where a variant is declined both sides move on to the next one,
-the attempt's fuel and the rest's merged by monotonicity. -/
+answer IS con-leche's `Bool`), the attempt's answer is con-leche's, and
+where a variant is declined both sides move on to the next one. -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:285-290 divModEnvGuard (one
 `Bool` constructor's clause) — the twin's `boolCtorTyped` is con-leche's
@@ -1553,44 +1552,36 @@ theorem divModCertApplied_run {p : EIdx} {hs : List EIdx} {P : Expr} {Hs : List 
     obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
     exact ⟨A4, eb'⟩
 
-/-- con-leche: ConLeche/Verify/BridgeDecl.lean:899 checkDivModCerts_datF. -/
-theorem checkDivModCerts_mono {μ : CheckMode} {env : Env} {nm : ConLeche.Name} {v : Expr}
-    {xs : List (List Expr × Expr)} {ps : List Expr} {r : Bool} {F F' : Nat} (hle : F ≤ F')
-    (h : ConLeche.checkDivModCerts (ConLeche.fueledOps μ F) env nm v xs ps = .ok r) :
-    ConLeche.checkDivModCerts (ConLeche.fueledOps μ F') env nm v xs ps = .ok r := by
-  rw [← ConLeche.checkDivModCerts_datF (mode := μ)] at h ⊢
-  exact (ConLeche.checkDivModCerts (ConLeche.fueledOpsM μ) env nm v xs ps).property hle h
-
 /-- con-leche: ConLeche/Kernel/Checker.lean:252-275 checkDivModCerts — one
-certificate's clause, at one fuel. -/
-theorem checkDivModCerts_cons_pure {μ : CheckMode} {F : Nat} {env : Env}
+certificate's clause. -/
+theorem checkDivModCerts_cons_pure {μ : CheckMode} {env : Env}
     {nm : ConLeche.Name} {v : Expr} {hyps : List Expr} {eqE proof tp : Expr}
     {srest : List (List Expr × Expr)} {prest : List Expr}
     (hg : ConLeche.divModCertGuard env nm v hyps eqE proof = true)
-    (h2 : ConLeche.inferTypeCore μ false env F 4 (ConLeche.divModCertApplied
+    (h2 : ConLeche.inferTypeCore μ false env 4 (ConLeche.divModCertApplied
       (Expr.substConstAll nm v proof) (hyps.map (Expr.substConst0 nm v))) = .ok tp)
-    (h3 : ConLeche.isDefEqCore μ false env F 4 tp (Expr.substConst0 nm v eqE) = .ok true)
+    (h3 : ConLeche.isDefEqCore μ false env 4 tp (Expr.substConst0 nm v eqE) = .ok true)
     {r : Bool}
-    (h4 : ConLeche.checkDivModCerts (ConLeche.fueledOps μ F) env nm v srest prest
+    (h4 : ConLeche.checkDivModCerts (ConLeche.pureOps μ) env nm v srest prest
       = .ok r) :
-    ConLeche.checkDivModCerts (ConLeche.fueledOps μ F) env nm v ((hyps, eqE) :: srest)
+    ConLeche.checkDivModCerts (ConLeche.pureOps μ) env nm v ((hyps, eqE) :: srest)
       (proof :: prest) = .ok r := by
-  simp only [ConLeche.checkDivModCerts, hg, ite_true, ConLeche.fueledOps, h2, h3,
+  simp only [ConLeche.checkDivModCerts, hg, ite_true, ConLeche.pureOps, h2, h3,
     bind, Except.bind]
   exact h4
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:252-275 checkDivModCerts — one
-certificate's comparison fails: so does the loop, at that fuel. -/
-theorem checkDivModCerts_cons_false_pure {μ : CheckMode} {F : Nat} {env : Env}
+certificate's comparison fails: so does the loop. -/
+theorem checkDivModCerts_cons_false_pure {μ : CheckMode} {env : Env}
     {nm : ConLeche.Name} {v : Expr} {hyps : List Expr} {eqE proof tp : Expr}
     {srest : List (List Expr × Expr)} {prest : List Expr}
     (hg : ConLeche.divModCertGuard env nm v hyps eqE proof = true)
-    (h2 : ConLeche.inferTypeCore μ false env F 4 (ConLeche.divModCertApplied
+    (h2 : ConLeche.inferTypeCore μ false env 4 (ConLeche.divModCertApplied
       (Expr.substConstAll nm v proof) (hyps.map (Expr.substConst0 nm v))) = .ok tp)
-    (h3 : ConLeche.isDefEqCore μ false env F 4 tp (Expr.substConst0 nm v eqE) = .ok false) :
-    ConLeche.checkDivModCerts (ConLeche.fueledOps μ F) env nm v ((hyps, eqE) :: srest)
+    (h3 : ConLeche.isDefEqCore μ false env 4 tp (Expr.substConst0 nm v eqE) = .ok false) :
+    ConLeche.checkDivModCerts (ConLeche.pureOps μ) env nm v ((hyps, eqE) :: srest)
       (proof :: prest) = .ok false := by
-  simp only [ConLeche.checkDivModCerts, hg, ite_true, ConLeche.fueledOps, h2, h3,
+  simp only [ConLeche.checkDivModCerts, hg, ite_true, ConLeche.pureOps, h2, h3,
     bind, Except.bind, Bool.false_eq_true, ite_false]
   rfl
 
@@ -1598,7 +1589,7 @@ theorem checkDivModCerts_cons_false_pure {μ : CheckMode} {F : Nat} {env : Env}
 certificate loop**: per certificate, the guards (`divModCertGuard_run`), the
 substituted proof applied to the open statement's variables, its type
 inferred and compared with the substituted equation, all at depth 4
-through `KnotSpec`; the answer is con-leche's at one fuel. -/
+through `KnotSpec`; the answer is con-leche's. -/
 theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) {cn : NIdx}
     {nm : ConLeche.Name} {val : EIdx} {v : Expr} (hwsv : Expr.WScoped 0 v) :
@@ -1610,7 +1601,7 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
       (∀ q ∈ xs, (∀ h ∈ q.1, Expr.WScoped 2 h) ∧ Expr.WScoped 2 q.2) →
       Arena.checkDivModCerts .verified fe cn val stmts proofs s = .ok (r, s') →
       CoreStep env fe s s' ∧
-        ∃ F, ConLeche.checkDivModCerts (ConLeche.fueledOps .verified F) env nm v xs ps = .ok r := by
+        ConLeche.checkDivModCerts (ConLeche.pureOps .verified) env nm v xs ps = .ok r := by
   have hknot := hk.knot env fe henv
   have hws4 : Expr.WScoped 4 v := ConLeche.Expr.WScoped.mono (by omega) hwsv
   have hws2 : Expr.WScoped 2 v := ConLeche.Expr.WScoped.mono (by omega) hwsv
@@ -1627,12 +1618,12 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
         subst hpr
         simp only [Arena.checkDivModCerts] at hrun
         obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-        exact ⟨CoreStep.refl hck, 0, rfl⟩
+        exact ⟨CoreStep.refl hck, rfl⟩
       | cons _ _ =>
         simp only [Arena.checkDivModCerts] at hrun
         obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
         obtain ⟨_, _, _, _, rfl⟩ := denoteEList_cons hpr
-        exact ⟨CoreStep.refl hck, 0, rfl⟩
+        exact ⟨CoreStep.refl hck, rfl⟩
   | cons st srest ih =>
     intro xs proofs ps r s s' hck hn hv hsd hpr hwq hrun
     cases xs with
@@ -1647,7 +1638,7 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
       simp only [Frontend.denoteEList, Option.some.injEq] at hpr
       subst hpr
-      exact ⟨CoreStep.refl hck, 0, rfl⟩
+      exact ⟨CoreStep.refl hck, rfl⟩
     | cons pf prest =>
     obtain ⟨px, pxs, hpx, hpxs, rfl⟩ := denoteEList_cons hpr
     obtain ⟨hwh, hwe⟩ := hwq (hx, ex) (by simp)
@@ -1658,7 +1649,7 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
     rotate_left
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
       have hgf : ConLeche.divModCertGuard env nm v hx ex px = false := by simpa using hng
-      refine ⟨c1, 0, ?_⟩
+      refine ⟨c1, ?_⟩
       simp only [ConLeche.checkDivModCerts, hgf, Bool.false_eq_true, ite_false]
       rfl
     have hg' := hg
@@ -1691,7 +1682,7 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
       (Q := fun r t => CheckOK false env fe t ∧ Ext s4.store t.store ∧ t.pins = s4.pins ∧
         Core.SimE (ConLeche.inferTypeCore .verified false env) 4 _ t.store r)
       rfl g6 (hknot.infer s4 4 ap0 _ c4.ok hap0 hwsA)
-    obtain ⟨tpx, htp6, hwstp, F6, hF6⟩ := hsim6
+    obtain ⟨tpx, htp6, hwstp, hF6⟩ := hsim6
     have c6 : CoreStep env fe s4 s6 := ⟨hck6, hx6, hp6⟩
     have c06 := c04.trans c6
     -- the substituted equation, and the comparison
@@ -1706,7 +1697,7 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
       (Q := fun r t => CheckOK false env fe t ∧ Ext s7.store t.store ∧ t.pins = s7.pins ∧
         Core.SimV (ConLeche.isDefEqCore .verified false env) 4 tpx (Expr.substConst0 nm v ex) r)
       rfl g8 (hknot.defeq s7 4 tp rhs tpx _ c7.ok (denote_ext htp6 hs7.ext) hrhs hwstp hwsR)
-    obtain ⟨F8, hF8⟩ := hsim8
+    have hF8 := hsim8
     have c8 : CoreStep env fe s7 s8 := ⟨hck8, hx8, hp8⟩
     have c08 := (c06.trans c7).trans c8
     rcases AM.ite_ok r9 with ⟨hb, r10⟩ | ⟨hnb, r10⟩
@@ -1714,82 +1705,58 @@ theorem checkDivModCerts_bridge_aux {env : Env} {fe : IFEnv}
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok r10
       have hbf : b = false := by simpa using hnb
       subst hbf
-      have l6 : F6 ≤ max F6 F8 := by omega
-      have l8 : F8 ≤ max F6 F8 := by omega
-      exact ⟨c08, _, checkDivModCerts_cons_false_pure hg
-        (ConLeche.inferTypeCore_mono l6 hF6) (ConLeche.isDefEqCore_mono l8 hF8)⟩
+      exact ⟨c08, checkDivModCerts_cons_false_pure hg
+        (hF6) (hF8)⟩
     have hb' : b = true := hb
     subst hb'
-    obtain ⟨c9, F9, hF9⟩ := ih xrest prest pxs r s8 s' c8.ok (denoteN_ext hn c08.ext)
+    obtain ⟨c9, hF9⟩ := ih xrest prest pxs r s8 s' c8.ok (denoteN_ext hn c08.ext)
       (denote_ext hv c08.ext) (StmtsDenote.mono c08.ext _ _ h3)
       (denoteEList_ext c08.ext _ _ hpxs) (fun q hq => hwq q (List.mem_cons_of_mem _ hq)) r10
     refine ⟨c08.trans c9, ?_⟩
-    have l6 : F6 ≤ max (max F6 F8) F9 := by omega
-    have l8 : F8 ≤ max (max F6 F8) F9 := by omega
-    have l9 : F9 ≤ max (max F6 F8) F9 := by omega
-    exact ⟨_, checkDivModCerts_cons_pure hg
-      (ConLeche.inferTypeCore_mono l6 hF6) (ConLeche.isDefEqCore_mono l8 hF8)
-      (checkDivModCerts_mono l9 hF9)⟩
+    exact checkDivModCerts_cons_pure hg
+      (hF6) (hF8)
+      (hF9)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:342-369 checkDivModPinAt — a
-variant's type pins fail: so does its attempt, at that fuel. -/
-theorem checkDivModPinAt_types_false {μ : CheckMode} {F : Nat} {env : Env}
+variant's type pins fail: so does its attempt. -/
+theorem checkDivModPinAt_types_false {μ : CheckMode} {env : Env}
     {nm : ConLeche.Name} {v : Expr} {psP : NatOpPinSet}
-    (h1 : ConLeche.checkTypePins (ConLeche.fueledOps μ F) env
+    (h1 : ConLeche.checkTypePins (ConLeche.pureOps μ) env
       (ConLeche.divModTypePins psP nm) = .ok false) :
-    ConLeche.checkDivModPinAt (ConLeche.fueledOps μ F) env nm v psP = .ok false := by
+    ConLeche.checkDivModPinAt (ConLeche.pureOps μ) env nm v psP = .ok false := by
   unfold ConLeche.checkDivModPinAt
   rw [h1]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:342-369 checkDivModPinAt — a
 variant's type pins hold and its pin does not: the attempt fails. -/
-theorem checkDivModPinAt_pin_false {μ : CheckMode} {F : Nat} {env : Env}
+theorem checkDivModPinAt_pin_false {μ : CheckMode} {env : Env}
     {nm : ConLeche.Name} {v : Expr} {psP : NatOpPinSet}
-    (h1 : ConLeche.checkTypePins (ConLeche.fueledOps μ F) env
+    (h1 : ConLeche.checkTypePins (ConLeche.pureOps μ) env
       (ConLeche.divModTypePins psP nm) = .ok true)
-    (h2 : ConLeche.isDefEqCore μ false env F 0 v (ConLeche.divModDeclPin psP nm) = .ok false) :
-    ConLeche.checkDivModPinAt (ConLeche.fueledOps μ F) env nm v psP = .ok false := by
+    (h2 : ConLeche.isDefEqCore μ false env 0 v (ConLeche.divModDeclPin psP nm) = .ok false) :
+    ConLeche.checkDivModPinAt (ConLeche.pureOps μ) env nm v psP = .ok false := by
   unfold ConLeche.checkDivModPinAt
   rw [h1]
-  simp only [bind, Except.bind, ite_true, ConLeche.fueledOps, h2, Bool.false_eq_true,
+  simp only [bind, Except.bind, ite_true, ConLeche.pureOps, h2, Bool.false_eq_true,
     ite_false]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:342-369 checkDivModPinAt — the
-attempt's clause past its type pins and its pin, at one fuel: the
+attempt's clause past its type pins and its pin: the
 certificates' answer. -/
-theorem checkDivModPinAt_pure {μ : CheckMode} {F : Nat} {env : Env}
+theorem checkDivModPinAt_pure {μ : CheckMode} {env : Env}
     {nm : ConLeche.Name} {v : Expr} {psP : NatOpPinSet} {r : Bool}
-    (h1 : ConLeche.checkTypePins (ConLeche.fueledOps μ F) env
+    (h1 : ConLeche.checkTypePins (ConLeche.pureOps μ) env
       (ConLeche.divModTypePins psP nm) = .ok true)
-    (h2 : ConLeche.isDefEqCore μ false env F 0 v (ConLeche.divModDeclPin psP nm) = .ok true)
-    (h3 : ConLeche.checkDivModCerts (ConLeche.fueledOps μ F) env nm v
+    (h2 : ConLeche.isDefEqCore μ false env 0 v (ConLeche.divModDeclPin psP nm) = .ok true)
+    (h3 : ConLeche.checkDivModCerts (ConLeche.pureOps μ) env nm v
       (ConLeche.divModCertStmts nm) (ConLeche.divModCertProofs psP nm) = .ok r) :
-    ConLeche.checkDivModPinAt (ConLeche.fueledOps μ F) env nm v psP = .ok r := by
+    ConLeche.checkDivModPinAt (ConLeche.pureOps μ) env nm v psP = .ok r := by
   unfold ConLeche.checkDivModPinAt
   rw [h1]
-  simp only [bind, Except.bind, ite_true, ConLeche.fueledOps, h2]
+  simp only [bind, Except.bind, ite_true, ConLeche.pureOps, h2]
   exact h3
-
-/-- con-leche: ConLeche/Verify/BridgeDecl.lean checkDivModPinAt_datF — one
-variant's attempt is monotone in its fuel. -/
-theorem checkDivModPinAt_mono {μ : CheckMode} {env : Env} {nm : ConLeche.Name} {v : Expr}
-    {psP : NatOpPinSet} {r : Bool} {F F' : Nat} (hle : F ≤ F')
-    (h : ConLeche.checkDivModPinAt (ConLeche.fueledOps μ F) env nm v psP = .ok r) :
-    ConLeche.checkDivModPinAt (ConLeche.fueledOps μ F') env nm v psP = .ok r := by
-  rw [← ConLeche.checkDivModPinAt_datF (mode := μ)] at h ⊢
-  exact (ConLeche.checkDivModPinAt (ConLeche.fueledOpsM μ) env nm v psP).property hle h
-
-/-- con-leche: ConLeche/Verify/BridgeDecl.lean checkDivModPinLoop_datF — the
-variant loop is monotone in its fuel. -/
-theorem checkDivModPinLoop_mono {μ : CheckMode} {env : Env} {nm : ConLeche.Name}
-    {v : Expr} {psP : List NatOpPinSet} {tried : List String} {F F' : Nat} (hle : F ≤ F')
-    (h : ConLeche.checkDivModPinLoop (ConLeche.fueledOps μ F) env nm v psP tried = .ok ()) :
-    ConLeche.checkDivModPinLoop (ConLeche.fueledOps μ F') env nm v psP tried = .ok () := by
-  rw [← ConLeche.checkDivModPinLoop_datF (mode := μ)] at h ⊢
-  exact (ConLeche.checkDivModPinLoop (ConLeche.fueledOpsM μ) env nm v psP tried).property
-    hle h
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:311-321 divModPinGuard — a
 variant whose pin guard passed has closed type pins on both sides (the
@@ -1874,14 +1841,14 @@ theorem divModCertsGuard_run {env : Env} {fe : IFEnv}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:342-369 checkDivModPinAt — one
 variant's attempt: on success the invariant stands, and the answer is
-con-leche's at some fuel, `true` or `false`.
+con-leche's, `true` or `false`.
 
 **Proof:** `divModTypePins_run` and `checkTypePins_spec` (the type pins); on
 `true`, `divModDeclPin_run`, one `KnotSpec.defeq` at depth 0 for the pin,
 then `divModCertStmts_run`, `divModCertProofs_run` and the certificate loop
 (`checkDivModCerts_bridge_aux`: `KnotSpec.infer`/`defeq` at depth 4 over
 `divModCertApplied`, scoped by `divModCertApplied_wscoped` and
-`divModCertStmts_wscoped`); the fuels merged at the end.
+`divModCertStmts_wscoped`).
 
 **The statement takes `hpg : divModPinGuard psP env nm = true`**: the pin
 and the type pins are compared through `KnotSpec.defeq`, which needs them
@@ -1897,7 +1864,7 @@ theorem checkDivModPinAt_bridge {env : Env} {fe : IFEnv}
     (hwsv : Expr.WScoped 0 v) (hpg : ConLeche.divModPinGuard psP env nm = true)
     (hr : Arena.checkDivModPinAt .verified fe cn val ps s = .ok (b, s')) :
     CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-      ∃ F, ConLeche.checkDivModPinAt (ConLeche.fueledOps .verified F) env nm v psP = .ok b := by
+      ConLeche.checkDivModPinAt (ConLeche.pureOps .verified) env nm v psP = .ok b := by
   have hknot := hk.knot env fe henv
   have hwsP : Expr.WScoped 0 (ConLeche.divModDeclPin psP nm) := by
     simp only [ConLeche.divModPinGuard, Bool.and_eq_true, Bool.not_eq_true'] at hpg
@@ -1907,14 +1874,14 @@ theorem checkDivModPinAt_bridge {env : Env} {fe : IFEnv}
   obtain ⟨hs1, htd⟩ := divModTypePins_run hck.state hck.pins hps hn g1
   subst s1
   obtain ⟨okT, s2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨hck2, hx2, hp2, F1, hF1⟩ := AM.of_run (P := fun t => t = s) rfl g2
+  obtain ⟨hck2, hx2, hp2, hF1⟩ := AM.of_run (P := fun t => t = s) rfl g2
     (checkTypePins_spec hk henv tps _ s hck htd (divModTypePins_closed hpg))
   simp only [typePinsOp] at hF1
   cases okT with
   | false =>
     simp only [Bool.false_eq_true, ite_false] at r2
     obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
-    exact ⟨hck2, hx2, hp2, F1, checkDivModPinAt_types_false hF1⟩
+    exact ⟨hck2, hx2, hp2, checkDivModPinAt_types_false hF1⟩
   | true =>
   simp only [ite_true, Arena.checkDivModPinValue] at r2
   have hps2 := (PinsDenote.mono hx2 [ps] [psP] ⟨hps, trivial⟩).1
@@ -1927,16 +1894,14 @@ theorem checkDivModPinAt_bridge {env : Env} {fe : IFEnv}
     (Q := fun r t => CheckOK false env fe t ∧ Ext s3.store t.store ∧ t.pins = s3.pins ∧
       Core.SimV (ConLeche.isDefEqCore .verified false env) 0 v (ConLeche.divModDeclPin psP nm) r)
     rfl g4 (hknot.defeq s3 0 val p v _ hck2 hv2 hpd hwsv hwsP)
-  obtain ⟨F4, hF4⟩ := hsim4
+  have hF4 := hsim4
   have hx04 : Ext s.store s4.store := hx2.trans hx4
-  have l1 : F1 ≤ max F1 F4 := by omega
-  have l4 : F4 ≤ max F1 F4 := by omega
   cases ok with
   | false =>
     simp only [Bool.false_eq_true, ite_false] at r4
     obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
-    exact ⟨hck4, hx04, by rw [hp4, hp2], _, checkDivModPinAt_pin_false
-      (checkTypePins_mono l1 hF1) (ConLeche.isDefEqCore_mono l4 hF4)⟩
+    exact ⟨hck4, hx04, by rw [hp4, hp2], checkDivModPinAt_pin_false
+      (hF1) (hF4)⟩
   | true =>
   simp only [ite_true] at r4
   obtain ⟨st, s5, g5, r5⟩ := AM.bind_ok r4
@@ -1946,23 +1911,19 @@ theorem checkDivModPinAt_bridge {env : Env} {fe : IFEnv}
   have hx05 : Ext s.store s5.store := hx04.trans hs5.ext
   obtain ⟨rfl, hpr⟩ := divModCertProofs_run c5.ok.state c5.ok.pins
     (PinsDenote.mono hx05 [ps] [psP] ⟨hps, trivial⟩).1 (denoteN_ext hn hx05) g6
-  obtain ⟨c7, F7, hF7⟩ := checkDivModCerts_bridge_aux hk henv hwsv _ _ _ _ _ _ _ c5.ok
+  obtain ⟨c7, hF7⟩ := checkDivModCerts_bridge_aux hk henv hwsv _ _ _ _ _ _ _ c5.ok
     (denoteN_ext hn hx05) (denote_ext hv hx05) hsd hpr (divModCertStmts_wscoped nm) r6
   refine ⟨c7.ok, hx05.trans c7.ext, by rw [c7.pins, hs5.pins, hp4, hp2], ?_⟩
-  have m1 : F1 ≤ max (max F1 F4) F7 := by omega
-  have m4 : F4 ≤ max (max F1 F4) F7 := by omega
-  have m7 : F7 ≤ max (max F1 F4) F7 := by omega
-  exact ⟨_, checkDivModPinAt_pure (checkTypePins_mono m1 hF1)
-    (ConLeche.isDefEqCore_mono m4 hF4) (checkDivModCerts_mono m7 hF7)⟩
+  exact checkDivModPinAt_pure (hF1)
+    (hF4) (hF7)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:377-397 checkDivModPinLoop — **the
-variant loop**: an accepting arena loop is an accepting pure loop, at some
-fuel, whatever the two sides' decline messages.  Each step is a boolean
+variant loop**: an accepting arena loop is an accepting pure loop, whatever
+the two sides' decline messages.  Each step is a boolean
 decision the two sides take alike: the guards are exact
 (`divModPinGuard_run`, `divModCertsGuard_run`), the attempt's answer is
-con-leche's at some fuel (`checkDivModPinAt_bridge`), and a declined variant
-moves both sides on, the attempt's fuel and the rest's merged
-(`checkDivModPinAt_mono`, `checkDivModPinLoop_mono`). -/
+con-leche's (`checkDivModPinAt_bridge`), and a declined variant
+moves both sides on. -/
 theorem checkDivModPinLoop_bridge {env : Env} {fe : IFEnv}
     {cn : NIdx} {nm : ConLeche.Name} {val : EIdx} {v : Expr}
     (hk : CoreSpec Arena.checkFuel)
@@ -1973,7 +1934,7 @@ theorem checkDivModPinLoop_bridge {env : Env} {fe : IFEnv}
       denoteN s.store.ns cn = some nm → denoteE s.store val = some v →
       Arena.checkDivModPinLoop .verified fe cn val ps tried s = .ok ((), s') →
       CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-        ∃ F, ConLeche.checkDivModPinLoop (ConLeche.fueledOps .verified F) env nm v psP triedP
+        ConLeche.checkDivModPinLoop (ConLeche.pureOps .verified) env nm v psP triedP
           = .ok () := by
   intro ps
   induction ps with
@@ -1992,33 +1953,33 @@ theorem checkDivModPinLoop_bridge {env : Env} {fe : IFEnv}
         Ext s.store t.store → t.pins = s.pins →
         Arena.checkDivModPinLoop .verified fe cn val rest tr t = .ok ((), s') →
         CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-          ∃ F, ConLeche.checkDivModPinLoop (ConLeche.fueledOps .verified F) env nm v restP trP
+          ConLeche.checkDivModPinLoop (ConLeche.pureOps .verified) env nm v restP trP
             = .ok () := by
       intro t tr trP hckt hxt hpt hrt
-      obtain ⟨hck', hx', hp', F, hF⟩ := ih restP tr trP t s' hckt
+      obtain ⟨hck', hx', hp', hF⟩ := ih restP tr trP t s' hckt
         (PinsDenote.mono hxt _ _ hrestP) (denoteN_ext hn hxt) (denote_ext hv hxt) hrt
-      exact ⟨hck', hxt.trans hx', by rw [hp', hpt], F, hF⟩
+      exact ⟨hck', hxt.trans hx', by rw [hp', hpt], hF⟩
     simp only [Arena.checkDivModPinLoop] at hrun
     obtain ⟨g1, s1, gg1, r1⟩ := AM.bind_ok hrun
     obtain ⟨hck1, hx1, hp1, rfl⟩ := divModPinGuard_run hck hq hn gg1
-    have absent : ∀ F, (ConLeche.divModPinGuard q env nm &&
+    have absent : (ConLeche.divModPinGuard q env nm &&
         ConLeche.divModCertsGuard q env nm v) = false →
-        ConLeche.checkDivModPinLoop (ConLeche.fueledOps .verified F) env nm v restP
+        ConLeche.checkDivModPinLoop (ConLeche.pureOps .verified) env nm v restP
           (triedP ++ [s!"{q.toolchain}: pin or certificate ground constants absent"])
           = .ok () →
-        ConLeche.checkDivModPinLoop (ConLeche.fueledOps .verified F) env nm v (q :: restP) triedP
+        ConLeche.checkDivModPinLoop (ConLeche.pureOps .verified) env nm v (q :: restP) triedP
           = .ok () := by
-      intro F hg hF
+      intro hg hF
       simp only [ConLeche.checkDivModPinLoop, hg, Bool.false_eq_true, ite_false]
       exact hF
     cases hg1 : ConLeche.divModPinGuard q env nm with
     | false =>
       rw [hg1] at r1
       simp only [Bool.false_eq_true, ite_false] at r1
-      obtain ⟨hck', hx', hp', F, hF⟩ := recurse s1 _
+      obtain ⟨hck', hx', hp', hF⟩ := recurse s1 _
         (triedP ++ [s!"{q.toolchain}: pin or certificate ground constants absent"])
         hck1 hx1 hp1 r1
-      exact ⟨hck', hx', hp', F, absent F (by rw [hg1, Bool.false_and]) hF⟩
+      exact ⟨hck', hx', hp', absent (by rw [hg1, Bool.false_and]) hF⟩
     | true =>
     rw [hg1] at r1
     simp only [ite_true] at r1
@@ -2032,24 +1993,24 @@ theorem checkDivModPinLoop_bridge {env : Env} {fe : IFEnv}
     | false =>
       rw [hg2] at r2
       simp only [Bool.false_eq_true, ite_false] at r2
-      obtain ⟨hck', hx', hp', F, hF⟩ := recurse s2 _
+      obtain ⟨hck', hx', hp', hF⟩ := recurse s2 _
         (triedP ++ [s!"{q.toolchain}: pin or certificate ground constants absent"])
         hck2 hx02 hp02 r2
-      exact ⟨hck', hx', hp', F, absent F (by rw [hg2, Bool.and_false]) hF⟩
+      exact ⟨hck', hx', hp', absent (by rw [hg2, Bool.and_false]) hF⟩
     | true =>
     rw [hg2] at r2
     simp only [ite_true] at r2
     obtain ⟨b, s3, gg3, r3⟩ := AM.bind_ok r2
-    obtain ⟨hck3, hx3, hp3, F1, hF1⟩ :=
+    obtain ⟨hck3, hx3, hp3, hF1⟩ :=
       checkDivModPinAt_bridge hk henv hck2 (PinsDenote.mono hx2 [p] [q] ⟨hq1, trivial⟩).1
         (denoteN_ext hn hx02) (denote_ext hv hx02) hwsv hg1 gg3
-    have hstep : ∀ F, ConLeche.checkDivModPinAt (ConLeche.fueledOps .verified F) env nm v q
+    have hstep : ConLeche.checkDivModPinAt (ConLeche.pureOps .verified) env nm v q
           = .ok b →
-        (b = false → ConLeche.checkDivModPinLoop (ConLeche.fueledOps .verified F) env nm v restP
+        (b = false → ConLeche.checkDivModPinLoop (ConLeche.pureOps .verified) env nm v restP
           (triedP ++ [ConLeche.divModAttemptReason q]) = .ok ()) →
-        ConLeche.checkDivModPinLoop (ConLeche.fueledOps .verified F) env nm v (q :: restP) triedP
+        ConLeche.checkDivModPinLoop (ConLeche.pureOps .verified) env nm v (q :: restP) triedP
           = .ok () := by
-      intro F ha hrest
+      intro ha hrest
       simp only [ConLeche.checkDivModPinLoop, hg1, hg2, Bool.and_self, ite_true, ha, bind,
         Except.bind]
       cases b with
@@ -2059,16 +2020,13 @@ theorem checkDivModPinLoop_bridge {env : Env} {fe : IFEnv}
     | true =>
       simp only [ite_true] at r3
       obtain ⟨-, rfl⟩ := AM.pure_ok r3
-      exact ⟨hck3, hx02.trans hx3, by rw [hp3, hp02], F1, hstep F1 hF1 nofun⟩
+      exact ⟨hck3, hx02.trans hx3, by rw [hp3, hp02], hstep hF1 nofun⟩
     | false =>
       simp only [Bool.false_eq_true, ite_false] at r3
-      obtain ⟨hck', hx', hp', F2, hF2⟩ := recurse s3 _
+      obtain ⟨hck', hx', hp', hF2⟩ := recurse s3 _
         (triedP ++ [ConLeche.divModAttemptReason q]) hck3 (hx02.trans hx3)
         (by rw [hp3, hp02]) r3
-      have l1 : F1 ≤ max F1 F2 := by omega
-      have l2 : F2 ≤ max F1 F2 := by omega
-      exact ⟨hck', hx', hp', _, hstep _ (checkDivModPinAt_mono l1 hF1)
-        (fun _ => checkDivModPinLoop_mono l2 hF2)⟩
+      exact ⟨hck', hx', hp', hstep hF1 (fun _ => hF2)⟩
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:416-424 checkDivModPin — the reads
 at `env2`, the environment WITH the definition
@@ -2141,7 +2099,7 @@ theorem checkDivModPin_bridge
     (hn : denoteN s.store.ns cn = some nm)
     (hrun : checkDivModPin .verified pins fe ci cn s = .ok (fe', s')) :
     CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
-      ∃ F, ConLeche.checkDivModPin (ConLeche.fueledOps .verified F) pinsP env env2 nm
+      ConLeche.checkDivModPin (ConLeche.pureOps .verified) pinsP env env2 nm
         = .ok () := by
   subst hcn
   have hsv := IFEnv.sameView_popTemp fe ci
@@ -2151,14 +2109,14 @@ theorem checkDivModPin_bridge
     checkDivModPinAtFe2_bridge hck.state hck.pins hok2 hn g1
   have hck1 : CheckOK false env fe s1 := hck.mono hst1 hx1 hc1 hp1
   obtain ⟨u, s2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨hck2, hx2, hp2, F, hF⟩ :=
+  obtain ⟨hck2, hx2, hp2, hF⟩ :=
     checkDivModPinLoop_bridge hk henv hws pins pinsP [] [] s1 s2
       (hck1.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)) (PinsDenote.mono hx1 _ _ hpins)
       (denoteN_ext hn hx1) hv1 g2
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
   have hck2' := hck2.congr_find (fun n => (hsv.find n).symm) hsv.tbls.symm hsv.base.symm
     hck.ienv.flags
-  refine ⟨⟨hck2', hx1.trans hx2, by rw [hp2, hp1]⟩, hsv, F, ?_⟩
+  refine ⟨⟨hck2', hx1.trans hx2, by rw [hp2, hp1]⟩, hsv, ?_⟩
   simp only [ConLeche.checkDivModPin, hG, hfindP, ite_true]
   exact hF
 

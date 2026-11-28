@@ -20,11 +20,11 @@ public import ConRon.Bridge.Core.Walks.IotaLeaves
 import ConRon.Bridge.Core.Walks.PropRead
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Nat
-public import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.ExprOps.Owed
 import ConRon.Bridge.Core.Memo
 public import ConRon.Bridge.Core.Knot
+public import ConLeche.Verify.EnvWF
 public import ConRon.Bridge.Grind
 import ConRon.Bridge.Specs
 import ConLeche.Verify.InstLevels
@@ -84,12 +84,11 @@ theorem instantiate1Fast_specR (s₀ : AState) (b w : EIdx) (hok : CheckOK eager
   exact instantiate1Fast_ok_spec s₀ b w B W hok hB hW
 
 /-- con-leche: ConLeche/Kernel/Core.lean:462-473 formerSortLoop — **the walk's
-answer at a subject**: the level handle denotes what the pure walk answers at
-some fuel. -/
+answer at a subject**: the level handle denotes what the pure walk answers. -/
 @[expose] def SortLoop (eager : Bool) (env : Env) (d n : Nat) (x : Expr) (st : EStore)
     (r : Option LIdx) : Prop :=
   ∃ v, denoteLO st r = some v ∧
-    ∃ F, formerSortLoop (pureFns .verified eager env F).whnf d n x = .ok v
+    formerSortLoop (pureFns .verified eager env).whnf d n x = .ok v
 
 /-- con-leche: none — `SortLoop` at an optional subject (the walk's answer
 shape: the subject's denotation is a term). -/
@@ -104,48 +103,48 @@ shape: the subject's denotation is a term). -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:462-473 formerSortLoop — the last
 binder: the head-normal form is a sort, or the walk answers `none`. -/
-theorem fsl_zero {F d : Nat} {x w : Expr} {st : EStore} {r : Option LIdx}
-    (hw : ConLeche.whnf .verified eager env F d x = .ok w)
+theorem fsl_zero {d : Nat} {x w : Expr} {st : EStore} {r : Option LIdx}
+    (hw : ConLeche.whnf .verified eager env d x = .ok w)
     (hr : denoteLO st r =
       some (if exprTag w = ETag.sort then some (exprSort w) else none)) :
     SortLoop eager env d 0 x st r := by
-  refine ⟨_, hr, F, ?_⟩
-  have e1 : (pureFns .verified eager env F).whnf d x = .ok w := hw
+  refine ⟨_, hr, ?_⟩
+  have e1 : (pureFns .verified eager env).whnf d x = .ok w := hw
   simp only [ConLeche.formerSortLoop, e1, bind, Except.bind]
   cases w <;> rfl
 grind_pattern [bridge_grind] fsl_zero =>
-  SortLoop eager env d 0 x st r, ConLeche.whnf .verified eager env F d x, exprTag w
+  SortLoop eager env d 0 x st r, ConLeche.whnf .verified eager env d x, exprTag w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:462-473 formerSortLoop — a binder to
 open, but the head-normal form is not a `∀`. -/
-theorem fsl_nopi {F d n : Nat} {x w : Expr} {st : EStore}
-    (hw : ConLeche.whnf .verified eager env F d x = .ok w)
+theorem fsl_nopi {d n : Nat} {x w : Expr} {st : EStore}
+    (hw : ConLeche.whnf .verified eager env d x = .ok w)
     (ht : exprTag w ≠ ETag.forallE) :
     SortLoop eager env d (n + 1) x st none := by
-  refine ⟨none, rfl, F, ?_⟩
-  have e1 : (pureFns .verified eager env F).whnf d x = .ok w := hw
+  refine ⟨none, rfl, ?_⟩
+  have e1 : (pureFns .verified eager env).whnf d x = .ok w := hw
   simp only [ConLeche.formerSortLoop, e1, bind, Except.bind]
   cases w <;> first | rfl | exact absurd rfl ht
 grind_pattern [bridge_grind] fsl_nopi =>
-  SortLoop eager env d (n + 1) x st none, ConLeche.whnf .verified eager env F d x, exprTag w
+  SortLoop eager env d (n + 1) x st none, ConLeche.whnf .verified eager env d x, exprTag w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:462-473 formerSortLoop — a `∀`: the
 walk continues one binder down at the opened body. -/
-theorem fsl_pi {F d n : Nat} {x w : Expr} {st : EStore} {r : Option LIdx}
-    (hw : ConLeche.whnf .verified eager env F d x = .ok w)
+theorem fsl_pi {d n : Nat} {x w : Expr} {st : EStore} {r : Option LIdx}
+    (hw : ConLeche.whnf .verified eager env d x = .ok w)
     (ht : exprTag w = ETag.forallE)
     (hr : SortLoop eager env (d + 1) n
       ((exprBody w).instantiate1 (.fvar d (exprBinderType w))) st r) :
     SortLoop eager env d (n + 1) x st r := by
-  obtain ⟨v, hv, F₂, hF₂⟩ := hr
-  refine ⟨v, hv, F + F₂, ?_⟩
-  have e1 : (pureFns .verified eager env (F + F₂)).whnf d x = .ok w :=
-    ConLeche.whnf_mono (by omega) hw
+  obtain ⟨v, hv, hF₂⟩ := hr
+  refine ⟨v, hv, ?_⟩
+  have e1 : (pureFns .verified eager env).whnf d x = .ok w :=
+    hw
   rw [exprTag_forallE ht] at e1
   simp only [ConLeche.formerSortLoop, e1, bind, Except.bind]
-  exact formerSortLoopFueled_mono (by omega) hF₂
+  exact hF₂
 grind_pattern [bridge_grind] fsl_pi =>
-  SortLoop eager env d (n + 1) x st r, ConLeche.whnf .verified eager env F d x,
+  SortLoop eager env d (n + 1) x st r, ConLeche.whnf .verified eager env d x,
   SortLoop eager env (d + 1) n ((exprBody w).instantiate1 (.fvar d (exprBinderType w))) st r
 
 /-- con-leche: ConLeche/Verify/Shift.lean:220 WScoped.instantiate1 — a `∀`'s
@@ -216,19 +215,18 @@ grind_pattern [bridge_grind] wscoped_instLP_closed =>
   Expr.WScoped 0 (ty.instantiateLevelParams ks vs), ty.hasFvar
 
 /-- con-leche: ConLeche/Kernel/Core.lean:475-488 formerNeverZeroAt — **the
-test's answer**: the pure test answers `b` at some fuel. -/
+test's answer**: the pure test answers `b`. -/
 @[expose] def NZ (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
     (us : List Level) (b : Bool) : Prop :=
-  ∃ F, formerNeverZeroAt (pureFns .verified eager env F).whnf cvT caps us = .ok b
+  formerNeverZeroAt (pureFns .verified eager env).whnf cvT caps us = .ok b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:475-488 formerNeverZeroAt — a stored
 type that ends in a sort is read directly. -/
 theorem nz_stored {cvT : ConstantVal} {caps : IndCaps} {us : List Level}
     (h : (ConLeche.formerResSort cvT.type).isSome = true) :
     NZ eager env cvT caps us (ConLeche.formerNeverZero cvT us) := by
-  refine ⟨0, ?_⟩
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp h
-  simp only [ConLeche.formerNeverZeroAt, hs]; rfl
+  simp only [NZ, ConLeche.formerNeverZeroAt, hs]; rfl
 grind_pattern [bridge_grind] nz_stored =>
   NZ eager env cvT caps us (ConLeche.formerNeverZero cvT us)
 
@@ -241,13 +239,12 @@ theorem nz_walk {cvT : ConstantVal} {caps : IndCaps} {us : List Level} {st : ESt
       (cvT.type.instantiateLevelParams cvT.levelParams us) st (some j))
     (hl : denoteL st.ls j = some l) :
     NZ eager env cvT caps us (Level.zeronessOf l).isNever := by
-  obtain ⟨v, hv, F, hF⟩ := hw
+  obtain ⟨v, hv, hF⟩ := hw
   simp only [denoteLO, hl, Option.map_some, Option.some.injEq] at hv
   subst hv
-  refine ⟨F, ?_⟩
   have hn : ConLeche.formerResSort cvT.type = none := by
     cases h' : ConLeche.formerResSort cvT.type <;> simp_all
-  simp only [ConLeche.formerNeverZeroAt, hn, hF, bind, Except.bind]; rfl
+  simp only [NZ, ConLeche.formerNeverZeroAt, hn, hF, bind, Except.bind]; rfl
 grind_pattern [bridge_grind] nz_walk =>
   NZ eager env cvT caps us (Level.zeronessOf l).isNever,
   SortLoop eager env 0 (caps.nparams + caps.nIdx)
@@ -260,13 +257,12 @@ theorem nz_none {cvT : ConstantVal} {caps : IndCaps} {us : List Level} {st : ESt
     (hw : SortLoop eager env 0 (caps.nparams + caps.nIdx)
       (cvT.type.instantiateLevelParams cvT.levelParams us) st none) :
     NZ eager env cvT caps us false := by
-  obtain ⟨v, hv, F, hF⟩ := hw
+  obtain ⟨v, hv, hF⟩ := hw
   simp only [denoteLO, Option.some.injEq] at hv
   subst hv
-  refine ⟨F, ?_⟩
   have hn : ConLeche.formerResSort cvT.type = none := by
     cases h' : ConLeche.formerResSort cvT.type <;> simp_all
-  simp only [ConLeche.formerNeverZeroAt, hn, hF, bind, Except.bind]; rfl
+  simp only [NZ, ConLeche.formerNeverZeroAt, hn, hF, bind, Except.bind]; rfl
 grind_pattern [bridge_grind] nz_none =>
   NZ eager env cvT caps us false,
   SortLoop eager env 0 (caps.nparams + caps.nIdx)
@@ -372,22 +368,22 @@ theorem iotaNoCert_eq {s : AState} (hok : CheckOK eager env fe s) {induct : NIdx
   | some _, none, h => exact h.elim
 
 /-- con-leche: ConLeche/Kernel/Core.lean:562-583 iotaCase3At — **the case
-split's answer**: the pure split answers `b` at some fuel. -/
+split's answer**: the pure split answers `b`. -/
 @[expose] def C3 (eager : Bool) (env : Env) (isK : Bool) (induct : ConLeche.Name)
     (us : List Level) (b : Bool) : Prop :=
-  ∃ F, iotaCase3At (pureFns .verified eager env F).whnf env.find? isK induct us = .ok b
+  iotaCase3At (pureFns .verified eager env).whnf env.find? isK induct us = .ok b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:562-583 iotaCase3At — a K recursor is
 never case 3. -/
 theorem c3_K {induct : ConLeche.Name} {us : List Level} : C3 eager env true induct us false :=
-  ⟨0, rfl⟩
+  rfl
 grind_pattern [bridge_grind] c3_K => C3 eager env true induct us false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:562-583 iotaCase3At — no stored family:
 case 3. -/
 theorem c3_nofam {induct : ConLeche.Name} {us : List Level}
     (h : ConLeche.ctorFamily env.find? induct = none) : C3 eager env false induct us true :=
-  ⟨0, by simp only [ConLeche.iotaCase3At, h, Bool.false_eq_true, ite_false]; rfl⟩
+  (by simp only [C3, ConLeche.iotaCase3At, h, Bool.false_eq_true, ite_false]; rfl)
 grind_pattern [bridge_grind] c3_nofam =>
   C3 eager env false induct us true, ConLeche.ctorFamily env.find? induct
 
@@ -399,8 +395,8 @@ theorem c3_len {induct : ConLeche.Name} {us : List Level}
       us.length) : C3 eager env false induct us true := by
   obtain ⟨⟨cvT, caps⟩, hc⟩ := Option.isSome_iff_exists.mp h
   rw [hc] at hl
-  exact ⟨0, by simp only [ConLeche.iotaCase3At, hc, Bool.false_eq_true, ite_false, beq_iff_eq,
-    Option.getD_some] at hl ⊢; simp only [hl, ite_false]; rfl⟩
+  exact (by simp only [C3, ConLeche.iotaCase3At, hc, Bool.false_eq_true, ite_false, beq_iff_eq,
+    Option.getD_some] at hl ⊢; simp only [hl, ite_false]; rfl)
 grind_pattern [bridge_grind] c3_len =>
   C3 eager env false induct us true, ConLeche.ctorFamily env.find? induct
 
@@ -415,9 +411,9 @@ theorem c3_nz {induct : ConLeche.Name} {us : List Level} {b : Bool}
     C3 eager env false induct us !b := by
   obtain ⟨⟨cvT, caps⟩, hc⟩ := Option.isSome_iff_exists.mp h
   rw [hc] at hl hb
-  obtain ⟨F, hF⟩ := hb
-  exact ⟨F, by simp only [Option.getD_some] at hl hF; simp only [ConLeche.iotaCase3At, hc,
-    Bool.false_eq_true, ite_false, hl, beq_self_eq_true, ite_true, hF, bind, Except.bind]; rfl⟩
+  simp only [NZ, Option.getD_some] at hl hb
+  simp only [C3, ConLeche.iotaCase3At, hc,
+    Bool.false_eq_true, ite_false, hl, beq_self_eq_true, ite_true, hb, bind, Except.bind]; rfl
 grind_pattern [bridge_grind] c3_nz =>
   C3 eager env false induct us !b,
   NZ eager env ((ConLeche.ctorFamily env.find? induct).getD default).1
@@ -447,16 +443,16 @@ theorem iotaCase3At_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       finish (gen := 16)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — **the
-family's never-zero answer**: the pure test answers `b` at some fuel. -/
+family's never-zero answer**: the pure test answers `b`. -/
 @[expose] def FNZ (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
     (us : List Level) (b : Bool) : Prop :=
-  ∃ F, familyNeverZeroAt (pureFns .verified eager env F).whnf cvT caps us = .ok b
+  familyNeverZeroAt (pureFns .verified eager env).whnf cvT caps us = .ok b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — the stored
 fact answers `true`. -/
 theorem fnz_stored {cvT : ConstantVal} {caps : IndCaps} {us : List Level}
     (h : caps.neverZero = true) : FNZ eager env cvT caps us true :=
-  ⟨0, by simp only [ConLeche.familyNeverZeroAt, h, ite_true]; rfl⟩
+  (by simp only [FNZ, ConLeche.familyNeverZeroAt, h, ite_true]; rfl)
 grind_pattern [bridge_grind] fnz_stored => FNZ eager env cvT caps us true
 
 /-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — no stored
@@ -464,8 +460,8 @@ fact: the test where it is asked. -/
 theorem fnz_use {cvT : ConstantVal} {caps : IndCaps} {us : List Level} {b : Bool}
     (h : caps.neverZero = false) (hb : NZ eager env cvT caps us b) :
     FNZ eager env cvT caps us b :=
-  let ⟨F, hF⟩ := hb
-  ⟨F, by simp only [ConLeche.familyNeverZeroAt, h, Bool.false_eq_true, ite_false]; exact hF⟩
+  let hF := hb
+  (by simp only [FNZ, ConLeche.familyNeverZeroAt, h, Bool.false_eq_true, ite_false]; exact hF)
 grind_pattern [bridge_grind] fnz_use => FNZ eager env cvT caps us b, NZ eager env cvT caps us b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt
@@ -515,10 +511,10 @@ theorem familyNeverZeroAt_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
 /-! ## 4. `projGuardSort` -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1088-1104 projGuardSort — **the guard
-sort's answer**: the pure walk answers `o` at some fuel. -/
+sort's answer**: the pure walk answers `o`. -/
 @[expose] def GS (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
     (us : List Level) (o : Option Level) : Prop :=
-  ∃ F, projGuardSort (pureFns .verified eager env F).whnf cvT caps us = .ok o
+  projGuardSort (pureFns .verified eager env).whnf cvT caps us = .ok o
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1088-1104 projGuardSort — a stored type
 that ends in a sort answers at once. -/
@@ -530,7 +526,7 @@ theorem gs_stored {cvT : ConstantVal} {caps : IndCaps} {us : List Level} {st : E
     GS eager env cvT caps us o := by
   have hs : ConLeche.formerResSort cvT.type = some sl := by
     simp only [denoteLO, hl, Option.map_some, Option.some.injEq] at h; exact h.symm
-  exact ⟨0, by simp only [ConLeche.projGuardSort, hs, ho]; rfl⟩
+  exact (by simp only [GS, ConLeche.projGuardSort, hs, ho]; rfl)
 grind_pattern [bridge_grind] gs_stored =>
   GS eager env cvT caps us o, denoteLO st (some j), ConLeche.formerResSort cvT.type,
   denoteL st.ls j, Level.isAlwaysZero sl
@@ -545,13 +541,12 @@ theorem gs_walk {cvT : ConstantVal} {caps : IndCaps} {us : List Level} {st : ESt
     (hl : denoteL st.ls j = some sl)
     (ho : o = if (Level.zeronessOf sl).isNever then none else some sl) :
     GS eager env cvT caps us o := by
-  obtain ⟨v, hv, F, hF⟩ := hw
+  obtain ⟨v, hv, hF⟩ := hw
   simp only [denoteLO, hl, Option.map_some, Option.some.injEq] at hv
   subst hv
-  refine ⟨F, ?_⟩
   have hn : ConLeche.formerResSort cvT.type = none := by
     cases h' : ConLeche.formerResSort cvT.type <;> simp_all
-  simp only [ConLeche.projGuardSort, hn, hF, bind, Except.bind, ho]; rfl
+  simp only [GS, ConLeche.projGuardSort, hn, hF, bind, Except.bind, ho]; rfl
 grind_pattern [bridge_grind] gs_walk =>
   GS eager env cvT caps us o,
   SortLoop eager env 0 (caps.nparams + caps.nIdx)

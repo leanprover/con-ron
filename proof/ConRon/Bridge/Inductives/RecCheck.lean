@@ -15,7 +15,7 @@ recursor records' pins, node agreement (`targetCtorAt`, `targetK53`,
 
 * The twin calls the core at the `IFEnv` it is handed; the specification
   takes a `CheckerOps`, so every core-grade statement here is `CSpecF`
-  against the con-leche function at `fueledOpsM .verified`
+  against the con-leche function at `pureOps .verified`
   (`Bridge/Inductives/Rel.lean`).
 * `targetAbs` is ONE memoised walk; its statement is the STRUCTURAL
   `ConLeche.targetAbs` (con-leche runs its cached `targetAbsC`), with the memo invariant `TAMemoOK` at handle keys, as
@@ -688,7 +688,7 @@ end RC
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:310-329 targetParamsDefEq
 **Per-component parameter defeq**: both sides closed over the openers, moved
 to them and member-abstracted, then syntactically equal or inferred and
-defeq; the answer is con-leche's at `fueledOpsM .verified`, with `absM` the
+defeq; the answer is con-leche's at `pureOps .verified`, with `absM` the
 structural `targetAbs` at the denoted names, levels and holes.
 
 The scoping hypotheses are the cached bridge's (`targetParamsDefEqS_sim`,
@@ -707,7 +707,7 @@ theorem targetParamsDefEq_spec {env : Env} (fe : IFEnv)
         Frontend.denoteEList st as = some asP ∧ Frontend.denoteEList st bs = some bsP)
       (Arena.targetParamsDefEq .verified fe d names lvls holes pfvs as bs)
       (fun _ r v => r = v)
-      (ConLeche.targetParamsDefEq (fueledOpsM .verified) env d
+      (ConLeche.targetParamsDefEq (pureOps .verified) env d
         (ConLeche.targetAbs namesP lvlsP holesP) pfvsP asP bsP) := by
   have hknot := hk.knot env fe henv
   intro as
@@ -846,7 +846,7 @@ theorem targetClassMatch_spec {env : Env} (fe : IFEnv)
         Frontend.denoteEList st eds = some edsP)
       (Arena.targetClassMatch .verified fe p formerTys pfvs us ds lvls eds)
       (fun _ r v => r = v)
-      (ConLeche.targetClassMatch (fueledOpsM .verified) env pP formerTysP pfvsP usP dsP lvlsP edsP) := by
+      (ConLeche.targetClassMatch (pureOps .verified) env pP formerTysP pfvsP usP dsP lvlsP edsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hft, hpf, hus, hds, hlv, heds⟩ := hpre
   simp only [Arena.targetClassMatch] at hrun
@@ -908,7 +908,7 @@ theorem targetMajorNfs_spec {env : Env} (fe : IFEnv)
         es.mapM (dCtorNf st) = some esP)
       (Arena.targetMajorNfs .verified fe p formerTys pfvs us ds ctors es)
       (fun st r v => r.mapM (dCtorNf st) = some v)
-      (ConLeche.targetMajorNfs (fueledOpsM .verified) env pP formerTysP pfvsP usP dsP ctorsP esP) := by
+      (ConLeche.targetMajorNfs (pureOps .verified) env pP formerTysP pfvsP usP dsP ctorsP esP) := by
   intro es
   induction es with
   | nil =>
@@ -1069,7 +1069,7 @@ theorem targetPinTys_spec {env : Env} (fe : IFEnv)
     ∀ (xs : List EIdx) (xsP : List Expr), (∀ x ∈ xsP, Expr.WScoped d x) →
     CSpecF env fe (fun st => Frontend.denoteEList st xs = some xsP)
       (Arena.targetPinTys .verified fe d xs) (fun _ _ _ => True)
-      (ConLeche.targetPinTys (fueledOpsM .verified) env d xsP) := by
+      (ConLeche.targetPinTys (pureOps .verified) env d xsP) := by
   intro xs
   induction xs with
   | nil =>
@@ -1100,7 +1100,7 @@ theorem targetMajorPins_spec {env : Env} (fe : IFEnv)
     (hds : MP.member = none → ∀ x ∈ MP.ds, Expr.WScoped rP x) :
     CSpecF env fe (fun st => dMajor st M = some MP)
       (Arena.targetMajorPins .verified fe rP M) (fun _ _ _ => True)
-      (ConLeche.targetMajorPins (fueledOpsM .verified) (mkFEnv env) rP MP) := by
+      (ConLeche.targetMajorPins (pureOps .verified) (mkFEnv env) rP MP) := by
   intro s₀ s' r hok hM hrun
   obtain ⟨hind, hlv, hdsd, -, -, -, hmem, -, -⟩ := dMajor_inv hM
   simp only [Arena.targetMajorPins] at hrun
@@ -1136,7 +1136,7 @@ theorem targetOutsideInst_spec {env : Env} (fe : IFEnv)
         Frontend.denoteEList st ds = some dsP)
       (Arena.targetOutsideInst .verified fe I us ds)
       (fun st r v => r.1 = v.1 ∧ denoteL st.ls r.2 = some v.2)
-      (ConLeche.targetOutsideInst (fueledOpsM .verified) (mkFEnv env) IP usP dsP) := by
+      (ConLeche.targetOutsideInst (pureOps .verified) (mkFEnv env) IP usP dsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hI, hus, hds⟩ := hpre
   simp only [Arena.targetOutsideInst] at hrun
@@ -1595,7 +1595,7 @@ theorem targetK53_spec {env : Env} (fe : IFEnv)
         dMajor st Mc = some McP ∧ Frontend.denoteEList st tele = some teleP ∧
         denoteE st majDom = some majDomP ∧ denoteE st f = some fP)
       (Arena.targetK53 .verified fe p formerTys Mc tele majDom f) (fun _ r v => r = v)
-      (ConLeche.targetK53 (fueledOpsM .verified) env pP formerTysP McP teleP majDomP fP) := by
+      (ConLeche.targetK53 (pureOps .verified) env pP formerTysP McP teleP majDomP fP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hft, hMc', htele, hmd, hf⟩ := hpre
   obtain ⟨-, hMlv, hMds, hMnpc, -, -, -, -, hMpf⟩ := dMajor_inv hMc'
@@ -1879,7 +1879,7 @@ theorem targetRecPins_spec (p : Arena.BlockShape) (pP : ConLeche.BlockShape)
     (block : List IConstantInfo) (blockP : List ConstantInfo) :
     PSpecP (fun st => dShape st p = some pP ∧ Frontend.denoteCIList st block = some blockP)
       (Arena.targetRecPins p block)
-      (fun _ _ => FOk (ConLeche.targetRecPins (m := FueledM) pP blockP) ()) := by
+      (fun _ _ => FOk (ConLeche.targetRecPins (m := CheckM) pP blockP) ()) := by
   intro s₀ s' r hok hp hpre hrun
   obtain ⟨hsh, hblk⟩ := hpre
   obtain ⟨hmems, hrecs, -⟩ := dShape_inv hsh
@@ -2011,7 +2011,7 @@ theorem targetRecPins_spec (p : Arena.BlockShape) (pP : ConLeche.BlockShape)
     · rw [ite_eq_left cC] at zD
       obtain ⟨-, rfl⟩ := AM.pure_ok zD
       rw [hC] at cC
-      refine ⟨pAB, 0, ?_⟩
+      refine ⟨pAB, ?_⟩
       simp only [ConLeche.targetRecPins, hg0]
       rw [ite_eq_left hL, ite_eq_left hU, ite_eq_left hS, ite_eq_left cA, ite_eq_left (of_decide_eq_true (RC.nodup_of cN)), hq]
       dsimp only
@@ -2106,7 +2106,7 @@ theorem targetRecPins_spec (p : Arena.BlockShape) (pP : ConLeche.BlockShape)
     · rw [ite_eq_left cC] at zD
       obtain ⟨-, rfl⟩ := AM.pure_ok zD
       rw [hC] at cC
-      refine ⟨pAB, 0, ?_⟩
+      refine ⟨pAB, ?_⟩
       simp only [ConLeche.targetRecPins, hg0]
       rw [ite_eq_left hL, ite_eq_left hU, ite_eq_left hS, ite_eq_left cA, ite_eq_left (of_decide_eq_true (RC.nodup_of cN)), hq]
       dsimp only
@@ -2172,7 +2172,7 @@ theorem targetMajorOf_spec {env : Env} (fe : IFEnv)
         denoteE st mty = some mtyP)
       (Arena.targetMajorOf .verified fe p pfvs fvs mty)
       (fun st r v => dMajor st r = some v)
-      (ConLeche.targetMajorOf (fueledOpsM .verified) (mkFEnv env) pP pfvsP fvsP mtyP) := by
+      (ConLeche.targetMajorOf (pureOps .verified) (mkFEnv env) pP pfvsP fvsP mtyP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hpf, hfv, hmty⟩ := hpre
   obtain ⟨hmems, -, hnP, -, hres, -⟩ := dShape_inv hsh

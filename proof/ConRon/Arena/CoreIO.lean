@@ -1,7 +1,10 @@
 /-
 # `ConRon.Arena.CoreIO` — the io knot (the leaf lane), over handles
 
-The twin of `ConLeche/Kernel/CoreIO.lean`.  `whnfCore` / `whnf` / `defeq`
+The twin of the knot's io slot, con-leche's `inferTypeIO` over the io view
+`(pureFns mode eager env).ioView` (`ConLeche/Kernel/CoreIO.lean`'s separate
+`coreKnotIO` went with con-leche's fuel-free pure tier; the twin keeps its
+fueled leaf lane, which Theorem 1 relates to that slot).  `whnfCore` / `whnf` / `defeq`
 are the *full* knot's at the same fuel — the io lane consumes the
 certified reduction and definitional equality and never supplies them — and
 `infer` is `inferBodyIO` tied to the io knot one level down.  The full knot
@@ -31,7 +34,8 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-- con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO — **the io
+/-- con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView — **the io
 knot** (the leaf lane).  Its own `inferIO` slot is the io body again: the io
 grade is idempotent, there being nothing below io to select. -/
 def coreKnotIO (mode : CheckMode) (eager : Bool) (fe : IFEnv) : Nat → CoreFnsA

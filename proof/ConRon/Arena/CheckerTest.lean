@@ -47,19 +47,15 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-! ## The mode, the fuel, and the outcome comparisons -/
+/-! ## The mode and the outcome comparisons -/
 
 /-- con-leche: none — the mode every check runs at: `.verified`, the lane the
 bridge is stated at. -/
 private def MU : CheckMode := .verified
 
-/-- con-leche: none — the knot fuel.  The subjects' deepest reduction is a
-handful of knot levels; 200 is a comfortable margin and keeps the kernel
-reduction of these `#guard`s cheap. -/
-private def F : Nat := 200
-
-/-- con-leche: none — con-leche's entry point record at this fuel. -/
-private def OPS : ConLeche.CheckerOps ConLeche.CheckM := ConLeche.fueledOps MU F
+/-- con-leche: none — con-leche's entry point record (its pure knot has no
+fuel). -/
+private def OPS : ConLeche.CheckerOps ConLeche.CheckM := ConLeche.pureOps MU
 
 /-- con-leche: none — the arena's error against con-leche's: same
 constructor; the message is not compared (DESIGN §3.1: the twin declines with
