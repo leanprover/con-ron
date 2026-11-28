@@ -319,7 +319,7 @@ abbrev InstLPLsMemoA (ks : List ConLeche.Name) (us : List Level) (s : AState) :
 
 con-leche's `CacheOK` shape, verbatim: *every entry `i ↦ j` is backed by
 expressions `a, b` with `denote i = some a`, `denote j = some b`, and a pure
-run `∀ d, a.wscopedB d → … = .ok b` at some fuel.*  The `∀ d` is
+run `∀ d, a.wscopedB d → … = .ok b`.*  The `∀ d` is
 **lesson 8**, and it is what makes a hit usable at the CALL's depth: the key
 carries no ambient depth because a handle determines its own typing context
 (an `fvar` node carries its type, DESIGN §8.3 "Free variables"). -/

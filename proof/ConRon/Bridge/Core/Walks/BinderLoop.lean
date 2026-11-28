@@ -14,7 +14,7 @@ this module is the bridge's copy of the upper one:
    `Verify/Cached/BinderLoopC.lean` `…C_sim`, one bind at a time;
 2. **the identification** (con-leche's): `inferLams_sound`,
    `inferPis_sound` — a successful mirror run is reproduced by the chained
-   body at some fuel.
+   body.
 
 The stacks are push-order `Array`s on the twin side and cons-order `List`s
 on the mirror side (`BinderLoopC.lean`'s `toListRev_push`); the rebuild

@@ -188,15 +188,14 @@ theorem indParamsOk_spec (nP : Nat) (block : List IConstantInfo)
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.indDecl` arm) — at a block whose declared parameter count checks out,
-`checkDeclKind` IS the reader's dispatch.  Stated at `fueledOpsM .verified`,
-where the tier's answers live (`FOk`). -/
+`checkDeclKind` IS the reader's dispatch.  Stated at `pureOps .verified`. -/
 theorem checkDecl_ind_route {μ : CheckMode} {pins : List NatOpPinSet} {env : Env}
     {b : List ConstantInfo} {nP : Nat}
     (hparams : ConLeche.indParamsOk nP b = true) :
-    ConLeche.checkDeclKind (fueledOpsM μ) pins env (.indDecl b nP)
+    ConLeche.checkDeclKind (pureOps μ) pins env (.indDecl b nP)
       = (match ConLeche.readBlock nP b with
          | .ok p => do
-           let env' ← ConLeche.checkBlock (fueledOpsM μ) env b p
+           let env' ← ConLeche.checkBlock (pureOps μ) env b p
            match ConLeche.blockReadsOk env'.find? p with
            | .ok _ => pure env'
            | .error e => throw e
@@ -208,8 +207,7 @@ theorem checkDecl_ind_route {μ : CheckMode} {pins : List NatOpPinSet} {env : En
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.indDecl` arm) — **THEOREM 1 AT THE INDUCTIVE ROUTE**: an accepting run of
-`Bridge/Checker/Hyp.lean`'s `checkIndRoute` refines con-leche's `.indDecl` arm
-at some fuel.
+`Bridge/Checker/Hyp.lean`'s `checkIndRoute` refines con-leche's `.indDecl` arm.
 
 Three sub-statements composed, as the arm composes them: the declared
 parameter count (`indParamsOk_spec`), the reader (`readBlock_spec`, two-sided
@@ -224,7 +222,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
     (hok : FoldOK env fe s)
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : checkIndRoute fe block nP s = .ok (fe', s')) :
-    IndOut s s' (∃ env' F,
+    IndOut s s' (∃ env',
       ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
         = .ok env') := by
   simp only [checkIndRoute] at hrun

@@ -166,13 +166,13 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
     (Q := fun r t => CheckOK false env fe t ∧ Ext s.store t.store ∧ t.pins = s.pins ∧
       Core.SimE (ConLeche.inferTypeCore .verified false env) 0 c.type t.store r)
     rfl ga (hknot.infer s 0 cv.type c.type hok.check hty0 hwsty)
-  obtain ⟨sty, hsty, hwssty, Fa, hFa⟩ := hsima
+  obtain ⟨sty, hsty, hwssty, hFa⟩ := hsima
   obtain ⟨u, s2, gb, rb⟩ := AM.bind_ok ra
   obtain ⟨hckb, hxb, hpb, hsimb⟩ := AM.of_run (P := fun t => t = s1)
     (Q := fun r t => CheckOK false env fe t ∧ Ext s1.store t.store ∧ t.pins = s1.pins ∧
       SimL (ConLeche.ensureSortCore .verified false env) 0 sty t.store r)
     rfl gb (hsortS s1 0 stype sty hcka hsty hwssty)
-  obtain ⟨uu, huu, Fb, hFb⟩ := hsimb
+  obtain ⟨uu, huu, hFb⟩ := hsimb
   obtain ⟨z, s3, gc, rc⟩ := AM.bind_ok rb
   obtain ⟨hs3, hz⟩ := AM.of_run (P := fun t => t = s2)
     (Q := fun r t => t = s2 ∧ denoteL s2.store.ls r = some .zero)
@@ -191,8 +191,7 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
   | some bb =>
   obtain ⟨hbb, rfl⟩ := AM.pure_ok rd
   refine ⟨hckd, by rw [hstd]; exact hxa.trans hxb, by rw [hpd, hpb, hpa], ?_⟩
-  refine ⟨max Fa Fb, sty, uu, ConLeche.inferTypeCore_mono (Nat.le_max_left _ _) hFa,
-    ConLeche.ensureSortCore_mono (Nat.le_max_right _ _) hFb, ?_⟩
+  refine ⟨sty, uu, hFa, hFb, ?_⟩
   rw [← hod, hbb]
 
 theorem denoteStmt_parts3 {st : EStore} {cv : ConRon.Arena.Frontend.Olean.StmtRec} {c : ConstantVal}

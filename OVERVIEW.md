@@ -1165,7 +1165,7 @@ and
 [`Arena.pooledAccepts_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Pool.lean#L94-L109)
 lifts it to the check phase the driver runs: the index built from the records
 denotes con-leche's index of the denoted stream, and every job accepting is
-the pure fold accepting that stream at some fuel.  The proof is an induction
+the pure fold accepting that stream.  The proof is an induction
 in fold order: a job runs at the frozen index's view of its position, which is
 the environment of the records before it, and the jobs before it (each worker's
 claims are increasing) give that the fold accepted them.  That environment is
@@ -1199,8 +1199,7 @@ graded ones below.
   (the store only extended, caches and pins untouched), and the statement
   may not mention the caches;
 * **core grade** (`CSpec`), for functions that call the type checker:
-  invariant `CheckOK` (also: every cache entry is a true con-leche answer at
-  some fuel), frame `CoreStep`, and the type checker's own specification as
+  invariant `CheckOK` (also: every cache entry is a true con-leche answer), frame `CoreStep`, and the type checker's own specification as
   a hypothesis.
 
 A pure step lifts to a core step (`PStep.toCore`), so a core-grade function

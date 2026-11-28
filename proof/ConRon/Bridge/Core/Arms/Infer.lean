@@ -412,7 +412,7 @@ theorem triple_of_noOk {α : Type} {x : AM α} {s₀ : AState}
 /-- con-leche: ConLeche/Kernel/Core.lean:1127-1162 inferBody — **the twin's
 `inferProj`**, at a record whose two slots denote `inf` and `whnf`: the
 answer is the table entry's type at the subject type's arguments, and the
-facts the pure clause reads hold at some fuels. -/
+facts the pure clause reads hold. -/
 theorem inferProj_spec {fe : IFEnv} (henv : ConLeche.EnvWF env)
     (r : CoreFnsA) (inf : Nat → Expr → CheckM Expr)
     (hinf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),

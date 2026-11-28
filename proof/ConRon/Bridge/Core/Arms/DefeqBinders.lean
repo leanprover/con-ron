@@ -11,7 +11,7 @@ con-leche's `instantiateList` over that list (`ExprOps.instantiateListFast_spec`
 | twin function | spec |
 |---|---|
 | `defeqBindersInner` | `defeqBindersInner_spec` |
-| `defeqDomain` | `defeqDomain_spec` (the answer from some fuel on) |
+| `defeqDomain` | `defeqDomain_spec` |
 | `defeqBinders` | `defeqBinders_spec` (induction on the descent budget) |
 
 The pure side (§1) is one equation per exit of con-leche's `defeqBinders`

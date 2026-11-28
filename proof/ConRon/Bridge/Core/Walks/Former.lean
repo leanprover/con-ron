@@ -84,8 +84,7 @@ theorem instantiate1Fast_specR (s₀ : AState) (b w : EIdx) (hok : CheckOK eager
   exact instantiate1Fast_ok_spec s₀ b w B W hok hB hW
 
 /-- con-leche: ConLeche/Kernel/Core.lean:462-473 formerSortLoop — **the walk's
-answer at a subject**: the level handle denotes what the pure walk answers at
-some fuel. -/
+answer at a subject**: the level handle denotes what the pure walk answers. -/
 @[expose] def SortLoop (eager : Bool) (env : Env) (d n : Nat) (x : Expr) (st : EStore)
     (r : Option LIdx) : Prop :=
   ∃ v, denoteLO st r = some v ∧
@@ -216,7 +215,7 @@ grind_pattern [bridge_grind] wscoped_instLP_closed =>
   Expr.WScoped 0 (ty.instantiateLevelParams ks vs), ty.hasFvar
 
 /-- con-leche: ConLeche/Kernel/Core.lean:475-488 formerNeverZeroAt — **the
-test's answer**: the pure test answers `b` at some fuel. -/
+test's answer**: the pure test answers `b`. -/
 @[expose] def NZ (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
     (us : List Level) (b : Bool) : Prop :=
   formerNeverZeroAt (pureFns .verified eager env).whnf cvT caps us = .ok b
@@ -369,7 +368,7 @@ theorem iotaNoCert_eq {s : AState} (hok : CheckOK eager env fe s) {induct : NIdx
   | some _, none, h => exact h.elim
 
 /-- con-leche: ConLeche/Kernel/Core.lean:562-583 iotaCase3At — **the case
-split's answer**: the pure split answers `b` at some fuel. -/
+split's answer**: the pure split answers `b`. -/
 @[expose] def C3 (eager : Bool) (env : Env) (isK : Bool) (induct : ConLeche.Name)
     (us : List Level) (b : Bool) : Prop :=
   iotaCase3At (pureFns .verified eager env).whnf env.find? isK induct us = .ok b
@@ -444,7 +443,7 @@ theorem iotaCase3At_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       finish (gen := 16)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — **the
-family's never-zero answer**: the pure test answers `b` at some fuel. -/
+family's never-zero answer**: the pure test answers `b`. -/
 @[expose] def FNZ (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
     (us : List Level) (b : Bool) : Prop :=
   familyNeverZeroAt (pureFns .verified eager env).whnf cvT caps us = .ok b
@@ -512,7 +511,7 @@ theorem familyNeverZeroAt_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
 /-! ## 4. `projGuardSort` -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1088-1104 projGuardSort — **the guard
-sort's answer**: the pure walk answers `o` at some fuel. -/
+sort's answer**: the pure walk answers `o`. -/
 @[expose] def GS (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
     (us : List Level) (o : Option Level) : Prop :=
   projGuardSort (pureFns .verified eager env).whnf cvT caps us = .ok o

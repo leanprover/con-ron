@@ -53,7 +53,7 @@ theorem denoteProjEntry_ext {st st' : EStore} {e : IProjEntry} {p : ProjEntry}
   exact h
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1106-1119 checkProjGuard — **the
-guard's answer**: the pure guard passes at some fuel (it answers `()` or
+guard's answer**: the pure guard passes (it answers `()` or
 throws, so passing is all a run says). -/
 @[expose] def GuardOK (eager : Bool) (env : Env) (p : ProjEntry) (us : List Level) : Prop :=
   checkProjGuard (pureFns .verified eager env).inferIO (pureFns .verified eager env).whnf

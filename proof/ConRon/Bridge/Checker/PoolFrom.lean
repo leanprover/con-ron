@@ -57,7 +57,7 @@ theorem FromOK.start {pinsP : List NatOpPinSet} {dsP : List Declaration} {start 
 (at or past `start`) accepted at the prefix's environment extends the run. -/
 theorem FromOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {start k : Nat}
     (hpush : KernelPushes pinsP) (hs : start ≤ k) (hk : k < dsP.length)
-    (h : FromOK pinsP dsP start k) {F : Nat} {env' : Env}
+    (h : FromOK pinsP dsP start k) {env' : Env}
     (hd : checkDecl .verified (pureOps .verified) pinsP (streamEnv (dsP.take k)) dsP[k] =
       .ok env') :
     FromOK pinsP dsP start (k + 1) := by
@@ -68,7 +68,7 @@ theorem FromOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {start k
   have hdrop : (dsP.take (k + 1)).drop start = (dsP.take k).drop start ++ [dsP[k]] := by
     rw [take_succ_eq hk, List.drop_append_of_le_length (by simp; omega)]
   rw [hdrop, hstream]
-  exact hrun.append (.cons ⟨F, hd⟩ (.nil _))
+  exact hrun.append (.cons hd (.nil _))
 
 /-! ## The jobs, shifted by `start` -/
 
@@ -165,7 +165,7 @@ theorem pooled_from_oleans
       simpa using h0)
     (fun {j} {w} {w'} hj hw hP hr => by
       have hk : start + j < (fillStream sp F valuesP dsP).length := by omega
-      obtain ⟨hw', env', Fu, hFu⟩ := hspec hk hw hP.1 hP.2.1 hr
+      obtain ⟨hw', env', hFu⟩ := hspec hk hw hP.1 hP.2.1 hr
       exact ⟨hw', by
         rw [show start + (j + 1) = start + j + 1 by omega]
         exact FromOK.step hpush (by omega) hk hP hFu⟩)

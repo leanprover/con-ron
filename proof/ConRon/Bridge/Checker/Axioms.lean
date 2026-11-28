@@ -80,9 +80,6 @@ namespace ConRon.Bridge
 #print axioms CoreStep.refl
 #print axioms CoreStep.trans
 
--- **one fuel for the whole fold** — con-leche's `FueledM` monotonicity,
--- reached through `checkDecl_datF`
-
 -- the `AM` do-block, and the bracket's three equations
 #print axioms AM.bind_apply
 #print axioms AM.bind_ok
@@ -208,15 +205,8 @@ namespace ConRon.Bridge
 #print axioms checkConstantVal_pure
 #print axioms checkConstantVal_bridge
 #print axioms checkConstantVal_bridge_of_fold
-#print axioms checkConstantVal_mono
 
 -- one fuel per arm
-#print axioms checkDefnVal_mono
-#print axioms checkThmVal_mono
-#print axioms checkOpaqueVal_mono
-#print axioms certifyNatEqs_mono
-#print axioms checkDivModPin_mono
-#print axioms checkReducePin_mono
 
 -- the arms' own plumbing, and con-leche's clauses as step lemmas
 #print axioms FoldOK.step

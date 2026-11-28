@@ -40,7 +40,7 @@ theorem checkJustified_run {env envS : Env} {fe fe' : IFEnv} {J : ISolution}
     (hrun : checkJustified .verified J fe pd cv s = .ok (fe', s')) :
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ConLeche.Cached.justifyWhy ⟨mkFEnv envS, matesU⟩ (mkFEnv env) c = none ∧
-      ConLeche.basisNamesOk d = true ∧ ∃ F, ConLeche.Semantics.ConstantValRun F env c c.type := by
+      ConLeche.basisNamesOk d = true ∧ ConLeche.Semantics.ConstantValRun env c c.type := by
   simp only [checkJustified] at hrun
   obtain ⟨w, s₁, h1, k1⟩ := AM.bind_ok hrun
   cases w with
@@ -51,7 +51,7 @@ theorem checkJustified_run {env envS : Env} {fe fe' : IFEnv} {J : ISolution}
   simp only at k1
   have hok₁ : FoldOK env fe s₁ := hok.step (hs1.checkOK hok.check) hs1.pins
   obtain ⟨u, s₂, h2, k2⟩ := AM.bind_ok k1
-  obtain ⟨hcs, F, hF⟩ := checkConstantVal_bridge_of_fold hk hok₁ (denoteCV_ext hc hs1.ext) h2
+  obtain ⟨hcs, hF⟩ := checkConstantVal_bridge_of_fold hk hok₁ (denoteCV_ext hc hs1.ext) h2
   obtain ⟨b, s₃, h3, k3⟩ := AM.bind_ok k2
   have hx12 := hs1.ext.trans hcs.ext
   obtain ⟨hs3, hb⟩ := basisNamesOk_run hcs.ok.state hcs.ok.readOK hcs.ok.pins
@@ -59,7 +59,7 @@ theorem checkJustified_run {env envS : Env} {fe fe' : IFEnv} {J : ISolution}
   rcases AM.ite_ok k3 with ⟨hy, k⟩ | ⟨-, k⟩
   · obtain ⟨-, rfl⟩ := AM.pure_ok k
     refine ⟨hs3.ok, hx12.trans hs3.ext, by rw [hs3.pins, hcs.pins, hs1.pins], hwhy,
-      by rw [← hb]; simpa using hy, F, (ConLeche.Semantics.constantValRun_of hF).2.2⟩
+      by rw [← hb]; simpa using hy, (ConLeche.Semantics.constantValRun_of hF).2.2⟩
   · exact absurd k (AM.Never.bind (fun _ => AM.Never.fail _) _ _ _)
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob
@@ -99,14 +99,14 @@ theorem recordSpecC {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {J : I
     obtain ⟨rfl, hjn, hjs⟩ := justifiable_run hok₁.check hd₁ hj
     cases o with
     | none =>
-      obtain ⟨hst₂, hx₂, hp₂, env', F, hF⟩ := Arena.checkDecl_bridge hk hind hok₁ hpins₁ hd₁ k4
-      exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, env', .inl ⟨hjn rfl, F, hF⟩⟩
+      obtain ⟨hst₂, hx₂, hp₂, env', hF⟩ := Arena.checkDecl_bridge hk hind hok₁ hpins₁ hd₁ k4
+      exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, env', .inl ⟨hjn rfl, hF⟩⟩
     | some cv =>
       obtain ⟨-, c, hcv, -, hjc⟩ := hjs cv rfl
-      obtain ⟨hst₂, hx₂, hp₂, hwhy, hb, F, hF⟩ := checkJustified_run hk hok₁
+      obtain ⟨hst₂, hx₂, hp₂, hwhy, hb, hF⟩ := checkJustified_run hk hok₁
         (hsol.mono hx₁) (hm.mono hst₁.wf hx₁) hd₁ hcv k4
       exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, _,
-        .inr ⟨c, hjc, rfl, hwhy, hb, F, hF⟩⟩
+        .inr ⟨c, hjc, rfl, hwhy, hb, hF⟩⟩
   · exact absurd k2 (AM.Never.fail _ _ _ _)
 
 end ConRon.Bridge

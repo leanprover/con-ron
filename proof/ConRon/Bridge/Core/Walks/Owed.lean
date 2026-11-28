@@ -95,7 +95,7 @@ it has just INTERNED, so it needs the §0 answer shape of that rule. -/
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the comparand's
 head is a λ, a `let` or a loose variable (not `ioNeutral`), so there is no
 certificate. -/
-theorem etaCertFueled_notNeutral {d : Nat} {t x y : Expr}
+theorem etaCertP_notNeutral {d : Nat} {t x y : Expr}
     (hn : y.ioNeutral = false) :
     ConLeche.etaCert mode (ConLeche.pureFns mode eager env) env d t x y = .ok false := by
   simp only [ConLeche.etaCert, hn]
@@ -103,7 +103,7 @@ theorem etaCertFueled_notNeutral {d : Nat} {t x y : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the comparand's
 type does not reduce to a ∀, so there is nothing to η-expand against. -/
-theorem etaCertFueled_nf {d : Nat} {t x y : Expr} {tb w : Expr}
+theorem etaCertP_nf {d : Nat} {t x y : Expr} {tb w : Expr}
     (hn : y.ioNeutral = true)
     (h1 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h2 : ConLeche.whnf mode eager env d tb = .ok w)
@@ -117,7 +117,7 @@ theorem etaCertFueled_nf {d : Nat} {t x y : Expr} {tb w : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the ∀'s domain
 is not the λ's. -/
-theorem etaCertFueled_dom {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
+theorem etaCertP_dom {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
     (hn : y.ioNeutral = true)
     (h1 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h2 : ConLeche.whnf mode eager env d tb = .ok (.forallE ty₂ bd₂))
@@ -132,7 +132,7 @@ theorem etaCertFueled_dom {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the domains
 agree and the bodies do not. -/
-theorem etaCertFueled_body {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
+theorem etaCertP_body {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
     (hn : y.ioNeutral = true)
     (h1 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h2 : ConLeche.whnf mode eager env d tb = .ok (.forallE ty₂ bd₂))
@@ -153,7 +153,7 @@ theorem etaCertFueled_body {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
 certificate**: the domains and the opened bodies agree,
 and the verdict is the λ/η tax's — the λ body's FULL-grade type against the
 ∀'s codomain, both at the fresh variable (con-leche's task #342, T2). -/
-theorem etaCertFueled_tax {d : Nat} {t x y : Expr} {tb ty₂ bd₂ t₁ : Expr}
+theorem etaCertP_tax {d : Nat} {t x y : Expr} {tb ty₂ bd₂ t₁ : Expr}
     {r : Bool}
     (hn : y.ioNeutral = true)
     (h1 : ConLeche.inferTypeIO .verified eager env d y = .ok tb)
@@ -193,9 +193,8 @@ induction hypothesis goes into `vcgen`'s list instantiated at them, and
 `defEqList_spec` are both stated over `defEqList_specA`. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the heads
-agree, so the verdict is the tails'.  **At ONE fuel**: the caller merges the
-head's and the tail's with `isDefEqCore_mono` and `defEqListFueled_mono`. -/
-theorem defEqListFueled_cons_true {d : Nat} {x y : Expr}
+agree, so the verdict is the tails'. -/
+theorem defEqListP_cons_true {d : Nat} {x y : Expr}
     {xs ys : List Expr} {r : Bool}
     (h : ConLeche.isDefEqCore mode eager env d x y = .ok true)
     (ht : ConLeche.defEqList (ConLeche.pureFns mode eager env) env d xs ys = .ok r) :
@@ -207,7 +206,7 @@ theorem defEqListFueled_cons_true {d : Nat} {x y : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the heads
 disagree, so the spines do. -/
-theorem defEqListFueled_cons_false {d : Nat} {x y : Expr}
+theorem defEqListP_cons_false {d : Nat} {x y : Expr}
     {xs ys : List Expr}
     (h : ConLeche.isDefEqCore mode eager env d x y = .ok false) :
     ConLeche.defEqList (ConLeche.pureFns mode eager env) env d (x :: xs) (y :: ys) = .ok false := by
@@ -252,15 +251,14 @@ theorem defEqList_cons_nil_sim {d : Nat} {x : Expr} {xs : List Expr} :
 grind_pattern [bridge_grind] defEqList_cons_nil_sim => defEqListOp mode eager env d (x :: xs) []
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the cons/cons
-arm, heads agreeing: the verdict is the tails', the head's and the tail's
-fuels merged (`isDefEqCore_mono`, `defEqListFueled_mono`).  Both premises are
+arm, heads agreeing: the verdict is the tails'.  Both premises are
 the callees' answer atoms. -/
 theorem defEqList_cons_true_sim {d : Nat} {x y : Expr}
     {xs ys : List Expr} {r : Bool}
     (h : SimV (ConLeche.isDefEqCore mode eager env) d x y true)
     (ht : SimBOp (defEqListOp mode eager env d xs ys) r) :
     SimBOp (defEqListOp mode eager env d (x :: xs) (y :: ys)) r :=
-  defEqListFueled_cons_true h ht
+  defEqListP_cons_true h ht
 grind_pattern [bridge_grind] defEqList_cons_true_sim =>
   SimV (ConLeche.isDefEqCore mode eager env) d x y true, SimBOp (defEqListOp mode eager env d xs ys) r
 
@@ -269,7 +267,7 @@ disagree: so do the spines. -/
 theorem defEqList_cons_false_sim {d : Nat} {x y : Expr} {xs ys : List Expr}
     (h : SimV (ConLeche.isDefEqCore mode eager env) d x y false) :
     SimBOp (defEqListOp mode eager env d (x :: xs) (y :: ys)) false :=
-  defEqListFueled_cons_false h
+  defEqListP_cons_false h
 grind_pattern [bridge_grind] defEqList_cons_false_sim =>
   SimV (ConLeche.isDefEqCore mode eager env) d x y false, defEqListOp mode eager env d (x :: xs) (y :: ys)
 
@@ -347,10 +345,9 @@ theorem defEqList_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (d : Nat) 
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — **THEOREM 1 for
 `defEqList`**: pairwise definitional equality of two argument vectors.
-It is `defEqList_specA`, whose answer is the same proposition; the cons
-arm's fuel is the `max F₁ F₂` of the head's and the tail's, merged by
-con-leche's own `isDefEqCore_mono` and `Walks/Mono.lean`'s
-`defEqListFueled_mono`. -/
+It is `defEqList_specA`, whose answer is the same proposition.  (Until
+con-leche's fuel-free pure tier the cons arm merged the head's and the tail's
+fuels by `max` and two monotonicity lifts.) -/
 theorem defEqList_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (as bs : List EIdx) (xs ys : List Expr)
     (hok : CheckOK eager env fe s₀)
@@ -373,10 +370,10 @@ pure-side step equation. -/
 section Census
 
 #print axioms denoteEList_cons_inv
-#print axioms defEqListFueled_cons_true
+#print axioms defEqListP_cons_true
 #print axioms defEqList_go
 #print axioms defEqList_spec
-#print axioms etaCertFueled_tax
+#print axioms etaCertP_tax
 
 end Census
 

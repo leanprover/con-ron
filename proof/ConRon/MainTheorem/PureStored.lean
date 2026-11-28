@@ -85,7 +85,7 @@ theorem mixedRun_basisNamesOk {pinsP : List NatOpPinSet} {JS : Solution} {ds : L
   | cons hs _ ih =>
     intro d hd
     rcases List.mem_cons.mp hd with rfl | hd
-    · rcases hs with ⟨-, F, hF⟩ | ⟨cv, -, -, -, hb, -⟩
+    · rcases hs with ⟨-, hF⟩ | ⟨cv, -, -, -, hb, -⟩
       · exact (ConLeche.checkDecl_inv hF).2
       · exact hb
     · exact ih d hd
@@ -104,8 +104,8 @@ theorem mixedRun_facts {pinsP : List NatOpPinSet} {JS : Solution} {ds : List Dec
     intro d hd
     rcases List.mem_cons.mp hd with rfl | hd
     · have hq : PushChain E₁ (mkFEnv E') := rest.chain (PushChain.refl E₁)
-      rcases hs with ⟨-, F, hF⟩ | ⟨cv, hj, rfl, -, -, -⟩
-      · have hp1 : PureRun pinsP [d] E E₁ := .cons ⟨F, hF⟩ (.nil _)
+      rcases hs with ⟨-, hF⟩ | ⟨cv, hj, rfl, -, -, -⟩
+      · have hp1 : PureRun pinsP [d] E E₁ := .cons hF (.nil _)
         refine ⟨hp1.blockRead d List.mem_cons_self, fun ci hci => ?_⟩
         rcases hp1.reads d List.mem_cons_self ci hci with hR | hR
         · exact .inl (RecReads.mono (fun n c h => ConLeche.PushChain.find?_some hq h) hR)
@@ -189,7 +189,7 @@ theorem stages_isModel (V : Type w) [ConLeche.SetTheory V]
       ∃ model, IsModel V model (· ∈ constantsOf rc.decls.toList) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, rc, preC, hclR, hden⟩ :=
     stages_frame hA hB hC hD hE
-  obtain ⟨F', hpure⟩ :=
+  have hpure :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hden hF
   have hrun := PureRun.of_foldlM (pins := pins) _ hpure
   obtain ⟨m⟩ := ConLeche.Model.checkDeclsPure_sound_of (V := V) (pins := pins) hpure
@@ -228,7 +228,7 @@ theorem stagesC_isModel (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hpersPre, hpersRC, rcC, rcS, preC, hclC, -,
     hrelPre, hrelC, hdenS⟩ := stagesC_frame hA hB hC hCS hDS hE
   -- the solution: the pure fold accepts it
-  obtain ⟨F, hpure⟩ :=
+  have hpure :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hdenS hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
@@ -295,7 +295,7 @@ theorem stagesO_isModel (V : Type w) [ConLeche.SetTheory V]
     ∃ model, IsModel V model (ConLeche.Frontend.Olean.closureConstants sp F names.toArray) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
     hvals, hden, -, hcov⟩ := stagesO_frame hA hB hR hC hD hE
-  obtain ⟨Fu, hpure⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
+  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF
   have hrun := PureRun.of_foldlM (pins := pins) _ hpure
   obtain ⟨m⟩ := ConLeche.Model.checkDeclsPure_sound_of (V := V) (pins := pins) hpure
@@ -342,7 +342,7 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
     hnuS, valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS, hdenH, hdenS, -,
     hcov⟩ := stagesOC_frame hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE
   -- the solution: the pure fold accepts its filled stream
-  obtain ⟨Fu, hpure⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
+  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
     hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=

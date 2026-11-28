@@ -1208,7 +1208,7 @@ theorem structEtaCert_specA {fuel : Nat}
 /-! ### Unit-likeness: `isPropType`, `unitLikeShape`, the loop, `structUnitCert` -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:486-503 structUnitCert — one side's
-io-grade type, head-normalised to `w`, at one fuel. -/
+io-grade type, head-normalised to `w`,. -/
 def TyRun (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x w : Expr) : Prop :=
   ∃ t, ConLeche.inferTypeIO mode eager env d x = .ok t ∧ ConLeche.whnf mode eager env d t = .ok w
 
@@ -1904,7 +1904,7 @@ theorem structUnitCert_specA {fuel : Nat}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:298-312 proofIrrel — one side's run
 up to its sort: the io-grade type of `x`, its io-grade type, head-normalised,
-at one fuel, answered by the handle `hh` at the store `st`. -/
+answered by the handle `hh` at the store `st`. -/
 def SortRun (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (st : EStore) (hh : EIdx) :
     Prop :=
   ∃ ta tta w, ConLeche.inferTypeIO mode eager env d x = .ok ta ∧
@@ -2034,7 +2034,7 @@ theorem proofIrrel_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:532-542 stuckIrrel — the first η
 direction certifies. -/
-theorem stuckIrrelFueled_eta1 {d : Nat} {x y : Expr}
+theorem stuckIrrelP_eta1 {d : Nat} {x y : Expr}
     (h : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d x y = .ok true) :
     ConLeche.stuckIrrel (ConLeche.pureFns mode eager env) env d x y = .ok true := by
   have h' : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d x y
@@ -2044,7 +2044,7 @@ theorem stuckIrrelFueled_eta1 {d : Nat} {x y : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:532-542 stuckIrrel — the second η
 direction certifies. -/
-theorem stuckIrrelFueled_eta2 {d : Nat} {x y : Expr}
+theorem stuckIrrelP_eta2 {d : Nat} {x y : Expr}
     (h1 : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d x y = .ok false)
     (h2 : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d y x = .ok true) :
     ConLeche.stuckIrrel (ConLeche.pureFns mode eager env) env d x y = .ok true := by
@@ -2057,7 +2057,7 @@ theorem stuckIrrelFueled_eta2 {d : Nat} {x y : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:532-542 stuckIrrel — unit-likeness
 certifies. -/
-theorem stuckIrrelFueled_unit {d : Nat} {x y : Expr}
+theorem stuckIrrelP_unit {d : Nat} {x y : Expr}
     (h1 : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d x y = .ok false)
     (h2 : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d y x = .ok false)
     (h3 : ConLeche.structUnitCert (ConLeche.pureFns mode eager env) env d x y = .ok true) :
@@ -2074,7 +2074,7 @@ theorem stuckIrrelFueled_unit {d : Nat} {x y : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:532-542 stuckIrrel — none of the
 three certifies, so proof irrelevance decides. -/
-theorem stuckIrrelFueled_proof {d : Nat} {x y : Expr} {r : Bool}
+theorem stuckIrrelP_proof {d : Nat} {x y : Expr} {r : Bool}
     (h1 : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d x y = .ok false)
     (h2 : ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d y x = .ok false)
     (h3 : ConLeche.structUnitCert (ConLeche.pureFns mode eager env) env d x y = .ok false)
@@ -2102,7 +2102,7 @@ direction certifies. -/
 @[bridge_grind ←] theorem StuckE.eta1 {d : Nat} {x y : Expr}
     (h : EtaCertE mode eager env d x y true) : StuckE mode eager env d x y true := by
   have hF := h
-  exact (stuckIrrelFueled_eta1 hF)
+  exact (stuckIrrelP_eta1 hF)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:487-492 stuckIrrel — the second η
 direction certifies. -/
@@ -2111,7 +2111,7 @@ direction certifies. -/
     StuckE mode eager env d x y true := by
   have hF1 := h1
   have hF2 := h2
-  exact (stuckIrrelFueled_eta2
+  exact (stuckIrrelP_eta2
     (hF1)
     (hF2))
 
@@ -2123,7 +2123,7 @@ certifies. -/
   have hF1 := h1
   have hF2 := h2
   have hF3 := h3
-  exact (stuckIrrelFueled_unit
+  exact (stuckIrrelP_unit
     (hF1) (hF2)
     (hF3))
 
@@ -2137,7 +2137,7 @@ three certifies, so proof irrelevance decides. -/
   have hF2 := h2
   have hF3 := h3
   have hF4 := h4
-  exact (stuckIrrelFueled_proof
+  exact (stuckIrrelP_proof
     (hF1) (hF2)
     (hF3) (hF4))
 
@@ -2188,10 +2188,10 @@ section Census
 #print axioms structEtaCertWith_exits
 #print axioms structEtaCertWith_spec
 #print axioms structEtaCert_specA
-#print axioms stuckIrrelFueled_eta1
-#print axioms stuckIrrelFueled_eta2
-#print axioms stuckIrrelFueled_unit
-#print axioms stuckIrrelFueled_proof
+#print axioms stuckIrrelP_eta1
+#print axioms stuckIrrelP_eta2
+#print axioms stuckIrrelP_unit
+#print axioms stuckIrrelP_proof
 #print axioms stuckIrrel_specA
 #print axioms stuckIrrel_spec
 

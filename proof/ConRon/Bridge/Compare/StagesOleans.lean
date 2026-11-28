@@ -230,7 +230,7 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
     hnuS, valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS, hdenH, hdenS, hthm, -⟩ :=
     stagesOC_frame hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE
   -- the solution: the pure fold accepts its filled stream
-  obtain ⟨Fu, hpure⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
+  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
     hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=

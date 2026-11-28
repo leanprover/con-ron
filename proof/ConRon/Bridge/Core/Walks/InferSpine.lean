@@ -148,7 +148,7 @@ theorem InstLVec.single {st : EStore} {a : EIdx} {x : Expr}
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean:808 inferSpineC_sim —
 **the carry of `inferSpine`**: the twin's walk at the push-order
 accumulator `acc` and the cursor `i` denotes con-leche's pure mirror
-`ConLeche.inferSpine` at some fuel, on the pending telescope `tyx`, the
+`ConLeche.inferSpine`, on the pending telescope `tyx`, the
 pending substitution `ws` and the remaining arguments `xs`.  Induction on
 the arguments left. -/
 theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)

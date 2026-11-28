@@ -539,7 +539,7 @@ arguments are known (`hE1`, `hE2`), with the facts the twin's stages name. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the head is not a
 constant. -/
-theorem iotaRecFueled_nohead {d : Nat} {E : Expr}
+theorem iotaRecP_nohead {d : Nat} {E : Expr}
     (hE1 : ∀ c us, E.getAppFn ≠ .const c us) :
     ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d E = .ok none := by
   simp only [ConLeche.iotaRec]
@@ -551,7 +551,7 @@ theorem iotaRecFueled_nohead {d : Nat} {E : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the head is not a
 stored recursor. -/
-theorem iotaRecFueled_norec {d : Nat} {E : Expr} {c : ConLeche.Name}
+theorem iotaRecP_norec {d : Nat} {E : Expr} {c : ConLeche.Name}
     {us : List Level} (hE1 : E.getAppFn = .const c us)
     (hf : ∀ cv mI rP isK rules, env.find? c ≠ some (.recInfo cv mI rP isK rules)) :
     ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d E = .ok none := by
@@ -564,7 +564,7 @@ theorem iotaRecFueled_norec {d : Nat} {E : Expr} {c : ConLeche.Name}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the arity, level or
 telescope-arity guard fails. -/
-theorem iotaRecFueled_guard {d : Nat} {E : Expr} {c : ConLeche.Name}
+theorem iotaRecP_guard {d : Nat} {E : Expr} {c : ConLeche.Name}
     {us : List Level} {cv : ConstantVal} {mI rP : Nat} {isK : Bool} {rules : List RecRule}
     (hE1 : E.getAppFn = .const c us)
     (hf : env.find? c = some (.recInfo cv mI rP isK rules))
@@ -580,7 +580,7 @@ split's certificate family** at fuel `F`: off at the trusted mode; at a case-3
 redex (`iotaCaseAt`: the stored facts, then a knot walk; the family the
 constructor's stored `induct`) the level comparison, the parameter
 comparison, the constructor telescope at the full grade and the index
-comparison.  A copy of the con-leche text that `iotaRecFueled_pre` ties to it
+comparison.  A copy of the con-leche text that `iotaRecP_pre` ties to it
 by `rfl`. -/
 def iotaFam (mode : CheckMode) (eager : Bool) (env : Env) (d mI rP : Nat) (isK : Bool)
     (induct : ConLeche.Name) (cvj : ConstantVal) (cnP : Nat) (usj : List Level)
@@ -651,7 +651,7 @@ def iotaTail (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (us : List 
 
 /-- con-leche: ConLeche/Kernel/Core.lean:789-888 iotaRec — the prefix: head,
 recursor, guard, the prepared major; the rest is `iotaTail`. -/
-theorem iotaRecFueled_pre {d : Nat} {E : Expr} {c : ConLeche.Name}
+theorem iotaRecP_pre {d : Nat} {E : Expr} {c : ConLeche.Name}
     {us : List Level} {cv : ConstantVal} {mI rP : Nat} {isK : Bool} {rules : List RecRule}
     {major : Expr}
     (hE1 : E.getAppFn = .const c us)
@@ -1159,7 +1159,7 @@ theorem iotaRecAt_spec {fuel : Nat}
   | none =>
     have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
         (Expr.mkAppN (.const cn ls) xs)) d s₀.store none :=
-      simOOp_none (iotaRecFueled_guard hE1 hfind (by
+      simOOp_none (iotaRecP_guard hE1 hfind (by
         rw [hE2]; intro hg'
         have := hg'.2.2; rw [← hpi] at this; exact absurd this (by simp)))
     exact triple_pure_at ⟨hok, Ext.refl _, rfl, hfin⟩
@@ -1187,7 +1187,7 @@ theorem iotaRecAt_spec {fuel : Nat}
   have hT : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
       (Expr.mkAppN (.const cn ls) xs) =
       iotaTail .verified eager env d ls dcv mI rP isK drules xs vmaj := by
-    rw [iotaRecFueled_pre hE1 hfind (by rw [hE2]; exact hgP)
+    rw [iotaRecP_pre hE1 hfind (by rw [hE2]; exact hgP)
       (by rw [hE2]; exact hFp), hE2]
   cases v with
   | stuck e =>

@@ -10,7 +10,6 @@ walk theorem both callers apply.
 | theorem | what it is |
 |---|---|
 | `projRuleFn`, `reduceProjCore_eq` | con-leche's function as the literal expansion and ONE equation over tags and projections |
-| `reduceProjCoreFueled_mono` | fuel monotonicity, from con-leche's `reduceProjCore_mono` |
 | `ProjCoreAns.of_lit` | the walk's one exit, as a `grind` lemma over the expansion's answer |
 | `reduceProjCore_specA` | the walk, `sym … vcgen … finish`, answer `ProjCoreAns` |
 | `reduceProjCore_spec` | **THEOREM 1 for `reduceProjCore`**, in `SimOOp` form |
@@ -198,7 +197,7 @@ end Walk
 /-- con-leche: ConLeche/Kernel/Core.lean:978-1010 reduceProjCore — **THEOREM
 1 for `reduceProjCore`**: at a scrutinee handle `c` denoting a well-scoped
 `ce` and a structure name `sn` denoting `nm`, the twin's projection rule
-answers what con-leche's `reduceProjCore` answers at some fuel — `none` when
+answers what con-leche's `reduceProjCore` answers — `none` when
 the rule does not fire, and otherwise the selected field, well-scoped.  The
 walk both `whnfCoreBody`'s `.proj` clause and `lazyDeltaProjReduction`
 consume (`reduceProjCore_specA`; `ProjCoreAns` is `SimOOp` at the pure

@@ -11,7 +11,7 @@ equation `dX st x = some y`, with ONE `ext` transport per record.
 It also holds the pure side's answer calculus (`FOk`): "the pure side
 succeeds with `v`", `p = .ok v` at `CheckM`, with its `bind`/`pure` rules.
 (Until con-leche's fuel-free pure tier this was "at some fuel", over
-`FueledM`, and composing it through `bind` needed fuel monotonicity.)
+`CheckM`, and composing it through `bind` needed fuel monotonicity.)
 
 Nothing here reads an `AState`: the module imports the representation half
 of the foundation only (`Bridge/Rel.lean`).

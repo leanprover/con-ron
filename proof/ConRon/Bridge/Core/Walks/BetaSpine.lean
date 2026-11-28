@@ -293,7 +293,7 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
         by_cases hne : (vargs.push a).size ≠ mI + 1
         · rw [ite_eq_left hne]
           refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none
-            (iotaRecFueled_guard hE1 hfind (by
+            (iotaRecP_guard hE1 hfind (by
               rw [hE2]; intro hg; apply hne; rw [hsz, ← hg.1]; simp))⟩
         · rw [ite_eq_right hne]
           have hmI : (vargs.push a).size = mI + 1 := by simpa using hne
@@ -306,7 +306,7 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
           by_cases hlv : ls.length ≠ icv.levelParams.length
           · rw [ite_eq_left hlv]
             refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none
-              (iotaRecFueled_guard hE1 hfind (by
+              (iotaRecP_guard hE1 hfind (by
                 intro hg; apply hlv; rw [hg.2.1, hlenlps]))⟩
           · rw [ite_eq_right hlv]
             have h := iotaRecAt_spec henv hsim s₀ d c us icv mI rP isK rules (vargs.push a)
@@ -317,7 +317,7 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
       next hnd =>
         have hnr := env_not_rec_of_index hok hcn (fun v mI rP k rs h => hnd v mI rP k rs h)
         exact triple_pure_at ⟨hok, Ext.refl _, rfl,
-          simOOp_none (iotaRecFueled_norec hE1 hnr)⟩
+          simOOp_none (iotaRecP_norec hE1 hnr)⟩
   · rw [ite_eq_right htc]
     have hnc : ∀ c us, (Expr.app V A).getAppFn ≠ .const c us := by
       obtain ⟨w, hw'⟩ := denoteE_view hdh
@@ -332,15 +332,15 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
       | exact Ext.refl _
       | rfl
       | exact ⟨rfl, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) => by
-          simp at hx, iotaRecFueled_nohead hnc⟩⟩
+          simp at hx, iotaRecP_nohead hnc⟩⟩
       | exact ⟨Ext.refl _, rfl, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) =>
-          by simp at hx, iotaRecFueled_nohead hnc⟩⟩
+          by simp at hx, iotaRecP_nohead hnc⟩⟩
       | exact ⟨none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) => by simp at hx,
-          iotaRecFueled_nohead hnc⟩⟩
+          iotaRecP_nohead hnc⟩⟩
       | exact ⟨Ext.refl _, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) => by
-          simp at hx, iotaRecFueled_nohead hnc⟩⟩
+          simp at hx, iotaRecP_nohead hnc⟩⟩
       | exact ⟨hok, Ext.refl _, none, rfl, ⟨fun (x : Expr) (hx : (none : Option Expr) = some x) =>
-          by simp at hx, iotaRecFueled_nohead hnc⟩⟩
+          by simp at hx, iotaRecP_nohead hnc⟩⟩
 
 /-! ## 3. The pure mirrors at the pure knot
 

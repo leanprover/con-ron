@@ -62,8 +62,7 @@
   projection-table vocabulary (`ProjAns`, `EntryFields`).
 * `Walks/ProjCore.lean` — **the projection rule on a reduced scrutinee**
   (con-leche's `reduceProjCore`): `reduceProjCore_spec` in `SimOOp` form,
-  the function as one equation (`reduceProjCore_eq`) and
-  `reduceProjCoreFueled_mono`; shared by `whnfCoreBody`'s `.proj` clause and
+  the function as one equation (`reduceProjCore_eq`); shared by `whnfCoreBody`'s `.proj` clause and
   `lazyDeltaProjReduction`.
 * `Walks/Stuck.lean` — **the stuck fallback**: `stuckIrrel_spec` from
   `structEtaCert_specA` (over `etaCtorShape_spec`, `etaCtorPartial_spec`,

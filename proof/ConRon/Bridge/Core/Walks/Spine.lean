@@ -763,7 +763,7 @@ theorem ioNeutral_specA (s₀ : AState) (b : EIdx) (hok : CheckOK eager env fe s
 `etaCert`**: η at a λ against a non-λ.
 
 Its PURE side is `Walks/Owed.lean`'s step equations
-(`etaCertFueled_notNeutral`, `_nf`, `_dom`, `_body`, `_trusted`, `_tax`),
+(`etaCertP_notNeutral`, `_nf`, `_dom`, `_body`, `_trusted`, `_tax`),
 and the one callee rule whose published shape it cannot use is restated
 above (`instantiate1Fast_specE`).  The arena side is twenty-three
 verification conditions — the three knot calls
@@ -800,7 +800,7 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
   rintro nb s1 ⟨rfl, rfl⟩
   cases hn : y.ioNeutral
   · simp only [Bool.not_false, ite_true]
-    exact tpure ⟨hok, Ext.refl _, rfl, etaCertFueled_notNeutral hn⟩
+    exact tpure ⟨hok, Ext.refl _, rfl, etaCertP_notNeutral hn⟩
   simp only [Bool.not_true, Bool.false_eq_true, ite_false]
   -- the comparand's type, reduced
   refine triple_seq (hsim.inferIO s1 d b y hok hdy hwb) ?_
@@ -824,7 +824,7 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     cases bd
     · simp only [Bool.false_eq_true, ite_false]
       exact tpure ⟨hok4, hx03.trans hx4, by rw [hp4, hp3, hp2],
-        etaCertFueled_dom hn
+        etaCertP_dom hn
           (hF1)
           (hF2)
           (hF3)⟩
@@ -869,7 +869,7 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       rw [hp8, hp7, hp6, hp5, hp4, hp3, hp2]
     cases bb
     · simp only [Bool.not_false, ite_true]
-      exact tpure ⟨hok8, hx08, hp80, etaCertFueled_body hn
+      exact tpure ⟨hok8, hx08, hp80, etaCertP_body hn
           (hF1)
           (hF2)
           (hF3)
@@ -892,7 +892,7 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     rintro r s11 ⟨hok11, hx11, hp11, hF6⟩
     refine ⟨hok11, ((hx08.trans hx9).trans hx10).trans hx11,
       by rw [hp11, hp10, hp9, hp80], ?_⟩
-    exact etaCertFueled_tax hn
+    exact etaCertP_tax hn
       (hF1)
       (hF2)
       (hF3)
@@ -901,7 +901,7 @@ theorem etaCert_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       (hF6)
   all_goals
     dsimp only
-    exact tpure ⟨hok3, hx03, by rw [hp3, hp2], etaCertFueled_nf hn
+    exact tpure ⟨hok3, hx03, by rw [hp3, hp2], etaCertP_nf hn
       (hF1)
       (hF2)
       (denote_not_forallE hok3.state.wf hv hvw (fun _ _ h => nomatch h))⟩
