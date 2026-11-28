@@ -579,6 +579,7 @@ def recsRead (fe : IFEnv) : List IConstantInfo → AM Bool
     if ← recReads fe ci then recsRead fe rest else pure false
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
+-- con-leche: CHANGED since 4d398342 — re-port, re-test, re-prove IotaRead.blockReadsAt_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:106-126 checkIndDeclC
 **The checker's rule, at a block** (`blockReadsOk`): every recursor the block
 installs reads, against the environment after the install — the index `fe`

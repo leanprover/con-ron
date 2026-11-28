@@ -1453,27 +1453,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12051-L12070
- 12051  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12052  pub fn flush_caches(st: &mut AState) {
- 12053      st.caches.reset();
- 12054  }
- 12055  
- 12056  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12057  /// Lean twin: `proof/ConRon/Arena/Core.lean:4578-4586 dropScratch` —
- 12058  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12059  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12060  /// worker's store is frozen for its whole life, so between two jobs it is
- 12061  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12062  /// is interned there.
- 12063  pub fn leave_record(st: &mut AState) {
- 12064      flush_caches(st);
- 12065      st.store.clear_scratch();
- 12066  }
- 12067  
- 12068  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12069  /// Lean twin: `proof/ConRon/Arena/Core.lean:4588-4595 enterScratch` —
- 12070  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12194-L12213
+ 12194  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12195  pub fn flush_caches(st: &mut AState) {
+ 12196      st.caches.reset();
+ 12197  }
+ 12198  
+ 12199  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12200  /// Lean twin: `proof/ConRon/Arena/Core.lean:4578-4586 dropScratch` —
+ 12201  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12202  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12203  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12204  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12205  /// is interned there.
+ 12206  pub fn leave_record(st: &mut AState) {
+ 12207      flush_caches(st);
+ 12208      st.store.clear_scratch();
+ 12209  }
+ 12210  
+ 12211  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12212  /// Lean twin: `proof/ConRon/Arena/Core.lean:4588-4595 enterScratch` —
+ 12213  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
