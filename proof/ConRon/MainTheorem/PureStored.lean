@@ -1,4 +1,5 @@
 import ConRon.Bridge.Stages
+import ConRon.Bridge.RecordsStored
 import ConRon.Bridge.Compare.Stages
 import ConRon.Bridge.Compare.StagesOleans
 import ConLeche.Model.IsModelJson
@@ -27,13 +28,13 @@ con-leche's main theorems reach `IsModel` (`ConLeche/IsModel.lean`) from the CAC
 accept: the fold's model (`Cached.checkDecls_sound`) and that the fold stores every record it
 read (`Cached.checkDecls_recordsStored`, `Olean.checkDecls_inputStored`), joined by
 `isModel_of_envModelS'`.  Theorem 1 ends instead at the PURE fold (`checkDeclsPure`, the pure run
-`PureRun`) and, for a comparison's challenge, at the mixed run (`Compare.MixedRun`).  This file
-states the storing half for those two runs, and the stages' conclusions in con-leche's words:
+`PureRun`) and, for a comparison's challenge, at the mixed run (`Compare.MixedRun`).  The
+storing half for those two runs is `Bridge/RecordsStored.lean` (`pureRun_recordsStored`,
+`mixedRun_recordsStored`, a `module`, so that downstream modules can import it); this file states
+the `.olean` input's half and the stages' conclusions in con-leche's words:
 
 | here | con-leche, at the cached accept |
 |---|---|
-| `pureRun_recordsStored` | `Cached.declsRun_recordsStored` |
-| `mixedRun_recordsStored` | `Cached.declsRun_recordsStored` at a solution |
 | `inputStored_of_covered` | `Olean.inputStored_of`, the reader's cover a premise |
 | `stages_isModel` | `json_isModel` |
 | `stagesC_isModel` | `compare_json_isModel` |
@@ -52,91 +53,6 @@ open ConLeche ConLeche.Cached ConRon.Arena ConRon.Arena.Frontend
 open ConRon.Bridge.Frontend
 
 universe w
-
-/-! ## The pure run stores its records -/
-
-/-- con-leche: ConLeche/Verify/IsModelRecords.lean:582 declsRun_recordsStored — **a pure run
-from the empty environment stores its records** (`RecordsStored`). -/
-theorem pureRun_recordsStored {pins : List NatOpPinSet} {ds : List Declaration} {E' : Env}
-    (h : PureRun pins ds Env.empty E') : RecordsStored (· ∈ constantsOf ds) E' := by
-  have henv : E' = streamEnv ds := h.env
-  have hnd : NodupNames E' := by
-    have := (h.chain (PushChain.refl Env.empty)).2.2.1 List.nodup_nil
-    rwa [mkFEnv_env] at this
-  have hb := h.blockRead
-  have hr := h.reads
-  intro c hc
-  obtain ⟨d, hd, hc⟩ := mem_constantsOf.1 hc
-  obtain ⟨ci, hci, hst⟩ := records_stored (hb d hd) c hc
-  have hmem : ci ∈ E'.consts := by
-    rw [henv]
-    exact (Driver.mem_streamEnv_consts ds _).2 (.inl ⟨d, hd, hci⟩)
-  have hn : c.name = ci.name := by
-    show c.toConstantVal.name = ci.toConstantVal.name
-    rw [hst.1]
-  exact ⟨ci, hn ▸ Driver.find?_of_nodup hnd hmem, hst, fun _ _ _ _ _ _ => hr d hd ci hci⟩
-
-/-- con-leche: ConLeche/Verify/Cached/PureRun.lean:579 PureRun.basisNamesOk — **every record of a
-mixed run passed the reserved names' check**: the pure arm by `checkDecl_inv`, the justified arm
-by its own premise. -/
-theorem mixedRun_basisNamesOk {pinsP : List NatOpPinSet} {JS : Solution} {ds : List Declaration}
-    {E E' : Env} (h : Compare.MixedRun pinsP JS ds E E') : ∀ d ∈ ds, basisNamesOk d = true := by
-  induction h with
-  | nil => exact fun _ h => nomatch h
-  | cons hs _ ih =>
-    intro d hd
-    rcases List.mem_cons.mp hd with rfl | hd
-    · rcases hs with ⟨-, hF⟩ | ⟨cv, -, -, -, hb, -⟩
-      · exact (ConLeche.checkDecl_inv hF).2
-      · exact hb
-    · exact ih d hd
-
-/-- con-leche: ConLeche/Verify/Cached/PureRun.lean:491 PureRun.blockRead
-con-leche: ConLeche/Verify/Cached/PureRun.lean:591 PureRun.reads — **a mixed run's records read
-their blocks, and its recursors read at its end**: the pure arm a one-step pure run, the
-justified arm one axiom (`justifiable_constants`). -/
-theorem mixedRun_facts {pinsP : List NatOpPinSet} {JS : Solution} {ds : List Declaration}
-    {E E' : Env} (h : Compare.MixedRun pinsP JS ds E E') :
-    ∀ d ∈ ds, (∀ block nP, d = .indDecl block nP → BlockRead nP block) ∧
-      ∀ ci ∈ declConstants d, RecReads E'.find? ci ∨ ∃ k cv, ci = ConLeche.quotAt k cv := by
-  induction h with
-  | nil => exact fun _ h => nomatch h
-  | @cons pd ds E E₁ E' hs rest ih =>
-    intro d hd
-    rcases List.mem_cons.mp hd with rfl | hd
-    · have hq : PushChain E₁ (mkFEnv E') := rest.chain (PushChain.refl E₁)
-      rcases hs with ⟨-, hF⟩ | ⟨cv, hj, rfl, -, -, -⟩
-      · have hp1 : PureRun pinsP [d] E E₁ := .cons hF (.nil _)
-        refine ⟨hp1.blockRead d List.mem_cons_self, fun ci hci => ?_⟩
-        rcases hp1.reads d List.mem_cons_self ci hci with hR | hR
-        · exact .inl (RecReads.mono (fun n c h => ConLeche.PushChain.find?_some hq h) hR)
-        · exact .inr hR
-      · refine ⟨fun block nP he => ?_, fun ci hci => ?_⟩
-        · subst he; simp [Cached.justifiable] at hj
-        · rw [(justifiable_constants hj).1, List.mem_singleton] at hci
-          subst hci
-          exact .inl fun _ _ _ _ _ hcr => nomatch hcr
-    · exact ih d hd
-
-/-- con-leche: ConLeche/Verify/IsModelRecords.lean:582 declsRun_recordsStored — **a mixed run
-from the empty environment to its stream's environment stores its records**. -/
-theorem mixedRun_recordsStored {pinsP : List NatOpPinSet} {JS : Solution} {ds : List Declaration}
-    {E' : Env} (h : Compare.MixedRun pinsP JS ds Env.empty E') (henv : E' = streamEnv ds) :
-    RecordsStored (· ∈ constantsOf ds) E' := by
-  have hnd : NodupNames E' := by
-    have := (h.chain (PushChain.refl Env.empty)).2.2.1 List.nodup_nil
-    rwa [mkFEnv_env] at this
-  have hf := mixedRun_facts h
-  intro c hc
-  obtain ⟨d, hd, hc⟩ := mem_constantsOf.1 hc
-  obtain ⟨ci, hci, hst⟩ := records_stored (hf d hd).1 c hc
-  have hmem : ci ∈ E'.consts := by
-    rw [henv]
-    exact (Driver.mem_streamEnv_consts ds _).2 (.inl ⟨d, hd, hci⟩)
-  have hn : c.name = ci.name := by
-    show c.toConstantVal.name = ci.toConstantVal.name
-    rw [hst.1]
-  exact ⟨ci, hn ▸ Driver.find?_of_nodup hnd hmem, hst, fun _ _ _ _ _ _ => (hf d hd).2 ci hci⟩
 
 /-! ## The `.olean` input, stored -/
 

@@ -75263,7 +75263,10 @@ from the local repository); `land` must wait until that commit is on con-leche's
   name-distinctness, so the two compared `no_False` stages read it off the mixed run
   (`Driver.find?_of_nodup`).  `PureStored.lean` uses `isModel_of_envModelS'` (an existential
   over the model) for `isModel_of_envModelM`; `Frontend/Capstone.lean` takes
-  `no_proof_of_False_pure` from `Model/IndTier`.
+  `no_proof_of_False_pure` from `Model/IndTier`.  The four storing lemmas (`pureRun_recordsStored`,
+  `mixedRun_basisNamesOk`, `mixedRun_facts`, `mixedRun_recordsStored`) moved out of the classic
+  `PureStored.lean` into the new `module` `Bridge/RecordsStored.lean` (same names, namespace
+  `ConRon.Bridge`), so that con-agua imports them instead of keeping a copy.
 * **Numbers.**  `proof/` 19 files, +97/−78; `proof/ConRon/Bridge/**` 117 285 → 117 303 lines,
   `proof/` 459 678 → 459 697.  No new axiom, no `maxHeartbeats` or `grind` limit raised.
   `Init`, `--verified --jobs=1`, instructions:u, one run each (`bump-con-leche.sh measure`),
