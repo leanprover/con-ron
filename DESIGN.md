@@ -75226,3 +75226,48 @@ commit was then fetched for real); `land` must wait until that commit is on con-
 
 Left: `land` waits for the con-leche commit to reach GitHub (the shared checkout cannot be moved to
 a commit its remote does not have).
+
+### Task #189 — con-leche sync ec489447 → d8e621ea (`agent/noterm`, not yet on con-leche master): the Term layer removed upstream (2026-11-29, Opus)
+
+con-leche's `agent/noterm` (its DESIGN record "Removing the Term layer"): `Term`, `denote`,
+`interp` and the Term-valued constant model are gone; the model is the value-level
+`EnvModel V env` (`Model/Env/EnvModel.lean`, was `EnvModelM`), read by the one evaluation
+`Expr.eval`; the fold's invariant is `FoldInv` (`Model/Fold.lean`), whose steps take
+`hind : IndTier V`, discharged by `Model.IndTier.indTier`; `Verify/Denote/*` is deleted and its
+model-free kit moved to `Verify/{IndFrame,ConstsBound,TeleOpen,OpenVars,InstallGuards}`;
+`ConLeche/Denotes.lean` (with the structure `ConLeche.Model V env`) is deleted.  **The executed
+checker is unchanged**: `diff-e2e.sh` with master's binary at the new pin agrees on 773/773.  The
+pin is a commit of con-leche's local `agent/noterm` branch, brought into the bump's private
+package clone as in #188 (`start` under `GIT_ALTERNATE_OBJECT_DIRECTORIES`, then a real fetch
+from the local repository); `land` must wait until that commit is on con-leche's GitHub.
+
+* **Rust, twin, Theorem 2: no code change.**  `update --auto`: 0 findings, 16 citations merely
+  moved (comment lines in 6 Rust and 4 twin files); the extraction is byte-identical.  One
+  citation the classifier could not follow (a moved file): `Bridge/Inductives/SumInstall.lean`'s
+  `openPisAtFvars_typeWScoped`, now `Verify/IndFrame.lean:304`.
+* **Theorem 1.**  The kernel side and `Verify/Cached/*` are unchanged, so every walk builds as it
+  was; only the model end moves.  `Bridge/Inductives/{SumInstall,BlockInstall,StreamRecs,
+  BlockTail}` import `ConLeche.Verify.IndFrame`.  `Compare/Model.lean`'s `sideFoldM` follows
+  upstream's `sideFold` line for line (`hind`, values `mp.M` for `mp.base2.acval`, `declStepS`
+  with `checkDecl_fresh`/`checkDecl_new` for `declStep_agrees`, the agreement read backwards);
+  `mixed_model` starts at `EnvModel.base`.  New: `Compare.mixed_nodup` (the mixed run stores
+  distinct names, from `MixedRun.chain`).
+* **Statements.**  No main-theorem statement changed (`ConRon/MainTheorem.lean`'s `IsModel`
+  conclusions are untouched).  The staged and Theorem 1 model statements name the new model:
+  `stages_model`, `stagesO_model`, `stagesC_model`, `stagesOC_core`/`stagesOC_model` conclude
+  `Nonempty (ConLeche.Model.EnvModel V …)` (was `EnvModelM`), and `MainTheorem/Stages.lean`'s
+  `model_exists*` `Nonempty (ConLeche.Model.EnvModel V env)` (was the deleted
+  `ConLeche.Model V env`, reached by `Model.ofEnvModelM`).  `stagesC_model` and `stagesOC_core`
+  also conclude `NodupNames` of the stream's environment: upstream's `no_constant_of_False` now
+  takes `env.find? c.name = some c` where it took `c ∈ env.consts`, and an `EnvModel` carries no
+  name-distinctness, so the two compared `no_False` stages read it off the mixed run
+  (`Driver.find?_of_nodup`).  `PureStored.lean` uses `isModel_of_envModelS'` (an existential
+  over the model) for `isModel_of_envModelM`; `Frontend/Capstone.lean` takes
+  `no_proof_of_False_pure` from `Model/IndTier`.
+* **Numbers.**  `proof/` 19 files, +97/−78; `proof/ConRon/Bridge/**` 117 285 → 117 303 lines,
+  `proof/` 459 678 → 459 697.  No new axiom, no `maxHeartbeats` or `grind` limit raised.
+  `Init`, `--verified --jobs=1`, instructions:u, one run each (`bump-con-leche.sh measure`),
+  57 919 accepted by both: master af66f49d 165 373 744 417, this branch 165 373 642 108
+  (−0.000 %: the Rust only changed comments).
+
+Left: `land` waits for the con-leche commit to reach GitHub.
