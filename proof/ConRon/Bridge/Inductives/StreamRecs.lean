@@ -19,7 +19,7 @@ public import ConRon.Arena.Inductives.StreamRecs
 public import ConLeche.Kernel.Inductives.StreamRecs
 import ConLeche.Verify.Cached.BridgeCS3
 import ConLeche.Verify.Inductives.StreamRecsInv
-import ConLeche.Verify.Denote.IndFrame
+import ConLeche.Verify.IndFrame
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Names

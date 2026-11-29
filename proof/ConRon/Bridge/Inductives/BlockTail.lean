@@ -35,7 +35,7 @@ import ConLeche.Verify.Inductives.PositivityInv
 import ConLeche.Verify.Inductives.NestContInv
 import ConLeche.Verify.Inductives.BlockWF
 import ConLeche.Verify.Inductives.BlockInv
-import ConLeche.Verify.Denote.IndFrame
+import ConLeche.Verify.IndFrame
 public import ConRon.Bridge.Inductives.ClassRead
 import ConRon.Bridge.Inductives.BlockShape
 import ConRon.Bridge.Inductives.Positivity

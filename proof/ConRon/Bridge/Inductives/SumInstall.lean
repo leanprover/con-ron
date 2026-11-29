@@ -21,7 +21,7 @@ module
 import ConRon.Bridge.Inductives.StructInstall
 import ConRon.Bridge.Checker.Base
 import ConLeche.Verify.Inductives.DirectInv
-import ConLeche.Verify.Denote.IndFrame
+import ConLeche.Verify.IndFrame
 import ConRon.Bridge.Inductives.FieldTele
 import ConRon.Bridge.Inductives.StructParts
 public import ConRon.Bridge.Inductives.Rel
@@ -41,7 +41,7 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 /-! ## Opened telescopes' variable types -/
 
-/-- con-leche: ConLeche/Verify/Denote/IndFrame.lean:305 openPisAtFvars_typeWScoped —
+/-- con-leche: ConLeche/Verify/IndFrame.lean:304 openPisAtFvars_typeWScoped —
 **an opened telescope's variables carry types scoped at their own frame**. -/
 theorem openers_typeD_WScoped {n off : Nat} {e : ConLeche.Expr} {fvs : List ConLeche.Expr}
     {body : ConLeche.Expr}

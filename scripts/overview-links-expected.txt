@@ -5,26 +5,24 @@
 # or its text changed: re-read the paragraph that cites it, fix the link
 # or the prose, then regenerate.
 
-== con-leche/ConLeche/Model/PureChecker.lean#L30-L39
-    30  /-- **Every stream the checker accepts has a model in every set theory.** -/
-    31  theorem model_exists (V : Type w) [SetTheory V]
-    32      (pins : List NatOpPinSet) (maxNatSize : Nat) (ds : Array Declaration)
-    33      (accepted : (checkDecls .verified pins maxNatSize ds).isOk) :
-    34      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
-    35    cases h : checkDecls .verified pins maxNatSize ds with
-    36    | error e => rw [h] at accepted; cases accepted
-    37    | ok env =>
-    38      obtain ⟨m⟩ := Cached.checkDecls_sound (V := V) h
-    39      exact ⟨_, isModel_of_envModelM m (Cached.checkDecls_recordsStored h)⟩
+== con-leche/ConLeche/Model/PureChecker.lean#L31-L40
+    31  /-- **Every stream the checker accepts has a model in every set theory.** -/
+    32  theorem model_exists (V : Type w) [SetTheory V]
+    33      (pins : List NatOpPinSet) (maxNatSize : Nat) (ds : Array Declaration)
+    34      (accepted : (checkDecls .verified pins maxNatSize ds).isOk) :
+    35      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
+    36    cases h : checkDecls .verified pins maxNatSize ds with
+    37    | error e => rw [h] at accepted; cases accepted
+    38    | ok env =>
+    39      obtain ⟨m⟩ := Cached.checkDecls_sound (V := V) h
+    40      exact isModel_of_envModelS' m (Cached.checkDecls_recordsStored h)
 
-== con-leche/ConLeche/Verify/Cached/MainC.lean#L33-L39
-    33  /-- **Acceptance**: what the fold accepts carries the model. -/
-    34  theorem checkDecls_sound
-    35      {ds : Array Declaration} {env' : Env}
-    36      (h : checkDecls .verified pins maxNatSize ds = .ok env') :
-    37      Nonempty (EnvModelM V env') := by
-    38    obtain ⟨n, fe, r, rfl⟩ := checkDecls_run .verified h
-    39    exact (declsRun_model (V := V) r rfl ConLeche.Model.EnvModelOk.empty).nonempty
+== con-leche/ConLeche/Verify/Cached/MainC.lean#L43-L47
+    43  /-- **Acceptance**: what the fold accepts carries the model. -/
+    44  theorem checkDecls_sound {ds : Array Declaration} {env' : Env}
+    45      (h : checkDecls .verified pins maxNatSize ds = .ok env') :
+    46      Nonempty (EnvModel V env') :=
+    47    (checkDecls_inv h).nonempty
 
 == proof/ConRon/MainTheorem.lean#L112-L115
    112  theorem main_json_model (V : Type w) [ConLeche.SetTheory V] {file : String} {fs : FS}
@@ -478,7 +476,7 @@
     69  2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
     70     `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
     71     fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-    72  3. **con-leche** — `checkDeclsPure_sound_of` turns the pure accept into a model,
+    72  3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
     73     and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
     74  
     75  ## The named hypotheses
@@ -635,7 +633,7 @@
    602      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
    603      (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
    604        (jobStep tier .Verified ipins prepared.decls)) :
-   605      ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) := by
+   605      ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
 
 == proof/ConRon/MainTheorem/Stages.lean#L473-L477
    473  def RustDenotes (ds : alloc.vec.Vec arena.env.IDeclaration) (st : arena.monad.AState)
@@ -768,7 +766,7 @@
    918      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
    919      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
    920        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
-   921      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) :=
+   921      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
 == proof/ConRon/MainTheorem/Stages.lean#L196-L209
    196  structure SnapshotOf {Fs : Type} (inst : frontend.checker_io.CheckerFs Fs) (fsv : Fs)
@@ -830,7 +828,7 @@
   1255      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
   1256      (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
   1257        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
-  1258      ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model V env) := by
+  1258      ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
 
 == proof/ConRon/MainTheorem/Stages.lean#L1281-L1325
   1281  theorem no_False_compare (V : Type w) [ConLeche.SetTheory V]
@@ -879,15 +877,15 @@
   1324        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
   1325      False := by
 
-== proof/ConRon/Bridge/Compare/Model.lean#L69-L76
-    69  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
-    70      (env' : Env) : Prop :=
-    71    (justifiable pd = none ∧
-    72      ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
-    73    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
-    74      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
-    75      ConstantValRun env cv cv.type)
-    76  
+== proof/ConRon/Bridge/Compare/Model.lean#L70-L77
+    70  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
+    71      (env' : Env) : Prop :=
+    72    (justifiable pd = none ∧
+    73      ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
+    74    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
+    75      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
+    76      ConstantValRun env cv cv.type)
+    77  
 
 == proof/ConRon/MainTheorem/Stages.lean#L1535-L1597
   1535  theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
@@ -1010,7 +1008,7 @@
   1655      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
   1656      (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
   1657        (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
-  1658      ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model V env) :=
+  1658      ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
 == proof/ConRon/MainTheorem/Stages.lean#L2214-L2254
   2214  theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
@@ -2989,7 +2987,7 @@
     69  2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
     70     `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
     71     fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-    72  3. **con-leche** — `checkDeclsPure_sound_of` turns the pure accept into a model,
+    72  3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
     73     and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
     74  
     75  ## The named hypotheses

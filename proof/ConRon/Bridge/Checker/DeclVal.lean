@@ -153,7 +153,7 @@ ends in `IFEnv.push` and so concludes `StepOK env' fe' s'`, whose `envWF`
 clause is `EnvWF ⟨c :: env.consts, env.tables⟩` — and *con-leche does not prove that
 `checkDefnVal` preserves `EnvWF`*: `Verify/BridgeWfImp.lean`'s
 `checkDefnVal_wfimp` is about the fuel family, and the model tier takes
-`EnvWF` as a hypothesis (`EnvModelM.toEnvFacts.wf`) rather than
+`EnvWF` as a hypothesis (`EnvModel.wf`) rather than
 re-establishing it.  What it DOES have, in `Verify/EnvWF.lean`, is
 `EnvWF.cons` — so the debt is exactly `ConstWF ⟨c :: env.consts, env.tables⟩ c`, and it is
 one lemma shared by all three arms (`Bridge/Checker/Inv.lean`'s

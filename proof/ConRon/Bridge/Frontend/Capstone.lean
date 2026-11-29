@@ -59,7 +59,7 @@ module
 -- `ConLeche.MainTheorem` imports privately
 import ConLeche.Verify.CheckDeclInv
 import ConLeche.Semantics.Bridge.DeclRun
-import ConLeche.Model.Fold
+import ConLeche.Model.IndTier
 public import ConLeche.SetTheory.Core
 public import ConRon.Bridge.Checker.Inv
 public import ConLeche.Kernel.CheckDecl
