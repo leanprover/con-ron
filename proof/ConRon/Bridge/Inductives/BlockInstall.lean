@@ -30,7 +30,7 @@ public import ConRon.Bridge.Inductives.Positivity
 import ConLeche.Verify.Cached.BlockRunC
 import ConLeche.Verify.BridgeWfImp
 -- `Verify.openPisAtFvars_length`, which no public import re-exports
-import ConLeche.Verify.Denote.IndFrame
+import ConLeche.Verify.IndFrame
 /- `simp only` unfolds the toolchain's monadic list functions (`List.filterM`,
 `List.findM?`, …), whose bodies `Init.Data.List.Control` does not expose. -/
 import all Init.Data.List.Control

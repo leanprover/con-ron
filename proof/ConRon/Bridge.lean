@@ -60,7 +60,7 @@ well-scopedness preservations, the batched clauses of DESIGN §8.6's items
 and the Checker tier takes `Verify/CheckDeclInv.lean`'s `checkDecl_inv`
 and `Verify/EnvWF.lean`'s `EnvWF` (`Bridge/Checker/Inv.lean`).  The pure side
 has had no fuel since con-leche's fuel-free pure tier (task #188): every answer
-is an equation `… = .ok v` at con-leche's least-fixed-point knot.  **`Model/Fold.lean`'s `checkDeclsPure_sound_of`**
+is an equation `… = .ok v` at con-leche's least-fixed-point knot.  **`Model/Fold.lean`'s `checkDeclsPure_inv`**
 comes in with `Bridge/Frontend/Capstone.lean`'s `ConLeche.MainTheorem` import
 and is applied in `ConRon/MainTheorem/Stages.lean`.  Those modules are built in the
 con-leche package, so the cost is loading `olean`s, not elaborating.

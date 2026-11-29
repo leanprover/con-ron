@@ -16,6 +16,7 @@ import ConLeche.Verify.Inductives.IotaRead
 import ConLeche.Verify.Cached.DeclPushes
 import ConLeche.Verify.CheckDeclInv
 import ConLeche.Model.Fold
+import ConLeche.Model.IndTier
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.Install
 
@@ -25,7 +26,7 @@ import ConRon.Bridge.Checker.Install
 con-leche's main theorems reach `IsModel` (`ConLeche/IsModel.lean`) from the CACHED checker's
 accept: the fold's model (`Cached.checkDecls_sound`) and that the fold stores every record it
 read (`Cached.checkDecls_recordsStored`, `Olean.checkDecls_inputStored`), joined by
-`isModel_of_envModelM`.  Theorem 1 ends instead at the PURE fold (`checkDeclsPure`, the pure run
+`isModel_of_envModelS'`.  Theorem 1 ends instead at the PURE fold (`checkDeclsPure`, the pure run
 `PureRun`) and, for a comparison's challenge, at the mixed run (`Compare.MixedRun`).  This file
 states the storing half for those two runs, and the stages' conclusions in con-leche's words:
 
@@ -192,9 +193,9 @@ theorem stages_isModel (V : Type w) [ConLeche.SetTheory V]
   have hpure :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hden hF
   have hrun := PureRun.of_foldlM (pins := pins) _ hpure
-  obtain ⟨m⟩ := ConLeche.Model.checkDeclsPure_sound_of (V := V) (pins := pins) hpure
-  exact ⟨rc, hclR, _, (isModel_of_envModelM m (pureRun_recordsStored hrun)).anti
-    fun _ => constantsOf_preparePrelude⟩
+  obtain ⟨m⟩ := (ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) ConLeche.Model.indTier hpure).nonempty
+  obtain ⟨model, hI⟩ := isModel_of_envModelS' m (pureRun_recordsStored hrun)
+  exact ⟨rc, hclR, model, hI.anti fun _ => constantsOf_preparePrelude⟩
 
 /-- con-leche: ConLeche/Model/IsModelJson.lean:64 compare_json_isModel — **a compared run's
 challenge has a model, at (B)**: the challenge's chunks parse to records that have a model in
@@ -262,7 +263,7 @@ theorem stagesC_isModel (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨m⟩ := Compare.mixed_model (pinsP := pins) V hpure hrun
   obtain ⟨model, hI⟩ : ∃ model, IsModel V model (· ∈ constantsOf
       ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.Cached.sideRecord)) :=
-    ⟨_, isModel_of_envModelM m (mixedRun_recordsStored hrun rfl)⟩
+    isModel_of_envModelS' m (mixedRun_recordsStored hrun rfl)
   have he : (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
       ConLeche.Cached.sideRecord =
       (sideRecords (some Env.empty) (ConLeche.Frontend.preparePrelude preC rcC.decls)).toList := by
@@ -298,12 +299,12 @@ theorem stagesO_isModel (V : Type w) [ConLeche.SetTheory V]
   have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF
   have hrun := PureRun.of_foldlM (pins := pins) _ hpure
-  obtain ⟨m⟩ := ConLeche.Model.checkDeclsPure_sound_of (V := V) (pins := pins) hpure
-  exact ⟨_, isModel_of_envModelM m (inputStored_of_covered hcov (pre := preC) (used := usedC)
+  obtain ⟨m⟩ := (ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) ConLeche.Model.indTier hpure).nonempty
+  exact isModel_of_envModelS' m (inputStored_of_covered hcov (pre := preC) (used := usedC)
     (g := fillDecl (fillRef (valueOf sp F valuesP))) (pureRun_recordsStored hrun)
     (fun d hd => List.mem_map_of_mem (Array.mem_toList_iff.mpr hd)) hrun.basisNamesOk
     (fillDecl_basisNamesOk _) (fun d c hc => ⟨c, (fillDecl_constants _ d).symm ▸ hc,
-      StoredAs.refl c⟩))⟩
+      StoredAs.refl c⟩))
 
 /-- con-leche: ConLeche/Model/IsModelCompare.lean:31 compare_isModel — **a compared `--olean`
 run's challenge closure has a model, at (B), on every snapshot that agrees with the run's under
@@ -383,6 +384,6 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
         (by rw [fillDecl_constants]; exact covers_stmt (constants_sideRecord _)))
   intro fs' hag
   rw [← closureConstants_local hag]
-  exact ⟨_, isModel_of_envModelM m hstored⟩
+  exact isModel_of_envModelS' m hstored
 
 end ConRon.Bridge

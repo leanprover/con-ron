@@ -69,7 +69,7 @@ The proof:
 2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
    `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
    fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-3. **con-leche** — `checkDeclsPure_sound_of` turns the pure accept into a model,
+3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
    and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
 
 ## The named hypotheses
@@ -602,7 +602,7 @@ theorem model_exists (V : Type w) [ConLeche.SetTheory V]
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
       (jobStep tier .Verified ipins prepared.decls)) :
-    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) := by
+    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   -- Theorem 1's two tier specs, discharged
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel :=
@@ -614,7 +614,7 @@ theorem model_exists (V : Type w) [ConLeche.SetTheory V]
       (poolAccepts_intro h6 h7 h8)
   obtain ⟨hwfF, dsP, hden, ⟨hmod⟩⟩ := ConRon.Bridge.stages_model V hk hind hA hB hC hD hE hF
   exact ⟨_, ⟨sF, dsP, hrelF.of₀ hwfF, by simpa using hden, rfl⟩,
-    ⟨ConLeche.Model.Model.ofEnvModelM hmod⟩⟩
+    ⟨hmod⟩⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:116 no_False_declaration — **A FILE THAT DECLARES A
 THEOREM OF TYPE `False` IS REJECTED BY THE RUST CHECKER**: the binary's calls (§4's table)
@@ -691,7 +691,7 @@ theorem model_exists_embedded (V : Type w) [ConLeche.SetTheory V]
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
       (jobStep tier .Verified ipins prepared.decls)) :
-    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) :=
+    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
   have ⟨_, hdec⟩ := decode_of_decode_embedded hpins
   model_exists V h1 h2 hreads h3 h4 hdec h5 h6 h7 h8
 
@@ -786,7 +786,7 @@ theorem no_False_oleans_of (hT2 : ReadOleansRefines)
   exact ConRon.Bridge.stagesO_no_False V hkc hind (pins := ConRon.Refine.absPins pins) hcl hv
     hmem hk hty hA hB hR hC hD hE hF
 
-/-- con-leche: ConLeche/Model/Fold.lean:306 checkDeclsPure_sound_of — **the environment of
+/-- con-leche: ConLeche/Model/Fold.lean:821 checkDeclsPure_inv — **the environment of
 every stream the Rust checker's `--olean` accepts has a model**, in every set theory, on a
 snapshot of the files: the records' stream with each theorem's reference replaced by a value
 (`RustDenotesFilled`).  `hT2` as in `no_False_oleans_of`.  Upstream states no model theorem
@@ -821,7 +821,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
-    ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) := by
+    ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hkc : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel :=
     ConRon.Bridge.CoreSpec.of_core
@@ -834,7 +834,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
     ConRon.Bridge.stagesO_model V hkc hind (F := F) (pins := ConRon.Refine.absPins pins)
       hA hB hR hC hD hE hF
   exact ⟨_, ⟨sF, dsP, val, hrelF.of₀ hwfF, by simpa using hden, rfl⟩,
-    ⟨ConLeche.Model.Model.ofEnvModelM hmod⟩⟩
+    ⟨hmod⟩⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:166 main_oleans_no_False — **A CLOSURE THE RUST
 CHECKER'S `--olean` ACCEPTS HOLDS NO PROOF OF `False`**: if a module of the import closure of
@@ -884,7 +884,7 @@ theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
   no_False_oleans_of read_oleans_refines V hcl hv hmem hk hty h1 h2 hroots hsnap h3 h4 hpins
     h5 h6 h7 h8
 
-/-- con-leche: ConLeche/Model/Fold.lean:306 checkDeclsPure_sound_of — **the environment of
+/-- con-leche: ConLeche/Model/Fold.lean:821 checkDeclsPure_inv — **the environment of
 every stream the Rust checker's `--olean` accepts has a model**, in every set theory, on a
 snapshot of the files (`hsnap`).
 
@@ -918,7 +918,7 @@ theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
-    ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) :=
+    ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
   model_exists_oleans_of read_oleans_refines V h1 h2 hroots hsnap h3 h4 hpins h5 h6 h7 h8
 
 end Headline
@@ -1255,7 +1255,7 @@ theorem model_exists_compare (V : Type w) [ConLeche.SetTheory V]
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
       (jobStepSol tierC .Verified ipins (some sol) recsC)) :
-    ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model V env) := by
+    ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel :=
     ConRon.Bridge.CoreSpec.of_core
@@ -1266,11 +1266,11 @@ theorem model_exists_compare (V : Type w) [ConLeche.SetTheory V]
     rust_stages_compare hpins rfl hest hst0 h1 h2 hreadsC hreadsS h3 h3S hdup
       (prepare_prelude_of_prepare_d h4S) h5 (poolAccepts_intro h6S h7S h8S)
       (prepare_prelude_of_prepare_d h4) hside hsol (poolAcceptsSol_intro h6 h7 h8)
-  obtain ⟨hwfH, rcC, preCU, dsP, -, -, hden, ⟨hmod⟩⟩ :=
+  obtain ⟨hwfH, rcC, preCU, dsP, -, -, hden, ⟨hmod⟩, -⟩ :=
     ConRon.Bridge.stagesC_model V hk hind hA hB hC hCS hD hE hF hG
       hH hI
   exact ⟨_, ⟨sH, dsP, hrelH.of₀ hwfH, hden, rfl⟩,
-    ⟨ConLeche.Model.Model.ofEnvModelM hmod⟩⟩
+    ⟨hmod⟩⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **A COMPARISON WHOSE
 CHALLENGE FILE DECLARES A THEOREM OF TYPE `False` IS REJECTED**: the binary's calls on
@@ -1513,7 +1513,7 @@ theorem model_exists_oleans_compare_of (hT2 : ReadOleansRefines)
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
       (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
-    ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model V env) := by
+    ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hkc : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel :=
     ConRon.Bridge.CoreSpec.of_core
@@ -1528,7 +1528,7 @@ theorem model_exists_oleans_compare_of (hT2 : ReadOleansRefines)
     ConRon.Bridge.stagesOC_model V hkc hind rfl rfl (pins := ConRon.Refine.absPins pins)
       hA hB hRC hRS hC hD hH hCS hDS hE hF hSd hI
   exact ⟨_, ⟨sH, dsP, val, hrelH.of₀ hwfH, hden, rfl⟩,
-    ⟨ConLeche.Model.Model.ofEnvModelM hmod⟩⟩
+    ⟨hmod⟩⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — `no_False_oleans_compare_of`
 at the reader's Theorem 2, `read_oleans_refines`. -/
@@ -1655,7 +1655,7 @@ theorem model_exists_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : Con
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
       (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
-    ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model V env) :=
+    ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
   model_exists_oleans_compare_of read_oleans_refines V h1 h2 hwfC hwfS hnC hnS hsnap hrC hrS h3
     hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol h6 h7 h8
 

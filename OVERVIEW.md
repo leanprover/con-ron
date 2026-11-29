@@ -439,7 +439,7 @@ of it is one of the model's is §3.1.
    `checkDeclsPure`);
 3. **con-leche**: `MainTheorem/Conclusions.lean` turns the pure accept into
    the conclusion in con-leche's words, with con-leche's own theorems
-   (`checkDeclsPure_sound_of`, `model_exists`, `closure_sees_isModel`, …).
+   (`checkDeclsPure_inv`, `model_exists`, `closure_sees_isModel`, …).
 
 The theorems are **partial correctness**.  The Rust has one error kind
 con-leche does not, `Native` (§6.5), raised at resource limits such as a full
@@ -491,7 +491,7 @@ accepting.  `model_exists`
 takes the same premises without `hfalse` and concludes
 
 ```lean
-    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env)
+    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env)
 ```
 
 where
@@ -643,7 +643,7 @@ The conclusions are about the challenge alone, as con-leche's
 `main_compare_json_model`: `model_exists_compare` concludes
 
 ```lean
-    ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model V env)
+    ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env)
 ```
 
 where `recsC` are the records the challenge's check phase checks (`C`'s
@@ -655,7 +655,7 @@ call; nothing is concluded about `S`.
 con-leche proves the soundness of a comparison over its cached fold.  Theorem
 1 relates the twin to con-leche's pure fold, so the challenge's accept is
 stated as a *mixed run*
-([`Compare.MixedStep`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Model.lean#L69-L76)):
+([`Compare.MixedStep`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Model.lean#L70-L77)):
 each record either a pure `checkDecl` step, or the justification route as
 con-leche's `checkRecordC_justified_run` reads it (the statement justified,
 its type's front door, the reserved names' check, its axiom pushed).
@@ -1395,7 +1395,7 @@ contains no new mathematics, only glue:
    `Arena.pooledAccepts_bridge`, so con-leche's pure fold accepts the denoted
    stream at `streamEnv` of it.  Theorem 1 also supplies the one twin-side fact
    the headline relation needs: `StoreWF` of the final twin store.
-3. **con-leche**: `checkDeclsPure_sound_of` turns the pure accept into a
+3. **con-leche**: `checkDeclsPure_inv` turns the pure accept into a
    model, and `no_proof_of_False_pure` rules out the `False` theorem.
 
 ### 7.7 The leaf tier

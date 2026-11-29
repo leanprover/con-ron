@@ -40,7 +40,7 @@ Theorem 1 is an implication out of `= .ok …`.
 ## Why the pure side is an equation
 
 DESIGN §8.2: the bridge delivers `ConLeche.checkDecl .verified (pureOps .verified) … = .ok …`,
-and `checkDeclsPure_sound_of` consumes it.  Until con-leche's fuel-free pure tier
+and `checkDeclsPure_inv` consumes it.  Until con-leche's fuel-free pure tier
 the answer relations carried an `∃ F`, merged by `max` and fuel monotonicity
 wherever a walk combined two answers; now an answer is the equation
 `op d e = .ok v` and two answers combine by rewriting.  A cache row is used at
