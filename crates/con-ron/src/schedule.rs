@@ -110,7 +110,7 @@ fn stack_hint(m: &str, stack_kb: Option<u64>) -> String {
     )
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:132-142 spawnW
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:125-135 spawnW
 /// **One worker, start to end**: `app` at `args`, `LEAN_STACK_SIZE_KB` set where
 /// `stack_kb` is given, stdin closed, stdout read and dropped, stderr read whole;
 /// killed after `timeout_s` seconds where that is not 0 (the verdict `timeout`).
@@ -179,7 +179,7 @@ fn finish_text(done: usize, total: usize, ms: u128, w: &str, m: &str) -> String 
     format!("[{}/{}]  t={:>7}s  {}{}", done, total, crate::driver::ms_secs(ms), mark, m)
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:217-591 run
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:210-584 run
 /// **The workers**: `work[i]` is the module `i` of the start order (its
 /// spelling for the lines, its worker's arguments), run by `jobs` threads, each
 /// taking the next unstarted module.  Each one's verdict and stderr, by index.
@@ -218,7 +218,7 @@ pub fn run(app: &str, work: &[(String, Vec<String>)], jobs: u64, stack_kb: Optio
     res
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:593-616 summary
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:586-609 summary
 /// **The run's verdict**, the modules `mods` in the graph's order with their
 /// verdicts and stderr: each failing one's verdict and last stderr line on
 /// stderr (the stack hint after a `stack`), then 0 and the accept line where

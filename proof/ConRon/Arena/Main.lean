@@ -943,7 +943,7 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
 /-- con-leche: ConLeche/Driver/Schedule.lean:56-111 scheduleG
-con-leche: ConLeche/Driver/Schedule/Run.lean:637-647 printCommands
+con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
 root's closure by the graph check and the commands that check it, on stdout, the modules in the
