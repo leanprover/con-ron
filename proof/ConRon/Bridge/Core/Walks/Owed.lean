@@ -64,7 +64,6 @@ the conclusion is an equation between the arena's answer and con-leche's.
 module
 
 public import ConRon.Bridge.Core.Walks.Spec
-import ConRon.Bridge.Core.Walks.Mono
 public import ConRon.Bridge.Grind
 public import ConRon.Bridge.Core.Knot
 public import ConLeche.Verify.Knot
@@ -96,57 +95,57 @@ it has just INTERNED, so it needs the §0 answer shape of that rule. -/
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the comparand's
 head is a λ, a `let` or a loose variable (not `ioNeutral`), so there is no
 certificate. -/
-theorem etaCertFueled_notNeutral {F d : Nat} {t x y : Expr}
+theorem etaCertP_notNeutral {d : Nat} {t x y : Expr}
     (hn : y.ioNeutral = false) :
-    ConLeche.etaCertFueled mode eager env F d t x y = .ok false := by
-  simp only [ConLeche.etaCertFueled, ConLeche.etaCert, hn]
+    ConLeche.etaCert mode (ConLeche.pureFns mode eager env) env d t x y = .ok false := by
+  simp only [ConLeche.etaCert, hn]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the comparand's
 type does not reduce to a ∀, so there is nothing to η-expand against. -/
-theorem etaCertFueled_nf {F d : Nat} {t x y : Expr} {tb w : Expr}
+theorem etaCertP_nf {d : Nat} {t x y : Expr} {tb w : Expr}
     (hn : y.ioNeutral = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h2 : ConLeche.whnf mode eager env F d tb = .ok w)
+    (h1 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h2 : ConLeche.whnf mode eager env d tb = .ok w)
     (hw : ∀ p q, w ≠ .forallE p q) :
-    ConLeche.etaCertFueled mode eager env F d t x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h1
-  have e2 : (ConLeche.pureFns mode eager env F).whnf d tb = .ok w := h2
-  simp only [ConLeche.etaCertFueled, ConLeche.etaCert, hn, e1, e2, bind,
+    ConLeche.etaCert mode (ConLeche.pureFns mode eager env) env d t x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d tb = .ok w := h2
+  simp only [ConLeche.etaCert, hn, e1, e2, bind,
     Except.bind, Bool.not_true, Bool.false_eq_true, ite_false]
   cases w <;> first | rfl | exact absurd rfl (hw _ _)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the ∀'s domain
 is not the λ's. -/
-theorem etaCertFueled_dom {F d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
+theorem etaCertP_dom {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
     (hn : y.ioNeutral = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h2 : ConLeche.whnf mode eager env F d tb = .ok (.forallE ty₂ bd₂))
-    (h3 : ConLeche.isDefEqCore mode eager env F d ty₂ t = .ok false) :
-    ConLeche.etaCertFueled mode eager env F d t x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h1
-  have e2 : (ConLeche.pureFns mode eager env F).whnf d tb = .ok (.forallE ty₂ bd₂) := h2
-  have e3 : (ConLeche.pureFns mode eager env F).defeq d ty₂ t = .ok false := h3
-  simp only [ConLeche.etaCertFueled, ConLeche.etaCert, hn, e1, e2, e3, bind,
+    (h1 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h2 : ConLeche.whnf mode eager env d tb = .ok (.forallE ty₂ bd₂))
+    (h3 : ConLeche.isDefEqCore mode eager env d ty₂ t = .ok false) :
+    ConLeche.etaCert mode (ConLeche.pureFns mode eager env) env d t x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d tb = .ok (.forallE ty₂ bd₂) := h2
+  have e3 : (ConLeche.pureFns mode eager env).defeq d ty₂ t = .ok false := h3
+  simp only [ConLeche.etaCert, hn, e1, e2, e3, bind,
     Except.bind, Bool.not_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:461-484 etaCert — the domains
 agree and the bodies do not. -/
-theorem etaCertFueled_body {F d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
+theorem etaCertP_body {d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
     (hn : y.ioNeutral = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h2 : ConLeche.whnf mode eager env F d tb = .ok (.forallE ty₂ bd₂))
-    (h3 : ConLeche.isDefEqCore mode eager env F d ty₂ t = .ok true)
-    (h4 : ConLeche.isDefEqCore mode eager env F (d + 1)
+    (h1 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h2 : ConLeche.whnf mode eager env d tb = .ok (.forallE ty₂ bd₂))
+    (h3 : ConLeche.isDefEqCore mode eager env d ty₂ t = .ok true)
+    (h4 : ConLeche.isDefEqCore mode eager env (d + 1)
       (x.instantiate1 (.fvar d t)) (.app y (.fvar d t)) = .ok false) :
-    ConLeche.etaCertFueled mode eager env F d t x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h1
-  have e2 : (ConLeche.pureFns mode eager env F).whnf d tb = .ok (.forallE ty₂ bd₂) := h2
-  have e3 : (ConLeche.pureFns mode eager env F).defeq d ty₂ t = .ok true := h3
-  have e4 : (ConLeche.pureFns mode eager env F).defeq (d + 1)
+    ConLeche.etaCert mode (ConLeche.pureFns mode eager env) env d t x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d tb = .ok (.forallE ty₂ bd₂) := h2
+  have e3 : (ConLeche.pureFns mode eager env).defeq d ty₂ t = .ok true := h3
+  have e4 : (ConLeche.pureFns mode eager env).defeq (d + 1)
       (x.instantiate1 (.fvar d t)) (.app y (.fvar d t)) = .ok false := h4
-  simp only [ConLeche.etaCertFueled, ConLeche.etaCert, hn, e1, e2, e3, e4, bind,
+  simp only [ConLeche.etaCert, hn, e1, e2, e3, e4, bind,
     Except.bind, Bool.not_true, Bool.false_eq_true, ite_false, ite_true]
   rfl
 
@@ -154,29 +153,29 @@ theorem etaCertFueled_body {F d : Nat} {t x y : Expr} {tb ty₂ bd₂ : Expr}
 certificate**: the domains and the opened bodies agree,
 and the verdict is the λ/η tax's — the λ body's FULL-grade type against the
 ∀'s codomain, both at the fresh variable (con-leche's task #342, T2). -/
-theorem etaCertFueled_tax {F d : Nat} {t x y : Expr} {tb ty₂ bd₂ t₁ : Expr}
+theorem etaCertP_tax {d : Nat} {t x y : Expr} {tb ty₂ bd₂ t₁ : Expr}
     {r : Bool}
     (hn : y.ioNeutral = true)
-    (h1 : ConLeche.inferTypeIO .verified eager env F d y = .ok tb)
-    (h2 : ConLeche.whnf .verified eager env F d tb = .ok (.forallE ty₂ bd₂))
-    (h3 : ConLeche.isDefEqCore .verified eager env F d ty₂ t = .ok true)
-    (h4 : ConLeche.isDefEqCore .verified eager env F (d + 1)
+    (h1 : ConLeche.inferTypeIO .verified eager env d y = .ok tb)
+    (h2 : ConLeche.whnf .verified eager env d tb = .ok (.forallE ty₂ bd₂))
+    (h3 : ConLeche.isDefEqCore .verified eager env d ty₂ t = .ok true)
+    (h4 : ConLeche.isDefEqCore .verified eager env (d + 1)
       (x.instantiate1 (.fvar d t)) (.app y (.fvar d t)) = .ok true)
-    (h5 : ConLeche.inferTypeCore .verified eager env F (d + 1)
+    (h5 : ConLeche.inferTypeCore .verified eager env (d + 1)
       (x.instantiate1 (.fvar d t)) = .ok t₁)
-    (h6 : ConLeche.isDefEqCore .verified eager env F (d + 1) t₁
+    (h6 : ConLeche.isDefEqCore .verified eager env (d + 1) t₁
       (bd₂.instantiate1 (.fvar d t)) = .ok r) :
-    ConLeche.etaCertFueled .verified eager env F d t x y = .ok r := by
-  have e1 : (ConLeche.pureFns .verified eager env F).inferIO d y = .ok tb := h1
-  have e2 : (ConLeche.pureFns .verified eager env F).whnf d tb = .ok (.forallE ty₂ bd₂) := h2
-  have e3 : (ConLeche.pureFns .verified eager env F).defeq d ty₂ t = .ok true := h3
-  have e4 : (ConLeche.pureFns .verified eager env F).defeq (d + 1)
+    ConLeche.etaCert .verified (ConLeche.pureFns .verified eager env) env d t x y = .ok r := by
+  have e1 : (ConLeche.pureFns .verified eager env).inferIO d y = .ok tb := h1
+  have e2 : (ConLeche.pureFns .verified eager env).whnf d tb = .ok (.forallE ty₂ bd₂) := h2
+  have e3 : (ConLeche.pureFns .verified eager env).defeq d ty₂ t = .ok true := h3
+  have e4 : (ConLeche.pureFns .verified eager env).defeq (d + 1)
       (x.instantiate1 (.fvar d t)) (.app y (.fvar d t)) = .ok true := h4
-  have e5 : (ConLeche.pureFns .verified eager env F).infer (d + 1)
+  have e5 : (ConLeche.pureFns .verified eager env).infer (d + 1)
       (x.instantiate1 (.fvar d t)) = .ok t₁ := h5
-  have e6 : (ConLeche.pureFns .verified eager env F).defeq (d + 1) t₁
+  have e6 : (ConLeche.pureFns .verified eager env).defeq (d + 1) t₁
       (bd₂.instantiate1 (.fvar d t)) = .ok r := h6
-  simp only [ConLeche.etaCertFueled, ConLeche.etaCert, hn, e1, e2, e3, e4, e5,
+  simp only [ConLeche.etaCert, hn, e1, e2, e3, e4, e5,
     e6, CheckMode.verifiedChecks, bind, Except.bind, Bool.not_true, Bool.false_eq_true, ite_false,
     ite_true]
   cases r <;> rfl
@@ -194,26 +193,25 @@ induction hypothesis goes into `vcgen`'s list instantiated at them, and
 `defEqList_spec` are both stated over `defEqList_specA`. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the heads
-agree, so the verdict is the tails'.  **At ONE fuel**: the caller merges the
-head's and the tail's with `isDefEqCore_mono` and `defEqListFueled_mono`. -/
-theorem defEqListFueled_cons_true {F d : Nat} {x y : Expr}
+agree, so the verdict is the tails'. -/
+theorem defEqListP_cons_true {d : Nat} {x y : Expr}
     {xs ys : List Expr} {r : Bool}
-    (h : ConLeche.isDefEqCore mode eager env F d x y = .ok true)
-    (ht : ConLeche.defEqListFueled mode eager env F d xs ys = .ok r) :
-    ConLeche.defEqListFueled mode eager env F d (x :: xs) (y :: ys) = .ok r := by
-  have hd : (ConLeche.pureFns mode eager env F).defeq d x y = .ok true := h
-  simp only [ConLeche.defEqListFueled, ConLeche.defEqList, hd, bind,
+    (h : ConLeche.isDefEqCore mode eager env d x y = .ok true)
+    (ht : ConLeche.defEqList (ConLeche.pureFns mode eager env) env d xs ys = .ok r) :
+    ConLeche.defEqList (ConLeche.pureFns mode eager env) env d (x :: xs) (y :: ys) = .ok r := by
+  have hd : (ConLeche.pureFns mode eager env).defeq d x y = .ok true := h
+  simp only [ConLeche.defEqList, hd, bind,
     Except.bind, ite_true]
   exact ht
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the heads
 disagree, so the spines do. -/
-theorem defEqListFueled_cons_false {F d : Nat} {x y : Expr}
+theorem defEqListP_cons_false {d : Nat} {x y : Expr}
     {xs ys : List Expr}
-    (h : ConLeche.isDefEqCore mode eager env F d x y = .ok false) :
-    ConLeche.defEqListFueled mode eager env F d (x :: xs) (y :: ys) = .ok false := by
-  have hd : (ConLeche.pureFns mode eager env F).defeq d x y = .ok false := h
-  simp only [ConLeche.defEqListFueled, ConLeche.defEqList, hd, bind,
+    (h : ConLeche.isDefEqCore mode eager env d x y = .ok false) :
+    ConLeche.defEqList (ConLeche.pureFns mode eager env) env d (x :: xs) (y :: ys) = .ok false := by
+  have hd : (ConLeche.pureFns mode eager env).defeq d x y = .ok false := h
+  simp only [ConLeche.defEqList, hd, bind,
     Except.bind]
   rfl
 
@@ -228,44 +226,39 @@ statements are the same propositions (`defEqListOp` unfolds to the `fun`). -/
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — con-leche's
 walk at a pair of argument lists, as a fuelled run (an atom for `grind`). -/
 @[expose] def defEqListOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (xs ys : List Expr) :
-    Nat → CheckM Bool :=
-  fun F => ConLeche.defEqListFueled mode eager env F d xs ys
+    CheckM Bool :=
+  ConLeche.defEqList (ConLeche.pureFns mode eager env) env d xs ys
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the two empty
 lists (at any fuel). -/
 theorem defEqList_nil_nil_sim {d : Nat} :
     SimBOp (defEqListOp mode eager env d [] []) true :=
-  ⟨0, rfl⟩
+  rfl
 grind_pattern [bridge_grind] defEqList_nil_nil_sim => defEqListOp mode eager env d [] []
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — lists of
 different lengths, the left one empty. -/
 theorem defEqList_nil_cons_sim {d : Nat} {y : Expr} {ys : List Expr} :
     SimBOp (defEqListOp mode eager env d [] (y :: ys)) false :=
-  ⟨0, rfl⟩
+  rfl
 grind_pattern [bridge_grind] defEqList_nil_cons_sim => defEqListOp mode eager env d [] (y :: ys)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — lists of
 different lengths, the right one empty. -/
 theorem defEqList_cons_nil_sim {d : Nat} {x : Expr} {xs : List Expr} :
     SimBOp (defEqListOp mode eager env d (x :: xs) []) false :=
-  ⟨0, rfl⟩
+  rfl
 grind_pattern [bridge_grind] defEqList_cons_nil_sim => defEqListOp mode eager env d (x :: xs) []
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — the cons/cons
-arm, heads agreeing: the verdict is the tails', the head's and the tail's
-fuels merged (`isDefEqCore_mono`, `defEqListFueled_mono`).  Both premises are
+arm, heads agreeing: the verdict is the tails'.  Both premises are
 the callees' answer atoms. -/
 theorem defEqList_cons_true_sim {d : Nat} {x y : Expr}
     {xs ys : List Expr} {r : Bool}
     (h : SimV (ConLeche.isDefEqCore mode eager env) d x y true)
     (ht : SimBOp (defEqListOp mode eager env d xs ys) r) :
     SimBOp (defEqListOp mode eager env d (x :: xs) (y :: ys)) r :=
-  let ⟨F₁, h⟩ := h
-  let ⟨F₂, ht⟩ := ht
-  ⟨max F₁ F₂, defEqListFueled_cons_true
-    (ConLeche.isDefEqCore_mono (Nat.le_max_left _ _) h)
-    (defEqListFueled_mono (Nat.le_max_right _ _) ht)⟩
+  defEqListP_cons_true h ht
 grind_pattern [bridge_grind] defEqList_cons_true_sim =>
   SimV (ConLeche.isDefEqCore mode eager env) d x y true, SimBOp (defEqListOp mode eager env d xs ys) r
 
@@ -274,8 +267,7 @@ disagree: so do the spines. -/
 theorem defEqList_cons_false_sim {d : Nat} {x y : Expr} {xs ys : List Expr}
     (h : SimV (ConLeche.isDefEqCore mode eager env) d x y false) :
     SimBOp (defEqListOp mode eager env d (x :: xs) (y :: ys)) false :=
-  let ⟨F, h⟩ := h
-  ⟨F, defEqListFueled_cons_false h⟩
+  defEqListP_cons_false h
 grind_pattern [bridge_grind] defEqList_cons_false_sim =>
   SimV (ConLeche.isDefEqCore mode eager env) d x y false, defEqListOp mode eager env d (x :: xs) (y :: ys)
 
@@ -339,7 +331,7 @@ theorem defEqList_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (d : Nat) 
           s'.pins = s₀.pins ∧
           ∀ xs ys, Frontend.denoteEList s₀.store as = some xs →
             Frontend.denoteEList s₀.store bs = some ys →
-            SimBOp (fun F => ConLeche.defEqListFueled .verified eager env F d xs ys) r; ⊤⦄ := by
+            SimBOp (ConLeche.defEqList (ConLeche.pureFns .verified eager env) env d xs ys) r; ⊤⦄ := by
   intro as bs s₀ hok ⟨xs, hxs, hwx⟩ ⟨ys, hys, hwy⟩
   -- the answer over `defEqListOp` (the same proposition)
   show ⦃fun s => s = s₀⦄ ConRon.Arena.defEqList (coreKnot .verified eager fe id fuel) fe d as bs
@@ -353,10 +345,9 @@ theorem defEqList_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel) (d : Nat) 
 
 /-- con-leche: ConLeche/Kernel/Core.lean:245-254 defEqList — **THEOREM 1 for
 `defEqList`**: pairwise definitional equality of two argument vectors.
-It is `defEqList_specA`, whose answer is the same proposition; the cons
-arm's fuel is the `max F₁ F₂` of the head's and the tail's, merged by
-con-leche's own `isDefEqCore_mono` and `Walks/Mono.lean`'s
-`defEqListFueled_mono`. -/
+It is `defEqList_specA`, whose answer is the same proposition.  (Until
+con-leche's fuel-free pure tier the cons arm merged the head's and the tail's
+fuels by `max` and two monotonicity lifts.) -/
 theorem defEqList_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (as bs : List EIdx) (xs ys : List Expr)
     (hok : CheckOK eager env fe s₀)
@@ -367,7 +358,7 @@ theorem defEqList_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       ConRon.Arena.defEqList (coreKnot .verified eager fe id fuel) fe d as bs
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.defEqListFueled .verified eager env F d xs ys)
+        SimBOp (ConLeche.defEqList (ConLeche.pureFns .verified eager env) env d xs ys)
           r; ⊤⦄ :=
   defEqList_specA hsim d as bs xs ys s₀ hok hda hdb hwa hwb
 
@@ -379,10 +370,10 @@ pure-side step equation. -/
 section Census
 
 #print axioms denoteEList_cons_inv
-#print axioms defEqListFueled_cons_true
+#print axioms defEqListP_cons_true
 #print axioms defEqList_go
 #print axioms defEqList_spec
-#print axioms etaCertFueled_tax
+#print axioms etaCertP_tax
 
 end Census
 

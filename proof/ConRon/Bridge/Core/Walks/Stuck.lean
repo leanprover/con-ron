@@ -50,7 +50,6 @@ import ConRon.Bridge.Core.Walks.Proj
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.Owed
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.InferLemmas
 public import ConLeche.Verify.EnvWF
@@ -80,24 +79,24 @@ grind_pattern [bridge_grind] DenWS.isSome => DenWS d o
 /-- con-leche: ConLeche/Kernel/Core.lean:413-425 structEtaCert — its answer at
 two subjects. -/
 @[expose] def EtaCertE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.structEtaCertFueled mode eager env F d x y) r
+  SimBOp (ConLeche.structEtaCert (ConLeche.pureFns mode eager env) env d x y) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:376-448 structEtaCertWith — its
 answer at the two subjects and the stuck side's whnf'd type. -/
 def EtaWithE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y w : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.structEtaCertWithFueled mode eager env F d x y w) r
+  SimBOp (ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:431-455 structUnitCert — its answer. -/
 @[expose] def UnitCertE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.structUnitCertFueled mode eager env F d x y) r
+  SimBOp (ConLeche.structUnitCert (ConLeche.pureFns mode eager env) env d x y) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:298-312 proofIrrel — its answer. -/
 @[expose] def PIrrelE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.proofIrrelFueled mode eager env F d x y) r
+  SimBOp (ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d x y) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:487-492 stuckIrrel — its answer. -/
 @[expose] def StuckE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.stuckIrrelFueled mode eager env F d x y) r
+  SimBOp (ConLeche.stuckIrrel mode (ConLeche.pureFns mode eager env) env d x y) r
 
 /-! ## 1. Index and rule-list facts -/
 
@@ -135,62 +134,62 @@ theorem denoteRules_len {st : EStore} :
 
 /-- con-leche: ConLeche/Kernel/Core.lean:327-341 proofIrrel — the first side's
 type's type is not a sort. -/
-theorem proofIrrel_nosort_a {F d : Nat} {x y ta tta w : Expr}
-    (h1 : ConLeche.inferTypeIO mode eager env F d x = .ok ta)
-    (h3 : ConLeche.inferTypeIO mode eager env F d ta = .ok tta)
-    (h4 : ConLeche.whnf mode eager env F d tta = .ok w)
+theorem proofIrrel_nosort_a {d : Nat} {x y ta tta w : Expr}
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
+    (h3 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
+    (h4 : ConLeche.whnf mode eager env d tta = .ok w)
     (hw : ∀ l, w ≠ .sort l) :
-    ConLeche.proofIrrelFueled mode eager env F d x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok ta := h1
-  have e3 : (ConLeche.pureFns mode eager env F).inferIO d ta = .ok tta := h3
-  have e4 : (ConLeche.pureFns mode eager env F).whnf d tta = .ok w := h4
-  simp only [ConLeche.proofIrrelFueled, ConLeche.proofIrrel, e1, e3, e4,
+    ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
+  have e3 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h3
+  have e4 : (ConLeche.pureFns mode eager env).whnf d tta = .ok w := h4
+  simp only [ConLeche.proofIrrel, e1, e3, e4,
     bind, Except.bind]
   try (cases w <;> first | rfl | exact absurd rfl (hw _))
 
 /-- con-leche: ConLeche/Kernel/Core.lean:327-341 proofIrrel — the first side
 is a sort, the second side's type's type is not. -/
-theorem proofIrrel_nosort_b {F d : Nat} {x y ta tta tb ttb w : Expr}
+theorem proofIrrel_nosort_b {d : Nat} {x y ta tta tb ttb w : Expr}
     {uT : Level} {okA : Bool}
-    (h1 : ConLeche.inferTypeIO mode eager env F d x = .ok ta)
-    (h3 : ConLeche.inferTypeIO mode eager env F d ta = .ok tta)
-    (h4 : ConLeche.whnf mode eager env F d tta = .ok (.sort uT))
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
+    (h3 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
+    (h4 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
     (h5 : Level.isEquiv uT Level.zero = some okA)
-    (h6 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h7 : ConLeche.inferTypeIO mode eager env F d tb = .ok ttb)
-    (h8 : ConLeche.whnf mode eager env F d ttb = .ok w)
+    (h6 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h7 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
+    (h8 : ConLeche.whnf mode eager env d ttb = .ok w)
     (hw : ∀ l, w ≠ .sort l) :
-    ConLeche.proofIrrelFueled mode eager env F d x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok ta := h1
-  have e3 : (ConLeche.pureFns mode eager env F).inferIO d ta = .ok tta := h3
-  have e4 : (ConLeche.pureFns mode eager env F).whnf d tta = .ok (.sort uT) := h4
-  have e6 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h6
-  have e7 : (ConLeche.pureFns mode eager env F).inferIO d tb = .ok ttb := h7
-  have e8 : (ConLeche.pureFns mode eager env F).whnf d ttb = .ok w := h8
-  simp only [ConLeche.proofIrrelFueled, ConLeche.proofIrrel, e1, e3, e4,
+    ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d x y = .ok false := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
+  have e3 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h3
+  have e4 : (ConLeche.pureFns mode eager env).whnf d tta = .ok (.sort uT) := h4
+  have e6 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h6
+  have e7 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h7
+  have e8 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok w := h8
+  simp only [ConLeche.proofIrrel, e1, e3, e4,
     bind, Except.bind, ConLeche.liftFueled, h5, e6, e7, e8, pure, Except.pure]
   try (cases w <;> first | rfl | exact absurd rfl (hw _))
 
 /-- con-leche: ConLeche/Kernel/Core.lean:327-341 proofIrrel — both sides'
 types' types are sorts: the verdict is the two level comparisons. -/
-theorem proofIrrel_sorts {F d : Nat} {x y ta tta tb ttb : Expr}
+theorem proofIrrel_sorts {d : Nat} {x y ta tta tb ttb : Expr}
     {uT vT : Level} {okA okB : Bool}
-    (h1 : ConLeche.inferTypeIO mode eager env F d x = .ok ta)
-    (h3 : ConLeche.inferTypeIO mode eager env F d ta = .ok tta)
-    (h4 : ConLeche.whnf mode eager env F d tta = .ok (.sort uT))
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
+    (h3 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
+    (h4 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
     (h5 : Level.isEquiv uT Level.zero = some okA)
-    (h6 : ConLeche.inferTypeIO mode eager env F d y = .ok tb)
-    (h7 : ConLeche.inferTypeIO mode eager env F d tb = .ok ttb)
-    (h8 : ConLeche.whnf mode eager env F d ttb = .ok (.sort vT))
+    (h6 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
+    (h7 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
+    (h8 : ConLeche.whnf mode eager env d ttb = .ok (.sort vT))
     (h9 : Level.isEquiv vT Level.zero = some okB) :
-    ConLeche.proofIrrelFueled mode eager env F d x y = .ok (okA && okB) := by
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok ta := h1
-  have e3 : (ConLeche.pureFns mode eager env F).inferIO d ta = .ok tta := h3
-  have e4 : (ConLeche.pureFns mode eager env F).whnf d tta = .ok (.sort uT) := h4
-  have e6 : (ConLeche.pureFns mode eager env F).inferIO d y = .ok tb := h6
-  have e7 : (ConLeche.pureFns mode eager env F).inferIO d tb = .ok ttb := h7
-  have e8 : (ConLeche.pureFns mode eager env F).whnf d ttb = .ok (.sort vT) := h8
-  simp only [ConLeche.proofIrrelFueled, ConLeche.proofIrrel, e1, e3, e4,
+    ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d x y = .ok (okA && okB) := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
+  have e3 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h3
+  have e4 : (ConLeche.pureFns mode eager env).whnf d tta = .ok (.sort uT) := h4
+  have e6 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h6
+  have e7 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h7
+  have e8 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok (.sort vT) := h8
+  simp only [ConLeche.proofIrrel, e1, e3, e4,
     bind, Except.bind, ConLeche.liftFueled, h5, h9, e6, e7, e8, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:152-154 liftFueled — the fuel
@@ -275,10 +274,10 @@ theorem triple_pureC {α : Type} {s₀ : AState} {a : α}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:376-448 structEtaCertWith — the
 candidate's head is not a constant. -/
-theorem structEtaCertWith_nohead {F d : Nat} {x y w : Expr}
+theorem structEtaCertWith_nohead {d : Nat} {x y w : Expr}
     (hh : ∀ c us, x.getAppFn ≠ .const c us) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith]
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith]
   first
     | rfl
     | (split
@@ -287,11 +286,11 @@ theorem structEtaCertWith_nohead {F d : Nat} {x y w : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:376-448 structEtaCertWith — the
 head is not a stored constructor. -/
-theorem structEtaCertWith_noctor {F d : Nat} {x y w : Expr} {c : Name}
+theorem structEtaCertWith_noctor {d : Nat} {x y w : Expr} {c : Name}
     {us : List Level} (hh : x.getAppFn = .const c us)
     (hf : ∀ cv nP nF T, env.find? c ≠ some (.ctorInfo cv nP nF T)) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh]
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith, hh]
   first
     | rfl
     | (split
@@ -300,26 +299,26 @@ theorem structEtaCertWith_noctor {F d : Nat} {x y w : Expr} {c : Name}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:376-448 structEtaCertWith — the
 constructor is not applied to exactly its parameters and fields. -/
-theorem structEtaCertWith_len {F d : Nat} {x y w : Expr} {c : Name}
+theorem structEtaCertWith_len {d : Nat} {x y w : Expr} {c : Name}
     {us : List Level} {cvc : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     (hh : x.getAppFn = .const c us)
     (hf : env.find? c = some (.ctorInfo cvc cnP cnF Tc))
     (hlen : ¬ x.getAppArgs.length = cnP + cnF) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh, hf]
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith, hh, hf]
   rw [ite_eq_right hlen]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:376-448 structEtaCertWith — the
 stuck side's type's head is not a constant. -/
-theorem structEtaCertWith_nohead_w {F d : Nat} {x y w : Expr} {c : Name}
+theorem structEtaCertWith_nohead_w {d : Nat} {x y w : Expr} {c : Name}
     {us : List Level} {cvc : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     (hh : x.getAppFn = .const c us)
     (hf : env.find? c = some (.ctorInfo cvc cnP cnF Tc))
     (hlen : x.getAppArgs.length = cnP + cnF)
     (hw : ∀ T us', w.getAppFn ≠ .const T us') :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh, hf]
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith, hh, hf]
   rw [ite_eq_left hlen]
   first
     | rfl
@@ -329,15 +328,15 @@ theorem structEtaCertWith_nohead_w {F d : Nat} {x y w : Expr} {c : Name}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:376-448 structEtaCertWith — that
 head is not a stored inductive. -/
-theorem structEtaCertWith_noind {F d : Nat} {x y w : Expr} {c T : Name}
+theorem structEtaCertWith_noind {d : Nat} {x y w : Expr} {c T : Name}
     {us us' : List Level} {cvc : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     (hh : x.getAppFn = .const c us)
     (hf : env.find? c = some (.ctorInfo cvc cnP cnF Tc))
     (hlen : x.getAppArgs.length = cnP + cnF)
     (hw : w.getAppFn = .const T us')
     (hfT : ∀ cv caps, env.find? T ≠ some (.indInfo cv caps)) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh, hf,
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith, hh, hf,
     hw]
   rw [ite_eq_left hlen]
   first
@@ -348,7 +347,7 @@ theorem structEtaCertWith_noind {F d : Nat} {x y w : Expr} {c T : Name}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:334-372 structEtaCertWith — that
 inductive has no projection table. -/
-theorem structEtaCertWith_notbl {F d : Nat} {x y w : Expr} {c T : Name}
+theorem structEtaCertWith_notbl {d : Nat} {x y w : Expr} {c T : Name}
     {us us' : List Level} {cvc cvT : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     {caps : IndCaps}
     (hh : x.getAppFn = .const c us)
@@ -357,8 +356,8 @@ theorem structEtaCertWith_notbl {F d : Nat} {x y w : Expr} {c T : Name}
     (hw : w.getAppFn = .const T us')
     (hfT : env.find? T = some (.indInfo cvT caps))
     (ht : env.findTable? T = none) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh, hf,
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith, hh, hf,
     hw, hfT, ht]
   rw [ite_eq_left hlen]
   rfl
@@ -375,7 +374,7 @@ def EtaGuard (w : Expr) (c : Name) (us' : List Level)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:334-372 structEtaCertWith — the
 guard fails. -/
-theorem structEtaCertWith_guard {F d : Nat} {x y w : Expr} {c T : Name}
+theorem structEtaCertWith_guard {d : Nat} {x y w : Expr} {c T : Name}
     {us us' : List Level} {cvc cvT : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     {caps : IndCaps} {tbl : ProjTable}
     (hh : x.getAppFn = .const c us)
@@ -385,8 +384,8 @@ theorem structEtaCertWith_guard {F d : Nat} {x y w : Expr} {c T : Name}
     (hfT : env.find? T = some (.indInfo cvT caps))
     (ht : env.findTable? T = some tbl)
     (hg : ¬ EtaGuard w c us' cvc cvT caps tbl) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh, hf,
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false := by
+  simp only [ConLeche.structEtaCertWith, hh, hf,
     hw, hfT, ht]
   unfold EtaGuard at hg
   rw [ite_eq_left hlen, ite_eq_right hg]
@@ -395,7 +394,7 @@ theorem structEtaCertWith_guard {F d : Nat} {x y w : Expr} {c T : Name}
 /-- con-leche: ConLeche/Kernel/Core.lean:334-372 structEtaCertWith — past
 the guard: the level comparison and the two spine comparisons, verbatim (no
 certificate on the type application, con-leche's task #342 L11b). -/
-theorem structEtaCertWith_tail {F d : Nat} {x y w : Expr} {c T : Name}
+theorem structEtaCertWith_tail {d : Nat} {x y w : Expr} {c T : Name}
     {us us' : List Level} {cvc cvT : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     {caps : IndCaps} {tbl : ProjTable}
     (hh : x.getAppFn = .const c us)
@@ -405,25 +404,25 @@ theorem structEtaCertWith_tail {F d : Nat} {x y w : Expr} {c T : Name}
     (hfT : env.find? T = some (.indInfo cvT caps))
     (ht : env.findTable? T = some tbl)
     (hg : EtaGuard w c us' cvc cvT caps tbl) :
-    ConLeche.structEtaCertWithFueled mode eager env F d x y w =
+    ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w =
       (do
         if ← ConLeche.liftFueled "level comparison"
             (Level.isEquivList us us') then
-          if ← ConLeche.defEqListFueled mode eager env F d
+          if ← ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
               (x.getAppArgs.take tbl.numParams) w.getAppArgs then
-            ConLeche.defEqListFueled mode eager env F d
+            ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
               (x.getAppArgs.drop tbl.numParams)
               (ConLeche.etaProjs T y tbl.numFields)
           else pure false
         else pure false : CheckM Bool) := by
-  simp only [ConLeche.structEtaCertWithFueled, ConLeche.structEtaCertWith, hh, hf,
+  simp only [ConLeche.structEtaCertWith, hh, hf,
     hw, hfT, ht]
   unfold EtaGuard at hg
   rw [ite_eq_left hlen, ite_eq_left hg]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:334-372 structEtaCertWith — the
 tail's exits, each stated at the facts the twin's stages name. -/
-theorem structEtaCertWith_exits {F d : Nat} {x y w : Expr} {c T : Name}
+theorem structEtaCertWith_exits {d : Nat} {x y w : Expr} {c T : Name}
     {us us' : List Level} {cvc cvT : ConstantVal} {cnP cnF : Nat} {Tc : Name}
     {caps : IndCaps} {tbl : ProjTable}
     (hh : x.getAppFn = .const c us)
@@ -434,16 +433,16 @@ theorem structEtaCertWith_exits {F d : Nat} {x y w : Expr} {c T : Name}
     (ht : env.findTable? T = some tbl)
     (hg : EtaGuard w c us' cvc cvT caps tbl) :
     (Level.isEquivList us us' = some false →
-      ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false) ∧
+      ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false) ∧
     (Level.isEquivList us us' = some true →
-      ∀ dq, ConLeche.defEqListFueled mode eager env F d
+      ∀ dq, ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
         (x.getAppArgs.take tbl.numParams) w.getAppArgs = .ok dq →
       (dq = false →
-        ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok false) ∧
-      (dq = true → ∀ r, ConLeche.defEqListFueled mode eager env F d
+        ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false) ∧
+      (dq = true → ∀ r, ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
           (x.getAppArgs.drop tbl.numParams)
           (ConLeche.etaProjs T y tbl.numFields) = .ok r →
-        ConLeche.structEtaCertWithFueled mode eager env F d x y w = .ok r)) := by
+        ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok r)) := by
   rw [structEtaCertWith_tail hh hf hlen hw hfT ht hg]
   refine ⟨fun hl => ?_, fun hl dq hdq => ⟨fun hd => ?_, fun hd r hr => ?_⟩⟩
   all_goals subst_vars
@@ -487,7 +486,7 @@ theorem structEtaCertWith_spec {fuel : Nat}
       ConRon.Arena.structEtaCertWith (coreKnot .verified eager fe id fuel) fe d a b wtb
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.structEtaCertWithFueled .verified eager env F d x y w)
+        SimBOp (ConLeche.structEtaCertWith (ConLeche.pureFns .verified eager env) env d x y w)
           r; ⊤⦄ := by
   have hwf := hok.state.wf
   obtain ⟨rk, hrk⟩ := hok.state.wf
@@ -546,7 +545,7 @@ theorem structEtaCertWith_spec {fuel : Nat}
             cases htb : fe.findTable? T with
             | none =>
               dsimp only
-              exact triple_pureC ⟨hok, Ext.refl _, rfl, 0,
+              exact triple_pureC ⟨hok, Ext.refl _, rfl, 
                 structEtaCertWith_notbl hgf hfindc hlenP hgw hfindT (htMiss htb)⟩
             | some tbl =>
             obtain ⟨pt, hpt, hfindTb, -⟩ := htHit tbl htb
@@ -587,7 +586,7 @@ theorem structEtaCertWith_spec {fuel : Nat}
               Expr.WScoped.getAppArgs hww
             refine triple_ite (fun hgT => ?_) (fun hgF => ?_)
             · have hgP := hguard.mp hgT
-              have hEx := fun F => structEtaCertWith_exits (mode := .verified) (eager := eager) (F := F)
+              have hEx := structEtaCertWith_exits (mode := .verified) (eager := eager)
                 (d := d) (y := y) hgf hfindc hlenP hgw hfindT hfindTb hgP
               rw [← hnP, ← hnF]
               -- stage 6: the two level lists
@@ -613,7 +612,7 @@ theorem structEtaCertWith_spec {fuel : Nat}
                   (aargs.take pt.numParams) targs _ _ hok8 haargs8
                   (denoteEList_ext hx08 _ _ htargs)
                   (fun z hz => hwx z (List.mem_of_mem_take hz)) hwtargs) ?_
-                rintro dq s10 ⟨hok10, hx10, hp10, F3, hF3⟩
+                rintro dq s10 ⟨hok10, hx10, hp10, hF3⟩
                 have hx010 := hx08.trans hx10
                 have hp010 : s10.pins = s₀.pins := hp10.trans hp08
                 refine triple_ite (fun hdT => ?_) (fun hdF => ?_)
@@ -630,48 +629,48 @@ theorem structEtaCertWith_spec {fuel : Nat}
                       (ExprOps.denoteEList_drop pt.numParams aargs _ haargs))
                     hprojs (fun z hz => hwx z (List.mem_of_mem_drop hz))
                     (etaProjs_WScoped hwb)) ?_
-                  rintro r s12 ⟨hok12, hx12, hp12, F5, hF5⟩
+                  rintro r s12 ⟨hok12, hx12, hp12, hF5⟩
                   refine ⟨hok12, hx011.trans hx12,
-                    hp12.trans (hp11.trans hp010), F3 + F5, ?_⟩
-                  exact (((hEx (F3 + F5)).2 hlv true
-                    (defEqListFueled_mono (by omega) hF3)).2 rfl r
-                    (defEqListFueled_mono (by omega) hF5))
+                    hp12.trans (hp11.trans hp010), ?_⟩
+                  exact ((hEx.2 hlv true
+                    (hF3)).2 rfl r
+                    (hF5))
                 · have hdq : dq = false := by simpa using hdF
                   subst hdq
-                  exact triple_pureC ⟨hok10, hx010, hp010, F3,
-                    (((hEx F3).2 hlv false hF3).1 rfl)⟩
+                  exact triple_pureC ⟨hok10, hx010, hp010,
+                    ((hEx.2 hlv false hF3).1 rfl)⟩
               · have hokL' : okL = false := by simpa using hokF
                 subst hokL'
-                exact triple_pureC ⟨hok8, hx08, hp08, 0, (hEx 0).1 hlv⟩
-            · exact triple_pureC ⟨hok, hx07, hp07, 0,
+                exact triple_pureC ⟨hok8, hx08, hp08, hEx.1 hlv⟩
+            · exact triple_pureC ⟨hok, hx07, hp07, 
                 structEtaCertWith_guard hgf hfindc hlenP hgw hfindT hfindTb
                   (fun h => hgF (hguard.mpr h))⟩
           next hnd =>
             have hnf := env_not_ind_of_index hok hTn (fun v c h => hnd v c h)
-            have hres : ConLeche.structEtaCertWithFueled .verified eager env 0 d x y w =
+            have hres : ConLeche.structEtaCertWith (ConLeche.pureFns .verified eager env) env d x y w =
                 .ok false := structEtaCertWith_noind hgf hfindc hlenP hgw hnf
-            exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, hres⟩
+            exact triple_pureC ⟨hok, Ext.refl _, rfl, hres⟩
         all_goals
-          have hres : ConLeche.structEtaCertWithFueled .verified eager env 0 d x y w =
+          have hres : ConLeche.structEtaCertWith (ConLeche.pureFns .verified eager env) env d x y w =
               .ok false := structEtaCertWith_nohead_w hgf hfindc hlenP
                 (denote_not_const hwf hvw hdw' (by intro c us h; cases h))
           dsimp only
-          exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, hres⟩
+          exact triple_pureC ⟨hok, Ext.refl _, rfl, hres⟩
       · rw [ite_eq_right hlenT]
-        have hres : ConLeche.structEtaCertWithFueled .verified eager env 0 d x y w =
+        have hres : ConLeche.structEtaCertWith (ConLeche.pureFns .verified eager env) env d x y w =
             .ok false := structEtaCertWith_len hgf hfindc (by rw [hlenEq]; exact hlenT)
-        exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, hres⟩
+        exact triple_pureC ⟨hok, Ext.refl _, rfl, hres⟩
     next hnd =>
       have hnc := env_not_ctor_of_index hok hcn (fun v p q t h => hnd v p q t h)
-      have hres : ConLeche.structEtaCertWithFueled .verified eager env 0 d x y w =
+      have hres : ConLeche.structEtaCertWith (ConLeche.pureFns .verified eager env) env d x y w =
           .ok false := structEtaCertWith_noctor hgf hnc
-      exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, hres⟩
+      exact triple_pureC ⟨hok, Ext.refl _, rfl, hres⟩
   all_goals
-    have hres : ConLeche.structEtaCertWithFueled .verified eager env 0 d x y w =
+    have hres : ConLeche.structEtaCertWith (ConLeche.pureFns .verified eager env) env d x y w =
         .ok false := structEtaCertWith_nohead
           (denote_not_const hwf hvh hdd (by intro c us h; cases h))
     dsimp only
-    exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, hres⟩
+    exact triple_pureC ⟨hok, Ext.refl _, rfl, hres⟩
 
 /-! ## 2. The three children -/
 
@@ -715,83 +714,81 @@ theorem structEtaCertWith_specA {fuel : Nat}
 /-- con-leche: ConLeche/Kernel/Core.lean:374-395 structEtaFull — its answer at
 two subjects. -/
 def FullE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.structEtaFullFueled mode eager env F d x y) r
+  SimBOp (ConLeche.structEtaFull (ConLeche.pureFns mode eager env) env d x y) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:397-409 structEtaExpand — its answer
 at `k` missing arguments, two subjects and the constructor side's type. -/
 def ExpandE (mode : CheckMode) (eager : Bool) (env : Env) (k d : Nat) (x y t : Expr) (r : Bool) :
     Prop :=
-  SimBOp (fun F => ConLeche.structEtaExpandFueled mode eager env F k d x y t) r
+  SimBOp (ConLeche.structEtaExpand (ConLeche.pureFns mode eager env) env k d x y t) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:411-429 structEtaCert — the
 partial-constructor arm's answer at `k` missing arguments. -/
 def PartE (mode : CheckMode) (eager : Bool) (env : Env) (k d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => (if !y.ioNeutral then pure false else do
-    let ta ← (ConLeche.pureFns mode eager env F).inferIO d x
-    let tb ← (ConLeche.pureFns mode eager env F).inferIO d y
-    if ← (ConLeche.pureFns mode eager env F).defeq d tb ta then
-      ConLeche.structEtaExpandFueled mode eager env F k d x y ta
+  SimBOp ((if !y.ioNeutral then pure false else do
+    let ta ← (ConLeche.pureFns mode eager env).inferIO d x
+    let tb ← (ConLeche.pureFns mode eager env).inferIO d y
+    if ← (ConLeche.pureFns mode eager env).defeq d tb ta then
+      ConLeche.structEtaExpand (ConLeche.pureFns mode eager env) env k d x y ta
     else pure false : CheckM Bool)) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:374-395 structEtaFull — the shape
 test fails. -/
 @[bridge_grind ←] theorem FullE.shape {d : Nat} {x y : Expr}
     (h : ConLeche.etaCtorShape env x = false) : FullE mode eager env d x y false :=
-  ⟨0, by simp only [ConLeche.structEtaFullFueled, ConLeche.structEtaFull, h,
-    Bool.false_eq_true, ite_false]; rfl⟩
+  (by dsimp only [FullE, SimBOp]; simp only [ConLeche.structEtaFull, h,
+    Bool.false_eq_true, ite_false]; rfl)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:374-395 structEtaFull — the shape
 fits: the certificate against `y`'s whnf'd io-grade type. -/
-theorem FullE.with {d F1 F2 : Nat} {x y v1 v2 : Expr} {r : Bool}
+theorem FullE.with {d : Nat} {x y v1 v2 : Expr} {r : Bool}
     (h : ConLeche.etaCtorShape env x = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F1 d y = .ok v1)
-    (h2 : ConLeche.whnf mode eager env F2 d v1 = .ok v2)
+    (h1 : ConLeche.inferTypeIO mode eager env d y = .ok v1)
+    (h2 : ConLeche.whnf mode eager env d v1 = .ok v2)
     (h3 : EtaWithE mode eager env d x y v2 r) : FullE mode eager env d x y r := by
-  obtain ⟨F3, hF3⟩ := h3
-  refine ⟨F1 + F2 + F3, ?_⟩
-  have e1 : (ConLeche.pureFns mode eager env (F1 + F2 + F3)).inferIO d y = .ok v1 :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have e2 : (ConLeche.pureFns mode eager env (F1 + F2 + F3)).whnf d v1 = .ok v2 :=
-    ConLeche.whnf_mono (by omega) h2
-  have e3 := structEtaCertWithFueled_mono (show F3 ≤ F1 + F2 + F3 by omega) hF3
-  simp only [ConLeche.structEtaFullFueled, ConLeche.structEtaFull, h, ite_true, e1, e2,
+  have hF3 := h3
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d y = .ok v1 :=
+    h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d v1 = .ok v2 :=
+    h2
+  have e3 := hF3
+  dsimp only [FullE, SimBOp]; simp only [ConLeche.structEtaFull, h, ite_true, e1, e2,
     bind, Except.bind]
   exact e3
 grind_pattern [bridge_grind] FullE.with =>
-  FullE mode eager env d x y r, ConLeche.inferTypeIO mode eager env F1 d y,
-  ConLeche.whnf mode eager env F2 d v1, EtaWithE mode eager env d x y v2 r
+  FullE mode eager env d x y r, ConLeche.inferTypeIO mode eager env d y,
+  ConLeche.whnf mode eager env d v1, EtaWithE mode eager env d x y v2 r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:411-429 structEtaCert — the shape
 fits: `structEtaFull`'s body. -/
-theorem EtaCertE.with {d F1 F2 : Nat} {x y v1 v2 : Expr} {r : Bool}
+theorem EtaCertE.with {d : Nat} {x y v1 v2 : Expr} {r : Bool}
     (h : ConLeche.etaCtorShape env x = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F1 d y = .ok v1)
-    (h2 : ConLeche.whnf mode eager env F2 d v1 = .ok v2)
+    (h1 : ConLeche.inferTypeIO mode eager env d y = .ok v1)
+    (h2 : ConLeche.whnf mode eager env d v1 = .ok v2)
     (h3 : EtaWithE mode eager env d x y v2 r) : EtaCertE mode eager env d x y r := by
-  obtain ⟨F, hF⟩ := FullE.with h h1 h2 h3
-  refine ⟨F, ?_⟩
-  simp only [ConLeche.structEtaCertFueled, ConLeche.structEtaCert, h, ite_true]
+  have hF := FullE.with h h1 h2 h3
+  dsimp only [EtaCertE, SimBOp]; simp only [ConLeche.structEtaCert, h, ite_true]
   exact hF
 grind_pattern [bridge_grind] EtaCertE.with =>
-  EtaCertE mode eager env d x y r, ConLeche.inferTypeIO mode eager env F1 d y,
-  ConLeche.whnf mode eager env F2 d v1, EtaWithE mode eager env d x y v2 r
+  EtaCertE mode eager env d x y r, ConLeche.inferTypeIO mode eager env d y,
+  ConLeche.whnf mode eager env d v1, EtaWithE mode eager env d x y v2 r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:411-429 structEtaCert — neither a
 full nor a partial η constructor. -/
 @[bridge_grind ←] theorem EtaCertE.none {d : Nat} {x y : Expr}
     (h : ConLeche.etaCtorShape env x = false) (hp : ConLeche.etaCtorPartial env x = none) :
     EtaCertE mode eager env d x y false :=
-  ⟨0, by simp only [ConLeche.structEtaCertFueled, ConLeche.structEtaCert, h, hp,
-    Bool.false_eq_true, ite_false]; rfl⟩
+  (by dsimp only [EtaCertE, SimBOp]; simp only [ConLeche.structEtaCert, h, hp,
+    Bool.false_eq_true, ite_false]; rfl)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:411-429 structEtaCert — a partially
 applied η constructor, `k` arguments short. -/
 theorem EtaCertE.partial {d k : Nat} {x y : Expr} {r : Bool}
     (h : ConLeche.etaCtorShape env x = false) (hp : ConLeche.etaCtorPartial env x = some k)
     (hr : PartE mode eager env k d x y r) : EtaCertE mode eager env d x y r := by
-  obtain ⟨F, hF⟩ := hr
-  exact ⟨F, by simp only [ConLeche.structEtaCertFueled, ConLeche.structEtaCert, h, hp,
-    Bool.false_eq_true, ite_false]; exact hF⟩
+  have hF := hr
+  exact (by dsimp only [EtaCertE, SimBOp]; simp only [ConLeche.structEtaCert, h, hp,
+    Bool.false_eq_true, ite_false]; exact hF)
 grind_pattern [bridge_grind] EtaCertE.partial =>
   EtaCertE mode eager env d x y r, PartE mode eager env k d x y r
 
@@ -799,69 +796,66 @@ grind_pattern [bridge_grind] EtaCertE.partial =>
 side is not neutral. -/
 @[bridge_grind ←] theorem PartE.notNeutral {k d : Nat} {x y : Expr}
     (hn : y.ioNeutral = false) : PartE mode eager env k d x y false :=
-  ⟨0, by simp only [hn, Bool.not_false, ite_true]; rfl⟩
+  (by dsimp only [PartE, SimBOp]; simp only [hn, Bool.not_false, ite_true]; rfl)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:411-429 structEtaCert — the two
 io-grade types differ. -/
-theorem PartE.nodefeq {k d F1 F2 : Nat} {x y vx vy : Expr}
+theorem PartE.nodefeq {k d : Nat} {x y vx vy : Expr}
     (hn : y.ioNeutral = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F1 d x = .ok vx)
-    (h2 : ConLeche.inferTypeIO mode eager env F2 d y = .ok vy)
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok vx)
+    (h2 : ConLeche.inferTypeIO mode eager env d y = .ok vy)
     (hq : SimV (ConLeche.isDefEqCore mode eager env) d vy vx false) :
     PartE mode eager env k d x y false := by
-  obtain ⟨F3, hF3⟩ := hq
-  refine ⟨F1 + F2 + F3, ?_⟩
-  have e1 : (ConLeche.pureFns mode eager env (F1 + F2 + F3)).inferIO d x = .ok vx :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have e2 : (ConLeche.pureFns mode eager env (F1 + F2 + F3)).inferIO d y = .ok vy :=
-    ConLeche.inferTypeIO_mono (by omega) h2
-  have e3 : (ConLeche.pureFns mode eager env (F1 + F2 + F3)).defeq d vy vx = .ok false :=
-    ConLeche.isDefEqCore_mono (by omega) hF3
-  simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false, e1, e2, e3, bind, Except.bind]
+  have hF3 := hq
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok vx :=
+    h1
+  have e2 : (ConLeche.pureFns mode eager env).inferIO d y = .ok vy :=
+    h2
+  have e3 : (ConLeche.pureFns mode eager env).defeq d vy vx = .ok false :=
+    hF3
+  dsimp only [PartE, SimBOp]; simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false, e1, e2, e3, bind, Except.bind]
   rfl
 grind_pattern [bridge_grind] PartE.nodefeq =>
-  PartE mode eager env k d x y false, ConLeche.inferTypeIO mode eager env F1 d x,
-  ConLeche.inferTypeIO mode eager env F2 d y, SimV (ConLeche.isDefEqCore mode eager env) d vy vx false
+  PartE mode eager env k d x y false, ConLeche.inferTypeIO mode eager env d x,
+  ConLeche.inferTypeIO mode eager env d y, SimV (ConLeche.isDefEqCore mode eager env) d vy vx false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:411-429 structEtaCert — the two
 io-grade types agree: the η-expansion decides. -/
-theorem PartE.expand {k d F1 F2 : Nat} {x y vx vy : Expr} {r : Bool}
+theorem PartE.expand {k d : Nat} {x y vx vy : Expr} {r : Bool}
     (hn : y.ioNeutral = true)
-    (h1 : ConLeche.inferTypeIO mode eager env F1 d x = .ok vx)
-    (h2 : ConLeche.inferTypeIO mode eager env F2 d y = .ok vy)
+    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok vx)
+    (h2 : ConLeche.inferTypeIO mode eager env d y = .ok vy)
     (hq : SimV (ConLeche.isDefEqCore mode eager env) d vy vx true)
     (he : ExpandE mode eager env k d x y vx r) :
     PartE mode eager env k d x y r := by
-  obtain ⟨F3, hF3⟩ := hq
-  obtain ⟨F4, hF4⟩ := he
-  refine ⟨F1 + F2 + F3 + F4, ?_⟩
-  have e1 : (ConLeche.pureFns mode eager env (F1 + F2 + F3 + F4)).inferIO d x = .ok vx :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have e2 : (ConLeche.pureFns mode eager env (F1 + F2 + F3 + F4)).inferIO d y = .ok vy :=
-    ConLeche.inferTypeIO_mono (by omega) h2
-  have e3 : (ConLeche.pureFns mode eager env (F1 + F2 + F3 + F4)).defeq d vy vx = .ok true :=
-    ConLeche.isDefEqCore_mono (by omega) hF3
-  simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false, e1, e2, e3, bind, Except.bind,
+  have hF3 := hq
+  have hF4 := he
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok vx :=
+    h1
+  have e2 : (ConLeche.pureFns mode eager env).inferIO d y = .ok vy :=
+    h2
+  have e3 : (ConLeche.pureFns mode eager env).defeq d vy vx = .ok true :=
+    hF3
+  dsimp only [PartE, SimBOp]; simp only [hn, Bool.not_true, Bool.false_eq_true, ite_false, e1, e2, e3, bind, Except.bind,
     ite_true]
-  exact structEtaExpandFueled_mono (by omega) hF4
+  exact hF4
 grind_pattern [bridge_grind] PartE.expand =>
-  PartE mode eager env k d x y r, ConLeche.inferTypeIO mode eager env F1 d x,
-  ConLeche.inferTypeIO mode eager env F2 d y, SimV (ConLeche.isDefEqCore mode eager env) d vy vx true,
+  PartE mode eager env k d x y r, ConLeche.inferTypeIO mode eager env d x,
+  ConLeche.inferTypeIO mode eager env d y, SimV (ConLeche.isDefEqCore mode eager env) d vy vx true,
   ExpandE mode eager env k d x y vx r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:397-409 structEtaExpand — no argument
 missing: structure η at the full application. -/
 @[bridge_grind ←] theorem ExpandE.zero {d : Nat} {x y t : Expr} {r : Bool}
     (h : FullE mode eager env d x y r) : ExpandE mode eager env 0 d x y t r := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, by simp only [ConLeche.structEtaExpandFueled, ConLeche.structEtaExpand]; exact hF⟩
+  have hF := h
+  exact (by dsimp only [ExpandE, SimBOp]; simp only [ConLeche.structEtaExpand]; exact hF)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:397-409 structEtaExpand — an argument
 missing but the type is no `∀`. -/
 theorem ExpandE.nopi {k d : Nat} {x y t : Expr}
     (ht : exprTag t ≠ ETag.forallE) : ExpandE mode eager env (k + 1) d x y t false := by
-  refine ⟨0, ?_⟩
-  simp only [ConLeche.structEtaExpandFueled]
+  dsimp only [ExpandE, SimBOp]
   cases t <;> first | rfl | (simp only [ConLeche.structEtaExpand]; rfl) | exact absurd rfl ht
 grind_pattern [bridge_grind] ExpandE.nopi =>
   ExpandE mode eager env (k + 1) d x y t false, exprTag t
@@ -874,10 +868,9 @@ theorem ExpandE.pi {k d : Nat} {x y t : Expr} {r : Bool}
       (.app y (.fvar d (exprBinderType t)))
       ((exprBody t).instantiate1 (.fvar d (exprBinderType t))) r) :
     ExpandE mode eager env (k + 1) d x y t r := by
-  obtain ⟨F, hF⟩ := hr
-  refine ⟨F, ?_⟩
+  have hF := hr
   rw [exprTag_forallE ht]
-  simp only [ConLeche.structEtaExpandFueled, ConLeche.structEtaExpand]
+  dsimp only [ExpandE, SimBOp]; simp only [ConLeche.structEtaExpand]
   exact hF
 grind_pattern [bridge_grind] ExpandE.pi =>
   ExpandE mode eager env (k + 1) d x y t r,
@@ -1217,9 +1210,9 @@ theorem structEtaCert_specA {fuel : Nat}
 /-! ### Unit-likeness: `isPropType`, `unitLikeShape`, the loop, `structUnitCert` -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:486-503 structUnitCert — one side's
-io-grade type, head-normalised to `w`, at one fuel. -/
+io-grade type, head-normalised to `w`,. -/
 def TyRun (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x w : Expr) : Prop :=
-  ∃ F t, ConLeche.inferTypeIO mode eager env F d x = .ok t ∧ ConLeche.whnf mode eager env F d t = .ok w
+  ∃ t, ConLeche.inferTypeIO mode eager env d x = .ok t ∧ ConLeche.whnf mode eager env d t = .ok w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:486-503 structUnitCert — the two slot
 answers of one side, chained by their handles, are its run. -/
@@ -1227,12 +1220,12 @@ theorem TyRun.mk {d : Nat} {x w : Expr} {st₁ st₂ : EStore} {ta wta : EIdx}
     (h1 : SimE (ConLeche.inferTypeIO mode eager env) d x st₁ ta)
     (h2 : SlotAns (ConLeche.whnf mode eager env) d st₂ wta (denoteE st₁ ta)) (hd : denoteE st₂ wta = some w) :
     TyRun mode eager env d x w := by
-  obtain ⟨v1, hv1, _, F1, hF1⟩ := h1
+  obtain ⟨v1, hv1, _, hF1⟩ := h1
   rw [hv1] at h2
-  obtain ⟨v2, hv2, _, F2, hF2⟩ := h2
+  obtain ⟨v2, hv2, _, hF2⟩ := h2
   rw [hv2] at hd; cases hd
-  exact ⟨F1 + F2, v1, ConLeche.inferTypeIO_mono (by omega) hF1,
-    ConLeche.whnf_mono (by omega) hF2⟩
+  exact ⟨v1, hF1,
+    hF2⟩
 grind_pattern [bridge_grind] TyRun.mk =>
   SimE (ConLeche.inferTypeIO mode eager env) d x st₁ ta, SlotAns (ConLeche.whnf mode eager env) d st₂ wta (denoteE st₁ ta),
   some w where
@@ -1249,11 +1242,11 @@ answers of a side, chained by their handles. -/
 theorem TyRunH.mk {d : Nat} {y : Expr} {st₁ st₂ : EStore} {tb wtb : EIdx}
     (h1 : SimE (ConLeche.inferTypeIO mode eager env) d y st₁ tb)
     (h2 : SlotAns (ConLeche.whnf mode eager env) d st₂ wtb (denoteE st₁ tb)) : TyRunH mode eager env d y st₂ wtb := by
-  obtain ⟨v1, hv1, _, F1, hF1⟩ := h1
+  obtain ⟨v1, hv1, _, hF1⟩ := h1
   rw [hv1] at h2
-  obtain ⟨v2, hv2, _, F2, hF2⟩ := h2
-  exact ⟨v2, hv2, F1 + F2, v1, ConLeche.inferTypeIO_mono (by omega) hF1,
-    ConLeche.whnf_mono (by omega) hF2⟩
+  obtain ⟨v2, hv2, _, hF2⟩ := h2
+  exact ⟨v2, hv2, v1, hF1,
+    hF2⟩
 grind_pattern [bridge_grind] TyRunH.mk =>
   SimE (ConLeche.inferTypeIO mode eager env) d y st₁ tb, SlotAns (ConLeche.whnf mode eager env) d st₂ wtb (denoteE st₁ tb)
 
@@ -1269,14 +1262,14 @@ shape at one subject). -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:431-436 isPropType — its answer. -/
 def PropE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.isPropTypeFueled mode eager env F d x) r
+  SimBOp (ConLeche.isPropType (ConLeche.pureFns mode eager env) d x) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:431-436 isPropType — the type's type
 is no sort. -/
 theorem PropE.nosort {d : Nat} {x : Expr} {st : EStore} {hh : EIdx} {r : Bool}
     (hr : r = false) (hs : TyRunH mode eager env d x st hh) (hwf : StoreWF st)
     (ht : (hh.tag == ETag.sort) = false) : PropE mode eager env d x r := by
-  obtain ⟨w, hd, F, t, h1, h2⟩ := hs
+  obtain ⟨w, hd, t, h1, h2⟩ := hs
   subst hr
   have hn : ∀ l, w ≠ .sort l := by
     intro l hl; subst hl
@@ -1284,10 +1277,9 @@ theorem PropE.nosort {d : Nat} {x : Expr} {st : EStore} {hh : EIdx} {r : Bool}
     simp only [exprTag] at htg
     rw [htg] at ht
     simp at ht
-  refine ⟨F, ?_⟩
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok t := h1
-  have e2 : (ConLeche.pureFns mode eager env F).whnf d t = .ok w := h2
-  simp only [ConLeche.isPropTypeFueled, ConLeche.isPropType, e1, e2, bind, Except.bind]
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok t := h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d t = .ok w := h2
+  dsimp only [PropE, SimBOp]; simp only [ConLeche.isPropType, e1, e2, bind, Except.bind]
   cases w <;> first | rfl | exact absurd rfl (hn _)
 grind_pattern [bridge_grind] PropE.nosort => PropE mode eager env d x r, TyRunH mode eager env d x st hh
 
@@ -1298,13 +1290,12 @@ theorem PropE.sort {d : Nat} {x : Expr} {st : EStore} {hh : EIdx} {u z : LIdx} {
     (hv : st.view hh = some (.sort u)) (hz : denoteL st.ls z = some Level.zero)
     (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some ok)) :
     PropE mode eager env d x ok := by
-  obtain ⟨w, hd, F, t, h1, h2⟩ := hs
+  obtain ⟨w, hd, t, h1, h2⟩ := hs
   obtain ⟨l, rfl, hl⟩ := denote_sort_inv hwf hv hd
   rw [hl, hz] at hq
-  refine ⟨F, ?_⟩
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok t := h1
-  have e2 : (ConLeche.pureFns mode eager env F).whnf d t = .ok (.sort l) := h2
-  simp only [ConLeche.isPropTypeFueled, ConLeche.isPropType, e1, e2, bind, Except.bind]
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok t := h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d t = .ok (.sort l) := h2
+  dsimp only [PropE, SimBOp]; simp only [ConLeche.isPropType, e1, e2, bind, Except.bind]
   simp only [opt2, Option.some.injEq] at hq
   simp [ConLeche.liftFueled, hq]; rfl
 grind_pattern [bridge_grind] PropE.sort =>
@@ -1529,24 +1520,23 @@ theorem unitLikeShape_WScoped (henv : ConLeche.EnvWF env) {d : Nat} {w tele : Ex
 /-- con-leche: ConLeche/Kernel/Core.lean:472-484 unitLikeLoop — its answer at
 the budget `m`. -/
 def LoopE (eager : Bool) (env : Env) (m d : Nat) (x : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.unitLikeLoopFueled .verified eager env F m d x) r
+  SimBOp (ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env m d x) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:438-453 unitLikeFields — its answer,
 the loop at the budget `m` for its `ul`. -/
 def FieldsE (eager : Bool) (env : Env) (m n d : Nat) (t : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.unitLikeFields (ConLeche.pureFns .verified eager env F)
-    (ConLeche.unitLikeLoopFueled .verified eager env F m) n d t) r
+  SimBOp (ConLeche.unitLikeFields (ConLeche.pureFns .verified eager env)
+    (ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env m) n d t) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:438-453 unitLikeFields — no field
 left. -/
 @[bridge_grind ←] theorem FieldsE.zero {m d : Nat} {t : Expr} : FieldsE eager env m 0 d t true :=
-  ⟨0, rfl⟩
+  by exact rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:438-453 unitLikeFields — a field left
 but the telescope is no `∀`. -/
 theorem FieldsE.nopi {m n d : Nat} {t : Expr} (ht : exprTag t ≠ ETag.forallE) :
     FieldsE eager env m (n + 1) d t false := by
-  refine ⟨0, ?_⟩
   cases t <;> first | rfl | (simp only [ConLeche.unitLikeFields]; rfl) | exact absurd rfl ht
 grind_pattern [bridge_grind] FieldsE.nopi => FieldsE eager env m (n + 1) d t false, exprTag t
 
@@ -1556,14 +1546,13 @@ theorem FieldsE.prop {m n d : Nat} {t : Expr} {r : Bool} (ht : exprTag t = ETag.
     (hp : PropE .verified eager env d (exprBinderType t) true)
     (hr : FieldsE eager env m n (d + 1) ((exprBody t).instantiate1 (.fvar d (exprBinderType t))) r) :
     FieldsE eager env m (n + 1) d t r := by
-  obtain ⟨F1, hF1⟩ := hp
-  obtain ⟨F2, hF2⟩ := hr
-  refine ⟨F1 + F2, ?_⟩
-  have e1 : ConLeche.isPropType (ConLeche.pureFns .verified eager env (F1 + F2)) d
-      (exprBinderType t) = .ok true := isPropTypeFueled_mono (by omega) hF1
+  have hF1 := hp
+  have hF2 := hr
+  have e1 : ConLeche.isPropType (ConLeche.pureFns .verified eager env) d
+      (exprBinderType t) = .ok true := hF1
   rw [exprTag_forallE ht]
-  simp only [ConLeche.unitLikeFields, e1, bind, Except.bind, ite_true]
-  exact unitLikeFieldsFueled_mono (by omega) hF2
+  dsimp only [FieldsE, SimBOp]; simp only [ConLeche.unitLikeFields, e1, bind, Except.bind, ite_true]
+  exact hF2
 grind_pattern [bridge_grind] FieldsE.prop =>
   FieldsE eager env m (n + 1) d t r, PropE .verified eager env d (exprBinderType t) true,
   FieldsE eager env m n (d + 1) ((exprBody t).instantiate1 (.fvar d (exprBinderType t))) r
@@ -1575,18 +1564,17 @@ theorem FieldsE.ul {m n d : Nat} {t : Expr} {r : Bool} (ht : exprTag t = ETag.fo
     (hu : LoopE eager env m d (exprBinderType t) true)
     (hr : FieldsE eager env m n (d + 1) ((exprBody t).instantiate1 (.fvar d (exprBinderType t))) r) :
     FieldsE eager env m (n + 1) d t r := by
-  obtain ⟨F1, hF1⟩ := hp
-  obtain ⟨F2, hF2⟩ := hu
-  obtain ⟨F3, hF3⟩ := hr
-  refine ⟨F1 + F2 + F3, ?_⟩
-  have e1 : ConLeche.isPropType (ConLeche.pureFns .verified eager env (F1 + F2 + F3)) d
-      (exprBinderType t) = .ok false := isPropTypeFueled_mono (by omega) hF1
-  have e2 : ConLeche.unitLikeLoopFueled .verified eager env (F1 + F2 + F3) m d
-      (exprBinderType t) = .ok true := unitLikeLoopFueled_mono (by omega) hF2
+  have hF1 := hp
+  have hF2 := hu
+  have hF3 := hr
+  have e1 : ConLeche.isPropType (ConLeche.pureFns .verified eager env) d
+      (exprBinderType t) = .ok false := hF1
+  have e2 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env m d
+      (exprBinderType t) = .ok true := hF2
   rw [exprTag_forallE ht]
-  simp only [ConLeche.unitLikeFields, e1, e2, bind, Except.bind, ite_true,
+  dsimp only [FieldsE, SimBOp]; simp only [ConLeche.unitLikeFields, e1, e2, bind, Except.bind, ite_true,
     Bool.false_eq_true, ite_false]
-  exact unitLikeFieldsFueled_mono (by omega) hF3
+  exact hF3
 grind_pattern [bridge_grind] FieldsE.ul =>
   FieldsE eager env m (n + 1) d t r, PropE .verified eager env d (exprBinderType t) false,
   LoopE eager env m d (exprBinderType t) true,
@@ -1598,15 +1586,14 @@ theorem FieldsE.no {m n d : Nat} {t : Expr} (ht : exprTag t = ETag.forallE)
     (hp : PropE .verified eager env d (exprBinderType t) false)
     (hu : LoopE eager env m d (exprBinderType t) false) :
     FieldsE eager env m (n + 1) d t false := by
-  obtain ⟨F1, hF1⟩ := hp
-  obtain ⟨F2, hF2⟩ := hu
-  refine ⟨F1 + F2, ?_⟩
-  have e1 : ConLeche.isPropType (ConLeche.pureFns .verified eager env (F1 + F2)) d
-      (exprBinderType t) = .ok false := isPropTypeFueled_mono (by omega) hF1
-  have e2 : ConLeche.unitLikeLoopFueled .verified eager env (F1 + F2) m d
-      (exprBinderType t) = .ok false := unitLikeLoopFueled_mono (by omega) hF2
+  have hF1 := hp
+  have hF2 := hu
+  have e1 : ConLeche.isPropType (ConLeche.pureFns .verified eager env) d
+      (exprBinderType t) = .ok false := hF1
+  have e2 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env m d
+      (exprBinderType t) = .ok false := hF2
   rw [exprTag_forallE ht]
-  simp only [ConLeche.unitLikeFields, e1, e2, bind, Except.bind,
+  dsimp only [FieldsE, SimBOp]; simp only [ConLeche.unitLikeFields, e1, e2, bind, Except.bind,
     Bool.false_eq_true, ite_false]
   rfl
 grind_pattern [bridge_grind] FieldsE.no =>
@@ -1616,49 +1603,47 @@ grind_pattern [bridge_grind] FieldsE.no =>
 /-- con-leche: ConLeche/Kernel/Core.lean:472-484 unitLikeLoop — the budget is
 spent: not unit-like. -/
 @[bridge_grind ←] theorem LoopE.zero {d : Nat} {x : Expr} : LoopE eager env 0 d x false :=
-  ⟨0, rfl⟩
+  by exact rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:472-484 unitLikeLoop — a `∀`: its
 codomain, opened at the next free variable. -/
-theorem LoopE.pi {F m d : Nat} {x w : Expr} {r : Bool}
-    (hw : ConLeche.whnf .verified eager env F d x = .ok w) (ht : exprTag w = ETag.forallE)
+theorem LoopE.pi {m d : Nat} {x w : Expr} {r : Bool}
+    (hw : ConLeche.whnf .verified eager env d x = .ok w) (ht : exprTag w = ETag.forallE)
     (hr : LoopE eager env m (d + 1) ((exprBody w).instantiate1 (.fvar d (exprBinderType w))) r) :
     LoopE eager env (m + 1) d x r := by
-  obtain ⟨F₂, hF₂⟩ := hr
-  refine ⟨F + F₂, ?_⟩
-  have e1 : (ConLeche.pureFns .verified eager env (F + F₂)).whnf d x = .ok w :=
-    ConLeche.whnf_mono (by omega) hw
+  have hF₂ := hr
+  have e1 : (ConLeche.pureFns .verified eager env).whnf d x = .ok w :=
+    hw
   rw [exprTag_forallE ht] at e1
-  simp only [ConLeche.unitLikeLoopFueled, ConLeche.unitLikeLoop, e1, bind, Except.bind]
-  exact unitLikeLoopFueled_mono (by omega) hF₂
+  dsimp only [LoopE, SimBOp]; simp only [ConLeche.unitLikeLoop, e1, bind, Except.bind]
+  exact hF₂
 grind_pattern [bridge_grind] LoopE.pi =>
-  LoopE eager env (m + 1) d x r, ConLeche.whnf .verified eager env F d x,
+  LoopE eager env (m + 1) d x r, ConLeche.whnf .verified eager env d x,
   LoopE eager env m (d + 1) ((exprBody w).instantiate1 (.fvar d (exprBinderType w))) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:460-470 unitLikeStruct — its answer,
 the loop at the budget `m` for its `ul`. -/
 def StructE (eager : Bool) (env : Env) (m d : Nat) (w : Expr) (r : Bool) : Prop :=
-  SimBOp (fun F => ConLeche.unitLikeStruct (ConLeche.pureFns .verified eager env F)
-    (ConLeche.unitLikeLoopFueled .verified eager env F m) env d w) r
+  SimBOp (ConLeche.unitLikeStruct (ConLeche.pureFns .verified eager env)
+    (ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env m) env d w) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:472-484 unitLikeLoop — no `∀`: the
 structure arm decides. -/
-theorem LoopE.struct {F m d : Nat} {x w : Expr} {r : Bool}
-    (hw : ConLeche.whnf .verified eager env F d x = .ok w) (ht : exprTag w ≠ ETag.forallE)
+theorem LoopE.struct {m d : Nat} {x w : Expr} {r : Bool}
+    (hw : ConLeche.whnf .verified eager env d x = .ok w) (ht : exprTag w ≠ ETag.forallE)
     (hs : StructE eager env m d w r) :
     LoopE eager env (m + 1) d x r := by
-  obtain ⟨F₂, hF₂⟩ := hs
-  refine ⟨F + F₂, ?_⟩
-  have e1 : (ConLeche.pureFns .verified eager env (F + F₂)).whnf d x = .ok w :=
-    ConLeche.whnf_mono (by omega) hw
-  have e2 : ConLeche.unitLikeStruct (ConLeche.pureFns .verified eager env (F + F₂))
-      (ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env (F + F₂)) env m) env d w
+  have hF₂ := hs
+  have e1 : (ConLeche.pureFns .verified eager env).whnf d x = .ok w :=
+    hw
+  have e2 : ConLeche.unitLikeStruct (ConLeche.pureFns .verified eager env)
+      (ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env m) env d w
       = .ok r :=
-    unitLikeStructFueled_mono (show F₂ ≤ F + F₂ by omega) hF₂
-  simp only [ConLeche.unitLikeLoopFueled, ConLeche.unitLikeLoop, e1, bind, Except.bind]
+    hF₂
+  dsimp only [LoopE, SimBOp]; simp only [ConLeche.unitLikeLoop, e1, bind, Except.bind]
   cases w <;> first | exact e2 | exact absurd rfl ht
 grind_pattern [bridge_grind] LoopE.struct =>
-  LoopE eager env (m + 1) d x r, ConLeche.whnf .verified eager env F d x, StructE eager env m d w r
+  LoopE eager env (m + 1) d x r, ConLeche.whnf .verified eager env d x, StructE eager env m d w r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:472-484 unitLikeLoop — the twin's loop
 statement at the budget `m`. -/
@@ -1726,7 +1711,7 @@ theorem unitLikeStruct_spec {fuel m : Nat} (henv : ConLeche.EnvWF env)
   | none, none, _ =>
     refine triple_pureS ⟨hok1, hx1, hp1, ?_⟩
     rw [OneAns.some_eq]
-    exact ⟨0, by simp only [ConLeche.unitLikeStruct, hso]; rfl⟩
+    exact (by dsimp only [StructE, SimBOp]; simp only [ConLeche.unitLikeStruct, hso]; rfl)
   | some (th, n), some (tele, n'), ⟨hdt, hn⟩ =>
     subst hn
     dsimp only
@@ -1736,8 +1721,8 @@ theorem unitLikeStruct_spec {fuel m : Nat} (henv : ConLeche.EnvWF env)
     rw [hdt, OneAns.some_eq] at hr
     refine ⟨hok2, hx1.trans hx2, hp2.trans hp1, ?_⟩
     rw [OneAns.some_eq]
-    obtain ⟨F, hF⟩ := hr
-    exact ⟨F, by simp only [ConLeche.unitLikeStruct, hso]; exact hF⟩
+    have hF := hr
+    exact (by dsimp only [StructE, SimBOp]; simp only [ConLeche.unitLikeStruct, hso]; exact hF)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:472-484 unitLikeLoop
 con-leche: ConLeche/Cached/CoreC.lean:454-463 unitLikeLoopI — **THEOREM 1 for
@@ -1776,14 +1761,13 @@ side's guard fails. -/
 theorem UnitCertE.guardA {d : Nat} {x y w : Expr} {r : Bool} (hr : r = false)
     (hs : TyRun mode eager env d x w) (hg : unitSideOk w x = false) :
     UnitCertE mode eager env d x y r := by
-  obtain ⟨F, t, h1, h2⟩ := hs
+  obtain ⟨t, h1, h2⟩ := hs
   subst hr
-  have e1 : (ConLeche.pureFns mode eager env F).inferIO d x = .ok t := h1
-  have e2 : (ConLeche.pureFns mode eager env F).whnf d t = .ok w := h2
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok t := h1
+  have e2 : (ConLeche.pureFns mode eager env).whnf d t = .ok w := h2
   have hg' : (w.isForallE && !x.ioNeutral) = true := by
     unfold unitSideOk at hg; revert hg; cases (w.isForallE && !x.ioNeutral) <;> simp
-  refine ⟨F, ?_⟩
-  simp only [ConLeche.structUnitCertFueled, ConLeche.structUnitCert, e1, e2,
+  dsimp only [UnitCertE, SimBOp]; simp only [ConLeche.structUnitCert, e1, e2,
     bind, Except.bind, hg', ite_true]
   rfl
 grind_pattern [bridge_grind] UnitCertE.guardA =>
@@ -1795,19 +1779,18 @@ theorem UnitCertE.notUnit {d : Nat} {x y w : Expr} {r : Bool} (hr : r = false)
     (hs : TyRun .verified eager env d x w) (hg : unitSideOk w x = true)
     (hu : LoopE eager env ConLeche.unitLikeFuel d w false) :
     UnitCertE .verified eager env d x y r := by
-  obtain ⟨F1, t, h1, h2⟩ := hs
-  obtain ⟨F2, hF2⟩ := hu
+  obtain ⟨t, h1, h2⟩ := hs
+  have hF2 := hu
   subst hr
-  have e1 : (ConLeche.pureFns .verified eager env (F1 + F2)).inferIO d x = .ok t :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have e2 : (ConLeche.pureFns .verified eager env (F1 + F2)).whnf d t = .ok w :=
-    ConLeche.whnf_mono (by omega) h2
-  have e3 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env (F1 + F2)) env
-      ConLeche.unitLikeFuel d w = .ok false := unitLikeLoopFueled_mono (by omega) hF2
+  have e1 : (ConLeche.pureFns .verified eager env).inferIO d x = .ok t :=
+    h1
+  have e2 : (ConLeche.pureFns .verified eager env).whnf d t = .ok w :=
+    h2
+  have e3 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env
+      ConLeche.unitLikeFuel d w = .ok false := hF2
   have hg' : (w.isForallE && !x.ioNeutral) = false := by
     unfold unitSideOk at hg; revert hg; cases (w.isForallE && !x.ioNeutral) <;> simp
-  refine ⟨F1 + F2, ?_⟩
-  simp only [ConLeche.structUnitCertFueled, ConLeche.structUnitCert, e1, e2,
+  dsimp only [UnitCertE, SimBOp]; simp only [ConLeche.structUnitCert, e1, e2,
     e3, bind, Except.bind, hg', Bool.false_eq_true, ite_false]
   rfl
 grind_pattern [bridge_grind] UnitCertE.notUnit =>
@@ -1821,26 +1804,25 @@ theorem UnitCertE.guardB {d : Nat} {x y w w2 : Expr} {r : Bool} (hr : r = false)
     (hu : LoopE eager env ConLeche.unitLikeFuel d w true)
     (hs2 : TyRun .verified eager env d y w2) (hg2 : unitSideOk w2 y = false) :
     UnitCertE .verified eager env d x y r := by
-  obtain ⟨F1, t, h1, h2⟩ := hs
-  obtain ⟨F2, hF2⟩ := hu
-  obtain ⟨F3, t2, h3, h4⟩ := hs2
+  obtain ⟨t, h1, h2⟩ := hs
+  have hF2 := hu
+  obtain ⟨t2, h3, h4⟩ := hs2
   subst hr
-  have e1 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3)).inferIO d x = .ok t :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have e2 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3)).whnf d t = .ok w :=
-    ConLeche.whnf_mono (by omega) h2
-  have e3 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env (F1 + F2 + F3)) env
-      ConLeche.unitLikeFuel d w = .ok true := unitLikeLoopFueled_mono (by omega) hF2
-  have e4 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3)).inferIO d y = .ok t2 :=
-    ConLeche.inferTypeIO_mono (by omega) h3
-  have e5 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3)).whnf d t2 = .ok w2 :=
-    ConLeche.whnf_mono (by omega) h4
+  have e1 : (ConLeche.pureFns .verified eager env).inferIO d x = .ok t :=
+    h1
+  have e2 : (ConLeche.pureFns .verified eager env).whnf d t = .ok w :=
+    h2
+  have e3 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env) env
+      ConLeche.unitLikeFuel d w = .ok true := hF2
+  have e4 : (ConLeche.pureFns .verified eager env).inferIO d y = .ok t2 :=
+    h3
+  have e5 : (ConLeche.pureFns .verified eager env).whnf d t2 = .ok w2 :=
+    h4
   have hg' : (w.isForallE && !x.ioNeutral) = false := by
     unfold unitSideOk at hg; revert hg; cases (w.isForallE && !x.ioNeutral) <;> simp
   have hg2' : (w2.isForallE && !y.ioNeutral) = true := by
     unfold unitSideOk at hg2; revert hg2; cases (w2.isForallE && !y.ioNeutral) <;> simp
-  refine ⟨F1 + F2 + F3, ?_⟩
-  simp only [ConLeche.structUnitCertFueled, ConLeche.structUnitCert,
+  dsimp only [UnitCertE, SimBOp]; simp only [ConLeche.structUnitCert,
     e1, e2, e3, e4, e5, bind, Except.bind, hg', hg2', Bool.false_eq_true, ite_false,
     ite_true]
   rfl
@@ -1856,28 +1838,27 @@ theorem UnitCertE.defeq {d : Nat} {x y w w2 : Expr} {r : Bool}
     (hs2 : TyRun .verified eager env d y w2) (hg2 : unitSideOk w2 y = true)
     (hq : SimV (ConLeche.isDefEqCore .verified eager env) d w w2 r) :
     UnitCertE .verified eager env d x y r := by
-  obtain ⟨F1, t, h1, h2⟩ := hs
-  obtain ⟨F2, hF2⟩ := hu
-  obtain ⟨F3, t2, h3, h4⟩ := hs2
-  obtain ⟨F4, hF4⟩ := hq
-  have e1 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).inferIO d x = .ok t :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have e2 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).whnf d t = .ok w :=
-    ConLeche.whnf_mono (by omega) h2
-  have e3 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4))
-      env ConLeche.unitLikeFuel d w = .ok true := unitLikeLoopFueled_mono (by omega) hF2
-  have e4 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).inferIO d y = .ok t2 :=
-    ConLeche.inferTypeIO_mono (by omega) h3
-  have e5 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).whnf d t2 = .ok w2 :=
-    ConLeche.whnf_mono (by omega) h4
-  have e6 : (ConLeche.pureFns .verified eager env (F1 + F2 + F3 + F4)).defeq d w w2 = .ok r :=
-    ConLeche.isDefEqCore_mono (by omega) hF4
+  obtain ⟨t, h1, h2⟩ := hs
+  have hF2 := hu
+  obtain ⟨t2, h3, h4⟩ := hs2
+  have hF4 := hq
+  have e1 : (ConLeche.pureFns .verified eager env).inferIO d x = .ok t :=
+    h1
+  have e2 : (ConLeche.pureFns .verified eager env).whnf d t = .ok w :=
+    h2
+  have e3 : ConLeche.unitLikeLoop (ConLeche.pureFns .verified eager env)
+      env ConLeche.unitLikeFuel d w = .ok true := hF2
+  have e4 : (ConLeche.pureFns .verified eager env).inferIO d y = .ok t2 :=
+    h3
+  have e5 : (ConLeche.pureFns .verified eager env).whnf d t2 = .ok w2 :=
+    h4
+  have e6 : (ConLeche.pureFns .verified eager env).defeq d w w2 = .ok r :=
+    hF4
   have hg' : (w.isForallE && !x.ioNeutral) = false := by
     unfold unitSideOk at hg; revert hg; cases (w.isForallE && !x.ioNeutral) <;> simp
   have hg2' : (w2.isForallE && !y.ioNeutral) = false := by
     unfold unitSideOk at hg2; revert hg2; cases (w2.isForallE && !y.ioNeutral) <;> simp
-  refine ⟨F1 + F2 + F3 + F4, ?_⟩
-  simp only [ConLeche.structUnitCertFueled, ConLeche.structUnitCert,
+  dsimp only [UnitCertE, SimBOp]; simp only [ConLeche.structUnitCert,
     e1, e2, e3, e4, e5, e6, bind, Except.bind, hg', hg2', Bool.false_eq_true, ite_false,
     ite_true]
 grind_pattern [bridge_grind] UnitCertE.defeq =>
@@ -1925,11 +1906,11 @@ theorem structUnitCert_specA {fuel : Nat}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:298-312 proofIrrel — one side's run
 up to its sort: the io-grade type of `x`, its io-grade type, head-normalised,
-at one fuel, answered by the handle `hh` at the store `st`. -/
+answered by the handle `hh` at the store `st`. -/
 def SortRun (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (st : EStore) (hh : EIdx) :
     Prop :=
-  ∃ F ta tta w, ConLeche.inferTypeIO mode eager env F d x = .ok ta ∧
-    ConLeche.inferTypeIO mode eager env F d ta = .ok tta ∧ ConLeche.whnf mode eager env F d tta = .ok w ∧
+  ∃ ta tta w, ConLeche.inferTypeIO mode eager env d x = .ok ta ∧
+    ConLeche.inferTypeIO mode eager env d ta = .ok tta ∧ ConLeche.whnf mode eager env d tta = .ok w ∧
     denoteE st hh = some w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:298-312 proofIrrel — the three slot
@@ -1938,13 +1919,13 @@ theorem SortRun.mk {d : Nat} {x : Expr} {st₁ st₂ st₃ : EStore} {ta tta hh 
     (h1 : SimE (ConLeche.inferTypeIO mode eager env) d x st₁ ta)
     (h2 : SlotAns (ConLeche.inferTypeIO mode eager env) d st₂ tta (denoteE st₁ ta))
     (h3 : SlotAns (ConLeche.whnf mode eager env) d st₃ hh (denoteE st₂ tta)) : SortRun mode eager env d x st₃ hh := by
-  obtain ⟨v1, hv1, _, F1, hF1⟩ := h1
+  obtain ⟨v1, hv1, _, hF1⟩ := h1
   rw [hv1] at h2
-  obtain ⟨v2, hv2, _, F2, hF2⟩ := h2
+  obtain ⟨v2, hv2, _, hF2⟩ := h2
   rw [hv2] at h3
-  obtain ⟨v3, hv3, _, F3, hF3⟩ := h3
-  exact ⟨F1 + F2 + F3, v1, v2, v3, ConLeche.inferTypeIO_mono (by omega) hF1,
-    ConLeche.inferTypeIO_mono (by omega) hF2, ConLeche.whnf_mono (by omega) hF3, hv3⟩
+  obtain ⟨v3, hv3, _, hF3⟩ := h3
+  exact ⟨v1, v2, v3, hF1,
+    hF2, hF3, hv3⟩
 grind_pattern [bridge_grind] SortRun.mk =>
   SimE (ConLeche.inferTypeIO mode eager env) d x st₁ ta, SlotAns (ConLeche.inferTypeIO mode eager env) d st₂ tta (denoteE st₁ ta),
   SlotAns (ConLeche.whnf mode eager env) d st₃ hh (denoteE st₂ tta)
@@ -1953,13 +1934,13 @@ grind_pattern [bridge_grind] SortRun.mk =>
 sort at all (`denote_sort_inv`, `denote_not_sort`). -/
 theorem SortRun.view {d : Nat} {x : Expr} {st : EStore} {hh : EIdx}
     (hs : SortRun mode eager env d x st hh) (hwf : StoreWF st) :
-    ∃ F ta tta w, ConLeche.inferTypeIO mode eager env F d x = .ok ta ∧
-      ConLeche.inferTypeIO mode eager env F d ta = .ok tta ∧ ConLeche.whnf mode eager env F d tta = .ok w ∧
+    ∃ ta tta w, ConLeche.inferTypeIO mode eager env d x = .ok ta ∧
+      ConLeche.inferTypeIO mode eager env d ta = .ok tta ∧ ConLeche.whnf mode eager env d tta = .ok w ∧
       (hh.tag = ETag.sort → ∃ u l, st.view hh = some (.sort u) ∧
         denoteL st.ls u = some l ∧ w = .sort l) ∧
       (hh.tag ≠ ETag.sort → ∀ l, w ≠ .sort l) := by
-  obtain ⟨F, ta, tta, w, h1, h2, h3, hd⟩ := hs
-  refine ⟨F, ta, tta, w, h1, h2, h3, fun ht => ?_, fun ht l hl => ?_⟩
+  obtain ⟨ta, tta, w, h1, h2, h3, hd⟩ := hs
+  refine ⟨ta, tta, w, h1, h2, h3, fun ht => ?_, fun ht l hl => ?_⟩
   · obtain ⟨v, hv⟩ := denoteE_view hd
     have ht' : v.tagOf = ETag.sort := by rw [← EStore.tagOf_of_view hv]; exact ht
     rw [ENodeView.tagOf_sort ht'] at hv
@@ -1973,9 +1954,9 @@ not a sort. -/
 theorem PIrrelE.nosort_a {d : Nat} {x y : Expr} {st : EStore} {hh : EIdx} {r : Bool}
     (hr : r = false) (hs : SortRun mode eager env d x st hh) (hwf : StoreWF st)
     (ht : (hh.tag == ETag.sort) = false) : PIrrelE mode eager env d x y r := by
-  obtain ⟨F, ta, tta, w, h1, h3, h4, _, hn⟩ := hs.view hwf
+  obtain ⟨ta, tta, w, h1, h3, h4, _, hn⟩ := hs.view hwf
   subst hr
-  exact ⟨F, proofIrrel_nosort_a h1 h3 h4 (hn (by simpa using ht))⟩
+  exact (proofIrrel_nosort_a h1 h3 h4 (hn (by simpa using ht)))
 grind_pattern [bridge_grind] PIrrelE.nosort_a =>
   PIrrelE mode eager env d x y r, SortRun mode eager env d x st hh
 
@@ -1988,17 +1969,17 @@ theorem PIrrelE.nosort_b {d : Nat} {x y : Expr} {st st2 : EStore} {hh hh2 : EIdx
     (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some okA))
     (hs2 : SortRun mode eager env d y st2 hh2) (hwf2 : StoreWF st2)
     (ht2 : (hh2.tag == ETag.sort) = false) : PIrrelE mode eager env d x y r := by
-  obtain ⟨F1, ta, tta, w, h1, h3, h4, hsrt, _⟩ := hs.view hwf
-  obtain ⟨F2, tb, ttb, w2, h6, h7, h8, _, hn⟩ := hs2.view hwf2
+  obtain ⟨ta, tta, w, h1, h3, h4, hsrt, _⟩ := hs.view hwf
+  obtain ⟨tb, ttb, w2, h6, h7, h8, _, hn⟩ := hs2.view hwf2
   obtain ⟨u', l, hv', hl, rfl⟩ := hsrt (EStore.tagOf_of_view hv)
   rw [hv] at hv'; cases hv'
   rw [hl, hz] at hq
   subst hr
-  exact ⟨F1 + F2, proofIrrel_nosort_b (ConLeche.inferTypeIO_mono (by omega) h1)
-    (ConLeche.inferTypeIO_mono (by omega) h3) (ConLeche.whnf_mono (by omega) h4)
+  exact (proofIrrel_nosort_b (h1)
+    (h3) (h4)
     (Option.some.inj hq)
-    (ConLeche.inferTypeIO_mono (by omega) h6) (ConLeche.inferTypeIO_mono (by omega) h7)
-    (ConLeche.whnf_mono (by omega) h8) (hn (by simpa using ht2))⟩
+    (h6) (h7)
+    (h8) (hn (by simpa using ht2)))
 grind_pattern [bridge_grind] PIrrelE.nosort_b =>
   PIrrelE mode eager env d x y r, SortRun mode eager env d x st hh, SortRun mode eager env d y st2 hh2,
   ENodeView.sort u, opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z), some okA where
@@ -2016,19 +1997,19 @@ theorem PIrrelE.sorts {d : Nat} {x y : Expr} {st st2 : EStore} {hh hh2 : EIdx}
     (hv2 : st2.view hh2 = some (.sort u2)) (hz2 : denoteL st2.ls z2 = some Level.zero)
     (hq2 : opt2 Level.isEquiv (denoteL st2.ls u2) (denoteL st2.ls z2) = some (some okB)) :
     PIrrelE mode eager env d x y (okA && okB) := by
-  obtain ⟨F1, ta, tta, w, h1, h3, h4, hsrt, _⟩ := hs.view hwf
-  obtain ⟨F2, tb, ttb, w2, h6, h7, h8, hsrt2, _⟩ := hs2.view hwf2
+  obtain ⟨ta, tta, w, h1, h3, h4, hsrt, _⟩ := hs.view hwf
+  obtain ⟨tb, ttb, w2, h6, h7, h8, hsrt2, _⟩ := hs2.view hwf2
   obtain ⟨u', l, hv', hl, rfl⟩ := hsrt (EStore.tagOf_of_view hv)
   obtain ⟨u2', l2, hv2', hl2, rfl⟩ := hsrt2 (EStore.tagOf_of_view hv2)
   rw [hv] at hv'; cases hv'
   rw [hv2] at hv2'; cases hv2'
   rw [hl, hz] at hq
   rw [hl2, hz2] at hq2
-  exact ⟨F1 + F2, proofIrrel_sorts (ConLeche.inferTypeIO_mono (by omega) h1)
-    (ConLeche.inferTypeIO_mono (by omega) h3) (ConLeche.whnf_mono (by omega) h4)
+  exact (proofIrrel_sorts (h1)
+    (h3) (h4)
     (Option.some.inj hq)
-    (ConLeche.inferTypeIO_mono (by omega) h6) (ConLeche.inferTypeIO_mono (by omega) h7)
-    (ConLeche.whnf_mono (by omega) h8) (Option.some.inj hq2)⟩
+    (h6) (h7)
+    (h8) (Option.some.inj hq2))
 grind_pattern [bridge_grind] PIrrelE.sorts =>
   SortRun mode eager env d x st hh, SortRun mode eager env d y st2 hh2,
   opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z), some okA,

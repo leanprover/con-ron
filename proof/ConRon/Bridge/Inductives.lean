@@ -11,7 +11,7 @@ discharges the hypothesis `Hyp.lean` names `IndSpec` (`indSpec_of_bridge`).
 
 | module | what |
 |---|---|
-| `Records` | the twin records' denotations (`dShape`, `dCtx`, `dState`, …) and the `FOk` fuel calculus over `fueledOpsM` |
+| `Records` | the twin records' denotations (`dShape`, `dCtx`, `dState`, …) and the `FOk` answer calculus over `pureOps` |
 | `Run` | the pure grade: `PStep`, `PSpec`, answer relations, run forms of the store primitives |
 | `Rel` | the core grade: `CSpec`, `CSpecF`, the environments' relation `EnvRel`, `InstRel`, `IndOut` |
 | `PosWalks` | the positivity walk's memoised leaves (`nestOcc`, `replaceFVars`, `replaceApps`, …) |
@@ -33,8 +33,8 @@ A twin that calls the knot (`inferTypeCore`, `isDefEqCore`, `whnf`,
 grade: `CSpec`/`CSpecF`, invariant `CheckOK`, frame `CoreStep`, hypothesis
 `CoreSpec`.  Everything else is PURE grade: `PSpec`, `StateOK`, `PStep`.  A
 core-grade statement's pure side is the monad-generic con-leche function at
-`fueledOpsM .verified`, related through `FOk`; the tier's final `FOk` becomes
-`IndSpec`'s `∃ F` by `checkDecl_datF`.
+`pureOps .verified`, related through `FOk`; the tier's final `FOk` is
+`IndSpec`'s equation (`FOk.checkDeclKind`).
 -/
 module
 

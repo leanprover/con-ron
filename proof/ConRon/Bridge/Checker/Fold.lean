@@ -136,8 +136,8 @@ theorem Arena.checkDecl_bridge
   obtain ⟨hs3, hb⟩ := basisNamesOk_run hst2 hrd hp2 (Frontend.denoteDecl_ext o1.ext hd) h5
   rcases AM.ite_ok h6 with ⟨hy, k⟩ | ⟨-, k⟩
   · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
-    obtain ⟨env', F, hF⟩ := o1.run
-    refine ⟨hs3.ok, o1.ext.trans hs3.ext, by rw [hs3.pins]; exact o1.pins, env', F, ?_⟩
+    obtain ⟨env', hF⟩ := o1.run
+    refine ⟨hs3.ok, o1.ext.trans hs3.ext, by rw [hs3.pins]; exact o1.pins, env', ?_⟩
     have hbn : ConLeche.basisNamesOk d = true := by rw [← hb]; exact hy
     simp only [ConLeche.checkDecl, hF, hbn, bind, Except.bind, pure, Except.pure]
     simp

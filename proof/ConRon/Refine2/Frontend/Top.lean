@@ -720,14 +720,12 @@ theorem apply_final_line_refines {pers rst lst rsd lsd b i line_no o}
       rw [hnone ht] at hk; cases hk
       exact Or.inr (Or.inr ⟨rfl, ⟨i1, e.what⟩, absErrTag_eq_none ht, hce⟩)
     | some tg =>
-      rw [hsome tg ht] at hk
-      cases hk
       have hscan : ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i) =
           .err ⟨e.offset.val, tg⟩ := by
         have := (hS : ScanErrSim e _) ⟨e.offset.val, tg⟩ (by rw [absScanErr, ht]; rfl)
         exact this
-      refine Or.inl ⟨.internal (ConLeche.Frontend.ScanErr.render
-        ⟨e.offset.val - (absPos i).toNat, tg⟩), lst, ?_, rfl⟩
+      refine Or.inl ⟨scanErrToError ⟨e.offset.val - (absPos i).toNat, tg⟩, lst, ?_,
+        by rw [← hsome tg _ ht]; exact hk⟩
       simp only [applyFinalLine, hscan]
       rfl
 
@@ -870,15 +868,13 @@ theorem feed_chunk_loop_refines {pers} {b : Slice Std.U8}
           rw [hnone ht] at hk'; cases hk'
           exact Or.inr (Or.inr ⟨rfl, ⟨i2, e.what⟩, absErrTag_eq_none ht, hce⟩)
         | some tg =>
-          rw [hsome tg ht] at hk'
-          cases hk'
           have hscan : ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i) =
               .err ⟨e.offset.val, tg⟩ :=
             (hS : ScanErrSim e _) ⟨e.offset.val, tg⟩ (by rw [absScanErr, ht]; rfl)
           have hnlt' : ConLeche.Frontend.newlineFrom (absBytes b) (absPos i) = true := by
             rw [← hnl']; exact hnlt
-          refine Or.inl ⟨.internal (ConLeche.Frontend.ScanErr.render
-            ⟨e.offset.val - (absPos i).toNat, tg⟩), lst, ?_, rfl⟩
+          refine Or.inl ⟨scanErrToError ⟨e.offset.val - (absPos i).toNat, tg⟩, lst, ?_,
+            by rw [← hsome tg _ ht]; exact hk'⟩
           simp only [hscan, hnlt', ite_true]
           rw [absU_add_one hi3]; rfl
       · rename_i hnlf

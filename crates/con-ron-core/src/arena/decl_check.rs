@@ -3186,7 +3186,7 @@ pub fn install_basis_decl(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:463-478 checkQuotRecord
 /// con-leche: ConLeche/Cached/ParsedC.lean:96-106 checkQuotRecordC
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:899-914 checkQuotRecord` — **a quotient
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:899-916 checkQuotRecord` — **a quotient
 /// record's check and install**: compared with its slot's pin in either form,
 /// the slots it needs stored, `Quot.sound` in the stored `Quot`'s form, and
 /// installed at its own names in the form it declares.  A `quot` record that

@@ -75409,3 +75409,281 @@ Verdicts: `diff-e2e.sh` 814/814 (upstream deleted `proj_app_lazy_delta` with the
 163 230 485 315, this branch 165 570 470 819 (**+1.43 %**).  This corrects task #184's
 attribution: of its −1.55 % (165 794 562 801 → 163 230 342 182), the lazy applied
 projections were ~1.4 points and the hash mixing ~0.14 (165 794 562 801 → 165 570 470 819).
+
+### Task #187 — con-leche sync bc667610 → 4d398342 on master: node hashes with `mixHash32`, a `quot` record off its pin is a reject, the concise `--help` (2026-11-27, Opus)
+
+con-leche master's #629…#638 (45 commits).  What the executed checker changed, net:
+#634 (`Expr` hash mixing) and #638 (children combined with `mixHash32`, lean4#16107), #636 (a
+`quot` record off its pin is a reject), the concise `--help`, and the "slowest checks" line only
+from 10 s (con-ron prints no such line: nothing to port).  #633 (lazy applied projections) and
+its revert #637 cancel out, so the projection strand that `renovation`'s #184/#186 ported and
+removed again is not touched here.  The rest is upstream's OVERVIEW rewrite, PERF, perf
+tables.  `update --auto`: 130 findings (130 `CHANGED`); 130 markers → 0; coverage 1202/1254
+(52 uncovered, as before; the two new upstream declarations are covered).  One agent, no
+lanes; `renovation`'s #184 and #185 were the templates.
+* **Hashes (#634, #638).**  `kernel::mix_hash::mix_hash32` (new module, one per
+  `Kernel/MixHash.lean`) is the MurmurHash3 block step on `u32` with wrapping arithmetic,
+  checked against upstream's five C-computed values in a unit test; `expr::mix32` is its
+  `UInt64` wrapper (`as u32` truncates as `toUInt32` does).  `fvar` is `mix32 (hash32
+  (mixHash 5 idx)) h_ty`, `app` `mix32 h_f h_a`, `lam`/`forallE` `mix32 (mix32 29|31 h_ty)
+  h_b`, `letE` `mix32 (mix32 (mix32 37 h_ty) h_v) h_b`, `proj` `mix32 (hash32 (mixHash
+  (mixHash 23 s) i)) h_e`, in `kernel::expr`, the arena's `der_of_*` (seeds 29/31 at the three
+  `der_of_bind_at` call sites) and the twin's `derOf*` (and `derOfView`/`internBind`/WFProofs'
+  seeds).  `bvar`, `sort`, `const`, `lit` are unchanged.  `EStore.derived_exact_at` re-checked
+  without edits.  The hash bits stay outside Theorem 2's relation (`derObsE`), so the only proof
+  edits are positional: `Refine/Expr.lean`'s `fvar_inv`/`app_inv`/`proj_inv` and `Specs.lean`'s
+  `der_of_{fvar,app,proj}_obs` take the generated bind chain one bind at a time, and `mix32`
+  makes fvar and proj one bind longer and app one shorter.  The other ~110 markers only cite
+  the `Expr` inductive (tags, views, node structs): checked by kind, no code.
+* **Quot (#636).**  `check_quot_record`/`checkQuotRecord` fail `Invalid` for a `quot` record
+  off its pin or before the slots it needs; a `Quot.sound` off its pin stays `NotImplemented`.
+  CheckerTest's pinned con-leche verdict for `dsQuotBad` follows.
+* **`--help`.**  Synopsis and help in upstream's short form, Rust and twin, as `renovation`'s
+  #184 (con-ron's deviations kept: one worker in the twin, the scheduler flags, repo-relative
+  documentation).  OVERVIEW §2.1 said a bare `con-ron` prints all its listed forms; it prints
+  the first four now, and says so.
+
+No headline statement change, no new axiom, no new Theorem-2 invariant, no Lockstep/Prims edit.
+Verdicts: `diff-e2e.sh` 773/773 (master's binary at the new pin: 771, `tower_quot` and
+`basis_quot_lift_type_bad` differ).  `Init`, `--verified --jobs=1`, instructions:u, one run
+each (`bump-con-leche.sh measure`), 57 919 accepted by both: master 87e353af 165 595 333 514,
+this branch 165 373 829 692 (−0.13 %, as `renovation` measured for #634 alone).
+
+Left: `provenance.py coverage` reports `ModelIO` in `scripts/provenance-skip.txt` as
+REDUNDANT (the by-name skip also matches the cited `ModelIO.read`); `check` does not fail on it,
+and it was there before this sync.
+
+### Task #188 — con-leche sync 4d398342 → ec489447 (`agent/fuelfree`, not yet on con-leche master): the fuel-free pure tier; Theorem 1 loses its fuel (2026-11-28, Opus)
+
+con-leche's 56 commits on `agent/fuelfree` (its DESIGN record "The fuel-free pure tier"): the
+pure knot (`Kernel/TypeChecker.lean`) is a mutual `partial_fixpoint` of the five entry points,
+`whnf mode eager env d e` etc. take no fuel, `fueledOps mode F` is `pureOps mode`, every
+pure-side `∃ F` is gone, `Verify/{Mono,Fueled,PairM,BridgeDecl}` and `Kernel/CoreIO.lean`
+are deleted, `CoreFns` has no monad parameter, `certifyNatEqs` takes `(ops.isDefEq env)`.
+**The executed checker is unchanged**: the cached knot keeps `checkFuel`, every e2e verdict is
+the same (`diff-e2e.sh` with master's binary at the new pin: 773/773).  The pin is a commit of
+con-leche's local `agent/fuelfree` branch, fetched into the bump's private package clone from
+the local repository (`start` ran with `GIT_ALTERNATE_OBJECT_DIRECTORIES` pointing at it, the
+commit was then fetched for real); `land` must wait until that commit is on con-leche's GitHub.
+
+* **Rust and twin: no code change.**  `update --auto`: 264 findings (252 `CHANGED`, 12 `GONE`),
+  4 doc-only; 260 markers → 0 by reading: 248 cite bodies that only lost their monad
+  parameter or `certifyNatEqs`'s argument shape; the 12 `GONE` cite `coreKnot`/`coreKnotIO`,
+  now cited at `TypeChecker.lean`'s entries (`whnfCore` … `isDefEqCore`, `inferTypeIO`,
+  `CoreFns.ioView`).  New skips: `Kernel/CoreOrder.lean` (the flat order), `Kernel/RecordMono.lean`
+  (meta code); `Kernel/CoreIO.lean`'s skip went with the file.  The twin keeps its fueled
+  `coreKnot` and its io leaf lane `coreKnotIO`, documented as the twin of con-leche's io slot.
+  Extraction: comment lines only.  `Arena/{CoreTest,CheckerTest}.lean` evaluate con-leche's knot
+  without fuel (`#guard`s unchanged otherwise).
+* **Theorem 1.**  The fuel existential sat inside the answer relations, so the change is at the
+  bottom and every consumer simplifies: `SimE`/`SimV` (`Bridge/Core/Knot.lean`) and
+  `SimEOp`/`SimOOp`/`SimBOp` (`Walks/Spec.lean`) are equations over `CheckM` values;
+  `EntryCacheOK`/`DefeqCacheOK` (`StateOK.lean`) are `∀ d, a.wscopedB d → op d a = .ok b` (was
+  `∃ F, ∀ d`); `row_of_run`/`SimE.of_row` and the five miss lemmas (`Memo.lean`) use con-leche's
+  fuel-free `*_depth_inv`/`*_WScoped`.  `KnotSpec` and `knot_spec_all` keep their shape: the
+  induction is on the TWIN's level only, and each body walk meets con-leche's entry point by its
+  `*_unfold` equation.  Deleted: `Walks/Mono.lean` (563 lines: one `…_mono` per knot-calling
+  walk), every local `*_mono` (`mWA`, `projScrut`, `iotaFam`, `mInferLams/Pis`,
+  `checkConstantVal`, `checkDefnVal`, `checkThmVal`, `checkOpaqueVal`, `certifyNatEqs`,
+  `checkDivModPin*`, `checkReducePin`, `checkTypePins`, `checkStructDomsAt`,
+  `checkStructFieldSortsI`, `checkSumCtor_up`, `checkDecl_up`, `defeqProjPairF`), the defeq
+  arms' `Ev` ("from some fuel on") with its rules, every `max F₁ F₂` witness.  The inductive
+  tier's `FOk p v` is `p = .ok v` (was `∃ F` over `FueledM`).  The whnf loop's four `_eq`
+  lemmas lose their `isOk` premise (it existed only so `grind` need not guess a merged fuel).
+* **Statements.**  No main-theorem statement changed (`ConRon/MainTheorem/**` untouched but for
+  one proof).  Theorem 1's own statements drop fuel: `pooledAccepts_bridge` and the `--olean`
+  pool theorem conclude `checkDeclsPure … (pureOps .verified) … = .ok …` (was `∃ F, … fueledOps
+  .verified F …`); `IndSpec`, `RecordSpec`, `JobSpecAt`, `DeclOut`/`DeclKindOut.run` are
+  `∃ env', …`; every walk theorem is stated at the fuel-free entry points.  Theorem 2 untouched.
+* **Numbers.**  `proof/ConRon/Bridge/**` 118 542 → 117 285 lines (−1 257; 67 files,
+  +3 055/−4 312); `proof/` 460 954 → 459 621.  Most-changed: `Walks/Stuck.lean` (743 lines
+  changed), `Walks/Mono.lean` (deleted), `Walks/IotaMajor.lean` (518), `Arms/DefeqStuck.lean`
+  (413), `Arms/Defeq.lean` (390).  The count moves little because most statements change in place
+  (an `∃ F,` or a fuel argument less per line).  No new axiom, no `maxHeartbeats` raised, no new
+  `grind` limit.  `Init`, `--verified --jobs=1`, instructions:u, one run each
+  (`bump-con-leche.sh measure`), 57 919 accepted by both: master 62cd8aba 165 373 824 882,
+  this branch 165 373 734 353 (−0.000 %: the Rust only changed comments).
+* **Harder.**  con-leche's `iotaRec_WScoped` now takes a scoping premise on the record
+  (`CoreFns.Scoped`), whose pure-knot instance is private upstream; `Walks/Iota.lean` restates it
+  as a private `pureFns_scoped`.  Named answer predicates (`NZ`, `GS`, `FullE`, …) that the old
+  `⟨0, …⟩` anonymous constructors unfolded implicitly are now unfolded by `dsimp only [X, SimBOp]`.
+
+Left: `land` waits for the con-leche commit to reach GitHub (the shared checkout cannot be moved to
+a commit its remote does not have).
+
+### Task #189 — con-leche sync ec489447 → d8e621ea (`agent/noterm`, not yet on con-leche master): the Term layer removed upstream (2026-11-29, Opus)
+
+con-leche's `agent/noterm` (its DESIGN record "Removing the Term layer"): `Term`, `denote`,
+`interp` and the Term-valued constant model are gone; the model is the value-level
+`EnvModel V env` (`Model/Env/EnvModel.lean`, was `EnvModelM`), read by the one evaluation
+`Expr.eval`; the fold's invariant is `FoldInv` (`Model/Fold.lean`), whose steps take
+`hind : IndTier V`, discharged by `Model.IndTier.indTier`; `Verify/Denote/*` is deleted and its
+model-free kit moved to `Verify/{IndFrame,ConstsBound,TeleOpen,OpenVars,InstallGuards}`;
+`ConLeche/Denotes.lean` (with the structure `ConLeche.Model V env`) is deleted.  **The executed
+checker is unchanged**: `diff-e2e.sh` with master's binary at the new pin agrees on 773/773.  The
+pin is a commit of con-leche's local `agent/noterm` branch, brought into the bump's private
+package clone as in #188 (`start` under `GIT_ALTERNATE_OBJECT_DIRECTORIES`, then a real fetch
+from the local repository); `land` must wait until that commit is on con-leche's GitHub.
+
+* **Rust, twin, Theorem 2: no code change.**  `update --auto`: 0 findings, 16 citations merely
+  moved (comment lines in 6 Rust and 4 twin files); the extraction is byte-identical.  One
+  citation the classifier could not follow (a moved file): `Bridge/Inductives/SumInstall.lean`'s
+  `openPisAtFvars_typeWScoped`, now `Verify/IndFrame.lean:304`.
+* **Theorem 1.**  The kernel side and `Verify/Cached/*` are unchanged, so every walk builds as it
+  was; only the model end moves.  `Bridge/Inductives/{SumInstall,BlockInstall,StreamRecs,
+  BlockTail}` import `ConLeche.Verify.IndFrame`.  `Compare/Model.lean`'s `sideFoldM` follows
+  upstream's `sideFold` line for line (`hind`, values `mp.M` for `mp.base2.acval`, `declStepS`
+  with `checkDecl_fresh`/`checkDecl_new` for `declStep_agrees`, the agreement read backwards);
+  `mixed_model` starts at `EnvModel.base`.  New: `Compare.mixed_nodup` (the mixed run stores
+  distinct names, from `MixedRun.chain`).
+* **Statements.**  No main-theorem statement changed (`ConRon/MainTheorem.lean`'s `IsModel`
+  conclusions are untouched).  The staged and Theorem 1 model statements name the new model:
+  `stages_model`, `stagesO_model`, `stagesC_model`, `stagesOC_core`/`stagesOC_model` conclude
+  `Nonempty (ConLeche.Model.EnvModel V …)` (was `EnvModelM`), and `MainTheorem/Stages.lean`'s
+  `model_exists*` `Nonempty (ConLeche.Model.EnvModel V env)` (was the deleted
+  `ConLeche.Model V env`, reached by `Model.ofEnvModelM`).  `stagesC_model` and `stagesOC_core`
+  also conclude `NodupNames` of the stream's environment: upstream's `no_constant_of_False` now
+  takes `env.find? c.name = some c` where it took `c ∈ env.consts`, and an `EnvModel` carries no
+  name-distinctness, so the two compared `no_False` stages read it off the mixed run
+  (`Driver.find?_of_nodup`).  `PureStored.lean` uses `isModel_of_envModelS'` (an existential
+  over the model) for `isModel_of_envModelM`; `Frontend/Capstone.lean` takes
+  `no_proof_of_False_pure` from `Model/IndTier`.  The four storing lemmas (`pureRun_recordsStored`,
+  `mixedRun_basisNamesOk`, `mixedRun_facts`, `mixedRun_recordsStored`) moved out of the classic
+  `PureStored.lean` into the new `module` `Bridge/RecordsStored.lean` (same names, namespace
+  `ConRon.Bridge`), so that con-agua imports them instead of keeping a copy.
+* **Numbers.**  `proof/` 19 files, +97/−78; `proof/ConRon/Bridge/**` 117 285 → 117 303 lines,
+  `proof/` 459 678 → 459 697.  No new axiom, no `maxHeartbeats` or `grind` limit raised.
+  `Init`, `--verified --jobs=1`, instructions:u, one run each (`bump-con-leche.sh measure`),
+  57 919 accepted by both: master af66f49d 165 373 744 417, this branch 165 373 642 108
+  (−0.000 %: the Rust only changed comments).
+
+Left: `land` waits for the con-leche commit to reach GitHub.
+
+### Task #190 — con-leche sync d8e621ea → b3998526 on master: a string that is no `String` is a reject (#639), the block's `all` lists are validated (#640) (2026-11-30, Opus)
+
+con-leche master's #639 and #640 (12 commits, the rest is #189's `agent/noterm` merge and its
+DESIGN).  **Both change the executed checker**: master's binary at the new pin differed on 13 e2e
+fixtures, exactly the new upstream ones (`str_*`, `name_lone_surrogate`, `name_invalid_byte`,
+`ind_*_all_*`).  `update --auto`: 78 findings (73 `CHANGED`, 5 `GONE`), 3 doc-only; 75 markers →
+0.  Coverage 1202/1250 as before; the REDUNDANT by-name skip of `ModelIO` (#187's "Left") is
+removed.  One agent, no lanes; the Rust and its extraction were committed before the Lean work.
+
+* **#639, the string decoder.**  `scan_fast::unescape_go` is `unescapeGo` step for step: a raw
+  run up to the next backslash (`run_end`) is decoded by `utf8_decode_onto` (the port's
+  `String.fromUTF8?`, now onto an accumulator: con-leche's `acc ++ s`); a short escape is
+  `esc_char`; a `\u` escape is pushed unless it is a surrogate, and a high surrogate must be
+  followed by `\u` and a low one (the pair is `0x10000 + (u - 0xD800) * 0x400 + (u2 - 0xDC00)`,
+  as upstream); anything else is `BadSurrogate` / `BadEscape` / `BadUtf8`.  `hex4` is
+  arithmetic; `utf8_of`, `hex3`, `REPLACEMENT_CHAR`, `unescape_bytes`, `unescape` are deleted
+  (the decoder no longer collects bytes).  New `ErrTag::BadSurrogate`.  `scan_err_to_check` is
+  `ScanErr.toError` (it cited nothing before): `BadUtf8`/`BadSurrogate` → `Invalid` (exit 1),
+  `IndexOverflow` → `Native` as before, the rest `Internal`; the twin's `scanErrToError` is the
+  same into the arena's `CheckError`, used by `applyFinalLine`/`feedChunk`.  A parse-time
+  invalid prints `con-ron: invalid: FILE:LINE: …` (`std_io`'s `Note::Parse`).  Upstream's
+  specification `naiveUnescape` is cited beside `unescapeGo` on `unescape_go`, as `naiveStr` is
+  on `scan_string`.
+* **#640, `all`.**  `IndTypeRec`/`IndRecRec` carry `all` (the scanner's `KAll` slot keeps its
+  list; the required mask is 2047); `export_c::all_mismatch` (two loops over `check_ty_all` /
+  `check_rec_all`, with `names_eq` and the message helper `show_names`, the `[a, b]` rendering
+  of a name list) runs right after the type names are resolved; the twin's `allMismatchD` is
+  upstream's `allMismatchF` over handles, called from `validateIndD`.  The olean emitter fills
+  `all` (`emit_ty_step`/`emit_rec_step`, `Emit.tyStep`/`recStep`), after `cv` and before the
+  constructors, as upstream.
+* **Theorem 1.**  `Bridge/Frontend/Lines.lean`: `allMismatchD_run` (two `forIn_sim`s through
+  one `allMismatch_loop_run`, with `ListRel.beq_denoteN` — handle-list equality is name-list
+  equality by `denoteN_inj` — and `readNames_bind`), one step in `validateIndD_run'`;
+  `Chunks.lean`'s `feedChunk` unfolding names `ScanErr.toError`; `Olean/EmitRec.lean` one more
+  `names'` step per record.
+* **Theorem 2.**  `Scan/Str.lean`: `hex_val_refines`/`hex4_refines` at `Nat`,
+  `esc_char_refines`, `run_end_refines`, `utf8_decode_onto_spec` (the old loop claim already
+  carried an accumulator), and `unescape_go_loop_refines` by strong induction on the remaining
+  bytes against `unescapeGo` (no validity side condition: both sides push `Char.ofNat` of the
+  same `Nat`); `UnescapeSpec` is restated over `unescape_go` and the relation `UnescRel`.  The
+  utf8_of section (its bit-level encoder lemmas) is gone.  `Scan/WF.lean`: `unescape_go_wf`
+  (each pushed word a scalar value: `hex4_lt`, the pair's range) and `utf8_decode_onto_wf`.
+  `Scan/Ind.lean`: one more loop argument and the 2047 mask.  `ExportC.lean`:
+  `scan_err_to_check_refines` claims the twin's `scanErrToError` kind (`Top.lean`'s two stream
+  error arms follow).  `SpecInd.lean`: `allMismatchD`'s transcription (`checkTyAllD`,
+  `checkRecAllD`, `allStepD`, `allMismatchD_unfold`); `ExportCInd.lean`: `names_eq_refines`,
+  `show_names_refines`, `check_{ty,rec}_all_refines`, the two loops, `all_mismatch_refines`
+  and one `SimLV.bind_lv` step in `validate_ind_d_refines`.  `Olean/Emit.lean`: the `all`
+  field.
+* **Numbers.**  `proof/ConRon` (without `Generated/`) 16 files, +1 393/−946 (`Scan/Str.lean`
+  −480 net, `ExportCInd.lean` +367); Rust 8 files, +502/−276.  No headline statement change,
+  no new axiom, no `maxHeartbeats` raised beyond `unescape_go_loop_refines`' 1 000 000 (its
+  pair arm: eleven nested `if`s on each side, one proof), no Lockstep/Prims edit.  Verdicts:
+  `diff-e2e.sh` 788/788.  `Init`, `--verified --jobs=1`, instructions:u, one run each
+  (`bump-con-leche.sh measure`), 57 919 accepted by both: master b7cdb73e 165 373 740 820,
+  this branch 165 373 413 478 (−0.000 %).
+
+Left: con-leche's DESIGN.md at b3998526 ends in a stray merge marker (`||||||| 8a61078c3`,
+after the #640 record); not ours to fix.
+
+### Task #191 — con-leche sync 0580a1aa → afdc393f on `renovation`: con-leche's master merged into renovation — fuel-free tier, NOTERM, #638, #639, #640 (2026-11-30, Opus)
+
+Upstream afdc393f is con-leche master b3998526 merged into renovation (its record "Merge of master
+into renovation: fuel-free tier, NOTERM, #639, #640"; 80a103bc4 before it brought #638).  Every
+master change it carries con-ron master had already ported (#187–#190), so the sync is first a merge
+of con-ron master into the sync branch, then renovation's features restated on master's structure,
+as upstream did.  Started with `bump-con-leche.sh start afdc393f --from renovation`; lands on
+`renovation` by hand, as #172–#186.  con-ron master itself is untouched.
+
+**The merge, at one pin.**  `start`'s `update --auto` against 0580a1aa left 461 markers (444
+`CHANGED`, 17 `GONE`): master's changes.  To make the merge's conflicts real ones, master's own
+citations were first moved to afdc393f on a side branch (`t191-master-at-afdc`: master plus one
+commit, `provenance.py update --auto --old b3998526`, 133 markers: renovation's changes), and that
+branch was merged.  74 files conflicted; a script resolved every diff3 hunk that differed only in
+markers and citation line numbers by the side that changed the code (all but 78 hunks), the rest by
+hand:
+* hashes: master's `mix32` form (#638 supersedes renovation's #184 order) in `kernel::expr`, the
+  arena's `der_of_*` and the twin;
+* `IndTypeRec`: `all` (master, #640), then the five optional flags (renovation, #630), upstream's
+  order; the type record's required mask 2039 (`all` required, `isReflexive` optional); the scanner
+  loop carries `al` before the flags; the olean emitter fills `all` and no flags;
+* the twin's `ExportC`: renovation's flag helpers, then master's `allMismatchD`; `validateIndD` runs
+  the flag check, then the `all` check, as upstream; `quot` records: renovation's (form check kept);
+  `checkStructFieldSortsI` stays in StructInstall (renovation's move);
+* Theorem 1: `Walks/Mono.lean` deleted (master); renovation's `Walks/RecEta.lean` and
+  `whnfAppIota_specE` kept; `Stuck`/`DefeqStuck` at master's fuel-free statements with `stuckIrrel`'s
+  mode argument (upstream's monomorphic `stuckIrrel mode r env`);
+* Theorem 2: `Scan/Ind.lean`'s loop equation and claim with `al` and the flags, mask 2039,
+  `Olean/Emit.lean` at the 13-field record, `Abs.lean`'s `absIndTypeRec` with both;
+* Generated files, the link expectations and the pin files: renovation's, regenerated after.
+After the merge 138 markers were left; each was read against its cited diff (20 are the fuel-free
+tier's dropped monad parameter, the rest the resolutions above, already in the merged code) and
+deleted: **461 + 133 → 0**.  Coverage 1237/1285 (48 uncovered, none new; the nine newly uncovered of
+the work order are covered by master's ports or skips), `provenance.py check` and `twin-lines.py
+check` clean.
+
+**Ported after the merge** (Rust: nothing beyond the merge resolutions; one extraction).
+* Theorem 1, `Walks/RecEta.lean` fuel-free: `recEtaTeleP_*`, `recEtaCertP_*`, `stuckIrrelP_eq` are
+  equations at `pureFns .verified eager env` (no `max F` witnesses, no `_mono` merges);
+  `recEtaTele_spec`'s scoping is con-leche's `recEtaTele_WScoped` at a private `pureFns_scoped`
+  (as `Walks/Iota.lean`'s, which is private there; the restated copy keeps it so);
+  `RecEtaE` and the six `StuckE.*` exits are `SimBOp` equations closed by rewriting.  680 → 647 lines.
+  `whnfAppIota_specE` answers at `iotaRec` over `pureFns` (`iotaRecP_*` exits).
+  `BlockTail`/`Positivity`'s renovation lemmas at `pureOps .verified`.
+* Theorem 2: `ExportCInd`'s `IndTypeRec` patterns carry `all`.
+No headline statement change, no new axiom, no `maxHeartbeats` or `grind` limit raised, no
+Lockstep/Prims edit.  Against `renovation`, `proof/ConRon` (without `Generated/`) 106 files,
++5 002/−5 813 (most of it master's #187–#190); after the merge commit, 13 files +135/−200.
+
+**Verdicts.**  `diff-e2e.sh` 829/829 (renovation's binary at the new pin: 816/829, the 13 #639/#640
+fixtures); `diff-olean.sh` 551/560 (the 9 `--schedule` cases not ported, unchanged).
+
+**Measured** (by hand, as #172: `measure` compares with master).  `Init`, `--verified --jobs=1`,
+`perf stat -e instructions:u,cycles:u`, one run each, 57 919 accepted by all three:
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| `renovation` f3f04b0f | 165 570 567 805 | 62 858 233 760 |
+| master 56d3c2f1 | 165 373 407 797 | 62 748 237 673 |
+| this branch | **165 572 508 524** (+0.001 % on `renovation`) | 63 952 285 434 |
+
+Master's −0.12 % is renovation's recursor η (#183, +0.10 %) not being there.
+
+**Links.**  `--follow` moved 7 anchors and left 11 changed texts and 6 new expectations (the
+renovation expectation file against master's anchors).  Every cited text but four matches one that
+master's or renovation's expectations already held; of the four, OVERVIEW's `LANE_*` differs only in
+a twin line number, and README's two con-leche links (`model_exists`, `checkDecls_sound`) and
+OVERVIEW's "the bracket" were re-anchored to the text master's expectations hold.

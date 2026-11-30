@@ -14,7 +14,7 @@ after `iotaRec_bridge`.
 | `recMajorEta_eq` | `recMajorEta` | `CoreDefs.lean` `recMajorEta` | an equation, two lookups |
 | `recEtaPartial_spec` | `recEtaPartial` | `CoreDefs.lean` `recEtaPartial` | staged, an equation with the reader |
 | `iotaRecSpine_spec` | `iotaRecSpine` | `iotaRec` (`Cached/CoreC.lean` `iotaRecAtI`) | `headAndArgs_spec`, `whnfAppIota_specE` |
-| `recEtaTele_spec` | `recEtaTele` | `recEtaTele` | induction on the missing arguments, staged, exits `recEtaTeleFueled_*` |
+| `recEtaTele_spec` | `recEtaTele` | `recEtaTele` | induction on the missing arguments, staged, exits `recEtaTeleP_*` |
 | `recEtaCert_specA` | `recEtaCert` | `recEtaCert` | `vcgen`/`grind`, exits `RecEtaE.*` |
 | `stuckIrrel_specA` | `stuckIrrel` | `stuckIrrel` | `vcgen`/`grind` over the six exits (`StuckE.*`) |
 
@@ -34,7 +34,6 @@ import ConRon.Bridge.Core.Walks.FvarB
 import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.Spine
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.ExprOps.Owed
 import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.InferLemmas
@@ -179,7 +178,7 @@ theorem iotaRecSpine_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
       ConRon.Arena.iotaRecSpine .verified (coreKnot .verified eager fe id fuel) fe d e
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d E) d
+        SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d E) d
           s'.store r; ⊤⦄ := by
   unfold ConRon.Arena.iotaRecSpine
   refine triple_seq (headAndArgs_spec s₀ e E hok.state hde) ?_
@@ -190,57 +189,59 @@ theorem iotaRecSpine_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:967-996 recEtaTele — no argument
 missing, the ι step does not fire. -/
-theorem recEtaTeleFueled_zero_none {F d : Nat} {x t : Expr}
-    (h : ConLeche.iotaRecFueled .verified eager env F d x = .ok none) :
-    ConLeche.recEtaTeleFueled .verified eager env F 0 d x t = .ok none := by
-  have h' : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env F) env d x
-      = .ok none := h
-  simp only [ConLeche.recEtaTeleFueled, ConLeche.recEtaTele, h', bind, Except.bind,
-    pure, Except.pure]
+theorem recEtaTeleP_zero_none {d : Nat} {x t : Expr}
+    (h : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d x = .ok none) :
+    ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env 0 d x t
+      = .ok none := by
+  simp only [ConLeche.recEtaTele, h, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:967-996 recEtaTele — no argument
 missing, the ι step fires, and the typing certificate decides. -/
-theorem recEtaTeleFueled_zero_some {F1 F2 F3 d : Nat} {x t e te : Expr} {b : Bool}
-    (h1 : ConLeche.iotaRecFueled .verified eager env F1 d x = .ok (some e))
-    (h2 : ConLeche.inferTypeCore .verified eager env F2 d e = .ok te)
-    (h3 : ConLeche.isDefEqCore .verified eager env F3 d te t = .ok b) :
-    ConLeche.recEtaTeleFueled .verified eager env (F1 + F2 + F3) 0 d x t =
+theorem recEtaTeleP_zero_some {d : Nat} {x t e te : Expr} {b : Bool}
+    (h1 : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d x
+      = .ok (some e))
+    (h2 : ConLeche.inferTypeCore .verified eager env d e = .ok te)
+    (h3 : ConLeche.isDefEqCore .verified eager env d te t = .ok b) :
+    ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env 0 d x t =
       .ok (if b then some e else none) := by
-  have h1' : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env (F1 + F2 + F3))
-      env d x = .ok (some e) := ConLeche.iotaRec_mono (by omega) h1
-  have h2' : (ConLeche.pureFns .verified eager env (F1 + F2 + F3)).infer d e = .ok te :=
-    ConLeche.inferTypeCore_mono (by omega) h2
-  have h3' : (ConLeche.pureFns .verified eager env (F1 + F2 + F3)).defeq d te t = .ok b :=
-    ConLeche.isDefEqCore_mono (by omega) h3
-  simp only [ConLeche.recEtaTeleFueled, ConLeche.recEtaTele, h1', h2', h3', bind, Except.bind,
+  have h2' : (ConLeche.pureFns .verified eager env).infer d e = .ok te := h2
+  have h3' : (ConLeche.pureFns .verified eager env).defeq d te t = .ok b := h3
+  simp only [ConLeche.recEtaTele, h1, h2', h3', bind, Except.bind,
     CheckMode.verifiedChecks, ite_true]
   cases b <;> rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:967-996 recEtaTele — an argument
 missing, and the type does not reduce to a `∀`. -/
-theorem recEtaTeleFueled_nopi {F k d : Nat} {x t w : Expr}
-    (h : ConLeche.whnf .verified eager env F d t = .ok w)
+theorem recEtaTeleP_nopi {k d : Nat} {x t w : Expr}
+    (h : ConLeche.whnf .verified eager env d t = .ok w)
     (hw : ∀ dom body, w ≠ .forallE dom body) :
-    ConLeche.recEtaTeleFueled .verified eager env F (k + 1) d x t = .ok none := by
-  have h' : (ConLeche.pureFns .verified eager env F).whnf d t = .ok w := h
-  simp only [ConLeche.recEtaTeleFueled, ConLeche.recEtaTele, h', bind, Except.bind]
+    ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env (k + 1) d x t
+      = .ok none := by
+  have h' : (ConLeche.pureFns .verified eager env).whnf d t = .ok w := h
+  simp only [ConLeche.recEtaTele, h', bind, Except.bind]
   cases w <;> first | rfl | exact absurd rfl (hw _ _)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:967-996 recEtaTele — a `∀`: the
 expansion one binder down, abstracted back into a λ. -/
-theorem recEtaTeleFueled_pi {F1 F2 k d : Nat} {x t dom body : Expr} {o : Option Expr}
-    (h1 : ConLeche.whnf .verified eager env F1 d t = .ok (.forallE dom body))
-    (h2 : ConLeche.recEtaTeleFueled .verified eager env F2 k (d + 1) (.app x (.fvar d dom))
-      (body.instantiate1 (.fvar d dom)) = .ok o) :
-    ConLeche.recEtaTeleFueled .verified eager env (F1 + F2) (k + 1) d x t =
+theorem recEtaTeleP_pi {k d : Nat} {x t dom body : Expr} {o : Option Expr}
+    (h1 : ConLeche.whnf .verified eager env d t = .ok (.forallE dom body))
+    (h2 : ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env k (d + 1)
+      (.app x (.fvar d dom)) (body.instantiate1 (.fvar d dom)) = .ok o) :
+    ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env (k + 1) d x t =
       .ok (o.map fun e => .lam dom (e.abstract1 d)) := by
-  have h1' : (ConLeche.pureFns .verified eager env (F1 + F2)).whnf d t = .ok (.forallE dom body) :=
-    ConLeche.whnf_mono (by omega) h1
-  have h2' : ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env (F1 + F2)) env
-      k (d + 1) (.app x (.fvar d dom)) (body.instantiate1 (.fvar d dom)) = .ok o :=
-    recEtaTeleFueled_mono (by omega) h2
-  simp only [ConLeche.recEtaTeleFueled, ConLeche.recEtaTele, h1', h2', bind, Except.bind]
+  have h1' : (ConLeche.pureFns .verified eager env).whnf d t = .ok (.forallE dom body) := h1
+  simp only [ConLeche.recEtaTele, h1', h2, bind, Except.bind]
   cases o <;> rfl
+
+/-- con-leche: ConLeche/Verify/Deep.lean:2979 CoreFns.Scoped.of_le — the pure
+knot's slots preserve scoping (the hypothesis `recEtaTele_WScoped` and
+`iotaRec_WScoped` take; `Walks/Iota.lean` states the same privately). -/
+private theorem pureFns_scoped (henv : ConLeche.EnvWF env) :
+    ConLeche.CoreFns.Scoped (ConLeche.pureFns .verified eager env) :=
+  { wsCore := fun hx => ConLeche.whnfCore_WScoped henv hx
+    wsWhnf := fun hx => ConLeche.whnf_WScoped henv hx
+    wsInfer := fun hx => ConLeche.inferTypeCore_WScoped henv hx
+    wsIO := fun hx => ConLeche.inferTypeIO_WScoped henv hx }
 
 /-! ## 4. `recEtaTele`: the walk -/
 
@@ -259,24 +260,25 @@ theorem recEtaTele_spec {fuel : Nat}
       ⦃fun s => s = s₀⦄
         ConRon.Arena.recEtaTele .verified (coreKnot .verified eager fe id fuel) fe k d f T
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-          SimOOp (fun F => ConLeche.recEtaTeleFueled .verified eager env F k d x t) d
-            s'.store r; ⊤⦄ := by
-  have hscope : ∀ {F k d : Nat} {x t e : Expr},
-      ConLeche.recEtaTeleFueled .verified eager env F k d x t = .ok (some e) →
+          SimOOp (ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env
+            k d x t) d s'.store r; ⊤⦄ := by
+  have hscope : ∀ {k d : Nat} {x t e : Expr},
+      ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env k d x t
+        = .ok (some e) →
       Expr.WScoped d x → Expr.WScoped d t → Expr.WScoped d e :=
-    fun {F k d x t e} h hx ht => ConLeche.recEtaTele_WScoped (fuel := F) henv k d h hx ht
+    fun {k d x t e} h hx ht => ConLeche.recEtaTele_WScoped henv (pureFns_scoped henv) k d h hx ht
   intro k
   induction k with
   | zero =>
     intro d s₀ f T x t hok hdf hdt hwx hwt
     simp only [ConRon.Arena.recEtaTele]
     refine triple_seq (iotaRecSpine_spec henv hsim s₀ d f x hok hdf hwx) ?_
-    rintro o s1 ⟨hok1, hx1, hp1, ve, hve, -, F1, hF1⟩
+    rintro o s1 ⟨hok1, hx1, hp1, ve, hve, -, hF1⟩
     cases o with
     | none =>
       simp only [denoteEO, Option.some.injEq] at hve
       subst hve
-      exact triple_pureC ⟨hok1, hx1, hp1, simOOp_none (recEtaTeleFueled_zero_none hF1)⟩
+      exact triple_pureC ⟨hok1, hx1, hp1, simOOp_none (recEtaTeleP_zero_none hF1)⟩
     | some e =>
       dsimp only
       obtain ⟨ex, hde⟩ : ∃ ex, denoteE s1.store e = some ex := by
@@ -286,26 +288,26 @@ theorem recEtaTele_spec {fuel : Nat}
       obtain rfl : ve = some ex := by
         simp only [denoteEO, hde, Option.map_some, Option.some.injEq] at hve
         exact hve.symm
-      have hwe : Expr.WScoped d ex := ConLeche.iotaRec_WScoped henv hF1 hwx
+      have hwe : Expr.WScoped d ex := ConLeche.iotaRec_WScoped henv (pureFns_scoped henv) hF1 hwx
       simp only [CheckMode.verifiedChecks, ite_true]
       refine triple_seq (hsim.infer s1 d e ex hok1 hde hwe) ?_
-      rintro te s2 ⟨hok2, hx2, hp2, vte, hdte, hwte, F2, hF2⟩
+      rintro te s2 ⟨hok2, hx2, hp2, vte, hdte, hwte, hF2⟩
       refine triple_seq (hsim.defeq s2 d te T vte t hok2 hdte
         (denote_ext hdt (hx1.trans hx2)) hwte hwt) ?_
-      rintro b s3 ⟨hok3, hx3, hp3, F3, hF3⟩
-      have hval := recEtaTeleFueled_zero_some (t := t) hF1 hF2 hF3
+      rintro b s3 ⟨hok3, hx3, hp3, hF3⟩
+      have hval := recEtaTeleP_zero_some (t := t) hF1 hF2 hF3
       have hx03 := hx1.trans (hx2.trans hx3)
       have hp03 : s3.pins = s₀.pins := hp3.trans (hp2.trans hp1)
       cases b
       · exact triple_pureC ⟨hok3, hx03, hp03, simOOp_none hval⟩
-      · refine triple_pureC ⟨hok3, hx03, hp03, some ex, ?_, ?_, _, hval⟩
+      · refine triple_pureC ⟨hok3, hx03, hp03, some ex, ?_, ?_, hval⟩
         · simp [denoteEO, denote_ext hde (hx2.trans hx3)]
         · intro y hy; cases hy; exact hwe
   | succ k ih =>
     intro d s₀ f T x t hok hdf hdt hwx hwt
     simp only [ConRon.Arena.recEtaTele]
     refine triple_seq (hsim.whnf s₀ d T t hok hdt hwt) ?_
-    rintro w s1 ⟨hok1, hx1, hp1, vw, hdw, hww, F1, hF1⟩
+    rintro w s1 ⟨hok1, hx1, hp1, vw, hdw, hww, hF1⟩
     have hwf1 := hok1.state.wf
     by_cases htag : w.tag = ETag.forallE
     · rw [ite_eq_left (by simpa using htag)]
@@ -351,8 +353,8 @@ theorem recEtaTele_spec {fuel : Nat}
         exact Expr.WScoped.instantiate1 hww.1 0 hww.2
       refine triple_seq (ih (d + 1) s4 f2 body2 _ _ hok4 hf2'
         (denote_ext hbody2 hx4) hwx2 hwb2) ?_
-      rintro o s5 ⟨hok5, hx5, hp5, ve, hve, -, F2, hF2⟩
-      have hval := recEtaTeleFueled_pi (k := k) (x := x) hF1 hF2
+      rintro o s5 ⟨hok5, hx5, hp5, ve, hve, -, hF2⟩
+      have hval := recEtaTeleP_pi (k := k) (x := x) hF1 hF2
       cases o with
       | none =>
         simp only [denoteEO, Option.some.injEq] at hve
@@ -383,13 +385,13 @@ theorem recEtaTele_spec {fuel : Nat}
           simp [denoteEView, denote_ext hdom6 hx7, denote_ext hdea hx7]
         refine triple_pureC ⟨hok7, hx04.trans (hx5.trans (hx6.trans hx7)),
           hp7.trans (hp6.trans (hp5.trans hp04)), some (.lam tdom (ex.abstract1 d)), ?_, ?_,
-          _, hval⟩
+          hval⟩
         · simp [denoteEO, hdl]
         · intro y hy
           cases hy
           exact hscope hval hwx hwt
     · rw [ite_eq_right (by simpa using htag)]
-      refine triple_pureC ⟨hok1, hx1, hp1, simOOp_none (recEtaTeleFueled_nopi (k := k) (x := x)
+      refine triple_pureC ⟨hok1, hx1, hp1, simOOp_none (recEtaTeleP_nopi (k := k) (x := x)
         hF1 ?_)⟩
       intro dom body hvw
       subst hvw
@@ -399,42 +401,41 @@ theorem recEtaTele_spec {fuel : Nat}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:998-1015 recEtaCert — its answer at
 two subjects. -/
-def RecEtaE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) :
-    Prop :=
-  SimBOp (fun F => ConLeche.recEtaCertFueled mode eager env F d x y) r
+@[expose] def RecEtaE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr)
+    (r : Bool) : Prop :=
+  SimBOp (ConLeche.recEtaCert mode (ConLeche.pureFns mode eager env) env d x y) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:998-1015 recEtaCert — the first side
 is not neutral. -/
-theorem recEtaCertFueled_notNeutral {F d : Nat} {x y : Expr} (hn : x.ioNeutral = false) :
-    ConLeche.recEtaCertFueled .verified eager env F d x y = .ok false := by
-  simp only [ConLeche.recEtaCertFueled, ConLeche.recEtaCert, hn, Bool.not_false, ite_true]
+theorem recEtaCertP_notNeutral {d : Nat} {x y : Expr} (hn : x.ioNeutral = false) :
+    ConLeche.recEtaCert .verified (ConLeche.pureFns .verified eager env) env d x y
+      = .ok false := by
+  simp only [ConLeche.recEtaCert, hn, Bool.not_false, ite_true]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:998-1015 recEtaCert — the other side
 is no partially applied recursor that η-expands. -/
-theorem recEtaCertFueled_nopartial {F d : Nat} {x y : Expr} (hn : x.ioNeutral = true)
+theorem recEtaCertP_nopartial {d : Nat} {x y : Expr} (hn : x.ioNeutral = true)
     (hp : ConLeche.recEtaPartial env y = none) :
-    ConLeche.recEtaCertFueled .verified eager env F d x y = .ok false := by
-  simp only [ConLeche.recEtaCertFueled, ConLeche.recEtaCert, hn, hp, Bool.not_true,
-    Bool.false_eq_true, ite_false]
+    ConLeche.recEtaCert .verified (ConLeche.pureFns .verified eager env) env d x y
+      = .ok false := by
+  simp only [ConLeche.recEtaCert, hn, hp, Bool.not_true, Bool.false_eq_true, ite_false]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:998-1015 recEtaCert — the expansion
 along the io-grade type: no λ, or the other side compared with it. -/
-theorem recEtaCertFueled_tele {F1 F2 d k : Nat} {x y ty : Expr} {o : Option Expr}
+theorem recEtaCertP_tele {d k : Nat} {x y ty : Expr} {o : Option Expr}
     (hn : x.ioNeutral = true) (hp : ConLeche.recEtaPartial env y = some k)
-    (h1 : ConLeche.inferTypeIO .verified eager env F1 d y = .ok ty)
-    (h2 : ConLeche.recEtaTeleFueled .verified eager env F2 k d y ty = .ok o) :
-    ConLeche.recEtaCertFueled .verified eager env (F1 + F2) d x y =
+    (h1 : ConLeche.inferTypeIO .verified eager env d y = .ok ty)
+    (h2 : ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env) env k d y ty
+      = .ok o) :
+    ConLeche.recEtaCert .verified (ConLeche.pureFns .verified eager env) env d x y =
       match o with
-      | some lam => ConLeche.isDefEqCore .verified eager env (F1 + F2) d x lam
+      | some lam => ConLeche.isDefEqCore .verified eager env d x lam
       | none => .ok false := by
-  have h1' : (ConLeche.pureFns .verified eager env (F1 + F2)).inferIO d y = .ok ty :=
-    ConLeche.inferTypeIO_mono (by omega) h1
-  have h2' : ConLeche.recEtaTele .verified (ConLeche.pureFns .verified eager env (F1 + F2)) env
-      k d y ty = .ok o := recEtaTeleFueled_mono (by omega) h2
-  simp only [ConLeche.recEtaCertFueled, ConLeche.recEtaCert, hn, hp, Bool.not_true,
-    Bool.false_eq_true, ite_false, h1', h2', bind, Except.bind]
+  have h1' : (ConLeche.pureFns .verified eager env).inferIO d y = .ok ty := h1
+  simp only [ConLeche.recEtaCert, hn, hp, Bool.not_true, Bool.false_eq_true, ite_false, h1',
+    h2, bind, Except.bind]
   cases o <;> rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:998-1015 recEtaCert
@@ -458,26 +459,26 @@ theorem recEtaCert_spec {fuel : Nat}
   subst s1
   cases hn : x.ioNeutral
   · simp only [Bool.not_false, ite_true]
-    exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, recEtaCertFueled_notNeutral hn⟩
+    exact triple_pureC ⟨hok, Ext.refl _, rfl, recEtaCertP_notNeutral hn⟩
   · simp only [Bool.not_true, Bool.false_eq_true, ite_false]
     refine triple_seq (recEtaPartial_spec s₀ b y hok hdb) ?_
     rintro op s2 ⟨hs2, rfl⟩
     subst s2
     cases hp : ConLeche.recEtaPartial env y with
-    | none => exact triple_pureC ⟨hok, Ext.refl _, rfl, 0, recEtaCertFueled_nopartial hn hp⟩
+    | none => exact triple_pureC ⟨hok, Ext.refl _, rfl, recEtaCertP_nopartial hn hp⟩
     | some k =>
       dsimp only
       refine triple_seq (hsim.inferIO s₀ d b y hok hdb hwb) ?_
-      rintro tb s3 ⟨hok3, hx3, hp3, vtb, hdtb, hwtb, F1, hF1⟩
+      rintro tb s3 ⟨hok3, hx3, hp3, vtb, hdtb, hwtb, hF1⟩
       refine triple_seq (recEtaTele_spec henv hsim k d s3 b tb y vtb hok3
         (denote_ext hdb hx3) hdtb hwb hwtb) ?_
-      rintro o s4 ⟨hok4, hx4, hp4, ve, hve, hws, F2, hF2⟩
-      have hval := recEtaCertFueled_tele (x := x) hn hp hF1 hF2
+      rintro o s4 ⟨hok4, hx4, hp4, ve, hve, hws, hF2⟩
+      have hval := recEtaCertP_tele (x := x) hn hp hF1 hF2
       cases o with
       | none =>
         simp only [denoteEO, Option.some.injEq] at hve
         subst hve
-        exact triple_pureC ⟨hok4, hx3.trans hx4, hp4.trans hp3, _, hval⟩
+        exact triple_pureC ⟨hok4, hx3.trans hx4, hp4.trans hp3, hval⟩
       | some lam =>
         dsimp only
         obtain ⟨vl, hdl⟩ : ∃ vl, denoteE s4.store lam = some vl := by
@@ -489,15 +490,12 @@ theorem recEtaCert_spec {fuel : Nat}
           exact hve.symm
         refine triple_mono (hsim.defeq s4 d a lam x vl hok4
           (denote_ext hda (hx3.trans hx4)) hdl hwa (hws vl rfl)) ?_
-        rintro r s5 ⟨hok5, hx5, hp5, F3, hF3⟩
-        refine ⟨hok5, hx3.trans (hx4.trans hx5), hp5.trans (hp4.trans hp3),
-          F1 + F2 + F3, ?_⟩
-        have hval' := recEtaCertFueled_tele (x := x) hn hp
-          (ConLeche.inferTypeIO_mono (show F1 ≤ F1 + F3 by omega) hF1) hF2
-        rw [show F1 + F3 + F2 = F1 + F2 + F3 by omega] at hval'
-        show ConLeche.recEtaCertFueled .verified eager env (F1 + F2 + F3) d x y = .ok r
-        rw [hval']
-        exact ConLeche.isDefEqCore_mono (by omega) hF3
+        rintro r s5 ⟨hok5, hx5, hp5, hF3⟩
+        refine ⟨hok5, hx3.trans (hx4.trans hx5), hp5.trans (hp4.trans hp3), ?_⟩
+        show ConLeche.recEtaCert .verified (ConLeche.pureFns .verified eager env) env d x y
+          = .ok r
+        rw [hval]
+        exact hF3
 
 /-- con-leche: ConLeche/Kernel/Core.lean:998-1015 recEtaCert —
 `recEtaCert_spec` in answer shape (`PairAns` of `RecEtaE`). -/
@@ -523,54 +521,48 @@ theorem recEtaCert_specA {fuel : Nat}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — the step
 equation, the six certificates in order. -/
-theorem stuckIrrelFueled_eq {F d : Nat} {x y : Expr} :
-    ConLeche.stuckIrrelFueled .verified eager env F d x y =
+theorem stuckIrrelP_eq {d : Nat} {x y : Expr} :
+    ConLeche.stuckIrrel .verified (ConLeche.pureFns .verified eager env) env d x y =
       (do
-        if ← ConLeche.recEtaCertFueled .verified eager env F d x y then pure true
-        else if ← ConLeche.recEtaCertFueled .verified eager env F d y x then pure true
-        else if ← ConLeche.structEtaCertFueled .verified eager env F d x y then pure true
-        else if ← ConLeche.structEtaCertFueled .verified eager env F d y x then pure true
-        else if ← ConLeche.structUnitCertFueled .verified eager env F d x y then pure true
-        else ConLeche.proofIrrelFueled .verified eager env F d x y : CheckM Bool) := rfl
+        if ← ConLeche.recEtaCert .verified (ConLeche.pureFns .verified eager env) env d x y
+        then pure true
+        else if ← ConLeche.recEtaCert .verified (ConLeche.pureFns .verified eager env) env d y x
+        then pure true
+        else if ← ConLeche.structEtaCert (ConLeche.pureFns .verified eager env) env d x y
+        then pure true
+        else if ← ConLeche.structEtaCert (ConLeche.pureFns .verified eager env) env d y x
+        then pure true
+        else if ← ConLeche.structUnitCert (ConLeche.pureFns .verified eager env) env d x y
+        then pure true
+        else ConLeche.proofIrrel (ConLeche.pureFns .verified eager env) d x y : CheckM Bool) :=
+  rfl
 
 /-! ## 7. `stuckIrrel`: the walk
 
-The six exits as `grind` lemmas over the children's named answers (the fuel
-merge inside each). -/
+The six exits as `grind` lemmas over the children's named answers. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — recursor η,
 first orientation. -/
 @[bridge_grind ←] theorem StuckE.rec1 {d : Nat} {x y : Expr}
     (h : RecEtaE .verified eager env d x y true) : StuckE .verified eager env d x y true := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, by dsimp only at hF ⊢; rw [stuckIrrelFueled_eq, hF]; rfl⟩
+  dsimp only [StuckE, RecEtaE, SimBOp] at h ⊢
+  rw [stuckIrrelP_eq, h]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — recursor η,
 second orientation. -/
 @[bridge_grind ←] theorem StuckE.rec2 {d : Nat} {x y : Expr}
     (h1 : RecEtaE .verified eager env d x y false) (h2 : RecEtaE .verified eager env d y x true) :
     StuckE .verified eager env d x y true := by
-  obtain ⟨F1, hF1⟩ := h1
-  obtain ⟨F2, hF2⟩ := h2
-  refine ⟨F1 + F2, ?_⟩
-  dsimp only at *
-  rw [stuckIrrelFueled_eq, recEtaCertFueled_mono (by omega) hF1,
-    recEtaCertFueled_mono (by omega) hF2]
-  rfl
+  dsimp only [StuckE, RecEtaE, SimBOp] at h1 h2 ⊢
+  rw [stuckIrrelP_eq, h1, h2]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — the first
 structure-η direction certifies. -/
 @[bridge_grind ←] theorem StuckE.eta1 {d : Nat} {x y : Expr}
     (h1 : RecEtaE .verified eager env d x y false) (h2 : RecEtaE .verified eager env d y x false)
     (h3 : EtaCertE .verified eager env d x y true) : StuckE .verified eager env d x y true := by
-  obtain ⟨F1, hF1⟩ := h1
-  obtain ⟨F2, hF2⟩ := h2
-  obtain ⟨F3, hF3⟩ := h3
-  refine ⟨F1 + F2 + F3, ?_⟩
-  dsimp only at *
-  rw [stuckIrrelFueled_eq, recEtaCertFueled_mono (by omega) hF1,
-    recEtaCertFueled_mono (by omega) hF2, structEtaCertFueled_mono (by omega) hF3]
-  rfl
+  dsimp only [StuckE, RecEtaE, EtaCertE, SimBOp] at h1 h2 h3 ⊢
+  rw [stuckIrrelP_eq, h1, h2, h3]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — the second
 structure-η direction certifies. -/
@@ -578,16 +570,8 @@ structure-η direction certifies. -/
     (h1 : RecEtaE .verified eager env d x y false) (h2 : RecEtaE .verified eager env d y x false)
     (h3 : EtaCertE .verified eager env d x y false) (h4 : EtaCertE .verified eager env d y x true) :
     StuckE .verified eager env d x y true := by
-  obtain ⟨F1, hF1⟩ := h1
-  obtain ⟨F2, hF2⟩ := h2
-  obtain ⟨F3, hF3⟩ := h3
-  obtain ⟨F4, hF4⟩ := h4
-  refine ⟨F1 + F2 + F3 + F4, ?_⟩
-  dsimp only at *
-  rw [stuckIrrelFueled_eq, recEtaCertFueled_mono (by omega) hF1,
-    recEtaCertFueled_mono (by omega) hF2, structEtaCertFueled_mono (by omega) hF3,
-    structEtaCertFueled_mono (by omega) hF4]
-  rfl
+  dsimp only [StuckE, RecEtaE, EtaCertE, SimBOp] at h1 h2 h3 h4 ⊢
+  rw [stuckIrrelP_eq, h1, h2, h3, h4]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — unit-likeness
 certifies. -/
@@ -595,17 +579,8 @@ certifies. -/
     (h1 : RecEtaE .verified eager env d x y false) (h2 : RecEtaE .verified eager env d y x false)
     (h3 : EtaCertE .verified eager env d x y false) (h4 : EtaCertE .verified eager env d y x false)
     (h5 : UnitCertE .verified eager env d x y true) : StuckE .verified eager env d x y true := by
-  obtain ⟨F1, hF1⟩ := h1
-  obtain ⟨F2, hF2⟩ := h2
-  obtain ⟨F3, hF3⟩ := h3
-  obtain ⟨F4, hF4⟩ := h4
-  obtain ⟨F5, hF5⟩ := h5
-  refine ⟨F1 + F2 + F3 + F4 + F5, ?_⟩
-  dsimp only at *
-  rw [stuckIrrelFueled_eq, recEtaCertFueled_mono (by omega) hF1,
-    recEtaCertFueled_mono (by omega) hF2, structEtaCertFueled_mono (by omega) hF3,
-    structEtaCertFueled_mono (by omega) hF4, structUnitCertFueled_mono (by omega) hF5]
-  rfl
+  dsimp only [StuckE, RecEtaE, EtaCertE, UnitCertE, SimBOp] at h1 h2 h3 h4 h5 ⊢
+  rw [stuckIrrelP_eq, h1, h2, h3, h4, h5]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel — none of the
 five certifies, so proof irrelevance decides. -/
@@ -614,18 +589,9 @@ five certifies, so proof irrelevance decides. -/
     (h3 : EtaCertE .verified eager env d x y false) (h4 : EtaCertE .verified eager env d y x false)
     (h5 : UnitCertE .verified eager env d x y false) (h6 : PIrrelE .verified eager env d x y r) :
     StuckE .verified eager env d x y r := by
-  obtain ⟨F1, hF1⟩ := h1
-  obtain ⟨F2, hF2⟩ := h2
-  obtain ⟨F3, hF3⟩ := h3
-  obtain ⟨F4, hF4⟩ := h4
-  obtain ⟨F5, hF5⟩ := h5
-  obtain ⟨F6, hF6⟩ := h6
-  refine ⟨F1 + F2 + F3 + F4 + F5 + F6, ?_⟩
-  dsimp only at *
-  rw [stuckIrrelFueled_eq, recEtaCertFueled_mono (by omega) hF1,
-    recEtaCertFueled_mono (by omega) hF2, structEtaCertFueled_mono (by omega) hF3,
-    structEtaCertFueled_mono (by omega) hF4, structUnitCertFueled_mono (by omega) hF5]
-  exact proofIrrelFueled_mono (by omega) hF6
+  dsimp only [StuckE, RecEtaE, EtaCertE, UnitCertE, PIrrelE, SimBOp] at h1 h2 h3 h4 h5 h6 ⊢
+  rw [stuckIrrelP_eq, h1, h2, h3, h4, h5]
+  exact h6
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1017-1028 stuckIrrel
 con-leche: ConLeche/Cached/CoreC.lean:1129-1138 stuckIrrelI — the walk in
@@ -660,7 +626,8 @@ theorem stuckIrrel_spec {fuel : Nat}
       ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a b
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimBOp (fun F => ConLeche.stuckIrrelFueled .verified eager env F d x y) r; ⊤⦄ :=
+        SimBOp (ConLeche.stuckIrrel .verified (ConLeche.pureFns .verified eager env) env d x y) r;
+      ⊤⦄ :=
   stuckIrrel_specA henv hsim s₀ d a b x y hok hda hdb hwa hwb
 
 /-! ## 8. The axiom census -/

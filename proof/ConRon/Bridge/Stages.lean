@@ -20,7 +20,7 @@ preparation by `prepareD` at the reader's `usedOf`, the check phase by
 
 Each is the stage lemmas (`Bridge/Checker/Pins.lean`, `Bridge/Frontend/**`) composed with
 `Bridge/Checker/Pool.lean`'s `Arena.pooledAccepts_bridge` / `Arena.pooledOleanAccepts_bridge`
-and con-leche's `checkDeclsPure_sound_of` or `no_proof_of_False_pure`.
+and con-leche's `checkDeclsPure_inv` or `no_proof_of_False_pure`.
 -/
 module
 
@@ -32,6 +32,7 @@ public import ConRon.Bridge.Frontend.Capstone
 public import ConRon.Bridge.Frontend.Olean.Records
 public import ConLeche.Verify.Frontend.FileFalse
 public import ConLeche.Model.Fold
+import ConLeche.Model.IndTier
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.Install
 public import ConLeche.Verify.Frontend.Prepare
@@ -115,7 +116,7 @@ theorem stages_frame {chunks : List ByteArray} {pins : List NatOpPinSet} {maxNat
     hppP, hipins, hpps, fun x hx => hpersDs x (by simpa using hx), rc, preC, hclR,
     denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrep)⟩
 
-/-- con-leche: ConLeche/Model/Fold.lean:306 checkDeclsPure_sound_of — **the model at (B), at the
+/-- con-leche: ConLeche/Model/Fold.lean:821 checkDeclsPure_inv — **the model at (B), at the
 pipeline**: the check phase accepting, the records denote at its end state, whose store is well
 formed, and the environment the stream denotes (`streamEnv`) has a model.
 `stages_frame`, then `Arena.pooledAccepts_bridge`, then con-leche. -/
@@ -131,15 +132,15 @@ theorem stages_model (V : Type w) [ConLeche.SetTheory V]
     (hE : internAllPins pins maxNatSize sD = .ok (ipins, sE))
     (hF : Arena.PooledAccepts .verified ipins ds sE I sF) :
     StoreWF sF.store ∧ ∃ dsP, denoteDecls sF.store ds.toList = some dsP ∧
-      Nonempty (ConLeche.Model.EnvModelM V (ConLeche.streamEnv dsP)) := by
+      Nonempty (ConLeche.Model.EnvModel V (ConLeche.streamEnv dsP)) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, rc, preC, hclR, hden⟩ :=
     stages_frame hA hB hC hD hE
-  obtain ⟨F', hpure⟩ :=
+  have hpure :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hden hF
   obtain ⟨parts, hidx, -⟩ := hF
   obtain ⟨hst', hx, -⟩ := buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
   exact ⟨hst'.state.wf, _, denoteDecls_ext hx _ _ hden,
-    ConLeche.Model.checkDeclsPure_sound_of (V := V) (pins := pins) hpure⟩
+    (ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) ConLeche.Model.indTier hpure).nonempty⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:112 no_False_declaration — **a check phase accepting a
 file that declares a `False` theorem is impossible, at (B)**: the parse puts the theorem in the
@@ -160,7 +161,7 @@ theorem stages_no_False (V : Type w) [ConLeche.SetTheory V]
     False := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, rc, preC, hclR, hden⟩ :=
     stages_frame hA hB hC hD hE
-  obtain ⟨F', hpure⟩ :=
+  have hpure :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hden hF
   obtain ⟨cv, vl, hty, hmem⟩ := ConLeche.Frontend.parseChunks_jsonWithTheoremFalse hfalse hclR
   exact no_False_theorem_accepted_pure V
@@ -286,14 +287,14 @@ theorem stagesO_no_False (V : Type w) [ConLeche.SetTheory V]
     False := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
     hvals, hden, hthm, -⟩ := stagesO_frame hA hB hR hC hD hE
-  obtain ⟨Fu, hpure⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
+  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF
   obtain ⟨code, hd⟩ := hthm hcl hv hmem hkind
   have hm := List.mem_map_of_mem (f := ConLeche.Cached.fillDecl (fillRef (valueOf sp F valuesP)))
     (Array.mem_toList_iff.mpr (ConLeche.Frontend.mem_prepareD (pre := preC) (used := usedC) hd))
   exact no_False_theorem_accepted_pure V (cv := ⟨c.name, c.levelParams, c.type⟩) hm hty hpure
 
-/-- con-leche: ConLeche/Model/Fold.lean:306 checkDeclsPure_sound_of — **the model at (B), on
+/-- con-leche: ConLeche/Model/Fold.lean:821 checkDeclsPure_inv — **the model at (B), on
 `--olean`**: the check phase accepting, the records denote at its end state, whose store is well
 formed, and the environment of the stream with each theorem's reference replaced by a value has
 a model.  The values are the snapshot's (`fillStream`, at `valueOf`); upstream states no model
@@ -315,15 +316,15 @@ theorem stagesO_model (V : Type w) [ConLeche.SetTheory V]
     (hF : Arena.PooledOleanAccepts (Olean.modelFs F) rd.pins sp rd.values .verified ipins
       prep.decls sE I sF) :
     StoreWF sF.store ∧ ∃ (dsP : List Declaration) (val : Nat → Expr), denoteDecls sF.store prep.decls.toList = some dsP ∧
-      Nonempty (ConLeche.Model.EnvModelM V
+      Nonempty (ConLeche.Model.EnvModel V
         (ConLeche.streamEnv (dsP.map (ConLeche.Cached.fillDecl (fillRef val))))) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
     hvals, hden, -⟩ := stagesO_frame hA hB hR hC hD hE
-  obtain ⟨Fu, hpure⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
+  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF
   obtain ⟨parts, hidx, -⟩ := hF
   obtain ⟨hst', hx, -⟩ := buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
   exact ⟨hst'.state.wf, _, valueOf sp F valuesP, denoteDecls_ext hx _ _ hden,
-    ConLeche.Model.checkDeclsPure_sound_of (V := V) (pins := pins) hpure⟩
+    (ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) ConLeche.Model.indTier hpure).nonempty⟩
 
 end ConRon.Bridge

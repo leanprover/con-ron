@@ -103,16 +103,16 @@ theorem defeqArg_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:1293 inferSpine_pi — the
 syntactic-`∀` step, certificate passed. -/
-theorem inferSpine_pi_step {F d : Nat} {dom body x ta : Expr}
+theorem inferSpine_pi_step {d : Nat} {dom body x ta : Expr}
     {ws xs : List Expr}
-    (hi : ConLeche.inferTypeCore mode eager env F d x = .ok ta)
-    (hd : ConLeche.isDefEqCore mode (argEager eager x) env F d ta (dom.instantiateList ws)
+    (hi : ConLeche.inferTypeCore mode eager env d x = .ok ta)
+    (hd : ConLeche.isDefEqCore mode (argEager eager x) env d ta (dom.instantiateList ws)
       = .ok true) :
-    ConLeche.inferSpine (pureFns mode eager env F) d (.forallE dom body) ws
+    ConLeche.inferSpine (pureFns mode eager env) d (.forallE dom body) ws
         (x :: xs) =
-      ConLeche.inferSpine (pureFns mode eager env F) d body (x :: ws) xs := by
-  have e1 : (pureFns mode eager env F).infer d x = .ok ta := hi
-  have e2 : ConLeche.defeqArg (pureFns mode eager env F) d x ta (dom.instantiateList ws)
+      ConLeche.inferSpine (pureFns mode eager env) d body (x :: ws) xs := by
+  have e1 : (pureFns mode eager env).infer d x = .ok ta := hi
+  have e2 : ConLeche.defeqArg (pureFns mode eager env) d x ta (dom.instantiateList ws)
       = .ok true := by rw [ConLeche.defeqArg_def]; exact hd
   rw [ConLeche.inferSpine_pi]
   unfold ConLeche.inferSpinePi
@@ -120,19 +120,19 @@ theorem inferSpine_pi_step {F d : Nat} {dom body x ta : Expr}
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:1300 inferSpine_ne_pi — the
 normalise-and-retry step, certificate passed. -/
-theorem inferSpine_whnf_step {F d : Nat} {ty dom body x ta : Expr}
+theorem inferSpine_whnf_step {d : Nat} {ty dom body x ta : Expr}
     {ws xs : List Expr}
     (hne : ∀ p q, ty ≠ .forallE p q)
-    (hw : ConLeche.whnf mode eager env F d (ty.instantiateList ws)
+    (hw : ConLeche.whnf mode eager env d (ty.instantiateList ws)
       = .ok (.forallE dom body))
-    (hi : ConLeche.inferTypeCore mode eager env F d x = .ok ta)
-    (hd : ConLeche.isDefEqCore mode (argEager eager x) env F d ta dom = .ok true) :
-    ConLeche.inferSpine (pureFns mode eager env F) d ty ws (x :: xs) =
-      ConLeche.inferSpine (pureFns mode eager env F) d body [x] xs := by
-  have e0 : (pureFns mode eager env F).whnf d (ty.instantiateList ws)
+    (hi : ConLeche.inferTypeCore mode eager env d x = .ok ta)
+    (hd : ConLeche.isDefEqCore mode (argEager eager x) env d ta dom = .ok true) :
+    ConLeche.inferSpine (pureFns mode eager env) d ty ws (x :: xs) =
+      ConLeche.inferSpine (pureFns mode eager env) d body [x] xs := by
+  have e0 : (pureFns mode eager env).whnf d (ty.instantiateList ws)
       = .ok (.forallE dom body) := hw
-  have e1 : (pureFns mode eager env F).infer d x = .ok ta := hi
-  have e2 : ConLeche.defeqArg (pureFns mode eager env F) d x ta dom = .ok true := by
+  have e1 : (pureFns mode eager env).infer d x = .ok ta := hi
+  have e2 : ConLeche.defeqArg (pureFns mode eager env) d x ta dom = .ok true := by
     rw [ConLeche.defeqArg_def]; exact hd
   rw [ConLeche.inferSpine_ne_pi _ _ hne]
   unfold ConLeche.inferSpineWhnf
@@ -148,7 +148,7 @@ theorem InstLVec.single {st : EStore} {a : EIdx} {x : Expr}
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean:808 inferSpineC_sim —
 **the carry of `inferSpine`**: the twin's walk at the push-order
 accumulator `acc` and the cursor `i` denotes con-leche's pure mirror
-`ConLeche.inferSpine` at some fuel, on the pending telescope `tyx`, the
+`ConLeche.inferSpine`, on the pending telescope `tyx`, the
 pending substitution `ws` and the remaining arguments `xs`.  Induction on
 the arguments left. -/
 theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
@@ -166,7 +166,7 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧
           ∃ v, denoteE s'.store r = some v ∧ Expr.WScoped d v ∧
-            ∃ F, ConLeche.inferSpine (pureFns .verified eager env F) d tyx ws xs
+            ConLeche.inferSpine (pureFns .verified eager env) d tyx ws xs
               = .ok v; ⊤⦄ := by
   intro k
   induction k with
@@ -183,7 +183,7 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     refine triple_mono (ExprOps.instantiateListFast_spec coreWalkFuel s₀ ty
       acc 0 ws hok.state hacc (by rw [hty]; rfl)) ?_
     rintro r s' ⟨hst, hx, hc, hp, _, hrel⟩
-    refine ⟨hok.mono hst hx hc hp, hx, hp, _, hrel _ hty, hwty, 0, ?_⟩
+    refine ⟨hok.mono hst hx hc hp, hx, hp, _, hrel _ hty, hwty, ?_⟩
     rw [ConLeche.inferSpine_nil]; rfl
   | succ k ih =>
     intro ty acc i s₀ tyx ws xs hk hok hty hacc hwty hxs hwxs
@@ -214,10 +214,10 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
           hrel2 _ hdd
         refine triple_seq (hsim.infer s2 d args[i] x hok2 (denote_ext hx hx2)
           hwx) ?_
-        rintro ta s3 ⟨hok3, hx3, hp3, vta, hvta, hwvta, F1, hF1⟩
+        rintro ta s3 ⟨hok3, hx3, hp3, vta, hvta, hwvta, hF1⟩
         refine triple_seq (defeqArg_spec hsim s3 d args[i] ta dom2 x vta _ hok3
           (denote_ext hx (hx2.trans hx3)) hvta (denote_ext hd2 hx3) hwvta hwty.1) ?_
-        rintro b s4 ⟨hok4, hx4, hp4, F2, hF2⟩
+        rintro b s4 ⟨hok4, hx4, hp4, hF2⟩
         split
         · exact triple_fail
         · rename_i hb
@@ -230,13 +230,13 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
             (denoteEList_ext hx04 _ _ hxs') hwxs') ?_
           · rw [ConLeche.Expr.instantiateList_cons]
             exact Expr.WScoped.instantiate1_gen hwx 0 hwty.2
-          · rintro r s5 ⟨hok5, hx5, hp5, v, hv, hwv, F3, hF3⟩
+          · rintro r s5 ⟨hok5, hx5, hp5, v, hv, hwv, hF3⟩
             refine ⟨hok5, hx04.trans hx5, by rw [hp5, hp4, hp3, hp2], v, hv,
-              hwv, max (max F1 F2) F3, ?_⟩
+              hwv, ?_⟩
             rw [inferSpine_pi_step
-              (ConLeche.inferTypeCore_mono (by omega) hF1)
-              (ConLeche.isDefEqCore_mono (by omega) hF2)]
-            exact ConLeche.inferSpine_mono (by omega) hF3
+              (hF1)
+              (hF2)]
+            exact hF3
     · -- not syntactically a `∀`: flush, normalise, retry
       rename_i htag
       have hne := denote_not_forallE_of_tagB hwf hty htag
@@ -245,7 +245,7 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       rintro ty2 s2 ⟨hst2, hx2, hc2, hp2, _, hrel2⟩
       have hok2 := hok.mono hst2 hx2 hc2 hp2
       refine triple_seq (hsim.whnf s2 d ty2 _ hok2 (hrel2 _ hty) hwty) ?_
-      rintro w s3 ⟨hok3, hx3, hp3, vw, hvw, hwvw, F1, hF1⟩
+      rintro w s3 ⟨hok3, hx3, hp3, vw, hvw, hwvw, hF1⟩
       split
       · rename_i htw
         refine triple_seq (viewBind_spec s3 w) ?_
@@ -261,11 +261,11 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
             simpa only [Expr.WScoped] using hwvw
           refine triple_seq (hsim.infer s3 d args[i] x hok3
             (denote_ext hx (hx2.trans hx3)) hwx) ?_
-          rintro ta s4 ⟨hok4, hx4, hp4, vta, hvta, hwvta, F2, hF2⟩
+          rintro ta s4 ⟨hok4, hx4, hp4, vta, hvta, hwvta, hF2⟩
           refine triple_seq (defeqArg_spec hsim s4 d args[i] ta dom x vta edom hok4
             (denote_ext hx ((hx2.trans hx3).trans hx4)) hvta (denote_ext hdd hx4)
             hwvta hwdb.1) ?_
-          rintro b s5 ⟨hok5, hx5, hp5, F3, hF3⟩
+          rintro b s5 ⟨hok5, hx5, hp5, hF3⟩
           split
           · exact triple_fail
           · rename_i hb
@@ -279,14 +279,14 @@ theorem inferSpine_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
               (denoteEList_ext hx05 _ _ hxs') hwxs') ?_
             · rw [ConLeche.instList_single]
               exact Expr.WScoped.instantiate1_gen hwx 0 hwdb.2
-            · rintro r s6 ⟨hok6, hx6, hp6, v, hv, hwv, F4, hF4⟩
+            · rintro r s6 ⟨hok6, hx6, hp6, v, hv, hwv, hF4⟩
               refine ⟨hok6, hx05.trans hx6, by rw [hp6, hp5, hp4, hp3, hp2],
-                v, hv, hwv, max (max F1 F2) (max F3 F4), ?_⟩
+                v, hv, hwv, ?_⟩
               rw [inferSpine_whnf_step hne
-                (ConLeche.whnf_mono (by omega) hF1)
-                (ConLeche.inferTypeCore_mono (by omega) hF2)
-                (ConLeche.isDefEqCore_mono (by omega) hF3)]
-              exact ConLeche.inferSpine_mono (by omega) hF4
+                (hF1)
+                (hF2)
+                (hF3)]
+              exact hF4
       · exact triple_fail
 
 /-! ## 5. The io-grade spine walk -/
@@ -311,7 +311,7 @@ theorem inferSpineIO_go {fuel : Nat}
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧
           ∃ v, denoteE s'.store r = some v ∧ Expr.WScoped d v ∧
-            ∃ F, ConLeche.inferSpineIO (pureFns .verified eager env F) d tyx ws xs
+            ConLeche.inferSpineIO (pureFns .verified eager env) d tyx ws xs
               = .ok v; ⊤⦄ := by
   intro k
   induction k with
@@ -328,7 +328,7 @@ theorem inferSpineIO_go {fuel : Nat}
     refine triple_mono (ExprOps.instantiateListFast_spec coreWalkFuel s₀ ty
       acc 0 ws hok.state hacc (by rw [hty]; rfl)) ?_
     rintro r s' ⟨hst, hx, hc, hp, _, hrel⟩
-    refine ⟨hok.mono hst hx hc hp, hx, hp, _, hrel _ hty, hwty, 0, ?_⟩
+    refine ⟨hok.mono hst hx hc hp, hx, hp, _, hrel _ hty, hwty, ?_⟩
     rw [ConLeche.inferSpineIO_nil]; rfl
   | succ k ih =>
     intro ty acc i s₀ tyx ws xs hk hok hty hacc hwty hxs hwxs
@@ -357,8 +357,8 @@ theorem inferSpineIO_go {fuel : Nat}
         refine triple_mono (ih body (acc.push args[i]) (i + 1) s₀ ebody
           (x :: ws) xs' (by omega) hok hdb (InstLVec.push hacc hx) hwnext
           hxs' hwxs') ?_
-        rintro r s5 ⟨hok5, hx5, hp5, v, hv, hwv, F3, hF3⟩
-        refine ⟨hok5, hx5, hp5, v, hv, hwv, F3, ?_⟩
+        rintro r s5 ⟨hok5, hx5, hp5, v, hv, hwv, hF3⟩
+        refine ⟨hok5, hx5, hp5, v, hv, hwv, ?_⟩
         rw [ConLeche.inferSpineIO_pi]
         exact hF3
     · -- not syntactically a `∀`: flush, normalise, retry
@@ -369,7 +369,7 @@ theorem inferSpineIO_go {fuel : Nat}
       rintro ty2 s2 ⟨hst2, hx2, hc2, hp2, _, hrel2⟩
       have hok2 := hok.mono hst2 hx2 hc2 hp2
       refine triple_seq (hsim.whnf s2 d ty2 _ hok2 (hrel2 _ hty) hwty) ?_
-      rintro w s3 ⟨hok3, hx3, hp3, vw, hvw, hwvw, F1, hF1⟩
+      rintro w s3 ⟨hok3, hx3, hp3, vw, hvw, hwvw, hF1⟩
       split
       · rename_i htw
         refine triple_seq (viewBind_spec s3 w) ?_
@@ -390,16 +390,16 @@ theorem inferSpineIO_go {fuel : Nat}
           refine triple_mono (ih body #[args[i]] (i + 1) s3 ebody [x] xs'
             (by omega) hok3 hdb (InstLVec.single (denote_ext hx hx03))
             hwnext (denoteEList_ext hx03 _ _ hxs') hwxs') ?_
-          rintro r s6 ⟨hok6, hx6, hp6, v, hv, hwv, F4, hF4⟩
+          rintro r s6 ⟨hok6, hx6, hp6, v, hv, hwv, hF4⟩
           refine ⟨hok6, hx03.trans hx6, by rw [hp6, hp3, hp2],
-            v, hv, hwv, max F1 F4, ?_⟩
-          have e0 : (pureFns .verified eager env (max F1 F4)).whnf d
+            v, hv, hwv, ?_⟩
+          have e0 : (pureFns .verified eager env).whnf d
               (tyx.instantiateList ws) = .ok (.forallE edom ebody) :=
-            ConLeche.whnf_mono (by omega) hF1
+            hF1
           rw [ConLeche.inferSpineIO_ne_pi _ _ hne]
           unfold ConLeche.inferSpineIOWhnf
           simp only [e0, bind, Except.bind]
-          exact ConLeche.inferSpineIO_mono (by omega) hF4
+          exact hF4
       · exact triple_fail
 
 /-! ## Census — every theorem of the module at the three standard axioms -/

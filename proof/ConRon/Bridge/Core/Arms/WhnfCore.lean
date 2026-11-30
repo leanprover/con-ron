@@ -9,11 +9,11 @@ CACHED tier's loop (`Cached/CoreC.lean whnfCoreStepI` / `whnfCoreLoopI`):
 `whnf_core`'s memo policy (con-leche's task #572).  con-leche's pure mirror of
 a step is `Verify/BetaSpine.lean`'s `whnfCoreStepW`, and
 `whnfCore_of_stepW_cont` / `_done` carry a step's outcome to the chained
-`whnfCore` at some knot fuel.  So:
+`whnfCore`.  So:
 
 | piece | twin | pure side |
 |---|---|---|
-| one step | `whnfCoreStep` | `whnfCoreStepW` at `pureFns .verified eager env F` (`whnfCoreStep_spec`) |
+| one step | `whnfCoreStep` | `whnfCoreStepW` at `pureFns .verified eager env` (`whnfCoreStep_spec`) |
 | the stuck arm | `whnfStuck` | the `.app` exit, read by `whnfAppW_stuck` (`whnfStuck_spec`) |
 | the loop | `whnfCoreLoop` | `whnfCore` itself (`whnfCoreLoop_spec`, induction on the budget; the memo policy's pending keys are `PendH`) |
 | the body | `whnfCoreBody` | `whnfCore` (`whnfCoreBody_spec`) |
@@ -51,35 +51,26 @@ variable {mode : CheckMode} {eager : Bool} {env : Env} {fe : IFEnv}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:967 whnfCoreBody — the
 scrutinee's reduction, in the clause's mode, at the pure knot. -/
-abbrev projScrut (mode : CheckMode) (eager : Bool) (env : Env) (c : Bool) (F d : Nat)
+abbrev projScrut (mode : CheckMode) (eager : Bool) (env : Env) (c : Bool) (d : Nat)
     (pe : Expr) : CheckM Expr :=
-  if c then ConLeche.whnfCore mode eager env F d pe true
-  else ConLeche.whnf mode eager env F d pe
-
-/-- con-leche: ConLeche/Verify/Mono.lean:120 whnfCore_mono — the scrutinee's
-reduction is fuel-monotone in either mode. -/
-theorem projScrut_mono {c : Bool} {F F' d : Nat} {pe r : Expr} (hle : F ≤ F')
-    (h : projScrut mode eager env c F d pe = .ok r) :
-    projScrut mode eager env c F' d pe = .ok r := by
-  cases c
-  · exact ConLeche.whnf_mono hle h
-  · exact ConLeche.whnfCore_mono hle h
+  if c then ConLeche.whnfCore mode eager env d pe true
+  else ConLeche.whnf mode eager env d pe
 
 /-! ## 2. The pure step at its exits -/
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:328 whnfCoreStepW — at the pure
 knot. -/
-abbrev mStep (mode : CheckMode) (eager : Bool) (env : Env) (c : Bool) (F d : Nat) (e : Expr) :
+abbrev mStep (mode : CheckMode) (eager : Bool) (env : Env) (c : Bool) (d : Nat) (e : Expr) :
     CheckM ConLeche.WhnfStep :=
-  ConLeche.whnfCoreStepW mode (ConLeche.pureFns mode eager env F) env c d e
+  ConLeche.whnfCoreStepW mode (ConLeche.pureFns mode eager env) env c d e
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:328 whnfCoreStepW — the `.app`
 exit: the spine head's normal form, then the batched walk. -/
-theorem mStep_app {c : Bool} {F d : Nat} {f a V : Expr} {r : ConLeche.WhnfStep}
-    (hv : ConLeche.whnfCore mode eager env F d (Expr.app f a).getAppFn c = .ok V)
-    (hw : mWA mode eager env F d V (Expr.app f a).getAppArgs = .ok r) :
-    mStep mode eager env c F d (.app f a) = .ok r := by
-  have hv' : (ConLeche.pureFns mode eager env F).whnfCore c d (Expr.app f a).getAppFn
+theorem mStep_app {c : Bool} {d : Nat} {f a V : Expr} {r : ConLeche.WhnfStep}
+    (hv : ConLeche.whnfCore mode eager env d (Expr.app f a).getAppFn c = .ok V)
+    (hw : mWA mode eager env d V (Expr.app f a).getAppArgs = .ok r) :
+    mStep mode eager env c d (.app f a) = .ok r := by
+  have hv' : (ConLeche.pureFns mode eager env).whnfCore c d (Expr.app f a).getAppFn
       = .ok V := hv
   simp only [mStep, ConLeche.whnfCoreStepW, hv', bind, Except.bind]
   exact hw
@@ -87,11 +78,10 @@ theorem mStep_app {c : Bool} {F d : Nat} {f a V : Expr} {r : ConLeche.WhnfStep}
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:328 whnfCoreStepW — the `.proj`
 exit, the rule does not fire: the node itself, done (con-leche's task #323:
 its scrutinee as it was). -/
-theorem mStep_proj_none {c : Bool} {F d i : Nat} {sn : Name} {pe c' : Expr}
-    (hs : projScrut mode eager env c F d pe = .ok c')
-    (hr : ConLeche.reduceProjCoreFueled mode eager env F d sn i c' = .ok none) :
-    mStep mode eager env c F d (.proj sn i pe) = .ok (.done (.proj sn i pe)) := by
-  simp only [ConLeche.reduceProjCoreFueled] at hr
+theorem mStep_proj_none {c : Bool} {d i : Nat} {sn : Name} {pe c' : Expr}
+    (hs : projScrut mode eager env c d pe = .ok c')
+    (hr : ConLeche.reduceProjCore mode (ConLeche.pureFns mode eager env) env d sn i c' = .ok none) :
+    mStep mode eager env c d (.proj sn i pe) = .ok (.done (.proj sn i pe)) := by
   cases c <;>
     simp only [projScrut, ite_true, Bool.false_eq_true, ite_false] at hs <;>
     simp only [mStep, ConLeche.whnfCoreStepW, ConLeche.whnf_def,
@@ -100,11 +90,10 @@ theorem mStep_proj_none {c : Bool} {F d i : Nat} {sn : Name} {pe c' : Expr}
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean:328 whnfCoreStepW — the `.proj`
 exit, the rule fires: the selected field is the term to continue with. -/
-theorem mStep_proj_some {c : Bool} {F d i : Nat} {sn : Name} {pe c' m : Expr}
-    (hs : projScrut mode eager env c F d pe = .ok c')
-    (hr : ConLeche.reduceProjCoreFueled mode eager env F d sn i c' = .ok (some m)) :
-    mStep mode eager env c F d (.proj sn i pe) = .ok (.cont m) := by
-  simp only [ConLeche.reduceProjCoreFueled] at hr
+theorem mStep_proj_some {c : Bool} {d i : Nat} {sn : Name} {pe c' m : Expr}
+    (hs : projScrut mode eager env c d pe = .ok c')
+    (hr : ConLeche.reduceProjCore mode (ConLeche.pureFns mode eager env) env d sn i c' = .ok (some m)) :
+    mStep mode eager env c d (.proj sn i pe) = .ok (.cont m) := by
   cases c <;>
     simp only [projScrut, ite_true, Bool.false_eq_true, ite_false] at hs <;>
     simp only [mStep, ConLeche.whnfCoreStepW, ConLeche.whnf_def,
@@ -147,34 +136,28 @@ theorem isStuckHeadC_of_tag {st : EStore} (hwf : StoreWF st) {h : EIdx} {H : Exp
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean whnfAppW_stuck — **the
 spine loop at a stuck head**, at the pure knot: the ι step at its target
 prefix, and otherwise the spine itself. -/
-theorem mWA_stuck {F d : Nat} {H : Expr} (hh : ConLeche.Cached.isStuckHeadC H = true)
+theorem mWA_stuck {d : Nat} {H : Expr} (hh : ConLeche.Cached.isStuckHeadC H = true)
     (L : List Expr) :
-    mWA .verified eager env F d H L =
+    mWA .verified eager env d H L =
       match ConLeche.Cached.iotaTarget env H with
       | some k =>
         if k ≤ L.length then
-          ConLeche.iotaRecFueled .verified eager env F d (Expr.mkAppN H (L.take k)) >>=
-            fun o => (ConLeche.Cached.whnfStuckTail H L k o).val F
+          ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d (Expr.mkAppN H (L.take k)) >>=
+            ConLeche.Cached.whnfStuckTail H L k
         else .ok (.done (Expr.mkAppN H L))
       | none => .ok (.done (Expr.mkAppN H L)) := by
   simp only [mWA]
-  rw [← ConLeche.whnfAppW_atF, ConLeche.Cached.whnfAppW_stuck hh]
-  cases ConLeche.Cached.iotaTarget env H with
-  | none => rfl
-  | some k =>
-    dsimp only
-    split
-    · simp only [ConLeche.FueledM.atF_bind, ConLeche.iotaRec_atF]
-    · rfl
+  rw [ConLeche.Cached.whnfAppW_stuck hh]
+  rfl
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean Runs.whnfCore_stuckHead —
 the mirror's `.app` exit at a stuck head: the head is its own head normal
 form, and the spine loop runs on it. -/
-theorem mStep_stuck {c : Bool} {F d : Nat} {f a : Expr}
+theorem mStep_stuck {c : Bool} {d : Nat} {f a : Expr}
     (hh : ConLeche.Cached.isStuckHeadC (Expr.app f a).getAppFn = true) :
-    mStep .verified eager env c (F + 1) d (.app f a) =
-      mWA .verified eager env (F + 1) d (Expr.app f a).getAppFn (Expr.app f a).getAppArgs := by
-  have hv : ConLeche.whnfCore .verified eager env (F + 1) d (Expr.app f a).getAppFn c
+    mStep .verified eager env c d (.app f a) =
+      mWA .verified eager env d (Expr.app f a).getAppFn (Expr.app f a).getAppArgs := by
+  have hv : ConLeche.whnfCore .verified eager env d (Expr.app f a).getAppFn c
       = .ok (Expr.app f a).getAppFn := by
     apply whnfCore_of_stuck
     revert hh
@@ -182,13 +165,13 @@ theorem mStep_stuck {c : Bool} {F d : Nat} {f a : Expr}
       first
         | (simp; done)
         | exact nomatch hh
-  have hv' : (ConLeche.pureFns .verified eager env (F + 1)).whnfCore c d
+  have hv' : (ConLeche.pureFns .verified eager env).whnfCore c d
       (Expr.app f a).getAppFn = .ok (Expr.app f a).getAppFn := hv
   simp only [mStep, ConLeche.whnfCoreStepW, hv', bind, Except.bind]
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean whnfStuckC_spec —
 **THEOREM 1 for `whnfStuck`**: the stuck arm denotes the mirror's `.app`
-exit at some fuel.  The recursor's record is looked up once (con-leche's
+exit.  The recursor's record is looked up once (con-leche's
 `iotaTarget` is the proof-side reading of that lookup) and handed to
 `iotaRecAt_spec`. -/
 theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
@@ -201,30 +184,30 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
     ⦃fun s => s = s₀⦄
       whnfStuck .verified (coreKnot .verified eager fe id fuel) fe d h i
     ⦃fun r s' => StepPost eager env fe d s₀
-        (fun F => mStep .verified eager env c F d (.app f a)) r s'; ⊤⦄ := by
+        (mStep .verified eager env c d (.app f a)) r s'; ⊤⦄ := by
   have hwf := hok.state.wf
   have hmk : Expr.mkAppN (Expr.app f a).getAppFn (Expr.app f a).getAppArgs = .app f a :=
     Expr.mkAppN_getApp _
   have hwL : ∀ x ∈ (Expr.app f a).getAppArgs, Expr.WScoped d x := Expr.WScoped.getAppArgs hw
   have hwH : Expr.WScoped d (Expr.app f a).getAppFn := Expr.WScoped.getAppFn hw
   -- the input itself, done
-  have hdone : (mWA .verified eager env (0 + 1) d (Expr.app f a).getAppFn
+  have hdone : (mWA .verified eager env d (Expr.app f a).getAppFn
       (Expr.app f a).getAppArgs = .ok (.done (.app f a))) →
-      StepPost eager env fe d s₀ (fun F => mStep .verified eager env c F d (.app f a))
+      StepPost eager env fe d s₀ (mStep .verified eager env c d (.app f a))
         (.done i) s₀ := by
     intro hm
-    exact ⟨hok, Ext.refl _, rfl, .done (.app f a), by simp [denoteStep, hden], hw, 0 + 1,
-      by show mStep .verified eager env c (0 + 1) d (.app f a) = _
+    exact ⟨hok, Ext.refl _, rfl, .done (.app f a), by simp [denoteStep, hden], hw,
+      by show mStep .verified eager env c d (.app f a) = _
          rw [mStep_stuck hh]; exact hm⟩
   have hnone : ConLeche.Cached.iotaTarget env (Expr.app f a).getAppFn = none →
       ⦃fun s => s = s₀⦄ (pure (.done i) : AM ConRon.Arena.WhnfStep)
       ⦃fun r s' => StepPost eager env fe d s₀
-        (fun F => mStep .verified eager env c F d (.app f a)) r s'; ⊤⦄ := by
+        (mStep .verified eager env c d (.app f a)) r s'; ⊤⦄ := by
     intro ho
     vcgen
     subst_vars
     refine hdone ?_
-    show mWA .verified eager env (0 + 1) d (Expr.app f a).getAppFn (Expr.app f a).getAppArgs = _
+    show mWA .verified eager env d (Expr.app f a).getAppFn (Expr.app f a).getAppArgs = _
     rw [mWA_stuck hh, ho, hmk]
   unfold whnfStuck
   by_cases htag : (h.tag == ETag.const) = true
@@ -280,7 +263,7 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
               exact Expr.WScoped.mkAppN hwH (fun x hx => hwL x (List.mem_of_mem_take hx))
             refine triple_seq (iotaRecAt_spec henv hsim s₀ d cc us icv mI rP isK rules
               (takeEidx as.toArray (mI + 1)) cn ls _ hok hfc hcn hls hlev hks hdk hwk) ?_
-            rintro step s3 ⟨hok3, hx3, hp3, ov, hov, hwov, F1, hF1⟩
+            rintro step s3 ⟨hok3, hx3, hp3, ov, hov, hwov, hF1⟩
             rw [← hgf] at hF1
             have hkL : mI + 1 ≤ (Expr.app f a).getAppArgs.length := by
               rw [hlen]; simpa using hk
@@ -291,12 +274,12 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
               vcgen
               subst_vars
               refine ⟨hok3, hx3, hp3, .done (.app f a), by simp [denoteStep, denote_ext hden hx3],
-                hw, F1 + 1, ?_⟩
-              show mStep .verified eager env c (F1 + 1) d (.app f a) = _
+                hw, ?_⟩
+              show mStep .verified eager env c d (.app f a) = _
               rw [mStep_stuck hh, mWA_stuck hh, ho]
               dsimp only
-              rw [ite_eq_left hkL, show ConLeche.iotaRecFueled .verified eager env (F1 + 1) d _ = _ from
-                ConLeche.iotaRec_mono (Nat.le_succ F1) hF1]
+              rw [ite_eq_left hkL, show ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d _ = _ from
+                hF1]
               simp only [bind, Except.bind, ConLeche.Cached.whnfStuckTail, hmk]
               rfl
             | some e2 =>
@@ -312,17 +295,17 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
                 hok3.state (by rw [hdE2]; rfl) (by rw [hrest]; rfl)) ?_
               rintro r s4 ⟨hst4, hx4, _, hc4, hp4, hrel⟩
               have hpost : StepPost eager env fe d s₀
-                  (fun F => mStep .verified eager env c F d (.app f a)) (.cont r) s4 := by
+                  (mStep .verified eager env c d (.app f a)) (.cont r) s4 := by
                 refine ⟨hok3.mono hst4 hx4 hc4 hp4, hx3.trans hx4, by rw [hp4, hp3],
                   .cont (Expr.mkAppN E2 ((Expr.app f a).getAppArgs.drop (mI + 1))),
                   by simp [denoteStep, hrel _ _ hdE2 hrest],
                   Expr.WScoped.mkAppN hwE2 (fun x hx => hwL x (List.mem_of_mem_drop hx)),
-                  F1 + 1, ?_⟩
-                show mStep .verified eager env c (F1 + 1) d (.app f a) = _
+                  ?_⟩
+                show mStep .verified eager env c d (.app f a) = _
                 rw [mStep_stuck hh, mWA_stuck hh, ho]
                 dsimp only
-                rw [ite_eq_left hkL, show ConLeche.iotaRecFueled .verified eager env (F1 + 1) d _ = _ from
-                  ConLeche.iotaRec_mono (Nat.le_succ F1) hF1]
+                rw [ite_eq_left hkL, show ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d _ = _ from
+                  hF1]
                 rfl
               vcgen
               subst_vars
@@ -333,7 +316,7 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
             refine hdone ?_
             have hkL : ¬ mI + 1 ≤ (Expr.app f a).getAppArgs.length := by
               rw [hlen]; simpa using hk
-            show mWA .verified eager env (0 + 1) d (Expr.app f a).getAppFn (Expr.app f a).getAppArgs = _
+            show mWA .verified eager env d (Expr.app f a).getAppFn (Expr.app f a).getAppArgs = _
             rw [mWA_stuck hh, ho]
             dsimp only
             rw [ite_eq_right hkL, hmk]
@@ -353,7 +336,7 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:768-804 whnfCoreStepI —
 **THEOREM 1 for `whnfCoreStep`**: the twin's step denotes the mirror's
-outcome at some fuel. -/
+outcome. -/
 theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
     (henv : ConLeche.EnvWF env)
     (hsim : KnotSpec eager env fe fuel) (c : Bool)
@@ -363,7 +346,7 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
     (hw : Expr.WScoped d e) :
     ⦃fun s => s = s₀⦄
       whnfCoreStep .verified (coreKnot .verified eager fe id fuel) fe c d h i
-    ⦃fun r s' => StepPost eager env fe d s₀ (fun F => mStep .verified eager env c F d e)
+    ⦃fun r s' => StepPost eager env fe d s₀ (mStep .verified eager env c d e)
         r s'; ⊤⦄ := by
   have hwf := hok.state.wf
   obtain ⟨v, hv⟩ := denoteE_view hden
@@ -371,15 +354,15 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
   refine view_bind_triple hv ?_
   -- a value answers itself
   have hval : ∀ (e0 : Expr), e = e0 →
-      mStep .verified eager env c 0 d e0 = .ok (.done e0) →
+      mStep .verified eager env c d e0 = .ok (.done e0) →
       ⦃fun s => s = s₀⦄ (pure (ConRon.Arena.WhnfStep.done i) : AM _)
-      ⦃fun r s' => StepPost eager env fe d s₀ (fun F => mStep .verified eager env c F d e)
+      ⦃fun r s' => StepPost eager env fe d s₀ (mStep .verified eager env c d e)
           r s'; ⊤⦄ := by
     intro e0 he0 hst
     subst he0
     vcgen
     subst_vars
-    exact ⟨hok, Ext.refl _, rfl, .done e, by simp [denoteStep, hden], hw, 0, hst⟩
+    exact ⟨hok, Ext.refl _, rfl, .done e, by simp [denoteStep, hden], hw, hst⟩
   cases v with
   | fvar k t =>
     obtain ⟨t', rfl, _⟩ := denote_fvar_inv hwf hv hden
@@ -411,7 +394,7 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
     subst_vars
     exact ⟨hok1, hx1, hp1, .cont (eb.instantiate1 ew),
       by simp [denoteStep, hde'],
-      Expr.WScoped.instantiate1_gen hws.1 0 hws.2, 0, rfl⟩
+      Expr.WScoped.instantiate1_gen hws.1 0 hws.2, rfl⟩
   | proj sn k pe =>
     obtain ⟨nm, es, rfl, hsn, hpe⟩ := denote_proj_inv hwf hv hden
     have hwes : Expr.WScoped d es := by simpa [Expr.WScoped] using hw
@@ -422,7 +405,7 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
           else (coreKnot .verified eager fe id fuel).whnf d pe)
         ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
             s'.pins = s₀.pins ∧
-            SimEOp (fun F => projScrut .verified eager env c F d es) d s'.store r; ⊤⦄ := by
+            SimEOp (projScrut .verified eager env c d es) d s'.store r; ⊤⦄ := by
       cases c
       · simp only [Bool.false_eq_true, ite_false]
         exact hsim.whnf s₀ d pe es hok hpe hwes
@@ -430,15 +413,14 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
         exact hsim.whnfCore s₀ d pe es hok hpe hwes
     rw [ite_bind_fold]
     refine triple_seq h1 ?_
-    rintro e0 s1 ⟨hok1, hx1, hp1, v0, hv0, hwv0, F1, hF1⟩
+    rintro e0 s1 ⟨hok1, hx1, hp1, v0, hv0, hwv0, hF1⟩
     refine triple_seq (reduceProjCore_spec henv hsim s1 d sn k e0 nm v0 hok1
       (denoteN_ext hsn hx1) hv0 hwv0) ?_
-    rintro o s2 ⟨hok2, hx2, hp2, ov, hov, hwov, F2, hF2⟩
+    rintro o s2 ⟨hok2, hx2, hp2, ov, hov, hwov, hF2⟩
     have hx02 : Ext s₀.store s2.store := hx1.trans hx2
     have hp02 : s2.pins = s₀.pins := hp2.trans hp1
-    have hs' := projScrut_mono (Nat.le_max_left F1 F2) hF1
-    have hr' := ConLeche.reduceProjCore_mono (env := env) (mi := .verified)
-      (Nat.le_max_right F1 F2) hF2
+    have hs' := hF1
+    have hr' := hF2
     cases o with
     | none =>
       simp only [denoteEO, Option.some.injEq] at hov
@@ -446,15 +428,14 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
       vcgen
       subst_vars
       exact ⟨hok2, hx02, hp02, .done (.proj nm k es),
-        by simp [denoteStep, denote_ext hden hx02], hw, max F1 F2,
-        mStep_proj_none hs' hr'⟩
+        by simp [denoteStep, denote_ext hden hx02], hw, mStep_proj_none hs' hr'⟩
     | some m =>
       simp only [denoteEO, Option.map_eq_some_iff] at hov
       obtain ⟨M, hdM, rfl⟩ := hov
       vcgen
       subst_vars
       exact ⟨hok2, hx02, hp02, .cont M, by simp [denoteStep, hdM], hwov M rfl,
-        max F1 F2, mStep_proj_some hs' hr'⟩
+        mStep_proj_some hs' hr'⟩
   | app f a =>
     dsimp only
     obtain ⟨ef, ea, rfl, _, _⟩ := denote_app_inv hwf hv hden
@@ -472,7 +453,7 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
     -- the head's normal form
     refine triple_seq (hsim.whnfCore s₀ d sp.1 _ hok hsp1
       (Expr.WScoped.getAppFn hw)) ?_
-    rintro vh s2 ⟨hok2, hx2, hp2, Vh, hdv, hwv, F0, hF0⟩
+    rintro vh s2 ⟨hok2, hx2, hp2, Vh, hdv, hwv, hF0⟩
     -- the reduct's own spine
     refine triple_seq (headAndArgs_spec s2 vh Vh hok2.state hdv) ?_
     rintro hv' s3 ⟨hs3, hh1, hh2⟩
@@ -489,10 +470,9 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
     refine triple_mono (whnfApp_carry henv hsim d sp.2.1 sp.2.2
       (Expr.app ef ea).getAppFn (Expr.app ef ea).getAppArgs _ vh hv'.1 hv'.2
       (vh == sp.1) 0 s2 Vh rfl hok2 hctx hdv hwv hh1 hh2 hsame) ?_
-    rintro r s' ⟨hck, hx, hp, R, hdR, hwR, F, hF⟩
-    refine ⟨hck, hx2.trans hx, by rw [hp, hp2], R, hdR, hwR, max F0 F, ?_⟩
-    exact mStep_app (ConLeche.whnfCore_mono (Nat.le_max_left _ _) hF0)
-      (mWA_mono (Nat.le_max_right _ _) (by simpa using hF))
+    rintro r s' ⟨hck, hx, hp, R, hdR, hwR, hF⟩
+    refine ⟨hck, hx2.trans hx, by rw [hp, hp2], R, hdR, hwR, ?_⟩
+    exact mStep_app hF0 (by simpa using hF)
 
 /-! ## 4. The loop and its memo policy (con-leche's task #572)
 
@@ -506,27 +486,26 @@ each answers what the current term answers (con-leche's `PendOK`). -/
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean whnfCore_of_stepW_cont — a
 continuing step: the term answers what its continuation answers. -/
-theorem whnfCore_of_mStep_cont {c : Bool} {d F G : Nat} {E E' V : Expr}
-    (hs : mStep .verified eager env c F d E = .ok (.cont E'))
-    (hk : ConLeche.whnfCore .verified eager env G d E' c = .ok V) :
-    ∃ M, ConLeche.whnfCore .verified eager env M d E c = .ok V :=
-  ConLeche.whnfCore_of_stepW_cont (by rw [ConLeche.whnfCoreStepW_atF]; exact hs) hk
+theorem whnfCore_of_mStep_cont {c : Bool} {d : Nat} {E E' V : Expr}
+    (hs : mStep .verified eager env c d E = .ok (.cont E'))
+    (hk : ConLeche.whnfCore .verified eager env d E' c = .ok V) :
+    ConLeche.whnfCore .verified eager env d E c = .ok V :=
+  ConLeche.whnfCore_of_stepW_cont hs hk
 
 /-- con-leche: ConLeche/Verify/BetaSpine.lean whnfCore_of_stepW_done — an
 answering step: its answer is the term's. -/
-theorem whnfCore_of_mStep_done {c : Bool} {d F : Nat} {E V : Expr}
-    (hs : mStep .verified eager env c F d E = .ok (.done V)) :
-    ∃ M, ConLeche.whnfCore .verified eager env M d E c = .ok V :=
-  ConLeche.whnfCore_of_stepW_done (by rw [ConLeche.whnfCoreStepW_atF]; exact hs)
+theorem whnfCore_of_mStep_done {c : Bool} {d : Nat} {E V : Expr}
+    (hs : mStep .verified eager env c d E = .ok (.done V)) :
+    ConLeche.whnfCore .verified eager env d E c = .ok V :=
+  ConLeche.whnfCore_of_stepW_done hs
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean whnfCoreStepW_cheap — a
 step the two modes take alike is the same step in the cheap mode. -/
-theorem mStep_cheap {c : Bool} {F d : Nat} {E : Expr}
+theorem mStep_cheap {c : Bool} {d : Nat} {E : Expr}
     (h : ConLeche.Cached.whnfCoreCheapSafeC E.getAppFn E = true) :
-    mStep .verified eager env true F d E = mStep .verified eager env c F d E := by
+    mStep .verified eager env true d E = mStep .verified eager env c d E := by
   simp only [mStep]
-  rw [← ConLeche.whnfCoreStepW_atF, ← ConLeche.whnfCoreStepW_atF,
-    ConLeche.Cached.whnfCoreStepW_cheap h]
+  rw [ConLeche.Cached.whnfCoreStepW_cheap h]
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:275-282 whnfCoreCheapSafeC — the
 twin's tag test reads the denoted step's kind. -/
@@ -562,8 +541,8 @@ pending in the loop**: each denotes a well-scoped key that answers, in mode
 @[expose] def PendH (eager : Bool) (env : Env) (c : Bool) (d : Nat) (st : EStore)
     (pend : Array EIdx) (E : Expr) : Prop :=
   ∀ k ∈ pend.toList, ∃ K, denoteE st k = some K ∧ Expr.WScoped d K ∧
-    ∀ V F, ConLeche.whnfCore .verified eager env F d E c = .ok V →
-      ∃ G, ConLeche.whnfCore .verified eager env G d K c = .ok V
+    ∀ V, ConLeche.whnfCore .verified eager env d E c = .ok V →
+      ConLeche.whnfCore .verified eager env d K c = .ok V
 
 theorem PendH.nil {c : Bool} {d : Nat} {st : EStore} {E : Expr} :
     PendH eager env c d st #[] E := by
@@ -587,29 +566,27 @@ theorem PendH.pushKey (b : Bool) {c : Bool} {d : Nat} {st : EStore} {pend : Arra
     simp only [Array.toList_push, List.mem_append, List.mem_singleton] at hk
     rcases hk with hk | rfl
     · exact h k hk
-    · exact ⟨E, hd, hw, fun V F hF => ⟨F, hF⟩⟩
+    · exact ⟨E, hd, hw, fun V hF => hF⟩
   · exact h
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean PendOK.cont — past a
 continuing step, the keys answer what the continuation answers. -/
-theorem PendH.cont {c : Bool} {d F : Nat} {st : EStore} {pend : Array EIdx} {E E' : Expr}
+theorem PendH.cont {c : Bool} {d : Nat} {st : EStore} {pend : Array EIdx} {E E' : Expr}
     (h : PendH eager env c d st pend E)
-    (hs : mStep .verified eager env c F d E = .ok (.cont E')) :
+    (hs : mStep .verified eager env c d E = .ok (.cont E')) :
     PendH eager env c d st pend E' := by
   intro k hk
   obtain ⟨K, hK, hw, hans⟩ := h k hk
-  refine ⟨K, hK, hw, fun V G hG => ?_⟩
-  obtain ⟨M, hM⟩ := whnfCore_of_mStep_cont hs hG
-  exact hans V M hM
+  exact ⟨K, hK, hw, fun V hG => hans V (whnfCore_of_mStep_cont hs hG)⟩
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean PendOK.pushCheap — the
 cheap keys past a step: kept (the term joining them) past a step the two
 modes take alike, dropped past any other. -/
-theorem PendH.pushCheapKey (b : Bool) {c : Bool} {d F : Nat} {st : EStore}
+theorem PendH.pushCheapKey (b : Bool) {c : Bool} {d : Nat} {st : EStore}
     {pendC : Array EIdx} {i h : EIdx} {E E' : Expr} (hwf : StoreWF st)
     (hp : PendH eager env true d st pendC E)
     (hd : denoteE st i = some E) (hh : denoteE st h = some E.getAppFn) (hw : Expr.WScoped d E)
-    (hs : mStep .verified eager env c F d E = .ok (.cont E')) :
+    (hs : mStep .verified eager env c d E = .ok (.cont E')) :
     PendH eager env true d st (pushCheapKey (whnfCoreCheapSafe h i) b i pendC) E' := by
   unfold ConRon.Arena.pushCheapKey
   split
@@ -624,19 +601,19 @@ well-scoped key that `V` answers in mode `c`. -/
 @[expose] def KeysAns (eager : Bool) (env : Env) (c : Bool) (d : Nat) (st : EStore)
     (pend : Array EIdx) (V : Expr) : Prop :=
   ∀ k ∈ pend.toList, ∃ K, denoteE st k = some K ∧ Expr.WScoped d K ∧
-    ∃ F, ConLeche.whnfCore .verified eager env F d K c = .ok V
+    ConLeche.whnfCore .verified eager env d K c = .ok V
 
 theorem KeysAns.nil {c : Bool} {d : Nat} {st : EStore} {V : Expr} :
     KeysAns eager env c d st #[] V := by
   intro k hk; simp at hk
 
-theorem PendH.keysAns {c : Bool} {d F : Nat} {st : EStore} {pend : Array EIdx} {E V : Expr}
+theorem PendH.keysAns {c : Bool} {d : Nat} {st : EStore} {pend : Array EIdx} {E V : Expr}
     (h : PendH eager env c d st pend E)
-    (hV : ConLeche.whnfCore .verified eager env F d E c = .ok V) :
+    (hV : ConLeche.whnfCore .verified eager env d E c = .ok V) :
     KeysAns eager env c d st pend V := by
   intro k hk
   obtain ⟨K, hK, hw, hans⟩ := h k hk
-  exact ⟨K, hK, hw, hans V F hV⟩
+  exact ⟨K, hK, hw, hans V hV⟩
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean CSOK.chainStored —
 **THEOREM 1 for `whnfCoreStoreKeys`**: the stored keys are backed rows. -/
@@ -661,8 +638,8 @@ theorem whnfCoreStoreKeys_spec (henv : ConLeche.EnvWF env) (d : Nat) (v : EIdx) 
     rw [whnfCoreStoreKeys, dite_eq_left hi]
     refine triple_seq (whnfCoreSet_spec s₀ pend[i] v) ?_
     rintro _ s1 rfl
-    obtain ⟨K, hK, hwK, F, hF⟩ := hk pend[i] (Array.getElem_mem_toList hi)
-    have hok1 := CheckOK.insertWhnfCoreAt henv hok hK hwK ⟨V, hv, hwV, F, hF⟩
+    obtain ⟨K, hK, hwK, hF⟩ := hk pend[i] (Array.getElem_mem_toList hi)
+    have hok1 := CheckOK.insertWhnfCoreAt henv hok hK hwK ⟨V, hv, hwV, hF⟩
     exact whnfCoreStoreKeys_spec henv d v V pend n (i + 1) _ (by omega) hok1 hv hwV hk
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean CSOK.chainStored —
@@ -688,8 +665,8 @@ theorem whnfCoreStoreCheapKeys_spec (henv : ConLeche.EnvWF env) (d : Nat) (v : E
     rw [whnfCoreStoreCheapKeys, dite_eq_left hi]
     refine triple_seq (whnfCoreCheapSet_spec s₀ pendC[i] v) ?_
     rintro _ s1 rfl
-    obtain ⟨K, hK, hwK, F, hF⟩ := hk pendC[i] (Array.getElem_mem_toList hi)
-    have hok1 := CheckOK.insertWhnfCoreCheapAt henv hok hK hwK ⟨V, hv, hwV, F, hF⟩
+    obtain ⟨K, hK, hwK, hF⟩ := hk pendC[i] (Array.getElem_mem_toList hi)
+    have hok1 := CheckOK.insertWhnfCoreCheapAt henv hok hK hwK ⟨V, hv, hwV, hF⟩
     exact whnfCoreStoreCheapKeys_spec henv d v V pendC n (i + 1) _ (by omega) hok1 hv hwV hk
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean CSOK.chainStored —
@@ -746,7 +723,7 @@ theorem CheckOK.whnfCoreHitAt (henv : ConLeche.EnvWF env) {c : Bool} {s : AState
     {i j : EIdx} {d : Nat} {e : Expr} (hok : CheckOK eager env fe s)
     (hx : (if c then s.caches.whnfCoreCheapC[i]? else s.caches.whnfCoreC[i]?) = some j)
     (hden : denoteE s.store i = some e) (hw : Expr.WScoped d e) :
-    SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d e s.store j := by
+    SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s.store j := by
   cases c
   · exact CheckOK.whnfCoreHit henv hok (by simpa using hx) hden hw
   · exact CheckOK.whnfCoreCheapHit henv hok (by simpa using hx) hden hw
@@ -771,7 +748,7 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
         whnfCoreLoop .verified (coreKnot .verified eager fe id fuel) fe c d n i pend pendC
       ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧
-          SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d E s'.store r; ⊤⦄
+          SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d E s'.store r; ⊤⦄
   | 0, s₀, i, E, pend, pendC, _, _, _, _, _ => by
     rw [whnfCoreLoop]; exact triple_fail
   | n + 1, s₀, i, E, pend, pendC, hok, hden, hw, hp, hpc => by
@@ -781,8 +758,8 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
     · -- an easy case: its own answer in both modes
       rw [ite_eq_left hst]
       have hstk := denote_stuck_of_whnfCoreStuckTag hwf hden hst
-      have hE : ∀ c', ConLeche.whnfCore .verified eager env 1 d E c' = .ok E :=
-        fun _ => whnfCore_of_stuck hstk 0 d
+      have hE : ∀ c', ConLeche.whnfCore .verified eager env d E c' = .ok E :=
+        fun _ => whnfCore_of_stuck hstk d
       refine triple_seq (whnfCoreStoreChain_spec henv c d pend pendC i E s₀ hok hden hw
         (fun hc => by subst hc; exact hp.keysAns (hE false))
         (fun _ => hpc.keysAns (hE true))) ?_
@@ -799,21 +776,20 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
         | exact ⟨hok1, by rw [hs1]; exact Ext.refl _, hp1⟩
         | exact ⟨hok1, by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden⟩
         | exact ⟨hok1, by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden, hw⟩
-        | exact ⟨hok1, by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden, hw, 1, hE c⟩
+        | exact ⟨hok1, by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden, hw, hE c⟩
         | exact ⟨by rw [hs1]; exact Ext.refl _, hp1⟩
         | exact ⟨by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden⟩
         | exact ⟨by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden, hw⟩
-        | exact ⟨by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden, hw, 1, hE c⟩
+        | exact ⟨by rw [hs1]; exact Ext.refl _, hp1, E, by rw [hs1]; exact hden, hw, hE c⟩
         | exact ⟨hp1, E, by rw [hs1]; exact hden⟩
         | exact ⟨hp1, E, by rw [hs1]; exact hden, hw⟩
-        | exact ⟨hp1, E, by rw [hs1]; exact hden, hw, 1, hE c⟩
+        | exact ⟨hp1, E, by rw [hs1]; exact hden, hw, hE c⟩
         | exact ⟨E, by rw [hs1]; exact hden⟩
         | exact ⟨E, by rw [hs1]; exact hden, hw⟩
-        | exact ⟨E, by rw [hs1]; exact hden, hw, 1, hE c⟩
+        | exact ⟨E, by rw [hs1]; exact hden, hw, hE c⟩
         | exact ⟨by rw [hs1]; exact hden, hw⟩
-        | exact ⟨by rw [hs1]; exact hden, hw, 1, hE c⟩
-        | exact ⟨hw, 1, hE c⟩
-        | exact ⟨1, hE c⟩
+        | exact ⟨by rw [hs1]; exact hden, hw, hE c⟩
+        | exact ⟨hw, hE c⟩
     · rw [ite_eq_right hst]
       refine triple_seq (ExprOps.getAppFn_spec coreWalkFuel s₀ i hok.state
         (by rw [hden]; rfl)) ?_
@@ -839,7 +815,7 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
       cases hit with
       | some x =>
         -- a hit ends the chain; its keys get the hit's answer
-        obtain ⟨X, hdX, hwX, FX, hFX⟩ := CheckOK.whnfCoreHitAt henv hok (hhit x rfl) hden hw
+        obtain ⟨X, hdX, hwX, hFX⟩ := CheckOK.whnfCoreHitAt henv hok (hhit x rfl) hden hw
         dsimp only
         refine triple_seq (whnfCoreStoreChain_spec henv c d pend #[] x X s₀ hok hdX hwX
           (fun hc => by subst hc; exact hp.keysAns hFX) (fun _ => KeysAns.nil)) ?_
@@ -856,32 +832,31 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
           | exact ⟨hok3, by rw [hs3]; exact Ext.refl _, hp3⟩
           | exact ⟨hok3, by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX⟩
           | exact ⟨hok3, by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX, hwX⟩
-          | exact ⟨hok3, by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX, hwX, FX, hFX⟩
+          | exact ⟨hok3, by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX, hwX, hFX⟩
           | exact ⟨by rw [hs3]; exact Ext.refl _, hp3⟩
           | exact ⟨by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX⟩
           | exact ⟨by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX, hwX⟩
-          | exact ⟨by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX, hwX, FX, hFX⟩
+          | exact ⟨by rw [hs3]; exact Ext.refl _, hp3, X, by rw [hs3]; exact hdX, hwX, hFX⟩
           | exact ⟨hp3, X, by rw [hs3]; exact hdX⟩
           | exact ⟨hp3, X, by rw [hs3]; exact hdX, hwX⟩
-          | exact ⟨hp3, X, by rw [hs3]; exact hdX, hwX, FX, hFX⟩
+          | exact ⟨hp3, X, by rw [hs3]; exact hdX, hwX, hFX⟩
           | exact ⟨X, by rw [hs3]; exact hdX⟩
           | exact ⟨X, by rw [hs3]; exact hdX, hwX⟩
-          | exact ⟨X, by rw [hs3]; exact hdX, hwX, FX, hFX⟩
+          | exact ⟨X, by rw [hs3]; exact hdX, hwX, hFX⟩
           | exact ⟨by rw [hs3]; exact hdX, hwX⟩
-          | exact ⟨by rw [hs3]; exact hdX, hwX, FX, hFX⟩
-          | exact ⟨hwX, FX, hFX⟩
-          | exact ⟨FX, hFX⟩
+          | exact ⟨by rw [hs3]; exact hdX, hwX, hFX⟩
+          | exact ⟨hwX, hFX⟩
       | none =>
         dsimp only
         refine triple_seq (whnfCoreStep_spec henv hsim c s₀ d hh i E hok hden hdh hw) ?_
-        rintro st s3 ⟨hok3, hx3, hp3, R, hdR, hwR, F1, hF1⟩
+        rintro st s3 ⟨hok3, hx3, hp3, R, hdR, hwR, hF1⟩
         have hden3 := denote_ext hden hx3
         have hdh3 := denote_ext hdh hx3
         cases st with
         | done v =>
           simp only [denoteStep, Option.map_eq_some_iff] at hdR
           obtain ⟨V, hdV, rfl⟩ := hdR
-          obtain ⟨M, hM⟩ := whnfCore_of_mStep_done hF1
+          have hM := whnfCore_of_mStep_done hF1
           dsimp only
           simp only [ite_pure_bind, pure_bind]
           refine triple_seq (whnfCoreStoreChain_spec henv c d _ _ v V s3 hok3 hdV hwR
@@ -891,9 +866,9 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
             split
             · rename_i hsafe
               have hsc := whnfCoreCheapSafeC_of_tag hok3.state.wf hden3 hdh3 hsafe
-              have hF1c : mStep .verified eager env c F1 d E = .ok (.done V) := hF1
+              have hF1c : mStep .verified eager env c d E = .ok (.done V) := hF1
               rw [← mStep_cheap hsc] at hF1c
-              obtain ⟨M', hM'⟩ := whnfCore_of_mStep_done hF1c
+              have hM' := whnfCore_of_mStep_done hF1c
               exact ((hpc.ext hx3).pushKey _ hden3 hw).keysAns hM'
             · exact KeysAns.nil
           rintro _ s4 ⟨hok4, hs4, hp4⟩
@@ -909,21 +884,20 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
             | exact ⟨hok4, by rw [hs4]; exact hx3, by rw [hp4, hp3]⟩
             | exact ⟨hok4, by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV⟩
             | exact ⟨hok4, by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR⟩
-            | exact ⟨hok4, by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR, M, hM⟩
+            | exact ⟨hok4, by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR, hM⟩
             | exact ⟨by rw [hs4]; exact hx3, by rw [hp4, hp3]⟩
             | exact ⟨by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV⟩
             | exact ⟨by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR⟩
-            | exact ⟨by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR, M, hM⟩
+            | exact ⟨by rw [hs4]; exact hx3, by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR, hM⟩
             | exact ⟨by rw [hp4, hp3], V, by rw [hs4]; exact hdV⟩
             | exact ⟨by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR⟩
-            | exact ⟨by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR, M, hM⟩
+            | exact ⟨by rw [hp4, hp3], V, by rw [hs4]; exact hdV, hwR, hM⟩
             | exact ⟨V, by rw [hs4]; exact hdV⟩
             | exact ⟨V, by rw [hs4]; exact hdV, hwR⟩
-            | exact ⟨V, by rw [hs4]; exact hdV, hwR, M, hM⟩
+            | exact ⟨V, by rw [hs4]; exact hdV, hwR, hM⟩
             | exact ⟨by rw [hs4]; exact hdV, hwR⟩
-            | exact ⟨by rw [hs4]; exact hdV, hwR, M, hM⟩
-            | exact ⟨hwR, M, hM⟩
-            | exact ⟨M, hM⟩
+            | exact ⟨by rw [hs4]; exact hdV, hwR, hM⟩
+            | exact ⟨hwR, hM⟩
         | cont e' =>
           simp only [denoteStep, Option.map_eq_some_iff] at hdR
           obtain ⟨E', hdE', rfl⟩ := hdR
@@ -932,9 +906,9 @@ theorem whnfCoreLoop_spec {fe : IFEnv} {fuel : Nat}
           refine triple_mono (whnfCoreLoop_spec henv hsim c d n s3 e' E' _ _ hok3 hdE' hwR
             (((hp.ext hx3).pushKey _ hden3 hw).cont hF1)
             ((hpc.ext hx3).pushCheapKey _ hok3.state.wf hden3 hdh3 hw hF1)) ?_
-          rintro r s' ⟨hck, hx, hp', v, hdv, hwv, F2, hF2⟩
-          obtain ⟨M, hM⟩ := whnfCore_of_mStep_cont hF1 hF2
-          exact ⟨hck, hx3.trans hx, by rw [hp', hp3], v, hdv, hwv, M, hM⟩
+          rintro r s' ⟨hck, hx, hp', v, hdv, hwv, hF2⟩
+          exact ⟨hck, hx3.trans hx, by rw [hp', hp3], v, hdv, hwv,
+            whnfCore_of_mStep_cont hF1 hF2⟩
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC4.lean whnfCoreBodyC_spec —
 **THEOREM 1 for `whnfCoreBody`**: the loop at its own budget, with no key
@@ -943,7 +917,7 @@ theorem whnfCoreBody_spec {fe : IFEnv} {fuel : Nat}
     (henv : ConLeche.EnvWF env)
     (hsim : KnotSpec eager env fe fuel) (c : Bool) :
     BodySpec eager env fe (whnfCoreBody .verified (coreKnot .verified eager fe id fuel) fe c)
-      (fun F d e => ConLeche.whnfCore .verified eager env F d e c) := by
+      (fun d e => ConLeche.whnfCore .verified eager env d e c) := by
   intro s₀ d i e hok hden hw
   unfold ConRon.Arena.whnfCoreBody
   exact whnfCoreLoop_spec henv hsim c d _ s₀ i e #[] #[] hok hden hw PendH.nil PendH.nil

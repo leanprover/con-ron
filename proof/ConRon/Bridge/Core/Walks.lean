@@ -32,11 +32,9 @@
   shortcut's `ctorTarget_spec`, `ctorTargetFor_spec`, `ctorHeadAgainst_spec`;
   `isEagerReduce_spec`): DESIGN §8.3's "index inequality IS structural
   inequality" cashed at the name handles.
-* `Walks/Mono.lean` — **the fuel merge** (DESIGN §8's `### Task
-  #97-P3-CoreWalks` §6.1): one `…_mono` at the record and one `…Fueled_mono`
-  at the fuel for every knot-calling walk of con-leche's `Kernel/Core.lean`,
-  plus `merge2`.  It mentions no arena state: it is pure con-leche over
-  `Verify/PairM.lean`'s projections and `Verify/Mono.lean`'s `pureFns_mono`.
+* (`Walks/Mono.lean`, the fuel merge — one `…_mono` per knot-calling walk —
+  went with con-leche's fuel-free pure tier, task #188: the answers are
+  equations and need no merging.)
 * `Walks/Proj.lean` — **the projection table**, on `Bridge/Rel.lean`'s
   `denoteProjEntry`: `findTable?_at`, `findProjAt`, `IFEnv.findProj?_spec`,
   `IProjEntry.typeAt_spec`, `iotaCertsFull_spec`,
@@ -64,8 +62,7 @@
   projection-table vocabulary (`ProjAns`, `EntryFields`).
 * `Walks/ProjCore.lean` — **the projection rule on a reduced scrutinee**
   (con-leche's `reduceProjCore`): `reduceProjCore_spec` in `SimOOp` form,
-  the function as one equation (`reduceProjCore_eq`) and
-  `reduceProjCoreFueled_mono`; shared by `whnfCoreBody`'s `.proj` clause and
+  the function as one equation (`reduceProjCore_eq`); shared by `whnfCoreBody`'s `.proj` clause and
   `lazyDeltaProjReduction`.
 * `Walks/Stuck.lean` — **the stuck fallback's certificates**:
   `structEtaCert_specA` (over `etaCtorShape_spec`, `etaCtorPartial_spec`,

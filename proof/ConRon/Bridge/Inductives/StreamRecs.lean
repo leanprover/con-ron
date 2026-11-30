@@ -19,7 +19,7 @@ public import ConRon.Arena.Inductives.StreamRecs
 public import ConLeche.Kernel.Inductives.StreamRecs
 import ConLeche.Verify.Cached.BridgeCS3
 import ConLeche.Verify.Inductives.StreamRecsInv
-import ConLeche.Verify.Denote.IndFrame
+import ConLeche.Verify.IndFrame
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Names
@@ -199,7 +199,7 @@ theorem recDomsAt_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvW
       (fun st => Frontend.denoteEList st sfvs = some sfvsP ∧
         Frontend.denoteEList st gfvs = some gfvsP)
       (Arena.recDomsAt .verified fe sfvs gfvs j k) (fun _ _ _ => True)
-      (ConLeche.recDomsAt (fueledOpsM .verified) env rec sfvsP gfvsP j k) := by
+      (ConLeche.recDomsAt (pureOps .verified) env rec sfvsP gfvsP j k) := by
   intro k
   induction k with
   | zero =>
@@ -256,7 +256,7 @@ theorem recTyOpened_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : En
       (fun st => denoteOpen st so = some (ConLeche.openPisAtFvars n sP 0) ∧
         denoteOpen st go = some (ConLeche.openPisAtFvars n gP 0))
       (Arena.recTyOpened .verified fe n so go) (fun _ _ _ => True)
-      (ConLeche.recTyOpened (fueledOpsM .verified) env rec n (ConLeche.openPisAtFvars n sP 0)
+      (ConLeche.recTyOpened (pureOps .verified) env rec n (ConLeche.openPisAtFvars n sP 0)
         (ConLeche.openPisAtFvars n gP 0)) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hso, hgo⟩ := hpre
@@ -308,7 +308,7 @@ theorem recTyCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : Env
       (fun st => Frontend.denoteNList st.ns lps = some lpsP ∧ denoteE st s = some sP ∧
         denoteE st g = some gP)
       (Arena.recTyCheck .verified fe lps n s g) (fun _ _ _ => True)
-      (ConLeche.recTyCheck (fueledOpsM .verified) (mkFEnv env) rec lpsP n sP gP) := by
+      (ConLeche.recTyCheck (pureOps .verified) (mkFEnv env) rec lpsP n sP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hlps, hs, hg⟩ := hpre
   simp only [Arena.recTyCheck] at hrun
@@ -368,7 +368,7 @@ theorem ruleAgree_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv : EnvW
       (fun st => Frontend.denoteNList st.ns lps = some lpsP ∧ denoteE st s = some sP ∧
         denoteE st g = some gP)
       (Arena.ruleAgree .verified fe lps s g) (fun _ _ _ => True)
-      (ConLeche.ruleAgree (fueledOpsM .verified) (mkFEnv env) rec ctor lpsP sP gP) := by
+      (ConLeche.ruleAgree (pureOps .verified) (mkFEnv env) rec ctor lpsP sP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hlps, hs, hg⟩ := hpre
   simp only [Arena.ruleAgree] at hrun
@@ -577,7 +577,7 @@ theorem streamRulesShape_run (rec : ConLeche.Name) :
       (csP : List (ConstantVal × Nat)) (s₀ s' : AState) (r : Unit), StateOK s₀ →
       Frontend.denoteRules s₀.store rs = some rsP → dCtors s₀.store cs = some csP →
       Arena.streamRulesShape rs cs s₀ = .ok (r, s') →
-      s' = s₀ ∧ FOk (ConLeche.streamRulesShape (m := FueledM) rec rsP csP) () := by
+      s' = s₀ ∧ FOk (ConLeche.streamRulesShape (m := CheckM) rec rsP csP) () := by
   intro rs
   induction rs with
   | nil =>
@@ -624,7 +624,7 @@ theorem ruleBinds_run {rec : ConLeche.Name} {rP : Nat} {r : IRecRule} {rl : RecR
     {s₀ s' : AState} {u : Unit} (hok : StateOK s₀)
     (hr : Frontend.denoteRule s₀.store r = some rl)
     (hrun : Arena.ruleBinds rP r s₀ = .ok (u, s')) :
-    s' = s₀ ∧ FOk (ConLeche.ruleBinds (m := FueledM) rec rP rl) () := by
+    s' = s₀ ∧ FOk (ConLeche.ruleBinds (m := CheckM) rec rP rl) () := by
   obtain ⟨-, -, hrhs, hnf⟩ := denoteRule_inv hr
   simp only [Arena.ruleBinds] at hrun
   obtain ⟨o, s1, k1, z1⟩ := AM.bind_ok hrun
@@ -660,7 +660,7 @@ theorem streamRulesCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv
         (fun st => Frontend.denoteNList st.ns lps = some lpsP ∧
           Frontend.denoteRules st rs = some rsP ∧ Frontend.denoteEList st gs = some gsP)
         (Arena.streamRulesCheck .verified fe lps rP rs gs) (fun _ _ _ => True)
-        (ConLeche.streamRulesCheck (fueledOpsM .verified) (mkFEnv env) rec lpsP rP rsP gsP) := by
+        (ConLeche.streamRulesCheck (pureOps .verified) (mkFEnv env) rec lpsP rP rsP gsP) := by
   intro rs
   induction rs with
   | nil =>
@@ -734,7 +734,7 @@ theorem streamRecCompare_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv
     (gP : ConstantVal × ConLeche.TargetMajor × List Expr) :
     CSpecF env fe (fun st => dRec st rc = some rcP ∧ dRecOut st g = some gP)
       (Arena.streamRecCompare .verified fe rc g) (fun _ _ _ => True)
-      (ConLeche.streamRecCompare (fueledOpsM .verified) (mkFEnv env) rcP gP) := by
+      (ConLeche.streamRecCompare (pureOps .verified) (mkFEnv env) rcP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hrc, hg⟩ := hpre
   obtain ⟨hcv, hrP, hmI, -, hrules, -⟩ := dRec_inv hrc
@@ -772,7 +772,7 @@ theorem streamRecCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv :
     (gP : ConstantVal × ConLeche.TargetMajor × List Expr) :
     CSpecF env fe (fun st => dRec st rc = some rcP ∧ dRecOut st g = some gP)
       (Arena.streamRecCheck .verified fe rc g) (fun _ _ _ => True)
-      (ConLeche.streamRecCheck (fueledOpsM .verified) (mkFEnv env) rcP gP) := by
+      (ConLeche.streamRecCheck (pureOps .verified) (mkFEnv env) rcP gP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hrc, hg⟩ := hpre
   obtain ⟨hcv, hrP, hmI, -, hrules, -⟩ := dRec_inv hrc
@@ -808,7 +808,7 @@ theorem streamRecsCheck_spec (fe : IFEnv) (hk : CoreSpec Arena.checkFuel) (henv 
       CSpecF env fe
         (fun st => recs.mapM (dRec st) = some recsP ∧ out.mapM (dRecOut st) = some outP)
         (Arena.streamRecsCheck .verified fe recs out) (fun _ _ _ => True)
-        (ConLeche.streamRecsCheck (fueledOpsM .verified) (mkFEnv env) recsP outP) := by
+        (ConLeche.streamRecsCheck (pureOps .verified) (mkFEnv env) recsP outP) := by
   intro recs
   induction recs with
   | nil =>
@@ -859,7 +859,7 @@ theorem streamKCheck_run {p : Arena.BlockShape} {pP : ConLeche.BlockShape} :
       dShape s₀.store p = some pP → recs.mapM (dRec s₀.store) = some recsP →
       out.mapM (dRecOut s₀.store) = some outP →
       Arena.streamKCheck p recs out s₀ = .ok (r, s') →
-      s' = s₀ ∧ FOk (ConLeche.streamKCheck (m := FueledM) pP recsP outP) () := by
+      s' = s₀ ∧ FOk (ConLeche.streamKCheck (m := CheckM) pP recsP outP) () := by
   intro recs
   induction recs with
   | nil =>

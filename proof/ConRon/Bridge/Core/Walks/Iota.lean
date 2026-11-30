@@ -27,7 +27,7 @@ vcgen [f, callee specs…] <;> finish`, in the answer shapes of
 side's value.
 
 `henv : EnvWF env` is the hypothesis of con-leche's own `iotaRec_WScoped` /
-`prepareMajorFueled_WScoped` (the answer's scoping, which `SimOOp` states), of
+`prepareMajor_WScoped` (the answer's scoping, which `SimOOp` states), of
 `const_ty_hasFvar` (the certificate runs' subjects) and of the nested pins'
 closedness.
 -/
@@ -45,7 +45,6 @@ import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.ExprOps.Owed
 import ConRon.Bridge.ExprOps.MemoSpecs
 public import ConRon.Bridge.Core.Walks.Owed
-import ConRon.Bridge.Core.Walks.Mono
 import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.Deep
 import ConRon.Bridge.SpecsL
@@ -472,15 +471,15 @@ theorem allWS_drop {d : Nat} {xs : List Expr} (h : AllWS d xs) (n : Nat) :
 grind_pattern [bridge_grind] allWS_drop => AllWS d xs, xs.drop n
 
 
-/-- con-leche's `iotaIndexOk` at its fixed arguments, as a fuelled run -/
+/-- con-leche's `iotaIndexOk` at its fixed arguments, as a pure run -/
 def iotaIndexOkOp (mode : CheckMode) (eager : Bool) (env : Env) (d mI rP cnP : Nat) (ty : Expr)
-    (ms is : List Expr) : Nat → CheckM Bool :=
-  fun F => ConLeche.iotaIndexOkFueled mode eager env F d mI rP cnP ty ms is
+    (ms is : List Expr) : CheckM Bool :=
+  ConLeche.iotaIndexOk (ConLeche.pureFns mode eager env) env d mI rP cnP ty ms is
 
 /-- con-leche: ConLeche/Kernel/Core.lean:282-288 iotaIndexOk — no indices to compare. -/
 theorem iotaIndexOk_rP {d mI rP cnP : Nat} {ty : Expr} {ms is : List Expr}
     (h : mI = rP) : SimBOp (iotaIndexOkOp mode eager env d mI rP cnP ty ms is) true :=
-  ⟨0, by simp [iotaIndexOkOp, ConLeche.iotaIndexOkFueled, ConLeche.iotaIndexOk, h]; rfl⟩
+  (by simp [iotaIndexOkOp, ConLeche.iotaIndexOk, h]; rfl)
 grind_pattern [bridge_grind] iotaIndexOk_rP => iotaIndexOkOp mode eager env d mI rP cnP ty ms is
 
 /-- con-leche: ConLeche/Kernel/Core.lean:282-288 iotaIndexOk — the constructor telescope
@@ -488,10 +487,10 @@ is too short. -/
 theorem iotaIndexOk_none {d mI rP cnP : Nat} {ty : Expr} {ms is : List Expr}
     (h : mI ≠ rP) (hn : piResAt ms ty = none) :
     SimBOp (iotaIndexOkOp mode eager env d mI rP cnP ty ms is) false :=
-  ⟨0, by
-    simp only [iotaIndexOkOp, ConLeche.iotaIndexOkFueled, ConLeche.iotaIndexOk, h,
+  (by
+    simp only [iotaIndexOkOp, ConLeche.iotaIndexOk, h,
       ite_false]
-    simp only [piResAt] at hn; rw [hn]; rfl⟩
+    simp only [piResAt] at hn; rw [hn]; rfl)
 grind_pattern [bridge_grind] iotaIndexOk_none => iotaIndexOkOp mode eager env d mI rP cnP ty ms is
 
 /-- con-leche: ConLeche/Kernel/Core.lean:282-288 iotaIndexOk — the residual's indices
@@ -500,10 +499,9 @@ theorem iotaIndexOk_some {d mI rP cnP : Nat} {ty e : Expr} {ms is : List Expr} {
     (h : mI ≠ rP) (hs : piResAt ms ty = some e)
     (hd : SimBOp (defEqListOp mode eager env d (e.getAppArgs.drop cnP) is) b) :
     SimBOp (iotaIndexOkOp mode eager env d mI rP cnP ty ms is) b := by
-  obtain ⟨F, hF⟩ := hd
-  refine ⟨F, ?_⟩
+  have hF := hd
   simp only [piResAt] at hs
-  simp only [iotaIndexOkOp, ConLeche.iotaIndexOkFueled, ConLeche.iotaIndexOk, h, ite_false, hs]
+  simp only [iotaIndexOkOp, ConLeche.iotaIndexOk, h, ite_false, hs]
   exact hF
 grind_pattern [bridge_grind] iotaIndexOk_some =>
   iotaIndexOkOp mode eager env d mI rP cnP ty ms is, SimBOp (defEqListOp mode eager env d (e.getAppArgs.drop cnP) is) b
@@ -541,10 +539,10 @@ arguments are known (`hE1`, `hE2`), with the facts the twin's stages name. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the head is not a
 constant. -/
-theorem iotaRecFueled_nohead {F d : Nat} {E : Expr}
+theorem iotaRecP_nohead {d : Nat} {E : Expr}
     (hE1 : ∀ c us, E.getAppFn ≠ .const c us) :
-    ConLeche.iotaRecFueled mode eager env F d E = .ok none := by
-  simp only [ConLeche.iotaRecFueled, ConLeche.iotaRec]
+    ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d E = .ok none := by
+  simp only [ConLeche.iotaRec]
   first
     | rfl
     | (split
@@ -553,11 +551,11 @@ theorem iotaRecFueled_nohead {F d : Nat} {E : Expr}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the head is not a
 stored recursor. -/
-theorem iotaRecFueled_norec {F d : Nat} {E : Expr} {c : ConLeche.Name}
+theorem iotaRecP_norec {d : Nat} {E : Expr} {c : ConLeche.Name}
     {us : List Level} (hE1 : E.getAppFn = .const c us)
     (hf : ∀ cv mI rP isK rules, env.find? c ≠ some (.recInfo cv mI rP isK rules)) :
-    ConLeche.iotaRecFueled mode eager env F d E = .ok none := by
-  simp only [ConLeche.iotaRecFueled, ConLeche.iotaRec, hE1]
+    ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d E = .ok none := by
+  simp only [ConLeche.iotaRec, hE1]
   first
     | rfl
     | (split
@@ -566,14 +564,14 @@ theorem iotaRecFueled_norec {F d : Nat} {E : Expr} {c : ConLeche.Name}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the arity, level or
 telescope-arity guard fails. -/
-theorem iotaRecFueled_guard {F d : Nat} {E : Expr} {c : ConLeche.Name}
+theorem iotaRecP_guard {d : Nat} {E : Expr} {c : ConLeche.Name}
     {us : List Level} {cv : ConstantVal} {mI rP : Nat} {isK : Bool} {rules : List RecRule}
     (hE1 : E.getAppFn = .const c us)
     (hf : env.find? c = some (.recInfo cv mI rP isK rules))
     (hg : ¬ (E.getAppArgs.length = mI + 1 ∧ us.length = cv.levelParams.length ∧
       (Expr.peelPis (mI + 1) cv.type).isSome = true)) :
-    ConLeche.iotaRecFueled mode eager env F d E = .ok none := by
-  simp only [ConLeche.iotaRecFueled, ConLeche.iotaRec, hE1, hf]
+    ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d E = .ok none := by
+  simp only [ConLeche.iotaRec, hE1, hf]
   rw [ite_eq_right hg]
   rfl
 
@@ -582,19 +580,19 @@ split's certificate family** at fuel `F`: off at the trusted mode; at a case-3
 redex (`iotaCaseAt`: the stored facts, then a knot walk; the family the
 constructor's stored `induct`) the level comparison, the parameter
 comparison, the constructor telescope at the full grade and the index
-comparison.  A copy of the con-leche text that `iotaRecFueled_pre` ties to it
+comparison.  A copy of the con-leche text that `iotaRecP_pre` ties to it
 by `rfl`. -/
-def iotaFam (mode : CheckMode) (eager : Bool) (env : Env) (F d mI rP : Nat) (isK : Bool)
+def iotaFam (mode : CheckMode) (eager : Bool) (env : Env) (d mI rP : Nat) (isK : Bool)
     (induct : ConLeche.Name) (cvj : ConstantVal) (cnP : Nat) (usj : List Level)
     (cmp : List Level × List Expr) (margs args : List Expr) : CheckM Bool :=
   if mode.verifiedChecks then
-    (iotaCaseAt (ConLeche.pureFns mode eager env F).whnf env.find? isK induct cmp.1 >>= fun c3 =>
+    (iotaCaseAt (ConLeche.pureFns mode eager env).whnf env.find? isK induct cmp.1 >>= fun c3 =>
       if c3 then do
         if ← ConLeche.liftFueled "level comparison" (Level.isEquivList usj cmp.1) then
-          if ← ConLeche.defEqListFueled mode eager env F d (margs.take cnP) cmp.2 then
-            if ← ConLeche.iotaCertsFullFueled mode eager env F d
+          if ← ConLeche.defEqList (ConLeche.pureFns mode eager env) env d (margs.take cnP) cmp.2 then
+            if ← ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d
                 (cvj.type.instantiateLevelParams cvj.levelParams usj) margs then
-              ConLeche.iotaIndexOkFueled mode eager env F d mI rP cnP
+              ConLeche.iotaIndexOk (ConLeche.pureFns mode eager env) env d mI rP cnP
                 (cvj.type.instantiateLevelParams cvj.levelParams usj)
                 margs ((args.take mI).drop rP)
             else pure false
@@ -630,7 +628,7 @@ theorem drop_clamp {α : Type} (l : List α) (q : Nat) :
 /-- con-leche: ConLeche/Kernel/Core.lean:789-888 iotaRec — past the guard and
 the major's preparation, as a function of the prepared major: every later exit
 is a statement about this tail. -/
-def iotaTail (mode : CheckMode) (eager : Bool) (env : Env) (F d : Nat) (us : List Level)
+def iotaTail (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (us : List Level)
     (cv : ConstantVal) (mI rP : Nat) (isK : Bool) (rules : List RecRule) (args : List Expr)
     (major : Expr) : CheckM (Option Expr) :=
   match major.getAppFn with
@@ -641,7 +639,7 @@ def iotaTail (mode : CheckMode) (eager : Bool) (env : Env) (F d : Nat) (us : Lis
       | some rl =>
         let margs := major.getAppArgs
         if margs.length = cnP + rl.nfields then do
-          if ← iotaFam mode eager env F d mI rP isK induct cvj cnP usj
+          if ← iotaFam mode eager env d mI rP isK induct cvj cnP usj
               (ConLeche.recFireComparands rl cnP cv.levelParams us cvj.levelParams
                 args rP) margs args then
             pure (some (rl.iotaReduct cv.levelParams us rP (args.take rP ++ margs.drop cnP)))
@@ -653,40 +651,40 @@ def iotaTail (mode : CheckMode) (eager : Bool) (env : Env) (F d : Nat) (us : Lis
 
 /-- con-leche: ConLeche/Kernel/Core.lean:789-888 iotaRec — the prefix: head,
 recursor, guard, the prepared major; the rest is `iotaTail`. -/
-theorem iotaRecFueled_pre {F d : Nat} {E : Expr} {c : ConLeche.Name}
+theorem iotaRecP_pre {d : Nat} {E : Expr} {c : ConLeche.Name}
     {us : List Level} {cv : ConstantVal} {mI rP : Nat} {isK : Bool} {rules : List RecRule}
     {major : Expr}
     (hE1 : E.getAppFn = .const c us)
     (hf : env.find? c = some (.recInfo cv mI rP isK rules))
     (hg : E.getAppArgs.length = mI + 1 ∧ us.length = cv.levelParams.length ∧
       (Expr.peelPis (mI + 1) cv.type).isSome = true)
-    (hpm : ConLeche.prepareMajorFueled mode eager env F d c isK rules
+    (hpm : ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d c isK rules
       (E.getAppArgs.getD mI (.bvar 0)) = .ok major) :
-    ConLeche.iotaRecFueled mode eager env F d E =
-      iotaTail mode eager env F d us cv mI rP isK rules E.getAppArgs major := by
-  have hpm' : ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env F) env d c
+    ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d E =
+      iotaTail mode eager env d us cv mI rP isK rules E.getAppArgs major := by
+  have hpm' : ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d c
       isK rules (E.getAppArgs.getD mI (.bvar 0)) = .ok major := hpm
-  simp only [ConLeche.iotaRecFueled, ConLeche.iotaRec, hE1, hf]
+  simp only [ConLeche.iotaRec, hE1, hf]
   rw [ite_eq_left hg]
   simp only [hpm', bind, Except.bind]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — no rule matches the
 constructor. -/
-theorem iotaTail_norule {F d : Nat} {us : List Level} {cv : ConstantVal}
+theorem iotaTail_norule {d : Nat} {us : List Level} {cv : ConstantVal}
     {mI rP : Nat} {isK : Bool} {rules : List RecRule} {args : List Expr} {major : Expr}
     {cj : ConLeche.Name} {usj : List Level} {cvj : ConstantVal} {a b : Nat}
     {T : ConLeche.Name}
     (hm : major.getAppFn = .const cj usj)
     (hf : env.find? cj = some (.ctorInfo cvj a b T))
     (hr : rules.find? (fun r' => r'.ctor == cj) = none) :
-    iotaTail mode eager env F d us cv mI rP isK rules args major = .ok none := by
+    iotaTail mode eager env d us cv mI rP isK rules args major = .ok none := by
   simp only [iotaTail, hm, hf, hr]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the constructor is
 not fully applied. -/
-theorem iotaTail_len {F d : Nat} {us : List Level} {cv : ConstantVal}
+theorem iotaTail_len {d : Nat} {us : List Level} {cv : ConstantVal}
     {mI rP : Nat} {isK : Bool} {rules : List RecRule} {args : List Expr} {major : Expr}
     {cj : ConLeche.Name} {usj : List Level} {cvj : ConstantVal} {a b : Nat}
     {T : ConLeche.Name} {rl : RecRule}
@@ -694,14 +692,14 @@ theorem iotaTail_len {F d : Nat} {us : List Level} {cv : ConstantVal}
     (hf : env.find? cj = some (.ctorInfo cvj a b T))
     (hr : rules.find? (fun r' => r'.ctor == cj) = some rl)
     (hl : ¬ major.getAppArgs.length = a + rl.nfields) :
-    iotaTail mode eager env F d us cv mI rP isK rules args major = .ok none := by
+    iotaTail mode eager env d us cv mI rP isK rules args major = .ok none := by
   simp only [iotaTail, hm, hf, hr]
   rw [ite_eq_right hl]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — **the firing
 block**, as a function of the certificate family's verdict. -/
-theorem iotaTail_fire {F d : Nat} {us : List Level} {cv : ConstantVal}
+theorem iotaTail_fire {d : Nat} {us : List Level} {cv : ConstantVal}
     {mI rP : Nat} {isK : Bool} {rules : List RecRule} {args : List Expr} {major : Expr}
     {cj : ConLeche.Name} {usj : List Level} {cvj : ConstantVal} {a b : Nat}
     {T : ConLeche.Name} {rl : RecRule} {fam : Bool}
@@ -709,10 +707,10 @@ theorem iotaTail_fire {F d : Nat} {us : List Level} {cv : ConstantVal}
     (hf : env.find? cj = some (.ctorInfo cvj a b T))
     (hr : rules.find? (fun r' => r'.ctor == cj) = some rl)
     (hl : major.getAppArgs.length = a + rl.nfields)
-    (hfam : iotaFam mode eager env F d mI rP isK T cvj a usj
+    (hfam : iotaFam mode eager env d mI rP isK T cvj a usj
       (ConLeche.recFireComparands rl a cv.levelParams us cvj.levelParams args rP)
       major.getAppArgs args = .ok fam) :
-    iotaTail mode eager env F d us cv mI rP isK rules args major =
+    iotaTail mode eager env d us cv mI rP isK rules args major =
       .ok (if fam then
         some (rl.iotaReduct cv.levelParams us rP (args.take rP ++ major.getAppArgs.drop a))
       else none) := by
@@ -721,98 +719,51 @@ theorem iotaTail_fire {F d : Nat} {us : List Level} {cv : ConstantVal}
   simp only [hfam, bind, Except.bind]
   cases fam <;> rfl
 
-/-- con-leche: none — the certificate family's pure side is fuel-monotone. -/
-theorem iotaFam_mono {F G d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
-    {cvj : ConstantVal} {cnP : Nat}
-    {usj : List Level} {cmp : List Level × List Expr} {margs args : List Expr}
-    {b : Bool} (hle : F ≤ G)
-    (h : iotaFam mode eager env F d mI rP isK induct cvj cnP usj cmp margs args = .ok b) :
-    iotaFam mode eager env G d mI rP isK induct cvj cnP usj cmp margs args = .ok b := by
-  unfold iotaFam at h ⊢
-  by_cases hv : mode.verifiedChecks = true
-  case neg => rw [ite_eq_right hv] at h ⊢; exact h
-  rw [ite_eq_left hv] at h ⊢
-  cases hc : iotaCaseAt (ConLeche.pureFns mode eager env F).whnf env.find? isK induct cmp.1 with
-  | error e => rw [hc] at h; cases h
-  | ok c3 =>
-  rw [hc] at h
-  rw [iotaCaseAtFueled_mono hle hc]
-  simp only [bind, Except.bind] at h ⊢
-  cases c3
-  · exact h
-  simp only [ite_true] at h ⊢
-  cases hl : Level.isEquivList usj cmp.1 with
-  | none =>
-    simp [ConLeche.liftFueled, hl] at h
-  | some b1 =>
-    simp only [ConLeche.liftFueled, hl, pure, Except.pure] at h ⊢
-    cases b1
-    · exact h
-    simp only [ite_true] at h ⊢
-    cases h2 : ConLeche.defEqListFueled mode eager env F d (margs.take cnP) cmp.2 with
-    | error e => rw [h2] at h; cases h
-    | ok b2 =>
-      rw [h2] at h
-      rw [defEqListFueled_mono hle h2]
-      cases b2
-      · exact h
-      simp only [ite_true] at h ⊢
-      cases h3 : ConLeche.iotaCertsFullFueled mode eager env F d
-          (cvj.type.instantiateLevelParams cvj.levelParams usj) margs with
-      | error e => rw [h3] at h; cases h
-      | ok b3 =>
-        rw [h3] at h
-        rw [iotaCertsFullFueled_mono hle h3]
-        cases b3
-        · exact h
-        simp only [ite_true] at h ⊢
-        exact iotaIndexOkFueled_mono hle h
-
 /-- con-leche: ConLeche/Kernel/Core.lean:585-592 iotaCaseAt — the stored facts
 decide: no certificate. -/
-theorem iotaCaseAt_nocert {F : Nat} {isK : Bool} {induct : ConLeche.Name} {us : List Level}
+theorem iotaCaseAt_nocert {isK : Bool} {induct : ConLeche.Name} {us : List Level}
     (h : ConLeche.iotaNoCert env.find? isK induct us.length = true) :
-    iotaCaseAt (ConLeche.pureFns .verified eager env F).whnf env.find? isK induct us =
+    iotaCaseAt (ConLeche.pureFns .verified eager env).whnf env.find? isK induct us =
       .ok false := by
   simp only [ConLeche.iotaCaseAt, h, ite_true]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:585-592 iotaCaseAt — the stored facts do
 not decide: case 3 at the use. -/
-theorem iotaCaseAt_use {F : Nat} {isK : Bool} {induct : ConLeche.Name} {us : List Level}
+theorem iotaCaseAt_use {isK : Bool} {induct : ConLeche.Name} {us : List Level}
     (h : ConLeche.iotaNoCert env.find? isK induct us.length = false) :
-    iotaCaseAt (ConLeche.pureFns .verified eager env F).whnf env.find? isK induct us =
-      iotaCase3At (ConLeche.pureFns .verified eager env F).whnf env.find? isK induct us := by
+    iotaCaseAt (ConLeche.pureFns .verified eager env).whnf env.find? isK induct us =
+      iotaCase3At (ConLeche.pureFns .verified eager env).whnf env.find? isK induct us := by
   simp only [ConLeche.iotaCaseAt, h, Bool.false_eq_true, ite_false]
 
 /-- con-leche: none — the family off case 3. -/
-theorem iotaFam_true {F d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
+theorem iotaFam_true {d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
     {cvj : ConstantVal} {cnP : Nat}
     {usj : List Level} {cmp : List Level × List Expr} {margs args : List Expr}
-    (h : iotaCaseAt (ConLeche.pureFns .verified eager env F).whnf env.find? isK induct cmp.1 =
+    (h : iotaCaseAt (ConLeche.pureFns .verified eager env).whnf env.find? isK induct cmp.1 =
       .ok false) :
-    iotaFam .verified eager env F d mI rP isK induct cvj cnP usj cmp margs args = .ok true := by
+    iotaFam .verified eager env d mI rP isK induct cvj cnP usj cmp margs args = .ok true := by
   unfold iotaFam
   simp only [CheckMode.verifiedChecks, ite_true, h, bind, Except.bind, Bool.false_eq_true,
     ite_false]; rfl
 
 /-- con-leche: none — the family past case 3's test, as a function of the
 four verdicts. -/
-theorem iotaFam_fire {F d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
+theorem iotaFam_fire {d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
     {cvj : ConstantVal} {cnP : Nat}
     {usj : List Level} {cmp : List Level × List Expr} {margs args : List Expr}
     {b1 b2 b3 b4 : Bool}
-    (hc : iotaCaseAt (ConLeche.pureFns .verified eager env F).whnf env.find? isK induct cmp.1 =
+    (hc : iotaCaseAt (ConLeche.pureFns .verified eager env).whnf env.find? isK induct cmp.1 =
       .ok true)
     (h1 : Level.isEquivList usj cmp.1 = some b1)
-    (h2 : b1 = true → ConLeche.defEqListFueled .verified eager env F d
+    (h2 : b1 = true → ConLeche.defEqList (ConLeche.pureFns .verified eager env) env d
       (margs.take cnP) cmp.2 = .ok b2)
-    (h3 : b1 = true → b2 = true → ConLeche.iotaCertsFullFueled .verified eager env F d
+    (h3 : b1 = true → b2 = true → ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d
       (cvj.type.instantiateLevelParams cvj.levelParams usj) margs = .ok b3)
-    (h4 : b1 = true → b2 = true → b3 = true → ConLeche.iotaIndexOkFueled .verified eager
-      env F d mI rP cnP
+    (h4 : b1 = true → b2 = true → b3 = true → ConLeche.iotaIndexOk
+      (ConLeche.pureFns .verified eager env) env d mI rP cnP
       (cvj.type.instantiateLevelParams cvj.levelParams usj) margs
       ((args.take mI).drop rP) = .ok b4) :
-    iotaFam .verified eager env F d mI rP isK induct cvj cnP usj cmp margs args =
+    iotaFam .verified eager env d mI rP isK induct cvj cnP usj cmp margs args =
       .ok (b1 && b2 && b3 && b4) := by
   unfold iotaFam
   have hv : CheckMode.verified.verifiedChecks = true := rfl
@@ -928,10 +879,19 @@ theorem denoteEList_getD_lt {st : EStore} :
       simp only [List.getD_cons_succ]
       exact denoteEList_getD_lt hxs (by simp at hi; omega) a b
 
+/-- con-leche: ConLeche/Verify/Deep.lean:2979 CoreFns.Scoped.of_le — the pure
+knot's slots preserve scoping (the hypothesis `iotaRec_WScoped` takes). -/
+private theorem pureFns_scoped (henv : ConLeche.EnvWF env) :
+    ConLeche.CoreFns.Scoped (ConLeche.pureFns .verified eager env) :=
+  { wsCore := fun hx => ConLeche.whnfCore_WScoped henv hx
+    wsWhnf := fun hx => ConLeche.whnf_WScoped henv hx
+    wsInfer := fun hx => ConLeche.inferTypeCore_WScoped henv hx
+    wsIO := fun hx => ConLeche.inferTypeIO_WScoped henv hx }
+
 /-- con-leche: none — `SimOOp` at a `none` answer. -/
-theorem simOOp_none {P : Nat → CheckM (Option Expr)} {d F : Nat} {st : EStore}
-    (h : P F = .ok none) : SimOOp P d st none :=
-  ⟨none, rfl, fun _ hx => absurd hx (by simp), F, h⟩
+theorem simOOp_none {P : CheckM (Option Expr)} {d : Nat} {st : EStore}
+    (h : P = .ok none) : SimOOp P d st none :=
+  ⟨none, rfl, fun _ hx => absurd hx (by simp), h⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — **the ι case
 split's certificate family** (task #342 L10, S5c): nothing at a K rule or a family never `Prop` at the comparand levels, and at
@@ -963,7 +923,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
     (k : Bool → AM α) (Q : α → AState → Prop)
     (hk : ∀ b s, (CheckOK eager env fe s ∧ Ext s₁.store s.store ∧
         s.pins = s₁.pins ∧
-        ∃ F, iotaFam .verified eager env F d mI rP isK inductP dcvj cnP lsj
+        iotaFam .verified eager env d mI rP isK inductP dcvj cnP lsj
           (ConLeche.recFireComparands rl' cnP dcv.levelParams ls dcvj.levelParams
             xs rP) ms xs = .ok b) →
       ⦃fun s' => s' = s⦄ k b ⦃fun r s' => Q r s'; ⊤⦄) :
@@ -1007,7 +967,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
       (ConLeche.recFireComparands rl' cnP dcv.levelParams ls dcvj.levelParams xs rP).1.length
       = true
   · simp only [hcount, hnc, hnct, ite_true, pure_bind]
-    exact hk _ _ ⟨hok, Ext.refl _, rfl, 0, iotaFam_true (iotaCaseAt_nocert hnct)⟩
+    exact hk _ _ ⟨hok, Ext.refl _, rfl, iotaFam_true (iotaCaseAt_nocert hnct)⟩
   have hncf := Bool.eq_false_iff.mpr hnct
   simp only [hcount, hnc, hncf, Bool.false_eq_true, ite_false]
   refine triple_seq (recFireLevels_spec s₁ rl rl' icv.levelParams us
@@ -1018,8 +978,8 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
       dcv.levelParams ls dcvj.levelParams xs rP).1 := by rw [recFireComparands_fst]; exact hcL
   refine triple_seq (iotaCase3At_spec hsim henv s2 isK induct inductP cmpL _ hok2
     (denoteN_ext hT hx2) hcL2) ?_
-  rintro c3 s3 ⟨hok3, hx23, hp3, F0, hF0'⟩
-  have hF0 := (iotaCaseAt_use (F := F0) hncf).trans hF0'
+  rintro c3 s3 ⟨hok3, hx23, hp3, hF0'⟩
+  have hF0 := (iotaCaseAt_use hncf).trans hF0'
   have hx13 : Ext s₁.store s3.store := hx2.trans hx23
   have hp13 : s3.pins = s₁.pins := hp3.trans hp2
   by_cases hc3t : c3 = true
@@ -1027,7 +987,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
     rw [ite_eq_right hc3t, pure_bind]
     have hc3f : c3 = false := by simpa using hc3t
     subst hc3f
-    exact hk _ _ ⟨hok3, hx13, hp13, F0, iotaFam_true hF0⟩
+    exact hk _ _ ⟨hok3, hx13, hp13, iotaFam_true hF0⟩
   rw [ite_eq_left hc3t]
   subst hc3t
   refine triple_seq (lvlsEq?_spec s3 usj cmpL hok3) ?_
@@ -1049,7 +1009,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
     rw [ite_eq_right hb1t, pure_bind]
     have hb1f : b1 = false := by simpa using hb1t
     subst hb1f
-    refine hk _ _ ⟨hok4, hx14, hp14, F0, ?_⟩
+    refine hk _ _ ⟨hok4, hx14, hp14, ?_⟩
     rw [iotaFam_fire (b2 := false) (b3 := false) (b4 := false) hF0 h1
       (fun h => by cases h) (fun h => by cases h) (fun h => by cases h)]
     rfl
@@ -1065,7 +1025,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
   have hmt := ExprOps.denoteEList_take cnP _ _ (denoteEList_ext hx16 _ _ hms)
   refine triple_seq (defEqList_spec hsim s6 d _ _ _ _ hok6 hmt hcA
     (fun z hz => hwms z (List.mem_of_mem_take hz)) hcmpW) ?_
-  rintro y s7 ⟨hok7, hx7, hp7, F1, hF1⟩
+  rintro y s7 ⟨hok7, hx7, hp7, hF1⟩
   have hx17 := hx16.trans hx7
   have hp17 : s7.pins = s₁.pins := hp7.trans hp16
   by_cases hyt : y = true
@@ -1073,10 +1033,10 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
     rw [ite_eq_right hyt, pure_bind]
     have hyf : y = false := by simpa using hyt
     subst hyf
-    refine hk _ _ ⟨hok7, hx17, hp17, max F0 F1, ?_⟩
+    refine hk _ _ ⟨hok7, hx17, hp17, ?_⟩
     rw [iotaFam_fire (b1 := true) (b2 := false) (b3 := false) (b4 := false)
-      (iotaCaseAtFueled_mono (Nat.le_max_left _ _) hF0) h1
-      (fun _ => defEqListFueled_mono (Nat.le_max_right _ _) hF1)
+      (hF0) h1
+      (fun _ => hF1)
       (fun _ h => by cases h) (fun _ h => by cases h)]
     rfl
   rw [ite_eq_left hyt]
@@ -1092,7 +1052,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
   refine triple_seq (iotaCertsFull_spec hsim d tyC margs s8 hok8
     ⟨_, _, htyC, hwtyC, hM8, hwms⟩) ?_
   rintro c2 s9 ⟨hok9, hx9, hp9, hc2⟩
-  obtain ⟨F2, hF2⟩ := hc2 _ _ htyC hM8
+  have hF2 := hc2 _ _ htyC hM8
   have hx19 := hx17.trans (hx8.trans hx9)
   have hp19 : s9.pins = s₁.pins := hp9.trans (hp8.trans hp17)
   by_cases hc2t : c2 = true
@@ -1100,11 +1060,11 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
     rw [ite_eq_right hc2t, pure_bind]
     have hc2f : c2 = false := by simpa using hc2t
     subst hc2f
-    refine hk _ _ ⟨hok9, hx19, hp19, max F0 (max F1 F2), ?_⟩
+    refine hk _ _ ⟨hok9, hx19, hp19, ?_⟩
     rw [iotaFam_fire (cvj := dcvj) (b1 := true) (b2 := true) (b3 := false) (b4 := false)
-      (iotaCaseAtFueled_mono (by omega) hF0) h1
-      (fun _ => defEqListFueled_mono (by omega) hF1)
-      (fun _ _ => iotaCertsFullFueled_mono (by omega) hF2)
+      (hF0) h1
+      (fun _ => hF1)
+      (fun _ _ => hF2)
       (fun _ _ h => by cases h)]
     rfl
   rw [ite_eq_left hc2t]
@@ -1115,13 +1075,13 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
     ((args.take mI).drop rP) _ _ _ hok9 (denote_ext htyC hx9)
     (denoteEList_ext hx9 _ _ hM8) hI hwtyC hwms
     (fun z hz => hwxs z (List.mem_of_mem_take (List.mem_of_mem_drop hz)))) ?_
-  rintro c4 s10 ⟨hok10, hx10, hp10, F3, hF3⟩
-  refine hk _ _ ⟨hok10, hx19.trans hx10, hp10.trans hp19, max F0 (max F1 (max F2 F3)), ?_⟩
+  rintro c4 s10 ⟨hok10, hx10, hp10, hF3⟩
+  refine hk _ _ ⟨hok10, hx19.trans hx10, hp10.trans hp19, ?_⟩
   rw [iotaFam_fire (cvj := dcvj) (b1 := true) (b2 := true) (b3 := true) (b4 := c4)
-    (iotaCaseAtFueled_mono (by omega) hF0) h1
-    (fun _ => defEqListFueled_mono (by omega) hF1)
-    (fun _ _ => iotaCertsFullFueled_mono (by omega) hF2)
-    (fun _ _ _ => iotaIndexOkFueled_mono (by omega) hF3)]
+    (hF0) h1
+    (fun _ => hF1)
+    (fun _ _ => hF2)
+    (fun _ _ _ => hF3)]
   cases c4 <;> rfl
 
 /-- con-leche: none — a `pure` exit at a pinned state. -/
@@ -1133,10 +1093,10 @@ theorem triple_pure_at {α : Type} {s₀ : AState} {v : α}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:786-868 iotaRec — the prepared major
 is no constructor application. -/
-theorem iotaTail_stuck {F d : Nat} {us : List Level} {cv : ConstantVal}
+theorem iotaTail_stuck {d : Nat} {us : List Level} {cv : ConstantVal}
     {mI rP : Nat} {isK : Bool} {rules : List RecRule} {args : List Expr} {major : Expr}
     (h : ConLeche.isCtorApp env major = false) :
-    iotaTail mode eager env F d us cv mI rP isK rules args major = .ok none := by
+    iotaTail mode eager env d us cv mI rP isK rules args major = .ok none := by
   unfold ConLeche.isCtorApp at h
   simp only [iotaTail]
   split
@@ -1174,7 +1134,7 @@ theorem iotaRecAt_spec {fuel : Nat}
         isK rules sargs
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+        SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
           (Expr.mkAppN (.const cn ls) xs)) d s'.store r; ⊤⦄ := by
   have hwf := hok.state.wf
   have hxl : xs.length = sargs.size := by rw [denoteEList_len hxs]; simp
@@ -1197,9 +1157,9 @@ theorem iotaRecAt_spec {fuel : Nat}
       simp_all [denoteEO]
   cases peeled with
   | none =>
-    have hfin : SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+    have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
         (Expr.mkAppN (.const cn ls) xs)) d s₀.store none :=
-      simOOp_none (F := 0) (iotaRecFueled_guard hE1 hfind (by
+      simOOp_none (iotaRecP_guard hE1 hfind (by
         rw [hE2]; intro hg'
         have := hg'.2.2; rw [← hpi] at this; exact absurd this (by simp)))
     exact triple_pure_at ⟨hok, Ext.refl _, rfl, hfin⟩
@@ -1220,21 +1180,20 @@ theorem iotaRecAt_spec {fuel : Nat}
     exact hwargs _ (List.getElem_mem hmI')
   refine triple_seq (prepareMajor_spec hsim henv s3 d c isK rules _ cn drules _
     hok3 (denoteRules_ext hx3 _ _ hdr) hmaj hwmaj) ?_
-  rintro v s4 ⟨hok4, hx4, hp4, vmaj, hrel, hwvmaj, Fp, hFp⟩
+  rintro v s4 ⟨hok4, hx4, hp4, vmaj, hrel, hwvmaj, hFp⟩
   have hx04 := hx3.trans hx4
   have hp04 : s4.pins = s₀.pins := hp4.trans hp3
   have hwf4 := hok4.state.wf
-  have hT : ∀ G, Fp ≤ G → ConLeche.iotaRecFueled .verified eager env G d
+  have hT : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
       (Expr.mkAppN (.const cn ls) xs) =
-      iotaTail .verified eager env G d ls dcv mI rP isK drules xs vmaj := by
-    intro G hG
-    rw [iotaRecFueled_pre hE1 hfind (by rw [hE2]; exact hgP)
-      (by rw [hE2]; exact prepareMajorFueled_mono hG hFp), hE2]
+      iotaTail .verified eager env d ls dcv mI rP isK drules xs vmaj := by
+    rw [iotaRecP_pre hE1 hfind (by rw [hE2]; exact hgP)
+      (by rw [hE2]; exact hFp), hE2]
   cases v with
   | stuck e =>
-    have hfin : SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+    have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
         (Expr.mkAppN (.const cn ls) xs)) d s4.store none :=
-      simOOp_none (F := Fp) (by rw [hT _ (Nat.le_refl _)]; exact iotaTail_stuck hrel.2)
+      simOOp_none (by rw [hT]; exact iotaTail_stuck hrel.2)
     exact triple_pure_at ⟨hok4, hx04, hp04, hfin⟩
   | ctor major cj usj icvj cnP cnF induct =>
   obtain ⟨hvmaj, -, hfj, htag, hcjn, hlsj⟩ := hrel
@@ -1279,17 +1238,16 @@ theorem iotaRecAt_spec {fuel : Nat}
         cjn cnP cnF induct _ rl' xs vmaj.getAppArgs hok4 (denoteLs_ext hls hx04)
         hlsj (denoteCV_ext hdcv hx04) hdcvj hTj hfindj hmargs
         (denoteEList_ext hx04 _ _ hxs) hrl' hwargs hwmargs hcmpW _ _ ?_
-      rintro fam s7 ⟨hok7, hx7, hp7, Ff, hFf⟩
+      rintro fam s7 ⟨hok7, hx7, hp7, hFf⟩
       have hx07 := hx04.trans hx7
       have hp07 : s7.pins = s₀.pins := hp7.trans hp04
-      have hval : ConLeche.iotaRecFueled .verified eager env (max Fp Ff) d
+      have hval : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
           (Expr.mkAppN (.const cn ls) xs) = .ok (if fam then
             some (rl'.iotaReduct dcv.levelParams ls rP
               (xs.take rP ++ vmaj.getAppArgs.drop cnP))
           else none) := by
-        rw [hT _ (Nat.le_max_left _ _)]
-        exact iotaTail_fire hgfm hfindj hfind' hlP
-          (iotaFam_mono (Nat.le_max_right _ _) hFf)
+        rw [hT]
+        exact iotaTail_fire hgfm hfindj hfind' hlP hFf
       by_cases hft : fam = true
       · rw [ite_eq_left hft]
         subst hft
@@ -1321,32 +1279,32 @@ theorem iotaRecAt_spec {fuel : Nat}
         have hxd : denoteE s9.store x = some (rl'.iotaReduct dcv.levelParams ls rP
             (xs.take rP ++ vmaj.getAppArgs.drop cnP)) := by
           rw [hrel _ hbody, RecRule.iotaReduct]
-        have hvw := ConLeche.iotaRec_WScoped henv hval hw
-        have hfin : SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+        have hvw := ConLeche.iotaRec_WScoped henv (pureFns_scoped henv) hval hw
+        have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
             (Expr.mkAppN (.const cn ls) xs)) d s9.store (some x) :=
           ⟨_, by simp [denoteEO, hxd], fun y hy => by
-            cases hy; exact hvw, _, hval⟩
+            cases hy; exact hvw, hval⟩
         exact triple_pure_at ⟨hok9, hx07.trans (hx8.trans hx9),
           hp9.trans (hp8.trans hp07), hfin⟩
       · rw [ite_eq_right hft]
         have hff : fam = false := by simpa using hft
         subst hff
-        have hfin : SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+        have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
             (Expr.mkAppN (.const cn ls) xs)) d s7.store none :=
           simOOp_none hval
         exact triple_pure_at ⟨hok7, hx07, hp07, hfin⟩
     · rw [ite_eq_right hl]
-      have hfin : SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+      have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
           (Expr.mkAppN (.const cn ls) xs)) d s4.store none :=
-        simOOp_none (F := Fp) (by
-          rw [hT _ (Nat.le_refl _)]
+        simOOp_none (by
+          rw [hT]
           exact iotaTail_len hgfm hfindj hfind' (by rw [hmlen, hnf]; exact hl))
       exact triple_pure_at ⟨hok4, hx04, hp04, hfin⟩
   next hrl =>
-    have hfin : SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d
+    have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
         (Expr.mkAppN (.const cn ls) xs)) d s4.store none :=
-      simOOp_none (F := Fp) (by
-        rw [hT _ (Nat.le_refl _)]
+      simOOp_none (by
+        rw [hT]
         exact iotaTail_norule hgfm hfindj (hfr2 hrl))
     exact triple_pure_at ⟨hok4, hx04, hp04, hfin⟩
 

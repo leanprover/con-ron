@@ -386,11 +386,6 @@ equation, so that a `StateOK` goal meets the callees' `StoreWF` posts). -/
 @[bridge_grind =] theorem stateOK_eq (s : AState) : StateOK s = StoreWF s.store :=
   propext ⟨fun h => h.wf, fun h => ⟨h⟩⟩
 
-/-- con-leche: none — a successful run is `isOk` (the fuel-merge lemmas take
-a callee's run as `isOk`, which names no answer). -/
-@[bridge_grind =] theorem except_isOk_ok {ε α : Type} (a : α) :
-    (Except.ok a : Except ε α).isOk = true := rfl
-
 attribute [bridge_grind =] Option.isSome_some Option.isSome_none Option.map_some
   Option.map_none Option.bind_some Option.bind_none
 

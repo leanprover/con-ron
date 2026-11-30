@@ -72,7 +72,7 @@ pub struct StdIo {
     kept_solutions: Mutex<Vec<(Vec<IDeclaration>, Vec<IDeclaration>, Solution)>>,
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:64-67 Input.label
+/// con-leche: ConLeche/Driver/CheckMain.lean:66-69 Input.label
 /// The roots of an `.olean` run, as its lines name them.
 fn roots_label(roots: &Vec<Name>) -> String {
     let shown: Vec<String> = roots.iter().map(render::name_str).collect();
@@ -506,7 +506,7 @@ impl CheckerIo for StdIo {
         let _ = (self.hooks.usage)(&msg);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:70-75 diagLine
+    /// con-leche: ConLeche/Driver/CheckMain.lean:72-77 diagLine
     /// A line in the binary's words.
     fn note(&self, n: &Note) {
         match n {
@@ -538,7 +538,15 @@ impl CheckerIo for StdIo {
                     CheckError::NotImplemented(_) | CheckError::Native(_) => {
                         eprintln!("con-ron: declined: {} ({})", m, mode_tag(*v))
                     }
-                    CheckError::Invalid(_) => eprintln!("con-ron: invalid: {} ({})", m, mode_tag(*v)),
+                    // con-leche's task #639: a parse-time reject names its
+                    // file and line, as a malformed line does
+                    CheckError::Invalid(_) => eprintln!(
+                        "con-ron: invalid: {}:{}: {} ({})",
+                        render::display_path(&path_of(p)),
+                        line,
+                        m,
+                        mode_tag(*v)
+                    ),
                     CheckError::Internal(_) => {
                         eprintln!("con-ron: {}:{}: {}", render::display_path(&path_of(p)), line, m)
                     }
@@ -633,7 +641,7 @@ impl CheckerIo for StdIo {
         println!("con-ron: graph: acyclic: {} modules, {} import edges", c.len(), edges);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:268-458 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -644,12 +652,12 @@ impl CheckerIo for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:268-458 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:268-458 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;
@@ -668,7 +676,7 @@ impl CheckerIo for StdIo {
         self.with_hb(|hb| hb.check_done(m, *failure));
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:180-266 verdictG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:181-233 verdictG
     fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
         let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, "");
     }

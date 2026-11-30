@@ -35,50 +35,14 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 /-! ## The parameter domains, pinned definitionally -/
 
-/-- con-leche: none — the pure walk is monotone in the fuel of its `isDefEq`:
-`ConLeche.isDefEqCore_mono` at every pair. -/
-theorem checkStructDomsAt_mono {μ : CheckMode} {env : Env} {F F' : Nat}
-    (hle : F ≤ F') {off : Nat} {fvsP domsP : List Expr} :
-    ∀ {j : Nat}, ConLeche.checkStructDomsAt (ConLeche.fueledOps μ F) env off fvsP
-        domsP j = (.ok () : CheckM Unit) →
-      ConLeche.checkStructDomsAt (ConLeche.fueledOps μ F') env off fvsP domsP j
-        = (.ok () : CheckM Unit) := by
-  intro j
-  induction j with
-  | zero => intro _; rfl
-  | succ j ih =>
-    intro h
-    simp only [ConLeche.checkStructDomsAt, ConLeche.fueledOps] at h ⊢
-    cases ha : fvsP[j]? with
-    | none => simp [ha, ConLeche.unwrapOr, bind, Except.bind, throw, throwThe,
-        MonadExceptOf.throw] at h
-    | some a =>
-    cases hb : domsP[j]? with
-    | none => simp [ha, hb, ConLeche.unwrapOr, bind, Except.bind, throw, throwThe,
-        MonadExceptOf.throw, pure, Except.pure] at h
-    | some b =>
-    simp only [ha, hb, ConLeche.unwrapOr, bind, Except.bind, pure, Except.pure] at h ⊢
-    cases hd : ConLeche.isDefEqCore μ false env F (off + j) a.fvarTypeD b with
-    | error e => rw [hd] at h; exact nomatch h
-    | ok c =>
-      rw [hd] at h
-      rw [ConLeche.isDefEqCore_mono hle hd]
-      cases c with
-      | false => exact nomatch h
-      | true =>
-        simp only [ite_true] at h ⊢
-        exact ih h
-
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:31-50 checkStructDomsAt
 con-leche: ConLeche/Kernel/Inductives/StructInstallF.lean:25-34 checkStructDomsAtF
 con-leche: ConLeche/Kernel/Inductives/StructInstallF.lean:36-46 checkStructDomsAtFA
 The first `j` parameter domains are definitionally the declared ones.  A
-`Unit` answer: what it claims is that con-leche's own check SUCCEEDS at some
-fuel.
+`Unit` answer: what it claims is that con-leche's own check SUCCEEDS.
 
 **Proof:** a `Nat` recursion over `CoreSpec.knot`'s
-`defeq` slot, `fvarTypeD_run` for the left side, and one fuel for the whole
-walk (`ConLeche.isDefEqCore_mono` at `max`).
+`defeq` slot and `fvarTypeD_run` for the left side.
 
 **Two preconditions**, both the knot's own: the
 `defeq` slot is stated at a well-formed environment (`CoreSpec.knot` takes
@@ -96,7 +60,7 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
       (fun st => Frontend.denoteEList st fvs = some fvsP ∧
         Frontend.denoteEList st doms = some domsP)
       (Arena.checkStructDomsAt .verified fe off fvs doms j)
-      (fun _ _ => ∃ F, ConLeche.checkStructDomsAt (ConLeche.fueledOps .verified F)
+      (fun _ _ => ConLeche.checkStructDomsAt (ConLeche.pureOps .verified)
         env off fvsP domsP j = (.ok () : CheckM Unit)) := by
   have hknot := hk.knot env fe henv
   induction j with
@@ -104,7 +68,7 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
     intro s₀ s' r hok _ hrun
     simp only [Arena.checkStructDomsAt] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-    exact ⟨CoreStep.refl hok, 0, rfl⟩
+    exact ⟨CoreStep.refl hok, rfl⟩
   | succ j ih =>
     intro s₀ s' r hok hpre hrun
     obtain ⟨hfvs, hdoms⟩ := hpre
@@ -137,18 +101,17 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
         u.pins = s₀.pins ∧
         Core.SimV (ConLeche.isDefEqCore .verified false env) (off + j) aP.fvarTypeD bP r)
       rfl k4 (hknot.defeq s₀ (off + j) t b aP.fvarTypeD bP hok ht hdb hws1 hws2)
-    obtain ⟨F1, hF1⟩ := hsim
+    have hF1 := hsim
     obtain ⟨hc, hz5⟩ := AM.dunless_ok AM.Never.fail_any hz4
     replace hz5 := AM.pure_bind_ok hz5
     subst hc
-    obtain ⟨hstep, F2, hF2⟩ := ih (fun i hi => hws i (Nat.lt_succ_of_lt hi)) s4 s' r
+    obtain ⟨hstep, hF2⟩ := ih (fun i hi => hws i (Nat.lt_succ_of_lt hi)) s4 s' r
       hok4 ⟨denoteEList_ext hx4 _ _ hfvs, denoteEList_ext hx4 _ _ hdoms⟩ hz5
-    refine ⟨⟨hstep.ok, hx4.trans hstep.ext, by rw [hstep.pins, hp4]⟩, max F1 F2, ?_⟩
-    have h1 := ConLeche.isDefEqCore_mono (Nat.le_max_left F1 F2) hF1
-    have h2 := checkStructDomsAt_mono (Nat.le_max_right F1 F2) hF2
+    refine ⟨⟨hstep.ok, hx4.trans hstep.ext, by rw [hstep.pins, hp4]⟩, ?_⟩
+    have h1 : ConLeche.isDefEqCore .verified false env (off + j) aP.fvarTypeD bP = .ok true := hF1
     simp only [ConLeche.checkStructDomsAt, haP, hbP, ConLeche.unwrapOr,
-      ConLeche.fueledOps, bind, Except.bind, pure, Except.pure, h1, ite_true]
-    exact h2
+      ConLeche.pureOps, bind, Except.bind, pure, Except.pure, h1, ite_true]
+    exact hF2
 
 /-! ## The projection table -/
 
@@ -263,17 +226,15 @@ theorem checkStructProjTable_run (fe : IFEnv) (env : Env)
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:60-74 checkStructProjTable
 **The monad-generic form** (task #105): `checkStructProjTable_run` at
-`FueledM`, the monad the block's `checkBlockTables` runs it in.  The stage
-calls no operation, so the fuel is immaterial: `checkStructProjTable_datF` is
-`rfl` at every fuel. -/
+`CheckM`, the monad the block's `checkBlockTables` runs it in. -/
 theorem checkStructProjTable_runF (fe : IFEnv) (env : Env)
     (t : IProjTable) (tP : ProjTable) :
     PSpecP
       (fun st => Frontend.denoteProjTable st t = some tP ∧ IFEnvOKS env fe st)
       (Arena.checkStructProjTable t fe)
-      (fun _ _ => FOk (ConLeche.checkStructProjTable tP env : FueledM Unit) ()) := by
+      (fun _ _ => FOk (ConLeche.checkStructProjTable tP env : CheckM Unit) ()) := by
   intro s₀ s' r hok hpins hpre hrun
   obtain ⟨hstep, hP⟩ := checkStructProjTable_run fe env t tP s₀ s' r hok hpins hpre hrun
-  exact ⟨hstep, 0, by rw [checkStructProjTable_datF]; exact hP⟩
+  exact ⟨hstep, hP⟩
 
 end ConRon.Bridge.Inductives

@@ -51,7 +51,6 @@ public import ConRon.Bridge.Grind
 public import ConRon.Bridge.Core.Walks.Spec
 import ConRon.Bridge.Core.Memo
 public import ConRon.Bridge.Core.Knot
-import ConLeche.Verify.Mono
 public import ConLeche.Cached.StateC
 import ConLeche.Verify.Cached.DiscC1
 public import ConLeche.Verify.Knot
@@ -554,62 +553,62 @@ theorem isNatSuccApp_spec (s₀ : AState) (a : EIdx) (x : Expr)
 /-! ## 6. `reduceNat`'s pure side at its exits
 
 con-leche's `reduceNat` at `pureFns F`, one equation per exit; the knot's
-`whnf` slot is `ConLeche.whnf .verified eager env F`. -/
+`whnf` slot is `ConLeche.whnf .verified eager env`. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — `Nat.succ` on a
 literal-supported environment: the argument's head normal form, read. -/
-theorem reduceNatFueled_succ {F d : Nat} {c : ConLeche.Name} {a w : Expr}
+theorem reduceNatP_succ {d : Nat} {c : ConLeche.Name} {a w : Expr}
     (hg : c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true)
-    (hw : ConLeche.whnf mode eager env F d a = .ok w) :
-    ConLeche.reduceNatFueled mode eager env F d (.app (.const c []) a) =
+    (hw : ConLeche.whnf mode eager env d a = .ok w) :
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const c []) a) =
       .ok ((ConLeche.rawNatLit? w).map (fun n => .lit (.natVal (n + 1)))) := by
-  have e1 : (ConLeche.pureFns mode eager env F).whnf d a = .ok w := hw
-  simp only [ConLeche.reduceNatFueled, ConLeche.reduceNat, ite_eq_left hg, e1, bind,
+  have e1 : (ConLeche.pureFns mode eager env).whnf d a = .ok w := hw
+  simp only [ConLeche.reduceNat, ite_eq_left hg, e1, bind,
     Except.bind]
   cases ConLeche.rawNatLit? w <;> rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the unary guard
 declines. -/
-theorem reduceNatFueled_succ_no {F d : Nat} {c : ConLeche.Name} {a : Expr}
+theorem reduceNatP_succ_no {d : Nat} {c : ConLeche.Name} {a : Expr}
     (hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true)) :
-    ConLeche.reduceNatFueled mode eager env F d (.app (.const c []) a) = .ok none := by
-  simp only [ConLeche.reduceNatFueled, ConLeche.reduceNat, ite_eq_right hg]; rfl
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const c []) a) = .ok none := by
+  simp only [ConLeche.reduceNat, ite_eq_right hg]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the certified
 binary operation: the FIRST argument is head-normalised and read; only on a
 literal is the second. -/
-theorem reduceNatFueled_bin {F d : Nat} {c : ConLeche.Name} {a b w₁ : Expr}
+theorem reduceNatP_bin {d : Nat} {c : ConLeche.Name} {a b w₁ : Expr}
     (hg : IsNatBinOp c)
-    (h1 : ConLeche.whnf mode eager env F d a = .ok w₁) :
-    ConLeche.reduceNatFueled mode eager env F d (.app (.app (.const c []) a) b) =
+    (h1 : ConLeche.whnf mode eager env d a = .ok w₁) :
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.app (.const c []) a) b) =
       (match ConLeche.rawNatLit? w₁ with
         | some n₁ => do
-          match ConLeche.rawNatLit? (← ConLeche.whnf mode eager env F d b) with
+          match ConLeche.rawNatLit? (← ConLeche.whnf mode eager env d b) with
           | some n₂ => pure (ConLeche.natOpResult c n₁ n₂)
           | none => pure none
         | none => pure none) := by
-  have e1 : (ConLeche.pureFns mode eager env F).whnf d a = .ok w₁ := h1
-  simp only [ConLeche.reduceNatFueled, ConLeche.reduceNat, IsNatBinOp] at hg ⊢
+  have e1 : (ConLeche.pureFns mode eager env).whnf d a = .ok w₁ := h1
+  simp only [ConLeche.reduceNat, IsNatBinOp] at hg ⊢
   rw [ite_eq_left hg]
   simp only [e1, bind, Except.bind]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the binary
 guard declines. -/
-theorem reduceNatFueled_bin_no {F d : Nat} {c : ConLeche.Name} {a b : Expr}
+theorem reduceNatP_bin_no {d : Nat} {c : ConLeche.Name} {a b : Expr}
     (hg : ¬ (IsNatBinOp c)) :
-    ConLeche.reduceNatFueled mode eager env F d (.app (.app (.const c []) a) b) =
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.app (.const c []) a) b) =
       .ok none := by
-  simp only [ConLeche.reduceNatFueled, ConLeche.reduceNat, IsNatBinOp] at hg ⊢
+  simp only [ConLeche.reduceNat, IsNatBinOp] at hg ⊢
   rw [ite_eq_right hg]; rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — a subject of
 neither shape declines. -/
-theorem reduceNatFueled_none_of {F d : Nat} {x : Expr}
+theorem reduceNatP_none_of {d : Nat} {x : Expr}
     (h1 : ∀ c a, x ≠ .app (.const c []) a)
     (h2 : ∀ c a b, x ≠ .app (.app (.const c []) a) b) :
-    ConLeche.reduceNatFueled mode eager env F d x = .ok none := by
-  simp only [ConLeche.reduceNatFueled, ConLeche.reduceNat]
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d x = .ok none := by
+  simp only [ConLeche.reduceNat]
   rfl
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:580-605 natOpResult — every
@@ -685,17 +684,16 @@ One `SimOOp` lemma per exit, over the subject and the callees' runs; the
 `grind` lemmas of §7 restate them over the subject's projections. -/
 
 /-- con-leche: none — a declining exit. -/
-theorem reduceNat_decline {P : Nat → CheckM (Option Expr)} {d : Nat} {st : EStore}
-    (F : Nat) (h : P F = .ok none) : SimOOp P d st none :=
-  ⟨none, rfl, by simp, F, h⟩
+theorem reduceNat_decline {P : CheckM (Option Expr)} {d : Nat} {st : EStore} (h : P = .ok none) : SimOOp P d st none :=
+  ⟨none, rfl, by simp, h⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — a unary
 application of a constant WITH universe levels is no operation. -/
 theorem simOOp_unary_levels {d : Nat} {st : EStore} {nm : ConLeche.Name}
     {ls : List Level} {a : Expr} (h : ls ≠ []) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d (.app (.const nm ls) a))
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const nm ls) a))
       d st none :=
-  reduceNat_decline 0 <| reduceNatFueled_none_of
+  reduceNat_decline <| reduceNatP_none_of
     (fun c a' h' => by
       simp only [Expr.app.injEq, Expr.const.injEq] at h'; exact h h'.1.2)
     (fun c a' b' h' => by simp at h')
@@ -704,9 +702,9 @@ theorem simOOp_unary_levels {d : Nat} {st : EStore} {nm : ConLeche.Name}
 one. -/
 theorem simOOp_binary_levels {d : Nat} {st : EStore} {nm : ConLeche.Name}
     {ls : List Level} {a b : Expr} (h : ls ≠ []) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d
       (.app (.app (.const nm ls) a) b)) d st none :=
-  reduceNat_decline 0 <| reduceNatFueled_none_of
+  reduceNat_decline <| reduceNatP_none_of
     (fun c a' h' => by simp at h')
     (fun c a' b' h' => by
       simp only [Expr.app.injEq, Expr.const.injEq] at h'; exact h h'.1.1.2)
@@ -715,81 +713,80 @@ theorem simOOp_binary_levels {d : Nat} {st : EStore} {nm : ConLeche.Name}
 declines. -/
 theorem simOOp_succ_no {d : Nat} {st : EStore} {c : ConLeche.Name} {a : Expr}
     (hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true)) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d (.app (.const c []) a))
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const c []) a))
       d st none :=
-  reduceNat_decline 0 (reduceNatFueled_succ_no hg)
+  reduceNat_decline (reduceNatP_succ_no hg)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the binary
 guard declines. -/
 theorem simOOp_bin_no {d : Nat} {st : EStore} {c : ConLeche.Name} {a b : Expr}
     (hg : ¬ (IsNatBinOp c)) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d
       (.app (.app (.const c []) a) b)) d st none :=
-  reduceNat_decline 0 (reduceNatFueled_bin_no hg)
+  reduceNat_decline (reduceNatP_bin_no hg)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — a binary
 application whose head is not a constant. -/
 theorem simOOp_bin_nc {d : Nat} {st : EStore} {f a b : Expr}
     (h : ∀ n us, f ≠ .const n us) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d (.app (.app f a) b))
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.app f a) b))
       d st none :=
-  reduceNat_decline 0 <| reduceNatFueled_none_of
+  reduceNat_decline <| reduceNatP_none_of
     (fun c a' h' => by simp at h')
     (fun c a' b' h' => by simp only [Expr.app.injEq] at h'; exact h c [] h'.1.1)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — not an
 application at all. -/
 theorem simOOp_na {d : Nat} {st : EStore} {x : Expr} (h : ∀ f a, x ≠ .app f a) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d x) d st none :=
-  reduceNat_decline 0 <|
-    reduceNatFueled_none_of (fun _ _ h' => h _ _ h') (fun _ _ _ h' => h _ _ h')
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d x) d st none :=
+  reduceNat_decline <|
+    reduceNatP_none_of (fun _ _ h' => h _ _ h') (fun _ _ _ h' => h _ _ h')
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the certified
 binary operation FIRES. -/
-theorem simOOp_bin_fire {F₁ F₂ d n₁ n₂ : Nat} {nm : ConLeche.Name}
+theorem simOOp_bin_fire {d n₁ n₂ : Nat} {nm : ConLeche.Name}
     {a b w₁ w₂ : Expr} {st : EStore} {r : Option EIdx}
     (hb : IsNatBinOp nm)
-    (hw₁ : ConLeche.whnf mode eager env F₁ d a = .ok w₁)
+    (hw₁ : ConLeche.whnf mode eager env d a = .ok w₁)
     (hr₁ : some n₁ = ConLeche.rawNatLit? w₁)
-    (hw₂ : ConLeche.whnf mode eager env F₂ d b = .ok w₂)
+    (hw₂ : ConLeche.whnf mode eager env d b = .ok w₂)
     (hr₂ : some n₂ = ConLeche.rawNatLit? w₂)
     (hres : denoteEO st r = some (ConLeche.natOpResult nm n₁ n₂)) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d
       (.app (.app (.const nm []) a) b)) d st r := by
-  refine ⟨_, hres, fun y hy => natOpResult_wscoped hy, F₁ + F₂, ?_⟩
-  dsimp only
-  rw [reduceNatFueled_bin hb (ConLeche.whnf_mono (by omega) hw₁), ← hr₁]
-  simp only [bind, Except.bind, ConLeche.whnf_mono (by omega : F₂ ≤ F₁ + F₂) hw₂,
+  refine ⟨_, hres, fun y hy => natOpResult_wscoped hy, ?_⟩
+  rw [reduceNatP_bin hb (hw₁), ← hr₁]
+  simp only [bind, Except.bind, hw₂,
     ← hr₂]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the second
 argument is not a literal. -/
-theorem simOOp_bin_snd {F₁ F₂ d n₁ : Nat} {nm : ConLeche.Name}
+theorem simOOp_bin_snd {d n₁ : Nat} {nm : ConLeche.Name}
     {a b w₁ w₂ : Expr} {st : EStore}
     (hb : IsNatBinOp nm)
-    (hw₁ : ConLeche.whnf mode eager env F₁ d a = .ok w₁)
+    (hw₁ : ConLeche.whnf mode eager env d a = .ok w₁)
     (hr₁ : some n₁ = ConLeche.rawNatLit? w₁)
-    (hw₂ : ConLeche.whnf mode eager env F₂ d b = .ok w₂)
+    (hw₂ : ConLeche.whnf mode eager env d b = .ok w₂)
     (hr₂ : none = ConLeche.rawNatLit? w₂) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d
       (.app (.app (.const nm []) a) b)) d st none := by
-  refine reduceNat_decline (F₁ + F₂) ?_
-  rw [reduceNatFueled_bin hb (ConLeche.whnf_mono (by omega) hw₁), ← hr₁]
-  simp only [bind, Except.bind, ConLeche.whnf_mono (by omega : F₂ ≤ F₁ + F₂) hw₂,
+  refine reduceNat_decline ?_
+  rw [reduceNatP_bin hb (hw₁), ← hr₁]
+  simp only [bind, Except.bind, hw₂,
     ← hr₂]
   rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the first
 argument is not a literal. -/
-theorem simOOp_bin_fst {F₁ d : Nat} {nm : ConLeche.Name} {a b w₁ : Expr}
+theorem simOOp_bin_fst {d : Nat} {nm : ConLeche.Name} {a b w₁ : Expr}
     {st : EStore}
     (hb : IsNatBinOp nm)
-    (hw₁ : ConLeche.whnf mode eager env F₁ d a = .ok w₁)
+    (hw₁ : ConLeche.whnf mode eager env d a = .ok w₁)
     (hr₁ : none = ConLeche.rawNatLit? w₁) :
-    SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d
+    SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d
       (.app (.app (.const nm []) a) b)) d st none :=
-  reduceNat_decline F₁ (by rw [reduceNatFueled_bin hb hw₁, ← hr₁]; rfl)
+  reduceNat_decline (by rw [reduceNatP_bin hb hw₁, ← hr₁]; rfl)
 
 /-! ## 7. `reduceNat`'s exits as `grind` lemmas
 
@@ -811,10 +808,10 @@ theorem exprTag_const {e : Expr} (h : exprTag e = ETag.const) :
   cases e <;> first | rfl | (simp only [exprTag] at h; exact absurd h (by decide))
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — **`reduceNat`'s
-answer, named** (the statement's `SimOOp (fun F => …)`, which `grind` must
+answer, named** (the statement's `SimOOp (…)`, which `grind` must
 not see as a `fun`). -/
 def NatRed (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (st : EStore) (r : Option EIdx) : Prop :=
-  SimOOp (fun F => ConLeche.reduceNatFueled mode eager env F d x) d st r
+  SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d x) d st r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the `Nat.succ`
 reduct of a literal. -/
@@ -830,9 +827,9 @@ def binRes (c : ConLeche.Name) : Option Nat → Option Nat → Option Expr
 attribute [bridge_grind =] binRes
 
 /-- con-leche: none — a declining exit. -/
-theorem natRed_decline {d : Nat} {x : Expr} {st : EStore} (F : Nat)
-    (h : ConLeche.reduceNatFueled mode eager env F d x = .ok none) : NatRed mode eager env d x st none :=
-  reduceNat_decline F h
+theorem natRed_decline {d : Nat} {x : Expr} {st : EStore}
+    (h : ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d x = .ok none) : NatRed mode eager env d x st none :=
+  reduceNat_decline h
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — not an
 application. -/
@@ -846,7 +843,7 @@ neither a constant nor an application. -/
 theorem natRed_un_other {d : Nat} {x : Expr} {st : EStore}
     (h1 : exprTag (exprFn x) ≠ ETag.const) (h2 : exprTag (exprFn x) ≠ ETag.app) :
     NatRed mode eager env d x st none := by
-  refine natRed_decline 0 (reduceNatFueled_none_of ?_ ?_)
+  refine natRed_decline (reduceNatP_none_of ?_ ?_)
   · intro c a he; subst he; exact h1 rfl
   · intro c a b he; subst he; exact h2 rfl
 grind_pattern [bridge_grind] natRed_un_other => NatRed mode eager env d x st none
@@ -873,22 +870,22 @@ grind_pattern [bridge_grind] natRed_succ_no => NatRed mode eager env d x st none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — `Nat.succ`: the
 argument's head normal form, read (`none` on a non-literal). -/
-theorem natRed_succ {F d : Nat} {x w : Expr} {st : EStore} {r : Option EIdx}
+theorem natRed_succ {d : Nat} {x w : Expr} {st : EStore} {r : Option EIdx}
     (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.const)
     (h3 : exprConstLevels (exprFn x) = [])
     (hn : exprConstName (exprFn x) = ConLeche.natSuccName)
     (hs : ConLeche.natLitStored env = true)
-    (hw : ConLeche.whnf mode eager env F d (exprArg x) = .ok w)
+    (hw : ConLeche.whnf mode eager env d (exprArg x) = .ok w)
     (hr : denoteEO st r = some ((ConLeche.rawNatLit? w).map succLit)) :
     NatRed mode eager env d x st r := by
-  refine ⟨_, hr, ?_, F, ?_⟩
+  refine ⟨_, hr, ?_, ?_⟩
   · intro y hy
     cases h : ConLeche.rawNatLit? w <;> rw [h] at hy <;> cases hy
     simp [succLit, Expr.WScoped]
   · rw [exprTag_app h1, exprTag_const h2, h3, hn]
-    exact reduceNatFueled_succ ⟨rfl, hs⟩ hw
+    exact reduceNatP_succ ⟨rfl, hs⟩ hw
 grind_pattern [bridge_grind] natRed_succ =>
-  NatRed mode eager env d x st r, ConLeche.whnf mode eager env F d (exprArg x), ConLeche.rawNatLit? w
+  NatRed mode eager env d x st r, ConLeche.whnf mode eager env d (exprArg x), ConLeche.rawNatLit? w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — a binary
 application whose head is not a constant. -/
@@ -923,29 +920,29 @@ grind_pattern [bridge_grind] natRed_bin_no => NatRed mode eager env d x st none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the certified
 operation, the first argument not a literal. -/
-theorem natRed_bin_fst {F d : Nat} {x w : Expr} {st : EStore}
+theorem natRed_bin_fst {d : Nat} {x w : Expr} {st : EStore}
     (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.app)
     (h3 : exprTag (exprFn (exprFn x)) = ETag.const)
     (h4 : exprConstLevels (exprFn (exprFn x)) = [])
     (hg : ConLeche.Cached.NatBinOp.ofName? (exprConstName (exprFn (exprFn x))) ≠ none)
-    (hw : ConLeche.whnf mode eager env F d (exprArg (exprFn x)) = .ok w)
+    (hw : ConLeche.whnf mode eager env d (exprArg (exprFn x)) = .ok w)
     (hr : ConLeche.rawNatLit? w = none) : NatRed mode eager env d x st none := by
   rw [exprTag_app h1, exprTag_app h2, exprTag_const h3, h4]
   exact simOOp_bin_fst (isNatBinOp_of_ne_none hg) hw hr.symm
 grind_pattern [bridge_grind] natRed_bin_fst =>
-  NatRed mode eager env d x st none, ConLeche.whnf mode eager env F d (exprArg (exprFn x)), ConLeche.rawNatLit? w
+  NatRed mode eager env d x st none, ConLeche.whnf mode eager env d (exprArg (exprFn x)), ConLeche.rawNatLit? w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the certified
 operation on a literal first argument: it fires, or the second is not a
 literal (`binRes`). -/
-theorem natRed_bin {F₁ F₂ d : Nat} {x w₁ w₂ : Expr} {st : EStore} {r : Option EIdx}
+theorem natRed_bin {d : Nat} {x w₁ w₂ : Expr} {st : EStore} {r : Option EIdx}
     (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.app)
     (h3 : exprTag (exprFn (exprFn x)) = ETag.const)
     (h4 : exprConstLevels (exprFn (exprFn x)) = [])
     (hg : ConLeche.Cached.NatBinOp.ofName? (exprConstName (exprFn (exprFn x))) ≠ none)
-    (hw₁ : ConLeche.whnf mode eager env F₁ d (exprArg (exprFn x)) = .ok w₁)
+    (hw₁ : ConLeche.whnf mode eager env d (exprArg (exprFn x)) = .ok w₁)
     (hs : (ConLeche.rawNatLit? w₁).isSome = true)
-    (hw₂ : ConLeche.whnf mode eager env F₂ d (exprArg x) = .ok w₂)
+    (hw₂ : ConLeche.whnf mode eager env d (exprArg x) = .ok w₂)
     (hr : denoteEO st r = some (binRes (exprConstName (exprFn (exprFn x)))
       (ConLeche.rawNatLit? w₁) (ConLeche.rawNatLit? w₂))) : NatRed mode eager env d x st r := by
   rw [exprTag_app h1, exprTag_app h2, exprTag_const h3, h4]
@@ -963,8 +960,8 @@ theorem natRed_bin {F₁ F₂ d : Nat} {x w₁ w₂ : Expr} {st : EStore} {r : O
     rw [hn₂] at hr
     exact simOOp_bin_fire hg hw₁ hn₁.symm hw₂ hn₂.symm hr
 grind_pattern [bridge_grind] natRed_bin =>
-  NatRed mode eager env d x st r, ConLeche.whnf mode eager env F₁ d (exprArg (exprFn x)),
-  ConLeche.whnf mode eager env F₂ d (exprArg x), ConLeche.rawNatLit? w₁, ConLeche.rawNatLit? w₂
+  NatRed mode eager env d x st r, ConLeche.whnf mode eager env d (exprArg (exprFn x)),
+  ConLeche.whnf mode eager env d (exprArg x), ConLeche.rawNatLit? w₁, ConLeche.rawNatLit? w₂
 
 /-! ## 8. `reduceNat` -/
 
@@ -1005,7 +1002,7 @@ theorem reduceNat_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         ∀ x, denoteE s₀.store e = some x →
-          SimOOp (fun F => ConLeche.reduceNatFueled .verified eager env F d x) d
+          SimOOp (ConLeche.reduceNat (ConLeche.pureFns .verified eager env) env d x) d
             s'.store r; ⊤⦄ := by
   obtain ⟨x, hden, hwx⟩ := hdw
   refine triple_mono (reduceNat_specR hsim s₀ d e x hok hden hwx) ?_

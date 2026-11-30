@@ -38,7 +38,7 @@
 //!    the same move §3.4 asks for at `kernel::expr_ops::rename_consts`'
 //!    `f : Name → Name` (its `NameToName` bound).  The official kernel's
 //!    `m_eager_reduce` flag travels the same way, `eager: bool` right after
-//!    `mode`: con-leche's `coreKnot mode eager` captures it in the record, and
+//!    `mode`: con-leche's knot captures it in the record (`pureFns mode eager`), and
 //!    with no record every body that reaches a slot passes it on.
 //!
 //!    `CoreFnsA.ioView` — `{ r with infer := r.inferIO }`, the *one* place
@@ -424,13 +424,15 @@ pub const M_FUEL_DEFEQ: [u32; 21] = [
 // The lanes: the twin's `r : CoreFnsA`, defunctionalized (the module note)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — **the
-/// executed knot**: the memoized one, `pureFnsA`'s.
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — **the
+/// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
+/// mutual block `whnfCore` … `isDefEqCore` heads).
 pub const LANE_FULL: u32 = 0;
 
-/// con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO
-/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — the io knot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+/// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
+/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the io knot
 /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
 /// unmemoized; every other slot is the full knot's.
 pub const LANE_IO: u32 = 2;
@@ -821,7 +823,7 @@ pub fn proj_miss_error(
 // The bodies' small helpers (`Core.lean:274-412`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:155-166 liftFueled
+/// con-leche: ConLeche/Kernel/Core.lean:154-166 liftFueled
 /// Lean twin: `proof/ConRon/Arena/Core.lean:349-354 liftFueled` — lift a
 /// fuel-style partial result; `none` is the level comparison's fuel running
 /// out, OUR resource limit, so a DECLINE (con-leche's charter item 9, lane
@@ -11795,7 +11797,7 @@ pub fn defeq_set(st: &mut AState, a: &EIdx, b: &EIdx, r: bool) {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — the `whnfCoreC`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — the `whnfCoreC`
 /// probe, over a *shared* state borrow so the map's borrow ends before the
 /// miss branch writes (`con_ron_core::cached::core_c::whnf_core_probe`'s
 /// reason, task #14's rule).
@@ -11807,7 +11809,7 @@ pub fn whnf_core_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — the
 /// `whnfCoreCheapC` probe (the cheap mode's own table).
 pub fn whnf_core_cheap_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.whnf_core_cheap_c.get(e) {
@@ -11817,7 +11819,7 @@ pub fn whnf_core_cheap_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — the `whnfC` probe.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — the `whnfC` probe.
 pub fn whnf_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.whnf_c.get(e) {
         Some(r) => Some(r.dup2()),
@@ -11826,7 +11828,7 @@ pub fn whnf_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — the `inferC` probe.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — the `inferC` probe.
 pub fn infer_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.infer_c.get(e) {
         Some(r) => Some(r.dup2()),
@@ -11835,7 +11837,7 @@ pub fn infer_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — the `inferIOC`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — the `inferIOC`
 /// probe.
 pub fn infer_io_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.infer_io_c.get(e) {
@@ -11845,7 +11847,7 @@ pub fn infer_io_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:389-402 memoBI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — the `defeqC` probe
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — the `defeqC` probe
 /// at the ORDERED pair.
 pub fn defeq_probe(st: &AState, k: &EIdxPair) -> Option<bool> {
     match st.caches.defeq_c.get(k) {
@@ -11854,10 +11856,10 @@ pub fn defeq_probe(st: &AState, k: &EIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
 /// con-leche: ConLeche/Cached/CoreC.lean:2037-2042 whnfCoreI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot`
-/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the
 /// `whnfCore` slot**: the loop itself (`whnf_core_body`), which answers an easy
 /// case off the tag and looks its terms up in the mode's memo.  At `LANE_FULL`
 /// and `LANE_IO` alike (`coreKnotIO`'s slot *is* the full knot's, at the same
@@ -11881,10 +11883,10 @@ pub fn knot_whnf_core(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
 /// con-leche: ConLeche/Cached/CoreC.lean:2044-2053 whnfI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot`
-/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — the `whnf` slot.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the `whnf` slot.
 pub fn knot_whnf(
     pers: &PersTier,
     st: &mut AState,
@@ -11914,11 +11916,11 @@ pub fn knot_whnf(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
 /// con-leche: ConLeche/Cached/CoreC.lean:2055-2068 inferI
-/// con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot`
-/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — **the `infer`
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the `infer`
 /// slot.**  At `LANE_FULL` it is `inferBody` under `inferC`; at `LANE_IO` it is
 /// `inferBodyIO` tied to the io knot, unmemoized (the leaf lane).
 /// At `LANE_FULL` this is the cited `inferI` at `io := false`.
@@ -11951,11 +11953,11 @@ pub fn knot_infer(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
 /// con-leche: ConLeche/Cached/CoreC.lean:2055-2068 inferI
-/// con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot`
-/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — **the `inferIO`
+/// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the `inferIO`
 /// slot.**  At `LANE_FULL` it is the io body at every mode (con-leche task
 /// #346: official's `infer_only`) under its own table (`inferIOC`): a hit in
 /// one grade never serves the other (DESIGN.md §8.3, lesson 9).  `LANE_IO`'s
@@ -12020,10 +12022,10 @@ pub fn knot_infer_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
 /// con-leche: ConLeche/Cached/CoreC.lean:2070-2074 defeqI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot`
-/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — the `defeq`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the `defeq`
 /// slot, memoized at the ORDERED pair.
 pub fn knot_defeq(
     pers: &PersTier,
@@ -12109,10 +12111,10 @@ pub fn leave_eager(st: &mut AState, saved: Option<ModeMemos>) {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
 /// con-leche: ConLeche/Cached/CoreC.lean:2076-2084 defeqEI
 /// con-leche: ConLeche/Cached/StateC.lean:545-563 withEagerMemos
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — **the eager slot**:
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — **the eager slot**:
 /// definitional equality in the eager tower, `defeq_body` at `eager` true
 /// one level down (the flag holds for the comparison and everything it calls,
 /// as official's `flet` scope does), memoized at the ordered pair in the
@@ -12161,8 +12163,8 @@ pub fn knot_defeq_e(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1979-1998 checkFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4619-4625 checkFuel` — the shared fuel
+/// con-leche: ConLeche/Kernel/Core.lean:1942-1961 checkFuel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4627-4633 checkFuel` — the shared fuel
 /// for the checker core, counted in knot levels.  **Effectively unbounded**
 /// (`2^62`, as `WHNF_CORE_LOOP_FUEL`): the fuel exists so that the knot is a
 /// structural recursion the proofs can induct over, and running out of it is
@@ -12190,9 +12192,9 @@ pub const CHECK_FUEL: u64 = 4611686018427387904; // 2^62
 // `knot_infer_io` directly, as the twin's callers go to the knot.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/TypeChecker.lean:33-35 whnf
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
 /// con-leche: ConLeche/Cached/CheckerC.lean:160-162 opW
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4643-4648 whnf` — the full
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4651-4656 whnf` — the full
 /// reduction loop (fueled; the cited `opW` is this at `checkFuel`, which the
 /// callers pass as `CHECK_FUEL`).
 pub fn whnf(
@@ -12207,9 +12209,9 @@ pub fn whnf(
     knot_whnf(pers, st, mode, false, LANE_FULL, fuel, fe, depth, e)
 }
 
-/// con-leche: ConLeche/Kernel/TypeChecker.lean:37-40 inferTypeCore
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
 /// con-leche: ConLeche/Cached/CheckerC.lean:155-158 opI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4656 inferTypeCore` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4658-4664 inferTypeCore` —
 /// full-grade type inference (fueled): the declaration front door's entry
 /// (the cited `opI` is this at `checkFuel`, which the callers pass as
 /// `CHECK_FUEL`).
@@ -12225,8 +12227,8 @@ pub fn infer_type_core(
     knot_infer(pers, st, mode, false, LANE_FULL, fuel, fe, depth, e)
 }
 
-/// con-leche: ConLeche/Kernel/TypeChecker.lean:48-50 isDefEqCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4658-4662 isDefEqCore` —
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4666-4670 isDefEqCore` —
 /// definitional equality (fueled).
 pub fn is_def_eq_core(
     pers: &PersTier,
@@ -12241,8 +12243,8 @@ pub fn is_def_eq_core(
     knot_defeq(pers, st, mode, false, LANE_FULL, fuel, fe, depth, a, b)
 }
 
-/// con-leche: ConLeche/Kernel/TypeChecker.lean:52-54 ensureSortCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4664-4668 ensureSortCore` —
+/// con-leche: ConLeche/Kernel/TypeChecker.lean:107-109 ensureSortCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4672-4676 ensureSortCore` —
 /// `ensureSort` over the knot (fueled).
 pub fn ensure_sort_core(
     pers: &PersTier,
@@ -12261,7 +12263,7 @@ pub fn ensure_sort_core(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/StateC.lean:504-511 CState.flushed
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4676-4682 flushCaches` — **what
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4684-4690 flushCaches` — **what
 /// the per-declaration bracket does to the caches**: it drops them whole,
 /// which is con-leche's own `flushC`, the operation its driver runs at exactly
 /// this point.
@@ -12279,7 +12281,7 @@ pub fn flush_caches(st: &mut AState) {
 }
 
 /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4684-4692 dropScratch` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4692-4700 dropScratch` —
 /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
 /// caches flushed and the scratch tiers emptied, the flag untouched.  A
 /// worker's store is frozen for its whole life, so between two jobs it is
@@ -12291,7 +12293,7 @@ pub fn leave_record(st: &mut AState) {
 }
 
 /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4694-4701 enterScratch` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4702-4709 enterScratch` —
 /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 /// memos cleared and the scratch tiers emptied, the flag untouched.
 pub fn enter_record(st: &mut AState) {

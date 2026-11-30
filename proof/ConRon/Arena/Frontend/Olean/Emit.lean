@@ -81,19 +81,20 @@ def Emit.one (st : Emit) (c : CEntry) : Emit :=
   | .quot k => st.push (.quot cv k)
   | _ => st
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:86-95 Emit.tyStep
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:86-96 Emit.tyStep
 One inductive type of a block's record. -/
 def Emit.tyStep (x : Emit × Array IndTypeRec) (c : CEntry) : Emit × Array IndTypeRec :=
   let (st, acc) := x
   match c.c.kind with
-  | .induct np ni _ cs nn ir iu _ =>
+  | .induct np ni all cs nn ir iu _ =>
     let (st, cv) := st.cv c
+    let (st, al) := st.names' all
     let (st, cs) := st.names' cs
-    (st, acc.push { cv, ctors := cs, isRec := ir, isUnsafe := iu,
+    (st, acc.push { cv, all := al, ctors := cs, isRec := ir, isUnsafe := iu,
                     numIndices := ni, numNested := nn, numParams := np : IndTypeRec })
   | _ => (st, acc)
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:97-106 Emit.ctorStep
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:98-107 Emit.ctorStep
 One constructor of a block's record. -/
 def Emit.ctorStep (x : Emit × Array IndCtorRec) (c : CEntry) : Emit × Array IndCtorRec :=
   let (st, acc) := x
@@ -105,7 +106,7 @@ def Emit.ctorStep (x : Emit × Array IndCtorRec) (c : CEntry) : Emit × Array In
                     cidx := some cidx, induct := some ii : IndCtorRec })
   | _ => (st, acc)
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:108-114 Emit.ruleStep
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:109-115 Emit.ruleStep
 One rule of a recursor's record. -/
 def Emit.ruleStep (x : Emit × Array RuleRec) (r : NIdx × Nat × EIdx) : Emit × Array RuleRec :=
   let (st, acc) := x
@@ -114,22 +115,23 @@ def Emit.ruleStep (x : Emit × Array RuleRec) (r : NIdx × Nat × EIdx) : Emit �
   let (st, ri) := st.expr rhs
   (st, acc.push ({ ctor := ci, nfields := nf, rhs := ri } : RuleRec))
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:116-125 Emit.recStep
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:117-127 Emit.recStep
 One recursor of a block's record. -/
 def Emit.recStep (x : Emit × Array IndRecRec) (c : CEntry) : Emit × Array IndRecRec :=
   let (st, acc) := x
   match c.c.kind with
-  | .recur _ np ni nmo nmi rules k iu =>
+  | .recur all np ni nmo nmi rules k iu =>
     let (st, cv) := st.cv c
+    let (st, al) := st.names' all
     let (st, rr) := rules.foldl Emit.ruleStep (st, #[])
-    (st, acc.push { cv, isUnsafe := iu, k, numIndices := ni, numMinors := nmi,
+    (st, acc.push { cv, all := al, isUnsafe := iu, k, numIndices := ni, numMinors := nmi,
                     numMotives := nmo, numParams := np, rules := rr.toList : IndRecRec })
   | _ => (st, acc)
 
 /-- con-leche: none — `mg.get` over a list of names, the constants stored -/
 def entriesOf (mg : Merged) (ns : List NIdx) : List CEntry := ns.filterMap mg.get
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:127-132 Emit.block
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:129-134 Emit.block
 **An inductive block's record**: lean4export's `inductive` object. -/
 def Emit.block (st : Emit) (mg : Merged) (tys ctors recs : List NIdx) : Emit :=
   let (st, ts) := (entriesOf mg tys).foldl Emit.tyStep (st, #[])
@@ -137,11 +139,11 @@ def Emit.block (st : Emit) (mg : Merged) (tys ctors recs : List NIdx) : Emit :=
   let (st, rs) := (entriesOf mg recs).foldl Emit.recStep (st, #[])
   st.push (.ind ts.toList cts.toList rs.toList)
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:265-266 blockTys
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:267-268 blockTys
 The constants of an inductive block's members: those of `all` stored. -/
 def blockTys (mg : Merged) (all : List NIdx) : List NIdx := all.filter fun n => mg.map.contains n
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:268-272 blockCtors
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:270-274 blockCtors
 The constructors of a block's members. -/
 def blockCtors (mg : Merged) (tys : List NIdx) : List NIdx :=
   tys.flatMap fun t => match mg.get t with
@@ -150,33 +152,33 @@ def blockCtors (mg : Merged) (tys : List NIdx) : List NIdx :=
       | _ => []
     | none => []
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:274-276 blockRecs
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:276-278 blockRecs
 The recursors of a block. -/
 def blockRecs (mg : Merged) (recMap : Std.HashMap NIdx (Array NIdx)) (n : NIdx) : List NIdx :=
   blockTys mg ((recMap[n]?).getD #[]).toList
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:278-280 quotNames
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:280-282 quotNames
 The quotient package's names. -/
 def quotNames (pk : OleanPins) : List NIdx := [pk.nQuot, pk.nQuotMk, pk.nQuotLift, pk.nQuotInd]
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:282-283 quotConstants
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:284-285 quotConstants
 The quotient package's constants. -/
 def quotConstants (pk : OleanPins) (mg : Merged) : List NIdx := blockTys mg (quotNames pk)
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:285-286 Work.usesOf
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:287-288 Work.usesOf
 Visits of what some constants mention. -/
 def Work.usesOf (mg : Merged) (cs : List NIdx) : List Work :=
   (entriesOf mg cs).flatMap fun c => c.uses.toList.map Work.visit
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:288-289 Work.visits
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:290-291 Work.visits
 Visits of some names. -/
 def Work.visits (ns : List NIdx) : List Work := ns.map Work.visit
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:291-292 Emit.ones
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:293-294 Emit.ones
 Some constants' records. -/
 def Emit.ones (st : Emit) (mg : Merged) (cs : List NIdx) : Emit := (entriesOf mg cs).foldl Emit.one st
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:294-338 emitLoop
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
 **The emission walk** (lean4export's `dumpConstant`, iterative): `visit n` emits `n`'s
 record after its dependencies. -/
 def emitLoop (pk : OleanPins) (mg : Merged) (recMap : Std.HashMap NIdx (Array NIdx)) :
@@ -209,7 +211,7 @@ def emitLoop (pk : OleanPins) (mg : Merged) (recMap : Std.HashMap NIdx (Array NI
         let st := (tys ++ ctors ++ recs).foldl Emit.mark st
         emitLoop pk mg recMap fuel (Work.usesOf mg (tys ++ ctors ++ recs) ++ Work.block tys ctors recs :: rest) st
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:340-345 recMapAdd
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:342-347 recMapAdd
 A recursor under one member of its block. -/
 def recMapAdd (n : NIdx) (m : Std.HashMap NIdx (Array NIdx)) (i : NIdx) :
     Std.HashMap NIdx (Array NIdx) :=
@@ -217,7 +219,7 @@ def recMapAdd (n : NIdx) (m : Std.HashMap NIdx (Array NIdx)) (i : NIdx) :
     | none => some #[n]
     | some a => some (if a.contains n then a else a.push n)
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:347-352 recMapStep
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:349-354 recMapStep
 A constant's name under each member of its block, if it is a recursor. -/
 def recMapStep (mg : Merged) (m : Std.HashMap NIdx (Array NIdx)) (n : NIdx) :
     Std.HashMap NIdx (Array NIdx) :=
@@ -225,16 +227,16 @@ def recMapStep (mg : Merged) (m : Std.HashMap NIdx (Array NIdx)) (n : NIdx) :
   | some (CKindF.recur all ..) => all.foldl (recMapAdd n) m
   | _ => m
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:354-355 recMapOf
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:356-357 recMapOf
 The recursors of every member of a block. -/
 def recMapOf (mg : Merged) : Std.HashMap NIdx (Array NIdx) := mg.order.foldl (recMapStep mg) {}
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:357-359 emitAll
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:359-361 emitAll
 **The record stream of the merged closure**, from the given constants. -/
 def emitAll (pk : OleanPins) (mg : Merged) (roots : Array NIdx) : AM Emit :=
   emitLoop pk mg (recMapOf mg) closureFuel (roots.toList.map .visit) {}
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:363-376 blockMemberOk
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:365-378 blockMemberOk
 A block member `x` of the inductive type `n`, whose block is `all`. -/
 def blockMemberOk (mg : Merged) (n : NIdx) (all : List NIdx) (sk : Bool) (x : NIdx) : AM Unit := do
   let bad (what : String) : AM Unit := do
@@ -249,7 +251,7 @@ def blockMemberOk (mg : Merged) (n : NIdx) (all : List NIdx) (sk : Bool) (x : NI
       else bad "names another block"
     | _ => bad "is not an inductive type"
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:378-390 blockCtorOk
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:380-392 blockCtorOk
 A listed constructor `x` of the inductive type `n`. -/
 def blockCtorOk (mg : Merged) (n : NIdx) (sk : Bool) (x : NIdx) : AM Unit := do
   let bad (what : String) : AM Unit := do
@@ -264,7 +266,7 @@ def blockCtorOk (mg : Merged) (n : NIdx) (sk : Bool) (x : NIdx) : AM Unit := do
       else bad "names another type"
     | _ => bad "is not a constructor"
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:392-438 blockStep
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
 **One stored constant's part in its block.** -/
 def blockStep (pk : OleanPins) (mg : Merged) (n : NIdx) : AM Unit := do
   let bad (what : String) : AM Unit := do
@@ -307,7 +309,7 @@ def blockStep (pk : OleanPins) (mg : Merged) (n : NIdx) : AM Unit := do
       else bad "a quotient constant outside the quotient package"
     | _ => pure ()
 
-/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:440-441 blocksOk
+/-- con-leche: ConLeche/Frontend/Olean/Emit.lean:442-443 blocksOk
 `blockStep` for every stored constant, before the walk. -/
 def blocksOk (pk : OleanPins) (mg : Merged) : AM Unit := mg.order.toList.forM (blockStep pk mg)
 

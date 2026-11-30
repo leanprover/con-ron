@@ -5,26 +5,24 @@
 # or its text changed: re-read the paragraph that cites it, fix the link
 # or the prose, then regenerate.
 
-== con-leche/ConLeche/Model/PureChecker.lean#L30-L39
-    30  /-- **Every stream the checker accepts has a model in every set theory.** -/
-    31  theorem model_exists (V : Type w) [SetTheory V]
-    32      (pins : List NatOpPinSet) (maxNatSize : Nat) (ds : Array Declaration)
-    33      (accepted : (checkDecls .verified pins maxNatSize ds).isOk) :
-    34      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
-    35    cases h : checkDecls .verified pins maxNatSize ds with
-    36    | error e => rw [h] at accepted; cases accepted
-    37    | ok env =>
-    38      obtain ⟨m⟩ := Cached.checkDecls_sound (V := V) h
-    39      exact ⟨_, isModel_of_envModelM m (Cached.checkDecls_recordsStored h)⟩
+== con-leche/ConLeche/Model/PureChecker.lean#L31-L40
+    31  /-- **Every stream the checker accepts has a model in every set theory.** -/
+    32  theorem model_exists (V : Type w) [SetTheory V]
+    33      (pins : List NatOpPinSet) (maxNatSize : Nat) (ds : Array Declaration)
+    34      (accepted : (checkDecls .verified pins maxNatSize ds).isOk) :
+    35      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
+    36    cases h : checkDecls .verified pins maxNatSize ds with
+    37    | error e => rw [h] at accepted; cases accepted
+    38    | ok env =>
+    39      obtain ⟨m⟩ := Cached.checkDecls_sound (V := V) h
+    40      exact isModel_of_envModelS' m (Cached.checkDecls_recordsStored h)
 
-== con-leche/ConLeche/Verify/Cached/MainC.lean#L33-L39
-    33  /-- **Acceptance**: what the fold accepts carries the model. -/
-    34  theorem checkDecls_sound
-    35      {ds : Array Declaration} {env' : Env}
-    36      (h : checkDecls .verified pins maxNatSize ds = .ok env') :
-    37      Nonempty (EnvModelM V env') := by
-    38    obtain ⟨n, fe, r, rfl⟩ := checkDecls_run .verified h
-    39    exact (declsRun_model (V := V) r rfl ConLeche.Model.EnvModelOk.empty).nonempty
+== con-leche/ConLeche/Verify/Cached/MainC.lean#L43-L47
+    43  /-- **Acceptance**: what the fold accepts carries the model. -/
+    44  theorem checkDecls_sound {ds : Array Declaration} {env' : Env}
+    45      (h : checkDecls .verified pins maxNatSize ds = .ok env') :
+    46      Nonempty (EnvModel V env') :=
+    47    (checkDecls_inv h).nonempty
 
 == proof/ConRon/MainTheorem.lean#L112-L115
    112  theorem main_json_model (V : Type w) [ConLeche.SetTheory V] {file : String} {fs : FS}
@@ -478,7 +476,7 @@
     69  2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
     70     `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
     71     fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-    72  3. **con-leche** — `checkDeclsPure_sound_of` turns the pure accept into a model,
+    72  3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
     73     and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
     74  
     75  ## The named hypotheses
@@ -635,7 +633,7 @@
    602      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
    603      (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
    604        (jobStep tier .Verified ipins prepared.decls)) :
-   605      ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) := by
+   605      ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
 
 == proof/ConRon/MainTheorem/Stages.lean#L473-L477
    473  def RustDenotes (ds : alloc.vec.Vec arena.env.IDeclaration) (st : arena.monad.AState)
@@ -768,7 +766,7 @@
    918      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
    919      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
    920        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
-   921      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env) :=
+   921      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
 == proof/ConRon/MainTheorem/Stages.lean#L196-L209
    196  structure SnapshotOf {Fs : Type} (inst : frontend.checker_io.CheckerFs Fs) (fsv : Fs)
@@ -830,7 +828,7 @@
   1255      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
   1256      (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
   1257        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
-  1258      ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model V env) := by
+  1258      ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
 
 == proof/ConRon/MainTheorem/Stages.lean#L1281-L1325
   1281  theorem no_False_compare (V : Type w) [ConLeche.SetTheory V]
@@ -879,15 +877,15 @@
   1324        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
   1325      False := by
 
-== proof/ConRon/Bridge/Compare/Model.lean#L69-L76
-    69  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
-    70      (env' : Env) : Prop :=
-    71    (justifiable pd = none ∧
-    72      ∃ F, ConLeche.checkDecl .verified (fueledOps .verified F) pinsP env pd = .ok env') ∨
-    73    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
-    74      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
-    75      ∃ F, ConstantValRun F env cv cv.type)
-    76  
+== proof/ConRon/Bridge/Compare/Model.lean#L70-L77
+    70  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
+    71      (env' : Env) : Prop :=
+    72    (justifiable pd = none ∧
+    73      ConLeche.checkDecl .verified (pureOps .verified) pinsP env pd = .ok env') ∨
+    74    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
+    75      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
+    76      ConstantValRun env cv cv.type)
+    77  
 
 == proof/ConRon/MainTheorem/Stages.lean#L1535-L1597
   1535  theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
@@ -1010,7 +1008,7 @@
   1655      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
   1656      (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
   1657        (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
-  1658      ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model V env) :=
+  1658      ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
 == proof/ConRon/MainTheorem/Stages.lean#L2214-L2254
   2214  theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
@@ -1283,52 +1281,52 @@
    212  }
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L559
-   511  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   511  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    512  /// Lean twin: `proof/ConRon/Arena/Handle.lean:264-266 ETag.bvar` — the `bvar`
    513  /// constructor, line 401.
    514  pub const ETAG_BVAR: u32 = 0;
    515  
-   516  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   516  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    517  /// Lean twin: `proof/ConRon/Arena/Handle.lean:267-269 ETag.fvar` — the `fvar`
    518  /// constructor, line 402.
    519  pub const ETAG_FVAR: u32 = 1;
    520  
-   521  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   521  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    522  /// Lean twin: `proof/ConRon/Arena/Handle.lean:270-272 ETag.sort` — the `sort`
    523  /// constructor, line 403.
    524  pub const ETAG_SORT: u32 = 2;
    525  
-   526  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   526  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    527  /// Lean twin: `proof/ConRon/Arena/Handle.lean:273-275 ETag.const` — the `const`
    528  /// constructor, line 404.
    529  pub const ETAG_CONST: u32 = 3;
    530  
-   531  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   531  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    532  /// Lean twin: `proof/ConRon/Arena/Handle.lean:276-278 ETag.app` — the `app`
    533  /// constructor, line 405.
    534  pub const ETAG_APP: u32 = 4;
    535  
-   536  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   536  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    537  /// Lean twin: `proof/ConRon/Arena/Handle.lean:279-281 ETag.lam` — the `lam`
    538  /// constructor, line 406.
    539  pub const ETAG_LAM: u32 = 5;
    540  
-   541  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   541  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    542  /// Lean twin: `proof/ConRon/Arena/Handle.lean:282-284 ETag.forallE` — the
    543  /// `forallE` constructor, line 407.
    544  pub const ETAG_FORALL_E: u32 = 6;
    545  
-   546  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   546  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    547  /// Lean twin: `proof/ConRon/Arena/Handle.lean:285-287 ETag.letE` — the `letE`
    548  /// constructor, line 408.
    549  pub const ETAG_LET_E: u32 = 7;
    550  
-   551  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   551  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    552  /// Lean twin: `proof/ConRon/Arena/Handle.lean:288-290 ETag.lit` — the `lit`
    553  /// constructor, line 409.
    554  pub const ETAG_LIT: u32 = 8;
    555  
-   556  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   556  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    557  /// Lean twin: `proof/ConRon/Arena/Handle.lean:291-293 ETag.proj` — the `proj`
    558  /// constructor, line 410.
    559  pub const ETAG_PROJ: u32 = 9;
@@ -1361,119 +1359,119 @@
   1209      pub projs: Tbl<ProjNode, EIdx, u64>,
   1210  }
 
-== crates/con-ron-core/src/arena/store.rs#L3618-L3653
-  3618  
-  3619      /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:482-502 EStore.intern
-  3620      /// Hash-cons an expression node: probe the persistent cons table, then the
-  3621      /// scratch one, then append to the tier the store is in (DESIGN.md §8.3).
-  3622      /// The cap test is the Lean's `capOK` turned into the `Native` decline
-  3623      /// §8.3 puts here.
-  3624      ///
-  3625      /// **Dispatched ONCE** (task #97-P6-15).  The body below used to run the
-  3626      /// whole sequence over the `ENodeView`, and each of its four steps
-  3627      /// dispatched on the view's tag again and built the node record again:
-  3628      /// the persistent probe built it (inside `ETables::find`), the scratch
-  3629      /// probe built it a second time, `der_of_view` re-dispatched to compute
-  3630      /// the derived word, and `ETables::push` re-dispatched and built it a
-  3631      /// third time to append it.  So the tag is read once here and the ten per-constructor
-  3632      /// paths below each build their record ONCE and hand the same `&r` to the
-  3633      /// two probes, to the capacity test and to the push — the same clauses in
-  3634      /// the same order, with the dispatch and the two rebuilds gone.
-  3635      ///
-  3636      /// The twin's `intern` is one `def` over `ENodeView`; what is owed is the
-  3637      /// ten-arm spelling and `internC v = intern (view of C)` per constructor,
-  3638      /// each of them `rfl` after the `match`.
-  3639      pub fn intern(&mut self, pers: &PersTier, v: ENodeView) -> Result<EIdx, CheckError> {
-  3640          match v {
-  3641              ENodeView::BVar(i) => self.intern_bvar(pers, i),
-  3642              ENodeView::FVar(idx, ty) => self.intern_fvar(pers, idx, ty),
-  3643              ENodeView::Sort(u) => self.intern_sort(pers, u),
-  3644              ENodeView::Const(n, us) => self.intern_const(pers, n, us),
-  3645              ENodeView::App(f, a) => self.intern_app(pers, f, a),
-  3646              ENodeView::Lam(ty, body) => self.intern_lam(pers, ty, body),
-  3647              ENodeView::ForallE(ty, body) => self.intern_forall_e(pers, ty, body),
-  3648              ENodeView::LetE(ty, val, body) => self.intern_let_e(pers, ty, val, body),
-  3649              ENodeView::Lit(l) => self.intern_lit(pers, l),
-  3650              ENodeView::Proj(n, i, e) => self.intern_proj(pers, n, i, e),
-  3651          }
-  3652      }
-  3653  
+== crates/con-ron-core/src/arena/store.rs#L3612-L3647
+  3612  
+  3613      /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:482-502 EStore.intern
+  3614      /// Hash-cons an expression node: probe the persistent cons table, then the
+  3615      /// scratch one, then append to the tier the store is in (DESIGN.md §8.3).
+  3616      /// The cap test is the Lean's `capOK` turned into the `Native` decline
+  3617      /// §8.3 puts here.
+  3618      ///
+  3619      /// **Dispatched ONCE** (task #97-P6-15).  The body below used to run the
+  3620      /// whole sequence over the `ENodeView`, and each of its four steps
+  3621      /// dispatched on the view's tag again and built the node record again:
+  3622      /// the persistent probe built it (inside `ETables::find`), the scratch
+  3623      /// probe built it a second time, `der_of_view` re-dispatched to compute
+  3624      /// the derived word, and `ETables::push` re-dispatched and built it a
+  3625      /// third time to append it.  So the tag is read once here and the ten per-constructor
+  3626      /// paths below each build their record ONCE and hand the same `&r` to the
+  3627      /// two probes, to the capacity test and to the push — the same clauses in
+  3628      /// the same order, with the dispatch and the two rebuilds gone.
+  3629      ///
+  3630      /// The twin's `intern` is one `def` over `ENodeView`; what is owed is the
+  3631      /// ten-arm spelling and `internC v = intern (view of C)` per constructor,
+  3632      /// each of them `rfl` after the `match`.
+  3633      pub fn intern(&mut self, pers: &PersTier, v: ENodeView) -> Result<EIdx, CheckError> {
+  3634          match v {
+  3635              ENodeView::BVar(i) => self.intern_bvar(pers, i),
+  3636              ENodeView::FVar(idx, ty) => self.intern_fvar(pers, idx, ty),
+  3637              ENodeView::Sort(u) => self.intern_sort(pers, u),
+  3638              ENodeView::Const(n, us) => self.intern_const(pers, n, us),
+  3639              ENodeView::App(f, a) => self.intern_app(pers, f, a),
+  3640              ENodeView::Lam(ty, body) => self.intern_lam(pers, ty, body),
+  3641              ENodeView::ForallE(ty, body) => self.intern_forall_e(pers, ty, body),
+  3642              ENodeView::LetE(ty, val, body) => self.intern_let_e(pers, ty, val, body),
+  3643              ENodeView::Lit(l) => self.intern_lit(pers, l),
+  3644              ENodeView::Proj(n, i, e) => self.intern_proj(pers, n, i, e),
+  3645          }
+  3646      }
+  3647  
 
-== crates/con-ron-core/src/arena/store.rs#L3903-L3950
-  3903      pub fn intern_app(&mut self, pers: &PersTier, f: EIdx, a: EIdx) -> Result<EIdx, CheckError> {
-  3904          let r: AppNode = AppNode { f, a };
-  3905          let sk: bool = if self.scratch_on {
-  3906              if r.f.is_persistent() {
-  3907                  !r.a.is_persistent()
-  3908              } else {
-  3909                  true
-  3910              }
-  3911          } else {
-  3912              false
-  3913          };
-  3914          let hit: Option<EIdx> = if sk {
-  3915              None
-  3916          } else if pers.frozen {
-  3917              pers.e.apps.find(&r)
-  3918          } else {
-  3919              self.pers.apps.find(&r)
-  3920          };
-  3921          match hit {
-  3922              Some(hp) => Ok(hp),
-  3923              None => {
-  3924                  if self.scratch_on {
-  3925                      let at: (usize, Option<EIdx>) = self.scr.apps.find_slot(&r);
-  3926                      match at.1 {
-  3927                          Some(hs) => Ok(hs),
-  3928                          None => {
-  3929                              if self.scr.apps.full_wide() {
-  3930                                  Err(CheckError::Native(code_points(&M_E_CAP)))
-  3931                              } else {
-  3932                                  let d: u64 = self.der_of_app(pers, &r.f, &r.a);
-  3933                                  let h: EIdx =
-  3934                                      EIdx::pack_wide(TIER_S, self.scr.apps.size() as u32);
-  3935                                  self.scr.apps.push_at(at.0, r, d, h.dup2());
-  3936                                  Ok(h)
-  3937                              }
-  3938                          }
-  3939                      }
-  3940                  } else if self.pers.apps.full_wide() {
-  3941                      Err(CheckError::Native(code_points(&M_E_CAP)))
-  3942                  } else {
-  3943                      let d: u64 = self.der_of_app(pers, &r.f, &r.a);
-  3944                      let h: EIdx = EIdx::pack_wide(TIER_P, self.pers.apps.size() as u32);
-  3945                      self.pers.apps.push(r, d, h.dup2());
-  3946                      Ok(h)
-  3947                  }
-  3948              }
-  3949          }
-  3950      }
+== crates/con-ron-core/src/arena/store.rs#L3897-L3944
+  3897      pub fn intern_app(&mut self, pers: &PersTier, f: EIdx, a: EIdx) -> Result<EIdx, CheckError> {
+  3898          let r: AppNode = AppNode { f, a };
+  3899          let sk: bool = if self.scratch_on {
+  3900              if r.f.is_persistent() {
+  3901                  !r.a.is_persistent()
+  3902              } else {
+  3903                  true
+  3904              }
+  3905          } else {
+  3906              false
+  3907          };
+  3908          let hit: Option<EIdx> = if sk {
+  3909              None
+  3910          } else if pers.frozen {
+  3911              pers.e.apps.find(&r)
+  3912          } else {
+  3913              self.pers.apps.find(&r)
+  3914          };
+  3915          match hit {
+  3916              Some(hp) => Ok(hp),
+  3917              None => {
+  3918                  if self.scratch_on {
+  3919                      let at: (usize, Option<EIdx>) = self.scr.apps.find_slot(&r);
+  3920                      match at.1 {
+  3921                          Some(hs) => Ok(hs),
+  3922                          None => {
+  3923                              if self.scr.apps.full_wide() {
+  3924                                  Err(CheckError::Native(code_points(&M_E_CAP)))
+  3925                              } else {
+  3926                                  let d: u64 = self.der_of_app(pers, &r.f, &r.a);
+  3927                                  let h: EIdx =
+  3928                                      EIdx::pack_wide(TIER_S, self.scr.apps.size() as u32);
+  3929                                  self.scr.apps.push_at(at.0, r, d, h.dup2());
+  3930                                  Ok(h)
+  3931                              }
+  3932                          }
+  3933                      }
+  3934                  } else if self.pers.apps.full_wide() {
+  3935                      Err(CheckError::Native(code_points(&M_E_CAP)))
+  3936                  } else {
+  3937                      let d: u64 = self.der_of_app(pers, &r.f, &r.a);
+  3938                      let h: EIdx = EIdx::pack_wide(TIER_P, self.pers.apps.size() as u32);
+  3939                      self.pers.apps.push(r, d, h.dup2());
+  3940                      Ok(h)
+  3941                  }
+  3942              }
+  3943          }
+  3944      }
 
 == proof/ConRon/Arena/WFProofs.lean#L1125-L1126
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12276-L12295
- 12276  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12277  pub fn flush_caches(st: &mut AState) {
- 12278      st.caches.reset();
- 12279  }
- 12280  
- 12281  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12282  /// Lean twin: `proof/ConRon/Arena/Core.lean:4684-4692 dropScratch` —
- 12283  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12284  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12285  /// worker's store is frozen for its whole life, so between two jobs it is
- 12286  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12287  /// is interned there.
- 12288  pub fn leave_record(st: &mut AState) {
- 12289      flush_caches(st);
- 12290      st.store.clear_scratch();
- 12291  }
- 12292  
- 12293  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12294  /// Lean twin: `proof/ConRon/Arena/Core.lean:4694-4701 enterScratch` —
- 12295  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12278-L12297
+ 12278  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12279  pub fn flush_caches(st: &mut AState) {
+ 12280      st.caches.reset();
+ 12281  }
+ 12282  
+ 12283  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12284  /// Lean twin: `proof/ConRon/Arena/Core.lean:4692-4700 dropScratch` —
+ 12285  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12286  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12287  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12288  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12289  /// is interned there.
+ 12290  pub fn leave_record(st: &mut AState) {
+ 12291      flush_caches(st);
+ 12292      st.store.clear_scratch();
+ 12293  }
+ 12294  
+ 12295  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12296  /// Lean twin: `proof/ConRon/Arena/Core.lean:4702-4709 enterScratch` —
+ 12297  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1795,21 +1793,24 @@
    376      pub eager_memos: ModeMemos,
    377  }
 
-== crates/con-ron-core/src/arena/core.rs#L422-L435
+== crates/con-ron-core/src/arena/core.rs#L422-L438
    422  
    423  // ---------------------------------------------------------------------------
    424  // The lanes: the twin's `r : CoreFnsA`, defunctionalized (the module note)
    425  // ---------------------------------------------------------------------------
    426  
-   427  /// con-leche: ConLeche/Kernel/Core.lean:1942-1977 coreKnot
-   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4617 coreKnot` — **the
-   429  /// executed knot**: the memoized one, `pureFnsA`'s.
-   430  pub const LANE_FULL: u32 = 0;
-   431  
-   432  /// con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO
-   433  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:34-51 coreKnotIO` — the io knot
-   434  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
-   435  /// unmemoized; every other slot is the full knot's.
+   427  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
+   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — **the
+   429  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
+   430  /// mutual block `whnfCore` … `isDefEqCore` heads).
+   431  pub const LANE_FULL: u32 = 0;
+   432  
+   433  /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
+   434  /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
+   435  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the io knot
+   436  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
+   437  /// unmemoized; every other slot is the full knot's.
+   438  pub const LANE_IO: u32 = 2;
 
 == crates/con-ron-core/src/ron/hashmap2.rs#L1-L40
      1  //! con-leche: none — arena infrastructure; a second `Std.HashMap` replacement, proved
@@ -2481,7 +2482,7 @@
     23  overflow-checks = true
 
 == proof/ConRon/Arena/Denote.lean#L185-L208
-   185  /-- con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr — the fuel-indexed
+   185  /-- con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr — the fuel-indexed
    186  readback of an expression handle. -/
    187  def denoteEAux (st : EStore) : Nat → EIdx → Option Expr
    188    | 0, _ => none
@@ -2501,7 +2502,7 @@
    202        | .proj n k e =>
    203          opt2 (fun nm x => Expr.proj nm k x) (denoteN st.ns n) (denoteEAux st f e)
    204  
-   205  /-- con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr — the readback of an
+   205  /-- con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr — the readback of an
    206  expression handle, at the store's own node count as fuel. -/
    207  def denoteE (st : EStore) (i : EIdx) : Option Expr :=
    208    denoteEAux st (st.nodeCount + 1) i
@@ -2579,7 +2580,7 @@
    105      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
    106      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
    107      (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-   108      ∃ F, ConLeche.checkDeclsPure .verified (ConLeche.fueledOps .verified F) pinsP dsP
+   108      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
    109        = .ok (ConLeche.streamEnv dsP) := by
 
 == proof/ConRon/Bridge/Specs.lean#L1-L31
@@ -2647,7 +2648,7 @@
     70  
     71  /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — **the CORE grade's
     72  statement**: the same at a function that calls the knot, so the invariant is
-    73  `CheckOK` and the frame is `CoreStep`.  The pure side's fuel existential lives
+    73  `CheckOK` and the frame is `CoreStep`.  The pure side's equation lives
     74  inside `R`, as `Bridge/Core/Knot.lean`'s `SimE` has it. -/
     75  @[expose] def CSpec (env : Env) (fe : IFEnv) {α : Type}
     76      (P : EStore → Prop) (c : AM α) (R : EStore → α → Prop) : Prop :=
@@ -2704,51 +2705,51 @@
    174    simpa only [ConLeche.structPsAt, Nat.zero_add] using hd
 
 == proof/ConRon/Bridge/Core/Knot.lean#L111-L128
-   111  rule 8 — "the record of knot hypotheses costs nothing"). -/
-   112  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
-   113      Prop where
-   114    /-- Head normalization without delta, in either mode (`c` is the official
-   115    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
-   116    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   117      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   118      Expr.WScoped d e →
-   119      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
-   120      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-   121          s'.pins = s₀.pins ∧
-   122          SimE (fun F d e => ConLeche.whnfCore .verified eager env F d e c) d e s'.store r; ⊤⦄
-   123    /-- The full reduction loop. -/
-   124    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   125      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   126      Expr.WScoped d e →
-   127      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
-   128      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+   111  list like any other `@[spec]` theorem (DESIGN `### Task #97s`,
+   112  rule 8 — "the record of knot hypotheses costs nothing"). -/
+   113  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
+   114      Prop where
+   115    /-- Head normalization without delta, in either mode (`c` is the official
+   116    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
+   117    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   118      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+   119      Expr.WScoped d e →
+   120      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
+   121      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+   122          s'.pins = s₀.pins ∧
+   123          SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄
+   124    /-- The full reduction loop. -/
+   125    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   126      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+   127      Expr.WScoped d e →
+   128      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
 
-== proof/ConRon/Bridge/Core/Induction.lean#L67-L91
-    67  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
-    68      ∀ f {eager : Bool}, KnotSpec eager env fe f
-    69    | 0, eager => knotSpec_zero eager env fe
-    70    | f + 1, _ =>
-    71      { whnfCore := fun {c} s₀ d i e hok hden hw =>
-    72          memoWhnfCore_step
-    73            (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
-    74            s₀ d i e hok hden hw
-    75        whnf := fun s₀ d i e hok hden hw =>
-    76          memoWhnf_step henv
-    77            (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-    78        infer := fun s₀ d i e hok hden hw =>
-    79          memoInfer_step henv
-    80            (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-    81        defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
-    82          memoDefeq_step henv
-    83            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-    84            hdb hwa hwb
-    85        defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
-    86          memoDefeqE_step henv
-    87            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-    88            hdb hwa hwb
-    89        inferIO := fun s₀ d i e hok hden hw =>
-    90          memoInferIO_step henv
-    91            (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
+== proof/ConRon/Bridge/Core/Induction.lean#L68-L92
+    68  theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
+    69      ∀ f {eager : Bool}, KnotSpec eager env fe f
+    70    | 0, eager => knotSpec_zero eager env fe
+    71    | f + 1, _ =>
+    72      { whnfCore := fun {c} s₀ d i e hok hden hw =>
+    73          memoWhnfCore_step
+    74            (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
+    75            s₀ d i e hok hden hw
+    76        whnf := fun s₀ d i e hok hden hw =>
+    77          memoWhnf_step henv
+    78            (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
+    79        infer := fun s₀ d i e hok hden hw =>
+    80          memoInfer_step henv
+    81            (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
+    82        defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
+    83          memoDefeq_step henv
+    84            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
+    85            hdb hwa hwb
+    86        defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
+    87          memoDefeqE_step henv
+    88            (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
+    89            hdb hwa hwb
+    90        inferIO := fun s₀ d i e hok hden hw =>
+    91          memoInferIO_step henv
+    92            (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
 
 == proof/ConRon/Refine2/AbsState.lean#L359-L373
    359    /-- **Finding 16**: the TWIN store is well formed — Theorem 1's invariant,
@@ -2986,7 +2987,7 @@
     69  2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
     70     `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
     71     fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-    72  3. **con-leche** — `checkDeclsPure_sound_of` turns the pure accept into a model,
+    72  3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
     73     and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
     74  
     75  ## The named hypotheses
@@ -3225,7 +3226,7 @@
    174  def ParallelAll {S E : Type} (n : Nat) (init : Result S)
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L514
-   511  /// con-leche: ConLeche/Kernel/Expr.lean:369-499 Expr
+   511  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
    512  /// Lean twin: `proof/ConRon/Arena/Handle.lean:264-266 ETag.bvar` — the `bvar`
    513  /// constructor, line 401.
    514  pub const ETAG_BVAR: u32 = 0;

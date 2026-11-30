@@ -175,7 +175,7 @@ term `constsResolve` has just walked, con-leche's `mentionsAnyConst
 [sorryAxName]` — is `Arena/Inductives/StructParts.lean`'s, at one name.
 That module sits below this one, so there is ONE walk. -/
 
-/-- con-leche: ConLeche/Kernel/CheckerBase.lean:46-65 unresolvedConstsError —
+/-- con-leche: ConLeche/Kernel/CheckerBase.lean:43-62 unresolvedConstsError —
 **the verdict at a term whose constants do not all resolve.**  A term that
 mentions `sorryAx` DECLINES (the axiom is tolerated as a declaration and
 installs nothing, so a use of it is a positively detected unsupported
@@ -187,7 +187,7 @@ def unresolvedConstsError (where_ : String) (e : EIdx) : AM CheckError := do
     pure (.notImplemented s!"use of the sorryAx axiom in {where_}")
   else pure (.invalid s!"unknown constant in {where_}")
 
-/-- con-leche: ConLeche/Kernel/CheckerBase.lean:67-89 Expr.hasStrLitGo — does
+/-- con-leche: ConLeche/Kernel/CheckerBase.lean:64-86 Expr.hasStrLitGo — does
 the term contain a string literal?  (Error path only.)  A memoized DAG walk:
 con-leche's visited set is the memo's key set (the Rust's `HashMap<EIdx,
 bool>`, every entry `false`), threaded as con-leche threads its
@@ -222,7 +222,7 @@ def hasStrLitGo (memo : Std.HashMap EIdx Bool) :
         | .proj _ _ x => hasStrLitGo memo fuel x
         | _ => pure (false, memo)
 
-/-- con-leche: ConLeche/Kernel/CheckerBase.lean:91-97 unresolvedConstsErrorL
+/-- con-leche: ConLeche/Kernel/CheckerBase.lean:88-94 unresolvedConstsErrorL
 con-leche: ConLeche/Cached/IndPass.lean:23-30 unresolvedConstsErrorLC —
 `unresolvedConstsError` with a string-literal guard ahead of it: a string
 literal is declined here, before resolution, when the String support
@@ -239,7 +239,7 @@ def unresolvedConstsErrorL (strOk : Bool) (where_ : String) (e : EIdx) :
 
 /-! ## The per-declaration constant check -/
 
-/-- con-leche: ConLeche/Kernel/CheckerBase.lean:101-130 checkConstantVal
+/-- con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
 con-leche: ConLeche/Kernel/Basis/Names.lean:120-122 sorryAxNameAt
@@ -283,7 +283,7 @@ def checkConstantVal (mode : CheckMode) (fe : IFEnv) (cv : IConstantVal)
 
 /-! ## The strategy-independent helpers -/
 
-/-- con-leche: ConLeche/Kernel/CheckerBase.lean:132-138 unwrapOr — unwrap an
+/-- con-leche: ConLeche/Kernel/CheckerBase.lean:129-135 unwrapOr — unwrap an
 optional value or fail with the given error. -/
 def unwrapOr {α : Type} (o : Option α) (err : CheckError) : AM α :=
   match o with

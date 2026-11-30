@@ -1540,7 +1540,7 @@ theorem checkDeclKind_bridge_quot {pins : List INatOpPinSet} {pinsP : List NatOp
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨h1, h2, h3, env', h4⟩ := checkQuotRecord_bridge hok hv hrun
   exact { state := h1, ext := h2, pins := h3,
-          run := ⟨env', 0, by simp only [ConLeche.checkDeclKind]; exact h4⟩ }
+          run := ⟨env', by simp only [ConLeche.checkDeclKind]; exact h4⟩ }
 
 /-! ## The reserved names' check -/
 
