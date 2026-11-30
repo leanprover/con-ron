@@ -1699,7 +1699,6 @@ theorem validateIndD_run' {s s' : AState} (hok : StateOK s) {sd : StateD}
   clear hrun
   obtain ⟨hs1, amC, hamC, hamR⟩ := allMismatchD_run hok hrel htyR h1
   subst s₁
-  rename_i hrun_old
   have hrun := hrunA
   clear hrunA
   simp only [hamC, except_ok_bind]
