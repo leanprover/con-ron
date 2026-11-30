@@ -474,7 +474,7 @@ Each premise says that one extracted Rust function, run on the state the
 previous one left, returned `Ok`; the first starts from `startState`, the
 value of `AState::empty()`, and every step is handed `emptyTier`, the value of
 `PersTier::empty()`.  These are the calls of the verified driver's
-[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L451-L525),
+[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L452-L526),
 each marked `// ConRon.MainTheorem.Stages: hᵢ` there, and the walk
 `check_main_zero` proves that an exit 0 made them.  `hreads` says that the
 chunk source handed out `chunks`, each nonempty, then an empty one; the walk
@@ -778,7 +778,7 @@ comparing two terms is comparing two words.
 
 Each store keeps, per tier, **one array per constructor**, each element a
 fixed-size record of handles and scalars; an `app` node is two `u32`s
-([`ETables`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L1196-L1210)).
+([`ETables`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L1206-L1220)).
 The stores nest: an expression refers to names, levels and level lists, a
 level to names.  Reading a node back (`view`) decodes the tag and reads one
 array element; there is no node enum in memory.
@@ -793,10 +793,10 @@ Every node is added through **`intern`**, which **hash-conses**: it looks
 the node's fields up in the tier's **cons table** (a hash map from fields to
 handle, which stores only the handle and compares the fields against the row
 the handle names) and returns the existing handle if there is one
-([`EStore::intern`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3618-L3653)).
+([`EStore::intern`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3643-L3678)).
 It probes the persistent table first, then the scratch table, and appends
 only if both miss
-([the `app` case](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3903-L3950)).
+([the `app` case](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3928-L3975)).
 
 Hash-consing is needed for soundness, not only for speed.  The checker
 treats equal handles as equal terms and unequal name handles as unequal
@@ -822,7 +822,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12276-L12295)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12422-L12441)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -840,7 +840,7 @@ In Rust, the sharing is a separate parameter, and it is also what makes a
 store FROZEN.  After the index is built,
 [`freeze_tier`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/checker.rs#L65-L88)
 moves the four stores' persistent tables and the index out into one
-[`PersTier`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L1227-L1279)
+[`PersTier`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L1237-L1289)
 value whose `frozen` bit is set.  Every persistent read goes to the
 `&PersTier` a function is handed when that tier is frozen, and to the store's
 own tables otherwise; a worker's store is empty and FROZEN (its scratch tier
@@ -938,7 +938,7 @@ the row the handle names (task #148); it is proved by simulation, as
 
 The driver's `check_main` calls the verified functions in order, on one
 `AState`
-([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L451-L525)).
+([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L452-L526)).
 They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and the jobs.
 
 1. **`intern_reserved_pins`**
@@ -976,7 +976,7 @@ The parser is in the verified crate
 ([`frontend/`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/mod.rs#L19-L30)).
 The driver reads the file in 4 MiB chunks, each a positional read at the
 offset the last one ended, through the
-[`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L286-L323)
+[`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L289-L326)
 chunk source, and never holds the whole file.  Each line goes through a byte
 recogniser ported from con-leche's `Scan/Fast.lean`, the scanner
 con-leche's binary actually runs.  Records are interned straight into the
@@ -1150,7 +1150,7 @@ Two definitions connect it to con-leche:
   exact, no scratch entry duplicates a persistent one, and persistent nodes
   have persistent children.  From it follow the injectivity of `denoteE`
   and extension,
-  [`Ext st st'`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Arena/Denote.lean#L274-L278):
+  [`Ext st st'`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Arena/Denote.lean#L276-L280):
   every handle that denoted a term still denotes the same term later.
 
 ### 7.3 Theorem 1: the twin refines con-leche

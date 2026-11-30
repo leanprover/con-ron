@@ -206,7 +206,7 @@ pub struct StateD {
     pub decls: Vec<IDeclaration>,
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:533-535 StateD.init
+/// con-leche: ConLeche/Frontend/ExportC.lean:560-562 StateD.init
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:521-530 StateD.init` —
 /// the initial parse state.  Over handles it INTERNS: index 0 of the name
 /// table is the format's implicit `Name.anonymous` and index 0 of the level
@@ -368,7 +368,7 @@ pub fn rebound_error(what: &[u32], i: u64) -> Vec<u32> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:179-188 StateD.freshName
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:363-372 IdTable.bound
+/// con-leche: ConLeche/Frontend/Scan/Types.lean:375-384 IdTable.bound
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:151-156 StateD.freshName`
 /// — every table entry is bound once: a line that binds an index a previous
 /// line already bound is a parse error.  `scan_types` has no `bound`, so the
@@ -872,7 +872,8 @@ pub fn block_flags_err(tys: &Vec<IndTypeRec>) -> Option<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::any_ty_unsafe_refines, then delete this line
 /// The cited `tys.any (·.isUnsafe)`.
 pub fn any_ty_unsafe(tys: &Vec<IndTypeRec>) -> bool {
     let n = tys.len();
@@ -886,7 +887,8 @@ pub fn any_ty_unsafe(tys: &Vec<IndTypeRec>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::any_ty_nested_refines, then delete this line
 /// The cited `tys.any (·.numNested != 0)`.
 pub fn any_ty_nested(tys: &Vec<IndTypeRec>) -> bool {
     let n = tys.len();
@@ -900,7 +902,8 @@ pub fn any_ty_nested(tys: &Vec<IndTypeRec>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::all_num_params_refines, then delete this line
 /// The cited `nPs.all (· == nPd)`.
 pub fn all_num_params(tys: &Vec<IndTypeRec>, n_pd: u64) -> bool {
     let n = tys.len();
@@ -914,7 +917,8 @@ pub fn all_num_params(tys: &Vec<IndTypeRec>, n_pd: u64) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::ty_names_of_refines, then delete this line
 /// The cited `tys.mapM fun t => st.name t.cv.name`.
 pub fn ty_names_of(st: &StateD, tys: &Vec<IndTypeRec>) -> Result<Vec<NIdx>, LineErr> {
     let mut out: Vec<NIdx> = Vec::with_capacity(tys.len());
@@ -930,7 +934,8 @@ pub fn ty_names_of(st: &StateD, tys: &Vec<IndTypeRec>) -> Result<Vec<NIdx>, Line
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::ty_types_of_refines, then delete this line
 /// The cited `tys.mapM fun t => getDeclD st t.cv.type`.
 pub fn ty_types_of(st: &StateD, tys: &Vec<IndTypeRec>) -> Result<Vec<EIdx>, LineErr> {
     let mut out: Vec<EIdx> = Vec::with_capacity(tys.len());
@@ -946,7 +951,8 @@ pub fn ty_types_of(st: &StateD, tys: &Vec<IndTypeRec>) -> Result<Vec<EIdx>, Line
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::listed_ctors_of_refines, then delete this line
 /// The cited `tys.mapM fun t => t.ctors.mapM st.name`.
 pub fn listed_ctors_of(
     st: &StateD,
@@ -965,7 +971,8 @@ pub fn listed_ctors_of(
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::ctor_names_of_refines, then delete this line
 /// The cited `cts.mapM fun c => st.name c.cv.name`.
 pub fn ctor_names_of(st: &StateD, cts: &Vec<IndCtorRec>) -> Result<Vec<NIdx>, LineErr> {
     let mut out: Vec<NIdx> = Vec::with_capacity(cts.len());
@@ -981,7 +988,8 @@ pub fn ctor_names_of(st: &StateD, cts: &Vec<IndCtorRec>) -> Result<Vec<NIdx>, Li
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::flatten_listed_refines, then delete this line
 /// The cited `listed.flatten`.
 pub fn flatten_listed(listed: &Vec<Vec<NIdx>>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::new();
@@ -999,7 +1007,8 @@ pub fn flatten_listed(listed: &Vec<Vec<NIdx>>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::names_have_dup_refines, then delete this line
 /// The cited `flat.Nodup`, decided: does the flattened constructor list repeat
 /// a name?  A handle-keyed set pass, as `con_ron_core::frontend::export_c`'s
 /// is (a `HashMap<_, bool>`), and not the quadratic scan: Aeneas answers
@@ -1020,7 +1029,8 @@ pub fn names_have_dup(flat: &Vec<NIdx>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::ctor_index_of_refines, then delete this line
 /// The cited `ctorNames.foldl … ({}, 0)`: the constructor records by name,
 /// **LAST record wins** — the cited fold's `Std.HashMap.insert` overwrites,
 /// and task #87's refinement of `validateIndD` found that the difference is
@@ -1037,7 +1047,8 @@ pub fn ctor_index_of(ns: &Vec<NIdx>) -> HashMap<NIdx, u64> {
     m
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::no_such_ctor_error_refines, then delete this line
 /// `"No such constructor {n}"`.
 pub fn no_such_ctor_error(n: &Vec<u32>) -> Vec<u32> {
     const A_NOSUCH: [u32; 20] = [
@@ -1047,7 +1058,8 @@ pub fn no_such_ctor_error(n: &Vec<u32>) -> Vec<u32> {
     text::cat(core_types::code_points(&A_NOSUCH), n)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::ctor_count_error_refines, then delete this line
 /// `"the inductive block lists {a} constructors and carries {b} constructor
 /// records"`.
 pub fn ctor_count_error(a: u64, b: u64) -> Vec<u32> {
@@ -1071,7 +1083,8 @@ pub fn ctor_count_error(a: u64, b: u64) -> Vec<u32> {
     text::cat3(s, &text::u64_str(b), &core_types::code_points(&C_LISTS))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::cidx_error_refines, then delete this line
 /// `"constructor {n} declares cidx {ci}; it is constructor {j} of {t}"`.
 pub fn cidx_error(n: &Vec<u32>, ci: u64, j: u64, t: &Vec<u32>) -> Vec<u32> {
     const A_CTOR: [u32; 12] = [
@@ -1100,7 +1113,8 @@ pub fn cidx_error(n: &Vec<u32>, ci: u64, j: u64, t: &Vec<u32>) -> Vec<u32> {
     text::cat3(s, &core_types::code_points(&E_OF), t)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::induct_error_refines, then delete this line
 /// `"constructor {n} declares induct {iw}; it is a constructor of {t}"`.
 pub fn induct_error(n: &Vec<u32>, iw: &Vec<u32>, t: &Vec<u32>) -> Vec<u32> {
     const A_CTOR: [u32; 12] = [
@@ -1125,7 +1139,8 @@ pub fn induct_error(n: &Vec<u32>, iw: &Vec<u32>, t: &Vec<u32>) -> Vec<u32> {
     text::cat3(s, &core_types::code_points(&D_CTOROF), t)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::fields_error_refines, then delete this line
 /// `"constructor {n} declares {f} fields at {p} parameters; its type has {b}
 /// binders"`.
 pub fn fields_error(n: &Vec<u32>, f: u64, p: u64, b: u64) -> Vec<u32> {
@@ -1167,7 +1182,8 @@ pub fn show_name(pers: &PersTier, ar: &EStore, h: &NIdx) -> Result<Vec<u32>, Lin
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::check_one_ctor_refines, then delete this line
 /// One constructor record, validated against the block's own declarations:
 /// the redundant `cidx` and `induct` fields and the declared `numFields`.
 pub fn check_one_ctor(
@@ -1242,7 +1258,8 @@ pub fn check_one_ctor(
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::order_type_ctors_refines, then delete this line
 /// One type former's constructors, in the order the type record LISTS them,
 /// each with that type `t`, its `induct`: the inner `for` of the twin's
 /// reordering, with the accumulator passed by value.
@@ -1288,7 +1305,8 @@ pub fn order_type_ctors(
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::order_block_ctors_refines, then delete this line
 /// **The constructors IN THE BLOCK'S OWN ORDER**, `types[].ctors` in type
 /// order: a record array in another order is the same block, and the recursor
 /// generated from it is the same one; each with the type that lists it, its
@@ -1328,7 +1346,8 @@ pub fn order_block_ctors(
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::rec_params_error_refines, then delete this line
 /// `"recursor {rn} declares {a} parameters; the block declares {b}"`.
 pub fn rec_params_error(rn: &Vec<u32>, a: u64, b: u64) -> Vec<u32> {
     const A_REC: [u32; 9] = [
@@ -1350,7 +1369,8 @@ pub fn rec_params_error(rn: &Vec<u32>, a: u64, b: u64) -> Vec<u32> {
     text::cat(s, &text::u64_str(b))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::rec_motives_error_refines, then delete this line
 /// `"recursor {rn} declares {a} motives; the block has {b} inductive types"`.
 pub fn rec_motives_error(rn: &Vec<u32>, a: u64, b: u64) -> Vec<u32> {
     const A_REC: [u32; 9] = [
@@ -1375,7 +1395,8 @@ pub fn rec_motives_error(rn: &Vec<u32>, a: u64, b: u64) -> Vec<u32> {
     text::cat3(s, &text::u64_str(b), &core_types::code_points(&D_INDTYPES))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::rec_minors_error_refines, then delete this line
 /// `"recursor {rn} declares {a} minor premises; the block has {b}
 /// constructors"`.
 pub fn rec_minors_error(rn: &Vec<u32>, a: u64, b: u64) -> Vec<u32> {
@@ -1401,7 +1422,8 @@ pub fn rec_minors_error(rn: &Vec<u32>, a: u64, b: u64) -> Vec<u32> {
     text::cat3(s, &text::u64_str(b), &core_types::code_points(&D_CTORS))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::rec_indices_error_refines, then delete this line
 /// `"recursor {rn} declares {a} indices; {t} has {b} at {p} parameters"`.
 pub fn rec_indices_error(rn: &Vec<u32>, a: u64, t: &Vec<u32>, b: u64, p: u64) -> Vec<u32> {
     const A_REC: [u32; 9] = [
@@ -1433,7 +1455,8 @@ pub fn rec_indices_error(rn: &Vec<u32>, a: u64, t: &Vec<u32>, b: u64, p: u64) ->
     text::cat3(s, &text::u64_str(p), &core_types::code_points(&F_PARAMS))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::check_rec_indices_refines, then delete this line
 /// `numIndices` of `T.rec` is what is left of `T`'s own telescope once the
 /// parameters are peeled; unreadable at a former declared at a definition, and
 /// then not checked.
@@ -1481,7 +1504,8 @@ pub fn check_rec_indices(
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::check_one_rec_refines, then delete this line
 /// One recursor record: the counts the GENERATED recursor carries.  Its K flag
 /// is the record's own, which the fold's check compares with the block.
 pub fn check_one_rec(
@@ -1534,7 +1558,8 @@ pub fn check_one_rec(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::check_rec_records_refines, then delete this line
 /// Every recursor record of the block.  NOT run at a NESTED block — the kernel
 /// specialises a nested block into a mutual one with a mimic type per nested
 /// occurrence, and the recursors it generates are the SPECIALISED block's.
@@ -1565,7 +1590,8 @@ pub fn check_rec_records(
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:258-401 validateIndF
+/// con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::validate_ind_d_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:281-383 validateIndD`
 /// — **an inductive record, VALIDATED**: the half of the record's processing
 /// that reads the state and changes nothing.  Every guard, every verdict and
@@ -1670,7 +1696,7 @@ pub fn validate_ind_d(
 // `installIndD` (`ExportC.lean:368-391` of the twin) and its pieces
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:403-420 indBlockOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:430-447 indBlockOfF
 /// The cited `types ++ ctors ++ recs`: the block's `IConstantInfo`s, built in
 /// three loops each of which is its own function.
 pub fn ind_block_of(
@@ -1688,7 +1714,7 @@ pub fn ind_block_of(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:403-420 indBlockOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:430-447 indBlockOfF
 /// The cited `tys.mapM`.
 pub fn ind_block_types(
     st: &StateD,
@@ -1712,7 +1738,7 @@ pub fn ind_block_types(
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:403-420 indBlockOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:430-447 indBlockOfF
 /// The cited `cts.mapM`: each constructor with the type that lists it as its
 /// `induct`.
 pub fn ind_block_ctors(
@@ -1734,7 +1760,7 @@ pub fn ind_block_ctors(
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:403-420 indBlockOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:430-447 indBlockOfF
 /// The cited `rcs.mapM`.
 pub fn ind_block_recs(
     st: &StateD,
@@ -1765,8 +1791,8 @@ pub fn ind_block_recs(
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:403-420 indBlockOfF
-/// con-leche: ConLeche/Frontend/ExportC.lean:480-485 processLineCoreD
+/// con-leche: ConLeche/Frontend/ExportC.lean:430-447 indBlockOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:507-512 processLineCoreD
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:385-410 installIndD` —
 /// **an inductive record, INSTALLED**: the block's constants, pushed as one
 /// `IndDecl`.  Every change to the state a validated inductive record makes
@@ -1799,7 +1825,7 @@ pub fn install_ind_d(
 // The line (`ExportC.lean:577-655` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:422-474 declOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:449-501 declOfF
 /// `"definition with safety {Display.str s}"`.
 pub fn safety_error(s: &Vec<u32>) -> Vec<u32> {
     const A_SAFETY: [u32; 23] = [
@@ -1809,7 +1835,7 @@ pub fn safety_error(s: &Vec<u32>) -> Vec<u32> {
     text::cat(core_types::code_points(&A_SAFETY), &name::display_str(s))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:422-474 declOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:449-501 declOfF
 /// `"unknown quotient kind {Display.str k}"`.
 pub fn quot_kind_error(k: &Vec<u32>) -> Vec<u32> {
     const A_QUOTKIND: [u32; 22] = [
@@ -1819,7 +1845,7 @@ pub fn quot_kind_error(k: &Vec<u32>) -> Vec<u32> {
     text::cat(core_types::code_points(&A_QUOTKIND), &name::display_str(k))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:422-474 declOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:449-501 declOfF
 /// The `#QUOT` record's `kind` word, as the kernel's `QuotKind`.
 pub fn quot_kind_of(k: &Vec<u32>) -> Option<QuotKind> {
     const K_TYPE: [u32; 4] = [
@@ -1847,8 +1873,8 @@ pub fn quot_kind_of(k: &Vec<u32>) -> Option<QuotKind> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:480-485 processLineCoreD
-/// con-leche: ConLeche/Frontend/ExportC.lean:422-474 declOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:507-512 processLineCoreD
+/// con-leche: ConLeche/Frontend/ExportC.lean:449-501 declOfF
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:412-462 processLineCoreD`
 /// — the record's own semantics: the declaration kinds, producing
 /// `IDeclaration` records.  Every branch, guard and error string is
@@ -1955,7 +1981,7 @@ pub fn process_line_core_d(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:487-494 applyDeclD
+/// con-leche: ConLeche/Frontend/ExportC.lean:514-521 applyDeclD
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:464-469 applyDeclD` —
 /// a declaration record.  `sorryAx` is the FOLD's: the parse forwards every
 /// declaration record, the `sorryAx` axiom record included.
@@ -1963,7 +1989,7 @@ pub fn apply_decl_d(pers: &PersTier, ar: &EStore, st: &mut StateD, d: &DeclRec) 
     process_line_core_d(pers, ar, st, d)
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:496-507 applyRecord
+/// con-leche: ConLeche/Frontend/ExportC.lean:523-534 applyRecord
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:471-484 applyRecord` —
 /// **one record applied** to the parse state.  The scanned record is
 /// con-leche's own (`Scan/Fast.lean`, reused); what this does with it is
@@ -1980,7 +2006,7 @@ pub fn apply_record(pers: &PersTier, ar: &mut AState, st: &mut StateD, r: &LineR
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:509-517 LineRec.placed
+/// con-leche: ConLeche/Frontend/ExportC.lean:536-544 LineRec.placed
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:486-493 lineRecPlaced` —
 /// **where a line may stand**: the format's first line is its `meta` header
 /// (`first`), and every later line is a record — the header only first, every
@@ -1993,7 +2019,7 @@ pub fn line_rec_placed(first: bool, r: &LineRec) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:519-523 LineRec.misplaced
+/// con-leche: ConLeche/Frontend/ExportC.lean:546-550 LineRec.misplaced
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:495-500 lineRecMisplaced` —
 /// what a line that stands where it may not is told.
 pub fn line_rec_misplaced(r: &LineRec) -> Vec<u32> {
@@ -2020,7 +2046,7 @@ pub fn line_rec_misplaced(r: &LineRec) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:525-529 applyLine
+/// con-leche: ConLeche/Frontend/ExportC.lean:552-556 applyLine
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:502-508 applyLine` —
 /// **THE SEMANTIC LAYER**: one scanned line, after `line_no` lines, applied to
 /// the parse state if it stands where it may.
@@ -2048,14 +2074,15 @@ pub struct ParseResultD {
     pub decls: Vec<IDeclaration>,
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:551-552 ParseResultD.ofState
+/// con-leche: ConLeche/Frontend/ExportC.lean:578-579 ParseResultD.ofState
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:532-535 ParseResultD.ofState`
 /// — the result: the file's records, in the file's order.
 pub fn parse_result_of_state(st: StateD) -> ParseResultD {
     ParseResultD { decls: st.decls }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:555-566 applyFinalLine
+/// con-leche: ConLeche/Frontend/ExportC.lean:594-605 applyFinalLine
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::apply_final_line_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:537-549 applyFinalLine`
 /// — scan and apply the LAST line of a stream, the one no newline ends,
 /// after `line_no` lines.  A syntactic failure is reported at its offset in
@@ -2085,7 +2112,8 @@ pub fn apply_final_line(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:568-602 feedChunk
+/// con-leche: ConLeche/Frontend/ExportC.lean:607-641 feedChunk
+/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove export_c::feed_chunk_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:551-580 feedChunk` —
 /// every COMPLETE line of the chunk from `i`, applied in order: the line count
 /// and where the incomplete tail begins.  A line a chunk cut in half is told
@@ -2144,7 +2172,7 @@ pub fn feed_chunk(
     Ok((line_no, i))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:604-605 chunkSize
+/// con-leche: ConLeche/Frontend/ExportC.lean:643-644 chunkSize
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:582-584 chunkSize` — how
 /// many bytes the streaming driver asks for at a time.
 pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
@@ -2154,7 +2182,7 @@ pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 /// `1 << 64` does not fit the type it bounds.
 pub const USIZE_SIZE: u128 = 1u128 << usize::BITS;
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:607-615 sizeError
+/// con-leche: ConLeche/Frontend/ExportC.lean:646-654 sizeError
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:586-590 sizeError` —
 /// **THE SIZE GUARD**: the byte reader addresses its buffer by machine word,
 /// so an input of `USize.size` bytes or more is refused before any of it is
@@ -2172,7 +2200,7 @@ pub fn size_error() -> (CheckError, u64) {
     )
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:617-629 parseBytes
+/// con-leche: ConLeche/Frontend/ExportC.lean:656-668 parseBytes
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:592-605 parseBytes` —
 /// **wholesale direct parse of a byte buffer**: the whole input fed at once,
 /// then the last line.  The specification the streaming parse is proved equal
@@ -2191,7 +2219,7 @@ pub fn parse_bytes(pers: &PersTier, ar: &mut AState, b: &[u8]) -> Result<ParseRe
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:617-629 parseBytes
+/// con-leche: ConLeche/Frontend/ExportC.lean:656-668 parseBytes
 /// The cited tail of `parseBytes`: the last line, the one no newline ends.
 pub fn parse_bytes_final(
     pers: &PersTier,
@@ -2211,7 +2239,7 @@ pub fn parse_bytes_final(
     Ok(parse_result_of_state(st))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:649-659 chunkStep
+/// con-leche: ConLeche/Frontend/ExportC.lean:688-698 chunkStep
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:607-619 chunkStep` —
 /// **one chunk of the stream, applied**: the carried incomplete tail is put in
 /// front of the new bytes, every complete line of the buffer is fed, and the
@@ -2246,7 +2274,7 @@ pub fn chunk_step(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:659-666 chunkFinish
+/// con-leche: ConLeche/Frontend/ExportC.lean:698-705 chunkFinish
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:621-628 chunkFinish` —
 /// the end of the stream: the carried tail, if any, is its last line.
 pub fn chunk_finish(
@@ -2266,7 +2294,7 @@ pub fn chunk_finish(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:668-687 parseChunks
+/// con-leche: ConLeche/Frontend/ExportC.lean:707-726 parseChunks
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:630-644 parseChunksGo`
 /// — **THE STREAMING PARSE, PURELY**: `chunk_step` folded over a list of
 /// chunks, `chunk_finish` at its end — what the driver's read loop does with

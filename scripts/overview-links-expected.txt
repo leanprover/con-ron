@@ -50,22 +50,22 @@
     12  //!                                       bits 25…0    index
     13  //! ```
 
-== crates/con-ron-core/src/arena/store.rs#L1196-L1210
-  1196  /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:351-363 ETables
-  1197  /// One tier of the expression store: ten arrays, ten derived columns, ten
-  1198  /// cons tables.
-  1199  pub struct ETables {
-  1200      pub bvars: Tbl<BVarNode, EIdx, u64>,
-  1201      pub fvars: Tbl<FVarNode, EIdx, u64>,
-  1202      pub sorts: Tbl<SortNode, EIdx, u64>,
-  1203      pub consts: Tbl<ConstNode, EIdx, u64>,
-  1204      pub apps: Tbl<AppNode, EIdx, u64>,
-  1205      pub lams: Tbl<BindNode, EIdx, u64>,
-  1206      pub foralls: Tbl<BindNode, EIdx, u64>,
-  1207      pub lets: Tbl<LetNode, EIdx, u64>,
-  1208      pub lits: Tbl<LitNode, EIdx, u64>,
-  1209      pub projs: Tbl<ProjNode, EIdx, u64>,
-  1210  }
+== crates/con-ron-core/src/arena/store.rs#L1206-L1220
+  1206  /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:351-363 ETables
+  1207  /// One tier of the expression store: ten arrays, ten derived columns, ten
+  1208  /// cons tables.
+  1209  pub struct ETables {
+  1210      pub bvars: Tbl<BVarNode, EIdx, u64>,
+  1211      pub fvars: Tbl<FVarNode, EIdx, u64>,
+  1212      pub sorts: Tbl<SortNode, EIdx, u64>,
+  1213      pub consts: Tbl<ConstNode, EIdx, u64>,
+  1214      pub apps: Tbl<AppNode, EIdx, u64>,
+  1215      pub lams: Tbl<BindNode, EIdx, u64>,
+  1216      pub foralls: Tbl<BindNode, EIdx, u64>,
+  1217      pub lets: Tbl<LetNode, EIdx, u64>,
+  1218      pub lits: Tbl<LitNode, EIdx, u64>,
+  1219      pub projs: Tbl<ProjNode, EIdx, u64>,
+  1220  }
 
 == crates/con-ron/src/bin/con-ron.rs#L49-L114
     49  const SYNOPSIS: &str = "\
@@ -532,82 +532,82 @@
    653        (jobStep tier .Verified ipins prepared.decls)) :
    654      False := by
 
-== crates/con-ron-core/src/driver/check_main.rs#L451-L525
-   451  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
-   452      let verified = a.verified;
-   453      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
-   454      let mut st = AState::empty();
-   455      let pers = PersTier::empty();
-   456      // ConRon.MainTheorem.Stages: h1
-   457      match pins::intern_reserved_pins(&pers, &mut st) {
-   458          Err(e) => {
-   459              io.note(&Note::ReservedPins(e, verified));
-   460              return 3;
-   461          }
-   462          Ok(()) => (),
-   463      }
-   464      io.read_starts(&a.progress, file);
-   465      // ConRon.MainTheorem.Stages: h2
-   466      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
-   467          Err((e, line)) => {
-   468              io.note(&Note::Prelude(e, line, verified));
-   469              return 3;
-   470          }
-   471          Ok(p) => p,
-   472      };
-   473      // ConRon.MainTheorem.Stages: hreads, h3
-   474      let (read, err) = {
-   475          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
-   476          let read = export_c::parse_source(&pers, &mut st, &mut src);
-   477          (read, src.err)
-   478      };
-   479      match err {
-   480          Some(m) => {
-   481              io.note(&Note::ReadFailed(str_copy(file), m));
-   482              return 3;
-   483          }
-   484          None => (),
-   485      }
-   486      let parsed = match read {
-   487          Err((e, line)) => {
-   488              let c = exit_code(&e);
-   489              io.note(&Note::Parse(e, line, str_copy(file), verified));
-   490              return c;
-   491          }
-   492          Ok(p) => p,
-   493      };
-   494      let file_records = parsed.decls.len();
-   495      // ConRon.MainTheorem.Stages: h4
-   496      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
-   497          Err(e) => {
-   498              let c = exit_code(&e);
-   499              io.note(&Note::Frontend(e, verified));
-   500              return c;
-   501          }
-   502          Ok(p) => p,
-   503      };
-   504      if prepared.hoisted.len() > 0 {
-   505          io.hoisted(&pers, &st.store, &prepared.hoisted);
-   506      }
-   507      // ConRon.MainTheorem.Stages: hpins
-   508      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
-   509          None => return 3,
-   510          Some(ps) => ps,
-   511      };
-   512      // ConRon.MainTheorem.Stages: h5
-   513      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
-   514          Err(e) => {
-   515              let c = exit_code(&e);
-   516              io.note(&Note::Frontend(e, verified));
-   517              return c;
-   518          }
-   519          Ok(p) => p,
-   520      };
-   521      let jobs: u64 = jobs_for_run(io, a);
-   522      // ConRon.MainTheorem.Stages: h6, h7, h8
-   523      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
-   524      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
-   525  }
+== crates/con-ron-core/src/driver/check_main.rs#L452-L526
+   452  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
+   453      let verified = a.verified;
+   454      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
+   455      let mut st = AState::empty();
+   456      let pers = PersTier::empty();
+   457      // ConRon.MainTheorem.Stages: h1
+   458      match pins::intern_reserved_pins(&pers, &mut st) {
+   459          Err(e) => {
+   460              io.note(&Note::ReservedPins(e, verified));
+   461              return 3;
+   462          }
+   463          Ok(()) => (),
+   464      }
+   465      io.read_starts(&a.progress, file);
+   466      // ConRon.MainTheorem.Stages: h2
+   467      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
+   468          Err((e, line)) => {
+   469              io.note(&Note::Prelude(e, line, verified));
+   470              return 3;
+   471          }
+   472          Ok(p) => p,
+   473      };
+   474      // ConRon.MainTheorem.Stages: hreads, h3
+   475      let (read, err) = {
+   476          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
+   477          let read = export_c::parse_source(&pers, &mut st, &mut src);
+   478          (read, src.err)
+   479      };
+   480      match err {
+   481          Some(m) => {
+   482              io.note(&Note::ReadFailed(str_copy(file), m));
+   483              return 3;
+   484          }
+   485          None => (),
+   486      }
+   487      let parsed = match read {
+   488          Err((e, line)) => {
+   489              let c = exit_code(&e);
+   490              io.note(&Note::Parse(e, line, str_copy(file), verified));
+   491              return c;
+   492          }
+   493          Ok(p) => p,
+   494      };
+   495      let file_records = parsed.decls.len();
+   496      // ConRon.MainTheorem.Stages: h4
+   497      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
+   498          Err(e) => {
+   499              let c = exit_code(&e);
+   500              io.note(&Note::Frontend(e, verified));
+   501              return c;
+   502          }
+   503          Ok(p) => p,
+   504      };
+   505      if prepared.hoisted.len() > 0 {
+   506          io.hoisted(&pers, &st.store, &prepared.hoisted);
+   507      }
+   508      // ConRon.MainTheorem.Stages: hpins
+   509      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
+   510          None => return 3,
+   511          Some(ps) => ps,
+   512      };
+   513      // ConRon.MainTheorem.Stages: h5
+   514      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
+   515          Err(e) => {
+   516              let c = exit_code(&e);
+   517              io.note(&Note::Frontend(e, verified));
+   518              return c;
+   519          }
+   520          Ok(p) => p,
+   521      };
+   522      let jobs: u64 = jobs_for_run(io, a);
+   523      // ConRon.MainTheorem.Stages: h6, h7, h8
+   524      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
+   525      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
+   526  }
 
 == proof/ConRon/MainTheorem/Stages.lean#L580-L605
    580  theorem model_exists (V : Type w) [ConLeche.SetTheory V]
@@ -1344,136 +1344,136 @@
    404      }
    405  }
 
-== crates/con-ron-core/src/arena/store.rs#L1196-L1210
-  1196  /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:351-363 ETables
-  1197  /// One tier of the expression store: ten arrays, ten derived columns, ten
-  1198  /// cons tables.
-  1199  pub struct ETables {
-  1200      pub bvars: Tbl<BVarNode, EIdx, u64>,
-  1201      pub fvars: Tbl<FVarNode, EIdx, u64>,
-  1202      pub sorts: Tbl<SortNode, EIdx, u64>,
-  1203      pub consts: Tbl<ConstNode, EIdx, u64>,
-  1204      pub apps: Tbl<AppNode, EIdx, u64>,
-  1205      pub lams: Tbl<BindNode, EIdx, u64>,
-  1206      pub foralls: Tbl<BindNode, EIdx, u64>,
-  1207      pub lets: Tbl<LetNode, EIdx, u64>,
-  1208      pub lits: Tbl<LitNode, EIdx, u64>,
-  1209      pub projs: Tbl<ProjNode, EIdx, u64>,
-  1210  }
+== crates/con-ron-core/src/arena/store.rs#L1206-L1220
+  1206  /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:351-363 ETables
+  1207  /// One tier of the expression store: ten arrays, ten derived columns, ten
+  1208  /// cons tables.
+  1209  pub struct ETables {
+  1210      pub bvars: Tbl<BVarNode, EIdx, u64>,
+  1211      pub fvars: Tbl<FVarNode, EIdx, u64>,
+  1212      pub sorts: Tbl<SortNode, EIdx, u64>,
+  1213      pub consts: Tbl<ConstNode, EIdx, u64>,
+  1214      pub apps: Tbl<AppNode, EIdx, u64>,
+  1215      pub lams: Tbl<BindNode, EIdx, u64>,
+  1216      pub foralls: Tbl<BindNode, EIdx, u64>,
+  1217      pub lets: Tbl<LetNode, EIdx, u64>,
+  1218      pub lits: Tbl<LitNode, EIdx, u64>,
+  1219      pub projs: Tbl<ProjNode, EIdx, u64>,
+  1220  }
 
-== crates/con-ron-core/src/arena/store.rs#L3618-L3653
-  3618  
-  3619      /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:482-502 EStore.intern
-  3620      /// Hash-cons an expression node: probe the persistent cons table, then the
-  3621      /// scratch one, then append to the tier the store is in (DESIGN.md §8.3).
-  3622      /// The cap test is the Lean's `capOK` turned into the `Native` decline
-  3623      /// §8.3 puts here.
-  3624      ///
-  3625      /// **Dispatched ONCE** (task #97-P6-15).  The body below used to run the
-  3626      /// whole sequence over the `ENodeView`, and each of its four steps
-  3627      /// dispatched on the view's tag again and built the node record again:
-  3628      /// the persistent probe built it (inside `ETables::find`), the scratch
-  3629      /// probe built it a second time, `der_of_view` re-dispatched to compute
-  3630      /// the derived word, and `ETables::push` re-dispatched and built it a
-  3631      /// third time to append it.  So the tag is read once here and the ten per-constructor
-  3632      /// paths below each build their record ONCE and hand the same `&r` to the
-  3633      /// two probes, to the capacity test and to the push — the same clauses in
-  3634      /// the same order, with the dispatch and the two rebuilds gone.
-  3635      ///
-  3636      /// The twin's `intern` is one `def` over `ENodeView`; what is owed is the
-  3637      /// ten-arm spelling and `internC v = intern (view of C)` per constructor,
-  3638      /// each of them `rfl` after the `match`.
-  3639      pub fn intern(&mut self, pers: &PersTier, v: ENodeView) -> Result<EIdx, CheckError> {
-  3640          match v {
-  3641              ENodeView::BVar(i) => self.intern_bvar(pers, i),
-  3642              ENodeView::FVar(idx, ty) => self.intern_fvar(pers, idx, ty),
-  3643              ENodeView::Sort(u) => self.intern_sort(pers, u),
-  3644              ENodeView::Const(n, us) => self.intern_const(pers, n, us),
-  3645              ENodeView::App(f, a) => self.intern_app(pers, f, a),
-  3646              ENodeView::Lam(ty, body) => self.intern_lam(pers, ty, body),
-  3647              ENodeView::ForallE(ty, body) => self.intern_forall_e(pers, ty, body),
-  3648              ENodeView::LetE(ty, val, body) => self.intern_let_e(pers, ty, val, body),
-  3649              ENodeView::Lit(l) => self.intern_lit(pers, l),
-  3650              ENodeView::Proj(n, i, e) => self.intern_proj(pers, n, i, e),
-  3651          }
-  3652      }
-  3653  
+== crates/con-ron-core/src/arena/store.rs#L3643-L3678
+  3643  
+  3644      /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:482-502 EStore.intern
+  3645      /// Hash-cons an expression node: probe the persistent cons table, then the
+  3646      /// scratch one, then append to the tier the store is in (DESIGN.md §8.3).
+  3647      /// The cap test is the Lean's `capOK` turned into the `Native` decline
+  3648      /// §8.3 puts here.
+  3649      ///
+  3650      /// **Dispatched ONCE** (task #97-P6-15).  The body below used to run the
+  3651      /// whole sequence over the `ENodeView`, and each of its four steps
+  3652      /// dispatched on the view's tag again and built the node record again:
+  3653      /// the persistent probe built it (inside `ETables::find`), the scratch
+  3654      /// probe built it a second time, `der_of_view` re-dispatched to compute
+  3655      /// the derived word, and `ETables::push` re-dispatched and built it a
+  3656      /// third time to append it.  So the tag is read once here and the ten per-constructor
+  3657      /// paths below each build their record ONCE and hand the same `&r` to the
+  3658      /// two probes, to the capacity test and to the push — the same clauses in
+  3659      /// the same order, with the dispatch and the two rebuilds gone.
+  3660      ///
+  3661      /// The twin's `intern` is one `def` over `ENodeView`; what is owed is the
+  3662      /// ten-arm spelling and `internC v = intern (view of C)` per constructor,
+  3663      /// each of them `rfl` after the `match`.
+  3664      pub fn intern(&mut self, pers: &PersTier, v: ENodeView) -> Result<EIdx, CheckError> {
+  3665          match v {
+  3666              ENodeView::BVar(i) => self.intern_bvar(pers, i),
+  3667              ENodeView::FVar(idx, ty) => self.intern_fvar(pers, idx, ty),
+  3668              ENodeView::Sort(u) => self.intern_sort(pers, u),
+  3669              ENodeView::Const(n, us) => self.intern_const(pers, n, us),
+  3670              ENodeView::App(f, a) => self.intern_app(pers, f, a),
+  3671              ENodeView::Lam(ty, body) => self.intern_lam(pers, ty, body),
+  3672              ENodeView::ForallE(ty, body) => self.intern_forall_e(pers, ty, body),
+  3673              ENodeView::LetE(ty, val, body) => self.intern_let_e(pers, ty, val, body),
+  3674              ENodeView::Lit(l) => self.intern_lit(pers, l),
+  3675              ENodeView::Proj(n, i, e) => self.intern_proj(pers, n, i, e),
+  3676          }
+  3677      }
+  3678  
 
-== crates/con-ron-core/src/arena/store.rs#L3903-L3950
-  3903      pub fn intern_app(&mut self, pers: &PersTier, f: EIdx, a: EIdx) -> Result<EIdx, CheckError> {
-  3904          let r: AppNode = AppNode { f, a };
-  3905          let sk: bool = if self.scratch_on {
-  3906              if r.f.is_persistent() {
-  3907                  !r.a.is_persistent()
-  3908              } else {
-  3909                  true
-  3910              }
-  3911          } else {
-  3912              false
-  3913          };
-  3914          let hit: Option<EIdx> = if sk {
-  3915              None
-  3916          } else if pers.frozen {
-  3917              pers.e.apps.find(&r)
-  3918          } else {
-  3919              self.pers.apps.find(&r)
-  3920          };
-  3921          match hit {
-  3922              Some(hp) => Ok(hp),
-  3923              None => {
-  3924                  if self.scratch_on {
-  3925                      let at: (usize, Option<EIdx>) = self.scr.apps.find_slot(&r);
-  3926                      match at.1 {
-  3927                          Some(hs) => Ok(hs),
-  3928                          None => {
-  3929                              if self.scr.apps.full_wide() {
-  3930                                  Err(CheckError::Native(code_points(&M_E_CAP)))
-  3931                              } else {
-  3932                                  let d: u64 = self.der_of_app(pers, &r.f, &r.a);
-  3933                                  let h: EIdx =
-  3934                                      EIdx::pack_wide(TIER_S, self.scr.apps.size() as u32);
-  3935                                  self.scr.apps.push_at(at.0, r, d, h.dup2());
-  3936                                  Ok(h)
-  3937                              }
-  3938                          }
-  3939                      }
-  3940                  } else if self.pers.apps.full_wide() {
-  3941                      Err(CheckError::Native(code_points(&M_E_CAP)))
-  3942                  } else {
-  3943                      let d: u64 = self.der_of_app(pers, &r.f, &r.a);
-  3944                      let h: EIdx = EIdx::pack_wide(TIER_P, self.pers.apps.size() as u32);
-  3945                      self.pers.apps.push(r, d, h.dup2());
-  3946                      Ok(h)
-  3947                  }
-  3948              }
-  3949          }
-  3950      }
+== crates/con-ron-core/src/arena/store.rs#L3928-L3975
+  3928      pub fn intern_app(&mut self, pers: &PersTier, f: EIdx, a: EIdx) -> Result<EIdx, CheckError> {
+  3929          let r: AppNode = AppNode { f, a };
+  3930          let sk: bool = if self.scratch_on {
+  3931              if r.f.is_persistent() {
+  3932                  !r.a.is_persistent()
+  3933              } else {
+  3934                  true
+  3935              }
+  3936          } else {
+  3937              false
+  3938          };
+  3939          let hit: Option<EIdx> = if sk {
+  3940              None
+  3941          } else if pers.frozen {
+  3942              pers.e.apps.find(&r)
+  3943          } else {
+  3944              self.pers.apps.find(&r)
+  3945          };
+  3946          match hit {
+  3947              Some(hp) => Ok(hp),
+  3948              None => {
+  3949                  if self.scratch_on {
+  3950                      let at: (usize, Option<EIdx>) = self.scr.apps.find_slot(&r);
+  3951                      match at.1 {
+  3952                          Some(hs) => Ok(hs),
+  3953                          None => {
+  3954                              if self.scr.apps.full_wide() {
+  3955                                  Err(CheckError::Native(code_points(&M_E_CAP)))
+  3956                              } else {
+  3957                                  let d: u64 = self.der_of_app(pers, &r.f, &r.a);
+  3958                                  let h: EIdx =
+  3959                                      EIdx::pack_wide(TIER_S, self.scr.apps.size() as u32);
+  3960                                  self.scr.apps.push_at(at.0, r, d, h.dup2());
+  3961                                  Ok(h)
+  3962                              }
+  3963                          }
+  3964                      }
+  3965                  } else if self.pers.apps.full_wide() {
+  3966                      Err(CheckError::Native(code_points(&M_E_CAP)))
+  3967                  } else {
+  3968                      let d: u64 = self.der_of_app(pers, &r.f, &r.a);
+  3969                      let h: EIdx = EIdx::pack_wide(TIER_P, self.pers.apps.size() as u32);
+  3970                      self.pers.apps.push(r, d, h.dup2());
+  3971                      Ok(h)
+  3972                  }
+  3973              }
+  3974          }
+  3975      }
 
 == proof/ConRon/Arena/WFProofs.lean#L1125-L1126
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12276-L12295
- 12276  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12277  pub fn flush_caches(st: &mut AState) {
- 12278      st.caches.reset();
- 12279  }
- 12280  
- 12281  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12282  /// Lean twin: `proof/ConRon/Arena/Core.lean:4684-4692 dropScratch` —
- 12283  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12284  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12285  /// worker's store is frozen for its whole life, so between two jobs it is
- 12286  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12287  /// is interned there.
- 12288  pub fn leave_record(st: &mut AState) {
- 12289      flush_caches(st);
- 12290      st.store.clear_scratch();
- 12291  }
- 12292  
- 12293  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12294  /// Lean twin: `proof/ConRon/Arena/Core.lean:4694-4701 enterScratch` —
- 12295  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12422-L12441
+ 12422  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12423  pub fn flush_caches(st: &mut AState) {
+ 12424      st.caches.reset();
+ 12425  }
+ 12426  
+ 12427  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4684-4692 dropScratch` —
+ 12429  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12430  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12431  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12432  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12433  /// is interned there.
+ 12434  pub fn leave_record(st: &mut AState) {
+ 12435      flush_caches(st);
+ 12436      st.store.clear_scratch();
+ 12437  }
+ 12438  
+ 12439  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12440  /// Lean twin: `proof/ConRon/Arena/Core.lean:4694-4701 enterScratch` —
+ 12441  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1501,60 +1501,60 @@
     87          env: ix,
     88      }
 
-== crates/con-ron-core/src/arena/store.rs#L1227-L1279
-  1227  /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:365-373 EStore
-  1228  /// **The persistent tier of all four stores, as one value `n` phase-B workers
-  1229  /// read by reference** — DESIGN.md §8.3's "the persistent tier is immutable in
-  1230  /// phase B, each worker owns a scratch tier — no atomics anywhere", made
-  1231  /// expressible.
-  1232  ///
-  1233  /// Each store keeps its own `pers` field, which is the tier the PARSE and
-  1234  /// phase A's setup append to, and ONE flag, `scratch_on`.  **A store is in
-  1235  /// one of two states, and "frozen" and "scratch on" are the same thing** (task
-  1236  /// #98-FREEZE):
-  1237  ///
-  1238  /// * **owned, scratch off** (the parse, the setup, between phase A's
-  1239  ///   declaration brackets): read through the EMPTY stand-in tier
-  1240  ///   (`PersTier::empty`, `frozen` false), so every persistent read and every
-  1241  ///   append goes to the owned field;
-  1242  /// * **frozen, scratch on** (inside a declaration bracket, and a phase-B
-  1243  ///   worker for its whole life): the owned field is empty — `freeze` moved it
-  1244  ///   into a `PersTier` whose `frozen` bit is set — and the store is read
-  1245  ///   through that tier, so every persistent read goes to it; every append is
-  1246  ///   a SCRATCH append, so no append can reach a frozen persistent tier, by
-  1247  ///   construction and not by a guard.
-  1248  ///
-  1249  /// Which tables a persistent read goes to is therefore the READER's to say
-  1250  /// (`frozen`), not the store's: the choice is made by a value that is fixed
-  1251  /// for the whole of a bracket or a worker, whatever runs inside it.  `freeze`
-  1252  /// hands out a frozen tier and turns the scratch tier on; `thaw` takes it back
-  1253  /// and turns it off; `empty_frozen` is a worker's store.  Promotion — the one
-  1254  /// writer of the persistent tier inside a bracket — writes the frozen tier
-  1255  /// itself, through `&mut PersTier` (`PersTier::intern_*`).
-  1256  ///
-  1257  /// **Why a shared PARAMETER and not a field of the state.**  Task #97-P6-6
-  1258  /// measured a region inside the threaded `&mut` state eight ways: a bare
-  1259  /// `&u64` field on `AState` costs five function bodies Aeneas cannot
-  1260  /// translate and the same borrow inside the four stores costs sixteen, while
-  1261  /// everything else this split needs — the two-tier layout, the flag, the
-  1262  /// value-returning readers below — extracts at zero errors.  So the sharing
-  1263  /// arrives as an ordinary shared parameter, the shape `fe: &IFEnv` and `mode:
-  1264  /// &CheckMode` already have, and the twin's monad becomes `ReaderT PersTier
-  1265  /// (StateT AState (Except CheckError))`.
-  1266  pub struct PersTier {
-  1267      /// This is a frozen store's tier: a store read through it reads its
-  1268      /// persistent tables HERE.  `false` only for the empty stand-in an owned
-  1269      /// store is handed (`PersTier::empty`), which is never read.
-  1270      pub frozen: bool,
-  1271      pub n: NTables,
-  1272      pub l: LTables,
-  1273      pub ls: LsTables,
-  1274      pub e: ETables,
-  1275      /// The stream's index, the frozen base of every job's environment
-  1276      /// (`arena::env`'s `IFEnv` note): `checker::freeze_tier` moves it here, so
-  1277      /// every worker reads one by reference.  Empty in every other tier.
-  1278      pub env: IStreamIndex,
-  1279  }
+== crates/con-ron-core/src/arena/store.rs#L1237-L1289
+  1237  /// con-leche: none — arena infrastructure; Lean twin: proof/ConRon/Arena/Store.lean:365-373 EStore
+  1238  /// **The persistent tier of all four stores, as one value `n` phase-B workers
+  1239  /// read by reference** — DESIGN.md §8.3's "the persistent tier is immutable in
+  1240  /// phase B, each worker owns a scratch tier — no atomics anywhere", made
+  1241  /// expressible.
+  1242  ///
+  1243  /// Each store keeps its own `pers` field, which is the tier the PARSE and
+  1244  /// phase A's setup append to, and ONE flag, `scratch_on`.  **A store is in
+  1245  /// one of two states, and "frozen" and "scratch on" are the same thing** (task
+  1246  /// #98-FREEZE):
+  1247  ///
+  1248  /// * **owned, scratch off** (the parse, the setup, between phase A's
+  1249  ///   declaration brackets): read through the EMPTY stand-in tier
+  1250  ///   (`PersTier::empty`, `frozen` false), so every persistent read and every
+  1251  ///   append goes to the owned field;
+  1252  /// * **frozen, scratch on** (inside a declaration bracket, and a phase-B
+  1253  ///   worker for its whole life): the owned field is empty — `freeze` moved it
+  1254  ///   into a `PersTier` whose `frozen` bit is set — and the store is read
+  1255  ///   through that tier, so every persistent read goes to it; every append is
+  1256  ///   a SCRATCH append, so no append can reach a frozen persistent tier, by
+  1257  ///   construction and not by a guard.
+  1258  ///
+  1259  /// Which tables a persistent read goes to is therefore the READER's to say
+  1260  /// (`frozen`), not the store's: the choice is made by a value that is fixed
+  1261  /// for the whole of a bracket or a worker, whatever runs inside it.  `freeze`
+  1262  /// hands out a frozen tier and turns the scratch tier on; `thaw` takes it back
+  1263  /// and turns it off; `empty_frozen` is a worker's store.  Promotion — the one
+  1264  /// writer of the persistent tier inside a bracket — writes the frozen tier
+  1265  /// itself, through `&mut PersTier` (`PersTier::intern_*`).
+  1266  ///
+  1267  /// **Why a shared PARAMETER and not a field of the state.**  Task #97-P6-6
+  1268  /// measured a region inside the threaded `&mut` state eight ways: a bare
+  1269  /// `&u64` field on `AState` costs five function bodies Aeneas cannot
+  1270  /// translate and the same borrow inside the four stores costs sixteen, while
+  1271  /// everything else this split needs — the two-tier layout, the flag, the
+  1272  /// value-returning readers below — extracts at zero errors.  So the sharing
+  1273  /// arrives as an ordinary shared parameter, the shape `fe: &IFEnv` and `mode:
+  1274  /// &CheckMode` already have, and the twin's monad becomes `ReaderT PersTier
+  1275  /// (StateT AState (Except CheckError))`.
+  1276  pub struct PersTier {
+  1277      /// This is a frozen store's tier: a store read through it reads its
+  1278      /// persistent tables HERE.  `false` only for the empty stand-in an owned
+  1279      /// store is handed (`PersTier::empty`), which is never read.
+  1280      pub frozen: bool,
+  1281      pub n: NTables,
+  1282      pub l: LTables,
+  1283      pub ls: LsTables,
+  1284      pub e: ETables,
+  1285      /// The stream's index, the frozen base of every job's environment
+  1286      /// (`arena::env`'s `IFEnv` note): `checker::freeze_tier` moves it here, so
+  1287      /// every worker reads one by reference.  Empty in every other tier.
+  1288      pub env: IStreamIndex,
+  1289  }
 
 == crates/con-ron-core/src/arena/env.rs#L755-L792
    755  /// con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv
@@ -1853,82 +1853,82 @@
     39  //! * A `Live` slot is **live only if its stamp is the table's `epoch`**;
     40  //!   a `Live` slot with a stale stamp is free space, indistinguishable from
 
-== crates/con-ron-core/src/driver/check_main.rs#L451-L525
-   451  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
-   452      let verified = a.verified;
-   453      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
-   454      let mut st = AState::empty();
-   455      let pers = PersTier::empty();
-   456      // ConRon.MainTheorem.Stages: h1
-   457      match pins::intern_reserved_pins(&pers, &mut st) {
-   458          Err(e) => {
-   459              io.note(&Note::ReservedPins(e, verified));
-   460              return 3;
-   461          }
-   462          Ok(()) => (),
-   463      }
-   464      io.read_starts(&a.progress, file);
-   465      // ConRon.MainTheorem.Stages: h2
-   466      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
-   467          Err((e, line)) => {
-   468              io.note(&Note::Prelude(e, line, verified));
-   469              return 3;
-   470          }
-   471          Ok(p) => p,
-   472      };
-   473      // ConRon.MainTheorem.Stages: hreads, h3
-   474      let (read, err) = {
-   475          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
-   476          let read = export_c::parse_source(&pers, &mut st, &mut src);
-   477          (read, src.err)
-   478      };
-   479      match err {
-   480          Some(m) => {
-   481              io.note(&Note::ReadFailed(str_copy(file), m));
-   482              return 3;
-   483          }
-   484          None => (),
-   485      }
-   486      let parsed = match read {
-   487          Err((e, line)) => {
-   488              let c = exit_code(&e);
-   489              io.note(&Note::Parse(e, line, str_copy(file), verified));
-   490              return c;
-   491          }
-   492          Ok(p) => p,
-   493      };
-   494      let file_records = parsed.decls.len();
-   495      // ConRon.MainTheorem.Stages: h4
-   496      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
-   497          Err(e) => {
-   498              let c = exit_code(&e);
-   499              io.note(&Note::Frontend(e, verified));
-   500              return c;
-   501          }
-   502          Ok(p) => p,
-   503      };
-   504      if prepared.hoisted.len() > 0 {
-   505          io.hoisted(&pers, &st.store, &prepared.hoisted);
-   506      }
-   507      // ConRon.MainTheorem.Stages: hpins
-   508      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
-   509          None => return 3,
-   510          Some(ps) => ps,
-   511      };
-   512      // ConRon.MainTheorem.Stages: h5
-   513      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
-   514          Err(e) => {
-   515              let c = exit_code(&e);
-   516              io.note(&Note::Frontend(e, verified));
-   517              return c;
-   518          }
-   519          Ok(p) => p,
-   520      };
-   521      let jobs: u64 = jobs_for_run(io, a);
-   522      // ConRon.MainTheorem.Stages: h6, h7, h8
-   523      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
-   524      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
-   525  }
+== crates/con-ron-core/src/driver/check_main.rs#L452-L526
+   452  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
+   453      let verified = a.verified;
+   454      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
+   455      let mut st = AState::empty();
+   456      let pers = PersTier::empty();
+   457      // ConRon.MainTheorem.Stages: h1
+   458      match pins::intern_reserved_pins(&pers, &mut st) {
+   459          Err(e) => {
+   460              io.note(&Note::ReservedPins(e, verified));
+   461              return 3;
+   462          }
+   463          Ok(()) => (),
+   464      }
+   465      io.read_starts(&a.progress, file);
+   466      // ConRon.MainTheorem.Stages: h2
+   467      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
+   468          Err((e, line)) => {
+   469              io.note(&Note::Prelude(e, line, verified));
+   470              return 3;
+   471          }
+   472          Ok(p) => p,
+   473      };
+   474      // ConRon.MainTheorem.Stages: hreads, h3
+   475      let (read, err) = {
+   476          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
+   477          let read = export_c::parse_source(&pers, &mut st, &mut src);
+   478          (read, src.err)
+   479      };
+   480      match err {
+   481          Some(m) => {
+   482              io.note(&Note::ReadFailed(str_copy(file), m));
+   483              return 3;
+   484          }
+   485          None => (),
+   486      }
+   487      let parsed = match read {
+   488          Err((e, line)) => {
+   489              let c = exit_code(&e);
+   490              io.note(&Note::Parse(e, line, str_copy(file), verified));
+   491              return c;
+   492          }
+   493          Ok(p) => p,
+   494      };
+   495      let file_records = parsed.decls.len();
+   496      // ConRon.MainTheorem.Stages: h4
+   497      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
+   498          Err(e) => {
+   499              let c = exit_code(&e);
+   500              io.note(&Note::Frontend(e, verified));
+   501              return c;
+   502          }
+   503          Ok(p) => p,
+   504      };
+   505      if prepared.hoisted.len() > 0 {
+   506          io.hoisted(&pers, &st.store, &prepared.hoisted);
+   507      }
+   508      // ConRon.MainTheorem.Stages: hpins
+   509      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
+   510          None => return 3,
+   511          Some(ps) => ps,
+   512      };
+   513      // ConRon.MainTheorem.Stages: h5
+   514      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
+   515          Err(e) => {
+   516              let c = exit_code(&e);
+   517              io.note(&Note::Frontend(e, verified));
+   518              return c;
+   519          }
+   520          Ok(p) => p,
+   521      };
+   522      let jobs: u64 = jobs_for_run(io, a);
+   523      // ConRon.MainTheorem.Stages: h6, h7, h8
+   524      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
+   525      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
+   526  }
 
 == crates/con-ron-core/src/arena/pins.rs#L1-L60
      1  //! `arena::pins` — the reserved names, interned ONCE (task #97-P6-4a).
@@ -2126,45 +2126,45 @@
     29  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
     30  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
 
-== crates/con-ron-core/src/frontend/checker_io.rs#L286-L323
-   286  pub struct FileChunks<'a, F: CheckerFs> {
-   287      /// the file operations
-   288      pub fs: &'a F,
-   289      /// the file
-   290      pub path: &'a Vec<u32>,
-   291      /// where the next read starts: the bytes handed out so far
-   292      pub off: u64,
-   293      /// the reads that answered so far: a `usize`, so that the chunks they
-   294      /// handed out are a list a `usize` indexes (`Vec<Vec<u8>>`, the form the
-   295      /// staged lemmas' `parse_chunks` is stated over) on every platform
-   296      pub reads: usize,
-   297      /// the first read failure, if any
-   298      pub err: Option<Vec<u32>>,
-   299  }
-   300  
-   301  /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
-   302  impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
-   303      /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
-   304      /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
-   305      /// on a failure, and empty for good after a failure.
-   306      fn next_chunk(&mut self) -> Vec<u8> {
-   307          match &self.err {
-   308              Some(_) => return Vec::new(),
-   309              None => (),
-   310          }
-   311          match self.fs.read_range(self.path, self.off, CHUNK_SIZE as u64) {
-   312              Ok(b) => {
-   313                  self.off = self.off + (b.len() as u64);
-   314                  self.reads = self.reads + 1;
-   315                  b
-   316              }
-   317              Err(e) => {
-   318                  self.err = Some(e);
-   319                  Vec::new()
-   320              }
-   321          }
-   322      }
-   323  }
+== crates/con-ron-core/src/frontend/checker_io.rs#L289-L326
+   289  pub struct FileChunks<'a, F: CheckerFs> {
+   290      /// the file operations
+   291      pub fs: &'a F,
+   292      /// the file
+   293      pub path: &'a Vec<u32>,
+   294      /// where the next read starts: the bytes handed out so far
+   295      pub off: u64,
+   296      /// the reads that answered so far: a `usize`, so that the chunks they
+   297      /// handed out are a list a `usize` indexes (`Vec<Vec<u8>>`, the form the
+   298      /// staged lemmas' `parse_chunks` is stated over) on every platform
+   299      pub reads: usize,
+   300      /// the first read failure, if any
+   301      pub err: Option<Vec<u32>>,
+   302  }
+   303  
+   304  /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
+   305  impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
+   306      /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
+   307      /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
+   308      /// on a failure, and empty for good after a failure.
+   309      fn next_chunk(&mut self) -> Vec<u8> {
+   310          match &self.err {
+   311              Some(_) => return Vec::new(),
+   312              None => (),
+   313          }
+   314          match self.fs.read_range(self.path, self.off, CHUNK_SIZE as u64) {
+   315              Ok(b) => {
+   316                  self.off = self.off + (b.len() as u64);
+   317                  self.reads = self.reads + 1;
+   318                  b
+   319              }
+   320              Err(e) => {
+   321                  self.err = Some(e);
+   322                  Vec::new()
+   323              }
+   324          }
+   325      }
+   326  }
 
 == crates/con-ron-core/src/arena/stream_index.rs#L178-L216
    178  /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
@@ -2547,12 +2547,12 @@
     38  a valid child of a node appended to the persistent tier is persistent already.
     39  -/
 
-== proof/ConRon/Arena/Denote.lean#L274-L278
-   274  /-- con-leche: none — extension of the whole arena (DESIGN §8.3; con-leche's
-   275  `Ext`, `Verify/SimI.lean:244`, is the same conjunct of `SimAt`). -/
-   276  structure Ext (st st' : EStore) : Prop where
-   277    lss : LsExt st.lss st'.lss
-   278    expr : ∀ i e, denoteE st i = some e → denoteE st' i = some e
+== proof/ConRon/Arena/Denote.lean#L276-L280
+   276  /-- con-leche: none — extension of the whole arena (DESIGN §8.3; con-leche's
+   277  `Ext`, `Verify/SimI.lean:244`, is the same conjunct of `SimAt`). -/
+   278  structure Ext (st st' : EStore) : Prop where
+   279    lss : LsExt st.lss st'.lss
+   280    expr : ∀ i e, denoteE st i = some e → denoteE st' i = some e
 
 == proof/ConRon/Bridge/Checker/Fold.lean#L114-L121
    114  theorem Arena.checkDecl_bridge

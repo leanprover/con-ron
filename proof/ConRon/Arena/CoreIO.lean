@@ -32,6 +32,7 @@ namespace ConRon.Arena
 open ConLeche
 
 /-- con-leche: ConLeche/Kernel/CoreIO.lean:44-66 coreKnotIO — **the io
+-- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove CoreIO.coreKnotIO_bridge, then delete this line
 knot** (the leaf lane).  Its own `inferIO` slot is the io body again: the io
 grade is idempotent, there being nothing below io to select. -/
 def coreKnotIO (mode : CheckMode) (eager : Bool) (fe : IFEnv) : Nat → CoreFnsA

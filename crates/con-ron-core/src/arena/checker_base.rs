@@ -523,7 +523,7 @@ pub fn fvar_type_ds(
 // `mentionsConst` (module note 5)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:46-65 unresolvedConstsError
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:43-62 unresolvedConstsError
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:178-188 unresolvedConstsError`
 /// — **the verdict at a term whose constants do not all resolve.**  A term that
 /// mentions `sorryAx` DECLINES (the axiom is tolerated as a declaration and
@@ -552,7 +552,7 @@ pub fn unresolved_consts_error(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:67-89 Expr.hasStrLitGo
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:64-86 Expr.hasStrLitGo
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:190-223 hasStrLitGo` — does
 /// the term contain a string literal?  A memoized walk (error path only), the
 /// memo keyed by the node; con-leche's visited-set returns `false` at a
@@ -586,7 +586,7 @@ pub fn has_str_lit_go(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:67-89 Expr.hasStrLitGo
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:64-86 Expr.hasStrLitGo
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:190-223 hasStrLitGo` — the
 /// walk's arms past the visit, each child in order, stopping at the first
 /// string literal.
@@ -612,7 +612,7 @@ pub fn has_str_lit_node(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:67-89 Expr.hasStrLitGo
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:64-86 Expr.hasStrLitGo
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:190-223 hasStrLitGo` — two
 /// children, the second only if the first had none.
 pub fn has_str_lit_two(
@@ -630,7 +630,7 @@ pub fn has_str_lit_two(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:91-97 unresolvedConstsErrorL
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:88-94 unresolvedConstsErrorL
 /// con-leche: ConLeche/Cached/IndPass.lean:23-30 unresolvedConstsErrorLC
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:225-238 unresolvedConstsErrorL`
 /// — `unresolved_consts_error` with a string-literal guard ahead of it: a
@@ -658,7 +658,7 @@ pub fn unresolved_consts_error_l(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:91-97 unresolvedConstsErrorL
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:88-94 unresolvedConstsErrorL
 /// con-leche: ConLeche/Cached/IndPass.lean:23-30 unresolvedConstsErrorLC
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:225-238 unresolvedConstsErrorL`
@@ -681,7 +681,7 @@ pub fn unresolved_consts_fail<T>(
 // The per-declaration constant check (`CheckerBase.lean:321-354`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:101-130 checkConstantVal
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 /// con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — checks
@@ -721,7 +721,7 @@ pub fn check_constant_val(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:101-130 checkConstantVal
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
 /// guards on the declaration's NAME, in the twin's order: fresh, not a
@@ -763,7 +763,7 @@ pub fn check_constant_val_guards(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:101-130 checkConstantVal
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 /// con-leche: ConLeche/Kernel/Basis/Names.lean:120-122 sorryAxNameAt
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
@@ -821,7 +821,7 @@ pub fn check_constant_val_reserved(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:101-130 checkConstantVal
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
 /// four guards past the name tests: a literal's name only at its shape
@@ -863,7 +863,7 @@ pub fn check_constant_val_guards_rest(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:101-130 checkConstantVal
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the two
 /// guards on the declared type: its universe parameters are declared, and its
@@ -908,7 +908,7 @@ pub fn check_constant_val_tail(
 // The strategy-independent helpers (`CheckerBase.lean:356-543`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CheckerBase.lean:132-138 unwrapOr
+/// con-leche: ConLeche/Kernel/CheckerBase.lean:129-135 unwrapOr
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:286-291 unwrapOr` — unwrap
 /// an optional value or fail with the given error.
 pub fn unwrap_or<T>(o: Option<T>, err: CheckError) -> Result<T, CheckError> {

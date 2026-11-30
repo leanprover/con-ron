@@ -304,8 +304,8 @@ pub struct ScheduleReq<'a> {
 }
 
 /// con-leche: ConLeche/Driver/Schedule.lean:56-111 scheduleG
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:637-647 printCommands
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:618-635 runAll
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:611-628 runAll
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,
 /// a log or a memory limit is a usage error: the simple scheduler runs neither);
 /// the root's closure by the graph check (through the solution's lookup at a
