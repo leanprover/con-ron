@@ -16,7 +16,9 @@
 # packages, the logs, the findings, master's binary), next to the worktree.
 #
 # start <rev>   (run anywhere in the repository)
-#   1. resolves <rev> (a commit of con-leche, or `master`) in a reflink copy
+#   1. resolves <rev> (a commit of con-leche, or `master`; a commit not yet
+#      pushed is fetched from the local con-leche checkout, $CON_LECHE_LOCAL
+#      or `con-leche` beside the main tree: `fetch_local_rev`) in a reflink copy
 #      of the shared packages directory, `_tmp/bump-<short>/packages`, so
 #      that nothing the other worktrees read moves (CLAUDE.md's bump-campaign
 #      rule; the Aeneas library itself is a path dependency that a sync does
@@ -84,6 +86,21 @@ TMP="$main/_tmp"
 
 die() { echo "bump-con-leche: $*" >&2; exit 1; }
 say() { echo "== $*"; }
+
+# A con-leche commit that is not on GitHub yet (a local, unpushed one): when
+# `origin` does not have <rev>, fetch every branch of the local con-leche
+# checkout into refs/remotes/local/* (`lake update` then checks the commit out
+# from the package's own repository, no network needed).  The checkout is
+# $CON_LECHE_LOCAL, by default `con-leche` beside the main tree.  The pin is
+# then only resolvable here: push the commit before CI or another machine needs it.
+fetch_local_rev() { # <git dir> <rev>
+  local d=$1 r=$2 src=${CON_LECHE_LOCAL:-$(dirname "$main")/con-leche}
+  git -C "$d" rev-parse --verify --quiet "$r^{commit}" > /dev/null && return 0
+  git -C "$src" rev-parse --git-dir > /dev/null 2>&1 || return 0
+  git -C "$src" rev-parse --verify --quiet "$r^{commit}" > /dev/null || return 0
+  say "con-leche $r is not on origin: fetching it from the local checkout $src (UNPUSHED: push it before CI or another machine needs the pin)"
+  git -C "$d" fetch --quiet "$src" '+refs/heads/*:refs/remotes/local/*'
+}
 
 manifest_rev() { # <manifest file> -> the «con-leche» rev
   python3 -c '
@@ -181,6 +198,7 @@ for p in json.load(sys.stdin).get("packages", []):
   git -C "$stage/con-leche" fetch --quiet origin
   local new
   if [ "$rev" = master ]; then rev=origin/master; fi
+  fetch_local_rev "$stage/con-leche" "$rev"
   new=$(git -C "$stage/con-leche" rev-parse --verify --quiet "$rev^{commit}") \
     || { rm -rf "$stage"; die "con-leche has no commit $rev"; }
   [ "$new" != "$old" ] || { rm -rf "$stage"; die "con-leche is already pinned at ${new:0:8} on $from"; }
@@ -254,6 +272,7 @@ EOF
     if [ -d "$pk/con-leche" ]; then
       rm -rf "$state/con-leche"
       git -C "$pk/con-leche" fetch --quiet origin
+      fetch_local_rev "$pk/con-leche" "$new"
     else
       mv "$state/con-leche" "$pk/con-leche"
     fi

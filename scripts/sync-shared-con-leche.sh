@@ -101,6 +101,15 @@ else
     echo "sync-shared-con-leche: fetching ${rev:0:8} into $dir"
     git -C "$dir" fetch --quiet origin "$rev" 2>/dev/null || git -C "$dir" fetch --quiet origin
   fi
+  # an unpushed commit (bump-con-leche.sh's fetch_local_rev): from the local
+  # con-leche checkout, $CON_LECHE_LOCAL or `con-leche` beside the main tree
+  if ! git -C "$dir" cat-file -e "$rev^{commit}" 2>/dev/null; then
+    src=${CON_LECHE_LOCAL:-$(dirname "$tree")/con-leche}
+    if git -C "$src" cat-file -e "$rev^{commit}" 2>/dev/null; then
+      echo "sync-shared-con-leche: ${rev:0:8} is not on origin: fetching it from $src (UNPUSHED)"
+      git -C "$dir" fetch --quiet "$src" '+refs/heads/*:refs/remotes/local/*'
+    fi
+  fi
   git -C "$dir" -c advice.detachedHead=false checkout --quiet --detach "$rev"
   echo "sync-shared-con-leche: $dir moved ${cur:0:8} -> ${rev:0:8}"
 fi
