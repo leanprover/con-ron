@@ -83,7 +83,7 @@ pub fn ms_secs(ms: u128) -> String {
     format!("{}.{:03}", ms / 1000, ms % 1000)
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:32-39 ConLeche.CheckError.exitCode
+/// con-leche: ConLeche/Driver/CheckMain.lean:32-41 ConLeche.CheckError.exitCode
 /// The cited three codes, plus the port's own fourth constructor
 /// (`core_types::CheckError::Native`, DESIGN.md §3's ruling of 2026-09-13):
 /// a failure with no con-leche counterpart — a machine-word limit, a width
@@ -256,7 +256,7 @@ pub fn progress_pace(v: &str) -> Result<Pace, String> {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/ParsedC.lean:334-343 declCLabel
-/// con-leche: ConLeche/Driver/CheckMain.lean:47-51 declCName
+/// con-leche: ConLeche/Driver/CheckMain.lean:49-53 declCName
 /// A record's display label, the cited six arms with the names READ BACK out
 /// of the store: a handle is not a name until the store is asked, which is the
 /// one thing every rendering in this crate has to do that con-leche's does not.
@@ -304,11 +304,13 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 /// `checkDeclsIO` is at `justify = none` on this path (`hds` is `rfl`): no
 /// solution is checked against.
 pub trait PhaseObserver {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&mut self) {}
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// The parse is done, the index built: `con-ron: parse done: …`.
     fn parse_done(&mut self, _pers: &PersTier, _ar: &EStore, _fold_records: usize) {}
 
@@ -396,7 +398,8 @@ pub struct Heartbeat {
 /// con-leche: ConLeche/Driver/Run.lean:26-30 beat
 /// The heartbeat's own lines.
 impl Heartbeat {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove driver::new_refines, then delete this line
     /// A heartbeat at `pace`, starting now.
     pub fn new(pace: Pace, t0: Instant) -> Heartbeat {
         Heartbeat {
@@ -453,13 +456,15 @@ impl Heartbeat {
 /// con-leche: ConLeche/Driver/Run.lean:48-52 checkStarts
 /// The heartbeat as an observer of the run.
 impl PhaseObserver for Heartbeat {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// `tIndex`.
     fn index_starts(&mut self) {
         self.t_index = self.now();
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// `con-ron: parse done: …`: the parse and the index are done.  Records
     /// `t_parse`, so the summary can price the parse whatever happens next.
     fn parse_done(&mut self, pers: &PersTier, ar: &EStore, fold_records: usize) {
@@ -555,7 +560,7 @@ impl PhaseObserver for Heartbeat {
 // The verdict lines
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:179-231 verdictG
+/// con-leche: ConLeche/Driver/CheckMain.lean:181-233 verdictG
 /// **The accept line**, `crate::driver::verdict_accept`'s with this
 /// binary's name: `records` is the FILE's declaration-record count — what the
 /// parse produced — and nothing the preparation does moves it.  It is not the
@@ -570,7 +575,7 @@ pub fn verdict_accept(records: u64, mode_tag: &str) -> u8 {
     0
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:179-231 verdictG
+/// con-leche: ConLeche/Driver/CheckMain.lean:181-233 verdictG
 /// The failure line: the error, the declaration it names and its FOLD
 /// position, the mode, the elapsed time.  There is no second pass — the fold's
 /// error carries the position, so the label is read off the record array the

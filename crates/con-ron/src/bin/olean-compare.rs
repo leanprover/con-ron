@@ -47,7 +47,7 @@ use con_ron_core::frontend::olean::view::OLeanLevel;
 use con_ron_core::kernel::core_types::CheckError;
 use con_ron_core::kernel::env as cenv;
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:55-62 Input
+/// con-leche: ConLeche/Driver/CheckMain.lean:57-64 Input
 /// What the command line asked for, the names parsed: a usage error is reported
 /// before anything is read.
 struct OleanRequest {
