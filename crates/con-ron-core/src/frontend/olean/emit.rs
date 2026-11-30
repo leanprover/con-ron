@@ -118,12 +118,12 @@ pub fn emit_one(st: &mut Emit, c: &CEntry) {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-96 Emit.tyStep
-/// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove emit::emit_ty_step_refines, then delete this line
 /// One inductive type of a block's record.
 pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
     match &c.c.kind {
-        CKindF::Induct(np, ni, _, cs, nn, ir, iu, irf) => {
+        CKindF::Induct(np, ni, all, cs, nn, ir, iu, irf) => {
             let cv = emit_cv(st, c);
+            let al = emit_names(st, all);
             let ctors = emit_names(st, cs);
             acc.push(IndTypeRec {
                 cv,
@@ -134,6 +134,7 @@ pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
                 num_indices: *ni,
                 num_nested: *nn,
                 num_params: *np,
+                all: al,
             });
         }
         _ => {}
@@ -169,12 +170,12 @@ pub fn emit_rule_step(st: &mut Emit, acc: &mut Vec<RuleRec>, r: &(NIdx, u64, EId
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Emit.lean:117-127 Emit.recStep
-/// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove emit::emit_rec_step_refines, then delete this line
 /// One recursor of a block's record.
 pub fn emit_rec_step(st: &mut Emit, acc: &mut Vec<IndRecRec>, c: &CEntry) {
     match &c.c.kind {
-        CKindF::Recur(_, np, ni, nmo, nmi, rules, k, iu) => {
+        CKindF::Recur(all, np, ni, nmo, nmi, rules, k, iu) => {
             let cv = emit_cv(st, c);
+            let al = emit_names(st, all);
             let mut rr: Vec<RuleRec> = Vec::with_capacity(rules.len());
             let mut i = 0usize;
             while i < rules.len() {
@@ -190,6 +191,7 @@ pub fn emit_rec_step(st: &mut Emit, acc: &mut Vec<IndRecRec>, c: &CEntry) {
                 num_motives: *nmo,
                 num_params: *np,
                 rules: rr,
+                all: al,
             });
         }
         _ => {}
@@ -197,7 +199,6 @@ pub fn emit_rec_step(st: &mut Emit, acc: &mut Vec<IndRecRec>, c: &CEntry) {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-96 Emit.tyStep
-/// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove emit::ty_named_refines, then delete this line
 /// The step at a constant of the merge, by name.
 pub fn ty_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndTypeRec>, n: &NIdx) {
     match merge::mg_get(mg, n) {
@@ -216,7 +217,6 @@ pub fn ctor_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndCtorRec>, n: &NId
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Emit.lean:117-127 Emit.recStep
-/// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove emit::rec_named_refines, then delete this line
 /// The step at a constant of the merge, by name.
 pub fn rec_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndRecRec>, n: &NIdx) {
     match merge::mg_get(mg, n) {

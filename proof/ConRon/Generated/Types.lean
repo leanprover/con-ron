@@ -1694,7 +1694,7 @@ structure frontend.olean.spec.ModSkel where
   consts : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::frontend::scan_types::HintsRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 300:0-304:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 310:0-314:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.HintsRec where
@@ -2162,7 +2162,7 @@ structure frontend.nat_op_ground.UsedConsts (Self : Type _) where
     arena.handle.NIdx) kernel.core_types.CheckError) × arena.monad.AState)
 
 /-- [con_ron_core::frontend::scan_types::RuleRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 308:0-312:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 318:0-322:1
     Visibility: public -/
 structure frontend.scan_types.RuleRec where
   ctor : Std.U64
@@ -2170,7 +2170,7 @@ structure frontend.scan_types.RuleRec where
   rhs : Std.U64
 
 /-- [con_ron_core::frontend::scan_types::CVRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 292:0-296:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 302:0-306:1
     Visibility: public -/
 structure frontend.scan_types.CVRec where
   «name» : Std.U64
@@ -2178,7 +2178,7 @@ structure frontend.scan_types.CVRec where
   ty : Std.U64
 
 /-- [con_ron_core::frontend::scan_types::IndRecRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 344:0-353:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 358:0-369:1
     Visibility: public -/
 structure frontend.scan_types.IndRecRec where
   cv : frontend.scan_types.CVRec
@@ -2189,9 +2189,10 @@ structure frontend.scan_types.IndRecRec where
   num_motives : Std.U64
   num_params : Std.U64
   rules : alloc.vec.Vec frontend.scan_types.RuleRec
+  all : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::frontend::scan_types::IndCtorRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 333:0-340:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 347:0-354:1
     Visibility: public -/
 structure frontend.scan_types.IndCtorRec where
   cv : frontend.scan_types.CVRec
@@ -2202,7 +2203,7 @@ structure frontend.scan_types.IndCtorRec where
   induct : Option Std.U64
 
 /-- [con_ron_core::frontend::scan_types::IndTypeRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 316:0-325:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 328:0-339:1
     Visibility: public -/
 structure frontend.scan_types.IndTypeRec where
   cv : frontend.scan_types.CVRec
@@ -2213,9 +2214,10 @@ structure frontend.scan_types.IndTypeRec where
   num_indices : Std.U64
   num_nested : Std.U64
   num_params : Std.U64
+  all : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::frontend::scan_types::DeclRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 359:0-366:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 375:0-382:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.DeclRec where
@@ -2243,7 +2245,7 @@ inductive frontend.scan_types.DeclRec where
   frontend.scan_types.DeclRec
 
 /-- [con_ron_core::frontend::scan_types::ExprRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 277:0-288:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 287:0-298:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.ExprRec where
@@ -2259,7 +2261,7 @@ inductive frontend.scan_types.ExprRec where
 | StrVal : alloc.vec.Vec Std.U32 → frontend.scan_types.ExprRec
 
 /-- [con_ron_core::frontend::scan_types::LevelRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 263:0-268:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 273:0-278:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.LevelRec where
@@ -2269,7 +2271,7 @@ inductive frontend.scan_types.LevelRec where
 | Param : Std.U64 → frontend.scan_types.LevelRec
 
 /-- [con_ron_core::frontend::scan_types::NameRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 256:0-259:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 266:0-269:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.NameRec where
@@ -2277,7 +2279,7 @@ inductive frontend.scan_types.NameRec where
 | Num : Std.U64 → Std.U64 → frontend.scan_types.NameRec
 
 /-- [con_ron_core::frontend::scan_types::LineRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 370:0-380:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 386:0-396:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.LineRec where
@@ -2298,7 +2300,7 @@ inductive frontend.scan_types.LineRec where
 | Blank : frontend.scan_types.LineRec
 
 /-- [con_ron_core::frontend::scan_types::ErrTag]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 49:0-70:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 49:0-71:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.ErrTag where
@@ -2316,6 +2318,7 @@ inductive frontend.scan_types.ErrTag where
 | ExpectedBool : frontend.scan_types.ErrTag
 | BadEscape : frontend.scan_types.ErrTag
 | BadUtf8 : frontend.scan_types.ErrTag
+| BadSurrogate : frontend.scan_types.ErrTag
 | BadBinderInfo : frontend.scan_types.ErrTag
 | BadHints : frontend.scan_types.ErrTag
 | BadNatVal : frontend.scan_types.ErrTag
@@ -2324,14 +2327,14 @@ inductive frontend.scan_types.ErrTag where
 | IndexOverflow : frontend.scan_types.ErrTag
 
 /-- [con_ron_core::frontend::scan_types::ScanErr]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 76:0-79:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 77:0-80:1
     Visibility: public -/
 structure frontend.scan_types.ScanErr where
   offset : Std.Usize
   what : frontend.scan_types.ErrTag
 
 /-- [con_ron_core::frontend::scan_types::Key]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 386:0-453:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 402:0-469:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_types.Key where
@@ -2403,7 +2406,7 @@ inductive frontend.scan_types.Key where
 | KValue : frontend.scan_types.Key
 
 /-- [con_ron_core::frontend::scan_fast::LinePayload]
-    Source: 'crates/con-ron-core/src/frontend/scan_fast.rs', lines 3742:0-3749:1
+    Source: 'crates/con-ron-core/src/frontend/scan_fast.rs', lines 3719:0-3726:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_fast.LinePayload where
@@ -2415,7 +2418,7 @@ inductive frontend.scan_fast.LinePayload where
 | Header : frontend.scan_fast.LinePayload
 
 /-- [con_ron_core::frontend::scan_fast::Member]
-    Source: 'crates/con-ron-core/src/frontend/scan_fast.rs', lines 1319:0-1325:1
+    Source: 'crates/con-ron-core/src/frontend/scan_fast.rs', lines 1290:0-1296:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_fast.Member where
@@ -2427,14 +2430,14 @@ inductive frontend.scan_fast.Member where
   frontend.scan_fast.Member
 
 /-- [con_ron_core::frontend::scan_types::IdTable]
-    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 539:0-542:1
+    Source: 'crates/con-ron-core/src/frontend/scan_types.rs', lines 555:0-558:1
     Visibility: public -/
 structure frontend.scan_types.IdTable (T : Type _) where
   dense : alloc.vec.Vec T
   sparse : ron.hashmap.HashMap Std.U64 T
 
 /-- [con_ron_core::frontend::export_c::StateD]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 202:0-207:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 208:0-213:1
     Visibility: public -/
 structure frontend.export_c.StateD where
   names : frontend.scan_types.IdTable arena.handle.NIdx
@@ -2459,7 +2462,7 @@ inductive frontend.export_c.LineErr where
 | Verdict : frontend.types.RecordVerdict → frontend.export_c.LineErr
 
 /-- [con_ron_core::frontend::export_c::ParseResultD]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1936:0-1939:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2164:0-2167:1
     Visibility: public -/
 structure frontend.export_c.ParseResultD where
   decls : alloc.vec.Vec arena.env.IDeclaration
@@ -2471,7 +2474,7 @@ structure frontend.export_c.ParseResultD where
 def frontend.nat_op_ground.DeclUsedConsts := Unit
 
 /-- Trait declaration: [con_ron_core::frontend::export_c::ChunkSource]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2206:0-2213:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2434:0-2441:1
     Visibility: public -/
 structure frontend.export_c.ChunkSource (Self : Type _) where
   next_chunk : Self → Result ((alloc.vec.Vec Std.U8) × Self)

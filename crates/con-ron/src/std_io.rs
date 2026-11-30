@@ -538,7 +538,15 @@ impl CheckerIo for StdIo {
                     CheckError::NotImplemented(_) | CheckError::Native(_) => {
                         eprintln!("con-ron: declined: {} ({})", m, mode_tag(*v))
                     }
-                    CheckError::Invalid(_) => eprintln!("con-ron: invalid: {} ({})", m, mode_tag(*v)),
+                    // con-leche's task #639: a parse-time reject names its
+                    // file and line, as a malformed line does
+                    CheckError::Invalid(_) => eprintln!(
+                        "con-ron: invalid: {}:{}: {} ({})",
+                        render::display_path(&path_of(p)),
+                        line,
+                        m,
+                        mode_tag(*v)
+                    ),
                     CheckError::Internal(_) => {
                         eprintln!("con-ron: {}:{}: {}", render::display_path(&path_of(p)), line, m)
                     }
@@ -634,7 +642,6 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove std_io::hoisted_refines, then delete this line
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -646,13 +653,11 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove std_io::index_starts_refines, then delete this line
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove std_io::parse_done_refines, then delete this line
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;

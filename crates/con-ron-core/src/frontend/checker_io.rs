@@ -214,16 +214,13 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// The heartbeat at `pace` starts, with what the run reads.
     fn read_starts(&self, pace: &Pace, path: &Vec<u32>);
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove checker_io::hoisted_refines, then delete this line
     /// The ground hoist's receipt: the records moved ahead of the pinned `Nat`
     /// operations they ground.
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove checker_io::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&self);
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-    /// con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove checker_io::parse_done_refines, then delete this line
     /// The parse and the index are done: `fold` records, `file` of them the
     /// file's, `synthesised` the prelude's.
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64);
