@@ -75618,3 +75618,70 @@ removed.  One agent, no lanes; the Rust and its extraction were committed before
 
 Left: con-leche's DESIGN.md at b3998526 ends in a stray merge marker (`||||||| 8a61078c3`,
 after the #640 record); not ours to fix.
+
+### Task #191 — con-leche sync 0580a1aa → afdc393f on `renovation`: con-leche's master merged into renovation — fuel-free tier, NOTERM, #638, #639, #640 (2026-11-30, Opus)
+
+Upstream afdc393f is con-leche master b3998526 merged into renovation (its record "Merge of master
+into renovation: fuel-free tier, NOTERM, #639, #640"; 80a103bc4 before it brought #638).  Every
+master change it carries con-ron master had already ported (#187–#190), so the sync is first a merge
+of con-ron master into the sync branch, then renovation's features restated on master's structure,
+as upstream did.  Started with `bump-con-leche.sh start afdc393f --from renovation`; lands on
+`renovation` by hand, as #172–#186.  con-ron master itself is untouched.
+
+**The merge, at one pin.**  `start`'s `update --auto` against 0580a1aa left 461 markers (444
+`CHANGED`, 17 `GONE`): master's changes.  To make the merge's conflicts real ones, master's own
+citations were first moved to afdc393f on a side branch (`t191-master-at-afdc`: master plus one
+commit, `provenance.py update --auto --old b3998526`, 133 markers: renovation's changes), and that
+branch was merged.  74 files conflicted; a script resolved every diff3 hunk that differed only in
+markers and citation line numbers by the side that changed the code (all but 78 hunks), the rest by
+hand:
+* hashes: master's `mix32` form (#638 supersedes renovation's #184 order) in `kernel::expr`, the
+  arena's `der_of_*` and the twin;
+* `IndTypeRec`: `all` (master, #640), then the five optional flags (renovation, #630), upstream's
+  order; the type record's required mask 2039 (`all` required, `isReflexive` optional); the scanner
+  loop carries `al` before the flags; the olean emitter fills `all` and no flags;
+* the twin's `ExportC`: renovation's flag helpers, then master's `allMismatchD`; `validateIndD` runs
+  the flag check, then the `all` check, as upstream; `quot` records: renovation's (form check kept);
+  `checkStructFieldSortsI` stays in StructInstall (renovation's move);
+* Theorem 1: `Walks/Mono.lean` deleted (master); renovation's `Walks/RecEta.lean` and
+  `whnfAppIota_specE` kept; `Stuck`/`DefeqStuck` at master's fuel-free statements with `stuckIrrel`'s
+  mode argument (upstream's monomorphic `stuckIrrel mode r env`);
+* Theorem 2: `Scan/Ind.lean`'s loop equation and claim with `al` and the flags, mask 2039,
+  `Olean/Emit.lean` at the 13-field record, `Abs.lean`'s `absIndTypeRec` with both;
+* Generated files, the link expectations and the pin files: renovation's, regenerated after.
+After the merge 138 markers were left; each was read against its cited diff (20 are the fuel-free
+tier's dropped monad parameter, the rest the resolutions above, already in the merged code) and
+deleted: **461 + 133 → 0**.  Coverage 1237/1285 (48 uncovered, none new; the nine newly uncovered of
+the work order are covered by master's ports or skips), `provenance.py check` and `twin-lines.py
+check` clean.
+
+**Ported after the merge** (Rust: nothing beyond the merge resolutions; one extraction).
+* Theorem 1, `Walks/RecEta.lean` fuel-free: `recEtaTeleP_*`, `recEtaCertP_*`, `stuckIrrelP_eq` are
+  equations at `pureFns .verified eager env` (no `max F` witnesses, no `_mono` merges);
+  `recEtaTele_spec`'s scoping is con-leche's `recEtaTele_WScoped` at a private `pureFns_scoped`
+  (as `Walks/Iota.lean`'s, which is private there; the restated copy keeps it so);
+  `RecEtaE` and the six `StuckE.*` exits are `SimBOp` equations closed by rewriting.  680 → 647 lines.
+  `whnfAppIota_specE` answers at `iotaRec` over `pureFns` (`iotaRecP_*` exits).
+  `BlockTail`/`Positivity`'s renovation lemmas at `pureOps .verified`.
+* Theorem 2: `ExportCInd`'s `IndTypeRec` patterns carry `all`.
+No headline statement change, no new axiom, no `maxHeartbeats` or `grind` limit raised, no
+Lockstep/Prims edit.  Against `renovation`, `proof/ConRon` (without `Generated/`) 106 files,
++5 002/−5 813 (most of it master's #187–#190); after the merge commit, 13 files +135/−200.
+
+**Verdicts.**  `diff-e2e.sh` 829/829 (renovation's binary at the new pin: 816/829, the 13 #639/#640
+fixtures); `diff-olean.sh` 551/560 (the 9 `--schedule` cases not ported, unchanged).
+
+**Measured** (by hand, as #172: `measure` compares with master).  `Init`, `--verified --jobs=1`,
+`perf stat -e instructions:u,cycles:u`, one run each, 57 919 accepted by all three:
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| `renovation` f3f04b0f | 165 570 567 805 | 62 858 233 760 |
+| master 56d3c2f1 | 165 373 407 797 | 62 748 237 673 |
+| this branch | **165 572 508 524** (+0.001 % on `renovation`) | 63 952 285 434 |
+
+Master's −0.12 % is renovation's recursor η (#183, +0.10 %) not being there.
+
+**Links.**  `--follow` moved 7 anchors; of the 11 changed texts, 7 match master's reviewed text and
+were accepted, and README's two con-leche links (`model_exists`, `checkDecls_sound`) and OVERVIEW's
+"the bracket" were re-anchored to the text master's expectations hold.
