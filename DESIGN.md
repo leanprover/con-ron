@@ -75274,3 +75274,63 @@ from the local repository); `land` must wait until that commit is on con-leche's
   (−0.000 %: the Rust only changed comments).
 
 Left: `land` waits for the con-leche commit to reach GitHub.
+
+### Task #190 — con-leche sync d8e621ea → b3998526 on master: a string that is no `String` is a reject (#639), the block's `all` lists are validated (#640) (2026-11-30, Opus)
+
+con-leche master's #639 and #640 (12 commits, the rest is #189's `agent/noterm` merge and its
+DESIGN).  **Both change the executed checker**: master's binary at the new pin differed on 13 e2e
+fixtures, exactly the new upstream ones (`str_*`, `name_lone_surrogate`, `name_invalid_byte`,
+`ind_*_all_*`).  `update --auto`: 78 findings (73 `CHANGED`, 5 `GONE`), 3 doc-only; 75 markers →
+0.  Coverage 1202/1250 as before; the REDUNDANT by-name skip of `ModelIO` (#187's "Left") is
+removed.  One agent, no lanes; the Rust and its extraction were committed before the Lean work.
+
+* **#639, the string decoder.**  `scan_fast::unescape_go` is `unescapeGo` step for step: a raw
+  run up to the next backslash (`run_end`) is decoded by `utf8_decode_onto` (the port's
+  `String.fromUTF8?`, now onto an accumulator: con-leche's `acc ++ s`); a short escape is
+  `esc_char`; a `\u` escape is pushed unless it is a surrogate, and a high surrogate must be
+  followed by `\u` and a low one (the pair is `0x10000 + (u - 0xD800) * 0x400 + (u2 - 0xDC00)`,
+  as upstream); anything else is `BadSurrogate` / `BadEscape` / `BadUtf8`.  `hex4` is
+  arithmetic; `utf8_of`, `hex3`, `REPLACEMENT_CHAR`, `unescape_bytes`, `unescape` are deleted
+  (the decoder no longer collects bytes).  New `ErrTag::BadSurrogate`.  `scan_err_to_check` is
+  `ScanErr.toError` (it cited nothing before): `BadUtf8`/`BadSurrogate` → `Invalid` (exit 1),
+  `IndexOverflow` → `Native` as before, the rest `Internal`; the twin's `scanErrToError` is the
+  same into the arena's `CheckError`, used by `applyFinalLine`/`feedChunk`.  A parse-time
+  invalid prints `con-ron: invalid: FILE:LINE: …` (`std_io`'s `Note::Parse`).  Upstream's
+  specification `naiveUnescape` is cited beside `unescapeGo` on `unescape_go`, as `naiveStr` is
+  on `scan_string`.
+* **#640, `all`.**  `IndTypeRec`/`IndRecRec` carry `all` (the scanner's `KAll` slot keeps its
+  list; the required mask is 2047); `export_c::all_mismatch` (two loops over `check_ty_all` /
+  `check_rec_all`, with `names_eq` and the message helper `show_names`, the `[a, b]` rendering
+  of a name list) runs right after the type names are resolved; the twin's `allMismatchD` is
+  upstream's `allMismatchF` over handles, called from `validateIndD`.  The olean emitter fills
+  `all` (`emit_ty_step`/`emit_rec_step`, `Emit.tyStep`/`recStep`), after `cv` and before the
+  constructors, as upstream.
+* **Theorem 1.**  `Bridge/Frontend/Lines.lean`: `allMismatchD_run` (two `forIn_sim`s through
+  one `allMismatch_loop_run`, with `ListRel.beq_denoteN` — handle-list equality is name-list
+  equality by `denoteN_inj` — and `readNames_bind`), one step in `validateIndD_run'`;
+  `Chunks.lean`'s `feedChunk` unfolding names `ScanErr.toError`; `Olean/EmitRec.lean` one more
+  `names'` step per record.
+* **Theorem 2.**  `Scan/Str.lean`: `hex_val_refines`/`hex4_refines` at `Nat`,
+  `esc_char_refines`, `run_end_refines`, `utf8_decode_onto_spec` (the old loop claim already
+  carried an accumulator), and `unescape_go_loop_refines` by strong induction on the remaining
+  bytes against `unescapeGo` (no validity side condition: both sides push `Char.ofNat` of the
+  same `Nat`); `UnescapeSpec` is restated over `unescape_go` and the relation `UnescRel`.  The
+  utf8_of section (its bit-level encoder lemmas) is gone.  `Scan/WF.lean`: `unescape_go_wf`
+  (each pushed word a scalar value: `hex4_lt`, the pair's range) and `utf8_decode_onto_wf`.
+  `Scan/Ind.lean`: one more loop argument and the 2047 mask.  `ExportC.lean`:
+  `scan_err_to_check_refines` claims the twin's `scanErrToError` kind (`Top.lean`'s two stream
+  error arms follow).  `SpecInd.lean`: `allMismatchD`'s transcription (`checkTyAllD`,
+  `checkRecAllD`, `allStepD`, `allMismatchD_unfold`); `ExportCInd.lean`: `names_eq_refines`,
+  `show_names_refines`, `check_{ty,rec}_all_refines`, the two loops, `all_mismatch_refines`
+  and one `SimLV.bind_lv` step in `validate_ind_d_refines`.  `Olean/Emit.lean`: the `all`
+  field.
+* **Numbers.**  `proof/ConRon` (without `Generated/`) 16 files, +1 393/−946 (`Scan/Str.lean`
+  −480 net, `ExportCInd.lean` +367); Rust 8 files, +502/−276.  No headline statement change,
+  no new axiom, no `maxHeartbeats` raised beyond `unescape_go_loop_refines`' 1 000 000 (its
+  pair arm: eleven nested `if`s on each side, one proof), no Lockstep/Prims edit.  Verdicts:
+  `diff-e2e.sh` 788/788.  `Init`, `--verified --jobs=1`, instructions:u, one run each
+  (`bump-con-leche.sh measure`), 57 919 accepted by both: master b7cdb73e 165 373 740 820,
+  this branch 165 373 413 478 (−0.000 %).
+
+Left: con-leche's DESIGN.md at b3998526 ends in a stray merge marker (`||||||| 8a61078c3`,
+after the #640 record); not ours to fix.

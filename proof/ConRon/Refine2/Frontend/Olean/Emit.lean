@@ -357,11 +357,13 @@ theorem emit_ty_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arra
   rw [emit_ty_step] at h
   have hk := hc.1.kind
   have e : Emit.tyStep (lst, lacc) c' = match c'.c.kind with
-      | .induct np ni _ cs nn ir iu irf =>
+      | .induct np ni all cs nn ir iu irf =>
         let (st, cv) := lst.cv c'
+        let (st, al) := st.names' all
         let (st, cs) := st.names' cs
-        (st, lacc.push { cv, ctors := cs, isRec := ir, isReflexive := irf, isUnsafe := iu,
-                         numIndices := ni, numNested := nn, numParams := np : IndTypeRec })
+        (st, lacc.push { cv, all := al, ctors := cs, isRec := ir, isReflexive := irf,
+                         isUnsafe := iu, numIndices := ni, numNested := nn,
+                         numParams := np : IndTypeRec })
       | _ => (lst, lacc) := rfl
   rw [e]
   generalize c.c.kind = k at h hk
@@ -370,19 +372,22 @@ theorem emit_ty_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arra
     | exact (hk : False).elim
     | (cases Result.ok_injective h; exact ⟨hs, ha⟩)
   case Induct.induct np ni all cs nn ir iu irf np' ni' all' cs' nn' ir' iu' irf' =>
-    obtain ⟨rfl, rfl, -, rfl, rfl, rfl, rfl, rfl⟩ := hk
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hk
     peel h as q1, h1
     obtain ⟨cv, st1⟩ := q1
     obtain ⟨a1, b1⟩ := emit_cv_rel hs hc h1
     peel h as q2, h2
-    obtain ⟨ctors, st2⟩ := q2
+    obtain ⟨al, st2⟩ := q2
     obtain ⟨a2, b2⟩ := emit_names_rel b1 h2
+    peel h as q3, h3
+    obtain ⟨ctors, st3⟩ := q3
+    obtain ⟨a3, b3⟩ := emit_names_rel b2 h3
     peel h as acc1, hacc
     cases Result.ok_injective h
-    refine ⟨b2, acc_push ha hacc ?_⟩
-    show IndTypeRec.mk _ _ _ _ _ _ _ _ = IndTypeRec.mk _ _ _ _ _ _ _ _
-    dsimp only at a1 a2
-    rw [a1, a2]
+    refine ⟨b3, acc_push ha hacc ?_⟩
+    show IndTypeRec.mk _ _ _ _ _ _ _ _ _ = IndTypeRec.mk _ _ _ _ _ _ _ _ _
+    dsimp only at a1 a2 a3
+    rw [a1, a2, a3]
 
 theorem emit_ctor_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Array IndCtorRec}
     (hx : StAcc absIndCtorRec (st, acc) y) {c : frontend.olean.lazy.CEntry}
@@ -484,10 +489,11 @@ theorem emit_rec_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arr
   rw [emit_rec_step] at h
   have hk := hc.1.kind
   have e : Emit.recStep (lst, lacc) c' = match c'.c.kind with
-      | .recur _ np ni nmo nmi rules k iu =>
+      | .recur all np ni nmo nmi rules k iu =>
         let (st, cv) := lst.cv c'
+        let (st, al) := st.names' all
         let (st, rr) := rules.foldl Emit.ruleStep (st, #[])
-        (st, lacc.push { cv, isUnsafe := iu, k, numIndices := ni, numMinors := nmi,
+        (st, lacc.push { cv, all := al, isUnsafe := iu, k, numIndices := ni, numMinors := nmi,
                          numMotives := nmo, numParams := np, rules := rr.toList : IndRecRec })
       | _ => (lst, lacc) := rfl
   rw [e]
@@ -497,21 +503,26 @@ theorem emit_rec_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arr
     | exact (hk : False).elim
     | (cases Result.ok_injective h; exact ⟨hs, ha⟩)
   case Recur.recur all np ni nmo nmi rules kk iu all' np' ni' nmo' nmi' rules' kk' iu' =>
-    obtain ⟨-, rfl, rfl, rfl, rfl, hr, rfl, rfl⟩ := hk
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, hr, rfl, rfl⟩ := hk
     peel h as q1, h1
     obtain ⟨cv, st1⟩ := q1
     obtain ⟨a1, b1⟩ := emit_cv_rel hs hc h1
+    peel h as q0, h0
+    obtain ⟨al, st0⟩ := q0
+    obtain ⟨a0, b0⟩ := emit_names_rel b1 h0
     peel h as q2, h2
     obtain ⟨st2, rr1⟩ := q2
-    obtain ⟨b2, a2⟩ := emit_rec_step_loop_rel rules _ st1 _ (((lst.cv c').1, #[])) 0#usize rules' _
-      ⟨b1, rfl⟩ hr rfl h2
+    obtain ⟨b2, a2⟩ := emit_rec_step_loop_rel rules _ st0 _
+      ((((lst.cv c').1.names' _).1, #[])) 0#usize rules' _
+      ⟨b0, rfl⟩ hr rfl h2
     peel h as acc1, hacc
     cases Result.ok_injective h
     refine ⟨b2, acc_push ha hacc ?_⟩
-    dsimp only at a1 a2
-    show IndRecRec.mk _ _ _ _ _ _ _ _ = IndRecRec.mk _ _ _ _ _ _ _ _
-    rw [a1]
-    exact congrArg _ a2
+    dsimp only at a1 a2 a0
+    show IndRecRec.mk _ _ _ _ _ _ _ _ _ = IndRecRec.mk _ _ _ _ _ _ _ _ _
+    rw [a1, a0]
+    simp only [absRuleRecs] at a2 ⊢
+    rw [a2]
 
 /-! ## By name: the merge's constants -/
 

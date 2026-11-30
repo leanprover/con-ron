@@ -77,7 +77,7 @@ pub fn mk_n_step(pers: &PersTier, ar: &mut EStore, p: NIdx, s: Vec<u32>) -> Resu
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:42-43 mkN
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:278-280 quotNames
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:280-282 quotNames
 /// The reader's known handles, interned once, before any file is read.
 pub fn olean_pins(pers: &PersTier, ar: &mut EStore) -> Result<OleanPins, CheckError> {
     let anon = match ar.intern_name(pers, NNodeView::Anonymous) {

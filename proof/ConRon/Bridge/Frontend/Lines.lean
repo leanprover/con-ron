@@ -1494,6 +1494,161 @@ macro "vind_rec_tail" : tactic => `(tactic| (
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok hstep
       exact ⟨rfl, _, rfl, rfl, VInv.nil⟩))
 
+/-- con-leche: none — two handle lists that denote are equal exactly when their
+denotations are: `denoteN` is a function one way, `denoteN_inj` the other. -/
+theorem ListRel.beq_denoteN {st : NStore} (hw : NStoreWF st) :
+    ∀ {hs : List NIdx} {ns : List ConLeche.Name},
+      ListRel (fun h n => denoteN st h = some n) hs ns →
+      ∀ {hs' : List NIdx} {ns' : List ConLeche.Name},
+        ListRel (fun h n => denoteN st h = some n) hs' ns' →
+        (hs == hs') = (ns == ns') := by
+  intro hs ns hr
+  induction hr with
+  | nil => intro hs' ns' hr'; cases hr' <;> rfl
+  | @cons x y xs ys hxy _ ih =>
+    intro hs' ns' hr'
+    cases hr' with
+    | nil => rfl
+    | @cons x' y' xs' ys' hxy' hr'' =>
+      simp only [List.cons_beq_cons, ih hr'']
+      congr 1
+      apply Bool.eq_iff_iff.mpr
+      simp only [beq_iff_eq]
+      constructor
+      · rintro rfl; exact Option.some.inj (hxy.symm.trans hxy')
+      · rintro rfl; exact denoteN_inj hw hxy hxy'
+
+/-- con-leche: none — a list readback for a message moves nothing. -/
+theorem readNames_bind {α : Type} {hs : List NIdx} {f : List ConLeche.Name → AM α}
+    {s : AState} {p : α × AState} (hrun : (readNames hs >>= f) s = .ok p) :
+    ∃ x, f x s = .ok p := by
+  obtain ⟨x, s₁, h1, h2⟩ := AM.bind_ok hrun
+  obtain ⟨rfl, -⟩ := AM.of_run (P := fun t => t = s) rfl h1 (readNames_spec s hs)
+  exact ⟨x, h2⟩
+
+/-- con-leche: ConLeche/Frontend/ExportC.lean:236-256 allMismatchF — one loop
+of `allMismatchD` against con-leche's: a record's `all`, resolved, against the
+block's type names (`ListRel.beq_denoteN`); the message's reads move nothing. -/
+theorem allMismatch_loop_run {s : AState} (hok : StateOK s) {sd : StateD}
+    {sc : ConLeche.Frontend.StateD} (hrel : StateDRel s.store sd sc)
+    {tyNames : List NIdx} {tyNamesC : List ConLeche.Name}
+    (htyR : ListRel (fun h n => denoteN s.store.ns h = some n) tyNames tyNamesC)
+    {ρ : Type} (all : ρ → List Nat) (name : ρ → Nat) (pre : String)
+    {xs : List ρ} {b : MProd (Option (Option String)) PUnit} {s' : AState}
+    (hloop : (forIn (m := AM) xs (⟨none, PUnit.unit⟩ : MProd (Option (Option String)) PUnit)
+      (fun t r =>
+        have _r := r.snd
+        do
+        let an ← List.mapM sd.name (all t)
+        if (an == tyNames) = true then do
+            pure PUnit.unit
+            pure (ForInStep.yield ⟨none, PUnit.unit⟩)
+          else do
+            let n ← sd.name (name t)
+            let n ← readName n
+            let a ← readNames an
+            let ts ← readNames tyNames
+            pure (ForInStep.done ⟨some (some (toString pre ++ toString n ++ toString " lists " ++
+              toString a ++ toString " in its all field; the block's types are " ++
+              toString ts)), PUnit.unit⟩)) : AM _) s = .ok (b, s')) :
+    s' = s ∧ ∃ c : Option (Option String) × Unit,
+      forIn (m := Except String) xs ((none, ()) : Option (Option String) × Unit) (fun t _ => do
+        let an ← List.mapM (ConLeche.Frontend.StateD.name sc) (all t)
+        if (an == tyNamesC) = true then pure (ForInStep.yield (none, ()))
+          else do
+            let n ← ConLeche.Frontend.StateD.name sc (name t)
+            pure (ForInStep.done (some (some (toString pre ++ toString n ++ toString " lists " ++
+              toString an ++ toString " in its all field; the block's types are " ++
+              toString tyNamesC)), ()))) = .ok c ∧
+      ((b.1 = none ∧ c.1 = none) ∨ (∃ m m', b.1 = some (some m) ∧ c.1 = some (some m'))) := by
+  have hnw : NStoreWF s.store.ns := nsWF_of_StateOK hok
+  obtain ⟨c, hc, hs, hR⟩ := forIn_sim
+    (P := fun (a b : ρ) => a = b)
+    (g := fun t (_ : Option (Option String) × Unit) => (do
+        let an ← List.mapM (ConLeche.Frontend.StateD.name sc) (all t)
+        if (an == tyNamesC) = true then pure (ForInStep.yield (none, ()))
+          else do
+            let n ← ConLeche.Frontend.StateD.name sc (name t)
+            pure (ForInStep.done (some (some (toString pre ++ toString n ++ toString " lists " ++
+              toString an ++ toString " in its all field; the block's types are " ++
+              toString tyNamesC)), ())) : Except String _))
+    (R := fun (b : MProd (Option (Option String)) PUnit) (c : Option (Option String) × Unit) =>
+      (b.1 = none ∧ c.1 = none) ∨ (∃ m m', b.1 = some (some m) ∧ c.1 = some (some m')))
+    (fun t t' b c s0 r ht _ hstep => by
+      subst ht
+      obtain ⟨an, s₁, h1, hst⟩ := AM.bind_ok hstep
+      clear hstep
+      obtain ⟨hs1, anC, hanC, hanR⟩ := mapM_sim
+        (P := fun h n => denoteN s.store.ns h = some n)
+        (g := ConLeche.Frontend.StateD.name sc)
+        (fun i b s0' h => StateD_name_run hrel h) (all t) h1
+      subst hs1
+      simp only [hanC, except_ok_bind]
+      rw [ListRel.beq_denoteN hnw hanR htyR] at hst
+      by_cases he : (anC == tyNamesC) = true
+      · rw [ite_eq_left he] at hst; rw [ite_eq_left he]
+        obtain ⟨rfl, rfl⟩ := AM.pure_ok hst
+        exact ⟨rfl, _, rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · rw [ite_eq_right he] at hst; rw [ite_eq_right he]
+        obtain ⟨n, s₂, h2, hstep⟩ := AM.bind_ok hst
+        obtain ⟨hs2, nC, hnC, -⟩ := StateD_name_run hrel h2
+        subst hs2
+        obtain ⟨x1, hstep⟩ := readName_bind hstep
+        obtain ⟨x2, hstep⟩ := readNames_bind hstep
+        obtain ⟨x3, hstep⟩ := readNames_bind hstep
+        obtain ⟨rfl, rfl⟩ := AM.pure_ok hstep
+        refine ⟨rfl, .done (some (some (toString pre ++ toString nC ++ toString " lists " ++
+          toString anC ++ toString " in its all field; the block's types are " ++
+          toString tyNamesC)), ()), ?_, Or.inr ⟨_, _, rfl, rfl⟩⟩
+        simp only [hnC, except_ok_bind]
+        rfl)
+    (ListRel.refl_eq xs) (b := ⟨none, PUnit.unit⟩) (c := (none, ())) (Or.inl ⟨rfl, rfl⟩) hloop
+  exact ⟨hs, c, hc, hR⟩
+
+/-- con-leche: ConLeche/Frontend/ExportC.lean:236-256 allMismatchF — the
+block's `all` check, against con-leche's: both find a mismatch or neither
+does (the messages name handles on one side and names on the other).  Every
+step is read-only, so the frame is `s' = s`. -/
+theorem allMismatchD_run {s s' : AState} (hok : StateOK s) {sd : StateD}
+    {sc : ConLeche.Frontend.StateD} (hrel : StateDRel s.store sd sc)
+    {tyNames : List NIdx} {tyNamesC : List ConLeche.Name}
+    (htyR : ListRel (fun h n => denoteN s.store.ns h = some n) tyNames tyNamesC)
+    {tys : List ConLeche.Frontend.IndTypeRec} {rcs : List ConLeche.Frontend.IndRecRec}
+    {x : Option String}
+    (hrun : allMismatchD sd tyNames tys rcs s = .ok (x, s')) :
+    s' = s ∧ ∃ y, ConLeche.Frontend.allMismatchF sc.name tyNamesC tys rcs = .ok y ∧
+      x.isSome = y.isSome := by
+  rw [allMismatchD] at hrun
+  rw [ConLeche.Frontend.allMismatchF]
+  obtain ⟨r, s₁, h1, hrun1⟩ := AM.bind_ok hrun
+  clear hrun
+  obtain ⟨hs1, c, hc, hR⟩ := allMismatch_loop_run hok hrel htyR
+    (fun t : ConLeche.Frontend.IndTypeRec => t.all) (fun t => t.cv.name) "inductive type " h1
+  subst hs1
+  dsimp only at hrun1
+  simp only [hc, except_ok_bind]
+  rcases hR with ⟨hr, hc1⟩ | ⟨m, m', hr, hc1⟩
+  rotate_left
+  · rw [hr] at hrun1; rw [hc1]
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun1
+    exact ⟨rfl, _, rfl, rfl⟩
+  rw [hr] at hrun1; rw [hc1]
+  simp only [pure_bind] at hrun1 ⊢
+  obtain ⟨r2, s₂, h2, hrun2⟩ := AM.bind_ok hrun1
+  clear hrun1
+  obtain ⟨hs2, c2, hc2, hR2⟩ := allMismatch_loop_run hok hrel htyR
+    (fun t : ConLeche.Frontend.IndRecRec => t.all) (fun t => t.cv.name) "recursor " h2
+  subst hs2
+  simp only [hc2, except_ok_bind]
+  rcases hR2 with ⟨hr2, hc3⟩ | ⟨m, m', hr2, hc3⟩
+  · rw [hr2] at hrun2; rw [hc3]
+    simp only at hrun2 ⊢
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun2
+    exact ⟨rfl, _, rfl, rfl⟩
+  · rw [hr2] at hrun2; rw [hc3]
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun2
+    exact ⟨rfl, _, rfl, rfl⟩
+
 /-- con-leche: ConLeche/Frontend/ExportC.lean:412-413 validateIndD — the half
 of an `inductive` record's processing that READS: the block's redundant fields
 against its own declarations.  A `.inl` answer is a verdict and the record is
@@ -1539,6 +1694,28 @@ theorem validateIndD_run' {s s' : AState} (hok : StateOK s) {sd : StateD}
     (g := fun t => ConLeche.Frontend.StateD.name sc t.cv.name)
     (fun t b s0' h => StateD_name_run hrel h) tys h1
   subst s₁
+  simp only [htyC, except_ok_bind]
+  obtain ⟨am, s₁, h1, hrunA⟩ := AM.bind_ok hrun
+  clear hrun
+  obtain ⟨hs1, amC, hamC, hamR⟩ := allMismatchD_run hok hrel htyR h1
+  subst s₁
+  have hrun := hrunA
+  clear hrunA
+  simp only [hamC, except_ok_bind]
+  cases am with
+  | some e =>
+    obtain ⟨e', rfl⟩ : ∃ e', amC = some e' := by
+      cases amC with
+      | none => exact absurd hamR (by simp)
+      | some e' => exact ⟨e', rfl⟩
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
+    exact ⟨rfl, _, rfl, trivial⟩
+  | none =>
+  obtain rfl : amC = none := by
+    cases amC with
+    | none => rfl
+    | some _ => exact absurd hamR (by simp)
+  simp only [] at hrun ⊢
   obtain ⟨tyTypes, s₁, h1, hrun⟩ := AM.bind_ok hrun
   obtain ⟨hs1, tyTypesC, httC, httR⟩ := mapM_sim
     (P := fun h e => denoteE s.store h = some e)
@@ -1562,7 +1739,7 @@ theorem validateIndD_run' {s s' : AState} (hok : StateOK s) {sd : StateD}
     (g := fun c => ConLeche.Frontend.StateD.name sc c.cv.name)
     (fun t b s0' h => StateD_name_run hrel h) cts h1
   subst s₁
-  simp only [htyC, httC, hlsC, hcnC, except_ok_bind]
+  simp only [httC, hlsC, hcnC, except_ok_bind]
   have hflat := ListRel.flatten hlsR
   have hnd := ListRel.nodup_iff_denoteN hnw hflat
   have hlen := ListRel.length_eq hflat

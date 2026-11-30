@@ -190,6 +190,8 @@ theorem validateIndD_unfold (st : StateD) (tys : List IndTypeRec) (cts : List In
       unless nPs.all (· == nPd) do
         return .inl (.declined "inductive block whose type records disagree on numParams")
       let tyNames ← tys.mapM fun t => st.name t.cv.name
+      if let some e ← allMismatchD st tyNames tys rcs then
+        return .inl (.invalid e)
       let tyTypes ← tys.mapM fun t => getDeclD st t.cv.type
       let listed ← tys.mapM fun t => t.ctors.mapM st.name
       let ctorNames ← cts.mapM fun c => st.name c.cv.name
@@ -265,5 +267,65 @@ theorem recStepD_eq (st : StateD) (fuel : Nat) (tyNames : List NIdx) (tyTypes : 
   split
   all_goals simp only [bind_assoc, pure_bind]
   exact bind_congr fun x => by rcases x with ⟨_ | _, _⟩ <;> rfl
+
+/-- `allMismatchD`'s first loop body at one type record, as a check: its
+`all`, resolved, against the block's type names; the message on a mismatch. -/
+def checkTyAllD (st : StateD) (tyNames : List NIdx) (t : IndTypeRec) :
+    AM (Option String) := do
+  let an ← List.mapM st.name t.all
+  if (an == tyNames) = true then pure none
+  else do
+    let n ← st.name t.cv.name
+    let n ← readName n
+    let a ← readNames an
+    let ts ← readNames tyNames
+    pure (some (toString "inductive type " ++ toString n ++ toString " lists " ++
+      toString a ++ toString " in its all field; the block's types are " ++ toString ts))
+
+/-- The second loop's body at one recursor record, as `checkTyAllD`. -/
+def checkRecAllD (st : StateD) (tyNames : List NIdx) (r : IndRecRec) :
+    AM (Option String) := do
+  let an ← List.mapM st.name r.all
+  if (an == tyNames) = true then pure none
+  else do
+    let n ← st.name r.cv.name
+    let n ← readName n
+    let a ← readNames an
+    let ts ← readNames tyNames
+    pure (some (toString "recursor " ++ toString n ++ toString " lists " ++
+      toString a ++ toString " in its all field; the block's types are " ++ toString ts))
+
+/-- A check as a loop step: a message stops the loop with it. -/
+def allStepD (c : AM (Option String)) :
+    AM (ForInStep (MProd (Option (Option String)) PUnit)) := do
+  match ← c with
+  | some m => pure (.done ⟨some (some m), PUnit.unit⟩)
+  | none => pure (.yield ⟨none, PUnit.unit⟩)
+
+/-- `allMismatchD`'s first loop, `for t in tys`. -/
+def allMismatchTysD (st : StateD) (tyNames : List NIdx) (tys : List IndTypeRec) :
+    AM (MProd (Option (Option String)) PUnit) :=
+  forIn tys ⟨none, PUnit.unit⟩ fun t _ => allStepD (checkTyAllD st tyNames t)
+
+/-- `allMismatchD`'s second loop, `for r in rcs`. -/
+def allMismatchRecsD (st : StateD) (tyNames : List NIdx) (rcs : List IndRecRec) :
+    AM (MProd (Option (Option String)) PUnit) :=
+  forIn rcs ⟨none, PUnit.unit⟩ fun r _ => allStepD (checkRecAllD st tyNames r)
+
+/-- **`allMismatchD` IS its transcription composed.** -/
+theorem allMismatchD_unfold (st : StateD) (tyNames : List NIdx) (tys : List IndTypeRec)
+    (rcs : List IndRecRec) :
+    allMismatchD st tyNames tys rcs = (do
+      let r ← allMismatchTysD st tyNames tys
+      match r.1 with
+      | none =>
+        let r2 ← allMismatchRecsD st tyNames rcs
+        match r2.1 with
+        | none => pure none
+        | some a => pure a
+      | some a => pure a) := by
+  unfold allMismatchD allMismatchTysD allMismatchRecsD allStepD checkTyAllD checkRecAllD
+  simp only [bind_assoc, pure_bind, ite_bind']
+  congr 1
 
 end ConRon.Refine2.Frontend

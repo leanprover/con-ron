@@ -223,14 +223,15 @@ theorem EmitRel.tyStep {st : EStore} {em : Emit} {emC : ConLeche.Frontend.Olean.
   · rename_i np ni al cs nn ir iu irf hk1
     rw [hk1] at hk
     simp only [CKindF.mapM] at hk
-    obtain ⟨as, -, hk⟩ := bind_some_left hk
+    obtain ⟨as, has, hk⟩ := bind_some_left hk
     obtain ⟨cs', hcs, hk⟩ := bind_some_left hk
     simp only [pure, Option.some.injEq] at hk
     rw [← hk]
-    obtain ⟨h2, e2⟩ := h1.names' (listRel_of_mapM hcs)
+    obtain ⟨h2a, e2a⟩ := h1.names' (listRel_of_mapM has)
+    obtain ⟨h2, e2⟩ := h2a.names' (listRel_of_mapM hcs)
     exact ⟨h2, by
       show acc.push _ = acc.push _
-      simp only [e1, e2]⟩
+      simp only [e1, e2, e2a]⟩
   · rename_i hne
     have : ∀ np ni all cs nn ir iu irf, z.kind ≠ CKindF.induct np ni all cs nn ir iu irf := by
       intro np ni all cs nn ir iu irf hz
@@ -326,14 +327,15 @@ theorem EmitRel.recStep {st : EStore} {em : Emit} {emC : ConLeche.Frontend.Olean
   · rename_i al np ni nmo nmi rules kk iu hk1
     rw [hk1] at hk
     simp only [CKindF.mapM] at hk
-    obtain ⟨as, -, hk⟩ := bind_some_left hk
+    obtain ⟨as, has, hk⟩ := bind_some_left hk
     obtain ⟨rs, hrs, hk⟩ := bind_some_left hk
     simp only [pure, Option.some.injEq] at hk
     rw [← hk]
-    obtain ⟨h2, e2⟩ := rules_fold rules hrs _ _ #[] h1
+    obtain ⟨h2a, e2a⟩ := h1.names' (listRel_of_mapM has)
+    obtain ⟨h2, e2⟩ := rules_fold rules hrs _ _ #[] h2a
     exact ⟨h2, by
       show acc.push _ = acc.push _
-      simp only [e1, e2]⟩
+      simp only [e1, e2, e2a]⟩
   · rename_i hne
     have : ∀ al np ni nmo nmi rules kk iu, z.kind ≠ CKindF.recur al np ni nmo nmi rules kk iu := by
       intro al np ni nmo nmi rules kk iu hz

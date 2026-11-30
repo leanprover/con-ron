@@ -95,7 +95,7 @@ P2d retires it.  `Arena/Core.lean` and every twin below it already branch on
 representation-free types rather than copying them), and two spellings of one
 two-constructor enum in one import closure is one too many. -/
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:32-39 ConLeche.CheckError.exitCode
+/-- con-leche: ConLeche/Driver/CheckMain.lean:32-41 ConLeche.CheckError.exitCode
 The exit code of each error kind.  1 rejected, 2 declined, 3 error; 0 is
 the accept and has no error to map.  The 1/2 distinction is con-leche's
 and is load-bearing: a reject is a verdict about the input, a decline a
@@ -109,7 +109,7 @@ def CheckError.exitCode : CheckError → UInt8
   | .internal _ => 3
   | .native _ => 3
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:32-39 ConLeche.CheckError.exitCode
+/-- con-leche: ConLeche/Driver/CheckMain.lean:32-41 ConLeche.CheckError.exitCode
 The message a failing run prints, beside the code above.  con-leche builds
 it from the error's own `ToString`; the arena's is the same three words in
 front of the same payload, plus its own for `native`. -/
@@ -139,7 +139,7 @@ materialises as one buffer.  It is
 driver reads as con-leche's does. -/
 def chunkSize : USize := Frontend.chunkSize
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
 **THE SEAM** (DESIGN.md §8.4): the whole checker, from the input's chunks
 to the verdict.
 
@@ -173,7 +173,7 @@ def runPipelineHead :
   | .error e => pure (.error e)
   | .ok pre => pure (.ok (pre, ← Frontend.StateD.init))
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
 con-leche's `checkMainG` runs its check at `justify = none` (`checkDeclsIO … J rfl`) and
 its verdict with `who = ""` on this path: neither is a parameter here.
 The pipeline AFTER the parse: `preparePrelude`, then **the check**: the
@@ -304,7 +304,7 @@ partial def readFold (h : IO.FS.Handle)
     | .ok (.ok (st, carry, lineNo, total), s) =>
       readFold h st carry lineNo total (chunks + 1) s
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
 **THE SEAM, DRIVEN FROM A HANDLE**: `runPipelineHead`, then `readFold` in
 place of the pure seam's `parseChunksGo`, then `runPipelineTail` — the same
 three steps `runPipeline` runs, with the input never held whole.  The chunk
@@ -383,7 +383,7 @@ The binary's file operations, opaque to the logic. -/
 @[implemented_by stdFsImpl]
 opaque stdFs : Frontend.Olean.OleanFs
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:87-98 readInputG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:89-100 readInputG
 **The seam on the `.olean` path**: the head of the pipeline, the reader in place of
 the chunks' fold, then the tail as the binary runs it on this path: the preparation
 with what a record mentions read off the load (`OleanRead.usedOf`), the pins, and the
@@ -412,7 +412,7 @@ def oleanPipeline (sp : List System.FilePath) (roots : Array Name) (constants : 
       | .error (e, n) => pure (.error (atDecl e n))
       | .ok _ => pure (.ok records)
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
 The driver on the `.olean` path. -/
 def checkMainOlean (sp : List System.FilePath) (roots : Array Name) (constants : Option (Array Name))
     (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) : IO UInt8 := do
@@ -623,7 +623,7 @@ con-leche prints it.  The Rust driver's `render::display_path`. -/
 def displayPath (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:233-385 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
 The driver, which `main` calls in process: read the chunks, run the seam,
 print the verdict.  Every VERDICT line names the mode — a `--trusted` run,
 the unverified lane, must never be mistaken for a `--verified` one in a
@@ -697,7 +697,7 @@ def checkStreamJ (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolu
   | .ok (.error e, s₁) => .ok (.error e, s₁)
   | .error e => .error e
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:154-177 checkOleansG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:156-179 checkOleansG
 **An `--olean` check phase that keeps its index**: `checkOleans` at the solution `J`. -/
 def checkOleansJ (fs : Frontend.Olean.OleanFs) (pk : Frontend.Olean.OleanPins)
     (sp : ConLeche.Frontend.Olean.Roots) (values : Array Frontend.Olean.ModRef) (mode : CheckMode)
