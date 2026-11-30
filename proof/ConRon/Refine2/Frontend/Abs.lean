@@ -165,6 +165,7 @@ def absErrTag : frontend.scan_types.ErrTag → Option ConLeche.Frontend.ErrTag
   | .ExpectedBool => some .expectedBool
   | .BadEscape => some .badEscape
   | .BadUtf8 => some .badUtf8
+  | .BadSurrogate => some .badSurrogate
   | .BadBinderInfo => some .badBinderInfo
   | .BadHints => some .badHints
   | .BadNatVal => some .badNatVal
@@ -352,7 +353,7 @@ def absIndTypeRec (t : frontend.scan_types.IndTypeRec) : ConLeche.Frontend.IndTy
   { cv := absCVRec t.cv, ctors := absU64s t.ctors, isRec := t.is_rec,
     isReflexive := t.is_reflexive, isUnsafe := t.is_unsafe,
     numIndices := absU64 t.num_indices, numNested := absU64 t.num_nested,
-    numParams := absU64 t.num_params }
+    numParams := absU64 t.num_params, all := absU64s t.all }
 
 def absIndTypeRecs (v : alloc.vec.Vec frontend.scan_types.IndTypeRec) :
     List ConLeche.Frontend.IndTypeRec :=
@@ -379,7 +380,7 @@ def absIndRecRec (r : frontend.scan_types.IndRecRec) : ConLeche.Frontend.IndRecR
   { cv := absCVRec r.cv, isUnsafe := r.is_unsafe, k := r.k,
     numIndices := absU64 r.num_indices, numMinors := absU64 r.num_minors,
     numMotives := absU64 r.num_motives, numParams := absU64 r.num_params,
-    rules := absRuleRecs r.rules }
+    rules := absRuleRecs r.rules, all := absU64s r.all }
 
 def absIndRecRecs (v : alloc.vec.Vec frontend.scan_types.IndRecRec) :
     List ConLeche.Frontend.IndRecRec :=

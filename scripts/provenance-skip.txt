@@ -301,7 +301,6 @@ ConLeche/Cached/IndPositivity.lean enterRA The child step of `replaceAppsXP`; as
 # Task #139, con-leche sync to 7cb7a45c
 # ---------------------------------------------------------------------------
 
-ConLeche/Frontend/CheckerIO.lean ModelIO Lean's IO seam for its own driver theorem; the Rust driver is unverified, OVERVIEW §8.2
 ConLeche/Frontend/CheckerIO.lean FS Lean's IO seam for its own driver theorem; the Rust driver is unverified, OVERVIEW §8.2
 ConLeche/Frontend/CheckerIO.lean FS.file Lean's IO seam for its own driver theorem; the Rust driver is unverified, OVERVIEW §8.2
 ConLeche/Frontend/CheckerIO.lean ModelIO.answer Lean's IO seam for its own driver theorem; the Rust driver is unverified, OVERVIEW §8.2

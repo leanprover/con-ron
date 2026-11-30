@@ -12,7 +12,7 @@
 //! | exit | verdict | meaning |
 //! |---|---|---|
 //! | 0 | `accepted N declarations` | every declaration checked; `N` counts the file's declaration records |
-//! | 1 | `rejected` | a declaration is invalid |
+//! | 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text |
 //! | 2 | `declined` | the checker positively detected a feature it does not support, and says which |
 //! | 3 | error | bad usage, malformed input, or an internal failure of unclear cause |
 
