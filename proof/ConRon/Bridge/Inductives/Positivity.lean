@@ -2047,7 +2047,7 @@ variable {env : Env} {fe : IFEnv}
 
 /-- con-leche: ConLeche/Kernel/Inductives/Positivity.lean:791-801 nestFrameSorts
 **A container frame's field bound**, against
-`nestFrameSorts (fueledOpsM .verified) env sortP hi`, pairwise to the shorter list:
+`nestFrameSorts (pureOps .verified) env sortP hi`, pairwise to the shorter list:
 each walked telescope opened at `hi` (scoped there, as `nestCtors_spec` answers
 it), its fields' sorts by `checkStructFieldSortsI_specF`. -/
 theorem nestFrameSorts_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
@@ -2059,7 +2059,7 @@ theorem nestFrameSorts_specF (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
       (fun st => denoteL st.ls sort = some sortP ∧ dCtors st cs = some csP ∧
         os.mapM (dOut st) = some osP)
       (Arena.nestFrameSorts .verified fe sort hi cs os) (fun _ _ _ => True)
-      (ConLeche.nestFrameSorts (fueledOpsM .verified) env sortP hi csP osP) := by
+      (ConLeche.nestFrameSorts (pureOps .verified) env sortP hi csP osP) := by
   intro cs
   induction cs with
   | nil =>

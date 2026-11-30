@@ -254,7 +254,7 @@ theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
         vargs vargs.size
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimOOp (fun F => ConLeche.iotaRecFueled .verified eager env F d E) d
+        SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d E) d
           s'.store r; ⊤⦄ := by
   have hwf := hok.state.wf
   have hsz : vargs.size = E.getAppArgs.length := by
@@ -281,8 +281,8 @@ theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
         have hlenlps := denoteNList_len hlps
         by_cases hne : vargs.size ≠ mI + 1
         · rw [ite_eq_left hne]
-          refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none (F := 0)
-            (iotaRecFueled_guard hE1 hfind (by
+          refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none
+            (iotaRecP_guard hE1 hfind (by
               intro hg; apply hne; rw [hsz, hg.1]))⟩
         · rw [ite_eq_right hne]
           have hmI : vargs.size = mI + 1 := by simpa using hne
@@ -294,8 +294,8 @@ theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
           dsimp only
           by_cases hlv : ls.length ≠ icv.levelParams.length
           · rw [ite_eq_left hlv]
-            refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none (F := 0)
-              (iotaRecFueled_guard hE1 hfind (by
+            refine triple_pure_at ⟨hok, Ext.refl _, rfl, simOOp_none
+              (iotaRecP_guard hE1 hfind (by
                 intro hg; apply hlv; rw [hg.2.1, hlenlps]))⟩
           · rw [ite_eq_right hlv]
             have h := iotaRecAt_spec henv hsim s₀ d c us icv mI rP isK rules vargs
@@ -306,7 +306,7 @@ theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
       next hnd =>
         have hnr := env_not_rec_of_index hok hcn (fun v mI rP k rs h => hnd v mI rP k rs h)
         exact triple_pure_at ⟨hok, Ext.refl _, rfl,
-          simOOp_none (F := 0) (iotaRecFueled_norec hE1 hnr)⟩
+          simOOp_none (iotaRecP_norec hE1 hnr)⟩
   · rw [ite_eq_right htc]
     have hnc : ∀ c us, E.getAppFn ≠ .const c us := by
       obtain ⟨w, hw'⟩ := denoteE_view hdh
@@ -316,7 +316,7 @@ theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
       intro c us hcu
       exact h1 c us hcu
     exact triple_pure_at ⟨hok, Ext.refl _, rfl,
-      simOOp_none (F := 0) (iotaRecFueled_nohead hnc)⟩
+      simOOp_none (iotaRecP_nohead hnc)⟩
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1133-1167 whnfAppI
 con-leche: ConLeche/Verify/BetaSpine.lean:224 iotaRec_head_not_const —

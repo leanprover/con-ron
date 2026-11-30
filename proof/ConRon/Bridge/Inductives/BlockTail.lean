@@ -400,7 +400,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   -- the declared feature flags
   obtain ⟨u0, sF, h01, h02⟩ := AM.bind_ok hrun
   obtain ⟨cF, hFF⟩ : CoreStep env₁ q.env1 s sF ∧
-      FOk (ConLeche.ofExcept (m := FueledM) (ConLeche.blockFlagsCheck pP (ConLeche.blockIsRec pP) clsP
+      FOk (ConLeche.ofExcept (m := CheckM) (ConLeche.blockFlagsCheck pP (ConLeche.blockIsRec pP) clsP
         fun n => (env₁.findTable? n).isSome)) () := by
     unfold Arena.checkBlockFlags at h01
     cases hf : q.p.flags with
@@ -426,7 +426,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
   -- the field bound at a bounded proposition
   obtain ⟨u00, sB, h03, h04⟩ := AM.bind_ok h02
   obtain ⟨cB, hFB⟩ : CoreStep env₁ q.env1 sF sB ∧
-      FOk (ConLeche.checkBlockBound (fueledOpsM .verified) env₁ pP) () := by
+      FOk (ConLeche.checkBlockBound (pureOps .verified) env₁ pP) () := by
     have hbp := BlockShape.boundedProp_spec hsh
     unfold Arena.checkBlockBound at h03
     unfold ConLeche.checkBlockBound
@@ -514,7 +514,7 @@ theorem checkBlockTail_of (hk : CoreSpec Arena.checkFuel)
     dRecOut_ext.list (show Ext s₃.store s₅.store by rw [hs5]; exact x4) _ _ hout
   have hnr := BlockShape.noRules_spec (dShape_ext x05 _ _ hsh)
   obtain ⟨c6, hFS⟩ : CoreStep (ConLeche.consBlockRecsT pP 0 outP env₂) _ s₅ s₆ ∧
-      FOk (ConLeche.streamRecsCheck (fueledOpsM .verified)
+      FOk (ConLeche.streamRecsCheck (pureOps .verified)
         (mkFEnv (ConLeche.consBlockRecsT pP 0 outP env₂)) pP.recs (pP.ruleOut outP)) () := by
     unfold ConLeche.BlockShape.ruleOut
     rw [← hnr]

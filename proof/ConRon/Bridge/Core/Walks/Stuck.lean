@@ -96,7 +96,7 @@ def EtaWithE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y w : Ex
 
 /-- con-leche: ConLeche/Kernel/Core.lean:487-492 stuckIrrel — its answer. -/
 @[expose] def StuckE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x y : Expr) (r : Bool) : Prop :=
-  SimBOp (ConLeche.stuckIrrel (ConLeche.pureFns mode eager env) env d x y) r
+  SimBOp (ConLeche.stuckIrrel mode (ConLeche.pureFns mode eager env) env d x y) r
 
 /-! ## 1. Index and rule-list facts -/
 
