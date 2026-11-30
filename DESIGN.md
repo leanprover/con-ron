@@ -75682,6 +75682,8 @@ fixtures); `diff-olean.sh` 551/560 (the 9 `--schedule` cases not ported, unchang
 
 Master's −0.12 % is renovation's recursor η (#183, +0.10 %) not being there.
 
-**Links.**  `--follow` moved 7 anchors; of the 11 changed texts, 7 match master's reviewed text and
-were accepted, and README's two con-leche links (`model_exists`, `checkDecls_sound`) and OVERVIEW's
-"the bracket" were re-anchored to the text master's expectations hold.
+**Links.**  `--follow` moved 7 anchors and left 11 changed texts and 6 new expectations (the
+renovation expectation file against master's anchors).  Every cited text but four matches one that
+master's or renovation's expectations already held; of the four, OVERVIEW's `LANE_*` differs only in
+a twin line number, and README's two con-leche links (`model_exists`, `checkDecls_sound`) and
+OVERVIEW's "the bracket" were re-anchored to the text master's expectations hold.
