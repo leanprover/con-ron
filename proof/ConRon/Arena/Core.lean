@@ -284,7 +284,6 @@ def unknownConstError (n : NIdx) : AM CheckError := do
 /-! ## The record of mutually recursive entry points -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:112-136 CoreFns — the record of
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.CoreFnsA_bridge, then delete this line
 mutually recursive core entry points, over handles.  con-leche is
 polymorphic in the monad; the arena is at `AM` and nothing else (DESIGN
 §8.4), so the `m` parameter is gone and the name carries an `A`. -/
@@ -305,7 +304,6 @@ structure CoreFnsA where
   inferIO : Nat → EIdx → AM EIdx
 
 /-- con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView — the
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.CoreFnsA.ioView_bridge, then delete this line
 **io-grade view** of a core record: the record whose full-grade `infer`
 slot is the io slot, so a body written against `r.infer` recurses at the io
 grade when handed `r.ioView`. -/
@@ -1361,7 +1359,6 @@ def natBinOpOfName? (c : NIdx) : AM (Option NatBinOp) := do
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:168-209 reduceNat
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.reduceNat_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:446-500 reduceNatI — literal
 acceleration (the official kernel's `reduceNat`, run in the `whnf` loop
 *before* delta-unfolding).  The divergence audit's D15 is preserved: the
@@ -1449,7 +1446,6 @@ def iotaCertsFullAux (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
 termination_by (args.size - i, acc.size)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:212-227 iotaCertsFull
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.iotaCertsFull_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:528-532 iotaCertsFullI — the
 empty-accumulator entry of `iotaCertsFullAux`. -/
 def iotaCertsFull (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -1470,7 +1466,6 @@ def piResidual : EIdx → List EIdx → AM (Option EIdx)
     else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:229-238 defEqList — pairwise
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.defEqList_bridge, then delete this line
 definitional equality of two spines. -/
 def defEqList (r : CoreFnsA) (fe : IFEnv) (depth : Nat) :
     List EIdx → List EIdx → AM Bool
@@ -1480,7 +1475,6 @@ def defEqList (r : CoreFnsA) (fe : IFEnv) (depth : Nat) :
   | _, _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:240-254 iotaIndexOk — the
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.iotaIndexOk_bridge, then delete this line
 canonical-index comparison of a firing ι redex. -/
 def iotaIndexOk (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (mI rP cnP : Nat)
     (tyCtor : EIdx) (margs idx : List EIdx) : AM Bool :=
@@ -1493,7 +1487,6 @@ def iotaIndexOk (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (mI rP cnP : Nat)
     | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:256-278 proofIrrel — proof
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.proofIrrel_bridge, then delete this line
 irrelevance certification: both sides' types' *sorts* are `Prop` (the
 unit-like branch went with con-leche's PUNIT). -/
 def proofIrrel (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (a b : EIdx) :
@@ -1521,7 +1514,6 @@ def proofIrrel (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (a b : EIdx) :
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:280-322 propIrrel — **the hoisted
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.propIrrel_bridge, then delete this line
 proof-irrelevance test** (con-leche's task #168, Option U): the `Prop`
 branch of `proofIrrel` alone, with the head-symbol readers deciding both
 fast arms before any inference. -/
@@ -1624,7 +1616,6 @@ def reservedRecName (n : NIdx) : AM Bool := do
       else reservedRecBool n
 
 /-- con-leche: ConLeche/Kernel/Core.lean:324-364 structEtaCertWith
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structEtaCertWith_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:628-666 structEtaCertWithI — the
 structure-eta certificate against a *given* weak-head-normal type of the stuck
 side: the type's head is a stored η family whose projection table's
@@ -1823,7 +1814,6 @@ def ctorHeadAgainst (fe : IFEnv) (c : NIdx) (w : EIdx) : AM (Option Bool) := do
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:366-387 structEtaFull
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structEtaFullAt_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:668-678 structEtaFullI — the body of
 **structure η at a fully applied constructor**, past the constructor-shape
 gate: `b`'s io-inferred type, head-normalised, and the certificate against
@@ -1835,7 +1825,6 @@ def structEtaFullAt (r : CoreFnsA) (fe : IFEnv)
   structEtaCertWith r fe depth a b wtb
 
 /-- con-leche: ConLeche/Kernel/Core.lean:366-387 structEtaFull
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structEtaFull_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:668-678 structEtaFullI — **structure η
 at a fully applied constructor**.  The constructor-shape test comes FIRST (the
 divergence audit's D13). -/
@@ -1845,7 +1834,6 @@ def structEtaFull (r : CoreFnsA) (fe : IFEnv)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:389-401 structEtaExpand
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structEtaExpand_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:680-689 structEtaExpandI — **the
 η-expansion of a partially applied constructor**: both sides applied to fresh
 variables along the constructor side's type `ta`, one binder per missing
@@ -1866,7 +1854,6 @@ def structEtaExpand (r : CoreFnsA) (fe : IFEnv) :
     else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:403-421 structEtaCert
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structEtaCertPartial_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:691-704 structEtaCertI — the
 partial-constructor arm of `structEtaCert`, at `k` missing arguments: the
 other side neutral, the two io-inferred types compared (official's
@@ -1881,7 +1868,6 @@ def structEtaCertPartial (r : CoreFnsA) (fe : IFEnv)
     else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:403-421 structEtaCert
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structEtaCert_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:691-704 structEtaCertI — structural eta
 certification (official's `try_eta_struct_core`): `a` is a constructor
 application of a stored η family, fully applied (`structEtaFull`'s body: the
@@ -1895,7 +1881,6 @@ def structEtaCert (r : CoreFnsA) (fe : IFEnv)
     | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:423-428 isPropType
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.isPropType_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:706-715 isPropTypeI — **is a
 proposition** (official's `is_prop`): `T`'s io-inferred type head-normalises
 to a sort equivalent to `Prop`. -/
@@ -1911,7 +1896,6 @@ def isPropType (r : CoreFnsA) (depth : Nat) (T : EIdx) : AM Bool := do
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:430-445 unitLikeFields
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.unitLikeFields_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:717-731 unitLikeFieldsI — **the field
 loop of official's `is_unit_like`**: each of the `n` field binders of an η
 family's instance telescope has a proposition or a unit-like type (`ul`,
@@ -1989,7 +1973,6 @@ def unitLikeShape (fe : IFEnv) (w : EIdx) : AM (Option (EIdx × Nat)) := do
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:452-462 unitLikeStruct
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.unitLikeStruct_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:733-739 unitLikeStructI — **the
 structure arm of official's `is_unit_like`**: `w`, a head normal form that is
 no ∀, is an instance of a stored η family every field of whose constructor,
@@ -2001,7 +1984,6 @@ def unitLikeStruct (r : CoreFnsA) (ul : Nat → EIdx → AM Bool) (fe : IFEnv)
   | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:464-476 unitLikeLoop
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.unitLikeLoop_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:741-751 unitLikeLoopI — **is a type
 unit-like** (official's `is_unit_like`, lean4#15372): its head normal form is
 a ∀ whose codomain, opened at a fresh variable, is unit-like, or an instance
@@ -2021,7 +2003,6 @@ def unitLikeLoop (r : CoreFnsA) (fe : IFEnv) : Nat → Nat → EIdx → AM Bool
     else unitLikeStruct r (unitLikeLoop r fe fuel) fe depth w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:478-495 structUnitCert
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.structUnitCert_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:753-765 structUnitCertI —
 **unit-likeness** (official's `is_def_eq_unit_like`): `a`'s io-inferred type,
 head-normalised, is unit-like (`unitLikeLoop`), and `b`'s type is
@@ -2042,7 +2023,6 @@ def structUnitCert (r : CoreFnsA) (fe : IFEnv)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:497-523 etaCert — eta
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.etaCert_bridge, then delete this line
 certification for a one-sided λ against a stuck term `b`: `b`'s head must be
 neutral (`ioNeutral`), its type a ∀ whose domain is the λ's; the bodies are
 compared at a fresh variable, and at the verified mode the λ body's FULL-grade
@@ -2071,9 +2051,7 @@ def etaCert (mode : CheckMode) (r : CoreFnsA) (_fe : IFEnv) (depth : Nat)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:525-536 formerSortLoop
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.formerSortLoop_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:793-807 formerSortLoopI
--- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove Core.stuckIrrel_bridge, then delete this line
 **Official's walk to a family's sort** (the loop of `check_inductive_types` at
 the use): `n` binders down, each reached by head normalization (`r.whnf`),
 then a sort; `none` where the type does not get there.  Structural on `n`;
@@ -4346,9 +4324,7 @@ def defeqProjPair (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1774-1841 defeqStuck
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1941-1989 defeqStuckI — **the stuck
--- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
 comparison** (the tail of the official kernel's `is_def_eq_core`): a string
 literal against `String.ofList`, the same free variable, the same constant at
 equivalent levels, the application spine, η on a one-sided λ; every failing

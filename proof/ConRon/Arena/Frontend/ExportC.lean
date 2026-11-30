@@ -300,7 +300,6 @@ def allMismatchD (st : @& StateD) (tyNames : List NIdx) (tys : List IndTypeRec)
   return none
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF — an
--- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove ExportC.validateIndD_bridge, then delete this line
 inductive record, VALIDATED: the half of the record's processing that reads
 the state and changes nothing.  Every guard, every verdict and every message
 is con-leche's; what changed is that a name comparison is a handle comparison

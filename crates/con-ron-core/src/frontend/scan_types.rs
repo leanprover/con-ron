@@ -322,11 +322,9 @@ pub struct RuleRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Types.lean:186-205 IndTypeRec
-/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_types::IndTypeRec_refines, then delete this line
 /// One member of an inductive block's `types`.  `all` is the format's
 /// redundant list of the block's type names (con-leche issue #27), a required
 /// key: validated against the block at `export_c::all_mismatch`.
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_types::IndTypeRec_refines, then delete this line
 pub struct IndTypeRec {
     pub cv: CVRec,
     pub ctors: Vec<u64>,

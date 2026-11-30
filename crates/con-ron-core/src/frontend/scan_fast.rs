@@ -2455,8 +2455,6 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:1603-1782 scanIndTypeLoop
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
-/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2762,11 +2760,7 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:1784-1789 scanIndType
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:609-613 naiveIndType
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
-/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
-/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
 /// One member of an inductive record's `types`.
 pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     if byte_at(b, i) == 123 {
