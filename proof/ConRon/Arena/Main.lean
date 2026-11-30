@@ -140,7 +140,6 @@ driver reads as con-leche's does. -/
 def chunkSize : USize := Frontend.chunkSize
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
--- con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove Main.runPipelineHead_bridge, then delete this line
 **THE SEAM** (DESIGN.md §8.4): the whole checker, from the input's chunks
 to the verdict.
 
@@ -175,7 +174,6 @@ def runPipelineHead :
   | .ok pre => pure (.ok (pre, ← Frontend.StateD.init))
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
--- con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove Main.runPipelineTail_bridge, then delete this line
 con-leche's `checkMainG` runs its check at `justify = none` (`checkDeclsIO … J rfl`) and
 its verdict with `who = ""` on this path: neither is a parameter here.
 The pipeline AFTER the parse: `preparePrelude`, then **the check**: the
@@ -307,7 +305,6 @@ partial def readFold (h : IO.FS.Handle)
       readFold h st carry lineNo total (chunks + 1) s
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
--- con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove Main.runPipelineIO_bridge, then delete this line
 **THE SEAM, DRIVEN FROM A HANDLE**: `runPipelineHead`, then `readFold` in
 place of the pure seam's `parseChunksGo`, then `runPipelineTail` — the same
 three steps `runPipeline` runs, with the input never held whole.  The chunk
@@ -416,7 +413,6 @@ def oleanPipeline (sp : List System.FilePath) (roots : Array Name) (constants : 
       | .ok _ => pure (.ok records)
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
--- con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove Main.checkMainOlean_bridge, then delete this line
 The driver on the `.olean` path. -/
 def checkMainOlean (sp : List System.FilePath) (roots : Array Name) (constants : Option (Array Name))
     (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) : IO UInt8 := do
@@ -628,7 +624,6 @@ def displayPath (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
--- con-leche: CHANGED since d8e621ea — re-port, re-test, re-prove Main.checkMain_bridge, then delete this line
 The driver, which `main` calls in process: read the chunks, run the seam,
 print the verdict.  Every VERDICT line names the mode — a `--trusted` run,
 the unverified lane, must never be mistaken for a `--verified` one in a
