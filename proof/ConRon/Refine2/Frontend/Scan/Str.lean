@@ -1190,12 +1190,6 @@ theorem absBytes_range {b body : Slice Std.U8} {st en : Std.Usize}
   simp [absBytes, h3, List.slice, List.map_take, List.map_drop,
     List.extract_eq_take_drop]
 
-/-- A slice's length as con-leche's `ByteArray.usize`. -/
-theorem absPos_len {s : Slice Std.U8} : absPos (Slice.len s) = (absBytes s).usize := by
-  apply USize.toNat_inj.mp
-  rw [absPos_toNat, absBytes_usize]
-  scalar_tac
-
 /-- The port's `0` position is con-leche's. -/
 theorem absPos_zero : absPos (0#usize) = (0 : USize) := by
   apply USize.toNat_inj.mp
@@ -2414,15 +2408,6 @@ private theorem absPos_add_six {i j : Std.Usize} (h : i + 6#usize = ok j) :
     rw [usize_succ _ (by rw [s4]; omega), s4]
   apply USize.toNat_inj.mp
   rw [usize_succ _ (by rw [s5]; omega), s5, absPos_toNat, hv]
-
-/-- Two bytes the port distinguishes, con-leche distinguishes. -/
-private theorem absByte_beq_of_eq {d k : Std.U8} (h : d = k) :
-    (absByte d == absByte k) = true := by rw [h, beq_self_eq_true]
-
-private theorem absByte_beq_of_ne {d k : Std.U8} (h : ¬ (d = k)) :
-    (absByte d == absByte k) = false := by
-  simp only [beq_eq_false_iff_ne, ne_eq]
-  intro hc; exact h (absByte_inj_iff.mp hc)
 
 /-- A cursor the port stepped forward really did move forward. -/
 private theorem absPos_lt_step {i j : Std.Usize} (h : i.val < j.val) : absPos i < absPos j :=
