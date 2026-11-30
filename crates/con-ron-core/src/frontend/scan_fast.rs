@@ -163,7 +163,8 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:224-443 keyAt
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:247-482 keyAt
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::key_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:160-162 lit1
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:164-166 lit2
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:168-171 lit3
@@ -174,8 +175,9 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:199-205 lit8
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:207-213 lit9
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:215-222 lit10
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:275-295 keyTable
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:297-301 keyOf
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:275-296 keyTable
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::key_at_refines, then delete this line
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:298-302 keyOf
 /// Classify the key whose opening quote is at `i` and whose contents are `kl`
 /// bytes: a switch on the first byte, then on the length — which leaves at
 /// most four candidates — and one `match_lit` of the whole key.  A key outside
@@ -698,8 +700,8 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:445-450 valueAt
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:303-308 naiveValue
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:484-489 valueAt
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:304-309 naiveValue
 /// The position of a key's value, given the key's closing quote at `ke`: past
 /// the colon, whitespace skipped on both sides.  `i` when the colon is
 /// missing, which every caller rejects.
@@ -712,7 +714,7 @@ pub fn value_at(b: &[u8], i: usize, ke: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:460-464 scanBool
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:499-503 scanBool
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:98-105 naiveBool
 /// `true` or `false`.
 pub fn scan_bool(b: &[u8], i: usize) -> ScanRes<bool> {
@@ -727,7 +729,7 @@ pub fn scan_bool(b: &[u8], i: usize) -> ScanRes<bool> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:480-491 numEnd
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:519-530 numEnd
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:80-85 naiveNum
 /// The position after a JSON *number* at `i`, or `i` when there is none.  A
 /// digit run, with JSON's own leading-zero rule: `0` stands alone, and no
@@ -743,8 +745,8 @@ pub fn num_end(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:493-497 readNatAt
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:466-478 readNat64
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:532-536 readNatAt
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:505-517 readNat64
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:103-112 readNat
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:76-78 digitsVal
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:87-92 naiveNat
@@ -780,7 +782,7 @@ pub fn read_nat_at(b: &[u8], i: usize, e: usize) -> Result<u64, ScanErr> {
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:499-520 strClose
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:538-559 strClose
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:107-125 naiveStrBody
 /// The position of the closing quote of the string whose *contents* start at
 /// `j`; `0` when it is unterminated or holds a raw control byte, **before or
@@ -815,7 +817,7 @@ pub fn str_close(b: &[u8], j: usize) -> usize {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:522-531 hasEscape
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:561-570 hasEscape
 /// Does the string body `[j, e)` contain a backslash?
 pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
     let mut j = j;
@@ -828,7 +830,7 @@ pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:533-539 hexVal
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:572-578 hexVal
 /// The value of a hexadecimal digit (shared with the specification: a
 /// character class, like `isDigit`).  con-leche's value is a `Nat`; every
 /// value here is below sixteen, so a `u32` holds it.
@@ -844,7 +846,7 @@ pub fn hex_val(c: u8) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:541-552 escChar
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:580-591 escChar
 /// The code point a short escape `\c` stands for (RFC 8259 §7), shared with
 /// the specification as `hexVal` is.
 pub fn esc_char(c: u8) -> Option<u32> {
@@ -869,7 +871,7 @@ pub fn esc_char(c: u8) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:554-560 hex4
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:593-599 hex4
 /// The value of the four hexadecimal digits at `j`, by arithmetic as
 /// con-leche computes it (below `0x10000`, so a `u32` holds it).
 pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
@@ -892,7 +894,7 @@ pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
     Some(((a * 16 + c) * 16 + d) * 16 + e)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:562-570 runEnd
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:601-609 runEnd
 /// Where the run of raw bytes at `j` ends: the next backslash, or the end of
 /// the array.
 pub fn run_end(b: &[u8], j: usize) -> usize {
@@ -980,7 +982,7 @@ pub fn utf8_decode(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
     utf8_decode_onto(b, j, e, Vec::new())
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:572-622 unescapeGo
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:611-661 unescapeGo
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:135-186 naiveUnescape
 /// Decode the string body `b` from `j` onto `acc`, the specification
 /// `naiveUnescape` on the array: a raw run is validated as UTF-8 when the walk
@@ -1044,7 +1046,7 @@ pub fn unescape_go(b: &[u8], j: usize, acc: Vec<u32>) -> Result<Vec<u32>, ErrTag
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:624-644 scanString
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:663-683 scanString
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:220-232 naiveStr
 /// A JSON string at `i`: the no-escape body is sliced out of the chunk and
 /// UTF-8-validated; a backslash diverts to `unescape_go`, whose failure tag is
@@ -1077,7 +1079,7 @@ pub fn scan_string(b: &[u8], i: usize) -> ScanRes<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:646-652 scanQuotedNat
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:685-691 scanQuotedNat
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:234-242 naiveQuotedNat
 /// A quoted decimal (`"natVal":"12"`).  Deviation 4 of the module note: the
 /// digits, not their value — this is the dialect's one unbounded number and
@@ -1095,7 +1097,7 @@ pub fn scan_quoted_nat(b: &[u8], i: usize) -> ScanRes<Vec<u8>> {
     Ok((b[i + 1..e].to_vec(), e + 1))
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:654-663 scanBinderInfo
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:693-702 scanBinderInfo
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:244-260 naiveBinderInfo
 /// The four `binderInfo` spellings, validated and dropped (task #142): kernel
 /// typing erases binder annotations, and an unknown spelling is a malformed
@@ -1126,8 +1128,8 @@ pub fn scan_binder_info(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:667-695 scanNatListLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:706-734 scanNatListLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:313-336 naiveListLoop
 /// `[n, …]`, the shape every index list of the format has.  `want_item` is
 /// JSON's own alternation: no empty member, no trailing comma.
 pub fn scan_nat_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
@@ -1173,9 +1175,9 @@ pub fn scan_nat_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:697-699 scanNatList
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:337-342 naiveList
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:344-345 naiveNatList
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:736-738 scanNatList
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:338-343 naiveList
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:345-346 naiveNatList
 pub fn scan_nat_list(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     if byte_at(b, i) == 91 {
         scan_nat_list_loop(b, i + 1)
@@ -1184,8 +1186,8 @@ pub fn scan_nat_list(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:703-728 scanHints
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:349-378 naiveHints
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:742-767 scanHints
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:350-379 naiveHints
 /// A definition's `hints`: `"abbrev"`, `"opaque"` or `{"regular":n}`.
 pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
     // The literals below end in the JSON string's own closing quote, so they
@@ -1241,8 +1243,8 @@ pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:737-761 skipBraced
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:386-406 naiveSkipBraced
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:776-800 skipBraced
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:387-407 naiveSkipBraced
 /// Skip a `{`/`[`-opened value whose opening bracket is at `i - 1`, counting
 /// brackets and stepping over strings; `0` when it does not close, **or when
 /// a newline comes first**.  The `meta` header is validated *loosely* — its
@@ -1295,10 +1297,10 @@ pub enum Member {
     Key(Key, usize, usize),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:428-465 naiveObjLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:410-414 Slot
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:416-421 Slot.of
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:423-426 Slot.drop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:429-466 naiveObjLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:411-415 Slot
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:417-422 Slot.of
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:424-427 Slot.drop
 /// The skeleton of every object's slot loop: skip whitespace, stop at `}`,
 /// take JSON's own alternation at `,`, and classify the key at `"`.  Key order
 /// is therefore irrelevant, a key outside the dialect is an error, and the
@@ -1401,7 +1403,7 @@ pub fn slot_nat(b: &[u8], ks: usize, v: usize) -> ScanRes<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:781-829 scanStrNameLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:820-868 scanStrNameLoop
 pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1461,8 +1463,8 @@ pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:831-835 scanStrName
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:483-484 naiveStrName
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:870-874 scanStrName
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:484-485 naiveStrName
 /// `{"pre":p,"str":s}` — a name-table entry's string payload.
 pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     if byte_at(b, i) == 123 {
@@ -1472,7 +1474,7 @@ pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:837-884 scanNumNameLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:876-923 scanNumNameLoop
 pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1529,8 +1531,8 @@ pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:886-890 scanNumName
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:492-493 naiveNumName
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:925-929 scanNumName
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:493-494 naiveNumName
 /// `{"i":n,"pre":p}` — a name-table entry's numeric payload.
 pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     if byte_at(b, i) == 123 {
@@ -1540,7 +1542,7 @@ pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:892-939 scanAppExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:931-978 scanAppExprLoop
 pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1597,8 +1599,8 @@ pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:941-945 scanAppExpr
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:503-504 naiveAppExpr
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:980-984 scanAppExpr
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:504-505 naiveAppExpr
 /// `{"arg":A,"fn":F}` — 80 % of every stream's lines.
 pub fn scan_app_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1608,8 +1610,8 @@ pub fn scan_app_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:947-1010 scanLamExprLoop
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1019-1082 scanForallExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:986-1049 scanLamExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1058-1121 scanForallExprLoop
 /// The two binder loops are one function here: `Fast.lean`'s two copies
 /// differ only in the constructor they return, and `Scan/Naive.lean` already
 /// shares them (`binderFields`, one field table for both).  `lam` selects the
@@ -1704,8 +1706,8 @@ pub fn scan_binder_expr_loop(b: &[u8], i: usize, lam: bool) -> ScanRes<ExprRec> 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1012-1017 scanLamExpr
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:515-516 naiveLamExpr
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1051-1056 scanLamExpr
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:516-517 naiveLamExpr
 /// A `lam` binder.  `binderInfo` and `name` are validated and dropped (tasks
 /// #142, #203).
 pub fn scan_lam_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
@@ -1716,8 +1718,8 @@ pub fn scan_lam_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1084-1088 scanForallExpr
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:518-519 naiveForallExpr
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1123-1127 scanForallExpr
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:519-520 naiveForallExpr
 /// A `forallE` binder; as `lam`.
 pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1727,7 +1729,7 @@ pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1090-1163 scanLetExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1129-1202 scanLetExprLoop
 pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1825,8 +1827,8 @@ pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1165-1169 scanLetExpr
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:531-532 naiveLetExpr
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1204-1208 scanLetExpr
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:532-533 naiveLetExpr
 /// A `letE` binder.  `nondep` is the format's field and is not read.
 pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1836,7 +1838,7 @@ pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1171-1219 scanConstExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1210-1258 scanConstExprLoop
 pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1896,8 +1898,8 @@ pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1221-1225 scanConstExpr
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:540-541 naiveConstExpr
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1260-1264 scanConstExpr
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:541-542 naiveConstExpr
 /// `{"name":N,"us":[…]}`.
 pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1907,7 +1909,7 @@ pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1227-1283 scanProjExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1266-1322 scanProjExprLoop
 pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1978,8 +1980,8 @@ pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1285-1289 scanProjExpr
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:550-551 naiveProjExpr
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1324-1328 scanProjExpr
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:551-552 naiveProjExpr
 /// `{"idx":i,"struct":S,"typeName":T}`.
 pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1989,7 +1991,7 @@ pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1291-1347 scanRuleLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1330-1386 scanRuleLoop
 pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2067,8 +2069,8 @@ pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1349-1353 scanRule
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:561-562 naiveRule
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1388-1392 scanRule
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:562-563 naiveRule
 /// One recursor rule of an inductive record.
 pub fn scan_rule(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     if byte_at(b, i) == 123 {
@@ -2078,8 +2080,8 @@ pub fn scan_rule(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1355-1381 scanRuleListLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1394-1420 scanRuleListLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:313-336 naiveListLoop
 /// The `[{…}, …]` loop of Rule records.  Task #84 un-merges the four object
 /// list loops the unverified twin shares through a closure: a higher-order
 /// argument is outside the Aeneas subset (DESIGN.md §3.4), and `Fast.lean`
@@ -2127,8 +2129,8 @@ pub fn scan_rule_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1383-1387 scanRules
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:564 naiveRules
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1422-1426 scanRules
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:565 naiveRules
 /// The `[…]` of Rule records.
 pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     if byte_at(b, i) == 91 {
@@ -2138,7 +2140,7 @@ pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1389-1522 scanIndRecLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1428-1561 scanIndRecLoop
 pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2353,8 +2355,8 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1524-1528 scanIndRec
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:582-583 naiveIndRec
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1563-1567 scanIndRec
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:583-584 naiveIndRec
 /// One member of an inductive record's `recs`.
 pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     if byte_at(b, i) == 123 {
@@ -2364,8 +2366,8 @@ pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1530-1556 scanIndRecListLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1569-1595 scanIndRecListLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:313-336 naiveListLoop
 /// The `[{…}, …]` loop of IndRec records.
 pub fn scan_ind_rec_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     let mut i = i;
@@ -2409,8 +2411,8 @@ pub fn scan_ind_rec_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1558-1562 scanIndRecs
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:585 naiveIndRecs
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1597-1601 scanIndRecs
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:586 naiveIndRecs
 /// The `[…]` of IndRec records.
 pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     if byte_at(b, i) == 91 {
@@ -2420,7 +2422,8 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1564-1698 scanIndTypeLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1603-1782 scanIndTypeLoop
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2638,8 +2641,10 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1700-1704 scanIndType
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:602-603 naiveIndType
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1784-1789 scanIndType
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:609-613 naiveIndType
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
 /// One member of an inductive record's `types`.
 pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     if byte_at(b, i) == 123 {
@@ -2649,8 +2654,8 @@ pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1706-1732 scanIndTypeListLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1791-1817 scanIndTypeListLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:313-336 naiveListLoop
 /// The `[{…}, …]` loop of IndType records.
 pub fn scan_ind_type_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     let mut i = i;
@@ -2694,8 +2699,8 @@ pub fn scan_ind_type_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1734-1738 scanIndTypes
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:605 naiveIndTypes
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1819-1823 scanIndTypes
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:615 naiveIndTypes
 /// The `[…]` of IndType records.
 pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     if byte_at(b, i) == 91 {
@@ -2705,7 +2710,7 @@ pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1740-1845 scanIndCtorLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1825-1930 scanIndCtorLoop
 pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2866,8 +2871,8 @@ pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1847-1853 scanIndCtor
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:621-622 naiveIndCtor
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1932-1938 scanIndCtor
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:631-632 naiveIndCtor
 /// One member of an inductive record's `ctors`.  `cidx` and `induct` are the
 /// format's redundant fields and are optional in the dialect.
 pub fn scan_ind_ctor(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
@@ -2878,8 +2883,8 @@ pub fn scan_ind_ctor(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1855-1881 scanIndCtorListLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1940-1966 scanIndCtorListLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:313-336 naiveListLoop
 /// The `[{…}, …]` loop of IndCtor records.
 pub fn scan_ind_ctor_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     let mut i = i;
@@ -2923,8 +2928,8 @@ pub fn scan_ind_ctor_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1883-1887 scanIndCtors
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:624 naiveIndCtors
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1968-1972 scanIndCtors
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:634 naiveIndCtors
 /// The `[…]` of IndCtor records.
 pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     if byte_at(b, i) == 91 {
@@ -2934,7 +2939,7 @@ pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1889-1956 scanAxiomDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1974-2041 scanAxiomDeclLoop
 pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3035,8 +3040,8 @@ pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1958-1962 scanAxiomDecl
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:654-655 naiveAxiomDecl
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2043-2047 scanAxiomDecl
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:664-665 naiveAxiomDecl
 /// An `axiom` record.
 pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3046,7 +3051,7 @@ pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1964-2059 scanDefDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2049-2144 scanDefDeclLoop
 pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3195,8 +3200,8 @@ pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2061-2067 scanDefDecl
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:665-666 naiveDefDecl
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2146-2152 scanDefDecl
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:675-676 naiveDefDecl
 /// A `def` record.  A missing `hints` field is `regular 0` — hints steer only
 /// the unfolding order of lazy delta, so any default is behaviourally safe.
 pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
@@ -3207,7 +3212,7 @@ pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2069-2144 scanThmDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2154-2229 scanThmDeclLoop
 pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3320,8 +3325,8 @@ pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2146-2150 scanThmDecl
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:673-674 naiveThmDecl
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2231-2235 scanThmDecl
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:683-684 naiveThmDecl
 /// A `thm` record.
 pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3331,7 +3336,7 @@ pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2152-2237 scanOpaqueDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2237-2322 scanOpaqueDeclLoop
 pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3462,8 +3467,8 @@ pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2239-2243 scanOpaqueDecl
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:682-683 naiveOpaqueDecl
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2324-2328 scanOpaqueDecl
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:692-693 naiveOpaqueDecl
 /// An `opaque` record.
 pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3473,7 +3478,7 @@ pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2245-2312 scanQuotDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2330-2397 scanQuotDeclLoop
 pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3574,8 +3579,8 @@ pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2314-2318 scanQuotDecl
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:693-694 naiveQuotDecl
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2399-2403 scanQuotDecl
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:703-704 naiveQuotDecl
 /// A `quot` record.
 pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3585,7 +3590,7 @@ pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2320-2397 scanIndDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2405-2482 scanIndDeclLoop
 pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3695,8 +3700,8 @@ pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2399-2403 scanIndDecl
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:706-707 naiveIndDecl
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2484-2488 scanIndDecl
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:716-717 naiveIndDecl
 /// An `inductive` record: three arrays of member records.
 pub fn scan_ind_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3710,7 +3715,7 @@ pub fn scan_ind_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 // The line
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2416-2423 LinePayload
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2501-2508 LinePayload
 /// A line's payload, before it is matched with its index key.  A line carries
 /// at most one index key (`in`/`il`/`ie`) and exactly one payload key; the
 /// payload keys of the three table kinds are disjoint, so the payload is read
@@ -3725,7 +3730,7 @@ pub enum LinePayload {
     Header,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2425-2427 LinePayload.isAbsent
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2510-2512 LinePayload.isAbsent
 pub fn line_payload_is_absent(p: &LinePayload) -> bool {
     match p {
         LinePayload::Absent => true,
@@ -3733,9 +3738,9 @@ pub fn line_payload_is_absent(p: &LinePayload) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2429-2576 scanLineLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:721-860 naiveLineLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:715-719 IdxKey
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2514-2661 scanLineLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:731-870 naiveLineLoop
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:725-729 IdxKey
 /// The members of one line.  `idx_kind` is `0` for none, `1` for `in`, `2` for
 /// `il`, `3` for `ie` (`Naive.lean` spells the same thing as an `IdxKey`
 /// enumeration).  The closing brace's match of payload against index key is a
@@ -4010,8 +4015,8 @@ pub fn scan_line_loop(b: &[u8], i: usize) -> ScanRes<LineRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2578-2601 scanLineFwd
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:862-879 naiveLine
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2663-2686 scanLineFwd
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:872-889 naiveLine
 /// One line of the stream from `i`: the record, and **the position after its
 /// newline** — or `0` when the buffer ran out before a newline did, which
 /// tells the driver that these bytes are an incomplete tail to carry into the
@@ -4043,7 +4048,7 @@ pub fn scan_line_fwd(b: &[u8], i: usize) -> ScanRes<LineRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2603-2612 newlineFrom
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2688-2697 newlineFrom
 /// Is there a newline at or after `i`?  Asked only when a line failed to
 /// scan, to tell a malformed record from one a chunk boundary cut in half.
 pub fn newline_from(b: &[u8], i: usize) -> bool {

@@ -106,7 +106,7 @@ def tableBeqP : Option IProjTable → Option IProjTable → Bool
   | some a, some b => a == b
   | _, _ => false
 
-/-- con-leche: ConLeche/Kernel/Env.lean:435-438 isStmtKind — a definition, theorem or axiom: the
+/-- con-leche: ConLeche/Kernel/Env.lean:448-451 isStmtKind — a definition, theorem or axiom: the
 kinds whose copies may differ by a value. -/
 def IConstantInfo.isStmtKind : IConstantInfo → Bool
   | .defnInfo .. | .thmInfo .. | .axiomInfo .. => true
@@ -279,7 +279,7 @@ def justifyWhy (J : ISolution) (fe : IFEnv) (cv : IConstantVal) : AM (Option Str
 
 /-! ## The check of one record, with a solution -/
 
-/-- con-leche: ConLeche/Cached/ParsedC.lean:334-343 declCLabel — a record's kind and name, for a
+/-- con-leche: ConLeche/Cached/ParsedC.lean:336-345 declCLabel — a record's kind and name, for a
 message. -/
 def declLabel (d : IDeclaration) : AM String := do
   match d with
