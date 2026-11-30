@@ -1778,6 +1778,13 @@ keep the numbers.
 scripts/bump-con-leche.sh start <rev> --task '#N'        # <rev>: a sha, or master
 ```
 
+`<rev>` need not be on GitHub yet (task #192): a commit `origin` does not have is
+fetched from the local con-leche checkout (`$CON_LECHE_LOCAL`, by default `con-leche`
+beside the main tree), with a warning; `lake update` checks it out from the package's
+own repository, and `land`'s `sync-shared-con-leche.sh` does the same for the shared
+checkout.  Such a pin resolves only on this machine until the commit is pushed (CI
+fetches from GitHub), so push con-leche before pushing the sync.
+
 It makes everything a sync needs and changes nothing anyone else reads:
 
 * a reflink copy of the shared packages directory, `_tmp/bump-<short>/packages`
@@ -75687,3 +75694,27 @@ renovation expectation file against master's anchors).  Every cited text but fou
 master's or renovation's expectations already held; of the four, OVERVIEW's `LANE_*` differs only in
 a twin line number, and README's two con-leche links (`model_exists`, `checkDecls_sound`) and
 OVERVIEW's "the bracket" were re-anchored to the text master's expectations hold.
+
+### Task #192 — a sync from an unpushed con-leche commit (2026-11-30, Opus)
+
+At the maintainer's request: `bump-con-leche.sh start` and `sync-shared-con-leche.sh` (`land`)
+fetched con-leche only from `origin`, so a sync had to wait for the upstream commit to be
+pushed.  Now, when `origin` lacks the revision, both fetch every branch of the local con-leche
+checkout (`$CON_LECHE_LOCAL`, by default `con-leche` beside the main tree) into
+`refs/remotes/local/*` of the package repository, and say so (UNPUSHED).  Checked first that
+`lake update con-leche` accepts such a pin: with the commit present in the package's own
+repository it checks it out and writes the manifest without reaching GitHub (a scratch
+project at v4.36.0, pin at a local-only commit).  The function itself was tested on a reflink
+copy of the shared checkout: a local-only commit is fetched, a pushed one and an unknown one
+are left alone (the caller's "no commit" error stays).  Only this machine can resolve such a
+pin until the commit is pushed; §7 step 1 says to push con-leche before the sync.
+
+### Task #193 — `con-ron-dump`'s `unused dependency mimalloc` warning (2026-11-30, Opus)
+
+The toolchain's cargo warns by default (`cargo::unused_dependencies`) that `con-ron-dump`
+never names the `mimalloc` crate.  It is kept on purpose (its Cargo.toml comment: it selects
+`libmimalloc-sys`'s features, and dropping it would change task #92's numbers), so the fix is
+`#[cfg(feature = "mimalloc")] use mimalloc as _;` in `src/lib.rs`, with that reason, not a
+removal.  `cargo build` is warning-free with the default features and with
+`--no-default-features`; the crate is unverified and not extracted, so no model or proof moves.
+

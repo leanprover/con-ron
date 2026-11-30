@@ -182,6 +182,13 @@ unsafe impl std::alloc::GlobalAlloc for MiMallocTight {
 #[global_allocator]
 static GLOBAL_ALLOC: MiMallocTight = MiMallocTight;
 
+/// The `mimalloc` crate is linked for the features it selects on
+/// `libmimalloc-sys`, not for its code (Cargo.toml says why; dropping it would
+/// change task #92's numbers); naming it here keeps cargo's
+/// `unused_dependencies` lint quiet (task #193).
+#[cfg(feature = "mimalloc")]
+use mimalloc as _;
+
 #[cfg(feature = "jemalloc")]
 #[global_allocator]
 static GLOBAL_ALLOC: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
