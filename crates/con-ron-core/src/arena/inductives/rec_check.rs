@@ -756,6 +756,7 @@ pub fn target_major_nfs(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:210-214 targetCtorsOf
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove rec_check::target_ctors_of_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:246-251 targetCtorsOf` — the
 /// constructors of a stored inductive `I` and its parameter count
 /// (`nestContainer`'s reading, which reads nothing of its context but the

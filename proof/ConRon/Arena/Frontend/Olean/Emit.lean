@@ -83,14 +83,16 @@ def Emit.one (st : Emit) (c : CEntry) : Emit :=
 
 /-- con-leche: ConLeche/Frontend/Olean/Emit.lean:86-96 Emit.tyStep
 -- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Emit.Emit.tyStep_bridge, then delete this line
+-- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove Emit.Emit.tyStep_bridge, then delete this line
 One inductive type of a block's record. -/
 def Emit.tyStep (x : Emit × Array IndTypeRec) (c : CEntry) : Emit × Array IndTypeRec :=
   let (st, acc) := x
   match c.c.kind with
-  | .induct np ni _ cs nn ir iu _ =>
+  | .induct np ni all cs nn ir iu _ =>
     let (st, cv) := st.cv c
+    let (st, al) := st.names' all
     let (st, cs) := st.names' cs
-    (st, acc.push { cv, ctors := cs, isRec := ir, isUnsafe := iu,
+    (st, acc.push { cv, all := al, ctors := cs, isRec := ir, isUnsafe := iu,
                     numIndices := ni, numNested := nn, numParams := np : IndTypeRec })
   | _ => (st, acc)
 
@@ -116,15 +118,15 @@ def Emit.ruleStep (x : Emit × Array RuleRec) (r : NIdx × Nat × EIdx) : Emit �
   (st, acc.push ({ ctor := ci, nfields := nf, rhs := ri } : RuleRec))
 
 /-- con-leche: ConLeche/Frontend/Olean/Emit.lean:117-127 Emit.recStep
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove Emit.Emit.recStep_bridge, then delete this line
 One recursor of a block's record. -/
 def Emit.recStep (x : Emit × Array IndRecRec) (c : CEntry) : Emit × Array IndRecRec :=
   let (st, acc) := x
   match c.c.kind with
-  | .recur _ np ni nmo nmi rules k iu =>
+  | .recur all np ni nmo nmi rules k iu =>
     let (st, cv) := st.cv c
+    let (st, al) := st.names' all
     let (st, rr) := rules.foldl Emit.ruleStep (st, #[])
-    (st, acc.push { cv, isUnsafe := iu, k, numIndices := ni, numMinors := nmi,
+    (st, acc.push { cv, all := al, isUnsafe := iu, k, numIndices := ni, numMinors := nmi,
                     numMotives := nmo, numParams := np, rules := rr.toList : IndRecRec })
   | _ => (st, acc)
 

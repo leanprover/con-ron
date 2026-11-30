@@ -53,7 +53,7 @@ exactly as `Bridge/Checker`'s arms claim nothing about a `native` decline.
 ## The import rule
 
 `Bridge/Frontend/Capstone.lean` adds **two** imports to the library's rule:
-con-leche's `Semantics/Bridge/DeclRun` and `Model/Fold`, for
+con-leche's `Semantics/Bridge/DeclRun` and `Model/IndTier`, for
 `Semantics.declThmRun_of` and `Model.no_proof_of_False_pure`.  Both are
 prebuilt in con-leche's `.lake`, so neither costs elaboration.
 -/

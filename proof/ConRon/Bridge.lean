@@ -53,12 +53,14 @@ and `Std.WP` are in core.
 Up to and including the `ExprOps` tier the con-leche half is `Kernel/*`
 alone.  **The Core and Checker tiers also import con-leche's `Verify/*`**:
 the memo wrappers need its six
-depth-invariance theorems (`Verify/Deep.lean:3066-3120`) and its six
+depth-invariance theorems (`Verify/Deep.lean`'s `*_depth_inv`) and its six
 well-scopedness preservations, the batched clauses of DESIGN §8.6's items
 9/11/12 are identified against the chain by con-leche's own lemmas
 (`Verify/BetaSpine.lean`, `Verify/BinderLoop.lean`, `Verify/InstList.lean`),
-and the Checker tier takes `Verify/BridgeDecl.lean`'s `*_datF` (`Bridge/Checker/DeclVal.lean`)
-and `Verify/EnvWF.lean`'s `EnvWF` (`Bridge/Checker/Inv.lean`).  **`Model/Fold.lean`'s `checkDeclsPure_sound_of`**
+and the Checker tier takes `Verify/CheckDeclInv.lean`'s `checkDecl_inv`
+and `Verify/EnvWF.lean`'s `EnvWF` (`Bridge/Checker/Inv.lean`).  The pure side
+has had no fuel since con-leche's fuel-free pure tier (task #188): every answer
+is an equation `… = .ok v` at con-leche's least-fixed-point knot.  **`Model/Fold.lean`'s `checkDeclsPure_inv`**
 comes in with `Bridge/Frontend/Capstone.lean`'s `ConLeche.MainTheorem` import
 and is applied in `ConRon/MainTheorem/Stages.lean`.  Those modules are built in the
 con-leche package, so the cost is loading `olean`s, not elaborating.
@@ -86,3 +88,4 @@ public import ConRon.Bridge.Compare.Model
 public import ConRon.Bridge.Compare.Needs
 public import ConRon.Bridge.Compare.Stages
 public import ConRon.Bridge.Compare.StagesOleans
+public import ConRon.Bridge.RecordsStored

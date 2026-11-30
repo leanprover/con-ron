@@ -244,6 +244,7 @@ def targetMajorNfs (mode : CheckMode) (fe : IFEnv) (p : BlockShape)
     else pure rest
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:210-214 targetCtorsOf
+-- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove RecCheck.targetCtorsOf_bridge, then delete this line
 The constructors of a stored inductive `I` and its parameter count
 (`nestContainer`'s reading, which reads nothing of its context but the
 lookup). -/

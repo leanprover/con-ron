@@ -114,14 +114,14 @@ answer** of the walk at the subject `x` (a named predicate: `SimEOp` at the
 pure call, its `fun` hidden from `grind`). -/
 @[expose] def ProjLitAns (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (st : EStore)
     (r : EIdx) : Prop :=
-  SimEOp (fun F => ConLeche.projLitToCtorFueled mode eager env F d x) d st r
+  SimEOp (ConLeche.projLitToCtor (ConLeche.pureFns mode eager env) env d x) d st r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:680-685 projLitToCtor — the
 pass-through exit: the subject is its own answer. -/
 @[bridge_grind ←] theorem ProjLitAns.pass {d : Nat} {x : Expr} {st : EStore} {r : EIdx}
     (hd : denoteE st r = some x) (hw : Expr.WScoped d x)
     (hp : projLitFires env x = false) : ProjLitAns mode eager env d x st r := by
-  refine ⟨x, hd, hw, 0, ?_⟩
+  refine ⟨x, hd, hw, ?_⟩
   cases x with
   | lit l =>
     cases l with
@@ -129,7 +129,7 @@ pass-through exit: the subject is its own answer. -/
     | strVal str =>
       simp only [projLitFires, exprTag, exprLit, litStr?, ETag.lit, beq_self_eq_true,
         Option.isSome_some, Bool.true_and] at hp
-      simp only [ConLeche.projLitToCtorFueled, ConLeche.projLitToCtor, hp,
+      simp only [ConLeche.projLitToCtor, hp,
         Bool.false_eq_true, ite_false]; rfl
   | _ => rfl
 
@@ -140,14 +140,14 @@ theorem ProjLitAns.whnf {d : Nat} {x : Expr} {st : EStore} {r : EIdx} {str : Str
     (hsup : ConLeche.strLitStored env = true)
     (hr : SimE (ConLeche.whnf mode eager env) d (ConLeche.strLitToConstructor str) st r) :
     ProjLitAns mode eager env d x st r := by
-  obtain ⟨w, hw, hww, F, hF⟩ := hr
-  refine ⟨w, hw, hww, F, ?_⟩
+  obtain ⟨w, hw, hww, hF⟩ := hr
+  refine ⟨w, hw, hww, ?_⟩
   rw [exprTag_lit ht]
   cases hl : exprLit x with
   | natVal n => rw [hl] at hs; cases hs
   | strVal s =>
     rw [hl] at hs; cases hs
-    simp only [ConLeche.projLitToCtorFueled, ConLeche.projLitToCtor, hsup, ite_true]
+    simp only [ConLeche.projLitToCtor, hsup, ite_true]
     exact hF
 grind_pattern [bridge_grind] ProjLitAns.whnf =>
   ProjLitAns mode eager env d x st r, SimE (ConLeche.whnf mode eager env) d (ConLeche.strLitToConstructor str) st r

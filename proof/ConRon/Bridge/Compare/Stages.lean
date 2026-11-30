@@ -29,6 +29,7 @@ import ConRon.Bridge.Checker.Install
 import ConLeche.Verify.Frontend.FileFalse
 import ConLeche.Verify.Frontend.Prepare
 import ConLeche.Verify.Driver.Reach
+import ConLeche.Verify.Driver.Copies
 
 public section
 
@@ -43,11 +44,11 @@ universe w
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:290 streamEnv_consts — **an accepted pure
 fold's stream has distinct names**: its push chain from the empty environment. -/
-theorem pure_nodup {pinsP : List NatOpPinSet} {F : Nat} {ds : List Declaration}
-    (h : ConLeche.checkDeclsPure .verified (ConLeche.fueledOps .verified F) pinsP ds =
+theorem pure_nodup {pinsP : List NatOpPinSet} {ds : List Declaration}
+    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP ds =
       .ok (ConLeche.streamEnv ds)) :
     ((ConLeche.Cached.recsConsts ds).map (·.name)).Nodup := by
-  have h' : ds.foldlM (ConLeche.checkDecl .verified (ConLeche.fueledOps .verified F) pinsP)
+  have h' : ds.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP)
       Env.empty = .ok (ConLeche.streamEnv ds) := h
   have hch := (ConLeche.PureRun.of_foldlM (pins := pinsP) ds h').chain (ConLeche.Cached.PushChain.refl Env.empty)
   have hnd : ConLeche.NodupNames (ConLeche.streamEnv ds) := by
@@ -151,11 +152,12 @@ theorem stagesC_model (V : Type w) [ConLeche.SetTheory V]
       dsP = (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
         ConLeche.Cached.sideRecord ∧
       denoteDecls sH.store recsC = some dsP ∧
-      Nonempty (ConLeche.Model.EnvModelM V (ConLeche.streamEnv dsP)) := by
+      Nonempty (ConLeche.Model.EnvModel V (ConLeche.streamEnv dsP)) ∧
+      ConLeche.NodupNames (ConLeche.streamEnv dsP) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hpersPre, hpersRC, rcC, rcS, preC, hclC, -,
     hrelPre, hrelC, hdenS⟩ := stagesC_frame hA hB hC hCS hDS hE
   -- the solution: the pure fold accepts it
-  obtain ⟨F, hpure⟩ :=
+  have hpure :=
     Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hdenS hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
@@ -187,7 +189,7 @@ theorem stagesC_model (V : Type w) [ConLeche.SetTheory V]
     (hIS.pmono hpIS (PExt.of_ext hstepG.ext)) hpIS (pure_nodup hpure)
     (solutionOf_mates hstepG.ok.wf hdenR hpR) hFC
   exact ⟨hstepG.ok.wf, rcC, preC, _, hclC, rfl, hdenR,
-    Compare.mixed_model (pinsP := pins) V hpure hrun⟩
+    Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **a compared run accepting
 a challenge file that declares a theorem of type `False` is impossible**: the theorem is in the
@@ -218,7 +220,7 @@ theorem stagesC_no_False (V : Type w) [ConLeche.SetTheory V]
       (∀ w ∈ parts, ∃ s'', checkJobList .verified ipins (some (solutionOf IS recsC)) IC
         recsC.toArray w sI.worker = .ok (.ok (), s''))) :
     False := by
-  obtain ⟨-, rcC, preC, dsP, hclC, rfl, -, ⟨mp⟩⟩ :=
+  obtain ⟨-, rcC, preC, dsP, hclC, rfl, -, ⟨mp⟩, hnd⟩ :=
     stagesC_model V hk hind hA hB hC hCS hDS hE hFS hDC hside hFC
   obtain ⟨cv, vl, hty, hmem⟩ := ConLeche.Frontend.parseChunks_jsonWithTheoremFalse hfalse hclC
   have hmem' : Declaration.thmDecl cv vl ∈
@@ -243,6 +245,6 @@ theorem stagesC_no_False (V : Type w) [ConLeche.SetTheory V]
       rcC.decls).toList.map ConLeche.Cached.sideRecord)).consts :=
     (ConLeche.Driver.mem_streamEnv_consts _ _).2
       (.inl ⟨_, List.mem_map_of_mem hmem', hcd⟩)
-  exact ConLeche.Model.no_constant_of_False mp c hcs hcty
+  exact ConLeche.Model.no_constant_of_False mp (ConLeche.Driver.find?_of_nodup hnd hcs) hcty
 
 end ConRon.Bridge

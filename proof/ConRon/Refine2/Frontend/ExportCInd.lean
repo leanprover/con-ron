@@ -1592,6 +1592,363 @@ theorem check_rec_records_refines
   rw [show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at this
   exact this
 
+/-! ## The block's `all` lists (con-leche #640) -/
+
+/-- **`names_eq`** — the twin's `an == tyNames` on handle lists. -/
+theorem names_eq_refines {a b : alloc.vec.Vec arena.handle.NIdx} {v : Bool}
+    (h : frontend.export_c.names_eq a b = ok v) : v = (absNIdxL a == absNIdxL b) := by
+  rw [frontend.export_c.names_eq] at h
+  by_cases hl : (alloc.vec.Vec.len a != alloc.vec.Vec.len b) = true
+  · rw [ite_eq_left hl] at h
+    cases Result.ok_injective h
+    symm
+    rw [Bool.eq_false_iff]
+    intro he
+    have := congrArg List.length (beq_iff_eq.mp he)
+    simp only [absNIdxL, List.length_map] at this
+    simp only [bne_iff_ne, ne_eq] at hl
+    exact hl (by scalar_tac)
+  rw [ite_eq_right hl] at h
+  have hlen : a.val.length = b.val.length := by
+    simp only [bne_iff_ne, ne_eq, Classical.not_not] at hl; scalar_tac
+  have H : ∀ (k : Nat) (i : Std.Usize), a.val.length - i.val = k →
+      frontend.export_c.names_eq_loop a b (alloc.vec.Vec.len a) i = ok v →
+      v = ((absNIdxL a).drop i.val == (absNIdxL b).drop i.val) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+    intro i hk h
+    rw [frontend.export_c.names_eq_loop.eq_def] at h
+    by_cases hi : i < alloc.vec.Vec.len a
+    · rw [ite_eq_left hi] at h
+      have hi' : i.val < a.val.length := by scalar_tac
+      have hib : i.val < b.val.length := by omega
+      obtain ⟨n1, hn1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨n2, hn2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨e, he, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      rw [absNIdxL_drop_cons hi', absNIdxL_drop_cons hib, List.cons_beq_cons,
+        vec_index_eq hi' hn1, vec_index_eq hib hn2, ← nidx_eq2_abs he]
+      by_cases hb : e = true
+      · rw [ite_eq_left hb] at h
+        obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hi1v := ConRon.Refine.Nat.uadd_val hi1
+        have := ih (a.val.length - i1.val) (by simp at hi1v; omega) i1 rfl h
+        rw [this, hb, show i1.val = i.val + 1 by simp at hi1v; omega]
+        rfl
+      · rw [ite_eq_right hb] at h
+        cases Result.ok_injective h
+        simp only [Bool.not_eq_true] at hb
+        simp [hb]
+    · rw [ite_eq_right hi] at h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by simp [absNIdxL]; scalar_tac),
+        List.drop_eq_nil_of_le (by simp [absNIdxL]; scalar_tac)]
+      rfl
+  simpa using H _ 0#usize rfl h
+
+/-- `readNames` at a cons, run: the head's readback, then the tail's. -/
+theorem readNames_cons_run (x : NIdx) (xs : List NIdx) (lst : AState) :
+    (((fun _ => ()) <$> readNames (x :: xs)) : AM Unit).run lst =
+      (((fun _ => ()) <$> readName x : AM Unit).run lst) >>= fun p =>
+        (((fun _ => ()) <$> readNames xs) : AM Unit).run p.2 := by
+  simp only [readNames, StateT.run_map, StateT.run_bind]
+  cases (readName x).run lst with
+  | error e => rfl
+  | ok p => (cases StateT.run (readNames xs) p.2 <;> simp) <;> rfl
+
+/-- **`show_names`** — a handle list read back for a message: it succeeds and
+fails where the twin's `readNames` does, at the state it started in. -/
+theorem show_names_refines {pers rst lst ns o}
+    (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst)
+    (h : frontend.export_c.show_names pers rst.store ns = ok o) :
+    SimLR (fun _ => ()) lst o ((fun _ => ()) <$> readNames (absNIdxL ns)) := by
+  rw [frontend.export_c.show_names] at h
+  obtain ⟨s0, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨out, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have H : ∀ (k : Nat) (i : Std.Usize) (out : alloc.vec.Vec Std.U32) o,
+      ns.val.length - i.val = k →
+      frontend.export_c.show_names_loop pers rst.store ns out (alloc.vec.Vec.len ns) i = ok o →
+      SimLR (fun _ => ()) lst o ((fun _ => ()) <$> readNames ((absNIdxL ns).drop i.val)) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+    intro i out o hk h
+    rw [frontend.export_c.show_names_loop.eq_def] at h
+    by_cases hi : i < alloc.vec.Vec.len ns
+    · rw [ite_eq_left hi] at h
+      have hi' : i.val < ns.val.length := by scalar_tac
+      obtain ⟨n1, hn1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hS := show_name_refines hrel hinv hr
+      rw [absNIdxL_drop_cons hi', vec_index_eq hi' hn1]
+      unfold SimLR
+      rw [readNames_cons_run]
+      cases r with
+      | Err e =>
+        cases Result.ok_injective h
+        cases e with
+        | Verdict _ => exact hS.elim
+        | Err ce =>
+          show AErrSim ce _
+          exact AErrSim.bind hS _
+      | Ok v =>
+        have hS' : (((fun _ => ()) <$> readName (absNIdx n1)) : AM Unit).run lst = .ok ((), lst) :=
+          hS
+        rw [hS']
+        simp only at h
+        obtain ⟨out1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        obtain ⟨out2, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hi1v := ConRon.Refine.Nat.uadd_val hi1
+        have hR := ih (ns.val.length - i1.val) (by simp at hi1v; omega) i1 out2 o rfl h
+        rw [show i1.val = i.val + 1 by simp at hi1v; omega] at hR
+        exact hR
+    · rw [ite_eq_right hi] at h
+      obtain ⟨s1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨v1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨v2, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by simp [absNIdxL]; scalar_tac)]
+      rfl
+  simpa using H _ 0#usize out o rfl h
+
+/-- **`check_ty_all`** — `allMismatchD`'s first loop body at one type record. -/
+theorem check_ty_all_refines {pers rst lst rsd lsd ty_names t o}
+    (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst) (hd : StateDRel rsd lsd)
+    (h : frontend.export_c.check_ty_all pers rst.store rsd ty_names t = ok o) :
+    SimLV (fun _ => none) (fun m => m.map RecordVerdict.invalid) lst o
+      (checkTyAllD lsd (absNIdxL ty_names) (absIndTypeRec t)) := by
+  rw [frontend.export_c.check_ty_all] at h
+  unfold checkTyAllD
+  simp only [absIndTypeRec, absU64s]
+  obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind (st_names_refines hd hr) (fun v hv => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv
+  dsimp only at h
+  obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [← names_eq_refines hb]
+  by_cases hbt : b = true
+  · rw [ite_eq_left hbt] at h; rw [ite_eq_left hbt]
+    cases Result.ok_injective h
+    rfl
+  rw [ite_eq_right hbt] at h; rw [ite_eq_right hbt]
+  obtain ⟨r1, hr1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind (st_name_refines hd hr1) (fun v1 hv1 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv1
+  dsimp only at h
+  obtain ⟨r2, hr2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_name (show_name_refines hrel hinv hr2) (fun v2 hv2 a2 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv2
+  dsimp only at h
+  obtain ⟨r3, hr3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_name (show_names_refines hrel hinv hr3) (fun v3 hv3 a3 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv3
+  dsimp only at h
+  obtain ⟨r4, hr4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_name (show_names_refines hrel hinv hr4) (fun v4 hv4 a4 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv4
+  dsimp only at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases invalid_ok h
+  exact ⟨_, _, rfl, rfl, rfl⟩
+
+/-- **`check_rec_all`** — the second loop's body at one recursor record. -/
+theorem check_rec_all_refines {pers rst lst rsd lsd ty_names r o}
+    (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst) (hd : StateDRel rsd lsd)
+    (h : frontend.export_c.check_rec_all pers rst.store rsd ty_names r = ok o) :
+    SimLV (fun _ => none) (fun m => m.map RecordVerdict.invalid) lst o
+      (checkRecAllD lsd (absNIdxL ty_names) (absIndRecRec r)) := by
+  rw [frontend.export_c.check_rec_all] at h
+  unfold checkRecAllD
+  simp only [absIndRecRec, absU64s]
+  obtain ⟨r0, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind (st_names_refines hd hr) (fun v hv => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv
+  dsimp only at h
+  obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [← names_eq_refines hb]
+  by_cases hbt : b = true
+  · rw [ite_eq_left hbt] at h; rw [ite_eq_left hbt]
+    cases Result.ok_injective h
+    rfl
+  rw [ite_eq_right hbt] at h; rw [ite_eq_right hbt]
+  obtain ⟨r1, hr1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind (st_name_refines hd hr1) (fun v1 hv1 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv1
+  dsimp only at h
+  obtain ⟨r2, hr2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_name (show_name_refines hrel hinv hr2) (fun v2 hv2 a2 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv2
+  dsimp only at h
+  obtain ⟨r3, hr3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_name (show_names_refines hrel hinv hr3) (fun v3 hv3 a3 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv3
+  dsimp only at h
+  obtain ⟨r4, hr4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_name (show_names_refines hrel hinv hr4) (fun v4 hv4 a4 => ?_)
+    (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  subst hv4
+  dsimp only at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases invalid_ok h
+  exact ⟨_, _, rfl, rfl, rfl⟩
+
+/-- A loop state's message, as a verdict. -/
+def vOfAll (b : MProd (Option (Option String)) PUnit) : Option RecordVerdict :=
+  match b.1 with
+  | some (some m) => some (.invalid m)
+  | _ => none
+
+/-- `allStepD` of a check, then the loop's continuation: the check passing
+yields, a message stops the loop with it. -/
+theorem SimLV.allStep {β : Type} {A : Unit → β} {V : β → Option RecordVerdict}
+    {lst : AState} {r : core.result.Result Unit frontend.export_c.LineErr}
+    {x : AM (Option String)} {f : ForInStep (MProd (Option (Option String)) PUnit) → AM β} {o}
+    (hx : SimLV (fun _ => none) (fun m => m.map RecordVerdict.invalid) lst r x)
+    (hok : r = .Ok () → SimLV A V lst o (f (.yield ⟨none, PUnit.unit⟩)))
+    (hv : ∀ m, ∃ b', (f (.done ⟨some (some m), PUnit.unit⟩)).run lst = .ok (b', lst) ∧
+      V b' = some (.invalid m))
+    (herr : ∀ e, r = .Err e → o = .Err e) :
+    SimLV A V lst o (allStepD x >>= f) := by
+  unfold allStepD
+  rw [bind_assoc]
+  refine SimLV.bind_lv (A1 := fun _ => none) (V1 := fun m => m.map RecordVerdict.invalid)
+    hx (fun w hw => ?_) (fun b lv hb => ?_) herr
+  · subst hw; simp only [pure_bind]; exact hok rfl
+  · rcases b with _ | m
+    · simp at hb
+    · simp only [Option.map_some, Option.some.injEq] at hb
+      subst hb
+      simp only [pure_bind]
+      exact hv m
+
+/-- **`all_mismatch_tys`** — the `for t in tys` loop. -/
+theorem all_mismatch_tys_refines {pers rst lst rsd lsd ty_names tys o}
+    (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst) (hd : StateDRel rsd lsd)
+    (h : frontend.export_c.all_mismatch_tys pers rst.store rsd ty_names tys = ok o) :
+    SimLV (fun _ => ⟨none, PUnit.unit⟩) vOfAll lst o
+      (allMismatchTysD lsd (absNIdxL ty_names) (absIndTypeRecs tys)) := by
+  rw [frontend.export_c.all_mismatch_tys] at h
+  have H : ∀ (k : Nat) (i : Std.Usize) o, tys.val.length - i.val = k →
+      frontend.export_c.all_mismatch_tys_loop pers rst.store rsd ty_names tys
+        (alloc.vec.Vec.len tys) i = ok o →
+      SimLV (fun _ => ⟨none, PUnit.unit⟩) vOfAll lst o
+        (forIn ((absIndTypeRecs tys).drop i.val)
+          (⟨none, PUnit.unit⟩ : MProd (Option (Option String)) PUnit)
+          fun t _ => allStepD (checkTyAllD lsd (absNIdxL ty_names) t)) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro i o hk h
+      rw [frontend.export_c.all_mismatch_tys_loop.eq_def] at h
+      by_cases hi : i < alloc.vec.Vec.len tys
+      · rw [ite_eq_left hi] at h
+        have hi' : i.val < tys.val.length := by scalar_tac
+        obtain ⟨itr, hitr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hitr' := vec_index_eq hi' hitr
+        rw [show (absIndTypeRecs tys).drop i.val =
+            absIndTypeRec (tys.val[i.val]'hi') :: (absIndTypeRecs tys).drop (i.val + 1) by
+          simp only [absIndTypeRecs, ← List.map_drop, List.drop_eq_getElem_cons hi',
+            List.map_cons],
+          List.forIn_cons, hitr']
+        obtain ⟨rc, hrc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        refine SimLV.allStep (check_ty_all_refines hrel hinv hd hrc) (fun hok => ?_)
+          (fun m => ⟨_, rfl, rfl⟩)
+          (fun e he => by subst he; exact (Result.ok_injective h).symm)
+        subst hok
+        obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hi1v := ConRon.Refine.Nat.uadd_val hi1
+        have hR := ih (tys.val.length - i1.val) (by simp at hi1v; omega) i1 o rfl h
+        rwa [show i1.val = i.val + 1 by simp at hi1v; omega] at hR
+      · rw [ite_eq_right hi] at h
+        cases Result.ok_injective h
+        rw [List.drop_eq_nil_of_le (by simp [absIndTypeRecs]; scalar_tac), List.forIn_nil]
+        rfl
+  have := H _ 0#usize o rfl h
+  rw [show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at this
+  exact this
+
+/-- **`all_mismatch_recs`** — the `for r in rcs` loop. -/
+theorem all_mismatch_recs_refines {pers rst lst rsd lsd ty_names rcs o}
+    (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst) (hd : StateDRel rsd lsd)
+    (h : frontend.export_c.all_mismatch_recs pers rst.store rsd ty_names rcs = ok o) :
+    SimLV (fun _ => ⟨none, PUnit.unit⟩) vOfAll lst o
+      (allMismatchRecsD lsd (absNIdxL ty_names) (absIndRecRecs rcs)) := by
+  rw [frontend.export_c.all_mismatch_recs] at h
+  have H : ∀ (k : Nat) (i : Std.Usize) o, rcs.val.length - i.val = k →
+      frontend.export_c.all_mismatch_recs_loop pers rst.store rsd ty_names rcs
+        (alloc.vec.Vec.len rcs) i = ok o →
+      SimLV (fun _ => ⟨none, PUnit.unit⟩) vOfAll lst o
+        (forIn ((absIndRecRecs rcs).drop i.val)
+          (⟨none, PUnit.unit⟩ : MProd (Option (Option String)) PUnit)
+          fun r _ => allStepD (checkRecAllD lsd (absNIdxL ty_names) r)) := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | _ k ih =>
+      intro i o hk h
+      rw [frontend.export_c.all_mismatch_recs_loop.eq_def] at h
+      by_cases hi : i < alloc.vec.Vec.len rcs
+      · rw [ite_eq_left hi] at h
+        have hi' : i.val < rcs.val.length := by scalar_tac
+        obtain ⟨irr, hirr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hirr' := vec_index_eq hi' hirr
+        rw [show (absIndRecRecs rcs).drop i.val =
+            absIndRecRec (rcs.val[i.val]'hi') :: (absIndRecRecs rcs).drop (i.val + 1) by
+          simp only [absIndRecRecs, ← List.map_drop, List.drop_eq_getElem_cons hi',
+            List.map_cons],
+          List.forIn_cons, hirr']
+        obtain ⟨rc, hrc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        refine SimLV.allStep (check_rec_all_refines hrel hinv hd hrc) (fun hok => ?_)
+          (fun m => ⟨_, rfl, rfl⟩)
+          (fun e he => by subst he; exact (Result.ok_injective h).symm)
+        subst hok
+        obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hi1v := ConRon.Refine.Nat.uadd_val hi1
+        have hR := ih (rcs.val.length - i1.val) (by simp at hi1v; omega) i1 o rfl h
+        rwa [show i1.val = i.val + 1 by simp at hi1v; omega] at hR
+      · rw [ite_eq_right hi] at h
+        cases Result.ok_injective h
+        rw [List.drop_eq_nil_of_le (by simp [absIndRecRecs]; scalar_tac), List.forIn_nil]
+        rfl
+  have := H _ 0#usize o rfl h
+  rw [show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at this
+  exact this
+
+/-- **`all_mismatch`** refines `allMismatchD` (`Arena/Frontend/ExportC.lean`,
+con-leche's `allMismatchF`): the two loops, a message as an `invalid` verdict. -/
+theorem all_mismatch_refines {pers rst lst rsd lsd ty_names tys rcs o}
+    (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst) (hd : StateDRel rsd lsd)
+    (h : frontend.export_c.all_mismatch pers rst.store rsd ty_names tys rcs = ok o) :
+    SimLV (fun _ => none) (fun m => m.map RecordVerdict.invalid) lst o
+      (allMismatchD lsd (absNIdxL ty_names) (absIndTypeRecs tys) (absIndRecRecs rcs)) := by
+  rw [allMismatchD_unfold]
+  rw [frontend.export_c.all_mismatch] at h
+  obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_lv (all_mismatch_tys_refines hrel hinv hd hr) (fun w hw => ?_)
+    (fun b lv hb => ?_) (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  · subst hw
+    dsimp only at h
+    refine SimLV.bind_lv (all_mismatch_recs_refines hrel hinv hd h) (fun w2 hw2 => ?_)
+      (fun b lv hb => ?_) (fun e he => he)
+    · subst hw2; rfl
+    · obtain ⟨b1, b2⟩ := b
+      rcases b1 with _ | (_ | m) <;> simp only [vOfAll, reduceCtorEq] at hb
+      cases hb
+      exact ⟨_, rfl, rfl⟩
+  · obtain ⟨b1, b2⟩ := b
+    rcases b1 with _ | (_ | m) <;> simp only [vOfAll, reduceCtorEq] at hb
+    cases hb
+    exact ⟨_, rfl, rfl⟩
+
 /-- An `AM` `mapM` that answers keeps the length. -/
 theorem am_mapM_length {X Y : Type} {f : X → AM Y} :
     ∀ (l : List X) (s s' : AState) (r : List Y), (l.mapM f).run s = .ok (r, s') →
@@ -1703,6 +2060,16 @@ theorem validate_ind_d_refines {pers rst lst rsd lsd tys cts rcs o}
   refine SimLV.bind hN (fun v hv => ?_)
     (fun e he => by subst he; exact (Result.ok_injective h).symm)
   subst hv
+  obtain ⟨ra, hra, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  refine SimLV.bind_lv (all_mismatch_refines hrel hinv hd hra) (fun w hw => ?_)
+    (fun b lv hb => ?_) (fun e he => by subst he; exact (Result.ok_injective h).symm)
+  rotate_left
+  · rcases b with _ | m <;> simp only [Option.map_none, Option.map_some, reduceCtorEq,
+      Option.some.injEq] at hb
+    subst hb
+    exact ⟨_, rfl, rfl⟩
+  subst hw
+  dsimp only at h
   obtain ⟨r1, hr1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have hT := ty_types_of_refines (lst := lst) hd hr1
   refine SimLV.bind hT (fun v1 hv1 => ?_)

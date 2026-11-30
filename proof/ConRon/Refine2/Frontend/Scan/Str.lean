@@ -1,14 +1,14 @@
 /-
 **The string scanners, exact against con-leche** (task #87, phase 3).
 
-`crates/con-ron-core/src/frontend/scan_fast.rs:838-1170` against
-`ConLeche/Frontend/Scan/Fast.lean:537-672` — the hexadecimal escapes, the
-UTF-8 encoder and decoder, `unescape`, and the three scanners the record
-readers call (`scan_string`, `scan_quoted_nat`, `scan_binder_info`).
+`crates/con-ron-core/src/frontend/scan_fast.rs`'s string decoder against
+`ConLeche/Frontend/Scan/Fast.lean`'s — the two tables (`hex_val`, `esc_char`),
+`hex4`, `run_end`, the UTF-8 decoder, `unescape_go`, and the three scanners
+the record readers call (`scan_string`, `scan_quoted_nat`, `scan_binder_info`).
 
-Phase 1's `Refine/Frontend/ScanWF.lean` proved the same functions *well
-formed* (`utf8_decode_wf` → `unescape_wf` → `scan_string_wf`); this file is the
-tier above it.
+`Scan/WF.lean` proves the same functions *well formed*
+(`utf8_decode_onto_wf` → `unescape_go_wf` → `scan_string_wf`); this file is
+the tier above it.
 
 ## What this file gives the record scanners
 
@@ -46,10 +46,11 @@ only about the *encoder* `String.utf8EncodeChar`, whose four branches are
 `Nat` division and remainder — `enc_cases` (reject) and `enc_mk1..enc_mk4`
 (accept) are the whole bridge, and everything else is `omega`.
 
-`unescape_spec` needs **no** intermediate definition for the port's two-pass
-shape: `unescape_bytes_loop_refines` states con-leche's one-pass `unescape`
-*as* `String.fromUTF8?` of the bytes the port accumulated, which is exactly
-the port's own second pass, and `utf8_decode_spec` closes it.
+`unescape_spec` is a step-for-step refinement of con-leche's runtime
+decoder `unescapeGo` (task #639 upstream: a raw run is validated by
+`String.fromUTF8?` when the walk reaches it, a `\u` surrogate must be the
+first half of a pair): its runs go through `utf8_decode_onto_spec`, the
+decoder's statement at any accumulator.
 
 ## `sorry` count in this file: 0
 
@@ -80,33 +81,8 @@ arithmetic `omega` can see. -/
 private theorem or_add (i a : Nat) {b : Nat} (hb : b < 2 ^ i) :
     2 ^ i * a ||| b = 2 ^ i * a + b := (Nat.two_pow_add_eq_or_of_lt hb a).symm
 
-private theorem or192 {x : Nat} (h : x < 64) : 192 ||| x = 192 + x := by
-  simpa using or_add 6 3 h
-
-private theorem or128 {x : Nat} (h : x < 64) : 128 ||| x = 128 + x := by
-  simpa using or_add 6 2 h
-
-private theorem or224 {x : Nat} (h : x < 16) : 224 ||| x = 224 + x := by
-  simpa using or_add 4 14 h
-
-private theorem or240 {x : Nat} (h : x < 8) : 240 ||| x = 240 + x := by
-  simpa using or_add 3 30 h
-
 private theorem and63 (x : Nat) : x &&& 63 = x % 64 := by
   simpa using Nat.and_two_pow_sub_one_eq_mod x 6
-
-/-- Aeneas's `>>>` by an `i32` literal, as `Nat` division. -/
-private theorem ushr_val {ty : Std.UScalarTy} {tys : Std.IScalarTy}
-    {x z : Std.UScalar ty} {s : Std.IScalar tys} (h : x >>> s = ok z) :
-    z.val = x.val >>> s.toNat := by
-  simp only [HShiftRight.hShiftRight, Std.UScalar.shiftRight_IScalar,
-    Std.UScalar.shiftRight] at h
-  split at h
-  · split at h
-    · simp only [Result.ok.injEq] at h
-      rw [← h]; simp only [Std.UScalar.val, BitVec.ushiftRight_eq, BitVec.toNat_ushiftRight]
-    · simp at h
-  · simp at h
 
 /-- Aeneas's `<<<` by an `i32` literal. -/
 private theorem ushl_val {ty : Std.UScalarTy} {tys : Std.IScalarTy}
@@ -137,25 +113,13 @@ theorem char_ofNat_toNat {n : Nat} (h : Nat.isValidChar n) :
   rw [Char.ofNat, dite_eq_left h]
   simp [Char.ofNatAux]
 
-/-! ## `hex_val` (`Scan/Fast.lean:537-541`) -/
+/-! ## `hex_val`, `esc_char` (`Scan/Fast.lean:533-552`): the two tables -/
 
-/-- A byte the port shrank by `k` is con-leche's `UInt32` subtraction. -/
-private theorem absU32_sub {c i : Std.U8} {v : Std.U32} {k : UInt32}
-    (harith : c.val = i.val + k.toNat) (hcast : lift (Std.UScalar.cast .U32 i) = ok v) :
-    absU32 v = (absByte c).toUInt32 - k := by
-  have hc : c.val < 256 := by scalar_tac
-  have hv : v.val = i.val := by
-    rw [← lift_val hcast]; exact Std.U8.cast_U32_val_eq i
-  apply UInt32.toNat_inj.mp
-  have hk : k.toNat < 2 ^ 32 := k.toNat_lt_size
-  simp only [absU32_toNat, UInt32.toNat_sub, UInt8.toNat_toUInt32, absByte_toNat, hv]
-  grind
-
-/-- **`scan_fast::hex_val` refines `hexVal`** (`ConLeche/Frontend/Scan/Fast.lean:537-541
+/-- **`scan_fast::hex_val` refines `hexVal`** (`ConLeche/Frontend/Scan/Fast.lean:533-539
 hexVal`): the value of a hexadecimal digit, `none` for anything else. -/
 theorem hex_val_refines {c : Std.U8} {o : Option Std.U32}
     (h : frontend.scan_fast.hex_val c = ok o) :
-    o.map absU32 = hexVal (absByte c) := by
+    o.map (·.val) = hexVal (absByte c) := by
   rw [frontend.scan_fast.hex_val] at h
   rw [hexVal]
   simp only [scalar_tac_simps] at h
@@ -168,17 +132,84 @@ theorem hex_val_refines {c : Std.U8} {o : Option Std.U32}
           simp only [Result.ok.injEq] at h
           subst h
           simp only [Option.map_some, Option.some.injEq]
-          exact absU32_sub (by simpa using uscalar_sub_add hi) hv)) <;>
+          have hvi : v.val = i.val := by rw [← lift_val hv]; exact Std.U8.cast_U32_val_eq i
+          have := uscalar_sub_add hi
+          rw [hvi]
+          scalar_tac)) <;>
     (simp only [Result.ok.injEq] at h; subst h; rfl)
 
-/-! ## `utf8_of` (`Scan/Fast.lean:559-560`)
+/-- A hexadecimal digit's value is below sixteen. -/
+private theorem hex_val_lt {c : Std.U8} {v : Std.U32}
+    (h : frontend.scan_fast.hex_val c = ok (some v)) : v.val < 16 := by
+  have := hex_val_refines h
+  rw [Option.map_some, hexVal] at this
+  split_ifs at this with h1 h2 h3
+  all_goals first
+    | (simp at this; done)
+    | (simp only [Option.some.injEq] at this
+       simp only [Bool.and_eq_true, decide_eq_true_eq, UInt8.le_iff_toNat_le,
+         UInt8.reduceToNat] at *
+       omega)
 
-The port appends the UTF-8 bytes of a code point by hand where con-leche takes
-`(String.singleton (Char.ofNat v)).toUTF8`; `String.utf8EncodeChar` is the
-toolchain's own four-way split of the same arithmetic, so the two meet there.
-The hypothesis is that the value IS a scalar value — the port's own comment
-("every value that reaches here is a scalar value") — and `unescape_bytes`
-below discharges it at every call site. -/
+/-- **`scan_fast::esc_char` refines `escChar`** (`ConLeche/Frontend/Scan/Fast.lean:541-552
+escChar`): the code point of a short escape. -/
+theorem esc_char_refines {c : Std.U8} {o : Option Std.U32}
+    (h : frontend.scan_fast.esc_char c = ok o) :
+    o.map (·.val) = escChar (absByte c) := by
+  have hb : ∀ n : UInt8, (absByte c == n) = decide (c.val = n.toNat) := by
+    intro n
+    by_cases hc : c.val = n.toNat
+    · simp only [hc, decide_true, beq_iff_eq]
+      apply UInt8.toNat_inj.mp; rw [absByte_toNat, hc]
+    · simp only [hc, decide_false, beq_eq_false_iff_ne, ne_eq]
+      intro he; exact hc (by rw [← absByte_toNat, he])
+  unfold frontend.scan_fast.esc_char at h
+  unfold escChar
+  simp only [hb]
+  by_cases e0 : c.val = 34
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e0)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e0)]
+  by_cases e1 : c.val = 92
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e1)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e1)]
+  by_cases e2 : c.val = 47
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e2)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e2)]
+  by_cases e3 : c.val = 98
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e3)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e3)]
+  by_cases e4 : c.val = 102
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e4)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e4)]
+  by_cases e5 : c.val = 110
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e5)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e5)]
+  by_cases e6 : c.val = 114
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e6)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e6)]
+  by_cases e7 : c.val = 116
+  · rw [ite_eq_left (by scalar_tac)] at h; cases Result.ok_injective h
+    rw [ite_eq_left (by simpa using e7)]; rfl
+  rw [ite_eq_right (by scalar_tac)] at h
+  rw [ite_eq_right (by simpa using e7)]
+  cases Result.ok_injective h
+  rfl
+
+/-! ## The lift helpers -/
 
 /-- `lift`ed `|||`, as a `Nat` disjunction. -/
 private theorem or_lift_val {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
@@ -190,11 +221,6 @@ private theorem and_lift_val {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
     (h : lift (x &&& y) = ok z) : z.val = x.val &&& y.val := by
   rw [← lift_val h]; exact Std.UScalar.val_and x y
 
-/-- `lift`ed `as u8`, as a `Nat` truncation. -/
-private theorem cast8_lift_val {x : Std.U32} {z : Std.U8}
-    (h : lift (Std.UScalar.cast .U8 x) = ok z) : z.val = x.val % 256 := by
-  rw [← lift_val h, Std.UScalar.cast_val_eq]; rfl
-
 /-- The port's byte and con-leche's agree when their values do mod 256. -/
 private theorem byte_ofNat {i : Std.U8} {n : Nat} (h : i.val = n % 256) :
     absByte i = UInt8.ofNat n := by
@@ -202,136 +228,14 @@ private theorem byte_ofNat {i : Std.U8} {n : Nat} (h : i.val = n % 256) :
   rw [absByte_toNat, h]
   simp
 
-/-- **`scan_fast::utf8_of` appends con-leche's UTF-8 bytes** (`Scan/Fast.lean:559-560
-utf8Of`), in the list form the `unescape_bytes` loop reasons with. -/
-theorem utf8_of_bytes {acc out : alloc.vec.Vec Std.U8} {val : Std.U32}
-    (hv : Nat.isValidChar val.val)
-    (h : frontend.scan_fast.utf8_of acc val = ok out) :
-    out.val.map absByte
-      = acc.val.map absByte ++ String.utf8EncodeChar (Char.ofNat val.val) := by
-  have hvn : (Char.ofNat val.val).val.toNat = val.val := char_ofNat_toNat hv
-  have hlt : val.val < 1114112 := by
-    rcases hv with hv | hv <;> omega
-  rw [frontend.scan_fast.utf8_of] at h
-  simp only [scalar_tac_simps] at h
-  simp only [String.utf8EncodeChar, hvn]
-  split_ifs at h ⊢ <;> (try (exfalso; omega))
-  · -- ASCII: one byte, the value itself
-    obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
-    rw [vec_push_val h, List.map_append]
-    congr 1
-    simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true]
-    exact byte_ofNat (cast8_lift_val hi)
-  · -- two bytes: a five-bit lead and a six-bit tail
-    obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc1, ha1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
-    have e2 : i2.val = (val.val / 64 % 32 + 192) % 256 := by
-      rw [cast8_lift_val hi2, or_lift_val hi1, ushr_val hi]
-      simp only [scalar_tac_simps, Nat.shiftRight_eq_div_pow, Nat.reducePow]
-      rw [or192 (by omega)]; omega
-    have e5 : i5.val = (val.val % 64 + 128) % 256 := by
-      rw [cast8_lift_val hi5, or_lift_val hi4, and_lift_val hi3]
-      simp only [scalar_tac_simps, and63]
-      rw [or128 (by omega)]; omega
-    rw [vec_push_val h, vec_push_val ha1]
-    simp only [List.map_append, List.map_cons, List.map_nil, List.append_assoc,
-      List.cons_append, List.nil_append]
-    rw [byte_ofNat e2, byte_ofNat e5]
-  · -- three bytes: a four-bit lead and two six-bit tails
-    obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc1, ha1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j3, hj3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j4, hj4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j5, hj5, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j6, hj6, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc2, ha2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨k3, hk3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨k4, hk4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨k5, hk5, h⟩ := bind_eq_ok_iff.mp h
-    have e2 : i2.val = (val.val / 4096 % 16 + 224) % 256 := by
-      rw [cast8_lift_val hi2, or_lift_val hi1, ushr_val hi]
-      simp only [scalar_tac_simps, Nat.shiftRight_eq_div_pow, Nat.reducePow]
-      rw [or224 (by omega)]; omega
-    have e6 : j6.val = (val.val / 64 % 64 + 128) % 256 := by
-      rw [cast8_lift_val hj6, or_lift_val hj5, and_lift_val hj4, ushr_val hj3]
-      simp only [scalar_tac_simps, Nat.shiftRight_eq_div_pow, Nat.reducePow, and63]
-      rw [or128 (by omega)]; omega
-    have e5 : k5.val = (val.val % 64 + 128) % 256 := by
-      rw [cast8_lift_val hk5, or_lift_val hk4, and_lift_val hk3]
-      simp only [scalar_tac_simps, and63]
-      rw [or128 (by omega)]; omega
-    rw [vec_push_val h, vec_push_val ha2, vec_push_val ha1]
-    simp only [List.map_append, List.map_cons, List.map_nil, List.append_assoc,
-      List.cons_append, List.nil_append]
-    rw [byte_ofNat e2, byte_ofNat e6, byte_ofNat e5]
-  · -- four bytes: a three-bit lead and three six-bit tails
-    obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc1, ha1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j3, hj3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j4, hj4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j5, hj5, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j6, hj6, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc2, ha2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨m3, hm3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨m4, hm4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨m5, hm5, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨m6, hm6, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc3, ha3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨k3, hk3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨k4, hk4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨k5, hk5, h⟩ := bind_eq_ok_iff.mp h
-    have e2 : i2.val = (val.val / 262144 % 8 + 240) % 256 := by
-      rw [cast8_lift_val hi2, or_lift_val hi1, ushr_val hi]
-      simp only [scalar_tac_simps, Nat.shiftRight_eq_div_pow, Nat.reducePow]
-      rw [or240 (by omega)]; omega
-    have e6 : j6.val = (val.val / 4096 % 64 + 128) % 256 := by
-      rw [cast8_lift_val hj6, or_lift_val hj5, and_lift_val hj4, ushr_val hj3]
-      simp only [scalar_tac_simps, Nat.shiftRight_eq_div_pow, Nat.reducePow, and63]
-      rw [or128 (by omega)]; omega
-    have e7 : m6.val = (val.val / 64 % 64 + 128) % 256 := by
-      rw [cast8_lift_val hm6, or_lift_val hm5, and_lift_val hm4, ushr_val hm3]
-      simp only [scalar_tac_simps, Nat.shiftRight_eq_div_pow, Nat.reducePow, and63]
-      rw [or128 (by omega)]; omega
-    have e5 : k5.val = (val.val % 64 + 128) % 256 := by
-      rw [cast8_lift_val hk5, or_lift_val hk4, and_lift_val hk3]
-      simp only [scalar_tac_simps, and63]
-      rw [or128 (by omega)]; omega
-    rw [vec_push_val h, vec_push_val ha3, vec_push_val ha2, vec_push_val ha1]
-    simp only [List.map_append, List.map_cons, List.map_nil, List.append_assoc,
-      List.cons_append, List.nil_append]
-    rw [byte_ofNat e2, byte_ofNat e6, byte_ofNat e7, byte_ofNat e5]
-
-/-- con-leche's `utf8Of` is the toolchain's own one-character encoding
-(`Scan/Fast.lean:559-560`). -/
-theorem utf8Of_eq (v : Std.U32) :
-    utf8Of (absU32 v) = (String.utf8EncodeChar (Char.ofNat v.val)).toByteArray := by
-  rw [utf8Of, absU32_toNat, String.singleton_eq_ofList, String.toUTF8_eq_toByteArray,
-    String.toByteArray_ofList, List.utf8Encode_singleton]
-
-/-- **`scan_fast::utf8_of` refines `utf8Of`** (`Scan/Fast.lean:559-560 utf8Of`). -/
-theorem utf8_of_refines {acc out : alloc.vec.Vec Std.U8} {val : Std.U32}
-    (hv : Nat.isValidChar val.val)
-    (h : frontend.scan_fast.utf8_of acc val = ok out) :
-    absChunk out = absChunk acc ++ utf8Of (absU32 val) := by
-  rw [utf8Of_eq, absChunk, absChunk]
-  ext1
-  simp [utf8_of_bytes hv h, List.data_toByteArray]
-
-/-! ## `hex4`, `hex3` (`Scan/Fast.lean:543-557`)
+/-! ## `hex4`, `run_end` (`Scan/Fast.lean:554-570`)
 
 The port steps the cursor with `j + 1`, `j + 2`, `j + 3` where the Lean writes
 `j + 1`, `j + 1 + 1`, `j + 1 + 1 + 1`; a step the port returned `ok` for did
 not overflow, so the two agree (`Abs.lean`'s `absPos_add_one`, and its two
-iterates below). -/
+iterates below).  Since con-leche's task #639 `hex4` is arithmetic on `Nat`
+(`((a * 16 + c) * 16 + d) * 16 + e`), which the port computes in `u32`
+without overflow: every digit is below sixteen. -/
 
 /-- One machine-word step inside the array. -/
 private theorem usize_succ (p : USize) (h : p.toNat + 1 < USize.size) :
@@ -362,25 +266,18 @@ private theorem absPos_add_three {i j : Std.Usize} (h : i + 3#usize = ok j) :
   apply USize.toNat_inj.mp
   rw [usize_succ _ (by rw [s2]; omega), s2, absPos_toNat, hv]
 
-/-- The port's `lift`ed `|||`, as con-leche's. -/
-private theorem absU32_lift_or {x y z : Std.U32} (h : lift (x ||| y) = ok z) :
-    absU32 z = absU32 x ||| absU32 y := by
-  apply UInt32.toNat_inj.mp
-  rw [absU32_toNat, or_lift_val h, UInt32.toNat_or, absU32_toNat, absU32_toNat]
+/-- Aeneas's `*` returned `ok`, so nothing wrapped. -/
+private theorem uscalar_mul_val {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
+    (h : x * y = ok z) : z.val = x.val * y.val := HashMap.uscalar_mul_eq h
 
-/-- The port's `<<<` by a literal, as con-leche's. -/
-private theorem absU32_shl {v z : Std.U32} {k : Std.I32} {w : UInt32} {n : Nat}
-    (h : v <<< k = ok z) (hk : Std.IScalar.toNat k = n) (hw : w.toNat = n)
-    (hn : n < 32) : absU32 z = absU32 v <<< w := by
-  apply UInt32.toNat_inj.mp
-  rw [absU32_toNat, ushl_val h, hk, UInt32.toNat_shiftLeft, absU32_toNat, hw,
-    Nat.mod_eq_of_lt hn]
-  rfl
+/-- Aeneas's `+` returned `ok`, so nothing wrapped. -/
+private theorem uscalar_add_val' {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
+    (h : x + y = ok z) : z.val = x.val + y.val := HashMap.uscalar_add_eq h
 
-/-- **`scan_fast::hex4` refines `hex4`** (`Scan/Fast.lean:543-549 hex4`). -/
+/-- **`scan_fast::hex4` refines `hex4`** (`Scan/Fast.lean:554-560 hex4`). -/
 theorem hex4_refines {b : Slice Std.U8} {j : Std.Usize} {o : Option Std.U32}
     (h : frontend.scan_fast.hex4 b j = ok o) :
-    o.map absU32 = hex4 (absBytes b) (absPos j) := by
+    o.map (·.val) = hex4 (absBytes b) (absPos j) := by
   rw [frontend.scan_fast.hex4] at h
   rw [hex4]
   obtain ⟨c0, hc0, h⟩ := bind_eq_ok_iff.mp h
@@ -421,66 +318,116 @@ theorem hex4_refines {b : Slice Std.U8} {j : Std.Usize} {o : Option Std.U32}
   | none => simp only [Option.map_none]; simpa using h.symm
   | some x3 =>
   simp only [Option.map_some]
-  obtain ⟨s12, hs12, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨s8, hs8, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨u1, hu1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨s4, hs4, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨u2, hu2, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨u3, hu3, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i8, hi8, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i9, hi9, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i10, hi10, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i11, hi11, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i12, hi12, h⟩ := bind_eq_ok_iff.mp h
   simp only [Result.ok.injEq] at h
   subst h
-  simp only [Option.map_some]
-  rw [absU32_lift_or hu3, absU32_lift_or hu2, absU32_lift_or hu1,
-    absU32_shl (w := 12) (n := 12) hs12 (by simp) (by simp) (by omega),
-    absU32_shl (w := 8) (n := 8) hs8 (by simp) (by simp) (by omega),
-    absU32_shl (w := 4) (n := 4) hs4 (by simp) (by simp) (by omega)]
+  simp only [Option.map_some, Option.bind_eq_bind, Option.bind_some, Option.some.injEq]
+  rw [uscalar_add_val' hi12, uscalar_mul_val hi11, uscalar_add_val' hi10,
+    uscalar_mul_val hi9, uscalar_add_val' hi8, uscalar_mul_val hi7]
   rfl
 
-/-- **`scan_fast::hex3` refines `hex3`** (`Scan/Fast.lean:551-557 hex3`). -/
-theorem hex3_refines {b : Slice Std.U8} {j : Std.Usize} {o : Option Std.U32}
-    (h : frontend.scan_fast.hex3 b j = ok o) :
-    o.map absU32 = hex3 (absBytes b) (absPos j) := by
-  rw [frontend.scan_fast.hex3] at h
-  rw [hex3]
-  obtain ⟨c0, hc0, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨q0, hq0, h⟩ := bind_eq_ok_iff.mp h
-  rw [show byteAt (absBytes b) (absPos j) = absByte c0 from (byte_at_refines hc0).symm,
-    ← hex_val_refines hq0]
-  cases q0 with
-  | none => simp only [Option.map_none]; simpa using h.symm
-  | some x =>
-  simp only [Option.map_some]
-  obtain ⟨p1, hp1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨q1, hq1, h⟩ := bind_eq_ok_iff.mp h
-  rw [show byteAt (absBytes b) (absPos j + 1) = absByte c1 from by
-        rw [← absPos_add_one hp1]; exact (byte_at_refines hc1).symm,
-    ← hex_val_refines hq1]
-  cases q1 with
-  | none => simp only [Option.map_none]; simpa using h.symm
+/-- **`hex4`'s value is a `u16`** — four hexadecimal digits, so below
+`0x10000`. -/
+theorem hex4_lt {b : Slice Std.U8} {j : Std.Usize} {v : Std.U32}
+    (h : frontend.scan_fast.hex4 b j = ok (some v)) : v.val < 65536 := by
+  rw [frontend.scan_fast.hex4] at h
+  obtain ⟨d0, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨o0, ho0, h⟩ := bind_eq_ok_iff.mp h
+  cases o0 with
+  | none => exact absurd h (by simp)
+  | some x0 =>
+  obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨d1, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨o1, ho1, h⟩ := bind_eq_ok_iff.mp h
+  cases o1 with
+  | none => exact absurd h (by simp)
   | some x1 =>
-  simp only [Option.map_some]
-  obtain ⟨p2, hp2, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨q2, hq2, h⟩ := bind_eq_ok_iff.mp h
-  rw [show byteAt (absBytes b) (absPos j + 1 + 1) = absByte c2 from by
-        rw [← absPos_add_two hp2]; exact (byte_at_refines hc2).symm,
-    ← hex_val_refines hq2]
-  cases q2 with
-  | none => simp only [Option.map_none]; simpa using h.symm
+  obtain ⟨p2, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨d2, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨o2, ho2, h⟩ := bind_eq_ok_iff.mp h
+  cases o2 with
+  | none => exact absurd h (by simp)
   | some x2 =>
-  simp only [Option.map_some]
-  obtain ⟨s8, hs8, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨s4, hs4, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨u1, hu1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨u2, hu2, h⟩ := bind_eq_ok_iff.mp h
-  simp only [Result.ok.injEq] at h
-  subst h
-  simp only [Option.map_some]
-  rw [absU32_lift_or hu2, absU32_lift_or hu1,
-    absU32_shl (w := 8) (n := 8) hs8 (by simp) (by simp) (by omega),
-    absU32_shl (w := 4) (n := 4) hs4 (by simp) (by simp) (by omega)]
-  rfl
+  obtain ⟨p3, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨d3, -, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨o3, ho3, h⟩ := bind_eq_ok_iff.mp h
+  cases o3 with
+  | none => exact absurd h (by simp)
+  | some x3 =>
+  obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i8, hi8, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i9, hi9, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i10, hi10, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i11, hi11, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i12, hi12, h⟩ := bind_eq_ok_iff.mp h
+  have b0 := hex_val_lt ho0
+  have b1 := hex_val_lt ho1
+  have b2 := hex_val_lt ho2
+  have b3 := hex_val_lt ho3
+  simp only [Result.ok.injEq, Option.some.injEq] at h
+  rw [← h, uscalar_add_val' hi12, uscalar_mul_val hi11, uscalar_add_val' hi10,
+    uscalar_mul_val hi9, uscalar_add_val' hi8, uscalar_mul_val hi7]
+  have e16 : (16#u32 : Std.U32).val = 16 := rfl
+  rw [e16]
+  omega
+
+/-- **`scan_fast::run_end`'s loop refines `runEnd`** (`Scan/Fast.lean:562-570
+runEnd`): the next backslash, or the end; never before the cursor. -/
+private theorem run_end_loop_refines {b : Slice Std.U8} (f : Nat) :
+    ∀ (j k : Std.Usize), b.val.length - j.val ≤ f →
+      frontend.scan_fast.run_end_loop b j = ok k →
+      absPos k = runEnd (absBytes b) (absPos j) ∧ j.val ≤ k.val := by
+  induction f with
+  | zero =>
+    intro j k hf h
+    rw [frontend.scan_fast.run_end_loop.eq_def] at h
+    rw [ite_eq_right (show ¬ (j < Slice.len b) by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [runEnd, dite_eq_right (show ¬ (absPos j < (absBytes b).usize) by
+      rw [absPos_lt_usize]; scalar_tac)]
+    exact ⟨rfl, le_refl _⟩
+  | succ f ih =>
+    intro j k hf h
+    rw [frontend.scan_fast.run_end_loop.eq_def] at h
+    rw [runEnd]
+    by_cases hlen : j < Slice.len b
+    case neg =>
+      rw [ite_eq_right hlen] at h
+      cases Result.ok_injective h
+      rw [dite_eq_right (show ¬ (absPos j < (absBytes b).usize) by
+        rw [absPos_lt_usize]; scalar_tac)]
+      exact ⟨rfl, le_refl _⟩
+    rw [ite_eq_left hlen] at h
+    have hjb : j.val < b.val.length := by scalar_tac
+    rw [dite_eq_left (show absPos j < (absBytes b).usize by rw [absPos_lt_usize]; exact hjb)]
+    obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+    rw [uget_absPos, show pByteAt b j.val = c by
+      rw [pByteAt, dite_eq_left hjb]
+      exact Result.ok_injective ((slice_index_ok hjb).symm.trans hc)]
+    by_cases h92 : c = 92#u8
+    · rw [ite_eq_right (by simp [h92])] at h
+      cases Result.ok_injective h
+      rw [ite_eq_left (by rw [h92]; rfl)]
+      exact ⟨rfl, le_refl _⟩
+    · rw [ite_eq_left (by simpa using h92)] at h
+      rw [ite_eq_right (by
+        simp only [beq_iff_eq]
+        intro he; exact h92 (absByte_inj_iff.mp (he.trans (by rfl))))]
+      obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
+      have hj1v : j1.val = j.val + 1 := by simpa using uscalar_add_val' hj1
+      obtain ⟨e1, e2⟩ := ih j1 k (by omega) h
+      rw [← absPos_add_one hj1]
+      exact ⟨e1, by omega⟩
+
+theorem run_end_refines {b : Slice Std.U8} {j k : Std.Usize}
+    (h : frontend.scan_fast.run_end b j = ok k) :
+    absPos k = runEnd (absBytes b) (absPos j) ∧ j.val ≤ k.val :=
+  run_end_loop_refines (b.val.length - j.val) j k (le_refl _) h
 
 /-! ## `scan_quoted_nat`: the digit run (`Scan/Fast.lean:649-655`)
 
@@ -1200,35 +1147,38 @@ theorem from_decimal_some {ds : Slice Std.U8} {o : Option ron.nat.Nat} (hne : ds
 end NatDecimal
 
 
-/-! ## `scan_string` (`Scan/Fast.lean:627-647`)
+/-! ## `scan_string` (`Scan/Fast.lean:624-644`)
 
-`scanString` slices the body out and hands it to `unescape`, or validates it
+`scanString` slices the body out and hands it to `unescapeGo`, or validates it
 with `String.fromUTF8?`; the port does exactly the same, with `utf8_decode`
-standing for `String.fromUTF8?` and `unescape` split into a byte pass and a
-decode (deviation 1 of `scan_fast.rs`'s module note: Aeneas copies the code
-after a loop into every one of its exits).
-
-The two pieces the split costs are stated as `Prop`s rather than proved here —
-see the note on each, and the file's closing census. -/
+standing for `String.fromUTF8?`.  The two decoders are stated as `Prop`s
+here and proved below (`utf8_decode_spec`, `unescape_spec`). -/
 
 /-- **What the port's UTF-8 decoder owes con-leche.**  `scan_fast::utf8_decode`
 has no con-leche counterpart: it stands for Lean's own `String.fromUTF8?`,
-which `scanString` and `unescape` call on the bytes they have collected.  So
-the agreement is a statement about a *primitive*, not a loop-for-loop
-refinement of a ported function, and it is the one piece of this file that is
-not a correspondence between two written-out recursions. -/
+which `scanString` calls on an escape-free body.  So the agreement is a
+statement about a *primitive*, not a loop-for-loop refinement of a ported
+function. -/
 def Utf8DecodeSpec : Prop :=
   ∀ (b : Slice Std.U8) (j e : Std.Usize) (o : Option (alloc.vec.Vec Std.U32)),
     frontend.scan_fast.utf8_decode b j e = ok o →
     o.map absString = String.fromUTF8? ((absBytes b).extract j.val e.val)
 
-/-- **What the port's two-pass `unescape` owes con-leche's one-pass one.**
-`unescape_bytes` collects the bytes and `unescape` validates them; con-leche's
-`unescape` interleaves the two. -/
+/-- The escape decoder's outcome against con-leche's: the same string, or a
+failure whose tag is con-leche's. -/
+def UnescRel (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types.ErrTag)
+    (x : Except ConLeche.Frontend.ErrTag String) : Prop :=
+  match o with
+  | .Ok s => x = .ok (absString s)
+  | .Err t => ∃ t', absErrTag t = some t' ∧ x = .error t'
+
+/-- **What the port's escape decoder owes con-leche's**: `unescape_go` from
+the start of the body, onto the empty string, is `unescapeGo` there. -/
 def UnescapeSpec : Prop :=
-  ∀ (b : Slice Std.U8) (j e : Std.Usize) (o : Option (alloc.vec.Vec Std.U32)),
-    frontend.scan_fast.unescape b j e = ok o →
-    o.map absString = unescape (absBytes b) (absPos j) (absPos e) ByteArray.empty
+  ∀ (b : Slice Std.U8)
+    (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types.ErrTag),
+    frontend.scan_fast.unescape_go b 0#usize (alloc.vec.Vec.new Std.U32) = ok o →
+    UnescRel o (unescapeGo (absBytes b) 0 "")
 
 /-- The port's `&b[st..en]` as con-leche's `ByteArray.extract`. -/
 theorem absBytes_range {b body : Slice Std.U8} {st en : Std.Usize}
@@ -1240,19 +1190,13 @@ theorem absBytes_range {b body : Slice Std.U8} {st en : Std.Usize}
   simp [absBytes, h3, List.slice, List.map_take, List.map_drop,
     List.extract_eq_take_drop]
 
-/-- A slice's length as con-leche's `ByteArray.usize`. -/
-theorem absPos_len {s : Slice Std.U8} : absPos (Slice.len s) = (absBytes s).usize := by
-  apply USize.toNat_inj.mp
-  rw [absPos_toNat, absBytes_usize]
-  scalar_tac
-
 /-- The port's `0` position is con-leche's. -/
 theorem absPos_zero : absPos (0#usize) = (0 : USize) := by
   apply USize.toNat_inj.mp
   rw [absPos_toNat]
   simp
 
-/-- **`scan_fast::scan_string` refines `scanString`** (`Scan/Fast.lean:627-647
+/-- **`scan_fast::scan_string` refines `scanString`** (`Scan/Fast.lean:624-644
 scanString`), under the two `Prop`s above. -/
 theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
     {b : Slice Std.U8} {i : Std.Usize}
@@ -1311,20 +1255,20 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
         rw [ite_eq_left hesct]
         obtain ⟨body, hbody, h⟩ := bind_eq_ok_iff.mp h
         obtain ⟨q, hq, h⟩ := bind_eq_ok_iff.mp h
-        have hqa := hun body 0#usize (Slice.len body) q hq
-        rw [absPos_zero, absPos_len, absBytes_range hbody] at hqa
+        have hqa := hun body q hq
+        rw [absBytes_range hbody] at hqa
         simp only [absPos_toNat]
         cases q with
-        | none =>
-          rw [← hqa]
-          simp only [Option.map_none]
-          rw [frontend.scan_fast.err] at h
-          simp only [Result.ok.injEq] at h
+        | Err t =>
+          obtain ⟨t', ht, hx⟩ := hqa
+          rw [hx]
+          simp only [frontend.scan_fast.err, Result.ok.injEq] at h
           rw [← h]
-          exact ScanSim.err (ScanErrSim.mk rfl (by rfl))
-        | some s =>
-          rw [← hqa]
-          simp only [Option.map_some]
+          exact ScanSim.err (ScanErrSim.mk ht (by rfl))
+        | Ok s =>
+          rw [show (0 : USize) = 0 from rfl] at hqa
+          simp only [UnescRel] at hqa
+          rw [hqa]
           obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
           simp only [Result.ok.injEq] at h
           rw [← h]
@@ -1507,11 +1451,11 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
             (e.val - i2.val) i2 0 (le_refl _) (le_refl _) hle]
         rw [natOfDigits, hdsv, List.slice]
 
-/-! ## `utf8_decode` (`scan_fast.rs:924-985`), the decoder
+/-! ## `utf8_decode_onto`, the decoder
 
-`scan_fast::utf8_decode` has no con-leche counterpart: it stands for Lean's
-own `String.fromUTF8?`, which `scanString` and `unescape` call on the bytes
-they have collected.  So this is the one piece of the tier that is not a
+`scan_fast::utf8_decode_onto` has no con-leche counterpart: it stands for
+Lean's own `String.fromUTF8?`, which `scanString` calls on an escape-free body
+and `unescapeGo` on each raw run, appended to the accumulator.  So this is the one piece of the tier that is not a
 recursion-for-recursion refinement but an agreement with a *primitive*.
 
 The primitive's own definition is `ByteArray.IsValidUTF8 b`, i.e.
@@ -1983,19 +1927,19 @@ private theorem utf8_decode_loop_spec (b : Slice Std.U8) (n : Std.Usize)
     ∀ (out : alloc.vec.Vec Std.U32) (k : Std.Usize)
       (r : Option (alloc.vec.Vec Std.U32)),
       n.val - k.val ≤ f →
-      frontend.scan_fast.utf8_decode_loop b n out k = ok r →
+      frontend.scan_fast.utf8_decode_onto_loop b n out k = ok r →
       DecClaim b n.val out k.val r := by
   induction f with
   | zero =>
     intro out k r hf h
-    rw [frontend.scan_fast.utf8_decode_loop.eq_def] at h
+    rw [frontend.scan_fast.utf8_decode_onto_loop.eq_def] at h
     rw [ite_eq_right (show ¬ (k < n) by scalar_tac)] at h
     simp only [Result.ok.injEq] at h
     rw [← h]
     exact claim_stop (show n.val ≤ k.val by scalar_tac)
   | succ f ih =>
     intro out k r hf h
-    rw [frontend.scan_fast.utf8_decode_loop.eq_def] at h
+    rw [frontend.scan_fast.utf8_decode_onto_loop.eq_def] at h
     by_cases hlt : k < n
     case neg =>
       rw [ite_eq_right hlt] at h
@@ -2394,9 +2338,12 @@ private theorem absBytes_extract_winB (b : Slice Std.U8) (j e : Nat) :
 
 /-- **`scan_fast::utf8_decode` is Lean's `String.fromUTF8?`** on the window
 `[j, e)` -- the first of `scan_string_refines`' two residues, discharged. -/
-theorem utf8_decode_spec : Utf8DecodeSpec := by
-  intro b j e o h
-  rw [frontend.scan_fast.utf8_decode] at h
+theorem utf8_decode_onto_spec {b : Slice Std.U8} {j e : Std.Usize}
+    {out : alloc.vec.Vec Std.U32} {o : Option (alloc.vec.Vec Std.U32)}
+    (h : frontend.scan_fast.utf8_decode_onto b j e out = ok o) :
+    o.map absString =
+      (String.fromUTF8? ((absBytes b).extract j.val e.val)).map (absString out ++ ·) := by
+  rw [frontend.scan_fast.utf8_decode_onto] at h
   obtain ⟨n, hn, h⟩ := bind_eq_ok_iff.mp h
   have hnv : n.val = min e.val b.val.length := by
     split at hn
@@ -2412,130 +2359,37 @@ theorem utf8_decode_spec : Utf8DecodeSpec := by
       have : (Slice.len b).val = b.val.length := by scalar_tac
       omega
   have hnb : n.val ≤ b.val.length := by omega
-  have hclaim := utf8_decode_loop_spec b n hnb (n.val - j.val)
-    (alloc.vec.Vec.new Std.U32) j o (le_refl _) h
+  have hclaim := utf8_decode_loop_spec b n hnb (n.val - j.val) out j o (le_refl _) h
   have hwin : (absBytes b).extract j.val e.val = winB b j.val n.val := by
     rw [absBytes_extract_winB, winB, winB, win_clamp hnv]
   cases o with
   | none =>
-    rw [hwin, Option.map_none]
-    exact (fromUTF8_win_none hclaim).symm
-  | some out =>
+    rw [hwin, Option.map_none, fromUTF8_win_none hclaim]
+    rfl
+  | some res =>
     obtain ⟨l, hl, he⟩ := hclaim
-    rw [hwin, Option.map_some, absString_chars, hl, fromUTF8_win he]
-    simp [chars]
+    rw [hwin, Option.map_some, absString_chars, hl, fromUTF8_win he, Option.map_some,
+      String.ofList_append, absString_chars]
 
-/-! ## `unescape` (`Scan/Fast.lean:569-628`), the two-pass shape
+/-- **`scan_fast::utf8_decode` is Lean's `String.fromUTF8?`** on the window
+`[j, e)` — the first of `scan_string_refines`' two residues, discharged. -/
+theorem utf8_decode_spec : Utf8DecodeSpec := by
+  intro b j e o h
+  rw [frontend.scan_fast.utf8_decode] at h
+  rw [utf8_decode_onto_spec h]
+  cases String.fromUTF8? ((absBytes b).extract j.val e.val) <;>
+    simp [absString, alloc.vec.Vec.new]
 
-The port splits con-leche's one-pass `unescape` into `unescape_bytes` (which
-collects the bytes) and `utf8_decode` (which validates them); con-leche
-interleaves, calling `String.fromUTF8?` on the accumulator at the end.  No
-intermediate definition is needed for that: the loop lemma below states
-con-leche's `unescape` *as* `String.fromUTF8?` of what the port accumulated,
-so the split is absorbed into the statement.
+/-! ## `unescape_go` (`Scan/Fast.lean:572-622 unescapeGo`)
 
-The one new ingredient is a range for `hex4`, which `utf8_of_refines` needs as
-`Nat.isValidChar` on the `\uE000..\uFFFF` branch. -/
-
-/-- A hexadecimal digit's value is below sixteen. -/
-private theorem hex_val_lt {c : Std.U8} {v : Std.U32}
-    (h : frontend.scan_fast.hex_val c = ok (some v)) : v.val < 16 := by
-  rw [frontend.scan_fast.hex_val] at h
-  split_ifs at h <;>
-    first
-      | (simp at h; done)
-      | (rust_bind_guard h; obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h;
-         obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h;
-         simp only [Result.ok.injEq, Option.some.injEq] at h;
-         rw [← h, cast32_lift_val hi1];
-         have := uscalar_sub_add hi;
-         scalar_tac)
-
-private theorem ushl32_4 {x z : Std.U32} (h : x <<< (4#i32) = ok z)
-    (hb : x.val * 16 < 4294967296) : z.val = x.val * 16 := by
-  rw [ushl_val h, show (4#i32).toNat = 4 from rfl,
-    show x.val <<< 4 = x.val * 16 from by rw [Nat.shiftLeft_eq]]
-  exact Nat.mod_eq_of_lt hb
-
-private theorem ushl32_8 {x z : Std.U32} (h : x <<< (8#i32) = ok z)
-    (hb : x.val * 256 < 4294967296) : z.val = x.val * 256 := by
-  rw [ushl_val h, show (8#i32).toNat = 8 from rfl,
-    show x.val <<< 8 = x.val * 256 from by rw [Nat.shiftLeft_eq]]
-  exact Nat.mod_eq_of_lt hb
-
-private theorem ushl32_10 {x z : Std.U32} (h : x <<< (10#i32) = ok z)
-    (hb : x.val * 1024 < 4294967296) : z.val = x.val * 1024 := by
-  rw [ushl_val h, show (10#i32).toNat = 10 from rfl,
-    show x.val <<< 10 = x.val * 1024 from by rw [Nat.shiftLeft_eq]]
-  exact Nat.mod_eq_of_lt hb
-
-private theorem or_add16 {A c : Nat} (hc : c < 16) (hA : A % 16 = 0) : A ||| c = A + c := by
-  obtain ⟨a, rfl⟩ : (2 : Nat) ^ 4 ∣ A := by simpa using Nat.dvd_of_mod_eq_zero hA
-  exact or_add 4 a (by simpa using hc)
-
-private theorem or_add256 {A c : Nat} (hc : c < 256) (hA : A % 256 = 0) : A ||| c = A + c := by
-  obtain ⟨a, rfl⟩ : (2 : Nat) ^ 8 ∣ A := by simpa using Nat.dvd_of_mod_eq_zero hA
-  exact or_add 8 a (by simpa using hc)
-
-private theorem or_add1024 {A c : Nat} (hc : c < 1024) (hA : A % 1024 = 0) :
-    A ||| c = A + c := by
-  obtain ⟨a, rfl⟩ : (2 : Nat) ^ 10 ∣ A := by simpa using Nat.dvd_of_mod_eq_zero hA
-  exact or_add 10 a (by simpa using hc)
-
-private theorem and1023 (x : Nat) : x &&& 1023 = x % 1024 := by
-  simpa using Nat.and_two_pow_sub_one_eq_mod x 10
-
-/-- **`hex4`'s value is a `u16`** -- four hexadecimal digits, so below
-`0x10000`; this is what makes the `\uE000..\uFFFF` escape a scalar value. -/
-private theorem hex4_lt {b : Slice Std.U8} {j : Std.Usize} {v : Std.U32}
-    (h : frontend.scan_fast.hex4 b j = ok (some v)) : v.val < 65536 := by
-  rw [frontend.scan_fast.hex4] at h
-  obtain ⟨d0, hd0, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨o0, ho0, h⟩ := bind_eq_ok_iff.mp h
-  cases o0 with
-  | none => exact absurd h (by simp)
-  | some x0 =>
-  obtain ⟨p1, hp1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨d1, hd1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨o1, ho1, h⟩ := bind_eq_ok_iff.mp h
-  cases o1 with
-  | none => exact absurd h (by simp)
-  | some x1 =>
-  obtain ⟨p2, hp2, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨d2, hd2, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨o2, ho2, h⟩ := bind_eq_ok_iff.mp h
-  cases o2 with
-  | none => exact absurd h (by simp)
-  | some x2 =>
-  obtain ⟨p3, hp3, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨d3, hd3, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨o3, ho3, h⟩ := bind_eq_ok_iff.mp h
-  cases o3 with
-  | none => exact absurd h (by simp)
-  | some x3 =>
-  obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨i8, hi8, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨i9, hi9, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨i10, hi10, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨i11, hi11, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨i12, hi12, h⟩ := bind_eq_ok_iff.mp h
-  have b0 := hex_val_lt ho0
-  have b1 := hex_val_lt ho1
-  have b2 := hex_val_lt ho2
-  have b3 := hex_val_lt ho3
-  have e7 : i7.val = x0.val * 4096 := ushl32_12 hi7 (by omega)
-  have e8 : i8.val = x1.val * 256 := ushl32_8 hi8 (by omega)
-  have e9 : i9.val = x0.val * 4096 + x1.val * 256 := by
-    rw [or_lift_val hi9, e7, e8]; exact or_add4096 (by omega) (by omega)
-  have e10 : i10.val = x2.val * 16 := ushl32_4 hi10 (by omega)
-  have e11 : i11.val = x0.val * 4096 + x1.val * 256 + x2.val * 16 := by
-    rw [or_lift_val hi11, e9, e10]; exact or_add256 (by omega) (by omega)
-  have e12 : i12.val = x0.val * 4096 + x1.val * 256 + x2.val * 16 + x3.val := by
-    rw [or_lift_val hi12, e11]; exact or_add16 (by omega) (by omega)
-  simp only [Result.ok.injEq, Option.some.injEq] at h
-  rw [← h, e12]
-  omega
-
+con-leche's runtime decoder walks the body once: a raw run (up to the next
+backslash, `runEnd`) is validated by `String.fromUTF8?` when the walk reaches
+it and appended, an escape appends its character, and a surrogate escape must
+be the first half of a pair.  The port's loop is the same walk, step for step,
+with `utf8_decode_onto` for the run (its spec, `utf8_decode_onto_spec`, is
+`fromUTF8?` appended to the accumulator) and `Vec::push` for an escape.  No
+validity side condition is needed: both sides push `Char.ofNat` of the same
+`Nat`. -/
 
 /-- The port's `+ 6` as con-leche's six steps. -/
 private theorem absPos_add_six {i j : Std.Usize} (h : i + 6#usize = ok j) :
@@ -2555,406 +2409,224 @@ private theorem absPos_add_six {i j : Std.Usize} (h : i + 6#usize = ok j) :
   apply USize.toNat_inj.mp
   rw [usize_succ _ (by rw [s5]; omega), s5, absPos_toNat, hv]
 
-/-- Two bytes the port distinguishes, con-leche distinguishes. -/
-private theorem absByte_beq_of_eq {d k : Std.U8} (h : d = k) :
-    (absByte d == absByte k) = true := by rw [h, beq_self_eq_true]
-
-private theorem absByte_beq_of_ne {d k : Std.U8} (h : ¬ (d = k)) :
-    (absByte d == absByte k) = false := by
-  simp only [beq_eq_false_iff_ne, ne_eq]
-  intro hc; exact h (absByte_inj_iff.mp hc)
-
 /-- A cursor the port stepped forward really did move forward. -/
 private theorem absPos_lt_step {i j : Std.Usize} (h : i.val < j.val) : absPos i < absPos j :=
   absPos_lt.mpr h
 
-/-- The port's `Vec::push` on the byte accumulator, as `ByteArray.push`. -/
-private theorem absChunk_push {acc acc1 : alloc.vec.Vec Std.U8} {c : Std.U8}
-    (h : alloc.vec.Vec.push acc c = ok acc1) :
-    absChunk acc1 = (absChunk acc).push (absByte c) := by
-  rw [absChunk, absChunk, vec_push_val h]
-  ext1
-  simp [ByteArray.push]
+/-- The port's `Vec::push` on the code-point accumulator, as `String.push`. -/
+private theorem absString_push {acc acc1 : alloc.vec.Vec Std.U32} {x : Std.U32}
+    (h : alloc.vec.Vec.push acc x = ok acc1) :
+    absString acc1 = (absString acc).push (Char.ofNat x.val) := by
+  rw [absString, absString, vec_push_val h]
+  simp [String.ofList_append]
 
-private theorem absU32_lt_iff {x : Std.U32} {w : UInt32} : absU32 x < w ↔ x.val < w.toNat := by
-  rw [UInt32.lt_iff_toNat_lt, absU32_toNat]
+/-- A tag the port fails with, con-leche fails with. -/
+private theorem unescRel_err {t : frontend.scan_types.ErrTag} {t' : ConLeche.Frontend.ErrTag}
+    {x : Except ConLeche.Frontend.ErrTag String} (ht : absErrTag t = some t')
+    (hx : x = .error t') : UnescRel (.Err t) x := ⟨t', ht, hx⟩
 
-private theorem le_absU32_iff {w : UInt32} {x : Std.U32} : w ≤ absU32 x ↔ w.toNat ≤ x.val := by
-  rw [UInt32.le_iff_toNat_le, absU32_toNat]
-
-/-- Aeneas's `+` on `u32`, as con-leche's. -/
-private theorem absU32_add {x y z : Std.U32} (h : x + y = ok z) :
-    absU32 z = absU32 x + absU32 y := by
-  have hz := uscalar_add_val h
-  have hb : z.val < 4294967296 := by scalar_tac
-  apply UInt32.toNat_inj.mp
-  rw [absU32_toNat, hz, UInt32.toNat_add, absU32_toNat, absU32_toNat]
-  omega
-
-private theorem repl_val : frontend.scan_fast.REPLACEMENT_CHAR.val = 65533 := by
-  rw [frontend.scan_fast.REPLACEMENT_CHAR]; rfl
-
-private theorem repl_valid : Nat.isValidChar frontend.scan_fast.REPLACEMENT_CHAR.val :=
-  Or.inr ⟨by rw [repl_val]; omega, by rw [repl_val]; omega⟩
-
-private theorem repl_abs : absU32 frontend.scan_fast.REPLACEMENT_CHAR = replacementChar := by
-  apply UInt32.toNat_inj.mp
-  rw [absU32_toNat, repl_val]
-  rfl
-
-/-- The tail of a one-character escape: two bytes consumed, one code point
-appended. -/
-private theorem unescape_simple_step {b : Slice Std.U8} {e j j2 : Std.Usize}
-    {acc acc1 : alloc.vec.Vec Std.U8} {val : Std.U32}
-    {o : Option (alloc.vec.Vec Std.U8)}
-    (hv : Nat.isValidChar val.val)
-    (hacc1 : frontend.scan_fast.utf8_of acc val = ok acc1)
-    (hj2 : j + 2#usize = ok j2)
-    (hrec : unescape (absBytes b) (absPos j2) (absPos e) (absChunk acc1)
-              = (o.map absChunk).bind String.fromUTF8?) :
-    (if _hj : absPos j < absPos j + 1 + 1 then
-        unescape (absBytes b) (absPos j + 1 + 1) (absPos e)
-          (absChunk acc ++ utf8Of (absU32 val)) else none)
-      = (o.map absChunk).bind String.fromUTF8? := by
-  have hj2v : j2.val = j.val + 2 := by simpa using uscalar_add_val hj2
-  rw [dite_eq_left (show absPos j < absPos j + 1 + 1 by
-    rw [← absPos_add_two hj2]; exact absPos_lt_step (by omega))]
-  rw [← absPos_add_two hj2, ← utf8_of_refines hv hacc1]
-  exact hrec
-
-/-- **`scan_fast::unescape_bytes` refines `unescape`** (`Scan/Fast.lean:569-628
-unescape`) -- with con-leche's closing `String.fromUTF8?` moved onto the bytes
-the port accumulated, which is exactly the port's own second pass. -/
-private theorem unescape_bytes_loop_refines (b : Slice Std.U8) (e : Std.Usize) (f : Nat) :
-    ∀ (acc : alloc.vec.Vec Std.U8) (j : Std.Usize) (o : Option (alloc.vec.Vec Std.U8)),
+set_option maxHeartbeats 1000000 in
+-- the pair arm's nested `if`s on both sides, in one proof
+/-- **`scan_fast::unescape_go`'s loop refines `unescapeGo`**
+(`Scan/Fast.lean:572-622`), at any accumulator. -/
+private theorem unescape_go_loop_refines (b : Slice Std.U8) (f : Nat) :
+    ∀ (acc : alloc.vec.Vec Std.U32) (j : Std.Usize)
+      (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types.ErrTag),
       b.val.length - j.val ≤ f →
-      frontend.scan_fast.unescape_bytes_loop b e acc j = ok o →
-      unescape (absBytes b) (absPos j) (absPos e) (absChunk acc)
-        = (o.map absChunk).bind String.fromUTF8? := by
-  induction f with
-  | zero =>
-    intro acc j o hf h
-    rw [frontend.scan_fast.unescape_bytes_loop.eq_def] at h
-    rw [ite_eq_right (show ¬ (j < Slice.len b) by scalar_tac)] at h
-    simp only [Result.ok.injEq] at h
-    rw [← h, unescape,
-      dite_eq_right (show ¬ (absPos j < (absBytes b).usize) by rw [absPos_lt_usize]; scalar_tac)]
-    rfl
-  | succ f ih =>
+      frontend.scan_fast.unescape_go_loop b acc j = ok o →
+      UnescRel o (unescapeGo (absBytes b) (absPos j) (absString acc)) := by
+  induction f using Nat.strong_induction_on with
+  | _ f ih =>
   intro acc j o hf h
-  rw [frontend.scan_fast.unescape_bytes_loop.eq_def] at h
+  rw [frontend.scan_fast.unescape_go_loop.eq_def] at h
+  rw [unescapeGo]
   by_cases hlen : j < Slice.len b
   case neg =>
     rw [ite_eq_right hlen] at h
-    simp only [Result.ok.injEq] at h
-    rw [← h, unescape,
-      dite_eq_right (show ¬ (absPos j < (absBytes b).usize) by rw [absPos_lt_usize]; scalar_tac)]
+    cases Result.ok_injective h
+    rw [dite_eq_right (show ¬ (absPos j < (absBytes b).usize) by
+      rw [absPos_lt_usize]; scalar_tac)]
     rfl
   rw [ite_eq_left hlen] at h
   have hjb : j.val < b.val.length := by scalar_tac
-  rw [unescape, dite_eq_left (show absPos j < (absBytes b).usize by rw [absPos_lt_usize]; exact hjb)]
-  by_cases hje : j < e
-  case neg =>
-    rw [ite_eq_right hje] at h
-    simp only [Result.ok.injEq] at h
-    rw [← h, ite_eq_right (show ¬ (absPos j < absPos e) by rw [absPos_lt]; scalar_tac)]
-    rfl
-  rw [ite_eq_left hje] at h
-  rw [ite_eq_left (show absPos j < absPos e by rw [absPos_lt]; scalar_tac)]
+  rw [dite_eq_left (show absPos j < (absBytes b).usize by rw [absPos_lt_usize]; exact hjb)]
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
-  have hp : pByteAt b j.val = c := by rw [pByteAt_val hjb, index_ok hjb hc]
-  rw [uget_absPos, hp]
-  by_cases h92 : (c != 92#u8) = true
-  case pos =>
-    rw [ite_eq_left h92] at h
-    rw [ite_eq_left (show (absByte c != 92) = true by
-      simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
-      simp only [bne_iff_ne, ne_eq] at h92
-      scalar_tac)]
-    obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
-    have hj1v : j1.val = j.val + 1 := by simpa using uscalar_add_val hj1
-    rw [dite_eq_left (show absPos j < absPos j + 1 by
-      rw [← absPos_add_one hj1]; exact absPos_lt_step (by omega))]
-    rw [← absPos_add_one hj1, ← absChunk_push hacc1]
-    exact ih acc1 j1 o (by omega) h
-  rw [ite_eq_right h92] at h
-  rw [ite_eq_right (show ¬ ((absByte c != 92) = true) by
-    simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat, not_not]
-    simp only [bne_iff_ne, ne_eq, not_not] at h92
-    scalar_tac)]
-  obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨d, hd, h⟩ := bind_eq_ok_iff.mp h
-  have hdv : absByte d = byteAt (absBytes b) (absPos j + 1) := by
-    rw [byte_at_refines hd, ← absPos_add_one hi1]
-  rw [← hdv]
-  obtain ⟨simple, hsimple, h⟩ := bind_eq_ok_iff.mp h
-  split at hsimple
-  case h_9 =>
-    rename_i d' n34 n92 n47 n98 n102 n110 n114 n116
-    simp only [Result.ok.injEq] at hsimple
-    subst hsimple
-    have q34 : (absByte d == 34) = false := absByte_beq_of_ne n34
-    have q92 : (absByte d == 92) = false := absByte_beq_of_ne n92
-    have q47 : (absByte d == 47) = false := absByte_beq_of_ne n47
-    have q98 : (absByte d == 98) = false := absByte_beq_of_ne n98
-    have q102 : (absByte d == 102) = false := absByte_beq_of_ne n102
-    have q110 : (absByte d == 110) = false := absByte_beq_of_ne n110
-    have q114 : (absByte d == 114) = false := absByte_beq_of_ne n114
-    have q116 : (absByte d == 116) = false := absByte_beq_of_ne n116
-    simp only [q34, q92, q47, q98, q102, q110, q114, q116, Bool.false_eq_true, ite_false]
-    by_cases h117 : (d != 117#u8) = true
-    case pos =>
-      rw [ite_eq_left h117] at h
-      simp only [Result.ok.injEq] at h
-      rw [← h, ite_eq_left (show (absByte d != 117) = true by
-        simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
-        simp only [bne_iff_ne, ne_eq] at h117
-        scalar_tac)]
-      rfl
-    rw [ite_eq_right h117] at h
-    rw [ite_eq_right (show ¬ ((absByte d != 117) = true) by
-      simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat, not_not]
-      simp only [bne_iff_ne, ne_eq, not_not] at h117
-      scalar_tac)]
+  rw [uget_absPos, show pByteAt b j.val = c by rw [pByteAt_val hjb, index_ok hjb hc]]
+  by_cases h92 : c = 92#u8
+  case neg =>
+    -- a raw run
+    rw [ite_eq_right h92] at h
+    rw [ite_eq_right (by rw [beq_iff_eq]; intro he; exact h92 (absByte_inj_iff.mp (he.trans rfl)))]
     obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨ox, hox, h⟩ := bind_eq_ok_iff.mp h
-    have hx := hex4_refines hox
-    rw [absPos_add_two hi2] at hx
-    cases ox with
+    obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨hkr, hkge⟩ := run_end_refines hk
+    have hi2v : i2.val = j.val + 1 := by simpa using uscalar_add_val' hi2
+    rw [← absPos_add_one hi2, ← hkr]
+    obtain ⟨od, hod, h⟩ := bind_eq_ok_iff.mp h
+    have hD := utf8_decode_onto_spec hod
+    simp only [absPos_toNat]
+    cases od with
     | none =>
-      simp only [Option.map_none] at hx
-      rw [← hx]
-      simp only [Result.ok.injEq] at h
-      rw [← h]
-      rfl
-    | some x =>
-    simp only [Option.map_some] at hx
-    rw [← hx]
-    simp only []
-    have hxlt : x.val < 65536 := hex4_lt hox
-    obtain ⟨j6, hj6, h⟩ := bind_eq_ok_iff.mp h
-    have hj6v : j6.val = j.val + 6 := by simpa using uscalar_add_val hj6
-    have hj6p : absPos j6 = absPos j + 1 + 1 + 1 + 1 + 1 + 1 := absPos_add_six hj6
-    have hj6lt : absPos j < absPos j + 1 + 1 + 1 + 1 + 1 + 1 := by
-      rw [← hj6p]; exact absPos_lt_step (by omega)
-    by_cases hlo : x < 55296#u32
-    case pos =>
-      rw [ite_eq_left hlo] at h
-      have hlo' : x.val < 55296 := by scalar_tac
-      rw [ite_eq_left (show (decide (absU32 x < 55296) || decide (57344 ≤ absU32 x)) = true by
-        simp only [Bool.or_eq_true, decide_eq_true_eq]
-        exact Or.inl (absU32_lt_iff.mpr (by simpa using hlo')))]
-      rw [dite_eq_left hj6lt, ← hj6p]
-      obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-      rw [← utf8_of_refines (Or.inl (by omega)) hacc1]
-      exact ih acc1 j6 o (by omega) h
-    rw [ite_eq_right hlo] at h
-    have hlo' : 55296 ≤ x.val := by scalar_tac
-    by_cases hhi : 57344#u32 ≤ x
-    case pos =>
-      rw [ite_eq_left hhi] at h
-      have hhi' : 57344 ≤ x.val := by scalar_tac
-      rw [ite_eq_left (show (decide (absU32 x < 55296) || decide (57344 ≤ absU32 x)) = true by
-        simp only [Bool.or_eq_true, decide_eq_true_eq]
-        exact Or.inr (le_absU32_iff.mpr (by simpa using hhi')))]
-      rw [dite_eq_left hj6lt, ← hj6p]
-      obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-      rw [← utf8_of_refines (Or.inr ⟨by omega, by omega⟩) hacc1]
-      exact ih acc1 j6 o (by omega) h
-    rw [ite_eq_right hhi] at h
-    have hhi' : x.val < 57344 := by scalar_tac
-    rw [ite_eq_right (show ¬ ((decide (absU32 x < 55296) || decide (57344 ≤ absU32 x)) = true) by
-      simp only [Bool.or_eq_true, decide_eq_true_eq, not_or]
-      refine ⟨fun hc => ?_, fun hc => ?_⟩
-      · have := absU32_lt_iff.mp hc; simp at this; omega
-      · have := le_absU32_iff.mp hc; simp at this; omega)]
-    by_cases hlow : 56320#u32 ≤ x
-    case pos =>
-      rw [ite_eq_left hlow] at h
-      have hlow' : 56320 ≤ x.val := by scalar_tac
-      rw [ite_eq_left (show (56320 : UInt32) ≤ absU32 x from le_absU32_iff.mpr (by simpa using hlow'))]
-      rw [dite_eq_left hj6lt, ← hj6p]
-      obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-      rw [← repl_abs, ← utf8_of_refines repl_valid hacc1]
-      exact ih acc1 j6 o (by omega) h
-    rw [ite_eq_right hlow] at h
-    have hlow' : x.val < 56320 := by scalar_tac
-    rw [ite_eq_right (show ¬ ((56320 : UInt32) ≤ absU32 x) by
-      intro hc; have := le_absU32_iff.mp hc; simp at this; omega)]
-    obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨cont1, hcont1, h⟩ := bind_eq_ok_iff.mp h
-    have hcont : cont1 = (byteAt (absBytes b) (absPos j6) == 92 &&
-        byteAt (absBytes b) (absPos j6 + 1) == 117 &&
-        (byteAt (absBytes b) (absPos j6 + 1 + 1) == 100 ||
-         byteAt (absBytes b) (absPos j6 + 1 + 1) == 68)) := by
-      have pb0 : byteAt (absBytes b) (absPos j6) = absByte i3 := (byte_at_refines hi3).symm
-      rw [pb0]
-      by_cases e92 : i3 = 92#u8
-      case neg =>
-        rw [ite_eq_right e92] at hcont1
-        simp only [Result.ok.injEq] at hcont1
-        have q : (absByte i3 == 92) = false := absByte_beq_of_ne e92
-        rw [← hcont1, q]
-        simp
-      rw [ite_eq_left e92] at hcont1
-      have p92 : (absByte i3 == 92) = true := absByte_beq_of_eq e92
-      rw [p92]
-      obtain ⟨i4, hi4, hcont1⟩ := bind_eq_ok_iff.mp hcont1
-      obtain ⟨i5, hi5, hcont1⟩ := bind_eq_ok_iff.mp hcont1
-      have pb1 : byteAt (absBytes b) (absPos j6 + 1) = absByte i5 := by
-        rw [← absPos_add_one hi4]; exact (byte_at_refines hi5).symm
-      rw [pb1]
-      by_cases e117 : i5 = 117#u8
-      case neg =>
-        rw [ite_eq_right e117] at hcont1
-        simp only [Result.ok.injEq] at hcont1
-        have q : (absByte i5 == 117) = false := absByte_beq_of_ne e117
-        rw [← hcont1, q]
-        simp
-      rw [ite_eq_left e117] at hcont1
-      have p117 : (absByte i5 == 117) = true := absByte_beq_of_eq e117
-      rw [p117]
-      obtain ⟨i6, hi6, hcont1⟩ := bind_eq_ok_iff.mp hcont1
-      obtain ⟨i7, hi7, hcont1⟩ := bind_eq_ok_iff.mp hcont1
-      have pb2 : byteAt (absBytes b) (absPos j6 + 1 + 1) = absByte i7 := by
-        rw [← absPos_add_two hi6]; exact (byte_at_refines hi7).symm
-      rw [pb2]
-      by_cases e100 : i7 = 100#u8
-      case pos =>
-        rw [ite_eq_left e100] at hcont1
-        simp only [Result.ok.injEq] at hcont1
-        have q : (absByte i7 == 100) = true := absByte_beq_of_eq e100
-        rw [← hcont1, q]
-        simp
-      rw [ite_eq_right e100] at hcont1
-      obtain ⟨i8, hi8, hcont1⟩ := bind_eq_ok_iff.mp hcont1
-      have hi78 : i8 = i7 := by
-        rw [byte_at_eq] at hi7 hi8
-        simp only [Result.ok.injEq] at hi7 hi8
-        rw [← hi7, ← hi8]
-      simp only [Result.ok.injEq] at hcont1
-      have q100 : (absByte i7 == 100) = false := absByte_beq_of_ne e100
-      have q68 : (absByte i7 == 68) = decide (i7 = 68#u8) := by
-        by_cases hc : i7 = 68#u8
-        · have hq : (absByte i7 == 68) = true := absByte_beq_of_eq hc
-          rw [hq, decide_eq_true hc]
-        · have hq : (absByte i7 == 68) = false := absByte_beq_of_ne hc
-          rw [hq, decide_eq_false hc]
-      rw [← hcont1, hi78, q100, q68]
-      simp
-    obtain ⟨v2, hv2, h⟩ := bind_eq_ok_iff.mp h
-    have hv2a : v2.map absU32 =
-        (if cont1 = true then hex3 (absBytes b) (absPos j6 + 1 + 1 + 1) else none) := by
-      by_cases hct : cont1 = true
-      case pos =>
-        rw [ite_eq_left hct] at hv2 ⊢
-        obtain ⟨i4, hi4, hv2⟩ := bind_eq_ok_iff.mp hv2
-        rw [← absPos_add_three hi4]
-        exact hex3_refines hv2
-      rw [ite_eq_right hct] at hv2 ⊢
-      simp only [Result.ok.injEq] at hv2
-      rw [← hv2]
-      rfl
-    rw [← hj6p, ← hcont, ← hv2a]
-    cases v2 with
+      cases hq : String.fromUTF8? ((absBytes b).extract j.val k.val) with
+      | some _ => rw [hq] at hD; simp at hD
+      | none =>
+        simp only []
+        cases Result.ok_injective h
+        exact unescRel_err rfl rfl
+    | some s =>
+      cases hq : String.fromUTF8? ((absBytes b).extract j.val k.val) with
+      | none => rw [hq] at hD; simp at hD
+      | some str =>
+        rw [hq, Option.map_some, Option.map_some, Option.some.injEq] at hD
+        simp only []
+        rw [dite_eq_left (absPos_lt_step (by omega)), ← hD]
+        exact ih (b.val.length - k.val) (by omega) s k o (le_refl _) h
+  -- an escape
+  rw [ite_eq_left h92] at h
+  rw [ite_eq_left (by rw [h92]; rfl)]
+  obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨d, hd, h⟩ := bind_eq_ok_iff.mp h
+  have hdv : byteAt (absBytes b) (absPos j + 1) = absByte d := by
+    rw [byte_at_refines hd, ← absPos_add_one hi2]
+  have hi2v : i2.val = j.val + 1 := by simpa using uscalar_add_val' hi2
+  simp only [hdv]
+  by_cases h117 : d = 117#u8
+  case neg =>
+    -- a short escape
+    rw [ite_eq_right h117] at h
+    rw [ite_eq_right (by rw [beq_iff_eq]; intro he; exact h117 (absByte_inj_iff.mp (he.trans rfl)))]
+    obtain ⟨oe, hoe, h⟩ := bind_eq_ok_iff.mp h
+    rw [← esc_char_refines hoe]
+    cases oe with
     | none =>
-      simp only [Option.map_none]
-      rw [dite_eq_left (show absPos j < absPos j6 by exact absPos_lt_step (by omega))]
+      cases Result.ok_injective h
+      exact unescRel_err rfl rfl
+    | some v =>
+      simp only [Option.map_some]
       obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-      rw [← repl_abs, ← utf8_of_refines repl_valid hacc1]
-      exact ih acc1 j6 o (by omega) h
-    | some w =>
-    simp only [] at h
-    simp only [Option.map_some]
-    by_cases hw : w < 3072#u32
-    case pos =>
-      rw [ite_eq_left hw] at h
-      have hw' : w.val < 3072 := by scalar_tac
-      rw [ite_eq_left (show absU32 w < 3072 from absU32_lt_iff.mpr (by simpa using hw'))]
-      rw [dite_eq_left (show absPos j < absPos j6 by exact absPos_lt_step (by omega))]
-      obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-      rw [← repl_abs, ← utf8_of_refines repl_valid hacc1]
-      exact ih acc1 j6 o (by omega) h
-    rw [ite_eq_right hw] at h
-    have hw' : 3072 ≤ w.val := by scalar_tac
-    rw [ite_eq_right (show ¬ (absU32 w < 3072) by
-      intro hc; have := absU32_lt_iff.mp hc; simp at this; omega)]
-    obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i6, hi6, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨cv, hcv, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨j12, hj12, h⟩ := bind_eq_ok_iff.mp h
-    have e4 : i4.val = x.val % 1024 := by
-      rw [and_lift_val hi4]; simpa using and1023 x.val
-    have e5 : i5.val = x.val % 1024 * 1024 := by
-      rw [ushl32_10 hi5 (by rw [e4]; omega), e4]
-    have e6 : i6.val = w.val % 1024 := by
-      rw [and_lift_val hi6]; simpa using and1023 w.val
-    have e7 : i7.val = x.val % 1024 * 1024 + w.val % 1024 := by
-      rw [or_lift_val hi7, e5, e6]; exact or_add1024 (by omega) (by omega)
-    have ecv : cv.val = x.val % 1024 * 1024 + w.val % 1024 + 65536 := by
-      have hq := uscalar_add_val hcv; rw [e7] at hq; simpa using hq
-    have a4 : absU32 i4 = absU32 x &&& 1023 := by
-      rw [← lift_val hi4]; exact absU32_and x 1023#u32
-    have a5 : absU32 i5 = absU32 i4 <<< (10 : UInt32) :=
-      absU32_shl (n := 10) hi5 (by rfl) (by rfl) (by omega)
-    have a6 : absU32 i6 = absU32 w &&& 1023 := by
-      rw [← lift_val hi6]; exact absU32_and w 1023#u32
-    have a7 : absU32 i7 = absU32 i5 ||| absU32 i6 := absU32_lift_or hi7
-    have acv : absU32 cv = absU32 i7 + 65536 := absU32_add hcv
-    have hj12v : j12.val = j6.val + 6 := by simpa using uscalar_add_val hj12
-    have hj12p : absPos j12 = absPos j6 + 1 + 1 + 1 + 1 + 1 + 1 := absPos_add_six hj12
-    rw [dite_eq_left (show absPos j < absPos j6 + 1 + 1 + 1 + 1 + 1 + 1 by
-      rw [← hj12p]; exact absPos_lt_step (by omega))]
-    rw [← hj12p,
-      show ((absU32 x &&& 1023) <<< (10 : UInt32) ||| absU32 w &&& 1023) + 65536 = absU32 cv from
-        by rw [acv, a7, a5, a4, a6],
-      ← utf8_of_refines (Or.inr ⟨by omega, by omega⟩) hacc1]
-    exact ih acc1 j12 o (by omega) h
-  all_goals
-    (simp only [Result.ok.injEq] at hsimple
-     subst hsimple
-     obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
-     obtain ⟨j2, hj2, h⟩ := bind_eq_ok_iff.mp h
-     have hj2v : j2.val = j.val + 2 := by simpa using uscalar_add_val hj2
-     exact unescape_simple_step (Or.inl (by decide)) hacc1 hj2 (ih acc1 j2 o (by omega) h))
-
-/-- The empty accumulator on both sides. -/
-private theorem absChunk_new : absChunk (alloc.vec.Vec.new Std.U8) = ByteArray.empty := rfl
-
-/-- **`scan_fast::unescape` is con-leche's `unescape`** (`Scan/Fast.lean:569-628
-unescape`) -- the second of `scan_string_refines`' two residues, discharged.
-The port's two passes meet con-leche's one because `unescape_bytes_loop_refines`
-already carries the closing `String.fromUTF8?`, and `utf8_decode_spec` is that
-same `String.fromUTF8?` on the accumulated bytes. -/
-theorem unescape_spec : UnescapeSpec := by
-  intro b j e o h
-  rw [frontend.scan_fast.unescape] at h
-  obtain ⟨ob, hob, h⟩ := bind_eq_ok_iff.mp h
-  have hloop := unescape_bytes_loop_refines b e (b.val.length - j.val)
-    (alloc.vec.Vec.new Std.U8) j ob (le_refl _) hob
-  rw [absChunk_new] at hloop
-  cases ob with
+      obtain ⟨j2, hj2, h⟩ := bind_eq_ok_iff.mp h
+      have hj2v : j2.val = j.val + 2 := by simpa using uscalar_add_val' hj2
+      rw [← absPos_add_two hj2, dite_eq_left (absPos_lt_step (by omega)),
+        ← absString_push hacc1]
+      exact ih (b.val.length - j2.val) (by omega) acc1 j2 o (le_refl _) h
+  -- a `\u` escape
+  rw [ite_eq_left h117] at h
+  rw [ite_eq_left (by rw [h117]; rfl)]
+  obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨ox, hox, h⟩ := bind_eq_ok_iff.mp h
+  have hx := hex4_refines hox
+  rw [absPos_add_two hi3] at hx
+  rw [← hx]
+  cases ox with
   | none =>
-    simp only [Option.map_none, Option.bind_none] at hloop
-    simp only [Result.ok.injEq] at h
-    rw [← h, hloop]
-    rfl
-  | some acc =>
-    simp only [Option.map_some, Option.bind_some] at hloop
-    have hu := utf8_decode_spec (alloc.vec.Vec.deref acc) 0#usize
-      (alloc.vec.Vec.len acc) o h
-    have hdv : (alloc.vec.Vec.deref acc).val = acc.val := Slice.from_val _ _
-    have hsz : (absChunk acc).size = acc.val.length := by simp [absChunk, ByteArray.size]
-    rw [show absBytes (alloc.vec.Vec.deref acc) = absChunk acc from by
-      rw [absBytes, absChunk, hdv]] at hu
-    rw [show ((0#usize : Std.Usize)).val = 0 from rfl,
-      show ((alloc.vec.Vec.len acc)).val = (absChunk acc).size from by
-        rw [hsz]; scalar_tac,
-      ByteArray.extract_zero_size] at hu
-    rw [hu, hloop]
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  | some x =>
+  simp only [Option.map_some]
+  obtain ⟨j6, hj6, h⟩ := bind_eq_ok_iff.mp h
+  have hj6v : j6.val = j.val + 6 := by simpa using uscalar_add_val' hj6
+  have hj6p : absPos j6 = absPos j + 1 + 1 + 1 + 1 + 1 + 1 := absPos_add_six hj6
+  rw [← hj6p]
+  by_cases hlo : x < 55296#u32
+  · rw [ite_eq_left hlo] at h
+    rw [ite_eq_left (by simp only [Bool.or_eq_true, decide_eq_true_eq]; left; scalar_tac)]
+    obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
+    rw [dite_eq_left (absPos_lt_step (by omega)), ← absString_push hacc1]
+    exact ih (b.val.length - j6.val) (by omega) acc1 j6 o (le_refl _) h
+  rw [ite_eq_right hlo] at h
+  by_cases hhi : 57344#u32 ≤ x
+  · rw [ite_eq_left hhi] at h
+    rw [ite_eq_left (by simp only [Bool.or_eq_true, decide_eq_true_eq]; right; scalar_tac)]
+    obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
+    rw [dite_eq_left (absPos_lt_step (by omega)), ← absString_push hacc1]
+    exact ih (b.val.length - j6.val) (by omega) acc1 j6 o (le_refl _) h
+  rw [ite_eq_right hhi] at h
+  rw [ite_eq_right (by simp only [Bool.or_eq_true, decide_eq_true_eq, not_or]; scalar_tac)]
+  by_cases hlow : 56320#u32 ≤ x
+  · rw [ite_eq_left hlow] at h
+    rw [ite_eq_left (by scalar_tac)]
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  rw [ite_eq_right hlow] at h
+  rw [ite_eq_right (by scalar_tac)]
+  obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+  have hb4 : byteAt (absBytes b) (absPos j6) = absByte i4 := (byte_at_refines hi4).symm
+  by_cases e92 : i4 = 92#u8
+  case neg =>
+    rw [ite_eq_right e92] at h
+    rw [ite_eq_right (by
+      rw [hb4, Bool.and_eq_true, beq_iff_eq, not_and]
+      intro he; exact absurd (absByte_inj_iff.mp (he.trans rfl)) e92)]
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  rw [ite_eq_left e92] at h
+  obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i6, hi6, h⟩ := bind_eq_ok_iff.mp h
+  have hb6 : byteAt (absBytes b) (absPos j6 + 1) = absByte i6 := by
+    rw [← absPos_add_one hi5]; exact (byte_at_refines hi6).symm
+  by_cases e117 : i6 = 117#u8
+  case neg =>
+    rw [ite_eq_right e117] at h
+    rw [ite_eq_right (by
+      rw [hb4, hb6, Bool.and_eq_true, beq_iff_eq, beq_iff_eq, not_and]
+      intro _ he; exact absurd (absByte_inj_iff.mp (he.trans rfl)) e117)]
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  rw [ite_eq_left e117] at h
+  rw [ite_eq_left (by rw [hb4, hb6, e92, e117]; rfl)]
+  obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨ox1, hox1, h⟩ := bind_eq_ok_iff.mp h
+  have hx1 := hex4_refines hox1
+  rw [absPos_add_two hi7] at hx1
+  rw [← hx1]
+  cases ox1 with
+  | none =>
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  | some x1 =>
+  simp only [Option.map_some]
+  simp only at h
+  by_cases hl2 : 56320#u32 ≤ x1
+  case neg =>
+    rw [ite_eq_right hl2] at h
+    rw [ite_eq_right (by simp only [Bool.and_eq_true, decide_eq_true_eq, not_and]; intro hc; scalar_tac)]
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  rw [ite_eq_left hl2] at h
+  by_cases hh2 : x1 < 57344#u32
+  case neg =>
+    rw [ite_eq_right hh2] at h
+    rw [ite_eq_right (by simp only [Bool.and_eq_true, decide_eq_true_eq, not_and]; intro _; scalar_tac)]
+    cases Result.ok_injective h
+    exact unescRel_err rfl rfl
+  rw [ite_eq_left hh2] at h
+  rw [ite_eq_left (by simp only [Bool.and_eq_true, decide_eq_true_eq]; constructor <;> scalar_tac)]
+  obtain ⟨i8, hi8, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i9, hi9, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i10, hi10, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i11, hi11, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i12, hi12, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨acc1, hacc1, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨j12, hj12, h⟩ := bind_eq_ok_iff.mp h
+  have hj12v : j12.val = j6.val + 6 := by simpa using uscalar_add_val' hj12
+  have hj12p : absPos j12 = absPos j6 + 1 + 1 + 1 + 1 + 1 + 1 := absPos_add_six hj12
+  have hv : i12.val = 0x10000 + (x.val - 0xD800) * 0x400 + (x1.val - 0xDC00) := by
+    have e8 := uscalar_sub_add hi8
+    have e9 := uscalar_mul_val hi9
+    have e10 := uscalar_add_val' hi10
+    have e11 := uscalar_sub_add hi11
+    have e12 := uscalar_add_val' hi12
+    scalar_tac
+  rw [← hj12p, dite_eq_left (absPos_lt_step (by omega)), ← hv, ← absString_push hacc1]
+  exact ih (b.val.length - j12.val) (by omega) acc1 j12 o (le_refl _) h
+
+/-- **`scan_fast::unescape_go` is con-leche's `unescapeGo`** from the body's
+start onto the empty string — the second of `scan_string_refines`' two
+residues, discharged. -/
+theorem unescape_spec : UnescapeSpec := by
+  intro b o h
+  have := unescape_go_loop_refines b (b.val.length - (0#usize : Std.Usize).val)
+    (alloc.vec.Vec.new Std.U32) 0#usize o (le_refl _) h
+  rwa [absPos_zero, show absString (alloc.vec.Vec.new Std.U32) = "" from rfl] at this
 
 end ConRon.Refine2.Frontend

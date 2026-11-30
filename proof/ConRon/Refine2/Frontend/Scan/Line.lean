@@ -57,8 +57,8 @@ with `scanLineLoop.eq_def`.
 ## What is still assumed
 
 Two `Prop`s, and nothing else: `ScanStr`'s `Utf8DecodeSpec` and
-`UnescapeSpec` — `scan_fast::utf8_decode` and `scan_fast::unescape` against
-`String.fromUTF8?` and `Scan/Fast.lean:569-627 unescape` — which reach this
+`UnescapeSpec` — `scan_fast::utf8_decode` and `scan_fast::unescape_go` against
+`String.fromUTF8?` and `Scan/Fast.lean:572-622 unescapeGo` — which reach this
 file through `scan_string_refines`.  Every other scanner the loops dispatch to
 is proved: `ScanKit` (`byte_at`, `skip_ws`, `key_end`, `key_at`, `value_at`,
 `skip_braced`, `newline_from`), `ScanObj` (`scan_bool`, `scan_nat_list`,
@@ -362,8 +362,8 @@ private theorem close_line {pl : frontend.scan_fast.LinePayload} {idx_kind : Std
 
 /-- `ScanObj`'s string-slot ingredient, from `ScanStr`'s `scan_string`.  The two
 `Prop`s are `ScanStr`'s own names for what is left of the tier:
-`scan_fast::utf8_decode` and `scan_fast::unescape` against `String.fromUTF8?`
-and `Scan/Fast.lean:569-627 unescape`.  They are the ONLY hypotheses of this
+`scan_fast::utf8_decode` and `scan_fast::unescape_go` against `String.fromUTF8?`
+and `Scan/Fast.lean:572-622 unescapeGo`.  They are the ONLY hypotheses of this
 file; everything else it dispatches to is proved in `ScanKit`, `ScanObj`,
 `ScanStr`, `ScanExpr` and `ScanInd`. -/
 theorem scanStringFacts (hu : Utf8DecodeSpec) (hun : UnescapeSpec)

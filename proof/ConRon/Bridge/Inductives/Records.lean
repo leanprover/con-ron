@@ -8,12 +8,10 @@ this module gives each an `Option`-valued DENOTATION (`d…`), so that every
 relation the tier states between a twin record and con-leche's is one
 equation `dX st x = some y`, with ONE `ext` transport per record.
 
-It also holds the pure side's **fuel calculus** (`FOk`): the route's
-con-leche functions are written over a `CheckerOps m`, and at
-`m := FueledM` (`ConLeche/Verify/BridgeDecl.lean`'s `fueledOpsM`) every
-computation is a MONOTONE family, so "the pure side succeeds with `v` at
-some fuel" composes through `bind` with no per-function monotonicity lemma.
-`checkDecl_datF` turns the final `FOk` into the statement `IndSpec` asks for.
+It also holds the pure side's answer calculus (`FOk`): "the pure side
+succeeds with `v`", `p = .ok v` at `CheckM`, with its `bind`/`pure` rules.
+(Until con-leche's fuel-free pure tier this was "at some fuel", over
+`CheckM`, and composing it through `bind` needed fuel monotonicity.)
 
 Nothing here reads an `AState`: the module imports the representation half
 of the foundation only (`Bridge/Rel.lean`).
@@ -21,7 +19,7 @@ of the foundation only (`Bridge/Rel.lean`).
 module
 
 import ConRon.Bridge.Rel
-public import ConLeche.Verify.BridgeDecl
+public import ConLeche.Verify.CheckDeclInv
 public import ConRon.Arena.Inductives.BlockShape
 public import ConRon.Arena.Frontend.Readback
 
@@ -33,67 +31,60 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
-/-! ## The fuel calculus -/
+/-! ## The answer calculus -/
 
-/-- con-leche: ConLeche/Verify/BridgeDecl.lean:39 bridgeRel — **the pure side
-succeeds with `v` at some fuel**.  At a `FueledM` computation this is
-monotone in the fuel, which is what makes it compose. -/
-@[expose] def FOk {α : Type} (p : FueledM α) (v : α) : Prop := ∃ F, p.val F = .ok v
+/-- con-leche: none — **the pure side succeeds with `v`**. -/
+@[expose] def FOk {α : Type} (p : CheckM α) (v : α) : Prop := p = .ok v
 
-theorem FOk.pure {α : Type} (a : α) : FOk (Pure.pure a : FueledM α) a := ⟨0, rfl⟩
+theorem FOk.pure {α : Type} (a : α) : FOk (Pure.pure a : CheckM α) a := rfl
 
-theorem FOk.bind {α β : Type} {x : FueledM α} {f : α → FueledM β} {a : α} {b : β}
+theorem FOk.bind {α β : Type} {x : CheckM α} {f : α → CheckM β} {a : α} {b : β}
     (hx : FOk x a) (hf : FOk (f a) b) : FOk (x >>= f) b := by
-  obtain ⟨F₁, h₁⟩ := hx
-  obtain ⟨F₂, h₂⟩ := hf
-  refine ⟨max F₁ F₂, ?_⟩
-  rw [FueledM.atF_bind, x.property (Nat.le_max_left F₁ F₂) h₁]
-  exact (f a).property (Nat.le_max_right F₁ F₂) h₂
+  unfold FOk at hx hf ⊢
+  rw [hx]; exact hf
 
-theorem FOk.seq {β : Type} {x : FueledM Unit} {y : FueledM β} {b : β}
+theorem FOk.seq {β : Type} {x : CheckM Unit} {y : CheckM β} {b : β}
     (hx : FOk x ()) (hy : FOk y b) : FOk (x >>= fun _ => y) b :=
   FOk.bind hx hy
 
 /-- con-leche: none — `unless`/`if` with the test known to pass. -/
-theorem FOk.ite_pos {α : Type} {c : Prop} [Decidable c] {x y : FueledM α} {v : α}
+theorem FOk.ite_pos {α : Type} {c : Prop} [Decidable c] {x y : CheckM α} {v : α}
     (hc : c) (h : FOk x v) : FOk (if c then x else y) v := by
   rw [ite_eq_left hc]; exact h
 
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:201-204 unwrapOr — at `some`,
 the pure side's `unwrapOr` is `pure`. -/
 theorem FOk.unwrapOr {α : Type} {a : α} {e : ConLeche.CheckError} :
-    FOk (ConLeche.unwrapOr (m := FueledM) (some a) e) a := FOk.pure a
+    FOk (ConLeche.unwrapOr (m := CheckM) (some a) e) a := FOk.pure a
 
-/-- con-leche: ConLeche/Kernel/Core.lean:197-199 liftFueled — the same. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:155-166 liftFueled — the same. -/
 theorem FOk.liftFueled {α : Type} {a : α} {w : String} :
-    FOk (ConLeche.liftFueled (m := FueledM) w (some a)) a := FOk.pure a
+    FOk (ConLeche.liftFueled (m := CheckM) w (some a)) a := FOk.pure a
 
-/-- con-leche: ConLeche/Verify/BridgeDecl.lean fueledOpsM — a knot call's
-answer, as the Core tier's `SimE` states it, IS an `FOk` of the fueled
+/-- con-leche: ConLeche/Kernel/CheckerBase.lean pureOps — a knot call's
+answer, as the Core tier's `SimE` states it, IS an `FOk` of the pure
 operation. -/
 theorem FOk.whnf {μ : CheckMode} {env : Env} {d : Nat} {e v : Expr}
-    (h : ∃ F, ConLeche.whnf μ false env F d e = .ok v) :
-    FOk ((fueledOpsM μ).whnf env d e) v := h
+    (h : ConLeche.whnf μ false env d e = .ok v) :
+    FOk ((pureOps μ).whnf env d e) v := h
 
 theorem FOk.inferType {μ : CheckMode} {env : Env} {d : Nat} {e v : Expr}
-    (h : ∃ F, ConLeche.inferTypeCore μ false env F d e = .ok v) :
-    FOk ((fueledOpsM μ).inferType env d e) v := h
+    (h : ConLeche.inferTypeCore μ false env d e = .ok v) :
+    FOk ((pureOps μ).inferType env d e) v := h
 
 theorem FOk.isDefEq {μ : CheckMode} {env : Env} {d : Nat} {a b : Expr} {v : Bool}
-    (h : ∃ F, ConLeche.isDefEqCore μ false env F d a b = .ok v) :
-    FOk ((fueledOpsM μ).isDefEq env d a b) v := h
+    (h : ConLeche.isDefEqCore μ false env d a b = .ok v) :
+    FOk ((pureOps μ).isDefEq env d a b) v := h
 
 theorem FOk.ensureSort {μ : CheckMode} {env : Env} {d : Nat} {e : Expr} {v : Level}
-    (h : ∃ F, ConLeche.ensureSortCore μ false env F d e = .ok v) :
-    FOk ((fueledOpsM μ).ensureSort env d e) v := h
+    (h : ConLeche.ensureSortCore μ false env d e = .ok v) :
+    FOk ((pureOps μ).ensureSort env d e) v := h
 
-/-- con-leche: ConLeche/Verify/BridgeDecl.lean:1180 checkDeclKind_datF — the
-tier's conclusion in the shape `IndSpec` states. -/
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean checkDeclKind — the tier's
+conclusion in the shape `IndSpec` states. -/
 theorem FOk.checkDeclKind {μ : CheckMode} {pins : List NatOpPinSet} {env env' : Env}
-    {d : Declaration} (h : FOk (ConLeche.checkDeclKind (fueledOpsM μ) pins env d) env') :
-    ∃ F, ConLeche.checkDeclKind (fueledOps μ F) pins env d = .ok env' := by
-  obtain ⟨F, hF⟩ := h
-  exact ⟨F, by rw [← checkDeclKind_datF]; exact hF⟩
+    {d : Declaration} (h : FOk (ConLeche.checkDeclKind (pureOps μ) pins env d) env') :
+    ConLeche.checkDeclKind (pureOps μ) pins env d = .ok env' := h
 
 /-! ## A generic list denotation, and its transport -/
 

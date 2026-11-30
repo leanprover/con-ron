@@ -278,8 +278,29 @@ def blockFlagsErrD (tys : List IndTypeRec) : Option String :=
       tys.all (fun t => (indTypeRecFlags t).isNone) then none
   else some "the inductive block's type records disagree on whether they carry feature flags"
 
+
+/-- con-leche: ConLeche/Frontend/ExportC.lean:258-278 allMismatchF — **the
+block's `all` lists** (con-leche issue #27): the first type or recursor record
+whose `all`, resolved, is not the block's type names in the block's order, as
+the message; `none` when every record agrees.  A name comparison is a handle
+comparison, as in `validateIndD`; a record's own name is resolved only for the
+message, as con-leche's `{← nm t.cv.name}` is. -/
+def allMismatchD (st : @& StateD) (tyNames : List NIdx) (tys : List IndTypeRec)
+    (rcs : List IndRecRec) : AM (Option String) := do
+  for t in tys do
+    let an ← t.all.mapM st.name
+    unless an == tyNames do
+      return some s!"inductive type {← readName (← st.name t.cv.name)} lists \
+        {← readNames an} in its all field; the block's types are {← readNames tyNames}"
+  for r in rcs do
+    let an ← r.all.mapM st.name
+    unless an == tyNames do
+      return some s!"recursor {← readName (← st.name r.cv.name)} lists {← readNames an} \
+        in its all field; the block's types are {← readNames tyNames}"
+  return none
+
 /-- con-leche: ConLeche/Frontend/ExportC.lean:280-428 validateIndF — an
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove ExportC.validateIndD_bridge, then delete this line
+-- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove ExportC.validateIndD_bridge, then delete this line
 inductive record, VALIDATED: the half of the record's processing that reads
 the state and changes nothing.  Every guard, every verdict and every message
 is con-leche's; what changed is that a name comparison is a handle comparison
@@ -309,6 +330,10 @@ def validateIndD (st : @& StateD) (tys : List IndTypeRec) (cts : List IndCtorRec
   -- THE BLOCK'S REDUNDANT FIELDS: consistency checks between the stream's own
   -- fields, whose verdict is `.invalid` — the fold never sees such a block
   let tyNames ← tys.mapM fun t => st.name t.cv.name
+  -- `all` (con-leche issue #27), on the type and recursor records:
+  -- `allMismatchD` above
+  if let some e ← allMismatchD st tyNames tys rcs then
+    return .inl (.invalid e)
   let tyTypes ← tys.mapM fun t => getDeclD st t.cv.type
   let listed ← tys.mapM fun t => t.ctors.mapM st.name
   let ctorNames ← cts.mapM fun c => st.name c.cv.name
@@ -535,8 +560,19 @@ the result: the file's records, in the file's order. -/
 def ParseResultD.ofState (st : StateD) : ParseResultD :=
   ⟨st.decls⟩
 
+/-- con-leche: ConLeche/Frontend/ExportC.lean:582-592 ScanErr.toError — a
+syntactic failure as the checker's error.  A string that is not Unicode text —
+bytes that are not UTF-8, or an escaped surrogate without its pair — denotes no
+`String`, so the export is rejected (`.invalid`, exit 1); every other syntactic
+failure is malformed input (`.internal`, exit 3).  con-leche's is into its own
+`CheckError`; this one is into the arena's, which has the same three kinds and
+the arena's own `native`. -/
+def scanErrToError (e : ScanErr) : CheckError :=
+  match e.what with
+  | .badUtf8 | .badSurrogate => .invalid (ScanErr.render e)
+  | _ => .internal (ScanErr.render e)
+
 /-- con-leche: ConLeche/Frontend/ExportC.lean:594-605 applyFinalLine — scan and
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove ExportC.applyFinalLine_bridge, then delete this line
 apply the LAST line of a stream, the one no newline ends, after `lineNo` lines.
 A syntactic failure is reported at its offset in the line.  con-leche calls `scanLineSpec` and lets
 `@[csimp]` substitute `scanLineFwd`; this calls `scanLineFwd`, which is what
@@ -544,14 +580,13 @@ both binaries execute. -/
 def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
     (lineNo : Nat) : AM (Except (CheckError × Nat) StateD) := do
   match scanLineFwd b i with
-  | .err e => pure (.error (.internal (ScanErr.render ⟨e.offset - i.toNat, e.what⟩), lineNo + 1))
+  | .err e => pure (.error (scanErrToError ⟨e.offset - i.toNat, e.what⟩, lineNo + 1))
   | .ok r _ =>
     match ← applyLine st r lineNo with
     | .inr v => pure (.error (v.toError, lineNo + 1))
     | .inl st => pure (.ok st)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:607-641 feedChunk — every
--- con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove ExportC.feedChunk_bridge, then delete this line
 COMPLETE line of the chunk from `i`, applied in order: the state, the line
 count, and where the incomplete tail begins.  A line the chunk cut in half is
 told from a malformed one by whether the rest of the chunk holds a newline at
@@ -564,7 +599,7 @@ def feedChunk (st : StateD) (b : @& ByteArray) (i : USize)
     match scanLineFwd b i with
     | .err e =>
       if newlineFrom b i then
-        pure (.error (.internal (ScanErr.render ⟨e.offset - i.toNat, e.what⟩), lineNo + 1))
+        pure (.error (scanErrToError ⟨e.offset - i.toNat, e.what⟩, lineNo + 1))
       else pure (.ok (st, lineNo, i))
     | .ok r j =>
       -- `0` is the recogniser's "the buffer ended before a newline did": these

@@ -16,13 +16,11 @@ for **every** byte slice, so nothing here is evaluated.
 ## The one leaf, and why it is the only one
 
 The only producer of a string payload is `scan_fast::scan_string`, which
-returns either `utf8_decode(b, i+1, e)` or `unescape(body, 0, body.len())`, and
-`unescape` is `unescape_bytes` followed by `utf8_decode` again.  **So
-`unescape_bytes` needs no lemma at all**: it produces *bytes*, and the port
-validates the whole buffer afterwards, exactly as con-leche's
-`String.fromUTF8? acc` does -- which is precisely why the port validates there
-and not at each escape.  `utf8_decode_wf` is therefore the file's one piece of
-real arithmetic.
+returns either `utf8_decode(b, i+1, e)` or `unescape_go(body, 0, [])`.
+`unescape_go` pushes a code point per escape — each one a scalar value by its
+own guards (`hex4_lt`, the surrogate pair's range) — and appends each raw
+run through `utf8_decode_onto`, so `utf8_decode_onto_wf` is the file's one
+piece of real arithmetic.
 
 ## Why the rest is not free
 
@@ -52,6 +50,7 @@ b.len()` that makes the drop strict.
 `ConRon.Refine2.Frontend`, the `#guard_msgs` strings re-spelled, nothing else).
 -/
 import ConRon.Refine2.Frontend.Scan.WFBase
+import ConRon.Refine2.Frontend.Scan.Str
 import ConRon.Refine.Fixpoint
 
 open Aeneas Aeneas.Std Result
@@ -102,7 +101,7 @@ private theorem or_lt {x y z : Std.U32} {p : Nat} (h : lift (x ||| y) = ok z)
 
 `crates/con-ron-core/src/frontend/scan_fast.rs`'s `utf8_decode` (con-leche:
 none -- it stands for Lean's `String.fromUTF8?`, which `scanString` and
-`unescape` call on the bytes they have collected).  Every byte sequence the
+`unescape_go` call on the runs they decode).  Every byte sequence the
 decoder accepts pushes a word it has just range-checked, so the invariant is
 that the accumulator stays a sequence of scalar values.  The four widths close
 differently:
@@ -117,15 +116,15 @@ differently:
   all.
 -/
 
-/-- The loop of `scan_fast::utf8_decode`, as the invariant "the accumulator is
+/-- The loop of `scan_fast::utf8_decode_onto`, as the invariant "the accumulator is
 a sequence of scalar values".  By the loop's own `fixpoint_induct`
 (`partial_induct`, task #99-PFIX): partial correctness needs no measure, so
 there is no `n - k` bound, no base case and no "the cursor moved" obligation
 at the four recursive calls. -/
 private theorem utf8_decode_loop_wf {b : Slice Std.U8} (n : Std.Usize) :
     ∀ (k : Std.Usize) (out res : alloc.vec.Vec Std.U32), StrWF out →
-      frontend.scan_fast.utf8_decode_loop b n out k = ok (some res) → StrWF res := by
-    partial_induct frontend.scan_fast.utf8_decode_loop
+      frontend.scan_fast.utf8_decode_onto_loop b n out k = ok (some res) → StrWF res := by
+    partial_induct frontend.scan_fast.utf8_decode_onto_loop
     intro g ih k out res hout h
     beta_reduce at h
     by_cases hlt : k < n
@@ -419,34 +418,143 @@ private theorem slot_nat_prog {b : Slice Std.U8} {ks v e : Std.Usize} {x : Std.U
         scalar_tac
     · rw [ite_eq_right h2] at h; exact (err_ne_ok h).elim
 
-/-- **The leaf.**  `scan_fast::utf8_decode`'s output is a sequence of scalar
+/-- **The leaf.**  `scan_fast::utf8_decode_onto` appends a sequence of scalar
 values -- for *every* byte slice, since the decoder's own guards are what carry
 the fact. -/
+theorem utf8_decode_onto_wf {b : Slice Std.U8} {j e : Std.Usize}
+    {out res : alloc.vec.Vec Std.U32} (hout : StrWF out)
+    (h : frontend.scan_fast.utf8_decode_onto b j e out = ok (some res)) : StrWF res := by
+  rw [frontend.scan_fast.utf8_decode_onto] at h
+  obtain ⟨n, -, h⟩ := bind_eq_ok_iff.mp h
+  exact utf8_decode_loop_wf n j out res hout h
+
+/-- `scan_fast::utf8_decode`: `utf8_decode_onto` from the empty string. -/
 theorem utf8_decode_wf {b : Slice Std.U8} {j e : Std.Usize} {out : alloc.vec.Vec Std.U32}
     (h : frontend.scan_fast.utf8_decode b j e = ok (some out)) : StrWF out := by
   rw [frontend.scan_fast.utf8_decode] at h
-  obtain ⟨n, -, h⟩ := bind_eq_ok_iff.mp h
-  exact utf8_decode_loop_wf n j _ out str_new h
+  exact utf8_decode_onto_wf str_new h
 
 /-! ## `scan_string`: the only producer of a string payload -/
 
-/-- `scan_fast::unescape` (con-leche: `ConLeche/Frontend/Scan/Fast.lean:566-625
-unescape`).  It is `unescape_bytes` followed by `utf8_decode`, so the byte half
-owes nothing at all -- the validation at the end is what carries `StrWF`, which
-is exactly why the port validates there and not at each escape. -/
-theorem unescape_wf {b : Slice Std.U8} {j e : Std.Usize} {out : alloc.vec.Vec Std.U32}
-    (h : frontend.scan_fast.unescape b j e = ok (some out)) : StrWF out := by
-  rw [frontend.scan_fast.unescape] at h
-  obtain ⟨o, -, h⟩ := bind_eq_ok_iff.mp h
-  cases o with
-  | none => simp at h
-  | some acc => exact utf8_decode_wf h
+/-- `scan_fast::unescape_go`'s loop (con-leche: `ConLeche/Frontend/Scan/Fast.lean:572-622
+unescapeGo`).  Every word it pushes is a scalar value: an escape's below
+`0x80`; a `\u` escape's outside the surrogate block and below `0x10000`
+(`hex4_lt`); a pair's in `[0x10000, 0x10FFFF]`; and a raw run's through
+`utf8_decode_onto_wf`. -/
+private theorem unescape_go_loop_wf {b : Slice Std.U8} :
+    ∀ (acc : alloc.vec.Vec Std.U32) (j : Std.Usize) (res : alloc.vec.Vec Std.U32),
+      StrWF acc →
+      frontend.scan_fast.unescape_go_loop b acc j = ok (.Ok res) → StrWF res := by
+    partial_induct frontend.scan_fast.unescape_go_loop
+    intro g ih acc j res hacc h
+    beta_reduce at h
+    simp only at h
+    have hvc : ∀ {v : Std.U32}, v.val < 0xD800 ∨ (0xDFFF < v.val ∧ v.val < 0x110000) →
+        Nat.isValidChar v.val := fun hv => hv
+    by_cases hlen : j < Slice.len b
+    case neg =>
+      rw [ite_eq_right hlen] at h
+      simp only [Result.ok.injEq, core.result.Result.Ok.injEq] at h
+      rw [← h]; exact hacc
+    rw [ite_eq_left hlen] at h
+    obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases h92 : i1 = 92#u8
+    case neg =>
+      rw [ite_eq_right h92] at h
+      obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨k, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
+      cases o with
+      | none => simp at h
+      | some s1 => exact ih s1 k res (utf8_decode_onto_wf hacc ho) h
+    rw [ite_eq_left h92] at h
+    obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨d, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases h117 : d = 117#u8
+    case neg =>
+      rw [ite_eq_right h117] at h
+      obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
+      cases o with
+      | none => simp at h
+      | some v =>
+        simp only at h
+        have hv := esc_char_refines ho
+        rw [Option.map_some, ConLeche.Frontend.escChar] at hv
+        have hvl : v.val < 128 := by
+          split_ifs at hv <;> simp only [Option.some.injEq] at hv <;> omega
+        obtain ⟨acc1, hp, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨j1, -, h⟩ := bind_eq_ok_iff.mp h
+        exact ih acc1 j1 res (push_str hacc (hvc (Or.inl (by omega))) hp) h
+    rw [ite_eq_left h117] at h
+    obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
+    cases o with
+    | none => simp at h
+    | some x =>
+    simp only at h
+    have hx := hex4_lt ho
+    obtain ⟨j6, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases hlo : x < 55296#u32
+    · rw [ite_eq_left hlo] at h
+      obtain ⟨acc1, hp, h⟩ := bind_eq_ok_iff.mp h
+      exact ih acc1 j6 res (push_str hacc (hvc (Or.inl (by scalar_tac))) hp) h
+    rw [ite_eq_right hlo] at h
+    by_cases hhi : 57344#u32 ≤ x
+    · rw [ite_eq_left hhi] at h
+      obtain ⟨acc1, hp, h⟩ := bind_eq_ok_iff.mp h
+      exact ih acc1 j6 res (push_str hacc (hvc (Or.inr ⟨by scalar_tac, by scalar_tac⟩)) hp) h
+    rw [ite_eq_right hhi] at h
+    by_cases hlow : 56320#u32 ≤ x
+    · rw [ite_eq_left hlow] at h; simp at h
+    rw [ite_eq_right hlow] at h
+    obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases e92 : i4 = 92#u8
+    case neg => rw [ite_eq_right e92] at h; simp at h
+    rw [ite_eq_left e92] at h
+    obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨i6, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases e117 : i6 = 117#u8
+    case neg => rw [ite_eq_right e117] at h; simp at h
+    rw [ite_eq_left e117] at h
+    obtain ⟨i7, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨o1, ho1, h⟩ := bind_eq_ok_iff.mp h
+    cases o1 with
+    | none => simp at h
+    | some x1 =>
+    simp only at h
+    have hx1 := hex4_lt ho1
+    by_cases hl2 : 56320#u32 ≤ x1
+    case neg => rw [ite_eq_right hl2] at h; simp at h
+    rw [ite_eq_left hl2] at h
+    by_cases hh2 : x1 < 57344#u32
+    case neg => rw [ite_eq_right hh2] at h; simp at h
+    rw [ite_eq_left hh2] at h
+    obtain ⟨i8, hi8, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨i9, hi9, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨i10, hi10, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨i11, hi11, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨i12, hi12, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨acc1, hp, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨j1, -, h⟩ := bind_eq_ok_iff.mp h
+    have e8 := ConRon.Refine.HashMap.uscalar_sub_eq hi8
+    have e9 := ConRon.Refine.HashMap.uscalar_mul_eq hi9
+    have e10 := ConRon.Refine.HashMap.uscalar_add_eq hi10
+    have e11 := ConRon.Refine.HashMap.uscalar_sub_eq hi11
+    have e12 := ConRon.Refine.HashMap.uscalar_add_eq hi12
+    have hv : 0xDFFF < i12.val ∧ i12.val < 0x110000 := by scalar_tac
+    exact ih acc1 j1 res (push_str hacc (hvc (Or.inr hv)) hp) h
+
+/-- `scan_fast::unescape_go` from the body's start onto the empty string. -/
+theorem unescape_go_wf {b : Slice Std.U8} {out : alloc.vec.Vec Std.U32}
+    (h : frontend.scan_fast.unescape_go b 0#usize (alloc.vec.Vec.new Std.U32) = ok (.Ok out)) :
+    StrWF out :=
+  unescape_go_loop_wf _ _ out str_new h
 
 /-- `scan_fast::scan_string` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:627-647 scanString`,
-`ConLeche/Frontend/Scan/Naive.lean:128-147 naiveStr`).  Both exits decode: the
+`ConLeche/Frontend/Scan/Fast.lean:624-644 scanString`,
+`ConLeche/Frontend/Scan/Naive.lean:220-232 naiveStr`).  Both exits decode: the
 escape-free body through `utf8_decode` on the chunk, an escaped one through
-`unescape` on the sliced-out body. -/
+`unescape_go` on the sliced-out body. -/
 theorem scan_string_wf {b : Slice Std.U8} {i : Std.Usize}
     {s : alloc.vec.Vec Std.U32} {j : Std.Usize}
     (h : frontend.scan_fast.scan_string b i = ok (.Ok (s, j))) : StrWF s := by
@@ -466,11 +574,11 @@ theorem scan_string_wf {b : Slice Std.U8} {i : Std.Usize}
         obtain ⟨body, -, h⟩ := bind_eq_ok_iff.mp h
         obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
         cases o with
-        | none => exact (err_ne_ok h).elim
-        | some s1 =>
+        | Err _ => exact (err_ne_ok h).elim
+        | Ok s1 =>
           obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
           simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-          rw [← h.1]; exact unescape_wf ho
+          rw [← h.1]; exact unescape_go_wf ho
       · rw [ite_eq_right h3] at h
         obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
         cases o with

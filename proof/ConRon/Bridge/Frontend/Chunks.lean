@@ -293,8 +293,8 @@ theorem feedChunk_run_le :
         = (match ConLeche.Frontend.scanLineFwd b i with
            | .err e =>
              if ConLeche.Frontend.newlineFrom b i then
-               .error (.internal (ConLeche.Frontend.ScanErr.render
-                 ⟨e.offset - i.toNat, e.what⟩), lineNo + 1)
+               .error (ConLeche.Frontend.ScanErr.toError
+                 ⟨e.offset - i.toNat, e.what⟩, lineNo + 1)
              else .ok (sc, lineNo, i)
            | .ok r j =>
              if j == 0 then .ok (sc, lineNo, i)

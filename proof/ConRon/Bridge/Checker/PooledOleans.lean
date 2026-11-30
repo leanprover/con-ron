@@ -263,10 +263,10 @@ theorem oleanJob_spec
         | (split at hdk
            · cases hdk; rfl
            · cases hdk)
-    obtain ⟨hw', env', Fu, hFu⟩ :=
+    obtain ⟨hw', env', hFu⟩ :=
       job_spec hrec hpp hpinsOK hpersPins hpins hpd hI' hpI hw.1 hk hkF
         (by rw [hFk, hfill]; exact hdk) hP hnd hj
-    exact ⟨⟨hw', hc ▸ hw.2⟩, env', Fu, hFu⟩
+    exact ⟨⟨hw', hc ▸ hw.2⟩, env', hFu⟩
   · -- the reference read in the job
     have hpk : PersDecl (IDeclaration.thmDecl cv v) := by
       have := hpd _ (Array.getElem_mem_toList hk); rw [hd] at this; exact this
@@ -316,9 +316,9 @@ theorem oleanJob_spec
       rw [hdrop] at hcheck
       simp only [Except.ok.injEq, Prod.mk.injEq] at hcheck
       obtain ⟨-, hw'⟩ := hcheck
-      obtain ⟨hst', hx'', hp', env', Fu, hFu⟩ := hrec hok hpinsr hdr (by cases u; exact hrc)
+      obtain ⟨hst', hx'', hp', env', hFu⟩ := hrec hok hpinsr hdr (by cases u; exact hrc)
       rw [← hdF] at hFu
-      refine ⟨⟨?_, hc'⟩, env', Fu, hFu⟩
+      refine ⟨⟨?_, hc'⟩, env', hFu⟩
       rw [← hw']
       exact { state := ⟨EStore.dropScratch_wf hst'.wf⟩
               pext := (hxr.trans (PExt.of_ext hx'')).trans (PExt.dropScratch hst'.wf)
@@ -380,7 +380,7 @@ theorem pooled_fold_oleans
     (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
       .verified pins I ds w {} s₁.worker = .ok (.ok (), s'')) :
-    ∃ Fu, ConLeche.checkDeclsPure .verified (ConLeche.fueledOps .verified Fu) pinsP
+    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP
       (fillStream sp F valuesP dsP) =
         .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) := by
   have hlenF : (fillStream sp F valuesP dsP).length = ds.size := by simp [fillStream, hlen]

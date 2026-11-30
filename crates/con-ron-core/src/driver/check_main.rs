@@ -442,7 +442,6 @@ pub fn verdict_of<I: CheckerIo>(
 }
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove check_main::check_main_refines, then delete this line
 /// **The check of one lean4export file**, step for step: the reserved pins,
 /// the heartbeat's first line, the prelude, the streaming parse over the
 /// file's reads, the preparation and its receipt, the pin list, the pin walk,
@@ -526,7 +525,6 @@ pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
 }
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove check_main::oleans_failed_refines, then delete this line
 /// The failure of an `.olean` read: its line, and its exit code.
 pub fn oleans_failed<I: CheckerIo>(io: &mut I, e: CheckError, line: u64, roots: &Vec<Name>, verified: bool) -> u8 {
     let c = exit_code(&e);
@@ -546,7 +544,6 @@ pub fn name_vec_dup(ns: &Vec<Name>) -> Vec<Name> {
 }
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove check_main::check_oleans_refines, then delete this line
 /// con-leche: ConLeche/Driver/CheckMain.lean:89-100 readInputG
 /// **The check of the closure of root modules** (`--olean`): `check_main` with
 /// the stream's parse replaced by the roots interned and the `.olean` reader

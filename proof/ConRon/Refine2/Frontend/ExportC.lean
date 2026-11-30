@@ -120,21 +120,26 @@ theorem sat_sub_refines {a b v} (h : frontend.export_c.sat_sub a b = ok v) :
     simp only [absU, h0]
     omega
 
-/-- **`scan_err_to_check`** — the scanner's tag as a `CheckError`.  Task #87
-§4's port bug is the reason this function exists: `ErrTag::IndexOverflow` is
-spelled `Native` and every other tag `Internal`.  (Since task #98-NATIVE a
-`Native` claims the twin's `.native`; this one is the stream relation's
-`ScanOverflowErr` carve-out, `Refine2/Frontend/Shape.lean`.) -/
+/-- **`scan_err_to_check`** — the scanner's tag as a `CheckError`, con-leche's
+`ScanErr.toError` (the twin's `scanErrToError`): `BadUtf8`/`BadSurrogate` are
+`Invalid`, every other mirrored tag `Internal`.  Task #87 §4's port bug is why
+the port's own tag `ErrTag::IndexOverflow` is spelled `Native`.  (Since task
+#98-NATIVE a `Native` claims the twin's `.native`; this one is the stream
+relation's `ScanOverflowErr` carve-out, `Refine2/Frontend/Shape.lean`.) -/
 theorem scan_err_to_check_refines {e ce}
     (h : frontend.export_c.scan_err_to_check e = ok ce) :
     (absErrTag e.what = none → absAErrKind ce = some .native) ∧
-      (∀ t, absErrTag e.what = some t → absAErrKind ce = some .internal) := by
+      (∀ t (n : Nat), absErrTag e.what = some t →
+        absAErrKind ce = lAErrKind (scanErrToError ⟨n, t⟩)) := by
   rw [frontend.export_c.scan_err_to_check] at h
   rcases e with ⟨off, what⟩
   cases what <;> simp only at h <;>
     obtain ⟨v, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h <;>
-    simp only [kernel.core_types.internal, kernel.core_types.native, Result.ok.injEq] at h <;>
-    subst h <;> simp [absErrTag, absAErrKind]
+    simp only [kernel.core_types.internal, kernel.core_types.native, kernel.core_types.invalid,
+      Result.ok.injEq] at h <;>
+    subst h <;> refine ⟨fun hn => by simp_all [absErrTag, absAErrKind], ?_⟩ <;>
+    rintro t n ht <;> simp only [absErrTag, Option.some.injEq, reduceCtorEq] at ht <;>
+    subst ht <;> rfl
 
 /-- An `AErrSim` at one kind is one at any equivalent kind: the move every
 reader's "the intern failed" arm makes when its own error is re-tagged going

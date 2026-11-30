@@ -55,12 +55,14 @@
 //!    into one `read_nat_at` that fails with `ErrTag::IndexOverflow` rather
 //!    than growing into a bignum, and `scan_quoted_nat` returns the digit
 //!    BYTES.
-//! 5. **The port carries its own UTF-8 codec** (task #84).  con-leche's
-//!    `String.fromUTF8?` and `Char.toString.toUTF8` are Lean `String`
-//!    primitives; the core's `String` is a `Vec<u32>` of code points
-//!    (DESIGN.md §3.3) and `str::from_utf8`/`char` are outside the subset, so
-//!    `utf8_decode` and `utf8_of` spell the two conversions out.  They are
-//!    the only new items of this module beyond the ones §3.4 forces.
+//! 5. **The port carries its own UTF-8 decoder** (task #84).  con-leche's
+//!    `String.fromUTF8?` is a Lean `String` primitive; the core's `String` is
+//!    a `Vec<u32>` of code points (DESIGN.md §3.3) and `str::from_utf8` is
+//!    outside the subset, so `utf8_decode_onto` spells the conversion out
+//!    (onto an accumulator, which is `unescape_go`'s `acc ++ s`).  It and its
+//!    `utf8_decode` wrapper are the only new items of this module beyond the
+//!    ones §3.4 forces.  (The encoder `utf8_of` went with con-leche's task
+//!    #639: the decoder now appends code points, never bytes.)
 //! 6. **The four `[{…}, …]` list loops stay four functions.**  The unverified
 //!    twin shares them through a closure argument; a higher-order argument is
 //!    outside the subset, and `Fast.lean` writes the four out separately in
@@ -861,8 +863,9 @@ pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:572-578 hexVal
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::hex_val_refines, then delete this line
-/// The value of a hexadecimal digit.
+/// The value of a hexadecimal digit (shared with the specification: a
+/// character class, like `isDigit`).  con-leche's value is a `Nat`; every
+/// value here is below sixteen, so a `u32` holds it.
 pub fn hex_val(c: u8) -> Option<u32> {
     if 48 <= c && c <= 57 {
         Some((c - 48) as u32)
@@ -875,9 +878,34 @@ pub fn hex_val(c: u8) -> Option<u32> {
     }
 }
 
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:580-591 escChar
+/// The code point a short escape `\c` stands for (RFC 8259 §7), shared with
+/// the specification as `hexVal` is.
+pub fn esc_char(c: u8) -> Option<u32> {
+    if c == 34 {
+        Some(34)
+    } else if c == 92 {
+        Some(92)
+    } else if c == 47 {
+        Some(47)
+    } else if c == 98 {
+        Some(8)
+    } else if c == 102 {
+        Some(12)
+    } else if c == 110 {
+        Some(10)
+    } else if c == 114 {
+        Some(13)
+    } else if c == 116 {
+        Some(9)
+    } else {
+        None
+    }
+}
+
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:593-599 hex4
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::hex4_refines, then delete this line
-/// The value of the four hexadecimal digits at `j`.
+/// The value of the four hexadecimal digits at `j`, by arithmetic as
+/// con-leche computes it (below `0x10000`, so a `u32` holds it).
 pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
     let a = match hex_val(byte_at(b, j)) {
         None => return None,
@@ -895,66 +923,31 @@ pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
         None => return None,
         Some(x) => x,
     };
-    Some((a << 12) | (c << 8) | (d << 4) | e)
+    Some(((a * 16 + c) * 16 + d) * 16 + e)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:587-593 hex3
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::hex3_refines, then delete this line
-/// The value of the three hexadecimal digits at `j` (a surrogate continuation
-/// `\uDxxx`, whose leading `d` the caller has matched).
-pub fn hex3(b: &[u8], j: usize) -> Option<u32> {
-    let a = match hex_val(byte_at(b, j)) {
-        None => return None,
-        Some(x) => x,
-    };
-    let c = match hex_val(byte_at(b, j + 1)) {
-        None => return None,
-        Some(x) => x,
-    };
-    let d = match hex_val(byte_at(b, j + 2)) {
-        None => return None,
-        Some(x) => x,
-    };
-    Some((a << 8) | (c << 4) | d)
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:595-596 utf8Of
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::utf8_of_refines, then delete this line
-/// The UTF-8 bytes of a code point, appended to `acc`.  con-leche builds a
-/// one-character `String` and takes its UTF-8; `char` and `encode_utf8` are
-/// outside the subset (deviation 5 of the module note), so the four widths are
-/// written out.  Every value that reaches here is a scalar value — the
-/// surrogate range is replaced by `REPLACEMENT_CHAR` before the call — so the
-/// encoding is the same bytes.
-pub fn utf8_of(acc: Vec<u8>, val: u32) -> Vec<u8> {
-    let mut out = acc;
-    if val < 0x80 {
-        out.push(val as u8);
-    } else if val < 0x800 {
-        out.push((0xC0 | (val >> 6)) as u8);
-        out.push((0x80 | (val & 0x3F)) as u8);
-    } else if val < 0x10000 {
-        out.push((0xE0 | (val >> 12)) as u8);
-        out.push((0x80 | ((val >> 6) & 0x3F)) as u8);
-        out.push((0x80 | (val & 0x3F)) as u8);
-    } else {
-        out.push((0xF0 | (val >> 18)) as u8);
-        out.push((0x80 | ((val >> 12) & 0x3F)) as u8);
-        out.push((0x80 | ((val >> 6) & 0x3F)) as u8);
-        out.push((0x80 | (val & 0x3F)) as u8);
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:601-609 runEnd
+/// Where the run of raw bytes at `j` ends: the next backslash, or the end of
+/// the array.
+pub fn run_end(b: &[u8], j: usize) -> usize {
+    let mut j = j;
+    while j < b.len() && b[j] != 92 {
+        j += 1;
     }
-    out
+    j
 }
 
-/// con-leche: none — Lean's `String.fromUTF8?`, which `scanString` and
-/// `unescape` call on the bytes they have collected.  The core's `String` is a
-/// `Vec<u32>` of code points (DESIGN.md §3.3) and `str::from_utf8` is outside
-/// the subset, so the validation is spelled out: continuation bytes, overlong
-/// forms, the surrogate range and anything above U+10FFFF are all `None`,
-/// which is exactly what the Lean primitive and Rust's own decoder refuse.
-pub fn utf8_decode(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
+/// con-leche: none — Lean's `String.fromUTF8?`, which `scanString` calls on
+/// an escape-free body and `unescapeGo` on each raw run, with the decoded
+/// characters appended to `out` (con-leche's `acc ++ s`).  The core's `String`
+/// is a `Vec<u32>` of code points (DESIGN.md §3.3) and `str::from_utf8` is
+/// outside the subset, so the validation is spelled out: continuation bytes,
+/// overlong forms, the surrogate range and anything above U+10FFFF are all
+/// `None`, which is exactly what the Lean primitive and Rust's own decoder
+/// refuse.
+pub fn utf8_decode_onto(b: &[u8], j: usize, e: usize, out: Vec<u32>) -> Option<Vec<u32>> {
     let n = if e < b.len() { e } else { b.len() };
-    let mut out: Vec<u32> = Vec::new();
+    let mut out = out;
     let mut k = j;
     while k < n {
         let c0 = b[k];
@@ -1015,112 +1008,81 @@ pub fn utf8_decode(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
     Some(out)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:598-600 replacementChar
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::REPLACEMENT_CHAR_refines, then delete this line
-/// The Unicode replacement character, which is what a lone surrogate decodes
-/// to (the toolchain's own `Lean.Json` reader does the same).
-pub const REPLACEMENT_CHAR: u32 = 0xFFFD;
-
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:602-661 unescape
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::unescape_bytes_refines, then delete this line
-/// The byte half of `unescape`: decode the string body `[j, e)` into UTF-8
-/// bytes, resolving escapes.  con-leche's `unescape` is this loop followed by
-/// `String.fromUTF8? acc`, and the two are separate functions here because
-/// Aeneas copies the code after a loop into every exit (module note,
-/// deviation 1); `unescape` below is the `fromUTF8?` line.
-pub fn unescape_bytes(b: &[u8], j: usize, e: usize) -> Option<Vec<u8>> {
-    let mut acc: Vec<u8> = Vec::new();
-    let mut j = j;
-    while j < b.len() && j < e {
-        let c = b[j];
-        if c != 92 {
-            acc.push(c);
-            j += 1;
-        } else {
-            let d = byte_at(b, j + 1);
-            let simple: Option<u32> = match d {
-                34 => Some(34),
-                92 => Some(92),
-                47 => Some(47),
-                98 => Some(8),
-                102 => Some(12),
-                110 => Some(10),
-                114 => Some(13),
-                116 => Some(9),
-                _ => None,
-            };
-            match simple {
-                Some(val) => {
-                    acc = utf8_of(acc, val);
-                    j += 2;
-                }
-                None => {
-                    if d != 117 {
-                        return None;
-                    }
-                    let val = match hex4(b, j + 2) {
-                        None => return None,
-                        Some(x) => x,
-                    };
-                    let j6 = j + 6;
-                    if val < 0xD800 || 0xE000 <= val {
-                        acc = utf8_of(acc, val);
-                        j = j6;
-                    } else if 0xDC00 <= val {
-                        acc = utf8_of(acc, REPLACEMENT_CHAR);
-                        j = j6;
-                    } else {
-                        // a high surrogate: the toolchain's reader looks for a
-                        // `\uDxxx` continuation and falls back to U+FFFD
-                        let cont = byte_at(b, j6) == 92
-                            && byte_at(b, j6 + 1) == 117
-                            && (byte_at(b, j6 + 2) == 100 || byte_at(b, j6 + 2) == 68);
-                        let v2 = if cont { hex3(b, j6 + 3) } else { None };
-                        match v2 {
-                            Some(w) => {
-                                if w < 0xC00 {
-                                    acc = utf8_of(acc, REPLACEMENT_CHAR);
-                                    j = j6;
-                                } else {
-                                    let cv = (((val & 0x3FF) << 10) | (w & 0x3FF)) + 0x10000;
-                                    acc = utf8_of(acc, cv);
-                                    j = j6 + 6;
-                                }
-                            }
-                            None => {
-                                acc = utf8_of(acc, REPLACEMENT_CHAR);
-                                j = j6;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    Some(acc)
+/// con-leche: none — Lean's `String.fromUTF8?` on the bytes `[j, e)`:
+/// `utf8_decode_onto` from the empty string.
+pub fn utf8_decode(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
+    utf8_decode_onto(b, j, e, Vec::new())
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:602-661 unescape
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::unescape_refines, then delete this line
-/// Decode the string body `[j, e)`, resolving escapes.  The no-escape case
-/// never comes here (`scan_string` slices instead), so this is the rare path.
-/// Bytes accumulate and the whole buffer is UTF-8-validated at the end,
-/// exactly as con-leche's `String.fromUTF8? acc` does, so a literal
-/// multi-byte sequence passes through byte by byte.
-pub fn unescape(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
-    match unescape_bytes(b, j, e) {
-        None => None,
-        Some(acc) => utf8_decode(&acc, 0, acc.len()),
+/// con-leche: ConLeche/Frontend/Scan/Fast.lean:611-661 unescapeGo
+/// con-leche: ConLeche/Frontend/Scan/Naive.lean:135-186 naiveUnescape
+/// Decode the string body `b` from `j` onto `acc`, the specification
+/// `naiveUnescape` on the array: a raw run is validated as UTF-8 when the walk
+/// reaches it, an escape adds its character, and a surrogate escape must be
+/// the first half of a pair whose second half follows.  The no-escape body
+/// never comes here (`scan_string` slices it instead), so this is the rare
+/// path.
+///
+/// con-leche's `if _hj : j < j6 … else .error .noProgress` guards are its
+/// termination proof's; here `j + 6` and the like are checked additions, so
+/// the advance is never a wrap and the guards have nothing to catch.
+pub fn unescape_go(b: &[u8], j: usize, acc: Vec<u32>) -> Result<Vec<u32>, ErrTag> {
+    let mut acc = acc;
+    let mut j = j;
+    while j < b.len() {
+        if b[j] == 92 {
+            let d = byte_at(b, j + 1);
+            if d == 117 {
+                let u = match hex4(b, j + 2) {
+                    None => return Err(ErrTag::BadEscape),
+                    Some(x) => x,
+                };
+                let j6 = j + 6;
+                if u < 0xD800 || 0xE000 <= u {
+                    acc.push(u);
+                    j = j6;
+                } else if 0xDC00 <= u {
+                    return Err(ErrTag::BadSurrogate);
+                } else if byte_at(b, j6) == 92 && byte_at(b, j6 + 1) == 117 {
+                    let u2 = match hex4(b, j6 + 2) {
+                        None => return Err(ErrTag::BadEscape),
+                        Some(x) => x,
+                    };
+                    if 0xDC00 <= u2 && u2 < 0xE000 {
+                        acc.push(0x10000 + (u - 0xD800) * 0x400 + (u2 - 0xDC00));
+                        j = j6 + 6;
+                    } else {
+                        return Err(ErrTag::BadSurrogate);
+                    }
+                } else {
+                    return Err(ErrTag::BadSurrogate);
+                }
+            } else {
+                match esc_char(d) {
+                    Some(v) => {
+                        acc.push(v);
+                        j += 2;
+                    }
+                    None => return Err(ErrTag::BadEscape),
+                }
+            }
+        } else {
+            let k = run_end(b, j + 1);
+            acc = match utf8_decode_onto(b, j, k, acc) {
+                None => return Err(ErrTag::BadUtf8),
+                Some(s) => s,
+            };
+            j = k;
+        }
     }
+    Ok(acc)
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:663-683 scanString
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_string_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:220-232 naiveStr
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_string_refines, then delete this line
 /// A JSON string at `i`: the no-escape body is sliced out of the chunk and
-/// UTF-8-validated; a backslash diverts to `unescape`.  The value is the
-/// port's string, a code-point vector (§3.3).
+/// UTF-8-validated; a backslash diverts to `unescape_go`, whose failure tag is
+/// the string's.  The value is the port's string, a code-point vector (§3.3).
 ///
 /// **The decoder is handed the BODY, sliced out** (con-leche task #290): its
 /// `\u` lookahead then reads nothing outside the string, so the verdict on a
@@ -1137,9 +1099,9 @@ pub fn scan_string(b: &[u8], i: usize) -> ScanRes<Vec<u32>> {
     }
     if has_escape(b, i + 1, e) {
         let body = &b[i + 1..e];
-        match unescape(body, 0, body.len()) {
-            Some(s) => Ok((s, e + 1)),
-            None => err(i, ErrTag::BadEscape),
+        match unescape_go(body, 0, Vec::new()) {
+            Ok(s) => Ok((s, e + 1)),
+            Err(t) => err(i, t),
         }
     } else {
         match utf8_decode(b, i + 1, e) {
@@ -2211,7 +2173,6 @@ pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:1428-1561 scanIndRecLoop
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_rec_loop_refines, then delete this line
 pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2226,6 +2187,7 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut n_p: u64 = 0;
     let mut rules: Vec<RuleRec> = Vec::new();
     let mut ty: u64 = 0;
+    let mut al: Vec<u64> = Vec::new();
     loop {
         let (mem, ni, nw) = match next_member(b, i, want_member) {
             Err(er) => return Err(er),
@@ -2238,7 +2200,7 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
                 if want_member && seen != 0 {
                     return err(i, ErrTag::ExpectedKey);
                 }
-                if seen & 2046 != 2046 {
+                if seen & 2047 != 2047 {
                     return err(i, ErrTag::MissingKey);
                 }
                 return Ok((
@@ -2255,6 +2217,7 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
                         num_motives: n_mot,
                         num_params: n_p,
                         rules,
+                        all: al,
                     },
                     i + 1,
                 ));
@@ -2264,13 +2227,14 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
                     if dup(seen, 1) {
                         return err(ks, ErrTag::DuplicateKey);
                     }
-                    let (_x, e) = match scan_nat_list(b, v) {
+                    let (x, e) = match scan_nat_list(b, v) {
                         Err(er) => return Err(er),
                         Ok(p) => p,
                     };
                     if !prog(ks, e) {
                         return err(ks, ErrTag::NoProgress);
                     }
+                    al = x;
                     seen |= 1;
                     i = e;
                     want_member = false;
@@ -2424,9 +2388,7 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:1563-1567 scanIndRec
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_rec_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:583-584 naiveIndRec
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_rec_refines, then delete this line
 /// One member of an inductive record's `recs`.
 pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     if byte_at(b, i) == 123 {
@@ -2494,6 +2456,7 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:1603-1782 scanIndTypeLoop
 /// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2507,6 +2470,7 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut n_nest: u64 = 0;
     let mut n_p: u64 = 0;
     let mut ty: u64 = 0;
+    let mut al: Vec<u64> = Vec::new();
     let mut f_i: Option<bool> = None;
     let mut f_k: Option<bool> = None;
     let mut f_p: Option<bool> = None;
@@ -2524,7 +2488,7 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                 if want_member && seen != 0 {
                     return err(i, ErrTag::ExpectedKey);
                 }
-                if seen & 2038 != 2038 {
+                if seen & 2039 != 2039 {
                     return err(i, ErrTag::MissingKey);
                 }
                 return Ok((
@@ -2540,6 +2504,7 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                         num_indices: n_idx,
                         num_nested: n_nest,
                         num_params: n_p,
+                        all: al,
                         is_impredicative: f_i,
                         is_k: f_k,
                         has_projections: f_p,
@@ -2554,13 +2519,14 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                     if dup(seen, 1) {
                         return err(ks, ErrTag::DuplicateKey);
                     }
-                    let (_x, e) = match scan_nat_list(b, v) {
+                    let (x, e) = match scan_nat_list(b, v) {
                         Err(er) => return Err(er),
                         Ok(p) => p,
                     };
                     if !prog(ks, e) {
                         return err(ks, ErrTag::NoProgress);
                     }
+                    al = x;
                     seen |= 1;
                     i = e;
                     want_member = false;
@@ -2799,6 +2765,8 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
 /// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:609-613 naiveIndType
 /// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
 /// One member of an inductive record's `types`.
 pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     if byte_at(b, i) == 123 {
@@ -4478,8 +4446,9 @@ mod tests {
         );
     }
 
-    /// The string codec: the escapes the dialect has, the surrogate pair rule
-    /// and the lone-surrogate fallback to U+FFFD (`Lean.Json`'s own).
+    /// The string codec: the escapes the dialect has, the surrogate pair rule,
+    /// and the failures con-leche's task #639 made rejects: a lone or broken
+    /// surrogate (`BadSurrogate`), raw bytes that are not UTF-8 (`BadUtf8`).
     #[test]
     fn string_escapes() {
         let got = |t: &str| -> Vec<u32> {
@@ -4496,11 +4465,9 @@ mod tests {
         );
         assert_eq!(got("\\u0041"), vec![0x41]);
         assert_eq!(got("\\ud83d\\ude00"), vec![0x1F600]);
-        assert_eq!(got("\\ud83d"), vec![REPLACEMENT_CHAR]);
-        assert_eq!(got("\\ude00"), vec![REPLACEMENT_CHAR]);
-        // a literal multi-byte sequence beside an escape: con-leche pushes
-        // raw bytes and validates the whole buffer at the end, so this must
-        // decode as one code point
+        assert_eq!(got("\\uD83D\\uDE00"), vec![0x1F600]);
+        // a literal multi-byte sequence beside an escape: the run is
+        // validated as a whole, so this decodes as one code point
         assert_eq!(got("é\\n"), vec![0xE9, 10]);
         // and without any escape at all, the slice path
         assert_eq!(got("é"), vec![0xE9]);
@@ -4508,6 +4475,38 @@ mod tests {
         assert_eq!(got("→"), vec![0x2192]);
         assert_eq!(got("→\\n"), vec![0x2192, 10]);
         assert_eq!(got("😀"), vec![0x1F600]);
+        let tag = |body: &[u8]| -> ErrTag {
+            let mut line: Vec<u8> = b"{\"ie\":1,\"strVal\":\"".to_vec();
+            line.extend_from_slice(body);
+            line.extend_from_slice(b"\"}\n");
+            match scan_line_fwd(&line, 0) {
+                Err(e) => e.what,
+                Ok(_) => panic!("accepted {:?}", body),
+            }
+        };
+        let is = |body: &[u8], want: ErrTag| {
+            assert!(
+                core::mem::discriminant(&tag(body)) == core::mem::discriminant(&want),
+                "{:?}",
+                body
+            );
+        };
+        // the six lone-surrogate shapes of con-leche's `ScanTests`
+        is(b"\\ud800", ErrTag::BadSurrogate);
+        is(b"\\ude00", ErrTag::BadSurrogate);
+        is(b"\\ud800x", ErrTag::BadSurrogate);
+        is(b"\\ud800\\u0041", ErrTag::BadSurrogate);
+        is(b"\\ude00\\ud83d", ErrTag::BadSurrogate);
+        is(b"\\ud800\\ud800", ErrTag::BadSurrogate);
+        // a high surrogate before a broken escape is the escape's failure
+        is(b"\\ud800\\uzzzz", ErrTag::BadEscape);
+        is(b"\\q", ErrTag::BadEscape);
+        // raw bytes that are not UTF-8, beside an escape and without one
+        is(b"\xff\\n", ErrTag::BadUtf8);
+        is(b"\xc0\x80", ErrTag::BadUtf8);
+        // the leftmost failure decides
+        is(b"\xff\\ud800", ErrTag::BadUtf8);
+        is(b"\\ud800\xff", ErrTag::BadSurrogate);
     }
 
     /// The port's own UTF-8 decoder is Rust's own on every input the scanner
@@ -4542,20 +4541,6 @@ mod tests {
         }
     }
 
-    /// `utf8_of` is `char::encode_utf8` on every scalar value.
-    #[test]
-    fn utf8_of_is_the_encoder() {
-        let probes: Vec<u32> = vec![
-            0, 1, 0x7F, 0x80, 0x7FF, 0x800, 0xFFF, 0xD7FF, 0xE000, 0xFFFD, 0xFFFF, 0x10000,
-            0x1F600, 0x10FFFF,
-        ];
-        for v in probes.iter() {
-            let mut buf = [0u8; 4];
-            let want = char::from_u32(*v).unwrap().encode_utf8(&mut buf).as_bytes();
-            assert_eq!(utf8_of(Vec::new(), *v), want.to_vec(), "{:x}", v);
-        }
-    }
-
     /// An inductive record, its three member arrays and their optional
     /// redundant fields.
     #[test]
@@ -4563,10 +4548,10 @@ mod tests {
         let l = concat!(
             "{\"inductive\":{\"ctors\":[{\"isUnsafe\":false,\"levelParams\":[],",
             "\"name\":2,\"numFields\":1,\"numParams\":0,\"type\":3,\"cidx\":0,",
-            "\"induct\":1}],\"recs\":[{\"isUnsafe\":false,\"k\":false,",
+            "\"induct\":1}],\"recs\":[{\"all\":[1],\"isUnsafe\":false,\"k\":false,",
             "\"levelParams\":[],\"name\":4,\"numIndices\":0,\"numMinors\":1,",
             "\"numMotives\":1,\"numParams\":0,\"rules\":[{\"ctor\":2,",
-            "\"nfields\":1,\"rhs\":5}],\"type\":6}],\"types\":[{\"ctors\":[2],",
+            "\"nfields\":1,\"rhs\":5}],\"type\":6}],\"types\":[{\"all\":[1],\"ctors\":[2],",
             "\"isRec\":false,\"isReflexive\":false,\"isUnsafe\":false,",
             "\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":0,",
             "\"numParams\":0,\"type\":7}]}}\n"
@@ -4580,6 +4565,8 @@ mod tests {
                 assert_eq!(cts[0].induct, Some(1));
                 assert_eq!(rcs[0].rules.len(), 1);
                 assert_eq!(rcs[0].rules[0].rhs, 5);
+                assert_eq!(tys[0].all, vec![1]);
+                assert_eq!(rcs[0].all, vec![1]);
             }
             _ => panic!("not an inductive record"),
         }

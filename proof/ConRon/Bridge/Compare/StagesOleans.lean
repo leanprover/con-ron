@@ -27,6 +27,7 @@ import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.Install
 import ConLeche.Verify.Frontend.Prepare
 import ConLeche.Verify.Driver.Reach
+import ConLeche.Verify.Driver.Copies
 import ConLeche.Verify.Cached.Fill
 import ConLeche.Verify.Cached.IndWalksC
 
@@ -222,15 +223,19 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
         ∃ code, Declaration.thmDecl ⟨cc.name, cc.levelParams, cc.type⟩ (.bvar code) ∈ dsR) ∧
       denoteDecls sH.store recsC = some (((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
         (ConLeche.Driver.holeRecord usedC)).map ConLeche.Cached.sideRecord) ∧
-      Nonempty (ConLeche.Model.EnvModelM V
+      Nonempty (ConLeche.Model.EnvModel V
         (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
           (ConLeche.Driver.holeRecord usedC)).map ConLeche.Cached.sideRecord).map
-          (ConLeche.Cached.fillDecl (fillRef val))))) := by
+          (ConLeche.Cached.fillDecl (fillRef val))))) ∧
+      ConLeche.NodupNames
+        (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
+          (ConLeche.Driver.holeRecord usedC)).map ConLeche.Cached.sideRecord).map
+          (ConLeche.Cached.fillDecl (fillRef val)))) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpdS, hpdH, hwfC, hoffC, hxC, hnu, hwfC₂, hoffC₂, hxC₂,
     hnuS, valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS, hdenH, hdenS, hthm, -⟩ :=
     stagesOC_frame hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE
   -- the solution: the pure fold accepts its filled stream
-  obtain ⟨Fu, hpure⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
+  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
     hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
@@ -256,7 +261,7 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
     (hxC.trans (PExt.of_ext hxF)) hvals
     hnu hcr hIS' hpIS (pure_nodup hpure) hmates hFC
   exact ⟨hstF.state.wf, preC, dsR, usedC, valueOf cr F valuesC, hthm, hdenR,
-    Compare.mixed_model (pinsP := pins) V hpure hrun⟩
+    Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **the compared `--olean` run's
 challenge has a model, at the pipeline**: the challenge's checked records, each reference
@@ -289,9 +294,9 @@ theorem stagesOC_model (V : Type w) [ConLeche.SetTheory V]
       (some (solutionOf IS recsC)) recsC.toArray sH IC sI) :
     StoreWF sH.store ∧ ∃ (dsP : List Declaration) (val : Nat → Expr),
       denoteDecls sH.store recsC = some dsP ∧
-      Nonempty (ConLeche.Model.EnvModelM V
+      Nonempty (ConLeche.Model.EnvModel V
         (ConLeche.streamEnv (dsP.map (ConLeche.Cached.fillDecl (fillRef val))))) := by
-  obtain ⟨hwf, preC, dsR, usedC, val, -, hden, hmod⟩ :=
+  obtain ⟨hwf, preC, dsR, usedC, val, -, hden, hmod, -⟩ :=
     stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hFC
   exact ⟨hwf, _, val, hden, hmod⟩
 
@@ -333,7 +338,7 @@ theorem stagesOC_no_False (V : Type w) [ConLeche.SetTheory V]
     (hFC : Arena.PooledOleanAcceptsJ (Olean.modelFs F) rdC.pins cr rdC.values .verified ipins
       (some (solutionOf IS recsC)) recsC.toArray sH IC sI) :
     False := by
-  obtain ⟨-, preC, dsR, usedC, val, hthm, -, ⟨mp⟩⟩ :=
+  obtain ⟨-, preC, dsR, usedC, val, hthm, -, ⟨mp⟩, hnd⟩ :=
     stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hFC
   obtain ⟨code, hd⟩ := hthm hcl hv hmem hkind
   have hmem' : Declaration.thmDecl ⟨cc.name, cc.levelParams, cc.type⟩ (.bvar code) ∈
@@ -346,6 +351,6 @@ theorem stagesOC_no_False (V : Type w) [ConLeche.SetTheory V]
         (ConLeche.Cached.fillDecl (fillRef val)))).consts :=
     (ConLeche.Driver.mem_streamEnv_consts _ _).2
       (.inl ⟨_, List.mem_map_of_mem (List.mem_map_of_mem (List.mem_map_of_mem hmem')), hk'⟩)
-  exact ConLeche.Model.no_constant_of_False mp k hcs hkty
+  exact ConLeche.Model.no_constant_of_False mp (ConLeche.Driver.find?_of_nodup hnd hcs) hkty
 
 end ConRon.Bridge

@@ -1,5 +1,5 @@
 /-
-# `ConRon.Bridge.Core.Induction` — the fuel induction, and the tier's axiom
+# `ConRon.Bridge.Core.Induction` — the induction on the twin's fuel, and the tier's axiom
 census
 
 DESIGN §8.2, and the third of the three pieces
@@ -25,10 +25,9 @@ the induction is here, and the six body walks are
 `knot_spec … checkFuel : KnotSpec eager env fe ConRon.Arena.checkFuel` — the
 hypothesis DESIGN §8.2's per-declaration bridge is written against, and the
 reason `Bridge/Checker/**` depends on the core only through a `KnotSpec`
-hypothesis.  `checkFuel` is con-leche's own number
-(`ConLeche/Kernel/Core.lean:1960`), twinned verbatim (DESIGN `### Task #97c`), so the two
-sides' fuel constants are literally equal — but nothing here depends on that:
-the statement is at an arbitrary `f`.
+hypothesis.  `checkFuel` is con-leche's cached knot's number, twinned verbatim
+(DESIGN `### Task #97c`); con-leche's PURE knot, the comparand here, has no fuel
+since its fuel-free tier, and the statement is at an arbitrary `f`.
 -/
 module
 
@@ -55,15 +54,17 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:530 ssimC
 con-leche: ConLeche/Verify/SimIKnot.lean ssimI
-**THEOREM 1 AT EVERY FUEL AND BOTH FLAGS.**  The arena's memoized knot refines
-con-leche's fueled entry points on inputs that denote and are well scoped.
+**THEOREM 1 AT EVERY TWIN FUEL AND BOTH FLAGS.**  The arena's memoized knot
+refines con-leche's entry points on inputs that denote and are well scoped.
 
-The proof is con-leche's architecture term for term: fuel zero throws
-everywhere, and at `f + 1` each slot is `memo_<slot>_step` applied to
-`<body>_spec` applied to the induction hypothesis.  The induction runs over
-both flags at once (con-leche's `pureFns_mono_all`, `shiftClaims`): the eager
-slot at any flag is the body at `eager := true` over the knot at
-`eager := true` one level down. -/
+The induction is on the TWIN's level only: con-leche's pure knot is a least
+fixed point without fuel, and each body walk relates the twin's body at level
+`f + 1` to con-leche's entry point through its unfolding equation
+(`*_unfold`).  Level zero throws everywhere, and at `f + 1` each slot is
+`memo_<slot>_step` applied to `<body>_spec` applied to the induction
+hypothesis.  The induction runs over both flags at once: the eager slot at any
+flag is the body at `eager := true` over the knot at `eager := true` one level
+down. -/
 theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
     ∀ f {eager : Bool}, KnotSpec eager env fe f
   | 0, eager => knotSpec_zero eager env fe
@@ -171,8 +172,8 @@ memo layer of Theorem 1's Core tier, at the three standard axioms. -/
 #print axioms mStep_proj_some
 #print axioms reduceProjCore_eq
 
-#print axioms whnfLoop_reduceNat
-#print axioms whnfLoop_delta
+#print axioms whnfLoop_reduceNat_eq
+#print axioms whnfLoop_delta_eq
 #print axioms whnfLoop_done
 #print axioms whnf_of_loop
 

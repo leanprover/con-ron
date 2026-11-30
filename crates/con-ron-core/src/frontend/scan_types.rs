@@ -39,7 +39,6 @@ use crate::kernel::core_types;
 use crate::ron::hashmap::HashMap;
 
 /// con-leche: ConLeche/Frontend/Scan/Types.lean:45-93 ErrTag
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_types::ErrTag_refines, then delete this line
 /// What went wrong, as a static tag: the recogniser reports a position and one
 /// of these, and the driver renders the sentence.  No formatting runs while a
 /// stream is being read.
@@ -62,6 +61,7 @@ pub enum ErrTag {
     ExpectedBool,
     BadEscape,
     BadUtf8,
+    BadSurrogate,
     BadBinderInfo,
     BadHints,
     BadNatVal,
@@ -81,7 +81,6 @@ pub struct ScanErr {
 
 
 /// con-leche: ConLeche/Frontend/Scan/Types.lean:101-122 ErrTag.describe
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_types::err_tag_describe_refines, then delete this line
 /// The sentence the driver prints for a syntactic failure.
 pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     match t {
@@ -181,6 +180,15 @@ pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
             const M: [u32; 25] = [
                 115, 116, 114, 105, 110, 103, 32, 105, 115, 32, 110, 111,
                 116, 32, 118, 97, 108, 105, 100, 32, 85, 84, 70, 45, 56,
+            ];
+            core_types::code_points(&M)
+        }
+        ErrTag::BadSurrogate => {
+            const M: [u32; 43] = [
+                115, 116, 114, 105, 110, 103, 32, 101, 115, 99, 97, 112,
+                101, 115, 32, 97, 32, 115, 117, 114, 114, 111, 103, 97,
+                116, 101, 32, 119, 105, 116, 104, 111, 117, 116, 32,
+                105, 116, 115, 32, 112, 97, 105, 114,
             ];
             core_types::code_points(&M)
         }
@@ -314,8 +322,11 @@ pub struct RuleRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Types.lean:186-205 IndTypeRec
+/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove scan_types::IndTypeRec_refines, then delete this line
+/// One member of an inductive block's `types`.  `all` is the format's
+/// redundant list of the block's type names (con-leche issue #27), a required
+/// key: validated against the block at `export_c::all_mismatch`.
 /// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_types::IndTypeRec_refines, then delete this line
-/// One member of an inductive block's `types`.
 pub struct IndTypeRec {
     pub cv: CVRec,
     pub ctors: Vec<u64>,
@@ -324,6 +335,8 @@ pub struct IndTypeRec {
     pub num_indices: u64,
     pub num_nested: u64,
     pub num_params: u64,
+    /// the claimed names of the block's inductive types, as name indices
+    pub all: Vec<u64>,
     /// the feature flags of lean4export 3.2.0, each `None` where the record
     /// omits its key; `export_c::ind_type_rec_flags` takes all five or none
     pub is_impredicative: Option<bool>,
@@ -349,8 +362,7 @@ pub struct IndCtorRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Types.lean:222-234 IndRecRec
-/// con-leche: CHANGED since 0580a1aa — re-port, re-test, re-prove scan_types::IndRecRec_refines, then delete this line
-/// One member of an inductive block's `recs`.
+/// One member of an inductive block's `recs`.  `all` as at `IndTypeRec`.
 pub struct IndRecRec {
     pub cv: CVRec,
     pub is_unsafe: bool,
@@ -360,6 +372,8 @@ pub struct IndRecRec {
     pub num_motives: u64,
     pub num_params: u64,
     pub rules: Vec<RuleRec>,
+    /// the claimed names of the block's inductive types, as name indices
+    pub all: Vec<u64>,
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Types.lean:236-246 DeclRec
@@ -681,6 +695,7 @@ mod tests {
             ErrTag::ExpectedBool,
             ErrTag::BadEscape,
             ErrTag::BadUtf8,
+            ErrTag::BadSurrogate,
             ErrTag::BadBinderInfo,
             ErrTag::BadHints,
             ErrTag::BadNatVal,
@@ -695,6 +710,6 @@ mod tests {
             assert!(!seen.contains(&d), "duplicate description {}", d);
             seen.push(d);
         }
-        assert_eq!(seen.len(), 20);
+        assert_eq!(seen.len(), 21);
     }
 }

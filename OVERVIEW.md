@@ -111,7 +111,8 @@ con-ron [OPTIONS] --olean --module|--modular|--schedule[-OPT=V]
 ```
 
 ([the help text](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L49-L114)).
-Run with no arguments, `con-ron` prints these forms; a usage error prints its
+Run with no arguments, `con-ron` prints the first four, con-leche's short
+synopsis; a usage error prints its
 message and a pointer to `--help`, and exits 3.
 
 * **`--verified`** is the default, and the only mode the theorems cover.
@@ -248,7 +249,7 @@ The codes are con-leche's
 | exit | verdict line | meaning |
 |---|---|---|
 | 0 | `accepted N declarations` | every declaration checked; `N` counts the file's own declaration records (`--compare`: `accepted N declarations, K axioms justified by the solution S (M declarations accepted)`, then one line per justified record; `--module`: the module's own records; `--modular`: `accepted N modules`; `--schedule`: `accepted N modules, one worker each`; `--check-graph`: `graph: acyclic: N modules, E import edges`) |
-| 1 | `rejected` | a declaration is invalid |
+| 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair; the line says which file and line) |
 | 2 | `declined` | the input uses something the checker does not support, and says what |
 | 3 | error | bad usage (con-leche's scheduler log and memory settings included, §2.1), malformed input, or an internal failure |
 
@@ -438,7 +439,7 @@ of it is one of the model's is §3.1.
    `checkDeclsPure`);
 3. **con-leche**: `MainTheorem/Conclusions.lean` turns the pure accept into
    the conclusion in con-leche's words, with con-leche's own theorems
-   (`checkDeclsPure_sound_of`, `model_exists`, `closure_sees_isModel`, …).
+   (`checkDeclsPure_inv`, `model_exists`, `closure_sees_isModel`, …).
 
 The theorems are **partial correctness**.  The Rust has one error kind
 con-leche does not, `Native` (§6.5), raised at resource limits such as a full
@@ -490,7 +491,7 @@ accepting.  `model_exists`
 takes the same premises without `hfalse` and concludes
 
 ```lean
-    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model V env)
+    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env)
 ```
 
 where
@@ -642,7 +643,7 @@ The conclusions are about the challenge alone, as con-leche's
 `main_compare_json_model`: `model_exists_compare` concludes
 
 ```lean
-    ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model V env)
+    ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env)
 ```
 
 where `recsC` are the records the challenge's check phase checks (`C`'s
@@ -654,7 +655,7 @@ call; nothing is concluded about `S`.
 con-leche proves the soundness of a comparison over its cached fold.  Theorem
 1 relates the twin to con-leche's pure fold, so the challenge's accept is
 stated as a *mixed run*
-([`Compare.MixedStep`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Model.lean#L69-L76)):
+([`Compare.MixedStep`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Model.lean#L70-L77)):
 each record either a pure `checkDecl` step, or the justification route as
 con-leche's `checkRecordC_justified_run` reads it (the statement justified,
 its type's front door, the reserved names' check, its axiom pushed).
@@ -793,10 +794,10 @@ Every node is added through **`intern`**, which **hash-conses**: it looks
 the node's fields up in the tier's **cons table** (a hash map from fields to
 handle, which stores only the handle and compares the fields against the row
 the handle names) and returns the existing handle if there is one
-([`EStore::intern`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3643-L3678)).
+([`EStore::intern`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3612-L3647)).
 It probes the persistent table first, then the scratch table, and appends
 only if both miss
-([the `app` case](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3928-L3975)).
+([the `app` case](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/store.rs#L3897-L3944)).
 
 Hash-consing is needed for soundness, not only for speed.  The checker
 treats equal handles as equal terms and unequal name handles as unequal
@@ -822,7 +823,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12422-L12441)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12053-L12072)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -917,8 +918,8 @@ as in con-leche: a table grows for the length of its declaration and goes
 whole at the bracket.
 
 The type checker runs in two **lanes**
-([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L422-L435)),
-one per con-leche knot: the full lane uses the caches above, and the IO lane runs `infer` and `inferIO` unmemoised and uses the
+([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L422-L438)),
+one per grade of con-leche's knot (its io slot is the leaf lane): the full lane uses the caches above, and the IO lane runs `infer` and `inferIO` unmemoised and uses the
 full lane for everything else.
 
 **The hash map.**  The arena's tables use
@@ -1164,7 +1165,7 @@ and
 [`Arena.pooledAccepts_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Pool.lean#L94-L109)
 lifts it to the check phase the driver runs: the index built from the records
 denotes con-leche's index of the denoted stream, and every job accepting is
-the pure fold accepting that stream at some fuel.  The proof is an induction
+the pure fold accepting that stream.  The proof is an induction
 in fold order: a job runs at the frozen index's view of its position, which is
 the environment of the records before it, and the jobs before it (each worker's
 claims are increasing) give that the fold accepted them.  That environment is
@@ -1198,8 +1199,7 @@ graded ones below.
   (the store only extended, caches and pins untouched), and the statement
   may not mention the caches;
 * **core grade** (`CSpec`), for functions that call the type checker:
-  invariant `CheckOK` (also: every cache entry is a true con-leche answer at
-  some fuel), frame `CoreStep`, and the type checker's own specification as
+  invariant `CheckOK` (also: every cache entry is a true con-leche answer), frame `CoreStep`, and the type checker's own specification as
   a hypothesis.
 
 A pure step lifts to a core step (`PStep.toCore`), so a core-grade function
@@ -1223,12 +1223,12 @@ The work is in `structPsAt_go_run`, just above it: an induction on the
 number of nodes left, composing `internBVarE`'s spec with `PStep.trans`.
 
 The type checker itself (con-leche's knot of `whnfCore`, `whnf`, `infer`,
-`inferIO`, `defeq` and the eager tower's `defeqE`) is one statement indexed by
-fuel and eager flag,
+`inferIO`, `defeq` and the eager tower's `defeqE`, a least fixed point with
+no fuel) is one statement indexed by the twin's fuel and the eager flag,
 [`KnotSpec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Knot.lean#L111-L128),
-proved by induction on the fuel, over both flags at once (the eager slot runs
+proved by induction on the twin's fuel, over both flags at once (the eager slot runs
 the knot one level down with the flag set), in
-[`knot_spec_all`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L67-L91).
+[`knot_spec_all`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L68-L92).
 
 ### 7.4 Theorem 2: the Rust refines the twin
 
@@ -1395,7 +1395,7 @@ contains no new mathematics, only glue:
    `Arena.pooledAccepts_bridge`, so con-leche's pure fold accepts the denoted
    stream at `streamEnv` of it.  Theorem 1 also supplies the one twin-side fact
    the headline relation needs: `StoreWF` of the final twin store.
-3. **con-leche**: `checkDeclsPure_sound_of` turns the pure accept into a
+3. **con-leche**: `checkDeclsPure_inv` turns the pure accept into a
    model, and `no_proof_of_False_pure` rules out the `False` theorem.
 
 ### 7.7 The leaf tier

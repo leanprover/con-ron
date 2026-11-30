@@ -45,6 +45,7 @@ open ConLeche
 /-! ## The capability record, per member -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:49-82 blockCapsAt — the
+-- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove BlockInstall.memberNeverZero_bridge, then delete this line
 cited `(formerZ (p.members.getD mi default).declared).isNever`: whether member
 `mi`'s former, as declared, ends in a sort that is never zero.  The default
 member's type ends in no sort, so its datum is `ifAllZero []`, which is not
@@ -55,6 +56,7 @@ def memberNeverZero (p : BlockShape) (mi : Nat) : AM Bool := do
   | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:49-82 blockCapsAt
+-- con-leche: CHANGED since b3998526 — re-port, re-test, re-prove BlockInstall.blockCapsAt_bridge, then delete this line
 **The capability record of member `mi`**: at a member with ONE constructor, η
 (index-free, the block not recursive: official's `is_non_rec_structure`, and
 the member's `hasEta`, `BlockShape.flagsAt`; no separate unit-like bit, as
