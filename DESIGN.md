@@ -75356,3 +75356,12 @@ copy of the shared checkout: a local-only commit is fetched, a pushed one and an
 are left alone (the caller's "no commit" error stays).  Only this machine can resolve such a
 pin until the commit is pushed; §7 step 1 says to push con-leche before the sync.
 
+### Task #193 — `con-ron-dump`'s `unused dependency mimalloc` warning (2026-11-30, Opus)
+
+The toolchain's cargo warns by default (`cargo::unused_dependencies`) that `con-ron-dump`
+never names the `mimalloc` crate.  It is kept on purpose (its Cargo.toml comment: it selects
+`libmimalloc-sys`'s features, and dropping it would change task #92's numbers), so the fix is
+`#[cfg(feature = "mimalloc")] use mimalloc as _;` in `src/lib.rs`, with that reason, not a
+removal.  `cargo build` is warning-free with the default features and with
+`--no-default-features`; the crate is unverified and not extracted, so no model or proof moves.
+
