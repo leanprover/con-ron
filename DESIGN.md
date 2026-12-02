@@ -75598,8 +75598,14 @@ is known and is exactly what `Native` is for.
   the file, ahead of its new first use) and a new `SimLR.bind_re`; the transcriptions
   `checkOneCtorD`, `orderCtorStepD`, `recIndexStepD` (`SpecInd.lean`) and `indBlockOf`
   (`Spec.lean`) follow the twin.  Theorem 1: `bvarBoundGo_spec` needed only `addWord_spec`;
-  `Bridge/Frontend/Lines.lean`'s `validateIndD`/`installIndD` walks take one `addWord_run` step
-  per sum.
+  the hand-written walks take one `addWord_run` step per sum (`addWord_run` sits in
+  `Bridge/Pers.lean` beside `AM.bind_ok`, so every walk sees it): `Bridge/Frontend/Lines.lean`'s
+  `validateIndD`/`installIndD`, `blockCounts_spec`, `classReadRecCls_spec`, `iotaFrame_run`;
+  `XFree.addWord` joins `xfree_auto` and `xfree_walk`.  Two traps, both met here: a step
+  written `obtain ⟨…, h⟩ := AM.bind_ok h` keeps the OLD `h`, and a later `subst` of the state
+  re-introduces it last, so the next `split at h` acts on the old one — write `replace h :=
+  AM.bind_ok h` first; and `blockCounts_spec`'s `simp_all` leaves ran out of heartbeats once the
+  context carried the extra runs, so the new leaves are plain `simp [the branch facts]`.
 * **The panic's location.**  `ParallelError::Panicked` has no job, and `pool_verdict` gave it
   position 0, which the failure line labelled with record 0's declaration (`Eq` in the
   reporter's streams).  It is now `driver::NO_POSITION` (`u64::MAX`), printed as no location
