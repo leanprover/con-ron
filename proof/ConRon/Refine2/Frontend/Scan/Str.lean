@@ -536,10 +536,144 @@ private theorem to_vec_val {s : Slice Std.U8} {v : alloc.vec.Vec Std.U8}
   rw [hvy, hyv]
   rfl
 
+/-! ## `decimal_digits` (`Scan/Scanner.lean:681-685 decimalValue?`)
+
+The slow path of `scan_quoted_nat`: a quoted decimal written with escapes is
+decoded first and then read as digits.  The port keeps the digits (deviation 4
+of `scan_scanner.rs`'s module note), so its `decimal_digits` returns the code
+points as bytes where `decimalValue?` folds them. -/
+
+/-- A slice read at an in-range index, in the forward `= ok` form, at any
+element type. -/
+private theorem sindex_ok {α : Type} {t : Slice α} {i : Std.Usize} {x : α}
+    (hi : i.val < t.val.length) (h : Slice.index_usize t i = ok x) :
+    x = t.val[i.val] := by
+  obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (Slice.index_usize_spec t i hi)
+  rw [hy] at h
+  simp only [Result.ok.injEq] at h
+  rw [← h, hyv]
+
+/-- `as u8` on a code point that fits. -/
+private theorem cast8_lift_val {x : Std.U32} {z : Std.U8} (hx : x.val < 256)
+    (h : lift (Std.UScalar.cast .U8 x) = ok z) : z.val = x.val := by
+  rw [← lift_val h, Std.UScalar.cast_val_eq]
+  exact Nat.mod_eq_of_lt (by simpa using hx)
+
+/-- A digit string: non-empty, every code point a decimal digit. -/
+def DigitsU32 (l : List Std.U32) : Prop := l ≠ [] ∧ ∀ c ∈ l, 48 ≤ c.val ∧ c.val ≤ 57
+
+/-- What `decimal_digits` returns. -/
+def DecimalDigitsSpec (s : List Std.U32) : Option (alloc.vec.Vec Std.U8) → Prop
+  | some ds => DigitsU32 s ∧ ds.val.map (·.val) = s.map (·.val)
+  | none => ¬ DigitsU32 s
+
+private theorem decimal_digits_loop_stop (s : Slice Std.U32) {k : Std.Usize}
+    {out : alloc.vec.Vec Std.U8} {o : Option (alloc.vec.Vec Std.U8)}
+    (hk : k.val ≤ s.val.length) (hlt : ¬ k < Slice.len s)
+    (hout : out.val.map (·.val) = (s.val.take k.val).map (·.val))
+    (hdig : ∀ m (_ : m < k.val) (hm' : m < s.val.length), 48 ≤ (s.val[m]).val ∧ (s.val[m]).val ≤ 57)
+    (h : (if Slice.len s = 0#usize then ok none else ok (some out)) = ok o) :
+    DecimalDigitsSpec s.val o := by
+    have hke : k.val = s.val.length := by scalar_tac
+    by_cases hn : Slice.len s = 0#usize
+    · rw [ite_eq_left hn] at h
+      have : o = none := by simpa using h.symm
+      subst this
+      have : s.val = [] := by
+        have : s.val.length = 0 := by scalar_tac
+        exact List.eq_nil_of_length_eq_zero this
+      simp [DecimalDigitsSpec, DigitsU32, this]
+    · rw [ite_eq_right hn] at h
+      have : o = some out := by simpa using h.symm
+      subst this
+      rw [hke, List.take_length] at hout
+      refine ⟨⟨?_, ?_⟩, hout⟩
+      · intro hc; apply hn; rw [hc] at hke; scalar_tac
+      · intro c hc
+        obtain ⟨m, hm, hme⟩ := List.getElem_of_mem hc
+        rw [← hme]; exact hdig m (by omega) hm
+
+private theorem decimal_digits_loop_spec (s : Slice Std.U32) (f : Nat) :
+    ∀ (k : Std.Usize) (out : alloc.vec.Vec Std.U8) (o : Option (alloc.vec.Vec Std.U8)),
+      s.val.length - k.val ≤ f → k.val ≤ s.val.length →
+      out.val.map (·.val) = (s.val.take k.val).map (·.val) →
+      (∀ m (_ : m < k.val) (hm' : m < s.val.length), 48 ≤ (s.val[m]).val ∧ (s.val[m]).val ≤ 57) →
+      frontend.scan_scanner.decimal_digits_loop s (Slice.len s) out k = ok o →
+      DecimalDigitsSpec s.val o := by
+  induction f with
+  | zero =>
+    intro k out o hf hk hout hdig h
+    rw [frontend.scan_scanner.decimal_digits_loop.eq_def] at h
+    rw [ite_eq_right (show ¬ (k < Slice.len s) by scalar_tac)] at h
+    exact decimal_digits_loop_stop s hk (by scalar_tac) hout hdig h
+  | succ f ih =>
+    intro k out o hf hk hout hdig h
+    rw [frontend.scan_scanner.decimal_digits_loop.eq_def] at h
+    by_cases hlt : k < Slice.len s
+    · rw [ite_eq_left hlt] at h
+      have hkl : k.val < s.val.length := by scalar_tac
+      obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+      have hcv : c = s.val[k.val] := sindex_ok hkl hc
+      have hnot : ¬ DigitsU32 s.val → DecimalDigitsSpec s.val none := id
+      by_cases h48 : c < 48#u32
+      · rw [ite_eq_left h48] at h
+        have : o = none := by simpa using h.symm
+        subst this
+        apply hnot; rintro ⟨-, hall⟩
+        have := hall c (by rw [hcv]; exact List.getElem_mem hkl)
+        scalar_tac
+      · rw [ite_eq_right h48] at h
+        by_cases h57 : 57#u32 < c
+        · rw [ite_eq_left h57] at h
+          have : o = none := by simpa using h.symm
+          subst this
+          apply hnot; rintro ⟨-, hall⟩
+          have := hall c (by rw [hcv]; exact List.getElem_mem hkl)
+          scalar_tac
+        · rw [ite_eq_right h57] at h
+          obtain ⟨y, hy, h⟩ := bind_eq_ok_iff.mp h
+          have hyv : y.val = c.val := cast8_lift_val (by scalar_tac) hy
+          obtain ⟨out1, hpush, h⟩ := bind_eq_ok_iff.mp h
+          obtain ⟨k1, hk1, h⟩ := bind_eq_ok_iff.mp h
+          have hk1v := usize_add_one_inv hk1
+          refine ih k1 out1 o (by omega) (by omega) ?_ ?_ h
+          · rw [vec_push_val hpush, hk1v, List.map_append, hout, List.take_add_one,
+              List.getElem?_eq_getElem hkl, List.map_append]
+            simp only [List.map_cons, List.map_nil, Option.toList_some, hyv, hcv]
+          · intro m hm hm'
+            by_cases hmk : m < k.val
+            · exact hdig m hmk hm'
+            · have : m = k.val := by omega
+              subst this
+              rw [← hcv]; constructor <;> scalar_tac
+    · rw [ite_eq_right hlt] at h
+      exact decimal_digits_loop_stop s hk hlt hout hdig h
+
+/-- **`decimal_digits` is `decimalValue?`'s test, keeping the digits.** -/
+theorem decimal_digits_spec {s : Slice Std.U32} {o : Option (alloc.vec.Vec Std.U8)}
+    (h : frontend.scan_scanner.decimal_digits s = ok o) : DecimalDigitsSpec s.val o := by
+  rw [frontend.scan_scanner.decimal_digits] at h
+  exact decimal_digits_loop_spec s (s.val.length) 0#usize _ o (by omega) (by simp)
+    (by simp [alloc.vec.Vec.new]) (fun m hm => absurd hm (by simp)) h
+
+/-- The slow path's digits are digits. -/
+private theorem decimal_digits_digits {s : alloc.vec.Vec Std.U32} {ds : alloc.vec.Vec Std.U8}
+    (h : frontend.scan_scanner.decimal_digits (alloc.vec.Vec.deref s) = ok (some ds)) :
+    ds.val ≠ [] ∧ ∀ c ∈ ds.val, 48 ≤ c.val ∧ c.val ≤ 57 := by
+  obtain ⟨⟨hne, hall⟩, hmap⟩ := decimal_digits_spec h
+  refine ⟨fun hc => hne (by
+    have := congrArg List.length hmap; rw [hc] at this; simp at this
+    exact this), ?_⟩
+  intro c hc
+  have hm : c.val ∈ (alloc.vec.Vec.deref s).val.map (·.val) := by
+    rw [← hmap]; exact List.mem_map_of_mem hc
+  obtain ⟨d, hd, hdv⟩ := List.mem_map.mp hm
+  rw [← hdv]; exact hall d hd
+
 /-- **Every byte `scan_quoted_nat` returns is a decimal digit**, and there is
-at least one — `skip_digits`' own invariant.  This is what makes
-`nat_decimal::from_decimal` succeed on a `natVal` literal the scanner
-accepted. -/
+at least one — `skip_digits`' own invariant on the fast path, `decimal_digits`'
+on the slow one.  This is what makes `nat_decimal::from_decimal` succeed on a
+`natVal` literal the scanner accepted. -/
 theorem scan_quoted_nat_digits {b : Slice Std.U8} {i : Std.Usize}
     {ds : alloc.vec.Vec Std.U8} {e : Std.Usize}
     (h : frontend.scan_scanner.scan_quoted_nat b i = ok (.Ok (ds, e))) :
@@ -551,34 +685,50 @@ theorem scan_quoted_nat_digits {b : Slice Std.U8} {i : Std.Usize}
   obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨e1, he1, h⟩ := bind_eq_ok_iff.mp h
   split at h
-  · simp [frontend.scan_scanner.err] at h
-  rename_i hne
-  obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
-  split at h
-  · simp [frontend.scan_scanner.err] at h
-  obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
-  obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
-  simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-  obtain ⟨hds, -⟩ := h
-  obtain ⟨hle, hall⟩ := skip_digits_digits he1
-  obtain ⟨h1, h2, h3⟩ := range_index_val hs
-  have hval : ds.val = List.slice i2.val e1.val b.val := by
-    rw [← hds, to_vec_val hv, h3]
-  have hlen : ds.val.length = e1.val - i2.val := by
-    rw [hval, List.slice_length]; omega
-  have hne' : i2.val ≠ e1.val := fun hc => hne (by scalar_tac)
-  refine ⟨by intro hc; rw [hc] at hlen; simp at hlen; omega, ?_⟩
-  intro c hcm
-  obtain ⟨m, hm, hme⟩ := List.getElem_of_mem hcm
-  have hm2 : i2.val + m < e1.val := by rw [hlen] at hm; omega
-  have hmb : i2.val + m < b.val.length := by omega
-  have hq : (List.slice i2.val e1.val b.val)[m]? = b.val[i2.val + m]? :=
-    List.getElem?_slice i2.val e1.val m b.val ⟨by omega, by omega⟩
-  rw [← hval, List.getElem?_eq_getElem hm, List.getElem?_eq_getElem hmb] at hq
-  have heq : ds.val[m]'hm = b.val[i2.val + m]'hmb := Option.some.inj hq
-  rw [← hme, heq]
-  exact hall (i2.val + m) hmb (by omega) hm2
+  · rename_i hne
+    obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
+    split at h
+    · obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+      simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
+      obtain ⟨hds, -⟩ := h
+      obtain ⟨hle, hall⟩ := skip_digits_digits he1
+      obtain ⟨h1, h2, h3⟩ := range_index_val hs
+      have hval : ds.val = List.slice i2.val e1.val b.val := by
+        rw [← hds, to_vec_val hv, h3]
+      have hlen : ds.val.length = e1.val - i2.val := by
+        rw [hval, List.slice_length]; omega
+      have hne' : i2.val ≠ e1.val := fun hc => by simp at hne; exact hne (by scalar_tac)
+      refine ⟨by intro hc; rw [hc] at hlen; simp at hlen; omega, ?_⟩
+      intro c hcm
+      obtain ⟨m, hm, hme⟩ := List.getElem_of_mem hcm
+      have hm2 : i2.val + m < e1.val := by rw [hlen] at hm; omega
+      have hmb : i2.val + m < b.val.length := by omega
+      have hq : (List.slice i2.val e1.val b.val)[m]? = b.val[i2.val + m]? :=
+        List.getElem?_slice i2.val e1.val m b.val ⟨by omega, by omega⟩
+      rw [← hval, List.getElem?_eq_getElem hm, List.getElem?_eq_getElem hmb] at hq
+      have heq : ds.val[m]'hm = b.val[i2.val + m]'hmb := Option.some.inj hq
+      rw [← hme, heq]
+      exact hall (i2.val + m) hmb (by omega) hm2
+    · obtain ⟨r, -, h⟩ := bind_eq_ok_iff.mp h
+      rcases r with ⟨s, e2⟩ | er
+      · simp only [] at h
+        obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
+        rcases o with _ | ds'
+        · simp [frontend.scan_scanner.err] at h
+        · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
+          rw [← h.1]; exact decimal_digits_digits ho
+      · simp at h
+  · obtain ⟨r, -, h⟩ := bind_eq_ok_iff.mp h
+    rcases r with ⟨s, e2⟩ | er
+    · simp only [] at h
+      obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
+      rcases o with _ | ds'
+      · simp [frontend.scan_scanner.err] at h
+      · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
+        rw [← h.1]; exact decimal_digits_digits ho
+    · simp at h
 
 /-! ## `nat_decimal`: the `natVal` literal's value
 
@@ -1295,161 +1445,6 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
           rw [← h]
           exact ScanSim.ok (by rw [absPos_add_one hi3])
 
-
-/-! ## `scan_quoted_nat`, exact (`Scan/Fast.lean:649-655`)
-
-Deviation 2 of `scan_records.rs`'s module note again: the port returns the
-literal's decimal **bytes** where con-leche returns `readNatAt`'s `Nat`.  The
-bridge is `Abs.lean`'s `natOfDigits`, and the content is that con-leche's
-`readNat` walking the same run folds the same digits — `ScanKit.lean`'s
-`readNatAt_eq_readNat` reduces `readNatAt` to `readNat` once the run is known
-to be a `skipDigits` run, and `readNat_eq` is its one-step unfolding. -/
-
-/-- **`readNat` over a digit run is the fold over its bytes.** -/
-private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
-    (hel : e.val ≤ b.val.length)
-    (hdig : ∀ (m : Nat) (hm : m < b.val.length), s.val ≤ m → m < e.val →
-      48 ≤ (b.val[m]).val ∧ (b.val[m]).val ≤ 57)
-    (hstop : ¬ (isDigit (absByte (pByteAt b e.val)) = true)) :
-    ∀ (d : Nat) (k : Std.Usize) (acc : Nat), e.val - k.val ≤ d → s.val ≤ k.val →
-      k.val ≤ e.val →
-      readNat (absBytes b) (absPos k) acc
-        = ((b.val.drop k.val).take (e.val - k.val)).foldl
-            (fun a c => a * 10 + (c.val - 48)) acc := by
-  intro d
-  induction d with
-  | zero =>
-    intro k acc hd hsk hke
-    have hke' : k.val = e.val := by omega
-    rw [readNat_eq, show e.val - k.val = 0 by omega]
-    simp only [List.take_zero, List.foldl_nil]
-    split
-    · rw [ite_eq_right (by rw [hke']; exact hstop)]
-    · rfl
-  | succ d ih =>
-    intro k acc hd hsk hke
-    rcases Nat.lt_or_ge k.val e.val with hlt | hge
-    · have hkb : k.val < b.val.length := by omega
-      obtain ⟨hlo, hhi⟩ := hdig k.val hkb hsk hlt
-      have hpb : pByteAt b k.val = b.val[k.val] := by rw [pByteAt, dite_eq_left hkb]
-      obtain ⟨k1, hk1, hk1v⟩ := usize_add_ok (i := k) (by
-        have := Slice.length_ineq b; omega)
-      rw [readNat_eq, ite_eq_left hkb,
-        ite_eq_left (show isDigit (absByte (pByteAt b k.val)) = true by
-          rw [hpb, isDigit]
-          simp only [Bool.and_eq_true, le_absByte_iff, absByte_le_iff, decide_eq_true_eq,
-            UInt8.reduceToNat]
-          omega),
-        ← absPos_add_one hk1, ih k1 _ (by omega) (by omega) (by omega)]
-      rw [List.drop_eq_getElem_cons hkb,
-        show e.val - k.val = (e.val - k1.val) + 1 by omega,
-        List.take_succ_cons, List.foldl_cons, hk1v, hpb, absByte_toNat]
-    · have hke' : k.val = e.val := by omega
-      rw [readNat_eq, show e.val - k.val = 0 by omega]
-      simp only [List.take_zero, List.foldl_nil]
-      split
-      · rw [ite_eq_right (by rw [hke']; exact hstop)]
-      · rfl
-
-/-- **`scan_scanner::scan_quoted_nat` refines `scanQuotedNat`**
-(`Scan/Fast.lean:649-655 scanQuotedNat`), the port's digit bytes against
-con-leche's `Nat` through `natOfDigits`. -/
-theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
-    {o : core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize)
-      frontend.scan_records.ScanErr}
-    (h : frontend.scan_scanner.scan_quoted_nat b i = ok o) :
-    ScanSim natOfDigits o (scanQuotedNat (absBytes b) (absPos i)) := by
-  rw [frontend.scan_scanner.scan_quoted_nat] at h
-  rw [scanQuotedNat]
-  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
-  rw [show byteAt (absBytes b) (absPos i) = absByte c from (byte_at_refines hc).symm]
-  split at h
-  · rename_i hne
-    rw [ite_eq_left (show (absByte c != 34) = true by
-      simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
-      scalar_tac)]
-    rw [frontend.scan_scanner.err] at h
-    simp only [Result.ok.injEq] at h
-    rw [← h]
-    exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
-  · rename_i heq
-    rw [ite_eq_right (show ¬ ((absByte c != 34) = true) by
-      simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat, not_not]
-      scalar_tac)]
-    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-    obtain ⟨e, he, h⟩ := bind_eq_ok_iff.mp h
-    have hi2v : i2.val = i.val + 1 := usize_add_one_inv hi2
-    have hsd : skipDigits (absBytes b) (absPos i2) = absPos e := (skip_digits_refines he).symm
-    have hle : i2.val ≤ e.val := skip_digits_ge he
-    rw [← absPos_add_one hi2, ← skip_digits_refines he]
-    simp only []
-    split at h
-    · -- an empty run
-      rename_i hz
-      rw [ite_eq_left (show ((absPos e == absPos i2) ||
-          (byteAt (absBytes b) (absPos e) != 34)) = true by
-        simp only [Bool.or_eq_true, beq_iff_eq]
-        exact Or.inl (by rw [hz]))]
-      rw [frontend.scan_scanner.err] at h
-      simp only [Result.ok.injEq] at h
-      rw [← h]
-      exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
-    · rename_i hnz
-      obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
-      rw [show byteAt (absBytes b) (absPos e) = absByte c1 from (byte_at_refines hc1).symm]
-      split at h
-      · -- the run does not end in a quote
-        rename_i hq
-        rw [ite_eq_left (show ((absPos e == absPos i2) || (absByte c1 != 34)) = true by
-          simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
-          refine Or.inr ?_
-          scalar_tac)]
-        rw [frontend.scan_scanner.err] at h
-        simp only [Result.ok.injEq] at h
-        rw [← h]
-        exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
-      · rename_i hq
-        have hc1v : c1.val = 34 := by scalar_tac
-        have hebv : pByteAt b e.val = c1 := by
-          have := byte_at_eq b e
-          rw [hc1] at this
-          simpa using this.symm
-        have hel : e.val < b.val.length := by
-          by_contra hcon
-          rw [pByteAt, dite_eq_right hcon] at hebv
-          scalar_tac
-        rw [ite_eq_right (show ¬ (((absPos e == absPos i2) || (absByte c1 != 34)) = true) by
-          simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat,
-            beq_iff_eq, not_or, not_not]
-          refine ⟨?_, hc1v⟩
-          intro hcon
-          exact hnz (by
-            have hh := congrArg USize.toNat hcon
-            rw [absPos_toNat, absPos_toNat] at hh
-            scalar_tac))]
-        obtain ⟨body, hbody, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨ds, hds, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
-        simp only [Result.ok.injEq] at h
-        rw [← h]
-        refine ScanSim.ok ?_
-        rw [absPos_add_one hi4]
-        congr 1
-        -- the value: `readNatAt` over the run is the fold over the port's bytes
-        obtain ⟨-, hdig⟩ := skip_digits_digits he
-        obtain ⟨-, h2, h3⟩ := range_index_val hbody
-        have hdsv : ds.val = List.slice i2.val e.val b.val := by
-          rw [to_vec_val hds, h3]
-        rw [readNatAt_eq_readNat hsd hle,
-          readNat_run b i2 e (by omega) hdig
-            (by
-              rw [hebv, isDigit]
-              simp only [Bool.and_eq_true, le_absByte_iff, absByte_le_iff, decide_eq_true_eq,
-                UInt8.reduceToNat, not_and]
-              intro _
-              omega)
-            (e.val - i2.val) i2 0 (le_refl _) (le_refl _) hle]
-        rw [natOfDigits, hdsv, List.slice]
 
 /-! ## `utf8_decode_onto`, the decoder
 
@@ -2628,5 +2623,382 @@ theorem unescape_spec : UnescapeSpec := by
   have := unescape_go_loop_refines b (b.val.length - (0#usize : Std.Usize).val)
     (alloc.vec.Vec.new Std.U32) 0#usize o (le_refl _) h
   rwa [absPos_zero, show absString (alloc.vec.Vec.new Std.U32) = "" from rfl] at this
+
+/-! ## The decoded slow paths
+
+con-leche task #641: a key and every fixed spelling of the format may be
+written with escapes, so each scanner that compares bytes in place falls back
+to decoding the string (`scan_string`) and comparing the decoded text.  The
+pieces below are what those fallbacks need; `scan_string_sim` is
+`scan_string_refines` with its two `Prop`s discharged. -/
+
+/-- **`scan_string` refines `scanString`**, hypothesis-free. -/
+theorem scan_string_sim {b : Slice Std.U8} {i : Std.Usize}
+    {o : core.result.Result ((alloc.vec.Vec Std.U32) × Std.Usize)
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_string b i = ok o) :
+    ScanSim absString o (scanString (absBytes b) (absPos i)) :=
+  scan_string_refines utf8_decode_spec unescape_spec h
+
+/-- **A failing `scan_string` fails where con-leche's does**: every tag it can
+fail with is one of con-leche's, so the mirrored error is not a claim about
+nothing. -/
+theorem scan_string_err {b : Slice Std.U8} {i : Std.Usize} {e : frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_string b i = ok (.Err e)) :
+    scanString (absBytes b) (absPos i) = .err ⟨e.offset.val, (absErrTag e.what).getD .badUtf8⟩ ∧
+      absErrTag e.what ≠ none := by
+  have hs : ScanErrSim e (scanString (absBytes b) (absPos i)) := scan_string_sim h
+  have ht : absErrTag e.what ≠ none := by
+    rw [frontend.scan_scanner.scan_string] at h
+    obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
+    split at h
+    · simp only [frontend.scan_scanner.err, Result.ok.injEq, core.result.Result.Err.injEq] at h
+      rw [← h]; simp [absErrTag]
+    · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨e1, -, h⟩ := bind_eq_ok_iff.mp h
+      split at h
+      · simp only [frontend.scan_scanner.err, Result.ok.injEq, core.result.Result.Err.injEq] at h
+        rw [← h]; simp [absErrTag]
+      · obtain ⟨esc, -, h⟩ := bind_eq_ok_iff.mp h
+        split at h
+        · obtain ⟨body, -, h⟩ := bind_eq_ok_iff.mp h
+          obtain ⟨q, hq, h⟩ := bind_eq_ok_iff.mp h
+          cases q with
+          | Ok s =>
+            obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
+            simp at h
+          | Err t =>
+            simp only [frontend.scan_scanner.err, Result.ok.injEq,
+              core.result.Result.Err.injEq] at h
+            rw [← h]
+            obtain ⟨t', ht', -⟩ := unescape_spec body (.Err t) hq
+            simp [ht']
+        · obtain ⟨q, -, h⟩ := bind_eq_ok_iff.mp h
+          cases q with
+          | some s =>
+            obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
+            simp at h
+          | none =>
+            simp only [frontend.scan_scanner.err, Result.ok.injEq,
+              core.result.Result.Err.injEq] at h
+            rw [← h]; simp [absErrTag]
+  refine ⟨?_, ht⟩
+  obtain ⟨t, htt⟩ := Option.ne_none_iff_exists'.mp ht
+  rw [hs ⟨e.offset.val, t⟩ (by simp [absScanErr, htt]), htt]
+  rfl
+
+/-- `Vec.deref` is the vector's own list. -/
+theorem vec_deref_val {α : Type} (v : alloc.vec.Vec α) : (alloc.vec.Vec.deref v).val = v.val :=
+  Slice.from_val _ _
+
+/-! ### Code points as characters -/
+
+private theorem ofNat_toNat_of_valid {x : Nat} (h : x.isValidChar) : (Char.ofNat x).toNat = x := by
+  simp [Char.ofNat, h, Char.ofNatAux, Char.toNat]
+
+private theorem ofNat_toNat_of_invalid {x : Nat} (h : ¬ x.isValidChar) :
+    (Char.ofNat x).toNat = 0 := by
+  simp [Char.ofNat, h, Char.toNat]
+
+private theorem isDigit_toNat (c : Char) :
+    c.isDigit = (decide (48 ≤ c.toNat) && decide (c.toNat ≤ 57)) := by
+  unfold Char.isDigit
+  simp only [ge_iff_le, UInt32.le_iff_toNat_le]
+  rfl
+
+private theorem isDigit_ofNat (x : Nat) :
+    (Char.ofNat x).isDigit = (decide (48 ≤ x) && decide (x ≤ 57)) := by
+  rw [isDigit_toNat]
+  by_cases h : x.isValidChar
+  · rw [ofNat_toNat_of_valid h]
+  · rw [ofNat_toNat_of_invalid h]
+    have : 57 < x := by
+      simp [Nat.isValidChar] at h; omega
+    simp; omega
+
+/-- Two code points name the same character, one of them a non-zero ASCII
+one, exactly when they are equal. -/
+private theorem ofNat_eq_ascii (x c : Nat) (hc0 : 0 < c) (hc : c < 128) :
+    Char.ofNat x = Char.ofNat c ↔ x = c := by
+  constructor
+  · intro h
+    have hcv : c.isValidChar := Or.inl (by omega)
+    have h2 := congrArg Char.toNat h
+    rw [ofNat_toNat_of_valid hcv] at h2
+    by_cases hx : x.isValidChar
+    · rwa [ofNat_toNat_of_valid hx] at h2
+    · rw [ofNat_toNat_of_invalid hx] at h2; omega
+  · intro h; rw [h]
+
+private theorem map_ofNat_eq_ascii :
+    ∀ (l L : List Nat), (∀ c ∈ L, 0 < c ∧ c < 128) →
+      (l.map Char.ofNat = L.map Char.ofNat ↔ l = L)
+  | [], [], _ => by simp
+  | [], _ :: _, _ => by simp
+  | _ :: _, [], _ => by simp
+  | x :: l, c :: L, h => by
+    simp only [List.map_cons, List.cons.injEq]
+    rw [ofNat_eq_ascii x c (h c (List.mem_cons_self ..)).1 (h c (List.mem_cons_self ..)).2,
+      map_ofNat_eq_ascii l L (fun d hd => h d (List.mem_cons_of_mem _ hd))]
+
+/-- **A decoded string is a fixed ASCII spelling** exactly when its code
+points are that spelling's. -/
+theorem absString_eq_iff (s : alloc.vec.Vec Std.U32) (t : String) (L : List Nat)
+    (hT : t.toList = L.map Char.ofNat) (hL : ∀ c ∈ L, 0 < c ∧ c < 128) :
+    absString s = t ↔ s.val.map (·.val) = L := by
+  rw [← String.toList_inj, hT, absString, String.toList_ofList,
+    show s.val.map (fun c => Char.ofNat c.val) = (s.val.map (·.val)).map Char.ofNat by
+      simp [List.map_map]]
+  exact map_ofNat_eq_ascii _ L hL
+
+private theorem foldl_congr_mem {α : Type} {f g : Nat → α → Nat} :
+    ∀ (l : List α) (a : Nat), (∀ a c, c ∈ l → f a c = g a c) → l.foldl f a = l.foldl g a
+  | [], _, _ => rfl
+  | c :: l, a, h => by
+    simp only [List.foldl_cons]
+    rw [h a c (List.mem_cons_self ..)]
+    exact foldl_congr_mem l _ (fun a' c' hc' => h a' c' (List.mem_cons_of_mem _ hc'))
+
+private theorem decimalValue_ofList (l : List Nat) :
+    decimalValue? (String.ofList (l.map Char.ofNat)) =
+      if l ≠ [] ∧ ∀ c ∈ l, 48 ≤ c ∧ c ≤ 57 then some (l.foldl (fun a c => a * 10 + (c - 48)) 0)
+      else none := by
+  unfold decimalValue?
+  simp only [String.all_bool_eq, String.toList_ofList, String.foldl_eq_foldl_toList]
+  have hE : (String.ofList (l.map Char.ofNat)).isEmpty = l.isEmpty := by
+    cases l <;> simp [String.isEmpty_iff]
+  rw [hE]
+  by_cases hd : l ≠ [] ∧ ∀ c ∈ l, 48 ≤ c ∧ c ≤ 57
+  · rw [ite_eq_left hd, ite_eq_left]
+    · congr 1
+      rw [List.foldl_map]
+      apply foldl_congr_mem
+      intro a c hc
+      have hcv : c.isValidChar := Or.inl (by have := hd.2 c hc; omega)
+      rw [ofNat_toNat_of_valid hcv]; omega
+    · simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff, List.all_map,
+        List.all_eq_true, Function.comp_apply, isDigit_ofNat]
+      refine ⟨hd.1, fun c hc => ?_⟩
+      have := hd.2 c hc; simp [this]
+  · rw [ite_eq_right hd, ite_eq_right]
+    intro hc
+    apply hd
+    simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff, List.all_map,
+        List.all_eq_true, Function.comp_apply, isDigit_ofNat] at hc
+    refine ⟨hc.1, fun c h => ?_⟩
+    have := hc.2 c h; simp at this; omega
+
+/-- **`decimal_digits` is `decimalValue?`**, through `natOfDigits`. -/
+theorem decimal_digits_refines {s : alloc.vec.Vec Std.U32} {o : Option (alloc.vec.Vec Std.U8)}
+    (h : frontend.scan_scanner.decimal_digits (alloc.vec.Vec.deref s) = ok o) :
+    o.map natOfDigits = decimalValue? (absString s) := by
+  have hspec := decimal_digits_spec h
+  rw [vec_deref_val] at hspec
+  rw [absString, show s.val.map (fun c => Char.ofNat c.val) = (s.val.map (·.val)).map Char.ofNat by
+      simp [List.map_map], decimalValue_ofList]
+  have hD : DigitsU32 s.val ↔ (s.val.map (·.val) ≠ [] ∧ ∀ c ∈ s.val.map (·.val), 48 ≤ c ∧ c ≤ 57) := by
+    simp [DigitsU32]
+  cases o with
+  | none =>
+    rw [ite_eq_right (fun hc => hspec (hD.mpr hc))]; rfl
+  | some ds =>
+    obtain ⟨hd, hmap⟩ := hspec
+    rw [ite_eq_left (hD.mp hd)]
+    simp only [Option.map_some, Option.some.injEq]
+    rw [natOfDigits, ← hmap, List.foldl_map]
+
+/-! ## `scan_quoted_nat`, exact (`Scan/Scanner.lean:688-699`)
+
+Deviation 2 of `scan_records.rs`'s module note again: the port returns the
+literal's decimal **bytes** where con-leche returns `readNatAt`'s `Nat`.  The
+bridge is `Abs.lean`'s `natOfDigits`, and the content is that con-leche's
+`readNat` walking the same run folds the same digits — `ScanKit.lean`'s
+`readNatAt_eq_readNat` reduces `readNatAt` to `readNat` once the run is known
+to be a `skipDigits` run, and `readNat_eq` is its one-step unfolding.  A
+literal written with escapes takes the slow path, `scan_string` and then
+`decimal_digits` against `scanString` and `decimalValue?`. -/
+
+/-- **`readNat` over a digit run is the fold over its bytes.** -/
+private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
+    (hel : e.val ≤ b.val.length)
+    (hdig : ∀ (m : Nat) (hm : m < b.val.length), s.val ≤ m → m < e.val →
+      48 ≤ (b.val[m]).val ∧ (b.val[m]).val ≤ 57)
+    (hstop : ¬ (isDigit (absByte (pByteAt b e.val)) = true)) :
+    ∀ (d : Nat) (k : Std.Usize) (acc : Nat), e.val - k.val ≤ d → s.val ≤ k.val →
+      k.val ≤ e.val →
+      readNat (absBytes b) (absPos k) acc
+        = ((b.val.drop k.val).take (e.val - k.val)).foldl
+            (fun a c => a * 10 + (c.val - 48)) acc := by
+  intro d
+  induction d with
+  | zero =>
+    intro k acc hd hsk hke
+    have hke' : k.val = e.val := by omega
+    rw [readNat_eq, show e.val - k.val = 0 by omega]
+    simp only [List.take_zero, List.foldl_nil]
+    split
+    · rw [ite_eq_right (by rw [hke']; exact hstop)]
+    · rfl
+  | succ d ih =>
+    intro k acc hd hsk hke
+    rcases Nat.lt_or_ge k.val e.val with hlt | hge
+    · have hkb : k.val < b.val.length := by omega
+      obtain ⟨hlo, hhi⟩ := hdig k.val hkb hsk hlt
+      have hpb : pByteAt b k.val = b.val[k.val] := by rw [pByteAt, dite_eq_left hkb]
+      obtain ⟨k1, hk1, hk1v⟩ := usize_add_ok (i := k) (by
+        have := Slice.length_ineq b; omega)
+      rw [readNat_eq, ite_eq_left hkb,
+        ite_eq_left (show isDigit (absByte (pByteAt b k.val)) = true by
+          rw [hpb, isDigit]
+          simp only [Bool.and_eq_true, le_absByte_iff, absByte_le_iff, decide_eq_true_eq,
+            UInt8.reduceToNat]
+          omega),
+        ← absPos_add_one hk1, ih k1 _ (by omega) (by omega) (by omega)]
+      rw [List.drop_eq_getElem_cons hkb,
+        show e.val - k.val = (e.val - k1.val) + 1 by omega,
+        List.take_succ_cons, List.foldl_cons, hk1v, hpb, absByte_toNat]
+    · have hke' : k.val = e.val := by omega
+      rw [readNat_eq, show e.val - k.val = 0 by omega]
+      simp only [List.take_zero, List.foldl_nil]
+      split
+      · rw [ite_eq_right (by rw [hke']; exact hstop)]
+      · rfl
+
+/-- **`scan_scanner::scan_quoted_nat` refines `scanQuotedNat`**
+(`Scan/Scanner.lean:688-699 scanQuotedNat`), the port's digit bytes against
+con-leche's `Nat` through `natOfDigits`. -/
+theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
+    {o : core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize)
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_quoted_nat b i = ok o) :
+    ScanSim natOfDigits o (scanQuotedNat (absBytes b) (absPos i)) := by
+  rw [frontend.scan_scanner.scan_quoted_nat] at h
+  rw [scanQuotedNat]
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [show byteAt (absBytes b) (absPos i) = absByte c from (byte_at_refines hc).symm]
+  split at h
+  · rename_i hne
+    rw [ite_eq_left (show (absByte c != 34) = true by
+      simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
+      scalar_tac)]
+    rw [frontend.scan_scanner.err] at h
+    simp only [Result.ok.injEq] at h
+    rw [← h]
+    exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
+  · rename_i heq
+    rw [ite_eq_right (show ¬ ((absByte c != 34) = true) by
+      simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat, not_not]
+      scalar_tac)]
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨e, he, h⟩ := bind_eq_ok_iff.mp h
+    have hi2v : i2.val = i.val + 1 := usize_add_one_inv hi2
+    have hsd : skipDigits (absBytes b) (absPos i2) = absPos e := (skip_digits_refines he).symm
+    have hle : i2.val ≤ e.val := skip_digits_ge he
+    rw [← absPos_add_one hi2, ← skip_digits_refines he]
+    simp only []
+    split at h
+    · rename_i hnz
+      have hnz' : ¬ e = i2 := by simpa using hnz
+      obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
+      rw [show byteAt (absBytes b) (absPos e) = absByte c1 from (byte_at_refines hc1).symm]
+      split at h
+      · rename_i hq
+        have hc1v : c1.val = 34 := by scalar_tac
+        have hebv : pByteAt b e.val = c1 := by
+          have := byte_at_eq b e
+          rw [hc1] at this
+          simpa using this.symm
+        have hel : e.val < b.val.length := by
+          by_contra hcon
+          rw [pByteAt, dite_eq_right hcon] at hebv
+          scalar_tac
+        rw [ite_eq_left (show ((absPos e != absPos i2) && (absByte c1 == 34)) = true by
+          simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, absByte_beq, decide_eq_true_eq,
+            UInt8.reduceToNat]
+          refine ⟨?_, hc1v⟩
+          intro hcon
+          exact hnz' (by
+            have hh := congrArg USize.toNat hcon
+            rw [absPos_toNat, absPos_toNat] at hh
+            scalar_tac))]
+        obtain ⟨body, hbody, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨ds, hds, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+        simp only [Result.ok.injEq] at h
+        rw [← h]
+        refine ScanSim.ok ?_
+        rw [absPos_add_one hi4]
+        congr 1
+        -- the value: `readNatAt` over the run is the fold over the port's bytes
+        obtain ⟨-, hdig⟩ := skip_digits_digits he
+        obtain ⟨-, h2, h3⟩ := range_index_val hbody
+        have hdsv : ds.val = List.slice i2.val e.val b.val := by
+          rw [to_vec_val hds, h3]
+        rw [readNatAt_eq_readNat hsd hle,
+          readNat_run b i2 e (by omega) hdig
+            (by
+              rw [hebv, isDigit]
+              simp only [Bool.and_eq_true, le_absByte_iff, absByte_le_iff, decide_eq_true_eq,
+                UInt8.reduceToNat, not_and]
+              intro _
+              omega)
+            (e.val - i2.val) i2 0 (le_refl _) (le_refl _) hle]
+        rw [natOfDigits, hdsv, List.slice]
+      · -- the run does not end in a quote: the slow path
+        rename_i hq
+        rw [ite_eq_right (show ¬ ((absPos e != absPos i2) && (absByte c1 == 34)) = true by
+          simp only [Bool.and_eq_true, absByte_beq, decide_eq_true_eq, UInt8.reduceToNat, not_and]
+          intro _; scalar_tac)]
+        obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+        have hs := scan_string_sim hr
+        rcases r with ⟨s, e2⟩ | er
+        · rw [show scanString (absBytes b) (absPos i) = .ok (absString s) (absPos e2) from hs]
+          simp only [] at h ⊢
+          obtain ⟨o', ho, h⟩ := bind_eq_ok_iff.mp h
+          have hdv := decimal_digits_refines ho
+          rcases o' with _ | ds
+          · rw [← hdv]
+            simp only [Option.map_none]
+            rw [frontend.scan_scanner.err] at h
+            simp only [Result.ok.injEq] at h
+            rw [← h]
+            exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
+          · rw [← hdv]
+            simp only [Option.map_some, Result.ok.injEq] at h ⊢
+            rw [← h]
+            exact ScanSim.ok rfl
+        · simp only [Result.ok.injEq] at h
+          rw [← h]
+          obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.mp (scan_string_err hr).2
+          exact ScanSim.err (ScanErrSim.mk ht (by rw [(scan_string_err hr).1, ht]; rfl))
+    · -- an empty run: the slow path
+      rename_i hz
+      have hz' : e = i2 := by simp at hz; scalar_tac
+      rw [ite_eq_right (show ¬ ((absPos e != absPos i2) &&
+          (byteAt (absBytes b) (absPos e) == 34)) = true by
+        simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, not_and]
+        intro hc; exact absurd (by rw [hz']) hc)]
+      obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+      have hs := scan_string_sim hr
+      rcases r with ⟨s, e2⟩ | er
+      · rw [show scanString (absBytes b) (absPos i) = .ok (absString s) (absPos e2) from hs]
+        simp only [] at h ⊢
+        obtain ⟨o', ho, h⟩ := bind_eq_ok_iff.mp h
+        have hdv := decimal_digits_refines ho
+        rcases o' with _ | ds
+        · rw [← hdv]
+          simp only [Option.map_none]
+          rw [frontend.scan_scanner.err] at h
+          simp only [Result.ok.injEq] at h
+          rw [← h]
+          exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
+        · rw [← hdv]
+          simp only [Option.map_some, Result.ok.injEq] at h ⊢
+          rw [← h]
+          exact ScanSim.ok rfl
+      · simp only [Result.ok.injEq] at h
+        rw [← h]
+        obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.mp (scan_string_err hr).2
+        exact ScanSim.err (ScanErrSim.mk ht (by rw [(scan_string_err hr).1, ht]; rfl))
 
 end ConRon.Refine2.Frontend

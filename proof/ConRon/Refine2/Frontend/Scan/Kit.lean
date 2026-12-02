@@ -768,17 +768,157 @@ private theorem litFrom_11 (B : ByteArray) (q : USize) (c0 c1 c2 c3 c4 c5 c6 c7 
   simp only [litFrom, lit10,
     Bool.and_true, Bool.and_assoc, uA1, uA2, uA3, uA4, uA5, uA6, uA7, uA8, uA9, uB2, uB3, uB4, uB5, uB6, uB7, uB8, uB9]
 
+/-! ## `str_close`
+
+`scan_scanner.rs:799-821` against `Scan/Fast.lean:502-523` (`strClose`).  The port
+steps `j + 2` over an escape where the Lean writes `j + 1 + 1`. -/
+
+/-- The port's two-byte step over an escape, as con-leche's. -/
+private theorem absPos_add_two {i j : Std.Usize} (h : i + 2#usize = ok j) :
+    absPos j = absPos i + 1 + 1 := by
+  have hv : j.val = i.val + 2 := by
+    have h2 := Std.UScalar.add_equiv i (2#usize)
+    rw [h] at h2; simp at h2; scalar_tac
+  have hb : i.val + 2 < USize.size := by have := usize_val_lt_size j; omega
+  rw [uA1]
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, absPos_toNat, uT2, hv]
+  exact (Nat.mod_eq_of_lt hb).symm
+
+theorem strClose_eq (b : Slice Std.U8) (j : Std.Usize) :
+    strClose (absBytes b) (absPos j) =
+      (if j.val < b.val.length then
+        (if absByte (pByteAt b j.val) == 34 then absPos j
+         else if absByte (pByteAt b j.val) == 92 then
+           (if j.val + 1 < b.val.length then
+             (if absByte (pByteAt b (j.val + 1)) < 32 then 0
+              else strClose (absBytes b) (absPos j + 1 + 1))
+            else 0)
+         else if absByte (pByteAt b j.val) < 32 then 0
+         else strClose (absBytes b) (absPos j + 1))
+       else 0) := by
+  rw [strClose]
+  by_cases h : j.val < b.val.length
+  · rw [dite_eq_left (absPos_lt_usize.mpr h), ite_eq_left h, uget_absPos]
+    by_cases h34 : absByte (pByteAt b j.val) == 34
+    · rw [ite_eq_left h34, ite_eq_left h34]
+    · rw [ite_eq_right h34, ite_eq_right h34]
+      by_cases h92 : absByte (pByteAt b j.val) == 92
+      · rw [ite_eq_left h92, ite_eq_left h92]
+        have hstep : (absPos j + 1).toNat = j.val + 1 := by
+          rw [usizeStep (absBytes b) (absPos j) (absPos_lt_usize.mpr h), absPos_toNat]
+        by_cases h2 : j.val + 1 < b.val.length
+        · rw [dite_eq_left (by rw [pos_lt_usize, hstep]; exact h2), ite_eq_left h2]
+          rw [uget_pos, hstep]
+        · rw [dite_eq_right (by rw [pos_lt_usize, hstep]; exact h2), ite_eq_right h2]
+      · rw [ite_eq_right h92, ite_eq_right h92]
+  · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
+
+private theorem str_close_loop_refines {b : Slice Std.U8} (f : Nat) :
+    ∀ (j e : Std.Usize), b.val.length - j.val ≤ f →
+      frontend.scan_scanner.str_close_loop b j = ok e →
+      absPos e = strClose (absBytes b) (absPos j) := by
+  have hz : absPos (0#usize) = (0 : USize) := by simp [absPos]; rfl
+  induction f with
+  | zero =>
+    intro j e hf h
+    rw [frontend.scan_scanner.str_close_loop.eq_def] at h
+    rw [ite_eq_right (show ¬ (j < Slice.len b) by scalar_tac)] at h
+    rw [strClose_eq, ite_eq_right (show ¬ j.val < b.val.length by scalar_tac)]
+    have : 0#usize = e := by simpa using h
+    rw [← this, hz]
+  | succ f ih =>
+    intro j e hf h
+    rw [frontend.scan_scanner.str_close_loop.eq_def] at h
+    by_cases hlt : j < Slice.len b
+    · rw [ite_eq_left hlt] at h
+      have hj : j.val < b.val.length := by scalar_tac
+      obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+      have hc' : c = pByteAt b j.val := by
+        rw [slice_index_ok hj] at hc; rw [pByteAt, dite_eq_left hj]; simpa using hc.symm
+      rw [strClose_eq, ite_eq_left hj, ← hc']
+      by_cases h34 : c = 34#u8
+      · rw [ite_eq_left h34] at h
+        have hb : (absByte c == 34) = true := by simp; scalar_tac
+        rw [hb, ite_eq_left rfl]
+        have : j = e := by simpa using h
+        rw [this]
+      · rw [ite_eq_right h34] at h
+        have hb : (absByte c == 34) = false := by simp; scalar_tac
+        rw [hb, ite_eq_right (by simp)]
+        by_cases h92 : c = 92#u8
+        · rw [ite_eq_left h92] at h
+          have hb2 : (absByte c == 92) = true := by simp; scalar_tac
+          rw [hb2, ite_eq_left rfl]
+          obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
+          have hi1v := usize_add_one_inv hi1
+          by_cases hlt2 : i1 < Slice.len b
+          · rw [ite_eq_left hlt2] at h
+            have hj2 : j.val + 1 < b.val.length := by scalar_tac
+            rw [ite_eq_left hj2]
+            obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
+            have hc2' : c2 = pByteAt b (j.val + 1) := by
+              rw [slice_index_ok (show i1.val < b.val.length by scalar_tac)] at hc2
+              rw [pByteAt, dite_eq_left hj2]
+              have : i1.val = j.val + 1 := hi1v
+              simp only [this] at hc2
+              simpa using hc2.symm
+            rw [← hc2']
+            by_cases h32 : c2 < 32#u8
+            · rw [ite_eq_left h32] at h
+              rw [ite_eq_left (by simp; scalar_tac)]
+              have : 0#usize = e := by simpa using h
+              rw [← this, hz]
+            · rw [ite_eq_right h32] at h
+              rw [ite_eq_right (by simp; scalar_tac)]
+              obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
+              have hj1v : j1.val = j.val + 2 := by
+                have h2 := Std.UScalar.add_equiv j (2#usize)
+                rw [hj1] at h2; simp at h2; scalar_tac
+              rw [← absPos_add_two hj1]
+              exact ih j1 e (by omega) h
+          · rw [ite_eq_right hlt2] at h
+            rw [ite_eq_right (show ¬ j.val + 1 < b.val.length by scalar_tac)]
+            have : 0#usize = e := by simpa using h
+            rw [← this, hz]
+        · rw [ite_eq_right h92] at h
+          have hb2 : (absByte c == 92) = false := by simp; scalar_tac
+          rw [hb2, ite_eq_right (by simp)]
+          by_cases h32 : c < 32#u8
+          · rw [ite_eq_left h32] at h
+            rw [ite_eq_left (by simp; scalar_tac)]
+            have : 0#usize = e := by simpa using h
+            rw [← this, hz]
+          · rw [ite_eq_right h32] at h
+            rw [ite_eq_right (by simp; scalar_tac)]
+            obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
+            have hj1v := usize_add_one_inv hj1
+            rw [← absPos_add_one hj1]
+            exact ih j1 e (by omega) h
+    · rw [ite_eq_right hlt] at h
+      rw [strClose_eq, ite_eq_right (show ¬ j.val < b.val.length by scalar_tac)]
+      have : 0#usize = e := by simpa using h
+      rw [← this, hz]
+
+/-- **`str_close` refines `strClose`** (`Scan/Fast.lean:502-523`). -/
+theorem str_close_refines {b : Slice Std.U8} {j e : Std.Usize}
+    (h : frontend.scan_scanner.str_close b j = ok e) :
+    absPos e = strClose (absBytes b) (absPos j) :=
+  str_close_loop_refines (b.val.length - j.val) j e (le_refl _) h
+
+
 /-! ## `key_end`
 
-`scan_scanner.rs:149-162` against `Scan/Fast.lean:133-146` (`keyEnd`).  The port
-tests `c < 32` and `c == 92` in two `if`s where the Lean writes one `||`. -/
+`scan_scanner.rs:186-202` against `Scan/Scanner.lean:167-183` (`keyEnd`).  A
+backslash hands over to `str_close`. -/
 
 /-- `keyEnd` at a port position, unfolded once. -/
 theorem keyEnd_eq (b : Slice Std.U8) (j : Std.Usize) :
     keyEnd (absBytes b) (absPos j) =
       (if j.val < b.val.length then
         (if absByte (pByteAt b j.val) == 34 then absPos j
-         else if absByte (pByteAt b j.val) < 32 || absByte (pByteAt b j.val) == 92 then 0
+         else if absByte (pByteAt b j.val) == 92 then strClose (absBytes b) (absPos j)
+         else if absByte (pByteAt b j.val) < 32 then 0
          else keyEnd (absBytes b) (absPos j + 1))
       else 0) := by
   rw [keyEnd]
@@ -817,26 +957,23 @@ private theorem key_end_loop_refines {b : Slice Std.U8} (f : Nat) :
       · rw [ite_eq_right h34] at h
         have hb : (absByte c == 34) = false := by simp; scalar_tac
         rw [hb]
-        by_cases h32 : c < 32#u8
-        · rw [ite_eq_left h32] at h
-          have hb2 : (decide (absByte c < 32) || absByte c == 92) = true := by
-            simp; left; scalar_tac
+        by_cases h92 : c = 92#u8
+        · rw [ite_eq_left h92] at h
+          have hb2 : (absByte c == 92) = true := by simp; scalar_tac
           rw [hb2]
-          have : 0#usize = e := by simpa using h
-          rw [← this, hz]; simp
-        · rw [ite_eq_right h32] at h
-          by_cases h92 : c = 92#u8
-          · rw [ite_eq_left h92] at h
-            have hb2 : (decide (absByte c < 32) || absByte c == 92) = true := by
-              simp; right; scalar_tac
-            rw [hb2]
+          simp only [Bool.false_eq_true, ite_false, ite_true]
+          exact str_close_refines h
+        · rw [ite_eq_right h92] at h
+          have hb2 : (absByte c == 92) = false := by simp; scalar_tac
+          rw [hb2]
+          simp only [Bool.false_eq_true, ite_false]
+          by_cases h32 : c < 32#u8
+          · rw [ite_eq_left h32] at h
+            rw [ite_eq_left (by simp; scalar_tac)]
             have : 0#usize = e := by simpa using h
-            rw [← this, hz]; simp
-          · rw [ite_eq_right h92] at h
-            have hb2 : (decide (absByte c < 32) || absByte c == 92) = false := by
-              simp; constructor <;> scalar_tac
-            rw [hb2]
-            simp only [Bool.false_eq_true, ite_false]
+            rw [← this, hz]
+          · rw [ite_eq_right h32] at h
+            rw [ite_eq_right (by simp; scalar_tac)]
             obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
             have hj1v := usize_add_one_inv hj1
             rw [← absPos_add_one hj1]
@@ -846,7 +983,7 @@ private theorem key_end_loop_refines {b : Slice Std.U8} (f : Nat) :
       have : 0#usize = e := by simpa using h
       rw [← this, hz]
 
-/-- **`key_end` refines `keyEnd`** (`Scan/Fast.lean:133-146`). -/
+/-- **`key_end` refines `keyEnd`** (`Scan/Scanner.lean:167-183`). -/
 theorem key_end_refines {b : Slice Std.U8} {j e : Std.Usize}
     (h : frontend.scan_scanner.key_end b j = ok e) :
     absPos e = keyEnd (absBytes b) (absPos j) :=
@@ -1987,21 +2124,22 @@ theorem value_at_refines {b : Slice Std.U8} {i ke v : Std.Usize}
     have : i = v := by simpa using h
     rw [this]; simp
 
-/-! ## `num_end`
+/-! ## `int_end`, `number_end`, `num_end`
 
-`scan_scanner.rs:740-749` against `Scan/Fast.lean:483-494` (`numEnd`): a digit
-run with JSON's leading-zero rule.  The port spells `byte_at b i == 48 && e !=
-i + 1` as two nested `if`s, and computes `i + 1` only inside the `48` arm --
-so a run that would overflow the cursor there is a port failure, which claims
-nothing. -/
+`scan_scanner.rs:769-812` against `Scan/Scanner.lean:522-548` (`intEnd`,
+`numberEnd`, `numEnd`): a digit run with JSON's leading-zero rule, a JSON
+number (an optional minus), and a number that denotes a natural (no minus, or
+`-0`).  The port spells `byte_at b i == 48 && e != i + 1` as two nested `if`s,
+and computes `i + 1` only inside the `48` arm -- so a run that would overflow
+the cursor there is a port failure, which claims nothing. -/
 
-/-- **`num_end` refines `numEnd`** (`Scan/Fast.lean:483-494`). -/
-theorem num_end_refines {b : Slice Std.U8} {i e : Std.Usize}
-    (h : frontend.scan_scanner.num_end b i = ok e) :
-    absPos e = numEnd (absBytes b) (absPos i) := by
-  rw [frontend.scan_scanner.num_end] at h
+/-- **`int_end` refines `intEnd`** (`Scan/Scanner.lean:522-526`). -/
+theorem int_end_refines {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.int_end b i = ok e) :
+    absPos e = intEnd (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.int_end] at h
   obtain ⟨d, hd, h⟩ := bind_eq_ok_iff.mp h
-  simp only [numEnd, ← skip_digits_refines hd]
+  simp only [intEnd, ← skip_digits_refines hd]
   by_cases hdi : d = i
   · rw [ite_eq_left hdi] at h
     have hb : (absPos d == absPos i) = true := by simp; scalar_tac
@@ -2038,6 +2176,80 @@ theorem num_end_refines {b : Slice Std.U8} {i e : Std.Usize}
       rw [hb48, Bool.false_and, ite_eq_right (by simp)]
       have : d = e := by simpa using h
       rw [this]
+
+
+/-- The port's `i + 2`, as con-leche's. -/
+private theorem absPos_add_two' {i j : Std.Usize} (h : i + 2#usize = ok j) :
+    absPos j = absPos i + 2 := by
+  rw [absPos_add_two h, uA1]
+
+/-- **`number_end` refines `numberEnd`** (`Scan/Scanner.lean:531-535`). -/
+theorem number_end_refines {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.number_end b i = ok e) :
+    absPos e = numberEnd (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.number_end] at h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [numberEnd, ← byte_at_refines hc]
+  by_cases h45 : c = 45#u8
+  · rw [ite_eq_left h45] at h
+    rw [ite_eq_left (show (absByte c == 45) = true by simp; scalar_tac)]
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨d, hd, h⟩ := bind_eq_ok_iff.mp h
+    have hdA := int_end_refines hd
+    rw [← absPos_add_one hi2, ← hdA]
+    by_cases hdi : d = i2
+    · rw [ite_eq_left hdi] at h
+      rw [ite_eq_left (show (absPos d == absPos i2) = true by simp; scalar_tac)]
+      have : i = e := by simpa using h
+      rw [this]
+    · rw [ite_eq_right hdi] at h
+      rw [ite_eq_right (show ¬ (absPos d == absPos i2) = true by
+        simp; intro hx; exact hdi (by scalar_tac))]
+      have : d = e := by simpa using h
+      rw [this]
+  · rw [ite_eq_right h45] at h
+    rw [ite_eq_right (show ¬ (absByte c == 45) = true by simp; scalar_tac)]
+    exact int_end_refines h
+
+/-- **`num_end` refines `numEnd`** (`Scan/Scanner.lean:541-548`). -/
+theorem num_end_refines {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.num_end b i = ok e) :
+    absPos e = numEnd (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.num_end] at h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [numEnd, ← byte_at_refines hc]
+  by_cases h45 : c = 45#u8
+  · rw [ite_eq_left h45] at h
+    rw [ite_eq_left (show (absByte c == 45) = true by simp; scalar_tac)]
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
+    rw [← absPos_add_one hi2, ← byte_at_refines hc2]
+    by_cases h48 : c2 = 48#u8
+    · rw [ite_eq_left h48] at h
+      obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨c4, hc4, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨d, hd, h⟩ := bind_eq_ok_iff.mp h
+      have hi4A := absPos_add_two' hi4
+      rw [← hi4A, ← byte_at_refines hc4, ← is_digit_refines hd,
+        show (absByte c2 == 48) = true by simp; scalar_tac, Bool.true_and]
+      by_cases hdd : d = true
+      · rw [hdd] at h
+        rw [ite_eq_right (by simp [hdd])]
+        have : i = e := by simpa using h
+        rw [this]
+      · rw [Bool.not_eq_true] at hdd
+        rw [hdd] at h
+        rw [ite_eq_left (by simp [hdd])]
+        have : i4 = e := by simpa using h
+        rw [this]
+    · rw [ite_eq_right h48] at h
+      rw [show (absByte c2 == 48) = false by simp; scalar_tac, Bool.false_and,
+        ite_eq_right (by simp)]
+      have : i = e := by simpa using h
+      rw [this]
+  · rw [ite_eq_right h45] at h
+    rw [ite_eq_right (show ¬ (absByte c == 45) = true by simp; scalar_tac)]
+    exact int_end_refines h
 
 /-! ## The port's own two guards
 
@@ -2222,144 +2434,6 @@ theorem has_escape_refines {b : Slice Std.U8} {j e : Std.Usize} {r : Bool}
     r = hasEscape (absBytes b) (absPos j) (absPos e) :=
   has_escape_loop_refines (b.val.length - j.val) j e r (le_refl _) h
 
-/-! ## `str_close`
-
-`scan_scanner.rs:799-821` against `Scan/Fast.lean:502-523` (`strClose`).  The port
-steps `j + 2` over an escape where the Lean writes `j + 1 + 1`. -/
-
-/-- The port's two-byte step over an escape, as con-leche's. -/
-private theorem absPos_add_two {i j : Std.Usize} (h : i + 2#usize = ok j) :
-    absPos j = absPos i + 1 + 1 := by
-  have hv : j.val = i.val + 2 := by
-    have h2 := Std.UScalar.add_equiv i (2#usize)
-    rw [h] at h2; simp at h2; scalar_tac
-  have hb : i.val + 2 < USize.size := by have := usize_val_lt_size j; omega
-  rw [uA1]
-  apply USize.toNat_inj.mp
-  simp only [USize.toNat_add, absPos_toNat, uT2, hv]
-  exact (Nat.mod_eq_of_lt hb).symm
-
-theorem strClose_eq (b : Slice Std.U8) (j : Std.Usize) :
-    strClose (absBytes b) (absPos j) =
-      (if j.val < b.val.length then
-        (if absByte (pByteAt b j.val) == 34 then absPos j
-         else if absByte (pByteAt b j.val) == 92 then
-           (if j.val + 1 < b.val.length then
-             (if absByte (pByteAt b (j.val + 1)) < 32 then 0
-              else strClose (absBytes b) (absPos j + 1 + 1))
-            else 0)
-         else if absByte (pByteAt b j.val) < 32 then 0
-         else strClose (absBytes b) (absPos j + 1))
-       else 0) := by
-  rw [strClose]
-  by_cases h : j.val < b.val.length
-  · rw [dite_eq_left (absPos_lt_usize.mpr h), ite_eq_left h, uget_absPos]
-    by_cases h34 : absByte (pByteAt b j.val) == 34
-    · rw [ite_eq_left h34, ite_eq_left h34]
-    · rw [ite_eq_right h34, ite_eq_right h34]
-      by_cases h92 : absByte (pByteAt b j.val) == 92
-      · rw [ite_eq_left h92, ite_eq_left h92]
-        have hstep : (absPos j + 1).toNat = j.val + 1 := by
-          rw [usizeStep (absBytes b) (absPos j) (absPos_lt_usize.mpr h), absPos_toNat]
-        by_cases h2 : j.val + 1 < b.val.length
-        · rw [dite_eq_left (by rw [pos_lt_usize, hstep]; exact h2), ite_eq_left h2]
-          rw [uget_pos, hstep]
-        · rw [dite_eq_right (by rw [pos_lt_usize, hstep]; exact h2), ite_eq_right h2]
-      · rw [ite_eq_right h92, ite_eq_right h92]
-  · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
-
-private theorem str_close_loop_refines {b : Slice Std.U8} (f : Nat) :
-    ∀ (j e : Std.Usize), b.val.length - j.val ≤ f →
-      frontend.scan_scanner.str_close_loop b j = ok e →
-      absPos e = strClose (absBytes b) (absPos j) := by
-  have hz : absPos (0#usize) = (0 : USize) := by simp [absPos]; rfl
-  induction f with
-  | zero =>
-    intro j e hf h
-    rw [frontend.scan_scanner.str_close_loop.eq_def] at h
-    rw [ite_eq_right (show ¬ (j < Slice.len b) by scalar_tac)] at h
-    rw [strClose_eq, ite_eq_right (show ¬ j.val < b.val.length by scalar_tac)]
-    have : 0#usize = e := by simpa using h
-    rw [← this, hz]
-  | succ f ih =>
-    intro j e hf h
-    rw [frontend.scan_scanner.str_close_loop.eq_def] at h
-    by_cases hlt : j < Slice.len b
-    · rw [ite_eq_left hlt] at h
-      have hj : j.val < b.val.length := by scalar_tac
-      obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
-      have hc' : c = pByteAt b j.val := by
-        rw [slice_index_ok hj] at hc; rw [pByteAt, dite_eq_left hj]; simpa using hc.symm
-      rw [strClose_eq, ite_eq_left hj, ← hc']
-      by_cases h34 : c = 34#u8
-      · rw [ite_eq_left h34] at h
-        have hb : (absByte c == 34) = true := by simp; scalar_tac
-        rw [hb, ite_eq_left rfl]
-        have : j = e := by simpa using h
-        rw [this]
-      · rw [ite_eq_right h34] at h
-        have hb : (absByte c == 34) = false := by simp; scalar_tac
-        rw [hb, ite_eq_right (by simp)]
-        by_cases h92 : c = 92#u8
-        · rw [ite_eq_left h92] at h
-          have hb2 : (absByte c == 92) = true := by simp; scalar_tac
-          rw [hb2, ite_eq_left rfl]
-          obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-          have hi1v := usize_add_one_inv hi1
-          by_cases hlt2 : i1 < Slice.len b
-          · rw [ite_eq_left hlt2] at h
-            have hj2 : j.val + 1 < b.val.length := by scalar_tac
-            rw [ite_eq_left hj2]
-            obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
-            have hc2' : c2 = pByteAt b (j.val + 1) := by
-              rw [slice_index_ok (show i1.val < b.val.length by scalar_tac)] at hc2
-              rw [pByteAt, dite_eq_left hj2]
-              have : i1.val = j.val + 1 := hi1v
-              simp only [this] at hc2
-              simpa using hc2.symm
-            rw [← hc2']
-            by_cases h32 : c2 < 32#u8
-            · rw [ite_eq_left h32] at h
-              rw [ite_eq_left (by simp; scalar_tac)]
-              have : 0#usize = e := by simpa using h
-              rw [← this, hz]
-            · rw [ite_eq_right h32] at h
-              rw [ite_eq_right (by simp; scalar_tac)]
-              obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
-              have hj1v : j1.val = j.val + 2 := by
-                have h2 := Std.UScalar.add_equiv j (2#usize)
-                rw [hj1] at h2; simp at h2; scalar_tac
-              rw [← absPos_add_two hj1]
-              exact ih j1 e (by omega) h
-          · rw [ite_eq_right hlt2] at h
-            rw [ite_eq_right (show ¬ j.val + 1 < b.val.length by scalar_tac)]
-            have : 0#usize = e := by simpa using h
-            rw [← this, hz]
-        · rw [ite_eq_right h92] at h
-          have hb2 : (absByte c == 92) = false := by simp; scalar_tac
-          rw [hb2, ite_eq_right (by simp)]
-          by_cases h32 : c < 32#u8
-          · rw [ite_eq_left h32] at h
-            rw [ite_eq_left (by simp; scalar_tac)]
-            have : 0#usize = e := by simpa using h
-            rw [← this, hz]
-          · rw [ite_eq_right h32] at h
-            rw [ite_eq_right (by simp; scalar_tac)]
-            obtain ⟨j1, hj1, h⟩ := bind_eq_ok_iff.mp h
-            have hj1v := usize_add_one_inv hj1
-            rw [← absPos_add_one hj1]
-            exact ih j1 e (by omega) h
-    · rw [ite_eq_right hlt] at h
-      rw [strClose_eq, ite_eq_right (show ¬ j.val < b.val.length by scalar_tac)]
-      have : 0#usize = e := by simpa using h
-      rw [← this, hz]
-
-/-- **`str_close` refines `strClose`** (`Scan/Fast.lean:502-523`). -/
-theorem str_close_refines {b : Slice Std.U8} {j e : Std.Usize}
-    (h : frontend.scan_scanner.str_close b j = ok e) :
-    absPos e = strClose (absBytes b) (absPos j) :=
-  str_close_loop_refines (b.val.length - j.val) j e (le_refl _) h
-
 
 private theorem usize_small64 (n : Nat) (h : n ≤ 64) : n < USize.size := by
   have h2 : (64:Nat) < USize.size := by
@@ -2536,9 +2610,21 @@ private theorem readNat64_eq_readNat (b : Slice Std.U8) (f : Nat) :
           ite_eq_right (skipDigits_stop hk (by omega) hrun), hacc]
       · rw [ite_eq_right hk, ite_eq_right hk, hacc]
 
-/-- **`readNatAt` is `readNat` on a digit run** (`Scan/Fast.lean:496-500`):
+/-- A digit run that moved starts inside the buffer, on a digit. -/
+private theorem skipDigits_first {b : Slice Std.U8} {i e : Std.Usize}
+    (hrun : skipDigits (absBytes b) (absPos i) = absPos e) (hlt : i.val < e.val) :
+    i.val < b.val.length ∧ isDigit (absByte (pByteAt b i.val)) = true := by
+  have hk : i.val < b.val.length := by
+    by_contra hk
+    rw [skipDigits_eq, ite_eq_right hk] at hrun
+    have := absPos_inj hrun; omega
+  obtain ⟨k1, -, hk1v⟩ := usize_add_ok (i := i) (by have := Slice.length_ineq b; omega)
+  exact ⟨hk, (skipDigits_step hk hlt hk1v hrun).1⟩
+
+/-- **`readNatAt` is `readNat` on a digit run** (`Scan/Scanner.lean:550-554`):
 the two branches agree, because a run of at most 18 digits cannot leave the
-machine word.  This is the characterisation `scan_quoted_nat` needs. -/
+machine word, and a run is no `-0`.  This is the characterisation
+`scan_quoted_nat` needs. -/
 theorem readNatAt_eq_readNat {b : Slice Std.U8} {i e : Std.Usize}
     (hrun : skipDigits (absBytes b) (absPos i) = absPos e) (hle : i.val ≤ e.val) :
     readNatAt (absBytes b) (absPos i) (absPos e) = readNat (absBytes b) (absPos i) 0 := by
@@ -2554,7 +2640,16 @@ theorem readNatAt_eq_readNat {b : Slice Std.U8} {i e : Std.Usize}
     have hbd : 0 * 10 ^ (e.val - i.val) + 10 ^ (e.val - i.val) ≤ 2 ^ 64 := by
       have : (10:Nat) ^ (e.val - i.val) ≤ 10 ^ 18 := Nat.pow_le_pow_right (by norm_num) hd
       omega
-    exact readNat64_eq_readNat b (e.val - i.val) i e 0 0 (le_refl _) hrun hle rfl hbd
+    rw [ite_eq_right]
+    · exact readNat64_eq_readNat b (e.val - i.val) i e 0 0 (le_refl _) hrun hle rfl hbd
+    · intro hm
+      simp only [Bool.and_eq_true, beq_iff_eq] at hm
+      obtain ⟨h2, h45⟩ := hm
+      have h2' : e.val - i.val = 2 := by
+        have := congrArg USize.toNat h2; rw [hsub] at this; simpa using this
+      obtain ⟨-, hd⟩ := skipDigits_first hrun (by omega)
+      rw [byteAt_pos, absPos_toNat, h45] at *
+      revert hd; decide
   · rfl
 
 
@@ -2566,13 +2661,13 @@ theorem skip_digits_ge {b : Slice Std.U8} {i e : Std.Usize}
   rw [← hr, absPos_toNat] at this
   exact this
 
-/-- **A `num_end` that moved is the digit run.**  `numEnd` returns either `i`
+/-- **An `int_end` that moved is the digit run.**  `intEnd` returns either `i`
 (no digits, or JSON's leading-zero rule) or `skipDigits`'s answer, so a caller
 that has ruled `e = i` out has the run. -/
-theorem num_end_run {b : Slice Std.U8} {i e : Std.Usize}
-    (h : frontend.scan_scanner.num_end b i = ok e) (hne : ¬ e = i) :
+theorem int_end_run {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.int_end b i = ok e) (hne : ¬ e = i) :
     frontend.scan_scanner.skip_digits b i = ok e := by
-  rw [frontend.scan_scanner.num_end] at h
+  rw [frontend.scan_scanner.int_end] at h
   obtain ⟨d, hd, h⟩ := bind_eq_ok_iff.mp h
   by_cases hdi : d = i
   · rw [ite_eq_left hdi] at h
@@ -2592,6 +2687,72 @@ theorem num_end_run {b : Slice Std.U8} {i e : Std.Usize}
       have : d = e := by simpa using h
       rw [← this]; exact hd
 
+/-- **What a `num_end` that moved read**: `-0` (two bytes), or a digit run
+that does not start with a minus. -/
+theorem num_end_cases {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.num_end b i = ok e) (hne : ¬ e = i) :
+    (pByteAt b i.val = 45#u8 ∧ e.val = i.val + 2) ∨
+      (pByteAt b i.val ≠ 45#u8 ∧ frontend.scan_scanner.skip_digits b i = ok e) := by
+  rw [frontend.scan_scanner.num_end] at h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [byte_at_eq] at hc
+  have hc' : pByteAt b i.val = c := by simpa using hc
+  by_cases h45 : c = 45#u8
+  · rw [ite_eq_left h45] at h
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨c2, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases h48 : c2 = 48#u8
+    · rw [ite_eq_left h48] at h
+      obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨c4, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨d, -, h⟩ := bind_eq_ok_iff.mp h
+      by_cases hdd : d = true
+      · rw [hdd] at h
+        exact absurd (by simpa using h.symm) hne
+      · rw [Bool.not_eq_true] at hdd
+        rw [hdd] at h
+        have : i4 = e := by simpa using h
+        subst this
+        left; refine ⟨hc'.trans h45, ?_⟩
+        have h2 := Std.UScalar.add_equiv i (2#usize)
+        rw [hi4] at h2; simp at h2; scalar_tac
+    · rw [ite_eq_right h48] at h
+      exact absurd (by simpa using h.symm) hne
+  · rw [ite_eq_right h45] at h
+    right; exact ⟨hc' ▸ h45, int_end_run h hne⟩
+
+/-- A `num_end` that moved moved forward. -/
+theorem num_end_gt {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.num_end b i = ok e) (hne : ¬ e = i) : i.val < e.val := by
+  rcases num_end_cases h hne with ⟨-, he⟩ | ⟨-, hs⟩
+  · omega
+  · have := skip_digits_ge hs
+    have : i.val ≠ e.val := fun hc => hne (by scalar_tac)
+    omega
+
+/-- The port's two copies of the accumulation loop are one function: Aeneas
+emits one per exit of `read_nat_at`'s `-0` test, with the same body. -/
+private theorem read_nat_at_loop0_eq {b : Slice Std.U8} {i e : Std.Usize} (f : Nat) :
+    ∀ (k : Std.Usize) (acc : Std.U64), b.val.length - k.val ≤ f →
+      frontend.scan_scanner.read_nat_at_loop0 b i e acc k =
+        frontend.scan_scanner.read_nat_at_loop1 b i e acc k := by
+  induction f with
+  | zero =>
+    intro k acc hf
+    rw [frontend.scan_scanner.read_nat_at_loop0.eq_def,
+      frontend.scan_scanner.read_nat_at_loop1.eq_def]
+    simp only [show ¬ (k < Slice.len b) by scalar_tac, ite_false]
+  | succ f ih =>
+    intro k acc hf
+    rw [frontend.scan_scanner.read_nat_at_loop0.eq_def,
+      frontend.scan_scanner.read_nat_at_loop1.eq_def]
+    by_cases hkl : k < Slice.len b
+    · obtain ⟨k1, hk1, hk1v⟩ := usize_add_ok (i := k)
+        (by have := Slice.length_ineq b; scalar_tac)
+      have ih' := fun acc => ih k1 acc (by scalar_tac)
+      simp only [hk1, bind_ok, ih']
+    · simp only [hkl, ite_false]
+
 /-! ### The port's `u64` loop against con-leche's `Nat` one -/
 
 private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : Nat) :
@@ -2599,12 +2760,12 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
       b.val.length - k.val ≤ f →
       skipDigits (absBytes b) (absPos k) = absPos e →
       k.val ≤ e.val →
-      frontend.scan_scanner.read_nat_at_loop b i e acc k = ok (.Ok n) →
+      frontend.scan_scanner.read_nat_at_loop1 b i e acc k = ok (.Ok n) →
       readNat (absBytes b) (absPos k) acc.val = n.val := by
   induction f with
   | zero =>
     intro k acc n hf hrun hle h
-    rw [frontend.scan_scanner.read_nat_at_loop.eq_def] at h
+    rw [frontend.scan_scanner.read_nat_at_loop1.eq_def] at h
     rw [readNat_eq, ite_eq_right (show ¬ k.val < b.val.length by omega)]
     by_cases hke : k < e
     · rw [ite_eq_left hke, ite_eq_right (show ¬ k < Slice.len b by scalar_tac)] at h
@@ -2615,7 +2776,7 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
       rw [this]
   | succ f ih =>
     intro k acc n hf hrun hle h
-    rw [frontend.scan_scanner.read_nat_at_loop.eq_def] at h
+    rw [frontend.scan_scanner.read_nat_at_loop1.eq_def] at h
     by_cases hke : k < e
     · rw [ite_eq_left hke] at h
       by_cases hkl : k < Slice.len b
@@ -2683,36 +2844,60 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
         rw [this]
 
 
-/-- **`read_nat_at`'s value is `readNatAt`** (`Scan/Fast.lean:496-500`), on a
-digit run.  The side condition is `e` being the end of the run -- what
-`num_end_run` and `scan_quoted_nat`'s own `skip_digits` call both supply. -/
+/-- **`read_nat_at`'s value is `readNatAt`** (`Scan/Scanner.lean:550-554`), at
+the end of a number `num_end` delimited.  The side condition matters:
+con-leche's `readNatAt` falls back to `readNat`, which runs to the end of the
+digit run rather than to `e`. -/
 theorem read_nat_at_refines {b : Slice Std.U8} {i e : Std.Usize} {n : Std.U64}
-    (hrun : frontend.scan_scanner.skip_digits b i = ok e)
+    (hne : frontend.scan_scanner.num_end b i = ok e) (hmv : ¬ e = i)
     (h : frontend.scan_scanner.read_nat_at b i e = ok (.Ok n)) :
     n.val = readNatAt (absBytes b) (absPos i) (absPos e) := by
-  have hsd : skipDigits (absBytes b) (absPos i) = absPos e := (skip_digits_refines hrun).symm
-  have hle : i.val ≤ e.val := skip_digits_ge hrun
-  rw [readNatAt_eq_readNat hsd hle]
   rw [frontend.scan_scanner.read_nat_at] at h
-  have hz := read_nat_at_loop_nat (b.val.length - i.val) i 0#u64 n (le_refl _) hsd hle h
-  rw [← hz]
-  norm_num
+  obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
+  have hi1v : i1.val = i.val + 2 := by
+    have h2 := Std.UScalar.add_equiv i (2#usize)
+    rw [hi1] at h2; simp at h2; scalar_tac
+  rcases num_end_cases hne hmv with ⟨h45, he⟩ | ⟨h45, hrun⟩
+  · -- `-0`
+    rw [ite_eq_left (show e = i1 by scalar_tac), byte_at_eq] at h
+    simp only [h45, bind_ok, ite_true, Result.ok.injEq, core.result.Result.Ok.injEq] at h
+    subst h
+    have hsub : absPos e - absPos i = 2 := by
+      apply USize.toNat_inj.mp
+      rw [USize.toNat_sub_of_le _ _ (by rw [USize.le_iff_toNat_le, absPos_toNat, absPos_toNat]; omega)]
+      rw [absPos_toNat, absPos_toNat, he]; simp
+    rw [readNatAt, hsub, ite_eq_left (by rw [USize.le_iff_toNat_le, uT2, uT18]; omega),
+      ite_eq_left (by rw [byteAt_pos, absPos_toNat, h45]; simp)]
+    rfl
+  · have hsd : skipDigits (absBytes b) (absPos i) = absPos e := (skip_digits_refines hrun).symm
+    have hle : i.val ≤ e.val := skip_digits_ge hrun
+    have hloop : frontend.scan_scanner.read_nat_at_loop1 b i e 0#u64 i = ok (.Ok n) := by
+      by_cases hei : e = i1
+      · rw [ite_eq_left hei, byte_at_eq] at h
+        simp only [bind_ok] at h
+        rw [ite_eq_right h45] at h
+        rwa [read_nat_at_loop0_eq (b.val.length - i.val) i 0#u64 (le_refl _)] at h
+      · rwa [ite_eq_right hei] at h
+    rw [readNatAt_eq_readNat hsd hle]
+    have hz := read_nat_at_loop_nat (b.val.length - i.val) i 0#u64 n (le_refl _) hsd hle hloop
+    rw [← hz]
+    norm_num
 
 private theorem read_nat_at_loop_err {b : Slice Std.U8} {i e : Std.Usize} (f : Nat) :
     ∀ (k : Std.Usize) (acc : Std.U64) (er : frontend.scan_records.ScanErr),
       b.val.length - k.val ≤ f →
-      frontend.scan_scanner.read_nat_at_loop b i e acc k = ok (.Err er) →
+      frontend.scan_scanner.read_nat_at_loop1 b i e acc k = ok (.Err er) →
       er.what = frontend.scan_records.ErrTag.IndexOverflow := by
   induction f with
   | zero =>
     intro k acc er hf h
-    rw [frontend.scan_scanner.read_nat_at_loop.eq_def] at h
+    rw [frontend.scan_scanner.read_nat_at_loop1.eq_def] at h
     by_cases hke : k < e
     · rw [ite_eq_left hke, ite_eq_right (show ¬ k < Slice.len b by scalar_tac)] at h; simp at h
     · rw [ite_eq_right hke] at h; simp at h
   | succ f ih =>
     intro k acc er hf h
-    rw [frontend.scan_scanner.read_nat_at_loop.eq_def] at h
+    rw [frontend.scan_scanner.read_nat_at_loop1.eq_def] at h
     by_cases hke : k < e
     · rw [ite_eq_left hke] at h
       by_cases hkl : k < Slice.len b
@@ -2741,249 +2926,17 @@ theorem read_nat_at_err {α : Type} {b : Slice Std.U8} {i e : Std.Usize}
     {er : frontend.scan_records.ScanErr} {x : ConLeche.Frontend.ScanRes α}
     (h : frontend.scan_scanner.read_nat_at b i e = ok (.Err er)) : ScanErrSim er x := by
   rw [frontend.scan_scanner.read_nat_at] at h
-  exact ScanErrSim.overflow (read_nat_at_loop_err (b.val.length - i.val) i 0#u64 er (le_refl _) h)
-
-/-! ## `slot_nat`
-
-`scan_scanner.rs:1454-1466` is the port's factoring of the `numEnd`/`readNatAt`/
-`noProgress` chain every `Nat`-valued slot of every `scan*Loop` writes out
-(`Scan/Fast.lean:820-824` is one instance).  `slotNat` is that fragment as a
-con-leche function -- an intermediate definition in DESIGN.md's sense, written
-to be the Lean's own inline chain, so an object loop can unfold it and see
-exactly what its `scan*Loop` twin has. -/
-
-/-- `strClose` is `0` or at least where it started: what discharges
-con-leche's `_hj : i < e + 1` guard, which the port does not have. -/
-private theorem strClose_ge (b : Slice Std.U8) (f : Nat) :
-    ∀ (j : Std.Usize), b.val.length - j.val ≤ f →
-      (strClose (absBytes b) (absPos j)).toNat = 0 ∨
-        j.val ≤ (strClose (absBytes b) (absPos j)).toNat := by
-  induction f with
-  | zero =>
-    intro j hf
-    rw [strClose_eq, ite_eq_right (show ¬ j.val < b.val.length by omega)]
-    left; rfl
-  | succ f ih =>
-    intro j hf
-    by_cases hj : j.val < b.val.length
-    · rw [strClose_eq, ite_eq_left hj]
-      by_cases h34 : (absByte (pByteAt b j.val) == 34) = true
-      · rw [ite_eq_left h34]; right; rw [absPos_toNat]
-      · rw [ite_eq_right h34]
-        by_cases h92 : (absByte (pByteAt b j.val) == 92) = true
-        · rw [ite_eq_left h92]
-          by_cases h2 : j.val + 1 < b.val.length
-          · rw [ite_eq_left h2]
-            by_cases hc : absByte (pByteAt b (j.val + 1)) < 32
-            · rw [ite_eq_left hc]; left; rfl
-            · rw [ite_eq_right hc]
-              obtain ⟨j1, hj1, hj1v⟩ := usize_add_ok (i := j)
-                (by have := Slice.length_ineq b; omega)
-              obtain ⟨j2, hj2, hj2v⟩ := usize_add_ok (i := j1)
-                (by have := Slice.length_ineq b; omega)
-              have he : absPos j2 = absPos j + 1 + 1 := by
-                rw [absPos_add_one hj2, absPos_add_one hj1]
-              rw [← he]
-              rcases ih j2 (by omega) with h | h
-              · left; exact h
-              · right; omega
-          · rw [ite_eq_right h2]; left; rfl
-        · rw [ite_eq_right h92]
-          by_cases hc : absByte (pByteAt b j.val) < 32
-          · rw [ite_eq_left hc]; left; rfl
-          · rw [ite_eq_right hc]
-            obtain ⟨j1, hj1, hj1v⟩ := usize_add_ok (i := j)
-              (by have := Slice.length_ineq b; omega)
-            rw [← absPos_add_one hj1]
-            rcases ih j1 (by omega) with h | h
-            · left; exact h
-            · right; omega
-    · rw [strClose_eq, ite_eq_right hj]; left; rfl
-
-/-! ## `skip_braced` -/
-
-theorem skipBraced_eq (b : Slice Std.U8) (i : Std.Usize) (depth : Nat) :
-    skipBraced (absBytes b) (absPos i) depth =
-      (if i.val < b.val.length then
-        (if absByte (pByteAt b i.val) == 34 then
-          (if strClose (absBytes b) (absPos i + 1) == 0 then 0
-           else if absPos i < strClose (absBytes b) (absPos i + 1) + 1 then
-             skipBraced (absBytes b) (strClose (absBytes b) (absPos i + 1) + 1) depth
-           else 0)
-         else if absByte (pByteAt b i.val) == 10 then 0
-         else if absByte (pByteAt b i.val) == 123 || absByte (pByteAt b i.val) == 91 then
-           skipBraced (absBytes b) (absPos i + 1) (depth + 1)
-         else if absByte (pByteAt b i.val) == 125 || absByte (pByteAt b i.val) == 93 then
-           (match depth with
-            | 0 => absPos i + 1
-            | d + 1 => skipBraced (absBytes b) (absPos i + 1) d)
-         else skipBraced (absBytes b) (absPos i + 1) depth)
-       else 0) := by
-  conv_lhs => rw [skipBraced.eq_def]
-  by_cases h : i.val < b.val.length
-  · rw [dite_eq_left (absPos_lt_usize.mpr h), ite_eq_left h, uget_absPos]
-    simp only [dite_eq_ite]
-    rfl
-  · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
-
-
-/-- **`skip_braced` refines `skipBraced`** (`Scan/Fast.lean:755-769`).
-
-This is the one place in the module where the two shapes genuinely differ:
-con-leche's `skipBraced` carries a `_hj : i < e + 1` guard after a quoted
-string -- it is what its `termination_by b.size - i.toNat` needs, since a
-string can be any length -- and the port has no such test, because in Rust the
-loop's own `e + 1 > i` is enough.  The guard is discharged, not assumed:
-`strClose_ge` says `strClose` returns `0` or a position at or after the one it
-started at, and the port has already ruled `0` out. -/
-private theorem skip_braced_loop_refines {b : Slice Std.U8} (f : Nat) :
-    ∀ (i : Std.Usize) (depth : Std.U64) (j : Std.Usize),
-      b.val.length - i.val ≤ f →
-      frontend.scan_scanner.skip_braced_loop b i depth = ok j →
-      absPos j = skipBraced (absBytes b) (absPos i) (absU64 depth) := by
-  have hz : absPos (0#usize) = (0 : USize) := by simp [absPos]; rfl
-  induction f with
-  | zero =>
-    intro i depth j hf h
-    rw [frontend.scan_scanner.skip_braced_loop.eq_def] at h
-    rw [ite_eq_right (show ¬ (i < Slice.len b) by scalar_tac)] at h
-    rw [skipBraced_eq, ite_eq_right (show ¬ i.val < b.val.length by scalar_tac)]
-    have : 0#usize = j := by simpa using h
-    rw [← this, hz]
-  | succ f ih =>
-    intro i depth j hf h
-    rw [frontend.scan_scanner.skip_braced_loop.eq_def] at h
-    by_cases hlt : i < Slice.len b
-    · rw [ite_eq_left hlt] at h
-      have hi : i.val < b.val.length := by scalar_tac
-      obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
-      have hc' : c = pByteAt b i.val := by
-        rw [slice_index_ok hi] at hc; rw [pByteAt, dite_eq_left hi]; simpa using hc.symm
-      rw [skipBraced_eq, ite_eq_left hi, ← hc']
-      by_cases h34 : c = 34#u8
-      · -- a quoted string: the one arm where the shapes differ
-        rw [ite_eq_left h34] at h
-        rw [ite_eq_left (show (absByte c == 34) = true by simp; scalar_tac)]
-        obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨e, he, h⟩ := bind_eq_ok_iff.mp h
-        have hi2v := usize_add_one_inv hi2
-        have hev : absPos e = strClose (absBytes b) (absPos i + 1) := by
-          rw [← absPos_add_one hi2]; exact str_close_refines he
-        rw [← hev]
-        by_cases he0 : e = 0#usize
-        · rw [ite_eq_left he0] at h
-          rw [ite_eq_left (show (absPos e == (0:USize)) = true by simp; scalar_tac)]
-          have : 0#usize = j := by simpa using h
-          rw [← this, hz]
-        · rw [ite_eq_right he0] at h
-          rw [ite_eq_right (show ¬ (absPos e == (0:USize)) = true by simp; scalar_tac)]
-          obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
-          have hi3v := usize_add_one_inv hi3
-          -- `strClose` is `0` or at least `i + 1`, and `0` is out
-          have hge : i2.val ≤ e.val := by
-            rcases strClose_ge b (b.val.length - i2.val) i2 (le_refl _) with hg | hg
-            · exfalso
-              rw [absPos_add_one hi2, ← hev, absPos_toNat] at hg
-              exact he0 (by scalar_tac)
-            · rw [absPos_add_one hi2, ← hev, absPos_toNat] at hg; exact hg
-          rw [ite_eq_left (show absPos i < absPos e + 1 by
-            rw [← absPos_add_one hi3, absPos_lt]; omega), ← absPos_add_one hi3]
-          exact ih i3 depth j (by omega) h
-      · rw [ite_eq_right h34] at h
-        rw [ite_eq_right (show ¬ (absByte c == 34) = true by simp; scalar_tac)]
-        by_cases h10 : c = 10#u8
-        · rw [ite_eq_left h10] at h
-          rw [ite_eq_left (show (absByte c == 10) = true by simp; scalar_tac)]
-          have : 0#usize = j := by simpa using h
-          rw [← this, hz]
-        · rw [ite_eq_right h10] at h
-          rw [ite_eq_right (show ¬ (absByte c == 10) = true by simp; scalar_tac)]
-          by_cases h123 : c = 123#u8
-          · rw [ite_eq_left h123] at h
-            rw [ite_eq_left (show (absByte c == 123 || absByte c == 91) = true by
-              simp; left; scalar_tac)]
-            obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-            obtain ⟨d1, hd1, h⟩ := bind_eq_ok_iff.mp h
-            have hi2v := usize_add_one_inv hi2
-            have hd1v : d1.val = depth.val + 1 := by
-              have h2 := Std.UScalar.add_equiv depth (1#u64)
-              rw [hd1] at h2; simp at h2; scalar_tac
-            rw [← absPos_add_one hi2, show absU64 depth + 1 = absU64 d1 from by
-              rw [absU64, absU64, hd1v]]
-            exact ih i2 d1 j (by omega) h
-          · rw [ite_eq_right h123] at h
-            by_cases h91 : c = 91#u8
-            · rw [ite_eq_left h91] at h
-              rw [ite_eq_left (show (absByte c == 123 || absByte c == 91) = true by
-                simp; right; scalar_tac)]
-              obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-              obtain ⟨d1, hd1, h⟩ := bind_eq_ok_iff.mp h
-              have hi2v := usize_add_one_inv hi2
-              have hd1v : d1.val = depth.val + 1 := by
-                have h2 := Std.UScalar.add_equiv depth (1#u64)
-                rw [hd1] at h2; simp at h2; scalar_tac
-              rw [← absPos_add_one hi2, show absU64 depth + 1 = absU64 d1 from by
-                rw [absU64, absU64, hd1v]]
-              exact ih i2 d1 j (by omega) h
-            · rw [ite_eq_right h91] at h
-              rw [ite_eq_right (show ¬ (absByte c == 123 || absByte c == 91) = true by
-                simp; constructor <;> scalar_tac)]
-              by_cases h125 : c = 125#u8
-              · rw [ite_eq_left h125] at h
-                rw [ite_eq_left (show (absByte c == 125 || absByte c == 93) = true by
-                  simp; left; scalar_tac)]
-                by_cases hd0 : depth = 0#u64
-                · rw [ite_eq_left hd0] at h
-                  rw [show absU64 depth = 0 from by rw [hd0]; rfl]
-                  exact absPos_add_one h
-                · rw [ite_eq_right hd0] at h
-                  obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-                  obtain ⟨d1, hd1, h⟩ := bind_eq_ok_iff.mp h
-                  have hi2v := usize_add_one_inv hi2
-                  have hd1v : depth.val = d1.val + 1 := by
-                    have h2 := Std.UScalar.sub_equiv depth (1#u64)
-                    rw [hd1] at h2; simp at h2; scalar_tac
-                  rw [show absU64 depth = absU64 d1 + 1 from by
-                    rw [absU64, absU64, hd1v]]
-                  rw [← absPos_add_one hi2]
-                  exact ih i2 d1 j (by omega) h
-              · rw [ite_eq_right h125] at h
-                by_cases h93 : c = 93#u8
-                · rw [ite_eq_left h93] at h
-                  rw [ite_eq_left (show (absByte c == 125 || absByte c == 93) = true by
-                    simp; right; scalar_tac)]
-                  by_cases hd0 : depth = 0#u64
-                  · rw [ite_eq_left hd0] at h
-                    rw [show absU64 depth = 0 from by rw [hd0]; rfl]
-                    exact absPos_add_one h
-                  · rw [ite_eq_right hd0] at h
-                    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-                    obtain ⟨d1, hd1, h⟩ := bind_eq_ok_iff.mp h
-                    have hi2v := usize_add_one_inv hi2
-                    have hd1v : depth.val = d1.val + 1 := by
-                      have h2 := Std.UScalar.sub_equiv depth (1#u64)
-                      rw [hd1] at h2; simp at h2; scalar_tac
-                    rw [show absU64 depth = absU64 d1 + 1 from by
-                      rw [absU64, absU64, hd1v]]
-                    rw [← absPos_add_one hi2]
-                    exact ih i2 d1 j (by omega) h
-                · rw [ite_eq_right h93] at h
-                  rw [ite_eq_right (show ¬ (absByte c == 125 || absByte c == 93) = true by
-                    simp; constructor <;> scalar_tac)]
-                  obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-                  have hi2v := usize_add_one_inv hi2
-                  rw [← absPos_add_one hi2]
-                  exact ih i2 depth j (by omega) h
-    · rw [ite_eq_right hlt] at h
-      rw [skipBraced_eq, ite_eq_right (show ¬ i.val < b.val.length by scalar_tac)]
-      have : 0#usize = j := by simpa using h
-      rw [← this, hz]
-
-/-- **`skip_braced` refines `skipBraced`** (`Scan/Fast.lean:755-769`). -/
-theorem skip_braced_refines {b : Slice Std.U8} {i : Std.Usize} {depth : Std.U64}
-    {j : Std.Usize} (h : frontend.scan_scanner.skip_braced b i depth = ok j) :
-    absPos j = skipBraced (absBytes b) (absPos i) (absU64 depth) :=
-  skip_braced_loop_refines (b.val.length - i.val) i depth j (le_refl _) h
-
+  obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
+  refine ScanErrSim.overflow ?_
+  by_cases hei : e = i1
+  · rw [ite_eq_left hei] at h
+    obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
+    by_cases h45 : c = 45#u8
+    · rw [ite_eq_left h45] at h; simp at h
+    · rw [ite_eq_right h45,
+        read_nat_at_loop0_eq (b.val.length - i.val) i 0#u64 (le_refl _)] at h
+      exact read_nat_at_loop_err (b.val.length - i.val) i 0#u64 er (le_refl _) h
+  · rw [ite_eq_right hei] at h
+    exact read_nat_at_loop_err (b.val.length - i.val) i 0#u64 er (le_refl _) h
 
 end ConRon.Refine2.Frontend
