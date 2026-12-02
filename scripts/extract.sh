@@ -122,8 +122,16 @@ fi
 # 1. Rust -> LLBC.  `charon cargo` always recompiles (it drives rustc itself),
 #    so no `cargo clean` is needed; the destination must be absolute -- a
 #    relative one is resolved against the workspace root, not the crate.
-echo "extract: charon cargo --preset=aeneas ($crate_dir)"
-( cd "$crate_dir" && charon cargo --preset=aeneas --dest-file "$work/llbc/$crate.llbc" )
+#    `--opaque ...PINS_TEXT` (task #199): the embedded pin text is a hole on
+#    purpose.  The theorems hold for whatever bytes the verified decoder
+#    accepts, so the model does not carry the 574 KB literal; as a transparent
+#    `&str` constant its `toStr` bound cost the proofs a native-decide axiom.
+#    It comes out of the template as a bare `axiom`, and `FunsExternal.lean`
+#    declares it `opaque` (rule 3b below).
+pins_opaque="con_ron_core::kernel::pins_text::PINS_TEXT"
+echo "extract: charon cargo --preset=aeneas --opaque $pins_opaque ($crate_dir)"
+( cd "$crate_dir" && charon cargo --preset=aeneas --opaque "$pins_opaque" \
+    --dest-file "$work/llbc/$crate.llbc" )
 [ -f "$work/llbc/$crate.llbc" ] || {
   echo "error: charon produced no $crate.llbc in $work/llbc" >&2; exit 1; }
 
@@ -173,13 +181,13 @@ externals() {
 #    `axiom NAME ...` with no attribute at all, so the rule above sees nothing
 #    and passes vacuously -- which is exactly how a new hole would slip through
 #    unmodeled.  So the second rule is by *declaration*: every `axiom` a
-#    template declares must be a `def`/`abbrev`/`axiom` of the same name in the
-#    hand-written file.
+#    template declares must be a `def`/`abbrev`/`axiom`/`opaque` of the same
+#    name in the hand-written file (`opaque`: task #199's `PINS_TEXT`).
 declared_axioms() {
   { grep -oP '^axiom\s+\K[A-Za-z_][A-Za-z0-9_.\x27]*' "$1" || true; } | LC_ALL=C sort -u
 }
 defined_names() {
-  { grep -oP '^(?:noncomputable\s+)?(?:def|abbrev|axiom)\s+\K[A-Za-z_][A-Za-z0-9_.\x27]*' "$1" \
+  { grep -oP '^(?:noncomputable\s+)?(?:def|abbrev|axiom|opaque)\s+\K[A-Za-z_][A-Za-z0-9_.\x27]*' "$1" \
     || true; } | LC_ALL=C sort -u
 }
 missing=0

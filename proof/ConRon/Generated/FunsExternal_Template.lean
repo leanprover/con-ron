@@ -61,3 +61,8 @@ axiom alloc.sync.Arc.Insts.CoreCloneClone.clone
 axiom alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref
   {T : Type _} (A : Type _) : alloc.sync.Arc T → Result T
 
+/-- [con_ron_core::kernel::pins_text::PINS_TEXT]
+    Source: 'crates/con-ron-core/src/kernel/pins_text.rs', lines 46:0-29107:2
+    Visibility: public -/
+axiom kernel.pins_text.PINS_TEXT : Result Str
+

@@ -71,6 +71,24 @@ def alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref
 @[rust_fun "core::str::{str}::as_bytes"]
 def core.str.Str.as_bytes (s : Str) : Result (Slice Std.U8) := ok s
 
+/- The sixth hole, opaque on purpose (task #199): the embedded pin text.
+   `scripts/extract.sh` passes Charon `--opaque` for it, so the model does not
+   carry the 574 KB literal, and NOTHING in the proof depends on what it says:
+   the theorems hold for whatever bytes `kernel::pins_decode::decode` accepts
+   (task #75's `_decoded` forms), and the `_embedded` ones are those at this
+   constant.  So it is an `opaque` string, which the kernel never unfolds: no
+   trust and no axiom, where the transparent `&str` constant cost the census
+   Aeneas's `toStr` bound, `PINS_TEXT._native.decide.ax_1` (task #162).  The
+   Rust constant always exists, hence `ok`; `Slice.new` is only the witness
+   `opaque` needs that the type is inhabited. -/
+/-- The embedded pin text's bytes: some string, unknown to the proof. -/
+opaque kernel.pins_text.PINS_TEXT_value : Str := Slice.new Std.U8
+
+/-- [con_ron_core::kernel::pins_text::PINS_TEXT]
+    Source: 'crates/con-ron-core/src/kernel/pins_text.rs', lines 46:0-29107:2
+    Visibility: public -/
+def kernel.pins_text.PINS_TEXT : Result Str := ok kernel.pins_text.PINS_TEXT_value
+
 
 /- ## `ExprView.ofKind`: NOT a hole, and here because it used to be one
 

@@ -39,8 +39,8 @@ two counted lists (`level_list`, `expr_list`) collecting them.
     decode t = ok (.Ok v) → CheckerPins.PinsWF v
 
 for **every** byte slice, so nothing here is evaluated and the census is
-con-leche's own three axioms — the embedded corollaries keep exactly the two
-native-decide entries `Refine/Pins.lean` already had.
+con-leche's own three axioms, and so is the embedded corollaries' (the embedded
+text is opaque since task #199).
 
 Two leaves are not table entries and are proved on their own:
 
@@ -1831,13 +1831,11 @@ theorem decode_wf {t : Slice Std.U8} {v : alloc.vec.Vec nat_op_pins.NatOpPinSet}
 
 `decode_wf` is the file's product and it is proved for every byte slice, so
 its census is con-leche's own three and nothing else — in particular nothing
-native.  `decode_embedded_wf` names the embedded constant, so it picks up
-`pins_text.PINS_TEXT._native.decide.ax_1`, the one Aeneas's `toStr` already
-spent on *that constant's definition* (`AENEAS_FINDINGS.md` §3.8); nothing is
-evaluated by this file.  Since **task #74** that single entry is the whole
-difference between the `conron.*_embedded` corollaries' census and the general
-pair's: task #64's second entry, `pins_closed`'s sealed computation, is gone
-with `pins_closed`. -/
+native.  `decode_embedded_wf` names the embedded constant, and since
+**task #199** that costs nothing: `PINS_TEXT` is an opaque constant of the model,
+where Aeneas's `toStr` used to spend `pins_text.PINS_TEXT._native.decide.ax_1` on
+its definition (`AENEAS_FINDINGS.md` §3.8).  (Task #74 had already removed task
+#64's other entry, `pins_closed`'s sealed computation.) -/
 
 /-- info: 'ConRon.Refine.PinsWF.decode_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms decode_wf

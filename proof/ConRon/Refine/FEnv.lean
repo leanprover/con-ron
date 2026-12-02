@@ -122,8 +122,9 @@ writes the name it looked up under. -/
 Lean's own three axioms and no more.  `Classical.choice` appears because the
 abstract map `HashMap.toFun` is defined with `DecidableEq` on the port's key
 type, which `Refine/Abs.lean` supplies classically (see the note there); nothing
-here reaches `ConRon.Generated.kernel.pins_text.PINS_TEXT`, whose string
-constant carries a `native_decide` axiom (task #43).  Task #46 left
+here reaches `ConRon.Generated.kernel.pins_text.PINS_TEXT` (an opaque constant
+since task #199; before, its string literal carried a `native_decide` axiom,
+task #43).  Task #46 left
 `push_refines` a `sorry` because it was false of the model of `Vec::insert`;
 task #50 removed that call from the port and the lemma is now in the census
 with the rest. -/

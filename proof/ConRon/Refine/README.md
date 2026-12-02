@@ -516,8 +516,9 @@ primed pair for a pin list the verified decoder returned from *some*
 `hvar` through `PinsWF.decode_wf`), so they carry the decode run and the check
 run and nothing else, name no string constant, and their pinned census is
 exactly `[propext, Classical.choice, Quot.sound]`.  The two `_embedded`
-capstones are their instance at `core.str.Str.as_bytes PINS_TEXT`, and they
-alone pay `pins_text.PINS_TEXT._native.decide.ax_1`.  What is left outside the
+capstones are their instance at `core.str.Str.as_bytes PINS_TEXT`, and since
+task #199 their census is the same (`PINS_TEXT` is opaque in the model; it used
+to cost `pins_text.PINS_TEXT._native.decide.ax_1`).  What is left outside the
 proof is one fact in the unverified crate: that
 `con_ron::driver::pins_for_run` calls the decoder on the embedded text.
 
@@ -639,15 +640,18 @@ tower is about the pins' value and there is nothing left to compute.
 `Installed.check_decls_embedded_refines` and `BasisPins.nat_op_pin_sets_refines`
 are all deleted.
 
-**One entry survives in the `_embedded` census, and it is not ours.**
+**The last entry, gone since task #199.**  Until then one entry survived in
+the `_embedded` census, and it was not ours:
 `pins_text.PINS_TEXT._native.decide.ax_1`: Aeneas renders a `&str` constant as
 `toStr "…"` and discharges `toStr`'s bound `s.toByteArray.size ≤ U32.max` with
 its own default argument `by decide +native` (`Aeneas/Std/String.lean`, whose
 own comment says it should not).  Every extracted string constant carries it,
 before any proof of ours, **in the constant's definition** — so a theorem whose
 statement names the binary's own decode run inherits it through the closure even
-though nothing is evaluated.  It is Aeneas's to fix, and `AENEAS_FINDINGS.md`
-§3.8 records it.
+though nothing is evaluated (`AENEAS_FINDINGS.md` §3.8).  Task #199 made the
+constant opaque in the model instead (`scripts/extract.sh`'s Charon `--opaque`,
+an `opaque` string in `Generated/FunsExternal.lean`): no theorem depends on the
+text, so the model need not carry it, and the entry is gone.
 
 **The decoder refinement spends nothing at all.**  `pins_decode_refines` is a
 theorem about every byte string, so nothing is ever evaluated, and its census is

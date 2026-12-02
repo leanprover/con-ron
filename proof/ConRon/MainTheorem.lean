@@ -94,9 +94,9 @@ turns the staged conclusions into con-leche's words with con-leche's own soundne
 | `main_modular`, `main_modular_one` | `modular_of_canGive`, `modular_one_of_canGive` | `Stages.model_modular_of` |
 | `main_modular_compare`, `main_modular_compare_one`, `main_modular_compare_no_False` | `modular_cmp_facts_of_canGive`, `modular_cmp_one_of_canGive` | `cmp_family`, `cmp_no_False` |
 
-The proofs use the axioms `propext`, `Classical.choice`, `Quot.sound` and
-`PINS_TEXT._native.decide.ax_1`, the one Aeneas spends on the embedded pin text's definition,
-and no other (the census at the end of this file).
+The proofs use the axioms `propext`, `Classical.choice` and `Quot.sound`, and no other (the
+census at the end of this file).  The embedded pin text `PINS_TEXT` is an opaque constant of the
+model (task #199): the theorems hold whatever text the binary embeds.
 -/
 
 open ConLeche (IsModel constantsOf jsonWithTheoremFalse FS)
@@ -275,64 +275,34 @@ theorem main_modular_compare_no_False (V : Type w) [SetTheory V] {T D c s : Stri
 
 end ConRon.MainTheorem
 
-/-! ## The census: con-leche's three axioms, and the one Aeneas spends on the embedded pin text -/
+/-! ## The census: con-leche's three axioms -/
 
-/-- info: 'ConRon.MainTheorem.main_json_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_json_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_json_model
 
-/-- info: 'ConRon.MainTheorem.main_no_False' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_no_False' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_no_False
 
-/-- info: 'ConRon.MainTheorem.main_compare_json_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_compare_json_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_compare_json_model
 
-/-- info: 'ConRon.MainTheorem.main_oleans' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_oleans' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_oleans
 
-/-- info: 'ConRon.MainTheorem.main_compare_model' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_compare_model' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_compare_model
 
-/-- info: 'ConRon.MainTheorem.main_modular' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_modular' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_modular
 
-/-- info: 'ConRon.MainTheorem.main_modular_one' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_modular_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_modular_one
 
-/-- info: 'ConRon.MainTheorem.main_modular_compare' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_modular_compare' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_modular_compare
 
-/-- info: 'ConRon.MainTheorem.main_modular_compare_one' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_modular_compare_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_modular_compare_one
 
-/-- info: 'ConRon.MainTheorem.main_modular_compare_no_False' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ConRon.Generated.kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.main_modular_compare_no_False' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_modular_compare_no_False
