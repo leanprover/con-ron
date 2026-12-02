@@ -18,8 +18,7 @@ Mathlib, Aeneas, con-leche and every module of ours (~10 GB, a few minutes).
 ## LIVE = the union of
 
 * the **capstone roots** (CAPSTONES below): the binary's two headline
-  theorems and their `_embedded` forms (and, task #171, their forms with
-  con-leche's conclusions), which compose Theorem 2, Theorem 1
+  theorems (and, task #171, their forms with con-leche's conclusions), which compose Theorem 2, Theorem 1
   and con-leche — everything the project exists to prove is in their
   closure;
 * every declaration of a **Test** module (a module whose last component
@@ -109,8 +108,6 @@ SEED_ATTRS = {"command_elab", "term_elab", "tactic", "builtin_command_elab",
 CAPSTONES = [
     "ConRon.MainTheorem.Stages.model_exists",
     "ConRon.MainTheorem.Stages.no_False_declaration",
-    "ConRon.MainTheorem.Stages.model_exists_embedded",
-    "ConRon.MainTheorem.Stages.no_False_declaration_embedded",
     "ConRon.MainTheorem.Stages.no_False_oleans_of",
     "ConRon.MainTheorem.Stages.model_exists_oleans_of",
     "ConRon.MainTheorem.Stages.no_False_oleans",

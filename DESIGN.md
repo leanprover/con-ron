@@ -75660,3 +75660,20 @@ content of the text does not affect the proof.
 * **Left**: `patches/aeneas.patch`'s `toStr` hunk is now unused (no `toStr` in the generated
   code); dropping it changes the shared `_tmp/aeneas-lean-<tag>` build, so it waits for a
   moment no lane is building (or the next toolchain move).
+
+### Task #200 — one lean4export lemma per conclusion: the `_embedded` copies go (2026-12-02, Opus)
+
+Maintainer's request: with task #199 the `_embedded` forms of `MainTheorem/Stages.lean`'s
+lean4export lemmas (`model_exists_embedded`, `no_False_declaration_embedded`) have the same
+census as the general ones, so the pair is duplication.  They existed only to keep the general
+statement free of `PINS_TEXT._native.decide.ax_1`.
+
+* Deleted both, with their census entries.  Their one user, `Conclusions.lean`'s
+  `json_no_False_of_stages`, now does what `json_model_of_stages` and every other mode
+  (oleans, compare, modular) already did: `decode_of_decode_embedded hpins`, then the general
+  lemma.  So every staged lemma takes `decode` of a free text, and the binary's
+  `decode_embedded` reaches it the same way everywhere.
+* Docs: `Stages.lean`'s module note and §4 note, `Conclusions.lean`'s table, `Driver.lean`,
+  `PinsWF.lean`, OVERVIEW §3.  Not touched: `proof/ConRon/Refine/README.md` still describes
+  the `conron.*_embedded` capstones of the old tower (`Refine/Main.lean`, gone since task
+  #97-SWAP); that staleness predates this task.

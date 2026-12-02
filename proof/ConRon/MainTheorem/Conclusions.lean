@@ -9,13 +9,14 @@ con-leche's main theorems (`ConLeche/MainTheorem.lean`) conclude in the vocabula
 specification: `parseChunks [b]`, `IsModel`, `constantsOf`, `Olean.closureConstants`,
 `jsonWithTheoremFalse`.  The staged lemmas (`MainTheorem/Stages.lean` §4) end at the twin's
 denotation instead (`RustDenotes … ∧ Nonempty (Model V env)`).  Each theorem here has the step
-premises of one staged lemma, the pins the binary's embedded ones (the `_embedded` forms),
+premises of one staged lemma, the pins the binary's embedded ones (`decode_embedded`, through
+`decode_of_decode_embedded`),
 and con-leche's conclusion verbatim:
 
 | here | its staged premises | con-leche's conclusion |
 |---|---|---|
-| `json_model_of_stages` | `model_exists_embedded` | `main_json_model` |
-| `json_no_False_of_stages` | `no_False_declaration_embedded` | `main_no_False` |
+| `json_model_of_stages` | `model_exists` | `main_json_model` |
+| `json_no_False_of_stages` | `no_False_declaration` | `main_no_False` |
 | `compare_json_model_of_stages` | `model_exists_compare` | `main_compare_json_model` |
 | `oleans_model_of_stages` | `model_exists_oleans` | `main_oleans` |
 | `compare_model_of_stages` | `model_exists_oleans_compare` | `main_compare_model` |
@@ -50,8 +51,8 @@ set_option autoImplicit false
 universe w
 
 /-- con-leche: ConLeche/MainTheorem.lean:47 main_json_model — **an accepted file's records have
-a model**, con-leche's conclusion at the binary's calls on `-- <file>` (`model_exists_embedded`'s
-premises): the chunks the reader handed out, put together, are the file's bytes `b`
+a model**, con-leche's conclusion at the binary's calls on `-- <file>` (`model_exists`'s
+premises, at the embedded pins): the chunks the reader handed out, put together, are the file's bytes `b`
 (`hb`), and `b` parses (`parseChunks [b]`) to records that have a model in every set theory.
 
 `rust_stages` (Theorem 2), `stages_isModel` (Theorem 1 + `model_exists`'s proof at the pure
@@ -97,7 +98,8 @@ theorem json_model_of_stages (V : Type w) [ConLeche.SetTheory V]
 theorem of type `False`**: the binary's calls on `-- <file>` cannot all succeed on chunks that
 put together are a `jsonWithTheoremFalse` file `b`.
 
-`no_False_declaration_embedded` at the chunks, the file's shape read through `concatBytes`. -/
+`no_False_declaration` at the chunks and the embedded pins, the file's shape read through
+`concatBytes`. -/
 theorem json_no_False_of_stages (V : Type w) [ConLeche.SetTheory V]
     {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {b : ByteArray} (hb : concatBytes (absChunks chunks) = b) (hF : jsonWithTheoremFalse [b])
@@ -131,7 +133,8 @@ theorem json_no_False_of_stages (V : Type w) [ConLeche.SetTheory V]
     rw [hb]
     rw [e] at hF
     exact hF
-  exact no_False_declaration_embedded V hfalse h1 h2 hreads h3 h4 hpins h5 h6 h7 h8
+  obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
+  exact no_False_declaration V hfalse h1 h2 hreads h3 h4 hdec h5 h6 h7 h8
 
 /-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **an accepted comparison's
 challenge file has a model**, con-leche's conclusion at the binary's calls on `--compare -- C S`

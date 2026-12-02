@@ -89,9 +89,9 @@ they assume is exactly:
   one snapshot `F`.
 
 `hpins` is the premise for the binary's pin step: the pin list is what the verified
-decoder read, at any text (as con-leche's theorems hold at every pin list);
-`model_exists_embedded` / `no_False_declaration_embedded` fix the text to the embedded
-`PINS_TEXT`.
+decoder read, at any text (as con-leche's theorems hold at every pin list).  The binary's
+own call, `decode_embedded`, is `decode` of the embedded `PINS_TEXT`, an opaque constant of the
+model (task #199); `decode_of_decode_embedded` turns it into this premise.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -540,12 +540,11 @@ prefix (`Bridge/Checker/Pooled.lean`'s `pooled_fold`).
 The lemmas hold at every chunk source whose reads are `chunks`, and every pin text `hpins`
 decodes, as con-leche's theorems hold at every pin list.
 
-`hpins` is stated about `decode` of a free text, and `model_exists_embedded` /
-`no_False_declaration_embedded` are the lemmas with `decode_embedded` itself in the premise.
-Both have the same census: the embedded constant `PINS_TEXT` is opaque in the model (task #199,
-`Generated/FunsExternal.lean`), so naming it costs nothing.  Until task #199 it was a
-transparent `&str` constant whose `toStr` bound cost the census
-`kernel.pins_text.PINS_TEXT._native.decide.ax_1` (AENEAS_FINDINGS.md §3.8).
+`hpins` is stated about `decode` of a free text; the main theorems reach it from the binary's
+`decode_embedded` by `decode_of_decode_embedded`.  Until task #199 the embedded constant was a
+transparent `&str` whose `toStr` bound cost any statement naming it
+`kernel.pins_text.PINS_TEXT._native.decide.ax_1` (AENEAS_FINDINGS.md §3.8), so each lean4export
+lemma also had an `_embedded` copy; task #200 removed them.
 
 **`--olean`.**  `no_False_oleans` and `model_exists_oleans` take the same calls with the
 stream's replaced, as `check_main::check_oleans` makes them (`MainTheorem/Oleans.lean`'s
@@ -662,69 +661,6 @@ theorem no_False_declaration (V : Type w) [ConLeche.SetTheory V]
       (poolAccepts_intro h6 h7 h8)
   exact ConRon.Bridge.stages_no_False V hk hind (pins := ConRon.Refine.absPins pins) hfalse
     hA hB hC hD hE hF
-
-/-- `model_exists` with the pin premise the driver's own call,
-`pins_decode::decode_embedded()` (`check_main::embedded_pins`).  Same census (§4's note). -/
-theorem model_exists_embedded (V : Type w) [ConLeche.SetTheory V]
-    {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
-    (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-    {pre : frontend.prepare.PreludeIx}
-    (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-    {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
-    {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
-    (hreads : ReadsAs sinst src chunks.val)
-    {r : frontend.export_c.ParseResultD}
-    (h3 : frontend.export_c.parse_source sinst emptyTier st2 src = ok (.Ok r, st3, src'))
-    {prepared : frontend.prepare.Prepared}
-    (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
-    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-    (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
-    {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-    {maxNatSize : ron.nat.Nat}
-    (h5 : arena.checker.intern_all_pins emptyTier st4 pins maxNatSize = ok (.Ok ipins, st5))
-    {ix : arena.stream_index.IStreamIndex}
-    (h6 : (do
-        let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-    {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-    (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-    (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
-      (jobStep tier .Verified ipins prepared.decls)) :
-    ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
-  have ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  model_exists V h1 h2 hreads h3 h4 hdec h5 h6 h7 h8
-
-/-- `no_False_declaration` with the pin premise the driver's own call,
-`pins_decode::decode_embedded()` (`check_main::embedded_pins`).  Same census (§4's note). -/
-theorem no_False_declaration_embedded (V : Type w) [ConLeche.SetTheory V]
-    {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
-    (hfalse : ConLeche.jsonWithTheoremFalse (absChunks chunks))
-    {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
-    (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-    {pre : frontend.prepare.PreludeIx}
-    (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-    {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
-    (hreads : ReadsAs sinst src chunks.val)
-    {r : frontend.export_c.ParseResultD}
-    (h3 : frontend.export_c.parse_source sinst emptyTier st2 src = ok (.Ok r, st3, src'))
-    {prepared : frontend.prepare.Prepared}
-    (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
-    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-    (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
-    {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-    {maxNatSize : ron.nat.Nat}
-    (h5 : arena.checker.intern_all_pins emptyTier st4 pins maxNatSize = ok (.Ok ipins, st5))
-    {ix : arena.stream_index.IStreamIndex}
-    (h6 : (do
-        let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-    {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-    (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-    (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
-      (jobStep tier .Verified ipins prepared.decls)) :
-    False :=
-  have ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  no_False_declaration V hfalse h1 h2 hreads h3 h4 hdec h5 h6 h7 h8
 
 /-- con-leche: ConLeche/MainTheorem.lean:166 main_oleans_no_False — **A CLOSURE THAT HOLDS A
 THEOREM OF TYPE `False` IS REJECTED BY THE RUST CHECKER'S `--olean`**: on a snapshot `F` of the
@@ -2416,12 +2352,6 @@ them. -/
 
 /-- info: 'ConRon.MainTheorem.Stages.no_False_declaration' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms no_False_declaration
-
-/-- info: 'ConRon.MainTheorem.Stages.model_exists_embedded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms model_exists_embedded
-
-/-- info: 'ConRon.MainTheorem.Stages.no_False_declaration_embedded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms no_False_declaration_embedded
 
 /-- info: 'ConRon.MainTheorem.Stages.no_False_oleans_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms no_False_oleans_of

@@ -22,7 +22,7 @@ each of the eight pinned expressions and each of the eight certificate lists,
 `StrWF` for the toolchain string — is what makes `expr::beq` exact on a pin
 (two pin lists can abstract to `natOpPinSets` with one carrying a stored hash
 word the smart constructors would never have written).  It was the last
-hypothesis the `conron.*_embedded` corollaries carried.
+hypothesis the embedded-pins capstones carried.
 
 It is discharged here, and the argument is the one DESIGN.md §3.5 fixed at task
 #5: **the `*WF` predicates are inductives whose constructors are the port's own
@@ -39,8 +39,8 @@ two counted lists (`level_list`, `expr_list`) collecting them.
     decode t = ok (.Ok v) → CheckerPins.PinsWF v
 
 for **every** byte slice, so nothing here is evaluated and the census is
-con-leche's own three axioms, and so is the embedded corollaries' (the embedded
-text is opaque since task #199).
+con-leche's own three axioms.  The main theorems use it at the embedded text,
+an opaque constant of the model since task #199.
 
 Two leaves are not table entries and are proved on their own:
 
@@ -1811,8 +1811,8 @@ private theorem run_records_wf {t : Slice Std.U8} :
 /-! ## The product
 
 `decode_wf` holds for **every** byte slice, so nothing here is evaluated: the
-`conron.*_embedded` capstones get their `PinsWF pins` from the same theorem
-that any other input would get it from. -/
+main theorems get their `PinsWF pins` at the embedded text from the same
+theorem that any other input would get it from. -/
 
 /-- **The product.**  Whatever `kernel::pins_decode` decodes, every node of it
 was built by the port's own smart constructors. -/
@@ -1831,10 +1831,10 @@ theorem decode_wf {t : Slice Std.U8} {v : alloc.vec.Vec nat_op_pins.NatOpPinSet}
 
 `decode_wf` is the file's product and it is proved for every byte slice, so
 its census is con-leche's own three and nothing else — in particular nothing
-native.  `decode_embedded_wf` names the embedded constant, and since
-**task #199** that costs nothing: `PINS_TEXT` is an opaque constant of the model,
-where Aeneas's `toStr` used to spend `pins_text.PINS_TEXT._native.decide.ax_1` on
-its definition (`AENEAS_FINDINGS.md` §3.8).  (Task #74 had already removed task
+native.  Applying it at the embedded constant costs nothing either since
+**task #199**: `PINS_TEXT` is an opaque constant of the model, where Aeneas's
+`toStr` used to spend `pins_text.PINS_TEXT._native.decide.ax_1` on its
+definition (`AENEAS_FINDINGS.md` §3.8).  (Task #74 had already removed task
 #64's other entry, `pins_closed`'s sealed computation.) -/
 
 /-- info: 'ConRon.Refine.PinsWF.decode_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
