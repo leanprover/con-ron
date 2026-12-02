@@ -639,6 +639,10 @@ theorem blockCounts_spec (nPd k nC nR : Nat) (cvT : IConstantVal) (cvTP : Consta
        exact ⟨p1, rfl⟩
      · dsimp only at hz2
        simp only [blockCountsTail]
+       replace hz2 := AM.bind_ok hz2
+       obtain ⟨ck, s3, k3, hz2⟩ := hz2
+       obtain ⟨hs3, rfl⟩ := addWord_run k3
+       subst hs3
        split at hz2
        · rename_i hc; obtain ⟨rfl, rfl⟩ := AM.pure_ok hz2
          exact ⟨p1, by simp [hc, Except.toOption]⟩
@@ -648,10 +652,22 @@ theorem blockCounts_spec (nPd k nC nR : Nat) (cvT : IConstantVal) (cvTP : Consta
            exact ⟨p1, by simp [hc, hc2, Except.toOption]⟩
          · rename_i hc2
            split at hz2
+           · rename_i hc3
+             replace hz2 := AM.bind_ok hz2
+             obtain ⟨a1, s4, k4, hz2⟩ := hz2
+             obtain ⟨hs4, rfl⟩ := addWord_run k4
+             subst hs4
+             replace hz2 := AM.bind_ok hz2
+             obtain ⟨a2, s5, k5, hz2⟩ := hz2
+             obtain ⟨hs5, rfl⟩ := addWord_run k5
+             subst hs5
+             split at hz2
+             · rename_i hc4; obtain ⟨rfl, rfl⟩ := AM.pure_ok hz2
+               exact ⟨p1, by simp [hc, hc2, hc3, hc4, Except.toOption]⟩
+             · rename_i hc4; obtain ⟨rfl, rfl⟩ := AM.pure_ok hz2
+               exact ⟨p1, by simp [hc, hc2, hc3, hc4, Except.toOption]⟩
            · rename_i hc3; obtain ⟨rfl, rfl⟩ := AM.pure_ok hz2
-             exact ⟨p1, by simp only [hc, hc2, hc3]; simp_all [Except.toOption]⟩
-           · rename_i hc3; obtain ⟨rfl, rfl⟩ := AM.pure_ok hz2
-             exact ⟨p1, by simp only [hc, hc2, hc3]; simp_all [Except.toOption]⟩)
+             exact ⟨p1, by simp [hc, hc2, hc3, Except.toOption]⟩)
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:301-308 ctorMember?
 The member a constructor belongs to: `stripPis`, `getAppFn`, then

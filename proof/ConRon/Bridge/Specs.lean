@@ -229,15 +229,6 @@ nothing about (`⊤`). -/
     ⦃fun r s' => s' = s₀ ∧ r = a + b; ⊤⦄ := by
   vcgen [addWord] with finish
 
-/-- con-leche: none — **`addWord`, as a run** (task #198): it moves nothing
-and, where it answers at all, answers con-leche's `Nat` sum. -/
-theorem addWord_run {a b r : Nat} {s s' : AState}
-    (hrun : addWord a b s = .ok (r, s')) : s' = s ∧ r = a + b := by
-  unfold addWord at hrun
-  split at hrun
-  · cases hrun
-  · cases hrun; exact ⟨rfl, rfl⟩
-
 /-- con-leche: none — **`view`, as a run**: it moves nothing and answers the
 store's own decoding.  The first line of every walk of this tier. -/
 theorem view_run {s s' : AState} {h : EIdx} {v : ENodeView}

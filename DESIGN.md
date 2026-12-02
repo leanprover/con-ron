@@ -1033,6 +1033,10 @@ differential gates measure:
 * `checkDecl`'s `.indDecl` arm before its routes landed, and any family not
   yet ported: a decline, never a silent accept (the declared parameter count
   is still checked first, so a wrong `nparams` is a *rejection*).
+* A `Nat` sum of a bound variable index or of declared counts that does not
+  fit a `u64` (`core_types::add_word` / `Arena.addWord`, task #198): a
+  `Native` decline at the eight sites listed there, where an unchecked `+`
+  used to panic.
 
 **Ruling of 2026-09-13 (maintainer): full-outcome simulation, partial only
 in the Rust-only errors.**  Task #65's "an attempt's error is the verdict"
@@ -75561,3 +75565,53 @@ call `apply_line`, whose totality is the record assembly's and the store's (`exp
 interning, the handle tables' `Native` capacity errors), not the scanner's.  The next step is
 triples for `feed_chunk_loop`/`chunk_step`/`chunk_finish` over a totality of `apply_line`
 that allows a `Native` result (con-ron may decline at a resource limit).
+
+### Task #198 — counts and bound variable indices past `u64::MAX` decline instead of panicking (issue #4) (2026-12-02, Opus)
+
+Maintainer's request: address leanprover/con-ron#4.  A fuzzer found eight `u64` additions that
+a stream can drive past `u64::MAX` (a `bvar` index, or declared counts such as `numFields`,
+`numIndices`, `numMotives`), each an overflow panic: exit 3 and "a worker failed [at inductive
+Eq, fold position 0]".  con-leche adds the same values in `Nat` and gives a verdict.  Sound
+before and after (an Aeneas `fail` claims nothing), but a panic is the wrong outcome: the cause
+is known and is exactly what `Native` is for.
+
+* **One helper, one twin, one lemma.**  `kernel::core_types::add_word(a, b) -> Result<u64,
+  CheckError>` is `checked_add`, `Err(Native("a count or bound variable index does not fit a
+  64-bit word"))` past a word; its twin `Arena.addWord` (`Arena/Monad.lean`) throws `.native`
+  under the same test `2 ^ 64 ≤ a + b`.  Theorem 2: `add_word_eq` (`Refine2/Shape.lean`),
+  `@[lockstep] add_word_ls` (`Tactic/Prims.lean`, the `LSR` pairing), `add_word_re`
+  (`Checker/Shape.lean`, the frontend's `SimRE` form).  Theorem 1: `@[spec] addWord_spec` and
+  `addWord_run` (`Bridge/Specs.lean`).
+* **The eight sites**, Rust and twin in step: `bvar_bound_go`'s `i + 1` and
+  `lift_loose_bvars_go`'s `i + amount` (`arena/expr_ops.rs`); `check_one_ctor`'s `n_pd +
+  num_fields`, `check_rec_indices`'s `n_pd + num_indices` and `ind_block_recs`'s two recursor
+  sums (`frontend/export_c.rs`, now one chain `((p + mot) + min) + idx`); `block_counts_rec`'s
+  `n_c + k` and `n_pd + n_r + n_c` (`arena/inductives/block_shape.rs`); `class_read_rec_cls`'s
+  `m_i + 1`; `iota_frame`'s `sub_nat(m_i, r_p) + 1`.  `block_counts_rec` now returns
+  `Result<Result<…>, CheckError>`: its own `Result` is the counts' verdict (the cited
+  `Except`), so the decline is the outer error, and its one caller drops its `Ok(…)` wrapper.
+  The 3-term sum is still only computed under `k < n_r` (the `&&`), in both programs.
+* **Proofs.**  The arena sites' lockstep proofs (`Refine2/ExprOps/Mut.lean`,
+  `Refine2/Inductives/{BlockShape,ClassRead,IotaRead}.lean`) went through unchanged: `lockstep`
+  picks up `add_word_ls`.  The frontend's hand-written `SimLV`/`SimLR` proofs
+  (`Refine2/Frontend/ExportCInd.lean`) step through `add_word` with `SimLV.bind_re` (moved up
+  the file, ahead of its new first use) and a new `SimLR.bind_re`; the transcriptions
+  `checkOneCtorD`, `orderCtorStepD`, `recIndexStepD` (`SpecInd.lean`) and `indBlockOf`
+  (`Spec.lean`) follow the twin.  Theorem 1: `bvarBoundGo_spec` needed only `addWord_spec`;
+  `Bridge/Frontend/Lines.lean`'s `validateIndD`/`installIndD` walks take one `addWord_run` step
+  per sum.
+* **The panic's location.**  `ParallelError::Panicked` has no job, and `pool_verdict` gave it
+  position 0, which the failure line labelled with record 0's declaration (`Eq` in the
+  reporter's streams).  It is now `driver::NO_POSITION` (`u64::MAX`), printed as no location
+  ("check phase: a worker panicked"), and the heartbeat's `check failed` line drops the
+  position too.
+* **Tests.**  The reporter's ten streams are `crates/con-ron/tests/fixtures/word_overflow/`;
+  `tests/word_overflow.rs` runs each in `--verified` and `--trusted` and asserts exit 2, the
+  `Native` message and no panic.  `pool::tests::a_panic_has_no_position` pins the location fix.
+* **Left: the unreached unchecked sums.**  An audit of the core for `+` on stream-derived
+  counts found seven more that the fuzzer did not reach: `stream_recs.rs:602`'s `rc.m_i + 1`
+  and `arena/core.rs`'s `m_i + 1` (`:7060`, `:7443`, `:7694`), `num_params + num_fields`
+  (`:7220`, `:7253`) and `num_params + idx` (`:8865`).  They act on recursors and constructors
+  that the installer has already read through the checked sites above, so they are probably
+  shielded, but that is not proved; each would still be a panic (exit 3, never a verdict), and
+  each converts the same way, one `add_word` and its twin `addWord`.
