@@ -190,7 +190,11 @@ pub fn iota_frame(
         Err(e) => Err(e),
         Ok(None) => Ok(None),
         Ok(Some((pre, rest))) => {
-            match expr_ops::strip_pis(pers, st, crate::kernel::expr_ops::sub_nat(m_i, r_p) + 1, &rest) {
+            let n1 = match crate::kernel::core_types::add_word(crate::kernel::expr_ops::sub_nat(m_i, r_p), 1) {
+                Err(e) => return Err(e),
+                Ok(v) => v,
+            };
+            match expr_ops::strip_pis(pers, st, n1, &rest) {
                 Err(e) => Err(e),
                 Ok(None) => Ok(None),
                 Ok(Some((doms, body))) => {

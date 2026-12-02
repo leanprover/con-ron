@@ -273,9 +273,13 @@ def blockCounts (nPd k nC nR : Nat) (cvT : IConstantVal) (r : Option (Nat × Nat
     match r with
     | none => pure (.error (.invalid "no recursor of the block eliminates the inductive type"))
     | some (mI, rP) =>
-      if rP < nC + k || mI < rP then pure (.error recCountsError)
-      else if rP - (nC + k) == nPd then pure (.ok (nPd, mI - rP))
-      else if k < nR && nPd + nR + nC ≤ rP then pure (.ok (nPd, mI - rP))
+      let ck ← addWord nC k
+      if rP < ck || mI < rP then pure (.error recCountsError)
+      else if rP - ck == nPd then pure (.ok (nPd, mI - rP))
+      else if k < nR then
+        let s ← addWord (← addWord nPd nR) nC
+        if s ≤ rP then pure (.ok (nPd, mI - rP))
+        else pure (.error recCountsError)
       else pure (.error recCountsError)
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:305-312 ctorMember?

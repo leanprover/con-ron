@@ -1060,7 +1060,7 @@ inductive kernel.prop_when.PropWhen where
 | IfAllZero : alloc.vec.Vec kernel.name.Name → kernel.prop_when.PropWhen
 
 /-- [con_ron_core::arena::inductives::iota_read::IIotaParts]
-    Source: 'crates/con-ron-core/src/arena/inductives/iota_read.rs', lines 366:0-371:1
+    Source: 'crates/con-ron-core/src/arena/inductives/iota_read.rs', lines 370:0-375:1
     Visibility: public -/
 structure arena.inductives.iota_read.IIotaParts where
   field_doms : alloc.vec.Vec arena.handle.EIdx
@@ -1069,7 +1069,7 @@ structure arena.inductives.iota_read.IIotaParts where
   params : alloc.vec.Vec arena.handle.EIdx
 
 /-- [con_ron_core::arena::inductives::iota_read::IotaRec]
-    Source: 'crates/con-ron-core/src/arena/inductives/iota_read.rs', lines 278:0-283:1
+    Source: 'crates/con-ron-core/src/arena/inductives/iota_read.rs', lines 282:0-287:1
     Visibility: public -/
 structure arena.inductives.iota_read.IotaRec where
   pre : alloc.vec.Vec arena.handle.EIdx
@@ -2490,7 +2490,7 @@ inductive frontend.export_c.LineErr where
 | Verdict : frontend.types.RecordVerdict → frontend.export_c.LineErr
 
 /-- [con_ron_core::frontend::export_c::ParseResultD]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2159:0-2162:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2174:0-2177:1
     Visibility: public -/
 structure frontend.export_c.ParseResultD where
   decls : alloc.vec.Vec arena.env.IDeclaration
@@ -2502,7 +2502,7 @@ structure frontend.export_c.ParseResultD where
 def frontend.nat_op_ground.DeclUsedConsts := Unit
 
 /-- Trait declaration: [con_ron_core::frontend::export_c::ChunkSource]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2427:0-2434:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2442:0-2449:1
     Visibility: public -/
 structure frontend.export_c.ChunkSource (Self : Type _) where
   next_chunk : Self → Result ((alloc.vec.Vec Std.U8) × Self)

@@ -477,7 +477,11 @@ pub fn class_read_rec_cls(
         Ok(Some(out))
     } else {
         let ty: EIdx = recs[i].cv_r.ty.dup2();
-        match crate::arena::core::open_pis_at_fvars_f(pers, st, recs[i].m_i + 1, &ty, 0) {
+        let m1 = match crate::kernel::core_types::add_word(recs[i].m_i, 1) {
+            Err(e) => return Err(e),
+            Ok(v) => v,
+        };
+        match crate::arena::core::open_pis_at_fvars_f(pers, st, m1, &ty, 0) {
             Err(e) => Err(e),
             Ok(None) => Ok(None),
             Ok(Some((_, concl))) => match fvar_head(pers, st, &concl) {

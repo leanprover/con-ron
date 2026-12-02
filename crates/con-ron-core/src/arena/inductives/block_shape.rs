@@ -36,7 +36,7 @@ use crate::arena::expr_ops;
 use crate::arena::handle::{EIdx, LIdx, LsIdx, NIdx, ETAG_CONST, ETAG_FORALL_E};
 use crate::arena::monad::{fail_dangling_e, intern_n_node, view, view_bind, view_const, AState};
 use crate::arena::store::{ENodeView, NNodeView, PersTier};
-use crate::kernel::core_types::{code_points, CheckError};
+use crate::kernel::core_types::{add_word, code_points, CheckError};
 use crate::kernel::expr_ops::sub_nat;
 use crate::ron::hashmap::{Dup, Eq2};
 
@@ -570,7 +570,7 @@ pub fn block_counts(
                     Ok(Err(CheckError::Invalid(code_points(&M_PARAMS_EXCEED))))
                 }
             }
-            Ok(_) => Ok(block_counts_rec(n_pd, k, n_c, n_r, r)),
+            Ok(_) => block_counts_rec(n_pd, k, n_c, n_r, r),
         },
     }
 }
@@ -579,18 +579,40 @@ pub fn block_counts(
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:256-279 blockCounts` — the
 /// def-headed former's arm: the counts off the recursor's sums, or the reason
 /// they cannot be read.
-pub fn block_counts_rec(n_pd: u64, k: u64, n_c: u64, n_r: u64, r: Option<(u64, u64)>) -> Result<(u64, u64), CheckError> {
+pub fn block_counts_rec(
+    n_pd: u64,
+    k: u64,
+    n_c: u64,
+    n_r: u64,
+    r: Option<(u64, u64)>,
+) -> Result<Result<(u64, u64), CheckError>, CheckError> {
     match r {
-        None => Err(CheckError::Invalid(code_points(&M_NO_REC_ELIM))),
+        None => Ok(Err(CheckError::Invalid(code_points(&M_NO_REC_ELIM)))),
         Some((m_i, r_p)) => {
-            if r_p < n_c + k || m_i < r_p {
-                Err(rec_counts_error())
-            } else if sub_nat(r_p, n_c + k) == n_pd {
-                Ok((n_pd, sub_nat(m_i, r_p)))
-            } else if k < n_r && n_pd + n_r + n_c <= r_p {
-                Ok((n_pd, sub_nat(m_i, r_p)))
+            let ck = match add_word(n_c, k) {
+                Err(e) => return Err(e),
+                Ok(v) => v,
+            };
+            if r_p < ck || m_i < r_p {
+                Ok(Err(rec_counts_error()))
+            } else if sub_nat(r_p, ck) == n_pd {
+                Ok(Ok((n_pd, sub_nat(m_i, r_p))))
+            } else if k < n_r {
+                let s1 = match add_word(n_pd, n_r) {
+                    Err(e) => return Err(e),
+                    Ok(v) => v,
+                };
+                let s = match add_word(s1, n_c) {
+                    Err(e) => return Err(e),
+                    Ok(v) => v,
+                };
+                if s <= r_p {
+                    Ok(Ok((n_pd, sub_nat(m_i, r_p))))
+                } else {
+                    Ok(Err(rec_counts_error()))
+                }
             } else {
-                Err(rec_counts_error())
+                Ok(Err(rec_counts_error()))
             }
         }
     }

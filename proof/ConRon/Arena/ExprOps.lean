@@ -692,7 +692,7 @@ def liftLooseBVarsGo (amount : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
       pure h
     else
     match ← view h with
-    | .bvar i => if i ≥ c then internE (.bvar (i + amount)) else pure h
+    | .bvar i => if i ≥ c then (do internE (.bvar (← addWord i amount))) else pure h
     | .fvar _ _ => pure h
     | .sort _ => pure h
     | .const _ _ => pure h
@@ -792,7 +792,7 @@ theorem liftLooseBVarsGo_succ (amount fuel : Nat) (h : EIdx) (c : Nat) :
         pure h
       else
       match ← view h with
-      | .bvar i => if i ≥ c then internE (.bvar (i + amount)) else pure h
+      | .bvar i => if i ≥ c then (do internE (.bvar (← addWord i amount))) else pure h
       | .fvar _ _ => pure h
       | .sort _ => pure h
       | .const _ _ => pure h
@@ -1441,7 +1441,7 @@ def bvarBoundGo (fuel : Nat) (h : EIdx) : AM Nat :=
     | none => do
       let r ← (do
         match ← view h with
-        | .bvar i => pure (i + 1)
+        | .bvar i => addWord i 1
         | .fvar _ _ | .sort _ | .const _ _ | .lit _ => pure 0
         | .app f a => bvarBoundArmApp fuel f a
         | .lam ty body | .forallE ty body => bvarBoundArmBind fuel ty body
@@ -1492,7 +1492,7 @@ theorem bvarBoundGo_succ (fuel : Nat) (h : EIdx) :
       | none => do
         let r ← (do
           match ← view h with
-          | .bvar i => pure (i + 1)
+          | .bvar i => addWord i 1
           | .fvar _ _ | .sort _ | .const _ _ | .lit _ => pure 0
           | .app f a => bvarBoundArmApp fuel f a
           | .lam ty body | .forallE ty body => bvarBoundArmBind fuel ty body

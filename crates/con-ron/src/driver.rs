@@ -336,18 +336,24 @@ pub trait PhaseObserver {
     fn check_done(&mut self, _m: usize, _failure: Option<u64>) {}
 }
 
+/// con-leche: none — the port's pool can fail with no job to blame
+/// The fold position of a failure that has none: a worker that panicked.
+pub const NO_POSITION: u64 = u64::MAX;
+
 /// con-leche: ConLeche/Driver/CheckPool.lean:154-157 collect
 /// The check phase's answer as a verdict: `parallel_all`'s first failing job,
 /// whose error carries its fold position, and the pool's own failures (a
 /// missing result, a panicked worker) as internal errors — exit 3, never a
-/// verdict on the input.
+/// verdict on the input.  A panicked worker's job is not known (the pool only
+/// sees the thread die), so its position is [`NO_POSITION`], which the
+/// failure line prints as no location rather than as job 0's declaration.
 pub fn pool_verdict(r: Result<(), ParallelError<(CheckError, u64)>>) -> Result<(), (CheckError, u64)> {
     let internal = |msg: String| con_ron_core::kernel::core_types::internal(msg.chars().map(|c| c as u32).collect());
     match r {
         Ok(()) => Ok(()),
         Err(ParallelError::Step(_, e)) => Err(e),
         Err(ParallelError::Missing(k)) => Err((internal(format!("check phase: no result for job {}", k)), k as u64)),
-        Err(ParallelError::Panicked) => Err((internal("check phase: a worker failed".to_string()), 0)),
+        Err(ParallelError::Panicked) => Err((internal("check phase: a worker panicked".to_string()), NO_POSITION)),
     }
 }
 
@@ -528,6 +534,11 @@ impl PhaseObserver for Heartbeat {
     fn check_done(&mut self, m: usize, failure: Option<u64>) {
         let now = self.now();
         match failure {
+            Some(NO_POSITION) => self.beat(&format!(
+                "check failed t={}s (check {}s)",
+                ms_secs(now),
+                ms_secs(now - self.t_parse)
+            )),
             Some(pos) => self.beat(&format!(
                 "check failed at fold position {} t={}s (check {}s)",
                 pos,
@@ -596,6 +607,7 @@ pub fn verdict_failure(
 ) -> u8 {
     let code = exit_code(e);
     let loc = match ds.get(i as usize) {
+        None if i == NO_POSITION => String::new(),
         None => format!(" [at fold position {}]", i),
         Some(d) => format!(" [at {}, fold position {}]", decl_label(pers, ar, d), i),
     };

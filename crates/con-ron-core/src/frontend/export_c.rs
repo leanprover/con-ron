@@ -1356,7 +1356,11 @@ pub fn check_one_ctor(
         Err(e) => return Err(e),
         Ok(v) => v,
     };
-    if n_pd + c.num_fields != b {
+    let nf = match core_types::add_word(n_pd, c.num_fields) {
+        Err(e) => return fail(e),
+        Ok(v) => v,
+    };
+    if nf != b {
         let ns = match show_name(pers, ar, n) {
             Err(e) => return Err(e),
             Ok(v) => v,
@@ -1580,7 +1584,11 @@ pub fn check_rec_indices(
                 Err(e) => return fail(e),
                 Ok(None) => {}
                 Ok(Some(k)) => {
-                    if n_pd + num_indices != k {
+                    let ni = match core_types::add_word(n_pd, num_indices) {
+                        Err(e) => return fail(e),
+                        Ok(v) => v,
+                    };
+                    if ni != k {
                         let rs = match show_name(pers, ar, rn) {
                             Err(e) => return Err(e),
                             Ok(v) => v,
@@ -1869,16 +1877,23 @@ pub fn ind_block_recs(
             Err(e) => return Err(e),
             Ok(v) => v,
         };
-        match parse_cv_d(st, &r.cv) {
+        let cv = match parse_cv_d(st, &r.cv) {
             Err(e) => return Err(e),
-            Ok(cv) => out.push(IConstantInfo::RecInfo(
-                cv,
-                r.num_params + r.num_motives + r.num_minors + r.num_indices,
-                r.num_params + r.num_motives + r.num_minors,
-                r.k,
-                rules,
-            )),
-        }
+            Ok(v) => v,
+        };
+        let s2 = match core_types::add_word(r.num_params, r.num_motives) {
+            Err(e) => return fail(e),
+            Ok(v) => v,
+        };
+        let s3 = match core_types::add_word(s2, r.num_minors) {
+            Err(e) => return fail(e),
+            Ok(v) => v,
+        };
+        let s4 = match core_types::add_word(s3, r.num_indices) {
+            Err(e) => return fail(e),
+            Ok(v) => v,
+        };
+        out.push(IConstantInfo::RecInfo(cv, s4, s3, r.k, rules));
         i += 1;
     }
     Ok(out)
