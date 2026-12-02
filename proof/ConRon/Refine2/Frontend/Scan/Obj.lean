@@ -73,7 +73,7 @@ the `Refine/IndSpec.lean` style, not a `sorry`.
 `ConRon.Refine2.Frontend`, the `#guard_msgs` strings re-spelled, nothing else).
 -/
 import ConRon.Refine.Fixpoint
-import ConRon.Refine2.Frontend.Scan.Kit
+import ConRon.Refine2.Frontend.Scan.Str
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated ConRon.Generated.kernel
@@ -99,35 +99,31 @@ private theorem err_val {T : Type} {offset : Std.Usize}
 theorem usize_ext {i j : Std.Usize} (h : i.val = j.val) : i = j :=
   Std.UScalar.eq_of_val_eq h
 
-/-- `absPos` of the zero position is `0`, which is con-leche's "no such
-position" sentinel. -/
-@[simp] theorem absPos_zero : absPos 0#usize = 0 := by
-  apply USize.toNat_inj.mp; simp
+-- `absPos` of the zero position is `0`, which is con-leche's "no such
+-- position" sentinel (`absPos_zero`, `Scan/Str.lean`).
+attribute [simp] absPos_zero
 
-/-! ## `num_end`'s digit run
+/-! ## `num_end`'s number
 
 `ScanKit` owns the scalar readers now, including `read_nat_at_refines` with the
 **side condition** this file's first draft discovered it needs: con-leche's
 `readNatAt` falls back to `readNat`, which runs to the end of the *digit run*
 rather than to `e`, so "the port's `read_nat_at b i e` is `readNatAt b i e`" is
 false for an `e` inside a run (a 22-digit run and `e = i + 19` make the two
-sides differ).  Every caller has the condition; the one line below is how the
-object loops get it out of `num_end`. -/
+sides differ).  The condition is that `num_end` delimited `[i, e)` and moved;
+the one line below is how the object loops get it, with the progress fact. -/
 
 /-- A `lift`ed pure step is an equation on its value. -/
 private theorem lift_val {α : Type} {x y : α} (h : lift x = ok y) : x = y := by
   simpa only [lift, Result.ok.injEq] using h
 
-/-- The digit run `num_end` accepted really starts at `i` **and moves forward**
--- `ScanKit`'s `num_end_run` and `skip_digits_ge` together, which is the shape
-every `Nat`-valued slot wants. -/
+/-- The number `num_end` accepted is `read_nat_at_refines`' side condition
+**and moves forward** -- `ScanKit`'s `num_end_gt`, which is the shape every
+`Nat`-valued slot wants. -/
 private theorem kit_num_end_run {b : Slice Std.U8} {i e : Std.Usize}
     (h : frontend.scan_scanner.num_end b i = ok e) (hne : e ≠ i) :
-    frontend.scan_scanner.skip_digits b i = ok e ∧ i.val < e.val := by
-  have hs := num_end_run h hne
-  have hge := skip_digits_ge hs
-  have hne' : i.val ≠ e.val := fun hc => hne (usize_ext hc.symm)
-  exact ⟨hs, by omega⟩
+    (frontend.scan_scanner.num_end b i = ok e ∧ ¬ e = i) ∧ i.val < e.val :=
+  ⟨⟨h, hne⟩, num_end_gt h hne⟩
 
 /-! ## The shared object-member step
 
@@ -172,24 +168,6 @@ private theorem uget_val (b : Slice Std.U8) (i : Std.Usize)
   rw [absBytes_uget b (absPos i) (usizeInBounds _ _ h) (by simpa using hi)]
   simp
 
-/-- The port's `usize` subtraction, abstracted: a difference the port returned
-`ok` for did not underflow, so con-leche's machine word did not wrap. -/
-theorem absPos_sub {x y z : Std.Usize} (h : x - y = ok z) :
-    absPos z = absPos x - absPos y := by
-  have h2 := UScalar.sub_equiv x y
-  rw [h] at h2
-  simp at h2
-  have hy : y.val ≤ x.val := by scalar_tac
-  have hz : z.val = x.val - y.val := by scalar_tac
-  have hx : x.val < USize.size := usize_val_lt_size x
-  have hsz : USize.size = 2 ^ System.Platform.numBits := rfl
-  apply USize.toNat_inj.mp
-  rw [USize.toNat_sub]
-  simp only [absPos_toNat, hz]
-  have hstep : 2 ^ System.Platform.numBits - y.val + x.val
-      = (x.val - y.val) + 2 ^ System.Platform.numBits := by omega
-  rw [hstep, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-
 /-- **con-leche's inlined member skeleton**, with the record-specific closing
 arm `CL` and key dispatch `DI` abstracted.  Every `scan*Loop` of
 `Scan/Fast.lean` is `memberBody` at its own `CL` and `DI`; the port calls
@@ -208,7 +186,7 @@ def memberBody {α : Type} (b : ByteArray)
         if keyEnd b (i + 1) == 0 then .err ⟨i.toNat, .expectedKey⟩
         else if valueAt b i (keyEnd b (i + 1)) == i then
           .err ⟨i.toNat, .expectedColon⟩
-        else DI (keyAt b i (keyEnd b (i + 1) - (i + 1))) i
+        else DI (keyOfMember b i (keyEnd b (i + 1))) i
           (valueAt b i (keyEnd b (i + 1))))
     else .err ⟨i.toNat, .expectedComma⟩
   else .err ⟨i.toNat, .expectedComma⟩
@@ -237,10 +215,11 @@ structure KitFacts (b : Slice Std.U8) : Prop where
   value_at : ∀ (i ke v : Std.Usize),
     frontend.scan_scanner.value_at b i ke = ok v →
       valueAt (absBytes b) (absPos i) (absPos ke) = absPos v
-  /-- `scan_scanner::key_at` against `Scan/Fast.lean:224-446 keyAt`. -/
-  key_at : ∀ (i kl : Std.Usize) (k : frontend.scan_records.Key),
-    frontend.scan_scanner.key_at b i kl = ok k →
-      keyAt (absBytes b) (absPos i) (absPos kl) = absKey k
+  /-- `scan_scanner::key_of_member` against `Scan/Scanner.lean:729-735
+  keyOfMember`. -/
+  key_of_member : ∀ (i ke : Std.Usize) (k : frontend.scan_records.Key),
+    frontend.scan_scanner.key_of_member b i ke = ok k →
+      keyOfMember (absBytes b) (absPos i) (absPos ke) = absKey k
 
 /-- **`KitFacts` from `ScanKit`.**  `ScanKit` states every leaf refinement
 port-on-the-left and `KitFacts`' fields state them con-leche-on-the-left,
@@ -248,7 +227,7 @@ hence the three `.symm`s. -/
 theorem kitFacts (b : Slice Std.U8) : KitFacts b :=
   ⟨fun _ _ h => (key_end_refines h).symm,
    fun _ _ _ h => (value_at_refines h).symm,
-   fun _ _ _ h => (key_at_refines h).symm⟩
+   fun _ _ _ h => (key_of_member_refines h).symm⟩
 
 section Step
 variable {b : Slice Std.U8}
@@ -348,11 +327,8 @@ theorem nextMember_step {α : Type} (kf : KitFacts b) {L CL : USize → Bool →
                   · rw [ite_eq_right h7] at h
                     rw [ite_eq_right (show ¬ ((absPos v == absPos i) = true) by
                       simp; intro hx; exact h7 (usize_ext hx))]
-                    obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
                     obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
-                    have h3E : absPos ke - (absPos i + 1) = absPos i3 := by
-                      rw [← hp2, ← absPos_sub hi3]
-                    rw [h3E, kf.key_at i i3 k hk, ← Result.ok_injective h]
+                    rw [kf.key_of_member i ke k hk, ← Result.ok_injective h]
               · rw [ite_eq_right h5] at h
                 rw [ite_eq_left (by simp [h5]), ← Result.ok_injective h]
                 exact ScanErrSim.mk (t := .expectedComma) rfl (by simp)
@@ -437,7 +413,7 @@ theorem natSlot_step {α : Type} {ks v : Std.Usize}
       obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
       cases r with
       | Ok x =>
-        rw [← Result.ok_injective h, ← read_nat_at_refines hrun hr]
+        rw [← Result.ok_injective h, ← read_nat_at_refines hrun.1 hrun.2 hr]
       | Err er =>
         rw [← Result.ok_injective h]
         exact read_nat_at_err hr
@@ -536,7 +512,7 @@ private theorem scanNatListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
          else if absByte (pByteAt b i.val) == 44 then
             (if w then .err ⟨i.val, .expectedList⟩
              else scanNatListLoop (absBytes b) (absPos i + 1) acc true)
-         else if isDigit (absByte (pByteAt b i.val)) then
+         else if isDigit (absByte (pByteAt b i.val)) || absByte (pByteAt b i.val) == 45 then
             (if !w then .err ⟨i.val, .expectedList⟩
              else if numEnd (absBytes b) (absPos i) == absPos i then
                .err ⟨i.val, .expectedNat⟩
@@ -659,9 +635,9 @@ private theorem scan_nat_list_loop_aux {b : Slice Std.U8} (f : Nat) :
             obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
             have hb2' : b2 = isDigit (absByte c) := is_digit_refines hb2
             by_cases hdg : b2 = true
-            · -- a list member
+            · -- a list member, starting with a digit
               rw [ite_eq_left hdg] at h
-              rw [ite_eq_left (by rw [← hb2']; exact hdg)]
+              rw [ite_eq_left (by rw [← hb2', Bool.or_eq_true]; exact Or.inl hdg)]
               by_cases hw : w = true
               · rw [ite_eq_left hw] at h
                 rw [ite_eq_right (by simp [hw])]
@@ -684,7 +660,7 @@ private theorem scan_nat_list_loop_aux {b : Slice Std.U8} (f : Nat) :
                     obtain ⟨acc1, hpush, h⟩ := bind_eq_ok_iff.mp h
                     have hpv := ConRon.Refine.vec_push_val hpush
                     rw [show readNatAt (absBytes b) (absPos i) (absPos e) = absU64 p from
-                      (read_nat_at_refines hrun hr).symm]
+                      (read_nat_at_refines hrun.1 hrun.2 hr).symm]
                     have hacc : (absU64s acc1).reverse
                         = absU64 p :: (absU64s acc).reverse := by
                       simp [absU64s, hpv]
@@ -697,8 +673,49 @@ private theorem scan_nat_list_loop_aux {b : Slice Std.U8} (f : Nat) :
                 rw [ite_eq_left (by simp [hw]), err_val h]
                 exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
             · rw [ite_eq_right hdg] at h
-              rw [ite_eq_right (by rw [← hb2']; exact hdg), err_val h]
-              exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
+              by_cases h45 : c = 45#u8
+              · -- a list member, starting with a minus (`-0`)
+                rw [ite_eq_left h45] at h
+                rw [ite_eq_left (by rw [Bool.or_eq_true]; right; simp; scalar_tac)]
+                by_cases hw : w = true
+                · rw [ite_eq_left hw] at h
+                  rw [ite_eq_right (by simp [hw])]
+                  obtain ⟨e, he, h⟩ := bind_eq_ok_iff.mp h
+                  have heA : absPos e = numEnd (absBytes b) (absPos i) := num_end_refines he
+                  rw [← heA]
+                  by_cases hei : e = i
+                  · rw [ite_eq_left hei] at h
+                    rw [ite_eq_left (show (absPos e == absPos i) = true by simp; scalar_tac),
+                      err_val h]
+                    exact ScanErrSim.mk (t := .expectedNat) rfl (by simp)
+                  · rw [ite_eq_right hei] at h
+                    rw [ite_eq_right (show ¬ ((absPos e == absPos i) = true) by
+                      simp; intro hx; exact hei (usize_ext hx))]
+                    obtain ⟨hrun, hlt⟩ := kit_num_end_run he hei
+                    rw [dite_eq_left (absPos_lt.mpr hlt)]
+                    obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+                    cases r with
+                    | Ok p =>
+                      obtain ⟨acc1, hpush, h⟩ := bind_eq_ok_iff.mp h
+                      have hpv := ConRon.Refine.vec_push_val hpush
+                      rw [show readNatAt (absBytes b) (absPos i) (absPos e) = absU64 p from
+                        (read_nat_at_refines hrun.1 hrun.2 hr).symm]
+                      have hacc : (absU64s acc1).reverse
+                          = absU64 p :: (absU64s acc).reverse := by
+                        simp [absU64s, hpv]
+                      rw [← hacc]
+                      exact ih e acc1 false o (by omega) h
+                    | Err er =>
+                      rw [← Result.ok_injective h]
+                      exact read_nat_at_err hr
+                · rw [ite_eq_right hw] at h
+                  rw [ite_eq_left (by simp [hw]), err_val h]
+                  exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
+              · rw [ite_eq_right h45] at h
+                rw [ite_eq_right (by
+                  rw [← hb2', Bool.or_eq_true, not_or]
+                  exact ⟨hdg, by simp; scalar_tac⟩), err_val h]
+                exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
     · rw [ite_eq_left (show i ≥ Slice.len b by scalar_tac)] at h
       rw [err_val h, scanNatListLoop_eq, ite_eq_right hi]
       exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
@@ -802,7 +819,6 @@ theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
                   by_cases hv : v1 = i
                   · rw [ite_eq_left hv] at h; simp at h
                   · rw [ite_eq_right hv] at h
-                    obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
                     obtain ⟨k1, -, h⟩ := bind_eq_ok_iff.mp h
                     simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
                       Prod.mk.injEq, frontend.scan_scanner.Member.Key.injEq] at h
@@ -1418,9 +1434,28 @@ theorem scan_hints_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
         rw [absPos_add hi3, show absPos 8#usize = (8 : USize) from by
           apply USize.toNat_inj.mp; simp]
         rfl
-      · rw [ite_eq_right hbo] at h ⊢
-        rw [err_val h]
-        exact ScanErrSim.mk (t := .badHints) rfl (by simp)
+      · -- written with escapes: decoded, then spelled
+        rw [ite_eq_right hbo] at h ⊢
+        obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+        have hs := scan_string_sim hr
+        rcases r with ⟨s2, e⟩ | er
+        · rw [show scanString (absBytes b) (absPos i) = .ok (absString s2) (absPos e) from hs]
+          simp only [] at h ⊢
+          obtain ⟨o', ho, h⟩ := bind_eq_ok_iff.mp h
+          have hdv := hints_of_string_refines ho
+          rcases o' with _ | hh
+          · rw [← hdv]
+            simp only [Option.map_none]
+            rw [err_val h]
+            exact ScanErrSim.mk (t := .badHints) rfl (by simp)
+          · rw [← hdv]
+            simp only [Option.map_some, Result.ok.injEq] at h ⊢
+            rw [← h]
+            exact ScanSim.ok rfl
+        · simp only [Result.ok.injEq] at h
+          rw [← h]
+          obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.mp (scan_string_err hr).2
+          exact ScanSim.err (ScanErrSim.mk ht (by rw [(scan_string_err hr).1, ht]; rfl))
   · rw [ite_eq_right h34] at h
     rw [ite_eq_right (by simp [h34])]
     by_cases h123 : c = 123#u8
@@ -1455,11 +1490,9 @@ theorem scan_hints_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
         · rw [ite_eq_right hz] at h
           rw [ite_eq_right (show ¬ ((absPos ke == (0 : USize)) = true) by
             simp; intro hx; exact hz (usize_ext (by simpa using hx)))]
-          obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
           obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
-          have hkA : keyAt (absBytes b) (absPos p) (absPos ke - (absPos p + 1)) = absKey k := by
-            rw [← absPos_add_one hi4, ← absPos_sub hi5]
-            exact kf.key_at p i5 k hk
+          have hkA : keyOfMember (absBytes b) (absPos p) (absPos ke) = absKey k :=
+            kf.key_of_member p ke k hk
           simp only [hkA]
           cases k
           case KRegular =>
@@ -1508,7 +1541,7 @@ theorem scan_hints_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
                     obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
                     rw [← Result.ok_injective h]
                     refine ScanSim.ok ?_
-                    rw [← absPos_add_one hi7, ← read_nat_at_refines hrun hr]
+                    rw [← absPos_add_one hi7, ← read_nat_at_refines hrun.1 hrun.2 hr]
                     rfl
                   · rw [ite_eq_right h125] at h
                     rw [ite_eq_right (by simp [h125]), err_val h]
