@@ -11,7 +11,7 @@ instance — its file operations answer as one snapshot of the files at every st
 map answers each job's code (`CodesSound`); the model instance of `MainTheorem/Model.lean` has
 all three, as theorems — and walks
 the Aeneas model of `run_args` at the argument list `["--", file]`: an exit 0 there is one
-premise per step of the staged lemma (`ConRon.MainTheorem.Stages.model_exists_embedded`'s `h1` … `h8`, at the
+premise per step of the staged lemma (`ConRon.MainTheorem.Stages.model_exists`'s `h1` … `h8`, at the
 binary's start values, the embedded pins), with the chunks the reads returned concatenating to
 the file's bytes (`run_args_json`).
 
@@ -597,8 +597,8 @@ theorem check_phase_ok (hpool : PoolSound io) {s s' : S}
 
 /-- **What an exit 0 of `-- <file>` ran**: the staged lemmas' step premises, in the binary's order,
 at its start values and the embedded pins, with the chunks the reads returned concatenating to
-the file's bytes `b` — every premise of `ConRon.MainTheorem.Stages.model_exists_embedded` and
-`no_False_declaration_embedded`. -/
+the file's bytes `b` — every premise of `ConRon.MainTheorem.Stages.model_exists` and
+`no_False_declaration` (the pins through `decode_of_decode_embedded`). -/
 inductive JsonStages (b : ByteArray) : Prop where
   | intro {st1 st2 st3 st4 st5 st6 : arena.monad.AState} {pre : frontend.prepare.PreludeIx}
       {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
