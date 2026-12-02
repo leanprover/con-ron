@@ -639,6 +639,18 @@ written: discharge `toStr`'s bound without `decide +native`.  The axiom-free
 headline was never affected either way: `conron.model_exists_decoded` names no
 constant.
 
+**Status (task #199): con-ron no longer has a customer for the ask.**  The
+embedded text is opaque to the extraction (`scripts/extract.sh` passes Charon
+`--opaque kernel::pins_text::PINS_TEXT`), and `Generated/FunsExternal.lean`
+models it as an `opaque` string: the theorems hold for whatever bytes the
+verified decoder accepts, so the model never needs the literal.  No `toStr` is
+left in the generated code, and the census of every theorem, the `_embedded`
+ones and the main theorems included, is `[propext, Classical.choice,
+Quot.sound]`.  The ask stands for Aeneas's other users.  Measured on 2026-12-02
+for the 574 516-byte text: Aeneas's current default, `decide +kernel`, is
+quadratic on v4.36.0 (13.9 s at 1 KB, the kernel's recursion limit at 2 KB) and
+linear since lean4#16113 (nightly-2026-11-16: 67 s for the whole text).
+
 ### 3.9 `Vec::insert` is modelled as `List.set` — an overwrite where Rust inserts (task #46) **[bug]**
 
 The most serious finding in this report, because it is a **semantics** bug in the

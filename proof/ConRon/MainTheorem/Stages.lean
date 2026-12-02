@@ -503,9 +503,9 @@ theorem decode_of_decode_embedded
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (h : kernel.pins_decode.decode_embedded = ok (.Ok pins)) :
     ∃ text, kernel.pins_decode.decode text = ok (.Ok pins) := by
-  rw [kernel.pins_decode.decode_embedded] at h
-  obtain ⟨text, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  exact ⟨text, h⟩
+  simp only [kernel.pins_decode.decode_embedded, kernel.pins_text.PINS_TEXT,
+    core.str.Str.as_bytes, bind_ok] at h
+  exact ⟨_, h⟩
 
 end Defs
 
@@ -540,12 +540,12 @@ prefix (`Bridge/Checker/Pooled.lean`'s `pooled_fold`).
 The lemmas hold at every chunk source whose reads are `chunks`, and every pin text `hpins`
 decodes, as con-leche's theorems hold at every pin list.
 
-`hpins` is stated about `decode` of a free text rather than about `decode_embedded` because
-naming the embedded constant `PINS_TEXT` costs the census one axiom,
-`kernel.pins_text.PINS_TEXT._native.decide.ax_1` — the one Aeneas's `toStr` spends on that
-constant's DEFINITION (AENEAS_FINDINGS.md §3.8; `Refine2/Checker/PinsWF.lean`'s census),
-nothing this proof evaluates.  `model_exists_embedded` / `no_False_declaration_embedded` are
-the lemmas with `decode_embedded` itself in the premise, and carry that axiom.
+`hpins` is stated about `decode` of a free text, and `model_exists_embedded` /
+`no_False_declaration_embedded` are the lemmas with `decode_embedded` itself in the premise.
+Both have the same census: the embedded constant `PINS_TEXT` is opaque in the model (task #199,
+`Generated/FunsExternal.lean`), so naming it costs nothing.  Until task #199 it was a
+transparent `&str` constant whose `toStr` bound cost the census
+`kernel.pins_text.PINS_TEXT._native.decide.ax_1` (AENEAS_FINDINGS.md §3.8).
 
 **`--olean`.**  `no_False_oleans` and `model_exists_oleans` take the same calls with the
 stream's replaced, as `check_main::check_oleans` makes them (`MainTheorem/Oleans.lean`'s
@@ -664,8 +664,7 @@ theorem no_False_declaration (V : Type w) [ConLeche.SetTheory V]
     hA hB hC hD hE hF
 
 /-- `model_exists` with the pin premise the driver's own call,
-`pins_decode::decode_embedded()` (`check_main::embedded_pins`).  Its census adds
-`kernel.pins_text.PINS_TEXT._native.decide.ax_1` (§4's note). -/
+`pins_decode::decode_embedded()` (`check_main::embedded_pins`).  Same census (§4's note). -/
 theorem model_exists_embedded (V : Type w) [ConLeche.SetTheory V]
     {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
     (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
@@ -696,8 +695,7 @@ theorem model_exists_embedded (V : Type w) [ConLeche.SetTheory V]
   model_exists V h1 h2 hreads h3 h4 hdec h5 h6 h7 h8
 
 /-- `no_False_declaration` with the pin premise the driver's own call,
-`pins_decode::decode_embedded()` (`check_main::embedded_pins`).  Its census adds
-`kernel.pins_text.PINS_TEXT._native.decide.ax_1` (§4's note). -/
+`pins_decode::decode_embedded()` (`check_main::embedded_pins`).  Same census (§4's note). -/
 theorem no_False_declaration_embedded (V : Type w) [ConLeche.SetTheory V]
     {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     (hfalse : ConLeche.jsonWithTheoremFalse (absChunks chunks))
@@ -2419,16 +2417,10 @@ them. -/
 /-- info: 'ConRon.MainTheorem.Stages.no_False_declaration' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms no_False_declaration
 
-/-- info: 'ConRon.MainTheorem.Stages.model_exists_embedded' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.Stages.model_exists_embedded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms model_exists_embedded
 
-/-- info: 'ConRon.MainTheorem.Stages.no_False_declaration_embedded' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- kernel.pins_text.PINS_TEXT._native.decide.ax_1] -/
+/-- info: 'ConRon.MainTheorem.Stages.no_False_declaration_embedded' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms no_False_declaration_embedded
 
 /-- info: 'ConRon.MainTheorem.Stages.no_False_oleans_of' depends on axioms: [propext, Classical.choice, Quot.sound] -/

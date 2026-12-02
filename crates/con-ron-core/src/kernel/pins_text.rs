@@ -28,6 +28,12 @@
 //! literal and a `b"..."` byte constant as a 532 456-element array literal
 //! that Lean cannot elaborate (task #43: `std::bad_alloc`).  The decoder
 //! therefore takes `PINS_TEXT.as_bytes()`.
+//!
+//! **Opaque in the Lean model** (task #199).  `scripts/extract.sh` passes
+//! Charon `--opaque` for this constant, and `FunsExternal.lean` models it as
+//! an `opaque` string: the theorems hold for whatever bytes the verified
+//! decoder accepts, so the proof never looks at the text, and the model does
+//! not carry the literal (whose `toStr` bound cost a native-decide axiom).
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
 /// (The range is `#load_natop_pins`, the command that produces

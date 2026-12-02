@@ -994,6 +994,11 @@ both retired; the *only* native entry left is Aeneas's own
 `conron.*_embedded` capstones because their statements name the binary's
 own decode run (`AENEAS_FINDINGS.md` §3.8 — an upstream ask, nothing
 evaluated on our side).  The interim paragraph above is kept as history.
+**Task #199 removed that last entry**: `PINS_TEXT` is opaque to the
+extraction (Charon `--opaque` in `scripts/extract.sh`) and an `opaque` string
+in `Generated/FunsExternal.lean`, the sixth hole.  No theorem depends on the
+text, so the model does not carry it; every census, the main theorems'
+included, is con-leche's three axioms.
 
 **Upstream, 2026-09-14 (task #83).**  The branch landed on con-leche's
 master as its own task #304, so `vendor/con-leche` is upstream master
@@ -75621,3 +75626,37 @@ is known and is exactly what `Native` is for.
   that the installer has already read through the checked sites above, so they are probably
   shielded, but that is not proved; each would still be a panic (exit 3, never a verdict), and
   each converts the same way, one `add_word` and its twin `addWord`.
+
+### Task #199 — the embedded pin text is opaque in the model (2026-12-02, Opus)
+
+Maintainer's request (from the con-agua session that looked at con-ron's Aeneas patch): avoid
+Aeneas's `toStr` on `PINS_TEXT`, whose bound `s.toByteArray.size ≤ U32.max` con-ron's patched
+Aeneas discharges by `decide +native` (task #162), costing every main theorem's census
+`PINS_TEXT._native.decide.ax_1`.  The maintainer's reason to prefer opacity: it shows that the
+content of the text does not affect the proof.
+
+* **The change.**  `scripts/extract.sh` passes Charon `--opaque
+  con_ron_core::kernel::pins_text::PINS_TEXT`.  Aeneas then emits no body:
+  `FunsExternal_Template.lean` declares `axiom kernel.pins_text.PINS_TEXT : Result Str`, and
+  `Funs.lean`'s `decode_embedded` reads `let s ← PINS_TEXT; let s1 ← as_bytes s`.  The sixth
+  hole, in `FunsExternal.lean`: `opaque kernel.pins_text.PINS_TEXT_value : Str` (witness
+  `Slice.new`, never unfolded) and `def kernel.pins_text.PINS_TEXT : Result Str := ok
+  PINS_TEXT_value` — the Rust constant always exists, its content is unknown to the proof.
+  `extract.sh`'s rule 3b accepts `opaque` as a definition of a hole.  OVERVIEW §8.1 has the row
+  (`scripts/holes.sh --check`: 1 type, 6 fns).
+* **No proof changed**: nothing unfolded the constant (task #75 already stated the theorems for
+  every text the decoder accepts; the `_embedded` forms are their instance).  The twelve
+  `#guard_msgs` censuses that listed the axiom (`MainTheorem.lean`'s ten,
+  `MainTheorem/Stages.lean`'s `_embedded` pair) are now `[propext, Classical.choice,
+  Quot.sound]`.
+* **Measured, for the record** (the 574 516-byte ASCII text; the alternatives this replaces):
+  `decide +kernel` (Aeneas upstream's default) is quadratic on v4.36.0 — 0.8 s / 3.3 s /
+  13.9 s at 250 / 500 / 1000 bytes, the kernel's recursion limit from 2 KB — and linear since
+  lean4#16113 (nightly-2026-11-16: 6.7 s at 64 KB, 67 s for the whole text).  Splitting the
+  text into chunks does not help: once linear, the total is the same.
+* **Docs**: `pins_text.rs`'s header (through `scripts/gen-pins.sh`), OVERVIEW §3 and §8.1,
+  `AENEAS_FINDINGS.md` §3.8 (status), §3.6 above, `Refine/README.md`, the notes of
+  `Stages.lean`, `PinsWF.lean`, `FEnv.lean`.
+* **Left**: `patches/aeneas.patch`'s `toStr` hunk is now unused (no `toStr` in the generated
+  code); dropping it changes the shared `_tmp/aeneas-lean-<tag>` build, so it waits for a
+  moment no lane is building (or the next toolchain move).

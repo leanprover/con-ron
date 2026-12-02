@@ -306,9 +306,9 @@ con-leche's says, about con-ron's binary.  The one change is the premise that
 the binary ran: where con-leche writes `ModelIO.CanGive (Driver.runArgs args)
 fs 0`, con-ron writes `ConRon.CanGive args fs 0`.  The ten depend on
 con-leche's axioms `propext`, `Classical.choice` and `Quot.sound` and on
-`PINS_TEXT._native.decide.ax_1`, the one Aeneas spends on the definition of
-the embedded pin text, and on nothing else: no `sorry`, no `native_decide`.
-A `#guard_msgs` check at the end of the file keeps it that way.
+nothing else: no `sorry`, no `native_decide`.  A `#guard_msgs` check at the
+end of the file keeps it that way.  The embedded pin text is an opaque
+constant in the model (§8.1): the theorems hold whatever its content is.
 
 **A lean4export file**
 ([`main_json_model`, `main_no_False`, `main_compare_json_model`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L112-L137)):
@@ -557,9 +557,9 @@ which is `main_modular`'s premise.
 ### 3.2 The `.olean` path
 
 `main_oleans` is proved from the `--olean` staged lemmas,
-[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L846-L883)
+[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L844-L881)
 and
-[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L892-L921),
+[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L890-L919),
 on the same three axioms.  They take the calls of §3's staged lemma with the stream's two
 replaced by the `.olean` reader's: `hroots`, the roots' names interned one by
 one, and `h3`, the whole read of their import closure.  Soundness, with the
@@ -633,9 +633,9 @@ challenge's jobs run with the solution (`justify::solution_of`, `run_job` at
 statement, up to a renaming of the level parameters, and everything its type
 reads is the same constant in both files up to that renaming (con-leche's
 `justifyWhy`).  `main_compare_json_model` is proved from two staged lemmas,
-[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1215-L1258)
+[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1213-L1256)
 and
-[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1281-L1325),
+[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1279-L1323),
 on the same three axioms.  Their premises are the calls of the verified
 driver's `compare_json::compare_json`, one each, in its order (the module note
 of §4b in `MainTheorem/Stages.lean` maps each to its call): §3's calls, with a second `parse_source` (`h3S`, the solution's file, into the
@@ -678,9 +678,9 @@ the challenge's lookup (the trusted path when there is one) and the solution
 `S`'s at the solution's, and checks them as §3.3 does, after reading each
 theorem the challenge's file marks as a hole as the axiom of its statement
 (`compare::hole_records`).  Its two theorems,
-[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1535-L1597)
+[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1533-L1595)
 and
-[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1603-L1658),
+[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1601-L1656),
 take the premises of §3.2 with the one read replaced by the compared run's
 calls (the names `C` and `S` interned, the challenge's read with its homes,
 its preparation and holes, the solution's read, preparation and check phase,
@@ -704,7 +704,7 @@ each module's worker (`worker::check_module`, one process per module under
 each from fresh start values) reads what Lean loads for the module, its own
 records and the context the reach takes from the loaded modules, and checks
 the own records against the context.
-[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2214-L2254)
+[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2212-L2252)
 takes one premise per call of the graph check and, for every module of the
 headers' closure, one per call of its worker, all on one snapshot `F` of the
 files (`SnapshotOf`), and concludes con-leche's family of models over the
@@ -733,8 +733,8 @@ establishes.
 
 `--modular --compare` and `--module --compare` check a challenge `C` with
 its solution `S` loaded whole (`import all S` added to `C`'s header):
-[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2260-L2332) and
-[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2338-L2404) take the compared
+[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2258-L2330) and
+[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2336-L2402) take the compared
 graph check's calls, a plain worker's at every module but `C` and the
 compare worker's at `C`, and conclude con-leche's `compare_sees_isModel` and
 `compare_no_False` about the challenge's closure through its own
@@ -971,7 +971,7 @@ They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and 
    `Nat.div`/`Nat.mod` pin list.  The call also stores the run's maximum
    `Nat` size (`--max-nat-size`) in the pin record, which every worker copies.
    The pin list is embedded as text
-   ([`PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L40-L44),
+   ([`PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L46-L50),
    generated from con-leche by `scripts/gen-pins.sh`) and read by a verified
    decoder
    ([`decode`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_decode.rs#L1336-L1356)).
@@ -1442,6 +1442,7 @@ differ.
 | [`alloc.sync.Arc.new`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L25-L26), `alloc.sync.Arc.Insts.CoreCloneClone.clone`, `alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref` | `Arc::new`, `Arc::clone`, `Deref::deref` | `ok x`: the identity | Allocation, a count bump and a dereference return the same contents; the model has no notion of the count |
 | [`alloc.sync.Arc.ptr_eq`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L36-L38) | `Arc::ptr_eq` | `ok false`: the model always takes the slow path | An under-approximation: every place the Rust takes the fast path (the memo tables' pointer-verified buckets, `beq`'s pointer fast path) has a lemma that the fast path's result is the slow path's |
 | [`core.str.Str.as_bytes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L71-L72) | `str::as_bytes`, at its one call site on `PINS_TEXT` | `ok s`: the identity | Aeneas already models a `&str` as its bytes |
+| [`kernel.pins_text.PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L85-L90) | the embedded pin text, [`kernel::pins_text::PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L46-L46), opaque on purpose (`scripts/extract.sh` passes Charon `--opaque`) | `ok PINS_TEXT_value`, an `opaque` string the proof cannot look into | Nothing about the text is assumed, so any text is faithful: the theorems hold for whatever bytes the verified decoder accepts, and the binary embeds one such text. The constant always exists, hence `ok` |
 
 <!-- holes: end -->
 
