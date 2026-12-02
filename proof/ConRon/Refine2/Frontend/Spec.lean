@@ -90,9 +90,9 @@ def parseExprRecD (st : StateD) : ConLeche.Frontend.ExprRec → AM EIdx
     let lsh ← internLsNode ls
     internE (.const nm lsh)
   | .app f a => do internE (.app (← st.expr f) (← st.expr a))
-  | .lam ty bd => do internE (.lam (← st.expr ty) (← st.expr bd))
-  | .forallE ty bd => do internE (.forallE (← st.expr ty) (← st.expr bd))
-  | .letE ty vl bd => do
+  | .lam _ _ ty bd => do internE (.lam (← st.expr ty) (← st.expr bd))
+  | .forallE _ _ ty bd => do internE (.forallE (← st.expr ty) (← st.expr bd))
+  | .letE _ ty vl bd _ => do
     internE (.letE (← st.expr ty) (← st.expr vl) (← st.expr bd))
   | .proj tn ix s => do internE (.proj (← st.name tn) ix (← st.expr s))
   | .natVal n => internE (.lit (.natVal n))
