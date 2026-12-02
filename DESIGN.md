@@ -75406,3 +75406,65 @@ with its `xpatch`, which `diff-e2e.sh` has no equivalent of.
 checkout, which `start` then threw away for the shared packages' copy unless the toolchain
 moved, so `lake update` asked GitHub for the unpushed commit and failed.  The staged checkout
 is now the private packages' con-leche.  This sync is its first run.
+
+### Task #196 — con-leche sync c60cfda8 → f619b393: the line format is standard JSON, then a schema (#641) (2026-12-02, Opus)
+
+Upstream (24 commits, one task; f619b393 synced from the local con-leche checkout, not yet
+pushed): con-leche #641.  The scanner's specification is now a JSON grammar (`JsonText`) and a
+schema (`decodeLine`), against which upstream proves its scanner (`scanLineFwd_ok_iff`); the
+naive reference `Scan/Naive.lean`, its `@[csimp]` equality `Scan/Equiv*` and
+`Verify/Frontend/Local.lean` are gone, and the driver calls `scanLineFwd` directly.  **It
+changes the executed checker**: master's binary at the new pin differed on five e2e fixtures,
+the new ones (`meta_line_free` now 3, `meta_line_not_json`, `json_escaped_key`,
+`json_escaped_spelling`, `json_neg_zero`).  `update --auto`: 174 findings (11 `CHANGED`, 163
+`GONE`), 81 markers deleted mechanically, 93 left → 0.  Coverage 1202/1250 as before; the 23
+skip entries of `Scan/Naive.lean` are gone with the file.
+
+* **The Rust** (one pass, committed with its extraction before the proofs).  The scanner's
+  modules follow upstream's files: `frontend::scan_types` → `scan_records`
+  (`Scan/Records.lean`), `scan_fast` → `scan_scanner` (`Scan/Scanner.lean`), and the index tables
+  to their own `frontend::id_table` (`Frontend/IdTable.lean`) — **a choice of this sync**
+  (DESIGN did not settle it): the rule is one Rust module per Lean file, and a pure rename of
+  the generated names is a `sed` over the proofs.  Records: `BinderInfoRec`; `ExprRec::Lam`/
+  `ForallE` keep the name index and the binder info, `LetE` the name and `nondep`;
+  `LineRec::Blank` is gone (the scanner refuses a blank line, exit 3 as before).  Scanner:
+  `key_end` hands a backslash to `str_close`; `int_end`/`number_end`/`num_end` (`-0` is an
+  index, `read_nat_at` gives it 0; a list item may start with `-`); `key_of_member` (in place,
+  else decode the key with `unescape_go` and `scan_records::key_of_string`); slow paths through
+  `scan_string` for `scan_binder_info` (now returning the info), `scan_hints` and
+  `scan_quoted_nat` (`decimal_digits`, `binder_info_of_string`, `hints_of_string`, and
+  `code_points_eq` for Lean's string-literal match); the header's value through the six mutually
+  recursive skippers `skip_value` … `skip_after_member`, one per upstream function, replacing
+  `skip_braced`.  `key_of_string` is upstream's `Key.ofString` without a table: a string with a
+  code point ≥ 0x80 is no spelling, any other is laid out behind a quote and classified by
+  `key_at` (a deviation, written down on the item).  One extraction fix: Aeneas refused an early
+  `return` before a loop with returns (`decimal_digits` tests emptiness after the loop instead).
+* **The twin and Theorem 1.**  `Arena/Frontend/ExportC.lean` imports `Scan.Scanner` and
+  `IdTable`, matches the wider binder records, has no blank arms.  `Bridge/Frontend/Chunks.lean`
+  no longer needs `scanLineFwd_eq` (both sides call `scanLineFwd`) and drops the import of
+  `Scan.Equiv`; `Lines.lean` loses `applyRecord_run`'s blank arm.
+* **Theorem 2** (one agent, the scanner tier).  `Scan/Kit`: `int_end_refines`,
+  `number_end_refines`, `num_end_refines` with `-0`, `num_end_cases`; `read_nat_at_refines`
+  restated over `num_end` (Aeneas emits the accumulation loop twice; `read_nat_at_loop0_eq`).
+  `Scan/Str` (imports con-leche's `Verify/Scan/KeyTable`): `decimal_digits_refines`, the slow
+  paths, `code_points_eq_refines`, `binder_info_of_string_refines`, `hints_of_string_refines`,
+  `key_of_string_refines` (upstream's `keyAt_eq` needs a closing quote behind the key; `keyAt_local`
+  shows the classifier never reads past it; spellings are ≤ 11 bytes of non-zero ASCII,
+  `keyTable_lits`), `key_of_member_refines`, and `skip_value_refines`, one strong induction on
+  upstream's lexicographic measure for the six skippers.  `Scan/Obj`: `memberBody` classifies with
+  `keyOfMember`, `KitFacts.key_of_member`.  `Scan/Expr`, `Scan/WF`, `Scan/Line`: the binder fields,
+  the header arm, no blank arms.  `Abs.lean`: `absBinderInfoRec`; `Spec.lean`, `Top.lean`: the
+  records.  Raised limits, each commented: `maxRecDepth 4000` on `keyTable_lits` (66 entries at
+  once), a `simp` `maxSteps` in `keyAt_local`.
+* **Numbers.**  `proof/ConRon` (without `Generated/`) 23 files, +3 860/−2 474 (`Scan/Str` +1 930
+  gross, `Scan/Kit` ±1 420); Rust 11 files, +934/−565 (the renames counted as edits).  No
+  headline statement changed, no new axiom (`scan_line_fwd_refines` and the WF walks at the
+  standard three), no Lockstep/Prims edit.  `cargo test` adds `json_escapes_and_negative_zero`
+  and `key_of_string_is_key_at`.  Verdicts: `diff-e2e.sh` 793/793.  `Init`, `--verified
+  --jobs=1`, instructions:u, one run each (`bump-con-leche.sh measure`), 57 919 accepted by
+  both: master 502e2cbe 165 373 460 546, this branch 165 098 365 336 (−0.17 %).
+
+Left: `scan_line_fwd_refines` still carries `Utf8DecodeSpec`/`UnescapeSpec` as hypotheses
+(discharged in `Scan/Spec.lean`, as before); the `scan_scanner.rs:N-M` ranges in the scanner
+tier's comments are not re-numbered.  Totality of the scanner (the port returns on every line)
+is the next task, at the maintainer's request.
