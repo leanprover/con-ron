@@ -766,9 +766,9 @@ private theorem scanLineLoop_body (b : ByteArray) (idxKind : UInt8) (idx : Nat)
             | .kMeta =>
               if !pl.isAbsent then .err ⟨ks.toNat, .duplicateKey⟩
               else if byteAt b v != 123 then .err ⟨v.toNat, .expectedObject⟩
-              else if skipBraced b (v + 1) 0 == 0 then .err ⟨v.toNat, .expectedObject⟩
-              else if ks < skipBraced b (v + 1) 0 then
-                scanLineLoop b (skipBraced b (v + 1) 0) false idxKind idx .header
+              else if skipValue b v == 0 then .err ⟨v.toNat, .expectedObject⟩
+              else if ks < skipValue b v then
+                scanLineLoop b (skipValue b v) false idxKind idx .header
               else .err ⟨ks.toNat, .noProgress⟩
             | _ => .err ⟨ks.toNat, .unknownKey⟩) p w := by
   rw [scanLineLoop.eq_def]; rfl
@@ -3185,10 +3185,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
             exact ScanSim.err (ScanErrSim.mk rfl (by simp))
           · rw [ite_eq_right hc] at h
             rw [ite_eq_right hc]
-            obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
             obtain ⟨e, he, h⟩ := bind_eq_ok_iff.mp h
-            have hsk : skipBraced (absBytes b) (absPos v + 1) 0 = absPos e := by
-              rw [← absPos_add_one hi2]; exact (skip_braced_refines he).symm
+            have hsk : skipValue (absBytes b) (absPos v) = absPos e :=
+              (skip_value_refines he).symm
             rw [hsk, p_beq0]
             by_cases he0 : e = 0#usize
             · rw [ite_eq_left he0] at h
@@ -3231,69 +3230,53 @@ theorem scan_line_fwd_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : Un
   obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanLineFwd, ← skip_ws_refines hs, ← byte_at_refines hc]
-  by_cases h10 : c = 10#u8
-  · rw [ite_eq_left h10] at h
-    rw [ite_eq_left (blit_eq 10 rfl h10)]
-    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
-    rw [← Result.ok_injective h]
-    exact ScanSim.ok (by rw [absPos_add_one hi2]; rfl)
-  · rw [ite_eq_right h10] at h
-    rw [ite_eq_right (blit_ne 10 rfl h10)]
-    by_cases hend : Slice.len b ≤ s
-    · rw [ite_eq_left hend] at h
-      rw [ite_eq_left (usize_le_absPos.mpr (by scalar_tac))]
-      rw [← Result.ok_injective h]
-      exact ScanSim.ok (by rfl)
-    · rw [ite_eq_right hend] at h
-      rw [ite_eq_right (fun hcc => hend (by
-        have := usize_le_absPos.mp hcc; scalar_tac))]
-      by_cases h123 : c = 123#u8
-      · rw [ite_eq_right (show ¬ ((c != 123#u8) = true) by simp [h123])] at h
-        rw [ite_eq_right (show ¬ ((absByte c != (123 : UInt8)) = true) by
-          rw [u8_bne (y := 123#u8) 123 rfl]; simp [h123])]
-        obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
-        have hlp := scan_line_loop_refines hu hun hr
-        rw [← absPos_add_one hi3]
-        cases r with
-        | Err er =>
-          simp only [Result.ok.injEq] at h
-          rw [← h]
-          refine ScanSim.err ?_
-          intro le hle
-          have hse : ScanErrSim er
-            (scanLineLoop (absBytes b) (absPos i3) true 0 0 .absent) := hlp
-          rw [hse le hle]
-        | Ok p =>
-          obtain ⟨r1, j⟩ := p
-          have hlp' : scanLineLoop (absBytes b) (absPos i3) true 0 0 .absent
-              = .ok (absLineRec r1) (absPos j) := hlp
-          simp only [uncurry_apply_pair] at h
-          simp only [hlp']
-          obtain ⟨p1, hp1, h⟩ := bind_eq_ok_iff.mp h
-          obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
-          rw [← skip_ws_refines hp1, ← byte_at_refines hc2]
-          by_cases h10' : c2 = 10#u8
-          · rw [ite_eq_left h10'] at h
-            rw [ite_eq_left (blit_eq 10 rfl h10')]
-            obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
-            rw [← Result.ok_injective h]
-            exact ScanSim.ok (by rw [absPos_add_one hi5])
-          · rw [ite_eq_right h10'] at h
-            rw [ite_eq_right (blit_ne 10 rfl h10')]
-            by_cases hend' : Slice.len b ≤ p1
-            · rw [ite_eq_left hend'] at h
-              rw [ite_eq_left (usize_le_absPos.mpr (by scalar_tac))]
-              rw [← Result.ok_injective h]
-              exact ScanSim.ok (by rfl)
-            · rw [ite_eq_right hend'] at h
-              rw [ite_eq_right (fun hcc => hend' (by
-                have := usize_le_absPos.mp hcc; scalar_tac)), err_val h]
-              exact ScanSim.err (ScanErrSim.mk rfl (by simp))
-      · rw [ite_eq_left (show ((c != 123#u8) = true) by simp [h123])] at h
-        rw [ite_eq_left (show ((absByte c != (123 : UInt8)) = true) by
-          rw [u8_bne (y := 123#u8) 123 rfl]; simp [h123]), err_val h]
-        exact ScanSim.err (ScanErrSim.mk rfl (by simp))
+  by_cases h123 : c = 123#u8
+  · rw [ite_eq_right (show ¬ ((c != 123#u8) = true) by simp [h123])] at h
+    rw [ite_eq_right (show ¬ ((absByte c != (123 : UInt8)) = true) by
+      rw [u8_bne (y := 123#u8) 123 rfl]; simp [h123])]
+    obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+    have hlp := scan_line_loop_refines hu hun hr
+    rw [← absPos_add_one hi3]
+    cases r with
+    | Err er =>
+      simp only [Result.ok.injEq] at h
+      rw [← h]
+      refine ScanSim.err ?_
+      intro le hle
+      have hse : ScanErrSim er
+        (scanLineLoop (absBytes b) (absPos i3) true 0 0 .absent) := hlp
+      rw [hse le hle]
+    | Ok p =>
+      obtain ⟨r1, j⟩ := p
+      have hlp' : scanLineLoop (absBytes b) (absPos i3) true 0 0 .absent
+          = .ok (absLineRec r1) (absPos j) := hlp
+      simp only [uncurry_apply_pair] at h
+      simp only [hlp']
+      obtain ⟨p1, hp1, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
+      rw [← skip_ws_refines hp1, ← byte_at_refines hc2]
+      by_cases h10' : c2 = 10#u8
+      · rw [ite_eq_left h10'] at h
+        rw [ite_eq_left (blit_eq 10 rfl h10')]
+        obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
+        rw [← Result.ok_injective h]
+        exact ScanSim.ok (by rw [absPos_add_one hi5])
+      · rw [ite_eq_right h10'] at h
+        rw [ite_eq_right (blit_ne 10 rfl h10')]
+        by_cases hend' : Slice.len b ≤ p1
+        · rw [ite_eq_left hend'] at h
+          rw [ite_eq_left (usize_le_absPos.mpr (by scalar_tac))]
+          rw [← Result.ok_injective h]
+          exact ScanSim.ok (by rfl)
+        · rw [ite_eq_right hend'] at h
+          rw [ite_eq_right (fun hcc => hend' (by
+            have := usize_le_absPos.mp hcc; scalar_tac)), err_val h]
+          exact ScanSim.err (ScanErrSim.mk rfl (by simp))
+  · rw [ite_eq_left (show ((c != 123#u8) = true) by simp [h123])] at h
+    rw [ite_eq_left (show ((absByte c != (123 : UInt8)) = true) by
+      rw [u8_bne (y := 123#u8) 123 rfl]; simp [h123]), err_val h]
+    exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 -- The census is the standard three.  Task #86 spelled the scanner's
 -- sixty-eight key literals as `[u8; N]` arrays, so nothing in `key_at` or
@@ -3436,38 +3419,32 @@ theorem scanLineFwd_tail_of_no_newline (bb : ByteArray) (p : USize)
     (hn : newlineFrom bb p = false) :
     (∃ le, scanLineFwd bb p = .err le) ∨ (∃ r, scanLineFwd bb p = .ok r 0) := by
   have hs : p.toNat ≤ (skipWs bb p).toNat := skipWs_ge bb p
-  have h1 : ¬ ((byteAt bb (skipWs bb p) == 10) = true) := by
-    simpa using newlineFrom_false hn hs
-  rw [scanLineFwd, ite_eq_right h1]
-  by_cases h2 : bb.usize ≤ skipWs bb p
-  · rw [ite_eq_left h2]
-    exact Or.inr ⟨_, rfl⟩
-  · rw [ite_eq_right h2]
-    by_cases h3 : (byteAt bb (skipWs bb p) != 123) = true
-    · rw [ite_eq_left h3]
-      exact Or.inl ⟨_, rfl⟩
-    · rw [ite_eq_right h3]
-      have hlt : skipWs bb p < bb.usize := by
-        rw [USize.lt_iff_toNat_lt]
-        have : ¬ (bb.usize.toNat ≤ (skipWs bb p).toNat) := fun hc =>
-          h2 (USize.le_iff_toNat_le.mpr hc)
-        omega
-      have hstep := usizeStep bb (skipWs bb p) hlt
-      cases hL : scanLineLoop bb (skipWs bb p + 1) true 0 0 LinePayload.absent with
-      | err e => exact Or.inl ⟨_, rfl⟩
-      | ok r j =>
-        have hj : (skipWs bb p + 1).toNat ≤ j.toNat :=
-          scanLineLoop_ge bb (skipWs bb p + 1) true 0 0 LinePayload.absent r j hL
-        have hsj : j.toNat ≤ (skipWs bb j).toNat := skipWs_ge bb j
-        have h4 : ¬ ((byteAt bb (skipWs bb j) == 10) = true) := by
-          simpa using newlineFrom_false hn (by omega : p.toNat ≤ (skipWs bb j).toNat)
-        dsimp only
-        rw [ite_eq_right h4]
-        by_cases h5 : bb.usize ≤ skipWs bb j
-        · rw [ite_eq_left h5]
-          exact Or.inr ⟨_, rfl⟩
-        · rw [ite_eq_right h5]
-          exact Or.inl ⟨_, rfl⟩
+  rw [scanLineFwd]
+  by_cases h3 : (byteAt bb (skipWs bb p) != 123) = true
+  · rw [ite_eq_left h3]
+    exact Or.inl ⟨_, rfl⟩
+  · rw [ite_eq_right h3]
+    have hlt : skipWs bb p < bb.usize := by
+      by_contra hc
+      apply h3
+      rw [byteAt, dite_eq_right hc]
+      rfl
+    have hstep := usizeStep bb (skipWs bb p) hlt
+    cases hL : scanLineLoop bb (skipWs bb p + 1) true 0 0 LinePayload.absent with
+    | err e => exact Or.inl ⟨_, rfl⟩
+    | ok r j =>
+      have hj : (skipWs bb p + 1).toNat ≤ j.toNat :=
+        scanLineLoop_ge bb (skipWs bb p + 1) true 0 0 LinePayload.absent r j hL
+      have hsj : j.toNat ≤ (skipWs bb j).toNat := skipWs_ge bb j
+      have h4 : ¬ ((byteAt bb (skipWs bb j) == 10) = true) := by
+        simpa using newlineFrom_false hn (by omega : p.toNat ≤ (skipWs bb j).toNat)
+      dsimp only
+      rw [ite_eq_right h4]
+      by_cases h5 : bb.usize ≤ skipWs bb j
+      · rw [ite_eq_left h5]
+        exact Or.inr ⟨_, rfl⟩
+      · rw [ite_eq_right h5]
+        exact Or.inl ⟨_, rfl⟩
 
 /-! ## What exactness needs of the scanner beyond `LineRecWF`
 
@@ -4090,14 +4067,13 @@ private theorem scan_line_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                      · exact (err_ne_ok h).elim
                  · simp at h
                · exact (err_ne_ok h).elim)
-            | -- `"meta"`: a braced object skipped wholesale
+            | -- `"meta"`: a JSON value skipped wholesale
               (obtain ⟨b1, -, h⟩ := bind_eq_ok_iff.mp h
                split at h
                · obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
                  split at h
                  · exact (err_ne_ok h).elim
-                 · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-                   obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
+                 · obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
                    split at h
                    · exact (err_ne_ok h).elim
                    · obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
@@ -4131,37 +4107,29 @@ theorem scan_line_fwd_str_wf {b : Slice Std.U8} {i : Std.Usize}
   rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, -, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
-  simp only at h
   split at h
-  · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-    rw [← h.1]; trivial
-  · split at h
-    · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-      rw [← h.1]; trivial
-    · split at h
-      · exact (err_ne_ok h).elim
-      · obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨rr, hrr, h⟩ := bind_eq_ok_iff.mp h
-        split at h
-        · rename_i _ p
-          obtain ⟨r1, j1⟩ := p
-          simp only [uncurry_apply_pair] at h
-          rw [frontend.scan_scanner.scan_line_loop] at hrr
-          have hw := scan_line_loop_str_wf (b.length - i3.val) (le_refl _) (by trivial) hrr
-          obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
-          obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
-          split at h
-          · obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
-            simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-              Prod.mk.injEq] at h
-            rw [← h.1]; exact hw
-          · split at h
-            · simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-                Prod.mk.injEq] at h
-              rw [← h.1]; exact hw
-            · exact (err_ne_ok h).elim
-        · simp at h
+  · exact (err_ne_ok h).elim
+  · obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨rr, hrr, h⟩ := bind_eq_ok_iff.mp h
+    split at h
+    · rename_i _ p
+      obtain ⟨r1, j1⟩ := p
+      simp only [uncurry_apply_pair] at h
+      rw [frontend.scan_scanner.scan_line_loop] at hrr
+      have hw := scan_line_loop_str_wf (b.length - i3.val) (le_refl _) (by trivial) hrr
+      obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
+      split at h
+      · obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
+        simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+          Prod.mk.injEq] at h
+        rw [← h.1]; exact hw
+      · split at h
+        · simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+            Prod.mk.injEq] at h
+          rw [← h.1]; exact hw
+        · exact (err_ne_ok h).elim
+    · simp at h
 
 /-- info: 'ConRon.Refine2.Frontend.scan_line_fwd_str_wf' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
@@ -4265,14 +4233,15 @@ theorem scan_app_expr_digits {b : Slice Std.U8} {i : Std.Usize}
 `ConLeche/Frontend/Scan/Fast.lean:1074-1174 scanBinderExprLoop`): `ExprRec::Lam`
 or `ExprRec::ForallE`, behind the `lam` flag. -/
 private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
-    ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32} {bd ty : Std.U64}
+    ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32}
+      {bi : frontend.scan_records.BinderInfoRec} {bd nm ty : Std.U64}
       {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_scanner.scan_binder_expr_loop_loop w b lam i seen bd ty
+      frontend.scan_scanner.scan_binder_expr_loop_loop w b lam i seen bi bd nm ty
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
-    intro w lam i seen bd ty r j hf h
+    intro w lam i seen bi bd nm ty r j hf h
     rw [frontend.scan_scanner.scan_binder_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
@@ -4282,8 +4251,8 @@ private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
       have hilt := next_member_lt hres
       split at h
       · have hlam : ∀ er : frontend.scan_records.ExprRec,
-            (if lam = true then ok (frontend.scan_records.ExprRec.Lam ty bd)
-             else ok (frontend.scan_records.ExprRec.ForallE ty bd)) = ok er →
+            (if lam = true then ok (frontend.scan_records.ExprRec.Lam nm bi ty bd)
+             else ok (frontend.scan_records.ExprRec.ForallE nm bi ty bd)) = ok er →
             ExprDigits er := by
           intro er h1
           split at h1 <;>
@@ -4294,8 +4263,8 @@ private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                  frontend.scan_records.ErrTag.MissingKey
              else do
                let er ←
-                 if lam = true then ok (frontend.scan_records.ExprRec.Lam ty bd)
-                 else ok (frontend.scan_records.ExprRec.ForallE ty bd)
+                 if lam = true then ok (frontend.scan_records.ExprRec.Lam nm bi ty bd)
+                 else ok (frontend.scan_records.ExprRec.ForallE nm bi ty bd)
                let i2 ← ni + 1#usize
                ok (core.result.Result.Ok (er, i2)))
               = ok (core.result.Result.Ok (r, j)) → ExprDigits r := by
@@ -4333,19 +4302,22 @@ private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                    obtain ⟨seen1, -, h⟩ := bind_eq_ok_iff.mp h
                    exact ih _ (by omega) (le_refl _) h
                  · simp at h)
-            | -- `scan_binder_info`'s bare `usize`
+            | -- `scan_binder_info`: a sub-scanner closed by the `prog` guard
               (obtain ⟨b1, -, h⟩ := bind_eq_ok_iff.mp h
                split at h
                · exact (err_ne_ok h).elim
-               · obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
+               · obtain ⟨r1, hr1, h⟩ := bind_eq_ok_iff.mp h
                  split at h
-                 · exact (err_ne_ok h).elim
-                 · obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
+                 · rename_i _ p1
+                   obtain ⟨x, e⟩ := p1
+                   simp only [uncurry_apply_pair] at h
+                   obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
                    split at h
                    · have he := prog_lt hb2 (by assumption)
                      obtain ⟨seen1, -, h⟩ := bind_eq_ok_iff.mp h
                      exact ih _ (by omega) (le_refl _) h
-                   · exact (err_ne_ok h).elim)
+                   · exact (err_ne_ok h).elim
+                 · simp at h)
     · simp at h
 
 /-- `scan_scanner::scan_lam_expr` (con-leche:
@@ -4375,14 +4347,14 @@ theorem scan_forall_expr_digits {b : Slice Std.U8} {i : Std.Usize}
 /-- `scan_scanner::scan_let_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1188-1281 scanLetExprLoop`): `ExprRec::LetE`. -/
 private theorem scan_let_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
-    ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd ty vl : Std.U64}
-      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
+    ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd nm : Std.U64} {nd : Bool}
+      {ty vl : Std.U64} {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_scanner.scan_let_expr_loop_loop w b i seen bd ty vl
+      frontend.scan_scanner.scan_let_expr_loop_loop w b i seen bd nm nd ty vl
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
-    intro w i seen bd ty vl r j hf h
+    intro w i seen bd nm nd ty vl r j hf h
     rw [frontend.scan_scanner.scan_let_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
@@ -4693,14 +4665,13 @@ private theorem scan_line_loop_digits {b : Slice Std.U8} (f : Nat) :
                      · exact (err_ne_ok h).elim
                  · simp at h
                · exact (err_ne_ok h).elim)
-            | -- `"meta"`: a braced object skipped wholesale
+            | -- `"meta"`: a JSON value skipped wholesale
               (obtain ⟨b1, -, h⟩ := bind_eq_ok_iff.mp h
                split at h
                · obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
                  split at h
                  · exact (err_ne_ok h).elim
-                 · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-                   obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
+                 · obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
                    split at h
                    · exact (err_ne_ok h).elim
                    · obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
@@ -4733,37 +4704,29 @@ theorem scan_line_fwd_digits {b : Slice Std.U8} {i : Std.Usize}
   rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, -, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
-  simp only at h
   split at h
-  · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-    rw [← h.1]; trivial
-  · split at h
-    · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-      rw [← h.1]; trivial
-    · split at h
-      · exact (err_ne_ok h).elim
-      · obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨rr, hrr, h⟩ := bind_eq_ok_iff.mp h
-        split at h
-        · rename_i _ p
-          obtain ⟨r1, j1⟩ := p
-          simp only [uncurry_apply_pair] at h
-          rw [frontend.scan_scanner.scan_line_loop] at hrr
-          have hw := scan_line_loop_digits (b.length - i3.val) (le_refl _) (by trivial) hrr
-          obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
-          obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
-          split at h
-          · obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
-            simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-              Prod.mk.injEq] at h
-            rw [← h.1]; exact hw
-          · split at h
-            · simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-                Prod.mk.injEq] at h
-              rw [← h.1]; exact hw
-            · exact (err_ne_ok h).elim
-        · simp at h
+  · exact (err_ne_ok h).elim
+  · obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨rr, hrr, h⟩ := bind_eq_ok_iff.mp h
+    split at h
+    · rename_i _ p
+      obtain ⟨r1, j1⟩ := p
+      simp only [uncurry_apply_pair] at h
+      rw [frontend.scan_scanner.scan_line_loop] at hrr
+      have hw := scan_line_loop_digits (b.length - i3.val) (le_refl _) (by trivial) hrr
+      obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
+      split at h
+      · obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
+        simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+          Prod.mk.injEq] at h
+        rw [← h.1]; exact hw
+      · split at h
+        · simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+            Prod.mk.injEq] at h
+          rw [← h.1]; exact hw
+        · exact (err_ne_ok h).elim
+    · simp at h
 
 /-- info: 'ConRon.Refine2.Frontend.scan_line_fwd_digits' depends on axioms: [propext,
 Classical.choice, Quot.sound] -/
