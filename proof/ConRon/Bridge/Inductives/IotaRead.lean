@@ -358,6 +358,9 @@ theorem iotaFrame_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {m
   obtain ⟨pre, rest⟩ := q1
   obtain ⟨preP, restP, hsp1, hpre, hrest⟩ := denoteBP_some hb1
   dsimp only at h2
+  replace h2 := AM.bind_ok h2
+  obtain ⟨n1, s₁', hn1, h2⟩ := h2
+  obtain ⟨rfl, rfl⟩ := addWord_run hn1
   obtain ⟨o2, s₂, h3, h4⟩ := AM.bind_ok h2
   obtain ⟨rfl, hb2⟩ := stripPis_pstep hok.state hrest h3
   cases o2 with
