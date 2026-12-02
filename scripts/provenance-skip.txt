@@ -83,37 +83,6 @@ ConLeche/Kernel/Name.lean ofLeanName Conversion from `Lean.Name`, used by con-le
 # `uniform-inds` merge, along with the in-process modeller `InModelDump`
 # served): no entry is needed for a file that no longer exists to skip.
 
-# `Scan/Naive.lean` is the reference recogniser: the SPECIFICATION every item
-# of `frontend::scan_fast` cites beside the `Fast.lean` declaration it ports
-# (task #37, and P4.3's optional refinement).  What is skipped is its
-# reference-only half — the reader monad it is written in, and the field
-# tables `Fast.lean` inlines into its per-object slot loops, which the Rust
-# recogniser therefore has no declaration for either.  `naiveObjLoop` and
-# `naiveListLoop`, the two the port DOES factor out, are cited.
-ConLeche/Frontend/Scan/Naive.lean NRes The reference recogniser's reader-monad result (remaining input plus value); `scan_fast` threads an index into a byte slice, so there is no monad to port.
-ConLeche/Frontend/Scan/Naive.lean NRes.rest The `rest` projection of that result.
-ConLeche/Frontend/Scan/Naive.lean NRes.map The `map` of that result.
-ConLeche/Frontend/Scan/Naive.lean naiveObject The generic object reader over `NRes`; `Fast.lean` writes one slot loop per object and `scan_fast` ports those (`next_member`, `scan_obj_list_loop`).
-ConLeche/Frontend/Scan/Naive.lean strNameFields A field table of the reference reader, inlined into `Fast.lean`'s slot loop and so into `scan_fast`'s.
-ConLeche/Frontend/Scan/Naive.lean numNameFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean appFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean binderFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean letFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean constFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean projFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean ruleFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean indRecFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean indTypeFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean indCtorFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean DeclFields The record-shape table of a declaration line, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean cvSlots The `ConstantVal` slot table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean axiomFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean defFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean thmFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean opaqueFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean quotFields A field table, as `strNameFields`.
-ConLeche/Frontend/Scan/Naive.lean indFields A field table, as `strNameFields`.
-
 # `Prepare.lean`'s two `List`-shaped SPECIFICATIONS of the preparation's
 # picking, which con-leche proves its `Array` versions equal to.  Nothing on
 # the run path calls either, and their `cons` is `Vec::insert`, which task #50
