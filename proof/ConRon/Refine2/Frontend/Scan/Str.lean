@@ -59,6 +59,7 @@ decoder's statement at any accumulator.
 -/
 import ConRon.Refine2.Frontend.Scan.Kit
 import ConRon.Refine.ExprOps
+import ConLeche.Verify.Scan.KeyTable
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated ConRon.Generated.kernel
@@ -3000,5 +3001,1028 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
         rw [← h]
         obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.mp (scan_string_err hr).2
         exact ScanSim.err (ScanErrSim.mk ht (by rw [(scan_string_err hr).1, ht]; rfl))
+
+/-! ### Fixed spellings, decoded (`Scan/Scanner.lean:701-707`, `775-779`)
+
+`BinderInfoRec.ofString?` and `HintsRec.ofString?` are `match`es on string
+literals; the port compares the decoded code points with each spelling's bytes
+(`code_points_eq`, deviation 5 of the module note). -/
+
+/-- A `[u8; N]` constant as the slice `match_lit`/`code_points_eq` reads. -/
+private theorem lit_slice_val {n : Std.Usize} {S : Array Std.U8 n} {s : Slice Std.U8}
+    (h : lift (Array.to_slice S) = ok s) : s.val = S.val := by
+  have := lift_val h
+  rw [← this]; simp
+
+private theorem code_points_eq_loop_spec (s : Slice Std.U32) (lt : Slice Std.U8) (f : Nat) :
+    ∀ (k : Std.Usize) (r : Bool), lt.val.length - k.val ≤ f → k.val ≤ lt.val.length →
+      s.val.length = lt.val.length →
+      (∀ m (_ : m < k.val) (hs : m < s.val.length) (hl : m < lt.val.length),
+        (s.val[m]).val = (lt.val[m]).val) →
+      frontend.scan_scanner.code_points_eq_loop s lt (Slice.len lt) k = ok r →
+      r = decide (s.val.map (·.val) = lt.val.map (·.val)) := by
+  have hstop : ∀ (k : Std.Usize), ¬ k < Slice.len lt → k.val ≤ lt.val.length →
+      s.val.length = lt.val.length →
+      (∀ m (_ : m < k.val) (hs : m < s.val.length) (hl : m < lt.val.length),
+        (s.val[m]).val = (lt.val[m]).val) →
+      true = decide (s.val.map (·.val) = lt.val.map (·.val)) := by
+    intro k hlt hk hlen hagr
+    have hke : k.val = lt.val.length := by scalar_tac
+    symm; apply decide_eq_true
+    apply List.ext_getElem (by simp [hlen])
+    intro m h1 h2
+    simp only [List.getElem_map]
+    exact hagr m (by simp at h2; omega) (by simp at h1; omega) (by simp at h2; omega)
+  induction f with
+  | zero =>
+    intro k r hf hk hlen hagr h
+    rw [frontend.scan_scanner.code_points_eq_loop.eq_def] at h
+    rw [ite_eq_right (show ¬ (k < Slice.len lt) by scalar_tac)] at h
+    have : r = true := by simpa using h.symm
+    rw [this]; exact hstop k (by scalar_tac) hk hlen hagr
+  | succ f ih =>
+    intro k r hf hk hlen hagr h
+    rw [frontend.scan_scanner.code_points_eq_loop.eq_def] at h
+    by_cases hlt : k < Slice.len lt
+    · rw [ite_eq_left hlt] at h
+      have hkl : k.val < lt.val.length := by scalar_tac
+      have hks : k.val < s.val.length := by omega
+      obtain ⟨x, hx, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨y, hy, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨z, hz, h⟩ := bind_eq_ok_iff.mp h
+      have hxv : x = s.val[k.val] := sindex_ok hks hx
+      have hyv : y = lt.val[k.val] := sindex_ok hkl hy
+      have hzv : z.val = y.val := cast32_lift_val hz
+      by_cases hne : (x != z) = true
+      · rw [ite_eq_left hne] at h
+        have : r = false := by simpa using h.symm
+        rw [this]; symm; apply decide_eq_false
+        intro heq
+        have := congrArg (fun l => l[k.val]?) heq
+        simp only [List.getElem?_map, List.getElem?_eq_getElem hks,
+          List.getElem?_eq_getElem hkl, Option.map_some, Option.some.injEq] at this
+        rw [← hxv, ← hyv, ← hzv] at this
+        simp at hne; exact hne (by scalar_tac)
+      · rw [ite_eq_right hne] at h
+        obtain ⟨k1, hk1, h⟩ := bind_eq_ok_iff.mp h
+        have hk1v := usize_add_one_inv hk1
+        refine ih k1 r (by omega) (by omega) hlen ?_ h
+        intro m hm hs hl
+        by_cases hmk : m < k.val
+        · exact hagr m hmk hs hl
+        · have : m = k.val := by omega
+          subst this
+          rw [← hxv, ← hyv, ← hzv]
+          simp at hne; scalar_tac
+    · rw [ite_eq_right hlt] at h
+      have : r = true := by simpa using h.symm
+      rw [this]; exact hstop k hlt hk hlen hagr
+
+/-- **`code_points_eq` compares the code points with the literal's bytes.** -/
+theorem code_points_eq_refines {s : Slice Std.U32} {lt : Slice Std.U8} {r : Bool}
+    (h : frontend.scan_scanner.code_points_eq s lt = ok r) :
+    r = decide (s.val.map (·.val) = lt.val.map (·.val)) := by
+  rw [frontend.scan_scanner.code_points_eq] at h
+  by_cases hn : (Slice.len s != Slice.len lt) = true
+  · rw [ite_eq_left hn] at h
+    have : r = false := by simpa using h.symm
+    rw [this]; symm; apply decide_eq_false
+    intro heq
+    have := congrArg List.length heq
+    simp at this hn; exact hn (by scalar_tac)
+  · rw [ite_eq_right hn] at h
+    have hlen : s.val.length = lt.val.length := by simp at hn; scalar_tac
+    exact code_points_eq_loop_spec s lt _ 0#usize r (le_refl _) (by simp) hlen
+      (fun m hm => absurd hm (by simp)) h
+
+/-- One spelling test of `binder_info_of_string`/`hints_of_string`: the port's
+`code_points_eq` against a constant is con-leche's string equality. -/
+private theorem spelling_test {sv : alloc.vec.Vec Std.U32} {n : Std.Usize}
+    {S : Array Std.U8 n} {s1 : Slice Std.U8} {r : Bool} (t : String) (L : List Nat)
+    (hS : S.val.map (·.val) = L) (hT : t.toList = L.map Char.ofNat)
+    (hL : ∀ c ∈ L, 0 < c ∧ c < 128)
+    (hs1 : lift (Array.to_slice S) = ok s1)
+    (h : frontend.scan_scanner.code_points_eq (alloc.vec.Vec.deref sv) s1 = ok r) :
+    r = decide (absString sv = t) := by
+  rw [code_points_eq_refines h, vec_deref_val, lit_slice_val hs1, hS]
+  exact decide_eq_decide.mpr (absString_eq_iff sv t L hT hL).symm
+
+private theorem binderInfo_ofString_eq (x : String) :
+    BinderInfoRec.ofString? x =
+      if x = "default" then some .default
+      else if x = "implicit" then some .implicit
+      else if x = "strictImplicit" then some .strictImplicit
+      else if x = "instImplicit" then some .instImplicit
+      else none := by
+  unfold BinderInfoRec.ofString?; split <;> simp_all
+
+private theorem hints_ofString_eq (x : String) :
+    HintsRec.ofString? x =
+      if x = "abbrev" then some .abbrev
+      else if x = "opaque" then some .opaque
+      else none := by
+  unfold HintsRec.ofString?; split <;> simp_all
+
+/-- **`binder_info_of_string` refines `BinderInfoRec.ofString?`**
+(`Scan/Scanner.lean:701-707`). -/
+theorem binder_info_of_string_refines {sv : alloc.vec.Vec Std.U32}
+    {o : Option frontend.scan_records.BinderInfoRec}
+    (h : frontend.scan_scanner.binder_info_of_string (alloc.vec.Vec.deref sv) = ok o) :
+    o.map absBinderInfoRec = BinderInfoRec.ofString? (absString sv) := by
+  rw [binderInfo_ofString_eq]
+  rw [frontend.scan_scanner.binder_info_of_string] at h
+  obtain ⟨s1, hs1, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+  have e1 := spelling_test "default" [100, 101, 102, 97, 117, 108, 116]
+    (by simp [frontend.scan_scanner.binder_info_of_string.S_DEFAULT, Array.make]) rfl
+    (by decide) hs1 hb1
+  by_cases c1 : b1 = true
+  · rw [ite_eq_left c1] at h
+    rw [ite_eq_left (by simpa [e1] using c1), ← Result.ok_injective h]; rfl
+  · rw [ite_eq_right c1] at h
+    rw [ite_eq_right (by simpa [e1] using c1)]
+    obtain ⟨s2, hs2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
+    have e2 := spelling_test "implicit" [105, 109, 112, 108, 105, 99, 105, 116]
+      (by simp [frontend.scan_scanner.binder_info_of_string.S_IMPLICIT, Array.make]) rfl
+      (by decide) hs2 hb2
+    by_cases c2 : b2 = true
+    · rw [ite_eq_left c2] at h
+      rw [ite_eq_left (by simpa [e2] using c2), ← Result.ok_injective h]; rfl
+    · rw [ite_eq_right c2] at h
+      rw [ite_eq_right (by simpa [e2] using c2)]
+      obtain ⟨s3, hs3, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨b3, hb3, h⟩ := bind_eq_ok_iff.mp h
+      have e3 := spelling_test "strictImplicit"
+        [115, 116, 114, 105, 99, 116, 73, 109, 112, 108, 105, 99, 105, 116]
+        (by simp [frontend.scan_scanner.binder_info_of_string.S_STRICT, Array.make]) rfl
+        (by decide) hs3 hb3
+      by_cases c3 : b3 = true
+      · rw [ite_eq_left c3] at h
+        rw [ite_eq_left (by simpa [e3] using c3), ← Result.ok_injective h]; rfl
+      · rw [ite_eq_right c3] at h
+        rw [ite_eq_right (by simpa [e3] using c3)]
+        obtain ⟨s4, hs4, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨b4, hb4, h⟩ := bind_eq_ok_iff.mp h
+        have e4 := spelling_test "instImplicit"
+          [105, 110, 115, 116, 73, 109, 112, 108, 105, 99, 105, 116]
+          (by simp [frontend.scan_scanner.binder_info_of_string.S_INST, Array.make]) rfl
+          (by decide) hs4 hb4
+        by_cases c4 : b4 = true
+        · rw [ite_eq_left c4] at h
+          rw [ite_eq_left (by simpa [e4] using c4), ← Result.ok_injective h]; rfl
+        · rw [ite_eq_right c4] at h
+          rw [ite_eq_right (by simpa [e4] using c4), ← Result.ok_injective h]; rfl
+
+/-- **`hints_of_string` refines `HintsRec.ofString?`**
+(`Scan/Scanner.lean:775-779`). -/
+theorem hints_of_string_refines {sv : alloc.vec.Vec Std.U32}
+    {o : Option frontend.scan_records.HintsRec}
+    (h : frontend.scan_scanner.hints_of_string (alloc.vec.Vec.deref sv) = ok o) :
+    o.map absHintsRec = HintsRec.ofString? (absString sv) := by
+  rw [hints_ofString_eq]
+  rw [frontend.scan_scanner.hints_of_string] at h
+  obtain ⟨s1, hs1, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+  have e1 := spelling_test "abbrev" [97, 98, 98, 114, 101, 118]
+    (by simp [frontend.scan_scanner.hints_of_string.S_ABBREV, Array.make]) rfl
+    (by decide) hs1 hb1
+  by_cases c1 : b1 = true
+  · rw [ite_eq_left c1] at h
+    rw [ite_eq_left (by simpa [e1] using c1), ← Result.ok_injective h]; rfl
+  · rw [ite_eq_right c1] at h
+    rw [ite_eq_right (by simpa [e1] using c1)]
+    obtain ⟨s2, hs2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
+    have e2 := spelling_test "opaque" [111, 112, 97, 113, 117, 101]
+      (by simp [frontend.scan_scanner.hints_of_string.S_OPAQUE, Array.make]) rfl
+      (by decide) hs2 hb2
+    by_cases c2 : b2 = true
+    · rw [ite_eq_left c2] at h
+      rw [ite_eq_left (by simpa [e2] using c2), ← Result.ok_injective h]; rfl
+    · rw [ite_eq_right c2] at h
+      rw [ite_eq_right (by simpa [e2] using c2), ← Result.ok_injective h]; rfl
+
+/-! ### Keys, decoded (`Scan/Scanner.lean:729-735 keyOfMember`)
+
+A key written with escapes is no key `keyAt` knows in place, so `keyOfMember`
+decodes it and looks the text up (`Key.ofString`, `Records.lean:357-361`).
+The port's `scan_records::key_of_string` has no table: every spelling of
+`keyTable` is ASCII, so a text with a code point at or above `0x80` is none of
+them, and any other text is laid out as a key behind an opening quote and
+classified by `key_at` in place.  The bridge is con-leche's own
+`keyAt_eq` (`ConLeche/Verify/Scan/KeyTable.lean`: on a key's bytes, `keyAt` is
+the table lookup `keyOf`), after `keyAt_local`: `keyAt` reads no byte past the
+key, so the closing quote `keyAt_eq` asks for may be added behind the port's
+buffer. -/
+
+private theorem usize_size_ge32 : 4294967296 ≤ USize.size := by
+  rw [USize.size]; rcases System.Platform.numBits_eq with hb | hb <;> simp [hb]
+
+/-- `toNat` of a small `USize` sum, for `keyAt_local`'s positions. -/
+local macro "tn" : tactic => `(tactic| (
+  have := usize_size_ge32
+  have : USize.size = 2 ^ System.Platform.numBits := rfl
+  simp (disch := omega) only [USize.toNat_add, USize.toNat_ofNat, Nat.mod_eq_of_lt]
+  omega))
+
+/-- A key length no spelling has is `kUnknown`, whatever the bytes. -/
+private theorem keyAt_unknown_of {B : ByteArray} {i kl : USize}
+    (h : ∀ n : Nat, 0 < n → n < 12 → ¬ kl = OfNat.ofNat n) : keyAt B i kl = .kUnknown := by
+  unfold keyAt
+  split <;> first | rfl | simp [h 1 (by omega) (by omega), h 2 (by omega) (by omega),
+    h 3 (by omega) (by omega), h 4 (by omega) (by omega), h 5 (by omega) (by omega),
+    h 6 (by omega) (by omega), h 7 (by omega) (by omega), h 8 (by omega) (by omega),
+    h 9 (by omega) (by omega), h 10 (by omega) (by omega), h 11 (by omega) (by omega)]
+
+private theorem ne_ofNat_of_toNat {kl : USize} {n : Nat} (hn : n < 12) (h : kl.toNat ≠ n) :
+    ¬ kl = OfNat.ofNat n := by
+  intro hc; apply h; rw [hc]
+  have := usize_size_ge32
+  have : USize.size = 2 ^ System.Platform.numBits := rfl
+  simp only [USize.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+
+/-- **`keyAt` reads only the key**: the first byte and, under a length it
+knows, the key's remaining bytes — nothing past `i + kl`. -/
+private theorem keyAt_local {B B' : ByteArray} {i kl : USize}
+    (hov : i.toNat + kl.toNat + 2 < USize.size)
+    (hag : ∀ q : USize, i.toNat < q.toNat → q.toNat ≤ i.toNat + kl.toNat →
+      byteAt B q = byteAt B' q) :
+    keyAt B i kl = keyAt B' i kl := by
+  by_cases hk0 : kl.toNat = 0
+  · have h0 : ∀ n : Nat, 0 < n → n < 12 → ¬ kl = OfNat.ofNat n :=
+      fun n h1 h2 => ne_ofNat_of_toNat h2 (by omega)
+    rw [keyAt_unknown_of h0, keyAt_unknown_of h0]
+  · have hk : 1 ≤ kl.toNat := by omega
+    have hkl : ∀ (n : Nat), (kl == (OfNat.ofNat n : USize)) = true → n < 16 → kl.toNat = n := by
+      intro n h hn; have := usize_size_ge32
+      have : USize.size = 2 ^ System.Platform.numBits := rfl
+      have := congrArg USize.toNat (beq_iff_eq.mp h)
+      rw [this]; simp only [USize.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
+    have l1 : ∀ c0, (kl == 2) = true →
+        lit1 B (i + 1 + 1) c0 = lit1 B' (i + 1 + 1) c0 := by
+      intro c0 h; have := hkl 2 h (by omega); unfold lit1
+      rw [hag (i + 1 + 1) (by tn) (by tn)]
+    have l2 : ∀ c0 c1, (kl == 3) = true →
+        lit2 B (i + 1 + 1) c0 c1 = lit2 B' (i + 1 + 1) c0 c1 := by
+      intro c0 c1 h; have := hkl 3 h (by omega); unfold lit2
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn)]
+    have l3 : ∀ c0 c1 c2, (kl == 4) = true →
+        lit3 B (i + 1 + 1) c0 c1 c2 = lit3 B' (i + 1 + 1) c0 c1 c2 := by
+      intro c0 c1 c2 h; have := hkl 4 h (by omega); unfold lit3
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn)]
+    have l4 : ∀ c0 c1 c2 c3, (kl == 5) = true →
+        lit4 B (i + 1 + 1) c0 c1 c2 c3 = lit4 B' (i + 1 + 1) c0 c1 c2 c3 := by
+      intro c0 c1 c2 c3 h; have := hkl 5 h (by omega); unfold lit4
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn)]
+    have l5 : ∀ c0 c1 c2 c3 c4, (kl == 6) = true →
+        lit5 B (i + 1 + 1) c0 c1 c2 c3 c4 = lit5 B' (i + 1 + 1) c0 c1 c2 c3 c4 := by
+      intro c0 c1 c2 c3 c4 h; have := hkl 6 h (by omega); unfold lit5
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn)]
+    have l6 : ∀ c0 c1 c2 c3 c4 c5, (kl == 7) = true →
+        lit6 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 = lit6 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 := by
+      intro c0 c1 c2 c3 c4 c5 h; have := hkl 7 h (by omega); unfold lit6
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn)]
+    have l7 : ∀ c0 c1 c2 c3 c4 c5 c6, (kl == 8) = true →
+        lit7 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 = lit7 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 := by
+      intro c0 c1 c2 c3 c4 c5 c6 h; have := hkl 8 h (by omega); unfold lit7
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn)]
+    have l8 : ∀ c0 c1 c2 c3 c4 c5 c6 c7, (kl == 9) = true →
+        lit8 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 = lit8 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 := by
+      intro c0 c1 c2 c3 c4 c5 c6 c7 h; have := hkl 9 h (by omega); unfold lit8
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn)]
+    have l9 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8, (kl == 10) = true →
+        lit9 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 = lit9 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 := by
+      intro c0 c1 c2 c3 c4 c5 c6 c7 c8 h; have := hkl 10 h (by omega); unfold lit9
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn),
+        hag (i + 1 + 1 + 8) (by tn) (by tn)]
+    have l10 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8 c9, (kl == 11) = true →
+        lit10 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 = lit10 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 := by
+      intro c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 h; have := hkl 11 h (by omega); unfold lit10
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn),
+        hag (i + 1 + 1 + 8) (by tn) (by tn), hag (i + 1 + 1 + 9) (by tn) (by tn)]
+    rw [keyAt, keyAt, hag (i + 1) (by tn) (by tn)]
+    -- the arms are many and nested: the walk takes more steps than the default
+    simp (config := {contextual := true, maxSteps := 2000000}) only
+      [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10]
+
+-- the table is 66 entries long, and `simp` walks all of them at once
+set_option maxRecDepth 4000 in
+/-- Every spelling of the key table is at most eleven bytes, each of them
+non-zero ASCII. -/
+private theorem keyTable_lits : ∀ e ∈ keyTable,
+    (lit e.1).length ≤ 11 ∧ ∀ x ∈ lit e.1, 0 < x.toNat ∧ x.toNat < 128 := by
+  simp only [keyTable, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
+    and_true,
+    lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body, lit_bvar, lit_cidx,
+    lit_const, lit_ctor, lit_ctors, lit_def, lit_fn, lit_forallE, lit_hints, lit_i,
+    lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isRec,
+    lit_isReflexive, lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams,
+    lit_max, lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num,
+    lit_numFields, lit_numIndices, lit_numMinors, lit_numMotives, lit_numNested,
+    lit_numParams, lit_opaque, lit_param, lit_pre, lit_proj, lit_quot, lit_recs,
+    lit_regular, lit_rhs, lit_rules, lit_safety, lit_sort, lit_str, lit_strVal,
+    lit_struct, lit_succ, lit_thm, lit_type, lit_typeName, lit_types, lit_us, lit_value]
+  simp
+
+/-- `Key.ofString` is the table lookup on the text's bytes. -/
+private theorem ofString_keyOf (s : String) : Key.ofString s = keyOf (lit s) := by
+  unfold Key.ofString keyOf
+  have : (keyTable.find? fun x => x.1 == s) = keyTable.find? (fun (t, _) => lit t == lit s) := by
+    congr 1
+    funext x
+    obtain ⟨t, _⟩ := x
+    simp only
+    by_cases ht : t = s
+    · subst ht; simp
+    · have : lit t ≠ lit s := fun hx => ht (lit_inj hx)
+      rw [beq_eq_false_iff_ne.mpr ht, beq_eq_false_iff_ne.mpr this]
+  rw [this]
+  cases keyTable.find? (fun (t, _) => lit t == lit s) <;> rfl
+
+private theorem keyOf_unknown_of {k : List UInt8} (h : ∀ e ∈ keyTable, lit e.1 ≠ k) :
+    keyOf k = .kUnknown := by
+  unfold keyOf
+  cases hf : keyTable.find? (fun (s, _) => lit s == k) with
+  | none => rfl
+  | some e =>
+    have hmem := List.mem_of_find?_eq_some hf
+    have hk : lit e.1 = k := by simpa using List.find?_some hf
+    exact absurd hk (h e hmem)
+
+/-- The bytes of a decoded text. -/
+private theorem lit_absString (sv : alloc.vec.Vec Std.U32) :
+    lit (absString sv) = (sv.val.map fun c => Char.ofNat c.val).flatMap String.utf8EncodeChar := by
+  rw [lit_eq_toByteArray, ← String.utf8Encode_toList, List.utf8Encode,
+    List.toList_data_toByteArray, absString, String.toList_ofList]
+
+/-- An ASCII text's bytes are its code points. -/
+private theorem flatMap_ascii :
+    ∀ (l : List Std.U32), (∀ c ∈ l, c.val < 128) →
+      (l.map fun c => Char.ofNat c.val).flatMap String.utf8EncodeChar =
+        l.map fun c => UInt8.ofNat c.val
+  | [], _ => rfl
+  | c :: l, h => by
+    have hc := h c (List.mem_cons_self ..)
+    rw [List.map_cons, List.flatMap_cons, enc_mk1 (Or.inl (by omega)) (by omega),
+      flatMap_ascii l (fun d hd => h d (List.mem_cons_of_mem _ hd))]
+    rfl
+
+/-- A code point at or above `0x80` puts a byte that is no key byte into the
+text's encoding: a lead byte at or above `0xc0`, or a `0` when it is no scalar
+value at all (`Char.ofNat`'s default). -/
+private theorem lit_absString_bad (sv : alloc.vec.Vec Std.U32) {c : Std.U32} (hc : c ∈ sv.val)
+    (h128 : 128 ≤ c.val) : ∃ x ∈ lit (absString sv), x.toNat = 0 ∨ 128 ≤ x.toNat := by
+  rw [lit_absString]
+  have hch : Char.ofNat c.val ∈ sv.val.map fun c => Char.ofNat c.val := List.mem_map_of_mem hc
+  have hv : (Char.ofNat c.val).val.toNat = 0 ∨ 128 ≤ (Char.ofNat c.val).val.toNat := by
+    by_cases hvc : c.val.isValidChar
+    · right; have := ofNat_toNat_of_valid hvc
+      change (Char.ofNat c.val).val.toNat = c.val at this; omega
+    · left; exact ofNat_toNat_of_invalid hvc
+  rcases enc_cases (Char.ofNat c.val) with ⟨he, hr⟩ | ⟨he, hr1, hr2⟩ | ⟨he, hr1, hr2, -⟩ |
+      ⟨he, hr1, hr2⟩
+  all_goals
+    refine ⟨_, List.mem_flatMap.mpr ⟨_, hch, by rw [he]; exact List.mem_cons_self ..⟩, ?_⟩
+    simp only [UInt8.toNat_ofNat', Nat.reducePow]
+    omega
+
+/-- **`key_of_string` refines `Key.ofString`** (`Records.lean:357-361`), at the
+end of its loop: an ASCII text, laid out behind a quote. -/
+private theorem key_of_string_stop (sv : alloc.vec.Vec Std.U32) {v : alloc.vec.Vec Std.U8}
+    {key : frontend.scan_records.Key}
+    (hv : v.val.map (·.val) = 34 :: sv.val.map (·.val))
+    (hall : ∀ c ∈ sv.val, c.val < 128)
+    (h : frontend.scan_scanner.key_at (alloc.vec.Vec.deref v) 0#usize
+      (Slice.len (alloc.vec.Vec.deref sv)) = ok key) :
+    absKey key = Key.ofString (absString sv) := by
+  have hk := key_at_refines h
+  have hn : (Slice.len (alloc.vec.Vec.deref sv)).val = sv.val.length := by
+    simp [vec_deref_val]
+  rw [hk, absPos_zero, ofString_keyOf, lit_absString, flatMap_ascii _ hall]
+  generalize hbl : (sv.val.map fun c => UInt8.ofNat c.val) = bytesL
+  have hlen : bytesL.length = sv.val.length := by rw [← hbl]; simp
+  have hL : (alloc.vec.Vec.deref v).val.map absByte = 34 :: bytesL := by
+    rw [vec_deref_val, ← hbl]
+    have := congrArg (List.map UInt8.ofNat) hv
+    rw [show absByte = fun x : Std.U8 => UInt8.ofNat x.val from rfl]
+    simpa [List.map_map, Function.comp_def] using this
+  have hB : absBytes (alloc.vec.Vec.deref v) = ⟨(34 :: bytesL).toArray⟩ := by rw [absBytes, hL]
+  rw [hB]
+  have hsz := usize_size_ge32
+  generalize hkl : absPos (Slice.len (alloc.vec.Vec.deref sv)) = kl
+  have hklv : kl.toNat = bytesL.length := by rw [← hkl, absPos_toNat, hn, hlen]
+  by_cases hsmall : bytesL.length ≤ 11
+  · have hbB : bytes ⟨(34 :: bytesL).toArray⟩ = 34 :: bytesL :=
+      bytes_eq_of_size_lt (by simp [ByteArray.size]; omega)
+    have hbB' : bytes ⟨((34 :: bytesL) ++ [34]).toArray⟩ = (34 :: bytesL) ++ [34] :=
+      bytes_eq_of_size_lt (by simp [ByteArray.size]; omega)
+    rw [keyAt_local (B' := ⟨((34 :: bytesL) ++ [34]).toArray⟩) (by simp; omega)]
+    · rw [keyAt_eq (k := bytesL) (r := []) ?_ hklv]
+      rw [tailAt, hbB']
+      simp
+    · intro q hq1 hq2
+      simp only [USize.toNat_zero, Nat.zero_add] at hq1 hq2
+      rw [byteAt_eq, byteAt_eq, tailAt, tailAt, hbB, hbB',
+        List.drop_append_of_le_length (by simp; omega),
+        List.drop_eq_getElem_cons (show q.toNat < (34 :: bytesL).length by simp; omega)]
+      rfl
+  · rw [keyAt_unknown_of (fun n h1 h2 => ne_ofNat_of_toNat h2 (by omega))]
+    symm; apply keyOf_unknown_of
+    intro e he hc
+    have := (keyTable_lits e he).1
+    rw [hc] at this; omega
+
+private theorem key_of_string_loop_spec (sv : alloc.vec.Vec Std.U32) (f : Nat) :
+    ∀ (k : Std.Usize) (v : alloc.vec.Vec Std.U8) (key : frontend.scan_records.Key),
+      sv.val.length - k.val ≤ f → k.val ≤ sv.val.length →
+      v.val.map (·.val) = 34 :: (sv.val.take k.val).map (·.val) →
+      (∀ m (_ : m < k.val) (hm : m < sv.val.length), (sv.val[m]).val < 128) →
+      frontend.scan_records.key_of_string_loop (alloc.vec.Vec.deref sv)
+        (Slice.len (alloc.vec.Vec.deref sv)) v k = ok key →
+      absKey key = Key.ofString (absString sv) := by
+  have hlen : (alloc.vec.Vec.deref sv).val.length = sv.val.length := by rw [vec_deref_val]
+  have hstop : ∀ (k : Std.Usize) (v : alloc.vec.Vec Std.U8) (key : frontend.scan_records.Key),
+      ¬ k < Slice.len (alloc.vec.Vec.deref sv) → k.val ≤ sv.val.length →
+      v.val.map (·.val) = 34 :: (sv.val.take k.val).map (·.val) →
+      (∀ m (_ : m < k.val) (hm : m < sv.val.length), (sv.val[m]).val < 128) →
+      frontend.scan_scanner.key_at (alloc.vec.Vec.deref v) 0#usize
+        (Slice.len (alloc.vec.Vec.deref sv)) = ok key →
+      absKey key = Key.ofString (absString sv) := by
+    intro k v key hlt hk hv hdig h
+    have hke : k.val = sv.val.length := by scalar_tac
+    rw [hke, List.take_length] at hv
+    refine key_of_string_stop sv hv ?_ h
+    intro c hc
+    obtain ⟨m, hm, hme⟩ := List.getElem_of_mem hc
+    rw [← hme]; exact hdig m (by omega) hm
+  induction f with
+  | zero =>
+    intro k v key hf hk hv hdig h
+    rw [frontend.scan_records.key_of_string_loop.eq_def] at h
+    rw [ite_eq_right (show ¬ (k < Slice.len (alloc.vec.Vec.deref sv)) by scalar_tac)] at h
+    exact hstop k v key (by scalar_tac) hk hv hdig h
+  | succ f ih =>
+    intro k v key hf hk hv hdig h
+    rw [frontend.scan_records.key_of_string_loop.eq_def] at h
+    by_cases hlt : k < Slice.len (alloc.vec.Vec.deref sv)
+    · rw [ite_eq_left hlt] at h
+      have hkl : k.val < sv.val.length := by scalar_tac
+      have hkl' : k.val < (alloc.vec.Vec.deref sv).val.length := by omega
+      obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+      have hcv : c = (alloc.vec.Vec.deref sv).val[k.val] := sindex_ok hkl' hc
+      have hcm : c ∈ sv.val := by
+        rw [hcv]; simp only [vec_deref_val]; exact List.getElem_mem hkl
+      by_cases h128 : 128#u32 ≤ c
+      · rw [ite_eq_left h128] at h
+        have : key = .KUnknown := by simpa using h.symm
+        subst this
+        obtain ⟨x, hx, hxb⟩ := lit_absString_bad sv hcm (by scalar_tac)
+        rw [ofString_keyOf]; symm
+        apply keyOf_unknown_of
+        intro e he hc'
+        have := (keyTable_lits e he).2 x (by rw [hc']; exact hx)
+        omega
+      · rw [ite_eq_right h128] at h
+        obtain ⟨y, hy, h⟩ := bind_eq_ok_iff.mp h
+        have hyv : y.val = c.val := cast8_lift_val (by scalar_tac) hy
+        obtain ⟨v1, hpush, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨k1, hk1, h⟩ := bind_eq_ok_iff.mp h
+        have hk1v := usize_add_one_inv hk1
+        refine ih k1 v1 key (by omega) (by omega) ?_ ?_ h
+        · rw [vec_push_val hpush, List.map_append, hv, hk1v, List.take_add_one,
+            List.getElem?_eq_getElem hkl, List.map_append]
+          simp only [List.map_cons, List.map_nil, Option.toList_some, List.cons_append, hyv, hcv,
+            vec_deref_val]
+        · intro m hm hm'
+          by_cases hmk : m < k.val
+          · exact hdig m hmk hm'
+          · have : m = k.val := by omega
+            subst this
+            have : (sv.val[k.val]) = c := by rw [hcv]; simp [vec_deref_val]
+            rw [this]; scalar_tac
+    · rw [ite_eq_right hlt] at h
+      exact hstop k v key hlt hk hv hdig h
+
+/-- **`scan_records::key_of_string` refines `Key.ofString`**
+(`Scan/Records.lean:357-361`). -/
+theorem key_of_string_refines {sv : alloc.vec.Vec Std.U32} {key : frontend.scan_records.Key}
+    (h : frontend.scan_records.key_of_string (alloc.vec.Vec.deref sv) = ok key) :
+    absKey key = Key.ofString (absString sv) := by
+  rw [frontend.scan_records.key_of_string] at h
+  obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+  have hvv := vec_push_val hv
+  exact key_of_string_loop_spec sv sv.val.length 0#usize v key (by simp) (by simp)
+    (by rw [hvv]; simp [alloc.vec.Vec.new]) (fun m hm => absurd hm (by simp)) h
+
+/-- The port's `usize` subtraction, abstracted: a difference the port returned
+`ok` for did not underflow, so con-leche's machine word did not wrap. -/
+theorem absPos_sub {x y z : Std.Usize} (h : x - y = ok z) :
+    absPos z = absPos x - absPos y := by
+  have h2 := UScalar.sub_equiv x y
+  rw [h] at h2
+  simp at h2
+  have hy : y.val ≤ x.val := by scalar_tac
+  have hz : z.val = x.val - y.val := by scalar_tac
+  have hx : x.val < USize.size := usize_val_lt_size x
+  have hsz : USize.size = 2 ^ System.Platform.numBits := rfl
+  apply USize.toNat_inj.mp
+  rw [USize.toNat_sub]
+  simp only [absPos_toNat, hz]
+  have hstep : 2 ^ System.Platform.numBits - y.val + x.val
+      = (x.val - y.val) + 2 ^ System.Platform.numBits := by omega
+  rw [hstep, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+
+/-- `key_beq k KUnknown` tests for the unknown key. -/
+private theorem key_beq_unknown {k : frontend.scan_records.Key} {r : Bool}
+    (h : frontend.scan_records.key_beq k .KUnknown = ok r) :
+    r = (absKey k == .kUnknown) := by
+  cases k <;> simp [frontend.scan_records.key_beq, frontend.scan_records.key_code] at h <;>
+    subst h <;> decide
+
+/-- **`key_of_member` refines `keyOfMember`** (`Scan/Scanner.lean:729-735`):
+in place, or decoded and looked up. -/
+theorem key_of_member_refines {b : Slice Std.U8} {i ke : Std.Usize}
+    {k : frontend.scan_records.Key}
+    (h : frontend.scan_scanner.key_of_member b i ke = ok k) :
+    absKey k = keyOfMember (absBytes b) (absPos i) (absPos ke) := by
+  rw [frontend.scan_scanner.key_of_member] at h
+  rw [keyOfMember]
+  obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨k0, hk0, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+  have hk0A : absKey k0 = keyAt (absBytes b) (absPos i) (absPos ke - (absPos i + 1)) := by
+    rw [key_at_refines hk0, absPos_sub hi2, absPos_add_one hi1]
+  rw [← hk0A, key_beq_unknown hb1] at *
+  by_cases hu : (absKey k0 == .kUnknown) = true
+  · rw [ite_eq_left hu] at h
+    rw [ite_eq_right (by simpa using hu)]
+    obtain ⟨body, hbody, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+    have hrel := unescape_spec body r hr
+    rw [absBytes_range hbody] at hrel
+    rw [show (absPos i + 1).toNat = i1.val by rw [← absPos_add_one hi1, absPos_toNat],
+      absPos_toNat]
+    cases r with
+    | Ok s =>
+      simp only [UnescRel] at hrel
+      rw [hrel]
+      exact key_of_string_refines h
+    | Err t =>
+      obtain ⟨t', -, hx⟩ := hrel
+      rw [hx]
+      simp only [Result.ok.injEq] at h
+      rw [← h]; rfl
+  · rw [ite_eq_right hu] at h
+    rw [ite_eq_left (by simpa using hu)]
+    simp only [Result.ok.injEq] at h
+    rw [h]
+
+/-! ## The `meta` header's skippers (`Scan/Scanner.lean:816-930`)
+
+`skip_value` and its five companions are con-leche's mutual block one to one;
+the port keeps con-leche's progress guards, so each call is at a smaller
+`(b.len() - i, rank)` — the measure of con-leche's own termination proof,
+flattened here to `5 * (b.len() - i) + rank` — and the six claims are proved
+together by one strong induction on it. -/
+
+/-- The port's `+` on positions, abstracted: a step it returned `ok` for did
+not wrap. -/
+private theorem absPos_add {i y j : Std.Usize} (h : i + y = ok j) :
+    absPos j = absPos i + absPos y := by
+  have h2 := UScalar.add_equiv i y
+  rw [h] at h2; simp at h2
+  have hj : j.val = i.val + y.val := by scalar_tac
+  have hb : i.val + y.val < USize.size := by have := usize_val_lt_size j; omega
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, absPos_toNat, hj]
+  exact (Nat.mod_eq_of_lt hb).symm
+
+/-- The six claims at measure bound `n`. -/
+private def SkipClaims (b : Slice Std.U8) (n : Nat) : Prop :=
+  (∀ i e, 5 * (b.val.length - i.val) + 2 ≤ n →
+    frontend.scan_scanner.skip_value b i = ok e →
+    absPos e = skipValue (absBytes b) (absPos i)) ∧
+  (∀ i e, 5 * (b.val.length - i.val) + 4 ≤ n →
+    frontend.scan_scanner.skip_array_rest b i = ok e →
+    absPos e = skipArrayRest (absBytes b) (absPos i)) ∧
+  (∀ i e, 5 * (b.val.length - i.val) + 3 ≤ n →
+    frontend.scan_scanner.skip_elements b i = ok e →
+    absPos e = skipElements (absBytes b) (absPos i)) ∧
+  (∀ i e, 5 * (b.val.length - i.val) ≤ n →
+    frontend.scan_scanner.skip_after_element b i = ok e →
+    absPos e = skipAfterElement (absBytes b) (absPos i)) ∧
+  (∀ i e, 5 * (b.val.length - i.val) + 4 ≤ n →
+    frontend.scan_scanner.skip_object_rest b i = ok e →
+    absPos e = skipObjectRest (absBytes b) (absPos i)) ∧
+  (∀ i e, 5 * (b.val.length - i.val) + 3 ≤ n →
+    frontend.scan_scanner.skip_members b i = ok e →
+    absPos e = skipMembers (absBytes b) (absPos i)) ∧
+  (∀ i e, 5 * (b.val.length - i.val) ≤ n →
+    frontend.scan_scanner.skip_after_member b i = ok e →
+    absPos e = skipAfterMember (absBytes b) (absPos i))
+
+/-- A port byte read at an in-range position, as `pByteAt`. -/
+private theorem index_pByteAt {b : Slice Std.U8} {i : Std.Usize} {c : Std.U8}
+    (hi : i.val < b.val.length) (h : Slice.index_usize b i = ok c) : c = pByteAt b i.val := by
+  rw [slice_index_ok hi] at h; rw [pByteAt, dite_eq_left hi]; simpa using h.symm
+
+/-- One literal arm of `skip_value` (`null`, `true`, `false`). -/
+private theorem skip_lit_arm {b : Slice Std.U8} {i i2 e : Std.Usize} {k : Std.Usize}
+    {n : Std.Usize} {S : Array Std.U8 n} (str : String)
+    (hstr : absBytes (Array.to_slice S) = str.toUTF8)
+    (hnz : ∀ (m : Nat) (hm : m < (Array.to_slice S).val.length), (Array.to_slice S).val[m] ≠ 0#u8)
+    (hi2 : i + 1#usize = ok i2)
+    (h : (do
+      let s ← lift (Array.to_slice S)
+      let b1 ← frontend.scan_scanner.match_lit b i2 s
+      if b1 then i + k else ok 0#usize) = ok e) :
+    absPos e = (if matchLit (absBytes b) (absPos i + 1) str.toUTF8 0 then absPos i + absPos k
+      else 0) := by
+  obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
+  have hsv : s = Array.to_slice S := by simpa using hs.symm
+  subst hsv
+  obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+  have := match_lit_refines hnz hb1
+  rw [hstr, absPos_add_one hi2] at this
+  rw [← this]
+  by_cases hb : b1 = true
+  · rw [ite_eq_left hb] at h ⊢; exact absPos_add h
+  · rw [ite_eq_right hb] at h ⊢
+    have : (0#usize) = e := by simpa using h
+    rw [← this]; exact absPos_zero
+
+private theorem skip_value_step {b : Slice Std.U8} {n : Nat} (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) + 2 ≤ n)
+    (h : frontend.scan_scanner.skip_value b i = ok e) :
+    absPos e = skipValue (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_value.eq_def] at h
+  rw [skipValue]
+  by_cases hlt : i < Slice.len b
+  · rw [ite_eq_left hlt] at h
+    have hi : i.val < b.val.length := by scalar_tac
+    rw [dite_eq_left (absPos_lt_usize.mpr hi), uget_absPos]
+    obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+    rw [← index_pByteAt hi hc]
+    by_cases h34 : c = 34#u8
+    · rw [ite_eq_left h34] at h
+      rw [ite_eq_left (show (absByte c == 34) = true by simp; scalar_tac)]
+      obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+      rcases r with ⟨s, e1⟩ | er
+      · rw [show scanString (absBytes b) (absPos i) = .ok (absString s) (absPos e1) from
+          scan_string_sim hr]
+        have : e1 = e := by simpa using h
+        rw [this]
+      · rw [(scan_string_err hr).1]
+        have : (0#usize) = e := by simpa using h
+        rw [← this]; exact absPos_zero
+    rw [ite_eq_right h34] at h
+    rw [ite_eq_right (show ¬ (absByte c == 34) = true by simp; scalar_tac)]
+    by_cases h91 : c = 91#u8
+    · rw [ite_eq_left h91] at h
+      rw [ite_eq_left (show (absByte c == 91) = true by simp; scalar_tac)]
+      obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+      have hi2v := usize_add_one_inv hi2
+      rw [← absPos_add_one hi2]
+      exact (ih _ (show 5 * (b.val.length - i2.val) + 4 < n by omega)).2.1 i2 e (le_refl _) h
+    rw [ite_eq_right h91] at h
+    rw [ite_eq_right (show ¬ (absByte c == 91) = true by simp; scalar_tac)]
+    by_cases h123 : c = 123#u8
+    · rw [ite_eq_left h123] at h
+      rw [ite_eq_left (show (absByte c == 123) = true by simp; scalar_tac)]
+      obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+      have hi2v := usize_add_one_inv hi2
+      rw [← absPos_add_one hi2]
+      exact (ih _ (show 5 * (b.val.length - i2.val) + 4 < n by omega)).2.2.2.2.1 i2 e (le_refl _) h
+    rw [ite_eq_right h123] at h
+    rw [ite_eq_right (show ¬ (absByte c == 123) = true by simp; scalar_tac)]
+    by_cases h110 : c = 110#u8
+    · rw [ite_eq_left h110] at h
+      rw [ite_eq_left (show (absByte c == 110) = true by simp; scalar_tac)]
+      obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+      have hv : (Array.to_slice frontend.scan_scanner.skip_value.S_ULL).val = [117#u8, 108#u8, 108#u8] := by
+        simp [global_simps]
+      rw [skip_lit_arm "ull" (by rw [absBytes, hv]; decide) (by rw [hv]; decide) hi2 h]
+      rfl
+    rw [ite_eq_right h110] at h
+    rw [ite_eq_right (show ¬ (absByte c == 110) = true by simp; scalar_tac)]
+    by_cases h116 : c = 116#u8
+    · rw [ite_eq_left h116] at h
+      rw [ite_eq_left (show (absByte c == 116) = true by simp; scalar_tac)]
+      obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+      have hv : (Array.to_slice frontend.scan_scanner.skip_value.S_RUE).val = [114#u8, 117#u8, 101#u8] := by
+        simp [global_simps]
+      rw [skip_lit_arm "rue" (by rw [absBytes, hv]; decide) (by rw [hv]; decide) hi2 h]
+      rfl
+    rw [ite_eq_right h116] at h
+    rw [ite_eq_right (show ¬ (absByte c == 116) = true by simp; scalar_tac)]
+    by_cases h102 : c = 102#u8
+    · rw [ite_eq_left h102] at h
+      rw [ite_eq_left (show (absByte c == 102) = true by simp; scalar_tac)]
+      obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+      have hv : (Array.to_slice frontend.scan_scanner.skip_value.S_ALSE).val = [97#u8, 108#u8, 115#u8, 101#u8] := by
+        simp [global_simps]
+      rw [skip_lit_arm "alse" (by rw [absBytes, hv]; decide) (by rw [hv]; decide) hi2 h]
+      rfl
+    rw [ite_eq_right h102] at h
+    rw [ite_eq_right (show ¬ (absByte c == 102) = true by simp; scalar_tac)]
+    obtain ⟨e1, he1, h⟩ := bind_eq_ok_iff.mp h
+    simp only []
+    rw [← number_end_refines he1]
+    by_cases hei : e1 = i
+    · rw [ite_eq_left hei] at h
+      rw [ite_eq_left (show (absPos e1 == absPos i) = true by simp; scalar_tac)]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+    · rw [ite_eq_right hei] at h
+      rw [ite_eq_right (show ¬ (absPos e1 == absPos i) = true by
+        simp; intro hx; exact hei (by scalar_tac))]
+      have : e1 = e := by simpa using h
+      rw [this]
+  · rw [ite_eq_right hlt] at h
+    rw [dite_eq_right (fun hc => hlt (by have := absPos_lt_usize.mp hc; scalar_tac))]
+    have : (0#usize) = e := by simpa using h
+    rw [← this]; exact absPos_zero
+
+private theorem skip_array_rest_step {b : Slice Std.U8} {n : Nat} (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) + 4 ≤ n)
+    (h : frontend.scan_scanner.skip_array_rest b i = ok e) :
+    absPos e = skipArrayRest (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_array_rest.eq_def] at h
+  rw [skipArrayRest]
+  obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [← skip_ws_refines hj, ← byte_at_refines hc]
+  by_cases h93 : c = 93#u8
+  · rw [ite_eq_left h93] at h
+    rw [ite_eq_left (show (absByte c == 93) = true by simp; scalar_tac)]
+    exact absPos_add_one h
+  · rw [ite_eq_right h93] at h
+    rw [ite_eq_right (show ¬ (absByte c == 93) = true by simp; scalar_tac)]
+    by_cases hij : i ≤ j
+    · rw [ite_eq_left hij] at h
+      have hijv : i.val ≤ j.val := by scalar_tac
+      rw [dite_eq_left (by rw [USize.le_iff_toNat_le, absPos_toNat, absPos_toNat]; exact hijv)]
+      exact (ih _ (show 5 * (b.val.length - j.val) + 3 < n by omega)).2.2.1 j e (le_refl _) h
+    · rw [ite_eq_right hij] at h
+      rw [dite_eq_right (by rw [USize.le_iff_toNat_le, absPos_toNat, absPos_toNat]; scalar_tac)]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+
+private theorem skip_object_rest_step {b : Slice Std.U8} {n : Nat} (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) + 4 ≤ n)
+    (h : frontend.scan_scanner.skip_object_rest b i = ok e) :
+    absPos e = skipObjectRest (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_object_rest.eq_def] at h
+  rw [skipObjectRest]
+  obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [← skip_ws_refines hj, ← byte_at_refines hc]
+  by_cases h125 : c = 125#u8
+  · rw [ite_eq_left h125] at h
+    rw [ite_eq_left (show (absByte c == 125) = true by simp; scalar_tac)]
+    exact absPos_add_one h
+  · rw [ite_eq_right h125] at h
+    rw [ite_eq_right (show ¬ (absByte c == 125) = true by simp; scalar_tac)]
+    by_cases hij : i ≤ j
+    · rw [ite_eq_left hij] at h
+      have hijv : i.val ≤ j.val := by scalar_tac
+      rw [dite_eq_left (by rw [USize.le_iff_toNat_le, absPos_toNat, absPos_toNat]; exact hijv)]
+      exact (ih _ (show 5 * (b.val.length - j.val) + 3 < n by omega)).2.2.2.2.2.1 j e
+        (le_refl _) h
+    · rw [ite_eq_right hij] at h
+      rw [dite_eq_right (by rw [USize.le_iff_toNat_le, absPos_toNat, absPos_toNat]; scalar_tac)]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+
+private theorem skip_elements_step {b : Slice Std.U8} {n : Nat} (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) + 3 ≤ n)
+    (h : frontend.scan_scanner.skip_elements b i = ok e) :
+    absPos e = skipElements (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_elements.eq_def] at h
+  rw [skipElements]
+  obtain ⟨e1, he1, h⟩ := bind_eq_ok_iff.mp h
+  rw [← (ih _ (show 5 * (b.val.length - i.val) + 2 < n by omega)).1 i e1 (le_refl _) he1]
+  by_cases h0 : e1 = 0#usize
+  · rw [ite_eq_left h0] at h
+    rw [ite_eq_left (show (absPos e1 == 0) = true by rw [h0, absPos_zero]; rfl)]
+    have : (0#usize) = e := by simpa using h
+    rw [← this]; exact absPos_zero
+  · rw [ite_eq_right h0] at h
+    rw [ite_eq_right (show ¬ (absPos e1 == 0) = true by
+      simp only [beq_iff_eq]; intro hx; apply h0
+      have := congrArg USize.toNat hx; simp at this; scalar_tac)]
+    by_cases hie : i < e1
+    · rw [ite_eq_left hie] at h
+      by_cases hil : i < Slice.len b
+      · rw [ite_eq_left hil] at h
+        have hiev : i.val < e1.val := by scalar_tac
+        have hilv : i.val < b.val.length := by scalar_tac
+        rw [dite_eq_left ⟨absPos_lt.mpr hiev, absPos_lt_usize.mpr hilv⟩]
+        exact (ih _ (show 5 * (b.val.length - e1.val) < n by omega)).2.2.2.1 e1 e (le_refl _) h
+      · rw [ite_eq_right hil] at h
+        rw [dite_eq_right (fun hc => hil (by have := absPos_lt_usize.mp hc.2; scalar_tac))]
+        have : (0#usize) = e := by simpa using h
+        rw [← this]; exact absPos_zero
+    · rw [ite_eq_right hie] at h
+      rw [dite_eq_right (fun hc => hie (by have := absPos_lt.mp hc.1; scalar_tac))]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+
+private theorem skip_after_element_step {b : Slice Std.U8} {n : Nat}
+    (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) ≤ n)
+    (h : frontend.scan_scanner.skip_after_element b i = ok e) :
+    absPos e = skipAfterElement (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_after_element.eq_def] at h
+  rw [skipAfterElement]
+  obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  simp only []
+  rw [← skip_ws_refines hj, ← byte_at_refines hc]
+  by_cases h44 : c = 44#u8
+  · rw [ite_eq_left h44] at h
+    rw [ite_eq_left (show (absByte c == 44) = true by simp; scalar_tac)]
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
+    rw [← absPos_add_one hi2, ← skip_ws_refines hk]
+    by_cases hik : i < k
+    · rw [ite_eq_left hik] at h
+      by_cases hil : i < Slice.len b
+      · rw [ite_eq_left hil] at h
+        have hikv : i.val < k.val := by scalar_tac
+        have hilv : i.val < b.val.length := by scalar_tac
+        rw [dite_eq_left ⟨absPos_lt.mpr hikv, absPos_lt_usize.mpr hilv⟩]
+        exact (ih _ (show 5 * (b.val.length - k.val) + 3 < n by omega)).2.2.1 k e (le_refl _) h
+      · rw [ite_eq_right hil] at h
+        rw [dite_eq_right (fun hc => hil (by have := absPos_lt_usize.mp hc.2; scalar_tac))]
+        have : (0#usize) = e := by simpa using h
+        rw [← this]; exact absPos_zero
+    · rw [ite_eq_right hik] at h
+      rw [dite_eq_right (fun hc => hik (by have := absPos_lt.mp hc.1; scalar_tac))]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+  · rw [ite_eq_right h44] at h
+    rw [ite_eq_right (show ¬ (absByte c == 44) = true by simp; scalar_tac)]
+    by_cases h93 : c = 93#u8
+    · rw [ite_eq_left h93] at h
+      rw [ite_eq_left (show (absByte c == 93) = true by simp; scalar_tac)]
+      exact absPos_add_one h
+    · rw [ite_eq_right h93] at h
+      rw [ite_eq_right (show ¬ (absByte c == 93) = true by simp; scalar_tac)]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+
+private theorem skip_after_member_step {b : Slice Std.U8} {n : Nat}
+    (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) ≤ n)
+    (h : frontend.scan_scanner.skip_after_member b i = ok e) :
+    absPos e = skipAfterMember (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_after_member.eq_def] at h
+  rw [skipAfterMember]
+  obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  simp only []
+  rw [← skip_ws_refines hj, ← byte_at_refines hc]
+  by_cases h44 : c = 44#u8
+  · rw [ite_eq_left h44] at h
+    rw [ite_eq_left (show (absByte c == 44) = true by simp; scalar_tac)]
+    obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
+    rw [← absPos_add_one hi2, ← skip_ws_refines hk]
+    by_cases hik : i < k
+    · rw [ite_eq_left hik] at h
+      by_cases hil : i < Slice.len b
+      · rw [ite_eq_left hil] at h
+        have hikv : i.val < k.val := by scalar_tac
+        have hilv : i.val < b.val.length := by scalar_tac
+        rw [dite_eq_left ⟨absPos_lt.mpr hikv, absPos_lt_usize.mpr hilv⟩]
+        exact (ih _ (show 5 * (b.val.length - k.val) + 3 < n by omega)).2.2.2.2.2.1 k e
+          (le_refl _) h
+      · rw [ite_eq_right hil] at h
+        rw [dite_eq_right (fun hc => hil (by have := absPos_lt_usize.mp hc.2; scalar_tac))]
+        have : (0#usize) = e := by simpa using h
+        rw [← this]; exact absPos_zero
+    · rw [ite_eq_right hik] at h
+      rw [dite_eq_right (fun hc => hik (by have := absPos_lt.mp hc.1; scalar_tac))]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+  · rw [ite_eq_right h44] at h
+    rw [ite_eq_right (show ¬ (absByte c == 44) = true by simp; scalar_tac)]
+    by_cases h125 : c = 125#u8
+    · rw [ite_eq_left h125] at h
+      rw [ite_eq_left (show (absByte c == 125) = true by simp; scalar_tac)]
+      exact absPos_add_one h
+    · rw [ite_eq_right h125] at h
+      rw [ite_eq_right (show ¬ (absByte c == 125) = true by simp; scalar_tac)]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+
+private theorem skip_members_step {b : Slice Std.U8} {n : Nat} (ih : ∀ m < n, SkipClaims b m)
+    (i e : Std.Usize) (hn : 5 * (b.val.length - i.val) + 3 ≤ n)
+    (h : frontend.scan_scanner.skip_members b i = ok e) :
+    absPos e = skipMembers (absBytes b) (absPos i) := by
+  rw [frontend.scan_scanner.skip_members.eq_def] at h
+  rw [skipMembers]
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  rw [← byte_at_refines hc]
+  by_cases h34 : (c != 34#u8) = true
+  · rw [ite_eq_left h34] at h
+    rw [ite_eq_left (show (absByte c != 34) = true by simp at h34 ⊢; scalar_tac)]
+    have : (0#usize) = e := by simpa using h
+    rw [← this]; exact absPos_zero
+  rw [ite_eq_right h34] at h
+  rw [ite_eq_right (show ¬ (absByte c != 34) = true by simp at h34 ⊢; scalar_tac)]
+  obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+  rcases r with ⟨s, e1⟩ | er
+  · rw [show scanString (absBytes b) (absPos i) = .ok (absString s) (absPos e1) from
+      scan_string_sim hr]
+    simp only [] at h ⊢
+    obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
+    rw [← skip_ws_refines hj, ← byte_at_refines hc2]
+    by_cases h58 : (c2 != 58#u8) = true
+    · rw [ite_eq_left h58] at h
+      rw [ite_eq_left (show (absByte c2 != 58) = true by simp at h58 ⊢; scalar_tac)]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+    rw [ite_eq_right h58] at h
+    rw [ite_eq_right (show ¬ (absByte c2 != 58) = true by simp at h58 ⊢; scalar_tac)]
+    obtain ⟨i3, hi3, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
+    rw [← absPos_add_one hi3, ← skip_ws_refines hk]
+    by_cases hik : i < k
+    · rw [ite_eq_left hik] at h
+      by_cases hil : i < Slice.len b
+      · rw [ite_eq_left hil] at h
+        have hikv : i.val < k.val := by scalar_tac
+        have hilv : i.val < b.val.length := by scalar_tac
+        rw [dite_eq_left ⟨absPos_lt.mpr hikv, absPos_lt_usize.mpr hilv⟩]
+        obtain ⟨e2, he2, h⟩ := bind_eq_ok_iff.mp h
+        rw [← (ih _ (show 5 * (b.val.length - k.val) + 2 < n by omega)).1 k e2 (le_refl _) he2]
+        by_cases h0 : e2 = 0#usize
+        · rw [ite_eq_left h0] at h
+          rw [ite_eq_left (show (absPos e2 == 0) = true by rw [h0, absPos_zero]; rfl)]
+          have : (0#usize) = e := by simpa using h
+          rw [← this]; exact absPos_zero
+        · rw [ite_eq_right h0] at h
+          rw [ite_eq_right (show ¬ (absPos e2 == 0) = true by
+            simp only [beq_iff_eq]; intro hx; apply h0
+            have := congrArg USize.toNat hx; simp at this; scalar_tac)]
+          by_cases hie : i < e2
+          · rw [ite_eq_left hie] at h
+            rw [ite_eq_left hil] at h
+            have hiev : i.val < e2.val := by scalar_tac
+            rw [dite_eq_left ⟨absPos_lt.mpr hiev, absPos_lt_usize.mpr hilv⟩]
+            exact (ih _ (show 5 * (b.val.length - e2.val) < n by omega)).2.2.2.2.2.2 e2 e
+              (le_refl _) h
+          · rw [ite_eq_right hie] at h
+            rw [dite_eq_right (fun hc => hie (by have := absPos_lt.mp hc.1; scalar_tac))]
+            have : (0#usize) = e := by simpa using h
+            rw [← this]; exact absPos_zero
+      · rw [ite_eq_right hil] at h
+        rw [dite_eq_right (fun hc => hil (by have := absPos_lt_usize.mp hc.2; scalar_tac))]
+        have : (0#usize) = e := by simpa using h
+        rw [← this]; exact absPos_zero
+    · rw [ite_eq_right hik] at h
+      rw [dite_eq_right (fun hc => hik (by have := absPos_lt.mp hc.1; scalar_tac))]
+      have : (0#usize) = e := by simpa using h
+      rw [← this]; exact absPos_zero
+  · rw [(scan_string_err hr).1]
+    have : (0#usize) = e := by simpa using h
+    rw [← this]; exact absPos_zero
+
+private theorem skip_claims (b : Slice Std.U8) (n : Nat) : SkipClaims b n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    exact ⟨skip_value_step ih, skip_array_rest_step ih, skip_elements_step ih,
+      skip_after_element_step ih, skip_object_rest_step ih, skip_members_step ih,
+      skip_after_member_step ih⟩
+
+/-- **`skip_value` refines `skipValue`** (`Scan/Scanner.lean:835-856`): the
+`meta` header's value, checked to be a JSON value and skipped. -/
+theorem skip_value_refines {b : Slice Std.U8} {i e : Std.Usize}
+    (h : frontend.scan_scanner.skip_value b i = ok e) :
+    absPos e = skipValue (absBytes b) (absPos i) :=
+  (skip_claims b _).1 i e (le_refl _) h
 
 end ConRon.Refine2.Frontend
