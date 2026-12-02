@@ -58,14 +58,11 @@ CORE_GLOBS = ["ConLeche/Kernel", "ConLeche/Cached"]
 # a cherry: it is verified-core Rust with no `_refines` lemma *yet* (task #85
 # writes those).  It gets its own row rather than joining `CORE_GLOBS`,
 # because merging it would silently drop the checker's own verified
-# percentage by diluting it with a tier nobody has proved.  `Scan/Naive.lean`
-# belongs here: it is the recogniser's
-# *specification*, and `scan_fast` cites its declarations where a `Fast`
-# function is the `@[csimp]` twin of a `Naive` one.
+# percentage by diluting it with a tier nobody has proved.
 PARSER_GLOBS = [
-    "ConLeche/Frontend/Scan/Types.lean",
-    "ConLeche/Frontend/Scan/Fast.lean",
-    "ConLeche/Frontend/Scan/Naive.lean",
+    "ConLeche/Frontend/Scan/Records.lean",
+    "ConLeche/Frontend/Scan/Scanner.lean",
+    "ConLeche/Frontend/IdTable.lean",
     "ConLeche/Frontend/Export.lean",
     "ConLeche/Frontend/ExportC.lean",
     "ConLeche/Frontend/NatOpGround.lean",

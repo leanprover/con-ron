@@ -978,9 +978,10 @@ The parser is in the verified crate
 The driver reads the file in 4 MiB chunks, each a positional read at the
 offset the last one ended, through the
 [`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L286-L323)
-chunk source, and never holds the whole file.  Each line goes through a byte
-recogniser ported from con-leche's `Scan/Fast.lean`, the scanner
-con-leche's binary actually runs.  Records are interned straight into the
+chunk source, and never holds the whole file.  Each line goes through the
+line scanner ported from con-leche's `Scan/Scanner.lean`, the scanner
+con-leche's binary runs: a line is a JSON text, read in one pass together
+with the format's schema.  Records are interned straight into the
 persistent tier, and a table from export index to handle keeps the export's
 own sharing.  No expression tree is built.
 
