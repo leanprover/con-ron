@@ -2127,45 +2127,45 @@
     29  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
     30  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
 
-== crates/con-ron-core/src/frontend/checker_io.rs#L286-L323
-   286  pub struct FileChunks<'a, F: CheckerFs> {
-   287      /// the file operations
-   288      pub fs: &'a F,
-   289      /// the file
-   290      pub path: &'a Vec<u32>,
-   291      /// where the next read starts: the bytes handed out so far
-   292      pub off: u64,
-   293      /// the reads that answered so far: a `usize`, so that the chunks they
-   294      /// handed out are a list a `usize` indexes (`Vec<Vec<u8>>`, the form the
-   295      /// staged lemmas' `parse_chunks` is stated over) on every platform
-   296      pub reads: usize,
-   297      /// the first read failure, if any
-   298      pub err: Option<Vec<u32>>,
-   299  }
-   300  
-   301  /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
-   302  impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
-   303      /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
-   304      /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
-   305      /// on a failure, and empty for good after a failure.
-   306      fn next_chunk(&mut self) -> Vec<u8> {
-   307          match &self.err {
-   308              Some(_) => return Vec::new(),
-   309              None => (),
-   310          }
-   311          match self.fs.read_range(self.path, self.off, CHUNK_SIZE as u64) {
-   312              Ok(b) => {
-   313                  self.off = self.off + (b.len() as u64);
-   314                  self.reads = self.reads + 1;
-   315                  b
-   316              }
-   317              Err(e) => {
-   318                  self.err = Some(e);
-   319                  Vec::new()
-   320              }
-   321          }
-   322      }
-   323  }
+== crates/con-ron-core/src/frontend/checker_io.rs#L287-L324
+   287  pub struct FileChunks<'a, F: CheckerFs> {
+   288      /// the file operations
+   289      pub fs: &'a F,
+   290      /// the file
+   291      pub path: &'a Vec<u32>,
+   292      /// where the next read starts: the bytes handed out so far
+   293      pub off: u64,
+   294      /// the reads that answered so far: a `usize`, so that the chunks they
+   295      /// handed out are a list a `usize` indexes (`Vec<Vec<u8>>`, the form the
+   296      /// staged lemmas' `parse_chunks` is stated over) on every platform
+   297      pub reads: usize,
+   298      /// the first read failure, if any
+   299      pub err: Option<Vec<u32>>,
+   300  }
+   301  
+   302  /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
+   303  impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
+   304      /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-218 foldChunks
+   305      /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
+   306      /// on a failure, and empty for good after a failure.
+   307      fn next_chunk(&mut self) -> Vec<u8> {
+   308          match &self.err {
+   309              Some(_) => return Vec::new(),
+   310              None => (),
+   311          }
+   312          match self.fs.read_range(self.path, self.off, CHUNK_SIZE as u64) {
+   313              Ok(b) => {
+   314                  self.off = self.off + (b.len() as u64);
+   315                  self.reads = self.reads + 1;
+   316                  b
+   317              }
+   318              Err(e) => {
+   319                  self.err = Some(e);
+   320                  Vec::new()
+   321              }
+   322          }
+   323      }
+   324  }
 
 == crates/con-ron-core/src/arena/stream_index.rs#L178-L216
    178  /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
