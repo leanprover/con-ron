@@ -622,4 +622,17 @@ mod tests {
             }
         }
     }
+
+    /// A panicked worker names no job: its position is `NO_POSITION`, never
+    /// job 0 (issue #4's "[at inductive Eq, fold position 0]").
+    #[test]
+    fn a_panic_has_no_position() {
+        match crate::driver::pool_verdict(Err(ParallelError::Panicked)) {
+            Ok(()) => panic!("a panic is never an accept"),
+            Err((e, pos)) => {
+                assert_eq!(crate::driver::exit_code(&e), 3);
+                assert_eq!(pos, crate::driver::NO_POSITION);
+            }
+        }
+    }
 }

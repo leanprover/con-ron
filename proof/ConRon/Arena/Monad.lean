@@ -151,6 +151,16 @@ Rust has one function to match (`arena::monad::fail`) and Theorem 2 one
 them. -/
 def fail {α : Type} (e : CheckError) : AM α := throwThe CheckError e
 
+/-- con-leche: none — Rust-only failures, DESIGN.md §3
+`a + b` where con-leche adds two `Nat`s (a bound variable index, a declared
+count) and the port holds them in `u64` (§3.3): the sum, or the port's
+`native` decline where it does not fit a word (task #198, the Rust's
+`core_types::add_word`).  The test is the Rust's `checked_add`. -/
+def addWord (a b : Nat) : AM Nat :=
+  if 2 ^ 64 ≤ a + b then
+    fail (.native "a count or bound variable index does not fit a 64-bit word")
+  else pure (a + b)
+
 /-! ## The expression store's primitives -/
 
 /-- con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr — decode a handle.  A

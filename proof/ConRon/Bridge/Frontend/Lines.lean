@@ -1291,6 +1291,9 @@ macro "vind_ctor_num" : tactic => `(tactic| (
   obtain ⟨tele, s₃, htele, hsti⟩ := AM.bind_ok hsti
   obtain ⟨hs3, rfl⟩ := indPiTeleLen_run hok fuel hdcty htele
   rw [hs3] at hsti
+  obtain ⟨nf, s₃, hnf, hsti⟩ := AM.bind_ok hsti
+  obtain ⟨hs3, rfl⟩ := addWord_run hnf
+  rw [hs3] at hsti
   split at hsti
   · rename_i hnf; rw [ite_eq_left hnf]
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hsti
@@ -1454,6 +1457,9 @@ macro "vind_rec_tail" : tactic => `(tactic| (
       | some n =>
         rw [hpo] at hst3
         dsimp only at hst3 ⊢
+        obtain ⟨ni, s₅, hni, hst3⟩ := AM.bind_ok hst3
+        obtain ⟨hs5, rfl⟩ := addWord_run hni
+        rw [hs5] at hst3
         by_cases hn : ((List.map (fun x => x.numParams) tys).head?.getD 0 + r0.numIndices == n) = true
         · rw [ite_eq_left hn] at hst3; rw [ite_eq_left hn]
           obtain ⟨rfl, rfl⟩ := AM.pure_ok hst3
@@ -2008,9 +2014,10 @@ theorem installIndD_run {s s' : AState} (hok : StateOK s)
       {out : List IConstantInfo} {t : AState},
       (ts.mapM fun (x : ConLeche.Frontend.IndRecRec) => do
         let rules ← x.rules.mapM (parseRuleD sd)
-        pure (IConstantInfo.recInfo (← parseCVD sd x.cv)
-          (x.numParams + x.numMotives + x.numMinors + x.numIndices)
-          (x.numParams + x.numMotives + x.numMinors) x.k rules)) s = .ok (out, t) →
+        let cv ← parseCVD sd x.cv
+        let s3 ← addWord (← addWord x.numParams x.numMotives) x.numMinors
+        let s4 ← addWord s3 x.numIndices
+        pure (IConstantInfo.recInfo cv s4 s3 x.k rules)) s = .ok (out, t) →
       t = s ∧ ∃ outP, (ts.mapM fun (x : ConLeche.Frontend.IndRecRec) => do
           let rules ← x.rules.mapM (ruleOfF sc.name sc.level sc.expr)
           pure (ConstantInfo.recInfo (← cvOfF sc.name sc.level sc.expr x.cv)
@@ -2036,6 +2043,15 @@ theorem installIndD_run {s s' : AState} (hok : StateOK s)
       obtain ⟨cv, s₃, hcv, hone3⟩ := AM.bind_ok hone2
       obtain ⟨hs3, cvP, hclcv, hdcv⟩ := parseCVD_run hok hrel hcv
       rw [hs3] at hone3
+      obtain ⟨w1, s₅, hw1, hone3⟩ := AM.bind_ok hone3
+      obtain ⟨hs5, rfl⟩ := addWord_run hw1
+      rw [hs5] at hone3
+      obtain ⟨w2, s₅, hw2, hone3⟩ := AM.bind_ok hone3
+      obtain ⟨hs5, rfl⟩ := addWord_run hw2
+      rw [hs5] at hone3
+      obtain ⟨w3, s₅, hw3, hone3⟩ := AM.bind_ok hone3
+      obtain ⟨hs5, rfl⟩ := addWord_run hw3
+      rw [hs5] at hone3
       obtain ⟨hv1, hst1⟩ := AM.pure_ok hone3
       rw [hst1] at hrest
       obtain ⟨ys, s₄, hmany, hrest2⟩ := AM.bind_ok hrest

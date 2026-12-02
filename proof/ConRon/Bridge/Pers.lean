@@ -102,6 +102,15 @@ theorem AM.pure_ok {α : Type} {a b : α} {s s' : AState}
   simp only [pure, StateT.pure, Except.pure, Except.ok.injEq, Prod.mk.injEq] at h
   exact ⟨h.1.symm, h.2.symm⟩
 
+/-- con-leche: none — **`addWord`, as a run** (task #198): it moves nothing
+and, where it answers at all, answers con-leche's `Nat` sum. -/
+theorem addWord_run {a b r : Nat} {s s' : AState}
+    (hrun : addWord a b s = .ok (r, s')) : s' = s ∧ r = a + b := by
+  unfold addWord at hrun
+  split at hrun
+  · cases hrun
+  · cases hrun; exact ⟨rfl, rfl⟩
+
 /-- con-leche: none — a `fail` never returns, so a theorem premised on a
 successful run never reaches one. -/
 theorem AM.fail_ok {α : Type} {e : Arena.CheckError} {s s' : AState} {a : α}

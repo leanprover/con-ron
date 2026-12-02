@@ -167,6 +167,22 @@ def SimRE {α β : Type} (A : α → β) (lst : AState)
 theorem SimRE.apply {α β : Type} {A : α → β} {lst : AState} {r : α} {x : AM β}
     (h : SimRE A lst (.Ok r) x) : x.run lst = .ok (A r, lst) := h
 
+/-- `add_word` ⊑ `addWord` as a read (task #198): the same sum, or `native`
+at the same test; the twin's state is unmoved. -/
+theorem add_word_re {lst : AState} {a b : Std.U64}
+    {o : core.result.Result Std.U64 kernel.core_types.CheckError}
+    (h : kernel.core_types.add_word a b = ok o) :
+    SimRE absU lst o (Arena.addWord (absU a) (absU b)) := by
+  rcases add_word_eq h with ⟨hlt, c, rfl, hc⟩ | ⟨hge, m, rfl⟩
+  · have hn : ¬ 2 ^ 64 ≤ a.val + b.val := by omega
+    show (Arena.addWord _ _).run lst = _
+    simp only [Arena.addWord, absU, hn, ↓reduceIte, hc]
+    rfl
+  · refine AErrSim.mk (le := .native "a count or bound variable index does not fit a 64-bit word")
+      ?_ rfl
+    simp only [Arena.addWord, absU, hge, ↓reduceIte]
+    rfl
+
 /-- `SimRE` with the result RELATED rather than abstracted: a reader that can
 fail and whose answer is an `IFEnv`.  `arena::decl_check::install_basis_decl`
 is the one, and it is a reader because a basis install is `fe.push` and

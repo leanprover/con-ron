@@ -360,6 +360,7 @@ macro_rules
     | (with_reducible exact XFree.failDanglingE')
     | (with_reducible exact XFree.failDanglingLs)
     | (with_reducible exact XFree.get)
+    | (with_reducible exact XFree.addWord _ _)
     | (with_reducible exact XFree.internE _)
     | (with_reducible exact XFree.internAppE _ _)
     | (with_reducible exact XFree.internLetEE _ _ _)

@@ -759,6 +759,27 @@ theorem absNIdxL_drop_cons {ns : alloc.vec.Vec arena.handle.NIdx} {i : Nat}
     (absNIdxL ns).drop i = absNIdx (ns.val[i]'hi) :: (absNIdxL ns).drop (i + 1) := by
   simp only [absNIdxL, ← List.map_drop, List.drop_eq_getElem_cons hi, List.map_cons]
 
+/-- A Rust `CheckError` reader, then a verdict-carrying continuation. -/
+theorem SimLV.bind_re {α β γ δ : Type} {A : α → β} {V : β → Option RecordVerdict}
+    {B : δ → γ} {lst : AState} {r : core.result.Result δ kernel.core_types.CheckError}
+    {x : AM γ} {f : γ → AM β} {o}
+    (hx : SimRE B lst r x) (hk : ∀ v, r = .Ok v → SimLV A V lst o (f (B v)))
+    (herr : ∀ e, r = .Err e → ∃ e', o = .Err (.Err e') ∧ absAErrKind e' = absAErrKind e) :
+    SimLV A V lst o (x >>= f) := by
+  cases r with
+  | Ok v =>
+    have h1 := hk v rfl
+    have hx' : x.run lst = .ok (B v, lst) := hx
+    have e : (x >>= f).run lst = (f (B v)).run lst := by rw [am_run_bind', hx']; rfl
+    unfold SimLV at h1 ⊢
+    rw [e]; exact h1
+  | Err e =>
+    obtain ⟨e', rfl, hk'⟩ := herr e rfl
+    have hx' : AErrSim e (x.run lst) := hx
+    show AErrSim e' _
+    rw [am_run_bind']
+    exact AErrSim.bind (fun k hk2 => hx' k (by rw [← hk', hk2])) _
+
 -- `check_one_ctor`'s `numFields` tail, which Aeneas copies into each of its
 -- four `cidx`/`induct` arms.
 set_option hygiene false in
@@ -772,12 +793,18 @@ local macro "ctor_fields_tail" : tactic => `(tactic| (
     (fun e he => by subst he; exact (Result.ok_injective h).symm)
   subst hv1
   obtain ⟨i, hi', h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have hiv := ConRon.Refine.Nat.uadd_val hi'
+  refine SimLV.bind_re (add_word_re (lst := lst) hi') (fun i hiv => ?_)
+    (fun e he => by
+      subst he
+      simp only [frontend.export_c.fail] at h
+      exact ⟨e, (Result.ok_injective h).symm, rfl⟩)
+  subst hiv
+  dsimp only at h
   by_cases hne : (i != v1) = true
   · rw [ite_eq_left hne] at h
-    have hne' : ¬ (absU n_pd + absU64 c.num_fields == absU v1) = true := by
+    have hne' : ¬ (absU i == absU v1) = true := by
       simp only [bne_iff_ne, ne_eq, UScalar.eq_equiv] at hne
-      simp only [absU, absU64, beq_iff_eq]; omega
+      simp only [absU, beq_iff_eq]; omega
     rw [ite_eq_right hne']
     obtain ⟨r2, hr2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     refine SimLV.bind_name (show_name_refines hrel hinv hr2) (fun v2 hv2 a => ?_)
@@ -787,9 +814,9 @@ local macro "ctor_fields_tail" : tactic => `(tactic| (
     exact SimLV.invalid (by rfl) _
   · rw [ite_eq_right hne] at h
     cases Result.ok_injective h
-    have heq : (absU n_pd + absU64 c.num_fields == absU v1) = true := by
+    have heq : (absU i == absU v1) = true := by
       simp only [bne_iff_ne, ne_eq, UScalar.eq_equiv, Classical.not_not] at hne
-      simp only [absU, absU64, beq_iff_eq]; omega
+      simp only [absU, beq_iff_eq]; omega
     rw [ite_eq_left heq]
     rfl))
 
@@ -1057,27 +1084,6 @@ theorem order_block_ctors_refines
   exact this
 
 /-! ## The recursor records -/
-/-- A Rust `CheckError` reader, then a verdict-carrying continuation. -/
-theorem SimLV.bind_re {α β γ δ : Type} {A : α → β} {V : β → Option RecordVerdict}
-    {B : δ → γ} {lst : AState} {r : core.result.Result δ kernel.core_types.CheckError}
-    {x : AM γ} {f : γ → AM β} {o}
-    (hx : SimRE B lst r x) (hk : ∀ v, r = .Ok v → SimLV A V lst o (f (B v)))
-    (herr : ∀ e, r = .Err e → ∃ e', o = .Err (.Err e') ∧ absAErrKind e' = absAErrKind e) :
-    SimLV A V lst o (x >>= f) := by
-  cases r with
-  | Ok v =>
-    have h1 := hk v rfl
-    have hx' : x.run lst = .ok (B v, lst) := hx
-    have e : (x >>= f).run lst = (f (B v)).run lst := by rw [am_run_bind', hx']; rfl
-    unfold SimLV at h1 ⊢
-    rw [e]; exact h1
-  | Err e =>
-    obtain ⟨e', rfl, hk'⟩ := herr e rfl
-    have hx' : AErrSim e (x.run lst) := hx
-    show AErrSim e' _
-    rw [am_run_bind']
-    exact AErrSim.bind (fun k hk2 => hx' k (by rw [← hk', hk2])) _
-
 /-- `env::view_n` — the store's name view, `denoteN`'s one step. -/
 theorem env_view_n_run {pers rst lst} (hrel : AStateRel₀ pers rst lst)
     {h : arena.handle.NIdx} {o}
@@ -1224,10 +1230,14 @@ theorem check_rec_indices_refines
           | some kk =>
             simp only [Option.map]
             obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-            have hi1v := ConRon.Refine.Nat.uadd_val hi1
+            simp only [bind_assoc]
+            refine SimLV.bind_re (add_word_re (lst := lst) hi1) (fun i1 hi1v => ?_)
+              (fun e he => by subst he; exact fail_refines h)
+            subst hi1v
+            dsimp only at h
             by_cases hne : (i1 != kk) = true
             · rw [ite_eq_left hne] at h
-              have hne' : ¬ (absU n_pd + absU num_indices == absU kk) = true := by
+              have hne' : ¬ (absU i1 == absU kk) = true := by
                 simp only [bne_iff_ne, ne_eq, UScalar.eq_equiv] at hne
                 simp only [absU, beq_iff_eq]; omega
               rw [ite_eq_right hne']
@@ -1244,7 +1254,7 @@ theorem check_rec_indices_refines
               obtain ⟨_, rfl⟩ := msg_invalid_ok h
               exact SimLV.invalid (by rfl) _
             · rw [ite_eq_right hne] at h
-              have heq : (absU n_pd + absU num_indices == absU kk) = true := by
+              have heq : (absU i1 == absU kk) = true := by
                 simp only [bne_iff_ne, ne_eq, UScalar.eq_equiv, Classical.not_not] at hne
                 simp only [absU, beq_iff_eq]; omega
               rw [ite_eq_left heq]
@@ -2067,6 +2077,20 @@ theorem ind_block_ctors_refines {rsd lsd lst cts out o} (hd : StateDRel rsd lsd)
   simpa [show ((0#usize : Std.Usize)).val = 0 by rfl, absIndTypeRecs, absIndCtorRecTs,
     absIndRecRecs] using H
 
+/-- A Rust `CheckError` reader in a `LineErr`-channelled reader: its `Err` is
+the line's `Err` (`frontend.export_c.fail`). -/
+theorem SimLR.bind_re {α β γ δ : Type} {A : α → β} {B : δ → γ} {lst : AState}
+    {r : core.result.Result δ kernel.core_types.CheckError} {x : AM γ} {f : γ → AM β} {o}
+    (hx : SimRE B lst r x) (hk : ∀ v, r = .Ok v → SimLR A lst o (f (B v)))
+    (herr : ∀ e, r = .Err e → o = .Err (.Err e)) : SimLR A lst o (x >>= f) := by
+  cases r with
+  | Ok v => exact SimLR.bind_ok (B := B) (r := v) hx (hk v rfl)
+  | Err e =>
+    obtain rfl := herr e rfl
+    show ALineErrSim (.Err e) _
+    rw [am_run_bind']
+    exact AErrSim.bind hx _
+
 /-- **`ind_block_recs`** — the twin's `rcs.mapM` into `IConstantInfo.recInfo`. -/
 theorem ind_block_recs_refines {rsd lsd lst rcs out o} (hd : StateDRel rsd lsd)
     (h : frontend.export_c.ind_block_recs rsd rcs out = ok o) :
@@ -2074,18 +2098,20 @@ theorem ind_block_recs_refines {rsd lsd lst rcs out o} (hd : StateDRel rsd lsd)
       (do
         let rs ← (absIndRecRecs rcs).mapM fun r => do
           let rules ← r.rules.mapM (parseRuleD lsd)
-          pure (IConstantInfo.recInfo (← parseCVD lsd r.cv)
-            (r.numParams + r.numMotives + r.numMinors + r.numIndices)
-            (r.numParams + r.numMotives + r.numMinors) r.k rules)
+          let cv ← parseCVD lsd r.cv
+          let s3 ← addWord (← addWord r.numParams r.numMotives) r.numMinors
+          let s4 ← addWord s3 r.numIndices
+          pure (IConstantInfo.recInfo cv s4 s3 r.k rules)
         pure (absICIL out ++ rs)) := by
   rw [frontend.export_c.ind_block_recs] at h
   have H := simLR_cursor (absY := absIConstantInfo) (absX := absIndRecRec) (xs := rcs)
     (lst := lst)
     (G := fun r => do
           let rules ← r.rules.mapM (parseRuleD lsd)
-          pure (IConstantInfo.recInfo (← parseCVD lsd r.cv)
-            (r.numParams + r.numMotives + r.numMinors + r.numIndices)
-            (r.numParams + r.numMotives + r.numMinors) r.k rules))
+          let cv ← parseCVD lsd r.cv
+          let s3 ← addWord (← addWord r.numParams r.numMotives) r.numMinors
+          let s4 ← addWord s3 r.numIndices
+          pure (IConstantInfo.recInfo cv s4 s3 r.k rules))
     (loop := fun out i =>
       frontend.export_c.ind_block_recs_loop rsd rcs out (alloc.vec.Vec.len rcs) i)
     (fun out i o hn h => by
@@ -2111,20 +2137,54 @@ theorem ind_block_recs_refines {rsd lsd lst rcs out o} (hd : StateDRel rsd lsd)
             Or.inl ⟨e, rfl, (Result.ok_injective h).symm⟩⟩
         | Ok cv =>
           obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+          cases i1 with
+          | Err e =>
+            simp only [frontend.export_c.fail] at h
+            exact ⟨.Err (.Err e), SimLR.bind_ok hN (SimLR.bind_ok hC
+              (SimLR.bind_re (add_word_re hi1) (fun _ hv => by cases hv) (fun _ he => by cases he; rfl))),
+              Or.inl ⟨_, rfl, (Result.ok_injective h).symm⟩⟩
+          | Ok w1 =>
+          dsimp only at h
           obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+          cases i2 with
+          | Err e =>
+            simp only [frontend.export_c.fail] at h
+            exact ⟨.Err (.Err e), SimLR.bind_ok hN (SimLR.bind_ok hC
+              (SimLR.bind_re (add_word_re hi1) (fun _ hv => by
+                cases hv
+                exact SimLR.bind_re (add_word_re hi2) (fun _ hv => by cases hv)
+                  (fun _ he => by cases he; rfl)) (fun _ he => by cases he))),
+              Or.inl ⟨_, rfl, (Result.ok_injective h).symm⟩⟩
+          | Ok w2 =>
+          dsimp only at h
           obtain ⟨i3, hi3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-          obtain ⟨i4, hi4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+          cases i3 with
+          | Err e =>
+            simp only [frontend.export_c.fail] at h
+            exact ⟨.Err (.Err e), SimLR.bind_ok hN (SimLR.bind_ok hC
+              (SimLR.bind_re (add_word_re hi1) (fun _ hv => by
+                cases hv
+                exact SimLR.bind_re (add_word_re hi2) (fun _ hv => by
+                  cases hv
+                  exact SimLR.bind_re (add_word_re hi3) (fun _ hv => by cases hv)
+                    (fun _ he => by cases he; rfl)) (fun _ he => by cases he))
+                (fun _ he => by cases he))),
+              Or.inl ⟨_, rfl, (Result.ok_injective h).symm⟩⟩
+          | Ok w3 =>
+          dsimp only at h
           obtain ⟨out1, hout1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
           obtain ⟨i5, hi5, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
           obtain ⟨e1, e2⟩ := cursor_push hout1 hi5
-          refine ⟨.Ok _, SimLR.bind_ok hN (SimLR.bind_ok hC ?_),
+          refine ⟨.Ok _, SimLR.bind_ok hN (SimLR.bind_ok hC
+            (SimLR.bind_re (add_word_re hi1) (fun _ hv => ?_) (fun _ he => by cases he))),
             Or.inr ⟨_, out1, i5, rfl, e1, e2, h⟩⟩
+          cases hv
+          refine SimLR.bind_re (add_word_re hi2) (fun _ hv => ?_) (fun _ he => by cases he)
+          cases hv
+          refine SimLR.bind_re (add_word_re hi3) (fun _ hv => ?_) (fun _ he => by cases he)
+          cases hv
           show Except.ok _ = _
-          have v1 := ConRon.Refine.Nat.uadd_val hi1
-          have v2 := ConRon.Refine.Nat.uadd_val hi2
-          have v3 := ConRon.Refine.Nat.uadd_val hi3
-          have v4 := ConRon.Refine.Nat.uadd_val hi4
-          simp only [absIConstantInfo, absIndRecRec, absU, absU64, v1, v2, v3, v4]
+          simp only [absIConstantInfo, absIndRecRec, absU, absU64]
           rfl)
     out 0#usize o h
   rw [show absICIL = fun v : alloc.vec.Vec arena.env.IConstantInfo =>
@@ -2189,9 +2249,10 @@ theorem ind_block_of_refines {rsd lsd lst tys cts rcs o} (hd : StateDRel rsd lsd
           pure (IConstantInfo.ctorInfo (← parseCVD lsd c.cv) c.numParams c.numFields T)
         let rs ← (absIndRecRecs rcs).mapM fun r => do
           let rules ← r.rules.mapM (parseRuleD lsd)
-          pure (IConstantInfo.recInfo (← parseCVD lsd r.cv)
-            (r.numParams + r.numMotives + r.numMinors + r.numIndices)
-            (r.numParams + r.numMotives + r.numMinors) r.k rules)
+          let cv ← parseCVD lsd r.cv
+          let s3 ← addWord (← addWord r.numParams r.numMotives) r.numMinors
+          let s4 ← addWord s3 r.numIndices
+          pure (IConstantInfo.recInfo cv s4 s3 r.k rules)
         pure (ts ++ cs ++ rs)) := by
   rw [frontend.export_c.ind_block_of] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h

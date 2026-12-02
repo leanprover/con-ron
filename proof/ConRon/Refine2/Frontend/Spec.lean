@@ -115,9 +115,10 @@ def indBlockOf (st : StateD) (tys : List IndTypeRec) (cts : List (IndCtorRec × 
     pure (IConstantInfo.ctorInfo (← parseCVD st c.cv) c.numParams c.numFields T)
   let recs ← rcs.mapM fun r => do
     let rules ← r.rules.mapM (parseRuleD st)
-    pure (IConstantInfo.recInfo (← parseCVD st r.cv)
-      (r.numParams + r.numMotives + r.numMinors + r.numIndices)
-      (r.numParams + r.numMotives + r.numMinors) r.k rules)
+    let cv ← parseCVD st r.cv
+    let s3 ← addWord (← addWord r.numParams r.numMotives) r.numMinors
+    let s4 ← addWord s3 r.numIndices
+    pure (IConstantInfo.recInfo cv s4 s3 r.k rules)
   pure (types ++ ctors ++ recs)
 
 /-- **`installIndD_unfold`.**  Task #105 deletes the projection-owner table

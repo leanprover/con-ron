@@ -48,7 +48,7 @@ def checkOneCtorD (st : StateD) (fuel : Nat) (T n : NIdx) (c : IndCtorRec)
         {← readName iwn}; it is a constructor of {← readName T}"))
   let cty ← getDeclD st c.cv.type
   let tele ← indPiTeleLen fuel cty
-  unless nPd + c.numFields == tele do
+  unless (← addWord nPd c.numFields) == tele do
     return some (.inl (.invalid s!"constructor {← readName n} declares {c.numFields} \
       fields at {nPd} parameters; its type has {tele} binders"))
   pure none
@@ -76,7 +76,7 @@ def orderCtorStepD (st : StateD) (fuel : Nat) (T : NIdx)
         {← readName iwn}; it is a constructor of {← readName T}")), j, ordered⟩
   let cty ← getDeclD st c.cv.type
   let tele ← indPiTeleLen fuel cty
-  unless nPd + c.numFields == tele do
+  unless (← addWord nPd c.numFields) == tele do
     return .done ⟨some (.inl (.invalid s!"constructor {← readName n} declares \
       {c.numFields} fields at {nPd} parameters; its type has {tele} binders")), j, ordered⟩
   pure (.yield ⟨none, j + 1, ordered.push (c, T)⟩)
@@ -115,7 +115,7 @@ def recIndexStepD (fuel : Nat) (rn T : NIdx) (numIndices nPd : Nat) (tt : NIdx �
   if tt.1 == T then
     match ← piSortTeleLen? fuel tt.2 with
     | some n =>
-      if nPd + numIndices == n then pure (.yield ⟨none, PUnit.unit⟩)
+      if (← addWord nPd numIndices) == n then pure (.yield ⟨none, PUnit.unit⟩)
       else
         pure (.done ⟨some (.inl (.invalid s!"recursor {← readName rn} declares \
           {numIndices} indices; {← readName T} has {n - nPd} at {nPd} parameters")),
