@@ -68,7 +68,7 @@ def Digits (b : Slice Std.U8) (i e : Nat) : Prop :=
       (b.val.length ≤ i.val → c = 0#u8) ⦄ := by
   unfold byte_at
   step*
-  all_goals (refine ⟨fun _ => ?_, fun _ => ?_⟩) <;> first | (simp_all [getElem!_pos]; done) | scalar_tac
+  (refine ⟨fun _ => ?_, fun _ => ?_⟩) <;> first | (simp_all [getElem!_pos]; done) | scalar_tac
 
 @[step] theorem is_ws_spec (c : Std.U8) : is_ws c ⦃ _ => True ⦄ := by
   unfold is_ws; step*
@@ -146,7 +146,7 @@ decreasing_by all_goals scalar_decr_tac
   unfold key_end_loop
   step*
 termination_by b.val.length - j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem key_end_spec (b : Slice Std.U8) (j : Std.Usize) :
     key_end b j ⦃ r => r.val = 0 ∨ (j.val ≤ r.val ∧ r.val < b.val.length) ⦄ :=
@@ -181,7 +181,7 @@ def NZ (lit : Slice Std.U8) : Prop := ∀ x ∈ lit.val, x ≠ 0#u8
     by_contra hc
     exact h3 (by rw [← heq]; exact i2_post1 (by omega))
 termination_by n.val - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem match_lit_spec (b : Slice Std.U8) (i : Std.Usize) (lit : Slice Std.U8)
     (hi : i.val ≤ b.val.length) (hnz : NZ lit) :
@@ -249,7 +249,7 @@ local macro "sstep" : tactic =>
   unfold read_nat_at_loop1
   step* by dtac
 termination_by b.val.length - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem read_nat_at_loop0_spec (b : Slice Std.U8) (i e : Std.Usize) (acc : Std.U64)
     (k : Std.Usize) (hd : Digits b k.val e.val) :
@@ -257,7 +257,7 @@ decreasing_by all_goals scalar_decr_tac
   unfold read_nat_at_loop0
   step* by dtac
 termination_by b.val.length - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem read_nat_at_spec (b : Slice Std.U8) (i e : Std.Usize)
     (hL : b.val.length + 2 ≤ Usize.max) (hi : i.val < b.val.length)
@@ -283,7 +283,7 @@ decreasing_by all_goals scalar_decr_tac
   unfold has_escape_loop
   step*
 termination_by b.val.length - j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem has_escape_spec (b : Slice Std.U8) (j e : Std.Usize) :
     has_escape b j e ⦃ _ => True ⦄ :=
@@ -294,7 +294,7 @@ decreasing_by all_goals scalar_decr_tac
   unfold run_end_loop
   step* <;> tfin
 termination_by b.val.length - j.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem run_end_spec (b : Slice Std.U8) (j : Std.Usize) :
     run_end b j ⦃ r => j.val ≤ r.val ∧ r.val ≤ max j.val b.val.length ⦄ :=
@@ -374,7 +374,7 @@ decreasing_by all_goals scalar_decr_tac
   step*
   ltac
 termination_by n.val - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem decimal_digits_spec (s : Slice Std.U32) : decimal_digits s ⦃ _ => True ⦄ := by
   unfold decimal_digits
@@ -386,7 +386,7 @@ decreasing_by all_goals scalar_decr_tac
   unfold code_points_eq_loop
   step*
 termination_by n.val - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem code_points_eq_spec (s : Slice Std.U32) (lit : Slice Std.U8) :
     code_points_eq s lit ⦃ _ => True ⦄ := by
@@ -445,7 +445,7 @@ decreasing_by all_goals scalar_decr_tac
   step*
   ltac
 termination_by n.val - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem key_of_string_spec (s : Slice Std.U32) (hs : s.val.length + 2 ≤ Usize.max) :
     frontend.scan_records.key_of_string s ⦃ _ => True ⦄ := by
@@ -726,7 +726,7 @@ decreasing_by all_goals decr
     scan_rule_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_rule_list_loop_loop
   sstep
-  all_goals ltac
+  ltac
 termination_by b.val.length - i.val
 decreasing_by all_goals decr
 
@@ -775,7 +775,7 @@ decreasing_by all_goals decr
     scan_ind_rec_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_rec_list_loop_loop
   sstep
-  all_goals ltac
+  ltac
 termination_by b.val.length - i.val
 decreasing_by all_goals decr
 
@@ -823,7 +823,7 @@ decreasing_by all_goals decr
     scan_ind_type_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_type_list_loop_loop
   sstep
-  all_goals ltac
+  ltac
 termination_by b.val.length - i.val
 decreasing_by all_goals decr
 
@@ -870,7 +870,7 @@ decreasing_by all_goals decr
     scan_ind_ctor_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_ctor_list_loop_loop
   sstep
-  all_goals ltac
+  ltac
 termination_by b.val.length - i.val
 decreasing_by all_goals decr
 
@@ -1070,7 +1070,7 @@ decreasing_by all_goals decr
   unfold newline_from_loop
   step*
 termination_by b.val.length - k.val
-decreasing_by all_goals scalar_decr_tac
+decreasing_by scalar_decr_tac
 
 @[step] theorem newline_from_spec (b : Slice Std.U8) (i : Std.Usize) :
     newline_from b i ⦃ _ => True ⦄ := by
