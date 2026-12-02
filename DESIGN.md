@@ -75365,3 +75365,22 @@ never names the `mimalloc` crate.  It is kept on purpose (its Cargo.toml comment
 removal.  `cargo build` is warning-free with the default features and with
 `--no-default-features`; the crate is unverified and not extracted, so no model or proof moves.
 
+
+### Task #194 — the scheduler finds the challenge by name equality, not by rendering (GitHub issue #3) (2026-12-02, Opus)
+
+Reported as leanprover/con-ron#3: `modular.rs`'s `schedule` picked the compare worker with
+`render::name_str(m) == render::name_str(root)`, where con-leche (`Driver/Schedule.lean:100-104`)
+has `m == root`.  `render::name_str` is a display and caps a name at 512 characters, so a
+solution whose name agrees with the challenge's on the cap and in length (`A×180.B×180.C×160_1`
+vs `…_2`) rendered alike, got the compare worker too, and was never checked as a module:
+`--schedule-commands --compare --verified` printed two `--module --compare C S` lines and no
+`--module S`, and every line exited 0 on an ill-typed solution.  In-process `--schedule` ran the
+same selection.  The selection is now `args_at` (a function, so it is testable), on
+`name::beq`.  The in-process run also keyed its verdicts by the rendering (a `HashMap`); a
+collision there failed closed (the second module came back `missing`, exit 3) but could put
+one module's verdict under the other's name.  Verdicts now go back to each module's place in
+the graph's order, carried through the shuffle, which is generic over its payload as
+con-leche's `shuffle (key : α → String)` is; no string is a key, since `spell` is not injective
+either (`«1»` is both a numeral and a string component).  Driver only: no extraction, no proof
+moves.  Tests: `the_compare_worker_by_name_not_rendering` (the issue's two names; fails on the
+old comparison) and `the_shuffle_keeps_each_place`.
