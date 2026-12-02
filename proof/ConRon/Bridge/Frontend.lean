@@ -33,7 +33,7 @@ The modules, in dependency order:
 ## What this tier does NOT contain, and why
 
 **A scanner tier.**  `Arena/Frontend/ExportC.lean` imports
-`ConLeche.Frontend.Scan.Fast` and calls `scanLineFwd` — con-leche's own
+`ConLeche.Frontend.Scan.Scanner` and calls `scanLineFwd` — con-leche's own
 function, on con-leche's own `ByteArray`, returning con-leche's own `LineRec`.
 There is no twin, so there is nothing to prove, and no scanner obligation
 (`Utf8DecodeSpec`, `UnescapeSpec`) is named.  It is a consequence of (B) being

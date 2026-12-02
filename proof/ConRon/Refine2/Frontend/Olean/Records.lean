@@ -40,7 +40,7 @@ theorem table_of_rel {T α : Type} {A : T → α} {dense : alloc.vec.Vec T} {a :
 
 /-- **`decls_go` is `declsGo`**, position for position. -/
 theorem decls_go_loop_rel {pers : arena.store.PersTier} {rst : arena.monad.AState}
-    (out : alloc.vec.Vec frontend.scan_types.DeclRec) (hw : ∀ d ∈ out.val, DeclRecStrWF d) (K : Nat) :
+    (out : alloc.vec.Vec frontend.scan_records.DeclRec) (hw : ∀ d ∈ out.val, DeclRecStrWF d) (K : Nat) :
     ∀ (st : frontend.export_c.StateD) (lsd : StateD) (k : Std.Usize) (lst : AState) (r st'),
       AStateRel₀ pers rst lst → AStateInv pers rst → StateDRel st lsd →
       out.val.length - k.val = K →

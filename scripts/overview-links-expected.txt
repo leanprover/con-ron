@@ -2113,19 +2113,20 @@
   1355  pub fn decode_embedded() -> CheckM<Vec<NatOpPinSet>> {
   1356      decode(PINS_TEXT.as_bytes())
 
-== crates/con-ron-core/src/frontend/mod.rs#L19-L30
+== crates/con-ron-core/src/frontend/mod.rs#L19-L31
     19  //! | Rust | Lean twin | con-leche |
     20  //! |---|---|---|
     21  //! | `text` | none | none — the port's message rendering (`String` is `Vec<u32>`) |
     22  //! | `nat_decimal` | none | none — `String.toNat?` on a `natVal` literal (`ron::nat` has no decimal codec) |
-    23  //! | `scan_types` | imported, not twinned | `ConLeche/Frontend/Scan/Types.lean` |
-    24  //! | `scan_fast` | imported, not twinned | `ConLeche/Frontend/Scan/Fast.lean` (the `@[csimp]` twin the compiler *runs*; `Scan/Naive.lean` is the specification and is not ported) |
-    25  //! | `prelude_text` | `include_str` | `ConLeche/Frontend/Prelude.lean:57-62`'s `include_str` — **generated**, `scripts/gen-prelude.sh` |
-    26  //! | `types` | `Arena/Frontend/Types.lean` | `Frontend/Export.lean`'s verdicts |
-    27  //! | `export_c` | `Arena/Frontend/ExportC.lean` | `Frontend/ExportC.lean` |
-    28  //! | `nat_op_ground` | `Arena/Frontend/NatOpGround.lean` | `Frontend/NatOpGround.lean` |
-    29  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
-    30  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
+    23  //! | `scan_records` | imported, not twinned | `ConLeche/Frontend/Scan/Records.lean` |
+    24  //! | `scan_scanner` | imported, not twinned | `ConLeche/Frontend/Scan/Scanner.lean` (its specification, a JSON grammar and a schema, is con-leche's proof device and is not ported) |
+    25  //! | `id_table` | imported, not twinned | `ConLeche/Frontend/IdTable.lean` |
+    26  //! | `prelude_text` | `include_str` | `ConLeche/Frontend/Prelude.lean:57-62`'s `include_str` — **generated**, `scripts/gen-prelude.sh` |
+    27  //! | `types` | `Arena/Frontend/Types.lean` | `Frontend/Export.lean`'s verdicts |
+    28  //! | `export_c` | `Arena/Frontend/ExportC.lean` | `Frontend/ExportC.lean` |
+    29  //! | `nat_op_ground` | `Arena/Frontend/NatOpGround.lean` | `Frontend/NatOpGround.lean` |
+    30  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
+    31  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
 
 == crates/con-ron-core/src/frontend/checker_io.rs#L286-L323
    286  pub struct FileChunks<'a, F: CheckerFs> {
@@ -2464,7 +2465,7 @@
 
 == proof/ConRon/Refine2/Frontend/Shape.lean#L387-L389
    387  def ScanOverflowErr (ce : kernel.core_types.CheckError) : Prop :=
-   388    ∃ e : frontend.scan_types.ScanErr, e.what = .IndexOverflow ∧
+   388    ∃ e : frontend.scan_records.ScanErr, e.what = .IndexOverflow ∧
    389      frontend.export_c.scan_err_to_check e = ok ce
 
 == crates/con-ron-core/src/driver/check_main.rs#L108-L115
@@ -3297,19 +3298,20 @@
     21  //! | `justify` | `proof/ConRon/Arena/Justify.lean` |
     22  //!
 
-== crates/con-ron-core/src/frontend/mod.rs#L19-L30
+== crates/con-ron-core/src/frontend/mod.rs#L19-L31
     19  //! | Rust | Lean twin | con-leche |
     20  //! |---|---|---|
     21  //! | `text` | none | none — the port's message rendering (`String` is `Vec<u32>`) |
     22  //! | `nat_decimal` | none | none — `String.toNat?` on a `natVal` literal (`ron::nat` has no decimal codec) |
-    23  //! | `scan_types` | imported, not twinned | `ConLeche/Frontend/Scan/Types.lean` |
-    24  //! | `scan_fast` | imported, not twinned | `ConLeche/Frontend/Scan/Fast.lean` (the `@[csimp]` twin the compiler *runs*; `Scan/Naive.lean` is the specification and is not ported) |
-    25  //! | `prelude_text` | `include_str` | `ConLeche/Frontend/Prelude.lean:57-62`'s `include_str` — **generated**, `scripts/gen-prelude.sh` |
-    26  //! | `types` | `Arena/Frontend/Types.lean` | `Frontend/Export.lean`'s verdicts |
-    27  //! | `export_c` | `Arena/Frontend/ExportC.lean` | `Frontend/ExportC.lean` |
-    28  //! | `nat_op_ground` | `Arena/Frontend/NatOpGround.lean` | `Frontend/NatOpGround.lean` |
-    29  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
-    30  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
+    23  //! | `scan_records` | imported, not twinned | `ConLeche/Frontend/Scan/Records.lean` |
+    24  //! | `scan_scanner` | imported, not twinned | `ConLeche/Frontend/Scan/Scanner.lean` (its specification, a JSON grammar and a schema, is con-leche's proof device and is not ported) |
+    25  //! | `id_table` | imported, not twinned | `ConLeche/Frontend/IdTable.lean` |
+    26  //! | `prelude_text` | `include_str` | `ConLeche/Frontend/Prelude.lean:57-62`'s `include_str` — **generated**, `scripts/gen-prelude.sh` |
+    27  //! | `types` | `Arena/Frontend/Types.lean` | `Frontend/Export.lean`'s verdicts |
+    28  //! | `export_c` | `Arena/Frontend/ExportC.lean` | `Frontend/ExportC.lean` |
+    29  //! | `nat_op_ground` | `Arena/Frontend/NatOpGround.lean` | `Frontend/NatOpGround.lean` |
+    30  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
+    31  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
 
 == crates/con-ron-core/src/lib.rs#L33-L54
     33  //! ## `kernel` — the types and the pinned data

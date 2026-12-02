@@ -4,7 +4,7 @@
 **Task #97-P5-Front.**  The tier's scanner seam, `Refine2/Frontend/Shape.lean`'s
 three-clause `ScanSpec`, was carried as a named hypothesis because its clauses
 were theorems only of the out-of-build `RefineOld/Frontend/Scan*.lean`.  The
-Rust byte recogniser (`crates/con-ron-core/src/frontend/{scan_fast,scan_types,
+Rust byte recogniser (`crates/con-ron-core/src/frontend/{scan_scanner,scan_records,
 nat_decimal,text}.rs`) is unchanged since task #86 and the arena twin calls
 con-leche's `scanLineFwd` by name, so those files were moved back as
 `Refine2/Frontend/Scan/{Kit,Str,Obj,Expr,Ind,WFBase,WF,Line}.lean` — namespace
@@ -39,7 +39,7 @@ namespace ConRon.Refine2.Frontend
 /-- **`NatValSpec` from the scanner's digit fact** (moved from
 `RefineOld/Frontend/StateDR.lean`): `from_decimal_some` rules out the `none` arm
 and `from_decimal_refines` gives the value. -/
-theorem natValSpec_of_digits {r : frontend.scan_types.ExprRec}
+theorem natValSpec_of_digits {r : frontend.scan_records.ExprRec}
     (h : ExprDigits r) : NatValSpec r := by
   intro ds hr o ho
   subst hr

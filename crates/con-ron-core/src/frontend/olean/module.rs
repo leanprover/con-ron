@@ -19,7 +19,7 @@ use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{CEntryF, CKindF, ImportRec, OleanPins, RdErr};
 use crate::frontend::olean::view;
 use crate::frontend::olean::view::ModFiles;
-use crate::frontend::scan_types::HintsRec;
+use crate::frontend::scan_records::HintsRec;
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;

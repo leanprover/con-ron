@@ -2,7 +2,7 @@
 # `ConRon.Bridge.Frontend.Lines` — one scanned line, applied
 
 The scanner is **reused, not twinned** (`Arena/Frontend/ExportC.lean` imports
-`ConLeche.Frontend.Scan.Fast` and calls `scanLineFwd`), so a line's `LineRec`
+`ConLeche.Frontend.Scan.Scanner` and calls `scanLineFwd`), so a line's `LineRec`
 is con-leche's own value on both sides and there is nothing to relate about
 it.  What this module states is the SEMANTIC layer: what the twin does with
 that record, against what con-leche does with the same record.
@@ -2275,10 +2275,10 @@ theorem applyDeclD_run {s s' : AState} (hok : StateOK s)
   processLineCoreD_run hok hoff hpins hrel hp hrun
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:470 applyRecord — one record
-applied.  Six arms over `parseExprEntryD_run` / `parseNameEntryD_run` /
-`parseLevelEntryD_run` / `applyDeclD_run`, and two `rfl`s: the `header` and
-`blank` lines move nothing on either side, which is the whole point of reusing
-`Scan/Fast.lean` rather than twinning it. -/
+applied.  Five arms over `parseExprEntryD_run` / `parseNameEntryD_run` /
+`parseLevelEntryD_run` / `applyDeclD_run`, and one `rfl`: the `header` line
+moves nothing on either side, which is the whole point of reusing
+`Scan/Scanner.lean` rather than twinning it. -/
 theorem applyRecord_run {s s' : AState} (hok : StateOK s)
     (hoff : s.store.scratchOn = false) (hpins : PinsOK s) {sd : StateD}
     {sc : ConLeche.Frontend.StateD} (hrel : StateDRel s.store sd sc)
@@ -2324,14 +2324,6 @@ theorem applyRecord_run {s s' : AState} (hok : StateOK s)
       applyDeclD_run hok hoff hpins hrel hp hrun
     exact ⟨hstep, hpers, y, by rw [ConLeche.Frontend.applyRecord]; exact hcl, hxy⟩
   | header =>
-    rw [applyRecord] at hrun
-    obtain ⟨hv, hs⟩ := AM.pure_ok hrun
-    subst hs
-    obtain rfl : x = .inl sd := hv
-    exact ⟨ParseStep.refl hok, fun sd₂ h => by
-      obtain rfl : sd = sd₂ := by injection h
-      exact hp, .inl sc, rfl, SumRel.of_state hrel⟩
-  | blank =>
     rw [applyRecord] at hrun
     obtain ⟨hv, hs⟩ := AM.pure_ok hrun
     subst hs

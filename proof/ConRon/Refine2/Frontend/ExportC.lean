@@ -239,13 +239,13 @@ theorem store_fuel_refines {pers rst lst v}
 
 /-! ## The parse state -/
 
-/-- `scan_types::id_table_singleton` refines `IdTable.singleton`
+/-- `id_table::id_table_singleton` refines `IdTable.singleton`
 (`ConLeche/Frontend/Scan/Types.lean:361`): index 0 bound and nothing else. -/
 theorem id_table_singleton_rel {T α : Type} {A : T → α} {x : T}
-    {t : frontend.scan_types.IdTable T}
-    (h : frontend.scan_types.id_table_singleton x = ok t) :
+    {t : frontend.id_table.IdTable T}
+    (h : frontend.id_table.id_table_singleton x = ok t) :
     IdTableRel A t (ConLeche.Frontend.IdTable.singleton (A x)) := by
-  rw [frontend.scan_types.id_table_singleton] at h
+  rw [frontend.id_table.id_table_singleton] at h
   obtain ⟨dense, hd, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨m, hm, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases Result.ok_injective h
@@ -253,13 +253,13 @@ theorem id_table_singleton_rel {T α : Type} {A : T → α} {x : T}
   refine ⟨?_, ConRon.Refine.HashMap.RelOn_empty hnone, hinv⟩
   rw [ConRon.Refine.vec_push_val hd]; rfl
 
-/-- `scan_types::id_table_empty` refines `IdTable`'s field defaults
+/-- `id_table::id_table_empty` refines `IdTable`'s field defaults
 (`ConLeche/Frontend/Scan/Types.lean:342-344`): the empty table. -/
 theorem id_table_empty_rel {T α : Type} {A : T → α}
-    {t : frontend.scan_types.IdTable T}
-    (h : frontend.scan_types.id_table_empty T = ok t) :
+    {t : frontend.id_table.IdTable T}
+    (h : frontend.id_table.id_table_empty T = ok t) :
     IdTableRel A t ({} : ConLeche.Frontend.IdTable α) := by
-  rw [frontend.scan_types.id_table_empty] at h
+  rw [frontend.id_table.id_table_empty] at h
   obtain ⟨m, hm, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases Result.ok_injective h
   obtain ⟨hinv, -, hnone⟩ := ConRon.Refine.HashMap.new_refines (HashableInst := hU64) hm
@@ -418,18 +418,18 @@ theorem simLR_cursor {X Y β γ : Type} {absY : Y → β} {absX : X → γ} {lst
       show Except.ok _ = _
       simp
 
-/-- **`scan_types::id_table_get` refines `IdTable.get?`**
+/-- **`id_table::id_table_get` refines `IdTable.get?`**
 (`ConLeche/Frontend/Scan/Types.lean:346-348`), ported from
 `RefineOld/Frontend/StateDR.lean` by task #97-P5-Front round 2.  The port's
 extra guard — the `u64` index cast to a `usize` and back, the overflow map
 taken when the round trip is not the identity — costs nothing: a `u64` that
 does not fit a `usize` is above every `Vec`'s length. -/
 theorem id_table_get_refines {T α : Type} {A : T → α}
-    {t : frontend.scan_types.IdTable T} {lt : ConLeche.Frontend.IdTable α}
+    {t : frontend.id_table.IdTable T} {lt : ConLeche.Frontend.IdTable α}
     {i : Std.U64} {o : Option T} (hrel : IdTableRel A t lt)
-    (h : frontend.scan_types.id_table_get t i = ok o) :
+    (h : frontend.id_table.id_table_get t i = ok o) :
     o.map A = lt.get? i.val := by
-  rw [frontend.scan_types.id_table_get] at h
+  rw [frontend.id_table.id_table_get] at h
   simp only [lift, bind_ok] at h
   have hsize : lt.dense.size = t.dense.val.length := by
     have h := congrArg List.length hrel.dense; simpa using h.symm
@@ -470,12 +470,12 @@ theorem id_table_get_refines {T α : Type} {A : T → α}
 /-- The three table readers share one shape: a hit is the handle, a miss is
 `merr` (an `internal` failure) against the twin's `fail (.internal …)`. -/
 theorem st_get_refines {T α : Type} {A : T → α} {lt : ConLeche.Frontend.IdTable α}
-    {t : frontend.scan_types.IdTable T} {i : Std.U64} {lst : AState} {g : Option T}
+    {t : frontend.id_table.IdTable T} {i : Std.U64} {lst : AState} {g : Option T}
     {x : AM α} (hrel : IdTableRel A t lt)
     (hxs : ∀ n, lt.get? i.val = some n → x.run lst = .ok (n, lst))
     (hxn : lt.get? i.val = none → ∃ le, x.run lst = .error le ∧ lAErrKind le = some .internal)
     {o : core.result.Result T frontend.export_c.LineErr}
-    (hg : frontend.scan_types.id_table_get t i = ok g)
+    (hg : frontend.id_table.id_table_get t i = ok g)
     (hn : g = none → ∃ m, o = .Err (.Err (.Internal m)))
     (hs : ∀ n, g = some n → o = .Ok n) :
     SimLR A lst o x := by
@@ -722,7 +722,7 @@ theorem get_decl_d_refines {rsd lsd lst i o} (hd : StateDRel rsd lsd)
 
 /-! ## Writing an index table
 
-`scan_types::id_table_insert` against `ConLeche/Frontend/Scan/Types.lean`'s
+`id_table::id_table_insert` against `ConLeche/Frontend/Scan/Types.lean`'s
 `IdTable.insert`, ported from `RefineOld/Frontend/StateDR.lean` (task #87) at
 handles: the three arms — a push at the dense frontier, an overwrite below it,
 an overflow insert above it — are con-leche's three, at the same index. -/
@@ -736,13 +736,13 @@ theorem idt_index_mut_back {α : Type} {v : alloc.vec.Vec α} {i : Std.Usize}
   simp only [Result.ok.injEq, Prod.mk.injEq] at h
   exact h.2.symm
 
-/-- **`scan_types::id_table_insert` refines `IdTable.insert`.** -/
+/-- **`id_table::id_table_insert` refines `IdTable.insert`.** -/
 theorem id_table_insert_rel {T α : Type} {A : T → α}
-    {t t' : frontend.scan_types.IdTable T} {lt : ConLeche.Frontend.IdTable α}
+    {t t' : frontend.id_table.IdTable T} {lt : ConLeche.Frontend.IdTable α}
     {i : Std.U64} {x : T} (hrel : IdTableRel A t lt)
-    (h : frontend.scan_types.id_table_insert t i x = ok t') :
+    (h : frontend.id_table.id_table_insert t i x = ok t') :
     IdTableRel A t' (lt.insert i.val (A x)) := by
-  rw [frontend.scan_types.id_table_insert] at h
+  rw [frontend.id_table.id_table_insert] at h
   simp only [lift, bind_ok] at h
   have hsize : lt.dense.size = t.dense.val.length := by
     have h := congrArg List.length hrel.dense; simpa using h.symm
@@ -806,9 +806,9 @@ theorem id_table_insert_rel {T α : Type} {A : T → α}
 
 /-- `id_table_get` answers `bound`: con-leche's own `IdTable.bound_eq`. -/
 theorem id_table_bound_rel {T α : Type} {A : T → α}
-    {t : frontend.scan_types.IdTable T} {lt : ConLeche.Frontend.IdTable α}
+    {t : frontend.id_table.IdTable T} {lt : ConLeche.Frontend.IdTable α}
     {i : Std.U64} {o : Option T} (hrel : IdTableRel A t lt)
-    (h : frontend.scan_types.id_table_get t i = ok o) :
+    (h : frontend.id_table.id_table_get t i = ok o) :
     o.isSome = lt.bound i.val := by
   rw [ConLeche.Frontend.IdTable.bound_eq, ← id_table_get_refines hrel h]
   cases o <;> rfl
@@ -900,7 +900,7 @@ theorem name_entry_tail {pers rst lst rsd lsd i v o}
       let (r3, ar1) ← arena.store.EStore.intern_name rst.store pers v
       match r3 with
       | core.result.Result.Ok h =>
-        let it ← frontend.scan_types.id_table_insert rsd.names i h
+        let it ← frontend.id_table.id_table_insert rsd.names i h
         ok (core.result.Result.Ok (), ar1, { rsd with names := it })
       | core.result.Result.Err e =>
         let r4 ← frontend.export_c.fail Unit e
@@ -1198,7 +1198,7 @@ tables need not resolve; neither side checks).  The binder arms rest on
 `Specs.lean`'s `intern_e_run₀`, which exists since task #97-T2-LOCKSTEP D6 put
 the twin's binder `internE` in the Rust's order.  Its `StrVal` arm interns a
 `Lit` node, whose `LiteralWF` is `ExprRecStrWF`; its `NatVal` arm is
-`scan_types.rs`'s deviation 2 (`NatValSpec`). -/
+`scan_records.rs`'s deviation 2 (`NatValSpec`). -/
 theorem parse_expr_rec_d_refines {pers rst lst rsd lsd r o}
     (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst)
     (hd : StateDRel rsd lsd) (hs : ExprRecStrWF r) (hnat : NatValSpec r)

@@ -267,7 +267,7 @@ def by_rust(md, summary):
     # The proof lines of such a group belong to the group, so they are counted
     # ONCE, on the first row that carries the key, and the other rows of the
     # group show none.  The row that carries them is the group's *largest*
-    # module, so `frontend/scan_fast.rs` and not whichever one the walk
+    # module, so `frontend/scan_scanner.rs` and not whichever one the walk
     # reached first.
     rep = {}
     for _rel, full in rust_modules():

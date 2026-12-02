@@ -55,8 +55,9 @@ use crate::frontend::olean::merge;
 use crate::frontend::olean::merge::Merged;
 use crate::frontend::olean::spec;
 use crate::frontend::olean::view;
-use crate::frontend::scan_types;
-use crate::frontend::scan_types::{DeclRec, IdTable};
+use crate::frontend::id_table;
+use crate::frontend::id_table::IdTable;
+use crate::frontend::scan_records::DeclRec;
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
@@ -91,7 +92,7 @@ pub fn decls_go(pers: &PersTier, ar: &EStore, st: &mut StateD, out: &Vec<DeclRec
 pub fn decls_of(pers: &PersTier, ar: &EStore, em: Emit) -> Result<ParseResultD, (CheckError, u64)> {
     let mut st = StateD {
         names: table_of::<NIdx>(em.names),
-        levels: scan_types::id_table_empty(),
+        levels: id_table::id_table_empty(),
         exprs: table_of::<EIdx>(em.exprs),
         decls: Vec::new(),
     };

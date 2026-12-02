@@ -8,7 +8,7 @@ the sixty-seven object keys and the twelve syntax records of
 
 ## This file is a SALVAGE, and that is the point
 
-`crates/con-ron-core/src/frontend/{scan_types,scan_fast,text,nat_decimal}.rs`
+`crates/con-ron-core/src/frontend/{scan_records,scan_scanner,text,nat_decimal}.rs`
 is the **byte recogniser the arena swap did not touch** — task #97e part 1
 checked con-leche's `Scan/{Types,Fast}.lean` is term-free and the twin
 therefore *imports* it rather than twinning it (`Arena/Frontend/ExportC.lean`
@@ -129,7 +129,7 @@ theorem absPos_add_one {i j : Std.Usize} (h : i + 1#usize = ok j) :
 /-! ## `u64` counts and stream indices
 
 Every record field con-leche types `Nat` the port types `u64` (deviation 1 of
-`scan_types.rs`'s module note), and the abstraction is the value. -/
+`scan_records.rs`'s module note), and the abstraction is the value. -/
 
 /-- A port count/index as con-leche's `Nat`. -/
 @[reducible] def absU64 (n : Std.U64) : Nat := n.val
@@ -150,7 +150,7 @@ def natOfDigits (ds : alloc.vec.Vec Std.U8) : Nat :=
 too large for a `u64`, where con-leche reads a `Nat` and cannot fail.  Sending
 it to `none` is what makes `ScanErrSim` claim nothing there — the same shape
 `absErrKind` gives `CheckError::Native`. -/
-def absErrTag : frontend.scan_types.ErrTag → Option ConLeche.Frontend.ErrTag
+def absErrTag : frontend.scan_records.ErrTag → Option ConLeche.Frontend.ErrTag
   | .ExpectedObject => some .expectedObject
   | .ExpectedKey => some .expectedKey
   | .ExpectedColon => some .expectedColon
@@ -174,7 +174,7 @@ def absErrTag : frontend.scan_types.ErrTag → Option ConLeche.Frontend.ErrTag
   | .IndexOverflow => none
 
 /-- A mirrored scan error, with its offset. -/
-def absScanErr (e : frontend.scan_types.ScanErr) : Option ConLeche.Frontend.ScanErr :=
+def absScanErr (e : frontend.scan_records.ScanErr) : Option ConLeche.Frontend.ScanErr :=
   (absErrTag e.what).map fun t => ⟨e.offset.val, t⟩
 
 /-! ## The scanner's outcome
@@ -186,22 +186,22 @@ exact on `.Ok`, the **same offset and tag** on a mirrored `.Err`, nothing on
 
 /-- *"If the port's scan error has a con-leche tag, con-leche fails there, at
 the same offset."* -/
-def ScanErrSim {α : Type} (e : frontend.scan_types.ScanErr)
+def ScanErrSim {α : Type} (e : frontend.scan_records.ScanErr)
     (x : ConLeche.Frontend.ScanRes α) : Prop :=
   ∀ le, absScanErr e = some le → x = .err le
 
 /-- The port's own failure claims nothing. -/
-theorem ScanErrSim.of_none {α : Type} {e : frontend.scan_types.ScanErr}
+theorem ScanErrSim.of_none {α : Type} {e : frontend.scan_records.ScanErr}
     {x : ConLeche.Frontend.ScanRes α} (h : absErrTag e.what = none) : ScanErrSim e x := by
   intro le hle; rw [absScanErr, h] at hle; simp at hle
 
-theorem ScanErrSim.overflow {α : Type} {e : frontend.scan_types.ScanErr}
+theorem ScanErrSim.overflow {α : Type} {e : frontend.scan_records.ScanErr}
     {x : ConLeche.Frontend.ScanRes α}
     (h : e.what = .IndexOverflow) : ScanErrSim e x :=
   ScanErrSim.of_none (by rw [h]; rfl)
 
 /-- A mirrored tag: con-leche fails at the same offset. -/
-theorem ScanErrSim.mk {α : Type} {e : frontend.scan_types.ScanErr}
+theorem ScanErrSim.mk {α : Type} {e : frontend.scan_records.ScanErr}
     {x : ConLeche.Frontend.ScanRes α} {t : ConLeche.Frontend.ErrTag}
     (ht : absErrTag e.what = some t) (hx : x = .err ⟨e.offset.val, t⟩) :
     ScanErrSim e x := by
@@ -213,7 +213,7 @@ theorem ScanErrSim.mk {α : Type} {e : frontend.scan_types.ScanErr}
 /-- **The scanner's full outcome.**  `A` abstracts the value; the position
 after the value is claimed exactly. -/
 def ScanSim {T α : Type} (A : T → α)
-    (o : core.result.Result (T × Std.Usize) frontend.scan_types.ScanErr)
+    (o : core.result.Result (T × Std.Usize) frontend.scan_records.ScanErr)
     (x : ConLeche.Frontend.ScanRes α) : Prop :=
   match o with
   | .Ok p => x = .ok (A p.1) (absPos p.2)
@@ -223,14 +223,14 @@ theorem ScanSim.ok {T α : Type} {A : T → α} {v : T} {p : Std.Usize}
     {x : ConLeche.Frontend.ScanRes α} (h : x = .ok (A v) (absPos p)) :
     ScanSim A (.Ok (v, p)) x := h
 
-theorem ScanSim.err {T α : Type} {A : T → α} {e : frontend.scan_types.ScanErr}
+theorem ScanSim.err {T α : Type} {A : T → α} {e : frontend.scan_records.ScanErr}
     {x : ConLeche.Frontend.ScanRes α} (h : ScanErrSim e x) :
     ScanSim A (.Err e) x := h
 
 /-! ## The key alphabet -/
 
-/-- `scan_types::Key` against `ConLeche/Frontend/Scan/Types.lean:254-328`. -/
-def absKey : frontend.scan_types.Key → ConLeche.Frontend.Key
+/-- `scan_records::Key` against `ConLeche/Frontend/Scan/Records.lean:254-328`. -/
+def absKey : frontend.scan_records.Key → ConLeche.Frontend.Key
   | .KUnknown => .kUnknown
   | .KAll => .kAll
   | .KApp => .kApp
@@ -304,91 +304,98 @@ One abstraction per record of `ConLeche/Frontend/Scan/Types.lean`, field for
 field, with `Vec<u32>` payloads through `ConRon.Refine.absString` and `u64` fields through
 `absU64`. -/
 
-/-- `NameRec` (`Types.lean:139-143`). -/
-def absNameRec : frontend.scan_types.NameRec → ConLeche.Frontend.NameRec
+/-- `NameRec` (`Records.lean:139-143`). -/
+def absNameRec : frontend.scan_records.NameRec → ConLeche.Frontend.NameRec
   | .Str pre s => .str (absU64 pre) (ConRon.Refine.absString s)
   | .Num pre n => .num (absU64 pre) (absU64 n)
 
-/-- `LevelRec` (`Types.lean:145-150`). -/
-def absLevelRec : frontend.scan_types.LevelRec → ConLeche.Frontend.LevelRec
+/-- `LevelRec` (`Records.lean:145-150`). -/
+def absLevelRec : frontend.scan_records.LevelRec → ConLeche.Frontend.LevelRec
   | .Succ u => .succ (absU64 u)
   | .Max u v => .max (absU64 u) (absU64 v)
   | .Imax u v => .imax (absU64 u) (absU64 v)
   | .Param n => .param (absU64 n)
 
-/-- `ExprRec` (`Types.lean:158-172`).  The `NatVal` arm is deviation 2: the
+/-- `BinderInfoRec` (`Records.lean:149-154`), constructor for constructor. -/
+def absBinderInfoRec : frontend.scan_records.BinderInfoRec → ConLeche.Frontend.BinderInfoRec
+  | .Default => .default
+  | .Implicit => .implicit
+  | .StrictImplicit => .strictImplicit
+  | .InstImplicit => .instImplicit
+
+/-- `ExprRec` (`Records.lean:156-171`).  The `NatVal` arm is deviation 2: the
 port keeps the literal's decimal digits and `natOfDigits` is their value. -/
-def absExprRec : frontend.scan_types.ExprRec → ConLeche.Frontend.ExprRec
+def absExprRec : frontend.scan_records.ExprRec → ConLeche.Frontend.ExprRec
   | .Bvar k => .bvar (absU64 k)
   | .Sort u => .sort (absU64 u)
   | .Const n us => .const (absU64 n) (absU64s us)
   | .App f a => .app (absU64 f) (absU64 a)
-  | .Lam t b => .lam (absU64 t) (absU64 b)
-  | .ForallE t b => .forallE (absU64 t) (absU64 b)
-  | .LetE t v b => .letE (absU64 t) (absU64 v) (absU64 b)
+  | .Lam n bi t b => .lam (absU64 n) (absBinderInfoRec bi) (absU64 t) (absU64 b)
+  | .ForallE n bi t b => .forallE (absU64 n) (absBinderInfoRec bi) (absU64 t) (absU64 b)
+  | .LetE n t v b nd => .letE (absU64 n) (absU64 t) (absU64 v) (absU64 b) nd
   | .Proj tn i s => .proj (absU64 tn) (absU64 i) (absU64 s)
   | .NatVal ds => .natVal (natOfDigits ds)
   | .StrVal s => .strVal (ConRon.Refine.absString s)
 
-/-- `CVRec` (`Types.lean:174-178`). -/
-def absCVRec (cv : frontend.scan_types.CVRec) : ConLeche.Frontend.CVRec :=
+/-- `CVRec` (`Records.lean:174-178`). -/
+def absCVRec (cv : frontend.scan_records.CVRec) : ConLeche.Frontend.CVRec :=
   ⟨absU64 cv.name, absU64s cv.level_params, absU64 cv.ty⟩
 
-/-- `HintsRec` (`Types.lean:180-184`). -/
-def absHintsRec : frontend.scan_types.HintsRec → ConLeche.Frontend.HintsRec
+/-- `HintsRec` (`Records.lean:180-184`). -/
+def absHintsRec : frontend.scan_records.HintsRec → ConLeche.Frontend.HintsRec
   | .Abbrev => .abbrev
   | .Opaque => .opaque
   | .Regular n => .regular (absU64 n)
 
-/-- `RuleRec` (`Types.lean:186-190`). -/
-def absRuleRec (r : frontend.scan_types.RuleRec) : ConLeche.Frontend.RuleRec :=
+/-- `RuleRec` (`Records.lean:186-190`). -/
+def absRuleRec (r : frontend.scan_records.RuleRec) : ConLeche.Frontend.RuleRec :=
   ⟨absU64 r.ctor, absU64 r.nfields, absU64 r.rhs⟩
 
-def absRuleRecs (v : alloc.vec.Vec frontend.scan_types.RuleRec) :
+def absRuleRecs (v : alloc.vec.Vec frontend.scan_records.RuleRec) :
     List ConLeche.Frontend.RuleRec :=
   v.val.map absRuleRec
 
-/-- `IndTypeRec` (`Types.lean:192-201`). -/
-def absIndTypeRec (t : frontend.scan_types.IndTypeRec) : ConLeche.Frontend.IndTypeRec :=
+/-- `IndTypeRec` (`Records.lean:192-201`). -/
+def absIndTypeRec (t : frontend.scan_records.IndTypeRec) : ConLeche.Frontend.IndTypeRec :=
   { cv := absCVRec t.cv, ctors := absU64s t.ctors, isRec := t.is_rec,
     isReflexive := t.is_reflexive, isUnsafe := t.is_unsafe,
     numIndices := absU64 t.num_indices, numNested := absU64 t.num_nested,
     numParams := absU64 t.num_params, all := absU64s t.all }
 
-def absIndTypeRecs (v : alloc.vec.Vec frontend.scan_types.IndTypeRec) :
+def absIndTypeRecs (v : alloc.vec.Vec frontend.scan_records.IndTypeRec) :
     List ConLeche.Frontend.IndTypeRec :=
   v.val.map absIndTypeRec
 
-/-- `IndCtorRec` (`Types.lean:203-216`); `cidx` and `induct` are the dialect's
+/-- `IndCtorRec` (`Records.lean:203-216`); `cidx` and `induct` are the dialect's
 optional redundant fields. -/
-def absIndCtorRec (c : frontend.scan_types.IndCtorRec) : ConLeche.Frontend.IndCtorRec :=
+def absIndCtorRec (c : frontend.scan_records.IndCtorRec) : ConLeche.Frontend.IndCtorRec :=
   { cv := absCVRec c.cv, isUnsafe := c.is_unsafe, numFields := absU64 c.num_fields,
     numParams := absU64 c.num_params, cidx := c.cidx.map absU64,
     induct := c.induct.map absU64 }
 
-def absIndCtorRecs (v : alloc.vec.Vec frontend.scan_types.IndCtorRec) :
+def absIndCtorRecs (v : alloc.vec.Vec frontend.scan_records.IndCtorRec) :
     List ConLeche.Frontend.IndCtorRec :=
   v.val.map absIndCtorRec
 
 /-- The validated constructor records, each with the type that lists it. -/
-def absIndCtorRecTs (v : alloc.vec.Vec (frontend.scan_types.IndCtorRec × arena.handle.NIdx)) :
+def absIndCtorRecTs (v : alloc.vec.Vec (frontend.scan_records.IndCtorRec × arena.handle.NIdx)) :
     List (ConLeche.Frontend.IndCtorRec × Arena.NIdx) :=
   v.val.map fun p => (absIndCtorRec p.1, absNIdx p.2)
 
-/-- `IndRecRec` (`Types.lean:218-227`). -/
-def absIndRecRec (r : frontend.scan_types.IndRecRec) : ConLeche.Frontend.IndRecRec :=
+/-- `IndRecRec` (`Records.lean:218-227`). -/
+def absIndRecRec (r : frontend.scan_records.IndRecRec) : ConLeche.Frontend.IndRecRec :=
   { cv := absCVRec r.cv, isUnsafe := r.is_unsafe, k := r.k,
     numIndices := absU64 r.num_indices, numMinors := absU64 r.num_minors,
     numMotives := absU64 r.num_motives, numParams := absU64 r.num_params,
     rules := absRuleRecs r.rules, all := absU64s r.all }
 
-def absIndRecRecs (v : alloc.vec.Vec frontend.scan_types.IndRecRec) :
+def absIndRecRecs (v : alloc.vec.Vec frontend.scan_records.IndRecRec) :
     List ConLeche.Frontend.IndRecRec :=
   v.val.map absIndRecRec
 
-/-- `DeclRec` (`Types.lean:229-239`).  `safety` and `kind` keep their
+/-- `DeclRec` (`Records.lean:229-239`).  `safety` and `kind` keep their
 spelling on both sides. -/
-def absDeclRec : frontend.scan_types.DeclRec → ConLeche.Frontend.DeclRec
+def absDeclRec : frontend.scan_records.DeclRec → ConLeche.Frontend.DeclRec
   | .Ax cv u => .ax (absCVRec cv) u
   | .Defn cv v h s => .defn (absCVRec cv) (absU64 v) (absHintsRec h) (ConRon.Refine.absString s)
   | .Thm cv v => .thm (absCVRec cv) (absU64 v)
@@ -396,14 +403,13 @@ def absDeclRec : frontend.scan_types.DeclRec → ConLeche.Frontend.DeclRec
   | .Quot cv k => .quot (absCVRec cv) (ConRon.Refine.absString k)
   | .Ind tys cts rs => .ind (absIndTypeRecs tys) (absIndCtorRecs cts) (absIndRecRecs rs)
 
-/-- `LineRec` (`Types.lean:241-250`). -/
-def absLineRec : frontend.scan_types.LineRec → ConLeche.Frontend.LineRec
+/-- `LineRec` (`Records.lean:241-250`). -/
+def absLineRec : frontend.scan_records.LineRec → ConLeche.Frontend.LineRec
   | .Name i r => .name (absU64 i) (absNameRec r)
   | .Level i r => .level (absU64 i) (absLevelRec r)
   | .Expr i r => .expr (absU64 i) (absExprRec r)
   | .Decl d => .decl (absDeclRec d)
   | .Header => .header
-  | .Blank => .blank
 
 /-! ## The chunk list
 

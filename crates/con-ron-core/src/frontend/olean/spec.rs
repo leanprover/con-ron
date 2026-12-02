@@ -31,7 +31,7 @@ use crate::arena::handle::{EIdx, LIdx, LsIdx, NIdx};
 use crate::arena::store::{ENodeView, EStore, LNodeView, NNodeView, PersTier};
 use crate::frontend::olean::region;
 use crate::frontend::olean::region::Region;
-use crate::frontend::scan_types::HintsRec;
+use crate::frontend::scan_records::HintsRec;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
 use crate::kernel::expr;

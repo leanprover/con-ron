@@ -10,8 +10,8 @@
 //! hypothesis from the parser's own refinement and state the port's own
 //! chunk-level corollary.
 //!
-//! One Rust module per Lean file, as everywhere in the core.  The first five
-//! rows are the byte recogniser and the rendering helpers, which are
+//! One Rust module per Lean file, as everywhere in the core.  The first six
+//! rows are the line scanner, the index tables and the rendering helpers, which are
 //! representation-free and were not rewritten by the arena campaign; the last
 //! five are the parse proper, whose Lean twin is `proof/ConRon/Arena/Frontend/*`
 //! (task #97-SWAP moved them here from `arena-core`):
@@ -20,8 +20,9 @@
 //! |---|---|---|
 //! | `text` | none | none — the port's message rendering (`String` is `Vec<u32>`) |
 //! | `nat_decimal` | none | none — `String.toNat?` on a `natVal` literal (`ron::nat` has no decimal codec) |
-//! | `scan_types` | imported, not twinned | `ConLeche/Frontend/Scan/Types.lean` |
-//! | `scan_fast` | imported, not twinned | `ConLeche/Frontend/Scan/Fast.lean` (the `@[csimp]` twin the compiler *runs*; `Scan/Naive.lean` is the specification and is not ported) |
+//! | `scan_records` | imported, not twinned | `ConLeche/Frontend/Scan/Records.lean` |
+//! | `scan_scanner` | imported, not twinned | `ConLeche/Frontend/Scan/Scanner.lean` (its specification, a JSON grammar and a schema, is con-leche's proof device and is not ported) |
+//! | `id_table` | imported, not twinned | `ConLeche/Frontend/IdTable.lean` |
 //! | `prelude_text` | `include_str` | `ConLeche/Frontend/Prelude.lean:57-62`'s `include_str` — **generated**, `scripts/gen-prelude.sh` |
 //! | `types` | `Arena/Frontend/Types.lean` | `Frontend/Export.lean`'s verdicts |
 //! | `export_c` | `Arena/Frontend/ExportC.lean` | `Frontend/ExportC.lean` |
@@ -33,18 +34,19 @@
 //! | `modular` | `Arena/Modular/*` | `Driver/{Graph,Reach,Worker}.lean`, task #166, its own table |
 //! | `checker_io` | none (the traits); `MainTheorem/Driver.lean` states what is assumed of an instance | `Frontend/CheckerIO.lean`'s class, task #171 |
 //!
-//! ## The byte recogniser is not twinned, and that is deliberate
+//! ## The line scanner is not twinned, and that is deliberate
 //!
-//! `ConLeche/Frontend/Scan/{Types,Fast}.lean` is term-free — `Scan/Types.lean`
-//! imports `Std.Data.HashMap` and nothing else, and its records carry stream
-//! indices, strings and booleans with no checker type in them — so the Lean
-//! twin *imports* it rather than copying it (`Arena/Frontend/ExportC.lean`'s
-//! note has the check).  `scan_types::IdTable<NIdx>` / `<LIdx>` / `<EIdx>` are
-//! the parse tables (DESIGN.md §8.3's "an `Array EIdx` from export index to
-//! handle", with the sparse overflow con-leche keeps for the hand-written
-//! fixtures whose indices have gaps), and `text` / `nat_decimal` render the
-//! messages and decode a `natVal`'s digits.  A twin of a byte recogniser that
-//! produces representation-free records would be a copy, not a port.
+//! `ConLeche/Frontend/Scan/{Records,Scanner}.lean` is term-free — the two
+//! import nothing but `Init`, and the records carry stream indices, strings
+//! and booleans with no checker type in them — so the Lean twin *imports* it
+//! rather than copying it (`Arena/Frontend/ExportC.lean`'s note has the
+//! check), and so does it `Frontend/IdTable.lean`.
+//! `id_table::IdTable<NIdx>` / `<LIdx>` / `<EIdx>` are the parse tables
+//! (DESIGN.md §8.3's "an `Array EIdx` from export index to handle", with the
+//! sparse overflow con-leche keeps for the hand-written fixtures whose
+//! indices have gaps), and `text` / `nat_decimal` render the messages and
+//! decode a `natVal`'s digits.  A twin of a scanner that produces
+//! representation-free records would be a copy, not a port.
 //!
 //! `prelude_text::prelude_text()` is the same case and one more: the 67
 //! byte-array chunks it is split into are a *generated* constant with
@@ -111,6 +113,7 @@
 pub mod checker_io;
 pub mod compare;
 pub mod export_c;
+pub mod id_table;
 pub mod modular;
 pub mod nat_decimal;
 pub mod nat_op_ground;
@@ -119,7 +122,7 @@ pub mod pace;
 pub mod prelude;
 pub mod prelude_text;
 pub mod prepare;
-pub mod scan_fast;
-pub mod scan_types;
+pub mod scan_scanner;
+pub mod scan_records;
 pub mod text;
 pub mod types;
