@@ -260,4 +260,26 @@ theorem Sim₀.dest {α β : Type} {A : α → β} {pers : arena.store.PersTier}
     {o : core.result.Result α kernel.core_types.CheckError × arena.monad.AState}
     {x : AM β} (h : Sim₀ A pers lst o x) : AOut₀ A pers o.1 o.2 (x.run lst) := h
 
+/-! ## `add_word`, the port's checked `Nat` sum (task #198) -/
+
+/-- `kernel::core_types::add_word` (task #198): the sum where it fits a word,
+the port's `Native` past it — exactly the twin `addWord`'s test. -/
+theorem add_word_eq {a b : Std.U64} {o : core.result.Result Std.U64 kernel.core_types.CheckError}
+    (h : kernel.core_types.add_word a b = ok o) :
+    (a.val + b.val < 2 ^ 64 ∧ ∃ c : Std.U64, o = .Ok c ∧ c.val = a.val + b.val) ∨
+    (2 ^ 64 ≤ a.val + b.val ∧ ∃ m, o = .Err (.Native m)) := by
+  rw [kernel.core_types.add_word] at h
+  obtain ⟨q, hq, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have ho : Std.U64.checked_add a b = q := Result.ok_injective hq
+  have hs := Std.U64.checked_add_bv_spec a b
+  have hm : Std.U64.max = 2 ^ 64 - 1 := by simp [Std.U64.max, Std.U64.numBits]
+  rw [ho] at hs
+  rcases q with _ | c
+  · refine Or.inr ⟨by simp only at hs; omega, ?_⟩
+    obtain ⟨s, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨v, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    exact ⟨v, (Result.ok_injective h).symm⟩
+  · simp only at hs h
+    exact Or.inl ⟨by omega, c, (Result.ok_injective h).symm, hs.2.1⟩
+
 end ConRon.Refine2
