@@ -154,6 +154,9 @@ theorem nz_of {n : Std.Usize} {S : Std.Array Std.U8 n} (h : S.val.all (· != 0#u
 /-- The discharger for a literal's `NZ`. -/
 macro "nzt" : tactic => `(tactic| (subst_vars; apply nz_of; simp [global_simps]))
 
+/-- A loop's measure drops: the posts of what it called, instantiated. -/
+macro "decr" : tactic => `(tactic| first | scalar_decr_tac | grind)
+
 open Lean Elab Tactic Meta in
 /-- Case on the first pair-typed local (`let (x, e) := p` waits on `p`). -/
 elab "split_pair" : tactic => do
@@ -170,7 +173,7 @@ elab "split_pair" : tactic => do
 
 /-- `step*`, then into the pairs a callee returned (`let (x, e) := p`), and on. -/
 macro "sstep" : tactic =>
-  `(tactic| ((step* by nzt); all_goals (repeat' (split_pair; (step* by nzt)))))
+  `(tactic| ((step* by nzt); all_goals (repeat' (first | (split_pair; (step* by nzt)) | (split; (try simp only [bind_ok]); (step* by nzt)) | (simp only [bind_ok]; (step* by nzt))))))
 
 @[step] theorem scan_bool_spec (b : Slice Std.U8) (i : Std.Usize) (hi : i.val ≤ b.val.length) :
     scan_bool b i ⦃ r => ∀ x e, r = .Ok (x, e) → i.val < e.val ∧ e.val ≤ b.val.length ⦄ := by
@@ -415,5 +418,89 @@ decreasing_by all_goals scalar_decr_tac
   unfold value_at
   step*
   tfin
+
+/-- A scanner's success ends after where it started, inside the slice. -/
+abbrev ResOk {α : Type} (L : Nat) (i : Std.Usize)
+    (r : core.result.Result (α × Std.Usize) frontend.scan_records.ScanErr) : Prop :=
+  ∀ x e, r = .Ok (x, e) → i.val < e.val ∧ e.val ≤ L
+
+theorem ResOk.mono {α : Type} {L : Nat} {i i' : Std.Usize}
+    {r : core.result.Result (α × Std.Usize) frontend.scan_records.ScanErr}
+    (h : ResOk L i' r) (hi : i.val ≤ i'.val) : ResOk L i r := by
+  intro x e he; have := h x e he; omega
+
+/-- The finishing step for a scanner that went on from a later position. -/
+macro "rtac" : tactic => `(tactic| exact ResOk.mono ‹_› (by scalar_tac))
+
+/-- The finishing step for a scanner's `ResOk`. -/
+macro "rfin" : tactic => `(tactic| first
+  | rtac
+  | (simp_all [ResOk]; done)
+  | (subst_vars; simp_all [ResOk]; done)
+  | (subst_vars; simp_all [ResOk]; scalar_tac)
+  | tfin)
+
+@[step] theorem scan_nat_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize)
+    (acc : alloc.vec.Vec Std.U64) (w : Bool)
+    (hL : b.val.length + 2 ≤ Usize.max) (ha : acc.val.length ≤ i.val) :
+    scan_nat_list_loop_loop b i acc w ⦃ r => ResOk b.val.length i r ⦄ := by
+  unfold scan_nat_list_loop_loop
+  step* <;> ltac
+termination_by b.val.length - i.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem scan_nat_list_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_nat_list b i ⦃ r => ResOk b.val.length i r ⦄ := by
+  unfold scan_nat_list scan_nat_list_loop
+  step*
+
+@[step] theorem scan_hints_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_hints b i ⦃ r => ResOk b.val.length i r ⦄ := by
+  unfold scan_hints
+  sstep
+
+@[step] theorem skip_value_loop_spec (b : Slice Std.U8) (op : alloc.vec.Vec Bool)
+    (i : Std.Usize) (mode : Std.U8)
+    (hL : b.val.length + 2 ≤ Usize.max) (ho : op.val.length ≤ i.val) :
+    skip_value_loop b op i mode ⦃ _ => True ⦄ := by
+  unfold skip_value_loop
+  sstep
+  all_goals ltac
+termination_by b.val.length + 1 - i.val
+decreasing_by all_goals decr
+
+@[step] theorem skip_value_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    skip_value b i ⦃ _ => True ⦄ := by
+  unfold skip_value
+  step*
+
+@[step] theorem next_member_loop_spec (b : Slice Std.U8) (i : Std.Usize) (w : Bool)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    next_member_loop b i w ⦃ r =>
+      (∀ ni nw, r = .Ok (.Close, ni, nw) → i.val ≤ ni.val ∧ ni.val < b.val.length) ∧
+      (∀ k ks v ni nw, r = .Ok (.Key k ks v, ni, nw) → i.val ≤ ks.val ∧ ks.val < b.val.length) ⦄ := by
+  unfold next_member_loop
+  step* <;> grind
+termination_by b.val.length - i.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem next_member_spec (b : Slice Std.U8) (i : Std.Usize) (w : Bool)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    next_member b i w ⦃ r =>
+      (∀ ni nw, r = .Ok (.Close, ni, nw) → i.val ≤ ni.val ∧ ni.val < b.val.length) ∧
+      (∀ k ks v ni nw, r = .Ok (.Key k ks v, ni, nw) → i.val ≤ ks.val ∧ ks.val < b.val.length) ⦄ :=
+  next_member_loop_spec b i w hL
+
+@[step] theorem scan_str_name_loop_loop_spec (w : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (pre : Std.U64) (st : alloc.vec.Vec Std.U32)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_str_name_loop_loop w b i seen pre st ⦃ r => ResOk b.val.length i r ⦄ := by
+  unfold scan_str_name_loop_loop
+  sstep
+termination_by b.val.length - i.val
+decreasing_by all_goals decr
 
 end ConRon.Refine2.Frontend.Total
