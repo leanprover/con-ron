@@ -279,7 +279,7 @@ theorem rules_eq_bt (a b : alloc.vec.Vec (arena.handle.NIdx × Std.U64 × arena.
 /-! ## The kinds -/
 
 /-- **`hints_eq` is `hintsEq`.** -/
-theorem hints_eq_bt (a b : frontend.scan_types.HintsRec) :
+theorem hints_eq_bt (a b : frontend.scan_records.HintsRec) :
     BT (hints_eq a b) (hintsEq (absHintsRec a) (absHintsRec b)) := by
   cases a <;> cases b <;>
     first

@@ -13,7 +13,7 @@ by `parseBytes` and not by `parseChunks`.
 ## What is NOT here, and why that is the point
 
 **The scanner.**  `Arena/Frontend/ExportC.lean` imports
-`ConLeche.Frontend.Scan.Fast` and calls `scanLineFwd` — con-leche's own
+`ConLeche.Frontend.Scan.Scanner` and calls `scanLineFwd` — con-leche's own
 function on con-leche's own `ByteArray`, returning con-leche's own `LineRec`.
 There is no twin, so there is nothing to relate, and no scanner obligation
 (`Utf8DecodeSpec`, `UnescapeSpec`) is named.  It is a consequence of (B) being
@@ -36,20 +36,12 @@ failure claims nothing, which is all the capstone needs.
 Nothing downstream of `applyLine_run` reads a per-declaration cache, so no
 cache invariant is threaded through the chain.
 
-## The scanner equation
+## The scanner call
 
-con-leche's `feedChunk` and `applyFinalLine` call **`scanLineSpec`**, the
-naive reference, and let `@[csimp]` substitute `scanLineFwd` in compiled code;
-the twin calls `scanLineFwd` directly, because *"that is what both binaries
-execute"* (`Arena/Frontend/ExportC.lean`).  So the bridge needs the equation
-between them — `ConLeche.Frontend.scanLineFwd_eq`
-(`Scan/Equiv.lean:932`) — and `Bridge/Frontend/Chunks.lean` imports
-`ConLeche.Frontend.Scan.Equiv` for it.
-
-**This is not a scanner tier.**  The 1 800 lines behind that equation are
-con-leche's, proved and built there; the twin cites them and does not
-re-derive them, and there is no *re-implementation* of the scanner to prove
-right (DESIGN §2).
+con-leche's `feedChunk` and `applyFinalLine` call `scanLineFwd` (since its
+task #641; before, they called a naive reference the compiler replaced, and
+this file needed the equation between the two), and so does the twin: the
+scanner step is the same call on both sides, a `cases` on its answer.
 
 ## The one escape hatch
 
@@ -63,7 +55,6 @@ that the fold has a name to cite.
 module
 
 import ConRon.Bridge.Frontend.Lines
-public import ConLeche.Frontend.Scan.Equiv
 public import ConRon.Bridge.Frontend.Rel
 import ConRon.Bridge.Specs
 
@@ -197,8 +188,7 @@ theorem StateD_init_run {s s' : AState} (hok : StateOK s)
 stream's last line, the one no newline ends.  The scanner is con-leche's own
 call on both sides, so the only step with content is `applyLine`.
 
-A `cases` on `scanLineFwd`'s answer — the same value on both sides, once
-`scanLineFwd_eq` has pointed con-leche's `scanLineSpec` at it — and
+A `cases` on `scanLineFwd`'s answer — the same value on both sides — and
 `applyLine_run` in the `.ok` arm. -/
 theorem applyFinalLine_run {s s' : AState} (hok : StateOK s)
     (hoff : s.store.scratchOn = false) (hpins : PinsOK s) {sd sd' : StateD}
@@ -222,8 +212,7 @@ theorem applyFinalLine_run {s s' : AState} (hok : StateOK s)
            | .error msg => .error (.internal msg, lineNo + 1)
            | .ok (.inr v) => .error (v.toError, lineNo + 1)
            | .ok (.inl st) => .ok st) := by
-      rw [ConLeche.Frontend.applyFinalLine, ← ConLeche.Frontend.scanLineFwd_eq,
-        hsc]
+      rw [ConLeche.Frontend.applyFinalLine, hsc]
       rfl
     cases x with
     | inr v =>
@@ -307,8 +296,7 @@ theorem feedChunk_run_le :
                    ConLeche.Frontend.feedChunk st b j (lineNo + 1)
                  else .error (.internal "the line scanner made no progress",
                    lineNo + 1)) := by
-      rw [ConLeche.Frontend.feedChunk, dite_eq_left hlt,
-        ← ConLeche.Frontend.scanLineFwd_eq]
+      rw [ConLeche.Frontend.feedChunk, dite_eq_left hlt]
       rfl
     cases hsc : ConLeche.Frontend.scanLineFwd b i with
     | err e =>

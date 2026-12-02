@@ -29,7 +29,7 @@ The vocabulary the rest of the group is stated in.
   That is the whole reason the parse's `Name`-keyed maps cost nothing here
   (`Refine/HashMapWF.lean`'s note explains why `Eq2Spec` is unusable at a key
   type whose equality is the port's own `name::beq`).
-* `IdTableWF P t` — the parse's three index tables (`scan_types::IdTable`: a
+* `IdTableWF P t` — the parse's three index tables (`id_table::IdTable`: a
   dense prefix and a sparse overflow map), every entry of both halves.
 * `StateDWF st` — the parse state's invariant, the six fields that hold terms.
   The other eleven are counters, flags, receipts and the three tables the
@@ -60,21 +60,21 @@ open ConRon.Refine
 /-! ## The scanner's one obligation -/
 
 /-- A name record's string payload holds valid code points. -/
-def NameRecWF : frontend.scan_types.NameRec → Prop
+def NameRecWF : frontend.scan_records.NameRec → Prop
   | .Str _ s => StrWF s
   | .Num _ _ => True
 
 /-- An expression record's string payload holds valid code points.  The `NatVal`
 arm's digits are bytes and carry no clause: `nat_decimal::from_decimal` gives
 `ron::nat`'s own normal form for whatever it accepts. -/
-def ExprRecWF : frontend.scan_types.ExprRec → Prop
+def ExprRecWF : frontend.scan_records.ExprRec → Prop
   | .StrVal s => StrWF s
   | _ => True
 
 /-- One scanned line: the two records that carry a string.  A `Decl` record's
 `Vec<u32>` fields are the `safety` and `quotKind` *spellings*, which are
 compared with literals and never become a `Name`, so they carry no clause. -/
-def LineRecWF : frontend.scan_types.LineRec → Prop
+def LineRecWF : frontend.scan_records.LineRec → Prop
   | .Name _ r => NameRecWF r
   | .Expr _ r => ExprRecWF r
   | _ => True

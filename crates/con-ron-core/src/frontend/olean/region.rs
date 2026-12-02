@@ -22,11 +22,11 @@
 //!   a `u64` (only a crafted file holds one) comes back as `u64::MAX`, and the
 //!   callers turn that into the `Native` decline (`spec::skel_fits`,
 //!   `spec::nat_word`), at the place where the Lean's `Nat` goes on to be used.
-//! * **A string is a `Vec<u32>`** of code points (§3.3); `scan_fast::utf8_decode`
+//! * **A string is a `Vec<u32>`** of code points (§3.3); `scan_scanner::utf8_decode`
 //!   is `String.fromUTF8?`.
 //! * `Region.down_lt`, a theorem, is not ported (§3.1).
 
-use crate::frontend::scan_fast;
+use crate::frontend::scan_scanner;
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
@@ -130,7 +130,7 @@ pub fn part_of_bytes(path: &Vec<u32>, b: Vec<u8>) -> Result<Part, CheckError> {
         return Err(core_types::internal(text::cat(m, &text::u64_str(DATA_START))));
     }
     if !(b[0] == 111 && b[1] == 108 && b[2] == 101 && b[3] == 97 && b[4] == 110) {
-        let shown: Vec<u32> = match scan_fast::utf8_decode(&b, 0, 5) {
+        let shown: Vec<u32> = match scan_scanner::utf8_decode(&b, 0, 5) {
             Some(s) => s,
             None => { const M: [u32; 1] = [63]; crate::kernel::core_types::code_points(&M) },
         };
@@ -555,7 +555,7 @@ pub fn region_str_at(bs: &[u8], r: &Region, c: u64) -> Option<Vec<u32>> {
         let sz = rd_u64(bs, c + 8);
         let fe = region_file_end(r, c);
         if 1 <= sz && sat_add(c + 32, sz) <= fe && rd_u8(bs, c + 32 + sz - 1) == 0 {
-            scan_fast::utf8_decode(bs, (c + 32) as usize, (c + 32 + sz - 1) as usize)
+            scan_scanner::utf8_decode(bs, (c + 32) as usize, (c + 32 + sz - 1) as usize)
         } else {
             None
         }

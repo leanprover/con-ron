@@ -12,7 +12,7 @@
 //!
 //! The scanner is NOT twinned and the prelude text is reused — see this
 //! directory's `mod.rs`.  `scan_line_fwd`, `newline_from` and `IdTable` are
-//! `con_ron_core::frontend::{scan_fast, scan_types}`'s, at the three handle
+//! `con_ron_core::frontend::{scan_scanner, id_table}`'s, at the three handle
 //! kinds.
 //!
 //! **Neither the projection-function rewrite nor the in-process modeller
@@ -69,12 +69,13 @@ use crate::arena::monad::AState;
 use crate::arena::store::{ENodeView, EStore, LNodeView, NNodeView};
 use crate::frontend::types::{record_verdict_to_error, RecordVerdict};
 use crate::frontend::nat_decimal;
-use crate::frontend::scan_fast;
-use crate::frontend::scan_types;
-use crate::frontend::scan_types::{
-    id_table_get, id_table_insert, id_table_singleton, scan_err_render, CVRec, DeclRec,
-    ErrTag, ExprRec, HintsRec, IdTable, IndCtorRec, IndRecRec, IndTypeRec, LevelRec, LineRec,
-    NameRec, RuleRec, ScanErr,
+use crate::frontend::scan_scanner;
+use crate::frontend::scan_records;
+use crate::frontend::id_table;
+use crate::frontend::id_table::{id_table_get, id_table_insert, id_table_singleton, IdTable};
+use crate::frontend::scan_records::{
+    scan_err_render, CVRec, DeclRec, ErrTag, ExprRec, HintsRec, IndCtorRec, IndRecRec,
+    IndTypeRec, LevelRec, LineRec, NameRec, RuleRec, ScanErr,
 };
 use crate::frontend::text;
 use crate::kernel::core_types;
@@ -164,7 +165,7 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
 /// surrogate without its pair — denotes no `String`, so the export is
 /// rejected (`Invalid`, exit 1); every other syntactic failure is malformed
 /// input (`Internal`, exit 3).  Deviation: the port has one tag con-leche has
-/// not got (`ErrTag::IndexOverflow`, `scan_types`' deviation 1), and under the
+/// not got (`ErrTag::IndexOverflow`, `scan_records`' deviation 1), and under the
 /// full-outcome ruling that one is `Native` — the port's own decline, and the
 /// one `Native` the twin does not mirror (task #98-NATIVE,
 /// `Refine2/Frontend/Shape.lean`'s `ScanOverflowErr`).  Found at task #87.
@@ -231,7 +232,7 @@ pub fn state_d_init(pers: &PersTier, ar: &mut EStore) -> Result<StateD, CheckErr
     Ok(StateD {
         names: id_table_singleton(n0),
         levels: id_table_singleton(l0),
-        exprs: scan_types::id_table_empty(),
+        exprs: id_table::id_table_empty(),
         decls: Vec::new(),
     })
 }
@@ -377,7 +378,7 @@ pub fn rebound_error(what: &[u32], i: u64) -> Vec<u32> {
 /// con-leche: ConLeche/Frontend/IdTable.lean:56-65 IdTable.bound
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:151-156 StateD.freshName`
 /// — every table entry is bound once: a line that binds an index a previous
-/// line already bound is a parse error.  `scan_types` has no `bound`, so the
+/// line already bound is a parse error.  `scan_records` has no `bound`, so the
 /// test reads the table instead (`IdTable.bound_eq`, which con-leche proves
 /// beside the definition).  The state is BORROWED for the reason the twin's
 /// `@& StateD` and `@[noinline]` exist: con-leche measured a 17 % parse-phase
@@ -552,7 +553,6 @@ pub fn parse_expr_entry_d(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:127-154 exprOfF
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove export_c::parse_expr_rec_d_refines, then delete this line
 /// The value half of `parse_expr_entry_d` (see `parse_level_rec_d`), which
 /// here INTERNS rather than returning a view: a `const` node's universe
 /// arguments are one `LsIdx` of their own (`intern_levels`), which is what
@@ -599,7 +599,7 @@ pub fn parse_expr_rec_d(
                 },
             },
         },
-        ExprRec::Lam(ty, bd) => match st_expr(st, *ty) {
+        ExprRec::Lam(_, _, ty, bd) => match st_expr(st, *ty) {
             Err(e) => Err(e),
             Ok(t) => match st_expr(st, *bd) {
                 Err(e) => Err(e),
@@ -609,7 +609,7 @@ pub fn parse_expr_rec_d(
                 },
             },
         },
-        ExprRec::ForallE(ty, bd) => match st_expr(st, *ty) {
+        ExprRec::ForallE(_, _, ty, bd) => match st_expr(st, *ty) {
             Err(e) => Err(e),
             Ok(t) => match st_expr(st, *bd) {
                 Err(e) => Err(e),
@@ -619,7 +619,7 @@ pub fn parse_expr_rec_d(
                 },
             },
         },
-        ExprRec::LetE(ty, vl, bd) => match st_expr(st, *ty) {
+        ExprRec::LetE(_, ty, vl, bd, _) => match st_expr(st, *ty) {
             Err(e) => Err(e),
             Ok(t) => match st_expr(st, *vl) {
                 Err(e) => Err(e),
@@ -643,7 +643,7 @@ pub fn parse_expr_rec_d(
             },
         },
         ExprRec::NatVal(digits) => match nat_decimal::from_decimal(digits) {
-            None => merr(scan_types::err_tag_describe(&ErrTag::BadNatVal)),
+            None => merr(scan_records::err_tag_describe(&ErrTag::BadNatVal)),
             Some(n) => match ar.intern(pers, ENodeView::Lit(expr::literal_nat(n))) {
                 Err(e) => fail(e),
                 Ok(h) => Ok(h),
@@ -745,7 +745,7 @@ pub fn parse_rules_d(st: &StateD, rus: &Vec<RuleRec>) -> Result<Vec<IRecRule>, L
     Ok(out)
 }
 
-/// con-leche: none — `scan_types::CVRec` derives nothing (DESIGN.md §3.4)
+/// con-leche: none — `scan_records::CVRec` derives nothing (DESIGN.md §3.4)
 /// `validate_ind_d` returns the block's constructor records reordered, which
 /// con-leche gets for free from Lean's sharing.
 pub fn cv_rec_dup(cv: &CVRec) -> CVRec {
@@ -763,7 +763,7 @@ pub fn cv_rec_dup(cv: &CVRec) -> CVRec {
     }
 }
 
-/// con-leche: none — `scan_types::IndCtorRec` derives nothing; see `cv_rec_dup`
+/// con-leche: none — `scan_records::IndCtorRec` derives nothing; see `cv_rec_dup`
 pub fn ind_ctor_rec_dup(c: &IndCtorRec) -> IndCtorRec {
     IndCtorRec {
         cv: cv_rec_dup(&c.cv),
@@ -2083,12 +2083,11 @@ pub fn apply_decl_d(pers: &PersTier, ar: &EStore, st: &mut StateD, d: &DeclRec) 
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:493-503 applyRecord
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove export_c::apply_record_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:466-479 applyRecord` —
 /// **one record applied** to the parse state.  The scanned record is
-/// con-leche's own (`Scan/Fast.lean`, reused); what this does with it is
-/// resolve the indices and INTERN the nodes.  The header and a blank line
-/// change nothing (where they may stand is `apply_line`'s).
+/// con-leche's own (`Scan/Scanner.lean`, reused); what this does with it is
+/// resolve the indices and INTERN the nodes.  The header changes nothing
+/// (where it may stand is `apply_line`'s).
 pub fn apply_record(pers: &PersTier, ar: &mut AState, st: &mut StateD, r: &LineRec) -> Result<(), LineErr> {
     match r {
         LineRec::Expr(i, e) => parse_expr_entry_d(pers, &mut ar.store, st, *i, e),
@@ -2096,26 +2095,22 @@ pub fn apply_record(pers: &PersTier, ar: &mut AState, st: &mut StateD, r: &LineR
         LineRec::Level(i, l) => parse_level_entry_d(pers, &mut ar.store, st, *i, l),
         LineRec::Decl(d) => apply_decl_d(pers, &ar.store, st, d),
         LineRec::Header => Ok(()),
-        LineRec::Blank => Ok(()),
     }
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:505-512 LineRec.placed
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove export_c::line_rec_placed_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:481-488 lineRecPlaced` —
 /// **where a line may stand**: the format's first line is its `meta` header
 /// (`first`), and every later line is a record — the header only first, every
-/// other record never first, a blank line nowhere.
+/// other record never first.
 pub fn line_rec_placed(first: bool, r: &LineRec) -> bool {
     match r {
         LineRec::Header => first,
-        LineRec::Blank => false,
         _ => !first,
     }
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:514-517 LineRec.misplaced
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove export_c::line_rec_misplaced_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:490-495 lineRecMisplaced` —
 /// what a line that stands where it may not is told.
 pub fn line_rec_misplaced(r: &LineRec) -> Vec<u32> {
@@ -2126,10 +2121,6 @@ pub fn line_rec_misplaced(r: &LineRec) -> Vec<u32> {
                 32, 116, 104, 101, 32, 102, 105, 114, 115, 116, 32, 108, 105, 110, 101,
             ];
             core_types::code_points(&M_META)
-        }
-        LineRec::Blank => {
-            const M_BLANK: [u32; 12] = [97, 32, 98, 108, 97, 110, 107, 32, 108, 105, 110, 101];
-            core_types::code_points(&M_BLANK)
         }
         _ => {
             const M_FIRST: [u32; 37] = [
@@ -2178,13 +2169,10 @@ pub fn parse_result_of_state(st: StateD) -> ParseResultD {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:561-572 applyFinalLine
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove export_c::apply_final_line_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:544-556 applyFinalLine`
 /// — scan and apply the LAST line of a stream, the one no newline ends,
 /// after `line_no` lines.  A syntactic failure is reported at its offset in
-/// the line.  con-leche calls
-/// `scanLineSpec` and lets `@[csimp]` substitute `scanLineFwd`; this calls
-/// `scan_line_fwd`, which is what all three binaries execute.
+/// the line.
 pub fn apply_final_line(
     pers: &PersTier,
     ar: &mut AState,
@@ -2193,7 +2181,7 @@ pub fn apply_final_line(
     i: usize,
     line_no: u64,
 ) -> Result<(), (CheckError, u64)> {
-    match scan_fast::scan_line_fwd(b, i) {
+    match scan_scanner::scan_line_fwd(b, i) {
         Err(e) => Err((
             scan_err_to_check(&ScanErr {
                 offset: rel_offset(e.offset, i),
@@ -2209,7 +2197,6 @@ pub fn apply_final_line(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:574-608 feedChunk
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove export_c::feed_chunk_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:558-587 feedChunk` —
 /// every COMPLETE line of the chunk from `i`, applied in order: the line count
 /// and where the incomplete tail begins.  A line a chunk cut in half is told
@@ -2226,9 +2213,9 @@ pub fn feed_chunk(
     let mut i = i;
     let mut line_no = line_no;
     while i < b.len() {
-        match scan_fast::scan_line_fwd(b, i) {
+        match scan_scanner::scan_line_fwd(b, i) {
             Err(e) => {
-                if scan_fast::newline_from(b, i) {
+                if scan_scanner::newline_from(b, i) {
                     return Err((
                         scan_err_to_check(&ScanErr {
                             offset: rel_offset(e.offset, i),

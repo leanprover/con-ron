@@ -64,7 +64,7 @@ Round 2 closed `state_d_init_refines`, `builtin_prelude_text_refines`
 `hoist_nat_op_ground_refines` (by composition), and proved the line layer
 from its children:
 
-    apply_line          = parse_{name,level,expr}_entry_d | apply_decl_d | header/blank
+    apply_line          = parse_{name,level,expr}_entry_d | apply_decl_d | header
     apply_decl_d        = process_line_core_d
     process_line_core_d = plc_{ax,defn,thm,opaq,quot,ind}
     plc_*               = parse_cv_d ; get_decl_d ; push_decl ;
@@ -380,7 +380,7 @@ theorem apply_decl_d_refines {pers rst lst rsd lsd d o}
 
 /-- **`apply_record` refines `applyRecord`** (`Arena/Frontend/ExportC.lean`):
 one record applied to the parse state.  Proved from its children (task #97-P5-Front round 2): the three table-entry writers and
-`apply_decl_d`; a header or a blank line changes nothing on either side.
+`apply_decl_d`; a header line changes nothing on either side.
 Task #105 drops the `Modeller` generic: there is no rewrite and no modeller
 seam left to run. -/
 theorem apply_record_refines {pers rst lst rsd lsd r o}
@@ -414,13 +414,9 @@ theorem apply_record_refines {pers rst lst rsd lsd r o}
     rw [frontend.export_c.apply_record] at h
     cases Result.ok_injective h
     exact SimDV.mk rfl hd hi hrel hinv
-  | Blank =>
-    rw [frontend.export_c.apply_record] at h
-    cases Result.ok_injective h
-    exact SimDV.mk rfl hd hi hrel hinv
 
 /-- **`line_rec_placed` is `lineRecPlaced`**, arm for arm. -/
-theorem line_rec_placed_eq (first : Bool) (r : frontend.scan_types.LineRec) :
+theorem line_rec_placed_eq (first : Bool) (r : frontend.scan_records.LineRec) :
     frontend.export_c.line_rec_placed first r = ok (lineRecPlaced first (absLineRec r)) := by
   cases r <;> simp [frontend.export_c.line_rec_placed, lineRecPlaced, absLineRec]
 
@@ -487,7 +483,7 @@ theorem wrap_map {β γ : Type} (x : AM (Except (Arena.CheckError × Nat) β))
   | ok b => exact h2 b
 
 /-- The one tag with no con-leche counterpart (task #98-NATIVE's carve-out). -/
-theorem absErrTag_eq_none {t : frontend.scan_types.ErrTag} (h : absErrTag t = none) :
+theorem absErrTag_eq_none {t : frontend.scan_records.ErrTag} (h : absErrTag t = none) :
     t = .IndexOverflow := by
   cases t <;> first | rfl | cases h
 

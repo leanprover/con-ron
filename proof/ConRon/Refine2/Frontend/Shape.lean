@@ -173,7 +173,7 @@ theorem SimLR.apply {α β : Type} {A : α → β} {lst : AState} {r : α} {x : 
 
 /-! ## The parse's index tables
 
-`scan_types::IdTable<T>` against `ConLeche/Frontend/Scan/Types.lean:341-344`,
+`id_table::IdTable<T>` against `ConLeche/Frontend/Scan/Types.lean:341-344`,
 at the three HANDLE kinds — which is the whole of the change from
 `RefineOld/Frontend/StateDR.lean`'s `IdTableRel`: the element abstraction is
 `absNIdx`/`absLIdx`/`absEIdx` where it was `absName`/`absLevel`/`absExpr`, and
@@ -195,12 +195,12 @@ theorem u64Eq2Fwd {P : Std.U64 → Prop} : ConRon.Refine.HashMap.Eq2Fwd eU64 P :
 theorem u64KeysOk {T : Type} (m : ron.hashmap.HashMap Std.U64 T) :
     ConRon.Refine.HashMap.KeysOk (fun _ : Std.U64 => True) m := fun _ _ => trivial
 
-/-- `scan_types::IdTable T` denotes `ConLeche.Frontend.IdTable α` under `A`:
+/-- `id_table::IdTable T` denotes `ConLeche.Frontend.IdTable α` under `A`:
 the dense prefix element for element, the overflow map key for key, plus the
 port's own hash-table invariant, which a probe of the overflow map needs and
 no abstraction can supply. -/
 structure IdTableRel {T α : Type} (A : T → α)
-    (t : frontend.scan_types.IdTable T)
+    (t : frontend.id_table.IdTable T)
     (lt : ConLeche.Frontend.IdTable α) : Prop where
   dense : t.dense.val.map A = lt.dense.toList
   sparse : ConRon.Refine.HashMap.RelOn (fun _ : Std.U64 => True) t.sparse lt.sparse
@@ -385,7 +385,7 @@ point: the port stops at the first oversized numeral, con-leche's reader may
 fail later in the same line.  So the stream's error arm names the error VALUE
 exactly: the port's `CheckError` is `scan_err_to_check` of an overflow. -/
 def ScanOverflowErr (ce : kernel.core_types.CheckError) : Prop :=
-  ∃ e : frontend.scan_types.ScanErr, e.what = .IndexOverflow ∧
+  ∃ e : frontend.scan_records.ScanErr, e.what = .IndexOverflow ∧
     frontend.export_c.scan_err_to_check e = ok ce
 
 /-- **What a port error PAIR claims about the twin's run**: the twin fails
@@ -442,7 +442,7 @@ def SimStreamD {α β : Type} (A : α → β) (pers : arena.store.PersTier) (lst
 
 /-! ## The scanner seam
 
-`crates/con-ron-core/src/frontend/{scan_fast,scan_types}.rs` is the byte
+`crates/con-ron-core/src/frontend/{scan_scanner,scan_records}.rs` is the byte
 recogniser the arena swap did not touch, and the twin does not twin it either
 — `Arena/Frontend/ExportC.lean` calls `ConLeche.Frontend.scanLineFwd` by name
 (task #97e part 1 checked `Scan/{Types,Fast}.lean` is term-free).  So the two
@@ -462,20 +462,20 @@ statements so that they do not import the scanner tier; a caller passes
 task #87 §8's `DeclRecStrWF`, the one place this tier needs a well-formedness
 clause, because `"safe"` and `"type"` are compared against con-leche `String`
 LITERALS and `absString` sends an invalid code point to `'\0'`. -/
-def DeclRecStrWF : frontend.scan_types.DeclRec → Prop
+def DeclRecStrWF : frontend.scan_records.DeclRec → Prop
   | .Defn _ _ _ s => ConRon.Refine.StrWF s
   | .Quot _ k => ConRon.Refine.StrWF k
   | _ => True
 
 /-- A `NameRec`'s string payload holds valid code points. -/
-def NameRecStrWF : frontend.scan_types.NameRec → Prop
+def NameRecStrWF : frontend.scan_records.NameRec → Prop
   | .Str _ s => ConRon.Refine.StrWF s
   | .Num _ _ => True
 
 /-- An `ExprRec`'s string literal holds valid code points: the store's
 `ENodeViewWF` at a `Lit (StrVal s)` node, which the intern needs for the same
 reason `NameRecStrWF` is — `absString` is exact on valid code points only. -/
-def ExprRecStrWF : frontend.scan_types.ExprRec → Prop
+def ExprRecStrWF : frontend.scan_records.ExprRec → Prop
   | .StrVal s => ConRon.Refine.StrWF s
   | _ => True
 
@@ -485,7 +485,7 @@ literal.  **Task #97-P5-Front round 2 (finding F5)**: until then only the
 first was here, which left `apply_line`'s name and expression arms without
 the `NameRecStrWF` / `ExprRecStrWF` their writers need; the scanner owes all
 three (`Scan/Spec.lean`, from `scan_line_fwd_str_wf` and `scan_line_fwd_wf`). -/
-def LineRecStrWF : frontend.scan_types.LineRec → Prop
+def LineRecStrWF : frontend.scan_records.LineRec → Prop
   | .Decl d => DeclRecStrWF d
   | .Name _ n => NameRecStrWF n
   | .Expr _ r => ExprRecStrWF r
@@ -493,13 +493,13 @@ def LineRecStrWF : frontend.scan_types.LineRec → Prop
 
 /-- What `parse_expr_rec_d` needs of a `natVal` literal's digits (deviation 2):
 `nat_decimal::from_decimal` never declines them and its value is theirs. -/
-def NatValSpec (r : frontend.scan_types.ExprRec) : Prop :=
+def NatValSpec (r : frontend.scan_records.ExprRec) : Prop :=
   ∀ ds, r = .NatVal ds →
     ∀ o, frontend.nat_decimal.from_decimal (alloc.vec.Vec.deref ds) = ok o →
       ∃ n, o = some n ∧ ConRon.Refine.Nat.toNat n = natOfDigits ds
 
 /-- `NatValSpec` at a line. -/
-def LineNatValSpec : frontend.scan_types.LineRec → Prop
+def LineNatValSpec : frontend.scan_records.LineRec → Prop
   | .Expr _ r => NatValSpec r
   | _ => True
 
@@ -511,18 +511,18 @@ structure ScanSpec : Prop where
   and fails at the same tag and offset (`RefineOld/Frontend/ScanLine.lean`'s
   `scan_line_fwd_refines`). -/
   scanLineFwd : ∀ {b : Slice Std.U8} {i : Std.Usize} {o},
-    frontend.scan_fast.scan_line_fwd b i = ok o →
+    frontend.scan_scanner.scan_line_fwd b i = ok o →
     ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i))
   /-- Every string payload of a scanned line holds valid code points
   (`ScanLine.lean`'s `scan_line_fwd_str_wf`), and a `natVal`'s digits are a
   decimal run (`ScanStr.lean`'s `scan_quoted_nat_digits`). -/
-  scanLineStr : ∀ {b : Slice Std.U8} {i : Std.Usize} {r : frontend.scan_types.LineRec}
+  scanLineStr : ∀ {b : Slice Std.U8} {i : Std.Usize} {r : frontend.scan_records.LineRec}
     {j : Std.Usize},
-    frontend.scan_fast.scan_line_fwd b i = ok (.Ok (r, j)) →
+    frontend.scan_scanner.scan_line_fwd b i = ok (.Ok (r, j)) →
     LineRecStrWF r ∧ LineNatValSpec r
   /-- `newline_from` is `newlineFrom` (`ScanKit.lean`). -/
   newlineFrom : ∀ {b : Slice Std.U8} {i : Std.Usize} {v : Bool},
-    frontend.scan_fast.newline_from b i = ok v →
+    frontend.scan_scanner.newline_from b i = ok v →
     v = ConLeche.Frontend.newlineFrom (absBytes b) (absPos i)
 
 /-- `usize as u64`: a widening, so the value is kept. -/

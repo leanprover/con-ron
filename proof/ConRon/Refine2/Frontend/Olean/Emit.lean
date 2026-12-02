@@ -244,7 +244,7 @@ theorem up_loop {A S S' : Type} (v : alloc.vec.Vec A) {L : S → Std.Usize → R
 /-! ## One record -/
 
 theorem emit_push_rel {st : frontend.olean.emit.Emit} {lst : Emit} (hs : EmitRel st lst)
-    {d : frontend.scan_types.DeclRec} (hd : DeclRecStrWF d) {v}
+    {d : frontend.scan_records.DeclRec} (hd : DeclRecStrWF d) {v}
     (hv : alloc.vec.Vec.push st.out d = ok v) :
     EmitRel { st with out := v } (lst.push (absDeclRec d)) := by
   refine ⟨hs.visited, hs.inv, hs.names, hs.exprs, ?_, ?_⟩
@@ -257,7 +257,7 @@ theorem emit_push_rel {st : frontend.olean.emit.Emit} {lst : Emit} (hs : EmitRel
     · exact hs.wf x h1
     · rw [List.mem_singleton.mp h1]; exact hd
 
-theorem hints_dup_eq {h r : frontend.scan_types.HintsRec}
+theorem hints_dup_eq {h r : frontend.scan_records.HintsRec}
     (e : frontend.olean.spec.hints_dup h = ok r) : r = h := by
   cases h <;> exact (Result.ok_injective (show ok _ = ok r from e)).symm
 
@@ -452,7 +452,7 @@ theorem emit_rule_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Ar
 
 
 theorem emit_rec_step_loop_rel (rules : alloc.vec.Vec (arena.handle.NIdx × Std.U64 × arena.handle.EIdx))
-    (k : Nat) : ∀ (st : frontend.olean.emit.Emit) (rr : alloc.vec.Vec frontend.scan_types.RuleRec)
+    (k : Nat) : ∀ (st : frontend.olean.emit.Emit) (rr : alloc.vec.Vec frontend.scan_records.RuleRec)
       (y : Emit × Array RuleRec) (i : Std.Usize) (l' : List (NIdx × Nat × EIdx)) (o),
       StAcc absRuleRec (st, rr) y → List.Forall₂ RuleR (rules.val.drop i.val) l' →
       rules.val.length - i.val = k → emit_rec_step_loop st rules rr i = ok o →

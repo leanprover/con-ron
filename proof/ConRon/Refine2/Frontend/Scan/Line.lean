@@ -2,7 +2,7 @@
 **The declaration records and the line scanner, exactly** (task #87, phase 3).
 
 `Refine/Frontend/ScanWF.lean` (phase 1) proved that every record
-`scan_fast::scan_line_fwd` hands the parse is *well formed*.  This file proves
+`scan_scanner::scan_line_fwd` hands the parse is *well formed*.  This file proves
 that it is **the record con-leche reads from the same bytes**, and that it
 fails where con-leche fails:
 
@@ -41,7 +41,7 @@ orientation (`newline_from b i = ok r → r = newlineFrom (absBytes b)
 ## How the two recognisers are lined up
 
 con-leche's `Scan/Fast.lean` writes the JSON object skeleton inline in each of
-its twenty `scan*Loop`s; the port factors it out as `scan_fast::next_member`
+its twenty `scan*Loop`s; the port factors it out as `scan_scanner::next_member`
 (module note, deviation 3).  `Refine/Frontend/ScanObj.lean` owns that bridge —
 `memberBody`, `MemberStep`, `nextMember_step` — and the `Nat`-valued slot,
 `natSlot`/`NatSlotStep`/`natSlot_step`.  Each loop below contributes only its
@@ -57,7 +57,7 @@ with `scanLineLoop.eq_def`.
 ## What is still assumed
 
 Two `Prop`s, and nothing else: `ScanStr`'s `Utf8DecodeSpec` and
-`UnescapeSpec` — `scan_fast::utf8_decode` and `scan_fast::unescape_go` against
+`UnescapeSpec` — `scan_scanner::utf8_decode` and `scan_scanner::unescape_go` against
 `String.fromUTF8?` and `Scan/Fast.lean:572-622 unescapeGo` — which reach this
 file through `scan_string_refines`.  Every other scanner the loops dispatch to
 is proved: `ScanKit` (`byte_at`, `skip_ws`, `key_end`, `key_at`, `value_at`,
@@ -100,10 +100,10 @@ private theorem lift_val {α : Type} {x y : α} (h : lift x = ok y) : x = y := b
 
 /-- An Aeneas `err` arm, read forwards. -/
 private theorem err_val {T : Type} {offset : Std.Usize}
-    {what : frontend.scan_types.ErrTag} {x : core.result.Result (T × Std.Usize)
-      frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.err T offset what = ok x) : x = .Err ⟨offset, what⟩ := by
-  rw [frontend.scan_fast.err] at h
+    {what : frontend.scan_records.ErrTag} {x : core.result.Result (T × Std.Usize)
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.err T offset what = ok x) : x = .Err ⟨offset, what⟩ := by
+  rw [frontend.scan_scanner.err] at h
   exact (Result.ok_injective h).symm
 
 /-- The `seen` mask, masked against a con-leche literal. -/
@@ -121,19 +121,19 @@ private theorem u32_bne {x y : Std.U32} (n : UInt32) (hn : absU32 y = n) :
     (absU32 x != n) = (x != y) := by
   rw [← hn]; simp only [bne, absU32_beq]
 
-/-- `scan_fast::dup` (the duplicate-key test every slot opens with). -/
+/-- `scan_scanner::dup` (the duplicate-key test every slot opens with). -/
 private theorem dup_refines {seen bit : Std.U32} {r : Bool} (n : UInt32)
-    (hn : absU32 bit = n) (h : frontend.scan_fast.dup seen bit = ok r) :
+    (hn : absU32 bit = n) (h : frontend.scan_scanner.dup seen bit = ok r) :
     ((absU32 seen &&& n) != 0) = r := by
-  rw [frontend.scan_fast.dup] at h
+  rw [frontend.scan_scanner.dup] at h
   obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
   rw [← Result.ok_injective h, u32_and_lit n hn hi]
   exact u32_bne (y := 0#u32) 0 rfl
 
-/-- `scan_fast::prog` (the `noProgress` guard every slot closes with). -/
+/-- `scan_scanner::prog` (the `noProgress` guard every slot closes with). -/
 private theorem prog_iff {ks e : Std.Usize} {r : Bool}
-    (h : frontend.scan_fast.prog ks e = ok r) : (r = true) ↔ (absPos ks < absPos e) := by
-  rw [frontend.scan_fast.prog] at h
+    (h : frontend.scan_scanner.prog ks e = ok r) : (r = true) ↔ (absPos ks < absPos e) := by
+  rw [frontend.scan_scanner.prog] at h
   rw [← Result.ok_injective h, decide_eq_true_eq, absPos_lt]
   constructor <;> intro hh <;> scalar_tac
 
@@ -179,14 +179,14 @@ private theorem usize_le_absPos {b : Slice Std.U8} {s : Std.Usize} :
 record's required keys, and then the record itself. -/
 private theorem close_mask {seen mask : Std.U32} {ni : Std.Usize}
     (n : UInt32) (hn : absU32 mask = n)
-    {r : frontend.scan_types.DeclRec} {lr : DeclRec} (hr : absDeclRec r = lr)
-    {o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-           frontend.scan_types.ScanErr}
+    {r : frontend.scan_records.DeclRec} {lr : DeclRec} (hr : absDeclRec r = lr)
+    {o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+           frontend.scan_records.ScanErr}
     (h : (do
         let i1 ← lift (seen &&& mask)
         if i1 != mask then
-          frontend.scan_fast.err frontend.scan_types.DeclRec ni
-            frontend.scan_types.ErrTag.MissingKey
+          frontend.scan_scanner.err frontend.scan_records.DeclRec ni
+            frontend.scan_records.ErrTag.MissingKey
         else do
           let i2 ← ni + 1#usize
           ok (.Ok (r, i2))) = ok o) :
@@ -207,11 +207,11 @@ private theorem close_mask {seen mask : Std.U32} {ni : Std.Usize}
 
 /-! ## The line payload
 
-`scan_fast::LinePayload` against `ConLeche/Frontend/Scan/Fast.lean:2449-2456`,
+`scan_scanner::LinePayload` against `ConLeche/Frontend/Scan/Fast.lean:2449-2456`,
 constructor for constructor. -/
 
 /-- `LinePayload` (`Scan/Fast.lean:2449-2456`). -/
-def absLinePayload : frontend.scan_fast.LinePayload → LinePayload
+def absLinePayload : frontend.scan_scanner.LinePayload → LinePayload
   | .Absent => .absent
   | .Name r => .name (absNameRec r)
   | .Level r => .level (absLevelRec r)
@@ -219,60 +219,60 @@ def absLinePayload : frontend.scan_fast.LinePayload → LinePayload
   | .Decl d => .decl (absDeclRec d)
   | .Header => .header
 
-/-- `scan_fast::line_payload_is_absent` (con-leche:
+/-- `scan_scanner::line_payload_is_absent` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2458-2460 LinePayload.isAbsent`). -/
-theorem line_payload_is_absent_refines {p : frontend.scan_fast.LinePayload} {r : Bool}
-    (h : frontend.scan_fast.line_payload_is_absent p = ok r) :
+theorem line_payload_is_absent_refines {p : frontend.scan_scanner.LinePayload} {r : Bool}
+    (h : frontend.scan_scanner.line_payload_is_absent p = ok r) :
     r = (absLinePayload p).isAbsent := by
   cases p <;>
-    (rw [frontend.scan_fast.line_payload_is_absent] at h
+    (rw [frontend.scan_scanner.line_payload_is_absent] at h
      rw [← Result.ok_injective h]
      rfl)
 
 /-- The closing brace of a line: the payload matched against the index key. -/
-private theorem close_line {pl : frontend.scan_fast.LinePayload} {idx_kind : Std.U8}
+private theorem close_line {pl : frontend.scan_scanner.LinePayload} {idx_kind : Std.U8}
     {idx : Std.U64} {ni : Std.Usize}
-    {o : core.result.Result (frontend.scan_types.LineRec × Std.Usize)
-           frontend.scan_types.ScanErr}
+    {o : core.result.Result (frontend.scan_records.LineRec × Std.Usize)
+           frontend.scan_records.ScanErr}
     (h : (match pl with
           | .Absent =>
-            frontend.scan_fast.err frontend.scan_types.LineRec ni
-              frontend.scan_types.ErrTag.MissingKey
+            frontend.scan_scanner.err frontend.scan_records.LineRec ni
+              frontend.scan_records.ErrTag.MissingKey
           | .Name r1 =>
             if idx_kind = 1#u8 then do
               let i1 ← ni + 1#usize
-              ok (.Ok (frontend.scan_types.LineRec.Name idx r1, i1))
+              ok (.Ok (frontend.scan_records.LineRec.Name idx r1, i1))
             else
-              frontend.scan_fast.err frontend.scan_types.LineRec ni
-                frontend.scan_types.ErrTag.MixedKeys
+              frontend.scan_scanner.err frontend.scan_records.LineRec ni
+                frontend.scan_records.ErrTag.MixedKeys
           | .Level r1 =>
             if idx_kind = 2#u8 then do
               let i1 ← ni + 1#usize
-              ok (.Ok (frontend.scan_types.LineRec.Level idx r1, i1))
+              ok (.Ok (frontend.scan_records.LineRec.Level idx r1, i1))
             else
-              frontend.scan_fast.err frontend.scan_types.LineRec ni
-                frontend.scan_types.ErrTag.MixedKeys
+              frontend.scan_scanner.err frontend.scan_records.LineRec ni
+                frontend.scan_records.ErrTag.MixedKeys
           | .Expr r1 =>
             if idx_kind = 3#u8 then do
               let i1 ← ni + 1#usize
-              ok (.Ok (frontend.scan_types.LineRec.Expr idx r1, i1))
+              ok (.Ok (frontend.scan_records.LineRec.Expr idx r1, i1))
             else
-              frontend.scan_fast.err frontend.scan_types.LineRec ni
-                frontend.scan_types.ErrTag.MixedKeys
+              frontend.scan_scanner.err frontend.scan_records.LineRec ni
+                frontend.scan_records.ErrTag.MixedKeys
           | .Decl d =>
             if idx_kind = 0#u8 then do
               let i1 ← ni + 1#usize
-              ok (.Ok (frontend.scan_types.LineRec.Decl d, i1))
+              ok (.Ok (frontend.scan_records.LineRec.Decl d, i1))
             else
-              frontend.scan_fast.err frontend.scan_types.LineRec ni
-                frontend.scan_types.ErrTag.MixedKeys
+              frontend.scan_scanner.err frontend.scan_records.LineRec ni
+                frontend.scan_records.ErrTag.MixedKeys
           | .Header =>
             if idx_kind = 0#u8 then do
               let i1 ← ni + 1#usize
-              ok (.Ok (frontend.scan_types.LineRec.Header, i1))
+              ok (.Ok (frontend.scan_records.LineRec.Header, i1))
             else
-              frontend.scan_fast.err frontend.scan_types.LineRec ni
-                frontend.scan_types.ErrTag.MixedKeys) = ok o) :
+              frontend.scan_scanner.err frontend.scan_records.LineRec ni
+                frontend.scan_records.ErrTag.MixedKeys) = ok o) :
     ScanSim absLineRec o
       (match absLinePayload pl, absByte idx_kind with
        | .name r, 1 => .ok (.name (absU64 idx) r) (absPos ni + 1)
@@ -362,7 +362,7 @@ private theorem close_line {pl : frontend.scan_fast.LinePayload} {idx_kind : Std
 
 /-- `ScanObj`'s string-slot ingredient, from `ScanStr`'s `scan_string`.  The two
 `Prop`s are `ScanStr`'s own names for what is left of the tier:
-`scan_fast::utf8_decode` and `scan_fast::unescape_go` against `String.fromUTF8?`
+`scan_scanner::utf8_decode` and `scan_scanner::unescape_go` against `String.fromUTF8?`
 and `Scan/Fast.lean:572-622 unescapeGo`.  They are the ONLY hypotheses of this
 file; everything else it dispatches to is proved in `ScanKit`, `ScanObj`,
 `ScanStr`, `ScanExpr` and `ScanInd`. -/
@@ -774,20 +774,20 @@ private theorem scanLineLoop_body (b : ByteArray) (idxKind : UInt8) (idx : Nat)
   rw [scanLineLoop.eq_def]; rfl
 
 
-/-- `scan_fast::scan_axiom_decl_loop` (con-leche: `scanAxiomDeclLoop`). -/
+/-- `scan_scanner::scan_axiom_decl_loop` (con-leche: `scanAxiomDeclLoop`). -/
 private theorem scan_axiom_decl_loop_refines {b : Slice Std.U8}
     (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (isUns : Bool) (lps : alloc.vec.Vec Std.U64) (nm ty : Std.U64)
-      (o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+      (o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_axiom_decl_loop_loop w b i seen isUns lps nm ty = ok o →
+      frontend.scan_scanner.scan_axiom_decl_loop_loop w b i seen isUns lps nm ty = ok o →
       ScanSim absDeclRec o
         (scanAxiomDeclLoop (absBytes b) (absPos i) w (absU32 seen) isUns (absU64s lps) (absU64 nm) (absU64 ty)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i seen isUns lps nm ty o hf h
-  rw [frontend.scan_fast.scan_axiom_decl_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_axiom_decl_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanAxiomDeclLoop_body (absBytes b) (absU32 seen) isUns (absU64s lps) (absU64 nm) (absU64 ty) p w'
@@ -951,20 +951,20 @@ private theorem scan_axiom_decl_loop_refines {b : Slice Std.U8}
             exact ih (b.length - e.val) (by omega) false e seen1 isUns lps nm x o
               (le_refl _) h
 
-/-- `scan_fast::scan_def_decl_loop` (con-leche: `scanDefDeclLoop`). -/
+/-- `scan_scanner::scan_def_decl_loop` (con-leche: `scanDefDeclLoop`). -/
 private theorem scan_def_decl_loop_refines {b : Slice Std.U8}
     (hu : Utf8DecodeSpec) (hun : UnescapeSpec) (f : Nat) :
-    ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (hints : frontend.scan_types.HintsRec) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (safety : alloc.vec.Vec Std.U32) (ty vl : Std.U64)
-      (o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+    ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (hints : frontend.scan_records.HintsRec) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (safety : alloc.vec.Vec Std.U32) (ty vl : Std.U64)
+      (o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_def_decl_loop_loop w b i seen hints lps nm safety ty vl = ok o →
+      frontend.scan_scanner.scan_def_decl_loop_loop w b i seen hints lps nm safety ty vl = ok o →
       ScanSim absDeclRec o
         (scanDefDeclLoop (absBytes b) (absPos i) w (absU32 seen) (absHintsRec hints) (absU64s lps) (absU64 nm) (absString safety) (absU64 ty) (absU64 vl)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i seen hints lps nm safety ty vl o hf h
-  rw [frontend.scan_fast.scan_def_decl_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_def_decl_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanDefDeclLoop_body (absBytes b) (absU32 seen) (absHintsRec hints) (absU64s lps) (absU64 nm) (absString safety) (absU64 ty) (absU64 vl) p w'
@@ -1226,20 +1226,20 @@ private theorem scan_def_decl_loop_refines {b : Slice Std.U8}
             exact ih (b.length - e.val) (by omega) false e seen1 hints lps nm safety ty x o
               (le_refl _) h
 
-/-- `scan_fast::scan_thm_decl_loop` (con-leche: `scanThmDeclLoop`). -/
+/-- `scan_scanner::scan_thm_decl_loop` (con-leche: `scanThmDeclLoop`). -/
 private theorem scan_thm_decl_loop_refines {b : Slice Std.U8}
     (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (lps : alloc.vec.Vec Std.U64) (nm ty vl : Std.U64)
-      (o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+      (o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_thm_decl_loop_loop w b i seen lps nm ty vl = ok o →
+      frontend.scan_scanner.scan_thm_decl_loop_loop w b i seen lps nm ty vl = ok o →
       ScanSim absDeclRec o
         (scanThmDeclLoop (absBytes b) (absPos i) w (absU32 seen) (absU64s lps) (absU64 nm) (absU64 ty) (absU64 vl)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i seen lps nm ty vl o hf h
-  rw [frontend.scan_fast.scan_thm_decl_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_thm_decl_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanThmDeclLoop_body (absBytes b) (absU32 seen) (absU64s lps) (absU64 nm) (absU64 ty) (absU64 vl) p w'
@@ -1429,20 +1429,20 @@ private theorem scan_thm_decl_loop_refines {b : Slice Std.U8}
             exact ih (b.length - e.val) (by omega) false e seen1 lps nm ty x o
               (le_refl _) h
 
-/-- `scan_fast::scan_opaque_decl_loop` (con-leche: `scanOpaqueDeclLoop`). -/
+/-- `scan_scanner::scan_opaque_decl_loop` (con-leche: `scanOpaqueDeclLoop`). -/
 private theorem scan_opaque_decl_loop_refines {b : Slice Std.U8}
     (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (isUns : Bool) (lps : alloc.vec.Vec Std.U64) (nm ty vl : Std.U64)
-      (o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+      (o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_opaque_decl_loop_loop w b i seen isUns lps nm ty vl = ok o →
+      frontend.scan_scanner.scan_opaque_decl_loop_loop w b i seen isUns lps nm ty vl = ok o →
       ScanSim absDeclRec o
         (scanOpaqueDeclLoop (absBytes b) (absPos i) w (absU32 seen) isUns (absU64s lps) (absU64 nm) (absU64 ty) (absU64 vl)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i seen isUns lps nm ty vl o hf h
-  rw [frontend.scan_fast.scan_opaque_decl_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_opaque_decl_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanOpaqueDeclLoop_body (absBytes b) (absU32 seen) isUns (absU64s lps) (absU64 nm) (absU64 ty) (absU64 vl) p w'
@@ -1668,20 +1668,20 @@ private theorem scan_opaque_decl_loop_refines {b : Slice Std.U8}
             exact ih (b.length - e.val) (by omega) false e seen1 isUns lps nm ty x o
               (le_refl _) h
 
-/-- `scan_fast::scan_quot_decl_loop` (con-leche: `scanQuotDeclLoop`). -/
+/-- `scan_scanner::scan_quot_decl_loop` (con-leche: `scanQuotDeclLoop`). -/
 private theorem scan_quot_decl_loop_refines {b : Slice Std.U8}
     (hu : Utf8DecodeSpec) (hun : UnescapeSpec) (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (kind : alloc.vec.Vec Std.U32) (lps : alloc.vec.Vec Std.U64) (nm ty : Std.U64)
-      (o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+      (o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_quot_decl_loop_loop w b i seen kind lps nm ty = ok o →
+      frontend.scan_scanner.scan_quot_decl_loop_loop w b i seen kind lps nm ty = ok o →
       ScanSim absDeclRec o
         (scanQuotDeclLoop (absBytes b) (absPos i) w (absU32 seen) (absString kind) (absU64s lps) (absU64 nm) (absU64 ty)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i seen kind lps nm ty o hf h
-  rw [frontend.scan_fast.scan_quot_decl_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_quot_decl_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanQuotDeclLoop_body (absBytes b) (absU32 seen) (absString kind) (absU64s lps) (absU64 nm) (absU64 ty) p w'
@@ -1845,20 +1845,20 @@ private theorem scan_quot_decl_loop_refines {b : Slice Std.U8}
             exact ih (b.length - e.val) (by omega) false e seen1 kind lps nm x o
               (le_refl _) h
 
-/-- `scan_fast::scan_ind_decl_loop` (con-leche: `scanIndDeclLoop`). -/
+/-- `scan_scanner::scan_ind_decl_loop` (con-leche: `scanIndDeclLoop`). -/
 private theorem scan_ind_decl_loop_refines {b : Slice Std.U8}
     (f : Nat) :
-    ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (ctors : alloc.vec.Vec frontend.scan_types.IndCtorRec) (recs : alloc.vec.Vec frontend.scan_types.IndRecRec) (types : alloc.vec.Vec frontend.scan_types.IndTypeRec)
-      (o : core.result.Result (frontend.scan_types.DeclRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+    ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (ctors : alloc.vec.Vec frontend.scan_records.IndCtorRec) (recs : alloc.vec.Vec frontend.scan_records.IndRecRec) (types : alloc.vec.Vec frontend.scan_records.IndTypeRec)
+      (o : core.result.Result (frontend.scan_records.DeclRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_ind_decl_loop_loop w b i seen ctors recs types = ok o →
+      frontend.scan_scanner.scan_ind_decl_loop_loop w b i seen ctors recs types = ok o →
       ScanSim absDeclRec o
         (scanIndDeclLoop (absBytes b) (absPos i) w (absU32 seen) (absIndCtorRecs ctors) (absIndRecRecs recs) (absIndTypeRecs types)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i seen ctors recs types o hf h
-  rw [frontend.scan_fast.scan_ind_decl_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_ind_decl_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanIndDeclLoop_body (absBytes b) (absU32 seen) (absIndCtorRecs ctors) (absIndRecRecs recs) (absIndTypeRecs types) p w'
@@ -2078,18 +2078,18 @@ private theorem scan_ind_decl_loop_refines {b : Slice Std.U8}
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_axiom_decl` (con-leche:
+/-- `scan_scanner::scan_axiom_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1922-1995 scanAxiomDecl`). -/
-theorem scan_axiom_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_fast.scan_axiom_decl b i = ok o) :
+theorem scan_axiom_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_axiom_decl b i = ok o) :
     ScanSim absDeclRec o (scanAxiomDecl (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_axiom_decl] at h
+  rw [frontend.scan_scanner.scan_axiom_decl] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanAxiomDecl, ← byte_at_refines hc]
   by_cases hb : c = 123#u8
   · rw [ite_eq_left hb] at h
     rw [ite_eq_left (blit_eq 123 rfl hb)]
     obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_axiom_decl_loop] at h
+    rw [frontend.scan_scanner.scan_axiom_decl_loop] at h
     rw [← absPos_add_one hi1]
     have := scan_axiom_decl_loop_refines (b.length - i1.val) true i1 0#u32 false (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 o (le_refl _) h
     simpa [absU64s, absU32, absString, absHintsRec, absU64, absIndCtorRecs,
@@ -2098,38 +2098,38 @@ theorem scan_axiom_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fron
     rw [ite_eq_right (blit_ne 123 rfl hb), err_val h]
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_def_decl` (con-leche:
+/-- `scan_scanner::scan_def_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1997-2100 scanDefDecl`). -/
-theorem scan_def_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o} (h : frontend.scan_fast.scan_def_decl b i = ok o) :
+theorem scan_def_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_def_decl b i = ok o) :
     ScanSim absDeclRec o (scanDefDecl (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_def_decl] at h
+  rw [frontend.scan_scanner.scan_def_decl] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanDefDecl, ← byte_at_refines hc]
   by_cases hb : c = 123#u8
   · rw [ite_eq_left hb] at h
     rw [ite_eq_left (blit_eq 123 rfl hb)]
     obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_def_decl_loop] at h
+    rw [frontend.scan_scanner.scan_def_decl_loop] at h
     rw [← absPos_add_one hi1]
-    have := scan_def_decl_loop_refines hu hun (b.length - i1.val) true i1 0#u32 (frontend.scan_types.HintsRec.Regular 0#u64) (alloc.vec.Vec.new Std.U64) 0#u64 (alloc.vec.Vec.new Std.U32) 0#u64 0#u64 o (le_refl _) h
+    have := scan_def_decl_loop_refines hu hun (b.length - i1.val) true i1 0#u32 (frontend.scan_records.HintsRec.Regular 0#u64) (alloc.vec.Vec.new Std.U64) 0#u64 (alloc.vec.Vec.new Std.U32) 0#u64 0#u64 o (le_refl _) h
     simpa [absU64s, absU32, absString, absHintsRec, absU64, absIndCtorRecs,
       absIndRecRecs, absIndTypeRecs, alloc.vec.Vec.new] using this
   · rw [ite_eq_right hb] at h
     rw [ite_eq_right (blit_ne 123 rfl hb), err_val h]
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_thm_decl` (con-leche:
+/-- `scan_scanner::scan_thm_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2102-2183 scanThmDecl`). -/
-theorem scan_thm_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_fast.scan_thm_decl b i = ok o) :
+theorem scan_thm_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_thm_decl b i = ok o) :
     ScanSim absDeclRec o (scanThmDecl (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_thm_decl] at h
+  rw [frontend.scan_scanner.scan_thm_decl] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanThmDecl, ← byte_at_refines hc]
   by_cases hb : c = 123#u8
   · rw [ite_eq_left hb] at h
     rw [ite_eq_left (blit_eq 123 rfl hb)]
     obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_thm_decl_loop] at h
+    rw [frontend.scan_scanner.scan_thm_decl_loop] at h
     rw [← absPos_add_one hi1]
     have := scan_thm_decl_loop_refines (b.length - i1.val) true i1 0#u32 (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64 o (le_refl _) h
     simpa [absU64s, absU32, absString, absHintsRec, absU64, absIndCtorRecs,
@@ -2138,18 +2138,18 @@ theorem scan_thm_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fronte
     rw [ite_eq_right (blit_ne 123 rfl hb), err_val h]
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_opaque_decl` (con-leche:
+/-- `scan_scanner::scan_opaque_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2185-2276 scanOpaqueDecl`). -/
-theorem scan_opaque_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_fast.scan_opaque_decl b i = ok o) :
+theorem scan_opaque_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_opaque_decl b i = ok o) :
     ScanSim absDeclRec o (scanOpaqueDecl (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_opaque_decl] at h
+  rw [frontend.scan_scanner.scan_opaque_decl] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanOpaqueDecl, ← byte_at_refines hc]
   by_cases hb : c = 123#u8
   · rw [ite_eq_left hb] at h
     rw [ite_eq_left (blit_eq 123 rfl hb)]
     obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_opaque_decl_loop] at h
+    rw [frontend.scan_scanner.scan_opaque_decl_loop] at h
     rw [← absPos_add_one hi1]
     have := scan_opaque_decl_loop_refines (b.length - i1.val) true i1 0#u32 false (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64 o (le_refl _) h
     simpa [absU64s, absU32, absString, absHintsRec, absU64, absIndCtorRecs,
@@ -2158,18 +2158,18 @@ theorem scan_opaque_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fro
     rw [ite_eq_right (blit_ne 123 rfl hb), err_val h]
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_quot_decl` (con-leche:
+/-- `scan_scanner::scan_quot_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2278-2350 scanQuotDecl`). -/
-theorem scan_quot_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o} (h : frontend.scan_fast.scan_quot_decl b i = ok o) :
+theorem scan_quot_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_quot_decl b i = ok o) :
     ScanSim absDeclRec o (scanQuotDecl (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_quot_decl] at h
+  rw [frontend.scan_scanner.scan_quot_decl] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanQuotDecl, ← byte_at_refines hc]
   by_cases hb : c = 123#u8
   · rw [ite_eq_left hb] at h
     rw [ite_eq_left (blit_eq 123 rfl hb)]
     obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_quot_decl_loop] at h
+    rw [frontend.scan_scanner.scan_quot_decl_loop] at h
     rw [← absPos_add_one hi1]
     have := scan_quot_decl_loop_refines hu hun (b.length - i1.val) true i1 0#u32 (alloc.vec.Vec.new Std.U32) (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 o (le_refl _) h
     simpa [absU64s, absU32, absString, absHintsRec, absU64, absIndCtorRecs,
@@ -2178,44 +2178,44 @@ theorem scan_quot_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : U
     rw [ite_eq_right (blit_ne 123 rfl hb), err_val h]
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_ind_decl` (con-leche:
+/-- `scan_scanner::scan_ind_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2352-2436 scanIndDecl`). -/
-theorem scan_ind_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_fast.scan_ind_decl b i = ok o) :
+theorem scan_ind_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_ind_decl b i = ok o) :
     ScanSim absDeclRec o (scanIndDecl (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_ind_decl] at h
+  rw [frontend.scan_scanner.scan_ind_decl] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanIndDecl, ← byte_at_refines hc]
   by_cases hb : c = 123#u8
   · rw [ite_eq_left hb] at h
     rw [ite_eq_left (blit_eq 123 rfl hb)]
     obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_ind_decl_loop] at h
+    rw [frontend.scan_scanner.scan_ind_decl_loop] at h
     rw [← absPos_add_one hi1]
-    have := scan_ind_decl_loop_refines (b.length - i1.val) true i1 0#u32 (alloc.vec.Vec.new frontend.scan_types.IndCtorRec) (alloc.vec.Vec.new frontend.scan_types.IndRecRec) (alloc.vec.Vec.new frontend.scan_types.IndTypeRec) o (le_refl _) h
+    have := scan_ind_decl_loop_refines (b.length - i1.val) true i1 0#u32 (alloc.vec.Vec.new frontend.scan_records.IndCtorRec) (alloc.vec.Vec.new frontend.scan_records.IndRecRec) (alloc.vec.Vec.new frontend.scan_records.IndTypeRec) o (le_refl _) h
     simpa [absU64s, absU32, absString, absHintsRec, absU64, absIndCtorRecs,
       absIndRecRecs, absIndTypeRecs, alloc.vec.Vec.new] using this
   · rw [ite_eq_right hb] at h
     rw [ite_eq_right (blit_ne 123 rfl hb), err_val h]
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_line_loop` (con-leche:
+/-- `scan_scanner::scan_line_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2464-2621 scanLineLoop`).  The dispatcher:
 one index key, one payload key, matched at the closing brace. -/
 private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
     (hu : Utf8DecodeSpec) (hun : UnescapeSpec) (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (idx_kind : Std.U8) (idx : Std.U64)
-      (pl : frontend.scan_fast.LinePayload)
-      (o : core.result.Result (frontend.scan_types.LineRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+      (pl : frontend.scan_scanner.LinePayload)
+      (o : core.result.Result (frontend.scan_records.LineRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_line_loop_loop w b i idx_kind idx pl = ok o →
+      frontend.scan_scanner.scan_line_loop_loop w b i idx_kind idx pl = ok o →
       ScanSim absLineRec o
         (scanLineLoop (absBytes b) (absPos i) w (absByte idx_kind) (absU64 idx)
           (absLinePayload pl)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro w i idx_kind idx pl o hf h
-  rw [frontend.scan_fast.scan_line_loop_loop.eq_def] at h
+  rw [frontend.scan_scanner.scan_line_loop_loop.eq_def] at h
   obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
   have hbody := fun (p : USize) (w' : Bool) =>
     scanLineLoop_body (absBytes b) (absByte idx_kind) (absU64 idx) (absLinePayload pl) p w'
@@ -2352,7 +2352,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
             rw [NatSlotStep.ok hsl]
             have hlt : ks.val < e.val := slot_nat_prog hr1
             exact ih (b.length - e.val) (by omega) false e idx_kind idx
-              (frontend.scan_fast.LinePayload.Expr (frontend.scan_types.ExprRec.Bvar x)) o (le_refl _) h
+              (frontend.scan_scanner.LinePayload.Expr (frontend.scan_records.ExprRec.Bvar x)) o (le_refl _) h
         · rw [ite_eq_right ha] at h
           rw [ite_eq_left (by simp only [Bool.not_eq_true] at ha; simp [ha]), err_val h]
           exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2377,7 +2377,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
             rw [NatSlotStep.ok hsl]
             have hlt : ks.val < e.val := slot_nat_prog hr1
             exact ih (b.length - e.val) (by omega) false e idx_kind idx
-              (frontend.scan_fast.LinePayload.Expr (frontend.scan_types.ExprRec.Sort x)) o (le_refl _) h
+              (frontend.scan_scanner.LinePayload.Expr (frontend.scan_records.ExprRec.Sort x)) o (le_refl _) h
         · rw [ite_eq_right ha] at h
           rw [ite_eq_left (by simp only [Bool.not_eq_true] at ha; simp [ha]), err_val h]
           exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2402,7 +2402,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
             rw [NatSlotStep.ok hsl]
             have hlt : ks.val < e.val := slot_nat_prog hr1
             exact ih (b.length - e.val) (by omega) false e idx_kind idx
-              (frontend.scan_fast.LinePayload.Level (frontend.scan_types.LevelRec.Succ x)) o (le_refl _) h
+              (frontend.scan_scanner.LinePayload.Level (frontend.scan_records.LevelRec.Succ x)) o (le_refl _) h
         · rw [ite_eq_right ha] at h
           rw [ite_eq_left (by simp only [Bool.not_eq_true] at ha; simp [ha]), err_val h]
           exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2427,7 +2427,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
             rw [NatSlotStep.ok hsl]
             have hlt : ks.val < e.val := slot_nat_prog hr1
             exact ih (b.length - e.val) (by omega) false e idx_kind idx
-              (frontend.scan_fast.LinePayload.Level (frontend.scan_types.LevelRec.Param x)) o (le_refl _) h
+              (frontend.scan_scanner.LinePayload.Level (frontend.scan_records.LevelRec.Param x)) o (le_refl _) h
         · rw [ite_eq_right ha] at h
           rw [ite_eq_left (by simp only [Bool.not_eq_true] at ha; simp [ha]), err_val h]
           exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2459,7 +2459,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2494,7 +2494,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2529,7 +2529,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2564,7 +2564,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2599,7 +2599,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2634,7 +2634,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2669,7 +2669,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr (frontend.scan_types.ExprRec.NatVal x)) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr (frontend.scan_records.ExprRec.NatVal x)) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2704,7 +2704,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Expr (frontend.scan_types.ExprRec.StrVal x)) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Expr (frontend.scan_records.ExprRec.StrVal x)) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2739,7 +2739,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Decl x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Decl x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2774,7 +2774,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Decl x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Decl x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2809,7 +2809,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Decl x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Decl x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2844,7 +2844,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Decl x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Decl x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2879,7 +2879,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Decl x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Decl x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2914,7 +2914,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb2).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Decl x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Decl x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2930,9 +2930,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
           rw [ite_eq_right (by simp [ha])]
           obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
           have hb2' : b2 = true := by
-            have hkb : frontend.scan_types.key_beq frontend.scan_types.Key.KStr
-                frontend.scan_types.Key.KStr = ok true := by
-              simp [frontend.scan_types.key_beq, frontend.scan_types.key_code]
+            have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KStr
+                frontend.scan_records.Key.KStr = ok true := by
+              simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
             rw [hkb] at hb2
             exact (Result.ok_injective hb2).symm
           rw [ite_eq_left hb2'] at h
@@ -2957,7 +2957,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb3).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb3).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Name x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Name x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb3).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -2973,9 +2973,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
           rw [ite_eq_right (by simp [ha])]
           obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
           have hb2' : b2 = false := by
-            have hkb : frontend.scan_types.key_beq frontend.scan_types.Key.KNum
-                frontend.scan_types.Key.KStr = ok false := by
-              simp [frontend.scan_types.key_beq, frontend.scan_types.key_code]
+            have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KNum
+                frontend.scan_records.Key.KStr = ok false := by
+              simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
             rw [hkb] at hb2
             exact (Result.ok_injective hb2).symm
           rw [ite_eq_right (by simp [hb2'])] at h
@@ -3000,7 +3000,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               rw [ite_eq_left ((prog_iff hb3).mp hp)]
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb3).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                (frontend.scan_fast.LinePayload.Name x) o (le_refl _) h
+                (frontend.scan_scanner.LinePayload.Name x) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb3).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -3042,9 +3042,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               · rw [ite_eq_left hp] at h
                 obtain ⟨b3, hb3, h⟩ := bind_eq_ok_iff.mp h
                 have hb3' : b3 = true := by
-                  have hkb : frontend.scan_types.key_beq frontend.scan_types.Key.KMax
-                      frontend.scan_types.Key.KMax = ok true := by
-                    simp [frontend.scan_types.key_beq, frontend.scan_types.key_code]
+                  have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KMax
+                      frontend.scan_records.Key.KMax = ok true := by
+                    simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
                   rw [hkb] at hb3
                   exact (Result.ok_injective hb3).symm
                 rw [ite_eq_left hb3'] at h
@@ -3062,8 +3062,8 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
                 have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
                 rw [← h0, ← h1]
                 exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                  (frontend.scan_fast.LinePayload.Level
-                    (frontend.scan_types.LevelRec.Max x0 x1)) o (le_refl _) h
+                  (frontend.scan_scanner.LinePayload.Level
+                    (frontend.scan_records.LevelRec.Max x0 x1)) o (le_refl _) h
               · rw [ite_eq_right hp] at h
                 simp only [show absU64s us = [absU64 a0, absU64 a1] by
                   simp [absU64s, hus]]
@@ -3123,9 +3123,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               · rw [ite_eq_left hp] at h
                 obtain ⟨b3, hb3, h⟩ := bind_eq_ok_iff.mp h
                 have hb3' : b3 = false := by
-                  have hkb : frontend.scan_types.key_beq frontend.scan_types.Key.KImax
-                      frontend.scan_types.Key.KMax = ok false := by
-                    simp [frontend.scan_types.key_beq, frontend.scan_types.key_code]
+                  have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KImax
+                      frontend.scan_records.Key.KMax = ok false := by
+                    simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
                   rw [hkb] at hb3
                   exact (Result.ok_injective hb3).symm
                 rw [ite_eq_right (by simp [hb3'])] at h
@@ -3143,8 +3143,8 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
                 have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
                 rw [← h0, ← h1]
                 exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                  (frontend.scan_fast.LinePayload.Level
-                    (frontend.scan_types.LevelRec.Imax x0 x1)) o (le_refl _) h
+                  (frontend.scan_scanner.LinePayload.Level
+                    (frontend.scan_records.LevelRec.Imax x0 x1)) o (le_refl _) h
               · rw [ite_eq_right hp] at h
                 simp only [show absU64s us = [absU64 a0, absU64 a1] by
                   simp [absU64s, hus]]
@@ -3202,7 +3202,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
                 rw [ite_eq_left ((prog_iff hb2).mp hp)]
                 have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
                 exact ih (b.length - e.val) (by omega) false e idx_kind idx
-                  frontend.scan_fast.LinePayload.Header o (le_refl _) h
+                  frontend.scan_scanner.LinePayload.Header o (le_refl _) h
               · rw [ite_eq_right hp] at h
                 rw [ite_eq_right (fun hcc => hp ((prog_iff hb2).mpr hcc)), err_val h]
                 exact ScanSim.err (ScanErrSim.mk rfl (by simp))
@@ -3210,24 +3210,24 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
           rw [ite_eq_left (by simp only [Bool.not_eq_true] at ha; simp [ha]), err_val h]
           exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
-/-- `scan_fast::scan_line_loop` (con-leche:
+/-- `scan_scanner::scan_line_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2464-2621 scanLineLoop` at its initial
 state). -/
 theorem scan_line_loop_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o}
-    (h : frontend.scan_fast.scan_line_loop b i = ok o) :
+    (h : frontend.scan_scanner.scan_line_loop b i = ok o) :
     ScanSim absLineRec o (scanLineLoop (absBytes b) (absPos i) true 0 0 .absent) := by
-  rw [frontend.scan_fast.scan_line_loop] at h
+  rw [frontend.scan_scanner.scan_line_loop] at h
   exact scan_line_loop_loop_refines hu hun (b.length - i.val) true i 0#u8 0#u64
-    frontend.scan_fast.LinePayload.Absent o (le_refl _) h
+    frontend.scan_scanner.LinePayload.Absent o (le_refl _) h
 
-/-- **The capstone of the scanner tier.**  `scan_fast::scan_line_fwd`
+/-- **The capstone of the scanner tier.**  `scan_scanner::scan_line_fwd`
 (con-leche: `ConLeche/Frontend/Scan/Fast.lean:2622-2638 scanLineFwd`): for the
 same bytes the port reads the record con-leche reads, stops where con-leche
 stops, and fails where con-leche fails. -/
 theorem scan_line_fwd_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o}
-    (h : frontend.scan_fast.scan_line_fwd b i = ok o) :
+    (h : frontend.scan_scanner.scan_line_fwd b i = ok o) :
     ScanSim absLineRec o (scanLineFwd (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_line_fwd] at h
+  rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [scanLineFwd, ← skip_ws_refines hs, ← byte_at_refines hc]
@@ -3309,7 +3309,7 @@ Classical.choice, Quot.sound] -/
 `Refine/Frontend/ChunksR.lean`'s `ParseIngredients.scan_line_fwd_tail`: **a
 reader failure with no newline ahead is an incomplete tail for con-leche's
 reader too.**  This is what pays for the port's own `ErrTag::IndexOverflow`
-(`scan_types.rs`'s module note, deviation 1) in the ACCEPT direction —
+(`scan_records.rs`'s module note, deviation 1) in the ACCEPT direction —
 `feed_chunk` answers `Ok (line_no, i)` on a reader failure with no newline
 ahead, and con-leche's `feedChunk` answers `(st, lineNo, i)` whether its own
 reader failed or stopped at `0`, so without this the port's own overflow could
@@ -3495,45 +3495,45 @@ constructor they built*. -/
 /-- The declaration record's two *spelling* payloads hold valid code points.
 `Refine/Frontend/IndR.lean`'s `DeclRecStrWF`, restated below the tier that
 defines it. -/
-def DeclStrWF : frontend.scan_types.DeclRec → Prop
+def DeclStrWF : frontend.scan_records.DeclRec → Prop
   | .Defn _ _ _ s => StrWF s
   | .Quot _ k => StrWF k
   | _ => True
 
 /-- `DeclStrWF` at a line (`IndR.lean`'s `LineRecStrWF`). -/
-def LineStrWF : frontend.scan_types.LineRec → Prop
+def LineStrWF : frontend.scan_records.LineRec → Prop
   | .Decl d => DeclStrWF d
   | _ => True
 
 /-- The parse state of one line, for `DeclStrWF`. -/
-private def LinePayloadStrWF : frontend.scan_fast.LinePayload → Prop
+private def LinePayloadStrWF : frontend.scan_scanner.LinePayload → Prop
   | .Decl d => DeclStrWF d
   | _ => True
 
-/-- `scan_fast::err` never yields an `Ok`. -/
+/-- `scan_scanner::err` never yields an `Ok`. -/
 private theorem err_ne_ok {T : Type} {offset : Std.Usize}
-    {what : frontend.scan_types.ErrTag} {x : T × Std.Usize}
-    (h : frontend.scan_fast.err T offset what = ok (.Ok x)) : False := by
-  simp [frontend.scan_fast.err] at h
+    {what : frontend.scan_records.ErrTag} {x : T × Std.Usize}
+    (h : frontend.scan_scanner.err T offset what = ok (.Ok x)) : False := by
+  simp [frontend.scan_scanner.err] at h
 
 /-- The empty spelling is well formed. -/
 private theorem str_new : StrWF (alloc.vec.Vec.new Std.U32) := by
   simp [StrWF, alloc.vec.Vec.new]
 
-/-- `scan_fast::scan_axiom_decl_loop` (con-leche:
+/-- `scan_scanner::scan_axiom_decl_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2008-2077 scanAxiomDeclLoop`): `DeclRec::Ax`,
 which has no spelling payload. -/
 private theorem scan_axiom_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {is_uns : Bool}
       {lps : alloc.vec.Vec Std.U64} {nm ty : Std.U64}
-      {d : frontend.scan_types.DeclRec} {j : Std.Usize},
+      {d : frontend.scan_records.DeclRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_axiom_decl_loop_loop w b i seen is_uns lps nm ty
+      frontend.scan_scanner.scan_axiom_decl_loop_loop w b i seen is_uns lps nm ty
         = ok (.Ok (d, j)) → DeclStrWF d := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen is_uns lps nm ty d j hf h
-    rw [frontend.scan_fast.scan_axiom_decl_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_axiom_decl_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -3585,34 +3585,34 @@ private theorem scan_axiom_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_axiom_decl` (con-leche:
+/-- `scan_scanner::scan_axiom_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2079-2083 scanAxiomDecl`). -/
 theorem scan_axiom_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {d : frontend.scan_types.DeclRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_axiom_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
-  rw [frontend.scan_fast.scan_axiom_decl] at h
+    {d : frontend.scan_records.DeclRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_axiom_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
+  rw [frontend.scan_scanner.scan_axiom_decl] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_axiom_decl_loop] at h
+    rw [frontend.scan_scanner.scan_axiom_decl_loop] at h
     exact scan_axiom_decl_loop_str_wf (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_def_decl_loop` (con-leche:
+/-- `scan_scanner::scan_def_decl_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2085-2191 scanDefDeclLoop`): `DeclRec::Defn`,
 whose `safety` spelling is the loop's own accumulator — the one real invariant
 of the six, re-established at `"sf"` by `scan_string_wf`. -/
 private theorem scan_def_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
-    ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {hints : frontend.scan_types.HintsRec}
+    ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {hints : frontend.scan_records.HintsRec}
       {lps : alloc.vec.Vec Std.U64} {nm : Std.U64} {safety : alloc.vec.Vec Std.U32}
-      {ty vl : Std.U64} {d : frontend.scan_types.DeclRec} {j : Std.Usize},
+      {ty vl : Std.U64} {d : frontend.scan_records.DeclRec} {j : Std.Usize},
       b.length - i.val ≤ f → StrWF safety →
-      frontend.scan_fast.scan_def_decl_loop_loop w b i seen hints lps nm safety ty vl
+      frontend.scan_scanner.scan_def_decl_loop_loop w b i seen hints lps nm safety ty vl
         = ok (.Ok (d, j)) → DeclStrWF d := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen hints lps nm safety ty vl d j hf hs h
-    rw [frontend.scan_fast.scan_def_decl_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_def_decl_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -3665,31 +3665,31 @@ private theorem scan_def_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_def_decl` (con-leche:
+/-- `scan_scanner::scan_def_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2193-2197 scanDefDecl`). -/
 theorem scan_def_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {d : frontend.scan_types.DeclRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_def_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
-  rw [frontend.scan_fast.scan_def_decl] at h
+    {d : frontend.scan_records.DeclRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_def_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
+  rw [frontend.scan_scanner.scan_def_decl] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_def_decl_loop] at h
+    rw [frontend.scan_scanner.scan_def_decl_loop] at h
     exact scan_def_decl_loop_str_wf (b.length - i2.val) (le_refl _) str_new h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_thm_decl_loop` (con-leche:
+/-- `scan_scanner::scan_thm_decl_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2199-2268 scanThmDeclLoop`): `DeclRec::Thm`. -/
 private theorem scan_thm_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {lps : alloc.vec.Vec Std.U64}
-      {nm ty vl : Std.U64} {d : frontend.scan_types.DeclRec} {j : Std.Usize},
+      {nm ty vl : Std.U64} {d : frontend.scan_records.DeclRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_thm_decl_loop_loop w b i seen lps nm ty vl
+      frontend.scan_scanner.scan_thm_decl_loop_loop w b i seen lps nm ty vl
         = ok (.Ok (d, j)) → DeclStrWF d := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen lps nm ty vl d j hf h
-    rw [frontend.scan_fast.scan_thm_decl_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_thm_decl_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -3741,33 +3741,33 @@ private theorem scan_thm_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_thm_decl` (con-leche:
+/-- `scan_scanner::scan_thm_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2270-2274 scanThmDecl`). -/
 theorem scan_thm_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {d : frontend.scan_types.DeclRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_thm_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
-  rw [frontend.scan_fast.scan_thm_decl] at h
+    {d : frontend.scan_records.DeclRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_thm_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
+  rw [frontend.scan_scanner.scan_thm_decl] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_thm_decl_loop] at h
+    rw [frontend.scan_scanner.scan_thm_decl_loop] at h
     exact scan_thm_decl_loop_str_wf (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_opaque_decl_loop` (con-leche:
+/-- `scan_scanner::scan_opaque_decl_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2276-2358 scanOpaqueDeclLoop`):
 `DeclRec::Opaq`. -/
 private theorem scan_opaque_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {is_uns : Bool}
       {lps : alloc.vec.Vec Std.U64} {nm ty vl : Std.U64}
-      {d : frontend.scan_types.DeclRec} {j : Std.Usize},
+      {d : frontend.scan_records.DeclRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_opaque_decl_loop_loop w b i seen is_uns lps nm ty vl
+      frontend.scan_scanner.scan_opaque_decl_loop_loop w b i seen is_uns lps nm ty vl
         = ok (.Ok (d, j)) → DeclStrWF d := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen is_uns lps nm ty vl d j hf h
-    rw [frontend.scan_fast.scan_opaque_decl_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_opaque_decl_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -3819,34 +3819,34 @@ private theorem scan_opaque_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_opaque_decl` (con-leche:
+/-- `scan_scanner::scan_opaque_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2360-2364 scanOpaqueDecl`). -/
 theorem scan_opaque_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {d : frontend.scan_types.DeclRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_opaque_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
-  rw [frontend.scan_fast.scan_opaque_decl] at h
+    {d : frontend.scan_records.DeclRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_opaque_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
+  rw [frontend.scan_scanner.scan_opaque_decl] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_opaque_decl_loop] at h
+    rw [frontend.scan_scanner.scan_opaque_decl_loop] at h
     exact scan_opaque_decl_loop_str_wf (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_quot_decl_loop` (con-leche:
+/-- `scan_scanner::scan_quot_decl_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2366-2435 scanQuotDeclLoop`): `DeclRec::Quot`,
 whose `kind` spelling is the loop's accumulator — the second of the two real
 invariants, re-established at `"kind"` by `scan_string_wf`. -/
 private theorem scan_quot_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {kind : alloc.vec.Vec Std.U32}
       {lps : alloc.vec.Vec Std.U64} {nm ty : Std.U64}
-      {d : frontend.scan_types.DeclRec} {j : Std.Usize},
+      {d : frontend.scan_records.DeclRec} {j : Std.Usize},
       b.length - i.val ≤ f → StrWF kind →
-      frontend.scan_fast.scan_quot_decl_loop_loop w b i seen kind lps nm ty
+      frontend.scan_scanner.scan_quot_decl_loop_loop w b i seen kind lps nm ty
         = ok (.Ok (d, j)) → DeclStrWF d := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen kind lps nm ty d j hf hs h
-    rw [frontend.scan_fast.scan_quot_decl_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_quot_decl_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -3899,35 +3899,35 @@ private theorem scan_quot_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_quot_decl` (con-leche:
+/-- `scan_scanner::scan_quot_decl` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2437-2441 scanQuotDecl`). -/
 theorem scan_quot_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {d : frontend.scan_types.DeclRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_quot_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
-  rw [frontend.scan_fast.scan_quot_decl] at h
+    {d : frontend.scan_records.DeclRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_quot_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
+  rw [frontend.scan_scanner.scan_quot_decl] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_quot_decl_loop] at h
+    rw [frontend.scan_scanner.scan_quot_decl_loop] at h
     exact scan_quot_decl_loop_str_wf (b.length - i2.val) (le_refl _) str_new h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_ind_decl_loop` (con-leche:
+/-- `scan_scanner::scan_ind_decl_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2443-2462 scanIndDeclLoop`): `DeclRec::Ind`,
 three lists and no spelling. -/
 private theorem scan_ind_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32}
-      {ctors : alloc.vec.Vec frontend.scan_types.IndCtorRec}
-      {recs : alloc.vec.Vec frontend.scan_types.IndRecRec}
-      {types : alloc.vec.Vec frontend.scan_types.IndTypeRec}
-      {d : frontend.scan_types.DeclRec} {j : Std.Usize},
+      {ctors : alloc.vec.Vec frontend.scan_records.IndCtorRec}
+      {recs : alloc.vec.Vec frontend.scan_records.IndRecRec}
+      {types : alloc.vec.Vec frontend.scan_records.IndTypeRec}
+      {d : frontend.scan_records.DeclRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_ind_decl_loop_loop w b i seen ctors recs types
+      frontend.scan_scanner.scan_ind_decl_loop_loop w b i seen ctors recs types
         = ok (.Ok (d, j)) → DeclStrWF d := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen ctors recs types d j hf h
-    rw [frontend.scan_fast.scan_ind_decl_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_ind_decl_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -3967,34 +3967,34 @@ private theorem scan_ind_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_ind_decl` (con-leche: `ConLeche/Frontend/Scan/Fast.lean`
+/-- `scan_scanner::scan_ind_decl` (con-leche: `ConLeche/Frontend/Scan/Fast.lean`
 `scanIndDecl`). -/
 theorem scan_ind_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {d : frontend.scan_types.DeclRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_ind_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
-  rw [frontend.scan_fast.scan_ind_decl] at h
+    {d : frontend.scan_records.DeclRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_ind_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
+  rw [frontend.scan_scanner.scan_ind_decl] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    rw [frontend.scan_fast.scan_ind_decl_loop] at h
+    rw [frontend.scan_scanner.scan_ind_decl_loop] at h
     exact scan_ind_decl_loop_str_wf (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_line_loop` (con-leche:
+/-- `scan_scanner::scan_line_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2464-2609 scanLineLoop`): the payload the
 loop carries is `LinePayloadStrWF`, and the six declaration keys are the only
 arms that install one that is not vacuous. -/
 private theorem scan_line_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {ik : Std.U8} {idx : Std.U64}
-      {pl : frontend.scan_fast.LinePayload} {r : frontend.scan_types.LineRec}
+      {pl : frontend.scan_scanner.LinePayload} {r : frontend.scan_records.LineRec}
       {j : Std.Usize},
       b.length - i.val ≤ f → LinePayloadStrWF pl →
-      frontend.scan_fast.scan_line_loop_loop w b i ik idx pl = ok (.Ok (r, j)) →
+      frontend.scan_scanner.scan_line_loop_loop w b i ik idx pl = ok (.Ok (r, j)) →
       LineStrWF r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i ik idx pl r j hf hpl h
-    rw [frontend.scan_fast.scan_line_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_line_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4119,16 +4119,16 @@ private theorem scan_line_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- **The phase-1 gap, closed.**  `scan_fast::scan_line_fwd` (con-leche:
+/-- **The phase-1 gap, closed.**  `scan_scanner::scan_line_fwd` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2622-2638 scanLineFwd`): the two spelling
 payloads of the record the scanner hands the parse hold valid code points.
 This is `Refine/Frontend/IndR.lean`'s `LineRecStrWF` — the same definition —
 so `apply_line_refines`' `hr2` is discharged by `exact scan_line_fwd_str_wf
 h`. -/
 theorem scan_line_fwd_str_wf {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.LineRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_line_fwd b i = ok (.Ok (r, j))) : LineStrWF r := by
-  rw [frontend.scan_fast.scan_line_fwd] at h
+    {r : frontend.scan_records.LineRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_line_fwd b i = ok (.Ok (r, j))) : LineStrWF r := by
+  rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, -, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
   simp only at h
@@ -4147,7 +4147,7 @@ theorem scan_line_fwd_str_wf {b : Slice Std.U8} {i : Std.Usize}
         · rename_i _ p
           obtain ⟨r1, j1⟩ := p
           simp only [uncurry_apply_pair] at h
-          rw [frontend.scan_fast.scan_line_loop] at hrr
+          rw [frontend.scan_scanner.scan_line_loop] at hrr
           have hw := scan_line_loop_str_wf (b.length - i3.val) (le_refl _) (by trivial) hrr
           obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
           obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
@@ -4187,33 +4187,33 @@ that owes the run itself. -/
 
 /-- `Refine/Frontend/StateDR.lean`'s `ExprRecDigits`, restated below the tier
 that defines it. -/
-def ExprDigits : frontend.scan_types.ExprRec → Prop
+def ExprDigits : frontend.scan_records.ExprRec → Prop
   | .NatVal ds => ds.val ≠ [] ∧ ∀ c ∈ ds.val, 48 ≤ c.val ∧ c.val ≤ 57
   | _ => True
 
 /-- `ExprDigits` at a line: `IndR.lean`'s `LineNatValSpec` one step before
 `natValSpec_of_digits`. -/
-def LineExprDigits : frontend.scan_types.LineRec → Prop
+def LineExprDigits : frontend.scan_records.LineRec → Prop
   | .Expr _ r => ExprDigits r
   | _ => True
 
 /-- The parse state of one line, for `ExprDigits`. -/
-private def LinePayloadDigits : frontend.scan_fast.LinePayload → Prop
+private def LinePayloadDigits : frontend.scan_scanner.LinePayload → Prop
   | .Expr r => ExprDigits r
   | _ => True
 
-/-- `scan_fast::scan_app_expr_loop` (con-leche:
+/-- `scan_scanner::scan_app_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1001-1049 scanAppExprLoop`): `ExprRec::App`. -/
 private theorem scan_app_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {arg fnx : Std.U64}
-      {r : frontend.scan_types.ExprRec} {j : Std.Usize},
+      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_app_expr_loop_loop w b i seen arg fnx
+      frontend.scan_scanner.scan_app_expr_loop_loop w b i seen arg fnx
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen arg fnx r j hf h
-    rw [frontend.scan_fast.scan_app_expr_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_app_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4249,31 +4249,31 @@ private theorem scan_app_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_app_expr` (con-leche:
+/-- `scan_scanner::scan_app_expr` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1051-1055 scanAppExpr`). -/
 theorem scan_app_expr_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.ExprRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_app_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
-  rw [frontend.scan_fast.scan_app_expr] at h
+    {r : frontend.scan_records.ExprRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_app_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
+  rw [frontend.scan_scanner.scan_app_expr] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
     exact scan_app_expr_loop_digits (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_binder_expr_loop` (con-leche:
+/-- `scan_scanner::scan_binder_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1074-1174 scanBinderExprLoop`): `ExprRec::Lam`
 or `ExprRec::ForallE`, behind the `lam` flag. -/
 private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32} {bd ty : Std.U64}
-      {r : frontend.scan_types.ExprRec} {j : Std.Usize},
+      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_binder_expr_loop_loop w b lam i seen bd ty
+      frontend.scan_scanner.scan_binder_expr_loop_loop w b lam i seen bd ty
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w lam i seen bd ty r j hf h
-    rw [frontend.scan_fast.scan_binder_expr_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_binder_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4281,21 +4281,21 @@ private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
       simp only [uncurry_apply_pair] at h
       have hilt := next_member_lt hres
       split at h
-      · have hlam : ∀ er : frontend.scan_types.ExprRec,
-            (if lam = true then ok (frontend.scan_types.ExprRec.Lam ty bd)
-             else ok (frontend.scan_types.ExprRec.ForallE ty bd)) = ok er →
+      · have hlam : ∀ er : frontend.scan_records.ExprRec,
+            (if lam = true then ok (frontend.scan_records.ExprRec.Lam ty bd)
+             else ok (frontend.scan_records.ExprRec.ForallE ty bd)) = ok er →
             ExprDigits er := by
           intro er h1
           split at h1 <;>
             (simp only [Result.ok.injEq] at h1; rw [← h1]; trivial)
         have hexit : ∀ (i1 : Std.U32),
             (if (i1 != 15#u32) = true then
-               frontend.scan_fast.err frontend.scan_types.ExprRec ni
-                 frontend.scan_types.ErrTag.MissingKey
+               frontend.scan_scanner.err frontend.scan_records.ExprRec ni
+                 frontend.scan_records.ErrTag.MissingKey
              else do
                let er ←
-                 if lam = true then ok (frontend.scan_types.ExprRec.Lam ty bd)
-                 else ok (frontend.scan_types.ExprRec.ForallE ty bd)
+                 if lam = true then ok (frontend.scan_records.ExprRec.Lam ty bd)
+                 else ok (frontend.scan_records.ExprRec.ForallE ty bd)
                let i2 ← ni + 1#usize
                ok (core.result.Result.Ok (er, i2)))
               = ok (core.result.Result.Ok (r, j)) → ExprDigits r := by
@@ -4348,42 +4348,42 @@ private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                    · exact (err_ne_ok h).elim)
     · simp at h
 
-/-- `scan_fast::scan_lam_expr` (con-leche:
+/-- `scan_scanner::scan_lam_expr` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1176-1180 scanLamExpr`). -/
 theorem scan_lam_expr_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.ExprRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_lam_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
-  rw [frontend.scan_fast.scan_lam_expr] at h
+    {r : frontend.scan_records.ExprRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_lam_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
+  rw [frontend.scan_scanner.scan_lam_expr] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
     exact scan_binder_expr_loop_digits (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_forall_expr` (con-leche:
+/-- `scan_scanner::scan_forall_expr` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1182-1186 scanForallExpr`). -/
 theorem scan_forall_expr_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.ExprRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_forall_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
-  rw [frontend.scan_fast.scan_forall_expr] at h
+    {r : frontend.scan_records.ExprRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_forall_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
+  rw [frontend.scan_scanner.scan_forall_expr] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
     exact scan_binder_expr_loop_digits (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_let_expr_loop` (con-leche:
+/-- `scan_scanner::scan_let_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1188-1281 scanLetExprLoop`): `ExprRec::LetE`. -/
 private theorem scan_let_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd ty vl : Std.U64}
-      {r : frontend.scan_types.ExprRec} {j : Std.Usize},
+      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_let_expr_loop_loop w b i seen bd ty vl
+      frontend.scan_scanner.scan_let_expr_loop_loop w b i seen bd ty vl
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen bd ty vl r j hf h
-    rw [frontend.scan_fast.scan_let_expr_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_let_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4434,32 +4434,32 @@ private theorem scan_let_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_let_expr` (con-leche:
+/-- `scan_scanner::scan_let_expr` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1283-1287 scanLetExpr`). -/
 theorem scan_let_expr_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.ExprRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_let_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
-  rw [frontend.scan_fast.scan_let_expr] at h
+    {r : frontend.scan_records.ExprRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_let_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
+  rw [frontend.scan_scanner.scan_let_expr] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
     exact scan_let_expr_loop_digits (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_const_expr_loop` (con-leche:
+/-- `scan_scanner::scan_const_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1289-1338 scanConstExprLoop`):
 `ExprRec::Const`. -/
 private theorem scan_const_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {nm : Std.U64}
       {us : alloc.vec.Vec Std.U64}
-      {r : frontend.scan_types.ExprRec} {j : Std.Usize},
+      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_const_expr_loop_loop w b i seen nm us
+      frontend.scan_scanner.scan_const_expr_loop_loop w b i seen nm us
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen nm us r j hf h
-    rw [frontend.scan_fast.scan_const_expr_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_const_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4510,31 +4510,31 @@ private theorem scan_const_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_const_expr` (con-leche:
+/-- `scan_scanner::scan_const_expr` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1340-1344 scanConstExpr`). -/
 theorem scan_const_expr_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.ExprRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_const_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
-  rw [frontend.scan_fast.scan_const_expr] at h
+    {r : frontend.scan_records.ExprRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_const_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
+  rw [frontend.scan_scanner.scan_const_expr] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
     exact scan_const_expr_loop_digits (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_proj_expr_loop` (con-leche:
+/-- `scan_scanner::scan_proj_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1346-1404 scanProjExprLoop`):
 `ExprRec::Proj`. -/
 private theorem scan_proj_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {ix st tn : Std.U64}
-      {r : frontend.scan_types.ExprRec} {j : Std.Usize},
+      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_proj_expr_loop_loop w b i seen ix st tn
+      frontend.scan_scanner.scan_proj_expr_loop_loop w b i seen ix st tn
         = ok (.Ok (r, j)) → ExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen ix st tn r j hf h
-    rw [frontend.scan_fast.scan_proj_expr_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_proj_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4570,33 +4570,33 @@ private theorem scan_proj_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_fast::scan_proj_expr` (con-leche:
+/-- `scan_scanner::scan_proj_expr` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1406-1410 scanProjExpr`). -/
 theorem scan_proj_expr_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.ExprRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_proj_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
-  rw [frontend.scan_fast.scan_proj_expr] at h
+    {r : frontend.scan_records.ExprRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_proj_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
+  rw [frontend.scan_scanner.scan_proj_expr] at h
   obtain ⟨c, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
   · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
     exact scan_proj_expr_loop_digits (b.length - i2.val) (le_refl _) h
   · exact (err_ne_ok h).elim
 
-/-- `scan_fast::scan_line_loop` (con-leche:
+/-- `scan_scanner::scan_line_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:2464-2609 scanLineLoop`), for the digits:
 `"natVal"` is the one key whose payload owes a run, and `ScanStr`'s
 `scan_quoted_nat_digits` is what pays it. -/
 private theorem scan_line_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {ik : Std.U8} {idx : Std.U64}
-      {pl : frontend.scan_fast.LinePayload} {r : frontend.scan_types.LineRec}
+      {pl : frontend.scan_scanner.LinePayload} {r : frontend.scan_records.LineRec}
       {j : Std.Usize},
       b.length - i.val ≤ f → LinePayloadDigits pl →
-      frontend.scan_fast.scan_line_loop_loop w b i ik idx pl = ok (.Ok (r, j)) →
+      frontend.scan_scanner.scan_line_loop_loop w b i ik idx pl = ok (.Ok (r, j)) →
       LineExprDigits r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i ik idx pl r j hf hpl h
-    rw [frontend.scan_fast.scan_line_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_line_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
     · rename_i _ p
@@ -4722,15 +4722,15 @@ private theorem scan_line_loop_digits {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- **The `natVal` digits at the line** (`scan_fast::scan_line_fwd`, con-leche
+/-- **The `natVal` digits at the line** (`scan_scanner::scan_line_fwd`, con-leche
 `ConLeche/Frontend/Scan/Fast.lean:2622-2638 scanLineFwd`): the digits of a
 `natVal` record the scanner hands the parse are a non-empty run of decimal
 bytes.  With `StateDR.lean`'s `natValSpec_of_digits` this is `IndR.lean`'s
 `LineNatValSpec` — `apply_line_refines`' third scanner obligation. -/
 theorem scan_line_fwd_digits {b : Slice Std.U8} {i : Std.Usize}
-    {r : frontend.scan_types.LineRec} {j : Std.Usize}
-    (h : frontend.scan_fast.scan_line_fwd b i = ok (.Ok (r, j))) : LineExprDigits r := by
-  rw [frontend.scan_fast.scan_line_fwd] at h
+    {r : frontend.scan_records.LineRec} {j : Std.Usize}
+    (h : frontend.scan_scanner.scan_line_fwd b i = ok (.Ok (r, j))) : LineExprDigits r := by
+  rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, -, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
   simp only at h
@@ -4749,7 +4749,7 @@ theorem scan_line_fwd_digits {b : Slice Std.U8} {i : Std.Usize}
         · rename_i _ p
           obtain ⟨r1, j1⟩ := p
           simp only [uncurry_apply_pair] at h
-          rw [frontend.scan_fast.scan_line_loop] at hrr
+          rw [frontend.scan_scanner.scan_line_loop] at hrr
           have hw := scan_line_loop_digits (b.length - i3.val) (le_refl _) (by trivial) hrr
           obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
           obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h

@@ -1,9 +1,13 @@
-//! `ConLeche/Frontend/Scan/Types.lean` — the lean4export dialect's *syntax*:
+//! `ConLeche/Frontend/Scan/Records.lean` — the lean4export dialect's *syntax*:
 //! one record per line shape, in **stream indices**, with nothing resolved
-//! and no representation in sight.  `scan_fast` produces these; `export_c`
-//! consumes them.
+//! and no representation in sight.  `scan_scanner` produces these; `export_c`
+//! consumes them.  A record keeps every field of its line, including those
+//! the checker does not read (a binder's name and binder info, a `letE`'s
+//! name and `nondep`): what a line MEANS is con-leche's format schema
+//! (`ConLeche/Verify/Scan/Schema.lean`), what the checker does with it is
+//! `export_c::apply_line`'s.
 //!
-//! **Four standing deviations**, all of them §3.3's machine-word split or
+//! **Three standing deviations**, all of them §3.3's machine-word split or
 //! Rust spelling:
 //!
 //! 1. **Stream indices and counts are `u64`**, not `Nat`.  A number in the
@@ -12,7 +16,7 @@
 //!    silent truncation — exactly the rule task #19 pinned for the dump
 //!    reader.
 //! 2. **A `natVal` literal keeps its decimal digits** (as `Vec<u8>`, the
-//!    bytes of the literal) rather than becoming a `Nat` here: it is the one
+//!    bytes of the digits) rather than becoming a `Nat` here: it is the one
 //!    unbounded number of the dialect (§3.3), and `export_c` turns it into a
 //!    `ron::Nat` when it builds the node.
 //! 3. **`ScanRes α` is `Result<(α, usize), ScanErr>`.**  con-leche's
@@ -20,13 +24,9 @@
 //!    Lean (its doc comment says so: "an `Except ScanErr (α × USize)` would
 //!    be three heap objects per scan"); in Rust a `Result` of a tuple of a
 //!    machine word is already flat.
-//! 4. **`IdTable` is one `Vec` plus a `ron::HashMap`**, and its operations are
-//!    free functions rather than methods, as in the rest of the core.  The
-//!    three laws `Types.lean` proves beside the structure
-//!    (`get?_empty`/`get?_singleton`/`get?_insert`) are the *specification* of
-//!    those functions; they are theorems and are not ported (§3.1 — a `Prop`
-//!    is not code), but `id_table_is_its_naive_map` in this module's tests
-//!    exercises all three as executable checks.
+//!
+//! The stream-index tables that lived here until con-leche task #641 are
+//! `frontend::id_table` now, as upstream's are `Frontend/IdTable.lean`.
 //!
 //! **Task #84's own deviation**: every Lean `String` of a record is a
 //! `Vec<u32>` of code points, and the two the dialect carries as *spelling* —
@@ -36,7 +36,6 @@
 //! `foo_dup` and `foo_beq` per type (DESIGN.md §3.4).
 
 use crate::kernel::core_types;
-use crate::ron::hashmap::HashMap;
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:42-90 ErrTag
 /// What went wrong, as a static tag: the recogniser reports a position and one
@@ -277,22 +276,34 @@ pub enum LevelRec {
     Param(u64),
 }
 
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:149-154 BinderInfoRec
+/// A binder's annotation, by its four spellings.
+pub enum BinderInfoRec {
+    Default,
+    Implicit,
+    StrictImplicit,
+    InstImplicit,
+}
+
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:156-171 ExprRec
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_types::ExprRec_refines, then delete this line
-/// An expression-table entry.  The binder `name` index is required to be
-/// present and well-formed and is then DROPPED (task #203: parsed binders are
-/// anonymous), as is `binderInfo` (task #142) and `letE`'s `nondep`.
+/// An expression-table entry.  A binder keeps its `name` index and its
+/// `binderInfo`, and a `letE` its `name` and `nondep`, as the line has them;
+/// `export_c` does not read them (parsed binders are anonymous, con-leche task
+/// #203, and kernel typing ignores binder annotations, task #142).
 ///
 /// Deviation: `NatVal` carries the literal's decimal digits (module note,
-/// deviation 2), as the bytes the scanner read.
+/// deviation 2), as bytes.
 pub enum ExprRec {
     Bvar(u64),
     Sort(u64),
     Const(u64, Vec<u64>),
     App(u64, u64),
-    Lam(u64, u64),
-    ForallE(u64, u64),
-    LetE(u64, u64, u64),
+    /// name, binder info, type, body
+    Lam(u64, BinderInfoRec, u64, u64),
+    /// name, binder info, type, body
+    ForallE(u64, BinderInfoRec, u64, u64),
+    /// name, type, value, body, nondep
+    LetE(u64, u64, u64, u64, bool),
     Proj(u64, u64, u64),
     NatVal(Vec<u8>),
     StrVal(Vec<u32>),
@@ -383,18 +394,16 @@ pub enum DeclRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:247-256 LineRec
-/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_types::LineRec_refines, then delete this line
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),
     Level(u64, LevelRec),
     Expr(u64, ExprRec),
     Decl(DeclRec),
-    /// the header record, validated loosely; skipped as the first line, which
-    /// it must be, malformed on any other (`export_c::apply_line`)
+    /// the `meta` header: its value is a JSON object, and nothing in it is
+    /// read; the first line, which it must be, and malformed on any other
+    /// (`export_c::apply_line`)
     Header,
-    /// whitespace only: malformed (`export_c::apply_line`)
-    Blank,
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:260-333 Key
@@ -548,61 +557,33 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
     key_code(a) == key_code(b)
 }
 
-/// con-leche: ConLeche/Frontend/IdTable.lean:34-37 IdTable
-/// A stream-index-keyed partial map: dense prefix, sparse overflow.
-/// lean4export emits ids densely and in order, so the common insert is a push
-/// onto the dense `Vec`; a gap or an out-of-order id goes to the sparse
-/// overflow map, which is what keeps the hand-written arena fixtures with gaps
-/// and out-of-order ids working.
-pub struct IdTable<T> {
-    pub dense: Vec<T>,
-    pub sparse: HashMap<u64, T>,
-}
-
-/// con-leche: ConLeche/Frontend/IdTable.lean:34-37 IdTable
-/// The empty table (Lean's field defaults `dense := #[]`, `sparse := {}`).
-pub fn id_table_empty<T>() -> IdTable<T> {
-    IdTable {
-        dense: Vec::new(),
-        sparse: HashMap::new(),
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:335-355 keyTable
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:357-361 Key.ofString
+/// The key with this spelling; `KUnknown` outside the dialect.  The spelling
+/// is a decoded key (`scan_scanner::key_of_member`'s slow path: a key written
+/// with escapes).
+///
+/// Deviation: no table.  Every spelling of `keyTable` is ASCII, so a string
+/// with a code point above `0x7F` is none of them; any other string is its
+/// own bytes, and `scan_scanner::key_at` — the classifier the scanner runs on
+/// a key in place — is the table lookup on those bytes (con-leche proves its
+/// own `keyAt` so, `Verify/Scan/KeyTable.lean`'s `keyAt_eq`).  So the bytes
+/// are laid out as a key in place, behind an opening quote at `0`, and
+/// classified there.
+pub fn key_of_string(s: &[u32]) -> Key {
+    let n = s.len();
+    let mut v: Vec<u8> = Vec::new();
+    v.push(34);
+    let mut k = 0usize;
+    while k < n {
+        let c = s[k];
+        if 0x80 <= c {
+            return Key::KUnknown;
+        }
+        v.push(c as u8);
+        k += 1;
     }
-}
-
-/// con-leche: ConLeche/Frontend/IdTable.lean:39-41 IdTable.get?
-/// The value at a stream index, dense `Vec` first.
-pub fn id_table_get<T>(t: &IdTable<T>, i: u64) -> Option<&T> {
-    let k = i as usize;
-    if (k as u64) == i && k < t.dense.len() {
-        Some(&t.dense[k])
-    } else {
-        t.sparse.get(&i)
-    }
-}
-
-/// con-leche: ConLeche/Frontend/IdTable.lean:43-50 IdTable.insert
-/// Bind a stream index.  The dense case is a push; a rebinding below the
-/// frontier overwrites; anything beyond the frontier goes sparse.
-pub fn id_table_insert<T>(t: &mut IdTable<T>, i: u64, x: T) {
-    let n = t.dense.len() as u64;
-    if i == n {
-        t.dense.push(x);
-    } else if i < n {
-        t.dense[i as usize] = x;
-    } else {
-        t.sparse.insert(i, x);
-    }
-}
-
-/// con-leche: ConLeche/Frontend/IdTable.lean:52-54 IdTable.singleton
-/// A table with index 0 bound (the implicit `Name.anonymous` / `Level.zero` of
-/// the format).
-pub fn id_table_singleton<T>(x: T) -> IdTable<T> {
-    let mut dense: Vec<T> = Vec::new();
-    dense.push(x);
-    IdTable {
-        dense,
-        sparse: HashMap::new(),
-    }
+    crate::frontend::scan_scanner::key_at(&v, 0, n)
 }
 
 #[cfg(test)]
@@ -611,34 +592,6 @@ mod tests {
 
     fn s(v: &[u32]) -> String {
         v.iter().filter_map(|c| char::from_u32(*c)).collect()
-    }
-
-    /// The dense/sparse table behaves as the naive `u64 -> T` map
-    /// `Types.lean`'s three laws specify.
-    #[test]
-    fn id_table_is_its_naive_map() {
-        let mut t: IdTable<u64> = id_table_empty();
-        assert!(id_table_get(&t, 0).is_none());
-        // dense pushes, in order
-        for i in 0..8u64 {
-            id_table_insert(&mut t, i, i * 10);
-        }
-        for i in 0..8u64 {
-            assert_eq!(id_table_get(&t, i), Some(&(i * 10)));
-        }
-        assert_eq!(t.dense.len(), 8);
-        // a gap goes sparse
-        id_table_insert(&mut t, 100, 1000);
-        assert_eq!(id_table_get(&t, 100), Some(&1000));
-        assert!(id_table_get(&t, 50).is_none());
-        assert_eq!(t.dense.len(), 8);
-        // a rebinding below the frontier overwrites
-        id_table_insert(&mut t, 3, 999);
-        assert_eq!(id_table_get(&t, 3), Some(&999));
-        // singleton binds exactly index 0
-        let u: IdTable<u64> = id_table_singleton(7);
-        assert_eq!(id_table_get(&u, 0), Some(&7));
-        assert!(id_table_get(&u, 1).is_none());
     }
 
     #[test]

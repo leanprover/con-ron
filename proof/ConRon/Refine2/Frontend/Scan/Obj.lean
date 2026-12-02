@@ -2,7 +2,7 @@
 **The list and name-object scanners, exact against con-leche** (task #87,
 phase 3).
 
-`crates/con-ron-core/src/frontend/scan_fast.rs:1169-1608` against
+`crates/con-ron-core/src/frontend/scan_scanner.rs:1169-1608` against
 `ConLeche/Frontend/Scan/Fast.lean:666-905`: the index-list loop, the
 variant-valued field `hints` (the `pw` field went with the binder datum, task
 #119), and the first two **slot loops** —
@@ -14,27 +14,27 @@ Agents E, I and L consume exactly these, plus the object skeleton below.
 `kitFacts b : KitFacts b` discharges the `kf` argument from `ScanKit`.
 
     theorem scan_bool_refines
-        (h : frontend.scan_fast.scan_bool b i = ok o) :
+        (h : frontend.scan_scanner.scan_bool b i = ok o) :
         ScanSim id o (scanBool (absBytes b) (absPos i))
 
     theorem scan_nat_list_refines
-        (h : frontend.scan_fast.scan_nat_list b i = ok o) :
+        (h : frontend.scan_scanner.scan_nat_list b i = ok o) :
         ScanSim absU64s o (scanNatList (absBytes b) (absPos i))
 
     theorem scan_nat_list_loop_refines
-        (h : frontend.scan_fast.scan_nat_list_loop b i = ok o) :
+        (h : frontend.scan_scanner.scan_nat_list_loop b i = ok o) :
         ScanSim absU64s o (scanNatListLoop (absBytes b) (absPos i) [] true)
 
     theorem scan_hints_refines (kf : KitFacts b)
-        (h : frontend.scan_fast.scan_hints b i = ok o) :
+        (h : frontend.scan_scanner.scan_hints b i = ok o) :
         ScanSim absHintsRec o (scanHints (absBytes b) (absPos i))
 
     theorem scan_str_name_refines (kf : KitFacts b) (hstr : ScanStringFacts b)
-        (h : frontend.scan_fast.scan_str_name b i = ok o) :
+        (h : frontend.scan_scanner.scan_str_name b i = ok o) :
         ScanSim absNameRec o (scanStrName (absBytes b) (absPos i))
 
     theorem scan_num_name_refines (kf : KitFacts b)
-        (h : frontend.scan_fast.scan_num_name b i = ok o) :
+        (h : frontend.scan_scanner.scan_num_name b i = ok o) :
         ScanSim absNameRec o (scanNumName (absBytes b) (absPos i))
 
 `b : Slice Std.U8`, `i : Std.Usize` and the port's outcome `o` are implicit in
@@ -44,7 +44,7 @@ through `scanNatList`; `scan_str_name_loop_refines` and
 `scan_num_name_loop_refines` likewise.
 
 `ScanStringFacts b` is the one ingredient still outstanding:
-`scan_fast::scan_string` against `Scan/Fast.lean:617-638 scanString`, which
+`scan_scanner::scan_string` against `Scan/Fast.lean:617-638 scanString`, which
 `Refine/Frontend/ScanStr.lean` does not have yet.  It is a named hypothesis in
 the `Refine/IndSpec.lean` style, not a `sorry`.
 
@@ -60,7 +60,7 @@ the `Refine/IndSpec.lean` style, not a `sorry`.
 * **A slot loop** (`scan_str_name_loop`, `scan_num_name_loop`) is a `while`
   over JSON members.  con-leche writes the member step out inline in each of
   its twenty `scan*Loop`s; the port factors it once as
-  `scan_fast::next_member` (`scan_types.rs`'s module note, deviation 3, the
+  `scan_scanner::next_member` (`scan_records.rs`'s module note, deviation 3, the
   way `Scan/Naive.lean`'s `naiveObjLoop` factors it).  The bridge is
   `objStep` — con-leche's inlined skeleton read back with its three
   continuations abstracted — and `next_member_sim`, which runs the port's
@@ -88,11 +88,11 @@ open ConLeche.Frontend
 
 /-- An Aeneas `err` arm, read forwards. -/
 private theorem err_val {T : Type} {offset : Std.Usize}
-    {what : frontend.scan_types.ErrTag} {x : core.result.Result (T × Std.Usize)
-      frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.err T offset what = ok x) :
+    {what : frontend.scan_records.ErrTag} {x : core.result.Result (T × Std.Usize)
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.err T offset what = ok x) :
     x = .Err ⟨offset, what⟩ := by
-  rw [frontend.scan_fast.err] at h
+  rw [frontend.scan_scanner.err] at h
   exact (Result.ok_injective h).symm
 
 /-- Two port positions are equal exactly when their values are. -/
@@ -122,8 +122,8 @@ private theorem lift_val {α : Type} {x y : α} (h : lift x = ok y) : x = y := b
 -- `ScanKit`'s `num_end_run` and `skip_digits_ge` together, which is the shape
 every `Nat`-valued slot wants. -/
 private theorem kit_num_end_run {b : Slice Std.U8} {i e : Std.Usize}
-    (h : frontend.scan_fast.num_end b i = ok e) (hne : e ≠ i) :
-    frontend.scan_fast.skip_digits b i = ok e ∧ i.val < e.val := by
+    (h : frontend.scan_scanner.num_end b i = ok e) (hne : e ≠ i) :
+    frontend.scan_scanner.skip_digits b i = ok e ∧ i.val < e.val := by
   have hs := num_end_run h hne
   have hge := skip_digits_ge hs
   have hne' : i.val ≠ e.val := fun hc => hne (usize_ext hc.symm)
@@ -134,7 +134,7 @@ private theorem kit_num_end_run {b : Slice Std.U8} {i e : Std.Usize}
 **Hosted here** (coordinator's ruling of task #87): `ScanObj` is the lowest
 common ancestor of `ScanExpr`, `ScanInd` and `ScanLine`, so the one copy of
 con-leche's inlined member skeleton and of the induction that runs the port's
-factored `scan_fast::next_member` against it lives here.  The text is agent
+factored `scan_scanner::next_member` against it lives here.  The text is agent
 E's, from `Refine/Frontend/ScanExpr.lean`, with two changes:
 
 * `KitFacts` keeps only the three *key* facts.  `num_end` and `read_nat_at`
@@ -193,7 +193,7 @@ theorem absPos_sub {x y z : Std.Usize} (h : x - y = ok z) :
 /-- **con-leche's inlined member skeleton**, with the record-specific closing
 arm `CL` and key dispatch `DI` abstracted.  Every `scan*Loop` of
 `Scan/Fast.lean` is `memberBody` at its own `CL` and `DI`; the port calls
-`scan_fast::next_member` in its place. -/
+`scan_scanner::next_member` in its place. -/
 def memberBody {α : Type} (b : ByteArray)
     (L : USize → Bool → ScanRes α) (CL : USize → Bool → ScanRes α)
     (DI : Key → USize → USize → ScanRes α) (i : USize) (w : Bool) : ScanRes α :=
@@ -213,14 +213,14 @@ def memberBody {α : Type} (b : ByteArray)
     else .err ⟨i.toNat, .expectedComma⟩
   else .err ⟨i.toNat, .expectedComma⟩
 
-/-- What one `scan_fast::next_member` step says about con-leche's skeleton:
+/-- What one `scan_scanner::next_member` step says about con-leche's skeleton:
 the closing brace hands the loop to `CL` at the same position and
 `wantMember`, a key hands it to `DI` at the same key and value positions, and
 a failure is mirrored. -/
 def MemberStep {α : Type} (L CL : USize → Bool → ScanRes α)
     (DI : Key → USize → USize → ScanRes α) (i : Std.Usize) (w : Bool)
-    (o : core.result.Result (frontend.scan_fast.Member × Std.Usize × Bool)
-           frontend.scan_types.ScanErr) : Prop :=
+    (o : core.result.Result (frontend.scan_scanner.Member × Std.Usize × Bool)
+           frontend.scan_records.ScanErr) : Prop :=
   match o with
   | .Ok (.Close, ni, nw) => L (absPos i) w = CL (absPos ni) nw
   | .Ok (.Key k ks v, _, _) => L (absPos i) w = DI (absKey k) (absPos ks) (absPos v)
@@ -230,16 +230,16 @@ def MemberStep {α : Type} (L CL : USize → Bool → ScanRes α)
 `ScanKit` owes.  Bundling them keeps every consumer one `KitFacts b` away from
 being hypothesis-free. -/
 structure KitFacts (b : Slice Std.U8) : Prop where
-  /-- `scan_fast::key_end` against `Scan/Fast.lean:133-146 keyEnd`. -/
+  /-- `scan_scanner::key_end` against `Scan/Fast.lean:133-146 keyEnd`. -/
   key_end : ∀ (j ke : Std.Usize),
-    frontend.scan_fast.key_end b j = ok ke → keyEnd (absBytes b) (absPos j) = absPos ke
-  /-- `scan_fast::value_at` against `Scan/Fast.lean:448-453 valueAt`. -/
+    frontend.scan_scanner.key_end b j = ok ke → keyEnd (absBytes b) (absPos j) = absPos ke
+  /-- `scan_scanner::value_at` against `Scan/Fast.lean:448-453 valueAt`. -/
   value_at : ∀ (i ke v : Std.Usize),
-    frontend.scan_fast.value_at b i ke = ok v →
+    frontend.scan_scanner.value_at b i ke = ok v →
       valueAt (absBytes b) (absPos i) (absPos ke) = absPos v
-  /-- `scan_fast::key_at` against `Scan/Fast.lean:224-446 keyAt`. -/
-  key_at : ∀ (i kl : Std.Usize) (k : frontend.scan_types.Key),
-    frontend.scan_fast.key_at b i kl = ok k →
+  /-- `scan_scanner::key_at` against `Scan/Fast.lean:224-446 keyAt`. -/
+  key_at : ∀ (i kl : Std.Usize) (k : frontend.scan_records.Key),
+    frontend.scan_scanner.key_at b i kl = ok k →
       keyAt (absBytes b) (absPos i) (absPos kl) = absKey k
 
 /-- **`KitFacts` from `ScanKit`.**  `ScanKit` states every leaf refinement
@@ -254,18 +254,18 @@ section Step
 variable {b : Slice Std.U8}
 
 /-- **The one induction every slot loop of the tier runs.**
-`scan_fast::next_member` (`scan_fast.rs:1374-1435`) against the
+`scan_scanner::next_member` (`scan_scanner.rs:1374-1435`) against the
 whitespace/comma/key skeleton every `scan*Loop` of `Scan/Fast.lean` writes out
 inline.  The measure is phase 1's, `b.len() - i`. -/
 theorem nextMember_step {α : Type} (kf : KitFacts b) {L CL : USize → Bool → ScanRes α}
     {DI : Key → USize → USize → ScanRes α}
     (hbody : ∀ p w, L p w = memberBody (absBytes b) L CL DI p w) (f : Nat) :
     ∀ (i : Std.Usize) (w : Bool) (o), b.length - i.val ≤ f →
-      frontend.scan_fast.next_member b i w = ok o → MemberStep L CL DI i w o := by
+      frontend.scan_scanner.next_member b i w = ok o → MemberStep L CL DI i w o := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro i w o hf h
-    rw [frontend.scan_fast.next_member, frontend.scan_fast.next_member_loop.eq_def] at h
+    rw [frontend.scan_scanner.next_member, frontend.scan_scanner.next_member_loop.eq_def] at h
     rw [MemberStep.eq_def, hbody, memberBody]
     by_cases hend : i ≥ Slice.len b
     · rw [ite_eq_left hend] at h
@@ -369,18 +369,18 @@ theorem MemberStep.close {α : Type} {L CL : USize → Bool → ScanRes α}
 
 theorem MemberStep.key {α : Type} {L CL : USize → Bool → ScanRes α}
     {DI : Key → USize → USize → ScanRes α} {i ks v ni : Std.Usize} {w nw : Bool}
-    {k : frontend.scan_types.Key}
+    {k : frontend.scan_records.Key}
     (h : MemberStep L CL DI i w (.Ok (.Key k ks v, ni, nw))) :
     L (absPos i) w = DI (absKey k) (absPos ks) (absPos v) := h
 
 theorem MemberStep.err {α : Type} {L CL : USize → Bool → ScanRes α}
     {DI : Key → USize → USize → ScanRes α} {i : Std.Usize} {w : Bool}
-    {e : frontend.scan_types.ScanErr} (h : MemberStep L CL DI i w (.Err e)) :
+    {e : frontend.scan_records.ScanErr} (h : MemberStep L CL DI i w (.Err e)) :
     ScanErrSim e (L (absPos i) w) := h
 
 /-! ## A `Nat`-valued slot
 
-`scan_fast::slot_nat` is the `numEnd`/`readNatAt`/`noProgress` chain every
+`scan_scanner::slot_nat` is the `numEnd`/`readNatAt`/`noProgress` chain every
 `Nat`-valued slot of every `scan*Loop` writes out (module note, deviation 3).
 `natSlot` is that chain with the slot's continuation abstracted. -/
 
@@ -391,10 +391,10 @@ def natSlot {α : Type} (b : ByteArray) (ks v : USize)
   else if _hj : ks < numEnd b v then K (readNatAt b v (numEnd b v)) (numEnd b v)
   else .err ⟨ks.toNat, .noProgress⟩
 
-/-- What one `scan_fast::slot_nat` says about that chain. -/
+/-- What one `scan_scanner::slot_nat` says about that chain. -/
 def NatSlotStep {α : Type} (b : Slice Std.U8) (ks v : Std.Usize)
     (K : Nat → USize → ScanRes α)
-    (o : core.result.Result (Std.U64 × Std.Usize) frontend.scan_types.ScanErr) : Prop :=
+    (o : core.result.Result (Std.U64 × Std.Usize) frontend.scan_records.ScanErr) : Prop :=
   match o with
   | .Ok (x, e) => natSlot (absBytes b) (absPos ks) (absPos v) K = K (absU64 x) (absPos e)
   | .Err er => ScanErrSim er (natSlot (absBytes b) (absPos ks) (absPos v) K)
@@ -405,16 +405,16 @@ theorem NatSlotStep.ok {α : Type} {b : Slice Std.U8} {ks v e : Std.Usize}
     natSlot (absBytes b) (absPos ks) (absPos v) K = K (absU64 x) (absPos e) := h
 
 theorem NatSlotStep.err {α : Type} {b : Slice Std.U8} {ks v : Std.Usize}
-    {K : Nat → USize → ScanRes α} {er : frontend.scan_types.ScanErr}
+    {K : Nat → USize → ScanRes α} {er : frontend.scan_records.ScanErr}
     (h : NatSlotStep b ks v K (.Err er)) :
     ScanErrSim er (natSlot (absBytes b) (absPos ks) (absPos v) K) := h
 
-/-- **`scan_fast::slot_nat` against the chain con-leche writes out.**  Needs no
+/-- **`scan_scanner::slot_nat` against the chain con-leche writes out.**  Needs no
 `KitFacts`: `num_end` and `read_nat_at` are proved above. -/
 theorem natSlot_step {α : Type} {ks v : Std.Usize}
     {K : Nat → USize → ScanRes α} {o}
-    (h : frontend.scan_fast.slot_nat b ks v = ok o) : NatSlotStep b ks v K o := by
-  rw [frontend.scan_fast.slot_nat] at h
+    (h : frontend.scan_scanner.slot_nat b ks v = ok o) : NatSlotStep b ks v K o := by
+  rw [frontend.scan_scanner.slot_nat] at h
   obtain ⟨e, he, h⟩ := bind_eq_ok_iff.mp h
   have heA : absPos e = numEnd (absBytes b) (absPos v) := num_end_refines he
   rw [NatSlotStep.eq_def, natSlot, ← heA]
@@ -428,7 +428,7 @@ theorem natSlot_step {α : Type} {ks v : Std.Usize}
     obtain ⟨hrun, -⟩ := kit_num_end_run he h1
     obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
     have hb1' : b1 = decide (ks.val < e.val) := by
-      rw [frontend.scan_fast.prog] at hb1
+      rw [frontend.scan_scanner.prog] at hb1
       have := Result.ok_injective hb1
       rw [← this]; exact decide_eq_decide.mpr (by constructor <;> (intro hx; scalar_tac))
     by_cases h2 : b1 = true
@@ -470,14 +470,14 @@ theorem absPos_add {i c j : Std.Usize} (h : i + c = ok j) :
 
 /-! ## `scan_bool`
 
-`scan_fast.rs:723-733` against `Scan/Fast.lean:466-469 scanBool`. -/
+`scan_scanner.rs:723-733` against `Scan/Fast.lean:466-469 scanBool`. -/
 
 /-- **`scan_bool` refines `scanBool`** (`Scan/Fast.lean:466-469`). -/
 theorem scan_bool_refines {b : Slice Std.U8} {i : Std.Usize}
-    {o : core.result.Result (Bool × Std.Usize) frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_bool b i = ok o) :
+    {o : core.result.Result (Bool × Std.Usize) frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_bool b i = ok o) :
     ScanSim id o (scanBool (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_bool] at h
+  rw [frontend.scan_scanner.scan_bool] at h
   obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
   have hsv : s.val = [116#u8, 114#u8, 117#u8, 101#u8] := by
     rw [slice_lit_val hs]; simp [global_simps]
@@ -517,7 +517,7 @@ theorem scan_bool_refines {b : Slice Std.U8} {i : Std.Usize}
 
 /-! ## The index list
 
-`scan_fast.rs:1169-1221` against `Scan/Fast.lean:674-702` (`scanNatListLoop`,
+`scan_scanner.rs:1169-1221` against `Scan/Fast.lean:674-702` (`scanNatListLoop`,
 `scanNatList`).  **This is the tier's list-loop template.**  The port pushes
 onto a `Vec` where con-leche conses onto a `List` and reverses at the close, so
 the invariant is `(absU64s acc).reverse` — the port's accumulator, abstracted
@@ -554,27 +554,27 @@ private theorem scanNatListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
   · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
     simp only [absPos_toNat]
 
-/-- The loop of `scan_fast::scan_nat_list_loop` (con-leche:
+/-- The loop of `scan_scanner::scan_nat_list_loop` (con-leche:
 `Scan/Fast.lean:674-698 scanNatListLoop`). -/
 private theorem scan_nat_list_loop_aux {b : Slice Std.U8} (f : Nat) :
     ∀ (i : Std.Usize) (acc : alloc.vec.Vec Std.U64) (w : Bool)
       (o : core.result.Result (alloc.vec.Vec Std.U64 × Std.Usize)
-             frontend.scan_types.ScanErr),
+             frontend.scan_records.ScanErr),
       b.val.length - i.val ≤ f →
-      frontend.scan_fast.scan_nat_list_loop_loop b i acc w = ok o →
+      frontend.scan_scanner.scan_nat_list_loop_loop b i acc w = ok o →
       ScanSim absU64s o
         (scanNatListLoop (absBytes b) (absPos i) (absU64s acc).reverse w) := by
   induction f with
   | zero =>
     intro i acc w o hf h
     have hi : ¬ i.val < b.val.length := by omega
-    rw [frontend.scan_fast.scan_nat_list_loop_loop.eq_def,
+    rw [frontend.scan_scanner.scan_nat_list_loop_loop.eq_def,
       ite_eq_left (show i ≥ Slice.len b by scalar_tac)] at h
     rw [err_val h, scanNatListLoop_eq, ite_eq_right hi]
     exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
   | succ f ih =>
     intro i acc w o hf h
-    rw [frontend.scan_fast.scan_nat_list_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_nat_list_loop_loop.eq_def] at h
     by_cases hi : i.val < b.val.length
     · rw [ite_eq_right (show ¬ (i ≥ Slice.len b) by scalar_tac)] at h
       rw [scanNatListLoop_eq, ite_eq_left hi]
@@ -708,8 +708,8 @@ accumulator (`Scan/Fast.lean:674-698`).  Every list-valued slot
 of the tier enters here, past the `[`. -/
 theorem scan_nat_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (alloc.vec.Vec Std.U64 × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_nat_list_loop b i = ok o) :
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_nat_list_loop b i = ok o) :
     ScanSim absU64s o (scanNatListLoop (absBytes b) (absPos i) [] true) := by
   have hr := scan_nat_list_loop_aux (b.val.length - i.val) i
     (alloc.vec.Vec.new Std.U64) true o (le_refl _) h
@@ -718,10 +718,10 @@ theorem scan_nat_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
 /-- **`scan_nat_list` refines `scanNatList`** (`Scan/Fast.lean:700-702`). -/
 theorem scan_nat_list_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (alloc.vec.Vec Std.U64 × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_nat_list b i = ok o) :
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_nat_list b i = ok o) :
     ScanSim absU64s o (scanNatList (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_nat_list] at h
+  rw [frontend.scan_scanner.scan_nat_list] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   have hcA : absByte c = byteAt (absBytes b) (absPos i) := byte_at_refines hc
   rw [scanNatList, ← hcA, show ((91 : UInt8)) = absByte 91#u8 from rfl, absByte_beq_u8]
@@ -745,24 +745,24 @@ measure drop are phase 1's (`Refine/Frontend/ScanWF.lean`, where they are `priva
 `next_member` that reported a key reported it at or after the cursor, and one
 that returned `Ok` was inside the chunk. -/
 
-/-- `scan_fast::next_member` only ever skips forward: the key it reports sits at
+/-- `scan_scanner::next_member` only ever skips forward: the key it reports sits at
 or after the cursor it was given. -/
 theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
-    ∀ (i : Std.Usize) (w : Bool) (k : frontend.scan_types.Key)
+    ∀ (i : Std.Usize) (w : Bool) (k : frontend.scan_records.Key)
       (ks v ni : Std.Usize) (nw : Bool),
       b.length - i.val ≤ f →
-      frontend.scan_fast.next_member b i w
-        = ok (.Ok (frontend.scan_fast.Member.Key k ks v, ni, nw)) →
+      frontend.scan_scanner.next_member b i w
+        = ok (.Ok (frontend.scan_scanner.Member.Key k ks v, ni, nw)) →
       i.val ≤ ks.val := by
   induction f with
   | zero =>
     intro i w k ks v ni nw hf h
-    rw [frontend.scan_fast.next_member, frontend.scan_fast.next_member_loop.eq_def] at h
+    rw [frontend.scan_scanner.next_member, frontend.scan_scanner.next_member_loop.eq_def] at h
     rw [ite_eq_left (show i ≥ Slice.len b by scalar_tac)] at h
     simp at h
   | succ f ih =>
     intro i w k ks v ni nw hf h
-    rw [frontend.scan_fast.next_member, frontend.scan_fast.next_member_loop.eq_def] at h
+    rw [frontend.scan_scanner.next_member, frontend.scan_scanner.next_member_loop.eq_def] at h
     by_cases hend : i ≥ Slice.len b
     · rw [ite_eq_left hend] at h; simp at h
     · rw [ite_eq_right hend] at h
@@ -805,7 +805,7 @@ theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
                     obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
                     obtain ⟨k1, -, h⟩ := bind_eq_ok_iff.mp h
                     simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-                      Prod.mk.injEq, frontend.scan_fast.Member.Key.injEq] at h
+                      Prod.mk.injEq, frontend.scan_scanner.Member.Key.injEq] at h
                     obtain ⟨⟨-, hks, -⟩, -⟩ := h
                     subst hks
                     exact le_refl _
@@ -815,29 +815,29 @@ theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
 /-- Past the end of the chunk `next_member` reports `ExpectedComma`, so a member
 loop that got an `Ok` was still inside the chunk. -/
 theorem next_member_lt {b : Slice Std.U8} {i : Std.Usize} {w : Bool}
-    {x : frontend.scan_fast.Member × Std.Usize × Bool}
-    (h : frontend.scan_fast.next_member b i w = ok (.Ok x)) : i.val < b.length := by
+    {x : frontend.scan_scanner.Member × Std.Usize × Bool}
+    (h : frontend.scan_scanner.next_member b i w = ok (.Ok x)) : i.val < b.length := by
   by_contra hc
-  rw [frontend.scan_fast.next_member, frontend.scan_fast.next_member_loop.eq_def] at h
+  rw [frontend.scan_scanner.next_member, frontend.scan_scanner.next_member_loop.eq_def] at h
   rw [ite_eq_left (show i ≥ Slice.len b by scalar_tac)] at h
   simp at h
 
-/-- `scan_fast::prog` is `ks < e`, read forwards. -/
+/-- `scan_scanner::prog` is `ks < e`, read forwards. -/
 theorem prog_lt {ks e : Std.Usize} {c : Bool}
-    (h : frontend.scan_fast.prog ks e = ok c) (hc : c = true) : ks.val < e.val := by
-  rw [frontend.scan_fast.prog, Result.ok.injEq] at h
+    (h : frontend.scan_scanner.prog ks e = ok c) (hc : c = true) : ks.val < e.val := by
+  rw [frontend.scan_scanner.prog, Result.ok.injEq] at h
   rw [← h] at hc
   simp only [decide_eq_true_eq] at hc
   scalar_tac
 
-/-- `scan_fast::slot_nat` closes with the module's `prog` guard, so a slot that
+/-- `scan_scanner::slot_nat` closes with the module's `prog` guard, so a slot that
 succeeded really consumed at least one byte. -/
 theorem slot_nat_prog {b : Slice Std.U8} {ks v e : Std.Usize} {x : Std.U64}
-    (h : frontend.scan_fast.slot_nat b ks v = ok (.Ok (x, e))) : ks.val < e.val := by
-  rw [frontend.scan_fast.slot_nat] at h
+    (h : frontend.scan_scanner.slot_nat b ks v = ok (.Ok (x, e))) : ks.val < e.val := by
+  rw [frontend.scan_scanner.slot_nat] at h
   obtain ⟨e1, -, h⟩ := bind_eq_ok_iff.mp h
   by_cases h1 : e1 = v
-  · rw [ite_eq_left h1] at h; simp [frontend.scan_fast.err] at h
+  · rw [ite_eq_left h1] at h; simp [frontend.scan_scanner.err] at h
   · rw [ite_eq_right h1] at h
     obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
     by_cases h2 : b1 = true
@@ -849,14 +849,14 @@ theorem slot_nat_prog {b : Slice Std.U8} {ks v e : Std.Usize} {x : Std.U64}
       | Ok y =>
         simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
         rw [← h.2]; exact hp
-    · rw [ite_eq_right h2] at h; simp [frontend.scan_fast.err] at h
+    · rw [ite_eq_right h2] at h; simp [frontend.scan_scanner.err] at h
 
 /-! ## The name-table records
 
-`scan_fast.rs:1469-1605` against `Scan/Fast.lean:795-904`.  **These are the
+`scan_scanner.rs:1469-1605` against `Scan/Fast.lean:795-904`.  **These are the
 tier's slot-loop template.**  Each is `memberBody` (above) at its own closing
 arm and key dispatch; `nextMember_step` runs the port's factored
-`scan_fast::next_member` against the skeleton, and the arms are the only work
+`scan_scanner::next_member` against the skeleton, and the arms are the only work
 left. -/
 
 /-- con-leche's `scanNumNameLoop` closing arm (`Scan/Fast.lean:855-859`). -/
@@ -886,17 +886,17 @@ theorem numNameLoop_body (b : ByteArray) (seen : UInt32) (n pre : Nat)
   rw [scanNumNameLoop]
   rfl
 
-/-- The loop of `scan_fast::scan_num_name_loop` (con-leche:
+/-- The loop of `scan_scanner::scan_num_name_loop` (con-leche:
 `Scan/Fast.lean:851-898 scanNumNameLoop`), by the loop's `fixpoint_induct`: no
 measure, so no `next_member_ge`/`next_member_lt`/`slot_nat_prog` step. -/
 private theorem scan_num_name_loop_aux {b : Slice Std.U8} (kf : KitFacts b) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (n pre : Std.U64)
-      (o : core.result.Result (frontend.scan_types.NameRec × Std.Usize)
-             frontend.scan_types.ScanErr),
-      frontend.scan_fast.scan_num_name_loop_loop w b i seen n pre = ok o →
+      (o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
+             frontend.scan_records.ScanErr),
+      frontend.scan_scanner.scan_num_name_loop_loop w b i seen n pre = ok o →
       ScanSim absNameRec o
         (scanNumNameLoop (absBytes b) (absPos i) w (absU32 seen) (absU64 n) (absU64 pre)) := by
-  partial_induct frontend.scan_fast.scan_num_name_loop_loop
+  partial_induct frontend.scan_scanner.scan_num_name_loop_loop
   intro g ih
   · intro w i seen n pre o h
     beta_reduce at h
@@ -1047,19 +1047,19 @@ private theorem scan_num_name_loop_aux {b : Slice Std.U8} (kf : KitFacts b) :
 
 /-- **`scan_num_name_loop` refines `scanNumNameLoop`** at the empty state. -/
 theorem scan_num_name_loop_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
-    {o : core.result.Result (frontend.scan_types.NameRec × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_num_name_loop b i = ok o) :
+    {o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_num_name_loop b i = ok o) :
     ScanSim absNameRec o (scanNumNameLoop (absBytes b) (absPos i) true 0 0 0) :=
   scan_num_name_loop_aux kf true i 0#u32 0#u64 0#u64 o h
 
 /-- **`scan_num_name` refines `scanNumName`** (`Scan/Fast.lean:900-904`). -/
 theorem scan_num_name_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
-    {o : core.result.Result (frontend.scan_types.NameRec × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_num_name b i = ok o) :
+    {o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_num_name b i = ok o) :
     ScanSim absNameRec o (scanNumName (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_num_name] at h
+  rw [frontend.scan_scanner.scan_num_name] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   have hcA : absByte c = byteAt (absBytes b) (absPos i) := byte_at_refines hc
   rw [scanNumName, ← hcA, show ((123 : UInt8)) = absByte 123#u8 from rfl, absByte_beq_u8]
@@ -1081,11 +1081,11 @@ string-valued slot of every `scan*Loop` writes out.  `ScanStr` does not have
 is: discharge it the moment `Refine/Frontend/ScanStr.lean` has the lemma. -/
 
 /-- **The one `ScanStr` fact the string-valued slots stand on.**
-`scan_fast::scan_string` against `Scan/Fast.lean:617-638 scanString`. -/
+`scan_scanner::scan_string` against `Scan/Fast.lean:617-638 scanString`. -/
 def ScanStringFacts (b : Slice Std.U8) : Prop :=
   ∀ (v : Std.Usize) (o : core.result.Result (alloc.vec.Vec Std.U32 × Std.Usize)
-      frontend.scan_types.ScanErr),
-    frontend.scan_fast.scan_string b v = ok o →
+      frontend.scan_records.ScanErr),
+    frontend.scan_scanner.scan_string b v = ok o →
       ScanSim absString o (scanString (absBytes b) (absPos v))
 
 /-- con-leche's string-valued slot, with the continuation abstracted. -/
@@ -1095,10 +1095,10 @@ def strSlot {α : Type} (b : ByteArray) (ks v : USize)
   | .err e => .err e
   | .ok x e => if _hj : ks < e then K x e else .err ⟨ks.toNat, .noProgress⟩
 
-/-- `scan_fast::prog` refused, read forwards. -/
+/-- `scan_scanner::prog` refused, read forwards. -/
 theorem prog_not_lt {ks e : Std.Usize} {c : Bool}
-    (h : frontend.scan_fast.prog ks e = ok c) (hc : ¬ c = true) : ¬ ks.val < e.val := by
-  rw [frontend.scan_fast.prog, Result.ok.injEq] at h
+    (h : frontend.scan_scanner.prog ks e = ok c) (hc : ¬ c = true) : ¬ ks.val < e.val := by
+  rw [frontend.scan_scanner.prog, Result.ok.injEq] at h
   rw [← h] at hc
   simp only [decide_eq_true_eq] at hc
   intro hx; exact hc (by scalar_tac)
@@ -1106,7 +1106,7 @@ theorem prog_not_lt {ks e : Std.Usize} {c : Bool}
 /-- A string slot the port read and the `prog` guard accepted. -/
 theorem strSlot_ok {α : Type} {b : Slice Std.U8} (hstr : ScanStringFacts b)
     {ks v e : Std.Usize} {x : alloc.vec.Vec Std.U32} {K : String → USize → ScanRes α}
-    (h : frontend.scan_fast.scan_string b v = ok (.Ok (x, e))) (hlt : ks.val < e.val) :
+    (h : frontend.scan_scanner.scan_string b v = ok (.Ok (x, e))) (hlt : ks.val < e.val) :
     strSlot (absBytes b) (absPos ks) (absPos v) K = K (absString x) (absPos e) := by
   rw [strSlot, (hstr v _ h : scanString (absBytes b) (absPos v) = _)]
   exact dite_eq_left (absPos_lt.mpr hlt)
@@ -1114,7 +1114,7 @@ theorem strSlot_ok {α : Type} {b : Slice Std.U8} (hstr : ScanStringFacts b)
 /-- A string slot the `prog` guard refused: `noProgress` on both sides. -/
 theorem strSlot_noprog {α : Type} {b : Slice Std.U8} (hstr : ScanStringFacts b)
     {ks v e : Std.Usize} {x : alloc.vec.Vec Std.U32} {K : String → USize → ScanRes α}
-    (h : frontend.scan_fast.scan_string b v = ok (.Ok (x, e))) (hlt : ¬ ks.val < e.val) :
+    (h : frontend.scan_scanner.scan_string b v = ok (.Ok (x, e))) (hlt : ¬ ks.val < e.val) :
     strSlot (absBytes b) (absPos ks) (absPos v) K
       = .err ⟨ks.val, .noProgress⟩ := by
   have h1 : strSlot (absBytes b) (absPos ks) (absPos v) K
@@ -1125,8 +1125,8 @@ theorem strSlot_noprog {α : Type} {b : Slice Std.U8} (hstr : ScanStringFacts b)
 
 /-- A string slot the port failed on: con-leche fails at the same place. -/
 theorem strSlot_err {α : Type} {b : Slice Std.U8} (hstr : ScanStringFacts b)
-    {ks v : Std.Usize} {er : frontend.scan_types.ScanErr} {K : String → USize → ScanRes α}
-    (h : frontend.scan_fast.scan_string b v = ok (.Err er)) :
+    {ks v : Std.Usize} {er : frontend.scan_records.ScanErr} {K : String → USize → ScanRes α}
+    (h : frontend.scan_scanner.scan_string b v = ok (.Err er)) :
     ScanErrSim er (strSlot (absBytes b) (absPos ks) (absPos v) K) := by
   intro le hle
   rw [strSlot, (hstr v _ h le hle : scanString (absBytes b) (absPos v) = _)]
@@ -1159,23 +1159,23 @@ theorem strNameLoop_body (b : ByteArray) (seen : UInt32) (pre : Nat) (s : String
   rw [scanStrNameLoop]
   rfl
 
-/-- The loop of `scan_fast::scan_str_name_loop` (con-leche:
+/-- The loop of `scan_scanner::scan_str_name_loop` (con-leche:
 `Scan/Fast.lean:795-843 scanStrNameLoop`). -/
 private theorem scan_str_name_loop_aux {b : Slice Std.U8} (kf : KitFacts b)
     (hstr : ScanStringFacts b) (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (pre : Std.U64)
       (s : alloc.vec.Vec Std.U32)
-      (o : core.result.Result (frontend.scan_types.NameRec × Std.Usize)
-             frontend.scan_types.ScanErr),
+      (o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
+             frontend.scan_records.ScanErr),
       b.length - i.val ≤ f →
-      frontend.scan_fast.scan_str_name_loop_loop w b i seen pre s = ok o →
+      frontend.scan_scanner.scan_str_name_loop_loop w b i seen pre s = ok o →
       ScanSim absNameRec o
         (scanStrNameLoop (absBytes b) (absPos i) w (absU32 seen) (absU64 pre)
           (absString s)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
     intro w i seen pre s o hf h
-    rw [frontend.scan_fast.scan_str_name_loop_loop.eq_def] at h
+    rw [frontend.scan_scanner.scan_str_name_loop_loop.eq_def] at h
     obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
     have hstep := nextMember_step (b := b)
       (L := fun p w => scanStrNameLoop (absBytes b) p w (absU32 seen) (absU64 pre)
@@ -1332,9 +1332,9 @@ private theorem scan_str_name_loop_aux {b : Slice Std.U8} (kf : KitFacts b)
 /-- **`scan_str_name_loop` refines `scanStrNameLoop`** at the empty state. -/
 theorem scan_str_name_loop_refines {b : Slice Std.U8} (kf : KitFacts b)
     (hstr : ScanStringFacts b) {i : Std.Usize}
-    {o : core.result.Result (frontend.scan_types.NameRec × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_str_name_loop b i = ok o) :
+    {o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_str_name_loop b i = ok o) :
     ScanSim absNameRec o (scanStrNameLoop (absBytes b) (absPos i) true 0 0 "") := by
   have hr := scan_str_name_loop_aux kf hstr (b.length - i.val) true i 0#u32 0#u64
     (alloc.vec.Vec.new Std.U32) o (le_refl _) h
@@ -1343,11 +1343,11 @@ theorem scan_str_name_loop_refines {b : Slice Std.U8} (kf : KitFacts b)
 /-- **`scan_str_name` refines `scanStrName`** (`Scan/Fast.lean:845-849`). -/
 theorem scan_str_name_refines {b : Slice Std.U8} (kf : KitFacts b)
     (hstr : ScanStringFacts b) {i : Std.Usize}
-    {o : core.result.Result (frontend.scan_types.NameRec × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_str_name b i = ok o) :
+    {o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_str_name b i = ok o) :
     ScanSim absNameRec o (scanStrName (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_str_name] at h
+  rw [frontend.scan_scanner.scan_str_name] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   have hcA : absByte c = byteAt (absBytes b) (absPos i) := byte_at_refines hc
   rw [scanStrName, ← hcA, show ((123 : UInt8)) = absByte 123#u8 from rfl, absByte_beq_u8]
@@ -1363,17 +1363,17 @@ theorem scan_str_name_refines {b : Slice Std.U8} (kf : KitFacts b)
 
 /-! ## A definition's `hints`
 
-`scan_fast.rs:1254-1301` against `Scan/Fast.lean:717-742 scanHints`: the one
+`scan_scanner.rs:1254-1301` against `Scan/Fast.lean:717-742 scanHints`: the one
 object of the dialect whose key dispatch is *not* a slot loop — a single key,
 read inline. -/
 
 /-- **`scan_hints` refines `scanHints`** (`Scan/Fast.lean:717-742`). -/
 theorem scan_hints_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
-    {o : core.result.Result (frontend.scan_types.HintsRec × Std.Usize)
-           frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_hints b i = ok o) :
+    {o : core.result.Result (frontend.scan_records.HintsRec × Std.Usize)
+           frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_hints b i = ok o) :
     ScanSim absHintsRec o (scanHints (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_hints] at h
+  rw [frontend.scan_scanner.scan_hints] at h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   have hcA : absByte c = byteAt (absBytes b) (absPos i) := byte_at_refines hc
   have hcond34 : (byteAt (absBytes b) (absPos i) == 34) = (c == 34#u8) := by

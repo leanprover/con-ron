@@ -102,7 +102,7 @@ theorem rules_map_refines {R : Type} {inst : frontend.olean.spec.PtrRead R} {rd 
       (ConRon.Refine.vec_push_val ho) (uscalar_add_eq hi3)
 
 /-- `hints_dup` is the identity. -/
-theorem hints_dup_val {h r : frontend.scan_types.HintsRec} (e : hints_dup h = ok r) : r = h := by
+theorem hints_dup_val {h r : frontend.scan_records.HintsRec} (e : hints_dup h = ok r) : r = h := by
   cases h <;> exact (Result.ok_injective e).symm
 
 /-- **`c_kind_map` is `CKindF.mapM`**, at `OptionT AM`. -/

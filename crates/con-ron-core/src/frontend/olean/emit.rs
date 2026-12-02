@@ -28,7 +28,7 @@ use crate::frontend::olean::module;
 use crate::frontend::olean::reads;
 use crate::frontend::olean::spec::{CKindF, OleanPins};
 use crate::frontend::olean::view;
-use crate::frontend::scan_types::{CVRec, DeclRec, IndCtorRec, IndRecRec, IndTypeRec, RuleRec};
+use crate::frontend::scan_records::{CVRec, DeclRec, IndCtorRec, IndRecRec, IndTypeRec, RuleRec};
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;

@@ -5,7 +5,7 @@
 //! literal's digits, because Lean's `Nat` overflows into GMP by itself
 //! (`Fast.lean`'s note: "a `natVal` literal needs no special"…); the port has
 //! its own bignum (`ron::nat`, DESIGN.md §3.3), so the digits have to be
-//! read.  The scanner keeps them as bytes (`scan_types::ExprRec::NatVal`) and
+//! read.  The scanner keeps them as bytes (`scan_records::ExprRec::NatVal`) and
 //! `export_c` calls this when it builds the node.
 //!
 //! **Why here and not in `ron::nat`.**  `crates/con-ron-dump/src/natdec.rs`

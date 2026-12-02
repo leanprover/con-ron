@@ -10,23 +10,20 @@ persistent tier of the `EStore` the `AM` state carries; a table hit is the
 same shared node it is there, by handle rather than by reference, so the
 export's own sharing is preserved exactly (DESIGN §8.3, con-leche's lesson 25).
 
-**The scanner is NOT twinned.**  `ConLeche/Frontend/Scan/{Types,Fast}.lean`
+**The scanner is NOT twinned.**  `ConLeche/Frontend/Scan/{Records,Scanner}.lean`
 is imported and used as it is.  Its records — `LineRec`, `NameRec`,
 `LevelRec`, `ExprRec`, `CVRec`, `RuleRec`, `IndTypeRec`, `IndCtorRec`,
 `IndRecRec`, `DeclRec`, `HintsRec` — are the dialect's *syntax*, in
 stream indices, with nothing resolved: there is no `Expr`, `Name` or `Level`
-anywhere in that file, and `Scan/Fast.lean` mentions `ExprRec` and never
-`ConLeche.Expr`.  A twin of a byte recogniser that produces
+anywhere in that file, and `Scan/Scanner.lean` mentions `ExprRec` and never
+`ConLeche.Expr` (the two import nothing but `Init`).  A twin of a byte recogniser that produces
 representation-free records would be a copy, not a port, so `scanLineFwd` is
-reused verbatim; `IdTable` (the dense-plus-sparse stream-index table, also in
-`Scan/Types.lean`) is reused at `NIdx`/`LIdx`/`EIdx` for the same reason —
+reused verbatim; `IdTable` (the dense-plus-sparse stream-index table,
+`Frontend/IdTable.lean`) is reused at `NIdx`/`LIdx`/`EIdx` for the same reason —
 DESIGN §8.3 calls the parse table "an `Array EIdx` from export index to
 handle", and `IdTable`'s dense prefix IS that array, with the sparse overflow
 con-leche needs for the hand-written fixtures whose indices have gaps.
-`scanLineSpec` and the `@[csimp]` equality of `Scan/Equiv.lean` are NOT
-imported: con-leche calls the naive reference and lets the compiler
-substitute; (B) calls `scanLineFwd`, which is what both binaries run, and
-avoids a 1 800-line proof dependency for nothing.
+Both parsers call `scanLineFwd`, which is what both binaries run.
 
 **No smart constructor is needed, and none is missing.**  con-leche's
 `Expr.mkApp`/`mkSort`/… (`ConLeche/Cached/ExprNodes.lean:106-126`) are
@@ -64,7 +61,8 @@ number; a scan error and a record verdict keep theirs, since those are values.
 module
 
 public import ConRon.Arena.Frontend.Types
-public import ConLeche.Frontend.Scan.Fast
+public import ConLeche.Frontend.Scan.Scanner
+public import ConLeche.Frontend.IdTable
 public import ConLeche.Kernel.Level
 public import ConRon.Arena.Env
 
@@ -213,11 +211,11 @@ def parseExprEntryD (st : StateD) (i : Nat) (r : ExprRec) : AM StateD := do
       let lsh ← internLsNode ls
       internE (.const nm lsh)
     | .app f a => do internE (.app (← st.expr f) (← st.expr a))
-    | .lam ty bd => do
+    | .lam _ _ ty bd => do
       internE (.lam (← st.expr ty) (← st.expr bd))
-    | .forallE ty bd => do
+    | .forallE _ _ ty bd => do
       internE (.forallE (← st.expr ty) (← st.expr bd))
-    | .letE ty vl bd => do
+    | .letE _ ty vl bd _ => do
       internE (.letE (← st.expr ty) (← st.expr vl) (← st.expr bd))
     | .proj tn ix s => do
       internE (.proj (← st.name tn) ix (← st.expr s))
@@ -464,11 +462,10 @@ def applyDeclD (st : StateD) (d : DeclRec) :
   processLineCoreD st d
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:493-503 applyRecord — one record
--- con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove ExportC.applyRecord_bridge, then delete this line
 applied to the parse state.  The scanned record is con-leche's own
-(`Scan/Fast.lean`, reused); what this does with it is resolve the indices and
-INTERN the nodes.  The header and a blank line change nothing (where they may
-stand is `applyLine`'s). -/
+(`Scan/Scanner.lean`, reused); what this does with it is resolve the indices and
+INTERN the nodes.  The header changes nothing (where it may stand is
+`applyLine`'s). -/
 def applyRecord (st : StateD) (r : LineRec) :
     AM (StateD ⊕ RecordVerdict) :=
   match r with
@@ -477,24 +474,19 @@ def applyRecord (st : StateD) (r : LineRec) :
   | .level i l => do pure (.inl (← parseLevelEntryD st i l))
   | .decl d => applyDeclD st d
   | .header => pure (.inl st)
-  | .blank => pure (.inl st)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:505-512 LineRec.placed — where a
--- con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove ExportC.lineRecPlaced_bridge, then delete this line
 line may stand: the format's first line is its `meta` header (`first`), and
 every later line is a record — the header only first, every other record never
-first, a blank line nowhere. -/
+first. -/
 def lineRecPlaced (first : Bool) : LineRec → Bool
   | .header => first
-  | .blank => false
   | _ => !first
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:514-517 LineRec.misplaced — what a
--- con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove ExportC.lineRecMisplaced_bridge, then delete this line
 line that stands where it may not is told. -/
 def lineRecMisplaced : LineRec → String
   | .header => "a meta line after the first line"
-  | .blank => "a blank line"
   | _ => "the first line is not the meta header"
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:519-523 applyLine — THE SEMANTIC
@@ -545,11 +537,8 @@ def scanErrToError (e : ScanErr) : CheckError :=
   | _ => .internal (ScanErr.render e)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:561-572 applyFinalLine — scan and
--- con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove ExportC.applyFinalLine_bridge, then delete this line
 apply the LAST line of a stream, the one no newline ends, after `lineNo` lines.
-A syntactic failure is reported at its offset in the line.  con-leche calls `scanLineSpec` and lets
-`@[csimp]` substitute `scanLineFwd`; this calls `scanLineFwd`, which is what
-both binaries execute. -/
+A syntactic failure is reported at its offset in the line. -/
 def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
     (lineNo : Nat) : AM (Except (CheckError × Nat) StateD) := do
   match scanLineFwd b i with
@@ -560,7 +549,6 @@ def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
     | .inl st => pure (.ok st)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:574-608 feedChunk — every
--- con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove ExportC.feedChunk_bridge, then delete this line
 COMPLETE line of the chunk from `i`, applied in order: the state, the line
 count, and where the incomplete tail begins.  A line the chunk cut in half is
 told from a malformed one by whether the rest of the chunk holds a newline at

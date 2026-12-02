@@ -1,7 +1,7 @@
 /-
 **The string scanners, exact against con-leche** (task #87, phase 3).
 
-`crates/con-ron-core/src/frontend/scan_fast.rs`'s string decoder against
+`crates/con-ron-core/src/frontend/scan_scanner.rs`'s string decoder against
 `ConLeche/Frontend/Scan/Fast.lean`'s — the two tables (`hex_val`, `esc_char`),
 `hex4`, `run_end`, the UTF-8 decoder, `unescape_go`, and the three scanners
 the record readers call (`scan_string`, `scan_quoted_nat`, `scan_binder_info`).
@@ -13,19 +13,19 @@ the tier above it.
 ## What this file gives the record scanners
 
     scan_string_refines :
-      frontend.scan_fast.scan_string b i = ok o →
+      frontend.scan_scanner.scan_string b i = ok o →
       ScanSim absString o (scanString (absBytes b) (absPos i))
 
     scan_quoted_nat_refines :
-      frontend.scan_fast.scan_quoted_nat b i = ok o →
+      frontend.scan_scanner.scan_quoted_nat b i = ok o →
       ScanSim natOfDigitsS o (scanQuotedNat (absBytes b) (absPos i))
 
     scan_binder_info_refines :
-      frontend.scan_fast.scan_binder_info b i = ok j →
+      frontend.scan_scanner.scan_binder_info b i = ok j →
       absPos j = scanBinderInfo (absBytes b) (absPos i)
 
 `natOfDigitsS` is `Abs.lean`'s `natOfDigits` on a `Vec<u8>` of decimal digits
-(deviation 2 of `scan_types.rs`'s module note: the port's `scan_quoted_nat`
+(deviation 2 of `scan_records.rs`'s module note: the port's `scan_quoted_nat`
 returns the literal's *bytes* where con-leche returns the `Nat`).
 
 ## The two `Prop`s are theorems
@@ -115,12 +115,12 @@ theorem char_ofNat_toNat {n : Nat} (h : Nat.isValidChar n) :
 
 /-! ## `hex_val`, `esc_char` (`Scan/Fast.lean:533-552`): the two tables -/
 
-/-- **`scan_fast::hex_val` refines `hexVal`** (`ConLeche/Frontend/Scan/Fast.lean:533-539
+/-- **`scan_scanner::hex_val` refines `hexVal`** (`ConLeche/Frontend/Scan/Fast.lean:533-539
 hexVal`): the value of a hexadecimal digit, `none` for anything else. -/
 theorem hex_val_refines {c : Std.U8} {o : Option Std.U32}
-    (h : frontend.scan_fast.hex_val c = ok o) :
+    (h : frontend.scan_scanner.hex_val c = ok o) :
     o.map (·.val) = hexVal (absByte c) := by
-  rw [frontend.scan_fast.hex_val] at h
+  rw [frontend.scan_scanner.hex_val] at h
   rw [hexVal]
   simp only [scalar_tac_simps] at h
   simp only [UInt8.le_iff_toNat_le, absByte_toNat, UInt8.reduceToNat, Bool.and_eq_true,
@@ -140,7 +140,7 @@ theorem hex_val_refines {c : Std.U8} {o : Option Std.U32}
 
 /-- A hexadecimal digit's value is below sixteen. -/
 private theorem hex_val_lt {c : Std.U8} {v : Std.U32}
-    (h : frontend.scan_fast.hex_val c = ok (some v)) : v.val < 16 := by
+    (h : frontend.scan_scanner.hex_val c = ok (some v)) : v.val < 16 := by
   have := hex_val_refines h
   rw [Option.map_some, hexVal] at this
   split_ifs at this with h1 h2 h3
@@ -151,10 +151,10 @@ private theorem hex_val_lt {c : Std.U8} {v : Std.U32}
          UInt8.reduceToNat] at *
        omega)
 
-/-- **`scan_fast::esc_char` refines `escChar`** (`ConLeche/Frontend/Scan/Fast.lean:541-552
+/-- **`scan_scanner::esc_char` refines `escChar`** (`ConLeche/Frontend/Scan/Fast.lean:541-552
 escChar`): the code point of a short escape. -/
 theorem esc_char_refines {c : Std.U8} {o : Option Std.U32}
-    (h : frontend.scan_fast.esc_char c = ok o) :
+    (h : frontend.scan_scanner.esc_char c = ok o) :
     o.map (·.val) = escChar (absByte c) := by
   have hb : ∀ n : UInt8, (absByte c == n) = decide (c.val = n.toNat) := by
     intro n
@@ -163,7 +163,7 @@ theorem esc_char_refines {c : Std.U8} {o : Option Std.U32}
       apply UInt8.toNat_inj.mp; rw [absByte_toNat, hc]
     · simp only [hc, decide_false, beq_eq_false_iff_ne, ne_eq]
       intro he; exact hc (by rw [← absByte_toNat, he])
-  unfold frontend.scan_fast.esc_char at h
+  unfold frontend.scan_scanner.esc_char at h
   unfold escChar
   simp only [hb]
   by_cases e0 : c.val = 34
@@ -274,11 +274,11 @@ private theorem uscalar_mul_val {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
 private theorem uscalar_add_val' {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
     (h : x + y = ok z) : z.val = x.val + y.val := HashMap.uscalar_add_eq h
 
-/-- **`scan_fast::hex4` refines `hex4`** (`Scan/Fast.lean:554-560 hex4`). -/
+/-- **`scan_scanner::hex4` refines `hex4`** (`Scan/Fast.lean:554-560 hex4`). -/
 theorem hex4_refines {b : Slice Std.U8} {j : Std.Usize} {o : Option Std.U32}
-    (h : frontend.scan_fast.hex4 b j = ok o) :
+    (h : frontend.scan_scanner.hex4 b j = ok o) :
     o.map (·.val) = hex4 (absBytes b) (absPos j) := by
-  rw [frontend.scan_fast.hex4] at h
+  rw [frontend.scan_scanner.hex4] at h
   rw [hex4]
   obtain ⟨c0, hc0, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨q0, hq0, h⟩ := bind_eq_ok_iff.mp h
@@ -334,8 +334,8 @@ theorem hex4_refines {b : Slice Std.U8} {j : Std.Usize} {o : Option Std.U32}
 /-- **`hex4`'s value is a `u16`** — four hexadecimal digits, so below
 `0x10000`. -/
 theorem hex4_lt {b : Slice Std.U8} {j : Std.Usize} {v : Std.U32}
-    (h : frontend.scan_fast.hex4 b j = ok (some v)) : v.val < 65536 := by
-  rw [frontend.scan_fast.hex4] at h
+    (h : frontend.scan_scanner.hex4 b j = ok (some v)) : v.val < 65536 := by
+  rw [frontend.scan_scanner.hex4] at h
   obtain ⟨d0, -, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨o0, ho0, h⟩ := bind_eq_ok_iff.mp h
   cases o0 with
@@ -376,16 +376,16 @@ theorem hex4_lt {b : Slice Std.U8} {j : Std.Usize} {v : Std.U32}
   rw [e16]
   omega
 
-/-- **`scan_fast::run_end`'s loop refines `runEnd`** (`Scan/Fast.lean:562-570
+/-- **`scan_scanner::run_end`'s loop refines `runEnd`** (`Scan/Fast.lean:562-570
 runEnd`): the next backslash, or the end; never before the cursor. -/
 private theorem run_end_loop_refines {b : Slice Std.U8} (f : Nat) :
     ∀ (j k : Std.Usize), b.val.length - j.val ≤ f →
-      frontend.scan_fast.run_end_loop b j = ok k →
+      frontend.scan_scanner.run_end_loop b j = ok k →
       absPos k = runEnd (absBytes b) (absPos j) ∧ j.val ≤ k.val := by
   induction f with
   | zero =>
     intro j k hf h
-    rw [frontend.scan_fast.run_end_loop.eq_def] at h
+    rw [frontend.scan_scanner.run_end_loop.eq_def] at h
     rw [ite_eq_right (show ¬ (j < Slice.len b) by scalar_tac)] at h
     cases Result.ok_injective h
     rw [runEnd, dite_eq_right (show ¬ (absPos j < (absBytes b).usize) by
@@ -393,7 +393,7 @@ private theorem run_end_loop_refines {b : Slice Std.U8} (f : Nat) :
     exact ⟨rfl, le_refl _⟩
   | succ f ih =>
     intro j k hf h
-    rw [frontend.scan_fast.run_end_loop.eq_def] at h
+    rw [frontend.scan_scanner.run_end_loop.eq_def] at h
     rw [runEnd]
     by_cases hlen : j < Slice.len b
     case neg =>
@@ -425,13 +425,13 @@ private theorem run_end_loop_refines {b : Slice Std.U8} (f : Nat) :
       exact ⟨e1, by omega⟩
 
 theorem run_end_refines {b : Slice Std.U8} {j k : Std.Usize}
-    (h : frontend.scan_fast.run_end b j = ok k) :
+    (h : frontend.scan_scanner.run_end b j = ok k) :
     absPos k = runEnd (absBytes b) (absPos j) ∧ j.val ≤ k.val :=
   run_end_loop_refines (b.val.length - j.val) j k (le_refl _) h
 
 /-! ## `scan_quoted_nat`: the digit run (`Scan/Fast.lean:649-655`)
 
-Deviation 2 of `scan_types.rs`'s module note: the port's `scan_quoted_nat`
+Deviation 2 of `scan_records.rs`'s module note: the port's `scan_quoted_nat`
 returns the literal's decimal **bytes** where con-leche's returns the `Nat`.
 `export_c` turns them into a `ron::Nat` with `nat_decimal::from_decimal`,
 which accepts only a run of decimal digits — so the scanner owes the run's
@@ -457,7 +457,7 @@ private theorem index_ok {t : Slice Std.U8} {i : Std.Usize} {x : Std.U8}
 
 /-- `is_digit`, as the `Nat` range. -/
 private theorem is_digit_val {c : Std.U8} {w : Bool}
-    (h : frontend.scan_fast.is_digit c = ok w) :
+    (h : frontend.scan_scanner.is_digit c = ok w) :
     w = true ↔ (48 ≤ c.val ∧ c.val ≤ 57) := by
   rw [is_digit_refines h, isDigit]
   simp
@@ -465,20 +465,20 @@ private theorem is_digit_val {c : Std.U8} {w : Bool}
 /-- The digit run `skip_digits` walked over. -/
 private theorem skip_digits_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ (i j : Std.Usize), b.val.length - i.val ≤ f →
-      frontend.scan_fast.skip_digits_loop b i = ok j →
+      frontend.scan_scanner.skip_digits_loop b i = ok j →
       i.val ≤ j.val ∧ ∀ (m : Nat) (hm : m < b.val.length), i.val ≤ m → m < j.val →
         48 ≤ (b.val[m]).val ∧ (b.val[m]).val ≤ 57 := by
   induction f with
   | zero =>
     intro i j hf h
-    rw [frontend.scan_fast.skip_digits_loop.eq_def] at h
+    rw [frontend.scan_scanner.skip_digits_loop.eq_def] at h
     rw [ite_eq_right (show ¬ (i < Slice.len b) by scalar_tac)] at h
     have hij : i = j := by simpa using h
     subst hij
     exact ⟨le_refl _, fun m hm h1 h2 => absurd h2 (by omega)⟩
   | succ f ih =>
     intro i j hf h
-    rw [frontend.scan_fast.skip_digits_loop.eq_def] at h
+    rw [frontend.scan_scanner.skip_digits_loop.eq_def] at h
     by_cases hlt : i < Slice.len b
     · rw [ite_eq_left hlt] at h
       have hi : i.val < b.val.length := by scalar_tac
@@ -506,7 +506,7 @@ private theorem skip_digits_loop_digits {b : Slice Std.U8} (f : Nat) :
 
 /-- **`skip_digits` walks over decimal digits only.** -/
 theorem skip_digits_digits {b : Slice Std.U8} {i j : Std.Usize}
-    (h : frontend.scan_fast.skip_digits b i = ok j) :
+    (h : frontend.scan_scanner.skip_digits b i = ok j) :
     i.val ≤ j.val ∧ ∀ (m : Nat) (hm : m < b.val.length), i.val ≤ m → m < j.val →
       48 ≤ (b.val[m]).val ∧ (b.val[m]).val ≤ 57 :=
   skip_digits_loop_digits (b.val.length - i.val) i j (le_refl _) h
@@ -542,20 +542,20 @@ at least one — `skip_digits`' own invariant.  This is what makes
 accepted. -/
 theorem scan_quoted_nat_digits {b : Slice Std.U8} {i : Std.Usize}
     {ds : alloc.vec.Vec Std.U8} {e : Std.Usize}
-    (h : frontend.scan_fast.scan_quoted_nat b i = ok (.Ok (ds, e))) :
+    (h : frontend.scan_scanner.scan_quoted_nat b i = ok (.Ok (ds, e))) :
     ds.val ≠ [] ∧ ∀ c ∈ ds.val, 48 ≤ c.val ∧ c.val ≤ 57 := by
-  rw [frontend.scan_fast.scan_quoted_nat] at h
+  rw [frontend.scan_scanner.scan_quoted_nat] at h
   obtain ⟨c0, hc0, h⟩ := bind_eq_ok_iff.mp h
   split at h
-  · simp [frontend.scan_fast.err] at h
+  · simp [frontend.scan_scanner.err] at h
   obtain ⟨i2, hi2, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨e1, he1, h⟩ := bind_eq_ok_iff.mp h
   split at h
-  · simp [frontend.scan_fast.err] at h
+  · simp [frontend.scan_scanner.err] at h
   rename_i hne
   obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
   split at h
-  · simp [frontend.scan_fast.err] at h
+  · simp [frontend.scan_scanner.err] at h
   obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
@@ -1154,19 +1154,19 @@ with `String.fromUTF8?`; the port does exactly the same, with `utf8_decode`
 standing for `String.fromUTF8?`.  The two decoders are stated as `Prop`s
 here and proved below (`utf8_decode_spec`, `unescape_spec`). -/
 
-/-- **What the port's UTF-8 decoder owes con-leche.**  `scan_fast::utf8_decode`
+/-- **What the port's UTF-8 decoder owes con-leche.**  `scan_scanner::utf8_decode`
 has no con-leche counterpart: it stands for Lean's own `String.fromUTF8?`,
 which `scanString` calls on an escape-free body.  So the agreement is a
 statement about a *primitive*, not a loop-for-loop refinement of a ported
 function. -/
 def Utf8DecodeSpec : Prop :=
   ∀ (b : Slice Std.U8) (j e : Std.Usize) (o : Option (alloc.vec.Vec Std.U32)),
-    frontend.scan_fast.utf8_decode b j e = ok o →
+    frontend.scan_scanner.utf8_decode b j e = ok o →
     o.map absString = String.fromUTF8? ((absBytes b).extract j.val e.val)
 
 /-- The escape decoder's outcome against con-leche's: the same string, or a
 failure whose tag is con-leche's. -/
-def UnescRel (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types.ErrTag)
+def UnescRel (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_records.ErrTag)
     (x : Except ConLeche.Frontend.ErrTag String) : Prop :=
   match o with
   | .Ok s => x = .ok (absString s)
@@ -1176,8 +1176,8 @@ def UnescRel (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types
 the start of the body, onto the empty string, is `unescapeGo` there. -/
 def UnescapeSpec : Prop :=
   ∀ (b : Slice Std.U8)
-    (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types.ErrTag),
-    frontend.scan_fast.unescape_go b 0#usize (alloc.vec.Vec.new Std.U32) = ok o →
+    (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_records.ErrTag),
+    frontend.scan_scanner.unescape_go b 0#usize (alloc.vec.Vec.new Std.U32) = ok o →
     UnescRel o (unescapeGo (absBytes b) 0 "")
 
 /-- The port's `&b[st..en]` as con-leche's `ByteArray.extract`. -/
@@ -1196,15 +1196,15 @@ theorem absPos_zero : absPos (0#usize) = (0 : USize) := by
   rw [absPos_toNat]
   simp
 
-/-- **`scan_fast::scan_string` refines `scanString`** (`Scan/Fast.lean:624-644
+/-- **`scan_scanner::scan_string` refines `scanString`** (`Scan/Fast.lean:624-644
 scanString`), under the two `Prop`s above. -/
 theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
     {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec Std.U32) × Std.Usize)
-      frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_string b i = ok o) :
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_string b i = ok o) :
     ScanSim absString o (scanString (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_string] at h
+  rw [frontend.scan_scanner.scan_string] at h
   rw [scanString]
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [show byteAt (absBytes b) (absPos i) = absByte c from (byte_at_refines hc).symm]
@@ -1214,7 +1214,7 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
     rw [ite_eq_left (show (absByte c != 34) = true by
       simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
       scalar_tac)]
-    rw [frontend.scan_fast.err] at h
+    rw [frontend.scan_scanner.err] at h
     simp only [Result.ok.injEq] at h
     rw [← h]
     exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
@@ -1234,7 +1234,7 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
         rw [absPos_toNat]
         simp only [USize.toNat_ofNat, Nat.zero_mod]
         scalar_tac)]
-      rw [frontend.scan_fast.err] at h
+      rw [frontend.scan_scanner.err] at h
       simp only [Result.ok.injEq] at h
       rw [← h]
       exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
@@ -1262,7 +1262,7 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
         | Err t =>
           obtain ⟨t', ht, hx⟩ := hqa
           rw [hx]
-          simp only [frontend.scan_fast.err, Result.ok.injEq] at h
+          simp only [frontend.scan_scanner.err, Result.ok.injEq] at h
           rw [← h]
           exact ScanSim.err (ScanErrSim.mk ht (by rfl))
         | Ok s =>
@@ -1283,7 +1283,7 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
         | none =>
           rw [← hqa]
           simp only [Option.map_none]
-          rw [frontend.scan_fast.err] at h
+          rw [frontend.scan_scanner.err] at h
           simp only [Result.ok.injEq] at h
           rw [← h]
           exact ScanSim.err (ScanErrSim.mk rfl (by rfl))
@@ -1298,7 +1298,7 @@ theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
 
 /-! ## `scan_quoted_nat`, exact (`Scan/Fast.lean:649-655`)
 
-Deviation 2 of `scan_types.rs`'s module note again: the port returns the
+Deviation 2 of `scan_records.rs`'s module note again: the port returns the
 literal's decimal **bytes** where con-leche returns `readNatAt`'s `Nat`.  The
 bridge is `Abs.lean`'s `natOfDigits`, and the content is that con-leche's
 `readNat` walking the same run folds the same digits — `ScanKit.lean`'s
@@ -1351,15 +1351,15 @@ private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
       · rw [ite_eq_right (by rw [hke']; exact hstop)]
       · rfl
 
-/-- **`scan_fast::scan_quoted_nat` refines `scanQuotedNat`**
+/-- **`scan_scanner::scan_quoted_nat` refines `scanQuotedNat`**
 (`Scan/Fast.lean:649-655 scanQuotedNat`), the port's digit bytes against
 con-leche's `Nat` through `natOfDigits`. -/
 theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize)
-      frontend.scan_types.ScanErr}
-    (h : frontend.scan_fast.scan_quoted_nat b i = ok o) :
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_quoted_nat b i = ok o) :
     ScanSim natOfDigits o (scanQuotedNat (absBytes b) (absPos i)) := by
-  rw [frontend.scan_fast.scan_quoted_nat] at h
+  rw [frontend.scan_scanner.scan_quoted_nat] at h
   rw [scanQuotedNat]
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
   rw [show byteAt (absBytes b) (absPos i) = absByte c from (byte_at_refines hc).symm]
@@ -1368,7 +1368,7 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
     rw [ite_eq_left (show (absByte c != 34) = true by
       simp only [bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
       scalar_tac)]
-    rw [frontend.scan_fast.err] at h
+    rw [frontend.scan_scanner.err] at h
     simp only [Result.ok.injEq] at h
     rw [← h]
     exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
@@ -1390,7 +1390,7 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
           (byteAt (absBytes b) (absPos e) != 34)) = true by
         simp only [Bool.or_eq_true, beq_iff_eq]
         exact Or.inl (by rw [hz]))]
-      rw [frontend.scan_fast.err] at h
+      rw [frontend.scan_scanner.err] at h
       simp only [Result.ok.injEq] at h
       rw [← h]
       exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
@@ -1404,7 +1404,7 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
           simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, absByte_eq_iff, UInt8.reduceToNat]
           refine Or.inr ?_
           scalar_tac)]
-        rw [frontend.scan_fast.err] at h
+        rw [frontend.scan_scanner.err] at h
         simp only [Result.ok.injEq] at h
         rw [← h]
         exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
@@ -1453,7 +1453,7 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
 
 /-! ## `utf8_decode_onto`, the decoder
 
-`scan_fast::utf8_decode_onto` has no con-leche counterpart: it stands for
+`scan_scanner::utf8_decode_onto` has no con-leche counterpart: it stands for
 Lean's own `String.fromUTF8?`, which `scanString` calls on an escape-free body
 and `unescapeGo` on each raw run, appended to the accumulator.  So this is the one piece of the tier that is not a
 recursion-for-recursion refinement but an agreement with a *primitive*.
@@ -1927,19 +1927,19 @@ private theorem utf8_decode_loop_spec (b : Slice Std.U8) (n : Std.Usize)
     ∀ (out : alloc.vec.Vec Std.U32) (k : Std.Usize)
       (r : Option (alloc.vec.Vec Std.U32)),
       n.val - k.val ≤ f →
-      frontend.scan_fast.utf8_decode_onto_loop b n out k = ok r →
+      frontend.scan_scanner.utf8_decode_onto_loop b n out k = ok r →
       DecClaim b n.val out k.val r := by
   induction f with
   | zero =>
     intro out k r hf h
-    rw [frontend.scan_fast.utf8_decode_onto_loop.eq_def] at h
+    rw [frontend.scan_scanner.utf8_decode_onto_loop.eq_def] at h
     rw [ite_eq_right (show ¬ (k < n) by scalar_tac)] at h
     simp only [Result.ok.injEq] at h
     rw [← h]
     exact claim_stop (show n.val ≤ k.val by scalar_tac)
   | succ f ih =>
     intro out k r hf h
-    rw [frontend.scan_fast.utf8_decode_onto_loop.eq_def] at h
+    rw [frontend.scan_scanner.utf8_decode_onto_loop.eq_def] at h
     by_cases hlt : k < n
     case neg =>
       rw [ite_eq_right hlt] at h
@@ -2336,14 +2336,14 @@ private theorem absBytes_extract_winB (b : Slice Std.U8) (j e : Nat) :
   rw [Array.toList_extract]
   simp [absBytes, win]
 
-/-- **`scan_fast::utf8_decode` is Lean's `String.fromUTF8?`** on the window
+/-- **`scan_scanner::utf8_decode` is Lean's `String.fromUTF8?`** on the window
 `[j, e)` -- the first of `scan_string_refines`' two residues, discharged. -/
 theorem utf8_decode_onto_spec {b : Slice Std.U8} {j e : Std.Usize}
     {out : alloc.vec.Vec Std.U32} {o : Option (alloc.vec.Vec Std.U32)}
-    (h : frontend.scan_fast.utf8_decode_onto b j e out = ok o) :
+    (h : frontend.scan_scanner.utf8_decode_onto b j e out = ok o) :
     o.map absString =
       (String.fromUTF8? ((absBytes b).extract j.val e.val)).map (absString out ++ ·) := by
-  rw [frontend.scan_fast.utf8_decode_onto] at h
+  rw [frontend.scan_scanner.utf8_decode_onto] at h
   obtain ⟨n, hn, h⟩ := bind_eq_ok_iff.mp h
   have hnv : n.val = min e.val b.val.length := by
     split at hn
@@ -2371,11 +2371,11 @@ theorem utf8_decode_onto_spec {b : Slice Std.U8} {j e : Std.Usize}
     rw [hwin, Option.map_some, absString_chars, hl, fromUTF8_win he, Option.map_some,
       String.ofList_append, absString_chars]
 
-/-- **`scan_fast::utf8_decode` is Lean's `String.fromUTF8?`** on the window
+/-- **`scan_scanner::utf8_decode` is Lean's `String.fromUTF8?`** on the window
 `[j, e)` — the first of `scan_string_refines`' two residues, discharged. -/
 theorem utf8_decode_spec : Utf8DecodeSpec := by
   intro b j e o h
-  rw [frontend.scan_fast.utf8_decode] at h
+  rw [frontend.scan_scanner.utf8_decode] at h
   rw [utf8_decode_onto_spec h]
   cases String.fromUTF8? ((absBytes b).extract j.val e.val) <;>
     simp [absString, alloc.vec.Vec.new]
@@ -2421,24 +2421,24 @@ private theorem absString_push {acc acc1 : alloc.vec.Vec Std.U32} {x : Std.U32}
   simp [String.ofList_append]
 
 /-- A tag the port fails with, con-leche fails with. -/
-private theorem unescRel_err {t : frontend.scan_types.ErrTag} {t' : ConLeche.Frontend.ErrTag}
+private theorem unescRel_err {t : frontend.scan_records.ErrTag} {t' : ConLeche.Frontend.ErrTag}
     {x : Except ConLeche.Frontend.ErrTag String} (ht : absErrTag t = some t')
     (hx : x = .error t') : UnescRel (.Err t) x := ⟨t', ht, hx⟩
 
 set_option maxHeartbeats 1000000 in
 -- the pair arm's nested `if`s on both sides, in one proof
-/-- **`scan_fast::unescape_go`'s loop refines `unescapeGo`**
+/-- **`scan_scanner::unescape_go`'s loop refines `unescapeGo`**
 (`Scan/Fast.lean:572-622`), at any accumulator. -/
 private theorem unescape_go_loop_refines (b : Slice Std.U8) (f : Nat) :
     ∀ (acc : alloc.vec.Vec Std.U32) (j : Std.Usize)
-      (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_types.ErrTag),
+      (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_records.ErrTag),
       b.val.length - j.val ≤ f →
-      frontend.scan_fast.unescape_go_loop b acc j = ok o →
+      frontend.scan_scanner.unescape_go_loop b acc j = ok o →
       UnescRel o (unescapeGo (absBytes b) (absPos j) (absString acc)) := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
   intro acc j o hf h
-  rw [frontend.scan_fast.unescape_go_loop.eq_def] at h
+  rw [frontend.scan_scanner.unescape_go_loop.eq_def] at h
   rw [unescapeGo]
   by_cases hlen : j < Slice.len b
   case neg =>
@@ -2620,7 +2620,7 @@ private theorem unescape_go_loop_refines (b : Slice Std.U8) (f : Nat) :
   rw [← hj12p, dite_eq_left (absPos_lt_step (by omega)), ← hv, ← absString_push hacc1]
   exact ih (b.val.length - j12.val) (by omega) acc1 j12 o (le_refl _) h
 
-/-- **`scan_fast::unescape_go` is con-leche's `unescapeGo`** from the body's
+/-- **`scan_scanner::unescape_go` is con-leche's `unescapeGo`** from the body's
 start onto the empty string — the second of `scan_string_refines`' two
 residues, discharged. -/
 theorem unescape_spec : UnescapeSpec := by
