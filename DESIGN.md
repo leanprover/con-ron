@@ -75550,8 +75550,10 @@ stack.
   the six functions.
 * **Numbers.**  `proof/ConRon` (without `Generated/`): `Scan/Total.lean` +1 120 (new), `Scan/Str.lean`
   +492/−385; Rust: `scan_scanner.rs` +187/−141 (one function for seven, two tests).  No headline statement
-  changed, no new axiom, no Lockstep/Prims edit.  Verdicts and the `Init` measurement: see the
-  landing record.
+  changed, no new axiom, no Lockstep/Prims edit.  Verdicts: `diff-e2e.sh --timeout=60` 793/793.
+  `Init`, `--verified --jobs=1`, `instructions:u`, one run (§7.x): 165 128 455 979, 57 919
+  accepted, against task #196's 165 098 365 336 for the same checker (+0.02 %; the scanner's
+  change touches one header line).
 
 Left: whole-file lifting — con-leche's parse accepting ⇒ con-ron's `parse_chunks` returns the
 corresponding state — does not fall out cheaply: `Refine2/Frontend/Top.lean`'s chunk drivers
