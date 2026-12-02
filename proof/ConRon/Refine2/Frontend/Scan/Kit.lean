@@ -2,7 +2,7 @@
 **The bounds kit, exact against con-leche** (task #87, phase 3).
 
 `crates/con-ron-core/src/frontend/scan_scanner.rs`'s byte primitives against
-`ConLeche/Frontend/Scan/Fast.lean:55-540` -- the "bounds kit", the key
+`ConLeche/Frontend/Scan/Scanner.lean:67-573` -- the "bounds kit", the key
 classifier and the scalar readers.  Everything above this file (the record
 scanners, the object loops, the line dispatcher) reads bytes only through
 these, so this is where the port's `Slice U8` + `Std.Usize` world is joined to
@@ -29,26 +29,31 @@ hypothesis, so nothing is claimed about an Aeneas `fail`/`div`.
                             r = matchLit (absBytes b) (absPos i) (absBytes lit) 0
     match_lit_litFrom   : (hnz) → match_lit b i lit = ok r →
                             r = litFrom (absBytes b) (absPos i) (lit.val.map absByte)
+    str_close_refines   : str_close b j = ok e → absPos e = strClose (absBytes b) (absPos j)
     key_end_refines     : key_end b j = ok e   → absPos e = keyEnd (absBytes b) (absPos j)
     key_at_refines      : key_at b i kl = ok k → absKey k = keyAt (absBytes b) (absPos i) (absPos kl)
     value_at_refines    : value_at b i ke = ok v → absPos v = valueAt (absBytes b) (absPos i) (absPos ke)
+    int_end_refines     : int_end b i = ok e   → absPos e = intEnd (absBytes b) (absPos i)
+    number_end_refines  : number_end b i = ok e → absPos e = numberEnd (absBytes b) (absPos i)
     num_end_refines     : num_end b i = ok e   → absPos e = numEnd (absBytes b) (absPos i)
     prog_eq             : prog ks e = ok r     → r = decide (absPos ks < absPos e)
     dup_eq              : dup seen bit = ok r  → r = ((absU32 seen &&& absU32 bit) != 0)
     newline_from_refines : newline_from b i = ok r → r = newlineFrom (absBytes b) (absPos i)
     has_escape_refines  : has_escape b j e = ok r → r = hasEscape (absBytes b) (absPos j) (absPos e)
-    str_close_refines   : str_close b j = ok e → absPos e = strClose (absBytes b) (absPos j)
     skip_digits_ge      : skip_digits b i = ok e → i.val ≤ e.val
-    num_end_run         : num_end b i = ok e → ¬ e = i → skip_digits b i = ok e
+    int_end_run         : int_end b i = ok e → ¬ e = i → skip_digits b i = ok e
+    num_end_cases       : num_end b i = ok e → ¬ e = i →
+                            `-0` (two bytes) ∨ (no minus ∧ skip_digits b i = ok e)
+    num_end_gt          : num_end b i = ok e → ¬ e = i → i.val < e.val
     readNat_eq          : `readNat` unfolded once at a port position
     readNatAt_eq_readNat : skipDigits (absBytes b) (absPos i) = absPos e → i.val ≤ e.val →
                             readNatAt (absBytes b) (absPos i) (absPos e) = readNat (absBytes b) (absPos i) 0
-    read_nat_at_refines : skip_digits b i = ok e → read_nat_at b i e = ok (.Ok n) →
+    read_nat_at_refines : num_end b i = ok e → ¬ e = i → read_nat_at b i e = ok (.Ok n) →
                             n.val = readNatAt (absBytes b) (absPos i) (absPos e)
     read_nat_at_err     : read_nat_at b i e = ok (.Err er) → ScanErrSim er x
-    slot_nat_refines    : slot_nat b ks v = ok o → ScanSim absU64 o (slotNat (absBytes b) (absPos ks) (absPos v))
-    skip_braced_refines : skip_braced b i depth = ok j →
-                            absPos j = skipBraced (absBytes b) (absPos i) (absU64 depth)
+
+(`slot_nat` is `Scan/Obj.lean`'s `natSlot_step`; the `meta` header's skippers,
+which call `scan_string`, are `Scan/Str.lean`'s `skip_value_refines`.)
 
 where `hnz : ∀ m (hm : m < lit.val.length), lit.val[m] ≠ 0#u8` -- no literal of
 the dialect holds a `0` byte, and that is exactly what makes the port's
@@ -78,7 +83,7 @@ statement each of con-leche's recursive readers, unfolded once at a port
 position, which is what every loop induction above them needs --
 
     skipWs_eq, skipDigits_eq, matchLit_eq, keyEnd_eq, hasEscape_eq,
-    strClose_eq, newlineFrom_eq, readNat_eq, readNat64_eq, skipBraced_eq
+    strClose_eq, newlineFrom_eq, readNat_eq, readNat64_eq
 
 each of the shape `f (absBytes b) (absPos i) = if i.val < b.val.length then …
 else …`, with the byte read as `absByte (pByteAt b i.val)` and the step as
@@ -87,8 +92,8 @@ else …`, with the byte read as `absByte (pByteAt b i.val)` and the step as
 ## The two definitions this file adds
 
 * **`litFrom B p cs`** -- `keyAt` does NOT call `matchLit`: it compares a key's
-  tail with the unrolled `lit1`…`lit10` chains of `Scan/Fast.lean:160-222`
-  (a `String` constant in that position is a heap object, `Fast.lean`'s own
+  tail with the unrolled `lit1`…`lit10` chains of `Scan/Scanner.lean:197-259`
+  (a `String` constant in that position is a heap object, `Scanner.lean`'s own
   note, task #264), while the port spells the same compare as one `match_lit`
   against a `[u8; N]` constant (deviation 2 of `scan_scanner.rs`'s module note).
   `litFrom` is that chain as a function of the literal's bytes, and
@@ -97,7 +102,7 @@ else …`, with the byte read as `absByte (pByteAt b i.val)` and the step as
   what turn it back into `keyAt`'s own `litN` calls.
 * **`slotNat B ks v`** -- `scan_scanner::slot_nat` is the port's factoring of the
   `numEnd`/`readNatAt`/`noProgress` chain every `Nat`-valued slot of every
-  `scan*Loop` of `Scan/Fast.lean` writes out inline (`Fast.lean:820-824` is
+  `scan*Loop` of `Scan/Scanner.lean` writes out inline (`Scanner.lean:986-991` is
   one instance).  `slotNat` is that fragment as a con-leche function, written
   to be the Lean's own chain literally, so an object loop can unfold it and
   see exactly what its `scan*Loop` twin has.
@@ -175,7 +180,7 @@ theorem byteAt_pos (b : Slice Std.U8) (p : USize) :
     rw [pByteAt, dite_eq_right (fun hc => h (pos_lt_usize.mpr hc))]
     simp [absByte]
 
-/-- **`byte_at` refines `byteAt`** (`Scan/Fast.lean:72-76`). -/
+/-- **`byte_at` refines `byteAt`** (`Scan/Scanner.lean:83-87`). -/
 theorem byte_at_refines {b : Slice Std.U8} {i : Std.Usize} {c : Std.U8}
     (h : frontend.scan_scanner.byte_at b i = ok c) :
     absByte c = byteAt (absBytes b) (absPos i) := by
@@ -186,8 +191,8 @@ theorem byte_at_refines {b : Slice Std.U8} {i : Std.Usize} {c : Std.U8}
 
 /-! ## `is_ws`, `is_digit`
 
-`scan_scanner.rs:96-98` / `101-103` against `Scan/Fast.lean:78-80` (`isWs`) and
-`Scan/Fast.lean:82` (`isDigit`).  The three comparison bridges below are what
+`scan_scanner.rs:96-98` / `101-103` against `Scan/Scanner.lean:89-91` (`isWs`) and
+`Scan/Scanner.lean:93` (`isDigit`).  The three comparison bridges below are what
 turns a `Std.U8` test into a `UInt8` one. -/
 
 @[simp] theorem absByte_eq_iff {c : Std.U8} {d : UInt8} :
@@ -217,7 +222,7 @@ turns a `Std.U8` test into a `UInt8` one. -/
   · have hne : absByte c ≠ d := fun hc => h (absByte_eq_iff.mp hc)
     simp [hne, h]
 
-/-- **`is_ws` refines `isWs`** (`Scan/Fast.lean:78-80`). -/
+/-- **`is_ws` refines `isWs`** (`Scan/Scanner.lean:89-91`). -/
 theorem is_ws_refines {c : Std.U8} {r : Bool}
     (h : frontend.scan_scanner.is_ws c = ok r) : r = isWs (absByte c) := by
   rw [frontend.scan_scanner.is_ws] at h
@@ -236,7 +241,7 @@ theorem is_ws_refines {c : Std.U8} {r : Bool}
       simp only [absByte_beq, t32, t9, t13, k32, k9, decide_false, Bool.false_or]
       exact decide_eq_decide.mpr (by constructor <;> (intro hx; scalar_tac))
 
-/-- **`is_digit` refines `isDigit`** (`Scan/Fast.lean:82`). -/
+/-- **`is_digit` refines `isDigit`** (`Scan/Scanner.lean:93`). -/
 theorem is_digit_refines {c : Std.U8} {r : Bool}
     (h : frontend.scan_scanner.is_digit c = ok r) : r = isDigit (absByte c) := by
   rw [frontend.scan_scanner.is_digit] at h
@@ -261,7 +266,7 @@ the port's side of the fence. -/
 
 /-! ## `skip_ws`, `skip_digits`
 
-`scan_scanner.rs:107-124` against `Scan/Fast.lean:84-101`.  The port's `*_loop`
+`scan_scanner.rs:107-124` against `Scan/Scanner.lean:95-112`.  The port's `*_loop`
 mirrors the Lean recursion one for one, so both are the same induction on the
 `Nat` measure `b.len() - i` (`Refine/PinsBytes.lean` is the model). -/
 
@@ -329,7 +334,7 @@ private theorem skip_ws_loop_refines {b : Slice Std.U8} (f : Nat) :
       have : i = j := by simpa using h
       rw [this]
 
-/-- **`skip_ws` refines `skipWs`** (`Scan/Fast.lean:84-91`). -/
+/-- **`skip_ws` refines `skipWs`** (`Scan/Scanner.lean:95-102`). -/
 theorem skip_ws_refines {b : Slice Std.U8} {i j : Std.Usize}
     (h : frontend.scan_scanner.skip_ws b i = ok j) :
     absPos j = skipWs (absBytes b) (absPos i) :=
@@ -375,7 +380,7 @@ private theorem skip_digits_loop_refines {b : Slice Std.U8} (f : Nat) :
       have : i = j := by simpa using h
       rw [this]
 
-/-- **`skip_digits` refines `skipDigits`** (`Scan/Fast.lean:93-101`). -/
+/-- **`skip_digits` refines `skipDigits`** (`Scan/Scanner.lean:104-112`). -/
 theorem skip_digits_refines {b : Slice Std.U8} {i j : Std.Usize}
     (h : frontend.scan_scanner.skip_digits b i = ok j) :
     absPos j = skipDigits (absBytes b) (absPos i) :=
@@ -383,7 +388,7 @@ theorem skip_digits_refines {b : Slice Std.U8} {i j : Std.Usize}
 
 /-! ## `match_lit`
 
-`scan_scanner.rs:132-142` against `Scan/Fast.lean:121-131` (`matchLit`).  The Lean
+`scan_scanner.rs:132-142` against `Scan/Scanner.lean:155-165` (`matchLit`).  The Lean
 carries an explicit literal cursor `k`; the port starts it at `0`.  The two
 sides agree *because no literal of the dialect holds a `0` byte*: con-leche's
 `matchLit` declines outright once the line has run out, and the port's
@@ -484,7 +489,7 @@ private theorem match_lit_loop_refines {b lit : Slice Std.U8} (f : Nat)
       rw [matchLit_eq, ite_eq_right (show ¬ k.val < lit.val.length by scalar_tac)]
       simpa using h.symm
 
-/-- **`match_lit` refines `matchLit`** (`Scan/Fast.lean:121-131`), for a
+/-- **`match_lit` refines `matchLit`** (`Scan/Scanner.lean:155-165`), for a
 literal with no `0` byte. -/
 theorem match_lit_refines {b lit : Slice Std.U8} {i : Std.Usize} {r : Bool}
     (hnz : ∀ (m : Nat) (hm : m < lit.val.length), lit.val[m] ≠ 0#u8)
@@ -500,8 +505,8 @@ theorem match_lit_refines {b lit : Slice Std.U8} {i : Std.Usize} {r : Bool}
 /-! ### `matchLit` as the `litN` chain
 
 `keyAt` does NOT call `matchLit`: it compares a key's tail with the unrolled
-`lit1`…`lit10` chains of `Scan/Fast.lean:160-222`, because a `String` constant
-in that position is a heap object (`Fast.lean`'s own note, task #264).  The
+`lit1`…`lit10` chains of `Scan/Scanner.lean:197-259`, because a `String` constant
+in that position is a heap object (`Scanner.lean`'s own note, task #264).  The
 port spells the same compare as one `match_lit` against a `[u8; N]` constant
 (deviation 2 of `scan_scanner.rs`'s module note).  `litFrom` is that chain as a
 function of the literal's bytes -- **an intermediate definition matching the
@@ -509,7 +514,7 @@ port's shape**, with `matchLit_eq_litFrom` the equivalence to `matchLit`; it
 is what lets the 68 key literals be compared with `keyAt`'s `litN` calls by
 `simp`. -/
 
-/-- The unrolled `litN` compare of `Scan/Fast.lean:160-222`, as a function of
+/-- The unrolled `litN` compare of `Scan/Scanner.lean:197-259`, as a function of
 the literal's bytes: `litFrom B p [c₀, …, cₙ]` is `litN B p c₀ … cₙ`. -/
 def litFrom (B : ByteArray) (p : USize) : List UInt8 → Bool
   | [] => true
@@ -575,7 +580,7 @@ theorem match_lit_litFrom {b lit : Slice Std.U8} {i : Std.Usize} {r : Bool}
 
 /-! ### `litFrom` against con-leche's `litN`
 
-`keyAt` reads a key's tail with `lit1`…`lit10` (`Scan/Fast.lean:160-222`),
+`keyAt` reads a key's tail with `lit1`…`lit10` (`Scan/Scanner.lean:197-259`),
 whose arguments are `j`, `j + 1`, …, `j + 9`; `litFrom` walks the same bytes
 one `+ 1` at a time.  The `litFrom_N` bridges below are what makes a port
 literal of `N` bytes -- whose first byte is the one `keyAt` switched on --
@@ -770,7 +775,7 @@ private theorem litFrom_11 (B : ByteArray) (q : USize) (c0 c1 c2 c3 c4 c5 c6 c7 
 
 /-! ## `str_close`
 
-`scan_scanner.rs:799-821` against `Scan/Fast.lean:502-523` (`strClose`).  The port
+`scan_scanner.rs:799-821` against `Scan/Scanner.lean:125-146` (`strClose`).  The port
 steps `j + 2` over an escape where the Lean writes `j + 1 + 1`. -/
 
 /-- The port's two-byte step over an escape, as con-leche's. -/
@@ -900,7 +905,7 @@ private theorem str_close_loop_refines {b : Slice Std.U8} (f : Nat) :
       have : 0#usize = e := by simpa using h
       rw [← this, hz]
 
-/-- **`str_close` refines `strClose`** (`Scan/Fast.lean:502-523`). -/
+/-- **`str_close` refines `strClose`** (`Scan/Scanner.lean:125-146`). -/
 theorem str_close_refines {b : Slice Std.U8} {j e : Std.Usize}
     (h : frontend.scan_scanner.str_close b j = ok e) :
     absPos e = strClose (absBytes b) (absPos j) :=
@@ -991,8 +996,8 @@ theorem key_end_refines {b : Slice Std.U8} {j e : Std.Usize}
 
 /-! ## `key_at`
 
-`scan_scanner.rs:183-704` against `Scan/Fast.lean:224-446` (`keyAt`) and its
-ten `litN` helpers (`Scan/Fast.lean:160-222`). -/
+`scan_scanner.rs:183-704` against `Scan/Scanner.lean:261-480` (`keyAt`) and its
+ten `litN` helpers (`Scan/Scanner.lean:197-259`). -/
 
 /-- One `[u8; N]` key constant of `key_at`, compared: the port's `match_lit`
 against it is `keyAt`'s own unrolled chain over the same bytes. -/
@@ -1025,8 +1030,8 @@ local macro "key_close" : tactic => `(tactic|
      simp_all [absKey, lit1, lit2, lit3, lit4, lit5, lit6, lit7, lit8, lit9, lit10])))
 
 set_option maxHeartbeats 2000000 in
-/-- **`key_at` refines `keyAt`** (`Scan/Fast.lean:224-446`, and the ten `litN`
-helpers of `Scan/Fast.lean:160-222`).  One bullet per first byte, then one per
+/-- **`key_at` refines `keyAt`** (`Scan/Scanner.lean:261-480`, and the ten `litN`
+helpers of `Scan/Scanner.lean:197-259`).  One bullet per first byte, then one per
 key length, then one per candidate literal: the port's `match_lit` against a
 `[u8; N]` constant is `litFrom` of that constant's bytes (`key_lit`), which is
 exactly the `litN` chain con-leche compares with.  The two sides order the
@@ -2100,9 +2105,9 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
 
 /-! ## `value_at`
 
-`scan_scanner.rs:711-718` against `Scan/Fast.lean:448-453` (`valueAt`). -/
+`scan_scanner.rs:711-718` against `Scan/Scanner.lean:482-487` (`valueAt`). -/
 
-/-- **`value_at` refines `valueAt`** (`Scan/Fast.lean:448-453`). -/
+/-- **`value_at` refines `valueAt`** (`Scan/Scanner.lean:482-487`). -/
 theorem value_at_refines {b : Slice Std.U8} {i ke v : Std.Usize}
     (h : frontend.scan_scanner.value_at b i ke = ok v) :
     absPos v = valueAt (absBytes b) (absPos i) (absPos ke) := by
@@ -2126,14 +2131,14 @@ theorem value_at_refines {b : Slice Std.U8} {i ke v : Std.Usize}
 
 /-! ## `int_end`, `number_end`, `num_end`
 
-`scan_scanner.rs:769-812` against `Scan/Scanner.lean:522-548` (`intEnd`,
+`scan_scanner.rs:769-812` against `Scan/Scanner.lean:517-544` (`intEnd`,
 `numberEnd`, `numEnd`): a digit run with JSON's leading-zero rule, a JSON
 number (an optional minus), and a number that denotes a natural (no minus, or
 `-0`).  The port spells `byte_at b i == 48 && e != i + 1` as two nested `if`s,
 and computes `i + 1` only inside the `48` arm -- so a run that would overflow
 the cursor there is a port failure, which claims nothing. -/
 
-/-- **`int_end` refines `intEnd`** (`Scan/Scanner.lean:522-526`). -/
+/-- **`int_end` refines `intEnd`** (`Scan/Scanner.lean:517-526`). -/
 theorem int_end_refines {b : Slice Std.U8} {i e : Std.Usize}
     (h : frontend.scan_scanner.int_end b i = ok e) :
     absPos e = intEnd (absBytes b) (absPos i) := by
@@ -2183,7 +2188,7 @@ private theorem absPos_add_two' {i j : Std.Usize} (h : i + 2#usize = ok j) :
     absPos j = absPos i + 2 := by
   rw [absPos_add_two h, uA1]
 
-/-- **`number_end` refines `numberEnd`** (`Scan/Scanner.lean:531-535`). -/
+/-- **`number_end` refines `numberEnd`** (`Scan/Scanner.lean:528-535`). -/
 theorem number_end_refines {b : Slice Std.U8} {i e : Std.Usize}
     (h : frontend.scan_scanner.number_end b i = ok e) :
     absPos e = numberEnd (absBytes b) (absPos i) := by
@@ -2211,7 +2216,7 @@ theorem number_end_refines {b : Slice Std.U8} {i e : Std.Usize}
     rw [ite_eq_right (show ¬ (absByte c == 45) = true by simp; scalar_tac)]
     exact int_end_refines h
 
-/-- **`num_end` refines `numEnd`** (`Scan/Scanner.lean:541-548`). -/
+/-- **`num_end` refines `numEnd`** (`Scan/Scanner.lean:537-544`). -/
 theorem num_end_refines {b : Slice Std.U8} {i e : Std.Usize}
     (h : frontend.scan_scanner.num_end b i = ok e) :
     absPos e = numEnd (absBytes b) (absPos i) := by
@@ -2254,7 +2259,7 @@ theorem num_end_refines {b : Slice Std.U8} {i e : Std.Usize}
 /-! ## The port's own two guards
 
 `prog` and `dup` are con-ron's factoring of the `noProgress` and
-`duplicateKey` tests every slot of every `scan*Loop` of `Scan/Fast.lean`
+`duplicateKey` tests every slot of every `scan*Loop` of `Scan/Scanner.lean`
 writes inline (`scan_scanner.rs:1440-1450`, "con-leche: none"). -/
 
 /-- A port `u32` seen-mask as con-leche's. -/
@@ -2309,7 +2314,7 @@ theorem dup_eq {seen bit : Std.U32} {r : Bool}
 
 /-! ## `newline_from`
 
-`scan_scanner.rs:4125-4134` against `Scan/Fast.lean:2639-2642` (`newlineFrom`). -/
+`scan_scanner.rs:4125-4134` against `Scan/Scanner.lean:2776-2787` (`newlineFrom`). -/
 
 theorem newlineFrom_eq (b : Slice Std.U8) (i : Std.Usize) :
     newlineFrom (absBytes b) (absPos i) =
@@ -2358,7 +2363,7 @@ private theorem newline_from_loop_refines {b : Slice Std.U8} (f : Nat) :
       rw [newlineFrom_eq, ite_eq_right (show ¬ i.val < b.val.length by scalar_tac)]
       simpa using h.symm
 
-/-- **`newline_from` refines `newlineFrom`** (`Scan/Fast.lean:2639-2642`). -/
+/-- **`newline_from` refines `newlineFrom`** (`Scan/Scanner.lean:2776-2785`). -/
 theorem newline_from_refines {b : Slice Std.U8} {i : Std.Usize} {r : Bool}
     (h : frontend.scan_scanner.newline_from b i = ok r) :
     r = newlineFrom (absBytes b) (absPos i) :=
@@ -2366,7 +2371,7 @@ theorem newline_from_refines {b : Slice Std.U8} {i : Std.Usize} {r : Bool}
 
 /-! ## `has_escape`
 
-`scan_scanner.rs:825-834` against `Scan/Fast.lean:525-534` (`hasEscape`). -/
+`scan_scanner.rs:825-834` against `Scan/Scanner.lean:556-565` (`hasEscape`). -/
 
 theorem hasEscape_eq (b : Slice Std.U8) (j e : Std.Usize) :
     hasEscape (absBytes b) (absPos j) (absPos e) =
@@ -2428,7 +2433,7 @@ private theorem has_escape_loop_refines {b : Slice Std.U8} (f : Nat) :
       rw [hasEscape_eq, ite_eq_right (show ¬ j.val < b.val.length by scalar_tac)]
       simpa using h.symm
 
-/-- **`has_escape` refines `hasEscape`** (`Scan/Fast.lean:525-534`). -/
+/-- **`has_escape` refines `hasEscape`** (`Scan/Scanner.lean:556-565`). -/
 theorem has_escape_refines {b : Slice Std.U8} {j e : Std.Usize} {r : Bool}
     (h : frontend.scan_scanner.has_escape b j e = ok r) :
     r = hasEscape (absBytes b) (absPos j) (absPos e) :=
@@ -2519,7 +2524,7 @@ theorem readNat64_eq (b : Slice Std.U8) (k e : Std.Usize) (accL : UInt64) :
     · rw [ite_eq_right (fun hc => h2 (absPos_lt.mp hc)), ite_eq_right h2]
   · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
 
-/-- **`readNat`, unfolded once at a port position** (`Scan/Fast.lean:103-112`). -/
+/-- **`readNat`, unfolded once at a port position** (`Scan/Scanner.lean:114-123`). -/
 theorem readNat_eq (b : Slice Std.U8) (k : Std.Usize) (acc : Nat) :
     readNat (absBytes b) (absPos k) acc =
       (if k.val < b.val.length then
@@ -2621,7 +2626,7 @@ private theorem skipDigits_first {b : Slice Std.U8} {i e : Std.Usize}
   obtain ⟨k1, -, hk1v⟩ := usize_add_ok (i := i) (by have := Slice.length_ineq b; omega)
   exact ⟨hk, (skipDigits_step hk hlt hk1v hrun).1⟩
 
-/-- **`readNatAt` is `readNat` on a digit run** (`Scan/Scanner.lean:550-554`):
+/-- **`readNatAt` is `readNat` on a digit run** (`Scan/Scanner.lean:546-554`):
 the two branches agree, because a run of at most 18 digits cannot leave the
 machine word, and a run is no `-0`.  This is the characterisation
 `scan_quoted_nat` needs. -/
@@ -2844,7 +2849,7 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
         rw [this]
 
 
-/-- **`read_nat_at`'s value is `readNatAt`** (`Scan/Scanner.lean:550-554`), at
+/-- **`read_nat_at`'s value is `readNatAt`** (`Scan/Scanner.lean:546-554`), at
 the end of a number `num_end` delimited.  The side condition matters:
 con-leche's `readNatAt` falls back to `readNat`, which runs to the end of the
 digit run rather than to `e`. -/

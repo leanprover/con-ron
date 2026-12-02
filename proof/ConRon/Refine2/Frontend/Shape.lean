@@ -173,7 +173,7 @@ theorem SimLR.apply {α β : Type} {A : α → β} {lst : AState} {r : α} {x : 
 
 /-! ## The parse's index tables
 
-`id_table::IdTable<T>` against `ConLeche/Frontend/Scan/Types.lean:341-344`,
+`id_table::IdTable<T>` against `ConLeche/Frontend/IdTable.lean:34-37`,
 at the three HANDLE kinds — which is the whole of the change from
 `RefineOld/Frontend/StateDR.lean`'s `IdTableRel`: the element abstraction is
 `absNIdx`/`absLIdx`/`absEIdx` where it was `absName`/`absLevel`/`absExpr`, and

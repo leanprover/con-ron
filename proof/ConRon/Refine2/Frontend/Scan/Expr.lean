@@ -3,13 +3,13 @@
 phase 3).
 
 `crates/con-ron-core/src/frontend/scan_scanner.rs:1608-2075` against
-`ConLeche/Frontend/Scan/Fast.lean:906-1325`: the five slot loops that build an
+`ConLeche/Frontend/Scan/Scanner.lean:1060-1522`: the five slot loops that build an
 `ExprRec` — `app`, the two binders, `letE`, `const` and `proj`.
 
 ## What this file gives the line scanner
 
 Agent L (`ScanLine.lean`) consumes exactly these six, one per `scan*Expr` of
-`Scan/Fast.lean`:
+`Scan/Scanner.lean`:
 
     theorem scan_app_expr_refines {b : Slice Std.U8} {i : Std.Usize} {o}
         (h : frontend.scan_scanner.scan_app_expr b i = ok o) :
@@ -41,7 +41,10 @@ the two binders a `BinderInfoRefines b` — applied to `ScanObj.kitFacts` and to
 this file's `binderInfoRefines`.
 
 `scan_binder_info_refines`, which discharges the latter, is proved here rather
-than in `ScanStr`: the binder loop is its only caller.
+than in `ScanStr`: the binder loop is its only caller.  Since con-leche task
+#641 the binder records keep their `name` and `binderInfo` and `letE` keeps its
+`name` and `nondep`, so every slot is read into the record, and a `binderInfo`
+spelled with escapes is decoded (`binder_info_of_string_refines`).
 
 **The port's one binder loop against con-leche's two.**
 `scan_binder_expr_loop(b, i, lam)` is `scanLamExprLoop` when `lam` and
@@ -198,7 +201,7 @@ private theorem prog_val {ks e : Std.Usize} {r : Bool}
 
 /-! ## `scan_app_expr`
 
-`scan_scanner.rs:1608-1673` against `Scan/Fast.lean:906-959`.  The smallest slot
+`scan_scanner.rs:1608-1673` against `Scan/Scanner.lean:1060-1113`.  The smallest slot
 loop and the template for the four below: two `Nat` slots, a two-bit `seen`,
 and `ExprRec::App` at the closing brace. -/
 
@@ -314,7 +317,7 @@ private theorem scan_app_expr_loop_aux (kf : KitFacts b) (f : Nat) :
                     exact ih (b.length - e.val) (by omega) false e seen1 _ _ o (le_refl _) h))
 
 /-- **`scan_scanner::scan_app_expr`** (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:955-959 scanAppExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1109-1113 scanAppExpr`). -/
 theorem scan_app_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_app_expr b i = ok o) :
     ScanSim absExprRec o (scanAppExpr (absBytes b) (absPos i)) := by
@@ -334,7 +337,7 @@ theorem scan_app_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
 
 /-! ## `scan_proj_expr`
 
-`scan_scanner.rs:1993-2072` against `Scan/Fast.lean:1262-1324`.  Three `Nat`
+`scan_scanner.rs:1993-2072` against `Scan/Scanner.lean:1460-1522`.  Three `Nat`
 slots and `ExprRec::Proj`; the field order differs between the record and the
 JSON object, which is exactly what the slot loop makes irrelevant. -/
 
@@ -459,7 +462,7 @@ private theorem scan_proj_expr_loop_aux (kf : KitFacts b) (f : Nat) :
                     exact ih (b.length - e.val) (by omega) false e seen1 _ _ _ o (le_refl _) h))
 
 /-- **`scan_scanner::scan_proj_expr`** (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1320-1324 scanProjExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1460-1464 scanProjExpr`). -/
 theorem scan_proj_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_proj_expr b i = ok o) :
     ScanSim absExprRec o (scanProjExpr (absBytes b) (absPos i)) := by
@@ -480,7 +483,7 @@ theorem scan_proj_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
 
 /-! ## `scan_const_expr`
 
-`scan_scanner.rs:1922-1990` against `Scan/Fast.lean:1206-1260`.  A `Nat` slot and
+`scan_scanner.rs:1922-1990` against `Scan/Scanner.lean:1396-1458`.  A `Nat` slot and
 a list slot: `us` is a `Vec<u64>` in the port and a `List Nat` in con-leche,
 and `absU64s` is what `ScanObj`'s `scan_nat_list_refines` delivers. -/
 
@@ -640,7 +643,7 @@ private theorem scan_const_expr_loop_aux (kf : KitFacts b) (f : Nat) :
                       exact ScanErrSim.mk (t := .noProgress) rfl (by simp)))
 
 /-- **`scan_scanner::scan_const_expr`** (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1256-1260 scanConstExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1396-1400 scanConstExpr`). -/
 theorem scan_const_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_const_expr b i = ok o) :
     ScanSim absExprRec o (scanConstExpr (absBytes b) (absPos i)) := by
@@ -663,7 +666,7 @@ theorem scan_const_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
 
 /-! ## `scan_let_expr`
 
-`scan_scanner.rs:1993-2101` against `Scan/Scanner.lean:1270-1344`.  Five slots;
+`scan_scanner.rs:1993-2101` against `Scan/Scanner.lean:1263-1338`.  Five slots;
 `nondep` is the format's own flag, read through `scanBool`, and optional, so
 the mask is `27`, not `31`. -/
 
@@ -842,7 +845,7 @@ private theorem scan_let_expr_loop_aux (kf : KitFacts b) (f : Nat) :
                       exact ScanErrSim.mk (t := .noProgress) rfl (by simp)))
 
 /-- **`scan_scanner::scan_let_expr`** (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1200-1204 scanLetExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1340-1344 scanLetExpr`). -/
 theorem scan_let_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_let_expr b i = ok o) :
     ScanSim absExprRec o (scanLetExpr (absBytes b) (absPos i)) := by
@@ -864,17 +867,17 @@ theorem scan_let_expr_refines_of (kf : KitFacts b) {i : Std.Usize} {o}
 /-! ## `scan_lam_expr` and `scan_forall_expr`
 
 `scan_scanner.rs:1681-1809` against **two** con-leche loops,
-`Scan/Fast.lean:961-1034 scanLamExprLoop` and `1044-1117 scanForallExprLoop`.
+`Scan/Scanner.lean:1115-1181 scanLamExprLoop` and `1044-1117 scanForallExprLoop`.
 The port has one loop with a `lam : bool` parameter because the two Lean
 bodies are the same up to the `ExprRec` constructor the closing brace builds
-(and `Scan/Naive.lean` already shares them, `binderFields`).  No intermediate
+(and con-leche's own proofs read them alike).  No intermediate
 definition is needed: the loop lemma's con-leche side is
 `if lam then scanLamExprLoop … else scanForallExprLoop …`, and
 `scan_binder_expr_loop_lam` / `scan_binder_expr_loop_forall` below are the two
 statements, one per value of `lam`. -/
 
 /-- **The one `ScanStr` leaf the binder loop takes** (a theorem, `binderInfoRefines`):
-`scan_scanner::scan_binder_info` against `Scan/Scanner.lean:711-724 scanBinderInfo`. -/
+`scan_scanner::scan_binder_info` against `Scan/Scanner.lean:709-723 scanBinderInfo`. -/
 def BinderInfoRefines (b : Slice Std.U8) : Prop :=
   ∀ (i : Std.Usize) o, frontend.scan_scanner.scan_binder_info b i = ok o →
     ScanSim absBinderInfoRec o (scanBinderInfo (absBytes b) (absPos i))
@@ -882,7 +885,7 @@ def BinderInfoRefines (b : Slice Std.U8) : Prop :=
 
 /-! ## `scan_binder_info`
 
-`scan_scanner.rs:1204-1234` against `Scan/Scanner.lean:711-724 scanBinderInfo`:
+`scan_scanner.rs:1204-1234` against `Scan/Scanner.lean:709-723 scanBinderInfo`:
 the four `binderInfo` spellings, compared in place, or decoded first when
 written with escapes (`binder_info_of_string_refines`, `Scan/Str.lean`).  This
 is `ScanStr`'s by rights; it is here because the binder loop is the only
@@ -908,7 +911,7 @@ private theorem absByte_bne (a b : Std.U8) : (absByte a != absByte b) = (a != b)
   simp only [bne, absByte_beq_u8]
 
 /-- **`scan_scanner::scan_binder_info` refines `scanBinderInfo`**
-(`Scan/Scanner.lean:711-724`).  This discharges `BinderInfoRefines`. -/
+(`Scan/Scanner.lean:709-723`).  This discharges `BinderInfoRefines`. -/
 theorem scan_binder_info_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.BinderInfoRec × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1282,7 +1285,7 @@ private theorem scan_binder_expr_loop_forall (kf : KitFacts b)
     (le_refl _) h
 
 /-- **`scan_scanner::scan_lam_expr`** (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1036-1042 scanLamExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1183-1187 scanLamExpr`). -/
 theorem scan_lam_expr_refines_of (kf : KitFacts b) (hbi : BinderInfoRefines b)
     {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_lam_expr b i = ok o) :
     ScanSim absExprRec o (scanLamExpr (absBytes b) (absPos i)) := by
@@ -1301,7 +1304,7 @@ theorem scan_lam_expr_refines_of (kf : KitFacts b) (hbi : BinderInfoRefines b)
     exact ScanErrSim.mk (t := .expectedObject) rfl (by simp)
 
 /-- **`scan_scanner::scan_forall_expr`** (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1119-1123 scanForallExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1257-1261 scanForallExpr`). -/
 theorem scan_forall_expr_refines_of (kf : KitFacts b) (hbi : BinderInfoRefines b)
     {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_forall_expr b i = ok o) :
     ScanSim absExprRec o (scanForallExpr (absBytes b) (absPos i)) := by
@@ -1325,38 +1328,38 @@ theorem scan_forall_expr_refines_of (kf : KitFacts b) (hbi : BinderInfoRefines b
 discharges `BinderInfoRefines b`, so these are the statements at the top of
 the file, with no hypothesis but the port's own `= ok`. -/
 
-/-- **`scan_scanner::scan_app_expr`** (`Scan/Fast.lean:955-959 scanAppExpr`). -/
+/-- **`scan_scanner::scan_app_expr`** (`Scan/Scanner.lean:1109-1113 scanAppExpr`). -/
 theorem scan_app_expr_refines {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_app_expr b i = ok o) :
     ScanSim absExprRec o (scanAppExpr (absBytes b) (absPos i)) :=
   scan_app_expr_refines_of (kitFacts b) h
 
-/-- **`scan_scanner::scan_lam_expr`** (`Scan/Fast.lean:1036-1042 scanLamExpr`). -/
+/-- **`scan_scanner::scan_lam_expr`** (`Scan/Scanner.lean:1183-1187 scanLamExpr`). -/
 theorem scan_lam_expr_refines {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_lam_expr b i = ok o) :
     ScanSim absExprRec o (scanLamExpr (absBytes b) (absPos i)) :=
   scan_lam_expr_refines_of (kitFacts b) (binderInfoRefines b) h
 
 /-- **`scan_scanner::scan_forall_expr`**
-(`Scan/Fast.lean:1119-1123 scanForallExpr`). -/
+(`Scan/Scanner.lean:1257-1261 scanForallExpr`). -/
 theorem scan_forall_expr_refines {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_forall_expr b i = ok o) :
     ScanSim absExprRec o (scanForallExpr (absBytes b) (absPos i)) :=
   scan_forall_expr_refines_of (kitFacts b) (binderInfoRefines b) h
 
-/-- **`scan_scanner::scan_let_expr`** (`Scan/Fast.lean:1200-1204 scanLetExpr`). -/
+/-- **`scan_scanner::scan_let_expr`** (`Scan/Scanner.lean:1340-1344 scanLetExpr`). -/
 theorem scan_let_expr_refines {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_let_expr b i = ok o) :
     ScanSim absExprRec o (scanLetExpr (absBytes b) (absPos i)) :=
   scan_let_expr_refines_of (kitFacts b) h
 
-/-- **`scan_scanner::scan_const_expr`** (`Scan/Fast.lean:1256-1260 scanConstExpr`). -/
+/-- **`scan_scanner::scan_const_expr`** (`Scan/Scanner.lean:1396-1400 scanConstExpr`). -/
 theorem scan_const_expr_refines {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_const_expr b i = ok o) :
     ScanSim absExprRec o (scanConstExpr (absBytes b) (absPos i)) :=
   scan_const_expr_refines_of (kitFacts b) h
 
-/-- **`scan_scanner::scan_proj_expr`** (`Scan/Fast.lean:1320-1324 scanProjExpr`). -/
+/-- **`scan_scanner::scan_proj_expr`** (`Scan/Scanner.lean:1460-1464 scanProjExpr`). -/
 theorem scan_proj_expr_refines {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_proj_expr b i = ok o) :
     ScanSim absExprRec o (scanProjExpr (absBytes b) (absPos i)) :=

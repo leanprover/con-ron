@@ -40,7 +40,7 @@ orientation (`newline_from b i = ok r → r = newlineFrom (absBytes b)
 
 ## How the two recognisers are lined up
 
-con-leche's `Scan/Fast.lean` writes the JSON object skeleton inline in each of
+con-leche's `Scan/Scanner.lean` writes the JSON object skeleton inline in each of
 its twenty `scan*Loop`s; the port factors it out as `scan_scanner::next_member`
 (module note, deviation 3).  `Refine/Frontend/ScanObj.lean` owns that bridge —
 `memberBody`, `MemberStep`, `nextMember_step` — and the `Nat`-valued slot,
@@ -58,12 +58,13 @@ with `scanLineLoop.eq_def`.
 
 Two `Prop`s, and nothing else: `ScanStr`'s `Utf8DecodeSpec` and
 `UnescapeSpec` — `scan_scanner::utf8_decode` and `scan_scanner::unescape_go` against
-`String.fromUTF8?` and `Scan/Fast.lean:572-622 unescapeGo` — which reach this
+`String.fromUTF8?` and `Scan/Scanner.lean:606-655 unescapeGo` — which reach this
 file through `scan_string_refines`.  Every other scanner the loops dispatch to
 is proved: `ScanKit` (`byte_at`, `skip_ws`, `key_end`, `key_at`, `value_at`,
-`skip_braced`, `newline_from`), `ScanObj` (`scan_bool`, `scan_nat_list`,
+`newline_from`), `ScanObj` (`scan_bool`, `scan_nat_list`,
 `scan_hints`, `scan_str_name`, `scan_num_name`, and the member step itself),
-`ScanStr` (`scan_string`, `scan_quoted_nat`), `ScanExpr` (the six expression
+`ScanStr` (`scan_string`, `scan_quoted_nat`, `key_of_member`, the `meta`
+header's `skip_value`), `ScanExpr` (the six expression
 records) and `ScanInd` (the three inductive lists).
 
 The two `Prop`s reach `scan_line_fwd_refines` only: `scan_line_fwd_tail`,
@@ -207,10 +208,10 @@ private theorem close_mask {seen mask : Std.U32} {ni : Std.Usize}
 
 /-! ## The line payload
 
-`scan_scanner::LinePayload` against `ConLeche/Frontend/Scan/Fast.lean:2449-2456`,
+`scan_scanner::LinePayload` against `ConLeche/Frontend/Scan/Scanner.lean:2604-2751`,
 constructor for constructor. -/
 
-/-- `LinePayload` (`Scan/Fast.lean:2449-2456`). -/
+/-- `LinePayload` (`Scan/Scanner.lean:2604-2751`). -/
 def absLinePayload : frontend.scan_scanner.LinePayload → LinePayload
   | .Absent => .absent
   | .Name r => .name (absNameRec r)
@@ -220,7 +221,7 @@ def absLinePayload : frontend.scan_scanner.LinePayload → LinePayload
   | .Header => .header
 
 /-- `scan_scanner::line_payload_is_absent` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2458-2460 LinePayload.isAbsent`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2600-2602 LinePayload.isAbsent`). -/
 theorem line_payload_is_absent_refines {p : frontend.scan_scanner.LinePayload} {r : Bool}
     (h : frontend.scan_scanner.line_payload_is_absent p = ok r) :
     r = (absLinePayload p).isAbsent := by
@@ -363,7 +364,7 @@ private theorem close_line {pl : frontend.scan_scanner.LinePayload} {idx_kind : 
 /-- `ScanObj`'s string-slot ingredient, from `ScanStr`'s `scan_string`.  The two
 `Prop`s are `ScanStr`'s own names for what is left of the tier:
 `scan_scanner::utf8_decode` and `scan_scanner::unescape_go` against `String.fromUTF8?`
-and `Scan/Fast.lean:572-622 unescapeGo`.  They are the ONLY hypotheses of this
+and `Scan/Scanner.lean:606-655 unescapeGo`.  They are the ONLY hypotheses of this
 file; everything else it dispatches to is proved in `ScanKit`, `ScanObj`,
 `ScanStr`, `ScanExpr` and `ScanInd`. -/
 theorem scanStringFacts (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
@@ -377,7 +378,7 @@ steps: peel `next_member`, send it through `nextMember_step`, close the
 `Close` arm at the `seen` mask, send the sixty-odd keys outside the record's
 alphabet to `unknownKey`, and take each slot through its scanner and the
 `prog` guard into the induction hypothesis. -/
-/-- `scanAxiomDeclLoop` (`ConLeche/Frontend/Scan/Fast.lean:1922-1988`) read as
+/-- `scanAxiomDeclLoop` (`ConLeche/Frontend/Scan/Scanner.lean:2064-2137`) read as
 `memberBody`. -/
 private theorem scanAxiomDeclLoop_body (b : ByteArray) (seen : UInt32) (isUns : Bool)
     (lps : List Nat) (nm ty : Nat) (p : USize) (w : Bool) :
@@ -2079,7 +2080,7 @@ private theorem scan_ind_decl_loop_refines {b : Slice Std.U8}
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_axiom_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1922-1995 scanAxiomDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2133-2137 scanAxiomDecl`). -/
 theorem scan_axiom_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_axiom_decl b i = ok o) :
     ScanSim absDeclRec o (scanAxiomDecl (absBytes b) (absPos i)) := by
   rw [frontend.scan_scanner.scan_axiom_decl] at h
@@ -2099,7 +2100,7 @@ theorem scan_axiom_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fron
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_def_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1997-2100 scanDefDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2236-2242 scanDefDecl`). -/
 theorem scan_def_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_def_decl b i = ok o) :
     ScanSim absDeclRec o (scanDefDecl (absBytes b) (absPos i)) := by
   rw [frontend.scan_scanner.scan_def_decl] at h
@@ -2119,7 +2120,7 @@ theorem scan_def_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : Un
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_thm_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2102-2183 scanThmDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2321-2325 scanThmDecl`). -/
 theorem scan_thm_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_thm_decl b i = ok o) :
     ScanSim absDeclRec o (scanThmDecl (absBytes b) (absPos i)) := by
   rw [frontend.scan_scanner.scan_thm_decl] at h
@@ -2139,7 +2140,7 @@ theorem scan_thm_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fronte
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_opaque_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2185-2276 scanOpaqueDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2414-2418 scanOpaqueDecl`). -/
 theorem scan_opaque_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_opaque_decl b i = ok o) :
     ScanSim absDeclRec o (scanOpaqueDecl (absBytes b) (absPos i)) := by
   rw [frontend.scan_scanner.scan_opaque_decl] at h
@@ -2159,7 +2160,7 @@ theorem scan_opaque_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fro
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_quot_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2278-2350 scanQuotDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2489-2493 scanQuotDecl`). -/
 theorem scan_quot_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_quot_decl b i = ok o) :
     ScanSim absDeclRec o (scanQuotDecl (absBytes b) (absPos i)) := by
   rw [frontend.scan_scanner.scan_quot_decl] at h
@@ -2179,7 +2180,7 @@ theorem scan_quot_decl_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : U
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_ind_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2352-2436 scanIndDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2574-2578 scanIndDecl`). -/
 theorem scan_ind_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : frontend.scan_scanner.scan_ind_decl b i = ok o) :
     ScanSim absDeclRec o (scanIndDecl (absBytes b) (absPos i)) := by
   rw [frontend.scan_scanner.scan_ind_decl] at h
@@ -2199,7 +2200,7 @@ theorem scan_ind_decl_refines {b : Slice Std.U8} {i : Std.Usize} {o} (h : fronte
     exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_line_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2464-2621 scanLineLoop`).  The dispatcher:
+`ConLeche/Frontend/Scan/Scanner.lean:2604-2751 scanLineLoop`).  The dispatcher:
 one index key, one payload key, matched at the closing brace. -/
 private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
     (hu : Utf8DecodeSpec) (hun : UnescapeSpec) (f : Nat) :
@@ -3210,7 +3211,7 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
           exact ScanSim.err (ScanErrSim.mk rfl (by simp))
 
 /-- `scan_scanner::scan_line_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2464-2621 scanLineLoop` at its initial
+`ConLeche/Frontend/Scan/Scanner.lean:2604-2751 scanLineLoop` at its initial
 state). -/
 theorem scan_line_loop_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o}
     (h : frontend.scan_scanner.scan_line_loop b i = ok o) :
@@ -3220,7 +3221,7 @@ theorem scan_line_loop_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : U
     frontend.scan_scanner.LinePayload.Absent o (le_refl _) h
 
 /-- **The capstone of the scanner tier.**  `scan_scanner::scan_line_fwd`
-(con-leche: `ConLeche/Frontend/Scan/Fast.lean:2622-2638 scanLineFwd`): for the
+(con-leche: `ConLeche/Frontend/Scan/Scanner.lean:2753-2774 scanLineFwd`): for the
 same bytes the port reads the record con-leche reads, stops where con-leche
 stops, and fails where con-leche fails. -/
 theorem scan_line_fwd_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : UnescapeSpec) {i : Std.Usize} {o}
@@ -3312,7 +3313,7 @@ that failed, so the port cannot supply that position.  `scanLineLoop`'s own
 `i + 1` at every byte step — so it is one `fun_induction` with three case
 shapes and no sub-scanner monotonicity at all. -/
 
-/-- A step inside the array does not wrap (`Scan/Fast.lean:65-71
+/-- A step inside the array does not wrap (`Scan/Scanner.lean:75-81
 usizeStep`). -/
 private theorem le_step {bb : ByteArray} {p : USize} (h : p < bb.usize) :
     p.toNat ≤ (p + 1).toNat := by
@@ -3346,7 +3347,7 @@ private theorem skipWs_ge_aux (bb : ByteArray) (f : Nat) :
       · exact le_refl _
     · exact le_refl _
 
-/-- **`skipWs` does not move the cursor backwards** (`Scan/Fast.lean:84-91`).
+/-- **`skipWs` does not move the cursor backwards** (`Scan/Scanner.lean:95-102`).
 `ScanKit` has `skip_digits_ge` for the port's digit run; this is its con-leche
 twin for whitespace, which is what `scanLineFwd` steps with. -/
 theorem skipWs_ge (bb : ByteArray) (p : USize) : p.toNat ≤ (skipWs bb p).toNat :=
@@ -3379,7 +3380,7 @@ private theorem newlineFrom_false_aux (bb : ByteArray) (f : Nat) :
       rw [byteAt, dite_eq_right (out_of_range hlt hpq)]
       simp
 
-/-- **`newlineFrom` read forwards** (`Scan/Fast.lean:2639-2646`): if there is
+/-- **`newlineFrom` read forwards** (`Scan/Scanner.lean:2776-2785`): if there is
 no newline at or after `p` then no byte at or after `p` is one — past the end
 included, where `byteAt` is `0`. -/
 theorem newlineFrom_false {bb : ByteArray} {p q : USize}
@@ -3387,7 +3388,7 @@ theorem newlineFrom_false {bb : ByteArray} {p q : USize}
   newlineFrom_false_aux bb (bb.size - p.toNat) p q (le_refl _) hn hpq
 
 /-- **`scanLineLoop` never moves the cursor backwards**
-(`Scan/Fast.lean:2464-2609`).  Its own `noProgress` guard is what gives this:
+(`Scan/Scanner.lean:2604-2787`).  Its own `noProgress` guard is what gives this:
 every jump is guarded by `i < e` and every byte step is `i + 1` inside the
 array, so the `fun_induction` has exactly three case shapes — an `err` exit, an
 `ok … (i+1)` exit, and a recursive call that is either a step or a guarded
@@ -3410,7 +3411,7 @@ theorem scanLineLoop_ge (bb : ByteArray) (p : USize) (wm : Bool) (ik : UInt8) (i
            | exact Nat.le_of_lt (USize.lt_iff_toNat_lt.mp (by assumption))
            | exact le_step (bb := bb) (by assumption))
 
-/-- **con-leche's reader with no newline ahead** (`Scan/Fast.lean:2622-2638`):
+/-- **con-leche's reader with no newline ahead** (`Scan/Scanner.lean:2753-2774`):
 with no newline at or after `p`, `scanLineFwd` either fails or answers `0` —
 the continue position that tells the driver these bytes are an incomplete tail
 to carry into the next chunk.  Every accepting exit of the reader is one past a
@@ -3498,7 +3499,7 @@ private theorem str_new : StrWF (alloc.vec.Vec.new Std.U32) := by
   simp [StrWF, alloc.vec.Vec.new]
 
 /-- `scan_scanner::scan_axiom_decl_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2008-2077 scanAxiomDeclLoop`): `DeclRec::Ax`,
+`ConLeche/Frontend/Scan/Scanner.lean:2064-2131 scanAxiomDeclLoop`): `DeclRec::Ax`,
 which has no spelling payload. -/
 private theorem scan_axiom_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {is_uns : Bool}
@@ -3563,7 +3564,7 @@ private theorem scan_axiom_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_axiom_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2079-2083 scanAxiomDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2133-2137 scanAxiomDecl`). -/
 theorem scan_axiom_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
     {d : frontend.scan_records.DeclRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_axiom_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
@@ -3576,7 +3577,7 @@ theorem scan_axiom_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_def_decl_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2085-2191 scanDefDeclLoop`): `DeclRec::Defn`,
+`ConLeche/Frontend/Scan/Scanner.lean:2139-2234 scanDefDeclLoop`): `DeclRec::Defn`,
 whose `safety` spelling is the loop's own accumulator — the one real invariant
 of the six, re-established at `"sf"` by `scan_string_wf`. -/
 private theorem scan_def_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
@@ -3643,7 +3644,7 @@ private theorem scan_def_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_def_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2193-2197 scanDefDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2236-2242 scanDefDecl`). -/
 theorem scan_def_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
     {d : frontend.scan_records.DeclRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_def_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
@@ -3656,7 +3657,7 @@ theorem scan_def_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_thm_decl_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2199-2268 scanThmDeclLoop`): `DeclRec::Thm`. -/
+`ConLeche/Frontend/Scan/Scanner.lean:2244-2319 scanThmDeclLoop`): `DeclRec::Thm`. -/
 private theorem scan_thm_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {lps : alloc.vec.Vec Std.U64}
       {nm ty vl : Std.U64} {d : frontend.scan_records.DeclRec} {j : Std.Usize},
@@ -3719,7 +3720,7 @@ private theorem scan_thm_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_thm_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2270-2274 scanThmDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2321-2325 scanThmDecl`). -/
 theorem scan_thm_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
     {d : frontend.scan_records.DeclRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_thm_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
@@ -3732,7 +3733,7 @@ theorem scan_thm_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_opaque_decl_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2276-2358 scanOpaqueDeclLoop`):
+`ConLeche/Frontend/Scan/Scanner.lean:2327-2412 scanOpaqueDeclLoop`):
 `DeclRec::Opaq`. -/
 private theorem scan_opaque_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {is_uns : Bool}
@@ -3797,7 +3798,7 @@ private theorem scan_opaque_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_opaque_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2360-2364 scanOpaqueDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2414-2418 scanOpaqueDecl`). -/
 theorem scan_opaque_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
     {d : frontend.scan_records.DeclRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_opaque_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
@@ -3810,7 +3811,7 @@ theorem scan_opaque_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_quot_decl_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2366-2435 scanQuotDeclLoop`): `DeclRec::Quot`,
+`ConLeche/Frontend/Scan/Scanner.lean:2420-2487 scanQuotDeclLoop`): `DeclRec::Quot`,
 whose `kind` spelling is the loop's accumulator — the second of the two real
 invariants, re-established at `"kind"` by `scan_string_wf`. -/
 private theorem scan_quot_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
@@ -3877,7 +3878,7 @@ private theorem scan_quot_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_quot_decl` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2437-2441 scanQuotDecl`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2489-2493 scanQuotDecl`). -/
 theorem scan_quot_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
     {d : frontend.scan_records.DeclRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_quot_decl b i = ok (.Ok (d, j))) : DeclStrWF d := by
@@ -3890,7 +3891,7 @@ theorem scan_quot_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_ind_decl_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2443-2462 scanIndDeclLoop`): `DeclRec::Ind`,
+`ConLeche/Frontend/Scan/Scanner.lean:2495-2572 scanIndDeclLoop`): `DeclRec::Ind`,
 three lists and no spelling. -/
 private theorem scan_ind_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32}
@@ -3944,7 +3945,7 @@ private theorem scan_ind_decl_loop_str_wf {b : Slice Std.U8} (f : Nat) :
                  · simp at h)
     · simp at h
 
-/-- `scan_scanner::scan_ind_decl` (con-leche: `ConLeche/Frontend/Scan/Fast.lean`
+/-- `scan_scanner::scan_ind_decl` (con-leche: `ConLeche/Frontend/Scan/Scanner.lean`
 `scanIndDecl`). -/
 theorem scan_ind_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
     {d : frontend.scan_records.DeclRec} {j : Std.Usize}
@@ -3958,7 +3959,7 @@ theorem scan_ind_decl_str_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_line_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2464-2609 scanLineLoop`): the payload the
+`ConLeche/Frontend/Scan/Scanner.lean:2604-2751 scanLineLoop`): the payload the
 loop carries is `LinePayloadStrWF`, and the six declaration keys are the only
 arms that install one that is not vacuous. -/
 private theorem scan_line_loop_str_wf {b : Slice Std.U8} (f : Nat) :
@@ -4096,7 +4097,7 @@ private theorem scan_line_loop_str_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- **The phase-1 gap, closed.**  `scan_scanner::scan_line_fwd` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2622-2638 scanLineFwd`): the two spelling
+`ConLeche/Frontend/Scan/Scanner.lean:2753-2774 scanLineFwd`): the two spelling
 payloads of the record the scanner hands the parse hold valid code points.
 This is `Refine/Frontend/IndR.lean`'s `LineRecStrWF` — the same definition —
 so `apply_line_refines`' `hr2` is discharged by `exact scan_line_fwd_str_wf
@@ -4171,7 +4172,7 @@ private def LinePayloadDigits : frontend.scan_scanner.LinePayload → Prop
   | _ => True
 
 /-- `scan_scanner::scan_app_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1001-1049 scanAppExprLoop`): `ExprRec::App`. -/
+`ConLeche/Frontend/Scan/Scanner.lean:1060-1107 scanAppExprLoop`): `ExprRec::App`. -/
 private theorem scan_app_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {arg fnx : Std.U64}
       {r : frontend.scan_records.ExprRec} {j : Std.Usize},
@@ -4218,7 +4219,7 @@ private theorem scan_app_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_app_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1051-1055 scanAppExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1109-1113 scanAppExpr`). -/
 theorem scan_app_expr_digits {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_app_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
@@ -4230,7 +4231,7 @@ theorem scan_app_expr_digits {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_binder_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1074-1174 scanBinderExprLoop`): `ExprRec::Lam`
+`ConLeche/Frontend/Scan/Scanner.lean:1257-1344 scanBinderExprLoop`): `ExprRec::Lam`
 or `ExprRec::ForallE`, behind the `lam` flag. -/
 private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32}
@@ -4321,7 +4322,7 @@ private theorem scan_binder_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_lam_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1176-1180 scanLamExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1183-1187 scanLamExpr`). -/
 theorem scan_lam_expr_digits {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_lam_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
@@ -4333,7 +4334,7 @@ theorem scan_lam_expr_digits {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_forall_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1182-1186 scanForallExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1257-1261 scanForallExpr`). -/
 theorem scan_forall_expr_digits {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_forall_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
@@ -4345,7 +4346,7 @@ theorem scan_forall_expr_digits {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_let_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1188-1281 scanLetExprLoop`): `ExprRec::LetE`. -/
+`ConLeche/Frontend/Scan/Scanner.lean:1263-1338 scanLetExprLoop`): `ExprRec::LetE`. -/
 private theorem scan_let_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd nm : Std.U64} {nd : Bool}
       {ty vl : Std.U64} {r : frontend.scan_records.ExprRec} {j : Std.Usize},
@@ -4407,7 +4408,7 @@ private theorem scan_let_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_let_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1283-1287 scanLetExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1340-1344 scanLetExpr`). -/
 theorem scan_let_expr_digits {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_let_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
@@ -4419,7 +4420,7 @@ theorem scan_let_expr_digits {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_const_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1289-1338 scanConstExprLoop`):
+`ConLeche/Frontend/Scan/Scanner.lean:1346-1394 scanConstExprLoop`):
 `ExprRec::Const`. -/
 private theorem scan_const_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {nm : Std.U64}
@@ -4483,7 +4484,7 @@ private theorem scan_const_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_const_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1340-1344 scanConstExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1396-1400 scanConstExpr`). -/
 theorem scan_const_expr_digits {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_const_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
@@ -4495,7 +4496,7 @@ theorem scan_const_expr_digits {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_proj_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1346-1404 scanProjExprLoop`):
+`ConLeche/Frontend/Scan/Scanner.lean:1402-1458 scanProjExprLoop`):
 `ExprRec::Proj`. -/
 private theorem scan_proj_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {ix st tn : Std.U64}
@@ -4543,7 +4544,7 @@ private theorem scan_proj_expr_loop_digits {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_proj_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1406-1410 scanProjExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1460-1464 scanProjExpr`). -/
 theorem scan_proj_expr_digits {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_proj_expr b i = ok (.Ok (r, j))) : ExprDigits r := by
@@ -4555,7 +4556,7 @@ theorem scan_proj_expr_digits {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_line_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2464-2609 scanLineLoop`), for the digits:
+`ConLeche/Frontend/Scan/Scanner.lean:2604-2751 scanLineLoop`), for the digits:
 `"natVal"` is the one key whose payload owes a run, and `ScanStr`'s
 `scan_quoted_nat_digits` is what pays it. -/
 private theorem scan_line_loop_digits {b : Slice Std.U8} (f : Nat) :
@@ -4694,7 +4695,7 @@ private theorem scan_line_loop_digits {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- **The `natVal` digits at the line** (`scan_scanner::scan_line_fwd`, con-leche
-`ConLeche/Frontend/Scan/Fast.lean:2622-2638 scanLineFwd`): the digits of a
+`ConLeche/Frontend/Scan/Scanner.lean:2753-2774 scanLineFwd`): the digits of a
 `natVal` record the scanner hands the parse are a non-empty run of decimal
 bytes.  With `StateDR.lean`'s `natValSpec_of_digits` this is `IndR.lean`'s
 `LineNatValSpec` — `apply_line_refines`' third scanner obligation. -/

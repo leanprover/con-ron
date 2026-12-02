@@ -3,7 +3,7 @@
 phase 3).
 
 `crates/con-ron-core/src/frontend/scan_scanner.rs:2075-3014` against
-`ConLeche/Frontend/Scan/Fast.lean:1326-1921` -- the four slot loops and four
+`ConLeche/Frontend/Scan/Scanner.lean:1524-2062` -- the four slot loops and four
 list loops that read an inductive block's `types`, `ctors` and `recs`, and the
 recursor rules inside a `recs` member.
 
@@ -114,7 +114,7 @@ theorem absByte_beq_lit {c d : Std.U8} {n : UInt8} (hd : d.val = n.toNat) :
   · intro hc; rw [hd, ← absByte_toNat c, hc]
   · intro hc; apply UInt8.toNat_inj.mp; rw [absByte_toNat, hc, hd]
 
-/-- `scan_scanner::is_ws` is con-leche's `isWs` (`Scan/Fast.lean:78-80`). -/
+/-- `scan_scanner::is_ws` is con-leche's `isWs` (`Scan/Scanner.lean:89-91`). -/
 theorem is_ws_abs {c : Std.U8} {r : Bool}
     (h : frontend.scan_scanner.is_ws c = ok r) : r = isWs (absByte c) := by
   rw [frontend.scan_scanner.is_ws] at h
@@ -170,7 +170,7 @@ theorem map_reverse_isEmpty {α β : Type} (l : List α) (g : α → β) :
     ((l.map g).reverse).isEmpty = decide (l = []) := by
   cases l <;> simp
 
-/-- `scan_scanner::byte_at` is con-leche's `byteAt` (`Scan/Fast.lean:74-76`). -/
+/-- `scan_scanner::byte_at` is con-leche's `byteAt` (`Scan/Scanner.lean:83-87`). -/
 theorem byte_at_abs {b : Slice Std.U8} {i : Std.Usize} {c : Std.U8}
     (h : frontend.scan_scanner.byte_at b i = ok c) :
     byteAt (absBytes b) (absPos i) = absByte c := by
@@ -243,17 +243,17 @@ open ScanInd
 /-! ## What this file calls into
 
 Nothing here is a hypothesis.  The slot loops stand on `ScanObj`'s
-`kitFacts b : KitFacts b` (`keyEnd`, `valueAt`, `keyAt`, which `ScanKit`
-proves), on `natSlot_step` for a `Nat`-valued slot, and on
+`kitFacts b : KitFacts b` (`keyEnd`, `valueAt`, `keyOfMember`, which `ScanKit`
+and `ScanStr` prove), on `natSlot_step` for a `Nat`-valued slot, and on
 `scan_bool_refines` / `scan_nat_list_refines` for the two value scanners an
 inductive-block slot reads; the `"rules"` slot calls this file's own
 `scan_rules_refines`. -/
 
 /-! ## The recursor rules
 
-`scan_scanner.rs:2075-2221` against `Scan/Fast.lean:1326-1422`. -/
+`scan_scanner.rs:2075-2221` against `Scan/Scanner.lean:1524-1562`. -/
 
-/-- `scanRuleListLoop` (`Scan/Fast.lean:1390-1416`), unfolded once at a port
+/-- `scanRuleListLoop` (`Scan/Scanner.lean:1564-1697`), unfolded once at a port
 position. -/
 private theorem scanRuleListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     (acc : List RuleRec) (wi : Bool) :
@@ -283,7 +283,7 @@ private theorem scanRuleListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     rfl
   · rw [dite_eq_right (fun hc => hi (absPos_lt_usize.mp hc)), ite_eq_right hi, absPos_toNat]
 
-/-- con-leche's `scanRuleLoop` (`Scan/Fast.lean:1326-1382`) is `ScanObj`'s
+/-- con-leche's `scanRuleLoop` (`Scan/Scanner.lean:1524-1556`) is `ScanObj`'s
 `memberBody` at its own closing arm and key dispatch. -/
 private theorem scanRuleLoop_body (B : ByteArray) (S : UInt32) (ct nf rhs : Nat) :
     ∀ (p : USize) (w : Bool),
@@ -311,7 +311,7 @@ private theorem scanRuleLoop_body (B : ByteArray) (S : UInt32) (ct nf rhs : Nat)
   rfl
 
 /-- `scan_scanner::scan_rule_loop`'s loop refines `scanRuleLoop`
-(`Scan/Fast.lean:1326-1382`).  Three `slot_nat` slots and fifty-odd keys that
+(`Scan/Scanner.lean:1524-1556`).  Three `slot_nat` slots and fifty-odd keys that
 are not this record's, every one of them `unknownKey`. -/
 private theorem scan_rule_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (ct nf rhs : Std.U64)
@@ -421,7 +421,7 @@ private theorem scan_rule_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
                  exact ih (b.val.length - e.val) (by omega) false e seen1 _ _ _ o
                    (le_refl _) h)
 
-/-- `scan_scanner::scan_rule` refines `scanRule` (`Scan/Fast.lean:1384-1388`). -/
+/-- `scan_scanner::scan_rule` refines `scanRule` (`Scan/Scanner.lean:1558-1562`). -/
 theorem scan_rule_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.RuleRec × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -443,7 +443,7 @@ theorem scan_rule_refines {b : Slice Std.U8} {i : Std.Usize}
     exact scanSim_err rfl (by rw [absPos_toNat])
 
 /-- `scan_scanner::scan_rule_list_loop`'s loop refines `scanRuleListLoop`
-(`Scan/Fast.lean:1390-1416`).  The port pushes onto a `Vec` where con-leche
+(`Scan/Scanner.lean:1564-1697`).  The port pushes onto a `Vec` where con-leche
 conses onto a `List` and reverses at the close, so the invariant carries
 `(absRuleRecs acc).reverse`. -/
 private theorem scan_rule_list_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
@@ -585,7 +585,7 @@ private theorem scan_rule_list_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
               exact scanSim_err rfl rfl
 
 /-- `scan_scanner::scan_rule_list_loop` refines `scanRuleListLoop` entered past
-the `[` (`Scan/Fast.lean:1390-1416`). -/
+the `[` (`Scan/Scanner.lean:1564-1697`). -/
 theorem scan_rule_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.RuleRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -596,7 +596,7 @@ theorem scan_rule_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     (alloc.vec.Vec.new frontend.scan_records.RuleRec) true o (le_refl _) h
   simpa [absRuleRecs, alloc.vec.Vec.new] using this
 
-/-- `scan_scanner::scan_rules` refines `scanRules` (`Scan/Fast.lean:1418-1422`). -/
+/-- `scan_scanner::scan_rules` refines `scanRules` (`Scan/Scanner.lean:1564-1697`). -/
 theorem scan_rules_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.RuleRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -618,9 +618,9 @@ theorem scan_rules_refines {b : Slice Std.U8} {i : Std.Usize}
 
 /-! ## An inductive block's recursors
 
-`scan_scanner.rs:2224-2500` against `Scan/Fast.lean:1424-1596`. -/
+`scan_scanner.rs:2224-2500` against `Scan/Scanner.lean:1564-1737`. -/
 
-/-- `scanIndRecListLoop` (`Scan/Fast.lean:1564-1590`), unfolded once at a port
+/-- `scanIndRecListLoop` (`Scan/Scanner.lean:1739-1873`), unfolded once at a port
 position. -/
 private theorem scanIndRecListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     (acc : List IndRecRec) (wi : Bool) :
@@ -650,7 +650,7 @@ private theorem scanIndRecListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     rfl
   · rw [dite_eq_right (fun hc => hi (absPos_lt_usize.mp hc)), ite_eq_right hi, absPos_toNat]
 
-/-- con-leche's `scanIndRecLoop` (`Scan/Fast.lean:1424-1556`) is `ScanObj`'s
+/-- con-leche's `scanIndRecLoop` (`Scan/Scanner.lean:1564-1731`) is `ScanObj`'s
 `memberBody` at its own closing arm and key dispatch. -/
 private theorem scanIndRecLoop_body (B : ByteArray) (S : UInt32) (isUns kf : Bool)
     (lps : List Nat) (nm nIdx nMin nMot nP : Nat) (rules : List RuleRec) (ty : Nat) (al : List Nat) :
@@ -735,7 +735,7 @@ private theorem scanIndRecLoop_body (B : ByteArray) (S : UInt32) (isUns kf : Boo
   rfl
 
 /-- `scan_scanner::scan_ind_rec_loop`'s loop refines `scanIndRecLoop`
-(`Scan/Fast.lean:1424-1556`). -/
+(`Scan/Scanner.lean:1564-1731`). -/
 private theorem scan_ind_rec_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (is_uns kf : Bool)
       (lps : alloc.vec.Vec Std.U64) (nm n_idx n_min n_mot n_p : Std.U64)
@@ -962,7 +962,7 @@ private theorem scan_ind_rec_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
                    rw [← h]
                    exact scanSim_err rfl (by rw [absPos_toNat]))
 
-/-- `scan_scanner::scan_ind_rec` refines `scanIndRec` (`Scan/Fast.lean:1558-1562`). -/
+/-- `scan_scanner::scan_ind_rec` refines `scanIndRec` (`Scan/Scanner.lean:1733-1737`). -/
 theorem scan_ind_rec_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.IndRecRec × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -986,7 +986,7 @@ theorem scan_ind_rec_refines {b : Slice Std.U8} {i : Std.Usize}
     exact scanSim_err rfl (by rw [absPos_toNat])
 
 /-- `scan_scanner::scan_ind_rec_list_loop`'s loop refines `scanIndRecListLoop`
-(`Scan/Fast.lean:1564-1590`).  The port pushes onto a `Vec` where con-leche
+(`Scan/Scanner.lean:1739-1873`).  The port pushes onto a `Vec` where con-leche
 conses onto a `List` and reverses at the close, so the invariant carries
 `(absIndRecRecs acc).reverse`. -/
 private theorem scan_ind_rec_list_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
@@ -1128,7 +1128,7 @@ private theorem scan_ind_rec_list_loop_loop_refines {b : Slice Std.U8} (f : Nat)
               exact scanSim_err rfl rfl
 
 /-- `scan_scanner::scan_ind_rec_list_loop` refines `scanIndRecListLoop` entered past
-the `[` (`Scan/Fast.lean:1564-1590`). -/
+the `[` (`Scan/Scanner.lean:1739-1873`). -/
 theorem scan_ind_rec_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.IndRecRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1139,7 +1139,7 @@ theorem scan_ind_rec_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     (alloc.vec.Vec.new frontend.scan_records.IndRecRec) true o (le_refl _) h
   simpa [absIndRecRecs, alloc.vec.Vec.new] using this
 
-/-- `scan_scanner::scan_ind_recs` refines `scanIndRecs` (`Scan/Fast.lean:1592-1596`). -/
+/-- `scan_scanner::scan_ind_recs` refines `scanIndRecs` (`Scan/Scanner.lean:1739-1873`). -/
 theorem scan_ind_recs_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.IndRecRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1161,9 +1161,9 @@ theorem scan_ind_recs_refines {b : Slice Std.U8} {i : Std.Usize}
 
 /-! ## An inductive block's types
 
-`scan_scanner.rs:2503-2782` against `Scan/Fast.lean:1598-1771`. -/
+`scan_scanner.rs:2503-2782` against `Scan/Scanner.lean:1739-1913`. -/
 
-/-- `scanIndTypeListLoop` (`Scan/Fast.lean:1739-1765`), unfolded once at a port
+/-- `scanIndTypeListLoop` (`Scan/Scanner.lean:1915-2020`), unfolded once at a port
 position. -/
 private theorem scanIndTypeListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     (acc : List IndTypeRec) (wi : Bool) :
@@ -1193,7 +1193,7 @@ private theorem scanIndTypeListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     rfl
   · rw [dite_eq_right (fun hc => hi (absPos_lt_usize.mp hc)), ite_eq_right hi, absPos_toNat]
 
-/-- con-leche's `scanIndTypeLoop` (`Scan/Fast.lean:1598-1731`) is `ScanObj`'s
+/-- con-leche's `scanIndTypeLoop` (`Scan/Scanner.lean:1739-1907`) is `ScanObj`'s
 `memberBody` at its own closing arm and key dispatch. -/
 private theorem scanIndTypeLoop_body (B : ByteArray) (S : UInt32) (ctors : List Nat)
     (isRec isRefl isUns : Bool) (lps : List Nat) (nm nIdx nNest nP ty : Nat) (al : List Nat) :
@@ -1283,7 +1283,7 @@ private theorem scanIndTypeLoop_body (B : ByteArray) (S : UInt32) (ctors : List 
   rfl
 
 /-- `scan_scanner::scan_ind_type_loop`'s loop refines `scanIndTypeLoop`
-(`Scan/Fast.lean:1598-1731`). -/
+(`Scan/Scanner.lean:1739-1907`). -/
 private theorem scan_ind_type_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (ctors : alloc.vec.Vec Std.U64)
       (is_rec is_refl is_uns : Bool) (lps : alloc.vec.Vec Std.U64)
@@ -1472,7 +1472,7 @@ private theorem scan_ind_type_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
                    rw [← h]
                    exact scanSim_err rfl (by rw [absPos_toNat]))
 
-/-- `scan_scanner::scan_ind_type` refines `scanIndType` (`Scan/Fast.lean:1733-1737`). -/
+/-- `scan_scanner::scan_ind_type` refines `scanIndType` (`Scan/Scanner.lean:1909-1913`). -/
 theorem scan_ind_type_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.IndTypeRec × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1495,7 +1495,7 @@ theorem scan_ind_type_refines {b : Slice Std.U8} {i : Std.Usize}
     exact scanSim_err rfl (by rw [absPos_toNat])
 
 /-- `scan_scanner::scan_ind_type_list_loop`'s loop refines `scanIndTypeListLoop`
-(`Scan/Fast.lean:1739-1765`).  The port pushes onto a `Vec` where con-leche
+(`Scan/Scanner.lean:1915-2020`).  The port pushes onto a `Vec` where con-leche
 conses onto a `List` and reverses at the close, so the invariant carries
 `(absIndTypeRecs acc).reverse`. -/
 private theorem scan_ind_type_list_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
@@ -1637,7 +1637,7 @@ private theorem scan_ind_type_list_loop_loop_refines {b : Slice Std.U8} (f : Nat
               exact scanSim_err rfl rfl
 
 /-- `scan_scanner::scan_ind_type_list_loop` refines `scanIndTypeListLoop` entered past
-the `[` (`Scan/Fast.lean:1739-1765`). -/
+the `[` (`Scan/Scanner.lean:1915-2020`). -/
 theorem scan_ind_type_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.IndTypeRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1648,7 +1648,7 @@ theorem scan_ind_type_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     (alloc.vec.Vec.new frontend.scan_records.IndTypeRec) true o (le_refl _) h
   simpa [absIndTypeRecs, alloc.vec.Vec.new] using this
 
-/-- `scan_scanner::scan_ind_types` refines `scanIndTypes` (`Scan/Fast.lean:1767-1771`). -/
+/-- `scan_scanner::scan_ind_types` refines `scanIndTypes` (`Scan/Scanner.lean:1915-2020`). -/
 theorem scan_ind_types_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.IndTypeRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1670,9 +1670,9 @@ theorem scan_ind_types_refines {b : Slice Std.U8} {i : Std.Usize}
 
 /-! ## An inductive block's constructors
 
-`scan_scanner.rs:2785-3011` against `Scan/Fast.lean:1773-1920`. -/
+`scan_scanner.rs:2785-3011` against `Scan/Scanner.lean:1915-2062`. -/
 
-/-- `scanIndCtorListLoop` (`Scan/Fast.lean:1888-1914`), unfolded once at a port
+/-- `scanIndCtorListLoop` (`Scan/Scanner.lean:2064-2131`), unfolded once at a port
 position. -/
 private theorem scanIndCtorListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     (acc : List IndCtorRec) (wi : Bool) :
@@ -1702,7 +1702,7 @@ private theorem scanIndCtorListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     rfl
   · rw [dite_eq_right (fun hc => hi (absPos_lt_usize.mp hc)), ite_eq_right hi, absPos_toNat]
 
-/-- con-leche's `scanIndCtorLoop` (`Scan/Fast.lean:1773-1878`) is `ScanObj`'s
+/-- con-leche's `scanIndCtorLoop` (`Scan/Scanner.lean:1915-2056`) is `ScanObj`'s
 `memberBody` at its own closing arm and key dispatch.  `cidx` and `induct` are
 the dialect's optional redundant fields, so their slots install a `some`. -/
 private theorem scanIndCtorLoop_body (B : ByteArray) (S : UInt32) (isUns : Bool)
@@ -1762,7 +1762,7 @@ private theorem scanIndCtorLoop_body (B : ByteArray) (S : UInt32) (isUns : Bool)
   rfl
 
 /-- `scan_scanner::scan_ind_ctor_loop`'s loop refines `scanIndCtorLoop`
-(`Scan/Fast.lean:1773-1878`). -/
+(`Scan/Scanner.lean:1915-2056`). -/
 private theorem scan_ind_ctor_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (is_uns : Bool)
       (lps : alloc.vec.Vec Std.U64) (nm n_f n_p ty : Std.U64) (ci ind : Option Std.U64)
@@ -1948,7 +1948,7 @@ private theorem scan_ind_ctor_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
                    rw [← h]
                    exact scanSim_err rfl (by rw [absPos_toNat]))
 
-/-- `scan_scanner::scan_ind_ctor` refines `scanIndCtor` (`Scan/Fast.lean:1880-1886`). -/
+/-- `scan_scanner::scan_ind_ctor` refines `scanIndCtor` (`Scan/Scanner.lean:2058-2062`). -/
 theorem scan_ind_ctor_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.IndCtorRec × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -1970,7 +1970,7 @@ theorem scan_ind_ctor_refines {b : Slice Std.U8} {i : Std.Usize}
     exact scanSim_err rfl (by rw [absPos_toNat])
 
 /-- `scan_scanner::scan_ind_ctor_list_loop`'s loop refines `scanIndCtorListLoop`
-(`Scan/Fast.lean:1888-1914`).  The port pushes onto a `Vec` where con-leche
+(`Scan/Scanner.lean:2064-2131`).  The port pushes onto a `Vec` where con-leche
 conses onto a `List` and reverses at the close, so the invariant carries
 `(absIndCtorRecs acc).reverse`. -/
 private theorem scan_ind_ctor_list_loop_loop_refines {b : Slice Std.U8} (f : Nat) :
@@ -2112,7 +2112,7 @@ private theorem scan_ind_ctor_list_loop_loop_refines {b : Slice Std.U8} (f : Nat
               exact scanSim_err rfl rfl
 
 /-- `scan_scanner::scan_ind_ctor_list_loop` refines `scanIndCtorListLoop` entered past
-the `[` (`Scan/Fast.lean:1888-1914`). -/
+the `[` (`Scan/Scanner.lean:2064-2131`). -/
 theorem scan_ind_ctor_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.IndCtorRec) × Std.Usize)
       frontend.scan_records.ScanErr}
@@ -2123,7 +2123,7 @@ theorem scan_ind_ctor_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     (alloc.vec.Vec.new frontend.scan_records.IndCtorRec) true o (le_refl _) h
   simpa [absIndCtorRecs, alloc.vec.Vec.new] using this
 
-/-- `scan_scanner::scan_ind_ctors` refines `scanIndCtors` (`Scan/Fast.lean:1916-1920`). -/
+/-- `scan_scanner::scan_ind_ctors` refines `scanIndCtors` (`Scan/Scanner.lean:2064-2131`). -/
 theorem scan_ind_ctors_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec frontend.scan_records.IndCtorRec) × Std.Usize)
       frontend.scan_records.ScanErr}

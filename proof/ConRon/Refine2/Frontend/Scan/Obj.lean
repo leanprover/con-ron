@@ -3,7 +3,7 @@
 phase 3).
 
 `crates/con-ron-core/src/frontend/scan_scanner.rs:1169-1608` against
-`ConLeche/Frontend/Scan/Fast.lean:666-905`: the index-list loop, the
+`ConLeche/Frontend/Scan/Scanner.lean:739-1058`: the index-list loop, the
 variant-valued field `hints` (the `pw` field went with the binder datum, task
 #119), and the first two **slot loops** —
 the two name-table records.
@@ -44,7 +44,7 @@ through `scanNatList`; `scan_str_name_loop_refines` and
 `scan_num_name_loop_refines` likewise.
 
 `ScanStringFacts b` is the one ingredient still outstanding:
-`scan_scanner::scan_string` against `Scan/Fast.lean:617-638 scanString`, which
+`scan_scanner::scan_string` against `Scan/Scanner.lean:657-677 scanString`, which
 `Refine/Frontend/ScanStr.lean` does not have yet.  It is a named hypothesis in
 the `Refine/IndSpec.lean` style, not a `sorry`.
 
@@ -61,7 +61,7 @@ the `Refine/IndSpec.lean` style, not a `sorry`.
   over JSON members.  con-leche writes the member step out inline in each of
   its twenty `scan*Loop`s; the port factors it once as
   `scan_scanner::next_member` (`scan_records.rs`'s module note, deviation 3, the
-  way `Scan/Naive.lean`'s `naiveObjLoop` factors it).  The bridge is
+  as con-leche's own skeleton reads it).  The bridge is
   `objStep` — con-leche's inlined skeleton read back with its three
   continuations abstracted — and `next_member_sim`, which runs the port's
   factored copy against it once and for all.  A loop then owes only its own
@@ -170,7 +170,7 @@ private theorem uget_val (b : Slice Std.U8) (i : Std.Usize)
 
 /-- **con-leche's inlined member skeleton**, with the record-specific closing
 arm `CL` and key dispatch `DI` abstracted.  Every `scan*Loop` of
-`Scan/Fast.lean` is `memberBody` at its own `CL` and `DI`; the port calls
+`Scan/Scanner.lean` is `memberBody` at its own `CL` and `DI`; the port calls
 `scan_scanner::next_member` in its place. -/
 def memberBody {α : Type} (b : ByteArray)
     (L : USize → Bool → ScanRes α) (CL : USize → Bool → ScanRes α)
@@ -208,14 +208,14 @@ def MemberStep {α : Type} (L CL : USize → Bool → ScanRes α)
 `ScanKit` owes.  Bundling them keeps every consumer one `KitFacts b` away from
 being hypothesis-free. -/
 structure KitFacts (b : Slice Std.U8) : Prop where
-  /-- `scan_scanner::key_end` against `Scan/Fast.lean:133-146 keyEnd`. -/
+  /-- `scan_scanner::key_end` against `Scan/Scanner.lean:167-183 keyEnd`. -/
   key_end : ∀ (j ke : Std.Usize),
     frontend.scan_scanner.key_end b j = ok ke → keyEnd (absBytes b) (absPos j) = absPos ke
-  /-- `scan_scanner::value_at` against `Scan/Fast.lean:448-453 valueAt`. -/
+  /-- `scan_scanner::value_at` against `Scan/Scanner.lean:482-487 valueAt`. -/
   value_at : ∀ (i ke v : Std.Usize),
     frontend.scan_scanner.value_at b i ke = ok v →
       valueAt (absBytes b) (absPos i) (absPos ke) = absPos v
-  /-- `scan_scanner::key_of_member` against `Scan/Scanner.lean:729-735
+  /-- `scan_scanner::key_of_member` against `Scan/Scanner.lean:725-735
   keyOfMember`. -/
   key_of_member : ∀ (i ke : Std.Usize) (k : frontend.scan_records.Key),
     frontend.scan_scanner.key_of_member b i ke = ok k →
@@ -234,7 +234,7 @@ variable {b : Slice Std.U8}
 
 /-- **The one induction every slot loop of the tier runs.**
 `scan_scanner::next_member` (`scan_scanner.rs:1374-1435`) against the
-whitespace/comma/key skeleton every `scan*Loop` of `Scan/Fast.lean` writes out
+whitespace/comma/key skeleton every `scan*Loop` of `Scan/Scanner.lean` writes out
 inline.  The measure is phase 1's, `b.len() - i`. -/
 theorem nextMember_step {α : Type} (kf : KitFacts b) {L CL : USize → Bool → ScanRes α}
     {DI : Key → USize → USize → ScanRes α}
@@ -446,9 +446,9 @@ theorem absPos_add {i c j : Std.Usize} (h : i + c = ok j) :
 
 /-! ## `scan_bool`
 
-`scan_scanner.rs:723-733` against `Scan/Fast.lean:466-469 scanBool`. -/
+`scan_scanner.rs:723-733` against `Scan/Scanner.lean:497-501 scanBool`. -/
 
-/-- **`scan_bool` refines `scanBool`** (`Scan/Fast.lean:466-469`). -/
+/-- **`scan_bool` refines `scanBool`** (`Scan/Scanner.lean:503-515`). -/
 theorem scan_bool_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (Bool × Std.Usize) frontend.scan_records.ScanErr}
     (h : frontend.scan_scanner.scan_bool b i = ok o) :
@@ -493,7 +493,7 @@ theorem scan_bool_refines {b : Slice Std.U8} {i : Std.Usize}
 
 /-! ## The index list
 
-`scan_scanner.rs:1169-1221` against `Scan/Fast.lean:674-702` (`scanNatListLoop`,
+`scan_scanner.rs:1169-1221` against `Scan/Scanner.lean:739-771` (`scanNatListLoop`,
 `scanNatList`).  **This is the tier's list-loop template.**  The port pushes
 onto a `Vec` where con-leche conses onto a `List` and reverses at the close, so
 the invariant is `(absU64s acc).reverse` — the port's accumulator, abstracted
@@ -531,7 +531,7 @@ private theorem scanNatListLoop_eq (b : Slice Std.U8) (i : Std.Usize)
     simp only [absPos_toNat]
 
 /-- The loop of `scan_scanner::scan_nat_list_loop` (con-leche:
-`Scan/Fast.lean:674-698 scanNatListLoop`). -/
+`Scan/Scanner.lean:739-767 scanNatListLoop`). -/
 private theorem scan_nat_list_loop_aux {b : Slice Std.U8} (f : Nat) :
     ∀ (i : Std.Usize) (acc : alloc.vec.Vec Std.U64) (w : Bool)
       (o : core.result.Result (alloc.vec.Vec Std.U64 × Std.Usize)
@@ -721,7 +721,7 @@ private theorem scan_nat_list_loop_aux {b : Slice Std.U8} (f : Nat) :
       exact ScanErrSim.mk (t := .expectedList) rfl (by simp)
 
 /-- **`scan_nat_list_loop` refines `scanNatListLoop`** at the empty
-accumulator (`Scan/Fast.lean:674-698`).  Every list-valued slot
+accumulator (`Scan/Scanner.lean:739-771`).  Every list-valued slot
 of the tier enters here, past the `[`. -/
 theorem scan_nat_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (alloc.vec.Vec Std.U64 × Std.Usize)
@@ -732,7 +732,7 @@ theorem scan_nat_list_loop_refines {b : Slice Std.U8} {i : Std.Usize}
     (alloc.vec.Vec.new Std.U64) true o (le_refl _) h
   simpa [absU64s, alloc.vec.Vec.new] using hr
 
-/-- **`scan_nat_list` refines `scanNatList`** (`Scan/Fast.lean:700-702`). -/
+/-- **`scan_nat_list` refines `scanNatList`** (`Scan/Scanner.lean:769-771`). -/
 theorem scan_nat_list_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result (alloc.vec.Vec Std.U64 × Std.Usize)
            frontend.scan_records.ScanErr}
@@ -869,19 +869,19 @@ theorem slot_nat_prog {b : Slice Std.U8} {ks v e : Std.Usize} {x : Std.U64}
 
 /-! ## The name-table records
 
-`scan_scanner.rs:1469-1605` against `Scan/Fast.lean:795-904`.  **These are the
+`scan_scanner.rs:1469-1605` against `Scan/Scanner.lean:949-1058`.  **These are the
 tier's slot-loop template.**  Each is `memberBody` (above) at its own closing
 arm and key dispatch; `nextMember_step` runs the port's factored
 `scan_scanner::next_member` against the skeleton, and the arms are the only work
 left. -/
 
-/-- con-leche's `scanNumNameLoop` closing arm (`Scan/Fast.lean:855-859`). -/
+/-- con-leche's `scanNumNameLoop` closing arm (`Scan/Scanner.lean:1005-1052`). -/
 def numNameClose (pre n : Nat) (seen : UInt32) (p : USize) (w : Bool) : ScanRes NameRec :=
   if w && seen != 0 then .err ⟨p.toNat, .expectedKey⟩
   else if (seen &&& 3) != 3 then .err ⟨p.toNat, .missingKey⟩
   else .ok (.num pre n) (p + 1)
 
-/-- con-leche's `scanNumNameLoop` key dispatch (`Scan/Fast.lean:869-895`). -/
+/-- con-leche's `scanNumNameLoop` key dispatch (`Scan/Scanner.lean:1005-1058`). -/
 def numNameKey (b : ByteArray) (seen : UInt32) (n pre : Nat)
     (k : Key) (ks v : USize) : ScanRes NameRec :=
   match k with
@@ -903,7 +903,7 @@ theorem numNameLoop_body (b : ByteArray) (seen : UInt32) (n pre : Nat)
   rfl
 
 /-- The loop of `scan_scanner::scan_num_name_loop` (con-leche:
-`Scan/Fast.lean:851-898 scanNumNameLoop`), by the loop's `fixpoint_induct`: no
+`Scan/Scanner.lean:1005-1052 scanNumNameLoop`), by the loop's `fixpoint_induct`: no
 measure, so no `next_member_ge`/`next_member_lt`/`slot_nat_prog` step. -/
 private theorem scan_num_name_loop_aux {b : Slice Std.U8} (kf : KitFacts b) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (n pre : Std.U64)
@@ -1069,7 +1069,7 @@ theorem scan_num_name_loop_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std
     ScanSim absNameRec o (scanNumNameLoop (absBytes b) (absPos i) true 0 0 0) :=
   scan_num_name_loop_aux kf true i 0#u32 0#u64 0#u64 o h
 
-/-- **`scan_num_name` refines `scanNumName`** (`Scan/Fast.lean:900-904`). -/
+/-- **`scan_num_name` refines `scanNumName`** (`Scan/Scanner.lean:1060-1107`). -/
 theorem scan_num_name_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
            frontend.scan_records.ScanErr}
@@ -1097,7 +1097,7 @@ string-valued slot of every `scan*Loop` writes out.  `ScanStr` does not have
 is: discharge it the moment `Refine/Frontend/ScanStr.lean` has the lemma. -/
 
 /-- **The one `ScanStr` fact the string-valued slots stand on.**
-`scan_scanner::scan_string` against `Scan/Fast.lean:617-638 scanString`. -/
+`scan_scanner::scan_string` against `Scan/Scanner.lean:657-677 scanString`. -/
 def ScanStringFacts (b : Slice Std.U8) : Prop :=
   ∀ (v : Std.Usize) (o : core.result.Result (alloc.vec.Vec Std.U32 × Std.Usize)
       frontend.scan_records.ScanErr),
@@ -1147,14 +1147,14 @@ theorem strSlot_err {α : Type} {b : Slice Std.U8} (hstr : ScanStringFacts b)
   intro le hle
   rw [strSlot, (hstr v _ h le hle : scanString (absBytes b) (absPos v) = _)]
 
-/-- con-leche's `scanStrNameLoop` closing arm (`Scan/Fast.lean:799-803`). -/
+/-- con-leche's `scanStrNameLoop` closing arm (`Scan/Scanner.lean:949-997`). -/
 def strNameClose (pre : Nat) (s : String) (seen : UInt32) (p : USize) (w : Bool) :
     ScanRes NameRec :=
   if w && seen != 0 then .err ⟨p.toNat, .expectedKey⟩
   else if (seen &&& 3) != 3 then .err ⟨p.toNat, .missingKey⟩
   else .ok (.str pre s) (p + 1)
 
-/-- con-leche's `scanStrNameLoop` key dispatch (`Scan/Fast.lean:813-840`). -/
+/-- con-leche's `scanStrNameLoop` key dispatch (`Scan/Scanner.lean:949-1003`). -/
 def strNameKey (b : ByteArray) (seen : UInt32) (pre : Nat) (s : String)
     (k : Key) (ks v : USize) : ScanRes NameRec :=
   match k with
@@ -1176,7 +1176,7 @@ theorem strNameLoop_body (b : ByteArray) (seen : UInt32) (pre : Nat) (s : String
   rfl
 
 /-- The loop of `scan_scanner::scan_str_name_loop` (con-leche:
-`Scan/Fast.lean:795-843 scanStrNameLoop`). -/
+`Scan/Scanner.lean:949-997 scanStrNameLoop`). -/
 private theorem scan_str_name_loop_aux {b : Slice Std.U8} (kf : KitFacts b)
     (hstr : ScanStringFacts b) (f : Nat) :
     ∀ (w : Bool) (i : Std.Usize) (seen : Std.U32) (pre : Std.U64)
@@ -1356,7 +1356,7 @@ theorem scan_str_name_loop_refines {b : Slice Std.U8} (kf : KitFacts b)
     (alloc.vec.Vec.new Std.U32) o (le_refl _) h
   simpa [absString, alloc.vec.Vec.new, show absU32 0#u32 = 0 from rfl] using hr
 
-/-- **`scan_str_name` refines `scanStrName`** (`Scan/Fast.lean:845-849`). -/
+/-- **`scan_str_name` refines `scanStrName`** (`Scan/Scanner.lean:1005-1052`). -/
 theorem scan_str_name_refines {b : Slice Std.U8} (kf : KitFacts b)
     (hstr : ScanStringFacts b) {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.NameRec × Std.Usize)
@@ -1379,11 +1379,11 @@ theorem scan_str_name_refines {b : Slice Std.U8} (kf : KitFacts b)
 
 /-! ## A definition's `hints`
 
-`scan_scanner.rs:1254-1301` against `Scan/Fast.lean:717-742 scanHints`: the one
+`scan_scanner.rs:1254-1301` against `Scan/Scanner.lean:781-812 scanHints`: the one
 object of the dialect whose key dispatch is *not* a slot loop — a single key,
 read inline. -/
 
-/-- **`scan_hints` refines `scanHints`** (`Scan/Fast.lean:717-742`). -/
+/-- **`scan_hints` refines `scanHints`** (`Scan/Scanner.lean:781-812`). -/
 theorem scan_hints_refines {b : Slice Std.U8} (kf : KitFacts b) {i : Std.Usize}
     {o : core.result.Result (frontend.scan_records.HintsRec × Std.Usize)
            frontend.scan_records.ScanErr}

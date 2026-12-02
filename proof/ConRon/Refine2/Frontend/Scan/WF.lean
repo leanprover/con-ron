@@ -435,7 +435,7 @@ theorem utf8_decode_wf {b : Slice Std.U8} {j e : Std.Usize} {out : alloc.vec.Vec
 
 /-! ## `scan_string`: the only producer of a string payload -/
 
-/-- `scan_scanner::unescape_go`'s loop (con-leche: `ConLeche/Frontend/Scan/Fast.lean:572-622
+/-- `scan_scanner::unescape_go`'s loop (con-leche: `ConLeche/Frontend/Scan/Scanner.lean:606-655
 unescapeGo`).  Every word it pushes is a scalar value: an escape's below
 `0x80`; a `\u` escape's outside the surrogate block and below `0x10000`
 (`hex4_lt`); a pair's in `[0x10000, 0x10FFFF]`; and a raw run's through
@@ -550,8 +550,7 @@ theorem unescape_go_wf {b : Slice Std.U8} {out : alloc.vec.Vec Std.U32}
   unescape_go_loop_wf _ _ out str_new h
 
 /-- `scan_scanner::scan_string` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:624-644 scanString`,
-`ConLeche/Frontend/Scan/Naive.lean:220-232 naiveStr`).  Both exits decode: the
+`ConLeche/Frontend/Scan/Scanner.lean:657-677 scanString`).  Both exits decode: the
 escape-free body through `utf8_decode` on the chunk, an escaped one through
 `unescape_go` on the sliced-out body. -/
 theorem scan_string_wf {b : Slice Std.U8} {i : Std.Usize}
@@ -615,7 +614,7 @@ private theorem prog_lt {ks e : Std.Usize} {c : Bool}
   scalar_tac
 
 /-- `scan_scanner::scan_str_name_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:795-843 scanStrNameLoop`).  The loop carries
+`ConLeche/Frontend/Scan/Scanner.lean:949-997 scanStrNameLoop`).  The loop carries
 the decoded string as an accumulator, so this is the one member loop with a
 real invariant: what `"str"` installs came from `scan_string`. -/
 private theorem scan_str_name_loop_wf {b : Slice Std.U8} (f : Nat) :
@@ -703,8 +702,7 @@ private theorem scan_str_name_loop_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_str_name` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:845-849 scanStrName`,
-`ConLeche/Frontend/Scan/Naive.lean:407-408 naiveStrName`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:999-1003 scanStrName`). -/
 theorem scan_str_name_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.NameRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_str_name b i = ok (.Ok (r, j))) : NameRecWF r := by
@@ -722,13 +720,14 @@ theorem scan_str_name_wf {b : Slice Std.U8} {i : Std.Usize}
 `NameRecWF` and `ExprRecWF` are `True` on every constructor but `Str` and
 `StrVal`, so each of these loops owes only *which constructor it built*, and
 that is what the induction establishes: every exit of the `Close` arm is one
-fixed constructor, and every `Key` arm either errors or recurses.  The three
-arm shapes are the module's three slot idioms -- a `slot_nat` machine word, a
-sub-scanner closed by the `prog` guard, and `scan_binder_info`'s bare `usize`
--- and `first` picks whichever one the key in hand uses. -/
+fixed constructor, and every `Key` arm either errors or recurses.  The arm
+shapes are the module's two slot idioms -- a `slot_nat` machine word and a
+sub-scanner closed by the `prog` guard (`scan_binder_info` is one since
+con-leche task #641) -- besides the plain error, and `first` picks whichever
+one the key in hand uses. -/
 
 /-- `scan_scanner::scan_num_name_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:851-898 scanNumNameLoop`): `NameRec::Num`. -/
+`ConLeche/Frontend/Scan/Scanner.lean:1005-1052 scanNumNameLoop`): `NameRec::Num`. -/
 private theorem scan_num_name_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {n pre : Std.U64}
       {r : frontend.scan_records.NameRec} {j : Std.Usize},
@@ -775,7 +774,7 @@ private theorem scan_num_name_loop_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_num_name` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:900-904 scanNumName`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1054-1058 scanNumName`). -/
 theorem scan_num_name_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.NameRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_num_name b i = ok (.Ok (r, j))) : NameRecWF r := by
@@ -787,7 +786,7 @@ theorem scan_num_name_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_app_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1001-1049 scanAppExprLoop`):
+`ConLeche/Frontend/Scan/Scanner.lean:1060-1107 scanAppExprLoop`):
 `ExprRec::App`. -/
 private theorem scan_app_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {arg fnx : Std.U64}
@@ -835,7 +834,7 @@ private theorem scan_app_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- `scan_scanner::scan_app_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1051-1055 scanAppExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1109-1113 scanAppExpr`). -/
 theorem scan_app_expr_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_app_expr b i = ok (.Ok (r, j))) : ExprRecWF r := by
@@ -847,7 +846,7 @@ theorem scan_app_expr_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_binder_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1074-1174 scanBinderExprLoop`): `ExprRec::Lam`
+`ConLeche/Frontend/Scan/Scanner.lean:1257-1344 scanBinderExprLoop`): `ExprRec::Lam`
 or `ExprRec::ForallE`, behind the `lam` flag. -/
 private theorem scan_binder_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32}
@@ -941,7 +940,7 @@ private theorem scan_binder_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
 
 
 /-- `scan_scanner::scan_lam_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1176-1180 scanLamExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1183-1187 scanLamExpr`). -/
 theorem scan_lam_expr_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_lam_expr b i = ok (.Ok (r, j))) : ExprRecWF r := by
@@ -953,7 +952,7 @@ theorem scan_lam_expr_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_forall_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1182-1186 scanForallExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1257-1261 scanForallExpr`). -/
 theorem scan_forall_expr_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_forall_expr b i = ok (.Ok (r, j))) : ExprRecWF r := by
@@ -965,7 +964,7 @@ theorem scan_forall_expr_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_let_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1188-1281 scanLetExprLoop`): `ExprRec::LetE`. -/
+`ConLeche/Frontend/Scan/Scanner.lean:1263-1338 scanLetExprLoop`): `ExprRec::LetE`. -/
 private theorem scan_let_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd nm : Std.U64} {nd : Bool}
       {ty vl : Std.U64} {r : frontend.scan_records.ExprRec} {j : Std.Usize},
@@ -1030,7 +1029,7 @@ private theorem scan_let_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
 
 
 /-- `scan_scanner::scan_let_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1283-1287 scanLetExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1340-1344 scanLetExpr`). -/
 theorem scan_let_expr_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_let_expr b i = ok (.Ok (r, j))) : ExprRecWF r := by
@@ -1042,7 +1041,7 @@ theorem scan_let_expr_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_const_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1289-1338 scanConstExprLoop`):
+`ConLeche/Frontend/Scan/Scanner.lean:1346-1394 scanConstExprLoop`):
 `ExprRec::Const`. -/
 private theorem scan_const_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {nm : Std.U64}
@@ -1109,7 +1108,7 @@ private theorem scan_const_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
 
 
 /-- `scan_scanner::scan_const_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1340-1344 scanConstExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1396-1400 scanConstExpr`). -/
 theorem scan_const_expr_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_const_expr b i = ok (.Ok (r, j))) : ExprRecWF r := by
@@ -1121,7 +1120,7 @@ theorem scan_const_expr_wf {b : Slice Std.U8} {i : Std.Usize}
   · exact (err_ne_ok h).elim
 
 /-- `scan_scanner::scan_proj_expr_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1346-1404 scanProjExprLoop`): `ExprRec::Proj`. -/
+`ConLeche/Frontend/Scan/Scanner.lean:1402-1458 scanProjExprLoop`): `ExprRec::Proj`. -/
 private theorem scan_proj_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {ix st tn : Std.U64}
       {r : frontend.scan_records.ExprRec} {j : Std.Usize},
@@ -1170,7 +1169,7 @@ private theorem scan_proj_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
 
 
 /-- `scan_scanner::scan_proj_expr` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:1406-1410 scanProjExpr`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:1460-1464 scanProjExpr`). -/
 theorem scan_proj_expr_wf {b : Slice Std.U8} {i : Std.Usize}
     {r : frontend.scan_records.ExprRec} {j : Std.Usize}
     (h : frontend.scan_scanner.scan_proj_expr b i = ok (.Ok (r, j))) : ExprRecWF r := by
@@ -1199,8 +1198,7 @@ private def LinePayloadWF : frontend.scan_scanner.LinePayload → Prop
   | _ => True
 
 /-- `scan_scanner::scan_line_loop` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2462-2609 scanLineLoop`,
-`ConLeche/Frontend/Scan/Naive.lean:645-784 naiveLineLoop`). -/
+`ConLeche/Frontend/Scan/Scanner.lean:2604-2751 scanLineLoop`). -/
 private theorem scan_line_loop_wf {b : Slice Std.U8} (f : Nat) :
     ∀ {w : Bool} {i : Std.Usize} {ik : Std.U8} {idx : Std.U64}
       {pl : frontend.scan_scanner.LinePayload} {r : frontend.scan_records.LineRec}
@@ -1344,8 +1342,7 @@ private theorem scan_line_loop_wf {b : Slice Std.U8} (f : Nat) :
     · simp at h
 
 /-- **The file's product.**  `scan_scanner::scan_line_fwd` (con-leche:
-`ConLeche/Frontend/Scan/Fast.lean:2611-2634 scanLineFwd`,
-`ConLeche/Frontend/Scan/Naive.lean:786-803 naiveLine`): every record the
+`ConLeche/Frontend/Scan/Scanner.lean:2753-2774 scanLineFwd`): every record the
 scanner hands the parse is well formed, which is the one thing the parse needs
 of the byte tier. -/
 theorem scan_line_fwd_wf {b : Slice Std.U8} {i : Std.Usize}

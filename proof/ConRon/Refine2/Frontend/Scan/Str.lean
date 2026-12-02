@@ -2,9 +2,13 @@
 **The string scanners, exact against con-leche** (task #87, phase 3).
 
 `crates/con-ron-core/src/frontend/scan_scanner.rs`'s string decoder against
-`ConLeche/Frontend/Scan/Fast.lean`'s — the two tables (`hex_val`, `esc_char`),
-`hex4`, `run_end`, the UTF-8 decoder, `unescape_go`, and the three scanners
-the record readers call (`scan_string`, `scan_quoted_nat`, `scan_binder_info`).
+`ConLeche/Frontend/Scan/Scanner.lean`'s — the two tables (`hex_val`, `esc_char`),
+`hex4`, `run_end`, the UTF-8 decoder, `unescape_go`, the scanners the record
+readers call (`scan_string`, `scan_quoted_nat`), and the slow paths con-leche
+task #641 gave every in-place compare: a key or a fixed spelling written with
+escapes is decoded first (`key_of_member`, `binder_info_of_string`,
+`hints_of_string`, `decimal_digits`), and the `meta` header's value is checked
+by the six JSON skippers (`skip_value` …).
 
 `Scan/WF.lean` proves the same functions *well formed*
 (`utf8_decode_onto_wf` → `unescape_go_wf` → `scan_string_wf`); this file is
@@ -20,9 +24,27 @@ the tier above it.
       frontend.scan_scanner.scan_quoted_nat b i = ok o →
       ScanSim natOfDigitsS o (scanQuotedNat (absBytes b) (absPos i))
 
-    scan_binder_info_refines :
-      frontend.scan_scanner.scan_binder_info b i = ok j →
-      absPos j = scanBinderInfo (absBytes b) (absPos i)
+    key_of_member_refines :
+      frontend.scan_scanner.key_of_member b i ke = ok k →
+      absKey k = keyOfMember (absBytes b) (absPos i) (absPos ke)
+
+    binder_info_of_string_refines / hints_of_string_refines :
+      … (alloc.vec.Vec.deref s) = ok o →
+      o.map absBinderInfoRec = BinderInfoRec.ofString? (absString s)   -- resp. `HintsRec`
+
+    skip_value_refines :
+      frontend.scan_scanner.skip_value b i = ok e →
+      absPos e = skipValue (absBytes b) (absPos i)
+
+`scan_string_sim` is `scan_string_refines` with both `Prop`s below discharged,
+and `scan_string_err` says a failing `scan_string` fails with one of
+con-leche's tags, so a slow path's error is never a claim about nothing.
+`key_of_string_refines` (`scan_records::key_of_string` against `Key.ofString`)
+stands on con-leche's own `keyAt_eq` (`ConLeche/Verify/Scan/KeyTable.lean`):
+`keyAt_local` moves the port's key buffer to one with the closing quote
+`keyAt_eq` asks for, and a non-ASCII text is no key because no spelling of the
+table has a byte outside `1 … 127`.  `scan_binder_info` itself is
+`Scan/Expr.lean`'s.
 
 `natOfDigitsS` is `Abs.lean`'s `natOfDigits` on a `Vec<u8>` of decimal digits
 (deviation 2 of `scan_records.rs`'s module note: the port's `scan_quoted_nat`
@@ -114,9 +136,9 @@ theorem char_ofNat_toNat {n : Nat} (h : Nat.isValidChar n) :
   rw [Char.ofNat, dite_eq_left h]
   simp [Char.ofNatAux]
 
-/-! ## `hex_val`, `esc_char` (`Scan/Fast.lean:533-552`): the two tables -/
+/-! ## `hex_val`, `esc_char` (`Scan/Scanner.lean:567-586`): the two tables -/
 
-/-- **`scan_scanner::hex_val` refines `hexVal`** (`ConLeche/Frontend/Scan/Fast.lean:533-539
+/-- **`scan_scanner::hex_val` refines `hexVal`** (`ConLeche/Frontend/Scan/Scanner.lean:567-573
 hexVal`): the value of a hexadecimal digit, `none` for anything else. -/
 theorem hex_val_refines {c : Std.U8} {o : Option Std.U32}
     (h : frontend.scan_scanner.hex_val c = ok o) :
@@ -152,7 +174,7 @@ private theorem hex_val_lt {c : Std.U8} {v : Std.U32}
          UInt8.reduceToNat] at *
        omega)
 
-/-- **`scan_scanner::esc_char` refines `escChar`** (`ConLeche/Frontend/Scan/Fast.lean:541-552
+/-- **`scan_scanner::esc_char` refines `escChar`** (`ConLeche/Frontend/Scan/Scanner.lean:575-586
 escChar`): the code point of a short escape. -/
 theorem esc_char_refines {c : Std.U8} {o : Option Std.U32}
     (h : frontend.scan_scanner.esc_char c = ok o) :
@@ -229,7 +251,7 @@ private theorem byte_ofNat {i : Std.U8} {n : Nat} (h : i.val = n % 256) :
   rw [absByte_toNat, h]
   simp
 
-/-! ## `hex4`, `run_end` (`Scan/Fast.lean:554-570`)
+/-! ## `hex4`, `run_end` (`Scan/Scanner.lean:588-604`)
 
 The port steps the cursor with `j + 1`, `j + 2`, `j + 3` where the Lean writes
 `j + 1`, `j + 1 + 1`, `j + 1 + 1 + 1`; a step the port returned `ok` for did
@@ -275,7 +297,7 @@ private theorem uscalar_mul_val {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
 private theorem uscalar_add_val' {ty : Std.UScalarTy} {x y z : Std.UScalar ty}
     (h : x + y = ok z) : z.val = x.val + y.val := HashMap.uscalar_add_eq h
 
-/-- **`scan_scanner::hex4` refines `hex4`** (`Scan/Fast.lean:554-560 hex4`). -/
+/-- **`scan_scanner::hex4` refines `hex4`** (`Scan/Scanner.lean:588-594 hex4`). -/
 theorem hex4_refines {b : Slice Std.U8} {j : Std.Usize} {o : Option Std.U32}
     (h : frontend.scan_scanner.hex4 b j = ok o) :
     o.map (·.val) = hex4 (absBytes b) (absPos j) := by
@@ -377,7 +399,7 @@ theorem hex4_lt {b : Slice Std.U8} {j : Std.Usize} {v : Std.U32}
   rw [e16]
   omega
 
-/-- **`scan_scanner::run_end`'s loop refines `runEnd`** (`Scan/Fast.lean:562-570
+/-- **`scan_scanner::run_end`'s loop refines `runEnd`** (`Scan/Scanner.lean:596-604
 runEnd`): the next backslash, or the end; never before the cursor. -/
 private theorem run_end_loop_refines {b : Slice Std.U8} (f : Nat) :
     ∀ (j k : Std.Usize), b.val.length - j.val ≤ f →
@@ -430,7 +452,7 @@ theorem run_end_refines {b : Slice Std.U8} {j k : Std.Usize}
     absPos k = runEnd (absBytes b) (absPos j) ∧ j.val ≤ k.val :=
   run_end_loop_refines (b.val.length - j.val) j k (le_refl _) h
 
-/-! ## `scan_quoted_nat`: the digit run (`Scan/Fast.lean:649-655`)
+/-! ## `scan_quoted_nat`: the digit run (`Scan/Scanner.lean:686-699`)
 
 Deviation 2 of `scan_records.rs`'s module note: the port's `scan_quoted_nat`
 returns the literal's decimal **bytes** where con-leche's returns the `Nat`.
@@ -537,7 +559,7 @@ private theorem to_vec_val {s : Slice Std.U8} {v : alloc.vec.Vec Std.U8}
   rw [hvy, hyv]
   rfl
 
-/-! ## `decimal_digits` (`Scan/Scanner.lean:681-685 decimalValue?`)
+/-! ## `decimal_digits` (`Scan/Scanner.lean:679-684 decimalValue?`)
 
 The slow path of `scan_quoted_nat`: a quoted decimal written with escapes is
 decoded first and then read as digits.  The port keeps the digits (deviation 4
@@ -1298,7 +1320,7 @@ theorem from_decimal_some {ds : Slice Std.U8} {o : Option ron.nat.Nat} (hne : ds
 end NatDecimal
 
 
-/-! ## `scan_string` (`Scan/Fast.lean:624-644`)
+/-! ## `scan_string` (`Scan/Scanner.lean:657-677`)
 
 `scanString` slices the body out and hands it to `unescapeGo`, or validates it
 with `String.fromUTF8?`; the port does exactly the same, with `utf8_decode`
@@ -1347,7 +1369,7 @@ theorem absPos_zero : absPos (0#usize) = (0 : USize) := by
   rw [absPos_toNat]
   simp
 
-/-- **`scan_scanner::scan_string` refines `scanString`** (`Scan/Fast.lean:624-644
+/-- **`scan_scanner::scan_string` refines `scanString`** (`Scan/Scanner.lean:657-677
 scanString`), under the two `Prop`s above. -/
 theorem scan_string_refines (hu : Utf8DecodeSpec) (hun : UnescapeSpec)
     {b : Slice Std.U8} {i : Std.Usize}
@@ -2376,7 +2398,7 @@ theorem utf8_decode_spec : Utf8DecodeSpec := by
   cases String.fromUTF8? ((absBytes b).extract j.val e.val) <;>
     simp [absString, alloc.vec.Vec.new]
 
-/-! ## `unescape_go` (`Scan/Fast.lean:572-622 unescapeGo`)
+/-! ## `unescape_go` (`Scan/Scanner.lean:606-655 unescapeGo`)
 
 con-leche's runtime decoder walks the body once: a raw run (up to the next
 backslash, `runEnd`) is validated by `String.fromUTF8?` when the walk reaches
@@ -2424,7 +2446,7 @@ private theorem unescRel_err {t : frontend.scan_records.ErrTag} {t' : ConLeche.F
 set_option maxHeartbeats 1000000 in
 -- the pair arm's nested `if`s on both sides, in one proof
 /-- **`scan_scanner::unescape_go`'s loop refines `unescapeGo`**
-(`Scan/Fast.lean:572-622`), at any accumulator. -/
+(`Scan/Scanner.lean:606-655`), at any accumulator. -/
 private theorem unescape_go_loop_refines (b : Slice Std.U8) (f : Nat) :
     ∀ (acc : alloc.vec.Vec Std.U32) (j : Std.Usize)
       (o : core.result.Result (alloc.vec.Vec Std.U32) frontend.scan_records.ErrTag),
@@ -2808,7 +2830,7 @@ theorem decimal_digits_refines {s : alloc.vec.Vec Std.U32} {o : Option (alloc.ve
     simp only [Option.map_some, Option.some.injEq]
     rw [natOfDigits, ← hmap, List.foldl_map]
 
-/-! ## `scan_quoted_nat`, exact (`Scan/Scanner.lean:688-699`)
+/-! ## `scan_quoted_nat`, exact (`Scan/Scanner.lean:686-699`)
 
 Deviation 2 of `scan_records.rs`'s module note again: the port returns the
 literal's decimal **bytes** where con-leche returns `readNatAt`'s `Nat`.  The
@@ -2866,7 +2888,7 @@ private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
       · rfl
 
 /-- **`scan_scanner::scan_quoted_nat` refines `scanQuotedNat`**
-(`Scan/Scanner.lean:688-699 scanQuotedNat`), the port's digit bytes against
+(`Scan/Scanner.lean:686-699 scanQuotedNat`), the port's digit bytes against
 con-leche's `Nat` through `natOfDigits`. -/
 theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
     {o : core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize)
@@ -3203,7 +3225,7 @@ theorem hints_of_string_refines {sv : alloc.vec.Vec Std.U32}
     · rw [ite_eq_right c2] at h
       rw [ite_eq_right (by simpa [e2] using c2), ← Result.ok_injective h]; rfl
 
-/-! ### Keys, decoded (`Scan/Scanner.lean:729-735 keyOfMember`)
+/-! ### Keys, decoded (`Scan/Scanner.lean:725-735 keyOfMember`)
 
 A key written with escapes is no key `keyAt` knows in place, so `keyOfMember`
 decodes it and looks the text up (`Key.ofString`, `Records.lean:357-361`).
@@ -3558,7 +3580,7 @@ private theorem key_beq_unknown {k : frontend.scan_records.Key} {r : Bool}
   cases k <;> simp [frontend.scan_records.key_beq, frontend.scan_records.key_code] at h <;>
     subst h <;> decide
 
-/-- **`key_of_member` refines `keyOfMember`** (`Scan/Scanner.lean:729-735`):
+/-- **`key_of_member` refines `keyOfMember`** (`Scan/Scanner.lean:725-735`):
 in place, or decoded and looked up. -/
 theorem key_of_member_refines {b : Slice Std.U8} {i ke : Std.Usize}
     {k : frontend.scan_records.Key}
@@ -3597,7 +3619,7 @@ theorem key_of_member_refines {b : Slice Std.U8} {i ke : Std.Usize}
     simp only [Result.ok.injEq] at h
     rw [h]
 
-/-! ## The `meta` header's skippers (`Scan/Scanner.lean:816-930`)
+/-! ## The `meta` header's skippers (`Scan/Scanner.lean:814-928`)
 
 `skip_value` and its five companions are con-leche's mutual block one to one;
 the port keeps con-leche's progress guards, so each call is at a smaller
@@ -4018,7 +4040,7 @@ private theorem skip_claims (b : Slice Std.U8) (n : Nat) : SkipClaims b n := by
       skip_after_element_step ih, skip_object_rest_step ih, skip_members_step ih,
       skip_after_member_step ih⟩
 
-/-- **`skip_value` refines `skipValue`** (`Scan/Scanner.lean:835-856`): the
+/-- **`skip_value` refines `skipValue`** (`Scan/Scanner.lean:834-855`): the
 `meta` header's value, checked to be a JSON value and skipped. -/
 theorem skip_value_refines {b : Slice Std.U8} {i e : Std.Usize}
     (h : frontend.scan_scanner.skip_value b i = ok e) :
