@@ -2380,7 +2380,7 @@ inductive frontend.scan_records.NameRec where
 | Num : Std.U64 → Std.U64 → frontend.scan_records.NameRec
 
 /-- [con_ron_core::frontend::scan_scanner::LinePayload]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3964:0-3971:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3962:0-3969:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_scanner.LinePayload where
@@ -2426,7 +2426,7 @@ structure frontend.scan_records.ScanErr where
   what : frontend.scan_records.ErrTag
 
 /-- [con_ron_core::frontend::scan_scanner::Member]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1556:0-1562:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1554:0-1560:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_scanner.Member where

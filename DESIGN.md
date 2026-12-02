@@ -75468,3 +75468,96 @@ Left: `scan_line_fwd_refines` still carries `Utf8DecodeSpec`/`UnescapeSpec` as h
 (discharged in `Scan/Spec.lean`, as before); the `scan_scanner.rs:N-M` ranges in the scanner
 tier's comments are not re-numbered.  Totality of the scanner (the port returns on every line)
 is the next task, at the maintainer's request.
+
+### Task #197 — the line scanner is total (2026-12-02, Opus)
+
+Maintainer's request: prove the extracted line scanner TOTAL, so that with
+`scan_line_fwd_refines` the port agrees with con-leche on every line, not only on lines where
+it returns.  And find out what con-leche does on a `meta` header nested too deep for con-ron's
+stack.
+
+* **The statements** (`proof/ConRon/Refine2/Frontend/Scan/Total.lean:1087` and `:1096`,
+  imported by the `ConRon.Refine2` root; axioms the standard three, pinned by `#guard_msgs`):
+
+      theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
+          (hL : b.val.length + 2 ≤ Usize.max) :
+          ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o
+
+      theorem scan_line_fwd_agrees (b : Slice Std.U8) (i : Std.Usize)
+          (hL : b.val.length + 2 ≤ Usize.max) :
+          ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o ∧
+            ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i))
+
+  `scan_line_fwd_agrees` is `scan_line_fwd_total` with `scan_line_fwd_refines`, its two decoder
+  hypotheses discharged by `utf8_decode_spec`/`unescape_spec` as `Scan/Spec.lean`'s `scanSpec`
+  does; no other hypothesis.  Nothing about `i`: a start past the end is a `skip_ws` that does
+  not move and an `ExpectedObject` error.
+* **The side condition, and why.**  `b.len() + 2 ≤ usize::MAX` is needed by exactly one
+  addition: `utf8_decode_onto` tests `n <= k + 3` at a four-byte lead byte with `k < n ≤
+  b.len()`, so a lead byte `0xF0`–`0xF4` in the last position of a string in a buffer of
+  `usize::MAX - 1` or `usize::MAX` bytes overflows (the model `fail`s; release Rust would panic,
+  `overflow-checks = true`).  A Rust slice holds at most `isize::MAX` bytes, so no real buffer
+  reaches it, and a constant smaller than 2 is not enough for that code.  Every other addition,
+  index, `push` and subtraction is behind a byte test or a bound that puts it inside the slice,
+  and the proof shows it — no other side condition, no panic found.
+* **How (DESIGN's choice: total-correctness triples, not the refinement lemmas' shape).**  One
+  Aeneas triple `f args ⦃ r => post ⦄` per extracted function (127 of them, every function
+  `scan_line_fwd` reaches), in `scan_scanner.rs`'s order, registered
+  `@[step]` and proved by `step*` with three local finishers; `ok_of_spec` turns the top triple
+  into `∃ o, … = ok o`.  The posts are only what a caller's arithmetic needs: positions move
+  forward and stay inside the slice (`ResOk`, `next_member`'s key/brace position), an
+  accumulator is no longer than the bytes it came from (so no `push` reaches `Usize.max`), a
+  matched literal lies inside the slice (`NZ`: no literal holds a `0`, which `byte_at` answers
+  past the end), a delimited number's run is digits (`Digits`, for `read_nat_at`'s
+  `b[k] - 48`).  A loop's triple is recursive with the measure `b.len() - i`
+  (`skip_ws_loop_refines`'s fuel; the skipper's `b.len() + 1 - i`), and it drops because every
+  recursive call is at a later position: the slot loops' `prog` guards, the byte a list loop
+  consumed, the skipper's progress.  The refinement lemmas' shape (`= ok → ScanSim`) was not
+  reused: their partial-correctness inductions (`partial_induct`) cannot conclude termination,
+  and a combined `ok ∧ ScanSim` per function would have doubled 18 000 lines that already
+  exist; the triples are 1 120 lines.  Raised limits, each commented: `maxHeartbeats 2000000`
+  on `utf8_decode_onto_loop_spec` (four UTF-8 widths of bit arithmetic in one `step*`),
+  `1000000` on the 17 slot loops and the line loop (one arm per key of the dialect, 66, each
+  closed by `grind`).  `key_at`'s switch on the first byte is split by hand: `step*`'s own
+  split of a `match` on `U8` literals does not finish.
+* **The stack (outside the model).**  Measured with release binaries on the maintainer's
+  files (`_tmp/deep197/`, a header `{"meta":{"a":` + `[`×N + `]`×N + `}}`) and bisected:
+  con-leche f619b393 (a reflink copy of the package, `lake build con-leche`, under a minute)
+  accepts N = 2 M and N = 30 M (exit 0, 1.06 GB RSS) and overflows its stack from about
+  N = 33.6 M (`Stack overflow detected. Aborting.`, exit 134; accepts 33 437 500); con-ron at
+  master overflowed from about N = 13.5 M (`fatal runtime error: stack overflow`, exit 134;
+  accepts 13 390 625).  Both run the scanner on a 1 GiB thread stack (con-leche's Lean task
+  threads; con-ron's `driver.rs` `stack_bytes()` = `STACK_BYTES` = 1 GiB unless
+  `LEAN_STACK_SIZE_KB`), and both recurse once per level (con-leche's compiled C calls
+  `skipElements` → `skipValue` → `skipArrayRest` directly); the Rust frames were about 80 bytes
+  a level against con-leche's 32.  So con-leche accepted where con-ron crashed: a port bug.
+  **Fixed**: `skip_value` is one loop over an explicit stack of the open brackets
+  (`open: Vec<bool>`, one byte of heap a level; module note deviation 7), the seven
+  functions' citations on it.  The two guards that compare a container's position with the
+  end of a NESTED value (`skipElements`' and `skipMembers`' `i < e`) are dropped: a value
+  con-leche's skipper reads at `j` that is not `0` ends after `j` (`skipValue_gt`, from
+  con-leche's own `skip_all`), so they always hold; the local guards are kept.  Now con-ron
+  accepts N = 30 M (0.95 s, 267 MB) and has no depth limit; con-leche still overflows from
+  33.6 M — the one place where con-ron now accepts what con-leche does not decide, which is
+  not a verdict difference (an abort is none).  Rust tests `skip_value_deep_nesting` (a million
+  levels on a test thread's 2 MiB stack, and the line around it) and `skip_value_shapes` (one
+  case per production, twelve accepted, twelve refused).
+* **The refinement proof repaired** (`Scan/Str.lean`).  `skip_value_refines`'s statement is
+  unchanged; its proof is now one `partial_induct` over the loop: `skipK` is con-leche's
+  recursion's continuation over the open containers, and the loop's claim in each mode
+  (`SkipLoopClaim`: a value at `i`, a member at `i`, a value that ended at `i`) is the matching
+  con-leche skipper continued by `skipK`.  The six old step lemmas and their measure went with
+  the six functions.
+* **Numbers.**  `proof/ConRon` (without `Generated/`): `Scan/Total.lean` +1 120 (new), `Scan/Str.lean`
+  +492/−385; Rust: `scan_scanner.rs` +187/−141 (one function for seven, two tests).  No headline statement
+  changed, no new axiom, no Lockstep/Prims edit.  Verdicts: `diff-e2e.sh --timeout=60` 793/793.
+  `Init`, `--verified --jobs=1`, `instructions:u`, one run (§7.x): 165 128 455 979, 57 919
+  accepted, against task #196's 165 098 365 336 for the same checker (+0.02 %; the scanner's
+  change touches one header line).
+
+Left: whole-file lifting — con-leche's parse accepting ⇒ con-ron's `parse_chunks` returns the
+corresponding state — does not fall out cheaply: `Refine2/Frontend/Top.lean`'s chunk drivers
+call `apply_line`, whose totality is the record assembly's and the store's (`export_c`,
+interning, the handle tables' `Native` capacity errors), not the scanner's.  The next step is
+triples for `feed_chunk_loop`/`chunk_step`/`chunk_finish` over a totality of `apply_line`
+that allows a `Native` result (con-ron may decline at a resource limit).
