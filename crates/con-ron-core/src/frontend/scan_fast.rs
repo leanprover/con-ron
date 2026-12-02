@@ -80,7 +80,7 @@ pub fn err<T>(offset: usize, what: ErrTag) -> ScanRes<T> {
     Err(ScanErr { offset, what })
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:72-76 byteAt
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:83-87 byteAt
 /// The byte at `i`, or `0` past the end.  A NUL byte never occurs in the
 /// dialect, so `0` is a safe "nothing here" and lookahead needs no bounds
 /// check at the call site.
@@ -92,19 +92,19 @@ pub fn byte_at(b: &[u8], i: usize) -> u8 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:78-80 isWs
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:89-91 isWs
 /// JSON whitespace inside a line (a newline ends the line, so it is not one
 /// here).
 pub fn is_ws(c: u8) -> bool {
     c == 32 || c == 9 || c == 13
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:82 isDigit
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:93 isDigit
 pub fn is_digit(c: u8) -> bool {
     48 <= c && c <= 57
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:84-91 skipWs
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:95-102 skipWs
 /// The first non-whitespace position at or after `i`.
 pub fn skip_ws(b: &[u8], i: usize) -> usize {
     let mut i = i;
@@ -114,7 +114,7 @@ pub fn skip_ws(b: &[u8], i: usize) -> usize {
     i
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:93-101 skipDigits
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:104-112 skipDigits
 /// The position after the decimal digit run at `i`; `i` itself when there is
 /// no digit there.
 pub fn skip_digits(b: &[u8], i: usize) -> usize {
@@ -125,9 +125,10 @@ pub fn skip_digits(b: &[u8], i: usize) -> usize {
     i
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:121-131 matchLit
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:155-165 matchLit
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:94-96 naiveLit
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:70-72 lit
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::match_lit_refines, then delete this line
+/// con-leche: ConLeche/Verify/Scan/Kit.lean:98-99 lit
 /// The bytes of `lit` match `b` from `i` on.  `byte_at` reads `0` past the
 /// end and no literal of the dialect holds a `0`, so a compare that runs off
 /// the line is `false` — which is `matchLit`'s own out-of-bounds arm.
@@ -143,8 +144,10 @@ pub fn match_lit(b: &[u8], i: usize, lit: &[u8]) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:133-146 keyEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:167-183 keyEnd
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::key_end_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:264-273 naiveKeyBody
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::key_end_refines, then delete this line
 /// The position of the closing quote of the key whose *contents* start at `j`;
 /// `0` when there is none within the line (a key never carries an escape or a
 /// control byte).
@@ -163,19 +166,19 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:224-443 keyAt
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:160-162 lit1
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:164-166 lit2
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:168-171 lit3
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:173-177 lit4
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:179-183 lit5
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:185-190 lit6
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:192-197 lit7
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:199-205 lit8
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:207-213 lit9
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:215-222 lit10
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:275-295 keyTable
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:297-301 keyOf
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:261-480 keyAt
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:197-199 lit1
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:201-203 lit2
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:205-208 lit3
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:210-214 lit4
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:216-220 lit5
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:222-227 lit6
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:229-234 lit7
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:236-242 lit8
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:244-250 lit9
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:252-259 lit10
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:335-355 keyTable
+/// con-leche: ConLeche/Verify/Scan/KeyTable.lean:25-30 keyOf
 /// Classify the key whose opening quote is at `i` and whose contents are `kl`
 /// bytes: a switch on the first byte, then on the length — which leaves at
 /// most four candidates — and one `match_lit` of the whole key.  A key outside
@@ -698,8 +701,9 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:445-450 valueAt
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:482-487 valueAt
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:303-308 naiveValue
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::value_at_refines, then delete this line
 /// The position of a key's value, given the key's closing quote at `ke`: past
 /// the colon, whitespace skipped on both sides.  `i` when the colon is
 /// missing, which every caller rejects.
@@ -712,8 +716,9 @@ pub fn value_at(b: &[u8], i: usize, ke: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:460-464 scanBool
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:497-501 scanBool
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:98-105 naiveBool
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_bool_refines, then delete this line
 /// `true` or `false`.
 pub fn scan_bool(b: &[u8], i: usize) -> ScanRes<bool> {
     const S_TRUE: [u8; 4] = *b"true";
@@ -727,8 +732,10 @@ pub fn scan_bool(b: &[u8], i: usize) -> ScanRes<bool> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:480-491 numEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:537-544 numEnd
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::num_end_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:80-85 naiveNum
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::num_end_refines, then delete this line
 /// The position after a JSON *number* at `i`, or `i` when there is none.  A
 /// digit run, with JSON's own leading-zero rule: `0` stands alone, and no
 /// other number starts with one.
@@ -743,11 +750,14 @@ pub fn num_end(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:493-497 readNatAt
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:466-478 readNat64
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:103-112 readNat
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:76-78 digitsVal
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:546-554 readNatAt
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::read_nat_at_refines, then delete this line
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:503-515 readNat64
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:114-123 readNat
+/// con-leche: ConLeche/Verify/Frontend/Digits.lean:33-35 digitsVal
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::read_nat_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:87-92 naiveNat
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::read_nat_at_refines, then delete this line
 /// The value of the decimal digit run `[i, e)`.  con-leche accumulates in a
 /// machine word while the run is at most 18 digits and in `Nat` otherwise;
 /// here the run is a `u64` and anything longer is `IndexOverflow` (deviation
@@ -780,8 +790,9 @@ pub fn read_nat_at(b: &[u8], i: usize, e: usize) -> Result<u64, ScanErr> {
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:499-520 strClose
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:125-146 strClose
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:107-125 naiveStrBody
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::str_close_refines, then delete this line
 /// The position of the closing quote of the string whose *contents* start at
 /// `j`; `0` when it is unterminated or holds a raw control byte, **before or
 /// after a backslash** (`0` is not a possible answer — a closing quote is at
@@ -815,7 +826,7 @@ pub fn str_close(b: &[u8], j: usize) -> usize {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:522-531 hasEscape
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:556-565 hasEscape
 /// Does the string body `[j, e)` contain a backslash?
 pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
     let mut j = j;
@@ -828,7 +839,7 @@ pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:533-539 hexVal
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:567-573 hexVal
 /// The value of a hexadecimal digit (shared with the specification: a
 /// character class, like `isDigit`).  con-leche's value is a `Nat`; every
 /// value here is below sixteen, so a `u32` holds it.
@@ -844,7 +855,7 @@ pub fn hex_val(c: u8) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:541-552 escChar
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:575-586 escChar
 /// The code point a short escape `\c` stands for (RFC 8259 §7), shared with
 /// the specification as `hexVal` is.
 pub fn esc_char(c: u8) -> Option<u32> {
@@ -869,7 +880,7 @@ pub fn esc_char(c: u8) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:554-560 hex4
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:588-594 hex4
 /// The value of the four hexadecimal digits at `j`, by arithmetic as
 /// con-leche computes it (below `0x10000`, so a `u32` holds it).
 pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
@@ -892,7 +903,7 @@ pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
     Some(((a * 16 + c) * 16 + d) * 16 + e)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:562-570 runEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:596-604 runEnd
 /// Where the run of raw bytes at `j` ends: the next backslash, or the end of
 /// the array.
 pub fn run_end(b: &[u8], j: usize) -> usize {
@@ -980,8 +991,9 @@ pub fn utf8_decode(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
     utf8_decode_onto(b, j, e, Vec::new())
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:572-622 unescapeGo
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:606-655 unescapeGo
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:135-186 naiveUnescape
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::unescape_go_refines, then delete this line
 /// Decode the string body `b` from `j` onto `acc`, the specification
 /// `naiveUnescape` on the array: a raw run is validated as UTF-8 when the walk
 /// reaches it, an escape adds its character, and a surrogate escape must be
@@ -1044,8 +1056,9 @@ pub fn unescape_go(b: &[u8], j: usize, acc: Vec<u32>) -> Result<Vec<u32>, ErrTag
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:624-644 scanString
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:657-677 scanString
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:220-232 naiveStr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_string_refines, then delete this line
 /// A JSON string at `i`: the no-escape body is sliced out of the chunk and
 /// UTF-8-validated; a backslash diverts to `unescape_go`, whose failure tag is
 /// the string's.  The value is the port's string, a code-point vector (§3.3).
@@ -1077,8 +1090,10 @@ pub fn scan_string(b: &[u8], i: usize) -> ScanRes<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:646-652 scanQuotedNat
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:686-699 scanQuotedNat
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_quoted_nat_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:234-242 naiveQuotedNat
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_quoted_nat_refines, then delete this line
 /// A quoted decimal (`"natVal":"12"`).  Deviation 4 of the module note: the
 /// digits, not their value — this is the dialect's one unbounded number and
 /// `export_c` turns it into a `ron::Nat`.  The digits are ASCII by
@@ -1095,8 +1110,10 @@ pub fn scan_quoted_nat(b: &[u8], i: usize) -> ScanRes<Vec<u8>> {
     Ok((b[i + 1..e].to_vec(), e + 1))
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:654-663 scanBinderInfo
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:709-723 scanBinderInfo
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_binder_info_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:244-260 naiveBinderInfo
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_binder_info_refines, then delete this line
 /// The four `binderInfo` spellings, validated and dropped (task #142): kernel
 /// typing erases binder annotations, and an unknown spelling is a malformed
 /// record rather than a silently ignored one.  `0` is the failure.
@@ -1126,8 +1143,10 @@ pub fn scan_binder_info(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:667-695 scanNatListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:739-767 scanNatListLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_nat_list_loop_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_nat_list_loop_refines, then delete this line
 /// `[n, …]`, the shape every index list of the format has.  `want_item` is
 /// JSON's own alternation: no empty member, no trailing comma.
 pub fn scan_nat_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
@@ -1173,9 +1192,11 @@ pub fn scan_nat_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:697-699 scanNatList
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:769-771 scanNatList
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:337-342 naiveList
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_nat_list_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:344-345 naiveNatList
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_nat_list_refines, then delete this line
 pub fn scan_nat_list(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     if byte_at(b, i) == 91 {
         scan_nat_list_loop(b, i + 1)
@@ -1184,8 +1205,10 @@ pub fn scan_nat_list(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:703-728 scanHints
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:781-812 scanHints
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_hints_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:349-378 naiveHints
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_hints_refines, then delete this line
 /// A definition's `hints`: `"abbrev"`, `"opaque"` or `{"regular":n}`.
 pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
     // The literals below end in the JSON string's own closing quote, so they
@@ -1242,7 +1265,9 @@ pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Fast.lean:737-761 skipBraced
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::skip_braced_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:386-406 naiveSkipBraced
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::skip_braced_refines, then delete this line
 /// Skip a `{`/`[`-opened value whose opening bracket is at `i - 1`, counting
 /// brackets and stepping over strings; `0` when it does not close, **or when
 /// a newline comes first**.  The `meta` header is validated *loosely* — its
@@ -1296,9 +1321,13 @@ pub enum Member {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:428-465 naiveObjLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::next_member_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:410-414 Slot
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::next_member_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:416-421 Slot.of
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::next_member_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:423-426 Slot.drop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::next_member_refines, then delete this line
 /// The skeleton of every object's slot loop: skip whitespace, stop at `}`,
 /// take JSON's own alternation at `,`, and classify the key at `"`.  Key order
 /// is therefore irrelevant, a key outside the dialect is an error, and the
@@ -1401,7 +1430,8 @@ pub fn slot_nat(b: &[u8], ks: usize, v: usize) -> ScanRes<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:781-829 scanStrNameLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:949-997 scanStrNameLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_str_name_loop_refines, then delete this line
 pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1461,8 +1491,9 @@ pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:831-835 scanStrName
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:999-1003 scanStrName
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:483-484 naiveStrName
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_str_name_refines, then delete this line
 /// `{"pre":p,"str":s}` — a name-table entry's string payload.
 pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     if byte_at(b, i) == 123 {
@@ -1472,7 +1503,8 @@ pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:837-884 scanNumNameLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1005-1052 scanNumNameLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_num_name_loop_refines, then delete this line
 pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1529,8 +1561,9 @@ pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:886-890 scanNumName
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1054-1058 scanNumName
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:492-493 naiveNumName
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_num_name_refines, then delete this line
 /// `{"i":n,"pre":p}` — a name-table entry's numeric payload.
 pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     if byte_at(b, i) == 123 {
@@ -1540,7 +1573,8 @@ pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:892-939 scanAppExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1060-1107 scanAppExprLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_app_expr_loop_refines, then delete this line
 pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1597,8 +1631,9 @@ pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:941-945 scanAppExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1109-1113 scanAppExpr
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:503-504 naiveAppExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_app_expr_refines, then delete this line
 /// `{"arg":A,"fn":F}` — 80 % of every stream's lines.
 pub fn scan_app_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1608,8 +1643,10 @@ pub fn scan_app_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:947-1010 scanLamExprLoop
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1019-1082 scanForallExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1115-1181 scanLamExprLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_binder_expr_loop_refines, then delete this line
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1189-1255 scanForallExprLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_binder_expr_loop_refines, then delete this line
 /// The two binder loops are one function here: `Fast.lean`'s two copies
 /// differ only in the constructor they return, and `Scan/Naive.lean` already
 /// shares them (`binderFields`, one field table for both).  `lam` selects the
@@ -1704,8 +1741,10 @@ pub fn scan_binder_expr_loop(b: &[u8], i: usize, lam: bool) -> ScanRes<ExprRec> 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1012-1017 scanLamExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1183-1187 scanLamExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_lam_expr_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:515-516 naiveLamExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_lam_expr_refines, then delete this line
 /// A `lam` binder.  `binderInfo` and `name` are validated and dropped (tasks
 /// #142, #203).
 pub fn scan_lam_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
@@ -1716,8 +1755,10 @@ pub fn scan_lam_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1084-1088 scanForallExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1257-1261 scanForallExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_forall_expr_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:518-519 naiveForallExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_forall_expr_refines, then delete this line
 /// A `forallE` binder; as `lam`.
 pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1727,7 +1768,8 @@ pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1090-1163 scanLetExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1263-1338 scanLetExprLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_let_expr_loop_refines, then delete this line
 pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1825,8 +1867,10 @@ pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1165-1169 scanLetExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1340-1344 scanLetExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_let_expr_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:531-532 naiveLetExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_let_expr_refines, then delete this line
 /// A `letE` binder.  `nondep` is the format's field and is not read.
 pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1836,7 +1880,8 @@ pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1171-1219 scanConstExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1346-1394 scanConstExprLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_const_expr_loop_refines, then delete this line
 pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1896,8 +1941,9 @@ pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1221-1225 scanConstExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1396-1400 scanConstExpr
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:540-541 naiveConstExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_const_expr_refines, then delete this line
 /// `{"name":N,"us":[…]}`.
 pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1907,7 +1953,8 @@ pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1227-1283 scanProjExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1402-1458 scanProjExprLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_proj_expr_loop_refines, then delete this line
 pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1978,8 +2025,9 @@ pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1285-1289 scanProjExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1460-1464 scanProjExpr
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:550-551 naiveProjExpr
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_proj_expr_refines, then delete this line
 /// `{"idx":i,"struct":S,"typeName":T}`.
 pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -1989,7 +2037,8 @@ pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1291-1347 scanRuleLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1466-1522 scanRuleLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_rule_loop_refines, then delete this line
 pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2067,8 +2116,9 @@ pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1349-1353 scanRule
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1524-1528 scanRule
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:561-562 naiveRule
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_rule_refines, then delete this line
 /// One recursor rule of an inductive record.
 pub fn scan_rule(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     if byte_at(b, i) == 123 {
@@ -2078,8 +2128,9 @@ pub fn scan_rule(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1355-1381 scanRuleListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1530-1556 scanRuleListLoop
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_rule_list_loop_refines, then delete this line
 /// The `[{…}, …]` loop of Rule records.  Task #84 un-merges the four object
 /// list loops the unverified twin shares through a closure: a higher-order
 /// argument is outside the Aeneas subset (DESIGN.md §3.4), and `Fast.lean`
@@ -2127,8 +2178,9 @@ pub fn scan_rule_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1383-1387 scanRules
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1558-1562 scanRules
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:564 naiveRules
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_rules_refines, then delete this line
 /// The `[…]` of Rule records.
 pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     if byte_at(b, i) == 91 {
@@ -2138,7 +2190,8 @@ pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1389-1522 scanIndRecLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1564-1697 scanIndRecLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_rec_loop_refines, then delete this line
 pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2353,8 +2406,9 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1524-1528 scanIndRec
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1699-1703 scanIndRec
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:582-583 naiveIndRec
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_rec_refines, then delete this line
 /// One member of an inductive record's `recs`.
 pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     if byte_at(b, i) == 123 {
@@ -2364,8 +2418,9 @@ pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1530-1556 scanIndRecListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1705-1731 scanIndRecListLoop
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_rec_list_loop_refines, then delete this line
 /// The `[{…}, …]` loop of IndRec records.
 pub fn scan_ind_rec_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     let mut i = i;
@@ -2409,8 +2464,9 @@ pub fn scan_ind_rec_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1558-1562 scanIndRecs
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1733-1737 scanIndRecs
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:585 naiveIndRecs
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_recs_refines, then delete this line
 /// The `[…]` of IndRec records.
 pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     if byte_at(b, i) == 91 {
@@ -2420,7 +2476,8 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1564-1698 scanIndTypeLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1739-1873 scanIndTypeLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2638,8 +2695,9 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1700-1704 scanIndType
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1875-1879 scanIndType
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:602-603 naiveIndType
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_type_refines, then delete this line
 /// One member of an inductive record's `types`.
 pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     if byte_at(b, i) == 123 {
@@ -2649,8 +2707,9 @@ pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1706-1732 scanIndTypeListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1881-1907 scanIndTypeListLoop
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_type_list_loop_refines, then delete this line
 /// The `[{…}, …]` loop of IndType records.
 pub fn scan_ind_type_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     let mut i = i;
@@ -2694,8 +2753,9 @@ pub fn scan_ind_type_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1734-1738 scanIndTypes
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1909-1913 scanIndTypes
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:605 naiveIndTypes
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_types_refines, then delete this line
 /// The `[…]` of IndType records.
 pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     if byte_at(b, i) == 91 {
@@ -2705,7 +2765,8 @@ pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1740-1845 scanIndCtorLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1915-2020 scanIndCtorLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_ctor_loop_refines, then delete this line
 pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2866,8 +2927,9 @@ pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1847-1853 scanIndCtor
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2022-2028 scanIndCtor
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:621-622 naiveIndCtor
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_ctor_refines, then delete this line
 /// One member of an inductive record's `ctors`.  `cidx` and `induct` are the
 /// format's redundant fields and are optional in the dialect.
 pub fn scan_ind_ctor(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
@@ -2878,8 +2940,9 @@ pub fn scan_ind_ctor(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1855-1881 scanIndCtorListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2030-2056 scanIndCtorListLoop
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:312-335 naiveListLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_ctor_list_loop_refines, then delete this line
 /// The `[{…}, …]` loop of IndCtor records.
 pub fn scan_ind_ctor_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     let mut i = i;
@@ -2923,8 +2986,9 @@ pub fn scan_ind_ctor_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1883-1887 scanIndCtors
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2058-2062 scanIndCtors
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:624 naiveIndCtors
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_ctors_refines, then delete this line
 /// The `[…]` of IndCtor records.
 pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     if byte_at(b, i) == 91 {
@@ -2934,7 +2998,8 @@ pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1889-1956 scanAxiomDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2064-2131 scanAxiomDeclLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_axiom_decl_loop_refines, then delete this line
 pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3035,8 +3100,9 @@ pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1958-1962 scanAxiomDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2133-2137 scanAxiomDecl
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:654-655 naiveAxiomDecl
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_axiom_decl_refines, then delete this line
 /// An `axiom` record.
 pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3046,7 +3112,8 @@ pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:1964-2059 scanDefDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2139-2234 scanDefDeclLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_def_decl_loop_refines, then delete this line
 pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3195,8 +3262,9 @@ pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2061-2067 scanDefDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2236-2242 scanDefDecl
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:665-666 naiveDefDecl
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_def_decl_refines, then delete this line
 /// A `def` record.  A missing `hints` field is `regular 0` — hints steer only
 /// the unfolding order of lazy delta, so any default is behaviourally safe.
 pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
@@ -3207,7 +3275,8 @@ pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2069-2144 scanThmDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2244-2319 scanThmDeclLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_thm_decl_loop_refines, then delete this line
 pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3320,8 +3389,9 @@ pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2146-2150 scanThmDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2321-2325 scanThmDecl
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:673-674 naiveThmDecl
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_thm_decl_refines, then delete this line
 /// A `thm` record.
 pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3331,7 +3401,8 @@ pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2152-2237 scanOpaqueDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2327-2412 scanOpaqueDeclLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_opaque_decl_loop_refines, then delete this line
 pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3462,8 +3533,9 @@ pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2239-2243 scanOpaqueDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2414-2418 scanOpaqueDecl
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:682-683 naiveOpaqueDecl
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_opaque_decl_refines, then delete this line
 /// An `opaque` record.
 pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3473,7 +3545,8 @@ pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2245-2312 scanQuotDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2420-2487 scanQuotDeclLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_quot_decl_loop_refines, then delete this line
 pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3574,8 +3647,9 @@ pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2314-2318 scanQuotDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2489-2493 scanQuotDecl
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:693-694 naiveQuotDecl
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_quot_decl_refines, then delete this line
 /// A `quot` record.
 pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3585,7 +3659,8 @@ pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2320-2397 scanIndDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2495-2572 scanIndDeclLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_decl_loop_refines, then delete this line
 pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3695,8 +3770,9 @@ pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2399-2403 scanIndDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2574-2578 scanIndDecl
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:706-707 naiveIndDecl
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_ind_decl_refines, then delete this line
 /// An `inductive` record: three arrays of member records.
 pub fn scan_ind_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3710,7 +3786,7 @@ pub fn scan_ind_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 // The line
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2416-2423 LinePayload
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2591-2598 LinePayload
 /// A line's payload, before it is matched with its index key.  A line carries
 /// at most one index key (`in`/`il`/`ie`) and exactly one payload key; the
 /// payload keys of the three table kinds are disjoint, so the payload is read
@@ -3725,7 +3801,7 @@ pub enum LinePayload {
     Header,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2425-2427 LinePayload.isAbsent
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2600-2602 LinePayload.isAbsent
 pub fn line_payload_is_absent(p: &LinePayload) -> bool {
     match p {
         LinePayload::Absent => true,
@@ -3733,9 +3809,11 @@ pub fn line_payload_is_absent(p: &LinePayload) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2429-2576 scanLineLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2604-2751 scanLineLoop
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_line_loop_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:721-860 naiveLineLoop
-/// con-leche: ConLeche/Frontend/Scan/Naive.lean:715-719 IdxKey
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_line_loop_refines, then delete this line
+/// con-leche: ConLeche/Verify/Scan/Schema.lean:373-377 IdxKey
 /// The members of one line.  `idx_kind` is `0` for none, `1` for `in`, `2` for
 /// `il`, `3` for `ie` (`Naive.lean` spells the same thing as an `IdxKey`
 /// enumeration).  The closing brace's match of payload against index key is a
@@ -4010,8 +4088,10 @@ pub fn scan_line_loop(b: &[u8], i: usize) -> ScanRes<LineRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2578-2601 scanLineFwd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2753-2774 scanLineFwd
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_line_fwd_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Naive.lean:862-879 naiveLine
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_fast::scan_line_fwd_refines, then delete this line
 /// One line of the stream from `i`: the record, and **the position after its
 /// newline** — or `0` when the buffer ran out before a newline did, which
 /// tells the driver that these bytes are an incomplete tail to carry into the
@@ -4043,7 +4123,7 @@ pub fn scan_line_fwd(b: &[u8], i: usize) -> ScanRes<LineRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Fast.lean:2603-2612 newlineFrom
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2776-2785 newlineFrom
 /// Is there a newline at or after `i`?  Asked only when a line failed to
 /// scan, to tell a malformed record from one a chunk boundary cut in half.
 pub fn newline_from(b: &[u8], i: usize) -> bool {

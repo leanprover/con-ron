@@ -38,7 +38,7 @@
 use crate::kernel::core_types;
 use crate::ron::hashmap::HashMap;
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:45-93 ErrTag
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:42-90 ErrTag
 /// What went wrong, as a static tag: the recogniser reports a position and one
 /// of these, and the driver renders the sentence.  No formatting runs while a
 /// stream is being read.
@@ -70,7 +70,7 @@ pub enum ErrTag {
     IndexOverflow,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:95-99 ScanErr
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:92-96 ScanErr
 /// Where the recogniser stopped, and why.  `offset` is a byte offset from the
 /// start of the *chunk*; the caller subtracts the line's start, as
 /// `feed_chunk` does.
@@ -80,7 +80,7 @@ pub struct ScanErr {
 }
 
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:101-122 ErrTag.describe
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:98-119 ErrTag.describe
 /// The sentence the driver prints for a syntactic failure.
 pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     match t {
@@ -241,12 +241,12 @@ pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:124-131 ScanRes
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:121-128 ScanRes
 /// A scanner's result: the value and the position after it, or a failure
 /// (deviation 3 of the module note).
 pub type ScanRes<T> = Result<(T, usize), ScanErr>;
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:133-135 ScanErr.render
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:130-132 ScanErr.render
 /// The parse-error message, at the byte offset in the line:
 /// `s!"{e.what.describe} (byte {e.offset})"`.
 pub fn scan_err_render(e: &ScanErr) -> Vec<u32> {
@@ -260,7 +260,7 @@ pub fn scan_err_render(e: &ScanErr) -> Vec<u32> {
     crate::frontend::text::cat(b, &core_types::code_points(&CLOSE))
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:139-143 NameRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:136-140 NameRec
 /// A name-table entry: `{"in":i,"str":{"pre":p,"str":s}}` or
 /// `{"in":i,"num":{"i":n,"pre":p}}`.
 pub enum NameRec {
@@ -268,7 +268,7 @@ pub enum NameRec {
     Num(u64, u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:145-150 LevelRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:142-147 LevelRec
 /// A level-table entry.
 pub enum LevelRec {
     Succ(u64),
@@ -277,7 +277,8 @@ pub enum LevelRec {
     Param(u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:152-166 ExprRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:156-171 ExprRec
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_types::ExprRec_refines, then delete this line
 /// An expression-table entry.  The binder `name` index is required to be
 /// present and well-formed and is then DROPPED (task #203: parsed binders are
 /// anonymous), as is `binderInfo` (task #142) and `letE`'s `nondep`.
@@ -297,7 +298,7 @@ pub enum ExprRec {
     StrVal(Vec<u32>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:168-172 CVRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:173-177 CVRec
 /// A declaration's common data, in stream indices.
 pub struct CVRec {
     pub name: u64,
@@ -305,7 +306,7 @@ pub struct CVRec {
     pub ty: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:174-178 HintsRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:179-183 HintsRec
 /// A definition's reducibility hint.
 pub enum HintsRec {
     Abbrev,
@@ -313,7 +314,7 @@ pub enum HintsRec {
     Regular(u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:180-184 RuleRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:185-189 RuleRec
 /// One recursor rule.
 pub struct RuleRec {
     pub ctor: u64,
@@ -321,7 +322,7 @@ pub struct RuleRec {
     pub rhs: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:186-199 IndTypeRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:191-204 IndTypeRec
 /// One member of an inductive block's `types`.  `all` is the format's
 /// redundant list of the block's type names (con-leche issue #27), a required
 /// key: validated against the block at `export_c::all_mismatch`.
@@ -338,7 +339,7 @@ pub struct IndTypeRec {
     pub all: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:201-214 IndCtorRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:206-219 IndCtorRec
 /// One member of an inductive block's `ctors`.  `cidx` and `induct` are the
 /// format's REDUNDANT fields (task #271, issues #5 and #7): the block's own
 /// records determine both, and the parse validates what the stream claims
@@ -353,7 +354,7 @@ pub struct IndCtorRec {
     pub induct: Option<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:216-228 IndRecRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:221-233 IndRecRec
 /// One member of an inductive block's `recs`.  `all` as at `IndTypeRec`.
 pub struct IndRecRec {
     pub cv: CVRec,
@@ -368,7 +369,7 @@ pub struct IndRecRec {
     pub all: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:230-240 DeclRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:235-245 DeclRec
 /// A declaration record.  `safety` and `kind` keep their spelling (as code
 /// points): both are reported back to the user verbatim (an unsupported
 /// safety is a DECLINE naming it).
@@ -381,7 +382,8 @@ pub enum DeclRec {
     Ind(Vec<IndTypeRec>, Vec<IndCtorRec>, Vec<IndRecRec>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:242-252 LineRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:247-256 LineRec
+/// con-leche: CHANGED since c60cfda8 — re-port, re-test, re-prove scan_types::LineRec_refines, then delete this line
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),
@@ -395,7 +397,7 @@ pub enum LineRec {
     Blank,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:256-329 Key
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:260-333 Key
 /// Every key of the dialect, as a no-argument enumeration.  A key outside this
 /// alphabet is an error — the recogniser knows the whole format, and a key it
 /// does not know is a stream it does not know.
@@ -546,7 +548,7 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
     key_code(a) == key_code(b)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:342-345 IdTable
+/// con-leche: ConLeche/Frontend/IdTable.lean:34-37 IdTable
 /// A stream-index-keyed partial map: dense prefix, sparse overflow.
 /// lean4export emits ids densely and in order, so the common insert is a push
 /// onto the dense `Vec`; a gap or an out-of-order id goes to the sparse
@@ -557,7 +559,7 @@ pub struct IdTable<T> {
     pub sparse: HashMap<u64, T>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:342-345 IdTable
+/// con-leche: ConLeche/Frontend/IdTable.lean:34-37 IdTable
 /// The empty table (Lean's field defaults `dense := #[]`, `sparse := {}`).
 pub fn id_table_empty<T>() -> IdTable<T> {
     IdTable {
@@ -566,7 +568,7 @@ pub fn id_table_empty<T>() -> IdTable<T> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:347-349 IdTable.get?
+/// con-leche: ConLeche/Frontend/IdTable.lean:39-41 IdTable.get?
 /// The value at a stream index, dense `Vec` first.
 pub fn id_table_get<T>(t: &IdTable<T>, i: u64) -> Option<&T> {
     let k = i as usize;
@@ -577,7 +579,7 @@ pub fn id_table_get<T>(t: &IdTable<T>, i: u64) -> Option<&T> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:351-358 IdTable.insert
+/// con-leche: ConLeche/Frontend/IdTable.lean:43-50 IdTable.insert
 /// Bind a stream index.  The dense case is a push; a rebinding below the
 /// frontier overwrites; anything beyond the frontier goes sparse.
 pub fn id_table_insert<T>(t: &mut IdTable<T>, i: u64, x: T) {
@@ -591,7 +593,7 @@ pub fn id_table_insert<T>(t: &mut IdTable<T>, i: u64, x: T) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Types.lean:360-362 IdTable.singleton
+/// con-leche: ConLeche/Frontend/IdTable.lean:52-54 IdTable.singleton
 /// A table with index 0 bound (the implicit `Name.anonymous` / `Level.zero` of
 /// the format).
 pub fn id_table_singleton<T>(x: T) -> IdTable<T> {
