@@ -1382,167 +1382,160 @@ pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:834-855 skipValue
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:857-864 skipArrayRest
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:866-874 skipElements
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:876-886 skipAfterElement
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:888-895 skipObjectRest
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:897-916 skipMembers
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:918-928 skipAfterMember
 /// Skip a JSON value at `i`: the position after it, `0` when it is not
 /// there.  The `meta` header's value is checked to be a JSON value — strings
 /// strictly, as everywhere, integers only, arrays and objects balanced, all
 /// inside the line — and skipped: it carries the exporter's name and version
-/// and nothing the checker reads.  The six skippers follow JSON's grammar one
-/// production each, and a string in the value is decoded by `scan_string`
-/// (and dropped), so the strict string rules are one code path.
+/// and nothing the checker reads.  A string in the value is decoded by
+/// `scan_string` (and dropped), so the strict string rules are one code path.
 ///
-/// No deviation in shape: the six are con-leche's mutual recursion, one Rust
-/// function each, and the `if _h : i < e …` guards of con-leche's termination
-/// proof are kept, because they are what makes the recursion terminate here
-/// too.  The recursion is one frame per nesting level of the header, as
-/// con-leche's is.
+/// **Deviation (task #197): one loop with an explicit stack, not seven
+/// mutually recursive functions.**  con-leche's seven skippers recurse once
+/// per nesting level of the value, on a 1 GiB thread stack; the Rust frames
+/// of a one-to-one port were larger, so a header nested some 13.5 million
+/// levels deep (a 27 MB line) overflowed the stack where con-leche, at about
+/// 33.5 million, still accepted.  A loop over an explicit stack has no such
+/// limit and costs one byte of heap per open bracket.  `open` holds the open
+/// containers, innermost last (`true` an array, `false` an object), and
+/// `mode` says which of con-leche's productions the loop is in at `i`:
+///
+/// * `0` — a value at `i` (`skipValue`); `[`/`{` push and go on with the
+///   first element (`skipArrayRest` → `skipElements`) or the first member
+///   (`skipObjectRest` → `skipMembers`);
+/// * `1` — a member's key at `i`, inside the innermost object
+///   (`skipMembers`, up to its value);
+/// * `2` — a value ended just before `i` (never `0`): what the innermost
+///   container does next (`skipAfterElement`/`skipAfterMember`, a `]`/`}`
+///   pops), or `i` itself when no container is open.
+///
+/// A failure anywhere is `0` for the whole value, as each con-leche skipper
+/// passes a nested `0` up.  The local progress guards are kept; the two that
+/// compare a container's position with the end of a NESTED value
+/// (`skipElements`' and `skipMembers`' `i < e`) are dropped, because a value
+/// read at `j` that is not `0` ends after `j` (con-leche's own
+/// `skip_all`; `Scan/Str.lean`'s `skipValue_gt`), so they always hold.
 pub fn skip_value(b: &[u8], i: usize) -> usize {
     const S_ULL: [u8; 3] = *b"ull";
     const S_RUE: [u8; 3] = *b"rue";
     const S_ALSE: [u8; 4] = *b"alse";
-    if i < b.len() {
-        let c = b[i];
-        if c == 34 {
-            match scan_string(b, i) {
-                Ok((_s, e)) => e,
-                Err(_) => 0,
-            }
-        } else if c == 91 {
-            skip_array_rest(b, i + 1)
-        } else if c == 123 {
-            skip_object_rest(b, i + 1)
-        } else if c == 110 {
-            if match_lit(b, i + 1, &S_ULL) {
-                i + 4
-            } else {
-                0
-            }
-        } else if c == 116 {
-            if match_lit(b, i + 1, &S_RUE) {
-                i + 4
-            } else {
-                0
-            }
-        } else if c == 102 {
-            if match_lit(b, i + 1, &S_ALSE) {
-                i + 5
-            } else {
-                0
-            }
-        } else {
-            let e = number_end(b, i);
-            if e == i {
-                0
-            } else {
-                e
-            }
-        }
-    } else {
-        0
-    }
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:857-864 skipArrayRest
-/// Skip the rest of an array whose `[` is before `i`.
-pub fn skip_array_rest(b: &[u8], i: usize) -> usize {
-    let j = skip_ws(b, i);
-    if byte_at(b, j) == 93 {
-        j + 1
-    } else if i <= j {
-        skip_elements(b, j)
-    } else {
-        0
-    }
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:866-874 skipElements
-/// Skip an array's elements and its `]`, from the first element.
-pub fn skip_elements(b: &[u8], i: usize) -> usize {
-    let e = skip_value(b, i);
-    if e == 0 {
-        0
-    } else if i < e && i < b.len() {
-        skip_after_element(b, e)
-    } else {
-        0
-    }
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:876-886 skipAfterElement
-/// Skip what follows an array element: `,` and the next element, or `]`.
-pub fn skip_after_element(b: &[u8], i: usize) -> usize {
-    let j = skip_ws(b, i);
-    if byte_at(b, j) == 44 {
-        let k = skip_ws(b, j + 1);
-        if i < k && i < b.len() {
-            skip_elements(b, k)
-        } else {
-            0
-        }
-    } else if byte_at(b, j) == 93 {
-        j + 1
-    } else {
-        0
-    }
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:888-895 skipObjectRest
-/// Skip the rest of an object whose `{` is before `i`.
-pub fn skip_object_rest(b: &[u8], i: usize) -> usize {
-    let j = skip_ws(b, i);
-    if byte_at(b, j) == 125 {
-        j + 1
-    } else if i <= j {
-        skip_members(b, j)
-    } else {
-        0
-    }
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:897-916 skipMembers
-/// Skip an object's members and its `}`, from the first key.
-pub fn skip_members(b: &[u8], i: usize) -> usize {
-    if byte_at(b, i) != 34 {
-        return 0;
-    }
-    match scan_string(b, i) {
-        Err(_) => 0,
-        Ok((_s, e)) => {
-            let j = skip_ws(b, e);
-            if byte_at(b, j) != 58 {
+    let mut open: Vec<bool> = Vec::new();
+    let mut i = i;
+    let mut mode: u8 = 0;
+    loop {
+        if mode == 0 {
+            if i >= b.len() {
                 return 0;
             }
-            let k = skip_ws(b, j + 1);
-            if i < k && i < b.len() {
-                let e2 = skip_value(b, k);
-                if e2 == 0 {
-                    0
-                } else if i < e2 && i < b.len() {
-                    skip_after_member(b, e2)
+            let c = b[i];
+            if c == 34 {
+                match scan_string(b, i) {
+                    Ok((_s, e)) => {
+                        i = e;
+                        mode = 2;
+                    }
+                    Err(_) => return 0,
+                }
+            } else if c == 91 {
+                let j = skip_ws(b, i + 1);
+                if byte_at(b, j) == 93 {
+                    i = j + 1;
+                    mode = 2;
+                } else if i + 1 <= j {
+                    open.push(true);
+                    i = j;
                 } else {
-                    0
+                    return 0;
+                }
+            } else if c == 123 {
+                let j = skip_ws(b, i + 1);
+                if byte_at(b, j) == 125 {
+                    i = j + 1;
+                    mode = 2;
+                } else if i + 1 <= j {
+                    open.push(false);
+                    i = j;
+                    mode = 1;
+                } else {
+                    return 0;
+                }
+            } else if c == 110 {
+                if match_lit(b, i + 1, &S_ULL) {
+                    i += 4;
+                    mode = 2;
+                } else {
+                    return 0;
+                }
+            } else if c == 116 {
+                if match_lit(b, i + 1, &S_RUE) {
+                    i += 4;
+                    mode = 2;
+                } else {
+                    return 0;
+                }
+            } else if c == 102 {
+                if match_lit(b, i + 1, &S_ALSE) {
+                    i += 5;
+                    mode = 2;
+                } else {
+                    return 0;
                 }
             } else {
-                0
+                let e = number_end(b, i);
+                if e == i {
+                    return 0;
+                }
+                i = e;
+                mode = 2;
+            }
+        } else if mode == 1 {
+            if byte_at(b, i) != 34 {
+                return 0;
+            }
+            match scan_string(b, i) {
+                Err(_) => return 0,
+                Ok((_s, e)) => {
+                    let j = skip_ws(b, e);
+                    if byte_at(b, j) != 58 {
+                        return 0;
+                    }
+                    let k = skip_ws(b, j + 1);
+                    if i < k && i < b.len() {
+                        i = k;
+                        mode = 0;
+                    } else {
+                        return 0;
+                    }
+                }
+            }
+        } else {
+            let n = open.len();
+            if n == 0 {
+                return i;
+            }
+            let arr = open[n - 1];
+            let j = skip_ws(b, i);
+            let c = byte_at(b, j);
+            if c == 44 {
+                let k = skip_ws(b, j + 1);
+                if i < k && i < b.len() {
+                    i = k;
+                    mode = if arr { 0 } else { 1 };
+                } else {
+                    return 0;
+                }
+            } else if c == (if arr { 93 } else { 125 }) {
+                open.resize(n - 1, false);
+                i = j + 1;
+            } else {
+                return 0;
             }
         }
-    }
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:918-928 skipAfterMember
-/// Skip what follows an object member: `,` and the next member, or `}`.
-pub fn skip_after_member(b: &[u8], i: usize) -> usize {
-    let j = skip_ws(b, i);
-    if byte_at(b, j) == 44 {
-        let k = skip_ws(b, j + 1);
-        if i < k && i < b.len() {
-            skip_members(b, k)
-        } else {
-            0
-        }
-    } else if byte_at(b, j) == 125 {
-        j + 1
-    } else {
-        0
     }
 }
 
@@ -4816,5 +4809,53 @@ mod tests {
         }
         assert!(key_beq(&key_of_string(&[0xe9]), &Key::KUnknown));
         assert!(key_beq(&key_of_string(&[]), &Key::KUnknown));
+    }
+
+    /// **The header's value is skipped without recursion** (task #197): a
+    /// value nested a million levels deep, on a test thread's 2 MiB stack,
+    /// which the one-frame-per-level port overflowed at well under that.
+    #[test]
+    fn skip_value_deep_nesting() {
+        let n = 1_000_000;
+        let mut v: Vec<u8> = Vec::new();
+        for _ in 0..n {
+            v.extend_from_slice(b"[{\"a\":");
+        }
+        v.push(b'0');
+        for _ in 0..n {
+            v.extend_from_slice(b"}]");
+        }
+        assert_eq!(skip_value(&v, 0), v.len());
+        // one bracket short: not a value
+        v.pop();
+        assert_eq!(skip_value(&v, 0), 0);
+        let mut line: Vec<u8> = b"{\"meta\":{\"x\":".to_vec();
+        line.extend(std::iter::repeat(b'[').take(n));
+        line.extend(std::iter::repeat(b']').take(n));
+        line.extend_from_slice(b"}}\n");
+        assert!(matches!(scan_line_fwd(&line, 0), Ok((LineRec::Header, _))));
+    }
+
+    /// The skipper's shapes, one per production of con-leche's seven.
+    #[test]
+    fn skip_value_shapes() {
+        let ok: [&[u8]; 12] = [
+            b"0", b"-12", b"null", b"true", b"false", b"\"s\\n\"", b"[]", b"[ ]",
+            b"{}", b"[1, [2,{}], {\"a\" : [true]}]", b"{\"a\":1,\"b\":{\"c\":[]}}",
+            b"[[[]],[]]",
+        ];
+        for t in ok.iter() {
+            assert_eq!(skip_value(t, 0), t.len(), "{:?}", t);
+        }
+        let bad: [&[u8]; 12] = [
+            b"", b"-", b"nul", b"[", b"[1,]", b"[,1]", b"{\"a\"}", b"{\"a\":}",
+            b"{,}", b"{\"a\":1,}", b"[1}", b"{\"a\":1]",
+        ];
+        for t in bad.iter() {
+            assert_eq!(skip_value(t, 0), 0, "{:?}", t);
+        }
+        // a value followed by more bytes ends where the value ends
+        assert_eq!(skip_value(b"[1] x", 0), 3);
+        assert_eq!(skip_value(b"x[1]", 1), 4);
     }
 }

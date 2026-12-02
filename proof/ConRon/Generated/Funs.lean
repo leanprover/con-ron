@@ -85880,7 +85880,7 @@ def frontend.prelude.builtin_prelude_text : Result (alloc.vec.Vec Std.U8) := do
   frontend.prelude_text.prelude_text
 
 /-- [con_ron_core::frontend::scan_scanner::line_payload_is_absent]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3974:0-3979:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3967:0-3972:1
     Visibility: public -/
 def frontend.scan_scanner.line_payload_is_absent
   (p : frontend.scan_scanner.LinePayload) : Result Bool := do
@@ -85893,7 +85893,7 @@ def frontend.scan_scanner.line_payload_is_absent
   | frontend.scan_scanner.LinePayload.Header => ok false
 
 /-- [con_ron_core::frontend::scan_scanner::prog]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1649:0-1651:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1642:0-1644:1
     Visibility: public -/
 def frontend.scan_scanner.prog
   (ks : Std.Usize) (e : Std.Usize) : Result Bool := do
@@ -86077,7 +86077,7 @@ def frontend.scan_scanner.err
   ok (core.result.Result.Err { offset, what })
 
 /-- [con_ron_core::frontend::scan_scanner::slot_nat]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1655:0-1667:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1648:0-1660:1
     Visibility: public -/
 def frontend.scan_scanner.slot_nat
   (b : Slice Std.U8) (ks : Std.Usize) (v : Std.Usize) :
@@ -86102,7 +86102,7 @@ def frontend.scan_scanner.slot_nat
         frontend.scan_records.ErrTag.NoProgress
 
 /-- [con_ron_core::frontend::scan_scanner::dup]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1641:0-1643:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1634:0-1636:1
     Visibility: public -/
 def frontend.scan_scanner.dup
   (seen : Std.U32) (bit : Std.U32) : Result Bool := do
@@ -87622,7 +87622,7 @@ def frontend.scan_scanner.key_end
   frontend.scan_scanner.key_end_loop b j
 
 /-- [con_ron_core::frontend::scan_scanner::next_member]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1582:4-1636:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1575:4-1629:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.next_member_loop
@@ -87697,7 +87697,7 @@ def frontend.scan_scanner.next_member_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::next_member]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1575:0-1636:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1568:0-1629:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.next_member
@@ -87863,7 +87863,7 @@ def frontend.scan_scanner.scan_bool
         frontend.scan_records.ErrTag.ExpectedBool
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2975:4-3120:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2968:4-3113:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_ctor_loop_loop
@@ -88231,7 +88231,7 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2963:0-3121:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2956:0-3114:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_ctor_loop
@@ -88243,7 +88243,7 @@ def frontend.scan_scanner.scan_ind_ctor_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64 0#u64 none none
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3126:0-3132:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3119:0-3125:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_ctor
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -88259,7 +88259,7 @@ def frontend.scan_scanner.scan_ind_ctor
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3140:4-3175:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3133:4-3168:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_ctor_list_loop_loop
@@ -88337,7 +88337,7 @@ def frontend.scan_scanner.scan_ind_ctor_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3136:0-3176:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3129:0-3169:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_ctor_list_loop
@@ -88349,7 +88349,7 @@ def frontend.scan_scanner.scan_ind_ctor_list_loop
     frontend.scan_records.IndCtorRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctors]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3180:0-3186:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3173:0-3179:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_ctors
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -88366,7 +88366,7 @@ def frontend.scan_scanner.scan_ind_ctors
       i frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2696:4-2895:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2689:4-2888:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_type_loop_loop
@@ -88802,7 +88802,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2681:0-2896:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2674:0-2889:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_type_loop
@@ -88815,7 +88815,7 @@ def frontend.scan_scanner.scan_ind_type_loop
     0#u64 0#u64 0#u64 0#u64 0#u64 (alloc.vec.Vec.new Std.U64)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2900:0-2906:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2893:0-2899:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_type
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -88831,7 +88831,7 @@ def frontend.scan_scanner.scan_ind_type
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2914:4-2949:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2907:4-2942:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_type_list_loop_loop
@@ -88909,7 +88909,7 @@ def frontend.scan_scanner.scan_ind_type_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2910:0-2950:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2903:0-2943:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_type_list_loop
@@ -88921,7 +88921,7 @@ def frontend.scan_scanner.scan_ind_type_list_loop
     frontend.scan_records.IndTypeRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_types]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2954:0-2960:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2947:0-2953:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_types
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -88938,7 +88938,7 @@ def frontend.scan_scanner.scan_ind_types
       i frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2263:4-2331:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2256:4-2324:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_rule_loop_loop
@@ -89214,7 +89214,7 @@ def frontend.scan_scanner.scan_rule_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2256:0-2331:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2249:0-2324:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_rule_loop
@@ -89225,7 +89225,7 @@ def frontend.scan_scanner.scan_rule_loop
   frontend.scan_scanner.scan_rule_loop_loop true b i 0#u32 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2335:0-2341:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2328:0-2334:1
     Visibility: public -/
 def frontend.scan_scanner.scan_rule
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -89241,7 +89241,7 @@ def frontend.scan_scanner.scan_rule
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2353:4-2388:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2346:4-2381:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_rule_list_loop_loop
@@ -89318,7 +89318,7 @@ def frontend.scan_scanner.scan_rule_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2349:0-2389:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2342:0-2382:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_rule_list_loop
@@ -89330,7 +89330,7 @@ def frontend.scan_scanner.scan_rule_list_loop
     frontend.scan_records.RuleRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rules]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2393:0-2399:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2386:0-2392:1
     Visibility: public -/
 def frontend.scan_scanner.scan_rules
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -89346,7 +89346,7 @@ def frontend.scan_scanner.scan_rules
       frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2417:4-2613:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2410:4-2606:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_rec_loop_loop
@@ -89776,7 +89776,7 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2402:0-2614:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2395:0-2607:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_rec_loop
@@ -89790,7 +89790,7 @@ def frontend.scan_scanner.scan_ind_rec_loop
     Std.U64)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2618:0-2624:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2611:0-2617:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_rec
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -89806,7 +89806,7 @@ def frontend.scan_scanner.scan_ind_rec
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2632:4-2667:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2625:4-2660:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_rec_list_loop_loop
@@ -89884,7 +89884,7 @@ def frontend.scan_scanner.scan_ind_rec_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2628:0-2668:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2621:0-2661:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_rec_list_loop
@@ -89896,7 +89896,7 @@ def frontend.scan_scanner.scan_ind_rec_list_loop
     frontend.scan_records.IndRecRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_recs]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2672:0-2678:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2665:0-2671:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_recs
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -89912,7 +89912,7 @@ def frontend.scan_scanner.scan_ind_recs
       frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3842:4-3941:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3835:4-3934:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_decl_loop_loop
@@ -90249,7 +90249,7 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3835:0-3942:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3828:0-3935:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_decl_loop
@@ -90263,7 +90263,7 @@ def frontend.scan_scanner.scan_ind_decl_loop
     frontend.scan_records.IndTypeRec)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3946:0-3952:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3939:0-3945:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -90353,7 +90353,7 @@ def frontend.scan_scanner.scan_string
                     ok (core.result.Result.Ok (s, i3))
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quot_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3732:4-3821:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3725:4-3814:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_quot_decl_loop_loop
@@ -90659,7 +90659,7 @@ def frontend.scan_scanner.scan_quot_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quot_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3724:0-3822:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3717:0-3815:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_quot_decl_loop
@@ -90671,7 +90671,7 @@ def frontend.scan_scanner.scan_quot_decl_loop
     (alloc.vec.Vec.new Std.U32) (alloc.vec.Vec.new Std.U64) 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quot_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3826:0-3832:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3819:0-3825:1
     Visibility: public -/
 def frontend.scan_scanner.scan_quot_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -90687,7 +90687,7 @@ def frontend.scan_scanner.scan_quot_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_opaque_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3592:4-3710:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3585:4-3703:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_opaque_decl_loop_loop
@@ -91023,7 +91023,7 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_opaque_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3583:0-3711:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3576:0-3704:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_opaque_decl_loop
@@ -91035,7 +91035,7 @@ def frontend.scan_scanner.scan_opaque_decl_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_opaque_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3715:0-3721:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3708:0-3714:1
     Visibility: public -/
 def frontend.scan_scanner.scan_opaque_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -91051,7 +91051,7 @@ def frontend.scan_scanner.scan_opaque_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_thm_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3468:4-3569:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3461:4-3562:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_thm_decl_loop_loop
@@ -91368,7 +91368,7 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_thm_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3460:0-3570:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3453:0-3563:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_thm_decl_loop
@@ -91380,7 +91380,7 @@ def frontend.scan_scanner.scan_thm_decl_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_thm_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3574:0-3580:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3567:0-3573:1
     Visibility: public -/
 def frontend.scan_scanner.scan_thm_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -91755,7 +91755,7 @@ def frontend.scan_scanner.scan_hints
         frontend.scan_records.ErrTag.BadHints
 
 /-- [con_ron_core::frontend::scan_scanner::scan_def_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3310:4-3445:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3303:4-3438:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_def_decl_loop_loop
@@ -92110,7 +92110,7 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_def_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3300:0-3446:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3293:0-3439:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_def_decl_loop
@@ -92123,7 +92123,7 @@ def frontend.scan_scanner.scan_def_decl_loop
     0#u64 (alloc.vec.Vec.new Std.U32) 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_def_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3451:0-3457:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3444:0-3450:1
     Visibility: public -/
 def frontend.scan_scanner.scan_def_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92139,7 +92139,7 @@ def frontend.scan_scanner.scan_def_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_axiom_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3197:4-3286:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3190:4-3279:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_axiom_decl_loop_loop
@@ -92444,7 +92444,7 @@ def frontend.scan_scanner.scan_axiom_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_axiom_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3189:0-3287:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3182:0-3280:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_axiom_decl_loop
@@ -92456,7 +92456,7 @@ def frontend.scan_scanner.scan_axiom_decl_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_axiom_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3291:0-3297:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3284:0-3290:1
     Visibility: public -/
 def frontend.scan_scanner.scan_axiom_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92472,7 +92472,7 @@ def frontend.scan_scanner.scan_axiom_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_proj_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2182:4-2243:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2175:4-2236:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_proj_expr_loop_loop
@@ -92753,7 +92753,7 @@ def frontend.scan_scanner.scan_proj_expr_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_proj_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2175:0-2243:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2168:0-2236:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_proj_expr_loop
@@ -92765,7 +92765,7 @@ def frontend.scan_scanner.scan_proj_expr_loop
     0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_proj_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2247:0-2253:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2240:0-2246:1
     Visibility: public -/
 def frontend.scan_scanner.scan_proj_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92781,7 +92781,7 @@ def frontend.scan_scanner.scan_proj_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_const_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2111:4-2161:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2104:4-2154:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_const_expr_loop_loop
@@ -93056,7 +93056,7 @@ def frontend.scan_scanner.scan_const_expr_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_const_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2105:0-2162:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2098:0-2155:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_const_expr_loop
@@ -93068,7 +93068,7 @@ def frontend.scan_scanner.scan_const_expr_loop
     (alloc.vec.Vec.new Std.U64)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_const_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2166:0-2172:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2159:0-2165:1
     Visibility: public -/
 def frontend.scan_scanner.scan_const_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93084,7 +93084,7 @@ def frontend.scan_scanner.scan_const_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_let_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2002:4-2092:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1995:4-2085:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_let_expr_loop_loop
@@ -93395,7 +93395,7 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_let_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1993:0-2092:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1986:0-2085:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_let_expr_loop
@@ -93407,7 +93407,7 @@ def frontend.scan_scanner.scan_let_expr_loop
     false 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_let_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2096:0-2102:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2089:0-2095:1
     Visibility: public -/
 def frontend.scan_scanner.scan_let_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93592,7 +93592,7 @@ def frontend.scan_scanner.scan_binder_info
             | core.result.Result.Err er => ok (core.result.Result.Err er)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1886:4-1970:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1879:4-1963:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_binder_expr_loop_loop
@@ -93898,7 +93898,7 @@ def frontend.scan_scanner.scan_binder_expr_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1878:0-1970:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1871:0-1963:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_binder_expr_loop
@@ -93910,7 +93910,7 @@ def frontend.scan_scanner.scan_binder_expr_loop
     frontend.scan_records.BinderInfoRec.Default 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_forall_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1984:0-1990:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1977:0-1983:1
     Visibility: public -/
 def frontend.scan_scanner.scan_forall_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93927,7 +93927,7 @@ def frontend.scan_scanner.scan_forall_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_lam_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1974:0-1980:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1967:0-1973:1
     Visibility: public -/
 def frontend.scan_scanner.scan_lam_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93944,7 +93944,7 @@ def frontend.scan_scanner.scan_lam_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_app_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1813:4-1861:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1806:4-1854:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_app_expr_loop_loop
@@ -94211,7 +94211,7 @@ def frontend.scan_scanner.scan_app_expr_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_app_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1807:0-1861:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1800:0-1854:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_app_expr_loop
@@ -94222,7 +94222,7 @@ def frontend.scan_scanner.scan_app_expr_loop
   frontend.scan_scanner.scan_app_expr_loop_loop true b i 0#u32 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_app_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1865:0-1871:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1858:0-1864:1
     Visibility: public -/
 def frontend.scan_scanner.scan_app_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -94238,7 +94238,7 @@ def frontend.scan_scanner.scan_app_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_num_name_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1746:4-1794:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1739:4-1787:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_num_name_loop_loop
@@ -94505,7 +94505,7 @@ def frontend.scan_scanner.scan_num_name_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_num_name_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1740:0-1794:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1733:0-1787:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_num_name_loop
@@ -94516,7 +94516,7 @@ def frontend.scan_scanner.scan_num_name_loop
   frontend.scan_scanner.scan_num_name_loop_loop true b i 0#u32 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_num_name]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1798:0-1804:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1791:0-1797:1
     Visibility: public -/
 def frontend.scan_scanner.scan_num_name
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -94532,7 +94532,7 @@ def frontend.scan_scanner.scan_num_name
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_str_name_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1676:4-1726:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1669:4-1719:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_str_name_loop_loop
@@ -94806,7 +94806,7 @@ def frontend.scan_scanner.scan_str_name_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_str_name_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1670:0-1727:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1663:0-1720:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_str_name_loop
@@ -94818,7 +94818,7 @@ def frontend.scan_scanner.scan_str_name_loop
     (alloc.vec.Vec.new Std.U32)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_str_name]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1731:0-1737:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1724:0-1730:1
     Visibility: public -/
 def frontend.scan_scanner.scan_str_name
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -94834,19 +94834,19 @@ def frontend.scan_scanner.scan_str_name
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value::S_ALSE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1401:4-1401:37 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1426:4-1426:37 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.skip_value.S_ALSE : Array Std.U8 4#usize :=
   Array.make 4#usize [ 97#u8, 108#u8, 115#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value::S_RUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1400:4-1400:35 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1425:4-1425:35 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.skip_value.S_RUE : Array Std.U8 3#usize :=
   Array.make 3#usize [ 114#u8, 117#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value::S_ULL]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1399:4-1399:35 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1424:4-1424:35 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.skip_value.S_ULL : Array Std.U8 3#usize :=
   Array.make 3#usize [ 117#u8, 108#u8, 108#u8 ]
@@ -94866,204 +94866,175 @@ def frontend.scan_scanner.number_end
     else ok e
   else frontend.scan_scanner.int_end b i
 
-mutual
-
-/-- [con_ron_core::frontend::scan_scanner::skip_value]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1398:0-1442:1
+/-- [con_ron_core::frontend::scan_scanner::skip_value]: loop 0:
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1430:4-1539:5
     Visibility: public -/
-def frontend.scan_scanner.skip_value
-  (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let i1 := Slice.len b
-  if i < i1
+@[rust_loop]
+def frontend.scan_scanner.skip_value_loop
+  (b : Slice Std.U8) («open» : alloc.vec.Vec Bool) (i : Std.Usize)
+  (mode : Std.U8) :
+  Result Std.Usize
+  := do
+  if mode = 0#u8
   then
-    let c ← Slice.index_usize b i
-    if c = 34#u8
-    then
-      let r ← frontend.scan_scanner.scan_string b i
-      match r with
-      | core.result.Result.Ok p => let (_, e) := p
-                                   ok e
-      | core.result.Result.Err _ => ok 0#usize
+    let i1 := Slice.len b
+    if i >= i1
+    then ok 0#usize
     else
-      if c = 91#u8
-      then let i2 ← i + 1#usize
-           frontend.scan_scanner.skip_array_rest b i2
+      let c ← Slice.index_usize b i
+      if c = 34#u8
+      then
+        let r ← frontend.scan_scanner.scan_string b i
+        match r with
+        | core.result.Result.Ok p =>
+          let (_, e) := p
+          frontend.scan_scanner.skip_value_loop b «open» e 2#u8
+        | core.result.Result.Err _ => ok 0#usize
       else
-        if c = 123#u8
-        then let i2 ← i + 1#usize
-             frontend.scan_scanner.skip_object_rest b i2
+        if c = 91#u8
+        then
+          let i2 ← i + 1#usize
+          let j ← frontend.scan_scanner.skip_ws b i2
+          let i3 ← frontend.scan_scanner.byte_at b j
+          if i3 = 93#u8
+          then
+            let i4 ← j + 1#usize
+            frontend.scan_scanner.skip_value_loop b «open» i4 2#u8
+          else
+            if i2 <= j
+            then
+              let open1 ← alloc.vec.Vec.push «open» true
+              frontend.scan_scanner.skip_value_loop b open1 j mode
+            else ok 0#usize
         else
-          if c = 110#u8
+          if c = 123#u8
           then
             let i2 ← i + 1#usize
-            let s ←
-              lift (Array.to_slice frontend.scan_scanner.skip_value.S_ULL)
-            let b1 ← frontend.scan_scanner.match_lit b i2 s
-            if b1
-            then i + 4#usize
-            else ok 0#usize
+            let j ← frontend.scan_scanner.skip_ws b i2
+            let i3 ← frontend.scan_scanner.byte_at b j
+            if i3 = 125#u8
+            then
+              let i4 ← j + 1#usize
+              frontend.scan_scanner.skip_value_loop b «open» i4 2#u8
+            else
+              if i2 <= j
+              then
+                let open1 ← alloc.vec.Vec.push «open» false
+                frontend.scan_scanner.skip_value_loop b open1 j 1#u8
+              else ok 0#usize
           else
-            if c = 116#u8
+            if c = 110#u8
             then
               let i2 ← i + 1#usize
               let s ←
-                lift (Array.to_slice frontend.scan_scanner.skip_value.S_RUE)
+                lift (Array.to_slice frontend.scan_scanner.skip_value.S_ULL)
               let b1 ← frontend.scan_scanner.match_lit b i2 s
               if b1
-              then i + 4#usize
+              then
+                let i3 ← i + 4#usize
+                frontend.scan_scanner.skip_value_loop b «open» i3 2#u8
               else ok 0#usize
             else
-              if c = 102#u8
+              if c = 116#u8
               then
                 let i2 ← i + 1#usize
                 let s ←
-                  lift (Array.to_slice frontend.scan_scanner.skip_value.S_ALSE)
+                  lift (Array.to_slice frontend.scan_scanner.skip_value.S_RUE)
                 let b1 ← frontend.scan_scanner.match_lit b i2 s
                 if b1
-                then i + 5#usize
+                then
+                  let i3 ← i + 4#usize
+                  frontend.scan_scanner.skip_value_loop b «open» i3 2#u8
                 else ok 0#usize
               else
-                let e ← frontend.scan_scanner.number_end b i
-                if e = i
-                then ok 0#usize
-                else ok e
-  else ok 0#usize
-partial_fixpoint
-
-/-- [con_ron_core::frontend::scan_scanner::skip_array_rest]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1446:0-1455:1
-    Visibility: public -/
-def frontend.scan_scanner.skip_array_rest
-  (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let j ← frontend.scan_scanner.skip_ws b i
-  let i1 ← frontend.scan_scanner.byte_at b j
-  if i1 = 93#u8
-  then j + 1#usize
-  else if i <= j
-       then frontend.scan_scanner.skip_elements b j
-       else ok 0#usize
-partial_fixpoint
-
-/-- [con_ron_core::frontend::scan_scanner::skip_elements]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1459:0-1468:1
-    Visibility: public -/
-def frontend.scan_scanner.skip_elements
-  (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let e ← frontend.scan_scanner.skip_value b i
-  if e = 0#usize
-  then ok 0#usize
+                if c = 102#u8
+                then
+                  let i2 ← i + 1#usize
+                  let s ←
+                    lift (Array.to_slice
+                      frontend.scan_scanner.skip_value.S_ALSE)
+                  let b1 ← frontend.scan_scanner.match_lit b i2 s
+                  if b1
+                  then
+                    let i3 ← i + 5#usize
+                    frontend.scan_scanner.skip_value_loop b «open» i3 2#u8
+                  else ok 0#usize
+                else
+                  let e ← frontend.scan_scanner.number_end b i
+                  if e = i
+                  then ok 0#usize
+                  else frontend.scan_scanner.skip_value_loop b «open» e 2#u8
   else
-    if i < e
+    if mode = 1#u8
     then
-      let i1 := Slice.len b
-      if i < i1
-      then frontend.scan_scanner.skip_after_element b e
-      else ok 0#usize
-    else ok 0#usize
-partial_fixpoint
-
-/-- [con_ron_core::frontend::scan_scanner::skip_after_element]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1472:0-1486:1
-    Visibility: public -/
-def frontend.scan_scanner.skip_after_element
-  (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let j ← frontend.scan_scanner.skip_ws b i
-  let i1 ← frontend.scan_scanner.byte_at b j
-  if i1 = 44#u8
-  then
-    let i2 ← j + 1#usize
-    let k ← frontend.scan_scanner.skip_ws b i2
-    if i < k
-    then
-      let i3 := Slice.len b
-      if i < i3
-      then frontend.scan_scanner.skip_elements b k
-      else ok 0#usize
-    else ok 0#usize
-  else if i1 = 93#u8
-       then j + 1#usize
-       else ok 0#usize
-partial_fixpoint
-
-/-- [con_ron_core::frontend::scan_scanner::skip_object_rest]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1490:0-1499:1
-    Visibility: public -/
-def frontend.scan_scanner.skip_object_rest
-  (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let j ← frontend.scan_scanner.skip_ws b i
-  let i1 ← frontend.scan_scanner.byte_at b j
-  if i1 = 125#u8
-  then j + 1#usize
-  else if i <= j
-       then frontend.scan_scanner.skip_members b j
-       else ok 0#usize
-partial_fixpoint
-
-/-- [con_ron_core::frontend::scan_scanner::skip_members]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1503:0-1529:1
-    Visibility: public -/
-def frontend.scan_scanner.skip_members
-  (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let i1 ← frontend.scan_scanner.byte_at b i
-  if i1 != 34#u8
-  then ok 0#usize
-  else
-    let r ← frontend.scan_scanner.scan_string b i
-    match r with
-    | core.result.Result.Ok p =>
-      let (_, e) := p
-      let j ← frontend.scan_scanner.skip_ws b e
-      let i2 ← frontend.scan_scanner.byte_at b j
-      if i2 != 58#u8
+      let i1 ← frontend.scan_scanner.byte_at b i
+      if i1 != 34#u8
       then ok 0#usize
       else
-        let i3 ← j + 1#usize
-        let k ← frontend.scan_scanner.skip_ws b i3
-        if i < k
-        then
-          let i4 := Slice.len b
-          if i < i4
-          then
-            let e2 ← frontend.scan_scanner.skip_value b k
-            if e2 = 0#usize
-            then ok 0#usize
-            else
-              if i < e2
-              then
-                let i5 := Slice.len b
-                if i < i5
-                then frontend.scan_scanner.skip_after_member b e2
-                else ok 0#usize
+        let r ← frontend.scan_scanner.scan_string b i
+        match r with
+        | core.result.Result.Ok p =>
+          let (_, e) := p
+          let j ← frontend.scan_scanner.skip_ws b e
+          let i2 ← frontend.scan_scanner.byte_at b j
+          if i2 != 58#u8
+          then ok 0#usize
+          else
+            let i3 ← j + 1#usize
+            let k ← frontend.scan_scanner.skip_ws b i3
+            if i < k
+            then
+              let i4 := Slice.len b
+              if i < i4
+              then frontend.scan_scanner.skip_value_loop b «open» k 0#u8
               else ok 0#usize
+            else ok 0#usize
+        | core.result.Result.Err _ => ok 0#usize
+    else
+      let n := alloc.vec.Vec.len «open»
+      if n = 0#usize
+      then ok i
+      else
+        let i1 ← n - 1#usize
+        let arr ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Bool)
+            «open» i1
+        let j ← frontend.scan_scanner.skip_ws b i
+        let c ← frontend.scan_scanner.byte_at b j
+        if c = 44#u8
+        then
+          let i2 ← j + 1#usize
+          let k ← frontend.scan_scanner.skip_ws b i2
+          if i < k
+          then
+            let i3 := Slice.len b
+            if i < i3
+            then
+              if arr
+              then frontend.scan_scanner.skip_value_loop b «open» k 0#u8
+              else frontend.scan_scanner.skip_value_loop b «open» k 1#u8
+            else ok 0#usize
           else ok 0#usize
-        else ok 0#usize
-    | core.result.Result.Err _ => ok 0#usize
+        else
+          let i2 ← if arr
+                     then ok 93#u8
+                     else ok 125#u8
+          if c = i2
+          then
+            let open1 ←
+              alloc.vec.Vec.resize core.clone.CloneBool «open» i1 false
+            let i3 ← j + 1#usize
+            frontend.scan_scanner.skip_value_loop b open1 i3 mode
+          else ok 0#usize
 partial_fixpoint
 
-/-- [con_ron_core::frontend::scan_scanner::skip_after_member]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1533:0-1547:1
+/-- [con_ron_core::frontend::scan_scanner::skip_value]:
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1423:0-1540:1
     Visibility: public -/
-def frontend.scan_scanner.skip_after_member
+@[reducible]
+def frontend.scan_scanner.skip_value
   (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
-  let j ← frontend.scan_scanner.skip_ws b i
-  let i1 ← frontend.scan_scanner.byte_at b j
-  if i1 = 44#u8
-  then
-    let i2 ← j + 1#usize
-    let k ← frontend.scan_scanner.skip_ws b i2
-    if i < k
-    then
-      let i3 := Slice.len b
-      if i < i3
-      then frontend.scan_scanner.skip_members b k
-      else ok 0#usize
-    else ok 0#usize
-  else if i1 = 125#u8
-       then j + 1#usize
-       else ok 0#usize
-partial_fixpoint
-
-end
+  frontend.scan_scanner.skip_value_loop b (alloc.vec.Vec.new Bool) i 0#u8
 
 /-- [con_ron_core::frontend::scan_scanner::decimal_digits]: loop 0:
     Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1123:4-1136:1
@@ -95157,7 +95128,7 @@ def frontend.scan_scanner.scan_quoted_nat
       | core.result.Result.Err er => ok (core.result.Result.Err er)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_line_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3994:4-4254:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3987:4-4247:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_line_loop_loop
@@ -95989,7 +95960,7 @@ def frontend.scan_scanner.scan_line_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_line_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3988:0-4255:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3981:0-4248:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_line_loop
@@ -96001,7 +95972,7 @@ def frontend.scan_scanner.scan_line_loop
     frontend.scan_scanner.LinePayload.Absent
 
 /-- [con_ron_core::frontend::scan_scanner::scan_line_fwd]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4265:0-4282:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4258:0-4275:1
     Visibility: public -/
 def frontend.scan_scanner.scan_line_fwd
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -100082,7 +100053,7 @@ def frontend.export_c.USIZE_SIZE : Result Std.U128 :=
   1#u128 <<< core.num.Usize.BITS
 
 /-- [con_ron_core::frontend::scan_scanner::newline_from]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4289:4-4296:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4282:4-4289:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.newline_from_loop
@@ -100099,7 +100070,7 @@ def frontend.scan_scanner.newline_from_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::newline_from]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4287:0-4296:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4280:0-4289:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.newline_from
