@@ -39,7 +39,7 @@ use con_ron_core::frontend::olean::spec;
 use con_ron_core::frontend::olean::spec::OleanPins;
 use con_ron_core::frontend::pace::Pace;
 use con_ron_core::kernel::core_types::CheckError;
-use con_ron_core::kernel::name::{Name, NameKind};
+use con_ron_core::kernel::name::{self, Name, NameKind};
 use con_ron_core::ron::hashmap::Dup;
 use con_ron_core::ron::hashmap2::HashMap2;
 
@@ -148,6 +148,20 @@ pub fn cmp_worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], job
     v
 }
 
+/// con-leche: none — the local `args` of ConLeche/Driver/Schedule.lean:100-104
+/// **Module `m`'s worker** in a run at `root`: the compare worker
+/// (`cmp_worker_args` at `root` and the solution) where a solution `cmp` is
+/// given and `m == root`, else the plain one (`worker_args`).  The challenge is
+/// found by name equality, never by a rendering: `render::name_str` caps a
+/// long name, so two names that agree on the capped prefix render alike.
+#[allow(clippy::too_many_arguments)]
+pub fn args_at(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: Option<u64>, root: &Name, cmp: &Option<Name>, m: &Name) -> Vec<String> {
+    match cmp {
+        Some(s) if name::beq(m, root) => cmp_worker_args(mode_tag, max_nat_size, paths, jobs, root, s),
+        _ => worker_args(mode_tag, max_nat_size, paths, jobs, m),
+    }
+}
+
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:74-80 shellQuote
 /// A word as a POSIX shell reads it back: as it is where it is not empty and
 /// holds only letters, digits and `_-./=:,+@%`, else in single quotes, a `'` in
@@ -224,9 +238,9 @@ pub fn fnv1a(s: &str) -> u64 {
 
 /// con-leche: ConLeche/Driver/Schedule/Engine.lean:82-88 shuffle
 /// The modules in a fixed pseudo-random order: by the hash of each one's
-/// spelling, the spelling itself breaking ties.
-pub fn shuffle(ms: Vec<Name>) -> Vec<Name> {
-    let mut v: Vec<(u64, String, Name)> = ms.into_iter().map(|m| { let k = spell(&m); (fnv1a(&k), k, m) }).collect();
+/// `key` (the callers pass its spelling), the key itself breaking ties.
+pub fn shuffle<T>(ms: Vec<T>, key: impl Fn(&T) -> String) -> Vec<T> {
+    let mut v: Vec<(u64, String, T)> = ms.into_iter().map(|m| { let k = key(&m); (fnv1a(&k), k, m) }).collect();
     v.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
     v.into_iter().map(|x| x.2).collect()
 }
@@ -386,16 +400,10 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
     } else {
         path_args("", &dirs)
     };
-    let root_c = render::name_str(&q.root);
     // the printed commands carry `--jobs` only where it is given; the run's
     // workers one thread each
     let wjobs = if o.commands { q.jobs } else { Some(1) };
-    let args = |m: &Name| -> Vec<String> {
-        match &q.cmp {
-            Some(s) if render::name_str(m) == root_c => cmp_worker_args(q.mode_tag, &q.max_nat_size, &paths, wjobs, &q.root, s),
-            _ => worker_args(q.mode_tag, &q.max_nat_size, &paths, wjobs, m),
-        }
-    };
+    let args = |m: &Name| -> Vec<String> { args_at(q.mode_tag, &q.max_nat_size, &paths, wjobs, &q.root, &q.cmp, m) };
     let app = match std::env::current_exe() {
         Ok(p) => p.to_string_lossy().into_owned(),
         Err(e) => {
@@ -404,25 +412,30 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
         }
     };
     if !o.commands {
+        // each module carries its place in the graph's order through the
+        // shuffle, and its verdict goes back to that place: no rendering or
+        // spelling is a key (a rendering is capped, a spelling not injective)
         let graph_order: Vec<String> = mods.iter().map(render::name_str).collect();
-        let order = if o.shuffled { shuffle(mods) } else { mods };
-        let work: Vec<(String, Vec<String>)> = order.iter().map(|m| (render::name_str(m), args(m))).collect();
+        let indexed: Vec<(usize, Name)> = mods.into_iter().enumerate().collect();
+        let order = if o.shuffled { shuffle(indexed, |x| spell(&x.1)) } else { indexed };
+        let work: Vec<(String, Vec<String>)> = order.iter().map(|(_, m)| (render::name_str(m), args(m))).collect();
         let jobs = q.jobs.unwrap_or_else(driver::default_jobs);
         let res = crate::schedule::run(&app, &work, jobs, q.stack_kb, o.timeout);
-        let mut by_name: std::collections::HashMap<String, (String, String)> = std::collections::HashMap::new();
-        for (w, r) in work.into_iter().zip(res) {
-            by_name.insert(w.0, r);
+        let mut by_place: Vec<Option<(String, String)>> = vec![None; graph_order.len()];
+        for ((i, _), r) in order.iter().zip(res) {
+            by_place[*i] = Some(r);
         }
         let verdicts: Vec<(String, String, String)> = graph_order
             .into_iter()
-            .map(|m| {
-                let (w, d) = by_name.remove(&m).unwrap_or_else(|| ("missing".to_string(), String::new()));
+            .zip(by_place)
+            .map(|(m, r)| {
+                let (w, d) = r.unwrap_or_else(|| ("missing".to_string(), String::new()));
                 (m, w, d)
             })
             .collect();
         return crate::schedule::summary(&verdicts, q.mode_tag, q.stack_kb);
     }
-    let order = if o.shuffled { shuffle(mods) } else { mods };
+    let order = if o.shuffled { shuffle(mods, spell) } else { mods };
     for l in command_lines(&app, &paths, &q.root, &q.cmp, &order, &args, q.stack_kb) {
         println!("{}", l);
     }
@@ -502,6 +515,34 @@ mod tests {
         assert_eq!(shell_quote(""), "''");
         assert_eq!(shell_quote("«A».«B»"), "'«A».«B»'");
         assert_eq!(shell_quote("it's"), "'it'\\''s'");
+    }
+
+    /// Issue #3: a challenge and a solution whose names render alike (both
+    /// past the rendering's cap, equal on it) still get different workers.
+    #[test]
+    fn the_compare_worker_by_name_not_rendering() {
+        let long = |last: &str| {
+            let s = format!("{}.{}.{}{}", "A".repeat(180), "B".repeat(180), "C".repeat(160), last);
+            parse_mod_name(&render::cps(&s)).unwrap()
+        };
+        let (c, s) = (long("_1"), long("_2"));
+        assert_eq!(render::name_str(&c), render::name_str(&s));
+        let paths: Vec<String> = vec!["--search-path=.".to_string()];
+        let at = |m: &Name| args_at("--verified", "0", &paths, None, &c, &Some(name::dup(&s)), m);
+        assert_eq!(at(&c), cmp_worker_args("--verified", "0", &paths, None, &c, &s));
+        assert_eq!(at(&s), worker_args("--verified", "0", &paths, None, &s));
+    }
+
+    /// The shuffle carries a payload: each module keeps its place in the graph.
+    #[test]
+    fn the_shuffle_keeps_each_place() {
+        let ms: Vec<Name> = ["A", "B.C", "D"].iter().map(|x| parse_mod_name(&render::cps(x)).unwrap()).collect();
+        let plain: Vec<String> = shuffle(ms.iter().map(name::dup).collect(), spell).iter().map(spell).collect();
+        let indexed = shuffle(ms.iter().map(name::dup).enumerate().collect::<Vec<_>>(), |x| spell(&x.1));
+        assert_eq!(indexed.iter().map(|x| spell(&x.1)).collect::<Vec<_>>(), plain);
+        for (i, m) in &indexed {
+            assert!(name::beq(m, &ms[*i]));
+        }
     }
 
     #[test]
