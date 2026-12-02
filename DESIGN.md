@@ -75517,7 +75517,7 @@ stack.
   and a combined `ok ∧ ScanSim` per function would have doubled 18 000 lines that already
   exist; the triples are 1 120 lines.  Raised limits, each commented: `maxHeartbeats 2000000`
   on `utf8_decode_onto_loop_spec` (four UTF-8 widths of bit arithmetic in one `step*`),
-  `1000000` on the 22 slot loops and the line loop (one arm per key of the dialect, 66, each
+  `1000000` on the 17 slot loops and the line loop (one arm per key of the dialect, 66, each
   closed by `grind`).  `key_at`'s switch on the first byte is split by hand: `step*`'s own
   split of a `match` on `U8` literals does not finish.
 * **The stack (outside the model).**  Measured with release binaries on the maintainer's
@@ -75549,7 +75549,7 @@ stack.
   con-leche skipper continued by `skipK`.  The six old step lemmas and their measure went with
   the six functions.
 * **Numbers.**  `proof/ConRon` (without `Generated/`): `Scan/Total.lean` +1 120 (new), `Scan/Str.lean`
-  +350/−526; Rust: `scan_scanner.rs` one function for seven, two tests.  No headline statement
+  +492/−385; Rust: `scan_scanner.rs` +187/−141 (one function for seven, two tests).  No headline statement
   changed, no new axiom, no Lockstep/Prims edit.  Verdicts and the `Init` measurement: see the
   landing record.
 
