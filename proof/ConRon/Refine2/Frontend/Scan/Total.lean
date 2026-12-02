@@ -1,3 +1,46 @@
+/-
+# `ConRon.Refine2.Frontend.Scan.Total` — the line scanner is total
+
+**Task #197.**  `Scan/Line.lean`'s `scan_line_fwd_refines` is partial
+correctness: *if* the extracted `scan_line_fwd` returns `ok o`, then `o` is
+con-leche's `scanLineFwd` on the same bytes.  This file proves that it always
+returns `ok` — no index out of bounds, no arithmetic overflow, no `unwrap`, no
+divergence — on any bytes from any position, so the port agrees with
+con-leche on every line:
+
+    theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
+        (hL : b.val.length + 2 ≤ Usize.max) :
+        ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o
+    theorem scan_line_fwd_agrees (b : Slice Std.U8) (i : Std.Usize)
+        (hL : b.val.length + 2 ≤ Usize.max) :
+        ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o ∧
+          ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i))
+
+**The side condition** is the one place the model can fail on a crafted
+buffer: the UTF-8 decoder tests `n <= k + 3` at a four-byte lead byte, with
+`k < n ≤ b.len()`, so a lead byte in the last position of a slice of
+`Usize.max - 1` or `Usize.max` bytes overflows.  A Rust slice holds at most
+`isize::MAX` bytes, so no real buffer reaches it.  Nothing else needs it
+beyond what follows from it: every other addition is behind a byte test that
+put its operand inside the slice.
+
+**How.**  One Aeneas total-correctness triple per extracted function, in the
+order of `scan_scanner.rs`, registered `@[step]` and proved by `step*`:
+`f args ⦃ r => post ⦄`, where `post` is what a caller's arithmetic needs —
+positions stay inside the slice and move forward (`ResOk`), an accumulator is
+no longer than the bytes it was read from (so a `push` cannot reach
+`Usize.max`), a literal compare that matched lies inside the slice (`NZ`: no
+literal holds a `0`, `byte_at`'s answer past the end), a number delimiter's
+run is digits (`Digits`, for `read_nat_at`'s `b[k] - 48`).  A loop's triple is
+recursive, with the measure `b.len() - i` (the header's skipper:
+`b.len() + 1 - i`) — the same as `skip_ws_loop_refines`'s fuel — and the
+measure drops because every recursive call is at a later position: the
+`prog` guards of the slot loops, the byte a list loop consumed.  The six JSON
+skippers are one loop since this task (`Scan/Str.lean`'s
+`skip_value_refines`), so their triple is one too.
+
+## `sorry` count in this file: 0
+-/
 import ConRon.Refine2.Frontend.Scan.Kit
 import ConRon.Refine2.Frontend.Scan.Line
 
@@ -9,7 +52,7 @@ namespace ConRon.Refine2.Frontend.Total
 open frontend.scan_scanner
 
 /-- The finishing step after `step*`: arithmetic over the posts. -/
-macro "tfin" : tactic => `(tactic| first
+local macro "tfin" : tactic => `(tactic| first
   | omega
   | scalar_tac
   | (simp_all; done)
@@ -65,7 +108,7 @@ theorem Digits.get {b : Slice Std.U8} {k e : Nat} (h : Digits b k e) (hk : k < e
   rwa [getElem!_pos b.val k hl] at this
 
 /-- The discharger for a digit run's facts. -/
-macro "dtac" : tactic => `(tactic| first
+local macro "dtac" : tactic => `(tactic| first
   | exact Digits.mono ‹_› (by scalar_tac)
   | (subst_vars
      have := (Digits.get ‹Digits _ _ _› (by scalar_tac) (by scalar_tac)).1
@@ -113,11 +156,13 @@ decreasing_by all_goals scalar_decr_tac
     err T o w ⦃ r => r = .Err { offset := o, what := w } ⦄ := by
   unfold err; step*
 
-@[scalar_tac_simps] theorem vec_deref_val {T : Type} (v : alloc.vec.Vec T) :
+theorem vec_deref_val {T : Type} (v : alloc.vec.Vec T) :
     (alloc.vec.Vec.deref v).val = v.val := Slice.from_val _ _
 
+attribute [local scalar_tac_simps] vec_deref_val
+
 /-- The finishing step for an accumulator's length after a `push`. -/
-macro "ltac" : tactic => `(tactic| first
+local macro "ltac" : tactic => `(tactic| first
   | (simp_all only [List.length_append, List.length_cons, List.length_nil]; done)
   | (simp_all only [List.length_append, List.length_cons, List.length_nil]; scalar_tac))
 
@@ -153,14 +198,14 @@ theorem nz_of {n : Std.Usize} {S : Std.Array Std.U8 n} (h : S.val.all (· != 0#u
   simpa using this
 
 /-- The discharger for a literal's `NZ`. -/
-macro "nzt" : tactic => `(tactic| (subst_vars; apply nz_of; simp [global_simps]))
+local macro "nzt" : tactic => `(tactic| (subst_vars; apply nz_of; simp [global_simps]))
 
 /-- A loop's measure drops: the posts of what it called, instantiated. -/
-macro "decr" : tactic => `(tactic| first | scalar_decr_tac | grind)
+local macro "decr" : tactic => `(tactic| first | scalar_decr_tac | grind)
 
 open Lean Elab Tactic Meta in
 /-- Case on the first pair-typed local (`let (x, e) := p` waits on `p`). -/
-elab "split_pair" : tactic => do
+local elab "split_pair" : tactic => do
   let g ← getMainGoal
   g.withContext do
     for d in ← getLCtx do
@@ -173,7 +218,7 @@ elab "split_pair" : tactic => do
     throwError "split_pair: no pair-typed local"
 
 /-- `step*`, then into the pairs a callee returned (`let (x, e) := p`), and on. -/
-macro "sstep" : tactic =>
+local macro "sstep" : tactic =>
   `(tactic| ((step* by nzt); all_goals (repeat' (first | (split_pair; (step* by nzt)) | (split; (try simp only [bind_ok]); (step* by nzt)) | (simp only [bind_ok]; (step* by nzt))))))
 
 @[step] theorem scan_bool_spec (b : Slice Std.U8) (i : Std.Usize) (hi : i.val ≤ b.val.length) :
@@ -425,22 +470,6 @@ abbrev ResOk {α : Type} (L : Nat) (i : Std.Usize)
     (r : core.result.Result (α × Std.Usize) frontend.scan_records.ScanErr) : Prop :=
   ∀ x e, r = .Ok (x, e) → i.val < e.val ∧ e.val ≤ L
 
-theorem ResOk.mono {α : Type} {L : Nat} {i i' : Std.Usize}
-    {r : core.result.Result (α × Std.Usize) frontend.scan_records.ScanErr}
-    (h : ResOk L i' r) (hi : i.val ≤ i'.val) : ResOk L i r := by
-  intro x e he; have := h x e he; omega
-
-/-- The finishing step for a scanner that went on from a later position. -/
-macro "rtac" : tactic => `(tactic| exact ResOk.mono ‹_› (by scalar_tac))
-
-/-- The finishing step for a scanner's `ResOk`. -/
-macro "rfin" : tactic => `(tactic| first
-  | rtac
-  | (simp_all [ResOk]; done)
-  | (subst_vars; simp_all [ResOk]; done)
-  | (subst_vars; simp_all [ResOk]; scalar_tac)
-  | tfin)
-
 @[step] theorem scan_nat_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize)
     (acc : alloc.vec.Vec Std.U64) (w : Bool)
     (hL : b.val.length + 2 ≤ Usize.max) (ha : acc.val.length ≤ i.val) :
@@ -522,7 +551,8 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_num_name_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (n : Std.U64) (pre : Std.U64)
+@[step] theorem scan_num_name_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (n : Std.U64) (pre : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_num_name_loop_loop want_member b i seen n pre ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_num_name_loop_loop
@@ -544,7 +574,8 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_app_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (arg : Std.U64) (fnx : Std.U64)
+@[step] theorem scan_app_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (arg : Std.U64) (fnx : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_app_expr_loop_loop want_member b i seen arg fnx ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_app_expr_loop_loop
@@ -566,9 +597,12 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_binder_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (lam : Bool) (i : Std.Usize) (seen : Std.U32) (bi : frontend.scan_records.BinderInfoRec) (bd : Std.U64) (nm : Std.U64) (ty : Std.U64)
+@[step] theorem scan_binder_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (lam : Bool)
+    (i : Std.Usize) (seen : Std.U32) (bi : frontend.scan_records.BinderInfoRec) (bd : Std.U64)
+    (nm : Std.U64) (ty : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_binder_expr_loop_loop want_member b lam i seen bi bd nm ty ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_binder_expr_loop_loop want_member b lam i seen bi bd nm ty
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_binder_expr_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -594,9 +628,11 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_let_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (bd : Std.U64) (nm : Std.U64) (nd : Bool) (ty : Std.U64) (vl : Std.U64)
+@[step] theorem scan_let_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (bd : Std.U64) (nm : Std.U64) (nd : Bool) (ty : Std.U64) (vl : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_let_expr_loop_loop want_member b i seen bd nm nd ty vl ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_let_expr_loop_loop want_member b i seen bd nm nd ty vl
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_let_expr_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -616,7 +652,8 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_const_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (nm : Std.U64) (us : alloc.vec.Vec Std.U64)
+@[step] theorem scan_const_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
+    (i : Std.Usize) (seen : Std.U32) (nm : Std.U64) (us : alloc.vec.Vec Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_const_expr_loop_loop want_member b i seen nm us ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_const_expr_loop_loop
@@ -638,7 +675,8 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_proj_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (ix : Std.U64) (st : Std.U64) (tn : Std.U64)
+@[step] theorem scan_proj_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
+    (i : Std.Usize) (seen : Std.U32) (ix : Std.U64) (st : Std.U64) (tn : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_proj_expr_loop_loop want_member b i seen ix st tn ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_proj_expr_loop_loop
@@ -661,7 +699,8 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_rule_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (ct : Std.U64) (nf : Std.U64) (rhs : Std.U64)
+@[step] theorem scan_rule_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (ct : Std.U64) (nf : Std.U64) (rhs : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_rule_loop_loop want_member b i seen ct nf rhs ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_rule_loop_loop
@@ -681,7 +720,8 @@ decreasing_by all_goals decr
   unfold scan_rule
   sstep
 
-@[step] theorem scan_rule_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize) (acc : alloc.vec.Vec frontend.scan_records.RuleRec) (want_item : Bool)
+@[step] theorem scan_rule_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize)
+    (acc : alloc.vec.Vec frontend.scan_records.RuleRec) (want_item : Bool)
     (hL : b.val.length + 2 ≤ Usize.max) (ha : acc.val.length ≤ i.val) :
     scan_rule_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_rule_list_loop_loop
@@ -704,9 +744,14 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_ind_rec_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (kf : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_idx : Std.U64) (n_min : Std.U64) (n_mot : Std.U64) (n_p : Std.U64) (rules : alloc.vec.Vec frontend.scan_records.RuleRec) (ty : Std.U64) (al : alloc.vec.Vec Std.U64)
+@[step] theorem scan_ind_rec_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (is_uns : Bool) (kf : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64)
+    (n_idx : Std.U64) (n_min : Std.U64) (n_mot : Std.U64) (n_p : Std.U64)
+    (rules : alloc.vec.Vec frontend.scan_records.RuleRec) (ty : Std.U64)
+    (al : alloc.vec.Vec Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_ind_rec_loop_loop want_member b i seen is_uns kf lps nm n_idx n_min n_mot n_p rules ty al ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_ind_rec_loop_loop want_member b i seen is_uns kf lps nm n_idx n_min n_mot n_p rules ty al
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_rec_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -724,7 +769,8 @@ decreasing_by all_goals decr
   unfold scan_ind_rec
   sstep
 
-@[step] theorem scan_ind_rec_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize) (acc : alloc.vec.Vec frontend.scan_records.IndRecRec) (want_item : Bool)
+@[step] theorem scan_ind_rec_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize)
+    (acc : alloc.vec.Vec frontend.scan_records.IndRecRec) (want_item : Bool)
     (hL : b.val.length + 2 ≤ Usize.max) (ha : acc.val.length ≤ i.val) :
     scan_ind_rec_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_rec_list_loop_loop
@@ -747,9 +793,13 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_ind_type_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (ctors : alloc.vec.Vec Std.U64) (is_rec : Bool) (is_refl : Bool) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_idx : Std.U64) (n_nest : Std.U64) (n_p : Std.U64) (ty : Std.U64) (al : alloc.vec.Vec Std.U64)
+@[step] theorem scan_ind_type_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (ctors : alloc.vec.Vec Std.U64) (is_rec : Bool) (is_refl : Bool)
+    (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_idx : Std.U64)
+    (n_nest : Std.U64) (n_p : Std.U64) (ty : Std.U64) (al : alloc.vec.Vec Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_ind_type_loop_loop want_member b i seen ctors is_rec is_refl is_uns lps nm n_idx n_nest n_p ty al ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_ind_type_loop_loop want_member b i seen ctors is_rec is_refl is_uns lps nm n_idx n_nest n_p ty al
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_type_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -767,7 +817,8 @@ decreasing_by all_goals decr
   unfold scan_ind_type
   sstep
 
-@[step] theorem scan_ind_type_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize) (acc : alloc.vec.Vec frontend.scan_records.IndTypeRec) (want_item : Bool)
+@[step] theorem scan_ind_type_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize)
+    (acc : alloc.vec.Vec frontend.scan_records.IndTypeRec) (want_item : Bool)
     (hL : b.val.length + 2 ≤ Usize.max) (ha : acc.val.length ≤ i.val) :
     scan_ind_type_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_type_list_loop_loop
@@ -790,9 +841,12 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_ind_ctor_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_f : Std.U64) (n_p : Std.U64) (ty : Std.U64) (ci : Option Std.U64) (ind : Option Std.U64)
+@[step] theorem scan_ind_ctor_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_f : Std.U64)
+    (n_p : Std.U64) (ty : Std.U64) (ci : Option Std.U64) (ind : Option Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_ind_ctor_loop_loop want_member b i seen is_uns lps nm n_f n_p ty ci ind ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_ind_ctor_loop_loop want_member b i seen is_uns lps nm n_f n_p ty ci ind
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_ctor_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -810,7 +864,8 @@ decreasing_by all_goals decr
   unfold scan_ind_ctor
   sstep
 
-@[step] theorem scan_ind_ctor_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize) (acc : alloc.vec.Vec frontend.scan_records.IndCtorRec) (want_item : Bool)
+@[step] theorem scan_ind_ctor_list_loop_loop_spec (b : Slice Std.U8) (i : Std.Usize)
+    (acc : alloc.vec.Vec frontend.scan_records.IndCtorRec) (want_item : Bool)
     (hL : b.val.length + 2 ≤ Usize.max) (ha : acc.val.length ≤ i.val) :
     scan_ind_ctor_list_loop_loop b i acc want_item ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_ctor_list_loop_loop
@@ -833,9 +888,12 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_axiom_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (ty : Std.U64)
+@[step] theorem scan_axiom_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
+    (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64)
+    (ty : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_axiom_decl_loop_loop want_member b i seen is_uns lps nm ty ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_axiom_decl_loop_loop want_member b i seen is_uns lps nm ty
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_axiom_decl_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -855,9 +913,12 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_def_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (hints : frontend.scan_records.HintsRec) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (safety : alloc.vec.Vec Std.U32) (ty : Std.U64) (vl : Std.U64)
+@[step] theorem scan_def_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (hints : frontend.scan_records.HintsRec) (lps : alloc.vec.Vec Std.U64)
+    (nm : Std.U64) (safety : alloc.vec.Vec Std.U32) (ty : Std.U64) (vl : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_def_decl_loop_loop want_member b i seen hints lps nm safety ty vl ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_def_decl_loop_loop want_member b i seen hints lps nm safety ty vl
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_def_decl_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -877,7 +938,8 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_thm_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (ty : Std.U64) (vl : Std.U64)
+@[step] theorem scan_thm_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (ty : Std.U64) (vl : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_thm_decl_loop_loop want_member b i seen lps nm ty vl ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_thm_decl_loop_loop
@@ -899,9 +961,12 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_opaque_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (ty : Std.U64) (vl : Std.U64)
+@[step] theorem scan_opaque_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
+    (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64)
+    (ty : Std.U64) (vl : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_opaque_decl_loop_loop want_member b i seen is_uns lps nm ty vl ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_opaque_decl_loop_loop want_member b i seen is_uns lps nm ty vl
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_opaque_decl_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -921,9 +986,12 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_quot_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (kind : alloc.vec.Vec Std.U32) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (ty : Std.U64)
+@[step] theorem scan_quot_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
+    (i : Std.Usize) (seen : Std.U32) (kind : alloc.vec.Vec Std.U32) (lps : alloc.vec.Vec Std.U64)
+    (nm : Std.U64) (ty : Std.U64)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_quot_decl_loop_loop want_member b i seen kind lps nm ty ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_quot_decl_loop_loop want_member b i seen kind lps nm ty
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_quot_decl_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -943,9 +1011,13 @@ decreasing_by all_goals decr
 
 -- a slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_ind_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (seen : Std.U32) (ctors : alloc.vec.Vec frontend.scan_records.IndCtorRec) (recs : alloc.vec.Vec frontend.scan_records.IndRecRec) (types : alloc.vec.Vec frontend.scan_records.IndTypeRec)
+@[step] theorem scan_ind_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (seen : Std.U32) (ctors : alloc.vec.Vec frontend.scan_records.IndCtorRec)
+    (recs : alloc.vec.Vec frontend.scan_records.IndRecRec)
+    (types : alloc.vec.Vec frontend.scan_records.IndTypeRec)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_ind_decl_loop_loop want_member b i seen ctors recs types ⦃ r => ResOk b.val.length i r ⦄ := by
+    scan_ind_decl_loop_loop want_member b i seen ctors recs types
+      ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_decl_loop_loop
   sstep
 termination_by b.val.length - i.val
@@ -971,7 +1043,8 @@ decreasing_by all_goals decr
 
 -- the line's slot loop: one arm per key of the dialect (66), each closed by `grind`
 set_option maxHeartbeats 1000000 in
-@[step] theorem scan_line_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (idx_kind : Std.U8) (idx : Std.U64) (pl : frontend.scan_scanner.LinePayload)
+@[step] theorem scan_line_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
+    (idx_kind : Std.U8) (idx : Std.U64) (pl : frontend.scan_scanner.LinePayload)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_line_loop_loop want_member b i idx_kind idx pl ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_line_loop_loop
