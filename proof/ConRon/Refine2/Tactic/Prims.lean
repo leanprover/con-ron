@@ -1314,6 +1314,22 @@ theorem LSV.ofLS {α β : Type} {pers : arena.store.PersTier} {R : α → β →
     show (0 : Nat) = a.val - b.val
     scalar_tac
 
+/-- `add_word` ⊑ `addWord`: the same sum, or `native` at the same test. -/
+@[lockstep] theorem add_word_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (a b : Std.U64) :
+    LSR pers (fun c n => n = absU c) (kernel.core_types.add_word a b) st lst
+      (Arena.addWord (absU a) (absU b)) := by
+  intro o h
+  rcases add_word_eq h with ⟨hlt, c, rfl, hc⟩ | ⟨hge, m, rfl⟩
+  · have hn : ¬ 2 ^ 64 ≤ a.val + b.val := by omega
+    refine ⟨a.val + b.val, lst, ?_, by simp [absU, hc], hrel, hinv⟩
+    simp only [Arena.addWord, absU, hn, ↓reduceIte]
+    rfl
+  · refine AErrSim.mk (le := .native "a count or bound variable index does not fit a 64-bit word")
+      ?_ rfl
+    simp only [Arena.addWord, absU, hge, ↓reduceIte]
+    rfl
+
 /-! ### The remaining memo probes, writes and clears (from `Specs.lean`'s `₀` lemmas) -/
 
 @[lockstep] theorem inst1_clear_ls {pers st lst} (hrel : AStateRel₀ pers st lst)

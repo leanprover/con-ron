@@ -97,7 +97,7 @@ def iotaFrame (cv : IConstantVal) (mI rP : Nat) :
   match ← stripPis rP cv.type with
   | none => pure none
   | some (pre, rest) =>
-    match ← stripPis (mI - rP + 1) rest with
+    match ← stripPis (← addWord (mI - rP) 1) rest with
     | none => pure none
     | some (doms, body) =>
       match ← motiveLevel? pre (mI - rP) body with

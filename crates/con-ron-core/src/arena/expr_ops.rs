@@ -1135,7 +1135,10 @@ pub fn lift_loose_bvars_go(
             Err(e) => Err(e),
             Ok(ENodeView::BVar(i)) => {
                 if i >= c {
-                    intern_e_bvar(pers, st, i + amount)
+                    match crate::kernel::core_types::add_word(i, amount) {
+                        Err(e) => Err(e),
+                        Ok(j) => intern_e_bvar(pers, st, j),
+                    }
                 } else {
                     Ok(h.dup2())
                 }
@@ -2033,7 +2036,7 @@ pub fn bvar_bound_go(
             None => {
                 let body: Result<u64, CheckError> = match view(pers, st, h) {
                     Err(e) => Err(e),
-                    Ok(ENodeView::BVar(i)) => Ok(i + 1),
+                    Ok(ENodeView::BVar(i)) => crate::kernel::core_types::add_word(i, 1),
                     Ok(ENodeView::FVar(_, _)) => Ok(0),
                     Ok(ENodeView::Sort(_)) => Ok(0),
                     Ok(ENodeView::Const(_, _)) => Ok(0),

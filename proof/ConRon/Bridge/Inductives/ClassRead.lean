@@ -874,6 +874,9 @@ theorem classReadRecCls_spec (nP : Nat) (motPos : List Nat) :
     have hty := denoteCV_type hcv
     simp only [List.mapM_cons, Option.bind_eq_bind, Option.pure_def]
     simp only [Arena.classReadRecCls] at hrun
+    replace hrun := AM.bind_ok hrun
+    obtain ⟨m1, s₀', hm1, hrun⟩ := hrun
+    obtain ⟨rfl, rfl⟩ := addWord_run hm1
     obtain ⟨o, s₁, h1, h2⟩ := AM.bind_ok hrun
     obtain ⟨p1, ho⟩ := openPisAtFvarsF_run hok hty h1
     rw [hmI] at ho

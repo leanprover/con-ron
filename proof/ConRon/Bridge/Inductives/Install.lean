@@ -1012,6 +1012,10 @@ theorem XFree.bind {α β : Type} {x : AM α} {f : α → AM β} (hx : XFree x)
 theorem XFree.get : XFree (MonadState.get : AM AState) := by
   intro s s' r h; obtain ⟨-, rfl⟩ := AM.get_ok h; rfl
 
+/-- con-leche: none — `addWord` (task #198) moves nothing. -/
+theorem XFree.addWord (a b : Nat) : XFree (Arena.addWord a b) := by
+  intro s s' r h; obtain ⟨rfl, -⟩ := addWord_run h; rfl
+
 theorem XFree.of_sfree {α : Type} {c : AM α} (h : SFree c) : XFree c := by
   intro s s' r hr; rw [h s s' r hr]
 
@@ -1022,6 +1026,7 @@ macro "xfree_auto" : tactic => `(tactic| repeat (first
   | exact XFree.fail _
   | exact XFree.failDanglingE
   | exact XFree.get
+  | exact XFree.addWord _ _
   | assumption
   | (solve_by_elim (maxDepth := 2))
   | (refine XFree.bind ?_ (fun _ => ?_))
@@ -1190,6 +1195,7 @@ theorem XFree.blockCounts (nPd k nC nR : Nat) (cvT : IConstantVal) (r : Option (
     XFree (Arena.blockCounts nPd k nC nR cvT r) := by
   have h1 := XFree.piBinders
   have h2 := XFree.view'
+  have h3 := XFree.addWord
   unfold Arena.blockCounts
   repeat (first
     | exact XFree.pure _

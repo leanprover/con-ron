@@ -219,7 +219,7 @@ con-leche: ConLeche/Cached/IndBlock.lean:242-254 classReadC
 def classReadRecCls (nP : Nat) (motPos : List Nat) : List RecShape → AM (Option (List Nat))
   | [] => pure (some [])
   | rc :: rest => do
-    match ← openPisAtFvarsF (rc.mI + 1) rc.cvR.type 0 with
+    match ← openPisAtFvarsF (← addWord rc.mI 1) rc.cvR.type 0 with
     | none => pure none
     | some (_, concl) =>
       match ← fvarHead concl with

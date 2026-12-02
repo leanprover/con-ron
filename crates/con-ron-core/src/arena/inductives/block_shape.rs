@@ -36,7 +36,7 @@ use crate::arena::expr_ops;
 use crate::arena::handle::{EIdx, LIdx, LsIdx, NIdx, ETAG_CONST, ETAG_FORALL_E};
 use crate::arena::monad::{fail_dangling_e, intern_n_node, view, view_bind, view_const, AState};
 use crate::arena::store::{ENodeView, NNodeView, PersTier};
-use crate::kernel::core_types::{code_points, CheckError};
+use crate::kernel::core_types::{add_word, code_points, CheckError};
 use crate::kernel::expr_ops::sub_nat;
 use crate::ron::hashmap::{Dup, Eq2};
 
@@ -538,7 +538,7 @@ pub const M_REC_COUNTS: [u32; 54] = [
 ];
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:268-303 blockCounts
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:256-279 blockCounts` — **one
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:256-283 blockCounts` — **one
 /// member's parameter and index counts**, read as official reads them: off
 /// the member's own telescope when it is a syntactic one ending in a sort,
 /// else off the argument sums of a recursor whose major names the member.  A
@@ -570,27 +570,49 @@ pub fn block_counts(
                     Ok(Err(CheckError::Invalid(code_points(&M_PARAMS_EXCEED))))
                 }
             }
-            Ok(_) => Ok(block_counts_rec(n_pd, k, n_c, n_r, r)),
+            Ok(_) => block_counts_rec(n_pd, k, n_c, n_r, r),
         },
     }
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:268-303 blockCounts
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:256-279 blockCounts` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:256-283 blockCounts` — the
 /// def-headed former's arm: the counts off the recursor's sums, or the reason
 /// they cannot be read.
-pub fn block_counts_rec(n_pd: u64, k: u64, n_c: u64, n_r: u64, r: Option<(u64, u64)>) -> Result<(u64, u64), CheckError> {
+pub fn block_counts_rec(
+    n_pd: u64,
+    k: u64,
+    n_c: u64,
+    n_r: u64,
+    r: Option<(u64, u64)>,
+) -> Result<Result<(u64, u64), CheckError>, CheckError> {
     match r {
-        None => Err(CheckError::Invalid(code_points(&M_NO_REC_ELIM))),
+        None => Ok(Err(CheckError::Invalid(code_points(&M_NO_REC_ELIM)))),
         Some((m_i, r_p)) => {
-            if r_p < n_c + k || m_i < r_p {
-                Err(rec_counts_error())
-            } else if sub_nat(r_p, n_c + k) == n_pd {
-                Ok((n_pd, sub_nat(m_i, r_p)))
-            } else if k < n_r && n_pd + n_r + n_c <= r_p {
-                Ok((n_pd, sub_nat(m_i, r_p)))
+            let ck = match add_word(n_c, k) {
+                Err(e) => return Err(e),
+                Ok(v) => v,
+            };
+            if r_p < ck || m_i < r_p {
+                Ok(Err(rec_counts_error()))
+            } else if sub_nat(r_p, ck) == n_pd {
+                Ok(Ok((n_pd, sub_nat(m_i, r_p))))
+            } else if k < n_r {
+                let s1 = match add_word(n_pd, n_r) {
+                    Err(e) => return Err(e),
+                    Ok(v) => v,
+                };
+                let s = match add_word(s1, n_c) {
+                    Err(e) => return Err(e),
+                    Ok(v) => v,
+                };
+                if s <= r_p {
+                    Ok(Ok((n_pd, sub_nat(m_i, r_p))))
+                } else {
+                    Ok(Err(rec_counts_error()))
+                }
             } else {
-                Err(rec_counts_error())
+                Ok(Err(rec_counts_error()))
             }
         }
     }
@@ -604,7 +626,7 @@ pub fn rec_counts_error() -> CheckError {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:305-312 ctorMember?
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:281-290 ctorMember?` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:285-294 ctorMember?` — the
 /// member a constructor belongs to: the one its RESULT names (at the block's
 /// own levels `lvls`, `lps.map .param` interned).
 pub fn ctor_member(
@@ -688,7 +710,7 @@ pub fn block_groups_from(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:314-327 blockGroups
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:292-306 blockGroups` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:296-310 blockGroups` — **the
 /// constructors grouped by member**, in block order: at ONE member all of
 /// them, nothing read; at two or more read off the result head (a constructor
 /// whose head is no member lands in no group).
@@ -711,7 +733,7 @@ pub fn block_groups(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:329-337 blockRecLpsOk
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:308-316 blockRecLpsOk` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:312-320 blockRecLpsOk` — the
 /// recursors from `i` on carry the block's level parameters, the elimination
 /// parameter in front at the large eliminator.
 pub fn block_rec_lps_ok_from(p: &BlockShape, lps: &Vec<NIdx>, i: usize) -> bool {
@@ -753,7 +775,7 @@ pub fn nidx_vec_beq_off(a: &Vec<NIdx>, o: usize, b: &Vec<NIdx>, i: usize) -> boo
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:329-337 blockRecLpsOk
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:308-316 blockRecLpsOk` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:312-320 blockRecLpsOk` —
 /// **the recursor records' level-parameter pin**.
 pub fn block_rec_lps_ok(p: &BlockShape) -> bool {
     let lps: Vec<NIdx> = shape_lps(p);
@@ -813,7 +835,7 @@ pub fn names_all_in(xs: &Vec<NIdx>, ys: &Vec<NIdx>, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:339-361 blockRecNameSetOk
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:318-326 blockRecNameSetOk` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:322-330 blockRecNameSetOk` —
 /// **the recursor names, as a SET**: exactly `T_m.rec` at every member, each
 /// once.  Takes the members and the recursors apart, so that the caller's
 /// `{ p with recs := own }` is an argument, not a record copy.
@@ -833,7 +855,7 @@ pub fn block_rec_name_set_ok(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:363-372 blockRecNamesUnreserved
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:328-336 blockRecNamesUnreserved`
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:332-340 blockRecNamesUnreserved`
 /// — **no recursor from `i` on takes a name the environment's own guards
 /// look up** (`reservedRecName`).
 pub fn block_rec_names_unreserved(st: &mut AState, rs: &Vec<RecShape>, i: usize) -> Result<bool, CheckError> {
@@ -877,7 +899,7 @@ pub fn rec_for_member(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:374-388 blockMemberCounts
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:338-357 blockMemberCounts` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:342-361 blockMemberCounts` —
 /// **the members' index counts**, one `blockCounts` per member (from member
 /// `m`, the former `cv_ts[m]`), in order; the first member that cannot be
 /// counted gives the error.
@@ -1099,7 +1121,7 @@ pub const M_CTOR_LEVELS: [u32; 79] = [
 ];
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:390-463 readBlock
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:359-429 readBlock` — **read a
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:363-433 readBlock` — **read a
 /// declared inductive block**: split into formers, constructors and recursors
 /// (at least one of each of the first and the last), the members' counts, the
 /// universe and parameter declarations, and then the record.  A block that
@@ -1133,7 +1155,7 @@ pub fn read_block(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:390-463 readBlock
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:359-429 readBlock` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:363-433 readBlock` — the
 /// universe and parameter declarations' three tests (formers' universe
 /// parameters, constructors' parameter counts, constructors' universe
 /// parameters, each the first failure's reason), then the result sort
@@ -1182,7 +1204,7 @@ pub fn read_block_at(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:390-463 readBlock
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:359-429 readBlock` — at the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:363-433 readBlock` — at the
 /// result sort `s`: `isProp`, the groups, the members, the recursors, and the
 /// eliminator read off recursor 0's level parameters (a fresh one in front of
 /// the block's is the LARGE eliminator).
@@ -1235,7 +1257,7 @@ pub fn read_block_sort(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:390-463 readBlock
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:359-429 readBlock` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:363-433 readBlock` —
 /// WHICH ELIMINATOR the recursors are: `elim :: relps` with `relps == lps` and
 /// `elim` fresh is the large one; anything else is the small one, at
 /// `.anonymous` (interned).

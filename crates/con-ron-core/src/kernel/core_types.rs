@@ -146,6 +146,27 @@ pub fn native(m: Vec<u32>) -> CheckError {
     CheckError::Native(m)
 }
 
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"a count or bound variable index does not fit a 64-bit word"`, as code points.
+const M_WORD_ADD: [u32; 58] = [
+    97, 32, 99, 111, 117, 110, 116, 32, 111, 114, 32, 98, 111, 117, 110, 100, 32, 118, 97, 114,
+    105, 97, 98, 108, 101, 32, 105, 110, 100, 101, 120, 32, 100, 111, 101, 115, 32, 110, 111,
+    116, 32, 102, 105, 116, 32, 97, 32, 54, 52, 45, 98, 105, 116, 32, 119, 111, 114, 100,
+];
+
+/// con-leche: none — Rust-only failures, DESIGN.md §3
+/// `a + b` where the cited code adds two `Nat`s (a bound variable index, a
+/// declared count) and the port holds them in `u64` (§3.3): the sum, or the
+/// port's `Native` decline where it does not fit.  A stream can declare any
+/// count, so an unchecked `+` there was a panic (issue #4, task #198); the
+/// twin is `Arena.addWord`, which throws `.native` under the same test.
+pub fn add_word(a: u64, b: u64) -> Result<u64, CheckError> {
+    match a.checked_add(b) {
+        Some(c) => Ok(c),
+        None => Err(CheckError::Native(code_points(&M_WORD_ADD))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::kernel::core_types;

@@ -338,7 +338,7 @@ def validateIndD (st : @& StateD) (tys : List IndTypeRec) (cts : List IndCtorRec
       -- reducing and stores the count past the parameters
       let cty ← getDeclD st c.cv.type
       let tele ← indPiTeleLen fuel cty
-      unless nPd + c.numFields == tele do
+      unless (← addWord nPd c.numFields) == tele do
         return .inl (.invalid s!"constructor {← readName n} declares {c.numFields} \
           fields at {nPd} parameters; its type has {tele} binders")
       ordered := ordered.push (c, T)
@@ -368,7 +368,7 @@ def validateIndD (st : @& StateD) (tys : List IndTypeRec) (cts : List IndCtorRec
         if tt.1 == T then
           match ← piSortTeleLen? fuel tt.2 with
           | some n =>
-            unless nPd + r.numIndices == n do
+            unless (← addWord nPd r.numIndices) == n do
               return .inl (.invalid s!"recursor {← readName rn} declares \
                 {r.numIndices} indices; {← readName T} has {n - nPd} at {nPd} parameters")
           | none => pure ()
@@ -396,9 +396,10 @@ def installIndD (st : StateD) (tys : List IndTypeRec)
     pure (IConstantInfo.ctorInfo (← parseCVD st c.cv) c.numParams c.numFields T)
   let recs ← rcs.mapM fun r => do
     let rules ← r.rules.mapM (parseRuleD st)
-    pure (IConstantInfo.recInfo (← parseCVD st r.cv)
-      (r.numParams + r.numMotives + r.numMinors + r.numIndices)
-      (r.numParams + r.numMotives + r.numMinors) r.k rules)
+    let cv ← parseCVD st r.cv
+    let s3 ← addWord (← addWord r.numParams r.numMotives) r.numMinors
+    let s4 ← addWord s3 r.numIndices
+    pure (IConstantInfo.recInfo cv s4 s3 r.k rules)
   let block := types ++ ctors ++ recs
   pushDecl st (.indDecl block nPd)
 

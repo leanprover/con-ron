@@ -221,6 +221,14 @@ the state and returns the store's own decoding. -/
     ⦃fun v s' => s' = s₀ ∧ s₀.store.view h = some v; ⊤⦄ := by
   vcgen [view] with finish
 
+/-- con-leche: none — **`addWord`** (task #198): con-leche's `Nat` sum where it
+fits a word.  Past it the port's `native` decline, which Theorem 1 claims
+nothing about (`⊤`). -/
+@[spec] theorem addWord_spec (s₀ : AState) (a b : Nat) :
+    ⦃fun s => s = s₀⦄ addWord a b
+    ⦃fun r s' => s' = s₀ ∧ r = a + b; ⊤⦄ := by
+  vcgen [addWord] with finish
+
 /-- con-leche: none — **`view`, as a run**: it moves nothing and answers the
 store's own decoding.  The first line of every walk of this tier. -/
 theorem view_run {s s' : AState} {h : EIdx} {v : ENodeView}
