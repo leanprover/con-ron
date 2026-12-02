@@ -112,6 +112,14 @@ decreasing_by all_goals scalar_decr_tac
     err T o w ⦃ r => r = .Err { offset := o, what := w } ⦄ := by
   unfold err; step*
 
+@[scalar_tac_simps] theorem vec_deref_val {T : Type} (v : alloc.vec.Vec T) :
+    (alloc.vec.Vec.deref v).val = v.val := Slice.from_val _ _
+
+/-- The finishing step for an accumulator's length after a `push`. -/
+macro "ltac" : tactic => `(tactic| first
+  | (simp_all only [List.length_append, List.length_cons, List.length_nil]; done)
+  | (simp_all only [List.length_append, List.length_cons, List.length_nil]; scalar_tac))
+
 /-- No byte of a literal is `0`: what keeps a compare from running off the line. -/
 def NZ (lit : Slice Std.U8) : Prop := ∀ x ∈ lit.val, x ≠ 0#u8
 
@@ -145,6 +153,24 @@ theorem nz_of {n : Std.Usize} {S : Std.Array Std.U8 n} (h : S.val.all (· != 0#u
 
 /-- The discharger for a literal's `NZ`. -/
 macro "nzt" : tactic => `(tactic| (subst_vars; apply nz_of; simp [global_simps]))
+
+open Lean Elab Tactic Meta in
+/-- Case on the first pair-typed local (`let (x, e) := p` waits on `p`). -/
+elab "split_pair" : tactic => do
+  let g ← getMainGoal
+  g.withContext do
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let ty ← instantiateMVars d.type
+      if ty.isAppOfArity ``Prod 2 then
+        let gs ← g.cases d.fvarId
+        replaceMainGoal (gs.map (·.mvarId)).toList
+        return
+    throwError "split_pair: no pair-typed local"
+
+/-- `step*`, then into the pairs a callee returned (`let (x, e) := p`), and on. -/
+macro "sstep" : tactic =>
+  `(tactic| ((step* by nzt); all_goals (repeat' (split_pair; (step* by nzt)))))
 
 @[step] theorem scan_bool_spec (b : Slice Std.U8) (i : Std.Usize) (hi : i.val ≤ b.val.length) :
     scan_bool b i ⦃ r => ∀ x e, r = .Ok (x, e) → i.val < e.val ∧ e.val ≤ b.val.length ⦄ := by
@@ -202,5 +228,192 @@ decreasing_by all_goals scalar_decr_tac
     slot_nat b ks v ⦃ r => ∀ x e, r = .Ok (x, e) → ks.val < e.val ∧ e.val ≤ b.val.length ⦄ := by
   unfold slot_nat
   step*
+
+@[step] theorem has_escape_loop_spec (b : Slice Std.U8) (e j : Std.Usize) :
+    has_escape_loop b e j ⦃ _ => True ⦄ := by
+  unfold has_escape_loop
+  step*
+termination_by b.val.length - j.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem has_escape_spec (b : Slice Std.U8) (j e : Std.Usize) :
+    has_escape b j e ⦃ _ => True ⦄ :=
+  has_escape_loop_spec b e j
+
+@[step] theorem run_end_loop_spec (b : Slice Std.U8) (j : Std.Usize) :
+    run_end_loop b j ⦃ r => j.val ≤ r.val ∧ r.val ≤ max j.val b.val.length ⦄ := by
+  unfold run_end_loop
+  step* <;> tfin
+termination_by b.val.length - j.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem run_end_spec (b : Slice Std.U8) (j : Std.Usize) :
+    run_end b j ⦃ r => j.val ≤ r.val ∧ r.val ≤ max j.val b.val.length ⦄ :=
+  run_end_loop_spec b j
+
+@[step] theorem hex_val_spec (c : Std.U8) :
+    hex_val c ⦃ r => ∀ x, r = some x → x.val < 16 ∧ c ≠ 0#u8 ⦄ := by
+  unfold hex_val
+  step*
+
+@[step] theorem esc_char_spec (c : Std.U8) :
+    esc_char c ⦃ r => ∀ x, r = some x → c ≠ 0#u8 ⦄ := by
+  unfold esc_char
+  step*
+
+@[step] theorem hex4_spec (b : Slice Std.U8) (j : Std.Usize) :
+    hex4 b j ⦃ r => ∀ u, r = some u → u.val < 65536 ∧ j.val + 4 ≤ b.val.length ⦄ := by
+  unfold hex4
+  step*
+
+-- the four UTF-8 widths are four long arms of bit arithmetic, each with its
+-- own pushes and bounds: `step*` walks them all in one go
+set_option maxHeartbeats 2000000 in
+@[step] theorem utf8_decode_onto_loop_spec (b : Slice Std.U8) (n : Std.Usize)
+    (out : alloc.vec.Vec Std.U32) (k : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) (hn : n.val ≤ b.val.length) (hk : k.val ≤ n.val)
+    (ho : out.val.length ≤ k.val) :
+    utf8_decode_onto_loop b n out k ⦃ r => ∀ s, r = some s → s.val.length ≤ n.val ⦄ := by
+  unfold utf8_decode_onto_loop
+  step* <;> ltac
+termination_by n.val - k.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem utf8_decode_onto_spec (b : Slice Std.U8) (j e : Std.Usize)
+    (out : alloc.vec.Vec Std.U32)
+    (hL : b.val.length + 2 ≤ Usize.max) (hj : j.val ≤ e.val) (hjl : j.val ≤ b.val.length)
+    (ho : out.val.length ≤ j.val) :
+    utf8_decode_onto b j e out ⦃ r => ∀ s, r = some s →
+      s.val.length ≤ e.val ∧ s.val.length ≤ b.val.length ⦄ := by
+  unfold utf8_decode_onto
+  by_cases h : e < Slice.len b <;> simp only [h, ↓reduceIte, bind_ok] <;> step*
+
+@[step] theorem utf8_decode_spec (b : Slice Std.U8) (j e : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) (hj : j.val ≤ e.val) (hjl : j.val ≤ b.val.length) :
+    utf8_decode b j e ⦃ r => ∀ s, r = some s →
+      s.val.length ≤ e.val ∧ s.val.length ≤ b.val.length ⦄ := by
+  unfold utf8_decode
+  step*
+
+@[step] theorem unescape_go_loop_spec (b : Slice Std.U8) (acc : alloc.vec.Vec Std.U32)
+    (j : Std.Usize) (hL : b.val.length + 2 ≤ Usize.max) (hj : j.val ≤ b.val.length)
+    (ha : acc.val.length ≤ j.val) :
+    unescape_go_loop b acc j ⦃ r => ∀ s, r = .Ok s → s.val.length ≤ b.val.length ⦄ := by
+  unfold unescape_go_loop
+  step* <;> ltac
+termination_by b.val.length - j.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem unescape_go_spec (b : Slice Std.U8) (j : Std.Usize) (acc : alloc.vec.Vec Std.U32)
+    (hL : b.val.length + 2 ≤ Usize.max) (hj : j.val ≤ b.val.length)
+    (ha : acc.val.length ≤ j.val) :
+    unescape_go b j acc ⦃ r => ∀ s, r = .Ok s → s.val.length ≤ b.val.length ⦄ :=
+  unescape_go_loop_spec b acc j hL hj ha
+
+@[step] theorem scan_string_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_string b i ⦃ r => ∀ s e, r = .Ok (s, e) →
+      i.val < e.val ∧ e.val ≤ b.val.length ∧ s.val.length ≤ b.val.length ⦄ := by
+  unfold scan_string
+  step* <;> tfin
+
+@[step] theorem decimal_digits_loop_spec (s : Slice Std.U32) (n : Std.Usize)
+    (out : alloc.vec.Vec Std.U8) (k : Std.Usize) (hn : n.val = s.val.length)
+    (ho : out.val.length ≤ k.val) :
+    decimal_digits_loop s n out k ⦃ _ => True ⦄ := by
+  unfold decimal_digits_loop
+  step*
+  ltac
+termination_by n.val - k.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem decimal_digits_spec (s : Slice Std.U32) : decimal_digits s ⦃ _ => True ⦄ := by
+  unfold decimal_digits
+  step*
+
+@[step] theorem code_points_eq_loop_spec (s : Slice Std.U32) (lit : Slice Std.U8)
+    (n k : Std.Usize) (hn : n.val = lit.val.length) (hs : s.val.length = lit.val.length) :
+    code_points_eq_loop s lit n k ⦃ _ => True ⦄ := by
+  unfold code_points_eq_loop
+  step*
+termination_by n.val - k.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem code_points_eq_spec (s : Slice Std.U32) (lit : Slice Std.U8) :
+    code_points_eq s lit ⦃ _ => True ⦄ := by
+  unfold code_points_eq
+  step*
+
+@[step] theorem binder_info_of_string_spec (s : Slice Std.U32) :
+    binder_info_of_string s ⦃ _ => True ⦄ := by
+  unfold binder_info_of_string
+  step*
+
+@[step] theorem hints_of_string_spec (s : Slice Std.U32) :
+    hints_of_string s ⦃ _ => True ⦄ := by
+  unfold hints_of_string
+  step*
+
+@[step] theorem scan_quoted_nat_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_quoted_nat b i ⦃ r => ∀ x e, r = .Ok (x, e) →
+      i.val < e.val ∧ e.val ≤ b.val.length ⦄ := by
+  unfold scan_quoted_nat
+  sstep
+
+@[step] theorem scan_binder_info_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_binder_info b i ⦃ r => ∀ x e, r = .Ok (x, e) →
+      i.val < e.val ∧ e.val ≤ b.val.length ⦄ := by
+  unfold scan_binder_info
+  sstep
+
+@[step] theorem key_at_spec (b : Slice Std.U8) (i kl : Std.Usize)
+    (hi : i.val < b.val.length) :
+    key_at b i kl ⦃ _ => True ⦄ := by
+  unfold key_at
+  step
+  step
+  -- the switch on the first byte is split by hand: `step*`'s own split of a
+  -- `match` on `U8` literals does not finish
+  split <;> (step* by nzt)
+
+@[step] theorem key_code_spec (k : frontend.scan_records.Key) :
+    frontend.scan_records.key_code k ⦃ _ => True ⦄ := by
+  unfold frontend.scan_records.key_code
+  cases k <;> step*
+
+@[step] theorem key_beq_spec (a c : frontend.scan_records.Key) :
+    frontend.scan_records.key_beq a c ⦃ _ => True ⦄ := by
+  unfold frontend.scan_records.key_beq
+  step*
+
+@[step] theorem key_of_string_loop_spec (s : Slice Std.U32) (n : Std.Usize)
+    (v : alloc.vec.Vec Std.U8) (k : Std.Usize) (hn : n.val = s.val.length)
+    (hs : s.val.length + 2 ≤ Usize.max) (hv : v.val.length = k.val + 1) :
+    frontend.scan_records.key_of_string_loop s n v k ⦃ _ => True ⦄ := by
+  unfold frontend.scan_records.key_of_string_loop
+  step*
+  ltac
+termination_by n.val - k.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem key_of_string_spec (s : Slice Std.U32) (hs : s.val.length + 2 ≤ Usize.max) :
+    frontend.scan_records.key_of_string s ⦃ _ => True ⦄ := by
+  unfold frontend.scan_records.key_of_string
+  step*
+
+@[step] theorem key_of_member_spec (b : Slice Std.U8) (i ke : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) (hi : i.val < ke.val) (hke : ke.val < b.val.length) :
+    key_of_member b i ke ⦃ _ => True ⦄ := by
+  unfold key_of_member
+  step*
+
+@[step] theorem value_at_spec (b : Slice Std.U8) (i ke : Std.Usize)
+    (hke : ke.val < b.val.length) :
+    value_at b i ke ⦃ r => r = i ∨ (ke.val < r.val ∧ r.val ≤ b.val.length) ⦄ := by
+  unfold value_at
+  step*
+  tfin
 
 end ConRon.Refine2.Frontend.Total
