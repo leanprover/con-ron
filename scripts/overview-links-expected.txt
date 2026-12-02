@@ -501,6 +501,22 @@
     94  `PINS_TEXT`.
     95  -/
 
+== proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1099-L1103
+  1099  theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
+  1100      (hL : b.val.length + 2 ≤ Usize.max) :
+  1101      ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o := by
+  1102    obtain ⟨o, h, -⟩ := ok_of_spec (scan_line_fwd_spec b i hL)
+  1103    exact ⟨o, h⟩
+
+== proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1108-L1114
+  1108  theorem scan_line_fwd_agrees (b : Slice Std.U8) (i : Std.Usize)
+  1109      (hL : b.val.length + 2 ≤ Usize.max) :
+  1110      ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o ∧
+  1111        ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i)) := by
+  1112    obtain ⟨o, h⟩ := scan_line_fwd_total b i hL
+  1113    exact ⟨o, h, scan_line_fwd_refines ConRon.Refine2.Frontend.utf8_decode_spec
+  1114      ConRon.Refine2.Frontend.unescape_spec h⟩
+
 == proof/ConRon/MainTheorem/Stages.lean#L628-L654
    628  theorem no_False_declaration (V : Type w) [ConLeche.SetTheory V]
    629      {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
