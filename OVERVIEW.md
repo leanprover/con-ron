@@ -447,6 +447,11 @@ handle table; it always ends the run with a nonzero code, so the theorems say
 nothing about such a run.  con-ron may decline where con-leche accepts, but it
 never accepts where con-leche rejects.
 
+One part is proved total: the line scanner returns on every line, from any
+position, on any buffer at least two bytes short of the address space (which
+every Rust slice is), so on every line its answer is con-leche's
+(`scan_line_fwd_total` and `scan_line_fwd_agrees`, `Refine2/Frontend/Scan/Total.lean`).
+
 **The staged lemma of a lean4export file**
 ([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L628-L654)),
 which `main_no_False` is proved from, with the implicit arguments left out:
@@ -987,7 +992,9 @@ own sharing.  No expression tree is built.
 
 The parser walks its input with loops, because a per-byte recursion would
 overflow the stack.  Aeneas turns each loop back into a recursive function,
-which mirrors con-leche's.
+which mirrors con-leche's.  The `meta` header's value, which con-leche skips
+with one recursive call per nesting level, is skipped by one loop over an
+explicit stack of the open brackets, so no nesting depth overflows the stack.
 
 **From `.olean` files** (`--olean`).  The reader is con-leche's
 `Frontend/Olean/*`, one Rust module per file, in the same directory of the

@@ -14,7 +14,7 @@
 //! or a fixed spelling written with escapes takes a slow path that decodes it
 //! (`key_of_member`, `scan_binder_info`, `scan_hints`, `scan_quoted_nat`).
 //!
-//! **Six standing deviations.**
+//! **Seven standing deviations.**
 //!
 //! 1. **Recursion becomes `loop`.**  Every `scan*Loop` of `Scanner.lean` is
 //!    tail-recursive because Lean must prove termination from
@@ -69,6 +69,11 @@
 //!    twin shares them through a closure argument; a higher-order argument is
 //!    outside the subset, and `Scanner.lean` writes the four out separately in
 //!    any case, so each Lean loop keeps its own Rust function.
+//! 7. **The `meta` header's seven skippers are one loop** (task #197).
+//!    con-leche's mutual recursion is one frame per nesting level of the
+//!    header's value; `skip_value` keeps the open brackets on an explicit
+//!    stack instead, so no depth overflows the thread's stack (its doc comment
+//!    has the numbers).
 
 use crate::frontend::scan_records::{
     key_beq, key_of_string, BinderInfoRec, CVRec, DeclRec, ErrTag, ExprRec, HintsRec, IndCtorRec,
