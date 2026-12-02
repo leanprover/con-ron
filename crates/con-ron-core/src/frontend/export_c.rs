@@ -183,7 +183,7 @@ pub fn scan_err_to_check(e: &ScanErr) -> CheckError {
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — the fuel every DAG walk of the frontend is run at
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:84-90 storeFuel` — the
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:82-88 storeFuel` — the
 /// store's node count, which bounds the length of any path through it because
 /// a child is interned before its parent.  con-leche's walks are structural on
 /// `Expr` and need none.
@@ -196,7 +196,7 @@ pub fn store_fuel(pers: &PersTier, ar: &EStore) -> u64 {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:54-58 StateD
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:94-107 StateD` — the
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:92-105 StateD` — the
 /// direct parse state: stream-index-keyed tables of HANDLES (a table hit is
 /// the same shared node, named by its handle) and the parsed declarations as
 /// `IDeclaration`.  Every field the modeller and the projection rewrite used
@@ -214,7 +214,7 @@ pub struct StateD {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:527-529 StateD.init
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:516-525 StateD.init` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:511-520 StateD.init` —
 /// the initial parse state.  Over handles it INTERNS: index 0 of the name
 /// table is the format's implicit `Name.anonymous` and index 0 of the level
 /// table its `Level.zero`, in the PERSISTENT tier, which is the tier the whole
@@ -242,7 +242,7 @@ pub fn state_d_init(pers: &PersTier, ar: &mut EStore) -> Result<StateD, CheckErr
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:64-68 pushDecl
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:109-115 pushDecl` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:107-113 pushDecl` —
 /// one parsed record, appended: the decoder keeps the file's records in the
 /// file's order.  What used to sit here — the constants-and-heights
 /// bookkeeping the in-process modeller read (`noteDecl`) — is gone with the
@@ -256,7 +256,7 @@ pub fn push_decl(st: &mut StateD, d: IDeclaration) {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:70-73 StateD.name
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:117-122 StateD.name`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:115-120 StateD.name`
 pub fn st_name(st: &StateD, i: u64) -> Result<NIdx, LineErr> {
     match id_table_get(&st.names, i) {
         Some(n) => Ok(n.dup2()),
@@ -274,7 +274,7 @@ pub fn st_name(st: &StateD, i: u64) -> Result<NIdx, LineErr> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:75-78 StateD.level
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:124-129 StateD.level`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:122-127 StateD.level`
 pub fn st_level(st: &StateD, i: u64) -> Result<LIdx, LineErr> {
     match id_table_get(&st.levels, i) {
         Some(l) => Ok(l.dup2()),
@@ -292,7 +292,7 @@ pub fn st_level(st: &StateD, i: u64) -> Result<LIdx, LineErr> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:80-83 StateD.expr
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:131-136 StateD.expr`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:129-134 StateD.expr`
 pub fn st_expr(st: &StateD, i: u64) -> Result<EIdx, LineErr> {
     match id_table_get(&st.exprs, i) {
         Some(e) => Ok(e.dup2()),
@@ -342,7 +342,7 @@ pub fn st_levels(st: &StateD, is: &Vec<u64>) -> Result<Vec<LIdx>, LineErr> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:80-83 StateD.expr
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:138-142 getDeclD` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:136-140 getDeclD` —
 /// declaration-level expression lookup: the table read.  (The frontend
 /// tree-size budget that used to sit here was retired at con-leche's task
 /// #215.)
@@ -355,7 +355,7 @@ pub fn get_decl_d(st: &StateD, i: u64) -> Result<EIdx, LineErr> {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:172-174 reboundError
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:146-149 reboundError`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:144-147 reboundError`
 /// — the rebinding error, named once.  `what` is one of three
 /// `const [u32; N]` literals at the call sites, con-leche's
 /// `"name"`/`"level"`/`"expression"`.
@@ -376,7 +376,7 @@ pub fn rebound_error(what: &[u32], i: u64) -> Vec<u32> {
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:176-185 StateD.freshName
 /// con-leche: ConLeche/Frontend/IdTable.lean:56-65 IdTable.bound
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:151-156 StateD.freshName`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:149-154 StateD.freshName`
 /// — every table entry is bound once: a line that binds an index a previous
 /// line already bound is a parse error.  `scan_records` has no `bound`, so the
 /// test reads the table instead (`IdTable.bound_eq`, which con-leche proves
@@ -397,7 +397,7 @@ pub fn st_fresh_name(st: &StateD, i: u64) -> Result<(), LineErr> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:186-187 StateD.freshLevel
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:158-161 StateD.freshLevel`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:156-159 StateD.freshLevel`
 pub fn st_fresh_level(st: &StateD, i: u64) -> Result<(), LineErr> {
     match id_table_get(&st.levels, i) {
         Some(_) => {
@@ -411,7 +411,7 @@ pub fn st_fresh_level(st: &StateD, i: u64) -> Result<(), LineErr> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:188-189 StateD.freshExpr
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:163-166 StateD.freshExpr`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:161-164 StateD.freshExpr`
 pub fn st_fresh_expr(st: &StateD, i: u64) -> Result<(), LineErr> {
     match id_table_get(&st.exprs, i) {
         Some(_) => {
@@ -430,7 +430,7 @@ pub fn st_fresh_expr(st: &StateD, i: u64) -> Result<(), LineErr> {
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:193-197 parseNameEntryD
 /// con-leche: ConLeche/Frontend/ExportC.lean:113-117 nameOfF
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:170-182 parseNameEntryD`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:168-180 parseNameEntryD`
 /// — a name-table entry: the node is INTERNED and the table records its
 /// handle.  The parent index is resolved before the freshness test, as in the
 /// cited `do` block.
@@ -467,7 +467,7 @@ pub fn parse_name_entry_d(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:199-203 parseLevelEntryD
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:184-193 parseLevelEntryD`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:182-191 parseLevelEntryD`
 /// — a level-table entry, interned.
 pub fn parse_level_entry_d(
     pers: &PersTier,
@@ -525,7 +525,7 @@ pub fn parse_level_rec_d(st: &StateD, r: &LevelRec) -> Result<LNodeView, LineErr
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:205-209 parseExprEntryD
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:195-226 parseExprEntryD`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:193-224 parseExprEntryD`
 /// — an expression-table entry: the node is interned from the children's
 /// HANDLES, and the packed derived word `Expr.data` computes is computed by
 /// `intern` out of the children's derived columns (task #97a's `der_of_view`).
@@ -664,7 +664,7 @@ pub fn parse_expr_rec_d(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:213-219 cvOfF
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:230-237 parseCVD` — a
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:228-235 parseCVD` — a
 /// declaration's common data; the type stays a handle.  Pure in the store: it
 /// is three table reads and nothing is interned.
 pub fn parse_cv_d(st: &StateD, cv: &CVRec) -> Result<IConstantVal, LineErr> {
@@ -686,7 +686,7 @@ pub fn parse_cv_d(st: &StateD, cv: &CVRec) -> Result<IConstantVal, LineErr> {
 
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:221-227 indPiTeleLen
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:239-248 indPiTeleLen`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:237-246 indPiTeleLen`
 /// — the syntactic Π-telescope length of a declared type: official counts a
 /// constructor's binders by walking `is_pi` without reducing, and the count
 /// past the parameters is the `numFields` of the constructor it generates.
@@ -716,7 +716,7 @@ pub fn ind_pi_tele_len(pers: &PersTier, ar: &EStore, fuel: u64, h: &EIdx) -> Res
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:229-231 ruleOfF
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:250-254 parseRuleD` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:248-252 parseRuleD` —
 /// one recursor rule of an inductive record, resolved.  The install-computed
 /// fields carry con-leche's own parse placeholders.
 pub fn parse_rule_d(st: &StateD, ru: &RuleRec) -> Result<IRecRule, LineErr> {
@@ -1269,7 +1269,7 @@ pub fn all_mismatch_recs(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:233-253 allMismatchF
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:256-274 allMismatchD` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:254-272 allMismatchD` —
 /// **the block's `all` lists** (con-leche issue #27): the first type or
 /// recursor record whose `all` is not the block's type names in the block's
 /// order is an `invalid` verdict.  Official's replay gathers the block from a
@@ -1690,7 +1690,7 @@ pub fn check_rec_records(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:255-398 validateIndF
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:276-378 validateIndD`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:274-376 validateIndD`
 /// — **an inductive record, VALIDATED**: the half of the record's processing
 /// that reads the state and changes nothing.  Every guard, every verdict and
 /// every message is con-leche's; what changed is that a name comparison is a
@@ -1886,7 +1886,7 @@ pub fn ind_block_recs(
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:400-417 indBlockOfF
 /// con-leche: ConLeche/Frontend/ExportC.lean:477-482 processLineCoreD
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:380-405 installIndD` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:378-403 installIndD` —
 /// **an inductive record, INSTALLED**: the block's constants, pushed as one
 /// `IndDecl`.  Every change to the state a validated inductive record makes
 /// is here.
@@ -1968,7 +1968,7 @@ pub fn quot_kind_of(k: &Vec<u32>) -> Option<QuotKind> {
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:477-482 processLineCoreD
 /// con-leche: ConLeche/Frontend/ExportC.lean:419-471 declOfF
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:407-457 processLineCoreD`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:405-455 processLineCoreD`
 /// — the record's own semantics: the declaration kinds, producing
 /// `IDeclaration` records.  Every branch, guard and error string is
 /// con-leche's; the projection-function rewrite that used to run in the
@@ -2075,7 +2075,7 @@ pub fn process_line_core_d(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:484-491 applyDeclD
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:459-464 applyDeclD` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:457-462 applyDeclD` —
 /// a declaration record.  `sorryAx` is the FOLD's: the parse forwards every
 /// declaration record, the `sorryAx` axiom record included.
 pub fn apply_decl_d(pers: &PersTier, ar: &EStore, st: &mut StateD, d: &DeclRec) -> Result<(), LineErr> {
@@ -2083,7 +2083,7 @@ pub fn apply_decl_d(pers: &PersTier, ar: &EStore, st: &mut StateD, d: &DeclRec) 
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:493-503 applyRecord
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:466-479 applyRecord` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:464-476 applyRecord` —
 /// **one record applied** to the parse state.  The scanned record is
 /// con-leche's own (`Scan/Scanner.lean`, reused); what this does with it is
 /// resolve the indices and INTERN the nodes.  The header changes nothing
@@ -2099,7 +2099,7 @@ pub fn apply_record(pers: &PersTier, ar: &mut AState, st: &mut StateD, r: &LineR
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:505-512 LineRec.placed
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:481-488 lineRecPlaced` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:478-484 lineRecPlaced` —
 /// **where a line may stand**: the format's first line is its `meta` header
 /// (`first`), and every later line is a record — the header only first, every
 /// other record never first.
@@ -2111,7 +2111,7 @@ pub fn line_rec_placed(first: bool, r: &LineRec) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:514-517 LineRec.misplaced
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:490-495 lineRecMisplaced` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:486-490 lineRecMisplaced` —
 /// what a line that stands where it may not is told.
 pub fn line_rec_misplaced(r: &LineRec) -> Vec<u32> {
     match r {
@@ -2134,7 +2134,7 @@ pub fn line_rec_misplaced(r: &LineRec) -> Vec<u32> {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:519-523 applyLine
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:497-503 applyLine` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:492-498 applyLine` —
 /// **THE SEMANTIC LAYER**: one scanned line, after `line_no` lines, applied to
 /// the parse state if it stands where it may.
 pub fn apply_line(pers: &PersTier, ar: &mut AState, st: &mut StateD, r: &LineRec, line_no: u64) -> Result<(), LineErr> {
@@ -2150,7 +2150,7 @@ pub fn apply_line(pers: &PersTier, ar: &mut AState, st: &mut StateD, r: &LineRec
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Frontend/ParseResult.lean:25-29 ParseResultD
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:507-514 ParseResultD`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:502-509 ParseResultD`
 /// — the direct parse result: the declarations over handles.  No arena
 /// conversion: the handles already point into the persistent tier the fold
 /// will read.  con-leche's receipts (the projection rewrites, the modelled
@@ -2162,14 +2162,14 @@ pub struct ParseResultD {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:545-546 ParseResultD.ofState
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:527-530 ParseResultD.ofState`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:522-525 ParseResultD.ofState`
 /// — the result: the file's records, in the file's order.
 pub fn parse_result_of_state(st: StateD) -> ParseResultD {
     ParseResultD { decls: st.decls }
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:561-572 applyFinalLine
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:544-556 applyFinalLine`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:539-549 applyFinalLine`
 /// — scan and apply the LAST line of a stream, the one no newline ends,
 /// after `line_no` lines.  A syntactic failure is reported at its offset in
 /// the line.
@@ -2197,7 +2197,7 @@ pub fn apply_final_line(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:574-608 feedChunk
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:558-587 feedChunk` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:551-580 feedChunk` —
 /// every COMPLETE line of the chunk from `i`, applied in order: the line count
 /// and where the incomplete tail begins.  A line a chunk cut in half is told
 /// from a malformed one by whether the rest of the chunk holds a newline at
@@ -2256,7 +2256,7 @@ pub fn feed_chunk(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:610-611 chunkSize
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:589-591 chunkSize` — how
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:582-584 chunkSize` — how
 /// many bytes the streaming driver asks for at a time.
 pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 
@@ -2266,7 +2266,7 @@ pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 pub const USIZE_SIZE: u128 = 1u128 << usize::BITS;
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:613-621 sizeError
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:593-597 sizeError` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:586-590 sizeError` —
 /// **THE SIZE GUARD**: the byte reader addresses its buffer by machine word,
 /// so an input of `USize.size` bytes or more is refused before any of it is
 /// read.  The error carries line 0: there is no line to name.  The port drops
@@ -2284,7 +2284,7 @@ pub fn size_error() -> (CheckError, u64) {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:623-635 parseBytes
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:599-612 parseBytes` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:592-605 parseBytes` —
 /// **wholesale direct parse of a byte buffer**: the whole input fed at once,
 /// then the last line.  The specification the streaming parse is proved equal
 /// to.
@@ -2323,7 +2323,7 @@ pub fn parse_bytes_final(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:655-665 chunkStep
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:614-626 chunkStep` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:607-619 chunkStep` —
 /// **one chunk of the stream, applied**: the carried incomplete tail is put in
 /// front of the new bytes, every complete line of the buffer is fed, and the
 /// new incomplete tail is cut off for the next chunk; `total` counts the bytes
@@ -2358,7 +2358,7 @@ pub fn chunk_step(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:665-672 chunkFinish
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:628-635 chunkFinish` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:621-628 chunkFinish` —
 /// the end of the stream: the carried tail, if any, is its last line.
 pub fn chunk_finish(
     pers: &PersTier,
@@ -2378,7 +2378,7 @@ pub fn chunk_finish(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:674-693 parseChunks
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:637-651 parseChunksGo`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:630-644 parseChunksGo`
 /// — **THE STREAMING PARSE, PURELY**: `chunk_step` folded over a list of
 /// chunks, `chunk_finish` at its end — what the driver's read loop does with
 /// the chunks its handle hands out, minus the reads.  The list is folded
