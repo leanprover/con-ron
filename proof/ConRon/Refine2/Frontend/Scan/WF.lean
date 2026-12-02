@@ -385,7 +385,6 @@ private theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
                   by_cases hv : v1 = i
                   · rw [ite_eq_left hv] at h; simp at h
                   · rw [ite_eq_right hv] at h
-                    obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
                     obtain ⟨k1, -, h⟩ := bind_eq_ok_iff.mp h
                     simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
                       Prod.mk.injEq, frontend.scan_scanner.Member.Key.injEq] at h
@@ -851,14 +850,15 @@ theorem scan_app_expr_wf {b : Slice Std.U8} {i : Std.Usize}
 `ConLeche/Frontend/Scan/Fast.lean:1074-1174 scanBinderExprLoop`): `ExprRec::Lam`
 or `ExprRec::ForallE`, behind the `lam` flag. -/
 private theorem scan_binder_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
-    ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32} {bd ty : Std.U64}
+    ∀ {w : Bool} {lam : Bool} {i : Std.Usize} {seen : Std.U32}
+      {bi : frontend.scan_records.BinderInfoRec} {bd nm ty : Std.U64}
       {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_scanner.scan_binder_expr_loop_loop w b lam i seen bd ty
+      frontend.scan_scanner.scan_binder_expr_loop_loop w b lam i seen bi bd nm ty
         = ok (.Ok (r, j)) → ExprRecWF r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
-    intro w lam i seen bd ty r j hf h
+    intro w lam i seen bi bd nm ty r j hf h
     rw [frontend.scan_scanner.scan_binder_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
@@ -870,8 +870,8 @@ private theorem scan_binder_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
       · -- `Close`: `Lam` or `ForallE` behind the `lam` flag, neither of them
         -- with a string payload
         have hlam : ∀ er : frontend.scan_records.ExprRec,
-            (if lam = true then ok (frontend.scan_records.ExprRec.Lam ty bd)
-             else ok (frontend.scan_records.ExprRec.ForallE ty bd)) = ok er →
+            (if lam = true then ok (frontend.scan_records.ExprRec.Lam nm bi ty bd)
+             else ok (frontend.scan_records.ExprRec.ForallE nm bi ty bd)) = ok er →
             ExprRecWF er := by
           intro er h1
           split at h1 <;>
@@ -882,8 +882,8 @@ private theorem scan_binder_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
                  frontend.scan_records.ErrTag.MissingKey
              else do
                let er ←
-                 if lam = true then ok (frontend.scan_records.ExprRec.Lam ty bd)
-                 else ok (frontend.scan_records.ExprRec.ForallE ty bd)
+                 if lam = true then ok (frontend.scan_records.ExprRec.Lam nm bi ty bd)
+                 else ok (frontend.scan_records.ExprRec.ForallE nm bi ty bd)
                let i2 ← ni + 1#usize
                ok (core.result.Result.Ok (er, i2)))
               = ok (core.result.Result.Ok (r, j)) → ExprRecWF r := by
@@ -921,19 +921,22 @@ private theorem scan_binder_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
                    obtain ⟨seen1, -, h⟩ := bind_eq_ok_iff.mp h
                    exact ih _ (by omega) (le_refl _) h
                  · simp at h)
-            | -- `scan_binder_info`'s bare `usize`
+            | -- `scan_binder_info`: a sub-scanner closed by the `prog` guard
               (obtain ⟨b1, -, h⟩ := bind_eq_ok_iff.mp h
                split at h
                · exact (err_ne_ok h).elim
-               · obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
+               · obtain ⟨r1, hr1, h⟩ := bind_eq_ok_iff.mp h
                  split at h
-                 · exact (err_ne_ok h).elim
-                 · obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
+                 · rename_i _ p1
+                   obtain ⟨x, e⟩ := p1
+                   simp only [uncurry_apply_pair] at h
+                   obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
                    split at h
                    · have he := prog_lt hb2 (by assumption)
                      obtain ⟨seen1, -, h⟩ := bind_eq_ok_iff.mp h
                      exact ih _ (by omega) (le_refl _) h
-                   · exact (err_ne_ok h).elim)
+                   · exact (err_ne_ok h).elim
+                 · simp at h)
     · simp at h
 
 
@@ -964,14 +967,14 @@ theorem scan_forall_expr_wf {b : Slice Std.U8} {i : Std.Usize}
 /-- `scan_scanner::scan_let_expr_loop` (con-leche:
 `ConLeche/Frontend/Scan/Fast.lean:1188-1281 scanLetExprLoop`): `ExprRec::LetE`. -/
 private theorem scan_let_expr_loop_wf {b : Slice Std.U8} (f : Nat) :
-    ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd ty vl : Std.U64}
-      {r : frontend.scan_records.ExprRec} {j : Std.Usize},
+    ∀ {w : Bool} {i : Std.Usize} {seen : Std.U32} {bd nm : Std.U64} {nd : Bool}
+      {ty vl : Std.U64} {r : frontend.scan_records.ExprRec} {j : Std.Usize},
       b.length - i.val ≤ f →
-      frontend.scan_scanner.scan_let_expr_loop_loop w b i seen bd ty vl
+      frontend.scan_scanner.scan_let_expr_loop_loop w b i seen bd nm nd ty vl
         = ok (.Ok (r, j)) → ExprRecWF r := by
   induction f using Nat.strong_induction_on with
   | _ f ih =>
-    intro w i seen bd ty vl r j hf h
+    intro w i seen bd nm nd ty vl r j hf h
     rw [frontend.scan_scanner.scan_let_expr_loop_loop.eq_def] at h
     obtain ⟨res, hres, h⟩ := bind_eq_ok_iff.mp h
     split at h
@@ -1311,14 +1314,13 @@ private theorem scan_line_loop_wf {b : Slice Std.U8} (f : Nat) :
                      · exact (err_ne_ok h).elim
                  · simp at h
                · exact (err_ne_ok h).elim)
-            | -- `"meta"`: a braced object skipped wholesale
+            | -- `"meta"`: a JSON value skipped wholesale
               (obtain ⟨b1, -, h⟩ := bind_eq_ok_iff.mp h
                split at h
                · obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
                  split at h
                  · exact (err_ne_ok h).elim
-                 · obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-                   obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
+                 · obtain ⟨e, -, h⟩ := bind_eq_ok_iff.mp h
                    split at h
                    · exact (err_ne_ok h).elim
                    · obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
@@ -1352,39 +1354,29 @@ theorem scan_line_fwd_wf {b : Slice Std.U8} {i : Std.Usize}
   rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, -, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨i1, -, h⟩ := bind_eq_ok_iff.mp h
-  simp only at h
   split at h
-  · -- a blank line
-    obtain ⟨i2, -, h⟩ := bind_eq_ok_iff.mp h
-    simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-    rw [← h.1]; trivial
-  · split at h
-    · -- the chunk ran out before a newline did
-      simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
-      rw [← h.1]; trivial
-    · split at h
-      · exact (err_ne_ok h).elim
-      · obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
-        obtain ⟨rr, hrr, h⟩ := bind_eq_ok_iff.mp h
-        split at h
-        · rename_i _ p
-          obtain ⟨r1, j1⟩ := p
-          simp only [uncurry_apply_pair] at h
-          rw [frontend.scan_scanner.scan_line_loop] at hrr
-          have hw := scan_line_loop_wf (b.length - i3.val) (le_refl _) (by trivial) hrr
-          obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
-          obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
-          split at h
-          · obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
-            simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-              Prod.mk.injEq] at h
-            rw [← h.1]; exact hw
-          · split at h
-            · simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
-                Prod.mk.injEq] at h
-              rw [← h.1]; exact hw
-            · exact (err_ne_ok h).elim
-        · simp at h
+  · exact (err_ne_ok h).elim
+  · obtain ⟨i3, -, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨rr, hrr, h⟩ := bind_eq_ok_iff.mp h
+    split at h
+    · rename_i _ p
+      obtain ⟨r1, j1⟩ := p
+      simp only [uncurry_apply_pair] at h
+      rw [frontend.scan_scanner.scan_line_loop] at hrr
+      have hw := scan_line_loop_wf (b.length - i3.val) (le_refl _) (by trivial) hrr
+      obtain ⟨p1, -, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨i4, -, h⟩ := bind_eq_ok_iff.mp h
+      split at h
+      · obtain ⟨i5, -, h⟩ := bind_eq_ok_iff.mp h
+        simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+          Prod.mk.injEq] at h
+        rw [← h.1]; exact hw
+      · split at h
+        · simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+            Prod.mk.injEq] at h
+          rw [← h.1]; exact hw
+        · exact (err_ne_ok h).elim
+    · simp at h
 
 -- The census is the standard three since task #86.  It was the three plus
 -- SIXTY-EIGHT: Aeneas's `toStr` discharges the bound
