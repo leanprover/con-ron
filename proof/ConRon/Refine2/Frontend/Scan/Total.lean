@@ -1,4 +1,5 @@
 import ConRon.Refine2.Frontend.Scan.Kit
+import ConRon.Refine2.Frontend.Scan.Line
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -962,5 +963,85 @@ decreasing_by all_goals decr
   unfold scan_ind_decl
   sstep
 
+
+@[step] theorem line_payload_is_absent_spec (p : frontend.scan_scanner.LinePayload) :
+    line_payload_is_absent p ⦃ _ => True ⦄ := by
+  unfold line_payload_is_absent
+  cases p <;> step*
+
+-- the line's slot loop: one arm per key of the dialect (66), each closed by `grind`
+set_option maxHeartbeats 1000000 in
+@[step] theorem scan_line_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize) (idx_kind : Std.U8) (idx : Std.U64) (pl : frontend.scan_scanner.LinePayload)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_line_loop_loop want_member b i idx_kind idx pl ⦃ r => ResOk b.val.length i r ⦄ := by
+  unfold scan_line_loop_loop
+  sstep
+termination_by b.val.length - i.val
+decreasing_by all_goals decr
+
+@[step] theorem scan_line_loop_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_line_loop b i ⦃ r => ResOk b.val.length i r ⦄ := by
+  unfold scan_line_loop
+  sstep
+
+
+@[step] theorem scan_line_fwd_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_line_fwd b i ⦃ _ => True ⦄ := by
+  unfold scan_line_fwd
+  sstep
+
+@[step] theorem newline_from_loop_spec (b : Slice Std.U8) (k : Std.Usize) :
+    newline_from_loop b k ⦃ _ => True ⦄ := by
+  unfold newline_from_loop
+  step*
+termination_by b.val.length - k.val
+decreasing_by all_goals scalar_decr_tac
+
+@[step] theorem newline_from_spec (b : Slice Std.U8) (i : Std.Usize) :
+    newline_from b i ⦃ _ => True ⦄ := by
+  unfold newline_from
+  step*
+
+unseal Result in
+/-- A total-correctness triple about a `Result` program: it returns `ok`
+(a `Result` is `ok`, a `fail` effect, or divergence, and the triple rules
+the last two out). -/
+theorem ok_of_spec {α : Type} {m : Result α} {p : α → Prop} (h : m ⦃ x => p x ⦄) :
+    ∃ v, m = ok v ∧ p v := by
+  unfold Aeneas.Std.WP.spec at h
+  exact Aeneas.Data.Coinductive.DWP.induction (θ := Aeneas.Std.WP.effectWP)
+    (P := fun t _ => ∃ v, t = ok v ∧ p v) (fun v _ hp => ⟨v, rfl, hp⟩)
+    (fun effect _ _ hWp => by
+      cases effect
+      exact absurd hWp (by simp)) h
+
+/-- **The line scanner is total**: on any bytes, from any position, the
+extracted `scan_line_fwd` returns — no panic (index, overflow, `unwrap`), no
+divergence.  The one side condition is that the slice is two bytes short of
+the address space, which a Rust slice always is (`isize::MAX` bytes at most):
+the UTF-8 decoder's `k + 3` at a four-byte lead in the last byte of the
+buffer is the one addition that needs it. -/
+theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o := by
+  obtain ⟨o, h, -⟩ := ok_of_spec (scan_line_fwd_spec b i hL)
+  exact ⟨o, h⟩
+
+/-- **The port agrees with con-leche on every line**: `scan_line_fwd_total`
+with `scan_line_fwd_refines`, its two decoder hypotheses discharged as
+`Scan/Spec.lean`'s `scanSpec` does. -/
+theorem scan_line_fwd_agrees (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o ∧
+      ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i)) := by
+  obtain ⟨o, h⟩ := scan_line_fwd_total b i hL
+  exact ⟨o, h, scan_line_fwd_refines ConRon.Refine2.Frontend.utf8_decode_spec
+    ConRon.Refine2.Frontend.unescape_spec h⟩
+
+/-- info: 'ConRon.Refine2.Frontend.Total.scan_line_fwd_agrees' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms scan_line_fwd_agrees
 
 end ConRon.Refine2.Frontend.Total
