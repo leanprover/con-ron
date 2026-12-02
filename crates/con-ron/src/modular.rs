@@ -81,8 +81,11 @@ fn graph_failed(e: &CheckError) -> u8 {
 // `--schedule-commands`: the commands that check a closure
 
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:42-50 spell
-/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove modular::spell_refines, then delete this line
-/// A module's name as the command line spells it, each component escaped.
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:39-40 spellComp
+/// A module's name as the command line spells it, each component in `«»`.  It
+/// reads back as the module (`parse_mod_name`) only where the module is
+/// `spellable`.  Deviation: the cited recursion on the name is a loop over its
+/// components, root first; the word is the same.
 pub fn spell(m: &Name) -> String {
     let mut comps: Vec<String> = Vec::new();
     let mut n = m;
@@ -101,6 +104,24 @@ pub fn spell(m: &Name) -> String {
     }
     comps.reverse();
     comps.iter().map(|c| format!("«{}»", c)).collect::<Vec<_>>().join(".")
+}
+
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:52-59 spellable
+/// **Whether a module has a spelling on the command line**: a name of string
+/// components only, none empty and none holding a `»`.  A module that is not
+/// (`A».«B`, whose `spell` is the spelling of `A.B`) has no worker the scheduler
+/// can start, so the scheduler declines its closure.
+pub fn spellable(m: &Name) -> bool {
+    match &m.0.kind {
+        NameKind::Str(p, s) => {
+            let p_ok = match &p.0.kind {
+                NameKind::Anonymous => true,
+                _ => spellable(p),
+            };
+            p_ok && !s.is_empty() && !s.contains(&0xBB)
+        }
+        _ => false,
+    }
 }
 
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:66-70 pathArgs
@@ -319,14 +340,14 @@ pub struct ScheduleReq<'a> {
 }
 
 /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
-/// con-leche: CHANGED since b3998526 — re-port, re-test, re-prove modular::schedule_refines, then delete this line
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:611-628 runAll
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,
 /// a log or a memory limit is a usage error: the simple scheduler runs neither);
 /// the root's closure by the graph check (through the solution's lookup at a
 /// compared run, then the challenge's closure through the trusted path alone);
-/// then with `--schedule-commands` the commands that check it on stdout, the
+/// a closure with a module that is not `spellable` declined (exit 2: no worker
+/// can be told that module); then with `--schedule-commands` the commands that check it on stdout, the
 /// modules in the start order, and without it those commands' workers run,
 /// each at `--jobs=1`, at most `--jobs` at a time (`schedule::run`), and the
 /// run's verdict (`schedule::summary`).
@@ -394,6 +415,16 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
             Ok(n) => mods.push(n),
             Err(e) => return graph_failed(&e),
         }
+    }
+    // a worker is told its module on its command line: a module with no
+    // spelling there would be another module's worker, so its closure is
+    // declined
+    if let Some(m) = mods.iter().find(|m| !spellable(m)) {
+        eprintln!(
+            "con-ron: module {} cannot be written on a worker's command line, so --schedule cannot check it; check it with --modular",
+            render::name_str(m)
+        );
+        return 2;
     }
     let dirs = q.path.join(":");
     let tdirs = q.trusted.join(":");
@@ -533,6 +564,26 @@ mod tests {
         let at = |m: &Name| args_at("--verified", "0", &paths, None, &c, &Some(name::dup(&s)), m);
         assert_eq!(at(&c), cmp_worker_args("--verified", "0", &paths, None, &c, &s));
         assert_eq!(at(&s), worker_args("--verified", "0", &paths, None, &s));
+    }
+
+    /// con-leche issue #28: a spellable module's spelling reads back as the
+    /// module (`parseModName_spell` upstream); `A».«B`, a number component and
+    /// an empty one are not spellable, and `A».«B`'s spelling is `A.B`'s.
+    #[test]
+    fn a_spellable_module_reads_back() {
+        let s = |p: Name, x: &str| name::mk_str(p, render::cps(x));
+        let a_b = s(s(name::anonymous(), "A"), "B");
+        let one = s(name::anonymous(), "A».«B");
+        let rt = |m: &Name| parse_mod_name(&render::cps(&spell(m)));
+        for m in [s(name::anonymous(), "Init"), name::dup(&a_b), s(s(name::anonymous(), "«x"), "y z")] {
+            assert!(spellable(&m), "{}", spell(&m));
+            assert!(name::beq(&rt(&m).unwrap(), &m), "{}", spell(&m));
+        }
+        assert!(!spellable(&one));
+        assert!(name::beq(&rt(&one).unwrap(), &a_b));
+        assert!(!spellable(&name::mk_num(s(name::anonymous(), "A"), 5)));
+        assert!(!spellable(&s(s(name::anonymous(), "A"), "")));
+        assert!(!spellable(&name::anonymous()));
     }
 
     /// The shuffle carries a payload: each module keeps its place in the graph.
