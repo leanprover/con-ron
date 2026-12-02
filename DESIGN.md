@@ -75476,7 +75476,7 @@ Maintainer's request: prove the extracted line scanner TOTAL, so that with
 it returns.  And find out what con-leche does on a `meta` header nested too deep for con-ron's
 stack.
 
-* **The statements** (`proof/ConRon/Refine2/Frontend/Scan/Total.lean:1099` and `:1108`,
+* **The statements** (`proof/ConRon/Refine2/Frontend/Scan/Total.lean:1087` and `:1096`,
   imported by the `ConRon.Refine2` root; axioms the standard three, pinned by `#guard_msgs`):
 
       theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
@@ -75501,8 +75501,8 @@ stack.
   index, `push` and subtraction is behind a byte test or a bound that puts it inside the slice,
   and the proof shows it — no other side condition, no panic found.
 * **How (DESIGN's choice: total-correctness triples, not the refinement lemmas' shape).**  One
-  Aeneas triple `f args ⦃ r => post ⦄` per extracted function (129 of them, every function
-  `scan_line_fwd` reaches, plus `newline_from`), in `scan_scanner.rs`'s order, registered
+  Aeneas triple `f args ⦃ r => post ⦄` per extracted function (127 of them, every function
+  `scan_line_fwd` reaches), in `scan_scanner.rs`'s order, registered
   `@[step]` and proved by `step*` with three local finishers; `ok_of_spec` turns the top triple
   into `∃ o, … = ok o`.  The posts are only what a caller's arithmetic needs: positions move
   forward and stay inside the slice (`ResOk`, `next_member`'s key/brace position), an

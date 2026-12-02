@@ -3744,9 +3744,6 @@ private theorem absPos_ne_zero {i : Std.Usize} (h : i.val ≠ 0) : absPos i ≠ 
   rw [absPos_toNat] at this
   exact h (by simpa using this)
 
-private theorem absPos_eq_zero {i : Std.Usize} (h : i = 0#usize) : absPos i = 0 := by
-  rw [h]; exact absPos_zero
-
 /-- What the loop claims in each of its three modes: `0` a value at `i`,
 `1` a member at `i` of the innermost (object) container, `2` a value that
 ended at `i`.  `op`'s list is the stack innermost LAST. -/

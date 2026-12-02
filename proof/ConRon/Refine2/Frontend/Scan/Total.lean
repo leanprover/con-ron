@@ -1065,18 +1065,6 @@ decreasing_by all_goals decr
   unfold scan_line_fwd
   sstep
 
-@[step] theorem newline_from_loop_spec (b : Slice Std.U8) (k : Std.Usize) :
-    newline_from_loop b k ⦃ _ => True ⦄ := by
-  unfold newline_from_loop
-  step*
-termination_by b.val.length - k.val
-decreasing_by scalar_decr_tac
-
-@[step] theorem newline_from_spec (b : Slice Std.U8) (i : Std.Usize) :
-    newline_from b i ⦃ _ => True ⦄ := by
-  unfold newline_from
-  step*
-
 unseal Result in
 /-- A total-correctness triple about a `Result` program: it returns `ok`
 (a `Result` is `ok`, a `fail` effect, or divergence, and the triple rules

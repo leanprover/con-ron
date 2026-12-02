@@ -501,21 +501,21 @@
     94  `PINS_TEXT`.
     95  -/
 
-== proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1099-L1103
-  1099  theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
-  1100      (hL : b.val.length + 2 ≤ Usize.max) :
-  1101      ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o := by
-  1102    obtain ⟨o, h, -⟩ := ok_of_spec (scan_line_fwd_spec b i hL)
-  1103    exact ⟨o, h⟩
+== proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1087-L1091
+  1087  theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
+  1088      (hL : b.val.length + 2 ≤ Usize.max) :
+  1089      ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o := by
+  1090    obtain ⟨o, h, -⟩ := ok_of_spec (scan_line_fwd_spec b i hL)
+  1091    exact ⟨o, h⟩
 
-== proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1108-L1114
-  1108  theorem scan_line_fwd_agrees (b : Slice Std.U8) (i : Std.Usize)
-  1109      (hL : b.val.length + 2 ≤ Usize.max) :
-  1110      ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o ∧
-  1111        ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i)) := by
-  1112    obtain ⟨o, h⟩ := scan_line_fwd_total b i hL
-  1113    exact ⟨o, h, scan_line_fwd_refines ConRon.Refine2.Frontend.utf8_decode_spec
-  1114      ConRon.Refine2.Frontend.unescape_spec h⟩
+== proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1096-L1102
+  1096  theorem scan_line_fwd_agrees (b : Slice Std.U8) (i : Std.Usize)
+  1097      (hL : b.val.length + 2 ≤ Usize.max) :
+  1098      ∃ o, frontend.scan_scanner.scan_line_fwd b i = ok o ∧
+  1099        ScanSim absLineRec o (ConLeche.Frontend.scanLineFwd (absBytes b) (absPos i)) := by
+  1100    obtain ⟨o, h⟩ := scan_line_fwd_total b i hL
+  1101    exact ⟨o, h, scan_line_fwd_refines ConRon.Refine2.Frontend.utf8_decode_spec
+  1102      ConRon.Refine2.Frontend.unescape_spec h⟩
 
 == proof/ConRon/MainTheorem/Stages.lean#L628-L654
    628  theorem no_False_declaration (V : Type w) [ConLeche.SetTheory V]
