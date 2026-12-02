@@ -75384,3 +75384,25 @@ con-leche's `shuffle (key : α → String)` is; no string is a key, since `spell
 either (`«1»` is both a numeral and a string component).  Driver only: no extraction, no proof
 moves.  Tests: `the_compare_worker_by_name_not_rendering` (the issue's two names; fails on the
 old comparison) and `the_shuffle_keeps_each_place`.
+
+### Task #195 — con-leche sync b3998526 → c60cfda8: the scheduler declines a module it cannot name (#642, con-leche issue #28) (2026-12-02, Opus)
+
+Upstream (two commits; c60cfda8 synced from the local con-leche checkout, not yet pushed): con-leche
+#642.  `spell`, the word that tells a worker its module, put each component in `«»` without
+looking inside, so the one-component module `A».«B` got the worker of `A.B` and was never
+checked (`--schedule`, `--schedule --compare`, `--schedule-commands`; a decoy at `A/B` made it
+accept a theorem of `False`).  con-ron had the same `spell`.  Ported: `modular::spellable`
+(string components only, none empty, none holding `»`), and `modular::schedule` declines (exit
+2, pointing to `--modular`) a closure with a module that is not, after the graph check and
+before anything is printed or started, as `scheduleG` does; the twin `Main.scheduleMain` calls
+upstream's `spellable` at the same place.  Upstream restated `spell` by recursion (same word,
+for its proof `parseModName_spell`); the Rust loop stays, a documented deviation.  The two
+`run_schedule`s hand off to `modular::schedule`: citations only.  Test:
+`a_spellable_module_reads_back` (spellable names read back; `A».«B` reads back as `A.B`; number,
+empty and anonymous names are not spellable).  No e2e case: upstream's builds a patched `.olean`
+with its `xpatch`, which `diff-e2e.sh` has no equivalent of.
+
+`bump-con-leche.sh` fix (its own commit): #192's local fetch went into the staged con-leche
+checkout, which `start` then threw away for the shared packages' copy unless the toolchain
+moved, so `lake update` asked GitHub for the unpushed commit and failed.  The staged checkout
+is now the private packages' con-leche.  This sync is its first run.

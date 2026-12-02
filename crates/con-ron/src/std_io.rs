@@ -395,7 +395,7 @@ impl CheckerIo for StdIo {
         (self.hooks.help)()
     }
 
-    /// con-leche: ConLeche/Driver/Schedule.lean:56-111 scheduleG
+    /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
     /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
     /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).

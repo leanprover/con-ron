@@ -542,7 +542,7 @@ def Args.closed (a : Args) : Args :=
     { a with bad := some "--worker-stack-size takes --schedule" }
   else a
 
-/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:82-94 parseSize
+/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:96-108 parseSize
 Whether `v` is a `--worker-stack-size=` value the cited `parseArgs` takes: a POSITIVE size
 with a unit, `K`, `M`, `G` or `T` (either case).  The size itself is a `--schedule` worker's,
 which this binary does not run, so it is not kept. -/
@@ -942,12 +942,13 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
     Modular.graphOf stdFs pk sr [c] (some (c, sh))
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
-/-- con-leche: ConLeche/Driver/Schedule.lean:56-111 scheduleG
+/-- con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
-root's closure by the graph check and the commands that check it, on stdout, the modules in the
-start order (upstream's `commandLines`, `shuffle`, `workerArgs`). -/
+root's closure by the graph check, declined (exit 2) where a module of it is not `spellable`
+(no worker can be told that module), and the commands that check it, on stdout, the modules in
+the start order (upstream's `commandLines`, `shuffle`, `workerArgs`). -/
 def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
   if let .percent _ := a.progress then
     IO.eprintln "con-ron-lean: --schedule takes --progress=N (milliseconds) or --progress=Ss, \
@@ -971,6 +972,10 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
       IO.eprintln s!"con-ron-lean: graph: {e.message}"
       return e.exitCode
     | .ok (mods, _) =>
+      if let some m := mods.find? (!ConLeche.Driver.Schedule.spellable ·) then
+        IO.eprintln s!"con-ron-lean: module {m} cannot be written on a worker's command line, so \
+          --schedule cannot check it; check it with --modular"
+        return 2
       let dirs := ":".intercalate (a.searchPath.map toString)
       let paths := if cmp.isSome then
           #["--trusted-search-path=" ++ ":".intercalate (tp.map toString), "--search-path=" ++ dirs]

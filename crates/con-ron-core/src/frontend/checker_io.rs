@@ -186,7 +186,7 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// `--help`: the help text on stdout; the exit code (3 when the write fails).
     fn print_help(&mut self) -> u8;
     /// con-leche: ConLeche/Driver/Cli.lean:324-523 runArgs
-    /// con-leche: ConLeche/Driver/Schedule.lean:56-111 scheduleG
+    /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
     /// **`--olean --schedule`** (con-leche's `liftIO`): the scheduler's run of
     /// `root`'s closure, one worker process per module, a compared run's
     /// solution `sol`; its exit code.  The verified driver has made the usage

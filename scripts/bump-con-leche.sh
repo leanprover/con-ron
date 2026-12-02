@@ -221,8 +221,12 @@ for p in json.load(sys.stdin).get("packages", []):
   if [ "$move" -eq 0 ]; then
     [ -n "$shared" ] || { rm -rf "$stage"; die "no shared packages ($main/proof/.lake/packages): run scripts/setup-aeneas-lean.sh and lake build in the main tree's proof/ first"; }
     say "private packages: reflink copy of $shared"
-    rm -rf "$stage/con-leche"
     cp -a --reflink=auto "$shared" "$stage/packages"
+    # its con-leche is the staged checkout, which has the new commit even when
+    # that came from the local checkout (`fetch_local_rev`); the shared one
+    # copied with the rest need not have it
+    rm -rf "$stage/packages/con-leche"
+    mv "$stage/con-leche" "$stage/packages/con-leche"
   else
     say "toolchain move: $oldtc -> $newtc"
   fi
