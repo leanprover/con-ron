@@ -75810,3 +75810,15 @@ sources differ from the old copy only in the wording of one comment in
   unpacking Mathlib's oleans from `~/.cache/mathlib`, in 51 s; `lake build` (1740 jobs, 811
   modules built: con-leche's closure and the Arena/Bridge tiers; Aeneas is not in their
   closure) took 2 min 29 s wall at `LEAN_NUM_THREADS=8`.  Green.
+
+### Task #203 — the Aeneas fork's branch carries only what is used (2026-12-03, Opus)
+
+Maintainer's request: the fork's `con-ron` branch should not carry unused patches.  Its third commit
+(`toStr`'s default proof by `decide +native`, task #162) has been unused since task #199 made
+`PINS_TEXT` opaque (no `toStr` left in the generated code).  The branch is now `d79d5171`
+(1dc8ad31 + toolchain/Mathlib v4.36.0 + relative extract paths, AeneasVerif/aeneas#1617); the
+old tip `88a006c6` stays fetchable as the fork's tag `con-ron-pin-88a006c6` for the pins that
+name it (con-agua's manifest until its next twin bump).  `proof/lakefile.toml` pins `d79d5171`
+(`lake update aeneas`: only that entry moves).  So `toStr` is back to Aeneas's own default,
+`decide +kernel` — axiom-free, and slow on a large literal; `lint-rust-style.sh` keeps banning
+`&str` constants, its comment now says why.

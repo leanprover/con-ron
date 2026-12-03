@@ -1548,12 +1548,11 @@ warning from `proof/`'s own sources.
 
 **Upstream patches.**  The Aeneas Lean library is a git dependency on a fork,
 [`nomeata/aeneas`, branch `con-ron`](https://github.com/nomeata/aeneas/tree/con-ron):
-the Aeneas commit the flake pins plus three commits that move its toolchain
-and Mathlib to con-leche's, keep absolute source paths out of the extracted
+the Aeneas commit the flake pins plus two commits that move its toolchain
+and Mathlib to con-leche's and keep absolute source paths out of the extracted
 `.olean`s (so one Lake cache serves every checkout; upstream as
-AeneasVerif/aeneas#1617), and give `toStr` a `decide +native` default proof
-(no longer used).  The Aeneas translator, Charon and con-leche are used
-unpatched.
+AeneasVerif/aeneas#1617).  The Aeneas translator, Charon and con-leche are
+used unpatched.
 
 ## 11. Module map
 
