@@ -18,16 +18,17 @@ rev = "f619b39396be03e2a51ee96aa9ff20f9df6f3b78"
 
 # The Aeneas Lean library (task #202): the maintainer's fork's `con-ron`
 # branch, which is Aeneas 1dc8ad31 (the `vendor/aeneas` submodule and the
-# flake's translator) plus three commits: the toolchain and Mathlib moved to
-# `lean-toolchain`'s version, relative file names in extracted spans
-# (AeneasVerif/aeneas#1617), and `toStr`'s default proof `decide +native`.
+# flake's translator) plus two commits: the toolchain and Mathlib moved to
+# `lean-toolchain`'s version, and relative file names in extracted spans
+# (AeneasVerif/aeneas#1617).  (A third, `toStr`'s default proof by
+# `decide +native`, went with task #203: nothing extracts a `&str` since #199.)
 # A plain git dependency, so con-ron is an ordinary Lake package that other
 # projects can `require`.  A toolchain move moves this `rev` too (a new
 # commit on the fork's branch; DESIGN.md §7).
 [[require]]
 name = "aeneas"
 git = "https://github.com/nomeata/aeneas"
-rev = "88a006c64638c37592ab11dd8315c222804a4542"
+rev = "d79d5171243945a63b541630a41bc5eec706cefe"
 subDir = "backends/lean"
 
 # No `[leanOptions]`: the proofs elaborate under Lean's defaults, as
