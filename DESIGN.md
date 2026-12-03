@@ -75677,3 +75677,63 @@ statement free of `PINS_TEXT._native.decide.ax_1`.
   `PinsWF.lean`, OVERVIEW §3.  Not touched: `proof/ConRon/Refine/README.md` still describes
   the `conron.*_embedded` capstones of the old tower (`Refine/Main.lean`, gone since task
   #97-SWAP); that staleness predates this task.
+
+### Task #201 — con-ron elaborates under Lean's defaults: the two `backward.*` options go (2026-12-03, Opus)
+
+Maintainer's request: `proof/lakefile.toml` set `weak.backward.isDefEq.respectTransparency =
+false` and `weak.backward.do.legacy = true` for the whole package (tasks #2/#22, the Lean 4.33
+era: con-ron's Aeneas patch set them and Aeneas's `step` needed them downstream).  Aeneas no
+longer sets either, and `do.legacy` made the twin elaborate differently from con-leche (which
+uses the new `do` elaborator), so a downstream user (con-agua) had to adapt to the legacy
+shapes.  Both are removed; no file sets them again.  No theorem statement of the tiers changed
+and every `#guard_msgs` census is as it was.
+
+* **The new `do` elaborator** (most of the breakage; mostly `Bridge/**`):
+  * a guard (`unless c do fail …`, `if c then return …`) no longer leaves `pure () >>= rest`,
+    and `return ← x` / `pure (← x)` is `x`: the `AM.bind_ok` / `AM.pure_ok` / `subst` triples,
+    `replace … := AM.pure_bind_ok …` and `simp only [pure_bind]` steps that stepped over them
+    go (or become `have z' := z`; `Home.lean`'s `pure_seq_ok` lost its last user and is
+    deleted), and the `pure_bind`-style simp arguments the linter then
+    reported unused are dropped;
+  * a loop's state is a `Prod`, `(none, ordered, j)` (the inner loop's counter now after the
+    array), not an `MProd`: `Bridge/Frontend/Lines.lean`'s loop lemmas, and
+    `Refine2/Frontend/SpecInd.lean`'s transcription with `ExportCInd.lean`'s statements over it;
+  * `unless c do fail …` (`fail` is not a `return`) copies the continuation into the failing
+    branch: `target_rec_pins_names_ls` (`Refine2/Inductives/RecCheck.lean`) walks the copies and
+    needs `maxHeartbeats 400000` (local, with the reason);
+  * a transcription's `match` is no longer the twin's matcher (each declaration has its own
+    `_sparseCasesOn`, and a loop's exit is `Break.runK`'s matcher), and `rfl` cannot unify two
+    matchers on a variable discriminant: `validateIndD_unfold`, `allMismatchD_unfold`
+    (`SpecInd.lean`) and `targetRecPins_split` (`RecCheck.lean`) are now case proofs that bring
+    each discriminant to a constructor (`forIn_bind_congr` steps a loop and its continuation).
+    `rfl` on `validateIndD_unfold` either failed or needed > 2 M heartbeats (~30 s); the case
+    proof takes about a second.
+* **`respectTransparency` on** (instance arguments unify at instance transparency):
+  * `simp only [f]` with `f` a `rfl` equation rewrites an `if`'s or a `decide`'s condition and
+    keeps the old instance, which `rw [ite_eq_left …]`, `split` and `decide_eq_true_eq` then
+    reject: `dsimp +instances only [f]` instead (12 sites), or `rw` where all occurrences must
+    move (`unfoldDefinition_eq`);
+  * `decide P = decide P` / `decide P = (a == b)` with two instances: `rw [Bool.eq_iff_iff];
+    simp only [decide_eq_true_eq, beq_iff_eq]` or `decide_eq_decide` (6 sites);
+  * `xs[i]'h` whose proof `h` states `i < n.len` (a `UScalar` bound) is not `xs[i]'h'` with
+    `h' : ↑i < xs.length`: `MainTheorem/Args.lean` names the proofs (`s.val[i.val]'hlt`);
+  * motives not type-correct after an unfolding: `erw`, `exact`, `simp only` (a handful).
+* **The lockstep tactic** (two core changes, one commit ahead of the rest): `decide_eq_true_eq`
+  is a `↓` (pre) `lockstep_simp` lemma (`Tactic/Prims.lean`), so a Rust test's
+  `decide (absNIdxList a = absNIdxList b) = true` is read before the abstraction inside is
+  unfolded; and `normAll` ends with `repairDecInsts` (`Tactic/Lockstep.lean`), which
+  re-synthesizes every twin `ite`/`dite`/`decide` instance that no longer states its test after
+  `lockstep_simp`'s `rfl` rewrites.  Neither changes a proof that passed before.
+* **Per tier** (62 `.lean` files, +384/−425 lines): Bridge 32 files, Refine2 26
+  (`SpecInd`/`ExportCInd` the largest), MainTheorem 2, Arena 1 (`WFProofs`), Refine 1
+  (`Fixpoint`).  con-agua's `vendor/patches/con-ron/0002-bridge-toolchain.patch` (the same
+  adaptation against an older revision) supplied the Bridge's `Lines`, `Chunks`, `Closure`,
+  `PropRead`, `IotaMajor`, `Prepare`, `MergeAll`, `RecCheck` and `Positivity` hunks.
+* **Measured** (wall time, one run each, the machine shared; per-module times from `lake
+  build`'s log): the 185 modules both this task's builds and task #199's full build elaborated
+  took 798 s here against 817 s there; `Refine2/Inductives/BlockShape` (the slowest) 122 s
+  against 141 s.  No module got markedly slower except `Refine2/Inductives/RecCheck` (13 s →
+  16 s, the heartbeat site above).
+* Docs: CLAUDE.md's `lake env lean` bullet (now: no options, and the `dsimp +instances`
+  idiom), `proof/lakefile.toml`'s comment, `Lines.lean`'s section note.  The task log's
+  earlier mentions of the options are history and stay.

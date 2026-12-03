@@ -256,7 +256,7 @@ theorem inferOne_run {env : Env} {fe : IFEnv} {what : String} {y : NIdx}
       | exact absurd k fail_not_ok
       | (obtain ⟨_, _, k', _⟩ := AM.bind_ok k; exact absurd k' fail_not_ok)
   | true =>
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
   obtain ⟨bp, s5, k7, k6⟩ := AM.bind_ok k2
   rw [← hT] at k7
   cases bp with
@@ -525,7 +525,7 @@ theorem inferFlags_run {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Decl
     rw [this] at hpend
     cases hpend
     exact ⟨hw, soundFlags_of (fun _ h => nomatch h)⟩
-  simp only [he, Bool.false_eq_true, ↓reduceIte, pure_bind] at h
+  simp only [he, Bool.false_eq_true, ↓reduceIte] at h
   simp only [Bind.bind, StateT.bind, Except.bind] at h
   have henter : enterScratch w =
       .ok ((), AState.mk w.store.enableScratch Memos.empty w.caches w.pins) := rfl

@@ -513,7 +513,7 @@ condition at use, and the family's table it fabricates at. -/
     exact ⟨_, lst, rfl, rfl, hrel, hinv⟩
   | some t =>
   rw [arena.core.eta_rescue_table] at h
-  simp only [etaRescueTable?, Option.map_some, absIIndCaps, absIConstantVal]
+  dsimp +instances only [etaRescueTable?, Option.map_some, absIIndCaps, absIConstantVal]
   have htc : (absIProjTable t).ctor = absNIdx t.ctor := rfl
   rw [htc]
   by_cases he : caps.eta = true
@@ -531,7 +531,7 @@ condition at use, and the family's table it fabricates at. -/
         have hc : (absNIdx t.ctor == absNIdx ctor) = true := hbv ▸ hbt
         have hl : (cvj.level_params.val.map absNIdx == cvt.level_params.val.map absNIdx) = true := by
           rw [hb1t] at hb1v
-          simpa [absNIdxList] using hb1v.symm
+          simpa [absNIdxList] using of_decide_eq_true hb1v.symm
         rw [ite_eq_left (by simp [he, hc, hl])]
         cases r with
         | Err e =>
@@ -569,7 +569,7 @@ condition at use, and the family's table it fabricates at. -/
         have hl : ¬ (cvj.level_params.val.map absNIdx == cvt.level_params.val.map absNIdx) = true := by
           have : b1 = false := by simpa using hb1t
           rw [this] at hb1v
-          simpa [absNIdxList] using hb1v.symm
+          simpa [absNIdxList] using of_decide_eq_false hb1v.symm
         rw [ite_eq_right (by simp [hl])]
         exact ⟨_, lst, rfl, rfl, hrel, hinv⟩
     · rw [ite_eq_right hbt] at h

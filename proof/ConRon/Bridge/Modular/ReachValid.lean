@@ -52,7 +52,7 @@ theorem exprOk_run {s s' : AState} {lps : List NIdx} {ks : List ConLeche.Name} {
     refine ⟨e1, c1, p1, ?_⟩
     simp [ConLeche.Driver.exprOk, ← hr1]
   | false =>
-    simp only [Bool.false_eq_true, ↓reduceIte, pure_bind] at h2
+    simp only [Bool.false_eq_true, ↓reduceIte] at h2
     obtain ⟨b2, s2, h3, h4⟩ := AM.bind_ok h2
     obtain ⟨e2, c2, p2, r2⟩ := AM.of_run (P := fun t => t = s1) rfl h3
       (ExprOps.looseBVarsBoundedFast_spec coreWalkFuel k s1 e hok1 (by rw [e1, hd]; rfl))
@@ -169,7 +169,7 @@ theorem exprsOk_run {lps : List NIdx} {ks : List ConLeche.Name} {k : Nat} :
       obtain ⟨h, -⟩ := AM.pure_ok h2
       cases h
     | true =>
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at h2
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h2
       obtain ⟨c2, hall⟩ := exprsOk_run c1'.ok (by rw [e1]; exact hl) (by rw [e1]; exact hds) h2
       exact ⟨c1'.trans c2, by simp [← hb, hall]⟩
 
@@ -202,7 +202,7 @@ theorem levelsDefined_run {ps : List ConLeche.Name} :
     obtain rfl : v = u := Option.some.inj (hv.symm.trans h1)
     have c1 : CStep s s1 := CStep.of_check hck1 (by rw [e1]; exact Ext.refl _) p1 (by rw [e1])
     by_cases hd : v.allParamsDefined ps = true
-    · simp only [hd, Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+    · simp only [hd, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
       obtain ⟨c2, hall⟩ := levelsDefined_run c1.ok (by rw [e1]; exact h2) k2
       exact ⟨c1.trans c2, by simp [hd, hall]⟩
     · simp only [hd, Bool.not_false, ↓reduceIte] at k2
@@ -265,7 +265,7 @@ theorem nestedOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {ty
     obtain rfl := (Option.some.inj hf).symm
     simp only [ConRon.Arena.Modular.nestedOk] at h
     by_cases hle : rP ≤ mI
-    · simp only [hle, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at h
+    · simp only [hle, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
       obtain ⟨xs, s1, k1, k2⟩ := AM.bind_ok h
       obtain ⟨rfl, hxs⟩ := readNames_run k1
       obtain rfl : xs = ks := Option.some.inj (hxs.symm.trans hl)
@@ -315,7 +315,7 @@ theorem ruleOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC 
       simp only [Bool.not_false, ↓reduceIte] at k2
       obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
     | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
     by_cases hle : rP ≤ mI
     · simp only [hle, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
       by_cases hbig : rP + r.nfields ≥ 2 ^ 64
@@ -371,7 +371,7 @@ theorem rulesOk_run {lps : List NIdx} {ks : List ConLeche.Name} {ty : EIdx} {tyC
       simp only [Bool.not_false, ↓reduceIte] at k2
       obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
     | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
     obtain ⟨c1, hx⟩ := ruleOk_run hok hl hty h1 k1
     obtain ⟨c2, hxs⟩ := rulesOk_run c1.ok (denoteNList_ext c1.ext.lss.ls.ns _ _ hl)
       (denote_ext hty c1.ext) (denoteRules_ext c1.ext _ _ h2) k2
@@ -463,7 +463,7 @@ theorem constOk_run {ci : IConstantInfo} {c : ConstantInfo} {s s' : AState}
         simp only [Bool.not_false, ↓reduceIte] at k2
         obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
       | true =>
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
       obtain ⟨-, hl, -⟩ := denoteCV_inv hcv
       obtain ⟨e2, cc2, p2, hb2⟩ := exprOk_run c1.ok.state
         (denoteNList_ext c1.ext.lss.ls.ns _ _ hl) (denote_ext hx c1.ext) k2
@@ -482,7 +482,7 @@ theorem constOk_run {ci : IConstantInfo} {c : ConstantInfo} {s s' : AState}
         simp only [Bool.not_false, ↓reduceIte] at k2
         obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
       | true =>
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
       obtain ⟨-, hl, ht⟩ := denoteCV_inv hcv
       obtain ⟨c2, hrs⟩ := rulesOk_run c1.ok (denoteNList_ext c1.ext.lss.ls.ns _ _ hl)
         (denote_ext ht c1.ext) (denoteRules_ext c1.ext _ _ hr) k2
@@ -501,7 +501,7 @@ theorem constOk_run {ci : IConstantInfo} {c : ConstantInfo} {s s' : AState}
         simp only [Bool.not_false, ↓reduceIte] at k2
         obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
       | true =>
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
       obtain ⟨c2, hh⟩ := ctorHeadOk_run c1.ok (denoteCV_ext hcv c1.ext)
         (denoteN_ext hT c1.ext) k2
       exact ⟨c1.trans c2, by simp [ConLeche.Driver.constOk, ← hb, hh]⟩
@@ -532,7 +532,7 @@ theorem tableOk_run {t : IProjTable} {tC : ProjTable} {s s' : AState} (hok : Dri
         by_cases hsz : (t.bodies.size != t.numFields) = true
         · simp only [hsz, ↓reduceIte] at h
           obtain ⟨h, -⟩ := AM.pure_ok h; cases h
-        · simp only [hsz, Bool.false_eq_true, ↓reduceIte, pure_bind] at h
+        · simp only [hsz, Bool.false_eq_true, ↓reduceIte] at h
           by_cases hbig : t.numParams + 1 ≥ 2 ^ 64
           · simp only [hbig, ↓reduceIte] at h
             obtain ⟨h, -⟩ := AM.pure_ok h; cases h
@@ -575,7 +575,7 @@ theorem constsOk_run : ∀ {L : List IConstantInfo} {LC : List ConstantInfo} {s 
       simp only [Bool.not_false, ↓reduceIte] at k2
       obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
     | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
     obtain ⟨c1, hx⟩ := constOk_run hok h1 k1
     obtain ⟨b', s2, k3, k4⟩ := AM.bind_ok k2
     obtain ⟨hck2, hx2, hp2, hb'⟩ := AM.of_run (P := fun t => t = s1)
@@ -620,7 +620,7 @@ theorem tablesOk_run : ∀ {Q : List IProjTable} {QC : List ProjTable} {s s' : A
       simp only [Bool.not_false, ↓reduceIte] at k2
       obtain ⟨h, -⟩ := AM.pure_ok k2; cases h
     | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k2
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k2
     obtain ⟨c1, hx⟩ := tableOk_run hok h1 k1
     obtain ⟨c2, hxs⟩ := tablesOk_run c1.ok (denoteProjTableList_ext c1.ext h2) k2
     exact ⟨c1.trans c2, by simp [hx, hxs]⟩
@@ -641,7 +641,7 @@ theorem recordOk_run {d : IDeclaration} {dC : Declaration} {s s' : AState}
     simp only [Bool.not_false, ↓reduceIte] at k4
     obtain ⟨h, -⟩ := AM.pure_ok k4; cases h
   | true =>
-  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind] at k4
+  simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at k4
   obtain ⟨c2, hcok⟩ := constsOk_run hok1 hcs k3
   have hoff2 : s2.store.scratchOn = false := by rw [c2.scr]; exact hoff1
   obtain ⟨ts, s3, k5, k6⟩ := AM.bind_ok k4

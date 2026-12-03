@@ -170,9 +170,6 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
     obtain ⟨_, _, h'', _⟩ := AM.bind_ok h'
     exact ConRon.Bridge.Modular.fail_not_ok h''
   rename_i hnx
-  obtain ⟨u0, s₆, h6, h⟩ := AM.bind_ok h
-  obtain ⟨-, hs6⟩ := AM.pure_ok h6
-  subst s₆
   -- the own records
   obtain ⟨ro, s₇, h7, h⟩ := AM.bind_ok h
   rcases ro with e | ds
@@ -233,9 +230,6 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   | true =>
   simp only [Bool.not_true, Bool.false_eq_true, ite_false] at h
   obtain ⟨hst12, hnd⟩ := ctxNamesNodup_run hst11.ok hst11.scratch hpctx hrr.ctx h12
-  obtain ⟨u1, s₁₂', h12', h⟩ := AM.bind_ok h
-  obtain ⟨-, hs12⟩ := AM.pure_ok h12'
-  subst s₁₂'
   have hx12 := (hx9.ext (hst10.ext.trans hst11.ext)).ext hst12.ext
   have hwr12 := (hwr10.ext' hst11.ext hw11 hkeys).ext' hst12.ext (nsWF_of_StateOK hst12.ok.state) hkeys
   have hext9_12 := (hst10.ext.trans hst11.ext).trans hst12.ext

@@ -1272,7 +1272,7 @@ theorem Tbl.size_push (t : Tbl α ι δ) (a : α) (d : δ) (i : ι) :
 
 theorem Tbl.node?_push_eq {t : Tbl α ι δ} {a : α} {d : δ} {i : ι} {n : Nat} :
     (t.push a d i).node? n = if n = t.size then some a else t.node? n := by
-  cases t; simp only [Tbl.push, Tbl.node?, Tbl.size, Array.getElem?_push]
+  cases t; simp only [Tbl.push, Tbl.node?, Tbl.size, Array.getElem?_push]; rfl
 
 theorem Tbl.node?_size (t : Tbl α ι δ) : t.node? t.size = none := by
   cases t; simp [Tbl.node?, Tbl.size]

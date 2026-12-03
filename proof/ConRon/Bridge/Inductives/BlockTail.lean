@@ -633,7 +633,6 @@ theorem reduceMember_spec {env : Env} (fe : IFEnv) (hk : CoreSpec Arena.checkFue
     obtain ⟨c5, hF5⟩ := defeq_crun (hk.knot env fe henv) c4.ok
       (denoteCV_type (denoteCV_ext hcvT (c3.ext.trans c4.ext))) (denoteCV_type hcvR) hws hwR k5
     obtain ⟨hd5, z6⟩ := AM.dunless_ok AM.Never.fail_any z5
-    replace z6 := AM.pure_bind_ok z6
     obtain ⟨rfl, rfl⟩ := AM.pure_ok z6
     have x := (c3.ext.trans c4.ext).trans c5.ext
     refine ⟨(c3.trans c4).trans c5, { mP with cvT := cvRP }, ?_, ?_⟩

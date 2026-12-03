@@ -114,7 +114,7 @@ theorem worker_reach_la {pers : arena.store.PersTier} (hRR : RecordReadsRel pers
   rw [hbb]
   cases b
   · la_err
-  · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind]
+  · simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     refine LA.bind (copies_ok_la hrel4 hinv4 hb hok pk m x x' wr wr' r3 hR.ctx ds
         (fun st lst h1 h2 => by rw [hR.ctx]; exact LS.la (hOM _ h1 h2))
         (fun st lst h1 h2 => LS.la (copy_recs_ls h1 h2 hx hwr.index ds)))
@@ -238,7 +238,7 @@ theorem worker_read_refines (hfs : FsRel inst fsv fs) {pers : arena.store.PersTi
     | Err e4 => cases (Prod.mk.inj (Result.ok_injective h)).1
     | Ok d =>
     obtain ⟨lst4, hx4, he3, hrel4, hinv4⟩ := own_records_refines hrel3 hinv3 hL h4
-    rw [pure_bind, am_bind_ok (show (Modular.ownRecords (absPins p) l').run lst3 = _ from hx4)]
+    rw [am_bind_ok (show (Modular.ownRecords (absPins p) l').run lst3 = _ from hx4)]
     obtain ⟨⟨r5, st1⟩, h5, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     cases r5 with
     | Err e4 => cases (Prod.mk.inj (Result.ok_injective h)).1

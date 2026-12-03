@@ -150,7 +150,7 @@ theorem proofStatus_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = 
       rw [hlev] at h1
       simp only [h1, ↓reduceIte]
       exact easy h rfl
-    simp only [h1, Bool.false_eq_true, ↓reduceIte, pure_bind] at h
+    simp only [h1, Bool.false_eq_true, ↓reduceIte] at h
     obtain ⟨⟨c₁, q⟩, s₁, g1, k1⟩ := AM.bind_ok h
     obtain ⟨hst1, cC₁, qC, hgq, hc1, hq⟩ := privSpot_run hsp hctx he hc hs g1
     have h1C : (spC.part.level == .private) = false := by rw [← hlev]; simpa using h1
@@ -283,7 +283,7 @@ theorem agreeCheck_run (hN : NeedsExprHyp) {pk : OleanPins} {F : FS} {sp : Roots
     simp only [hm, ↓reduceIte]
     exact ⟨DStep.refl hctx.ok hctx.off, cC, ModelIO.gives_pure _ _, hc⟩
   have hmC : (s₁C.part.mod == s₂C.part.mod) = false := by rw [← hmods]; simpa using hm
-  simp only [hm, Bool.false_eq_true, ↓reduceIte, pure_bind] at hrun
+  simp only [hm, Bool.false_eq_true, ↓reduceIte] at hrun
   simp only [hmC, Bool.false_eq_true, ↓reduceIte]
   have hsk := h2.2.skipped
   by_cases hk : s₂.pos.skipped = true
@@ -398,7 +398,7 @@ theorem inExported_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
     simp only [Prod.mk.injEq] at hv
     obtain ⟨rfl, rfl⟩ := hv
     exact ⟨DStep.refl hctx.ok hctx.off, cC, ModelIO.gives_pure _ _, hc⟩
-  simp only [hl, Bool.false_eq_true, ↓reduceIte, pure_bind] at h ⊢
+  simp only [hl, Bool.false_eq_true, ↓reduceIte] at h ⊢
   obtain ⟨c₁, s₁, g1, k1⟩ := AM.bind_ok h
   obtain ⟨hst1, cC₁, lC, l, hgl, hc1, hl1, hlr⟩ := lookOf_run hsp hctx he hc
     (k := ⟨m, .exported⟩) (kC := ⟨mC, .exported⟩) ⟨hm, rfl⟩ g1

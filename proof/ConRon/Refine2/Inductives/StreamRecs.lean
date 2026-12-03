@@ -201,8 +201,8 @@ theorem stored_nested_bvars_aux {pers} (n : Nat) :
   rw [lidx_vec_beq_refines h]
   have e : ∀ v : alloc.vec.Vec arena.handle.LIdx, absLIdxLFrom v 0#usize = absLsNodeView v := by
     intro v; simp [absLIdxLFrom, absLsNodeView]
-  rw [e, e]
-  cases h' : decide (absLsNodeView a = absLsNodeView b) <;> simp_all
+  rw [e, e, Bool.eq_iff_iff]
+  simp only [decide_eq_true_eq, beq_iff_eq]
 
 @[lockstep] theorem stored_nested_dom_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (dom : arena.handle.EIdx) (n : Std.U64)

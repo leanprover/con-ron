@@ -149,7 +149,7 @@ theorem plc_ax {pers rst lst rsd lsd cvr u o}
     cases u with
     | true => exact plc_declined h
     | false =>
-      simp only [Bool.false_eq_true, ite_false, pure_bind]
+      simp only [Bool.false_eq_true, ite_false]
       exact plc_push hrel hinv hd hi h
 
 theorem plc_opaq {pers rst lst rsd lsd cvr value u o}
@@ -171,7 +171,7 @@ theorem plc_opaq {pers rst lst rsd lsd cvr value u o}
     cases u with
     | true => exact plc_declined h
     | false =>
-      simp only [Bool.false_eq_true, ite_false, pure_bind]
+      simp only [Bool.false_eq_true, ite_false]
       obtain ⟨r1, hr1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
       have hG := get_decl_d_refines (lst := lst) hd hr1
       cases r1 with
@@ -1009,7 +1009,6 @@ theorem parse_bytes_refines {pers rst lst b o}
   have hS := state_d_init_refines hrel hinv hs
   simp only [SimRel₀] at hS
   simp only [SimStreamRel, parseBytes, hsz, ite_false, am_run_bind']
-  simp only [except_pure_bind, StateT.run_pure]
   cases r with
   | Err e1 =>
     have ho := Result.ok_injective h; subst ho
@@ -1151,7 +1150,7 @@ theorem chunk_step_refines
     have h00 : absPos 0#usize = 0 := rfl
     rw [h00] at hF
     simp only [SimStreamD] at hF
-    simp only [am_run_bind', StateT.run_pure, except_pure_bind]
+    simp only [am_run_bind']
     cases r with
     | Ok p =>
       obtain ⟨line_no2, tail⟩ := p

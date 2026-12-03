@@ -12,7 +12,7 @@ These are their twin sides, in `Refine2/Frontend/Spec.lean`'s pattern (one
 transcription per port split, and an `_unfold` saying the twin IS their
 composition), transcribed clause for clause — every guard and every `readName`
 of a message, in the twin's order.  They keep the twin's own loop encoding:
-a `for` loop IS `forIn` over the twin's `MProd (Option _) σ` state, and an
+a `for` loop IS `forIn` over the twin's `Option _ × σ` state, and an
 early `return v` out of a loop is `some v` in the state's first component, so
 the `_unfold` is a statement about `do` blocks and not about loop semantics.
 What the port's loop functions are stated against is exactly these `forIn`s.
@@ -60,74 +60,74 @@ the three checks, the push — the twin's loop body as it stands, so that
 def orderCtorStepD (st : StateD) (fuel : Nat) (T : NIdx)
     (ctorIx : Std.HashMap NIdx Nat) (ctsA : Array IndCtorRec) (nPd : Nat)
     (n : NIdx) (j : Nat) (ordered : Array (IndCtorRec × NIdx)) :
-    AM (ForInStep (MProd (Option VRes) (MProd Nat (Array (IndCtorRec × NIdx))))) := do
-  let some k := ctorIx[n]? | return .done ⟨some (.inl (.invalid
-    s!"No such constructor {← readName n}")), j, ordered⟩
-  let some c := ctsA[k]? | return .done ⟨some (.inl (.invalid
-    s!"No such constructor {← readName n}")), j, ordered⟩
+    AM (ForInStep (Option VRes × Array (IndCtorRec × NIdx) × Nat)) := do
+  let some k := ctorIx[n]? | return .done (some (.inl (.invalid
+    s!"No such constructor {← readName n}")), ordered, j)
+  let some c := ctsA[k]? | return .done (some (.inl (.invalid
+    s!"No such constructor {← readName n}")), ordered, j)
   if let some ci := c.cidx then
     unless ci == j do
-      return .done ⟨some (.inl (.invalid s!"constructor {← readName n} declares cidx {ci}; \
-        it is constructor {j} of {← readName T}")), j, ordered⟩
+      return .done (some (.inl (.invalid s!"constructor {← readName n} declares cidx {ci}; \
+        it is constructor {j} of {← readName T}")), ordered, j)
   if let some iw := c.induct then
     let iwn ← st.name iw
     unless iwn == T do
-      return .done ⟨some (.inl (.invalid s!"constructor {← readName n} declares induct \
-        {← readName iwn}; it is a constructor of {← readName T}")), j, ordered⟩
+      return .done (some (.inl (.invalid s!"constructor {← readName n} declares induct \
+        {← readName iwn}; it is a constructor of {← readName T}")), ordered, j)
   let cty ← getDeclD st c.cv.type
   let tele ← indPiTeleLen fuel cty
   unless (← addWord nPd c.numFields) == tele do
-    return .done ⟨some (.inl (.invalid s!"constructor {← readName n} declares \
-      {c.numFields} fields at {nPd} parameters; its type has {tele} binders")), j, ordered⟩
-  pure (.yield ⟨none, j + 1, ordered.push (c, T)⟩)
+    return .done (some (.inl (.invalid s!"constructor {← readName n} declares \
+      {c.numFields} fields at {nPd} parameters; its type has {tele} binders")), ordered, j)
+  pure (.yield (none, ordered.push (c, T), j + 1))
 
 /-- The first loop's inner `for n in ns`, at one type former `T`, from
 constructor position `j` onto `out`. -/
 def orderTypeCtorsD (st : StateD) (fuel : Nat) (T : NIdx)
     (ctorIx : Std.HashMap NIdx Nat) (ctsA : Array IndCtorRec) (nPd : Nat)
     (ns : List NIdx) (j : Nat) (out : Array (IndCtorRec × NIdx)) :
-    AM (MProd (Option VRes) (MProd Nat (Array (IndCtorRec × NIdx)))) :=
-  forIn ns ⟨none, j, out⟩ fun n r => orderCtorStepD st fuel T ctorIx ctsA nPd n r.2.1 r.2.2
+    AM (Option VRes × Array (IndCtorRec × NIdx) × Nat) :=
+  forIn ns (none, out, j) fun n r => orderCtorStepD st fuel T ctorIx ctsA nPd n r.2.2 r.2.1
 
 /-- One step of the first loop, at one `(T, ns)`. -/
 def orderBlockStepD (st : StateD) (fuel : Nat) (ctorIx : Std.HashMap NIdx Nat)
     (ctsA : Array IndCtorRec) (nPd : Nat) (tn : NIdx × List NIdx) (out : Array (IndCtorRec × NIdx)) :
-    AM (ForInStep (MProd (Option VRes) (Array (IndCtorRec × NIdx)))) :=
+    AM (ForInStep (Option VRes × Array (IndCtorRec × NIdx))) :=
   match tn with
   | (T, ns) => do
     let r ← orderTypeCtorsD st fuel T ctorIx ctsA nPd ns 0 out
     match r.2 with
-    | ⟨_, ordered⟩ =>
+    | (ordered, _) =>
       match r.1 with
-      | none => pure (.yield ⟨none, ordered⟩)
-      | some a => pure (.done ⟨some a, ordered⟩)
+      | none => pure (.yield (none, ordered))
+      | some a => pure (.done (some a, ordered))
 
 /-- The first loop, `for tn in tyNames.zip listed`: the constructors in the
 block's own order. -/
 def orderBlockCtorsD (st : StateD) (fuel : Nat) (ctorIx : Std.HashMap NIdx Nat)
     (ctsA : Array IndCtorRec) (nPd : Nat) (l : List (NIdx × List NIdx))
-    (out : Array (IndCtorRec × NIdx)) : AM (MProd (Option VRes) (Array (IndCtorRec × NIdx))) :=
-  forIn l ⟨none, out⟩ fun tn r => orderBlockStepD st fuel ctorIx ctsA nPd tn r.2
+    (out : Array (IndCtorRec × NIdx)) : AM (Option VRes × Array (IndCtorRec × NIdx)) :=
+  forIn l (none, out) fun tn r => orderBlockStepD st fuel ctorIx ctsA nPd tn r.2
 
 /-- One step of the second loop's inner `for tt in tyNames.zip tyTypes`. -/
 def recIndexStepD (fuel : Nat) (rn T : NIdx) (numIndices nPd : Nat) (tt : NIdx × EIdx) :
-    AM (ForInStep (MProd (Option VRes) PUnit)) := do
+    AM (ForInStep (Option VRes × Unit)) := do
   if tt.1 == T then
     match ← piSortTeleLen? fuel tt.2 with
     | some n =>
-      if (← addWord nPd numIndices) == n then pure (.yield ⟨none, PUnit.unit⟩)
+      if (← addWord nPd numIndices) == n then pure (.yield (none, ()))
       else
-        pure (.done ⟨some (.inl (.invalid s!"recursor {← readName rn} declares \
+        pure (.done (some (.inl (.invalid s!"recursor {← readName rn} declares \
           {numIndices} indices; {← readName T} has {n - nPd} at {nPd} parameters")),
-          PUnit.unit⟩)
-    | none => pure (.yield ⟨none, PUnit.unit⟩)
-  else pure (.yield ⟨none, PUnit.unit⟩)
+          ()))
+    | none => pure (.yield (none, ()))
+  else pure (.yield (none, ()))
 
 /-- The second loop's inner `for tt in tyNames.zip tyTypes`: `numIndices` of
 `T.rec` against `T`'s own telescope. -/
 def checkRecIndicesD (fuel : Nat) (rn T : NIdx) (numIndices nPd : Nat)
-    (l : List (NIdx × EIdx)) : AM (MProd (Option VRes) PUnit) :=
-  forIn l ⟨none, PUnit.unit⟩ fun tt _ => recIndexStepD fuel rn T numIndices nPd tt
+    (l : List (NIdx × EIdx)) : AM (Option VRes × Unit) :=
+  forIn l (none, ()) fun tt _ => recIndexStepD fuel rn T numIndices nPd tt
 
 /-- The second loop's body at one recursor record: the three count checks and `numIndices` against the type former's telescope. -/
 def checkOneRecD (st : StateD) (fuel : Nat) (tyNames : List NIdx) (tyTypes : List EIdx)
@@ -153,31 +153,37 @@ def checkOneRecD (st : StateD) (fuel : Nat) (tyNames : List NIdx) (tyTypes : Lis
 stands (`recStepD_eq` splits it at `checkOneRecD`). -/
 def recStepD (st : StateD) (fuel : Nat) (tyNames : List NIdx) (tyTypes : List EIdx)
     (nPd nTypes nCtors : Nat) (r : IndRecRec) :
-    AM (ForInStep (MProd (Option VRes) PUnit)) := do
+    AM (ForInStep (Option VRes × Unit)) := do
   let rn ← st.name r.cv.name
   unless r.numParams == nPd do
-    return .done ⟨some (.inl (.invalid s!"recursor {← readName rn} declares {r.numParams} \
-      parameters; the block declares {nPd}")), PUnit.unit⟩
+    return .done (some (.inl (.invalid s!"recursor {← readName rn} declares {r.numParams} \
+      parameters; the block declares {nPd}")), ())
   unless r.numMotives == nTypes do
-    return .done ⟨some (.inl (.invalid s!"recursor {← readName rn} declares {r.numMotives} \
-      motives; the block has {nTypes} inductive types")), PUnit.unit⟩
+    return .done (some (.inl (.invalid s!"recursor {← readName rn} declares {r.numMotives} \
+      motives; the block has {nTypes} inductive types")), ())
   unless r.numMinors == nCtors do
-    return .done ⟨some (.inl (.invalid s!"recursor {← readName rn} declares {r.numMinors} \
-      minor premises; the block has {nCtors} constructors")), PUnit.unit⟩
+    return .done (some (.inl (.invalid s!"recursor {← readName rn} declares {r.numMinors} \
+      minor premises; the block has {nCtors} constructors")), ())
   match ← viewN rn with
   | .str T "rec" =>
     let r ← checkRecIndicesD fuel rn T r.numIndices nPd (tyNames.zip tyTypes)
     match r.1 with
-    | none => pure (.yield ⟨none, PUnit.unit⟩)
-    | some a => pure (.done ⟨some a, PUnit.unit⟩)
-  | _ => pure (.yield ⟨none, PUnit.unit⟩)
+    | none => pure (.yield (none, ()))
+    | some a => pure (.done (some a, ()))
+  | _ => pure (.yield (none, ()))
 
 /-- The second loop, `for r in rcs`. -/
 def checkRecRecordsD (st : StateD) (fuel : Nat) (tyNames : List NIdx) (tyTypes : List EIdx)
     (nPd nTypes nCtors : Nat) (rcs : List IndRecRec) :
-    AM (MProd (Option VRes) PUnit) :=
-  forIn rcs ⟨none, PUnit.unit⟩ fun r _ =>
+    AM (Option VRes × Unit) :=
+  forIn rcs (none, ()) fun r _ =>
     recStepD st fuel tyNames tyTypes nPd nTypes nCtors r
+
+/-- A loop and its continuation, compared step by step (task #201). -/
+theorem forIn_bind_congr {α σ β : Type} {l : List α} {b : σ} {f g : α → σ → AM (ForInStep σ)}
+    {k k' : σ → AM β} (hf : ∀ a s, f a s = g a s) (hk : ∀ s, k s = k' s) :
+    forIn l b f >>= k = forIn l b g >>= k' := by
+  rw [show f = g from funext fun a => funext (hf a), show k = k' from funext hk]
 
 /-- **`validateIndD` IS its transcription composed.** -/
 theorem validateIndD_unfold (st : StateD) (tys : List IndTypeRec) (cts : List IndCtorRec)
@@ -215,7 +221,78 @@ theorem validateIndD_unfold (st : StateD) (tys : List IndTypeRec) (cts : List In
         | none => pure (.inr (ctsO, nPd))
         | some a => pure a
       | some a => pure a) := by
-  rfl
+  -- task #201: the twin's matches and these are different matchers now (each
+  -- declaration has its own `_sparseCasesOn`, and the new `do` elaborator's
+  -- loop exits are `Break.runK`'s), which `rfl` cannot unify on a variable
+  -- discriminant: each one is cased instead, down to the constructors
+  unfold validateIndD orderBlockCtorsD checkRecRecordsD
+  split
+  · rfl
+  dsimp only
+  split
+  swap
+  · rfl
+  refine bind_congr fun tyNames => ?_
+  refine bind_congr fun d => ?_
+  rcases d with _ | e
+  swap
+  · rfl
+  refine bind_congr fun tyTypes => ?_
+  refine bind_congr fun listed => ?_
+  refine bind_congr fun ctorNames => ?_
+  split
+  swap
+  · rfl
+  split
+  swap
+  · rfl
+  generalize (List.foldl (fun (mi : Std.HashMap NIdx Nat × Nat) n => (mi.1.insert n mi.2, mi.2 + 1))
+    (∅, 0) ctorNames).1 = ctorIx
+  generalize cts.toArray = ctsA
+  refine bind_congr fun fuel => ?_
+  refine forIn_bind_congr (fun tn s => ?_) (fun s => ?_)
+  · unfold orderBlockStepD orderTypeCtorsD
+    rcases tn with ⟨T, ns⟩
+    refine forIn_bind_congr (fun n s => ?_) (fun s => by rcases s with ⟨_ | _, _⟩ <;> rfl)
+    unfold orderCtorStepD
+    rcases ctorIx[n]? with _ | k
+    · rfl
+    rcases ctsA[k]? with _ | c
+    · rfl
+    rcases c with ⟨cv, isU, nF, nP, cidx, induct⟩
+    rcases cidx with _ | ci <;> rcases induct with _ | iw <;> rfl
+  rcases s with ⟨_ | a, ordered⟩
+  swap
+  · rfl
+  refine forIn_bind_congr (fun r s => ?_) (fun s => by rcases s with ⟨_ | _, _⟩ <;> rfl)
+  unfold recStepD
+  refine bind_congr fun rn => ?_
+  split
+  swap
+  · rfl
+  split
+  swap
+  · rfl
+  split
+  swap
+  · rfl
+  refine bind_congr fun v => ?_
+  split <;> split
+  · rename_i heq
+    cases heq
+    unfold checkRecIndicesD
+    refine forIn_bind_congr (fun tt s => ?_) (fun s => by rcases s with ⟨_ | _, _⟩ <;> rfl)
+    unfold recIndexStepD
+    split
+    swap
+    · rfl
+    refine bind_congr fun o => ?_
+    rcases o with _ | n <;> rfl
+  · rename_i h
+    exact (h _ rfl).elim
+  · rename_i h
+    exact (h _ rfl).elim
+  · rfl
 
 theorem ite_bind' {m : Type → Type} [Monad m] {α β : Type} (c : Prop) [Decidable c]
     (a b : m α) (f : α → m β) :
@@ -232,12 +309,12 @@ theorem orderCtorStepD_eq (st : StateD) (fuel : Nat) (T : NIdx)
         match ctsA[k]? with
         | some c => do
           match ← checkOneCtorD st fuel T n c j nPd with
-          | some a => pure (.done ⟨some a, j, ordered⟩)
-          | none => pure (.yield ⟨none, j + 1, ordered.push (c, T)⟩)
+          | some a => pure (.done (some a, ordered, j))
+          | none => pure (.yield (none, ordered.push (c, T), j + 1))
         | none => do
-          pure (.done ⟨some (.inl (.invalid s!"No such constructor {← readName n}")), j, ordered⟩)
+          pure (.done (some (.inl (.invalid s!"No such constructor {← readName n}")), ordered, j))
       | none => do
-        pure (.done ⟨some (.inl (.invalid s!"No such constructor {← readName n}")), j, ordered⟩)) := by
+        pure (.done (some (.inl (.invalid s!"No such constructor {← readName n}")), ordered, j))) := by
   unfold orderCtorStepD checkOneCtorD
   rcases ctorIx[n]? with _ | k
   · rfl
@@ -255,8 +332,8 @@ theorem recStepD_eq (st : StateD) (fuel : Nat) (tyNames : List NIdx) (tyTypes : 
     (nPd nTypes nCtors : Nat) (r : IndRecRec) :
     recStepD st fuel tyNames tyTypes nPd nTypes nCtors r = (do
       match ← checkOneRecD st fuel tyNames tyTypes nPd nTypes nCtors r with
-      | some a => pure (.done ⟨some a, PUnit.unit⟩)
-      | none => pure (.yield ⟨none, PUnit.unit⟩)) := by
+      | some a => pure (.done (some a, ()))
+      | none => pure (.yield (none, ()))) := by
   unfold recStepD checkOneRecD
   simp only [bind_assoc]
   refine bind_congr fun rn => ?_
@@ -297,20 +374,20 @@ def checkRecAllD (st : StateD) (tyNames : List NIdx) (r : IndRecRec) :
 
 /-- A check as a loop step: a message stops the loop with it. -/
 def allStepD (c : AM (Option String)) :
-    AM (ForInStep (MProd (Option (Option String)) PUnit)) := do
+    AM (ForInStep (Option (Option String) × Unit)) := do
   match ← c with
-  | some m => pure (.done ⟨some (some m), PUnit.unit⟩)
-  | none => pure (.yield ⟨none, PUnit.unit⟩)
+  | some m => pure (.done (some (some m), ()))
+  | none => pure (.yield (none, ()))
 
 /-- `allMismatchD`'s first loop, `for t in tys`. -/
 def allMismatchTysD (st : StateD) (tyNames : List NIdx) (tys : List IndTypeRec) :
-    AM (MProd (Option (Option String)) PUnit) :=
-  forIn tys ⟨none, PUnit.unit⟩ fun t _ => allStepD (checkTyAllD st tyNames t)
+    AM (Option (Option String) × Unit) :=
+  forIn tys (none, ()) fun t _ => allStepD (checkTyAllD st tyNames t)
 
 /-- `allMismatchD`'s second loop, `for r in rcs`. -/
 def allMismatchRecsD (st : StateD) (tyNames : List NIdx) (rcs : List IndRecRec) :
-    AM (MProd (Option (Option String)) PUnit) :=
-  forIn rcs ⟨none, PUnit.unit⟩ fun r _ => allStepD (checkRecAllD st tyNames r)
+    AM (Option (Option String) × Unit) :=
+  forIn rcs (none, ()) fun r _ => allStepD (checkRecAllD st tyNames r)
 
 /-- **`allMismatchD` IS its transcription composed.** -/
 theorem allMismatchD_unfold (st : StateD) (tyNames : List NIdx) (tys : List IndTypeRec)
@@ -327,5 +404,9 @@ theorem allMismatchD_unfold (st : StateD) (tyNames : List NIdx) (tys : List IndT
   unfold allMismatchD allMismatchTysD allMismatchRecsD allStepD checkTyAllD checkRecAllD
   simp only [bind_assoc, pure_bind, ite_bind']
   congr 1
+  funext r
+  rcases r with ⟨_ | _, _⟩
+  · exact bind_congr fun r2 => by rcases r2 with ⟨_ | _, _⟩ <;> rfl
+  · rfl
 
 end ConRon.Refine2.Frontend

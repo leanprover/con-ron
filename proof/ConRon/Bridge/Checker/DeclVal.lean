@@ -88,7 +88,6 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
     rfl g5r (ConRon.Bridge.ExprOps.looseBVarsBoundedFast_spec coreWalkFuel 0 s
       value hck0.state (by rw [hv]; rfl))
   obtain ⟨hlbb, r8⟩ := AM.dunless_ok AM.Never.fail_any r7
-  replace r8 := AM.pure_bind_ok r8
   have hlbbP : x.looseBVarsBounded 0 = true := by
     rw [← h5r x hv]; exact hlbb
   have hck5 : CheckOK false env fe s5 :=
@@ -105,7 +104,6 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
     rfl g6r (ConRon.Bridge.ExprOps.hasFvarFast_spec coreWalkFuel s5 value
       hck5.state (by rw [hv5]; rfl))
   obtain ⟨hfv, r10⟩ := AM.dguard_ok AM.Never.fail_any r9
-  replace r10 := AM.pure_bind_ok r10
   have hfvP : x.hasFvar = false := by
     rw [← h6r x hv5]
     cases hb : b6 with
@@ -122,7 +120,6 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
   obtain ⟨h8st, h8c, h8p, h8r⟩ :=
     allLevelParamsDefined_run hck6.state hlps6 hv6 g8r
   obtain ⟨hlpd, r13⟩ := AM.dunless_ok AM.Never.fail_any r12
-  replace r13 := AM.pure_bind_ok r13
   have hlpdP : x.allLevelParamsDefined c.levelParams = true := by
     rw [← h8r]; exact hlpd
   have hck8 : CheckOK false env fe s8 :=
@@ -353,7 +350,6 @@ theorem checkDefnVal_bridge {env : Env}
       (ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar))
   have hF3 := hsim3
   obtain ⟨hb, r4⟩ := AM.dunless_ok AM.Never.fail_any r3
-  replace r4 := AM.pure_bind_ok r4
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
   subst hb
   -- 4. the answer
@@ -439,7 +435,6 @@ theorem checkThmVal_bridge {env : Env}
     | some bb => exact ⟨bb, rfl⟩
   obtain ⟨rfl, rfl⟩ := AM.pure_ok ge
   obtain ⟨hprop, rf⟩ := AM.dunless_ok AM.Never.fail_any re
-  replace rf := AM.pure_bind_ok rf
   have heqv : ConLeche.Level.isEquiv uu .zero = some true := by
     rw [← hod, hprop]
   -- 6. the value's guards
@@ -472,7 +467,6 @@ theorem checkThmVal_bridge {env : Env}
     rfl gi (hknot.defeq s7 0 vtype cv.type vt c.type hck7 hvt7 hty7 hwsvt hwsty)
   have hF3 := hsim8
   obtain ⟨hb, rj⟩ := AM.dunless_ok AM.Never.fail_any ri
-  replace rj := AM.pure_bind_ok rj
   obtain ⟨rfl, rfl⟩ := AM.pure_ok rj
   subst hb
   -- 9. the answer
@@ -536,7 +530,6 @@ theorem checkOpaqueVal_bridge {env : Env}
       (ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar))
   have hF3 := hsim3
   obtain ⟨hb, r4⟩ := AM.dunless_ok AM.Never.fail_any r3
-  replace r4 := AM.pure_bind_ok r4
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
   subst hb
   have hext : Ext s.store s'.store := hstep1.ext.trans (hx2.trans hx3)
@@ -1658,7 +1651,6 @@ theorem checkStructuralNatPinAtFe2_bridge {env2 : Env} {fe2 : IFEnv} {cn : NIdx}
   have hn6 : denoteN s6.store.ns cn = some nm := denoteN_ext hn4 hx6
   have hie6 : StepOK env2 fe2 s6 := hok2.mono ((hx4.trans hx5).trans hx6)
   obtain ⟨hy6, r7⟩ := AM.dunless_ok AM.Never.fail_any r6
-  replace r7 := AM.pure_bind_ok r7
   have hgP : (ConLeche.natOpGuard env2 nm && ConLeche.natOpStoredOk env2 nm) = true := by
     rw [← he4, ← he6]; exact hy6
   cases hfind : fe2.find? cn with
@@ -1732,7 +1724,6 @@ theorem checkStructuralNatPin_bridge {env env2 : Env} {fe fe' : IFEnv}
   replace hstepC := hstepC.congr_find (fun n => (hsv.find n).symm) hsv.tbls.symm
     hsv.base.symm hck.ienv.flags
   obtain ⟨hy4, r5⟩ := AM.dunless_ok AM.Never.fail_any r4
-  replace r5 := AM.pure_bind_ok r5
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r5
   have hcert := hcertOf hy4
   exact ⟨⟨hstepC.ok, ((hx1.trans hx2).trans hx3).trans hstepC.ext,

@@ -248,7 +248,6 @@ theorem checkBlockDomsAt_specF {env : Env} (fe : IFEnv)
         (ht j bP hbP))
     have fkd := FOk.isDefEq hsim
     obtain ⟨hcv, hz5⟩ := AM.dunless_ok AM.Never.fail_any hz4
-    replace hz5 := AM.pure_bind_ok hz5
     subst hcv
     obtain ⟨hstep, u, -, fk⟩ := ih s4 s' r hok4
       ⟨denoteEList_ext hx4 _ _ hfvs, denoteEList_ext hx4 _ _ hdoms⟩ hz5
@@ -315,7 +314,6 @@ theorem checkBlockAgree_specF {env : Env} (fe : IFEnv)
     dsimp only at z4
     by_cases hlen : (fvs1.length == fvs0.length) = true
     · rw [ite_eq_left hlen] at z4
-      replace z4 := AM.pure_bind_ok z4
       obtain ⟨doms, s₅, k5, z5⟩ := AM.bind_ok z4
       obtain ⟨p5, hdoms⟩ := fvarTypeDs_run fvs0 xs0 p3.ok hxs0' k5
       have c5 := (p1.trans (p3.trans p5)).toCore hok
@@ -334,7 +332,6 @@ theorem checkBlockAgree_specF {env : Env} (fe : IFEnv)
       obtain ⟨b8, s₈, k8, z8⟩ := AM.bind_ok z7
       obtain ⟨hb8, rfl⟩ := liftFueled_ok k8
       obtain ⟨hcv, hz9⟩ := AM.dunless_ok AM.Never.fail_any z8
-      replace hz9 := AM.pure_bind_ok hz9
       subst hcv
       have c17 := c16.trans c7
       obtain ⟨c9, u9, -, fk9⟩ := ih restP (fun y hy => hws y (List.mem_cons_of_mem _ hy)) s₈ s'
@@ -616,7 +613,6 @@ theorem checkAbsCtorSorts_specF {env : Env} (fe : IFEnv)
     obtain ⟨h1s, h1c, h1p, hb⟩ := allLevelParamsDefined_run hok.state hl' htyN k1
     have c1 := coreStep_of_store hok h1s h1c h1p
     obtain ⟨hbt, z2⟩ := AM.dunless_ok AM.Never.fail_any z1
-    replace z2 := AM.pure_bind_ok z2
     obtain ⟨oq, s₂, k2, z3⟩ := AM.bind_ok z2
     obtain ⟨p2, hoq⟩ := openPisAtFvarsF_run c1.ok.state
       (denote_ext htyN c1.ext) k2

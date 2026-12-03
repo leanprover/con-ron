@@ -734,34 +734,24 @@ theorem lazyEntry_run {pk : OleanPins} {r : Region} {st : DS} {i : Nat}
     rotate_left
     · cases (AM.pure_ok h).1
     rename_i hi
-    obtain ⟨u, s₁, h1, h⟩ := AM.bind_ok h
-    obtain ⟨-, rfl⟩ := AM.pure_ok h1
+    rcases hg : r.loc v with _ | g
+    · simp only [hg] at h; cases (AM.pure_ok h).1
+    simp only [hg] at h
     split at h
     rotate_left
     · cases (AM.pure_ok h).1
-    rename_i g hg
-    split at h
-    rotate_left
-    · cases (AM.pure_ok h).1
-    obtain ⟨u, s₁, h1, h⟩ := AM.bind_ok h
-    obtain ⟨-, rfl⟩ := AM.pure_ok h1
-    split at h
-    rotate_left
-    · cases (AM.pure_ok h).1
-    rename_i n hn
-    split at h
-    rotate_left
-    · cases (AM.pure_ok h).1
-    rename_i lps' hl
-    split at h
-    rotate_left
-    · cases (AM.pure_ok h).1
-    rename_i t ht
-    split at h
-    rotate_left
-    · cases (AM.pure_ok h).1
-    rename_i all' ha
-    simp only [pure_bind] at h
+    rcases hn : DS.nameOf pk r st name with _ | n
+    · simp only [hn] at h; cases (AM.pure_ok h).1
+    simp only [hn] at h
+    rcases hl : List.mapM (DS.nameOf pk r st) lps with _ | lps'
+    · simp only [hl] at h; cases (AM.pure_ok h).1
+    simp only [hl] at h
+    rcases ht : DS.exprOf r st type with _ | t
+    · simp only [ht] at h; cases (AM.pure_ok h).1
+    simp only [ht] at h
+    rcases ha : List.mapM (DS.nameOf pk r st) all with _ | all'
+    · simp only [ha] at h; cases (AM.pure_ok h).1
+    simp only [ha] at h
     obtain ⟨vh, s₂, hv, h⟩ := AM.bind_ok h
     obtain ⟨he, rfl⟩ := AM.pure_ok h
     cases he
@@ -934,7 +924,7 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
     cases (AM.pure_ok h).1
   | true =>
   obtain ⟨hst1, hcno⟩ := constNamesOk_run hctx h1
-  simp only [↓reduceIte, pure_bind] at h
+  simp only [↓reduceIte] at h
   cases hsk : moduleSkel r a with
   | none =>
     simp only [hsk] at h
@@ -1031,10 +1021,7 @@ theorem loadModule_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.R
   obtain ⟨hv, hs⟩ := AM.pure_ok h3
   cases hv
   rw [hs] at h4
-  obtain ⟨l', s₃, h5, h6⟩ := AM.bind_ok h4
-  obtain ⟨hv, hs⟩ := AM.pure_ok h6
-  cases hv
-  rw [← hs] at h5
+  have h5 := h4
   unfold ConRon.Arena.Frontend.Olean.loadView at h5
   obtain ⟨o, s₄, h7, h8⟩ := AM.bind_ok h5
   cases o with

@@ -351,8 +351,8 @@ function as ONE equation: the unfolding exactly when the head is unfoldable
         (cDefnVal (env.find? (exprConstName x.getAppFn))).levelParams (exprConstLevels x.getAppFn))
         x.getAppArgs)
     else none := by
-  simp only [ConLeche.unfoldDefinition, ConLeche.unfoldableHead]
-  split <;> rename_i hg
+  split <;> rename_i hg <;> simp only [ConLeche.unfoldDefinition] <;>
+    simp only [ConLeche.unfoldableHead] at hg
   · split
     · rename_i n us hfn
       simp only [hfn] at hg ⊢

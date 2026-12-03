@@ -900,10 +900,10 @@ theorem denoteNList_snoc {st : NStore} :
 /-! ## `validateIndD`'s machinery
 
 `validateIndD` is the tier's one function written with `for` loops and early
-`return`s, on both sides.  The two `do` elaborators do not produce the same
-term — the twin is built with `backward.do.legacy` (an `MProd` state,
-`⟨none, j, ordered⟩`) and con-leche with the new one (a `Prod` state,
-`(none, ordered, j)`) — so the proof never compares loop terms: `forIn_sim`
+`return`s, on both sides.  The two loops are not the same term — the twin's
+reads names through the store and its early exits carry its own messages —
+so the proof never compares loop terms (both states are `Prod`s, `(none,
+ordered, j)`, since task #201 dropped `backward.do.legacy`): `forIn_sim`
 relates a read-only `AM` loop to an `Except String` one through ANY relation on
 the two states, and every step is proved by splitting the twin's branch and
 taking con-leche's same branch.  The steps are written once as the tactic
@@ -1341,8 +1341,8 @@ macro "vind_rec_loop" : tactic => `(tactic| (
   obtain ⟨r2, s₂, hloop2, hrun⟩ := AM.bind_ok hrun
   refine except_bind_ex
     (forIn_sim (P := fun (a b : ConLeche.Frontend.IndRecRec) => a = b)
-      (R := fun (b : MProd (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
-          PUnit)
+      (R := fun (b : (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
+          × Unit)
         (c : Option (ConLeche.Frontend.RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × ConLeche.Name) × Nat)
           × Unit) =>
           b.1.isNone = c.1.isNone ∧ VInv b.1 c.1)
@@ -1424,8 +1424,8 @@ macro "vind_rec_tail" : tactic => `(tactic| (
     refine except_bind_ex
       (forIn_sim (P := fun (a : NIdx × EIdx) (b : ConLeche.Name × Expr) =>
           denoteN s.store.ns a.1 = some b.1 ∧ denoteE s.store a.2 = some b.2)
-        (R := fun (b : MProd (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
-            PUnit)
+        (R := fun (b : (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
+            × Unit)
           (c : Option (ConLeche.Frontend.RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × ConLeche.Name) × Nat)
             × Unit) =>
             b.1.isNone = c.1.isNone ∧ VInv b.1 c.1)
@@ -1540,23 +1540,19 @@ theorem allMismatch_loop_run {s : AState} (hok : StateOK s) {sd : StateD}
     {tyNames : List NIdx} {tyNamesC : List ConLeche.Name}
     (htyR : ListRel (fun h n => denoteN s.store.ns h = some n) tyNames tyNamesC)
     {ρ : Type} (all : ρ → List Nat) (name : ρ → Nat) (pre : String)
-    {xs : List ρ} {b : MProd (Option (Option String)) PUnit} {s' : AState}
-    (hloop : (forIn (m := AM) xs (⟨none, PUnit.unit⟩ : MProd (Option (Option String)) PUnit)
-      (fun t r =>
-        have _r := r.snd
-        do
+    {xs : List ρ} {b : Option (Option String) × Unit} {s' : AState}
+    (hloop : (forIn (m := AM) xs ((none, ()) : Option (Option String) × Unit)
+      (fun t _ => do
         let an ← List.mapM sd.name (all t)
-        if (an == tyNames) = true then do
-            pure PUnit.unit
-            pure (ForInStep.yield ⟨none, PUnit.unit⟩)
+        if (an == tyNames) = true then pure (ForInStep.yield (none, ()))
           else do
             let n ← sd.name (name t)
             let n ← readName n
             let a ← readNames an
             let ts ← readNames tyNames
-            pure (ForInStep.done ⟨some (some (toString pre ++ toString n ++ toString " lists " ++
+            pure (ForInStep.done (some (some (toString pre ++ toString n ++ toString " lists " ++
               toString a ++ toString " in its all field; the block's types are " ++
-              toString ts)), PUnit.unit⟩)) : AM _) s = .ok (b, s')) :
+              toString ts)), ()))) : AM _) s = .ok (b, s')) :
     s' = s ∧ ∃ c : Option (Option String) × Unit,
       forIn (m := Except String) xs ((none, ()) : Option (Option String) × Unit) (fun t _ => do
         let an ← List.mapM (ConLeche.Frontend.StateD.name sc) (all t)
@@ -1578,7 +1574,7 @@ theorem allMismatch_loop_run {s : AState} (hok : StateOK s) {sd : StateD}
             pure (ForInStep.done (some (some (toString pre ++ toString n ++ toString " lists " ++
               toString an ++ toString " in its all field; the block's types are " ++
               toString tyNamesC)), ())) : Except String _))
-    (R := fun (b : MProd (Option (Option String)) PUnit) (c : Option (Option String) × Unit) =>
+    (R := fun (b : Option (Option String) × Unit) (c : Option (Option String) × Unit) =>
       (b.1 = none ∧ c.1 = none) ∨ (∃ m m', b.1 = some (some m) ∧ c.1 = some (some m')))
     (fun t t' b c s0 r ht _ hstep => by
       subst ht
@@ -1608,7 +1604,7 @@ theorem allMismatch_loop_run {s : AState} (hok : StateOK s) {sd : StateD}
           toString tyNamesC)), ()), ?_, Or.inr ⟨_, _, rfl, rfl⟩⟩
         simp only [hnC, except_ok_bind]
         rfl)
-    (ListRel.refl_eq xs) (b := ⟨none, PUnit.unit⟩) (c := (none, ())) (Or.inl ⟨rfl, rfl⟩) hloop
+    (ListRel.refl_eq xs) (b := (none, ())) (c := (none, ())) (Or.inl ⟨rfl, rfl⟩) hloop
   exact ⟨hs, c, hc, hR⟩
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:236-256 allMismatchF — the
@@ -1639,7 +1635,7 @@ theorem allMismatchD_run {s s' : AState} (hok : StateOK s) {sd : StateD}
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun1
     exact ⟨rfl, _, rfl, rfl⟩
   rw [hr] at hrun1; rw [hc1]
-  simp only [pure_bind] at hrun1 ⊢
+  simp only at hrun1 ⊢
   obtain ⟨r2, s₂, h2, hrun2⟩ := AM.bind_ok hrun1
   clear hrun1
   obtain ⟨hs2, c2, hc2, hR2⟩ := allMismatch_loop_run hok hrel htyR
@@ -1677,7 +1673,7 @@ theorem validateIndD_run' {s s' : AState} (hok : StateOK s) {sd : StateD}
       VRes s.store.ns x y := by
   rw [validateIndD] at hrun
   rw [validateIndF]
-  simp only [pure_bind] at hrun ⊢
+  simp only at hrun ⊢
   by_cases hu : (tys.any fun x => x.isUnsafe) = true
   · rw [ite_eq_left hu] at hrun; rw [ite_eq_left hu]
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
@@ -1773,8 +1769,8 @@ theorem validateIndD_run' {s s' : AState} (hok : StateOK s) {sd : StateD}
     (forIn_sim (P := fun (p : NIdx × List NIdx) (q : ConLeche.Name × List ConLeche.Name) =>
         denoteN s.store.ns p.1 = some q.1 ∧
         ListRel (fun h n => denoteN s.store.ns h = some n) p.2 q.2)
-      (R := fun (b : MProd (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
-          (Array (ConLeche.Frontend.IndCtorRec × NIdx)))
+      (R := fun (b : (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
+          × Array (ConLeche.Frontend.IndCtorRec × NIdx))
         (c : Option (ConLeche.Frontend.RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × ConLeche.Name) × Nat) ×
           Array (ConLeche.Frontend.IndCtorRec × ConLeche.Name)) =>
           b.1.isNone = c.1.isNone ∧ VInv b.1 c.1 ∧ CtsRel s.store.ns b.2.toList c.2.toList)
@@ -1785,12 +1781,12 @@ theorem validateIndD_run' {s s' : AState} (hok : StateOK s) {sd : StateD}
     obtain ⟨ri, s₁, hin, hstep⟩ := AM.bind_ok hstep
     refine except_bind_ex
       (forIn_sim (P := fun (a : NIdx) (b : ConLeche.Name) => denoteN s.store.ns a = some b)
-        (R := fun (b : MProd (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
-            (MProd Nat (Array (ConLeche.Frontend.IndCtorRec × NIdx))))
+        (R := fun (b : (Option (RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
+            × (Array (ConLeche.Frontend.IndCtorRec × NIdx) × Nat))
           (c : Option (ConLeche.Frontend.RecordVerdict ⊕ List (ConLeche.Frontend.IndCtorRec × ConLeche.Name) × Nat)
             × (Array (ConLeche.Frontend.IndCtorRec × ConLeche.Name) × Nat)) =>
             b.1.isNone = c.1.isNone ∧ VInv b.1 c.1 ∧
-              b.2.1 = c.2.2 ∧ CtsRel s.store.ns b.2.2.toList c.2.1.toList)
+              b.2.2 = c.2.2 ∧ CtsRel s.store.ns b.2.1.toList c.2.1.toList)
         ?_ hns (c := (none, c0.2, 0)) ⟨rfl, VInv.nil, rfl, h20⟩ hin) ?_
     · intro n nm bi ci s0'' sti hdn hRi hsti
       obtain ⟨hni, hli, hj, hord2⟩ := hRi
@@ -2210,7 +2206,7 @@ theorem processLineCoreD_run {s s' : AState} (hok : StateOK s)
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
       exact ⟨ParseStep.refl hok, (fun _ h => by cases h), _, rfl, trivial⟩
     | false =>
-      simp only [Bool.false_eq_true, ite_false, pure_bind] at hrun ⊢
+      simp only [Bool.false_eq_true, ite_false] at hrun ⊢
       obtain ⟨vl, s₂, h2, hrun⟩ := AM.bind_ok hrun
       obtain ⟨hs2, e, he, hde⟩ := getDeclD_run hrel h2
       rw [hs2] at hrun

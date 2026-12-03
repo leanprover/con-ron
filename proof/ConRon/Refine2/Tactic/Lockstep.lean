@@ -2377,10 +2377,36 @@ def simpTwinEqs (g : MVarId) : MetaM MVarId := g.withContext do
   if r.expr == x then return g
   replaceArg g 6 r
 
+/-- The twin's `Decidable` instances put back in step with their tests (task
+#201).  The abstraction equations are `rfl` lemmas, and `simp` rewrites a
+test (`absU n ≤ absU i` to `↑n ≤ ↑i`) by one without touching the instance
+of the `decide` or `if` around it, which goes on stating the old test: equal
+by unfolding, but not at instance transparency, where the side tactics'
+`decide_eq_true_eq` and `apply LS.twin_ite_pos` no longer match (instance
+arguments unify at instance transparency now that the project no longer turns
+`backward.isDefEq.respectTransparency` off).  Each `ite`,
+`dite` and `decide` whose instance's type is not syntactically its test's
+gets a freshly synthesized instance. -/
+def repairDecInsts (g : MVarId) : MetaM MVarId := g.withContext do
+  let ty ← instantiateMVars (← g.getType)
+  let ty' ← Meta.transform ty (post := fun e => do
+    let i? := if e.isAppOfArity ``ite 5 || e.isAppOfArity ``dite 5 then some 1
+      else if e.isAppOfArity ``Decidable.decide 2 then some 0 else none
+    let some i := i? | return .continue
+    let c := e.getArg! i
+    let t ← instantiateMVars (← inferType (e.getArg! (i + 1)))
+    if t.isAppOfArity ``Decidable 1 && t.appArg! == c then return .continue
+    match ← trySynthInstance (mkApp (mkConst ``Decidable) c) with
+    | .some inst => return .done (mkAppN e.getAppFn (e.getAppArgs.set! (i + 1) inst))
+    | _ => return .continue)
+  if ty' == ty then return g
+  g.replaceTargetDefEq ty'
+
 def normAll (gs : List MVarId) : TacticM (List MVarId) :=
   gs.mapM fun g => do
     let g ← normGoal g
     let g ← simpTwinEqs g
+    let g ← repairDecInsts g
     clearStale g
 
 /-- Apply `rule`, run `tac` on the premise named `side` (if any), and return

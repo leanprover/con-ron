@@ -2330,7 +2330,6 @@ theorem classConstOk_spec {env : Env} (fe : IFEnv)
   simp only [Arena.classConstOk] at hrun
   -- 1. the duplicate-declaration guard
   obtain ⟨hdup, r1⟩ := AM.dguard_ok AM.Never.fail_any hrun
-  replace r1 := AM.pure_bind_ok r1
   have hfind : fe.find? cv.name = none := by
     cases hf : fe.find? cv.name with
     | none => rfl
@@ -2346,12 +2345,10 @@ theorem classConstOk_spec {env : Env} (fe : IFEnv)
       t.pins = s₀.pins ∧ r = ConLeche.litShapeOk (.axiomInfo cP))
     rfl gL (litShapeOk_run s₀ (.axiomInfo cv) (.axiomInfo cP) c2.ok hciA)
   obtain ⟨hshape, r4⟩ := AM.dunless_ok AM.Never.fail_any rL
-  replace r4 := AM.pure_bind_ok r4
   have hshapeP : ConLeche.litShapeOk (.axiomInfo cP) = true := by rw [← hbl]; exact hshape
   have c3 : CoreStep env fe s₀ s3 := c2.trans ⟨hck3, hxL, hpL⟩
   -- 4. the duplicate-universe-parameter guard
   obtain ⟨hnod, r6⟩ := AM.dunless_ok AM.Never.fail_any r4
-  replace r6 := AM.pure_bind_ok r6
   have hnodP : ConLeche.Name.nodup cP.levelParams = true := by
     rw [← nameNodup_spec c3.ok.state.wf cv.levelParams cP.levelParams
       (denoteNList_ext c3.ext.lss.ls.ns _ _ hlps)]
@@ -2360,13 +2357,11 @@ theorem classConstOk_spec {env : Env} (fe : IFEnv)
   obtain ⟨b5, s5, k5, r7⟩ := AM.bind_ok r6
   obtain ⟨p5, rfl⟩ := RC.looseBVarsBoundedFast_pstep c3.ok.state (denote_ext hty c3.ext) k5
   obtain ⟨hlbb, r8⟩ := AM.dunless_ok AM.Never.fail_any r7
-  replace r8 := AM.pure_bind_ok r8
   -- 6. the free-variable guard
   have hx35 := c3.ext.trans p5.ext
   obtain ⟨b6, s6, k6, r9⟩ := AM.bind_ok r8
   obtain ⟨p6, rfl⟩ := RC.hasFvarFast_pstep p5.ok (denote_ext hty hx35) k6
   obtain ⟨hfv, r10⟩ := AM.dguard_ok AM.Never.fail_any r9
-  replace r10 := AM.pure_bind_ok r10
   have hfvP : cP.type.hasFvar = false := by
     cases hb : cP.type.hasFvar with
     | false => rfl
@@ -2379,7 +2374,6 @@ theorem classConstOk_spec {env : Env} (fe : IFEnv)
   obtain ⟨h7st, h7c, h7p, rfl⟩ := allLevelParamsDefined_run p6.ok
     (denoteNList_ext hx36.lss.ls.ns _ _ hlps) (denote_ext hty hx36) k7
   obtain ⟨hlpd, r12⟩ := AM.dunless_ok AM.Never.fail_any r11
-  replace r12 := AM.pure_bind_ok r12
   have p7 : PStep s6 s7 := PStep.of_caches ⟨by rw [h7st]; exact p6.ok.wf⟩
     (by rw [h7st]; exact Ext.refl _) h7c h7p
   have p57 := p56.trans p7
@@ -2389,7 +2383,6 @@ theorem classConstOk_spec {env : Env} (fe : IFEnv)
   obtain ⟨h8st, h8c, h8p, rfl⟩ := constsResolveFFast_runR c7.ok.toR
     (denote_ext hty c7.ext) k8
   obtain ⟨hcr, r14⟩ := AM.dunless_ok (AM.Never.bind fun _ => AM.Never.fail_any) r13
-  replace r14 := AM.pure_bind_ok r14
   have p8 : PStep s7 s8 := PStep.of_caches ⟨by rw [h8st]; exact p7.ok.wf⟩
     (by rw [h8st]; exact Ext.refl _) h8c h8p
   have c8 := c3.trans ((p57.trans p8).toCore c3.ok)
@@ -2466,9 +2459,7 @@ theorem classRecTyOk_spec {env : Env} (fe : IFEnv)
   obtain ⟨p1, hci⟩ := targetMajorAt_spec g.cls gP.cls c s₀ s1 ci hok.state hok.pins hcls k1
   obtain ⟨-, -, -, -, hnIdx, -, hmem, -, -⟩ := dMajor_inv hci
   obtain ⟨h1, z2⟩ := AM.dunless_ok AM.Never.fail_any z1
-  replace z2 := AM.pure_bind_ok z2
   obtain ⟨h2, z3⟩ := AM.dunless_ok AM.Never.fail_any z2
-  replace z3 := AM.pure_bind_ok z3
   have h1P : (rcP.tgt == (gP.cls.getD c default).member.getD k) = true := by
     rw [← htgt, ← hmem]; exact h1
   have h2P : (rcP.rP == gP.nP + gP.slots.length &&
@@ -2696,11 +2687,9 @@ theorem classRuleCheck_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NId
   obtain ⟨b1, s1, k1, z1⟩ := AM.bind_ok hrun
   obtain ⟨p1, rfl⟩ := RC.looseBVarsBoundedFast_pstep hok.state hgen k1
   obtain ⟨hlb, z2⟩ := AM.dunless_ok AM.Never.fail_any z1
-  replace z2 := AM.pure_bind_ok z2
   obtain ⟨b2, s2, k2, z3⟩ := AM.bind_ok z2
   obtain ⟨p2, rfl⟩ := RC.hasFvarFast_pstep p1.ok (denote_ext hgen p1.ext) k2
   obtain ⟨hfv, z4⟩ := AM.dguard_ok AM.Never.fail_any z3
-  replace z4 := AM.pure_bind_ok z4
   have hfvP : genP.hasFvar = false := by
     cases hb : genP.hasFvar with
     | false => rfl
@@ -2712,7 +2701,6 @@ theorem classRuleCheck_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NId
   obtain ⟨h3st, h3c, h3p, rfl⟩ := allLevelParamsDefined_run p2.ok
     (denoteNList_ext p12.ext.lss.ls.ns _ _ hlps) (denote_ext hgen p12.ext) k3
   obtain ⟨hlp, z6⟩ := AM.dunless_ok AM.Never.fail_any z5
-  replace z6 := AM.pure_bind_ok z6
   have p3 : PStep s2 s3 := PStep.of_caches ⟨by rw [h3st]; exact p2.ok.wf⟩
     (by rw [h3st]; exact Ext.refl _) h3c h3p
   have c13 := (p12.trans p3).toCore hok
@@ -2720,7 +2708,6 @@ theorem classRuleCheck_spec {envR env₂ : Env} (feR : IFEnv) (pushed : List NId
   obtain ⟨b4, s4, k4, z7⟩ := AM.bind_ok z6
   obtain ⟨p4, rfl⟩ := constsResolveFFast_pstep c13.ok.toR (denote_ext hgen c13.ext) k4
   obtain ⟨hcr, z8⟩ := AM.dunless_ok (AM.Never.bind fun _ => AM.Never.fail_any) z7
-  replace z8 := AM.pure_bind_ok z8
   have c14 := c13.trans (p4.toCore c13.ok)
   -- the inference at `feR`
   obtain ⟨ty, s5, k5, z9⟩ := AM.bind_ok z8
@@ -3294,7 +3281,6 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
   have c12 := c1.trans c2
   -- the elimination guard
   obtain ⟨hk0, z3⟩ := AM.dguard_ok AM.Never.fail_any z2
-  replace z3 := AM.pure_bind_ok z3
   have hkP : 0 < pP.k := by
     rw [← hk']; simp only [beq_iff_eq] at hk0; omega
   have hany := GR.any_member_isNone (dMajor_ext.list c12.ext _ _ hms)
@@ -3305,7 +3291,6 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     obtain ⟨c3, rfl⟩ := blockLargeElimAllowed_cspec fe₂ p pP _ s2 s3 la c12.ok
       (dShape_ext c12.ext _ _ hsh) k3
     obtain ⟨hla, z4⟩ := AM.dunless_ok AM.Never.fail_any z4
-    replace z4 := AM.pure_bind_ok z4
     have hcond : (pP.large && !ConLeche.blockLargeElimAllowed pP
         (nestedBit || MsP.any (·.member.isNone))) = false := by
       rw [← hany]; simp [hla]
@@ -3319,7 +3304,7 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     generalize hs3 : s2 = s3 at z3
     have c13 : CoreStep env₂ fe₂ s₀ s3 := hs3 ▸ c12
     have hcvRis3 : cvRis.mapM (Frontend.denoteCV s3.store) = some cvRisP := hs3 ▸ hcvRis
-    have z4 := AM.pure_bind_ok z3
+    have z4 := z3
   all_goals
     have hformer : ∀ t ∈ pP.formers.map (·.type), Expr.WScoped 0 t := by
       intro t ht
@@ -3342,7 +3327,6 @@ theorem genRecCheck_spec {env₂ : Env} (fe₂ : IFEnv)
     have c15 := c14.trans c5
     -- no minor premise beyond the constructors
     obtain ⟨hminor, z7⟩ := AM.dunless_ok AM.Never.fail_any z6
-    replace z7 := AM.pure_bind_ok z7
     have hsl : rd.slots.mapM (dSlot s₀.store) = some rdP.slots := by
       simp only [dClassRead, Option.map_eq_some_iff] at hrd
       obtain ⟨q, hq, rfl⟩ := hrd
@@ -3547,7 +3531,6 @@ theorem classKeyOf_spec {env : Env} (fe : IFEnv) (nP : Nat) (params : List EIdx)
         exact ⟨q1.trans q2, by simp [hb]⟩)
     k2.ds ds s1 s2 cl p1.ok trivial hds k2'
   obtain ⟨hcl, z3⟩ := AM.dunless_ok AM.Never.fail_any z2
-  replace z3 := AM.pure_bind_ok z3
   have hkc' : ds = (ConLeche.classKeyCanon paramsP kP).ds := by rw [← hkc]
   rw [hkc'] at hcl hds
   have hw : ∀ x ∈ (ConLeche.classKeyCanon paramsP kP).ds, Expr.WScoped nP x := by

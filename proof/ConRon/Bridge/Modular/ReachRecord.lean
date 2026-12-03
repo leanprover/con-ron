@@ -369,9 +369,6 @@ theorem recBlocksOf_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = 
     · exfalso; apply h0; rw [Std.HashMap.contains_eq_isSome_getElem?, g1]; rfl
   rw [hnone]
   dsimp only
-  obtain ⟨u0, s₀, h0', h⟩ := AM.bind_ok h
-  obtain ⟨-, hs0⟩ := AM.pure_ok h0'
-  subst s₀
   -- the table
   obtain ⟨c₁, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, cC₁, tC, t, hg1, hc1, htg, ht⟩ := tableOf_run hsp hctx he hc hk h1
@@ -953,9 +950,7 @@ theorem stmtRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
   have hpax := PersDecl_of_denote hctx.ok.state.wf hctx.off hax
   by_cases hop : ns.contains cv.name = true
   · rw [ite_eq_right (by simpa using hop)] at hA
-    obtain ⟨u, s₂, h2, hB⟩ := AM.bind_ok hA
-    obtain ⟨-, hs2⟩ := AM.pure_ok h2
-    subst s₂
+    have hB := hA
     obtain ⟨cp, s₃, h3, hC⟩ := AM.bind_ok hB
     obtain ⟨c₁, p⟩ := cp
     obtain ⟨hst3, cC₁, pC, hg3, hc3, hp3⟩ := privSpot_run hsp hctx he hc hs h3
@@ -1091,9 +1086,7 @@ theorem readRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
     rw [hskT] at hr
     rw [← hsk, hskT]
     simp only [Bool.false_eq_true, ↓reduceIte] at hr ⊢
-    obtain ⟨u0, s₀, h0, hA⟩ := AM.bind_ok hr
-    obtain ⟨-, hs0⟩ := AM.pure_ok h0
-    subst s₀
+    have hA := hr
     -- its statement and kind
     obtain ⟨cs, s₁, h1, hB⟩ := AM.bind_ok hA
     obtain ⟨c₁, cv, k⟩ := cs
@@ -1182,9 +1175,7 @@ theorem readRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
       dsimp only at hB
       first
       | try simp only [↓reduceIte] at hB
-        obtain ⟨r1, s₂, h2, hC⟩ := AM.bind_ok hB
-        obtain ⟨hv, rfl⟩ := AM.pure_ok hC
-        subst hv
+        have h2 := hB
         obtain ⟨hst2, hpd, cC₂, dC, hC', hg2, hc2, hdd, hhd⟩ := stmtRecord_run hsp hctx1 he1 hc1 hsr1 hcv h2
         refine ⟨hst1.trans hst2, hpd, cC₂, dC, hC', ?_, hc2, hdd, hhd⟩
         refine hg1.bind ?_
@@ -1194,9 +1185,7 @@ theorem readRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
         try simp only [↓reduceIte]
         exact hg2
       | try simp only [Bool.false_eq_true, ↓reduceIte] at hB
-        obtain ⟨u0, s₀, h0, hC⟩ := AM.bind_ok hB
-        obtain ⟨-, hs0⟩ := AM.pure_ok h0
-        subst s₀
+        have hC := hB
         obtain ⟨ce, s₂, h2, hD⟩ := AM.bind_ok hC
         obtain ⟨c₂, e⟩ := ce
         obtain ⟨hst2, cC₂, eC, hg2, hc2, he2⟩ := partEntry_run hsp hctx1 he1 hc1 hsr1.1 h2
@@ -1326,9 +1315,7 @@ theorem readRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
     rw [hskT] at hr
     rw [← hsk, hskT]
     simp only [Bool.false_eq_true, ↓reduceIte] at hr ⊢
-    obtain ⟨u0, s₀, h0, hA⟩ := AM.bind_ok hr
-    obtain ⟨-, hs0⟩ := AM.pure_ok h0
-    subst s₀
+    have hA := hr
     -- its statement and kind
     obtain ⟨cs, s₁, h1, hB⟩ := AM.bind_ok hA
     obtain ⟨c₁, cv, k⟩ := cs
@@ -1417,9 +1404,7 @@ theorem readRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
       dsimp only at hB
       first
       | try simp only [↓reduceIte] at hB
-        obtain ⟨r1, s₂, h2, hC⟩ := AM.bind_ok hB
-        obtain ⟨hv, rfl⟩ := AM.pure_ok hC
-        subst hv
+        have h2 := hB
         obtain ⟨hst2, hpd, cC₂, dC, hC', hg2, hc2, hdd, hhd⟩ := stmtRecord_run hsp hctx1 he1 hc1 hsr1 hcv h2
         refine ⟨hst1.trans hst2, hpd, cC₂, dC, hC', ?_, hc2, hdd, hhd⟩
         refine hg1.bind ?_
@@ -1429,9 +1414,7 @@ theorem readRecord_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = s
         try simp only [↓reduceIte]
         exact hg2
       | try simp only [Bool.false_eq_true, ↓reduceIte] at hB
-        obtain ⟨u0, s₀, h0, hC⟩ := AM.bind_ok hB
-        obtain ⟨-, hs0⟩ := AM.pure_ok h0
-        subst s₀
+        have hC := hB
         obtain ⟨ce, s₂, h2, hD⟩ := AM.bind_ok hC
         obtain ⟨c₂, e⟩ := ce
         obtain ⟨hst2, cC₂, eC, hg2, hc2, he2⟩ := partEntry_run hsp hctx1 he1 hc1 hsr1.1 h2

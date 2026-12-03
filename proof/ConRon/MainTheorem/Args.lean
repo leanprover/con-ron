@@ -504,7 +504,7 @@ theorem cps_beq_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
         exact ⟨y, hy, hyv⟩
       rw [hc2.1, bind_ok, hc2.2, List.drop_eq_getElem_cons hlt, List.drop_eq_getElem_cons hl2,
         List.cons_beq_cons]
-      by_cases he : s.val[i.val] = lit.val[i.val]
+      by_cases he : s.val[i.val]'hlt = lit.val[i.val]'hl2
       · rw [he]; simp only [bne_self_eq_false, Bool.false_eq_true, ite_false, beq_self_eq_true,
           Bool.true_and]
         obtain ⟨i3, hi3⟩ : ∃ i3 : Std.Usize, i + 1#usize = ok i3 ∧ i3.val = i.val + 1 := by
@@ -512,7 +512,7 @@ theorem cps_beq_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
             (Std.Usize.add_spec (x := i) (y := 1#usize) (by scalar_tac))
           exact ⟨y, hy, by simpa using hyv⟩
         rw [hi3.1, bind_ok, ih _ (by omega) i3 rfl (by omega), hi3.2]
-      · have : (s.val[i.val] != lit.val[i.val]) = true := by simpa using he
+      · have : (s.val[i.val]'hlt != lit.val[i.val]'hl2) = true := by simpa using he
         rw [ite_eq_left this]
         simp [he]
     · have hge : ¬ i < alloc.vec.Vec.len s := by scalar_tac
@@ -549,13 +549,13 @@ theorem cps_starts_with_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
       rw [ite_eq_left hlt']
       have hl1 : i.val < s.val.length := by omega
       rw [vec_index_ok'' hl1, bind_ok]
-      obtain ⟨c2, hc2⟩ : ∃ c2, Slice.index_usize lit i = ok c2 ∧ c2 = lit.val[i.val] := by
+      obtain ⟨c2, hc2⟩ : ∃ c2, Slice.index_usize lit i = ok c2 ∧ c2 = lit.val[i.val]'hlt := by
         obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (Slice.index_usize_spec lit i hlt)
         exact ⟨y, hy, hyv⟩
       have htl : i.val < (s.val.take lit.val.length).length := by simp; omega
       rw [hc2.1, bind_ok, hc2.2, List.drop_eq_getElem_cons htl, List.drop_eq_getElem_cons hlt,
         List.cons_beq_cons, List.getElem_take]
-      by_cases he : s.val[i.val] = lit.val[i.val]
+      by_cases he : s.val[i.val]'hl1 = lit.val[i.val]'hlt
       · rw [he]; simp only [bne_self_eq_false, Bool.false_eq_true, ite_false, beq_self_eq_true,
           Bool.true_and]
         obtain ⟨i3, hi3⟩ : ∃ i3 : Std.Usize, i + 1#usize = ok i3 ∧ i3.val = i.val + 1 := by
@@ -563,7 +563,7 @@ theorem cps_starts_with_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
             (Std.Usize.add_spec (x := i) (y := 1#usize) (by scalar_tac))
           exact ⟨y, hy, by simpa using hyv⟩
         rw [hi3.1, bind_ok, ih _ (by omega) i3 rfl (by omega), hi3.2]
-      · have : (s.val[i.val] != lit.val[i.val]) = true := by simpa using he
+      · have : (s.val[i.val]'hl1 != lit.val[i.val]'hlt) = true := by simpa using he
         rw [ite_eq_left this]
         simp [he]
     · have hge : ¬ i < Slice.len lit := by scalar_tac
