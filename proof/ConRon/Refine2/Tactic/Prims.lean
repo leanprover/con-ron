@@ -98,7 +98,14 @@ attribute [lockstep_simp] etag_const_abs etag_fvar_abs etag_lit_abs
 @[lockstep_simp] theorem isBind_forallE : ETag.isBind ETag.forallE = true := rfl
 @[lockstep_simp] theorem isBind_lam : ETag.isBind ETag.lam = true := rfl
 
-attribute [lockstep_simp] decide_eq_true_eq etag_forallE_abs etag_lam_abs beq_self_eq_true
+attribute [lockstep_simp] etag_forallE_abs etag_lam_abs beq_self_eq_true
+
+/- `decide p = true` is read as `p` on the way DOWN (task #201): `lockstep_simp`
+unfolds an abstraction inside `p` first otherwise (`absNIdxList a` in a Rust
+test's `decide (absNIdxList a = absNIdxList b) = true`), and leaves the
+`decide`'s instance stating the folded test, which the instance
+`decide_eq_true_eq` synthesizes no longer matches at instance transparency. -/
+attribute [lockstep_simp ↓] decide_eq_true_eq
 
 /-! ## Rust-only steps -/
 
