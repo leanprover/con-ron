@@ -260,8 +260,8 @@ theorem load_module_ok {st : arena.monad.AState} {lst : AState} {total idx : Std
         .private = .ok f' := e1
     simp only [e1', Arena.Frontend.Olean.liftE]
     show ((pure f' : AM _) >>= _).run lst = _
-    rw [am_bind_ok rfl, am_bind_ok hx]
-    rfl
+    rw [am_bind_ok rfl]
+    exact hx
 
 /-- The loop of `load_all`: the rest of the order, each module with its position. -/
 theorem load_all_loop_ok (hfs : FsRel inst fsv fs)

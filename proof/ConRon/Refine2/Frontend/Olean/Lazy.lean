@@ -1175,7 +1175,6 @@ theorem lazy_entry_ok {pk pers st lst} {bs : Slice Std.U8} {r : frontend.olean.r
             have : absU j3 = g.val * refBase + i.val := ej
             rw [ConRon.Arena.Frontend.Olean.valueRef, ← this]
             exact hx5
-          simp only [pure_bind]
           rw [am_bind_ok hx5']
           rfl
         · rw [ite_eq_right hg] at h; cases (Prod.mk.inj (Result.ok_injective h)).1
@@ -1679,8 +1678,8 @@ theorem frontier_kids_loop {bs : Slice Std.U8} {r : frontend.olean.region.Region
         InBytes bs (kidPush (absRegion bs r) g.val l (absKid (i1, i2, b))) := by
       intro o q1 ho h1 hnb
       have := kid_push_rel hr hs hb ho h1
-      simp only [kidPush, absKid]
-      rw [ite_eq_right hnb, ← ev]
+      simp only [kidPush, absKid, hnb]
+      rw [← ev]
       exact this
     -- the kid's push is one bound computation (`(stack1, sp1)`), the step after it
     obtain ⟨q1, hq1, hk⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -2153,7 +2152,7 @@ theorem load_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.Pers
       rw [← Result.ok_injective hi6]
       exact ConRon.Refine.ExprOps.u64_cast_usize_val hnm
     rw [zeros_eq hseen, zeros_eq hfr, hi5v, hi6v, evals, hnv] at efw
-    simp only [ConRon.Refine2.except_ok_bind, ↓reduceIte, StateT.run_bind, StateT.run_pure, pure_bind,
+    simp only [ConRon.Refine2.except_ok_bind, ↓reduceIte, StateT.run_bind, StateT.run_pure,
       hx2, hU, hx3, hli, hx5,
       hmsv, efw]
     rw [hnmv]

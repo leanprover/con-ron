@@ -26,13 +26,9 @@ rev = "f619b39396be03e2a51ee96aa9ff20f9df6f3b78"
 name = "aeneas"
 path = "../_tmp/aeneas-lean-v4.36.0"
 
-# Task #22's finding: Aeneas's `step` tactic and its `@[step]` lemmas unify
-# with `⦃ ⦄` goals only under the two `backward.*` options task #2's patch
-# sets on the *aeneas* package; a downstream package does not inherit them.
-# Set project-wide so every proof file may use `step`.
-[leanOptions]
-weak.backward.isDefEq.respectTransparency = false
-weak.backward.do.legacy = true
+# No `[leanOptions]`: the proofs elaborate under Lean's defaults, as
+# con-leche does (task #201 removed `backward.isDefEq.respectTransparency =
+# false` and `backward.do.legacy = true`, set here since tasks #2/#22).
 
 [[lean_lib]]
 name = "ConRon"

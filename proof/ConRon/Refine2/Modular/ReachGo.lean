@@ -173,7 +173,7 @@ theorem proof_status_ok (hP : PartsSpec inst fsv fs pk pers sp) {env wr own E}
         subst hpp
         have hb : ((absSpot s).part.level == .private) = false := by
           simp [hp]
-        simp only [hb, Bool.false_eq_true, ↓reduceIte, pure_bind]
+        simp only [hb, Bool.false_eq_true, ↓reduceIte]
         rw [am_bind_ok hx]
         have tg : (absSpot p).pos.tag = p.pos.tag.val := rfl
         dsimp only
@@ -345,7 +345,7 @@ theorem agree_check_ok (hP : PartsSpec inst fsv fs pk pers sp) {env wr own E}
       rw [eP] at hx5
       have hc5 := hc4.with_partners hA5
       -- the twin's run up to the partners' reads
-      simp only [hm, hs', Bool.false_eq_true, ↓reduceIte, pure_bind]
+      simp only [hm, hs', Bool.false_eq_true, ↓reduceIte]
       rw [am_bind_ok hx1]
       dsimp only
       rw [am_bind_ok hx2]
@@ -554,7 +554,7 @@ theorem clash_agree_one_ok (hP : PartsSpec inst fsv fs pk pers sp) {env wr own E
     obtain ⟨t, ht⟩ := nameText_run cl'.name lst1
     refine ⟨{ C1 with pending := C1.pending.push (s!"two loaded modules store {t}", cl'.name, y2) },
       A.push cl'.name, lst1, ?_, ?_, ?_, hrel1, hinv1⟩
-    · simp only [pure_bind]
+    · simp only
       rw [am_bind_ok ht]
       rfl
     · rw [← hcl.name]
@@ -699,7 +699,7 @@ theorem in_exported_ok (hP : PartsSpec inst fsv fs pk pers sp) {env wr own E}
   · rw [ite_eq_right c0] at hr
     have hne : (absLevel lvl == .exported) = false := by
       simpa using fun e => c0 (ei.mpr e)
-    simp only [hne, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    simp only [hne, Bool.false_eq_true, ↓reduceIte]
     simp only [nidx_dup2_eq, Aeneas.Std.bind_ok] at hr
     peel hr as q, hq
     obtain ⟨r, st1, c1⟩ := q
@@ -842,10 +842,10 @@ theorem capture_one_ok (hP : PartsSpec inst fsv fs pk pers sp) {env wr own E}
       have hm : ((absSpot s1).part.mod == absNIdx h) = false := by
         have : b1 = false := by simpa using c1
         rw [this] at eb1; simpa using eb1.symm
-      simp only [hm, Bool.false_eq_true, ↓reduceIte, pure_bind]
+      simp only [hm, Bool.false_eq_true, ↓reduceIte]
       exact capture_against_ok hP he hc h y s1 hrel hinv a st' c' hr
     | none =>
-      simp only [Option.map_none, pure_bind]
+      simp only [Option.map_none]
       peel hr as q, hq
       obtain ⟨r, st1, c1⟩ := q
       cases r with

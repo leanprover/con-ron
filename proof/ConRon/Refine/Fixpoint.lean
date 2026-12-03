@@ -53,7 +53,7 @@ theorem admissible_eq_ok {α : Type} (P : Prop) (y : α) :
     rw [hsup] at hle
     have hle' : @PartialOrder.rel (Aeneas.Data.Coinductive.ITree RustEffect α) _ x
         (Aeneas.Data.Coinductive.ITree.ret y) := hle
-    rw [Aeneas.Data.Coinductive.ITree.le_unfold] at hle'
+    erw [Aeneas.Data.Coinductive.ITree.le_unfold] at hle'
     rcases hle' with hdiv | ⟨r, hx1, hy⟩ | ⟨i, t1, t2, -, hv, -⟩
     · exact absurd hdiv hx
     · have : r = y := by simpa using hy.symm

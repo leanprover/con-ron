@@ -737,7 +737,7 @@ open Lockstep in
       (fun c => c = (ConRon.Refine.absLiteral a == ConRon.Refine.absLiteral b)) := by
   intro c h
   rw [ConRon.Refine.Expr.literal_beq_refines ha hb h]
-  cases h' : decide (ConRon.Refine.absLiteral a = ConRon.Refine.absLiteral b) <;> simp_all
+  rw [Bool.eq_iff_iff]; simp only [decide_eq_true_eq, beq_iff_eq]
 
 private theorem canon_u64_decide_eq_val_beq (a b : Std.U64) :
     decide (a = b) = (a.val == b.val) := by

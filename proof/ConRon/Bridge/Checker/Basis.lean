@@ -1394,20 +1394,17 @@ theorem checkQuotRecord_bridge {env : Env} {fe fe' : IFEnv} {k : QuotKind}
   obtain ⟨c1, s₁, g1, k1⟩ := AM.bind_ok hrun
   obtain ⟨hs1, hc1⟩ := quotPinHit_run hst hr hv g1
   obtain ⟨hy1, k2⟩ := AM.dunless_ok AM.Never.fail_any k1
-  replace k2 := AM.pure_bind_ok k2
   have hhit : ConLeche.quotPinHit k cv = true := by rw [← hc1]; simpa using hy1
   obtain ⟨c2, s₂, g2, k3⟩ := AM.bind_ok k2
   obtain ⟨rfl, hc2⟩ := quotPredsOk_run hs1.ok (hok.check.pins.mono hs1.ext hs1.pins)
     (hok.check.ienv.mono hs1.ext) g2
   obtain ⟨hy2, k4⟩ := AM.dunless_ok AM.Never.fail_any k3
-  replace k4 := AM.pure_bind_ok k4
   have hpred : ConLeche.quotPredsOk env.find? k = true := by rw [← hc2]; simpa using hy2
   obtain ⟨ci, s₃, g3, k5⟩ := AM.bind_ok k4
   obtain ⟨hs3, hci⟩ := quotAt_run hs1.ok hs1.read (denoteCV_ext hv hs1.ext) g3
   have hs13 := hs1.trans hs3
   simp only [ConRon.Arena.installBasisDecl] at k5
   obtain ⟨hdup, k6⟩ := AM.dunless_ok AM.Never.fail_any k5
-  replace k6 := AM.pure_bind_ok k6
   obtain ⟨rfl, rfl⟩ := AM.pure_ok k6
   have hfind : fe.find? ci.name = none := by
     cases hf : fe.find? ci.name with

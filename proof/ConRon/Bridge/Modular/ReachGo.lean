@@ -193,9 +193,6 @@ theorem reachRead_run (hRR : ReadRecordHyp) {pk : OleanPins} {F : FS} {sp : Root
     exact hR
   rw [ite_eq_right hsx] at h
   have hsxC : LC.stored.contains xC = false := by rw [← hstoredC]; simpa using hsx
-  obtain ⟨u0, s₀, h0, h⟩ := AM.bind_ok h
-  obtain ⟨-, hs0⟩ := AM.pure_ok h0
-  subst s₀
   -- the record
   obtain ⟨⟨c₁, d, hh⟩, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, hpd, cC₁, dC, hC, hg1, hc1, hd1, hh1⟩ := hRR hsp hctx hpk he hc hx h1
@@ -221,9 +218,6 @@ theorem reachRead_run (hRR : ReadRecordHyp) {pk : OleanPins} {F : FS} {sp : Root
     obtain ⟨_, _, hb2, _⟩ := AM.bind_ok ha
     exact AM.fail_ok hb2
   rename_i hcx
-  obtain ⟨u, s₃, h3, h⟩ := AM.bind_ok h
-  obtain ⟨-, hs3⟩ := AM.pure_ok h3
-  subst s₃
   split at h
   · rename_i hb
     exfalso
@@ -232,9 +226,6 @@ theorem reachRead_run (hRR : ReadRecordHyp) {pk : OleanPins} {F : FS} {sp : Root
     obtain ⟨_, _, hc2, _⟩ := AM.bind_ok hb2
     exact AM.fail_ok hc2
   rename_i hna
-  obtain ⟨u, s₃, h3, h⟩ := AM.bind_ok h
-  obtain ⟨-, hs3⟩ := AM.pure_ok h3
-  subst s₃
   -- what it reads
   obtain ⟨rd, s₃, h3, h⟩ := AM.bind_ok h
   obtain ⟨hst3, hrd⟩ := recordReads_exact hctx2.ok hctx2.off hpd

@@ -527,15 +527,21 @@ theorem region_end_go_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} 
       · rename_i hlt2
         have hlt' : g.val < s2.val := hlt2
         cases Result.ok_injective h
-        rw [ite_eq_left (by simp only [Bool.and_eq_true, decide_eq_true_eq]; omega)]
+        rw [ite_eq_left (by
+          simp only [Bool.and_eq_true]
+          exact ⟨decide_eq_true (by omega), decide_eq_true (by omega)⟩)]
         exact hs2v
       · rename_i hge
         have hge' : ¬ g.val < s2.val := hge
-        rw [ite_eq_right (by simp only [Bool.and_eq_true, decide_eq_true_eq]; omega)]
+        rw [ite_eq_right (by
+          simp only [Bool.and_eq_true]
+          exact fun ⟨_, h2⟩ => absurd (of_decide_eq_true h2) (by omega))]
         exact ih hi1v h
     · rename_i hb
       have hb' : ¬ s.off.val ≤ g.val := hb
-      rw [ite_eq_right (by simp only [Bool.and_eq_true, decide_eq_true_eq]; omega)]
+      rw [ite_eq_right (by
+        simp only [Bool.and_eq_true]
+        exact fun ⟨h1, _⟩ => absurd (of_decide_eq_true h1) (by omega))]
       exact ih hi1v h
 
 /-- **`region_file_end` is `Region.fileEnd`.** -/

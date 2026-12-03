@@ -108,8 +108,8 @@ open Lockstep in
   rw [eidx_vec_beq_refines h]
   have e : ∀ v : alloc.vec.Vec arena.handle.EIdx, absEIdxLFrom v 0#usize = absEIdxL v := by
     intro v; simp [absEIdxLFrom, absEIdxL]
-  rw [e, e]
-  cases h' : decide (absEIdxL a = absEIdxL b) <;> simp_all
+  rw [e, e, Bool.eq_iff_iff]
+  simp only [decide_eq_true_eq, beq_iff_eq]
 
 /-! ## The core tier's readers, in this tier's list spelling
 

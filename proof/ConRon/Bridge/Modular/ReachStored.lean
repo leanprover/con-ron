@@ -290,12 +290,6 @@ theorem clashAgreeOne_step {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare
   · rw [h1] at g1
     obtain ⟨sq, cv, k⟩ := a
     obtain ⟨sqC, cvC, kC⟩ := b
-    obtain ⟨u0, s₀', f0, g1⟩ := AM.bind_ok g1
-    obtain ⟨-, hs0⟩ := AM.pure_ok f0
-    subst s₀'
-    obtain ⟨u1, s₁', f1', g1⟩ := AM.bind_ok g1
-    obtain ⟨-, hs1'⟩ := AM.pure_ok f1'
-    subst s₁'
     dsimp only at g1
     obtain ⟨why, s₃, f3, g3⟩ := AM.bind_ok g1
     have hs3 := nameText_ok f3

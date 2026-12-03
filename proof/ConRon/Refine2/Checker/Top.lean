@@ -1285,8 +1285,7 @@ theorem intern_all_pins_port_refines {pers st lst}
     simp [ConRon.Refine.absPins]
   simp only [h0, h1, List.nil_append] at hS4
   unfold Sim₀ at hS4
-  rw [show (do pure (← internPinSets (ConRon.Refine.absPins pins)) : AM _)
-      = internPinSets (ConRon.Refine.absPins pins) from bind_pure _] at hS4
+  rw [bind_pure] at hS4
   exact hS4
 
 /-- **The port's startup walk is the twin's**: `internAllPinsPortSpec` — the

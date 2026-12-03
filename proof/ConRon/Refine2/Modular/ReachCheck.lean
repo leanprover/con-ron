@@ -757,8 +757,7 @@ theorem infer_one_la {pers st lst fe lfe} (hrel : AStateRel₀ pers st lst)
                 Frontend.Olean.absStmtRec_type]
               simp only [StateT.run_bind, hx1, except_ok_bind, ↓reduceIte, hx2, Bool.not_true,
                 Bool.false_eq_true]
-              rw [show StateT.run (pure PUnit.unit : AM PUnit) lst2 = .ok (PUnit.unit, lst2) from rfl,
-                except_ok_bind, hx3]
+              rw [hx3]
               rfl
 
 
@@ -877,8 +876,7 @@ theorem infer_flags_la {tier st lst} {I : IStreamIndex}
       have hsz : ((absIDeclL ctx).toArray).size = n.val := by
         rw [hnv, hlenc]; simp [absIDeclL]
       simp only [Modular.inferFlags, hE, Bool.false_eq_true, ↓reduceIte]
-      rw [StateT.run_bind, show StateT.run (pure PUnit.unit : AM PUnit) lst = .ok (PUnit.unit, lst)
-        from rfl, except_ok_bind, StateT.run_bind, hx1, except_ok_bind, StateT.run_bind,
+      rw [StateT.run_bind, hx1, except_ok_bind, StateT.run_bind,
         List.toList_toArray, hx2, except_ok_bind, StateT.run_bind, hx3, except_ok_bind, hsz]
       exact hx4
 

@@ -505,6 +505,7 @@ theorem decode_of_decode_embedded
     ∃ text, kernel.pins_decode.decode text = ok (.Ok pins) := by
   simp only [kernel.pins_decode.decode_embedded, kernel.pins_text.PINS_TEXT,
     core.str.Str.as_bytes, bind_ok] at h
+  erw [bind_ok] at h
   exact ⟨_, h⟩
 
 end Defs

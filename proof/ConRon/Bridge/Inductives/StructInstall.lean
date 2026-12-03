@@ -103,7 +103,6 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
       rfl k4 (hknot.defeq s₀ (off + j) t b aP.fvarTypeD bP hok ht hdb hws1 hws2)
     have hF1 := hsim
     obtain ⟨hc, hz5⟩ := AM.dunless_ok AM.Never.fail_any hz4
-    replace hz5 := AM.pure_bind_ok hz5
     subst hc
     obtain ⟨hstep, hF2⟩ := ih (fun i hi => hws i (Nat.lt_succ_of_lt hi)) s4 s' r
       hok4 ⟨denoteEList_ext hx4 _ _ hfvs, denoteEList_ext hx4 _ _ hdoms⟩ hz5
@@ -197,12 +196,10 @@ theorem checkStructProjTable_run (fe : IFEnv) (env : Env)
       rw [hb1 eP he, hb2, hb3, hb4 eP he3])
     t.bodies.toList bodiesP.toList s₀ s₃ sc hread hlps hbl k3
   obtain ⟨hg1, z4⟩ := AM.dunless_ok hnever z3
-  replace z4 := AM.pure_bind_ok z4
   have hread₃ : ReadOK env fe s₃ := hread.mono p3.ok p3.ext p3.pins
   have hT₃ : denoteN s₃.store.ns t.structName = some TP := denoteN_ext hT p3.ext
   -- the structure is stored, and its table is not taken
   obtain ⟨hg2, z5⟩ := AM.dunless_ok hnever z4
-  replace z5 := AM.pure_bind_ok z5
   obtain ⟨hg3, z6⟩ := AM.dunless_ok (AM.Never.fail _) z5
   obtain ⟨rfl, rfl⟩ := AM.pure_ok z6
   have hg2' : (env.find? TP).isSome = true := by

@@ -1793,7 +1793,7 @@ theorem block_rec_lps_ok_from_abs {p : arena.inductives.block_shape.BlockShape}
   obtain ⟨lps, hl, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have e := (shape_lps_twin p lps hl : (absBlockShape p).lps = absNIdxL lps)
   rw [TwinEq, block_rec_lps_ok_from_abs _ o h, blockRecLpsOk, e, Lockstep.usize_zero_val', List.drop_zero]
-  simp only [absBlockShape, List.all_map]
+  dsimp +instances only [absBlockShape]
 
 /-- `block_rec_names_unreserved` ⊑ `blockRecNamesUnreserved` from the cursor on. -/
 theorem block_rec_names_unreserved_ls {pers}

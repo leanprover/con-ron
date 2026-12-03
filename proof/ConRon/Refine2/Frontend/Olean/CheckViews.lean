@@ -1424,7 +1424,6 @@ theorem check_views_module_refines {pk pers st lst} {m : arena.handle.NIdx} {f c
   rw [hs', hp', hmod, hf.exported]
   dsimp only
   rw [ite_eq_left rfl]
-  simp only [am_pure_bind]
   rw [check_views_module] at h
   peel h as r0, hr0
   have e0 := region_of_parts3_eq hf.fitsE (hf.fitsS s hs) (hf.fitsP p hp) hr0

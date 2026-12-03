@@ -124,7 +124,7 @@ theorem nat_op_deps_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     rw [nidx_eq2_ok] at hb0
     cases Result.ok_injective hb0
     simp only [nidx_eq2_ok, Aeneas.Std.bind_ok] at h
-    simp only [natOpDepsPick, absNatOpPins]
+    dsimp +instances only [natOpDepsPick, absNatOpPins]
     show LOut pers _ o st' (.ok (_, lst1))
     by_cases h0 : (absNIdx c == absNIdx a.pr) = true
     · rw [ite_eq_left h0] at h ⊢

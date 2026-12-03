@@ -797,7 +797,7 @@ theorem mtcEtaT_const {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : Proj
     | exact absurd hg (by simp only [exprTag]; decide)
     | skip
   rename_i T' ust
-  simp only [exprConstName, exprConstLevels]
+  dsimp +instances only [exprConstName, exprConstLevels]
   by_cases h1 : T' = T ∧ tmaj.getAppArgs.length = tbl.numParams ∧
       ust.length = cvT.levelParams.length
   · rw [ite_eq_left h1]

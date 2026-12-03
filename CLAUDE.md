@@ -140,14 +140,15 @@ section for every task you land.
   `scripts/sync-shared-con-leche.sh`, the only sanctioned move of the shared
   checkout) follow.  Never `lake update con-leche` against the shared
   directory.
-* **`lake env lean <file>` does not inherit `proof/lakefile.toml`'s
-  `weak.backward.do.legacy = true`**, so it runs a *different* `do`
-  elaborator: join points land elsewhere, and a proof that passes under
-  `lake build` can fail under it and vice versa.  It presents as a green
-  theorem in an untouched file suddenly failing, and cost one agent an hour
-  of bisection.  Iterate with `lake build <module>`, or with
-  `lake env lean -Dbackward.isDefEq.respectTransparency=false
-  -Dbackward.do.legacy=true <file>`.
+* **`proof/` elaborates under Lean's default options** (task #201): its
+  `lakefile.toml` has no `[leanOptions]`, so `lake env lean <file>` and
+  `lake build <module>` elaborate a file alike.  Do not set
+  `backward.do.legacy` or `backward.isDefEq.respectTransparency` again,
+  globally or per file: the twin must elaborate as con-leche does.  A
+  `simp only [f]` whose `f` is a `rfl` equation leaves an `if`'s or a
+  `decide`'s instance stating the old condition, which `rw`, `split` and
+  `decide_eq_true_eq` then reject at instance transparency: unfold with
+  `dsimp +instances only [f]` instead (DESIGN `### Task #201`).
 * **Never run `lake -d proof …` from the worktree root.**  The root has no
   `lean-toolchain` matching `proof/`'s, so elan picks a different Lean (4.34
   on 2026-09-23) and the build rewrites shared con-leche `.olean`s under

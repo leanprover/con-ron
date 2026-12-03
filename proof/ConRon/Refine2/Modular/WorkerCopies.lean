@@ -763,7 +763,7 @@ theorem copy_check_la {pers st lst} (hrel : AStateRel₀ pers st lst) (hinv : AS
     have eb1 := nidx_eq2_val hb1
     cases b1
     · simp only [Bool.false_eq_true, ↓reduceIte]
-      simp only [← eb, ← eb1, Bool.or_false, Bool.false_eq_true, ↓reduceIte, pure_bind]
+      simp only [← eb, ← eb1, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
       refine LA.bind (LS.la (basis_names_ok_ls hrel2 hinv2)) (fun _ _ _ _ h => by simp at h) ?_
       rintro _ b2 st3 lst3 rfl hrel3 hinv3
       cases b2
@@ -873,7 +873,7 @@ theorem own_holes_ok_la {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} 
       have : x.val.length ≠ 0 := fun e => h0 (by scalar_tac)
       have : x'.size ≠ 0 := by omega
       simp [Array.isEmpty, this]
-    simp only [h0, this, Bool.false_eq_true, ↓reduceIte, pure_bind]
+    simp only [h0, this, Bool.false_eq_true, ↓reduceIte]
     refine LA.bind (hrl st lst hrel hinv) (fun _ _ _ _ h => by simp at h) ?_
     rintro o _ st1 lst1 rfl hrel1 hinv1
     have := own_holes_ok_loop_la hu pk m o 0#usize st1 lst1 hrel1 hinv1

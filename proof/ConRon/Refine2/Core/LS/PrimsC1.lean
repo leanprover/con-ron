@@ -284,8 +284,8 @@ theorem nidx_vec_beq_from_aux (a b : alloc.vec.Vec arena.handle.NIdx) (k : Nat) 
   rw [arena.core.nidx_vec_beq] at h
   split at h
   · have hl : a.val.length = b.val.length := by scalar_tac
-    have := nidx_vec_beq_from_aux a b _ 0#usize o rfl hl h
-    simpa [absNIdxList] using this
+    rw [nidx_vec_beq_from_aux a b _ 0#usize o rfl hl h, decide_eq_decide]
+    simp [absNIdxList]
   · cases Result.ok_injective h
     have hl : a.val.length ≠ b.val.length := by scalar_tac
     have : absNIdxList a ≠ absNIdxList b := fun hc => hl (by

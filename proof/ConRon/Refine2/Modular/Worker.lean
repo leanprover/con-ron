@@ -1038,7 +1038,7 @@ theorem pin_ground_ls {pers st lst} (hrel : AStateRel₀ pers st lst) (hinv : AS
     have ebc := Lockstep.nidx_vec_contains_spec d c _ hbc
     by_cases cb : bc = true
     · rw [ite_eq_left cb] at h
-      rw [ite_eq_right (by rw [← ebc, cb]; decide), pure_bind]
+      rw [ite_eq_right (by rw [← ebc, cb]; decide)]
       obtain ⟨r1, hr1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
       have hE := pin_eq_ls hrel1 hinv1 _ hr1
       cases r1 with
@@ -1559,10 +1559,9 @@ theorem roots_at_ls {pers st lst} (hRR : RecordReadsRel pers) (hrel : AStateRel�
       (rootsAt (absINatOpPinSetL pins) x' ix' cs' (absIDeclArr ds)) := by
   rw [roots_at, rootsAt]
   by_cases h0 : alloc.vec.Vec.len x = 0#usize
-  · rw [ite_eq_left h0, ite_eq_left ((len_zero_iff hx).mp h0), bind_pure]
+  · rw [ite_eq_left h0, ite_eq_left ((len_zero_iff hx).mp h0)]
     exact own_roots_ls hRR hrel hinv pins hix hcs ds
   · rw [ite_eq_right h0, ite_eq_right (fun e => h0 ((len_zero_iff hx).mpr e))]
-    simp only [pure_bind]
     intro o st' h
     refine lout_bind (recs_loaded_ls hrel hinv hix ds false) h (by errarm) ?_
     rintro own b s1 lst1 rfl hrel1 hinv1 h

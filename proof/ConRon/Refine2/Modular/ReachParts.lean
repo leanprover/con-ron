@@ -989,7 +989,7 @@ theorem table_of_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fronte
         refine ⟨{ C with tables := C.tables.insert (absPartKey k) (absNamePositions t) }, lst1, ?_,
           { hc with tables := htab }, hrel1, hinv1⟩
         rw [hb0, ← eo]
-        simp only [Bool.false_eq_true, ↓reduceIte, Option.map_none, Option.isSome_none, pure_bind]
+        simp only [Bool.false_eq_true, ↓reduceIte, Option.map_none, Option.isSome_none]
         rw [am_bind_ok hx, htb]
         rfl
 
@@ -1038,7 +1038,7 @@ theorem look_of_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fronten
         have hlk := hc1.looks.insert hL hq2
         refine ⟨{ C1 with looks := C1.looks.insert (absPartKey k) (ConRon.Arena.Modular.lookBuild (absNamePositions t)) }, lst1, ?_, { hc1 with looks := hlk }, hrel1, hinv1⟩
         rw [hb0]
-        simp only [Bool.false_eq_true, ↓reduceIte, pure_bind]
+        simp only [Bool.false_eq_true, ↓reduceIte]
         rw [am_bind_ok hx, ← eo]
         rfl
 
@@ -1287,7 +1287,7 @@ theorem priv_spot_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : front
           obtain ⟨rfl, rfl, rfl⟩ := e2
           refine ⟨(C1, ⟨absPartKey ⟨s.part.module, .Private⟩, absNamePosition q⟩), lst1, ?_,
             ⟨hc1, rfl⟩, hrel1, hinv1⟩
-          simp only [hne, Bool.false_eq_true, ↓reduceIte, pure_bind]
+          simp only [hne, Bool.false_eq_true, ↓reduceIte]
           rw [← ek, am_bind_ok hx]
           refine (am_bind_ok hl).trans ?_
           rfl
@@ -1459,7 +1459,7 @@ theorem view_of_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fronten
           refine ⟨{ C2 with views := C2.views.insert (absNIdx hm) V2 }, lst3, ?_,
             { hc2 with views := hc2.views.insert hv2 hq4 }, hrel3, hinv3⟩
           rw [hb0]
-          simp only [Bool.false_eq_true, ↓reduceIte, pure_bind]
+          simp only [Bool.false_eq_true, ↓reduceIte]
           rw [← ek, am_bind_ok hx, am_bind_ok hx2, ← ek1, am_bind_ok hx3]
           rfl
 
@@ -1732,7 +1732,7 @@ theorem rec_blocks_of_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : f
     refine ⟨{ C2 with parts := C2.parts.insert (absPartKey k) (r', sm), recBlocks := C2.recBlocks.insert (absPartKey k) M }, lst3, ?_,
       { hc3 with recBlocks := hc3.recBlocks.insert hM hq5 }, hrel3, hinv3⟩
     rw [hb0]
-    simp only [Bool.false_eq_true, ↓reduceIte, pure_bind]
+    simp only [Bool.false_eq_true, ↓reduceIte]
     refine (am_bind_ok hx).trans ?_
     refine (am_bind_ok hx2).trans ?_
     simp only [← eo, Option.map_some]
@@ -1794,7 +1794,7 @@ theorem load_part_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : front
       refine ⟨{ C with parts := C.parts.insert (absPartKey k) (absRegion bs r1, {}) }, lst, ?_,
         { hc with parts := hc.parts.insert (hpr hsm) hq }, hrel, hinv⟩
       rw [hb0]
-      simp only [Bool.false_eq_true, ↓reduceIte, pure_bind]
+      simp only [Bool.false_eq_true, ↓reduceIte]
       refine (hrun _).trans ?_
       rw [ey]
       dsimp only
@@ -1830,7 +1830,7 @@ theorem load_part_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : front
       refine ⟨{ C with parts := C.parts.insert (absPartKey k) (absRegion bs r1, {}), tables := C.tables.insert (absPartKey k) (absNamePositions t) }, lst1, ?_,
         { hc with parts := hP, tables := hT }, hrel1, hinv1⟩
       rw [hb0]
-      simp only [Bool.false_eq_true, ↓reduceIte, pure_bind]
+      simp only [Bool.false_eq_true, ↓reduceIte]
       refine (hrun _).trans ?_
       rw [ey]
       dsimp only
@@ -2066,7 +2066,7 @@ theorem stmt_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
       obtain ⟨rfl, rfl, rfl⟩ := e2
       refine ⟨(C1, absIDeclaration i, absNIdx s.part.module), lst2, ?_, ⟨hc1, rfl, rfl⟩, hrel2, hinv2⟩
       refine (am_bind_ok hx1).trans ?_
-      simp only [absStmtRec_name, hcon, Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind]
+      simp only [absStmtRec_name, hcon, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       refine (am_bind_ok hx2).trans ?_
       have : (p'.pos.tag == 0) = true := by rw [show p' = absSpot p from hp]; simp [h0]
       simp only [this, Bool.true_or, ↓reduceIte, ei]
@@ -2081,7 +2081,7 @@ theorem stmt_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
         obtain ⟨rfl, rfl, rfl⟩ := e2
         refine ⟨(C1, absIDeclaration i, absNIdx s.part.module), lst2, ?_, ⟨hc1, rfl, rfl⟩, hrel2, hinv2⟩
         refine (am_bind_ok hx1).trans ?_
-        simp only [absStmtRec_name, hcon, Bool.not_true, Bool.false_eq_true, ↓reduceIte, pure_bind]
+        simp only [absStmtRec_name, hcon, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
         refine (am_bind_ok hx2).trans ?_
         have : (p'.pos.tag == 3) = true := by rw [show p' = absSpot p from hp]; simp [h3]
         simp only [this, Bool.or_true, ↓reduceIte, ei]
@@ -2158,7 +2158,7 @@ theorem read_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
       obtain ⟨rfl, rfl, rfl⟩ := e2
       refine ⟨(C2, absIDeclaration d, absNIdx s.part.module), lst2, ?_, ⟨hc2, rfl, rfl⟩, hrel2, hinv2⟩
       simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-        pure_bind]
+        ]
       refine (am_bind_ok hx1).trans ?_
       simp only [← eo1, Option.map_some]
       rw [← ek]
@@ -2176,21 +2176,21 @@ theorem read_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
       obtain ⟨b, lst2, hx2, hR, hrel2, hinv2⟩ := stmt_record_refines hfs henv hc1 hrel1 hinv1 a st' c' h
       refine ⟨b, lst2, ?_, hR, hrel2, hinv2⟩
       simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-        pure_bind]
+        ]
       refine (am_bind_ok hx1).trans ?_
       exact hx2
     case Thm.thm =>
       obtain ⟨b, lst2, hx2, hR, hrel2, hinv2⟩ := stmt_record_refines hfs henv hc1 hrel1 hinv1 a st' c' h
       refine ⟨b, lst2, ?_, hR, hrel2, hinv2⟩
       simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-        pure_bind]
+        ]
       refine (am_bind_ok hx1).trans ?_
       exact hx2
     case Opaq.opaq =>
       obtain ⟨b, lst2, hx2, hR, hrel2, hinv2⟩ := stmt_record_refines hfs henv hc1 hrel1 hinv1 a st' c' h
       refine ⟨b, lst2, ?_, hR, hrel2, hinv2⟩
       simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-        pure_bind]
+        ]
       refine (am_bind_ok hx1).trans ?_
       exact hx2
     case Defn.defn =>
@@ -2199,11 +2199,10 @@ theorem read_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
         obtain ⟨b, lst2, hx2, hR, hrel2, hinv2⟩ := stmt_record_refines hfs henv hc1 hrel1 hinv1 a st' c' h
         refine ⟨b, lst2, ?_, hR, hrel2, hinv2⟩
         simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-          pure_bind]
+          ]
         refine (am_bind_ok hx1).trans ?_
         simp only
-        refine (am_bind_ok hx2).trans ?_
-        rfl
+        exact hx2
       | false =>
         peel h as ⟨r1, st2, c2⟩, hq2
         cases r1 with
@@ -2221,7 +2220,7 @@ theorem read_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
         obtain ⟨lst3, hx3, hrel3, hinv3⟩ := record_of_entry_ok hrel2 hinv2 he hr2
         refine ⟨(C2, absIDeclaration d, absNIdx s.part.module), lst3, ?_, ⟨hc2, rfl, rfl⟩, hrel3, hinv3⟩
         simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-          pure_bind]
+          ]
         refine (am_bind_ok hx1).trans ?_
         simp only
         refine (am_bind_ok hx2).trans ?_
@@ -2242,7 +2241,7 @@ theorem read_record_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fro
         ⟨rfl, rfl, rfl, hk⟩ hr1
       refine ⟨(C1, absIDeclaration d, absNIdx s.part.module), lst2, ?_, ⟨hc1, rfl, rfl⟩, hrel2, hinv2⟩
       simp only [Option.map_some, absSpot, absNamePosition_skipped, hsk', Bool.false_eq_true, ↓reduceIte,
-        pure_bind]
+        ]
       refine (am_bind_ok hx1).trans ?_
       refine (am_bind_ok hx2).trans ?_
       rfl

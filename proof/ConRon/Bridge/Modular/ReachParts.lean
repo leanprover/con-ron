@@ -277,7 +277,7 @@ theorem loadPart_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     unfold ConLeche.Driver.loadPart
     simp only [← hpc, h1, ↓reduceIte]
     exact ModelIO.gives_pure _ _
-  simp only [h1, Bool.false_eq_true, ↓reduceIte, pure_bind] at h
+  simp only [h1, Bool.false_eq_true, ↓reduceIte] at h
   obtain ⟨mn, t₁, g1, k1⟩ := AM.bind_ok h
   obtain ⟨e1, hmn⟩ := readName_run g1
   rw [e1] at k1
@@ -357,7 +357,7 @@ theorem privSpot_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     unfold ConLeche.Driver.privSpot
     simp only [← hs.1.2, h1, ↓reduceIte]
     exact ModelIO.gives_pure _ _
-  simp only [h1, Bool.false_eq_true, ↓reduceIte, pure_bind] at h
+  simp only [h1, Bool.false_eq_true, ↓reduceIte] at h
   have hkp : PKRel s.store (ConRon.Arena.Modular.privKey sp₀.part.mod)
       (⟨spC.part.mod, .private⟩ : ConLeche.Driver.PartKey) := ⟨hs.1.1, rfl⟩
   obtain ⟨c₁, s₁, g1, k1⟩ := AM.bind_ok h
@@ -510,7 +510,7 @@ theorem viewOf_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     unfold ConLeche.Driver.viewOf
     simp only [g2]
     exact ModelIO.gives_pure _ _
-  simp only [h1, Bool.false_eq_true, ↓reduceIte, pure_bind] at hrun
+  simp only [h1, Bool.false_eq_true, ↓reduceIte] at hrun
   have hmissC : cC.views[hC]? = none := by
     have hm : c.views[h]? = none := by
       rw [Std.HashMap.contains_eq_isSome_getElem?] at h1

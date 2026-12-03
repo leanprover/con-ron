@@ -380,7 +380,6 @@ theorem tableOf_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     rcases optRel_cases hix with ⟨-, g⟩ | ⟨a, b, g, -, -⟩
     · exact g
     · cases g
-  simp only [pure_bind] at h
   obtain ⟨t, s₁, h3, h4⟩ := AM.bind_ok h
   obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
   obtain ⟨hst, tC, hg, hrel⟩ := readPartNames_run (roots_ok_of_bare hsp) rfl hctx.ctx hk.1 h3
@@ -455,7 +454,6 @@ theorem lookOf_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     rcases optRel_cases hlk with ⟨-, g⟩ | ⟨a, b, g, -, -⟩
     · exact g
     · cases g
-  simp only [pure_bind] at h
   obtain ⟨c₁, s₁, h2, h3⟩ := AM.bind_ok h
   obtain ⟨hst1, cC₁, tC, t, hg, hc1, ht, htr⟩ := tableOf_run hsp hctx he hc hk h2
   rw [ht] at h3

@@ -1266,10 +1266,6 @@ theorem fail_tail1 {β γ δ : Type} {y : AM β} {e : β → Arena.CheckError}
   obtain ⟨_, _, h3, _⟩ := AM.bind_ok h2
   exact AM.fail_ok h3
 
-/-- A `pure` first step of the twin. -/
-theorem pure_seq_ok {α β : Type} {a : α} {f : α → AM β} {s : AState}
-    {r : Except Arena.CheckError (β × AState)} (h : ((pure a : AM α) >>= f) s = r) : f a s = r := h
-
 /-- A failing last branch of the twin: a read, then `fail`. -/
 theorem fail_tail0 {β γ : Type} {y : AM β} {e : β → Arena.CheckError} {s s' : AState} {r : γ}
     (h : (y >>= fun b => (fail (e b) : AM γ)) s = .ok (r, s')) : False := by
@@ -1334,7 +1330,6 @@ theorem checkViews_run {pk : OleanPins} {m : NIdx} {mC : Name} {f : ModFiles}
     rfl
   | true =>
   simp only [hm, ↓reduceIte] at h
-  replace h := pure_seq_ok h
   cases hr : ConLeche.Frontend.Olean.Region.ofParts #[ex, sv, pv] with
   | error e =>
     simp only [hr] at h
@@ -1344,35 +1339,29 @@ theorem checkViews_run {pk : OleanPins} {m : NIdx} {mC : Name} {f : ModFiles}
   rcases ite_ok_cases h with ⟨hloc, h⟩ | ⟨-, h⟩
   rotate_left
   · exact (fail_tail h).elim
-  replace h := pure_seq_ok h
   rcases ite_ok_cases h with ⟨hS, h⟩ | ⟨-, h⟩
   rotate_left
   · exact (fail_tail1 h).elim
-  replace h := pure_seq_ok h
   rcases ite_ok_cases h with ⟨hP, h⟩ | ⟨-, h⟩
   rotate_left
   · exact (fail_tail1 h).elim
-  replace h := pure_seq_ok h
   obtain ⟨b1, s₁, h1, h⟩ := AM.bind_ok h
   cases b1 with
   | false => exact (fail_tail1 h).elim
   | true =>
   simp only [↓reduceIte] at h
-  replace h := pure_seq_ok h
   obtain ⟨hst1, himps⟩ := serverImportsOk_run hctx hpre h1
   obtain ⟨b2, s₂, h2, h⟩ := AM.bind_ok h
   cases b2 with
   | false => exact (fail_tail1 h).elim
   | true =>
   simp only [↓reduceIte] at h
-  replace h := pure_seq_ok h
   obtain ⟨hst2, hcn1⟩ := constNamesOk_run (hctx.step hst1) h2
   obtain ⟨b3, s₃, h3, h⟩ := AM.bind_ok h
   cases b3 with
   | false => exact (fail_tail1 h).elim
   | true =>
   simp only [↓reduceIte] at h
-  replace h := pure_seq_ok h
   have hst12 := hst1.trans hst2
   obtain ⟨hst3, hcn2⟩ := constNamesOk_run (hctx.step hst12) h3
   have hst123 := hst12.trans hst3

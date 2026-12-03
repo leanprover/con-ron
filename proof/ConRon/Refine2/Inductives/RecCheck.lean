@@ -576,7 +576,7 @@ theorem some_aux_rec_abs (rs : alloc.vec.Vec arena.inductives.block_shape.RecSha
       simp only [absRecShape, absU]; scalar_tac
     · rw [ite_eq_right hlt, Result.ok.injEq] at h
       refine Or.inl ⟨?_, h.symm⟩
-      simp only [absRecShape, absU]; scalar_tac
+      dsimp +instances only [absRecShape, absU]; scalar_tac
 
 @[lockstep] theorem block_nested_bit_twin (p : arena.inductives.block_shape.BlockShape)
     (kinds : alloc.vec.Vec (alloc.vec.Vec (alloc.vec.Vec
@@ -1528,8 +1528,16 @@ theorem targetRecPins_split (p : BlockShape) (block : List IConstantInfo) :
       unless ← blockRecNameSetOk p.members own do
         fail (.invalid "target rec: the block's recursor names are not the generated ones \
           (one T.rec per member)")
-      rcPinsAux p block) := rfl
+      rcPinsAux p block) := by
+  -- task #201: the two sides' matches are different matchers, which `rfl`
+  -- cannot unify on a variable discriminant: case on both discriminants
+  unfold targetRecPins rcPinsAux rcPinsTail
+  rcases p.members with _ | ⟨ms, _⟩ <;> rcases blockSplit block with _ | ⟨cvTs, cs, rs⟩ <;> rfl
 
+-- task #201: the new `do` elaborator copies the twin's continuation into each
+-- `unless … do fail …` branch (`fail` is not a `return`), and the walk over
+-- the copies runs out of the default budget (it fits in twice that)
+set_option maxHeartbeats 400000 in
 @[lockstep] theorem target_rec_pins_names_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (p : arena.inductives.block_shape.BlockShape)
     (block : alloc.vec.Vec arena.env.IConstantInfo) (n0 : arena.handle.NIdx) :
@@ -1537,7 +1545,7 @@ theorem targetRecPins_split (p : BlockShape) (block : List IConstantInfo) :
       (arena.inductives.rec_check.target_rec_pins_names pers st p block n0) lst
       (rcPinsTail (absBlockShape p) (absICIL block) (absNIdx n0)) := by
   rw [arena.inductives.rec_check.target_rec_pins_names, rcPinsTail]
-  simp only [absBlockShape_recs]
+  dsimp +instances only [absBlockShape_recs]
   lockstep
 
 @[lockstep] theorem target_rec_pins_aux_ls {pers st lst} (hrel : AStateRel₀ pers st lst)

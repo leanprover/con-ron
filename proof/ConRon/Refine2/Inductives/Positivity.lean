@@ -821,7 +821,7 @@ theorem root_hole_spec (ctx : arena.inductives.positivity.NestCtx) (j : Std.Usiz
         (o.map absNestHole)) := by
   intro o h
   rw [arena.inductives.positivity.nest_hole_at] at h
-  simp only [TwinEq, nestHoleAt, NestCtx.rootHoles, absNestCtx_nP, absNestCtx_names,
+  dsimp +instances only [TwinEq, nestHoleAt, NestCtx.rootHoles, absNestCtx_nP, absNestCtx_names,
     absNestCtx_lvls, absNestCtx_params]
   split at h
   · rename_i hle
@@ -2107,7 +2107,8 @@ theorem nestKey_beq_iff (a b : NestKey) : (a == b) = true ↔ a = b := by
     · rw [ite_eq_left rfl] at h
       have := eidx_vec_beq_refines h
       rw [this, absEIdxLFrom_zero, absEIdxLFrom_zero]
-      simp [beq_eq_decide]
+      rw [Bool.eq_iff_iff]
+      simp only [decide_eq_true_eq, Bool.true_and, beq_iff_eq]
 
 theorem nest_keys_contain_abs (keys : alloc.vec.Vec arena.inductives.positivity.NestKey)
     (k : arena.inductives.positivity.NestKey) :

@@ -796,8 +796,8 @@ theorem forIn_range_ixFold {m : Type → Type} [Monad m] [LawfulMonad m] {α β 
     | succ k ih =>
       intro i b hk
       have hi : i < a.toList.length := by simpa using (by omega : i < a.size)
-      change forIn' (i :: List.range' (i + 1) k 1) b _ = _
-      rw [List.forIn'_cons, List.drop_eq_getElem_cons hi]
+      simp only [List.range'_succ, List.forIn'_cons]
+      rw [List.drop_eq_getElem_cons hi]
       simp only [ixFold, bind_assoc, pure_bind]
       refine congrArg (f i a[i] b >>= ·) (funext fun r => ?_)
       exact ih (i + 1) r (by omega)
