@@ -75,11 +75,13 @@
 #     `--default-toolchain none`, exactly as con-leche's CI does, so the
 #     version comes from `proof/lean-toolchain` (the same con-leche
 #     itself pins) on the first `lake` call and is named nowhere here.
-#   * `vendor/aeneas` is a submodule and must be checked out
-#     (`scripts/setup-aeneas-lean.sh` copies `backends/lean` out of it).
-#     con-leche is a plain `lake` dependency of `proof/` since task #91 (no
-#     longer a vendored subtree needing nothing): `lake update con-leche`
-#     clones it, same as Mathlib and the other git dependencies.
+#   * The Aeneas Lean library is a plain git `lake` dependency of `proof/`
+#     since task #202 (the fork's `con-ron` branch; before, a patched copy
+#     of the `vendor/aeneas` submodule), and con-leche one since task #91:
+#     Lake clones both, same as Mathlib and the other git dependencies, into
+#     the package directory `scripts/link-lake-packages.sh` links
+#     `proof/.lake/packages` to.  `vendor/aeneas` (Aeneas's docs) is still
+#     a submodule and is checked out, but no step reads it.
 #   * Disk.  Mathlib's oleans alone are ~6.6 GB and the proof library's
 #     build ~1.1 GB, which is more than a stock runner has spare -- hence
 #     the "free disk space" step.
@@ -89,9 +91,10 @@
 # plain `actions/cache` skips the save when the job fails, which would make
 # every push to a broken branch pay the cold cost again):
 #
-#   * `_tmp/aeneas-lean-<tag>/.lake/build` (the patched Aeneas library) --
-#     aeneas submodule sha + the patch's hash + `proof/lean-toolchain`.
-#   * `_tmp/aeneas-lean-<tag>/.lake/packages/con-leche` (its clone plus
+#   * `_tmp/lake-packages-<tag>/aeneas` (the Aeneas library's clone plus
+#     its build) -- the pinned rev (`proof/lake-manifest.json`'s `aeneas`
+#     entry) + `proof/lean-toolchain`.
+#   * `_tmp/lake-packages-<tag>/con-leche` (its clone plus
 #     ~20 CPU-minutes of build) -- the pinned rev alone (`provenance.py
 #     pin`, i.e. `proof/lake-manifest.json`'s `con-leche` entry).  Its own
 #     `lean-toolchain`/`lakefile.toml` cannot be hashed before the clone
@@ -108,7 +111,7 @@
 #
 #   NOT cached, deliberately:
 #     * Mathlib's oleans, elsewhere under the same
-#       `_tmp/aeneas-lean-<tag>/.lake/packages` con-leche's cache entry lives in.
+#       `_tmp/lake-packages-<tag>` con-leche's cache entry lives in.
 #       They are 6.6 GB -- more than a repository's entire 10 GB cache quota
 #       -- and `lake exe cache get` already fetches them from Mathlib's own
 #       olean cache in a few minutes.  Only the *Aeneas* library built on top
@@ -139,10 +142,10 @@
 #     `scripts/diff-e2e.sh` (both lanes), and the log paths the upload step
 #     names;
 #   NOT exercised -- the two installer actions, `actions/cache`'s keys,
-#     `scripts/setup-aeneas-lean.sh`'s `lake update` and `lake exe cache
-#     get` (running either against the shared `_tmp/aeneas-lean-<tag>` is
-#     forbidden by CLAUDE.md), and the disk-space step.
-#   Task #91 additionally exercised (against the shared `_tmp/aeneas-lean-<tag>`,
+#     `lake exe cache get` into an empty package directory (running it
+#     against the shared `_tmp/lake-packages-<tag>` is forbidden by
+#     CLAUDE.md), and the disk-space step.
+#   Task #91 additionally exercised (against the shared package directory,
 #     which is what an ordinary worktree does): editing
 #     `proof/lakefile.toml`'s con-leche `require` to a git dependency and
 #     `lake update con-leche` in `proof/`, `provenance.py pin`/`dir`, and a
@@ -274,30 +277,27 @@ jobs:
           lake --version
 
       # The cache keys that are not a plain `hashFiles`: the pinned Aeneas
-      # commit (a gitlink, which `hashFiles` cannot see) and the pinned
-      # con-leche commit (`provenance.py pin` reads `proof/lake-
-      # manifest.json`'s `con-leche` entry -- task #91, no longer a
-      # vendored subtree's pin file).
+      # and con-leche commits, `proof/lake-manifest.json`'s `aeneas` and
+      # `con-leche` entries (tasks #202, #91; `provenance.py pin` reads the
+      # latter).
       - name: Compute cache keys
         id: keys
         run: |
           set -euo pipefail
-          echo "aeneas=$(git -C vendor/aeneas rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "aeneas=$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("proof/lake-manifest.json"))["packages"] if p["name"] == "aeneas"))')" >> "$GITHUB_OUTPUT"
           echo "conleche=$(python3 scripts/provenance.py pin)" >> "$GITHUB_OUTPUT"
-          # the Aeneas library's directory, named by the toolchain (task #110)
-          echo "aeneasdir=$(realpath -ms --relative-to=. "$(scripts/setup-aeneas-lean.sh --print-dest)")" >> "$GITHUB_OUTPUT"
+          # the shared package directory, named by the toolchain (task #110)
+          echo "pkgdir=$(realpath -ms --relative-to=. "$(scripts/link-lake-packages.sh --print-dest)")" >> "$GITHUB_OUTPUT"
 
       # ---- caches -------------------------------------------------------
-      # `**/aeneas.patch` rather than a fixed path:
-      # `scripts/setup-aeneas-lean.sh` is the one place that names it (task
-      # #110 renamed it from `aeneas-433.patch`, the toolchain being in
-      # `proof/lean-toolchain`, which the key hashes too).
-      - name: Restore the patched Aeneas library build
+      # The Aeneas lake package: its git clone plus its own `.lake/build`
+      # (under `backends/lean`, the dependency's `subDir`).
+      - name: Restore the Aeneas lake package
         id: cache-aeneas
         uses: actions/cache/restore@v6
         with:
-          path: ${{ steps.keys.outputs.aeneasdir }}/.lake/build
-          key: aeneas-lean-${{ runner.os }}-${{ steps.keys.outputs.aeneas }}-${{ hashFiles('**/aeneas.patch') }}-${{ hashFiles('proof/lean-toolchain') }}
+          path: ${{ steps.keys.outputs.pkgdir }}/aeneas
+          key: aeneas-lake-${{ runner.os }}-${{ steps.keys.outputs.aeneas }}-${{ hashFiles('proof/lean-toolchain') }}
 
       # con-leche's lake package: its git clone plus its own `.lake/build`,
       # under the same shared packages directory the Aeneas cache above
@@ -308,15 +308,15 @@ jobs:
         id: cache-conleche
         uses: actions/cache/restore@v6
         with:
-          path: ${{ steps.keys.outputs.aeneasdir }}/.lake/packages/con-leche
+          path: ${{ steps.keys.outputs.pkgdir }}/con-leche
           key: con-leche-lake-${{ runner.os }}-${{ steps.keys.outputs.conleche }}
 
       # ORDER MATTERS HERE: this key is computed before
-      # `setup-aeneas-lean.sh` links `proof/.lake/packages` at the shared
+      # `link-lake-packages.sh` links `proof/.lake/packages` at the shared
       # Mathlib checkout, so `proof/**/*.lean` sees the project's own Lean
       # files and not Mathlib's.  The save step at the bottom reuses this
       # step's `cache-primary-key` rather than hashing again, for the same
-      # reason.  Do not move either past the Aeneas step.
+      # reason.  Do not move either past the link step.
       - name: Restore the proof library build
         id: cache-proof
         uses: actions/cache/restore@v6
@@ -336,19 +336,15 @@ jobs:
           key: cargo-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: cargo-registry-${{ runner.os }}-
 
-      # ---- the Aeneas Lean library --------------------------------------
-      # The script copies `vendor/aeneas/backends/lean` to
-      # `_tmp/aeneas-lean-<toolchain tag>`, applies the patch (failing loudly
-      # if the submodule moved under it), sets the toolchain and the Mathlib
-      # tag, carries any existing `.lake/` over -- which is how the restored
-      # cache above survives the copy -- runs `lake update` to resolve
-      # Mathlib, and links
-      # `proof/.lake/packages` at the result so the proof project shares
-      # this one package set instead of cloning Mathlib twice.
-      #
-      # `lake exe cache get` is Mathlib's own olean cache and is what keeps
-      # this step in the minutes.  It is NOT in the script, because on the
-      # development machine `~/.cache/mathlib` persists (DESIGN.md task #2).
+      # ---- the Lake dependencies ----------------------------------------
+      # `link-lake-packages.sh` links `proof/.lake/packages` at the shared
+      # package directory the caches above restored into.  `lake exe cache
+      # get` -- Mathlib's own olean cache, what keeps this step in the
+      # minutes -- makes Lake clone every package `proof/lake-manifest.json`
+      # pins that is not there yet (Mathlib and its dependencies; Aeneas and
+      # con-leche on a cache miss), then `lake build Aeneas` builds the
+      # Aeneas library (a no-op on a cache hit).  con-leche's own build is
+      # left to the gates, as before.
       #
       # ONE DIFFERENCE FROM A LOCAL BUILD, and it is upstream's choice:
       # Aeneas's lakefile sets `precompileModules := notCI` on `AeneasMeta`
@@ -358,24 +354,24 @@ jobs:
       # compiled at home.  If the proof build turns out to be much slower
       # than the ~5 min it takes locally, `env: CI: ''` on this step is the
       # knob; it is left at upstream's default until there is a measurement.
-      - name: Build the patched Aeneas Lean library (+ Mathlib oleans)
+      - name: Fetch the Lake dependencies, build the Aeneas library (+ Mathlib oleans)
         shell: nix develop --command bash -euo pipefail {0}
         run: |
-          scripts/setup-aeneas-lean.sh
-          cd "${{ steps.keys.outputs.aeneasdir }}"
+          scripts/link-lake-packages.sh
+          cd proof
           lake exe cache get
-          lake build
+          lake build Aeneas
 
-      - name: Save the patched Aeneas library build
+      - name: Save the Aeneas lake package
         if: always() && steps.cache-aeneas.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: ${{ steps.keys.outputs.aeneasdir }}/.lake/build
+          path: ${{ steps.keys.outputs.pkgdir }}/aeneas
           key: ${{ steps.cache-aeneas.outputs.cache-primary-key }}
 
       # con-leche is a plain lake dependency of proof/ since task #91: `lake
       # update` clones it (into the shared packages directory
-      # `setup-aeneas-lean.sh` just linked `proof/.lake/packages` to,
+      # `link-lake-packages.sh` just linked `proof/.lake/packages` to,
       # restored above on a cache hit) and pins it in
       # `proof/lake-manifest.json`, which is already committed at the
       # right rev -- so this is a no-op on a cache hit, and the fetch +
@@ -431,7 +427,7 @@ jobs:
         if: always() && steps.cache-conleche.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: ${{ steps.keys.outputs.aeneasdir }}/.lake/packages/con-leche
+          path: ${{ steps.keys.outputs.pkgdir }}/con-leche
           key: ${{ steps.cache-conleche.outputs.cache-primary-key }}
 
       - name: Save the proof library build

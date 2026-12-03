@@ -772,15 +772,19 @@ proof/                   Lake project: requires con-leche + aeneas (task #4)
                          from proof/lake-manifest.json — `provenance.py dir`
                          prints its package directory.  A vendored git
                          subtree for tasks #74-#90, a submodule before that.
-vendor/aeneas            submodule, pinned (557eff83 since task #112) — same rev as flake.nix
-_tmp/aeneas-lean/        gitignored: vendor/aeneas/backends/lean + the v4.33
-                         patch, built; produced by setup-aeneas-lean.sh, and
-                         `require`d by path from proof/
-patches/                 aeneas-433.patch: the Aeneas Lean library on
-                         Lean v4.33 (task #2), applied by
-                         setup-aeneas-lean.sh
+vendor/aeneas            submodule (Aeneas's docs), pinned — same rev as flake.nix
+(no patches/)            the Aeneas Lean library is a git lake dependency of
+                         proof/ since task #202: the fork nomeata/aeneas,
+                         branch con-ron (flake.nix's Aeneas rev + toolchain
+                         move + two Lean-only fixes), subDir backends/lean.
+                         A patched copy of vendor/aeneas/backends/lean,
+                         `require`d by path, before that (tasks #2, #110)
+_tmp/lake-packages-<tag>/ gitignored: every lake package of proof/ (Aeneas,
+                         con-leche, Mathlib and its deps), ONE set shared by
+                         every worktree: proof/.lake/packages links to it
+                         (scripts/link-lake-packages.sh)
 scripts/                 gates.sh (run it before every commit), extract.sh,
-                         setup-aeneas-lean.sh, lint-rust-style.sh,
+                         link-lake-packages.sh, lint-rust-style.sh,
                          provenance.py, overview-links.sh (the link gate,
                          §7), gen-pins.sh (the embedded pin text) and
                          diff-e2e.sh (the whole binary on every fixture,
@@ -1798,21 +1802,22 @@ It makes everything a sync needs and changes nothing anyone else reads:
 
 * a reflink copy of the shared packages directory, `_tmp/bump-<short>/packages`
   (the con-leche checkout is shared by every worktree, task #91; the Aeneas
-  library is a path dependency a sync does not change, so `AENEAS_LEAN_DEST`
-  is not needed);
+  library, a git dependency since task #202, is copied along unchanged);
   **unless the sync moves the toolchain** (task #110: con-leche's
   `lean-toolchain` at `<rev>` is not `proof/`'s).  Then the old package set
-  is useless, and the bump gets the new toolchain's own Aeneas directory
-  instead: `proof/lean-toolchain` is set in the worktree (committed with the
-  start commit), `proof/lakefile.toml`'s `aeneas` path is pointed at
-  `_tmp/aeneas-lean-<tag>` (it moves with the pin commit),
-  `setup-aeneas-lean.sh` builds that directory beside the old one with
-  Mathlib's cache fetched, and its `.lake/packages` — which no other tree
-  reads yet — is the bump's package set; `lake update` re-resolves all of
-  it.  Porting `patches/aeneas.patch` (`setup-aeneas-lean.sh --force`, then
-  `lake build` in that directory, until green) is the first hand work;
-  `land` repoints the main tree's `proof/.lake/packages`, and the old
-  toolchain's directory stays for the worktrees still on it;
+  is useless, and the bump gets the new toolchain's own, empty
+  `_tmp/lake-packages-<tag>` instead (`link-lake-packages.sh`), which no
+  other tree reads yet.  The Aeneas library moves FIRST, by hand: a commit
+  on the fork's `con-ron` branch (`nomeata/aeneas`) that moves its
+  `lean-toolchain`, Mathlib tag and `lake-manifest.json` to the new tag
+  and fixes what the new Lean breaks, pushed, and passed as `start
+  --aeneas-rev <commit>` (`start` refuses a move without it).
+  `proof/lean-toolchain` is set in the worktree (committed with the start
+  commit), `proof/lakefile.toml`'s `aeneas` `rev` is set to that commit
+  (it moves with the pin commit), and `lake update` re-resolves all of it
+  (Mathlib's post-update hook fetches its oleans).  `land` repoints the
+  main tree's `proof/.lake/packages`, and the old toolchain's directory
+  stays for the worktrees still on it;
 * the worktree `_tmp/wt-bump-<short>` on branch `bump-<short>`, `_tmp`
   linked to the shared one, `proof/.lake/packages` to the private copy, and
   no `proof/.lake/build` (the shared Lake cache restores it);
@@ -2020,9 +2025,11 @@ downloaded rather than built.  Lean is not in the flake: `elan` is installed
 with `--default-toolchain none` (con-leche's CI idiom), so the version comes
 from `lean-toolchain` and is named nowhere in the workflow — the version
 report therefore runs in `proof/`, since elan needs a `lean-toolchain` above
-the cwd.  `vendor/aeneas` needs `submodules: true`; con-leche needs nothing
-checked out (task #91: it is a plain `lake` dependency, cloned by `lake
-update`/`lake build` in `proof/` like Mathlib and the rest).  Mathlib's oleans (~6.6 GB) plus the
+the cwd.  Neither the Aeneas Lean library (task #202) nor con-leche (task
+#91) needs anything checked out: both are plain git `lake` dependencies,
+cloned by `lake exe cache get`/`lake build` in `proof/` like Mathlib and the
+rest, into `_tmp/lake-packages-<tag>` (`scripts/link-lake-packages.sh`);
+`vendor/aeneas` (docs only) is still checked out with `submodules: true`.  Mathlib's oleans (~6.6 GB) plus the
 proof build (~1.1 GB) exceed a stock runner's free space, hence a
 disk-clearing step.  `LAKE_JOBS`/`LEAN_NUM_THREADS` are 4 (4 cores, 16 GB).
 
@@ -2033,20 +2040,19 @@ the last steps of the job, after the differentials:
 
 | path | key |
 |---|---|
-| `_tmp/aeneas-lean/.lake/build` | aeneas submodule sha + `hashFiles('**/aeneas-433.patch')` + `proof/lean-toolchain` |
-| the con-leche lake package (`proof/.lake/packages/con-leche`) | the pinned rev alone (`provenance.py pin`, i.e. `proof/lake-manifest.json`'s `con-leche` entry) — its own `lean-toolchain`/`lakefile.toml` cannot be hashed before it is cloned, but the rev already fixes them |
+| the Aeneas lake package (`_tmp/lake-packages-<tag>/aeneas`, its clone and build) | the pinned rev (`proof/lake-manifest.json`'s `aeneas` entry, task #202) + `proof/lean-toolchain` |
+| the con-leche lake package (`_tmp/lake-packages-<tag>/con-leche`) | the pinned rev alone (`provenance.py pin`, i.e. `proof/lake-manifest.json`'s `con-leche` entry) — its own `lean-toolchain`/`lakefile.toml` cannot be hashed before it is cloned, but the rev already fixes them |
 | `proof/.lake/build` | the two above + `hashFiles('proof/**/*.lean', 'proof/lakefile.toml', 'proof/lean-toolchain')`, with restore-keys falling back to an older build of the same environment |
 | `~/.cargo/registry`, `~/.cargo/git` | `Cargo.lock` |
 
-The patch is keyed by `**/aeneas-433.patch` rather than by its path, so
-task #76's move of it does not need a workflow edit.  All four are *build*
+All four are *build*
 caches whose consumer re-verifies them (Lake and cargo compare trace
 hashes), so a stale entry costs time, never a wrong answer.
 
 **Not cached, deliberately.**  Mathlib's oleans: 6.6 GB is more than a
 repository's whole 10 GB cache quota, and `lake exe cache get` (which the
-workflow runs, since `setup-aeneas-lean.sh` does not — on this machine
-`~/.cache/mathlib` persists) already fetches them in minutes; only the
+workflow runs in `proof/`; on this machine `~/.cache/mathlib` persists)
+already fetches them in minutes; only the
 Aeneas library built on top of them is cached.  `target/`: measured cold in
 a fresh worktree, `cargo build` is 3 s and `cargo test` 6 s (the crate's
 only real dependency is `mimalloc`), and the 3.5 GB under `target/<triple>/`
@@ -75737,3 +75743,70 @@ and every `#guard_msgs` census is as it was.
 * Docs: CLAUDE.md's `lake env lean` bullet (now: no options, and the `dsimp +instances`
   idiom), `proof/lakefile.toml`'s comment, `Lines.lean`'s section note.  The task log's
   earlier mentions of the options are history and stay.
+
+### Task #202 — the Aeneas Lean library by git: con-ron is an ordinary Lake package (2026-12-03, Opus)
+
+Maintainer's request: `proof/lakefile.toml` required Aeneas by `path =
+"../_tmp/aeneas-lean-v4.36.0"`, a build artifact of `scripts/setup-aeneas-lean.sh` (a copy of
+`vendor/aeneas/backends/lean` with `patches/aeneas.patch` applied, the toolchain and Mathlib
+tag rewritten, `lake update`d).  A downstream project (con-agua) cannot `require` a package
+whose dependency lives at a path outside its own git tree.  Now:
+
+```toml
+[[require]]
+name = "aeneas"
+git = "https://github.com/nomeata/aeneas"
+rev = "88a006c64638c37592ab11dd8315c222804a4542"
+subDir = "backends/lean"
+```
+
+The fork's `con-ron` branch is exactly the old copy: Aeneas 1dc8ad31 (still the
+`vendor/aeneas` submodule and the flake's translator; the three commits touch only
+`backends/lean`) + toolchain/Mathlib v4.36.0 with Aeneas main's `lake-manifest.json` + the
+patch's two hunks as commits (relative file names in extracted spans, upstream as
+AeneasVerif/aeneas#1617; `toStr`'s `decide +native` default, unused since task #199).  The
+sources differ from the old copy only in the wording of one comment in
+`Aeneas/Extract/Extract.lean` and a trailing newline in `lean-toolchain`.
+
+* **`lake update aeneas`** changed only the `aeneas` entry of `proof/lake-manifest.json`
+  (path → git); con-leche, Mathlib and Mathlib's dependencies kept their revs.  11 s.
+* **Sharing.**  Every Lake package of `proof/`, Aeneas now among them, lives in ONE
+  directory, `_tmp/lake-packages-<tag>` (<tag> from `proof/lean-toolchain`), and every
+  worktree's `proof/.lake/packages` is a symlink to it.  `scripts/link-lake-packages.sh`
+  (52 lines; replaces the 150-line `setup-aeneas-lean.sh`) makes the directory and the link,
+  repointing a link to another toolchain's set or to the old `_tmp/aeneas-lean-*/.lake/packages`
+  and leaving any other link or a real directory alone; Lake fills the directory (`lake exe
+  cache get` or `lake build` clone what the manifest pins).  `--print-dest` names it.
+  `patches/aeneas.patch` and `scripts/setup-aeneas-lean.sh` are deleted; `vendor/aeneas`
+  stays for its docs (CLAUDE.md, AENEAS_FINDINGS, the crates' doc comments cite it).
+* **Migration on this machine**: `_tmp/lake-packages-v4.36.0` was seeded as a reflink copy
+  of `_tmp/aeneas-lean-v4.36.0/.lake/packages` (4 s), plus the old library's `.lake/build`
+  reflinked into `aeneas/backends/lean/.lake/build`.  Lake then rebuilt one module
+  (`Aeneas.Extract.Extract`, the comment) and nothing else of Aeneas or Mathlib; the proof
+  build restored all 5955 jobs from `_tmp/lake-cache` (1 s: the olean bytes did not move).
+  The main tree switches by running `scripts/link-lake-packages.sh` after the merge (it
+  repoints the old link); `_tmp/aeneas-lean-v4.36.0` can then be deleted once no worktree
+  links to it.
+* **The sync** (`bump-con-leche.sh`, DESIGN §7): the private package copy carries Aeneas
+  along.  A toolchain move now needs the Aeneas fork moved first: `start --aeneas-rev
+  <commit>` (refused without it on a move) sets `aeneas`'s `rev`, the worktree links to the new
+  toolchain's empty `_tmp/lake-packages-<tag>`, and the full `lake update` resolves it
+  (Mathlib's post-update hook fetches its oleans); `land` runs `link-lake-packages.sh` in
+  the main tree.  Not exercised (no toolchain move pending).
+* **CI**: the Aeneas cache entry is now the whole lake package (`<pkgdir>/aeneas`, keyed by
+  the manifest's `aeneas` rev + `proof/lean-toolchain`), con-leche's moved to
+  `<pkgdir>/con-leche`; the setup step is `link-lake-packages.sh`, then `lake exe cache get`
+  and `lake build Aeneas` in `proof/`.  Not run (no runner here).
+* **Other edits**: `corpus.sh` exports Mathlib through `proof/`'s workspace
+  (`MATHLIB_ROOT` defaults to `proof/`); `sync-shared-con-leche.sh`'s comment; CLAUDE.md's
+  shared-state bullets; OVERVIEW §2's build commands and §10's "Upstream patches";
+  AENEAS_FINDINGS §1's table row; §3.5's layout and §7's sync and CI text.  The task log's
+  mentions of the old layout are history and stay.
+* **The point of the exercise, checked**: a scratch Lake package (toolchain v4.36.0) with
+  `[[require]] name = "con-ron" git = "<this repository>" rev = <the branch commit>
+  subDir = "proof"` and `import ConRon.Arena` + `import ConRon.Bridge`, with an EMPTY package
+  directory and no Nix shell: `lake update` resolved con-ron, Aeneas, con-leche, Mathlib and
+  Mathlib's deps at exactly `proof/lake-manifest.json`'s revs, cloning all of them and
+  unpacking Mathlib's oleans from `~/.cache/mathlib`, in 51 s; `lake build` (1740 jobs, 811
+  modules built: con-leche's closure and the Arena/Bridge tiers; Aeneas is not in their
+  closure) took 2 min 29 s wall at `LEAN_NUM_THREADS=8`.  Green.

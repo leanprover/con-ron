@@ -16,15 +16,19 @@ name = "con-leche"
 git = "https://github.com/leanprover/con-leche"
 rev = "f619b39396be03e2a51ee96aa9ff20f9df6f3b78"
 
-# The Aeneas Lean library, patched onto this project's toolchain by
-# `scripts/setup-aeneas-lean.sh` (DESIGN.md, tasks #2 and #110).  The path is
-# outside the git tree on purpose: the copy is a build artifact, so it lives in
-# `_tmp/`, in a directory named by `lean-toolchain`'s version (the script
-# checks that this line names it), so that a toolchain move builds beside the
-# old one.
+# The Aeneas Lean library (task #202): the maintainer's fork's `con-ron`
+# branch, which is Aeneas 1dc8ad31 (the `vendor/aeneas` submodule and the
+# flake's translator) plus three commits: the toolchain and Mathlib moved to
+# `lean-toolchain`'s version, relative file names in extracted spans
+# (AeneasVerif/aeneas#1617), and `toStr`'s default proof `decide +native`.
+# A plain git dependency, so con-ron is an ordinary Lake package that other
+# projects can `require`.  A toolchain move moves this `rev` too (a new
+# commit on the fork's branch; DESIGN.md §7).
 [[require]]
 name = "aeneas"
-path = "../_tmp/aeneas-lean-v4.36.0"
+git = "https://github.com/nomeata/aeneas"
+rev = "88a006c64638c37592ab11dd8315c222804a4542"
+subDir = "backends/lean"
 
 # No `[leanOptions]`: the proofs elaborate under Lean's defaults, as
 # con-leche does (task #201 removed `backward.isDefEq.respectTransparency =

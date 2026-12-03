@@ -28,7 +28,7 @@ Rust.
 | Charon | `aeneasverif/charon` **454586e9b770231e66d2062993e632dfc06463e2** (c8f15d7d until task #162), via Aeneas's own flake input |
 | Rust toolchain | the nightly Charon pins, **nightly-2026-09-17** (nightly-2026-08-18 until task #112) |
 | Lean (our proof project *and* con-leche) | **leanprover/lean4:v4.36.0** + Mathlib `v4.36.0` (v4.35.0 until task #161) |
-| Lean the Aeneas library wants | v4.31.0 — reconciled by our `patches/aeneas.patch` (§3.1; `aeneas-433.patch` until task #110) |
+| Lean the Aeneas library wants | v4.31.0 — reconciled by the fork `nomeata/aeneas`, branch `con-ron`, a git dependency of `proof/` (task #202; `patches/aeneas.patch` until then, `aeneas-433.patch` until task #110; §3.1) |
 | CLI | `charon cargo --preset=aeneas --dest-file <abs>.llbc`; `aeneas -backend lean -split-files -loops-to-rec -use-lean-modules false -dest … -subdir ConRon/Generated -namespace ConRon.Generated -no-progress-bar` |
 
 The Rust subset we hold ourselves to (`DESIGN.md` §3.4, enforced by a lint script): no

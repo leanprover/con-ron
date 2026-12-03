@@ -281,8 +281,9 @@ Lean comes from `elan`, at con-leche's version (`proof/lean-toolchain`).
 ```
 nix develop                        # cargo, charon, aeneas on PATH (or: direnv allow)
 cargo build --release              # target/release/con-ron
-scripts/setup-aeneas-lean.sh       # the patched Aeneas Lean library + Mathlib, once
-cd proof && lake build             # fetches con-leche, builds the model, both theorems and the main theorems
+scripts/link-lake-packages.sh      # proof/.lake/packages -> the shared _tmp/lake-packages-<tag>, once
+cd proof && lake exe cache get     # fetches Aeneas, con-leche, Mathlib and Mathlib's oleans
+lake build                         # builds the Aeneas library, the model, both theorems and the main theorems
 ```
 
 The theorems live in three library targets, `ConRonBridge` (Theorem 1),
@@ -1545,12 +1546,14 @@ Rust prelude text and the twin's prelude bytes are con-leche's
 include `ConRonBridge`, `ConRonRefine2` and `ConRonMainTheorem`, failing on any
 warning from `proof/`'s own sources.
 
-**Upstream patches.**  One, of two hunks:
-[`patches/aeneas.patch`](https://github.com/leanprover/con-ron/tree/master/patches/aeneas.patch)
-keeps absolute source paths out of the extracted `.olean`s (so one Lake cache
-serves every checkout) and lets `toStr` accept the 600 KB pin-text literal
-(the kernel cannot encode it).  `scripts/setup-aeneas-lean.sh` applies it.  Charon and con-leche
-are used unpatched.
+**Upstream patches.**  The Aeneas Lean library is a git dependency on a fork,
+[`nomeata/aeneas`, branch `con-ron`](https://github.com/nomeata/aeneas/tree/con-ron):
+the Aeneas commit the flake pins plus three commits that move its toolchain
+and Mathlib to con-leche's, keep absolute source paths out of the extracted
+`.olean`s (so one Lake cache serves every checkout; upstream as
+AeneasVerif/aeneas#1617), and give `toStr` a `decide +native` default proof
+(no longer used).  The Aeneas translator, Charon and con-leche are used
+unpatched.
 
 ## 11. Module map
 
@@ -1581,5 +1584,5 @@ snake case.  Twin files mirror the Rust modules.
 | `MainTheorem.lean` | `ConRonMainTheorem` (default) | the ten main theorems (§3) |
 | `MainTheorem/` | `ConRonMainTheorem` (default) | their proofs: the driver walks, the staged lemmas (`Stages.lean`), the conclusions in con-leche's words |
 
-`vendor/aeneas/` is Aeneas as a submodule, for its Lean library and
-documentation; `scripts/` holds the gates and tools of §10.
+`vendor/aeneas/` is Aeneas as a submodule, for its documentation (the Lean
+library is a git dependency of `proof/`, §10); `scripts/` holds the gates and tools of §10.
