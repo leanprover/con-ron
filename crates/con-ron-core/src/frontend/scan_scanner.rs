@@ -207,7 +207,6 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:284-519 keyAt
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_scanner::key_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:197-199 lit1
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:201-203 lit2
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:205-208 lit3
@@ -1697,7 +1696,6 @@ pub fn slot_nat(b: &[u8], ks: usize, v: usize) -> ScanRes<u64> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:988-1036 scanStrNameLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_str_name_loop_refines, then delete this line
 pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1768,7 +1766,6 @@ pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1044-1091 scanNumNameLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_num_name_loop_refines, then delete this line
 pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1836,7 +1833,6 @@ pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1099-1146 scanAppExprLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_app_expr_loop_refines, then delete this line
 pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2023,7 +2019,6 @@ pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1302-1377 scanLetExprLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_let_expr_loop_refines, then delete this line
 pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2136,7 +2131,6 @@ pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1385-1433 scanConstExprLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_const_expr_loop_refines, then delete this line
 pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2207,7 +2201,6 @@ pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1441-1497 scanProjExprLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_proj_expr_loop_refines, then delete this line
 pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2289,7 +2282,6 @@ pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1505-1561 scanRuleLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_rule_loop_refines, then delete this line
 pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2436,7 +2428,6 @@ pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1603-1736 scanIndRecLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_rec_loop_refines, then delete this line
 pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2716,7 +2707,6 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1778-1957 scanIndTypeLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3022,7 +3012,6 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1959-1964 scanIndType
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_scanner::scan_ind_type_refines, then delete this line
 /// One member of an inductive record's `types`.
 pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     if byte_at(b, i) == 123 {
@@ -3087,7 +3076,6 @@ pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2000-2105 scanIndCtorLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_ctor_loop_refines, then delete this line
 pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3314,7 +3302,6 @@ pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2149-2216 scanAxiomDeclLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_axiom_decl_loop_refines, then delete this line
 pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3426,7 +3413,6 @@ pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2224-2319 scanDefDeclLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_def_decl_loop_refines, then delete this line
 pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3587,7 +3573,6 @@ pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2329-2404 scanThmDeclLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_thm_decl_loop_refines, then delete this line
 pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3711,7 +3696,6 @@ pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2412-2497 scanOpaqueDeclLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_opaque_decl_loop_refines, then delete this line
 pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3853,7 +3837,6 @@ pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2505-2572 scanQuotDeclLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_quot_decl_loop_refines, then delete this line
 pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3965,7 +3948,6 @@ pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2580-2657 scanIndDeclLoop
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_decl_loop_refines, then delete this line
 pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;

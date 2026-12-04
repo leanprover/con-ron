@@ -165,7 +165,6 @@ def declConstants : IDeclaration → AM (List IConstantInfo)
     | .error _ => pure []
 
 /-- con-leche: ConLeche/Kernel/Install.lean:93-99 declTables
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove Install.declTables_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:57-63 declTablesC
 **The projection tables a declaration installs**: those of the members that
 may have projections (`BlockShape.projMembers`) of an inductive block

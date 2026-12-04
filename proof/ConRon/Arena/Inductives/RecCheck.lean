@@ -6,9 +6,9 @@
 abstraction (`targetAbs`), the per-component class match (`targetClassMatch`)
 and the table entries it selects (`targetMajorNfs`), a class resolved from a
 major (`targetMajorOf`) and typed (`targetMajorPins`), the recursor records'
-pins (`targetRecPins`), node agreement (`targetK53`), and the generated
-family's records (`generatedRules`, `recKExpected`, `blockRecInfosTF`) with the
-container bit (`blockNestedBit`).  The Rust twin is `arena::inductives::rec_check`.
+pins (`targetRecPins`), node agreement (`targetK53`), the generated family's K
+flag and comparison list (`recKExpected`, `ruleOutAll`) and the container bit
+(`blockNestedBit`).  The Rust twin is `arena::inductives::rec_check`.
 
 **The deviations** (the Rust's, item for item):
 
@@ -30,12 +30,9 @@ container bit (`blockNestedBit`).  The Rust twin is `arena::inductives::rec_chec
   as the Rust builds it, so the lookup is an `AM` function.
 * **`tgtRs` is not ported**: nothing the executed checker runs reads the
   old recursor-list format.
-* **`generatedRules`' fire is computed once per recursor**: con-leche's
-  `rules.map fun rl => { rl with fire := auxRuleFire … }` recomputes the same
-  pure reading per rule.
 * **Terms read from the store take the state**: `targetHoles`,
-  `targetCtorAt`, `targetPiDomsWith`, `eraseFVarTys`, `targetCanonParams`,
-  `auxRuleFire`, `generatedRules` and `blockRecInfosTF` are `AM` functions.
+  `targetCtorAt`, `targetPiDomsWith`, `eraseFVarTys`, `targetCanonParams`
+  and `auxRuleFire` are `AM` functions.
 -/
 module
 
@@ -244,7 +241,6 @@ def targetMajorNfs (mode : CheckMode) (fe : IFEnv) (p : BlockShape)
     else pure rest
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:210-214 targetCtorsOf
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove RecCheck.targetCtorsOf_bridge, then delete this line
 The constructors of a stored inductive `I` and its parameter count
 (`nestContainer`'s reading, which reads nothing of its context but the
 lookup). -/
@@ -501,20 +497,6 @@ def auxRuleFire (M : TargetMajor) (rP : Nat) : AM IRecRuleFire := do
   let pins ← abstractPrefixList rP M.ds
   pure (.nested lvls pins)
 
-/-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
-con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove RecCheck.generatedRules_bridge, then delete this line
-**One generated recursor's rules, at its major**: `sumRules` at the major's
-constructors; at an OUTSIDE major every rule fires `auxRuleFire` (computed
-once).  Reads no environment.  The Rust's `refire` is the `map`. -/
-def generatedRules (rP : Nat) (M : TargetMajor) (rhss : List EIdx) : AM (List IRecRule) := do
-  let rules := sumRules M.ctors rhss
-  match M.member with
-  | some _ => pure rules
-  | none => do
-    let f ← auxRuleFire M rP
-    pure (rules.map fun rl => { rl with fire := f })
-
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:462-466 BlockShape.ruleOut
 The cited `noRules` arm: **the generated recursors without rules or
 constructors to compare** (the caller reads `noRules`, so the other arm's
@@ -537,22 +519,6 @@ def recKExpected (p : BlockShape) (M : TargetMajor) : Bool :=
 major is not a member. -/
 def blockNestedBit (p : BlockShape) (kinds : List (List (List NestFieldKind))) : Bool :=
   if nestKindsFlat kinds then p.recs.any (fun rc => !(rc.tgt < p.k)) else true
-
-/-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:498-508 blockRecInfosTF
-con-leche: ConLeche/Cached/IndTail.lean:48-56 blockRecInfosTC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove RecCheck.blockRecInfosTF_bridge, then delete this line
-**The checked family's records, at their majors**, in push order: each recursor
-at its record's major index and rule prefix, its K flag `recKExpected` and its
-rules at ITS major (`generatedRules`).  Every record is built before the first
-push. -/
-def blockRecInfosTF (p : BlockShape) :
-    Nat → List (IConstantVal × TargetMajor × List EIdx) → AM (List IConstantInfo)
-  | _, [] => pure []
-  | m, (cv, M, rhss) :: rest => do
-    let rules ← generatedRules (p.rulePrefixAt m) M rhss
-    let infos ← blockRecInfosTF p (m + 1) rest
-    pure (.recInfo cv (p.majorIdxAt m) (p.rulePrefixAt m) (recKExpected p M) rules :: infos)
-
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:510-519 ruleBinds —
 **a rule binds its arguments**: the right-hand side has at least `rP +

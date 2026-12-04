@@ -65,46 +65,18 @@ def piTele : Nat → EIdx → AM (Nat × EIdx)
         pure (r.1 + 1, r.2)
     else pure (0, h)
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:32-43 motiveLevel?
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.motiveLevel?_bridge, then delete this line
-The sort level of a recursor's motive: the motive application `body` (under
-the rule prefix `pre`, the `nIdx` indices and the major) has a prefix variable
-as its head, and that binder's domain ends in `Sort u`. -/
-def motiveLevel? (pre : List EIdx) (nIdx : Nat) (body : EIdx) : AM (Option LIdx) := do
-  let hd ← getAppFn coreWalkFuel body
-  if hd.tag == ETag.bvar then
-    match ← viewBVar hd with
-    | none => failDanglingE
-    | some k =>
-      if nIdx + 1 ≤ k then
-        if k < nIdx + 1 + pre.length then do
-          let d ← exprGetD pre (pre.length - 1 - (k - (nIdx + 1)))
-          let r ← piResult coreWalkFuel d
-          if r.tag == ETag.sort then
-            match ← viewSort r with
-            | none => failDanglingE
-            | some u => pure (some u)
-          else pure none
-        else pure none
-      else pure none
-  else pure none
-
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:31-37 iotaFrame
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaFrame_bridge, then delete this line
 **A recursor's frame**: its rule prefix (the first `rP` binders of its type),
-the domains of the `mI - rP` index binders and the major's, the body after
-them, and the sort level of the motive the body applies. -/
+the domains of the `mI - rP` index binders and the major's, and the body after
+them (the motive applied to the indices and the major). -/
 def iotaFrame (cv : IConstantVal) (mI rP : Nat) :
-    AM (Option (List EIdx × List EIdx × EIdx × LIdx)) := do
+    AM (Option (List EIdx × List EIdx × EIdx)) := do
   match ← stripPis rP cv.type with
   | none => pure none
   | some (pre, rest) =>
     match ← stripPis (← addWord (mI - rP) 1) rest with
     | none => pure none
-    | some (doms, body) =>
-      match ← motiveLevel? pre (mI - rP) body with
-      | none => pure none
-      | some u => pure (some (pre, doms, body, u))
+    | some (doms, body) => pure (some (pre, doms, body))
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:77-83 minorsOf
 Is the prefix binder at position `q` a minor premise of the motive at prefix
@@ -131,9 +103,7 @@ def minorsFrom (pre : List EIdx) (mot : Nat) (q : Nat) : AM (List Nat) := do
 termination_by pre.length - q
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.IotaRec_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.IotaRec_bridge, then delete this line
 **What every rule of a recursor reads off its type**: the rule prefix, the
 minor premises of the motive the body applies, and the major premise's type
 `C'.{us} params is` — its levels and its parameters (the `is` the index
@@ -146,9 +116,7 @@ structure IotaRec where
   deriving Inhabited
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecMajor_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecMajor_bridge, then delete this line
 `iotaRecOf` past the motive's head `k`: its minor premises, then the major's
 type at a constant head — its levels and its leading arguments, the index
 variables dropped. -/
@@ -166,16 +134,14 @@ def iotaRecMajor (pre doms : List EIdx) (nIdx rP k : Nat) : AM (Option IotaRec) 
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecOf_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecOf_bridge, then delete this line
 The rule-independent part of `iotaPartsOf`, read once per recursor: the frame,
 the motive the body applies (a variable), then `iotaRecMajor`. -/
 def iotaRecOf (cv : IConstantVal) (mI rP : Nat) : AM (Option IotaRec) := do
   let nIdx := mI - rP
   match ← iotaFrame cv mI rP with
   | none => pure none
-  | some (pre, doms, body, _) =>
+  | some (pre, doms, body) =>
     let hd ← getAppFn coreWalkFuel body
     if hd.tag == ETag.bvar then
       match ← viewBVar hd with
@@ -194,9 +160,7 @@ structure IIotaParts where
   deriving Inhabited
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftFieldDoms_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftFieldDoms_bridge, then delete this line
 `fd.mapIdx (fun j d => d.liftLooseBVars amt j)`, from field `j` on. -/
 def liftFieldDoms (amt : Nat) : List EIdx → Nat → AM (List EIdx)
   | [], _ => pure []
@@ -206,9 +170,7 @@ def liftFieldDoms (amt : Nat) : List EIdx → Nat → AM (List EIdx)
     pure (d' :: rest)
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftIdxArgs_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftIdxArgs_bridge, then delete this line
 The conclusion's leading arguments as indices: each with the `nT` induction
 hypotheses behind it dropped, then lifted past the later prefix (`amt`) above
 the `nF` fields. -/
@@ -221,9 +183,7 @@ def liftIdxArgs (amt nT nF : Nat) : List EIdx → AM (List EIdx)
     pure (c :: rest)
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaPartsOfAt_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaPartsOfAt_bridge, then delete this line
 **A rule's parts, read off the recursor's own type** (the statement's
 reading), at the recursor's frame `rr`: the rule `i` reads the `i`-th minor
 premise; its first `nfields` binders are the fields (lifted past the later

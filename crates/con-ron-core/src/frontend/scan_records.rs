@@ -400,7 +400,6 @@ pub enum DeclRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:253-262 LineRec
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_types::LineRec_refines, then delete this line
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),
@@ -575,7 +574,6 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:346-368 keyTable
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_records::key_of_string_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:370-374 Key.ofString
 /// The key with this spelling; `KUnknown` outside the dialect.  The spelling
 /// is a decoded key (`scan_scanner::key_of_member`'s slow path: a key written

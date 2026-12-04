@@ -493,7 +493,6 @@ def applyDeclD (st : StateD) (d : DeclRec) :
   processLineCoreD st d
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:520-530 applyRecord — one record
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove ExportC.applyRecord_bridge, then delete this line
 applied to the parse state.  The scanned record is con-leche's own
 (`Scan/Scanner.lean`, reused); what this does with it is resolve the indices and
 INTERN the nodes.  The header changes nothing (where it may stand is
@@ -508,7 +507,6 @@ def applyRecord (st : StateD) (r : LineRec) :
   | .header => pure (.inl st)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:532-539 LineRec.placed — where a
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove ExportC.lineRecPlaced_bridge, then delete this line
 line may stand: the format's first line is its `meta` header (`first`), and
 every later line is a record — the header only first, every other record never
 first. -/
@@ -517,7 +515,6 @@ def lineRecPlaced (first : Bool) : LineRec → Bool
   | _ => !first
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:541-544 LineRec.misplaced — what a
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove ExportC.lineRecMisplaced_bridge, then delete this line
 line that stands where it may not is told. -/
 def lineRecMisplaced : LineRec → String
   | .header => "a meta line after the first line"
@@ -571,7 +568,6 @@ def scanErrToError (e : ScanErr) : CheckError :=
   | _ => .internal (ScanErr.render e)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:588-599 applyFinalLine — scan and
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove ExportC.applyFinalLine_bridge, then delete this line
 apply the LAST line of a stream, the one no newline ends, after `lineNo` lines.
 A syntactic failure is reported at its offset in the line. -/
 def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
@@ -584,7 +580,6 @@ def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
     | .inl st => pure (.ok st)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:601-635 feedChunk — every
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove ExportC.feedChunk_bridge, then delete this line
 COMPLETE line of the chunk from `i`, applied in order: the state, the line
 count, and where the incomplete tail begins.  A line the chunk cut in half is
 told from a malformed one by whether the rest of the chunk holds a newline at

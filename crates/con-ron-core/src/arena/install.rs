@@ -433,7 +433,6 @@ pub fn decl_constants_axiom(pers: &PersTier, st: &mut AState, cv: &IConstantVal)
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:93-99 declTables
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove install::decl_tables_refines, then delete this line
 /// con-leche: ConLeche/Cached/CheckerC.lean:57-63 declTablesC
 /// **The projection tables a declaration installs**: those of the members
 /// that may have projections (`block_shape::proj_members`) of an inductive

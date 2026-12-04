@@ -15,8 +15,8 @@
 //!   arena has one.
 //! * **The index is threaded by value**, and the recursor stage hands it
 //!   back (`arena::inductives::gen_rec`'s module note).
-//! * **The generated install is pushed in place and popped**
-//!   (`cons_block_recs_temp`, `gen_rec::class_fe_r_pop`), where con-leche's
+//! * **The rule-less generated recursors are pushed in place and popped**
+//!   (`cons_block_recs_bare_temp`, `gen_rec::class_fe_r_pop`), where con-leche's
 //!   cached driver reads an overlay on the constructors' index
 //!   (`FEnv.overlay`): the same read-only environment, a flush entering and
 //!   leaving it, and no copy of the index.
@@ -54,6 +54,7 @@ use crate::arena::store::PersTier;
 use crate::kernel::core_types;
 use crate::kernel::core_types::{code_points, CheckError};
 use crate::kernel::env::CheckMode;
+use crate::ron::hashmap::Dup;
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
 /// `direct rec: duplicate constructor`, as code points.
@@ -171,7 +172,6 @@ pub fn check_block_pass_classes(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:64-77 checkBlockRec
 /// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_rec_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:85-94 checkBlockRec` — **the
 /// installer's recursor stage**: the GENERATED recursor stage at the
 /// constructors' environment, on the stream's own recursor family (the raw
@@ -194,14 +194,12 @@ pub fn check_block_rec(
     gen_rec::gen_rec_check(pers, st, mode, fe, p, nested, params, tbl, rd, ms, block)
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:79-90 consBlockRecsT
-/// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::cons_block_recs_temp_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:96-108 consBlockRecsTemp` — **the
-/// checked family consed, at its majors, TEMPORARILY**: the records
-/// `rec_check::block_rec_infos_tf` built (each recursor with its rules at ITS
-/// major) from `i` on, pushed in place.  Returns the rows the pushes
-/// displaced, for `gen_rec::class_fe_r_pop`.
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:96-107 consBlockRecsTemp` —
+/// **constants consed TEMPORARILY**: `infos` from `i` on, pushed in place
+/// (`iota_read::block_reads_at`: the block's install, against which every
+/// recursor it installs reads).  Returns the rows the pushes displaced, for
+/// `gen_rec::class_fe_r_pop`.
 pub fn cons_block_recs_temp(
     pers: &PersTier,
     infos: &Vec<IConstantInfo>,
@@ -221,9 +219,49 @@ pub fn cons_block_recs_temp(
     }
 }
 
+/// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:333-341 consBlockRecsBare
+/// con-leche: ConLeche/Cached/IndRec.lean:41-45 blockRecInfosBare
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:109-125 consBlockRecsBareTemp` —
+/// **the generated family consed WITHOUT its rules, TEMPORARILY**: from `i`
+/// on, each generated recursor at its record's major index and rule prefix,
+/// K flag `false`, no rule, pushed in place (the environment the generated
+/// rules are typed at; con-leche's `out.map fun t => (t.1, t.2.1.nIdx)`, whose
+/// index counts are not read).  Returns the rows the pushes displaced, for
+/// `gen_rec::class_fe_r_pop`.
+#[allow(clippy::type_complexity)]
+pub fn cons_block_recs_bare_temp(
+    pers: &PersTier,
+    p: &BlockShape,
+    out: &Vec<(IConstantVal, TargetMajor, Vec<EIdx>)>,
+    i: usize,
+    fe: IFEnv,
+    prevs: Vec<(NIdx, Option<u64>)>,
+) -> (IFEnv, Vec<(NIdx, Option<u64>)>) {
+    if i >= out.len() {
+        (fe, prevs)
+    } else {
+        let n: NIdx = out[i].0.name.dup2();
+        let mut fe2: IFEnv = fe;
+        let prev: Option<u64> = env::ifenv_push_temp(
+            pers,
+            &mut fe2,
+            IConstantInfo::RecInfo(
+                env::i_constant_val_dup(&out[i].0),
+                block_shape::major_idx_at(p, i as u64),
+                block_shape::rule_prefix_at(p, i as u64),
+                false,
+                Vec::new(),
+            ),
+        );
+        let mut ps: Vec<(NIdx, Option<u64>)> = prevs;
+        ps.push((n, prev));
+        cons_block_recs_bare_temp(pers, p, out, i + 1, fe2, ps)
+    }
+}
+
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:92-96 checkBlockBound
 /// con-leche: ConLeche/Cached/IndBlock.lean:189-192 checkBlockBoundC
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:110-117 checkBlockBound` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:127-134 checkBlockBound` — **the
 /// ordinary field bound at a `bounded_prop` block**: the constructors' stage
 /// again, at the block taken as no proposition, so that every field's sort is
 /// at most the result sort.
@@ -245,7 +283,7 @@ pub fn check_block_bound(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:98-104 checkBlockTables
 /// con-leche: ConLeche/Cached/IndTail.lean:185-190 checkBlockTablesC
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:119-127 checkBlockTables` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:136-144 checkBlockTables` — **the
 /// checks of the block's projection tables** (`install::block_tables`) from
 /// table `i` on, at the environment holding the formers and the constructors.
 pub fn check_block_tables(
@@ -266,17 +304,17 @@ pub fn check_block_tables(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_tail_stream_refines, then delete this line
 /// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_tail_stream_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:141-175 checkBlockTail` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:158-193 checkBlockTail` —
 /// **the stream's recursors against the generated ones**: the K flags, then
-/// the generated family pushed at its majors, a flush entering it, the
-/// comparison (at a block whose recursors carry no rules, against the
-/// generated ones without rules or constructors, `rec_check::rule_out_all`),
-/// the pushes undone, a flush leaving it, and the checks of the
-/// block's projection tables `q` at the constructors' environment, which is
-/// handed back.
+/// the generated family pushed WITHOUT its rules (`cons_block_recs_bare_temp`:
+/// no ι step of the block's own recursors takes part in the comparison, so a
+/// stream rule that is the generated one only after ι is rejected), a flush
+/// entering it, the comparison (at a block whose recursors carry no rules,
+/// against the generated ones without rules or constructors,
+/// `rec_check::rule_out_all`), the pushes undone, a flush leaving it, and the
+/// checks of the block's projection tables `q` at the constructors'
+/// environment, which is handed back.
 pub fn check_block_tail_stream(
     pers: &PersTier,
     st: &mut AState,
@@ -288,41 +326,36 @@ pub fn check_block_tail_stream(
 ) -> Result<IFEnv, CheckError> {
     match stream_recs::stream_k_check(p, &p.recs, out, 0) {
         Err(e) => Err(e),
-        Ok(()) => match rec_check::block_rec_infos_tf(pers, st, p, 0, out, Vec::new()) {
-            Err(e) => Err(e),
-            Ok(infos) => {
-                let nl: bool = fe.nat_lit;
-                let sl: bool = fe.str_lit;
-                let (fe_g, prevs) = cons_block_recs_temp(pers, &infos, 0, fe, Vec::new());
-                core::flush_caches(st);
-                let checked: Result<(), CheckError> = if block_shape::no_rules(p) {
-                    let out_r: Vec<(IConstantVal, TargetMajor, Vec<EIdx>)> = rec_check::rule_out_all(out, 0, Vec::new());
-                    stream_recs::stream_recs_check(pers, st, mode, &fe_g, &p.recs, &out_r, 0)
-                } else {
-                    stream_recs::stream_recs_check(pers, st, mode, &fe_g, &p.recs, out, 0)
-                };
-                match checked {
-                    Err(e) => Err(e),
-                    Ok(()) => {
-                        let mut fe2: IFEnv = gen_rec::class_fe_r_pop(fe_g, &prevs, prevs.len());
-                        env::ifenv_set_flags(&mut fe2, nl, sl);
-                        core::flush_caches(st);
-                        match check_block_tables(pers, st, &fe2, q, 0) {
-                            Err(e) => Err(e),
-                            Ok(()) => Ok(fe2),
-                        }
+        Ok(()) => {
+            let nl: bool = fe.nat_lit;
+            let sl: bool = fe.str_lit;
+            let (fe_b, prevs) = cons_block_recs_bare_temp(pers, p, out, 0, fe, Vec::new());
+            core::flush_caches(st);
+            let checked: Result<(), CheckError> = if block_shape::no_rules(p) {
+                let out_r: Vec<(IConstantVal, TargetMajor, Vec<EIdx>)> = rec_check::rule_out_all(out, 0, Vec::new());
+                stream_recs::stream_recs_check(pers, st, mode, &fe_b, &p.recs, &out_r, 0)
+            } else {
+                stream_recs::stream_recs_check(pers, st, mode, &fe_b, &p.recs, out, 0)
+            };
+            match checked {
+                Err(e) => Err(e),
+                Ok(()) => {
+                    let mut fe2: IFEnv = gen_rec::class_fe_r_pop(fe_b, &prevs, prevs.len());
+                    env::ifenv_set_flags(&mut fe2, nl, sl);
+                    core::flush_caches(st);
+                    match check_block_tables(pers, st, &fe2, q, 0) {
+                        Err(e) => Err(e),
+                        Ok(()) => Ok(fe2),
                     }
                 }
             }
-        },
+        }
     }
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_tail_refines, then delete this line
 /// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_tail_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:141-175 checkBlockTail` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:158-193 checkBlockTail` — **the
 /// checks after the pass**: the index binders' sorts, the constructors consed
 /// (and the flush entering that environment), the generated recursors, the
 /// stream's recursors against them and the block's projection tables
@@ -346,10 +379,8 @@ pub fn check_block_tail(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_flags_refines, then delete this line
 /// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_flags_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:129-139 checkBlockFlags` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:146-156 checkBlockFlags` — the
 /// declared feature flags validated (`stream_recs::block_flags_check`, at
 /// official's `is_rec` of the pass's record, its classes and the formers'
 /// environment); a block without declared flags reads nothing.
@@ -364,10 +395,8 @@ pub fn check_block_flags(pers: &PersTier, st: &mut AState, q: &BlockPass) -> Res
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_tail_ctors_refines, then delete this line
 /// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
-/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove block_tail::check_block_tail_ctors_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:141-175 checkBlockTail` — from
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:158-193 checkBlockTail` — from
 /// the index binders' sorts on: the constructors consed (and the flush
 /// entering that environment), the generated recursors, and the stream's
 /// recursors against them (`check_block_tail_stream`).
@@ -400,7 +429,7 @@ pub fn check_block_tail_ctors(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-135 declinedAtDefinition
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:179-183 declinedAtDefinition` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:197-201 declinedAtDefinition` — **the
 /// families declined at a definition**: the names a literal's constructor
 /// form applies, and `Bool`.
 pub fn declined_at_definition(st: &AState) -> Result<Vec<NIdx>, CheckError> {
@@ -432,7 +461,7 @@ pub fn declined_at_definition(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:137-149 reduceMember
 /// con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:185-202 reduceMember` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:203-220 reduceMember` — **a
 /// member's former at its telescope**, official's `whnf` loop where the
 /// declared type does not show it: the declared type checked, reduced, and
 /// the two compared; a member already at its telescope as it is.
@@ -462,7 +491,7 @@ pub fn reduce_member(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:137-149 reduceMember
 /// con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:185-202 reduceMember` — the inner
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:203-220 reduceMember` — the inner
 /// `do` block: the constant check, the reduct (`reducedFormer`) and the
 /// definitional comparison of the two types.
 pub fn reduce_member_checked(
@@ -493,7 +522,7 @@ pub fn reduce_member_checked(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:151-158 reduceMembers
 /// con-leche: ConLeche/Cached/CheckerC.lean:270-277 reduceMembersS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:204-214 reduceMembers` — the members
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:222-232 reduceMembers` — the members
 /// from `i` on, each at its telescope, a flush before each (the cached
 /// twin's).
 pub fn reduce_members(
@@ -523,7 +552,7 @@ pub fn reduce_members(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:160-176 checkBlock
 /// con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:216-246 checkBlock` — **check
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:234-264 checkBlock` — **check
 /// an inductive block and install it**: the distinct names, no member at a
 /// `Bool` constructor's name, each former reduced to its telescope once
 /// (official's `check_inductive_types`), the flush, the pass at official's
@@ -563,7 +592,7 @@ pub fn check_block(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:160-176 checkBlock
 /// con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:216-246 checkBlock` — after the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:234-264 checkBlock` — after the
 /// name checks: the members reduced, the flush, the pass, the projection
 /// tables read off the block's `proj_members` once (an internal error where a constructor is
 /// too short for them), the tail, which checks those tables, and the install,

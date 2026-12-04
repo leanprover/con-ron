@@ -84,7 +84,6 @@ def checkBlockPass (mode : CheckMode) (fe : IFEnv) (p₀ : BlockShape) (isRec : 
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:64-77 checkBlockRec
 con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove BlockTail.checkBlockRec_bridge, then delete this line
 **The installer's recursor stage**: the GENERATED recursor stage at the
 constructors' environment, on the stream's own recursor family (the raw
 `block`), the pass's classes and table, and the container bit. -/
@@ -94,13 +93,11 @@ def checkBlockRec (mode : CheckMode) (fe : IFEnv) (p : BlockShape) (nested : Boo
     AM (IFEnv × List (IConstantVal × TargetMajor × List EIdx)) :=
   genRecCheck mode fe p nested params tbl rd ms block
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:79-90 consBlockRecsT
-con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove BlockTail.consBlockRecsTemp_bridge, then delete this line
-**The checked family consed, at its majors, TEMPORARILY**: the records
-`blockRecInfosTF` built (each recursor with its rules at ITS major), pushed in
-place.  Returns the rows the pushes displaced (`idx[n]?` before each push), in
-push order, for the pop. -/
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
+**Constants consed TEMPORARILY**: the list pushed in place (`blockReadsAt`:
+the block's install, against which every recursor it installs reads).
+Returns the rows the pushes displaced (`idx[n]?` before each push), in push
+order, for the pop. -/
 def consBlockRecsTemp :
     List IConstantInfo → IFEnv → List (NIdx × Option IConstantInfo) →
       IFEnv × List (NIdx × Option IConstantInfo)
@@ -108,6 +105,24 @@ def consBlockRecsTemp :
   | ci :: rest, fe, prevs =>
     let prev := fe.idx[ci.name]?
     consBlockRecsTemp rest (fe.push ci) (prevs ++ [(ci.name, prev)])
+
+/-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:333-341 consBlockRecsBare
+con-leche: ConLeche/Cached/IndRec.lean:41-45 blockRecInfosBare
+**The generated family consed WITHOUT its rules, TEMPORARILY**: each generated
+recursor `m` at its record's major index and rule prefix, K flag `false`, no
+rule, pushed in place (the environment the generated rules are typed at;
+con-leche's `out.map fun t => (t.1, t.2.1.nIdx)`, whose index counts are not
+read).  Returns the rows the pushes displaced (`idx[n]?` before each push), in
+push order, for the pop. -/
+def consBlockRecsBareTemp (p : BlockShape) :
+    Nat → List (IConstantVal × TargetMajor × List EIdx) → IFEnv →
+      List (NIdx × Option IConstantInfo) → IFEnv × List (NIdx × Option IConstantInfo)
+  | _, [], fe, prevs => (fe, prevs)
+  | m, (cv, _, _) :: rest, fe, prevs =>
+    let prev := fe.idx[cv.name]?
+    consBlockRecsBareTemp p (m + 1) rest
+      (fe.push (.recInfo cv (p.majorIdxAt m) (p.rulePrefixAt m) false []))
+      (prevs ++ [(cv.name, prev)])
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:92-96 checkBlockBound
 con-leche: ConLeche/Cached/IndBlock.lean:189-192 checkBlockBoundC
@@ -129,9 +144,7 @@ def checkBlockTables (fe : IFEnv) : List IProjTable → AM Unit
     checkBlockTables fe rest
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove BlockTail.checkBlockFlags_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove BlockTail.checkBlockFlags_bridge, then delete this line
 **The declared feature flags validated** (`blockFlagsCheck`, at official's
 `is_rec` of the pass's record, its classes and the formers' environment); a
 block without declared flags reads nothing. -/
@@ -143,15 +156,15 @@ def checkBlockFlags (q : BlockPass) : AM Unit :=
     blockFlagsCheck q.p isRec q.cls q.env1
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove BlockTail.checkBlockTail_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove BlockTail.checkBlockTail_bridge, then delete this line
 **The checks after the pass**: the declared feature flags
 (`checkBlockFlags`), the field bound at a `boundedProp`
 block (`checkBlockBound`), the index binders' sorts, the constructors consed
 (and the flush entering that environment), the generated recursors, the
 stream's K flags and recursors against them (at the generated family pushed in
-place, a flush entering and leaving it, the pushes undone in reverse order; at
+place WITHOUT its rules, `consBlockRecsBareTemp`, so that no ι step of the
+block's own recursors takes part; a flush entering and leaving it, the pushes
+undone in reverse order; at
 a block whose recursors carry no rules, against the generated ones without
 rules or constructors, `ruleOutAll`), and the checks of the block's projection
 tables `Q`.  Returns the constructors' environment (the module note's last
@@ -169,12 +182,11 @@ def checkBlockTail (mode : CheckMode) (block : List IConstantInfo) (q : BlockPas
   let (fe₂b, out) ← checkBlockRec mode fe₂ p nested q.params q.tbl q.rd q.cls block
   -- the Rust's `check_block_tail_stream`
   streamKCheck p p.recs out
-  let infos ← blockRecInfosTF p 0 out
-  let (feG, prevs) := consBlockRecsTemp infos fe₂b []
+  let (feB, prevs) := consBlockRecsBareTemp p 0 out fe₂b []
   flushCaches
-  let _ ← (if p.noRules then streamRecsCheck mode feG p.recs (ruleOutAll out)
-    else streamRecsCheck mode feG p.recs out)
-  let fe₃ := (prevs.foldr (fun (n, prev) acc => acc.popTemp n prev) feG).setFlags fe₂b.natLit
+  let _ ← (if p.noRules then streamRecsCheck mode feB p.recs (ruleOutAll out)
+    else streamRecsCheck mode feB p.recs out)
+  let fe₃ := (prevs.foldr (fun (n, prev) acc => acc.popTemp n prev) feB).setFlags fe₂b.natLit
     fe₂b.strLit
   flushCaches
   checkBlockTables fe₃ Q

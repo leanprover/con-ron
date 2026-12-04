@@ -396,7 +396,6 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
-    /// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove std_io::run_schedule_refines, then delete this line
     /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
     /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).

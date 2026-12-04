@@ -943,7 +943,6 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
 /-- con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
--- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove Main.scheduleMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the

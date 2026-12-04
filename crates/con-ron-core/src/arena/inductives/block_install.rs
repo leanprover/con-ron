@@ -134,7 +134,6 @@ pub const M_NOT_FORMER: [u32; 43] = [
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:49-82 blockCapsAt
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove block_install::ctor_name_list_refines, then delete this line
 /// Lean twin: `cs.map (·.1.name)` — the constructors' names, in order.
 pub fn ctor_name_list(cs: &Vec<(IConstantVal, u64)>, i: usize, out: Vec<NIdx>) -> Vec<NIdx> {
     if i >= cs.len() {
@@ -205,7 +204,6 @@ pub fn block_caps_at(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:49-82 blockCapsAt
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove block_install::member_never_zero_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:47-55 memberNeverZero` — the
 /// cited `(formerZ (p.members.getD mi default).declared).isNever`: whether
 /// member `mi`'s former, as declared, ends in a sort that is never zero.  The
