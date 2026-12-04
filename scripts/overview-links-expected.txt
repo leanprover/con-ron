@@ -1215,7 +1215,7 @@
 
 == crates/con-ron-core/src/arena/monad.rs#L298-L320
    298  
-   299  /// con-leche: ConLeche/Cached/StateC.lean:256-298 CState
+   299  /// con-leche: ConLeche/Cached/StateC.lean:268-310 CState
    300  /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
    301  /// state of (C): the arena, the per-call memo tables and — since task
    302  /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -1467,27 +1467,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12053-L12072
- 12053  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12054  pub fn flush_caches(st: &mut AState) {
- 12055      st.caches.reset();
- 12056  }
- 12057  
- 12058  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12059  /// Lean twin: `proof/ConRon/Arena/Core.lean:4586-4594 dropScratch` —
- 12060  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12061  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12062  /// worker's store is frozen for its whole life, so between two jobs it is
- 12063  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12064  /// is interned there.
- 12065  pub fn leave_record(st: &mut AState) {
- 12066      flush_caches(st);
- 12067      st.store.clear_scratch();
- 12068  }
- 12069  
- 12070  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12071  /// Lean twin: `proof/ConRon/Arena/Core.lean:4596-4603 enterScratch` —
- 12072  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12058-L12077
+ 12058  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12059  pub fn flush_caches(st: &mut AState) {
+ 12060      st.caches.reset();
+ 12061  }
+ 12062  
+ 12063  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12064  /// Lean twin: `proof/ConRon/Arena/Core.lean:4586-4594 dropScratch` —
+ 12065  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12066  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12067  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12068  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12069  /// is interned there.
+ 12070  pub fn leave_record(st: &mut AState) {
+ 12071      flush_caches(st);
+ 12072      st.store.clear_scratch();
+ 12073  }
+ 12074  
+ 12075  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12076  /// Lean twin: `proof/ConRon/Arena/Core.lean:4596-4603 enterScratch` —
+ 12077  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1570,45 +1570,45 @@
   1278      pub env: IStreamIndex,
   1279  }
 
-== crates/con-ron-core/src/arena/env.rs#L749-L786
-   749  /// con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv
-   750  /// Lean twin: `proof/ConRon/Arena/Env.lean:274-286 IFEnv` — the environment
-   751  /// with its `O(1)` index (DESIGN.md §8.3 lesson 13), over the frozen base of a
-   752  /// stream's index, and the two literal flags of its lookups.  con-leche's `ovl`
-   753  /// field is not ported (see `ifenv_find`).
-   754  ///
-   755  /// **The environment has two tiers, like the store.**  An `IFEnv` is one LAYER:
-   756  /// a job's own, empty until its record pushes.  The BASE is the stream's index
-   757  /// (`arena::stream_index::IStreamIndex`), built once before any check and
-   758  /// frozen into the `PersTier` (`checker::freeze_tier`), where every worker reads
-   759  /// it by reference.  The layer's own entries are all visible (con-leche's local
-   760  /// index has no counter); the base is read below the layer's two bounds,
-   761  /// con-leche's `FBase.below` and `FBase.belowRec`, which live here because the
-   762  /// base itself is shared.
-   763  ///
-   764  /// **The index row is a SLOT and not an `IConstantInfo`** (task #97-P6-5,
-   765  /// lever 1): the twin's row carries the constant itself, a shared value in Lean
-   766  /// and a second deep copy in Rust.  Every writer keeps `idx` and `env.consts`
-   767  /// in step (`ifenv_push`, `ifenv_push_temp`, `ifenv_pop_temp`) and
-   768  /// `ifenv_find` reads `env.consts[s]`.  The table map `tbls` is built the same
-   769  /// way: its row is the table's slot in `env.tables`.
-   770  pub struct IFEnv {
-   771      pub env: IEnv,
-   772      pub idx: HashMap<NIdx, u64>,
-   773      pub tbls: HashMap<NIdx, u64>,
-   774      /// The base's constants are visible below this counter (`FBase.below`).
-   775      pub base_below: u64,
-   776      /// The base's tables are visible below this record position
-   777      /// (`FBase.belowRec`).
-   778      pub base_below_rec: u64,
-   779      /// **Are `Nat` literals expandable** here (`nat_lit_stored_by`): the core
-   780      /// reads it at every literal it meets, so it is set where the layer is made
-   781      /// and kept by every push.
-   782      pub nat_lit: bool,
-   783      /// **Are string literals expandable** here (`str_lit_stored_by`), as
-   784      /// `nat_lit`.
-   785      pub str_lit: bool,
-   786  }
+== crates/con-ron-core/src/arena/env.rs#L752-L789
+   752  /// con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv
+   753  /// Lean twin: `proof/ConRon/Arena/Env.lean:274-286 IFEnv` — the environment
+   754  /// with its `O(1)` index (DESIGN.md §8.3 lesson 13), over the frozen base of a
+   755  /// stream's index, and the two literal flags of its lookups.  con-leche's `ovl`
+   756  /// field is not ported (see `ifenv_find`).
+   757  ///
+   758  /// **The environment has two tiers, like the store.**  An `IFEnv` is one LAYER:
+   759  /// a job's own, empty until its record pushes.  The BASE is the stream's index
+   760  /// (`arena::stream_index::IStreamIndex`), built once before any check and
+   761  /// frozen into the `PersTier` (`checker::freeze_tier`), where every worker reads
+   762  /// it by reference.  The layer's own entries are all visible (con-leche's local
+   763  /// index has no counter); the base is read below the layer's two bounds,
+   764  /// con-leche's `FBase.below` and `FBase.belowRec`, which live here because the
+   765  /// base itself is shared.
+   766  ///
+   767  /// **The index row is a SLOT and not an `IConstantInfo`** (task #97-P6-5,
+   768  /// lever 1): the twin's row carries the constant itself, a shared value in Lean
+   769  /// and a second deep copy in Rust.  Every writer keeps `idx` and `env.consts`
+   770  /// in step (`ifenv_push`, `ifenv_push_temp`, `ifenv_pop_temp`) and
+   771  /// `ifenv_find` reads `env.consts[s]`.  The table map `tbls` is built the same
+   772  /// way: its row is the table's slot in `env.tables`.
+   773  pub struct IFEnv {
+   774      pub env: IEnv,
+   775      pub idx: HashMap<NIdx, u64>,
+   776      pub tbls: HashMap<NIdx, u64>,
+   777      /// The base's constants are visible below this counter (`FBase.below`).
+   778      pub base_below: u64,
+   779      /// The base's tables are visible below this record position
+   780      /// (`FBase.belowRec`).
+   781      pub base_below_rec: u64,
+   782      /// **Are `Nat` literals expandable** here (`nat_lit_stored_by`): the core
+   783      /// reads it at every literal it meets, so it is set where the layer is made
+   784      /// and kept by every push.
+   785      pub nat_lit: bool,
+   786      /// **Are string literals expandable** here (`str_lit_stored_by`), as
+   787      /// `nat_lit`.
+   788      pub str_lit: bool,
+   789  }
 
 == crates/con-ron-core/src/arena/monad.rs#L173-L237
    173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:206-208 MemoXP
@@ -1701,7 +1701,7 @@
    469  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    470  
    471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
-   472  /// con-leche: ConLeche/Cached/StateC.lean:666-668 constsResolveFC
+   472  /// con-leche: ConLeche/Cached/StateC.lean:678-680 constsResolveFC
    473  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    474  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
    475  /// **the parked walk memo, moved out of the state and emptied** (task
@@ -1745,7 +1745,7 @@
    513  }
 
 == crates/con-ron-core/src/arena/core_state.rs#L315-L377
-   315  /// con-leche: ConLeche/Cached/StateC.lean:256-298 CState
+   315  /// con-leche: ConLeche/Cached/StateC.lean:268-310 CState
    316  /// Lean twin: `proof/ConRon/Arena/CoreState.lean:77-132 Caches` — the
    317  /// per-declaration caches of the arena checker, in one record beside
    318  /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:

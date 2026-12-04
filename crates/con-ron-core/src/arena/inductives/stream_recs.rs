@@ -206,8 +206,8 @@ pub const M_K_FLAG: [u32; 72] = [
     99, 107, 32, 105, 115, 32, 75, 45, 108, 105, 107, 101,
 ];
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:44-58 recDomsAt
-/// con-leche: ConLeche/Cached/IndTail.lean:82-92 recDomsAtC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:49-63 recDomsAt
+/// con-leche: ConLeche/Cached/IndTail.lean:62-72 recDomsAtC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:35-51 recDomsAt` — **a
 /// record's type's domains against the generated one's**, binder by binder from
 /// binder `j` on (`k` of them): each stored domain `isDefEq` to the generated
@@ -242,8 +242,8 @@ pub fn rec_doms_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:60-73 recTyOpened
-/// con-leche: ConLeche/Cached/IndTail.lean:94-106 recTyOpenedC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:65-78 recTyOpened
+/// con-leche: ConLeche/Cached/IndTail.lean:74-86 recTyOpenedC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:53-64 recTyOpened` — the
 /// record's and the generated type, opened `n` binders deep: the domains, then
 /// the residues.
@@ -272,10 +272,10 @@ pub fn rec_ty_opened(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:75-89 recTyCheck
-/// con-leche: ConLeche/Cached/IndTail.lean:108-120 recTyCheckC
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:91-112 ruleAgree
-/// con-leche: ConLeche/Cached/IndTail.lean:122-140 ruleAgreeC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:80-94 recTyCheck
+/// con-leche: ConLeche/Cached/IndTail.lean:88-100 recTyCheckC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:96-117 ruleAgree
+/// con-leche: ConLeche/Cached/IndTail.lean:102-120 ruleAgreeC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:66-77 streamClosed` — the
 /// test both open with: `s.looseBVarsBounded 0 && !s.hasFvar && !g.hasFvar`.
 pub fn stream_closed(pers: &PersTier, st: &mut AState, s: &EIdx, g: &EIdx) -> Result<bool, CheckError> {
@@ -293,8 +293,8 @@ pub fn stream_closed(pers: &PersTier, st: &mut AState, s: &EIdx, g: &EIdx) -> Re
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:75-89 recTyCheck
-/// con-leche: ConLeche/Cached/IndTail.lean:108-120 recTyCheckC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:80-94 recTyCheck
+/// con-leche: ConLeche/Cached/IndTail.lean:88-100 recTyCheckC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:79-96 recTyCheck` — **a
 /// record's type's check**: closed, at the record's level parameters `lps`,
 /// resolving, a type (inferred, a sort), and the generated one binder by binder
@@ -340,8 +340,8 @@ pub fn rec_ty_check(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:91-112 ruleAgree
-/// con-leche: ConLeche/Cached/IndTail.lean:122-140 ruleAgreeC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:96-117 ruleAgree
+/// con-leche: ConLeche/Cached/IndTail.lean:102-120 ruleAgreeC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:98-115 ruleAgree` — **one
 /// rule's check**: the record's right-hand side `s` is closed, at the
 /// record's level parameters `lps`, resolving; it and the generated `g` are
@@ -387,8 +387,8 @@ pub fn rule_agree(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:114-131 streamNestedOk
-/// con-leche: ConLeche/Cached/IndTail.lean:66-80 streamNestedOkC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:119-136 streamNestedOk
+/// con-leche: ConLeche/Cached/IndTail.lean:46-60 streamNestedOkC
 /// Lean twin: `pins.map (Expr.liftLooseBVars amount 0)` — the firing pins lifted
 /// past the index binders, from `i` on, pushed onto `out`.
 pub fn stream_nested_pins(
@@ -413,8 +413,8 @@ pub fn stream_nested_pins(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:114-131 streamNestedOk
-/// con-leche: ConLeche/Cached/IndTail.lean:66-80 streamNestedOkC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:119-136 streamNestedOk
+/// con-leche: ConLeche/Cached/IndTail.lean:46-60 streamNestedOkC
 /// Lean twin: `(List.range n).map (fun i => Expr.bvar (n - 1 - i))` — the index
 /// variables, `k` of them still to come, pushed onto `out`.
 pub fn stream_nested_bvars(pers: &PersTier, st: &mut AState, k: u64, out: Vec<EIdx>) -> Result<Vec<EIdx>, CheckError> {
@@ -432,8 +432,8 @@ pub fn stream_nested_bvars(pers: &PersTier, st: &mut AState, k: u64, out: Vec<EI
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:114-131 streamNestedOk
-/// con-leche: ConLeche/Cached/IndTail.lean:66-80 streamNestedOkC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:119-136 streamNestedOk
+/// con-leche: ConLeche/Cached/IndTail.lean:46-60 streamNestedOkC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:117-136 streamNestedDom` — the
 /// major's domain against the firing data: its head a constant at the firing
 /// levels, its arguments the pins lifted past the index binders and the index
@@ -479,8 +479,8 @@ pub fn stream_nested_dom(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:114-131 streamNestedOk
-/// con-leche: ConLeche/Cached/IndTail.lean:66-80 streamNestedOkC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:119-136 streamNestedOk
+/// con-leche: ConLeche/Cached/IndTail.lean:46-60 streamNestedOkC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:138-155 streamNestedOk` — **an
 /// auxiliary recursor's type fires where the generated one does**: its major's
 /// domain (binder `m_i`) is the container at the firing data's levels, applied
@@ -514,8 +514,8 @@ pub fn stream_nested_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:133-138 generatedFire
-/// con-leche: ConLeche/Cached/IndTail.lean:58-62 generatedFireC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:138-143 generatedFire
+/// con-leche: ConLeche/Cached/IndTail.lean:38-42 generatedFireC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:157-164 generatedFire` — the
 /// firing mode the generated recursor's rules carry at its major
 /// (`rec_check::generated_rules`): `.nested` at an outside major, `.plain` at a
@@ -527,8 +527,8 @@ pub fn generated_fire(pers: &PersTier, st: &mut AState, m: &TargetMajor, r_p: u6
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:140-152 streamRulesShape
-/// con-leche: ConLeche/Cached/IndTail.lean:142-152 streamRulesShapeC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:145-157 streamRulesShape
+/// con-leche: ConLeche/Cached/IndTail.lean:122-132 streamRulesShapeC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:166-176 streamRulesShape` — the
 /// record's rules' shape against the generated recursor's class, from `i` on:
 /// one rule per constructor of the class, in order, each with its field count.
@@ -544,8 +544,8 @@ pub fn stream_rules_shape(rs: &Vec<IRecRule>, cs: &Vec<(IConstantVal, u64)>, i: 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:154-165 streamRulesCheck
-/// con-leche: ConLeche/Cached/IndTail.lean:154-164 streamRulesCheckC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:159-170 streamRulesCheck
+/// con-leche: ConLeche/Cached/IndTail.lean:134-144 streamRulesCheckC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:178-191 streamRulesCheck` — the
 /// record's rules' checks from `i` on: each binds its arguments
 /// (`rule_binds`) and agrees with the generated right-hand side at its position
@@ -583,8 +583,8 @@ pub fn stream_rules_check(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:167-172 streamRecCompare
-/// con-leche: ConLeche/Cached/IndTail.lean:166-171 streamRecCompareC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:172-177 streamRecCompare
+/// con-leche: ConLeche/Cached/IndTail.lean:146-151 streamRecCompareC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:193-201 streamRecCompare` — **the
 /// comparison of one recursor**: its type unless it is the generated one, and
 /// its rules.
@@ -606,8 +606,8 @@ pub fn stream_rec_compare(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:174-183 streamRecCheck
-/// con-leche: ConLeche/Cached/IndTail.lean:173-180 streamRecCheckC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:179-188 streamRecCheck
+/// con-leche: ConLeche/Cached/IndTail.lean:153-160 streamRecCheckC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:203-213 streamRecCheck` — **one
 /// recursor, the stream's against the generated one**: the rules' shape and the
 /// record's major's container, then the comparison.
@@ -632,8 +632,8 @@ pub fn stream_rec_check(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:185-193 streamRecsCheck
-/// con-leche: ConLeche/Cached/IndTail.lean:182-189 streamRecsCheckC
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:190-198 streamRecsCheck
+/// con-leche: ConLeche/Cached/IndTail.lean:162-169 streamRecsCheckC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:215-225 streamRecsCheck` — **the
 /// block's recursors against the generated ones**, record by record from `i` on
 /// (the generated family is in the records' order).
@@ -658,7 +658,8 @@ pub fn stream_recs_check(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:195-206 streamKCheck
+/// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:200-216 streamKCheck
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove stream_recs::stream_k_check_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:227-236 streamKCheck` — **the
 /// records' K flags against the block**, from `i` on: each record's flag is the
 /// one the generated recursor has (`rec_check::rec_k_expected`).  The shorter of

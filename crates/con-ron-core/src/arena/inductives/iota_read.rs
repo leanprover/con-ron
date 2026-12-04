@@ -108,7 +108,7 @@ pub const MISSING: [u32; 7] = [109, 105, 115, 115, 105, 110, 103];
 // The recursor's own type (`IotaEq.lean`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:83-86 Expr.piTele
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:72-75 Expr.piTele
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:55-66 piTele` — a
 /// `∀`-telescope's binder count and its body.
 pub fn pi_tele(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<(u64, EIdx), CheckError> {
@@ -128,6 +128,7 @@ pub fn pi_tele(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<(u64
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:32-43 motiveLevel?
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::motive_level_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:68-89 motiveLevel?` —
 /// the sort level of a recursor's motive: the body's head is a prefix
 /// variable whose binder's domain ends in `Sort u`.
@@ -175,7 +176,8 @@ pub fn motive_level(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:45-53 iotaFrame
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:31-37 iotaFrame
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_frame_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:91-105 iotaFrame` —
 /// **a recursor's frame**: its rule prefix, the domains of the index binders
 /// and the major's, the body after them, and the motive's sort level.
@@ -209,7 +211,7 @@ pub fn iota_frame(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:88-94 minorsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:77-83 minorsOf
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:107-118 isMinorAt` —
 /// is the prefix binder at `q` a minor premise of the motive at `mot`.
 pub fn is_minor_at(
@@ -246,7 +248,7 @@ pub fn is_minor_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:88-94 minorsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:77-83 minorsOf
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:120-129 minorsFrom` —
 /// the minor premises of the motive at `mot` from position `q` on, behind the
 /// accumulator `out`.
@@ -274,8 +276,10 @@ pub fn minors_from(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::IotaRec_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::IotaRec_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:131-142 IotaRec` —
 /// what every rule of a recursor reads off its type: the rule prefix, the
 /// minor premises of the motive, the major's levels and parameters.
@@ -286,8 +290,10 @@ pub struct IotaRec {
     pub params: Vec<EIdx>,
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_of_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_of_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:162-176 iotaRecOf` —
 /// the rule-independent part of `iotaPartsOf`, read once per recursor.
 pub fn iota_rec_of(
@@ -317,8 +323,10 @@ pub fn iota_rec_of(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_major_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_major_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:144-160 iotaRecMajor` —
 /// `iotaRecOf` past the motive's head `k`: the minor premises, then the
 /// major's type at a constant head (a split for the tail-call rule).
@@ -364,7 +372,7 @@ pub fn iota_rec_major(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:55-62 IotaParts
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:39-46 IotaParts
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:178-186 IIotaParts` —
 /// the parts a rule's ι equation is built from.
 pub struct IIotaParts {
@@ -374,8 +382,10 @@ pub struct IIotaParts {
     pub params: Vec<EIdx>,
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_field_doms_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_field_doms_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:188-196 liftFieldDoms` —
 /// `fd.mapIdx (fun j d => d.liftLooseBVars amt j)`, from field `i` on.
 pub fn lift_field_doms(
@@ -400,8 +410,10 @@ pub fn lift_field_doms(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_idx_args_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_idx_args_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:198-209 liftIdxArgs` —
 /// the conclusion's leading arguments as indices, from `i` on.
 pub fn lift_idx_args(
@@ -431,8 +443,10 @@ pub fn lift_idx_args(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_parts_of_at_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_parts_of_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:211-230 iotaPartsOfAt` —
 /// **a rule's parts, read off the recursor's own type**, at its frame `rr`:
 /// the `i`-th minor premise's fields and its conclusion's indices.
@@ -487,7 +501,7 @@ pub fn iota_parts_of_at(
 // The proofs' reading: through the constructor (`IotaRead.lean`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:50-58 RecRule.ctorLevels
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:51-59 RecRule.ctorLevels
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:234-242 ctorLevelsAt` —
 /// the levels a rule's constructor is used at, interned.
 pub fn ctor_levels_at(
@@ -503,7 +517,7 @@ pub fn ctor_levels_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:60-66 RecRule.iotaParams
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:61-67 RecRule.iotaParams
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:244-252 iotaBVars` —
 /// `(List.range n).map fun i => .bvar (rP - 1 - i)`, from `i` on.
 pub fn iota_bvars(
@@ -528,7 +542,7 @@ pub fn iota_bvars(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:60-66 RecRule.iotaParams
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:61-67 RecRule.iotaParams
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:254-261 iotaParamsAt` —
 /// the parameters a rule applies its constructor to: a nested rule's pins,
 /// else the prefix's first `cnP` variables.
@@ -548,7 +562,7 @@ pub fn iota_params_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:70-82 iotaPartsAt
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:71-83 iotaPartsAt
 /// con-leche: ConLeche/Cached/IotaReadC.lean:23-32 iotaPartsAtC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:284-298 iotaPartsAt` —
 /// **a rule's parts, read through the constructor `cvj`**, with the
@@ -580,7 +594,7 @@ pub fn iota_parts_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:70-82 iotaPartsAt
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:71-83 iotaPartsAt
 /// con-leche: ConLeche/Cached/IotaReadC.lean:23-32 iotaPartsAtC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:263-282 iotaPartsAtBody` —
 /// past the parameters: the body at them, the fields' domains, the indices
@@ -622,7 +636,7 @@ pub fn iota_parts_at_body(
 // The checker's rule: the two readings are one
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:99-112 Expr.lvlEq
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:100-113 Expr.lvlEq
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:302-352 lvlEq` —
 /// **equal up to equivalent universe levels**.
 pub fn lvl_eq(pers: &PersTier, st: &mut AState, fuel: u64, a: &EIdx, b: &EIdx) -> Result<bool, CheckError> {
@@ -715,7 +729,7 @@ pub fn lvl_eq(pers: &PersTier, st: &mut AState, fuel: u64, a: &EIdx, b: &EIdx) -
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:114-118 optParamName
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:115-119 optParamName
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:354-358 topName` — a
 /// top-level name, interned.
 pub fn top_name(pers: &PersTier, st: &mut AState, s: Vec<u32>) -> Result<NIdx, CheckError> {
@@ -725,7 +739,7 @@ pub fn top_name(pers: &PersTier, st: &mut AState, s: Vec<u32>) -> Result<NIdx, C
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:120-127 annWitness
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-128 annWitness
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:360-378 annWitness` —
 /// **a type a stored constant inhabits**: `D` is a constant `n` at no levels
 /// and `n.missing` is stored at no levels with type `D`.
@@ -753,7 +767,7 @@ pub fn ann_witness(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &EIdx) -> Re
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:130-135 annIdentVal
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:410-429 annIdentVal` —
 /// `fun (α : Sort p) => α` at arity 1, `fun (α : Sort p) (_ : D) => α` at
 /// arity 2 with `D` either `α` or a type a stored constant inhabits.
@@ -792,7 +806,7 @@ pub fn ann_ident_val(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:130-135 annIdentVal
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:380-408 annIdentBody` —
 /// the value's body under `fun (α : Sort p')`, at the definition's level
 /// parameter `p` (a split for the tail-call rule).
@@ -852,7 +866,7 @@ pub fn ann_ident_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:136-145 annIdent
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:137-146 annIdent
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:431-437 annIdent` —
 /// **an annotation stored as the identity on its type argument**.
 pub fn ann_ident(pers: &PersTier, st: &mut AState, fe: &IFEnv, n: &NIdx, arity: u64) -> Result<bool, CheckError> {
@@ -862,7 +876,7 @@ pub fn ann_ident(pers: &PersTier, st: &mut AState, fe: &IFEnv, n: &NIdx, arity: 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:147-158 annEq
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:148-159 annEq
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:439-482 annEq` —
 /// **`s` is `c` with type annotations consumed at its head**, up to
 /// equivalent levels.
@@ -950,7 +964,7 @@ pub fn ann_eq(pers: &PersTier, st: &mut AState, fe: &IFEnv, fuel: u64, s: &EIdx,
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:160-164 listRel
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:161-165 listRel
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:484-490 listLvlEq` —
 /// `listRel Expr.lvlEq`, from `i` on.
 pub fn list_lvl_eq(pers: &PersTier, st: &mut AState, a: &Vec<EIdx>, b: &Vec<EIdx>, i: usize) -> Result<bool, CheckError> {
@@ -967,7 +981,7 @@ pub fn list_lvl_eq(pers: &PersTier, st: &mut AState, a: &Vec<EIdx>, b: &Vec<EIdx
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:160-164 listRel
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:161-165 listRel
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:492-498 listAnnEq` —
 /// `listRel (annEq find?)`, from `i` on.
 pub fn list_ann_eq(
@@ -991,7 +1005,7 @@ pub fn list_ann_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:166-175 paramsAnnEq
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:167-176 paramsAnnEq
 /// con-leche: ConLeche/Cached/IotaReadC.lean:49-56 paramsAnnEqC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:500-509 paramsAnnEq` —
 /// **a plain rule's parameters fit its constructor's** (`pd`, at the rule's
@@ -1011,7 +1025,7 @@ pub fn params_ann_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:177-185 iotaPartsRel
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:178-186 iotaPartsRel
 /// con-leche: ConLeche/Cached/IotaReadC.lean:58-64 iotaPartsRelC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:511-531 iotaPartsRel` —
 /// **the two readings of a rule's parts are one**.
@@ -1047,7 +1061,7 @@ pub fn iota_parts_rel(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:187-196 ruleReadsB
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:188-197 ruleReadsB
 /// con-leche: ConLeche/Cached/IotaReadC.lean:66-74 ruleReadsBC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:533-550 ruleReads` —
 /// **one rule reads**: its parts off the recursor's type are its parts
@@ -1080,7 +1094,7 @@ pub fn rule_reads(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:198-207 recReadsOk
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:199-208 recReadsOk
 /// con-leche: ConLeche/Cached/IotaReadC.lean:76-84 recReadsOkC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:552-560 rulesRead` —
 /// each rule from position `i` on reads.
@@ -1106,7 +1120,7 @@ pub fn rules_read(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:198-207 recReadsOk
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:199-208 recReadsOk
 /// con-leche: ConLeche/Cached/IotaReadC.lean:76-84 recReadsOkC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:562-571 recReads` —
 /// **the checker's rule, at one recursor**; any other constant reads.
@@ -1120,7 +1134,7 @@ pub fn rec_reads(pers: &PersTier, st: &mut AState, fe: &IFEnv, ci: &IConstantInf
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:209-213 blockReadsOk
+/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:210-214 blockReadsOk
 /// con-leche: ConLeche/Cached/IotaReadC.lean:86-89 blockReadsOkC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:573-579 recsRead` —
 /// every recursor of the list from `i` on reads.
@@ -1137,7 +1151,7 @@ pub fn recs_read(pers: &PersTier, st: &mut AState, fe: &IFEnv, cs: &Vec<IConstan
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
-/// con-leche: ConLeche/Cached/ParsedC.lean:106-126 checkIndDeclC
+/// con-leche: ConLeche/Cached/ParsedC.lean:108-128 checkIndDeclC
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:581-594 blockReadsAt` —
 /// **the checker's rule, at a block** (`blockReadsOk`): every recursor the
 /// block installs reads against the index `fe` with the block's constants

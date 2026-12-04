@@ -333,7 +333,8 @@ pub struct RuleRec {
     pub rhs: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:191-204 IndTypeRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:191-210 IndTypeRec
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_records::IndTypeRec_refines, then delete this line
 /// One member of an inductive block's `types`.  `all` is the format's
 /// redundant list of the block's type names (con-leche issue #27), a required
 /// key: validated against the block at `export_c::all_mismatch`.
@@ -350,7 +351,7 @@ pub struct IndTypeRec {
     pub all: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:206-219 IndCtorRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:212-225 IndCtorRec
 /// One member of an inductive block's `ctors`.  `cidx` and `induct` are the
 /// format's REDUNDANT fields (task #271, issues #5 and #7): the block's own
 /// records determine both, and the parse validates what the stream claims
@@ -365,7 +366,7 @@ pub struct IndCtorRec {
     pub induct: Option<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:221-233 IndRecRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:227-239 IndRecRec
 /// One member of an inductive block's `recs`.  `all` as at `IndTypeRec`.
 pub struct IndRecRec {
     pub cv: CVRec,
@@ -380,7 +381,7 @@ pub struct IndRecRec {
     pub all: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:235-245 DeclRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:241-251 DeclRec
 /// A declaration record.  `safety` and `kind` keep their spelling (as code
 /// points): both are reported back to the user verbatim (an unsupported
 /// safety is a DECLINE naming it).
@@ -393,7 +394,7 @@ pub enum DeclRec {
     Ind(Vec<IndTypeRec>, Vec<IndCtorRec>, Vec<IndRecRec>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:247-256 LineRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:253-262 LineRec
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),
@@ -406,7 +407,8 @@ pub enum LineRec {
     Header,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:260-333 Key
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:266-344 Key
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_records::Key_refines, then delete this line
 /// Every key of the dialect, as a no-argument enumeration.  A key outside this
 /// alphabet is an error — the recogniser knows the whole format, and a key it
 /// does not know is a stream it does not know.
@@ -557,8 +559,9 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
     key_code(a) == key_code(b)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:335-355 keyTable
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:357-361 Key.ofString
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:346-368 keyTable
+/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_records::key_of_string_refines, then delete this line
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:370-374 Key.ofString
 /// The key with this spelling; `KUnknown` outside the dialect.  The spelling
 /// is a decoded key (`scan_scanner::key_of_member`'s slow path: a key written
 /// with escapes).
