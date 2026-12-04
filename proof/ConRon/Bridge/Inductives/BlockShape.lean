@@ -167,8 +167,8 @@ theorem projMembersFrom_spec {st : EStore} {p : Arena.BlockShape}
     obtain ⟨mP, msP', rfl, hm1, hms⟩ := mapM_option_cons_inv hm
     have ih := projMembersFrom_spec h (i + 1) ms msP' hms
     unfold Arena.projMembersFrom ConLeche.projMembersFrom
-    simp only [Arena.BlockShape.projAllowed, ConLeche.BlockShape.projAllowed,
-      BlockShape.flagsAt_spec h]
+    dsimp +instances only [Arena.BlockShape.projAllowed, ConLeche.BlockShape.projAllowed]
+    rw [BlockShape.flagsAt_spec h]
     split
     · simp only [List.mapM_cons, hm1, ih, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     · exact ih
