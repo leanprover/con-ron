@@ -9,7 +9,7 @@ class match and the three functions over it (`targetParamsDefEq`,
 (`targetOutsideInst`, `targetMajorOf`, `targetPinTys`, `targetMajorPins`), the
 recursor records' pins, node agreement (`targetCtorAt`, `targetK53`,
 `targetPiDomsWith`), and the generated family's records (`auxRuleFire`,
-`generatedRules`, `recKExpected`, `blockNestedBit`, `blockRecInfosTF`).
+`recKExpected`, `blockNestedBit`).
 
 **The twin module note's deviations, as the statements read them:**
 
@@ -26,13 +26,11 @@ recursor records' pins, node agreement (`targetCtorAt`, `targetK53`,
   `(default : ConLeche.TargetMajor)` (`PSpecP`: it reads the empty-levels pin).
 * `eraseFVarTys`/`targetCanonParams` are `replaceFVars` at the `.erase` and
   `.canon pfvs` maps (`PosWalks.lean`'s `FvMapRel`).
-* `blockRecInfosTF` builds the records `consBlockRecsT` conses (`recInfosP`,
-  `consBlockRecsT_eq`); they read no environment.
 
 **Grades.**  The pure walks are `PSpec`/`PSpecP`; everything that calls the
 knot or reads the readback caches (`instLPFast`, `lvlEq?`, `lvlsEq?`) is
-`CSpec`/`CSpecF`; `auxRuleFire`, `generatedRules` and `blockRecInfosTF`
-(computed from the major, not read off the recursor's type) are pure walks.
+`CSpec`/`CSpecF`; `auxRuleFire` (computed from the major, not read off the
+recursor's type) is a pure walk.
 -/
 module
 
@@ -1223,44 +1221,6 @@ end RC
 
 namespace RC
 
-/-- con-leche: none — every rule's firing mode replaced, denoted. -/
-theorem denoteRules_map_fire {st : EStore} {f : IRecRuleFire} {fP : RecRuleFire}
-    (hf : Frontend.denoteFire st f = some fP) :
-    ∀ {rs : List IRecRule} {rsP : List RecRule}, Frontend.denoteRules st rs = some rsP →
-      Frontend.denoteRules st (rs.map fun rl => { rl with fire := f }) =
-        some (rsP.map fun rl => { rl with fire := fP }) := by
-  intro rs
-  induction rs with
-  | nil =>
-    intro rsP h
-    simp only [Frontend.denoteRules, Option.some.injEq] at h
-    subst h; rfl
-  | cons r rs ih =>
-    intro rsP h
-    simp only [Frontend.denoteRules] at h
-    cases h1 : Frontend.denoteRule st r with
-    | none => rw [h1] at h; simp at h
-    | some x =>
-    cases h2 : Frontend.denoteRules st rs with
-    | none => rw [h1, h2] at h; simp at h
-    | some xs =>
-    rw [h1, h2] at h
-    obtain rfl := (Option.some.inj h).symm
-    simp only [Frontend.denoteRule] at h1
-    cases hc : denoteN st.ns r.ctor with
-    | none => rw [hc] at h1; simp at h1
-    | some c =>
-    cases hfr : Frontend.denoteFire st r.fire with
-    | none => rw [hc, hfr] at h1; simp at h1
-    | some fr =>
-    cases he : denoteE st r.rhs with
-    | none => rw [hc, hfr, he] at h1; simp at h1
-    | some e =>
-    rw [hc, hfr, he] at h1
-    obtain rfl := (Option.some.inj h1).symm
-    simp only [List.map_cons, Frontend.denoteRules, Frontend.denoteRule, hc, hf, he,
-      ih h2]
-
 /-- con-leche: none — `BlockShape.majorIdxAt`/`rulePrefixAt` agree on a
 denoted shape. -/
 theorem recAt_eq {st : EStore} {p : Arena.BlockShape} {pP : ConLeche.BlockShape}
@@ -1384,35 +1344,6 @@ theorem auxRuleFire_run (M : Arena.TargetMajor) (MP : ConLeche.TargetMajor) (rP 
   refine ⟨p2, ?_⟩
   simp only [Frontend.denoteFire, ConLeche.auxRuleFire, denoteLListE_ext p2.ext _ _ hll, hps]
 
-/-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:605-611 generatedRules
-**One generated recursor's rules, at its major**: `sumRules` at the major's
-constructors, every rule firing `auxRuleFire` at an OUTSIDE major.  Reads no
-environment. -/
-theorem generatedRules_run (rP : Nat) (M : Arena.TargetMajor)
-    (MP : ConLeche.TargetMajor) (rhss : List EIdx) (rhssP : List Expr)
-    (s₀ s' : AState) (r : List IRecRule) (hok : StateOK s₀)
-    (hM : dMajor s₀.store M = some MP) (hrh : Frontend.denoteEList s₀.store rhss = some rhssP)
-    (hrun : Arena.generatedRules rP M rhss s₀ = .ok (r, s')) :
-    PStep s₀ s' ∧ Frontend.denoteRules s'.store r =
-      some (ConLeche.generatedRules rP MP rhssP) := by
-  obtain ⟨-, -, -, -, -, hctors, hmem, -, -⟩ := dMajor_inv hM
-  rw [dCtors_eq_denoteCtors] at hctors
-  have hrules := sumRules_denote M.ctors MP.ctors rhss rhssP hctors hrh
-  simp only [Arena.generatedRules] at hrun
-  simp only [ConLeche.generatedRules, ← hmem]
-  cases hm : M.member with
-  | some t =>
-    rw [hm] at hrun
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-    exact ⟨PStep.refl hok, hrules⟩
-  | none =>
-    rw [hm] at hrun
-    dsimp only at hrun
-    obtain ⟨f, s2, k2, z2⟩ := AM.bind_ok hrun
-    obtain ⟨p2, hf⟩ := auxRuleFire_run M MP rP s₀ s2 f hok hM k2
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok z2
-    exact ⟨p2, RC.denoteRules_map_fire hf (denoteRules_ext p2.ext _ _ hrules)⟩
-
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:619-622 recKExpected
 **The K flag a recursor of this block has**, exactly: pure on both sides. -/
 theorem recKExpected_eq {st : EStore} {p : Arena.BlockShape} {pP : ConLeche.BlockShape}
@@ -1460,10 +1391,10 @@ theorem blockNestedBit_eq {st : EStore} {p : Arena.BlockShape} {pP : ConLeche.Bl
   simp only [Arena.blockNestedBit, ConLeche.blockNestedBit, hflat, RC.recs_any_tgt h]
   cases ConLeche.nestKindsFlat (kinds.map (·.map (·.map kindOf))) <;> simp
 
-/-! ## The family's records at their majors (`blockRecInfosTF`) -/
+/-! ## A checked recursor, denoted -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:80-91 consBlockRecsT
-(its list) — a checked recursor with its class and right-hand sides,
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:73-77 checkBlockRec
+(its answer) — a checked recursor with its class and right-hand sides,
 denoted. -/
 @[expose] def dRecOut (st : EStore) (t : IConstantVal × Arena.TargetMajor × List EIdx) :
     Option (ConstantVal × ConLeche.TargetMajor × List Expr) := do
@@ -1510,68 +1441,6 @@ theorem dRecOut_inv {st : EStore} {t : IConstantVal × Arena.TargetMajor × List
   exact ⟨rfl, rfl, rfl⟩
 
 end RC
-
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:80-91 consBlockRecsT
-(its records) — the generated family's records, in push order, at their majors:
-what `consBlockRecsT` conses. -/
-@[expose] def recInfosP (pP : ConLeche.BlockShape) :
-    Nat → List (ConstantVal × ConLeche.TargetMajor × List Expr) → List ConstantInfo
-  | _, [] => []
-  | m, (cv, M, rhss) :: rest =>
-    .recInfo cv (pP.majorIdxAt m) (pP.rulePrefixAt m) (ConLeche.recKExpected pP M)
-      (ConLeche.generatedRules (pP.rulePrefixAt m) M rhss) :: recInfosP pP (m + 1) rest
-
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:80-91 consBlockRecsT —
-`consBlockRecsT` is the records consed, head first. -/
-theorem consBlockRecsT_eq (pP : ConLeche.BlockShape) :
-    ∀ (m : Nat) (outP : List (ConstantVal × ConLeche.TargetMajor × List Expr)) (env : Env),
-      ConLeche.consBlockRecsT pP m outP env =
-        ⟨(recInfosP pP m outP).reverse ++ env.consts, env.tables⟩
-  | _, [], env => by simp [ConLeche.consBlockRecsT, recInfosP]
-  | m, (cv, M, rhss) :: rest, env => by
-    simp only [ConLeche.consBlockRecsT, recInfosP, consBlockRecsT_eq pP (m + 1) rest,
-      List.reverse_cons, List.append_assoc, List.singleton_append]
-
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:80-91 consBlockRecsT
-(its records) — **the generated family's records**, built before the first
-push: each at its record's major index and rule prefix, its K flag and its
-rules at ITS major. -/
-theorem blockRecInfosTF_run (p : Arena.BlockShape) (pP : ConLeche.BlockShape) :
-    ∀ (out : List (IConstantVal × Arena.TargetMajor × List EIdx))
-      (outP : List (ConstantVal × ConLeche.TargetMajor × List Expr))
-      (m : Nat) (s₀ s' : AState) (L : List IConstantInfo),
-      StateOK s₀ → dShape s₀.store p = some pP → out.mapM (dRecOut s₀.store) = some outP →
-      Arena.blockRecInfosTF p m out s₀ = .ok (L, s') →
-      PStep s₀ s' ∧ Frontend.denoteCIList s'.store L = some (recInfosP pP m outP) := by
-  intro out
-  induction out with
-  | nil =>
-    intro outP m s₀ s' L hok _ hout hrun
-    simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at hout
-    subst hout
-    simp only [Arena.blockRecInfosTF] at hrun
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-    exact ⟨PStep.refl hok, rfl⟩
-  | cons t rest ih =>
-    intro outP m s₀ s' L hok hsh hout hrun
-    obtain ⟨cv, M, rhss⟩ := t
-    obtain ⟨tP, restP, rfl, ht, hr⟩ := mapM_option_cons_inv hout
-    obtain ⟨cvP, MP, rhssP⟩ := tP
-    obtain ⟨hcv, hM, hrh⟩ := RC.dRecOut_inv ht
-    obtain ⟨hmI, hrP⟩ := RC.recAt_eq hsh m
-    simp only [Arena.blockRecInfosTF] at hrun
-    obtain ⟨rules, s1, k1, z1⟩ := AM.bind_ok hrun
-    obtain ⟨p1, hrules⟩ := generatedRules_run (p.rulePrefixAt m) M MP rhss rhssP s₀ s1 rules
-      hok hM hrh k1
-    obtain ⟨infos, s2, k2, z2⟩ := AM.bind_ok z1
-    obtain ⟨p2, hinfos⟩ := ih restP (m + 1) s1 s2 infos p1.ok (dShape_ext p1.ext _ _ hsh)
-      (dRecOut_ext.list p1.ext _ _ hr) k2
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok z2
-    refine ⟨p1.trans p2, ?_⟩
-    have x := p1.ext.trans p2.ext
-    rw [hrP] at hrules
-    simp only [recInfosP, Frontend.denoteCIList, Frontend.denoteCI, denoteCV_ext hcv x,
-      denoteRules_ext p2.ext _ _ hrules, hinfos, hmI, hrP, recKExpected_eq hsh hM]
 
 /-! ## Node agreement (K.53′) -/
 

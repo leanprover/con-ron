@@ -48,7 +48,6 @@ namespace ConRon.Bridge.Inductives
 #print axioms checkStructProjTable_runF
 -- the recursor stage
 #print axioms targetMajorOf_spec
-#print axioms blockRecInfosTF_run
 #print axioms streamKCheck_run
 #print axioms streamRecsCheck_spec
 #print axioms checkBlockClasses_spec
