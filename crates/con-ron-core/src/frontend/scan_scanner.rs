@@ -29,7 +29,7 @@
 //! 2. **`keyAt` keeps the first-byte switch and compares with `matchLit`.**
 //!    `Scanner.lean` classifies a key by its first byte and its length and then
 //!    compares the rest with an UNROLLED chain of byte literals
-//!    (`lit1`…`lit10`, task #264) because a Lean string literal in that
+//!    (`lit1`…`lit14`, task #264) because a Lean string literal in that
 //!    position is a heap object the code generator materialises through a
 //!    `lean_obj_once` cell.  The port keeps the switch — it is what keeps
 //!    `"i"` from being read as `"ie"` — and spells the compare as one
@@ -217,6 +217,9 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:236-242 lit8
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:244-250 lit9
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:252-259 lit10
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:261-266 lit11
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:268-274 lit13
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:276-282 lit14
 /// Classify the key whose opening quote is at `i` and whose contents are `kl`
 /// bytes: a switch on the first byte, then on the length — which leaves at
 /// most four candidates — and one `match_lit` of the whole key.  A key outside

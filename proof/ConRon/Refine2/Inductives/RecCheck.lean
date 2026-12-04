@@ -32,7 +32,7 @@ One `@[lockstep]` companion per Rust function with a twin counterpart.
 
 ## Helpers restated here (they belong elsewhere)
 
-`rec_rule_k_of/eta_of/bits` and `sum_rules` at `CoreCtx` (Prims/SumInstall
+`rec_rule_k_of/eta_of/bits` at `CoreCtx` (Prims/SumInstall
 have them at `IFEnvRelI` + `hvis` only), `take_eidx_n` as `List.take`, and raw-identity copies (`rc_ctors_dup_id`,
 `rc_rec_shape_dup_id`; `eidx_vec_dup` is `PA1.eidx_vec_dup_ls`).  `targetRecPins` is split at its
 two binds (`targetRecPins_split`, `rcPinsAux`, `rcPinsTail`, by `rfl`) to meet
@@ -56,65 +56,6 @@ open scoped IndSide
 
 attribute [local lockstep_simp] core_walk_fuel_abs Lockstep.core_walk_fuel_val
 
-
-/-! ## The stored rules: `sum_rules` (pure on both sides) -/
-
-/-- `sum_rules` ⊑ `sumRules` from the cursor on, behind the accumulator:
-constructor `j`'s rule with the generated right-hand side `j`, `.plain`. -/
-theorem sum_rules_abs (ctors : alloc.vec.Vec (arena.env.IConstantVal × Std.U64))
-    (rhss : alloc.vec.Vec arena.handle.EIdx) :
-    ∀ (i : Std.Usize) (out o : alloc.vec.Vec arena.env.IRecRule),
-      arena.inductives.sum_install.sum_rules ctors rhss i out = ok o →
-      o.val.map absIRecRule = out.val.map absIRecRule ++
-        sumRules (absCtorsLFrom ctors i) (absEIdxLFrom rhss i) := by
-  intro i
-  refine cursor_induction (fun i : Std.Usize => i.val) ctors.val.length
-    (fun i (_ : Unit) => ∀ (out o : alloc.vec.Vec arena.env.IRecRule),
-      arena.inductives.sum_install.sum_rules ctors rhss i out = ok o →
-      o.val.map absIRecRule = out.val.map absIRecRule ++
-        sumRules (absCtorsLFrom ctors i) (absEIdxLFrom rhss i)) ?_ ?_ i ()
-  · intro i _ hn out o h
-    rw [arena.inductives.sum_install.sum_rules.eq_def,
-      ite_eq_left (show i ≥ alloc.vec.Vec.len ctors by scalar_tac), Result.ok.injEq] at h
-    subst h
-    simp [absCtorsLFrom, List.drop_eq_nil_of_le hn, sumRules]
-  · intro i _ hlt ih out o h
-    rw [arena.inductives.sum_install.sum_rules.eq_def,
-      ite_eq_right (show ¬ i ≥ alloc.vec.Vec.len ctors by scalar_tac)] at h
-    by_cases hr : i.val < rhss.val.length
-    · rw [ite_eq_right (show ¬ i ≥ alloc.vec.Vec.len rhss by scalar_tac)] at h
-      obtain ⟨q, hq, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨iv, nf⟩ := q
-      obtain ⟨n, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨e, he, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨e1, he1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨out1, hout1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hi2v : i2.val = i.val + 1 := absSz_add_one hi2
-      have hq' : ctors.val[i.val] = (iv, nf) := by
-        have h1 := vec_index_some hq; rw [List.getElem?_eq_getElem hlt] at h1
-        exact Option.some_inj.mp h1
-      have he' : rhss.val[i.val] = e := by
-        have h1 := vec_index_some he; rw [List.getElem?_eq_getElem hr] at h1
-        exact Option.some_inj.mp h1
-      rw [ih i2 () hi2v out1 o h, ConRon.Refine.vec_push_val hout1]
-      simp only [absCtorsLFrom, absEIdxLFrom, hi2v]
-      rw [List.drop_eq_getElem_cons hlt, List.drop_eq_getElem_cons hr, hq', he']
-      simp [sumRules, absIConstantVal, absIRecRule, absIRecRuleFire,
-        dupId_nidx _ _ hn, dupId_eidx _ _ he1]
-    · rw [ite_eq_left (show i ≥ alloc.vec.Vec.len rhss by scalar_tac), Result.ok.injEq] at h
-      subst h
-      rw [absEIdxLFrom, List.drop_eq_nil_of_le (by omega : rhss.val.length ≤ i.val), List.map_nil]
-      cases absCtorsLFrom ctors i <;> simp [sumRules]
-
-/-- `sum_rules` from `0` into an empty accumulator IS `sumRules`. -/
-@[lockstep] theorem sum_rules_twin0 (ctors : alloc.vec.Vec (arena.env.IConstantVal × Std.U64))
-    (rhss : alloc.vec.Vec arena.handle.EIdx) :
-    LSP (arena.inductives.sum_install.sum_rules ctors rhss 0#usize (alloc.vec.Vec.new _))
-      (fun o => TwinEq (sumRules (absCtorsL ctors) (absEIdxL rhss)) (o.val.map absIRecRule)) := by
-  intro o h
-  rw [TwinEq, sum_rules_abs ctors rhss _ _ o h]
-  simp [absCtorsLFrom, absEIdxLFrom, absCtorsL, absEIdxL, alloc.vec.Vec.new]
 
 /-! ## The member abstraction: `target_abs_go` / `target_abs_node` / `target_abs` -/
 
