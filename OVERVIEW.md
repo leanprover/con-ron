@@ -1050,7 +1050,8 @@ reducing with the kernel's own `whnf` and looking through a container at its
 concrete instance; the recursor family is then generated in official's shape
 from that walk's table (`gen_rec`), and the stream's recursors are compared
 with the generated ones up to definitional equality, types binder by binder
-and rules one by one, at the generated install, which is pushed for the
+and rules one by one, at the generated recursors without their rules (so no ι
+step of the block's own recursors takes part), which are pushed for the
 comparison and popped (`stream_recs`), each recursor's K flag compared with the
 recomputed condition; what the block adds is what `decl_constants` reads off its
 records.  A block the recogniser does not read is declined.
