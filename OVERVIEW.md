@@ -451,8 +451,8 @@ never accepts where con-leche rejects.
 One part is proved total: the line scanner returns on every line, from any
 position, on any buffer at least two bytes short of the address space (which
 every Rust slice is), so on every line its answer is con-leche's
-([`scan_line_fwd_total`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1087-L1091)
-and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1096-L1102)).
+([`scan_line_fwd_total`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1093-L1097)
+and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1102-L1108)).
 
 **The staged lemma of a lean4export file**
 ([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L628-L654)),

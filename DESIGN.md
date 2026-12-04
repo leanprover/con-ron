@@ -76175,3 +76175,89 @@ name it (con-agua's manifest until its next twin bump).  `proof/lakefile.toml` p
 (`lake update aeneas`: only that entry moves).  So `toStr` is back to Aeneas's own default,
 `decide +kernel` — axiom-free, and slow on a large literal; `lint-rust-style.sh` keeps banning
 `&str` constants, its comment now says why.
+
+### Task #204 — con-leche sync f619b393 → e9368082 on master: renovation lands (#630, #632), the ι equation without its sort (#644), the stream's rules compared at the rule-less generated recursors (#645) (2026-12-04, Opus)
+
+Upstream (`git log --first-parent f619b393..e9368082`; e9368082 synced from the local
+con-leche checkout, not yet pushed): #644, #645, and the merge of con-leche's `renovation`
+branch into its master (the inductive feature flags #630, lifted `Quot`, recursor η #632;
+its last master merge restated the flag parse on #641's schema decoder and combined #645's
+environment with #630's `ruleOut`).  con-ron's `renovation` branch (d80863e6, tasks #172–#186,
+#191, pinned at afdc393f) was the port of all of renovation but that last merge, so this sync
+lands it, as upstream did.
+
+**The route** (#191's, mirrored): `start e9368082` off master (`update --auto` against
+f619b393: 165 findings, 155 `CHANGED`, 10 `GONE`, 0 deleted mechanically — renovation's
+changes); `renovation` moved to the same pin on a side branch (`t204-renov-at-e936`:
+`update --auto --old afdc393f`, 231 findings, 58 `CHANGED`, 173 `GONE`, 83 deleted
+mechanically — #641/#642/#644/#645's changes and the moved scanner), and that branch merged.
+52 files conflicted; a script resolved every diff3 hunk that differed only in markers,
+citations and line numbers by the side that changed the code (≈520 hunks), the rest by hand:
+`block_shape.rs`'s imports (both), `checkStructFieldSortsI` in StructInstall (renovation's
+move), the scanner and its records at master's #196 structure with renovation's five flag keys
+and type-record slots on top (they merged textually), `Bridge/Checker/Basis.lean`'s quot form
+check (renovation's) without the legacy-`do` `pure_bind` steps, `Scan/Kit.lean` at master's and
+`Scan/Ind.lean` at renovation's loop (renamed to `scan_scanner`/`scan_records`); generated files,
+link expectations and pin files at master's, regenerated after.  Every marker left was read
+against the code: on code that is master's (#641's scanner and line loop, #642's schedule) or
+renovation's (#630's `blockCapsAt`, `declTables`, `targetCtorsOf`, `Emit.tyStep`) it was
+already ported and deleted; the rest is the port below.  **165 + 148 → 0.**  Coverage
+1231/1279 (48 uncovered, as before); `provenance.py check` and `twin-lines.py check` clean.
+
+**Ported** (Rust in one pass, extracted before the proofs; the two proof tiers as lanes).
+* **#644** (`IotaEq.lean`): `iota_read::iota_frame` reads no motive level — it is the prefix,
+  the index and major domains and the body; `motive_level` is deleted (twin `motiveLevel?`,
+  Bridge `motiveLevel?_run`, `XFree.motiveLevel?`, Theorem 2 `motive_level_ls`).  The verdict
+  that moves upstream (`mutual_rec_motive_redex`, a second recursor whose motive domain is a
+  redex, 1 → 0) moves here too.  `IotaEqn` is statement-only (a skip entry).
+* **#645**: `block_tail::check_block_tail_stream` compares the stream's recursors at the
+  constructors' environment with the generated recursors pushed WITHOUT their rules
+  (`cons_block_recs_bare_temp`, upstream's `consBlockRecsBare`/`blockRecInfosBare`; twin
+  `consBlockRecsBareTemp`), against renovation's `rule_out_all` list at a rule-less block, as
+  upstream's merge combines them.  The step can no longer fail.  `block_rec_infos_tf`,
+  `generated_rules`, `refire` and `sum_install::sum_rules` lost their last use and are deleted
+  (twin, Bridge and Theorem 2 lemmas with them); `consBlockRecsT`, `generatedRules`,
+  `blockRecInfosTF` and `sumRules` are model-only upstream now (skip entries).
+  `cons_block_recs_temp` stays for `iota_read::block_reads_at`.  Theorem 1:
+  `BT.consBlockRecsBareTemp_ok`/`_pop`, the bare environment's `EnvWF` from upstream's
+  `Cached.genRecCheck_bareWF`; `blockRecInfosTF_run` and its kit deleted.  Theorem 2:
+  `cons_block_recs_bare_temp_spec` (shaped like `class_fe_r_push`'s), `check_block_tail_stream_ls`
+  restated.
+* **The flag keys on master's scanner** (renovation's #630 on #196/#197's tier): `key_at_refines`
+  reads the five keys (`lit11`/`lit13`/`lit14` upstream), `Scan/Str`'s key decoding covers
+  lengths up to 15, `Scan/Total`'s type-record loop has the five flag slots instead of
+  `is_refl`; `validateIndD_unfold` cases the block-flags check.
+* **Lean defaults (#201) on renovation's proofs**: `dsimp +instances only` in
+  `projMembersFrom_spec`, `member_flags_check_ls`, `ExportCInd`'s flag loops; no other
+  renovation proof needed a change.
+* `diff-e2e.sh` gains con-leche's entries for `corner_rule_selfref_reduce` (5 s, `--jobs=1`).
+Raised limits, each commented: `Scan/Str`'s `keyAt_local` `maxHeartbeats 400000` (the final
+`simp` walks every branch of the longer `keyAt`); `Scan/Total`'s
+`scan_ind_type_loop_loop_spec` 1 000 000 → 4 000 000 (sixteen `grind` termination goals in the
+18-slot loop's context, ~3 s each; the module 58 → 114 s).  No headline statement change, no
+new axiom, no Lockstep/Prims edit.  Since 485d8a3f: Rust 36 files +3 629/−2 544, `proof/ConRon`
+(without `Generated/`) 88 files +5 791/−2 693 (most of it renovation); after the merge commit,
+proofs 16 files +544/−661.
+
+**Verdicts.**  `diff-e2e.sh` 837/837 (master's binary at the new pin: 802/837, the 34
+renovation fixtures and `corner_rule_selfref`, plus `corner_rule_selfref_reduce`'s timeout);
+`diff-olean.sh` 554/563, the 9 `--schedule` cases not ported, as before.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u,
+one run each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `485d8a3f` | 165 128 423 675 | 62 316 750 745 |
+| this branch `a524b422` | **165 326 081 452** (+0.120 %) | 62 694 089 844 |
+
+The difference is renovation's recursor η (#183, +0.10 % on its branch; #191 measured master
+−0.12 % against renovation for the same reason).
+
+**Links.**  `start`'s `--follow` moved master's anchors to the new pin; after the merge,
+`--follow` moved 2 anchors, re-pinned README's two con-leche links (the merge had taken
+renovation's afdc393f URLs) and left three: OVERVIEW's "the bracket" and `IFEnv` (no
+expectation under the merged anchors; the cited text is master's, up to twin line numbers in
+its own citations) and `LANE_*` (a twin line number only); each paragraph re-read, still true,
+`--update`.  OVERVIEW §6.3 says the stream's recursors are compared at the generated
+recursors without their rules.
