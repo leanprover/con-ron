@@ -83,7 +83,7 @@ def checkBlockPass (mode : CheckMode) (fe : IFEnv) (p₀ : BlockShape) (isRec : 
          rd := rd, cls := ms, tbl := ns.ctorNfs.toList }
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:64-77 checkBlockRec
-con-leche: ConLeche/Cached/CheckerC.lean:232-252 checkBlockTailS
+con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
 **The installer's recursor stage**: the GENERATED recursor stage at the
 constructors' environment, on the stream's own recursor family (the raw
 `block`), the pass's classes and table, and the container bit. -/
@@ -93,12 +93,11 @@ def checkBlockRec (mode : CheckMode) (fe : IFEnv) (p : BlockShape) (nested : Boo
     AM (IFEnv × List (IConstantVal × TargetMajor × List EIdx)) :=
   genRecCheck mode fe p nested params tbl rd ms block
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:79-90 consBlockRecsT
-con-leche: ConLeche/Cached/CheckerC.lean:232-252 checkBlockTailS
-**The checked family consed, at its majors, TEMPORARILY**: the records
-`blockRecInfosTF` built (each recursor with its rules at ITS major), pushed in
-place.  Returns the rows the pushes displaced (`idx[n]?` before each push), in
-push order, for the pop. -/
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
+**Constants consed TEMPORARILY**: the list pushed in place (`blockReadsAt`:
+the block's install, against which every recursor it installs reads).
+Returns the rows the pushes displaced (`idx[n]?` before each push), in push
+order, for the pop. -/
 def consBlockRecsTemp :
     List IConstantInfo → IFEnv → List (NIdx × Option IConstantInfo) →
       IFEnv × List (NIdx × Option IConstantInfo)
@@ -107,8 +106,35 @@ def consBlockRecsTemp :
     let prev := fe.idx[ci.name]?
     consBlockRecsTemp rest (fe.push ci) (prevs ++ [(ci.name, prev)])
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:92-98 checkBlockTables
-con-leche: ConLeche/Cached/IndTail.lean:205-210 checkBlockTablesC
+/-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:333-341 consBlockRecsBare
+con-leche: ConLeche/Cached/IndRec.lean:41-45 blockRecInfosBare
+**The generated family consed WITHOUT its rules, TEMPORARILY**: each generated
+recursor `m` at its record's major index and rule prefix, K flag `false`, no
+rule, pushed in place (the environment the generated rules are typed at;
+con-leche's `out.map fun t => (t.1, t.2.1.nIdx)`, whose index counts are not
+read).  Returns the rows the pushes displaced (`idx[n]?` before each push), in
+push order, for the pop. -/
+def consBlockRecsBareTemp (p : BlockShape) :
+    Nat → List (IConstantVal × TargetMajor × List EIdx) → IFEnv →
+      List (NIdx × Option IConstantInfo) → IFEnv × List (NIdx × Option IConstantInfo)
+  | _, [], fe, prevs => (fe, prevs)
+  | m, (cv, _, _) :: rest, fe, prevs =>
+    let prev := fe.idx[cv.name]?
+    consBlockRecsBareTemp p (m + 1) rest
+      (fe.push (.recInfo cv (p.majorIdxAt m) (p.rulePrefixAt m) false []))
+      (prevs ++ [(cv.name, prev)])
+
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:92-96 checkBlockBound
+con-leche: ConLeche/Cached/IndBlock.lean:189-192 checkBlockBoundC
+**The ordinary field bound at a `boundedProp` block**: the constructors' stage
+again, at the block taken as no proposition, so that every field's sort is at
+most the result sort. -/
+def checkBlockBound (mode : CheckMode) (fe : IFEnv) (p : BlockShape) : AM Unit :=
+  if p.boundedProp then checkBlockCtors mode fe fe { p with isProp := false } p.members
+  else pure ()
+
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:98-104 checkBlockTables
+con-leche: ConLeche/Cached/IndTail.lean:185-190 checkBlockTablesC
 **The checks of the block's projection tables** (`blockTables`), at the
 environment holding the formers and the constructors. -/
 def checkBlockTables (fe : IFEnv) : List IProjTable → AM Unit
@@ -117,17 +143,38 @@ def checkBlockTables (fe : IFEnv) : List IProjTable → AM Unit
     checkStructProjTable t fe
     checkBlockTables fe rest
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:100-112 checkBlockTail
-con-leche: ConLeche/Cached/CheckerC.lean:232-252 checkBlockTailS
-**The checks after the pass**: the index binders' sorts, the constructors
-consed (and the flush entering that environment), the generated recursors, the
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
+con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+**The declared feature flags validated** (`blockFlagsCheck`, at official's
+`is_rec` of the pass's record, its classes and the formers' environment); a
+block without declared flags reads nothing. -/
+def checkBlockFlags (q : BlockPass) : AM Unit :=
+  match q.p.flags with
+  | none => pure ()
+  | some _ => do
+    let isRec ← blockIsRec q.p
+    blockFlagsCheck q.p isRec q.cls q.env1
+
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
+con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+**The checks after the pass**: the declared feature flags
+(`checkBlockFlags`), the field bound at a `boundedProp`
+block (`checkBlockBound`), the index binders' sorts, the constructors consed
+(and the flush entering that environment), the generated recursors, the
 stream's K flags and recursors against them (at the generated family pushed in
-place, a flush entering and leaving it, the pushes undone in reverse order),
-and the checks of the block's projection tables `Q`.  Returns the
-constructors' environment (the module note's last deviation). -/
+place WITHOUT its rules, `consBlockRecsBareTemp`, so that no ι step of the
+block's own recursors takes part; a flush entering and leaving it, the pushes
+undone in reverse order; at
+a block whose recursors carry no rules, against the generated ones without
+rules or constructors, `ruleOutAll`), and the checks of the block's projection
+tables `Q`.  Returns the constructors' environment (the module note's last
+deviation). -/
 def checkBlockTail (mode : CheckMode) (block : List IConstantInfo) (q : BlockPass)
     (Q : List IProjTable) : AM IFEnv := do
   let p := q.p
+  checkBlockFlags q
+  checkBlockBound mode q.env1 p
+  -- the Rust's `check_block_tail_ctors`
   checkBlockIdxSorts mode q.env1 p p.members
   let fe₂ := consBlockCtors p.nP p.ctorGroups q.env1
   flushCaches
@@ -135,11 +182,11 @@ def checkBlockTail (mode : CheckMode) (block : List IConstantInfo) (q : BlockPas
   let (fe₂b, out) ← checkBlockRec mode fe₂ p nested q.params q.tbl q.rd q.cls block
   -- the Rust's `check_block_tail_stream`
   streamKCheck p p.recs out
-  let infos ← blockRecInfosTF p 0 out
-  let (feG, prevs) := consBlockRecsTemp infos fe₂b []
+  let (feB, prevs) := consBlockRecsBareTemp p 0 out fe₂b []
   flushCaches
-  streamRecsCheck mode feG p.recs out
-  let fe₃ := (prevs.foldr (fun (n, prev) acc => acc.popTemp n prev) feG).setFlags fe₂b.natLit
+  let _ ← (if p.noRules then streamRecsCheck mode feB p.recs (ruleOutAll out)
+    else streamRecsCheck mode feB p.recs out)
+  let fe₃ := (prevs.foldr (fun (n, prev) acc => acc.popTemp n prev) feB).setFlags fe₂b.natLit
     fe₂b.strLit
   flushCaches
   checkBlockTables fe₃ Q
@@ -147,14 +194,14 @@ def checkBlockTail (mode : CheckMode) (block : List IConstantInfo) (q : BlockPas
 
 /-! ## The block's check -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:116-122 declinedAtDefinition
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-135 declinedAtDefinition
 **The families declined at a definition**: the names a literal's constructor
 form applies, and `Bool`. -/
 def declinedAtDefinition : AM (List NIdx) := do
   pure [← pinStringOfList, ← pinListNil, ← pinListCons, ← pinCharOfNat, ← pinBool]
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:124-136 reduceMember
-con-leche: ConLeche/Cached/CheckerC.lean:254-265 reduceMemberS
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:137-149 reduceMember
+con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
 **A member's former at its telescope**, official's `whnf` loop where the
 declared type does not show it: the declared type checked, reduced, and the two
 compared; a member already at its telescope as it is. -/
@@ -172,8 +219,8 @@ def reduceMember (mode : CheckMode) (fe : IFEnv) (ms : MemberShape) (nP : Nat) :
       pure { ms with cvT := cvR }
   else pure ms
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:138-145 reduceMembers
-con-leche: ConLeche/Cached/CheckerC.lean:267-274 reduceMembersS
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:151-158 reduceMembers
+con-leche: ConLeche/Cached/CheckerC.lean:270-277 reduceMembersS
 The members, each at its telescope, a flush before each (the cached twin's). -/
 def reduceMembers (mode : CheckMode) (fe : IFEnv) (nP : Nat) :
     List MemberShape → AM (List MemberShape)
@@ -184,14 +231,14 @@ def reduceMembers (mode : CheckMode) (fe : IFEnv) (nP : Nat) :
     let rest' ← reduceMembers mode fe nP rest
     pure (ms' :: rest')
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:147-163 checkBlock
-con-leche: ConLeche/Cached/CheckerC.lean:276-288 checkBlockKS
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:160-176 checkBlock
+con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
 **Check an inductive block and install it**: the distinct names, no member at
 a `Bool` constructor's name, each former reduced to its telescope once
 (official's `check_inductive_types`), the flush, the pass at official's
 `is_rec` (`blockIsRec`, read off the block as declared), the projection tables
-read off the block once (an internal error where a constructor is too short for
-them), the checks after the pass (those tables' among them), and the block's
+read off the block's `projMembers` once (an internal error where a constructor
+is too short for them), the checks after the pass (those tables' among them), and the block's
 install (`blockRecs` and the same tables on the constructors' environment: the
 module note's last deviation). -/
 def checkBlock (mode : CheckMode) (fe : IFEnv) (block : List IConstantInfo)
@@ -210,7 +257,7 @@ def checkBlock (mode : CheckMode) (fe : IFEnv) (block : List IConstantInfo)
       flushCaches
       let isRec ← blockIsRec p₀
       let q ← checkBlockPass mode fe { p₀ with members := ms } isRec
-      let Q ← unwrapOr (← blockTables p₀ p₀.members)
+      let Q ← unwrapOr (← blockTables p₀ p₀.projMembers)
         (.internal "direct structure: projection bodies")
       let fe₂ ← checkBlockTail mode block q Q
       let recs ← blockRecs p₀ p₀.recs

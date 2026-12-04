@@ -245,13 +245,39 @@ def indPiTeleLen : Nat → EIdx → AM Nat
     | .forallE _ b => pure ((← indPiTeleLen fuel b) + 1)
     | _ => pure 0
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:229-231 ruleOfF — one recursor
+/-- con-leche: ConLeche/Frontend/ExportC.lean:251-253 ruleOfF — one recursor
 rule of an inductive record, resolved.  The install-computed fields carry
 con-leche's own parse placeholders. -/
 def parseRuleD (st : StateD) (ru : RuleRec) : AM IRecRule := do
   pure (IRecRule.mk (← st.name ru.ctor) ru.nfields .plain (← getDeclD st ru.rhs))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:233-253 allMismatchF — **the
+/-- con-leche: ConLeche/Frontend/ExportC.lean:229-235 IndTypeRec.flags — the
+record's feature flags, as the checker stores them: all five keys present, or
+none. -/
+def indTypeRecFlags (t : IndTypeRec) : Option IndFlags :=
+  match t.isImpredicative, t.isK, t.hasProjections, t.hasEta, t.hasLargeElim with
+  | some i, some k, some p, some e, some l => some ⟨i, k, p, e, l⟩
+  | _, _, _, _, _ => none
+
+/-- con-leche: ConLeche/Frontend/ExportC.lean:237-240 IndTypeRec.flagsPartial —
+some but not all of the five feature-flag keys are present. -/
+def indTypeRecFlagsPartial (t : IndTypeRec) : Bool :=
+  (indTypeRecFlags t).isNone && (t.isImpredicative.isSome || t.isK.isSome ||
+    t.hasProjections.isSome || t.hasEta.isSome || t.hasLargeElim.isSome)
+
+/-- con-leche: ConLeche/Frontend/ExportC.lean:242-249 blockFlagsErr — what is
+wrong with a block's feature flags, if anything: a type record with some but
+not all of the five, or type records that disagree on carrying them. -/
+def blockFlagsErrD (tys : List IndTypeRec) : Option String :=
+  if tys.any indTypeRecFlagsPartial then
+    some "an inductive type record carries some but not all of the feature flags \
+      isImpredicative, isK, hasProjections, hasEta, hasLargeElim"
+  else if tys.all (fun t => (indTypeRecFlags t).isSome) ||
+      tys.all (fun t => (indTypeRecFlags t).isNone) then none
+  else some "the inductive block's type records disagree on whether they carry feature flags"
+
+
+/-- con-leche: ConLeche/Frontend/ExportC.lean:255-275 allMismatchF — **the
 block's `all` lists** (con-leche issue #27): the first type or recursor record
 whose `all`, resolved, is not the block's type names in the block's order, as
 the message; `none` when every record agrees.  A name comparison is a handle
@@ -271,7 +297,7 @@ def allMismatchD (st : @& StateD) (tyNames : List NIdx) (tys : List IndTypeRec)
         in its all field; the block's types are {← readNames tyNames}"
   return none
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:255-398 validateIndF — an
+/-- con-leche: ConLeche/Frontend/ExportC.lean:277-425 validateIndF — an
 inductive record, VALIDATED: the half of the record's processing that reads
 the state and changes nothing.  Every guard, every verdict and every message
 is con-leche's; what changed is that a name comparison is a handle comparison
@@ -288,6 +314,10 @@ def validateIndD (st : @& StateD) (tys : List IndTypeRec) (cts : List IndCtorRec
   -- an `unsafe inductive` is DECLINED, not an error
   if tys.any (·.isUnsafe) then
     return .inl (.declined "unsafe inductive declaration")
+  -- THE FEATURE FLAGS: a type record carries all five or none, and a block's
+  -- records agree on which; the install validates what they say
+  if let some msg := blockFlagsErrD tys then
+    return .inl (.invalid msg)
   -- THE DECLARED PARAMETER COUNT: well defined for the block exactly when its
   -- type records AGREE on it
   let nPs := tys.map (·.numParams)
@@ -375,7 +405,7 @@ def validateIndD (st : @& StateD) (tys : List IndTypeRec) (cts : List IndCtorRec
     | _ => pure ()
   return .inr (cts, nPd)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:400-417 indBlockOfF — an
+/-- con-leche: ConLeche/Frontend/ExportC.lean:427-444 indBlockOfF — an
 inductive record, INSTALLED: the block's constants, pushed as one `IndDecl`.
 Every change to the state a validated inductive record makes is here.
 
@@ -391,7 +421,7 @@ def installIndD (st : StateD) (tys : List IndTypeRec)
     (cts : List (IndCtorRec × NIdx)) (rcs : List IndRecRec) (nPd : Nat) :
     AM StateD := do
   let types ← tys.mapM fun t => do
-    pure (IConstantInfo.indInfo (← parseCVD st t.cv) {})
+    pure (IConstantInfo.indInfo (← parseCVD st t.cv) { flags := indTypeRecFlags t })
   let ctors ← cts.mapM fun (c, T) => do
     pure (IConstantInfo.ctorInfo (← parseCVD st c.cv) c.numParams c.numFields T)
   let recs ← rcs.mapM fun r => do
@@ -403,7 +433,7 @@ def installIndD (st : StateD) (tys : List IndTypeRec)
   let block := types ++ ctors ++ recs
   pushDecl st (.indDecl block nPd)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:477-482 processLineCoreD — the
+/-- con-leche: ConLeche/Frontend/ExportC.lean:504-509 processLineCoreD — the
 record's own semantics: the declaration kinds, producing `IDeclaration`
 records.  Every branch, guard and error string is con-leche's; the
 projection-function rewrite that used to run in the `.defn`/`.thm` arms is
@@ -455,14 +485,14 @@ def processLineCoreD (st : StateD) (d : DeclRec) :
     | .inl v => pure (.inr v)
     | .inr (cts, nPd) => pure (.inl (← installIndD st tys cts rcs nPd))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:484-491 applyDeclD — a
+/-- con-leche: ConLeche/Frontend/ExportC.lean:511-518 applyDeclD — a
 declaration record.  `sorryAx` is the FOLD's: the parse forwards every
 declaration record, the `sorryAx` axiom record included. -/
 def applyDeclD (st : StateD) (d : DeclRec) :
     AM (StateD ⊕ RecordVerdict) :=
   processLineCoreD st d
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:493-503 applyRecord — one record
+/-- con-leche: ConLeche/Frontend/ExportC.lean:520-530 applyRecord — one record
 applied to the parse state.  The scanned record is con-leche's own
 (`Scan/Scanner.lean`, reused); what this does with it is resolve the indices and
 INTERN the nodes.  The header changes nothing (where it may stand is
@@ -476,7 +506,7 @@ def applyRecord (st : StateD) (r : LineRec) :
   | .decl d => applyDeclD st d
   | .header => pure (.inl st)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:505-512 LineRec.placed — where a
+/-- con-leche: ConLeche/Frontend/ExportC.lean:532-539 LineRec.placed — where a
 line may stand: the format's first line is its `meta` header (`first`), and
 every later line is a record — the header only first, every other record never
 first. -/
@@ -484,13 +514,13 @@ def lineRecPlaced (first : Bool) : LineRec → Bool
   | .header => first
   | _ => !first
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:514-517 LineRec.misplaced — what a
+/-- con-leche: ConLeche/Frontend/ExportC.lean:541-544 LineRec.misplaced — what a
 line that stands where it may not is told. -/
 def lineRecMisplaced : LineRec → String
   | .header => "a meta line after the first line"
   | _ => "the first line is not the meta header"
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:519-523 applyLine — THE SEMANTIC
+/-- con-leche: ConLeche/Frontend/ExportC.lean:546-550 applyLine — THE SEMANTIC
 LAYER: one scanned line, after `lineNo` lines, applied to the parse state if it
 stands where it may. -/
 def applyLine (st : StateD) (r : LineRec) (lineNo : Nat) :
@@ -509,7 +539,7 @@ structure ParseResultD where
   /-- the FILE's declaration records, in the file's order -/
   decls : Array IDeclaration
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:527-529 StateD.init — the initial
+/-- con-leche: ConLeche/Frontend/ExportC.lean:554-556 StateD.init — the initial
 parse state.  Over handles it is monadic: index 0 of the name table is the
 format's implicit `Name.anonymous` and index 0 of the level table its
 `Level.zero`, and those are the handles those two nodes intern at — in the
@@ -520,12 +550,12 @@ def StateD.init : AM StateD := do
   let l0 ← internLNode .zero
   pure { names := IdTable.singleton n0, levels := IdTable.singleton l0 }
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:545-546 ParseResultD.ofState —
+/-- con-leche: ConLeche/Frontend/ExportC.lean:572-573 ParseResultD.ofState —
 the result: the file's records, in the file's order. -/
 def ParseResultD.ofState (st : StateD) : ParseResultD :=
   ⟨st.decls⟩
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:549-559 ScanErr.toError — a
+/-- con-leche: ConLeche/Frontend/ExportC.lean:576-586 ScanErr.toError — a
 syntactic failure as the checker's error.  A string that is not Unicode text —
 bytes that are not UTF-8, or an escaped surrogate without its pair — denotes no
 `String`, so the export is rejected (`.invalid`, exit 1); every other syntactic
@@ -537,7 +567,7 @@ def scanErrToError (e : ScanErr) : CheckError :=
   | .badUtf8 | .badSurrogate => .invalid (ScanErr.render e)
   | _ => .internal (ScanErr.render e)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:561-572 applyFinalLine — scan and
+/-- con-leche: ConLeche/Frontend/ExportC.lean:588-599 applyFinalLine — scan and
 apply the LAST line of a stream, the one no newline ends, after `lineNo` lines.
 A syntactic failure is reported at its offset in the line. -/
 def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
@@ -549,7 +579,7 @@ def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
     | .inr v => pure (.error (v.toError, lineNo + 1))
     | .inl st => pure (.ok st)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:574-608 feedChunk — every
+/-- con-leche: ConLeche/Frontend/ExportC.lean:601-635 feedChunk — every
 COMPLETE line of the chunk from `i`, applied in order: the state, the line
 count, and where the incomplete tail begins.  A line the chunk cut in half is
 told from a malformed one by whether the rest of the chunk holds a newline at
@@ -580,17 +610,17 @@ termination_by b.size - i.toNat
 decreasing_by
   exact Nat.sub_lt_sub_left (usizeInBounds b i _h) (USize.lt_iff_toNat_lt.mp _hj)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:610-611 chunkSize — how many
+/-- con-leche: ConLeche/Frontend/ExportC.lean:637-638 chunkSize — how many
 bytes the streaming driver asks for at a time. -/
 def chunkSize : USize := 4 * 1024 * 1024
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:613-621 sizeError — THE SIZE
+/-- con-leche: ConLeche/Frontend/ExportC.lean:640-648 sizeError — THE SIZE
 GUARD: the byte reader addresses its buffer by machine word, so an input of
 `USize.size` bytes or more is refused before any of it is read. -/
 def sizeError : CheckError × Nat :=
   (.notImplemented s!"an input of {USize.size} bytes or more", 0)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:623-635 parseBytes — wholesale
+/-- con-leche: ConLeche/Frontend/ExportC.lean:650-662 parseBytes — wholesale
 direct parse of a byte buffer: the whole input fed at once, then the last
 line.  The specification the streaming parse is proved equal to. -/
 def parseBytes (b : ByteArray) : AM (Except (CheckError × Nat) ParseResultD) := do
@@ -605,7 +635,7 @@ def parseBytes (b : ByteArray) : AM (Except (CheckError × Nat) ParseResultD) :=
     else
       pure (.ok (.ofState st))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:655-665 chunkStep — one chunk of
+/-- con-leche: ConLeche/Frontend/ExportC.lean:682-692 chunkStep — one chunk of
 the stream, applied: the carried incomplete tail is put in front of the new
 bytes, every complete line of the buffer is fed, and the new incomplete tail is
 cut off for the next chunk. -/
@@ -619,7 +649,7 @@ def chunkStep (st : StateD) (carry : ByteArray) (lineNo total : Nat)
   | .ok (st, lineNo, tail) =>
     pure (.ok (st, buf.extract tail.toNat buf.size, lineNo, total + buf0.size))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:665-672 chunkFinish — the end of
+/-- con-leche: ConLeche/Frontend/ExportC.lean:692-699 chunkFinish — the end of
 the stream: the carried tail, if any, is its last line. -/
 def chunkFinish (st : StateD) (carry : ByteArray) (lineNo : Nat) :
     AM (Except (CheckError × Nat) ParseResultD) := do
@@ -628,7 +658,7 @@ def chunkFinish (st : StateD) (carry : ByteArray) (lineNo : Nat) :
   | .error e => pure (.error e)
   | .ok st => pure (.ok (.ofState st))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:674-693 parseChunks — THE
+/-- con-leche: ConLeche/Frontend/ExportC.lean:701-720 parseChunks — THE
 STREAMING PARSE, PURELY: `chunkStep` folded over a list of chunks,
 `chunkFinish` at its end — what the driver's read loop does with the chunks its
 handle hands out, minus the reads.  The list is folded whole: an empty chunk
@@ -644,7 +674,7 @@ def parseChunksGo (st : StateD) (carry : ByteArray) (lineNo total : Nat) :
     | .error e => pure (.error e)
     | .ok (st, carry, lineNo, total) => parseChunksGo st carry lineNo total cs
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:674-693 parseChunks — the
+/-- con-leche: ConLeche/Frontend/ExportC.lean:701-720 parseChunks — the
 streaming parse's entry point: the initial state, then `parseChunksGo` above. -/
 def parseChunks (chunks : List ByteArray) : AM (Except (CheckError × Nat) ParseResultD) := do
   parseChunksGo (← StateD.init) .empty 0 0 chunks

@@ -451,8 +451,8 @@ never accepts where con-leche rejects.
 One part is proved total: the line scanner returns on every line, from any
 position, on any buffer at least two bytes short of the address space (which
 every Rust slice is), so on every line its answer is con-leche's
-([`scan_line_fwd_total`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1087-L1091)
-and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1096-L1102)).
+([`scan_line_fwd_total`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1093-L1097)
+and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1102-L1108)).
 
 **The staged lemma of a lean4export file**
 ([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L628-L654)),
@@ -830,7 +830,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12053-L12072)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12278-L12297)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -858,7 +858,7 @@ shared tier, by construction, not by a guard.  After the check phase,
 `ReaderT PersTier` layer on the checker monad.
 
 The environment has two tiers in the same way
-([`IFEnv`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/env.rs#L749-L786)).
+([`IFEnv`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/env.rs#L755-L792)).
 A job's environment is an empty layer of its own over the frozen index: a
 lookup reads the layer first (skipped while it is empty), then the index below
 the record's position.  No job copies the environment.
@@ -1050,7 +1050,8 @@ reducing with the kernel's own `whnf` and looking through a container at its
 concrete instance; the recursor family is then generated in official's shape
 from that walk's table (`gen_rec`), and the stream's recursors are compared
 with the generated ones up to definitional equality, types binder by binder
-and rules one by one, at the generated install, which is pushed for the
+and rules one by one, at the generated recursors without their rules (so no ι
+step of the block's own recursors takes part), which are pushed for the
 comparison and popped (`stream_recs`), each recursor's K flag compared with the
 recomputed condition; what the block adds is what `decl_constants` reads off its
 records.  A block the recogniser does not read is declined.

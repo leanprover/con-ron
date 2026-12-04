@@ -121,7 +121,7 @@ pub fn emit_one(st: &mut Emit, c: &CEntry) {
 /// One inductive type of a block's record.
 pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
     match &c.c.kind {
-        CKindF::Induct(np, ni, all, cs, nn, ir, iu, irf) => {
+        CKindF::Induct(np, ni, all, cs, nn, ir, iu, _) => {
             let cv = emit_cv(st, c);
             let al = emit_names(st, all);
             let ctors = emit_names(st, cs);
@@ -129,12 +129,16 @@ pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
                 cv,
                 ctors,
                 is_rec: *ir,
-                is_reflexive: *irf,
                 is_unsafe: *iu,
                 num_indices: *ni,
                 num_nested: *nn,
                 num_params: *np,
                 all: al,
+                is_impredicative: None,
+                is_k: None,
+                has_projections: None,
+                has_eta: None,
+                has_large_elim: None,
             });
         }
         _ => {}

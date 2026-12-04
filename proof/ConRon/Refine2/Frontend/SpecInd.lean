@@ -191,6 +191,8 @@ theorem validateIndD_unfold (st : StateD) (tys : List IndTypeRec) (cts : List In
     validateIndD st tys cts rcs = (do
       if tys.any (·.isUnsafe) then
         return .inl (.declined "unsafe inductive declaration")
+      if let some msg := blockFlagsErrD tys then
+        return .inl (.invalid msg)
       let nPs := tys.map (·.numParams)
       let nPd := nPs.head?.getD 0
       unless nPs.all (· == nPd) do
@@ -227,6 +229,10 @@ theorem validateIndD_unfold (st : StateD) (tys : List IndTypeRec) (cts : List In
   -- discriminant: each one is cased instead, down to the constructors
   unfold validateIndD orderBlockCtorsD checkRecRecordsD
   split
+  · rfl
+  dsimp only
+  rcases blockFlagsErrD tys with _ | msg
+  swap
   · rfl
   dsimp only
   split

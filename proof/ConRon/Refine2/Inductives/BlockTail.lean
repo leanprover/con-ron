@@ -9,8 +9,9 @@
 `check_block_pass_classes` its inline tail), the checks after it
 (`check_block_tail`: index sorts, constructors consed, the generated recursor
 stage, the stream's K flags and recursors against the generated ones at the
-generated family pushed and popped, `check_block_tail_stream`, the tables'
-checks), and the block's install pushed onto the constructors' environment
+generated family pushed without its rules and popped, `check_block_tail_stream`, the tables'
+checks; before them the declared flags, `check_block_flags`, and the field
+bound at a `boundedProp` block, `check_block_bound`), and the block's install pushed onto the constructors' environment
 (`Checker/Install.lean`'s `block_recs`, `block_tables`).
 
 `BlockPass` carries the pass's environment, so it RELATES (`BlockPassRel`:
@@ -205,20 +206,148 @@ twin's `foldr popTemp`. -/
   rw [hn, List.nil_append]
   exact hT
 
-/-- `block_rec_infos_tf` from the first recursor into an empty accumulator: the
-records as the twin's list (the tail's call). -/
-theorem block_rec_infos_tf_ls0 {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (p : arena.inductives.block_shape.BlockShape)
+/-- The twin's rule-less pushes are `classFeR`'s, at the records' constants. -/
+theorem bt_consBlockRecsBareTemp_eq (p : BlockShape) :
+    ∀ (l : List (IConstantVal × TargetMajor × List EIdx)) (m : Nat) (fe : IFEnv)
+      (prevs : List (NIdx × Option IConstantInfo)),
+      consBlockRecsBareTemp p m l fe prevs =
+        classFeR.go p m (l.map fun t => (t.1, 0)) fe prevs
+  | [], _, _, _ => by simp [consBlockRecsBareTemp, classFeR.go]
+  | (cv, _, _) :: rest, m, fe, prevs => by
+    simp only [consBlockRecsBareTemp, List.map_cons, classFeR.go]
+    exact bt_consBlockRecsBareTemp_eq p rest _ _ _
+
+theorem bt_recs_bare_temp_aux {pers : arena.store.PersTier}
+    (p : arena.inductives.block_shape.BlockShape)
     (out : alloc.vec.Vec (arena.env.IConstantVal × arena.inductives.rec_check.TargetMajor ×
       alloc.vec.Vec arena.handle.EIdx)) :
-    LS pers (fun a b => b = absICIL a)
-      (arena.inductives.rec_check.block_rec_infos_tf pers st p 0#u64 out (alloc.vec.Vec.new _)) lst
-      (blockRecInfosTF (absBlockShape p) 0 (out.val.map absRecOut)) := by
-  have h := block_rec_infos_tf_ls hrel hinv p 0#u64 out (alloc.vec.Vec.new _)
-  refine LS.tail h (by simp [absU]) (fun a b h1 => ?_)
-  simpa [absICIL, alloc.vec.Vec.new] using h1.symm
+    ∀ (q : Nat) (m : Std.Usize) (rf : arena.env.IFEnv) (lf : IFEnv)
+      (prevs : alloc.vec.Vec (arena.handle.NIdx × Option Std.U64))
+      (prevsL : List (NIdx × Option IConstantInfo)) rfK prevsK,
+      out.val.length - m.val = q →
+      IFEnvRelI pers rf lf →
+      arena.inductives.block_tail.cons_block_recs_bare_temp pers p out m rf prevs =
+        ok (rfK, prevsK) →
+      IFEnvRelI pers rfK (consBlockRecsBareTemp (absBlockShape p) m.val
+          ((out.val.drop m.val).map absRecOut) lf prevsL).1 ∧
+      (∃ Q, prevsK.val = prevs.val ++ Q ∧ Q.length = q) ∧
+      (∀ rfX, RFEq rfX rfK → IdxInv rfX → ∀ (j : Std.Usize) o,
+        j.val = prevs.val.length + q →
+        arena.inductives.gen_rec.class_fe_r_pop rfX prevsK j = ok o →
+        ∃ rfY, RFEq rfY rf ∧ IdxInv rfY ∧ ∀ (j' : Std.Usize), j'.val = prevs.val.length →
+          arena.inductives.gen_rec.class_fe_r_pop rfY prevsK j' = ok o) := by
+  intro q
+  induction q with
+  | zero =>
+    intro m rf lf prevs prevsL rfK prevsK hq hfe h
+    rw [arena.inductives.block_tail.cons_block_recs_bare_temp.eq_def,
+      ite_eq_left (show m ≥ alloc.vec.Vec.len out by scalar_tac)] at h
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Result.ok_injective h).symm
+    refine ⟨?_, ⟨[], by simp, rfl⟩, ?_⟩
+    · rw [List.drop_eq_nil_of_le (by omega), List.map_nil]
+      simpa [consBlockRecsBareTemp] using hfe
+    · intro rfX hX hXi j o hj hpop
+      refine ⟨rfX, hX, hXi, fun j' hj' => ?_⟩
+      rw [gr_usize_ext (show j'.val = j.val by omega)]; exact hpop
+  | succ q ih =>
+    intro m rf lf prevs prevsL rfK prevsK hq hfe h
+    have hm : m.val < out.val.length := by omega
+    rw [arena.inductives.block_tail.cons_block_recs_bare_temp.eq_def,
+      ite_eq_right (show ¬ m ≥ alloc.vec.Vec.len out by scalar_tac)] at h
+    obtain ⟨x, hx, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hxx := vec_index_some hx
+    rw [List.getElem?_eq_getElem hm, Option.some.injEq] at hxx
+    obtain ⟨iv, tm, rh⟩ := x
+    obtain ⟨n, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨iv1, hiv1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [Lockstep.PC2.i_constant_val_dup_ls _ _ hiv1] at h
+    obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨i3, hi3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨i4, hi4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨i5, hi5, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨pq, hpq, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨prev, rf1⟩ := pq
+    simp only [Aeneas.Std.uncurry_apply_pair] at h
+    obtain ⟨prevs1, hprevs1, hA⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨m1, hm1', hB⟩ := ConRon.Refine.bind_eq_ok_iff.mp hA
+    have hm1v : m1.val = m.val + 1 := absSz_add_one hm1'
+    have hi2v : i2.val = m.val := by
+      simp only [lift, Result.ok.injEq] at hi2; subst hi2
+      exact ConRon.Refine.ExprOps.usize_cast_u64_val m
+    have hi4v : i4.val = m.val := by
+      simp only [lift, Result.ok.injEq] at hi4; subst hi4
+      exact ConRon.Refine.ExprOps.usize_cast_u64_val m
+    have hi3v := major_idx_at_twin p i2 i3 hi3
+    have hi5v := rule_prefix_at_twin p i4 i5 hi5
+    simp only [TwinEq] at hi3v hi5v
+    -- the pushed constant
+    obtain ⟨hpush, n', hn', -, -, -, -, -, -, -⟩ := gr_ifenv_push_temp_spec hfe.inv hpq
+    have hnn : n' = n := by
+      simp only [arena.env.i_constant_info_name] at hn'
+      rw [dupId_nidx _ _ hn', dupId_nidx _ _ hn]
+    subst hnn
+    obtain ⟨hrel1, hinv1⟩ := ifenv_push_refines hfe.rel hfe.inv hpush
+    obtain ⟨ih1, ⟨Q, hQ, hQl⟩, ih3⟩ := ih m1 rf1 _ prevs1
+      (prevsL ++ [((absIConstantVal iv).name, lf.idx[(absIConstantVal iv).name]?)]) rfK prevsK
+      (by omega) ⟨hrel1, hinv1⟩ hB
+    have hprevs1v := ConRon.Refine.vec_push_val hprevs1
+    refine ⟨?_, ⟨(n', prev) :: Q, by rw [hQ, hprevs1v]; simp, by simp [hQl]⟩, ?_⟩
+    · rw [List.drop_eq_getElem_cons hm, List.map_cons, hxx]
+      simp only [absRecOut, consBlockRecsBareTemp]
+      rw [hm1v] at ih1
+      have hrec : absIConstantInfo (arena.env.IConstantInfo.RecInfo iv i3 i5 false
+          (alloc.vec.Vec.new arena.env.IRecRule)) =
+          .recInfo (absIConstantVal iv) ((absBlockShape p).majorIdxAt m.val)
+            ((absBlockShape p).rulePrefixAt m.val) false [] := by
+        simp only [absIConstantInfo, ← hi3v, ← hi5v, absU, hi2v, hi4v]
+        rfl
+      rw [hrec] at ih1
+      exact ih1
+    · rw [← hQl]
+      exact gr_pop_step hfe.inv hpq (by
+        simp only [arena.env.i_constant_info_name]; exact hn') hprevs1v hQ
+        (fun rfX hX hXi j o hj hpop => ih3 rfX hX hXi j o (by rw [hj, hQl]) hpop)
 
-attribute [local lockstep high] block_rec_infos_tf_ls0
+/-- **The generated family pushed without its rules, and popped again**: the
+pushed layer is the twin's `consBlockRecsBareTemp`, and whatever the pops
+return is related to the twin's `foldr popTemp`. -/
+@[lockstep] theorem cons_block_recs_bare_temp_spec {pers : arena.store.PersTier}
+    (p : arena.inductives.block_shape.BlockShape)
+    (out : alloc.vec.Vec (arena.env.IConstantVal × arena.inductives.rec_check.TargetMajor ×
+      alloc.vec.Vec arena.handle.EIdx))
+    {rf : arena.env.IFEnv} {lf : IFEnv} (hfe : IFEnvRelI pers rf lf) :
+    LSP (arena.inductives.block_tail.cons_block_recs_bare_temp pers p out 0#usize rf
+        (alloc.vec.Vec.new _))
+      (fun r => IFEnvRelI pers r.1
+          (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1 ∧
+        ∀ (j : Std.Usize) o, j.val = r.2.val.length →
+          arena.inductives.gen_rec.class_fe_r_pop r.1 r.2 j = ok o →
+          IFEnvRelI pers o
+            ((consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).2.foldr
+              (fun x acc => acc.popTemp x.1 x.2)
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1)) := by
+  intro r hr
+  obtain ⟨rfK, prevsK⟩ := r
+  obtain ⟨h1, ⟨Q, hQ, hQl⟩, h3⟩ := bt_recs_bare_temp_aux p out _ 0#usize rf lf
+    (alloc.vec.Vec.new _) [] rfK prevsK rfl hfe hr
+  simp only [Lockstep.usize_zero_val', List.drop_zero] at h1
+  refine ⟨h1, fun j o hj hpop => ?_⟩
+  have hfl := gr_class_fe_r_pop_flags prevsK _ rfK j rfl hpop
+  obtain ⟨rfY, hY, hYi, hpopY⟩ := h3 rfK (RFEq.refl _) h1.inv.1 j o
+    (by rw [hj, hQ]; simp [alloc.vec.Vec.new, hQl]) hpop
+  have hout := hpopY 0#usize (by simp [alloc.vec.Vec.new])
+  rw [arena.inductives.gen_rec.class_fe_r_pop.eq_def, ite_eq_left rfl, Result.ok.injEq] at hout
+  subst hout
+  rw [bt_consBlockRecsBareTemp_eq] at h1 ⊢
+  obtain ⟨news, hn, hT⟩ := gr_classFeR_go_pop (absBlockShape p)
+    ((out.val.map absRecOut).map fun t => (t.1, 0)) 0 lf []
+  have htf := foldr_popTemp_flags
+    (classFeR.go (absBlockShape p) 0 ((out.val.map absRecOut).map fun t => (t.1, 0)) lf []).2
+    (classFeR.go (absBlockShape p) 0 ((out.val.map absRecOut).map fun t => (t.1, 0)) lf []).1
+  refine IFEnvRelI.transfer hfe hY hYi ?_ (by rw [htf.1, hfl.1]; exact h1.rel.natLit)
+    (by rw [htf.2, hfl.2]; exact h1.rel.strLit)
+  rw [hn, List.nil_append]
+  exact hT
 
 /-- `check_block_tables` ⊑ `checkBlockTables` from the table cursor on: the
 checks of the block's projection tables, table by table. -/
@@ -251,8 +380,8 @@ checks of the block's projection tables, table by table. -/
     lockstep
 
 /-- `check_block_tail_stream` ⊑ the stream's records against the generated
-family: the K flags, the generated records pushed TEMPORARILY, the comparison,
-the pops.  Its answer is the twin's popped environment. -/
+family: the K flags, the generated records pushed TEMPORARILY and without
+their rules, the comparison, the pops.  Its answer is the twin's popped environment. -/
 @[lockstep] theorem check_block_tail_stream_ls {pers st lst} {mode : kernel.env.CheckMode}
     {rf : arena.env.IFEnv} {lf : IFEnv} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hfe : IFEnvRelI pers rf lf) (p : arena.inductives.block_shape.BlockShape)
@@ -262,23 +391,99 @@ the pops.  Its answer is the twin's popped environment. -/
       (arena.inductives.block_tail.check_block_tail_stream pers st mode p out q rf) lst
       (do
         streamKCheck (absBlockShape p) (absBlockShape p).recs (out.val.map absRecOut)
-        let infos ← blockRecInfosTF (absBlockShape p) 0 (out.val.map absRecOut)
-        let (feG, prevs) := consBlockRecsTemp infos lf []
         flushCaches
-        streamRecsCheck (ConRon.Refine.absMode mode) feG (absBlockShape p).recs
-          (out.val.map absRecOut)
-        let fe₃ := (prevs.foldr (fun (n, prev) acc => acc.popTemp n prev) feG).setFlags lf.natLit
-          lf.strLit
-        flushCaches
-        checkBlockTables fe₃ (q.val.map absIProjTable)
-        pure fe₃) := by
+        if (absBlockShape p).noRules = true then do
+          streamRecsCheck (ConRon.Refine.absMode mode)
+            (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1
+            (absBlockShape p).recs (ruleOutAll (out.val.map absRecOut))
+          flushCaches
+          checkBlockTables
+            ((List.foldr (fun x acc => acc.popTemp x.1 x.2)
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).2).setFlags
+                lf.natLit lf.strLit)
+            (q.val.map absIProjTable)
+          pure ((List.foldr (fun x acc => acc.popTemp x.1 x.2)
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).2).setFlags
+                lf.natLit lf.strLit)
+        else do
+          streamRecsCheck (ConRon.Refine.absMode mode)
+            (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1
+            (absBlockShape p).recs (out.val.map absRecOut)
+          flushCaches
+          checkBlockTables
+            ((List.foldr (fun x acc => acc.popTemp x.1 x.2)
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).2).setFlags
+                lf.natLit lf.strLit)
+            (q.val.map absIProjTable)
+          pure ((List.foldr (fun x acc => acc.popTemp x.1 x.2)
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).1
+              (consBlockRecsBareTemp (absBlockShape p) 0 (out.val.map absRecOut) lf []).2).setFlags
+                lf.natLit lf.strLit)) := by
   rw [arena.inductives.block_tail.check_block_tail_stream]
   lockstep
-  obtain ⟨hR, hpop⟩ := ‹IFEnvRelI _ _ _ ∧ ∀ _ _, _›
-  have hpe := ‹arena.inductives.gen_rec.class_fe_r_pop _ _ _ = ok _›
-  have hfe3 := hpop _ _ (by simp [alloc.vec.Vec.len]) hpe
-  have hfe4 := ifenv_set_flags_refines hfe3 hfe.rel ‹arena.env.ifenv_set_flags _ _ _ = ok _›
-  lockstep
+  all_goals
+    obtain ⟨hR, hpop⟩ := ‹IFEnvRelI _ _ _ ∧ ∀ _ _, _›
+    have hpe := ‹arena.inductives.gen_rec.class_fe_r_pop _ _ _ = ok _›
+    have hfe3 := hpop _ _ (by simp [alloc.vec.Vec.len]) hpe
+    have hfe4 := ifenv_set_flags_refines hfe3 hfe.rel ‹arena.env.ifenv_set_flags _ _ _ = ok _›
+    lockstep
+
+/-- `check_block_bound` ⊑ `checkBlockBound`: the constructors' stage again at a
+`boundedProp` block, taken as no proposition. -/
+@[lockstep] theorem check_block_bound_ls {pers st lst} {mode : kernel.env.CheckMode}
+    {rf : arena.env.IFEnv} {lf : IFEnv} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRelI pers rf lf) (p : arena.inductives.block_shape.BlockShape) :
+    LS pers (fun _ _ => True)
+      (arena.inductives.block_tail.check_block_bound pers st mode rf p) lst
+      (checkBlockBound (ConRon.Refine.absMode mode) lf (absBlockShape p)) := by
+  rw [arena.inductives.block_tail.check_block_bound, checkBlockBound]
+  intro o st' hm
+  obtain ⟨b, hb, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
+  have hb' := bounded_prop_twin p b hb
+  simp only [TwinEq] at hb'
+  rw [hb']
+  cases b
+  · simp only [Bool.false_eq_true, ↓reduceIte] at hm ⊢
+    cases Result.ok_injective hm
+    exact ⟨(), lst, rfl, trivial, hrel, hinv⟩
+  · simp only [↓reduceIte] at hm ⊢
+    obtain ⟨q, hq, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
+    have e : { absBlockShape p with isProp := false } =
+        absBlockShape { q with is_prop := false } := by
+      rw [← block_shape_dup_abs hq]; rfl
+    have e2 : (absBlockShape p).members =
+        absMemberShapeLFrom ({ q with is_prop := false } :
+          arena.inductives.block_shape.BlockShape).members 0#usize := by
+      rw [← block_shape_dup_abs hq]
+      simp [absMemberShapeLFrom, absBlockShape]
+    rw [e, e2]
+    exact check_block_ctors_ls hrel hinv mode hfe hfe _ 0#usize o st' hm
+
+/-- `check_block_flags` ⊑ `checkBlockFlags`, at a related pass: the declared
+flags validated at official's `is_rec`, nothing at a block without them. -/
+@[lockstep] theorem check_block_flags_ls {pers st lst}
+    {r : arena.inductives.block_tail.BlockPass} {q : BlockPass}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hq : BlockPassRel pers r q) :
+    LS pers (fun _ _ => True)
+      (arena.inductives.block_tail.check_block_flags pers st r) lst
+      (checkBlockFlags q) := by
+  obtain ⟨env1, qp, kinds, params, rd, cls, tbl⟩ := q
+  obtain ⟨hfe, hp, hk, hpa, hrd, hcl, htb⟩ := hq
+  simp only at hfe hp hk hpa hrd hcl htb
+  subst hp hk hpa hrd hcl htb
+  rw [arena.inductives.block_tail.check_block_flags, checkBlockFlags]
+  simp only [absBlockShape_flags]
+  cases hf : r.p.flags with
+  | none => exact LS.pure trivial hrel hinv
+  | some fl =>
+    simp only [Option.map_some]
+    lockstep
+
+attribute [local lockstep_inline] arena.inductives.block_tail.check_block_tail_ctors
 
 /-- `check_block_tail` ⊑ `checkBlockTail`, at a related pass. -/
 @[lockstep] theorem check_block_tail_ls {pers st lst} {mode : kernel.env.CheckMode}
@@ -291,11 +496,13 @@ the pops.  Its answer is the twin's popped environment. -/
       (arena.inductives.block_tail.check_block_tail pers st mode block r tables) lst
       (checkBlockTail (ConRon.Refine.absMode mode) (absICIL block) q
         (tables.val.map absIProjTable)) := by
+  rw [arena.inductives.block_tail.check_block_tail, checkBlockTail]
+  refine LS.bind (check_block_flags_ls hrel hinv hq) rfl (fun _ _ => errArm_ok) ?_
+  intro a b st1 lst1 _ hrel1 hinv1
   obtain ⟨env1, qp, kinds, params, rd, cls, tbl⟩ := q
   obtain ⟨hfe, hp, hk, hpa, hrd, hcl, htb⟩ := hq
   simp only at hfe hp hk hpa hrd hcl htb
   subst hp hk hpa hrd hcl htb
-  rw [arena.inductives.block_tail.check_block_tail, checkBlockTail]
   lockstep
 
 /-! ## The block's check -/

@@ -166,7 +166,7 @@ the motive's head `k`. -/
 rule-independent part. -/
 @[expose] def iotaRecP (cv : ConstantVal) (mI rP : Nat) : Option IotaRecP :=
   match ConLeche.iotaFrame cv mI rP with
-  | some (pre, doms, body, _) =>
+  | some (pre, doms, body) =>
     match body.getAppFn with
     | .bvar k => iotaRecMajorP pre doms (mI - rP) rP k
     | _ => none
@@ -194,7 +194,7 @@ theorem iotaPartsOf_eq (cv : ConstantVal) (mI rP i : Nat) (rl : RecRule) :
   cases ConLeche.iotaFrame cv mI rP with
   | none => rfl
   | some f =>
-    obtain ⟨pre, doms, body, u⟩ := f
+    obtain ⟨pre, doms, body⟩ := f
     simp only [Option.bind_eq_bind, Option.bind_some, iotaRecMajorP, iotaPartsOfAtP,
       List.getD_eq_getElem?_getD]
     cases hb : body.getAppFn with
@@ -279,72 +279,14 @@ theorem exprTag_ne {st : EStore} (hwf : StoreWF st) {h : EIdx} {e : Expr} {t : U
 
 /-! ## The recursor's frame (`iotaRecOf`) -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:32-43 motiveLevel? — an
-accepting reading is con-leche's (the level itself is not compared: the rule
-reads only that there is one). -/
-theorem motiveLevel?_run {s s' : AState} {pre : List EIdx} {preP : List Expr} {nIdx : Nat}
-    {body : EIdx} {bodyP : Expr} {r : Option LIdx} (hok : CheckOK false env fe s)
-    (hpre : Frontend.denoteEList s.store pre = some preP)
-    (hb : denoteE s.store body = some bodyP)
-    (hrun : Arena.motiveLevel? pre nIdx body s = .ok (r, s')) :
-    CoreStep env fe s s' ∧
-      (r.isSome = true → (ConLeche.motiveLevel? preP nIdx bodyP).isSome = true) := by
-  simp only [Arena.motiveLevel?] at hrun
-  obtain ⟨hd, s₁, h1, h2⟩ := AM.bind_ok hrun
-  obtain ⟨rfl, hhd⟩ := getAppFn_run hok.state hb h1
-  by_cases htg : (hd.tag == ETag.bvar) = true
-  · rw [ite_eq_left htg] at h2
-    obtain ⟨o, s₂, h3, h4⟩ := AM.bind_ok h2
-    obtain ⟨rfl, ho⟩ := viewBVar_run h3
-    cases o with
-    | none => exact absurd h4 (fun hc => failDanglingE_ok hc)
-    | some k =>
-    have hk : bodyP.getAppFn = .bvar k :=
-      denote_bvar_inv hok.state.wf (view_of_viewBVar (by simpa using htg) ho.symm) hhd
-    have hlen : pre.length = preP.length := (ExprOps.denoteEList_length _ _ hpre).symm
-    dsimp only at h4
-    by_cases h5 : nIdx + 1 ≤ k
-    · rw [ite_eq_left h5] at h4
-      by_cases h6 : k < nIdx + 1 + pre.length
-      · rw [ite_eq_left h6] at h4
-        obtain ⟨d, s₃, h7, h8⟩ := AM.bind_ok h4
-        obtain ⟨c3, hdd⟩ := getD_runC hok hpre h7
-        obtain ⟨rr, s₄, h9, h10⟩ := AM.bind_ok h8
-        obtain ⟨rfl, hrr⟩ := piResult_run c3.ok.state hdd h9
-        by_cases hts : (rr.tag == ETag.sort) = true
-        · rw [ite_eq_left hts] at h10
-          obtain ⟨o2, s₅, h11, h12⟩ := AM.bind_ok h10
-          obtain ⟨rfl, ho2⟩ := viewSort_run h11
-          cases o2 with
-          | none => exact absurd h12 (fun hc => failDanglingE_ok hc)
-          | some u =>
-          obtain ⟨rfl, rfl⟩ := AM.pure_ok h12
-          obtain ⟨l, hl, -⟩ := denote_sort_inv c3.ok.state.wf
-            (view_of_viewSort (by simpa using hts) ho2.symm) hrr
-          refine ⟨c3, fun _ => ?_⟩
-          simp only [List.getD_eq_getElem?_getD] at hl
-          simp [ConLeche.motiveLevel?, hk, h5, h6, hl, ← hlen]
-        · rw [ite_eq_right hts] at h10
-          obtain ⟨rfl, rfl⟩ := AM.pure_ok h10
-          exact ⟨c3, by simp⟩
-      · rw [ite_eq_right h6] at h4
-        obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
-        exact ⟨CoreStep.refl hok, by simp⟩
-    · rw [ite_eq_right h5] at h4
-      obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
-      exact ⟨CoreStep.refl hok, by simp⟩
-  · rw [ite_eq_right htg] at h2
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok h2
-    exact ⟨CoreStep.refl hok, by simp⟩
-
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:45-53 iotaFrame — an
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:31-37 iotaFrame — an
 accepting reading is con-leche's. -/
 theorem iotaFrame_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {mI rP : Nat}
-    {r : Option (List EIdx × List EIdx × EIdx × LIdx)} (hok : CheckOK false env fe s)
+    {r : Option (List EIdx × List EIdx × EIdx)} (hok : CheckOK false env fe s)
     (hcv : Frontend.denoteCV s.store cv = some cvP)
     (hrun : Arena.iotaFrame cv mI rP s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ ∀ pre doms body u, r = some (pre, doms, body, u) →
-      ∃ preP domsP bodyP uP, ConLeche.iotaFrame cvP mI rP = some (preP, domsP, bodyP, uP) ∧
+    CoreStep env fe s s' ∧ ∀ pre doms body, r = some (pre, doms, body) →
+      ∃ preP domsP bodyP, ConLeche.iotaFrame cvP mI rP = some (preP, domsP, bodyP) ∧
         Frontend.denoteEList s'.store pre = some preP ∧
         Frontend.denoteEList s'.store doms = some domsP ∧ denoteE s'.store body = some bodyP := by
   simp only [Arena.iotaFrame] at hrun
@@ -371,22 +313,13 @@ theorem iotaFrame_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {m
   obtain ⟨doms, body⟩ := q2
   obtain ⟨domsP, bodyP, hsp2, hdoms, hbody⟩ := denoteBP_some hb2
   dsimp only at h4
-  obtain ⟨o3, s₃, h5, h6⟩ := AM.bind_ok h4
-  obtain ⟨c3, hml⟩ := motiveLevel?_run hok hpre hbody h5
-  cases o3 with
-  | none =>
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok h6
-    exact ⟨c3, by simp⟩
-  | some u =>
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok h6
-  obtain ⟨uP, huP⟩ := Option.isSome_iff_exists.mp (hml rfl)
-  refine ⟨c3, ?_⟩
-  intro pre' doms' body' u' he
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
+  refine ⟨CoreStep.refl hok, ?_⟩
+  intro pre' doms' body' he
   simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := he
-  refine ⟨preP, domsP, bodyP, uP, ?_, denoteEList_ext c3.ext _ _ hpre,
-    denoteEList_ext c3.ext _ _ hdoms, denote_ext hbody c3.ext⟩
-  simp [ConLeche.iotaFrame, hsp1, hsp2, huP]
+  obtain ⟨rfl, rfl, rfl⟩ := he
+  refine ⟨preP, domsP, bodyP, ?_, hpre, hdoms, hbody⟩
+  simp [ConLeche.iotaFrame, hsp1, hsp2]
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:88-94 minorsOf — one
 position's test, exactly. -/
@@ -526,8 +459,8 @@ theorem iotaRecOf_run {s s' : AState} {cv : IConstantVal} {cvP : ConstantVal} {m
     obtain ⟨rfl, rfl⟩ := AM.pure_ok h2
     exact ⟨c1, by simp⟩
   | some q =>
-  obtain ⟨pre, doms, body, u⟩ := q
-  obtain ⟨preP, domsP, bodyP, uP, hf, hpre, hdoms, hbody⟩ := hfr _ _ _ _ rfl
+  obtain ⟨pre, doms, body⟩ := q
+  obtain ⟨preP, domsP, bodyP, hf, hpre, hdoms, hbody⟩ := hfr _ _ _ rfl
   dsimp only at h2
   obtain ⟨hd, s₂, h3, h4⟩ := AM.bind_ok h2
   obtain ⟨rfl, hhd⟩ := getAppFn_run c1.ok.state hbody h3

@@ -12,7 +12,7 @@ the stored rules.
 **Mostly CORE grade.**  `checkStructFieldSortsI` calls `inferTypeCore` and
 `ensureSort`, `checkSumCtor` calls them and the constant check — so their
 frame is `CoreStep` and their hypothesis is `CoreSpec`.  `checkSumTele`,
-`consSumCtors` and `sumRules` are pure on both sides, and the field and index
+`consSumCtors` is pure on both sides, and the field and index
 resolution walks are pure grade.  The last section restates every core-grade
 statement as a `CSpecF` against con-leche's `CheckM` function (task #105).
 -/
@@ -669,44 +669,6 @@ theorem consSumCtors_spec (st : EStore) (nP : Nat) {T : NIdx} {TP : ConLeche.Nam
       simp only [Frontend.denoteCI, hcv, hT]
     exact ih restP (fe.push (.ctorInfo cv nP n T)) ⟨.ctorInfo cP nP n TP :: env.consts, env.tables⟩
       hrest (hfe.push hwf hci)
-
-/-- con-leche: ConLeche/Kernel/Inductives/SumInstall.lean:124-130 sumRules
-The stored rules denote: pure on both sides, constructor `j`'s with the
-right-hand side `j`, `.plain`. -/
-theorem sumRules_denote {st : EStore} :
-    ∀ (cs : List (IConstantVal × Nat)) (csP : List (ConstantVal × Nat))
-      (rhss : List EIdx) (rhssP : List Expr),
-      denoteCtors st cs = some csP → Frontend.denoteEList st rhss = some rhssP →
-      Frontend.denoteRules st (Arena.sumRules cs rhss) = some (ConLeche.sumRules csP rhssP)
-  | [], csP, rhss, rhssP, hcs, _ => by
-    simp only [denoteCtors, Option.some.injEq] at hcs
-    subst hcs
-    simp only [Arena.sumRules, ConLeche.sumRules, Frontend.denoteRules]
-  | (cv, n) :: cs, csP, [], rhssP, hcs, hr => by
-    simp only [Frontend.denoteEList, Option.some.injEq] at hr
-    subst hr
-    simp only [denoteCtors] at hcs
-    split at hcs
-    · obtain rfl := (Option.some.inj hcs).symm
-      simp only [Arena.sumRules, ConLeche.sumRules, Frontend.denoteRules]
-    · exact nomatch hcs
-  | (cv, n) :: cs, csP, rhs :: rhss, rhssP, hcs, hr => by
-    simp only [denoteCtors] at hcs
-    split at hcs
-    · rename_i c rest hc hrest
-      obtain rfl := (Option.some.inj hcs).symm
-      simp only [Frontend.denoteEList] at hr
-      cases h1 : denoteE st rhs with
-      | none => rw [h1] at hr; simp at hr
-      | some x =>
-      cases h2 : Frontend.denoteEList st rhss with
-      | none => rw [h1, h2] at hr; simp at hr
-      | some xs =>
-      rw [h1, h2] at hr
-      obtain rfl := (Option.some.inj hr).symm
-      simp only [Arena.sumRules, ConLeche.sumRules, Frontend.denoteRules, Frontend.denoteRule,
-        denoteCV_name hc, Frontend.denoteFire, h1, sumRules_denote cs rest rhss xs hrest h2]
-    · exact nomatch hcs
 
 /-! ## The monad-generic forms (task #105)
 

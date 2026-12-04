@@ -32,7 +32,7 @@ One `@[lockstep]` companion per Rust function with a twin counterpart.
 
 ## Helpers restated here (they belong elsewhere)
 
-`rec_rule_k_of/eta_of/bits` and `sum_rules` at `CoreCtx` (Prims/SumInstall
+`rec_rule_k_of/eta_of/bits` at `CoreCtx` (Prims/SumInstall
 have them at `IFEnvRelI` + `hvis` only), `take_eidx_n` as `List.take`, and raw-identity copies (`rc_ctors_dup_id`,
 `rc_rec_shape_dup_id`; `eidx_vec_dup` is `PA1.eidx_vec_dup_ls`).  `targetRecPins` is split at its
 two binds (`targetRecPins_split`, `rcPinsAux`, `rcPinsTail`, by `rfl`) to meet
@@ -56,65 +56,6 @@ open scoped IndSide
 
 attribute [local lockstep_simp] core_walk_fuel_abs Lockstep.core_walk_fuel_val
 
-
-/-! ## The stored rules: `sum_rules` (pure on both sides) -/
-
-/-- `sum_rules` ⊑ `sumRules` from the cursor on, behind the accumulator:
-constructor `j`'s rule with the generated right-hand side `j`, `.plain`. -/
-theorem sum_rules_abs (ctors : alloc.vec.Vec (arena.env.IConstantVal × Std.U64))
-    (rhss : alloc.vec.Vec arena.handle.EIdx) :
-    ∀ (i : Std.Usize) (out o : alloc.vec.Vec arena.env.IRecRule),
-      arena.inductives.sum_install.sum_rules ctors rhss i out = ok o →
-      o.val.map absIRecRule = out.val.map absIRecRule ++
-        sumRules (absCtorsLFrom ctors i) (absEIdxLFrom rhss i) := by
-  intro i
-  refine cursor_induction (fun i : Std.Usize => i.val) ctors.val.length
-    (fun i (_ : Unit) => ∀ (out o : alloc.vec.Vec arena.env.IRecRule),
-      arena.inductives.sum_install.sum_rules ctors rhss i out = ok o →
-      o.val.map absIRecRule = out.val.map absIRecRule ++
-        sumRules (absCtorsLFrom ctors i) (absEIdxLFrom rhss i)) ?_ ?_ i ()
-  · intro i _ hn out o h
-    rw [arena.inductives.sum_install.sum_rules.eq_def,
-      ite_eq_left (show i ≥ alloc.vec.Vec.len ctors by scalar_tac), Result.ok.injEq] at h
-    subst h
-    simp [absCtorsLFrom, List.drop_eq_nil_of_le hn, sumRules]
-  · intro i _ hlt ih out o h
-    rw [arena.inductives.sum_install.sum_rules.eq_def,
-      ite_eq_right (show ¬ i ≥ alloc.vec.Vec.len ctors by scalar_tac)] at h
-    by_cases hr : i.val < rhss.val.length
-    · rw [ite_eq_right (show ¬ i ≥ alloc.vec.Vec.len rhss by scalar_tac)] at h
-      obtain ⟨q, hq, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨iv, nf⟩ := q
-      obtain ⟨n, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨e, he, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨e1, he1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨out1, hout1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hi2v : i2.val = i.val + 1 := absSz_add_one hi2
-      have hq' : ctors.val[i.val] = (iv, nf) := by
-        have h1 := vec_index_some hq; rw [List.getElem?_eq_getElem hlt] at h1
-        exact Option.some_inj.mp h1
-      have he' : rhss.val[i.val] = e := by
-        have h1 := vec_index_some he; rw [List.getElem?_eq_getElem hr] at h1
-        exact Option.some_inj.mp h1
-      rw [ih i2 () hi2v out1 o h, ConRon.Refine.vec_push_val hout1]
-      simp only [absCtorsLFrom, absEIdxLFrom, hi2v]
-      rw [List.drop_eq_getElem_cons hlt, List.drop_eq_getElem_cons hr, hq', he']
-      simp [sumRules, absIConstantVal, absIRecRule, absIRecRuleFire,
-        dupId_nidx _ _ hn, dupId_eidx _ _ he1]
-    · rw [ite_eq_left (show i ≥ alloc.vec.Vec.len rhss by scalar_tac), Result.ok.injEq] at h
-      subst h
-      rw [absEIdxLFrom, List.drop_eq_nil_of_le (by omega : rhss.val.length ≤ i.val), List.map_nil]
-      cases absCtorsLFrom ctors i <;> simp [sumRules]
-
-/-- `sum_rules` from `0` into an empty accumulator IS `sumRules`. -/
-@[lockstep] theorem sum_rules_twin0 (ctors : alloc.vec.Vec (arena.env.IConstantVal × Std.U64))
-    (rhss : alloc.vec.Vec arena.handle.EIdx) :
-    LSP (arena.inductives.sum_install.sum_rules ctors rhss 0#usize (alloc.vec.Vec.new _))
-      (fun o => TwinEq (sumRules (absCtorsL ctors) (absEIdxL rhss)) (o.val.map absIRecRule)) := by
-  intro o h
-  rw [TwinEq, sum_rules_abs ctors rhss _ _ o h]
-  simp [absCtorsLFrom, absEIdxLFrom, absCtorsL, absEIdxL, alloc.vec.Vec.new]
 
 /-! ## The member abstraction: `target_abs_go` / `target_abs_node` / `target_abs` -/
 
@@ -472,7 +413,7 @@ theorem target_pin_tys_aux {pers} {mode : kernel.env.CheckMode}
   rw [arena.inductives.rec_check.target_ctor_at, targetCtorAt]
   lockstep
 
-/-! ## The pure list builders: `nfs_reverse`, `refire`, `some_aux_rec`, `block_nested_bit` -/
+/-! ## The pure list builders: `nfs_reverse`, `some_aux_rec`, `block_nested_bit` -/
 
 /-- `nfs_reverse xs i out` pushes `xs[i-1], …, xs[0]` onto `out`. -/
 theorem nfs_reverse_abs (xs : alloc.vec.Vec arena.inductives.positivity.NestCtorNf) :
@@ -504,50 +445,6 @@ theorem nfs_reverse_abs (xs : alloc.vec.Vec arena.inductives.positivity.NestCtor
     rw [ih i1 out1 o hi1v (by omega) h4, ConRon.Refine.vec_push_val hout1, hi1v, hn,
       List.take_add_one, List.getElem?_eq_getElem hlt, hxx, hxv]
     simp
-
-theorem refire_abs (rules : alloc.vec.Vec arena.env.IRecRule) (f : arena.env.IRecRuleFire) :
-    ∀ (i : Std.Usize) (out o : alloc.vec.Vec arena.env.IRecRule),
-      arena.inductives.rec_check.refire rules f i out = ok o →
-      absIRecRuleL o = absIRecRuleL out ++
-        (absIRecRuleLFrom rules i).map fun rl => { rl with fire := absIRecRuleFire f } := by
-  intro i out o h
-  have key := vec_cursor_copy rules absIRecRule
-    (fun r => { absIRecRule r with fire := absIRecRuleFire f })
-    (fun i out => arena.inductives.rec_check.refire rules f i out) ?_ ?_ i out o h
-  · simp only [absIRecRuleL, absIRecRuleLFrom, key, List.map_map]; rfl
-  · intro i out o hn h
-    rw [arena.inductives.rec_check.refire.eq_def,
-      ite_eq_left (show i ≥ alloc.vec.Vec.len rules by scalar_tac), Result.ok.injEq] at h
-    rw [h]
-  · intro i x out o hx h
-    rw [arena.inductives.rec_check.refire.eq_def,
-      ite_eq_right (show ¬ i ≥ alloc.vec.Vec.len rules by
-        have := (List.getElem?_eq_some_iff.mp hx).1; scalar_tac)] at h
-    obtain ⟨q, hq, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    have hqx : q = x := by
-      have h1 := vec_index_some hq; rw [hx] at h1; exact (Option.some_inj.mp h1).symm
-    subst hqx
-    obtain ⟨rl, hrl, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    obtain ⟨irf, hirf, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    obtain ⟨out1, hout1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    refine ⟨i2, _, out1, absSz_add_one hi2, ConRon.Refine.vec_push_val hout1, ?_, h⟩
-    have e1 := i_rec_rule_dup_abs hrl
-    have e2 := i_rec_rule_fire_dup_abs hirf
-    simp only [absIRecRule] at e1 ⊢
-    simp only [e2]
-    injection e1 with h1 h2 h3 h4
-    rw [h1, h2, h4]
-
-@[lockstep] theorem refire_twin (rules : alloc.vec.Vec arena.env.IRecRule)
-    (f : arena.env.IRecRuleFire) :
-    LSP (arena.inductives.rec_check.refire rules f 0#usize
-        (alloc.vec.Vec.new arena.env.IRecRule))
-      (fun o => TwinEq ((absIRecRuleL rules).map fun rl => { rl with fire := absIRecRuleFire f })
-        (absIRecRuleL o)) := by
-  intro o h
-  rw [TwinEq, refire_abs rules f _ _ o h]
-  simp [absIRecRuleL, absIRecRuleLFrom, alloc.vec.Vec.new]
 
 theorem some_aux_rec_abs (rs : alloc.vec.Vec arena.inductives.block_shape.RecShape)
     (k : Std.U64) :
@@ -1333,17 +1230,6 @@ prefix. -/
   simp only [absTargetMajor]
   lockstep
 
-/-- `generated_rules` ⊑ `generatedRules`: one generated recursor's rules at its
-major — `sumRules` at the major's constructors, refired at an outside major. -/
-@[lockstep] theorem generated_rules_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (r_p : Std.U64) (m : arena.inductives.rec_check.TargetMajor)
-    (rhss : alloc.vec.Vec arena.handle.EIdx) :
-    LS pers (fun a b => b = absIRecRuleL a)
-      (arena.inductives.rec_check.generated_rules pers st r_p m rhss) lst
-      (generatedRules (absU r_p) (absTargetMajor m) (absEIdxL rhss)) := by
-  rw [arena.inductives.rec_check.generated_rules, generatedRules]
-  lockstep
-
 /-- `rec_k_expected` ⊑ `recKExpected`: the K flag a recursor of this block has. -/
 @[lockstep] theorem rec_k_expected_twin (p : arena.inductives.block_shape.BlockShape)
     (m : arena.inductives.rec_check.TargetMajor) :
@@ -1365,35 +1251,31 @@ major — `sumRules` at the major's constructors, refired at an outside major. -
         have : (alloc.vec.Vec.len m.ctors).val = 1 := by simp [alloc.vec.Vec.len, hc]
         scalar_tac
       rw [ite_eq_left hl] at h
-      obtain ⟨k, hk, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hk' := shape_k_twin p k hk
-      simp only [TwinEq] at hk'
+      obtain ⟨f, hf, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hf' := flags_at_twin p 0#u64 f hf
+      simp only [TwinEq] at hf'
+      have h0 : absU (0#u64) = 0 := rfl
+      rw [h0] at hf'
       simp only [absCtorsL, hc, List.map_cons, List.map_nil]
+      rw [hf']
       have hidx : alloc.vec.Vec.index
           (core.slice.index.SliceIndexUsizeSlice (arena.env.IConstantVal × Std.U64))
           m.ctors 0#usize = ok c := by
         rw [alloc.vec.Vec.index_slice_index, alloc.vec.Vec.index_usize]
         simp [hc]
-      by_cases hk1 : k = 1#u64
-      · rw [ite_eq_left hk1] at h
-        have hk1' : (absBlockShape p).k = 1 := by rw [hk', hk1]; rfl
-        rw [hk1']
-        cases hp : p.is_prop
-        · rw [ite_eq_right (by simp [hp])] at h
-          cases Result.ok_injective h
-          simp [absBlockShape, hp]
-        · rw [ite_eq_left hp, hidx, bind_ok] at h
-          cases Result.ok_injective h
-          simp only [absBlockShape, hp, absU]
-          by_cases hc0 : c.2 = 0#u64
-          · simp [hc0]
-          · have : c.2.val ≠ 0 := fun hv => hc0 (by scalar_tac)
-            simp [hc0, this]
-      · rw [ite_eq_right hk1] at h
+      cases hk : f.is_k
+      · rw [hk] at h
+        simp only [Bool.false_eq_true, ↓reduceIte] at h
         cases Result.ok_injective h
-        have : (absBlockShape p).k ≠ 1 := by
-          rw [hk']; intro hv; exact hk1 (by simp [absU] at hv; scalar_tac)
-        simp [this]
+        simp [ConRon.Refine.absIndFlags, hk]
+      · rw [hk] at h
+        simp only [↓reduceIte, hidx, bind_ok] at h
+        cases Result.ok_injective h
+        simp only [ConRon.Refine.absIndFlags, hk, Bool.true_and, absU]
+        by_cases hc0 : c.2 = 0#u64
+        · simp [hc0]
+        · have : c.2.val ≠ 0 := fun hv => hc0 (by scalar_tac)
+          simp [hc0, this]
     · have hl : ¬ alloc.vec.Vec.len m.ctors = 1#usize := by
         intro hv; exact h1 (by have := congrArg (·.val) hv; simpa [alloc.vec.Vec.len] using this)
       rw [ite_eq_right hl] at h
@@ -1408,58 +1290,48 @@ def absRecOut (x : arena.env.IConstantVal × arena.inductives.rec_check.TargetMa
     alloc.vec.Vec arena.handle.EIdx) : IConstantVal × TargetMajor × List EIdx :=
   (absIConstantVal x.1, absTargetMajor x.2.1, absEIdxL x.2.2)
 
-theorem block_rec_infos_tf_aux {pers} (p : arena.inductives.block_shape.BlockShape)
-    (out : alloc.vec.Vec (arena.env.IConstantVal × arena.inductives.rec_check.TargetMajor ×
-      alloc.vec.Vec arena.handle.EIdx)) :
-    ∀ (m : Std.U64) st lst (acc : alloc.vec.Vec arena.env.IConstantInfo),
-      AStateRel₀ pers st lst → AStateInv pers st →
-      LS pers (fun a b => a.val.map absIConstantInfo = acc.val.map absIConstantInfo ++ b)
-        (arena.inductives.rec_check.block_rec_infos_tf pers st p m out acc) lst
-        (blockRecInfosTF (absBlockShape p) (absU m) ((out.val.drop m.val).map absRecOut)) := by
-  intro m
-  refine cursor_induction (fun m : Std.U64 => m.val) out.val.length
-    (fun m (_ : Unit) => ∀ st lst (acc : alloc.vec.Vec arena.env.IConstantInfo),
-      AStateRel₀ pers st lst → AStateInv pers st →
-      LS pers (fun a b => a.val.map absIConstantInfo = acc.val.map absIConstantInfo ++ b)
-        (arena.inductives.rec_check.block_rec_infos_tf pers st p m out acc) lst
-        (blockRecInfosTF (absBlockShape p) (absU m) ((out.val.drop m.val).map absRecOut)))
-    ?_ ?_ m ()
-  · intro m _ hn st lst acc hrel hinv
-    rw [arena.inductives.rec_check.block_rec_infos_tf.eq_def, List.drop_eq_nil_of_le hn,
-      List.map_nil, blockRecInfosTF]
-    lockstep
-  · intro m _ hlt ih st lst acc hrel hinv
-    rw [arena.inductives.rec_check.block_rec_infos_tf.eq_def, List.drop_eq_getElem_cons hlt,
-      List.map_cons]
-    have ih' : ∀ (j : Std.U64), j.val = m.val + 1 → ∀ st lst
-        (acc : alloc.vec.Vec arena.env.IConstantInfo),
-        AStateRel₀ pers st lst → AStateInv pers st →
-        LS pers (fun a b => a.val.map absIConstantInfo = acc.val.map absIConstantInfo ++ b)
-          (arena.inductives.rec_check.block_rec_infos_tf pers st p j out acc) lst
-          (blockRecInfosTF (absBlockShape p) (m.val + 1)
-            ((out.val.drop (m.val + 1)).map absRecOut)) := by
-      intro j hj
-      simpa only [absU, hj] using ih j () hj
-    rcases hx : out.val[m.val] with ⟨cv, tm, v⟩
-    simp only [absRecOut, blockRecInfosTF]
-    lockstep
-    casesm* _ ∨ _
-    all_goals try (exfalso; scalar_tac)
-    refine ls_map_twin (ih' _ (by scalar_tac) _ _ _ ‹_› ‹_›) ?_
-    intro r b hr
-    rw [hr]
-    simp_all [absIConstantInfo, TwinEq]
+theorem rule_out_all_abs {out : alloc.vec.Vec (arena.env.IConstantVal ×
+      arena.inductives.rec_check.TargetMajor × alloc.vec.Vec arena.handle.EIdx)} :
+    ∀ (i : Std.Usize) (acc o : alloc.vec.Vec (arena.env.IConstantVal ×
+        arena.inductives.rec_check.TargetMajor × alloc.vec.Vec arena.handle.EIdx)),
+      arena.inductives.rec_check.rule_out_all out i acc = ok o →
+      o.val.map absRecOut = acc.val.map absRecOut ++
+        ruleOutAll ((out.val.drop i.val).map absRecOut) := by
+  intro i
+  refine cursor_induction (fun i : Std.Usize => i.val) out.val.length
+    (fun i (_ : Unit) => ∀ acc o, arena.inductives.rec_check.rule_out_all out i acc = ok o →
+      o.val.map absRecOut = acc.val.map absRecOut ++
+        ruleOutAll ((out.val.drop i.val).map absRecOut)) ?_ ?_ i ()
+  · intro i _ hn acc o h
+    rw [arena.inductives.rec_check.rule_out_all.eq_def,
+      ite_eq_left (show i ≥ alloc.vec.Vec.len out by scalar_tac), Result.ok.injEq] at h
+    subst h
+    rw [List.drop_eq_nil_of_le hn]; simp [ruleOutAll]
+  · intro i _ hi ih acc o h
+    rw [arena.inductives.rec_check.rule_out_all.eq_def,
+      ite_eq_right (show ¬ i ≥ alloc.vec.Vec.len out by scalar_tac)] at h
+    obtain ⟨x, hx, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hxv := vec_index_some hx
+    rw [List.getElem?_eq_getElem hi, Option.some.injEq] at hxv
+    obtain ⟨iv, tm, rh⟩ := x
+    obtain ⟨m, hm, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨iv1, hiv1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨acc1, hacc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hi2' : i2.val = i.val + 1 := absSz_add_one hi2
+    rw [ih i2 () hi2' acc1 o h, ConRon.Refine.vec_push_val hacc1, hi2',
+      List.drop_eq_getElem_cons hi, hxv, target_major_dup_spec tm m hm,
+      Lockstep.PC2.i_constant_val_dup_id hiv1]
+    simp [ruleOutAll, absRecOut, absTargetMajor, absCtorsL, absEIdxL, alloc.vec.Vec.new]
 
-/-- `block_rec_infos_tf` ⊑ `blockRecInfosTF` from the recursor cursor on, behind
-the accumulator: each generated recursor's record at its major. -/
-@[lockstep] theorem block_rec_infos_tf_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (p : arena.inductives.block_shape.BlockShape) (m : Std.U64)
-    (out : alloc.vec.Vec (arena.env.IConstantVal × arena.inductives.rec_check.TargetMajor ×
-      alloc.vec.Vec arena.handle.EIdx)) (acc : alloc.vec.Vec arena.env.IConstantInfo) :
-    LS pers (fun a b => a.val.map absIConstantInfo = acc.val.map absIConstantInfo ++ b)
-      (arena.inductives.rec_check.block_rec_infos_tf pers st p m out acc) lst
-      (blockRecInfosTF (absBlockShape p) (absU m) ((out.val.drop m.val).map absRecOut)) :=
-  block_rec_infos_tf_aux p out m st lst acc hrel hinv
+/-- `rule_out_all` from `0` ⊑ `ruleOutAll`. -/
+@[lockstep] theorem rule_out_all_twin (out : alloc.vec.Vec (arena.env.IConstantVal ×
+      arena.inductives.rec_check.TargetMajor × alloc.vec.Vec arena.handle.EIdx)) :
+    LSP (arena.inductives.rec_check.rule_out_all out 0#usize (alloc.vec.Vec.new _))
+      (fun o => TwinEq (ruleOutAll (out.val.map absRecOut)) (o.val.map absRecOut)) := by
+  intro o h
+  rw [TwinEq, rule_out_all_abs _ _ o h]
+  simp
 
 /-- `recs_by_target … true`: the member recursors (`p.recs.filter (·.tgt < k)`). -/
 @[lockstep] theorem recs_by_target_own_twin (rs : alloc.vec.Vec arena.inductives.block_shape.RecShape)

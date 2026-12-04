@@ -3251,20 +3251,25 @@ local macro "tn" : tactic => `(tactic| (
 
 /-- A key length no spelling has is `kUnknown`, whatever the bytes. -/
 private theorem keyAt_unknown_of {B : ByteArray} {i kl : USize}
-    (h : ∀ n : Nat, 0 < n → n < 12 → ¬ kl = OfNat.ofNat n) : keyAt B i kl = .kUnknown := by
+    (h : ∀ n : Nat, 0 < n → n < 16 → ¬ kl = OfNat.ofNat n) : keyAt B i kl = .kUnknown := by
   unfold keyAt
   split <;> first | rfl | simp [h 1 (by omega) (by omega), h 2 (by omega) (by omega),
     h 3 (by omega) (by omega), h 4 (by omega) (by omega), h 5 (by omega) (by omega),
     h 6 (by omega) (by omega), h 7 (by omega) (by omega), h 8 (by omega) (by omega),
-    h 9 (by omega) (by omega), h 10 (by omega) (by omega), h 11 (by omega) (by omega)]
+    h 9 (by omega) (by omega), h 10 (by omega) (by omega), h 11 (by omega) (by omega),
+    h 12 (by omega) (by omega), h 14 (by omega) (by omega),
+    h 15 (by omega) (by omega)]
 
-private theorem ne_ofNat_of_toNat {kl : USize} {n : Nat} (hn : n < 12) (h : kl.toNat ≠ n) :
+private theorem ne_ofNat_of_toNat {kl : USize} {n : Nat} (hn : n < 16) (h : kl.toNat ≠ n) :
     ¬ kl = OfNat.ofNat n := by
   intro hc; apply h; rw [hc]
   have := usize_size_ge32
   have : USize.size = 2 ^ System.Platform.numBits := rfl
   simp only [USize.toNat_ofNat]; exact Nat.mod_eq_of_lt (by omega)
 
+-- the contextual `simp` at the end walks every arm of `keyAt`; the five flag keys
+-- (#630) made the switch longer than the default budget allows
+set_option maxHeartbeats 400000 in
 /-- **`keyAt` reads only the key**: the first byte and, under a length it
 knows, the key's remaining bytes — nothing past `i + kl`. -/
 private theorem keyAt_local {B B' : ByteArray} {i kl : USize}
@@ -3273,7 +3278,7 @@ private theorem keyAt_local {B B' : ByteArray} {i kl : USize}
       byteAt B q = byteAt B' q) :
     keyAt B i kl = keyAt B' i kl := by
   by_cases hk0 : kl.toNat = 0
-  · have h0 : ∀ n : Nat, 0 < n → n < 12 → ¬ kl = OfNat.ofNat n :=
+  · have h0 : ∀ n : Nat, 0 < n → n < 16 → ¬ kl = OfNat.ofNat n :=
       fun n h1 h2 => ne_ofNat_of_toNat h2 (by omega)
     rw [keyAt_unknown_of h0, keyAt_unknown_of h0]
   · have hk : 1 ≤ kl.toNat := by omega
@@ -3342,23 +3347,53 @@ private theorem keyAt_local {B B' : ByteArray} {i kl : USize}
         hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
         hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn),
         hag (i + 1 + 1 + 8) (by tn) (by tn), hag (i + 1 + 1 + 9) (by tn) (by tn)]
+    have l11 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10, (kl == 12) = true →
+        lit11 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 = lit11 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 := by
+      intro c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 h; have := hkl 12 h (by omega); unfold lit11
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn),
+        hag (i + 1 + 1 + 8) (by tn) (by tn), hag (i + 1 + 1 + 9) (by tn) (by tn),
+        hag (i + 1 + 1 + 10) (by tn) (by tn)]
+    have l13 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12, (kl == 14) = true →
+        lit13 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 = lit13 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 := by
+      intro c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 h; have := hkl 14 h (by omega); unfold lit13
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn),
+        hag (i + 1 + 1 + 8) (by tn) (by tn), hag (i + 1 + 1 + 9) (by tn) (by tn),
+        hag (i + 1 + 1 + 10) (by tn) (by tn), hag (i + 1 + 1 + 11) (by tn) (by tn),
+        hag (i + 1 + 1 + 12) (by tn) (by tn)]
+    have l14 : ∀ c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13, (kl == 15) = true →
+        lit14 B (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 = lit14 B' (i + 1 + 1) c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 := by
+      intro c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 h; have := hkl 15 h (by omega); unfold lit14
+      rw [hag (i + 1 + 1) (by tn) (by tn), hag (i + 1 + 1 + 1) (by tn) (by tn),
+        hag (i + 1 + 1 + 2) (by tn) (by tn), hag (i + 1 + 1 + 3) (by tn) (by tn),
+        hag (i + 1 + 1 + 4) (by tn) (by tn), hag (i + 1 + 1 + 5) (by tn) (by tn),
+        hag (i + 1 + 1 + 6) (by tn) (by tn), hag (i + 1 + 1 + 7) (by tn) (by tn),
+        hag (i + 1 + 1 + 8) (by tn) (by tn), hag (i + 1 + 1 + 9) (by tn) (by tn),
+        hag (i + 1 + 1 + 10) (by tn) (by tn), hag (i + 1 + 1 + 11) (by tn) (by tn),
+        hag (i + 1 + 1 + 12) (by tn) (by tn), hag (i + 1 + 1 + 13) (by tn) (by tn)]
     rw [keyAt, keyAt, hag (i + 1) (by tn) (by tn)]
     -- the arms are many and nested: the walk takes more steps than the default
     simp (config := {contextual := true, maxSteps := 2000000}) only
-      [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10]
+      [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l13, l14]
 
--- the table is 66 entries long, and `simp` walks all of them at once
+-- the table is 71 entries long, and `simp` walks all of them at once
 set_option maxRecDepth 4000 in
-/-- Every spelling of the key table is at most eleven bytes, each of them
+/-- Every spelling of the key table is at most fifteen bytes, each of them
 non-zero ASCII. -/
 private theorem keyTable_lits : ∀ e ∈ keyTable,
-    (lit e.1).length ≤ 11 ∧ ∀ x ∈ lit e.1, 0 < x.toNat ∧ x.toNat < 128 := by
+    (lit e.1).length ≤ 15 ∧ ∀ x ∈ lit e.1, 0 < x.toNat ∧ x.toNat < 128 := by
   simp only [keyTable, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true,
     lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body, lit_bvar, lit_cidx,
-    lit_const, lit_ctor, lit_ctors, lit_def, lit_fn, lit_forallE, lit_hints, lit_i,
-    lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isRec,
-    lit_isReflexive, lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams,
+    lit_const, lit_ctor, lit_ctors, lit_def, lit_fn, lit_forallE, lit_hasEta,
+    lit_hasLargeElim, lit_hasProjections, lit_hints, lit_i,
+    lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative,
+    lit_isK, lit_isRec, lit_isReflexive, lit_isUnsafe, lit_k, lit_kind, lit_lam, lit_letE, lit_levelParams,
     lit_max, lit_meta, lit_name, lit_natVal, lit_nfields, lit_nondep, lit_num,
     lit_numFields, lit_numIndices, lit_numMinors, lit_numMotives, lit_numNested,
     lit_numParams, lit_opaque, lit_param, lit_pre, lit_proj, lit_quot, lit_recs,
@@ -3453,7 +3488,7 @@ private theorem key_of_string_stop (sv : alloc.vec.Vec Std.U32) {v : alloc.vec.V
   have hsz := usize_size_ge32
   generalize hkl : absPos (Slice.len (alloc.vec.Vec.deref sv)) = kl
   have hklv : kl.toNat = bytesL.length := by rw [← hkl, absPos_toNat, hn, hlen]
-  by_cases hsmall : bytesL.length ≤ 11
+  by_cases hsmall : bytesL.length ≤ 15
   · have hbB : bytes ⟨(34 :: bytesL).toArray⟩ = 34 :: bytesL :=
       bytes_eq_of_size_lt (by simp [ByteArray.size]; omega)
     have hbB' : bytes ⟨((34 :: bytesL) ++ [34]).toArray⟩ = (34 :: bytesL) ++ [34] :=
