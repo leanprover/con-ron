@@ -546,12 +546,6 @@ theorem XFree.getAppArgs : ∀ (fuel : Nat) (h : EIdx), XFree (Arena.getAppArgs 
     have ih := XFree.getAppArgs fuel
     unfold Arena.getAppArgs; xfree_walk [ih]
 
-theorem XFree.piResult : ∀ (fuel : Nat) (h : EIdx), XFree (Arena.piResult fuel h)
-  | 0, _ => by unfold Arena.piResult; exact XFree.fail _
-  | fuel + 1, h => by
-    have ih := XFree.piResult fuel
-    unfold Arena.piResult; xfree_walk [ih]
-
 theorem XFree.exprGetD (xs : List EIdx) (i : Nat) : XFree (Arena.exprGetD xs i) := by
   unfold Arena.exprGetD; xfree_walk []
 
@@ -570,14 +564,9 @@ theorem XFree.piTele : ∀ (fuel : Nat) (h : EIdx), XFree (Arena.piTele fuel h)
     have ih := XFree.piTele fuel
     unfold Arena.piTele; xfree_walk [ih]
 
-theorem XFree.motiveLevel? (pre : List EIdx) (nIdx : Nat) (body : EIdx) :
-    XFree (Arena.motiveLevel? pre nIdx body) := by
-  have ga := XFree.getAppFn; have gd := XFree.exprGetD; have pr := XFree.piResult
-  unfold Arena.motiveLevel?; xfree_walk [ga, gd, pr]
-
 theorem XFree.iotaFrame (cv : IConstantVal) (mI rP : Nat) : XFree (Arena.iotaFrame cv mI rP) := by
-  have sp := XFree.stripPis; have ml := XFree.motiveLevel?
-  unfold Arena.iotaFrame; xfree_walk [sp, ml]
+  have sp := XFree.stripPis
+  unfold Arena.iotaFrame; xfree_walk [sp]
 
 theorem XFree.isMinorAt (pre : List EIdx) (mot q : Nat) : XFree (Arena.isMinorAt pre mot q) := by
   have ga := XFree.getAppFn; have gd := XFree.exprGetD; have pt := XFree.piTele
