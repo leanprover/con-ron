@@ -340,7 +340,7 @@ pub fn max_nat_size_arg(v: &Vec<u32>) -> Result<Nat, Bad> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:82-94 parseSize
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:96-108 parseSize
 /// Whether `v` is a `--worker-stack-size=` value: a POSITIVE size with a unit,
 /// `K`, `M`, `G` or `T` (either case), the number before it as `is_nat` reads
 /// one.

@@ -1496,7 +1496,7 @@ pub fn abstract_prefix(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:435-442 auxRuleFire
-/// con-leche: ConLeche/Cached/IndTail.lean:34-37 auxRuleFireC
+/// con-leche: ConLeche/Cached/IndTail.lean:33-36 auxRuleFireC
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:483-491 abstractPrefixList` —
 /// `M.ds.map (Expr.abstractPrefix rP 0)`, as an index recursion.
 pub fn abstract_prefix_list(
@@ -1522,7 +1522,7 @@ pub fn abstract_prefix_list(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:435-442 auxRuleFire
-/// con-leche: ConLeche/Cached/IndTail.lean:34-37 auxRuleFireC
+/// con-leche: ConLeche/Cached/IndTail.lean:33-36 auxRuleFireC
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:493-501 auxRuleFire` —
 /// **the firing mode of a rule at an OUTSIDE major** (rule prefix `r_p`):
 /// `.nested` at the class's levels and its parameters closed over the rule
@@ -1546,6 +1546,7 @@ pub fn aux_rule_fire(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
 /// con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove rec_check::refire_refines, then delete this line
 /// Lean twin: `rules.map fun rl => { rl with fire := f }` — every rule refired
 /// at the one reading.
 pub fn refire(rules: Vec<IRecRule>, f: &IRecRuleFire, i: usize, out: Vec<IRecRule>) -> Vec<IRecRule> {
@@ -1562,6 +1563,7 @@ pub fn refire(rules: Vec<IRecRule>, f: &IRecRuleFire, i: usize, out: Vec<IRecRul
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
 /// con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove rec_check::generated_rules_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:503-514 generatedRules` — **one
 /// generated recursor's rules, at its major**: `sumRules` at the major's
 /// constructors; at an OUTSIDE major every rule fires `auxRuleFire` (computed
@@ -1649,6 +1651,7 @@ pub fn block_nested_bit(p: &BlockShape, kinds: &Vec<Vec<Vec<NestFieldKind>>>) ->
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:498-508 blockRecInfosTF
 /// con-leche: ConLeche/Cached/IndTail.lean:48-56 blockRecInfosTC
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove rec_check::block_rec_infos_tf_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:539-551 blockRecInfosTF` — **the
 /// checked family's records, at their majors**, in push order, from `m` on:
 /// each recursor at its record's major index and rule prefix, its K flag

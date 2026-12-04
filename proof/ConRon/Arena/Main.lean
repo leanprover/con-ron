@@ -542,7 +542,7 @@ def Args.closed (a : Args) : Args :=
     { a with bad := some "--worker-stack-size takes --schedule" }
   else a
 
-/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:82-94 parseSize
+/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:96-108 parseSize
 Whether `v` is a `--worker-stack-size=` value the cited `parseArgs` takes: a POSITIVE size
 with a unit, `K`, `M`, `G` or `T` (either case).  The size itself is a `--schedule` worker's,
 which this binary does not run, so it is not kept. -/
@@ -942,7 +942,8 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
     Modular.graphOf stdFs pk sr [c] (some (c, sh))
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
-/-- con-leche: ConLeche/Driver/Schedule.lean:56-111 scheduleG
+/-- con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove Main.scheduleMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the

@@ -502,6 +502,7 @@ def auxRuleFire (M : TargetMajor) (rP : Nat) : AM IRecRuleFire := do
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
 con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove RecCheck.generatedRules_bridge, then delete this line
 **One generated recursor's rules, at its major**: `sumRules` at the major's
 constructors; at an OUTSIDE major every rule fires `auxRuleFire` (computed
 once).  Reads no environment.  The Rust's `refire` is the `map`. -/
@@ -538,6 +539,7 @@ def blockNestedBit (p : BlockShape) (kinds : List (List (List NestFieldKind))) :
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:498-508 blockRecInfosTF
 con-leche: ConLeche/Cached/IndTail.lean:48-56 blockRecInfosTC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove RecCheck.blockRecInfosTF_bridge, then delete this line
 **The checked family's records, at their majors**, in push order: each recursor
 at its record's major index and rule prefix, its K flag `recKExpected` and its
 rules at ITS major (`generatedRules`).  Every record is built before the first

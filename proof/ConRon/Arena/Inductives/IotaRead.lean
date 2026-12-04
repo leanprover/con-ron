@@ -52,7 +52,7 @@ open ConLeche
 
 /-! ## The recursor's own type (`IotaEq.lean`) -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:83-86 Expr.piTele
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:72-75 Expr.piTele
 A `∀`-telescope's binder count and its body. -/
 def piTele : Nat → EIdx → AM (Nat × EIdx)
   | 0, _ => fail (.internal "fuel exhausted: piTele")
@@ -66,6 +66,7 @@ def piTele : Nat → EIdx → AM (Nat × EIdx)
     else pure (0, h)
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:32-43 motiveLevel?
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.motiveLevel?_bridge, then delete this line
 The sort level of a recursor's motive: the motive application `body` (under
 the rule prefix `pre`, the `nIdx` indices and the major) has a prefix variable
 as its head, and that binder's domain ends in `Sort u`. -/
@@ -88,7 +89,8 @@ def motiveLevel? (pre : List EIdx) (nIdx : Nat) (body : EIdx) : AM (Option LIdx)
       else pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:45-53 iotaFrame
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:31-37 iotaFrame
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaFrame_bridge, then delete this line
 **A recursor's frame**: its rule prefix (the first `rP` binders of its type),
 the domains of the `mI - rP` index binders and the major's, the body after
 them, and the sort level of the motive the body applies. -/
@@ -104,7 +106,7 @@ def iotaFrame (cv : IConstantVal) (mI rP : Nat) :
       | none => pure none
       | some u => pure (some (pre, doms, body, u))
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:88-94 minorsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:77-83 minorsOf
 Is the prefix binder at position `q` a minor premise of the motive at prefix
 position `mot`: its conclusion (behind all its `∀`s) headed by that motive. -/
 def isMinorAt (pre : List EIdx) (mot q : Nat) : AM Bool := do
@@ -117,7 +119,7 @@ def isMinorAt (pre : List EIdx) (mot q : Nat) : AM Bool := do
     | some m => if mot < q then pure (m == t.1 + (q - 1 - mot)) else pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:88-94 minorsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:77-83 minorsOf
 **The minor premises of the motive at prefix position `mot`** from position
 `q` on: the positions of the prefix binders `isMinorAt` accepts, in order. -/
 def minorsFrom (pre : List EIdx) (mot : Nat) (q : Nat) : AM (List Nat) := do
@@ -128,8 +130,10 @@ def minorsFrom (pre : List EIdx) (mot : Nat) (q : Nat) : AM (List Nat) := do
   else pure []
 termination_by pre.length - q
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.IotaRec_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.IotaRec_bridge, then delete this line
 **What every rule of a recursor reads off its type**: the rule prefix, the
 minor premises of the motive the body applies, and the major premise's type
 `C'.{us} params is` — its levels and its parameters (the `is` the index
@@ -141,8 +145,10 @@ structure IotaRec where
   params : List EIdx
   deriving Inhabited
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecMajor_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecMajor_bridge, then delete this line
 `iotaRecOf` past the motive's head `k`: its minor premises, then the major's
 type at a constant head — its levels and its leading arguments, the index
 variables dropped. -/
@@ -159,8 +165,10 @@ def iotaRecMajor (pre doms : List EIdx) (nIdx rP k : Nat) : AM (Option IotaRec) 
       pure (some ⟨pre, minors, us, ps⟩)
   else pure none
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecOf_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaRecOf_bridge, then delete this line
 The rule-independent part of `iotaPartsOf`, read once per recursor: the frame,
 the motive the body applies (a variable), then `iotaRecMajor`. -/
 def iotaRecOf (cv : IConstantVal) (mI rP : Nat) : AM (Option IotaRec) := do
@@ -175,7 +183,7 @@ def iotaRecOf (cv : IConstantVal) (mI rP : Nat) : AM (Option IotaRec) := do
       | some k => iotaRecMajor pre doms nIdx rP k
     else pure none
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:55-62 IotaParts
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:39-46 IotaParts
 **The parts a rule's ι equation is built from**: the fields' domains, the
 indices, the constructor's levels and its parameters. -/
 structure IIotaParts where
@@ -185,8 +193,10 @@ structure IIotaParts where
   params : List EIdx
   deriving Inhabited
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftFieldDoms_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftFieldDoms_bridge, then delete this line
 `fd.mapIdx (fun j d => d.liftLooseBVars amt j)`, from field `j` on. -/
 def liftFieldDoms (amt : Nat) : List EIdx → Nat → AM (List EIdx)
   | [], _ => pure []
@@ -195,8 +205,10 @@ def liftFieldDoms (amt : Nat) : List EIdx → Nat → AM (List EIdx)
     let rest ← liftFieldDoms amt ds (j + 1)
     pure (d' :: rest)
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftIdxArgs_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.liftIdxArgs_bridge, then delete this line
 The conclusion's leading arguments as indices: each with the `nT` induction
 hypotheses behind it dropped, then lifted past the later prefix (`amt`) above
 the `nF` fields. -/
@@ -208,8 +220,10 @@ def liftIdxArgs (amt nT nF : Nat) : List EIdx → AM (List EIdx)
     let rest ← liftIdxArgs amt nT nF as
     pure (c :: rest)
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:96-115 iotaPartsOf
+/-- con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaPartsOfAt_bridge, then delete this line
 con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove IotaRead.iotaPartsOfAt_bridge, then delete this line
 **A rule's parts, read off the recursor's own type** (the statement's
 reading), at the recursor's frame `rr`: the rule `i` reads the `i`-th minor
 premise; its first `nfields` binders are the fields (lifted past the later
@@ -231,7 +245,7 @@ def iotaPartsOfAt (rr : IotaRec) (rP nIdx i : Nat) (rl : IRecRule) :
 
 /-! ## The proofs' reading: through the constructor (`IotaRead.lean`) -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:50-58 RecRule.ctorLevels
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:51-59 RecRule.ctorLevels
 The levels a recursor rule's constructor is used at, interned: the rule's
 recorded levels where it records them, else the constructor's own
 parameters. -/
@@ -241,7 +255,7 @@ def ctorLevelsAt (rl : IRecRule) (ctorLps : List NIdx) : AM LsIdx := do
   | .levels lvls => internLsNode lvls
   | .plain => paramLevels ctorLps
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:60-66 RecRule.iotaParams
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:61-67 RecRule.iotaParams
 `(List.range n).map fun i => .bvar (rP - 1 - i)`, from `i` on. -/
 def iotaBVars (rP n : Nat) (i : Nat) : AM (List EIdx) := do
   if i < n then do
@@ -251,7 +265,7 @@ def iotaBVars (rP n : Nat) (i : Nat) : AM (List EIdx) := do
   else pure []
 termination_by n - i
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:60-66 RecRule.iotaParams
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:61-67 RecRule.iotaParams
 The parameters a recursor rule applies its constructor to, in the rule
 prefix's context: a nested rule's recorded pins, else the prefix's first
 `cnP` variables (as many as the prefix has). -/
@@ -260,7 +274,7 @@ def iotaParamsAt (rl : IRecRule) (rP cnP : Nat) : AM (List EIdx) := do
   | .nested _ pins => pure pins
   | _ => iotaBVars rP (min cnP rP) 0
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:70-82 iotaPartsAt
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:71-83 iotaPartsAt
 con-leche: ConLeche/Cached/IotaReadC.lean:23-32 iotaPartsAtC
 `iotaPartsAt` past the parameters: the constructor's body at the rule's
 parameters, its next `nfields` binders, the indices behind the parameters,
@@ -281,7 +295,7 @@ def iotaPartsAtBody (cnP mI rP : Nat) (rl : IRecRule) (lvls : LsIdx) (params pd 
       else pure none
     else pure none
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:70-82 iotaPartsAt
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:71-83 iotaPartsAt
 con-leche: ConLeche/Cached/IotaReadC.lean:23-32 iotaPartsAtC
 **A rule's parts, read through the constructor `cvj`** (with `cnP`
 parameters): its type at the rule's levels, instantiated at the rule's
@@ -299,7 +313,7 @@ def iotaPartsAt (cvj : IConstantVal) (cnP mI rP : Nat) (rl : IRecRule) :
 
 /-! ## The checker's rule: the two readings are one -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:99-112 Expr.lvlEq
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:100-113 Expr.lvlEq
 **Equal up to equivalent universe levels**: the same handle, or the same
 syntax form with each `Sort` and constant at levels `Level.isEquiv` decides
 equal and its parts so related. -/
@@ -351,13 +365,13 @@ def lvlEq : Nat → EIdx → EIdx → AM Bool
     else pure false
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:114-118 optParamName
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:115-119 optParamName
 A top-level name, interned: `.str .anonymous s`. -/
 def topName (s : String) : AM NIdx := do
   let a ← internNNode .anonymous
   internNNode (.str a s)
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:120-127 annWitness
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-128 annWitness
 **A type a stored constant inhabits**: `D` is a constant type `n` at no levels
 and the constant `n.missing` is stored at no levels with type `D`. -/
 def annWitness (fe : IFEnv) (D : EIdx) : AM Bool := do
@@ -377,7 +391,7 @@ def annWitness (fe : IFEnv) (D : EIdx) : AM Bool := do
       | none => failDanglingLs
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:130-135 annIdentVal
 The value's body under `fun (α : Sort p')`, at the definition's level
 parameter `p`: `α` itself at arity 1, `fun (_ : D) => α` at arity 2 with `D`
 either `α` or a type a stored constant inhabits. -/
@@ -407,7 +421,7 @@ def annIdentBody (fe : IFEnv) (p p' : NIdx) (arity : Nat) (b : EIdx) : AM Bool :
     else pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:130-135 annIdentVal
 `annIdent`'s test of the definition's level parameters and value: one level
 parameter `p`, the value `fun (α : Sort p') => …` with `annIdentBody`
 accepting the body. -/
@@ -428,7 +442,7 @@ def annIdentVal (fe : IFEnv) (lps : List NIdx) (arity : Nat) (v : EIdx) : AM Boo
     else pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:136-145 annIdent
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:137-146 annIdent
 **An annotation stored as the identity on its type argument**: `n` is a
 definition whose level parameters and value `annIdentVal` accepts. -/
 def annIdent (fe : IFEnv) (n : NIdx) (arity : Nat) : AM Bool := do
@@ -436,7 +450,7 @@ def annIdent (fe : IFEnv) (n : NIdx) (arity : Nat) : AM Bool := do
   | some (.defnInfo cv v _) => annIdentVal fe cv.levelParams arity v
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:147-158 annEq
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:148-159 annEq
 **`s` is `c` with type annotations consumed at its head** (Lean's
 `consume_type_annotations`), up to equivalent levels. -/
 def annEq (fe : IFEnv) : Nat → EIdx → EIdx → AM Bool
@@ -481,7 +495,7 @@ def annEq (fe : IFEnv) : Nat → EIdx → EIdx → AM Bool
         else pure false
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:160-164 listRel
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:161-165 listRel
 `listRel Expr.lvlEq`: two lists, pairwise equal up to equivalent levels. -/
 def listLvlEq : List EIdx → List EIdx → AM Bool
   | [], [] => pure true
@@ -489,7 +503,7 @@ def listLvlEq : List EIdx → List EIdx → AM Bool
     if ← lvlEq coreWalkFuel a b then listLvlEq as bs else pure false
   | _, _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:160-164 listRel
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:161-165 listRel
 `listRel (annEq find?)`: two lists, pairwise related by `annEq`. -/
 def listAnnEq (fe : IFEnv) : List EIdx → List EIdx → AM Bool
   | [], [] => pure true
@@ -497,7 +511,7 @@ def listAnnEq (fe : IFEnv) : List EIdx → List EIdx → AM Bool
     if ← annEq fe coreWalkFuel a b then listAnnEq fe as bs else pure false
   | _, _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:166-175 paramsAnnEq
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:167-176 paramsAnnEq
 con-leche: ConLeche/Cached/IotaReadC.lean:49-56 paramsAnnEqC
 **A plain rule's parameters fit its constructor's**: the recursor's first
 `cnP` binder domains are the constructor's parameter domains `pd` (at the
@@ -508,7 +522,7 @@ def paramsAnnEq (fe : IFEnv) (cnP : Nat) (cv : IConstantVal) (pd : List EIdx) : 
   | some (rd, _) => listAnnEq fe rd pd
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:177-185 iotaPartsRel
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:178-186 iotaPartsRel
 con-leche: ConLeche/Cached/IotaReadC.lean:58-64 iotaPartsRelC
 **The two readings of a rule's parts are one**: the same indices, levels and
 parameters; the fields' domains the constructor's up to equivalent levels,
@@ -530,7 +544,7 @@ def iotaPartsRel (fe : IFEnv) (cnP : Nat) (cv : IConstantVal) (rl : IRecRule)
     else pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:187-196 ruleReadsB
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:188-197 ruleReadsB
 con-leche: ConLeche/Cached/IotaReadC.lean:66-74 ruleReadsBC
 **One rule reads**: its parts read off the recursor's type are the parts read
 through its constructor, which the index stores under the rule's name. -/
@@ -549,7 +563,7 @@ def ruleReads (fe : IFEnv) (cv : IConstantVal) (rr : Option IotaRec) (mI rP i : 
         | none => pure false
       | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:198-207 recReadsOk
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:199-208 recReadsOk
 con-leche: ConLeche/Cached/IotaReadC.lean:76-84 recReadsOkC
 Each rule from position `i` on reads. -/
 def rulesRead (fe : IFEnv) (cv : IConstantVal) (rr : Option IotaRec) (mI rP : Nat) :
@@ -559,7 +573,7 @@ def rulesRead (fe : IFEnv) (cv : IConstantVal) (rr : Option IotaRec) (mI rP : Na
     if ← ruleReads fe cv rr mI rP i rl then rulesRead fe cv rr mI rP rest (i + 1)
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:198-207 recReadsOk
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:199-208 recReadsOk
 con-leche: ConLeche/Cached/IotaReadC.lean:76-84 recReadsOkC
 **The checker's rule, at one recursor**: each of its rules reads, by position;
 any other constant reads trivially. -/
@@ -570,7 +584,7 @@ def recReads (fe : IFEnv) (ci : IConstantInfo) : AM Bool := do
     rulesRead fe cv rr mI rP rules 0
   | _ => pure true
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:209-213 blockReadsOk
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:210-214 blockReadsOk
 con-leche: ConLeche/Cached/IotaReadC.lean:86-89 blockReadsOkC
 Every recursor of the list reads. -/
 def recsRead (fe : IFEnv) : List IConstantInfo → AM Bool
