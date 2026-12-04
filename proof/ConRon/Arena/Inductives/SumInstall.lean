@@ -124,12 +124,4 @@ def consSumCtors (nP : Nat) (T : NIdx) : List (IConstantVal × Nat) → IFEnv �
   | [], fe => fe
   | c :: cs, fe => consSumCtors nP T cs (fe.push (.ctorInfo c.1 nP c.2 T))
 
-/-- con-leche: ConLeche/Kernel/Inductives/SumInstall.lean:102-108 sumRules
-The stored rules: constructor `j`'s with the generated right-hand side `j`,
-`.plain` (the major is the family at the recursor's parameters). -/
-def sumRules : List (IConstantVal × Nat) → List EIdx → List IRecRule
-  | c :: cs, rhs :: rhss =>
-    { ctor := c.1.name, nfields := c.2, fire := .plain, rhs := rhs } :: sumRules cs rhss
-  | _, _ => []
-
 end ConRon.Arena

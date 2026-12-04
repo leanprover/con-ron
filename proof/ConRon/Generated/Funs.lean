@@ -72350,43 +72350,6 @@ def arena.handle.LIdx.tier (self : arena.handle.LIdx) : Result Std.U32 := do
 def arena.handle.LsIdx.tier (self : arena.handle.LsIdx) : Result Std.U32 := do
   arena.handle.word_tier self.word
 
-/-- [con_ron_core::arena::inductives::sum_install::sum_rules]:
-    Source: 'crates/con-ron-core/src/arena/inductives/sum_install.rs', lines 431:0-444:1
-    Visibility: public -/
-def arena.inductives.sum_install.sum_rules
-  (ctors : alloc.vec.Vec (arena.env.IConstantVal × Std.U64))
-  (rhss : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize)
-  (out : alloc.vec.Vec arena.env.IRecRule) :
-  Result (alloc.vec.Vec arena.env.IRecRule)
-  := do
-  let i1 := alloc.vec.Vec.len ctors
-  if i >= i1
-  then ok out
-  else
-    let i2 := alloc.vec.Vec.len rhss
-    if i >= i2
-    then ok out
-    else
-      let (iv, i3) ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          (arena.env.IConstantVal × Std.U64)) ctors i
-      let n ← arena.handle.NIdx.Insts.Con_ron_coreRonHashmapDup.dup2 iv.name
-      let e ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          arena.handle.EIdx) rhss i
-      let e1 ← arena.handle.EIdx.Insts.Con_ron_coreRonHashmapDup.dup2 e
-      let out1 ←
-        alloc.vec.Vec.push out
-          ({
-             ctor := n,
-             nfields := i3,
-             fire := arena.env.IRecRuleFire.Plain,
-             rhs := e1
-           } : arena.env.IRecRule)
-      let i4 ← i + 1#usize
-      arena.inductives.sum_install.sum_rules ctors rhss i4 out1
-partial_fixpoint
-
 /-- [con_ron_core::arena::install::decl_constants_axiom]:
     Source: 'crates/con-ron-core/src/arena/install.rs', lines 404:0-433:1
     Visibility: public -/

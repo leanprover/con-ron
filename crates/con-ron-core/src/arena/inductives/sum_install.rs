@@ -22,7 +22,7 @@ use crate::arena::checker_base;
 use crate::arena::core;
 use crate::arena::core::CORE_WALK_FUEL;
 use crate::arena::env;
-use crate::arena::env::{IConstantInfo, IConstantVal, IFEnv, IRecRule, IRecRuleFire};
+use crate::arena::env::{IConstantInfo, IConstantVal, IFEnv};
 use crate::arena::expr_ops;
 use crate::arena::handle::{EIdx, LIdx, NIdx, ETAG_SORT};
 use crate::arena::monad::{AState, fail, fail_dangling_e, intern_e_const, view_sort};
@@ -420,25 +420,5 @@ pub fn cons_sum_ctors(pers: &PersTier, n_p: u64, t: &NIdx, ctors: &Vec<(IConstan
         let stored =
             IConstantInfo::CtorInfo(env::i_constant_val_dup(&ctors[i].0), n_p, ctors[i].1, t.dup2());
         cons_sum_ctors(pers, n_p, t, ctors, i + 1, env::ifenv_push(pers, fe, stored))
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Inductives/SumInstall.lean:102-108 sumRules
-/// Lean twin: `proof/ConRon/Arena/Inductives/SumInstall.lean:127-133 sumRules`
-/// — the stored rules from `i` on: constructor `j`'s with the generated
-/// right-hand side `j`, `.plain` (the major is the family at the recursor's
-/// parameters); pairwise, stopping at the shorter list.
-pub fn sum_rules(ctors: &Vec<(IConstantVal, u64)>, rhss: &Vec<EIdx>, i: usize, out: Vec<IRecRule>) -> Vec<IRecRule> {
-    if i >= ctors.len() || i >= rhss.len() {
-        out
-    } else {
-        let mut o: Vec<IRecRule> = out;
-        o.push(IRecRule {
-            ctor: ctors[i].0.name.dup2(),
-            nfields: ctors[i].1,
-            fire: IRecRuleFire::Plain,
-            rhs: rhss[i].dup2(),
-        });
-        sum_rules(ctors, rhss, i + 1, o)
     }
 }
