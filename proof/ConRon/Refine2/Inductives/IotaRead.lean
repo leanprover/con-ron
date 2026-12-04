@@ -65,20 +65,10 @@ open Lockstep in
 
 /-! ## The frame -/
 
-open Lockstep in
-@[lockstep] theorem motive_level_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (pre : alloc.vec.Vec arena.handle.EIdx) (n_idx : Std.U64)
-    (body : arena.handle.EIdx) :
-    LS pers (fun a b => b = a.map absLIdx)
-      (arena.inductives.iota_read.motive_level pers st pre n_idx body) lst
-      (motiveLevel? (absEIdxL pre) (absU n_idx) (absEIdx body)) := by
-  rw [arena.inductives.iota_read.motive_level, motiveLevel?]
-  lockstep
-
 /-- The frame's answer over handles. -/
 def absFrame (o : Option (alloc.vec.Vec arena.handle.EIdx × alloc.vec.Vec arena.handle.EIdx ×
-    arena.handle.EIdx × arena.handle.LIdx)) : Option (List EIdx × List EIdx × EIdx × LIdx) :=
-  o.map fun t => (absEIdxL t.1, absEIdxL t.2.1, absEIdx t.2.2.1, absLIdx t.2.2.2)
+    arena.handle.EIdx)) : Option (List EIdx × List EIdx × EIdx) :=
+  o.map fun t => (absEIdxL t.1, absEIdxL t.2.1, absEIdx t.2.2)
 
 attribute [lockstep_simp] absFrame
 

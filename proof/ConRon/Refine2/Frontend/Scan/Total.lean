@@ -526,7 +526,7 @@ decreasing_by all_goals scalar_decr_tac
         i.val ≤ ks.val ∧ ks.val < b.val.length ∧ v.val ≤ b.val.length) ⦄ :=
   next_member_loop_spec b i w hL
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_str_name_loop_loop_spec (w : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (pre : Std.U64) (st : alloc.vec.Vec Std.U32)
@@ -549,7 +549,7 @@ decreasing_by all_goals decr
   unfold scan_str_name
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_num_name_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (n : Std.U64) (pre : Std.U64)
@@ -572,7 +572,7 @@ decreasing_by all_goals decr
   unfold scan_num_name
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_app_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (arg : Std.U64) (fnx : Std.U64)
@@ -595,7 +595,7 @@ decreasing_by all_goals decr
   unfold scan_app_expr
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_binder_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (lam : Bool)
     (i : Std.Usize) (seen : Std.U32) (bi : frontend.scan_records.BinderInfoRec) (bd : Std.U64)
@@ -626,7 +626,7 @@ decreasing_by all_goals decr
   unfold scan_forall_expr
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_let_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (bd : Std.U64) (nm : Std.U64) (nd : Bool) (ty : Std.U64) (vl : Std.U64)
@@ -650,7 +650,7 @@ decreasing_by all_goals decr
   unfold scan_let_expr
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_const_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
     (i : Std.Usize) (seen : Std.U32) (nm : Std.U64) (us : alloc.vec.Vec Std.U64)
@@ -673,7 +673,7 @@ decreasing_by all_goals decr
   unfold scan_const_expr
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_proj_expr_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
     (i : Std.Usize) (seen : Std.U32) (ix : Std.U64) (st : Std.U64) (tn : Std.U64)
@@ -697,7 +697,7 @@ decreasing_by all_goals decr
   sstep
 
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_rule_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (ct : Std.U64) (nf : Std.U64) (rhs : Std.U64)
@@ -742,7 +742,7 @@ decreasing_by all_goals decr
   unfold scan_rules
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_ind_rec_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (is_uns : Bool) (kf : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64)
@@ -791,14 +791,20 @@ decreasing_by all_goals decr
   unfold scan_ind_recs
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
-set_option maxHeartbeats 1000000 in
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`; the
+-- type record's loop has 18 slots (the five flags, #630), and each recursive
+-- call's `decreasing_by` `grind` (16 of them, ~3 s each) works in a context holding
+-- the packed arguments and the induction hypothesis per slot: twice the other
+-- loops' budget
+set_option maxHeartbeats 4000000 in
 @[step] theorem scan_ind_type_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
-    (seen : Std.U32) (ctors : alloc.vec.Vec Std.U64) (is_rec : Bool) (is_refl : Bool)
+    (seen : Std.U32) (ctors : alloc.vec.Vec Std.U64) (is_rec : Bool)
     (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_idx : Std.U64)
     (n_nest : Std.U64) (n_p : Std.U64) (ty : Std.U64) (al : alloc.vec.Vec Std.U64)
+    (f_i f_k f_p f_e f_l : Option Bool)
     (hL : b.val.length + 2 ≤ Usize.max) :
-    scan_ind_type_loop_loop want_member b i seen ctors is_rec is_refl is_uns lps nm n_idx n_nest n_p ty al
+    scan_ind_type_loop_loop want_member b i seen ctors is_rec is_uns lps nm n_idx n_nest n_p ty al
+        f_i f_k f_p f_e f_l
       ⦃ r => ResOk b.val.length i r ⦄ := by
   unfold scan_ind_type_loop_loop
   sstep
@@ -839,7 +845,7 @@ decreasing_by all_goals decr
   unfold scan_ind_types
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_ind_ctor_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (n_f : Std.U64)
@@ -886,7 +892,7 @@ decreasing_by all_goals decr
   unfold scan_ind_ctors
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_axiom_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
     (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64)
@@ -911,7 +917,7 @@ decreasing_by all_goals decr
   unfold scan_axiom_decl
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_def_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (hints : frontend.scan_records.HintsRec) (lps : alloc.vec.Vec Std.U64)
@@ -936,7 +942,7 @@ decreasing_by all_goals decr
   unfold scan_def_decl
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_thm_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64) (ty : Std.U64) (vl : Std.U64)
@@ -959,7 +965,7 @@ decreasing_by all_goals decr
   unfold scan_thm_decl
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_opaque_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
     (i : Std.Usize) (seen : Std.U32) (is_uns : Bool) (lps : alloc.vec.Vec Std.U64) (nm : Std.U64)
@@ -984,7 +990,7 @@ decreasing_by all_goals decr
   unfold scan_opaque_decl
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_quot_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8)
     (i : Std.Usize) (seen : Std.U32) (kind : alloc.vec.Vec Std.U32) (lps : alloc.vec.Vec Std.U64)
@@ -1009,7 +1015,7 @@ decreasing_by all_goals decr
   unfold scan_quot_decl
   sstep
 
--- a slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- a slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_ind_decl_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (seen : Std.U32) (ctors : alloc.vec.Vec frontend.scan_records.IndCtorRec)
@@ -1041,7 +1047,7 @@ decreasing_by all_goals decr
   unfold line_payload_is_absent
   cases p <;> step*
 
--- the line's slot loop: one arm per key of the dialect (66), each closed by `grind`
+-- the line's slot loop: one arm per key of the dialect (71), each closed by `grind`
 set_option maxHeartbeats 1000000 in
 @[step] theorem scan_line_loop_loop_spec (want_member : Bool) (b : Slice Std.U8) (i : Std.Usize)
     (idx_kind : Std.U8) (idx : Std.U64) (pl : frontend.scan_scanner.LinePayload)

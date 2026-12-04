@@ -231,6 +231,10 @@ theorem validateIndD_unfold (st : StateD) (tys : List IndTypeRec) (cts : List In
   split
   · rfl
   dsimp only
+  rcases blockFlagsErrD tys with _ | msg
+  swap
+  · rfl
+  dsimp only
   split
   swap
   · rfl

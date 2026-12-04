@@ -672,7 +672,7 @@ theorem sr_u64_eq_zero (x : Std.U64) : (x = 0#u64) ↔ absU x = 0 := by
   subst ekk eek
   dsimp only at hr
   rw [memberFlagsCheck_eq]
-  simp only [ConRon.Refine.absIndFlags]
+  dsimp +instances only [ConRon.Refine.absIndFlags]
   generalize (if absU i == 0 && (absBlockShape p).k == 1 && (absBlockShape p).isProp then
       ((absMemberShape ms).ctors.length == 1 &&
         (absMemberShape ms).ctors.all (fun c => c.2 == 0)) else false) = K at hr ⊢

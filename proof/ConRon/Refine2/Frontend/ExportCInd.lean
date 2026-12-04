@@ -313,7 +313,7 @@ theorem all_ty_flagged_refines {tys v}
       have hxs : (absIndTypeRecs tys)[i.val]'hi = absIndTypeRec x := by
         simp [absIndTypeRecs, ← hx']
       rw [hxs, ← hfa, Option.isSome_map]
-      simp only [core.option.Option.is_some] at h
+      dsimp +instances only [core.option.Option.is_some] at h
       by_cases hs : fo.isSome = true
       · rw [ite_eq_left hs] at h
         obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -351,7 +351,7 @@ theorem all_ty_unflagged_refines {tys v}
       have hxs : (absIndTypeRecs tys)[i.val]'hi = absIndTypeRec x := by
         simp [absIndTypeRecs, ← hx']
       rw [hxs, ← hfa, Option.isNone_map]
-      simp only [core.option.Option.is_none] at h
+      dsimp +instances only [core.option.Option.is_none] at h
       by_cases hs : fo.isNone = true
       · rw [ite_eq_left hs] at h
         obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
