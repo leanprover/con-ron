@@ -1547,7 +1547,7 @@ pub fn aux_rule_fire(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
 /// con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove rec_check::refire_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove rec_check::refire_refines, then delete this line
 /// Lean twin: `rules.map fun rl => { rl with fire := f }` — every rule refired
 /// at the one reading.
 pub fn refire(rules: Vec<IRecRule>, f: &IRecRuleFire, i: usize, out: Vec<IRecRule>) -> Vec<IRecRule> {
@@ -1564,7 +1564,7 @@ pub fn refire(rules: Vec<IRecRule>, f: &IRecRuleFire, i: usize, out: Vec<IRecRul
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
 /// con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove rec_check::generated_rules_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove rec_check::generated_rules_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:503-514 generatedRules` — **one
 /// generated recursor's rules, at its major**: `sumRules` at the major's
 /// constructors; at an OUTSIDE major every rule fires `auxRuleFire` (computed
@@ -1586,18 +1586,38 @@ pub fn generated_rules(
     }
 }
 
+/// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:462-466 BlockShape.ruleOut
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:516-522 ruleOutAll` — the cited
+/// `noRules` arm, from `i` on: **the generated recursors without rules or
+/// constructors to compare** (the caller reads `no_rules`).
+#[allow(clippy::type_complexity)]
+pub fn rule_out_all(
+    out: &Vec<(IConstantVal, TargetMajor, Vec<EIdx>)>,
+    i: usize,
+    acc: Vec<(IConstantVal, TargetMajor, Vec<EIdx>)>,
+) -> Vec<(IConstantVal, TargetMajor, Vec<EIdx>)> {
+    if i >= out.len() {
+        acc
+    } else {
+        let mut m: TargetMajor = target_major_dup(&out[i].1);
+        m.ctors = Vec::new();
+        let mut o: Vec<(IConstantVal, TargetMajor, Vec<EIdx>)> = acc;
+        o.push((env::i_constant_val_dup(&out[i].0), m, Vec::new()));
+        rule_out_all(out, i + 1, o)
+    }
+}
+
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:468-477 recKExpected
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove rec_check::rec_k_expected_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:516-523 recKExpected` — **the K
-/// flag a recursor of this block has** (official's `is_K_target`): the block
-/// is a proposition with one member, and the recursor's major is that member,
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:524-531 recKExpected` — **the K
+/// flag a recursor of this block has** (official's `is_K_target`): member 0's
+/// `is_k` (`block_shape::flags_at`), and the recursor's major is a member,
 /// with one constructor and no fields.  An outside major's recursor is never
 /// K.
 pub fn rec_k_expected(p: &BlockShape, m: &TargetMajor) -> bool {
     match m.member {
         Some(_) => {
             if m.ctors.len() == 1 {
-                shape_k(p) == 1 && p.is_prop && m.ctors[0].1 == 0
+                block_shape::flags_at(p, 0).is_k && m.ctors[0].1 == 0
             } else {
                 false
             }
@@ -1619,7 +1639,7 @@ pub fn some_aux_rec(rs: &Vec<RecShape>, k: u64, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:490-496 blockNestedBit
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:525-529 blockNestedBit` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:533-537 blockNestedBit` — **the
 /// block's container bit**: some field kind is not flat or some recursor's
 /// major is not a member.
 pub fn block_nested_bit(p: &BlockShape, kinds: &Vec<Vec<Vec<NestFieldKind>>>) -> bool {
@@ -1632,8 +1652,8 @@ pub fn block_nested_bit(p: &BlockShape, kinds: &Vec<Vec<Vec<NestFieldKind>>>) ->
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:498-508 blockRecInfosTF
 /// con-leche: ConLeche/Cached/IndTail.lean:48-56 blockRecInfosTC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove rec_check::block_rec_infos_tf_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:531-543 blockRecInfosTF` — **the
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove rec_check::block_rec_infos_tf_refines, then delete this line
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:539-551 blockRecInfosTF` — **the
 /// checked family's records, at their majors**, in push order, from `m` on:
 /// each recursor at its record's major index and rule prefix, its K flag
 /// `rec_k_expected` and its rules at ITS major (`generated_rules`).  Every
@@ -1680,7 +1700,7 @@ pub const M_RULE_BINDS: [u32; 121] = [
 ];
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:510-519 ruleBinds
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:546-554 ruleBinds` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:554-562 ruleBinds` — **a
 /// rule binds its arguments**: the right-hand side has at least `r_p +
 /// nfields` manifest λs, one per argument of the recursor's rule prefix and
 /// per field of the constructor — what the ι step peels (`lam_body`).  A

@@ -340,6 +340,7 @@ pub struct ScheduleReq<'a> {
 }
 
 /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove modular::schedule_refines, then delete this line
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:611-628 runAll
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,

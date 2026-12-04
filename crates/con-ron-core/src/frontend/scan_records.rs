@@ -334,7 +334,6 @@ pub struct RuleRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:191-210 IndTypeRec
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_records::IndTypeRec_refines, then delete this line
 /// One member of an inductive block's `types`.  `all` is the format's
 /// redundant list of the block's type names (con-leche issue #27), a required
 /// key: validated against the block at `export_c::all_mismatch`.
@@ -342,13 +341,19 @@ pub struct IndTypeRec {
     pub cv: CVRec,
     pub ctors: Vec<u64>,
     pub is_rec: bool,
-    pub is_reflexive: bool,
     pub is_unsafe: bool,
     pub num_indices: u64,
     pub num_nested: u64,
     pub num_params: u64,
     /// the claimed names of the block's inductive types, as name indices
     pub all: Vec<u64>,
+    /// the feature flags of lean4export 3.2.0, each `None` where the record
+    /// omits its key; `export_c::ind_type_rec_flags` takes all five or none
+    pub is_impredicative: Option<bool>,
+    pub is_k: Option<bool>,
+    pub has_projections: Option<bool>,
+    pub has_eta: Option<bool>,
+    pub has_large_elim: Option<bool>,
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:212-225 IndCtorRec
@@ -395,6 +400,7 @@ pub enum DeclRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:253-262 LineRec
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_types::LineRec_refines, then delete this line
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),
@@ -408,7 +414,6 @@ pub enum LineRec {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:266-344 Key
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_records::Key_refines, then delete this line
 /// Every key of the dialect, as a no-argument enumeration.  A key outside this
 /// alphabet is an error — the recogniser knows the whole format, and a key it
 /// does not know is a stream it does not know.
@@ -428,6 +433,9 @@ pub enum Key {
     KDef,
     KFn,
     KForallE,
+    KHasEta,
+    KHasLargeElim,
+    KHasProjections,
     KHints,
     KI,
     KIdx,
@@ -437,6 +445,8 @@ pub enum Key {
     KIn,
     KInduct,
     KInductive,
+    KIsImpredicative,
+    KIsK,
     KIsRec,
     KIsReflexive,
     KIsUnsafe,
@@ -500,57 +510,62 @@ pub fn key_code(k: &Key) -> u64 {
         Key::KDef => 12,
         Key::KFn => 13,
         Key::KForallE => 14,
-        Key::KHints => 15,
-        Key::KI => 16,
-        Key::KIdx => 17,
-        Key::KIe => 18,
-        Key::KIl => 19,
-        Key::KImax => 20,
-        Key::KIn => 21,
-        Key::KInduct => 22,
-        Key::KInductive => 23,
-        Key::KIsRec => 24,
-        Key::KIsReflexive => 25,
-        Key::KIsUnsafe => 26,
-        Key::KK => 27,
-        Key::KKind => 28,
-        Key::KLam => 29,
-        Key::KLetE => 30,
-        Key::KLevelParams => 31,
-        Key::KMax => 32,
-        Key::KMeta => 33,
-        Key::KName => 34,
-        Key::KNatVal => 35,
-        Key::KNfields => 36,
-        Key::KNondep => 37,
-        Key::KNum => 38,
-        Key::KNumFields => 39,
-        Key::KNumIndices => 40,
-        Key::KNumMinors => 41,
-        Key::KNumMotives => 42,
-        Key::KNumNested => 43,
-        Key::KNumParams => 44,
-        Key::KOpaque => 45,
-        Key::KParam => 46,
-        Key::KPre => 47,
-        Key::KProj => 48,
-        Key::KQuot => 49,
-        Key::KRecs => 50,
-        Key::KRegular => 51,
-        Key::KRhs => 52,
-        Key::KRules => 53,
-        Key::KSafety => 54,
-        Key::KSort => 55,
-        Key::KStr => 56,
-        Key::KStrVal => 57,
-        Key::KStruct => 58,
-        Key::KSucc => 59,
-        Key::KThm => 60,
-        Key::KType => 61,
-        Key::KTypeName => 62,
-        Key::KTypes => 63,
-        Key::KUs => 64,
-        Key::KValue => 65,
+        Key::KHasEta => 15,
+        Key::KHasLargeElim => 16,
+        Key::KHasProjections => 17,
+        Key::KHints => 18,
+        Key::KI => 19,
+        Key::KIdx => 20,
+        Key::KIe => 21,
+        Key::KIl => 22,
+        Key::KImax => 23,
+        Key::KIn => 24,
+        Key::KInduct => 25,
+        Key::KInductive => 26,
+        Key::KIsImpredicative => 27,
+        Key::KIsK => 28,
+        Key::KIsRec => 29,
+        Key::KIsReflexive => 30,
+        Key::KIsUnsafe => 31,
+        Key::KK => 32,
+        Key::KKind => 33,
+        Key::KLam => 34,
+        Key::KLetE => 35,
+        Key::KLevelParams => 36,
+        Key::KMax => 37,
+        Key::KMeta => 38,
+        Key::KName => 39,
+        Key::KNatVal => 40,
+        Key::KNfields => 41,
+        Key::KNondep => 42,
+        Key::KNum => 43,
+        Key::KNumFields => 44,
+        Key::KNumIndices => 45,
+        Key::KNumMinors => 46,
+        Key::KNumMotives => 47,
+        Key::KNumNested => 48,
+        Key::KNumParams => 49,
+        Key::KOpaque => 50,
+        Key::KParam => 51,
+        Key::KPre => 52,
+        Key::KProj => 53,
+        Key::KQuot => 54,
+        Key::KRecs => 55,
+        Key::KRegular => 56,
+        Key::KRhs => 57,
+        Key::KRules => 58,
+        Key::KSafety => 59,
+        Key::KSort => 60,
+        Key::KStr => 61,
+        Key::KStrVal => 62,
+        Key::KStruct => 63,
+        Key::KSucc => 64,
+        Key::KThm => 65,
+        Key::KType => 66,
+        Key::KTypeName => 67,
+        Key::KTypes => 68,
+        Key::KUs => 69,
+        Key::KValue => 70,
     }
 }
 

@@ -74862,6 +74862,82 @@ deleted.  `RunFiles` keeps one handle per path while open (at most `OPEN_CAP = 2
 reopens an evicted path; its test now checks that.  OVERVIEW §3.1 row (1) and §3's driver
 paragraph say so.
 
+### Task #172 — con-leche sync bc667610 → d8c8c227 (con-leche's `renovation` branch) on con-ron's `renovation` branch: the inductive feature flags (2026-11-23, Opus)
+
+**Where it lands.**  con-ron's new `renovation` branch (cut at master `fbce7efe`) follows
+con-leche's `renovation` branch, the kernel renovation of lean4 PR #16595.  The sync started
+with `bump-con-leche.sh start d8c8c227 --from renovation` and lands on `renovation` by hand
+(`land` merges into master): a `--no-ff` merge with this report, the Lake cache seeded, the
+worktree dropped.  The shared con-leche checkout is NOT moved (`sync-shared-con-leche.sh` not
+run): master and its worktrees stay at bc667610.
+
+Upstream absorbed (16 commits): #630, in its three lanes — parse (lean4export 3.2.0's five
+per-inductive booleans `isImpredicative`, `isK`, `hasProjections`, `hasEta`, `hasLargeElim`
+read onto `IndCaps.flags`), install (the block checked at the declared flags, the nested
+auxiliary types' rules) and totality (`BlockShape.flagsAt` total: declared, or `derivedFlags`
+as official computed them).  No toolchain move (v4.36.0).  `update --auto`: 112 findings
+(109 `CHANGED`, 3 `GONE`, all three `moved-changed`: `checkStructFieldSortsI` to
+StructInstall), 505 citations merely moved, 0 deleted mechanically; 112 markers → 0.
+Coverage 1202/1254 → 1202/1276 at start → 1221/1273 (52 uncovered, as before); three new
+skips (`ofExcept`, `BlockShape.headName`, `BlockShape.ruleCtors`).
+
+**How it was done.**  Two lanes, as upstream's: P (data + parse) committed the data slice
+first (`IndFlags`, `IndCaps.flags`, `IIndCaps.flags`; installed caps carry `none`, as
+upstream's `kind.storedAt`), and lane I (install) branched from it while P did the parse.
+Heavy commands through a three-slot `flock` script (`_tmp/t172/slot.sh`, #150's).
+
+**Lane P.**  Rust: `IndFlags` with dup/beq (and their `Option` forms); the scanner's five
+keys (upstream's order; con-ron's key classifier compares through `match_lit`, so upstream's
+unrolled `lit11`/`lit13`/`lit14` have no counterpart and their citations sit on `key_at`),
+`IndTypeRec`'s five `Option bool` slots with the duplicate / non-boolean errors, the `.olean`
+reader emitting none; `export_c::block_flags_err` (upstream's two messages: a record with
+some but not all flags, a block whose records disagree), run after the unsafe decline where
+upstream has it; the block's type constants store the record's flags.  Rust tests: the key
+alphabet at 70 keys, `ind_type_feature_flags` (upstream's ScanTests additions).  Twin:
+`IIndCaps.flags : Option IndFlags` (con-leche's own type: no handles), `indTypeRecFlags`,
+`indTypeRecFlagsPartial`, `blockFlagsErrD` as cited copies of upstream's (the twin does not
+import `ConLeche.Frontend.ExportC`; Theorem 1 relates them by `rfl`).  Theorem 1:
+`validateIndD_run'` gains the flags step, `installIndD_run` at the record's flags;
+`denoteCaps_default` is now stated for any flags.  Theorem 2: the key classifier extended in
+its case-by-case shape, `scanIndTypeLoop` with the five state arguments, a lemma per new
+export_c helper; `absIndFlags`, `ind_flags_opt_dup_eq`, `ind_flags_opt_beq_eq`.
+
+**Lane I.**  BlockShape: `flags`, `derivedFlags`, `flagsAt` (total), `noRules`,
+`boundedProp`, `projAllowed`, `projMembersFrom`/`projMembers`; `readBlock = readBlockShape +
+blockFlagsOf`.  `memberFlagsCheck`/`membersFlagsCheck`/`blockFlagsCheck`; `streamKCheck`
+rejects a recursor with rules at `noRules`; `recKExpected` at `flagsAt 0`, `ruleOut`;
+`blockCapsAt`'s η reads `hasEta`; `NestCtx.bound` and the container frames' `nestFrameSorts`;
+`checkBlockBound` (the constructors' stage re-run at `isProp := false`); projection tables
+from `projMembers` in `checkBlock` and `declTables`; `checkStructFieldSortsI` moved to
+StructInstall with upstream's message.  Deviations: `blockFlagsCheck` fails in the arena
+monad directly (it reads the block's sort as a handle), so no `ofExcept`; the `blockIsRec`
+walk runs only at a flagged block (upstream's check is `pure ()` at the others — same
+verdict); the twin's `checkBlockFlags` mirrors the Rust's `check_block_flags`; the Theorem 1
+lemma for `checkStructFieldSortsI` stays in `Bridge/Inductives/SumInstall` (moving it to
+`Bridge/StructInstall` would close an import cycle).  Theorem 2: a lemma per new or changed
+function; no Prims or Lockstep-core edits.  No statement changes beyond lemma renames.
+
+**Verdicts.**  `diff-e2e.sh`: master's binary at the new pin agreed on 774/801 (27 `ind_flags_*`
+fixtures differ); the branch agrees on 801/801.  The block whose records disagree on carrying
+flags has no fixture (upstream has none either).
+
+**Measured** (§7.x, by hand: `measure` builds master, which had moved 24 commits past
+`renovation`'s base, task #171's driver; the baseline is the start's `fbce7efe` binary).
+`Init`, `--verified --jobs=1`, `perf stat -e instructions:u,cycles:u`, one run each,
+accepting 57 919 / 57 919:
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| `renovation` `fbce7efe` | 165 587 446 334 | 62 596 577 387 |
+| this branch | **165 590 701 313** (+0.002 %) | 62 557 174 161 |
+
+**A trap for the next sync.**  Both lanes ran `scripts/provenance.py update` (no `--old`)
+inside a lane worktree while the pin was still uncommitted, and it misplaced citations
+(e.g. `IndFlags` at 196–204, really 188–194; lane I's run re-added ~90 `CHANGED` markers).
+Both reverted and set their citations with `locate`; `check` is clean at the pin.  The cause
+was not investigated (a guess: the old revision `update` diffs from, with the pin
+uncommitted); until it is, lanes of a sync should not run `update` before `pin`.
+
 ### Task #174 — `olean-compare --home`/`--reads`/`--reach`: the olean table green again (2026-11-23, Opus)
 
 **Why.**  CI's `gates` job had been red on master since the con-leche sync to 11d8ff13
@@ -74906,6 +74982,42 @@ gone.
 three calls (`status`, `pin`, the `land` precondition) and the mentions in CLAUDE.md,
 OVERVIEW.md and §7 removed.  `pin` still commits the pin files as the branch's last commit;
 nothing verifies it.
+
+### Task #176 — con-leche sync d8c8c227 → 216031bf on `renovation`: the type record's `isReflexive` key is optional (2026-11-24, Opus)
+
+One upstream commit, `216031bf` (#630): lean4 dropped `isReflexive` from `InductiveVal` with
+the renovation PR #16595, so its exporter stops writing the key.  Both NDJSON decoders accept
+it when present (a boolean; a non-boolean or a repeated key stays a scan error), drop it, and
+no longer require it (type record's required mask 2046 → 2038); `IndTypeRec` loses the field;
+the `.olean` emitter stops copying it.  Started with `bump-con-leche.sh start 216031bf --from
+renovation`; master (tasks #174, #175) merged into the sync branch first, which drops
+`pin-last` — the gate step that fails on `renovation` by construction (task #172's pin move).
+
+`update --auto`: 7 findings (7 `CHANGED`), 46 citations merely moved; 7 markers → 0.
+Coverage 1219/1271 before and after.  Ported by one agent in the bump worktree:
+* Rust: `scan_types::IndTypeRec` without `is_reflexive`; `scan_fast::scan_ind_type_loop`
+  without the `is_refl` state, its `KIsReflexive` arm still rejecting a repeat and reading a
+  boolean, the value dropped, mask 2038 (`scan_ind_rec_loop`'s 2046 is the recursor's and
+  unchanged); `olean::emit::emit_ty_step` matches the flag as `_`.  New Rust test
+  `ind_type_reflexive_optional` (upstream's ScanTests probes: absent, present, non-boolean,
+  repeated).
+* Twin: `Emit.tyStep` as upstream's.  Theorem 1: unchanged (`EmitRel.tyStep` matches on
+  `CKindF`, which keeps the flag).  Theorem 2: `absIndTypeRec` drops the field;
+  `scanIndTypeLoop_body`, `scan_ind_type_loop_loop_refines`, `scan_ind_type_refines` lose the
+  `isRefl` argument (the existing generic alternatives cover the new arm); `emit_ty_step_rel`
+  at the 12-field record; three `rcases` patterns in `ExportCInd`.  No public statement
+  changes.
+
+Verdicts: `diff-e2e.sh` 802/802 (master's binary at the new pin: 801/802, the new
+`ind_flags_no_reflexive` differing).  Measured (by hand against `renovation`'s binary, as in
+#172), `Init`, `--verified --jobs=1`, instructions:u, one run each, 57 919 accepted by both:
+`renovation` ca665a8b 165 598 465 477, this branch 165 598 532 652 (+0.00004 %).
+
+Gates: the agent's `--only` run before the pin (cargo-build, cargo-test, lint-rust,
+dead-rust, provenance, twin-lines, overview-links, holes, extract-check 433 s, dead-census)
+and a full `lake build`; after the pin every step but `extract-check`, whose inputs the pin
+commit does not touch (CLAUDE.md: skip the gates a change cannot touch).  The landing
+pipeline's cost (≈30 min after the port for a one-commit sync) is under review.
 
 ### Task #177 — the landing pipeline, faster: extraction stamp, one gate run per sync, gates seed the Lake cache (2026-11-24, Opus)
 
@@ -75086,6 +75198,41 @@ rather than `a && b`, or the LLBC doubles per arm.
 `_tmp/corpus/aeneas-slow/`.  The two old Aeneas builds are ordinary nix store paths
 (`q66q4sdf…-ocaml5.2.1-aeneas`, `jygycwy9…`, `2d0rcvdi…`), collected by the next GC.
 
+### Task #179 — con-leche sync 216031bf → 3d91c5a5 on `renovation`: `Quot` in either result-sort form (2026-11-24, Opus)
+
+Upstream merge 3d91c5a5 / commit 5ce27006 (#630, lean4#15023), taken from the maintainer's local
+con-leche checkout before it was pushed (its objects fetched into the shared package repository
+under `refs/remotes/local/renovation`; the checkout did not move).  A stream may declare `Quot`
+at `Sort u` (released) or `Sort (max 1 u)` (lifted); `Quot` and `Quot.sound` change form
+together, a mismatched pair is rejected, a third sort declined.  The first sync under task #177's
+pipeline: master merged first, Rust and one extraction before the Lean, one gate run at the pin.
+
+`update --auto`: 10 findings (10 `CHANGED`), 58 citations merely moved; 10 markers → 0.
+Coverage 1219/1271 → 1219/1279 at start → 1227/1279 (52 uncovered): all eight new upstream
+declarations ported.  One agent:
+* Rust: `basis_raw::quot_sort_of`, `quot_a_of`, `quot_sound_a_of` (`quot_a`/`quot_sound_a` the
+  released forms, as upstream's); `arena::basis::quot_pin_of`, `quot_pin_hit_at`, `quot_lifted`,
+  `quot_stored_lifted`, `quot_form_ok` in upstream's order, `quot_at`/`quot_pin_hit` at the
+  record's declared form; `check_quot_record`'s form check after "slots needed" (`M_QUOT_FORM`,
+  upstream's message).  The lifted pins are interned on demand, as `nat_a`'s are;
+  `quotStoredLifted`/`quotFormOk` read the index `fe`, as `quotPredsOk` does.
+* Twin: the same seven definitions and the form check; `CheckerTest` checks the lifted pin hits,
+  the lifted package accepted, the mixed pair rejected, against con-leche.
+* Theorem 1 (`Bridge/Checker/Basis.lean`): `quotPinOf_run`, `quotPinHitAt_run`,
+  `quotLifted_run`, `quotStoredLifted_run`, `quotFormOk_run`; `quotAt_run`, `quotPinHit_run`,
+  `checkQuotRecord_bridge` re-proved at the same statements.  No basis-pin invariant in
+  `Bridge/**` moved: upstream's `QuotForm`/`PinCopy` change stays inside its own model proofs.
+* Theorem 2: `quot_sort_of_refines`, `quot_a_of_refines`, `quot_sound_a_of_refines`
+  (`Refine/BasisRaw`), `quot_pin_of_ls` … `quot_form_ok_ls` (`Refine2/Checker/Basis`);
+  `check_quot_record_refines` still closes by plain `lockstep`.  No public statement changes, no
+  new invariant, no Lockstep/Prims edit.
+
+Verdicts: `diff-e2e.sh` 807/807 (master's binary at the new pin 804/807: `quot_lifted`,
+`quot_lifted_rfl_bad`, `quot_lifted_mixed_sound_bad`).  `Init`, `--verified --jobs=1`,
+instructions:u, one run each, 57 919 accepted by both: `renovation` dd7ccd32 165 598 480 547,
+this branch 165 598 430 795 (−0.00003 %).  The one extraction took 705 s of Aeneas (before
+task #180's fixes).
+
 ### Task #180 — task #178's two Aeneas fixes: a 2 M-word minor heap, `uses_go`'s dispatch nested (2026-11-24, Opus)
 
 **What changed.**
@@ -75147,6 +75294,143 @@ con-ron --export init --runs 1`): 165 595 838 947 before, 165 595 458 503 after 
 the dispatch rewrite does not change the checker's work.
 
 **Scratch.**  `_tmp/t180/` (six `.llbc`s, ~2 GB) can go once this is read.
+
+### Task #181 — con-leche sync 3d91c5a5 → a9810f3a on `renovation`: the built-in prelude carries no quotient record (2026-11-24, Opus)
+
+Upstream a9810f3a (#630), from the maintainer's local con-leche checkout before it was pushed
+(objects fetched into the shared package repository, as #179's).  An arena export with the
+lifted `Quot` and no `Quot.sound` had the prelude's released-form `Quot.sound` synthesised, and
+the form check rejected the pair; so the built-in prelude no longer carries the quotient package
+(`basisRoots` = `Eq`, `Nat`, `Empty`, `False`; the prelude ndjson regenerated, 6 records).  A
+stream that uses `Quot` declares it.
+
+No con-ron citation changed (`update --auto`: 0 findings; coverage 1227/1279 before and after):
+the port is the generated data.  `gen-prelude.sh` and `gen-prelude-lean.sh` rewrote
+`frontend/prelude_text.rs` and `Arena/Frontend/PreludeText.lean` (11 765 bytes in 46 chunks, was
+15 700 in 62); one extraction (1 min 30 s end to end, task #180's Aeneas); Theorem 2's chunk fold
+`Refine2/Frontend/PreludeText.lean` at 46 chunks (`chunk_P46`–`P61` and their steps in
+`prelude_text_val`, `preludeText_data` and `builtin_prelude_text_refines` gone); the prelude
+tests' counts re-measured (6 records; 129 expression, 2 level, 22 name nodes added); the
+prelude's module docs (Rust and twin) describe it without `Quot`.  Master (#180) merged in.
+
+Verdicts: `diff-e2e.sh` 809/809 (master's binary at the new pin: 808/809, `quot_lifted_no_sound`
+differing).  `Init`, `--verified --jobs=1`, instructions:u, one run each, 57 919 accepted by
+both: `renovation` 672ea6f1 165 598 327 659, this branch 165 623 203 696 (+0.015 %; `Init`
+declares its own `Quot` package, which is now checked where the prelude's copy was taken).
+
+### Task #182 — con-leche sync a9810f3a → c8e13b0f on `renovation`: text only (2026-11-24, Opus)
+
+Upstream c8e13b0f (#630), from the maintainer's local checkout: OVERVIEW §6 says a nonstandard
+structural `Nat` operation is *declined* (was "rejected"), and `tests/olean.sh`'s comment on
+`UpQuot`/`UpQuotSol`; no verdict changes (the maintainer's ruling: the decline at the module's
+stand-in `Nat.sub` stays).  `update --auto`: 0 findings; two OVERVIEW links re-pinned; e2e
+809/809 with `renovation`'s binary.  No crate change, so no measurement.
+
+### Task #183 — con-leche sync c8e13b0f → 3871e142 on `renovation`: η-expansion of partially applied recursors (2026-11-25, Opus)
+
+Upstream 3871e142 (#632, lean4#15374): a stuck comparison whose one side is a partially applied
+recursor η-expands it (the missing binders opened, the ι step tried at the expanded spine)
+before structure η, unit-likeness and proof irrelevance.  `update --auto`: 7 findings
+(7 `CHANGED`), 462 citations merely moved; 7 markers → 0.  Coverage 1227/1279 → 1227/1287 at
+start → 1235/1287 (52 uncovered): all eight new declarations ported.  One agent:
+* Rust: `rec_major_eta`, `rec_eta_partial`, `iota_rec_spine` (upstream's `iotaRecAtI`:
+  `head_and_args` then `whnf_app_iota`, the same gate in the same order), `rec_eta_tele` (builds
+  `.app f fv` per level, as `struct_eta_expand` does), `rec_eta_cert`; `stuck_irrel` tries
+  recursor η in both orientations first, then structure η, unit-likeness, proof irrelevance,
+  and moved after `whnf_app_iota`.  The `defeq_*` markers needed no code: upstream only threads
+  the mode, which the Rust already did.  The twin mirrors the Rust (`stuckIrrel` takes the mode;
+  `recEtaPartial` nests its tests in the Rust's short-circuit order, same verdict).
+* Theorem 1: new `Bridge/Core/Walks/RecEta.lean` (`recMajorEta_eq`, `recEtaPartial_spec`,
+  `iotaRecSpine_spec`, `recEtaTele_spec` by induction, `recEtaCert_spec`, `stuckIrrel`'s six
+  exits and `stuckIrrel_specA`/`_spec` in the vcgen/grind style), moved there from
+  `Walks/Stuck.lean` because `IotaMajor` imports `Stuck` (upstream made the same move);
+  `whnfAppIota_specE` at any spine (`whnfAppIota_spec` a corollary, same statement); fuel lemmas
+  in `Mono`; `EtaCertE`/`UnitCertE`/`StuckE` exposed.  Theorem 2: the new lockstep lemmas and
+  `stuck_irrel_ls` at the end of `LS/Iota.lean`.  No headline statement change, no new
+  invariant, no Lockstep/Prims edit.
+
+Verdicts: `diff-e2e.sh` 814/814 (master's binary at the new pin: 812/814, `e2e/rec_eta` and
+`arena/bad/tutorial/114_etaRuleK` differing); `diff-olean.sh` 551/560 (the 9 `--schedule`
+cases not ported, unchanged).  `Init`, `--verified --jobs=1`, instructions:u, one run each,
+57 919 accepted by both: `renovation` 4b033e82 165 623 162 736, this branch 165 794 612 426
+(+0.10 %: recursor η is tried first at every stuck comparison).
+
+### Task #184 — con-leche sync 3871e142 → 7fb732aa on `renovation`: con-leche's master merged in — `Expr` hash mixing, lazy applied projections, the concise `--help` (2026-11-25, Opus)
+
+Upstream merge 7fb732aa ("Merge master into renovation"), from the maintainer's local checkout
+before it was pushed: con-leche master's #633 (lazy applied projections, lean4#16613), #634
+(`Expr` hash mixing), #635 (PERF refresh), the concise `--help`, an OVERVIEW rewrite.
+`update --auto`: 135 findings (135 `CHANGED`); 135 markers → 0; coverage 1235/1287 (52
+uncovered) throughout.  One agent:
+* **Hash mixing (#634).**  con-ron's node hash was an exact copy of con-leche's (`kernel::expr`'s
+  constructors, the arena's `der_of_*`, the twin's `derOf*`; Theorem 1's
+  `EStore.derived_exact_at` proves the derived word is `Expr.data`), so the ~82k-step orbit
+  applied here too and the new order is carried over exactly: `fvar` `mix(mix(5, hash idx),
+  h ty)`, `app`/`lam`/`forallE` `mix(mix(hf, ha), tag)`, `letE` `mix(mix(mix(ht, hv), hb),
+  29)`, `proj` `mix(mix(mix(37, hash s), hash i), h e)`.  `derived_exact_at` re-checked without
+  edits.  The 120 `Expr` markers only cite the constructors (tags, views, node structs): checked
+  by kind, no code.
+* **Lazy applied projections (#633).**  con-ron had only the bare proj/proj comparison.
+  `defeq_proj_pair` finds both spine heads (`get_app_fn`), reads the argument lists once the
+  heads match on structure and field, requires equal lengths; `lazy_delta_proj_reduction`
+  carries the two lists and, when a step finds the scrutinees equal, compares them last to
+  first; an applied pair that never unfolds to equal scrutinees answers `false`.  Deviation:
+  the lists are read after the head test (upstream computes them first), same verdict.
+  Theorem 1 (`Bridge/Core/Arms/Defeq.lean` §2): `lazyDeltaProjReduction_spec` over the handle
+  lists (equal exit through `defEqList_spec` at the reversed lists, the others through a new
+  `ldprTailL_spec`), `defeqProjPair_spec` around `getAppFn_spec`/`getAppArgs_spec`; kept in
+  the section's existing manual triple style, since the step's postcondition carries an `∃`
+  that `grind` cannot take (converting §2 to the vcgen/grind style is open).  Theorem 2: the
+  statements only; `lockstep_f` still closes them.
+* **`--help`.**  `bin/con-ron.rs`'s synopsis and help text in upstream's short form (80
+  columns), con-ron's own wording kept where it differs (`--jobs` at most 16, `--constant`
+  outside the theorems, the schedule flags as usage errors); the twin's `Main.lean` alike.
+
+No headline statement change, no new axiom, no new Theorem-2 invariant, no Lockstep/Prims edit.
+Verdicts: `diff-e2e.sh` 815/815 (master's binary at the new pin times out on
+`e2e/proj_app_lazy_delta`, now accepted); `diff-olean.sh` 551/560 (the 9 `--schedule` cases
+not ported).  `Init`, `--verified --jobs=1`, instructions:u, one run each (the agent's), 57 919
+accepted by both: `renovation` d6c48c36 165 794 562 801, this branch 163 230 342 182
+(−1.55 %: the hash orbit's memo collisions gone).  OVERVIEW §2.1's command-line block still
+lists every invocation form, accurate but longer than the new synopsis.
+
+### Task #185 — con-leche sync 7fb732aa → a9446bf8 on `renovation`: a `quot` record off its pin is a reject (2026-11-26, Opus)
+
+Upstream merge a9446bf8 (con-leche master's #636 into renovation), from the maintainer's local
+checkout: a `quot` record that matches neither pin form, or comes before the slots it needs, is
+rejected (`.invalid`) instead of declined, "as the arena and the other checkers do"; a
+`Quot.sound` that misses its pin stays a decline (official accepts the soundness axiom, an
+ordinary `axiom`, at any type).  `update --auto`: 4 findings; 4 markers → 0; coverage
+1235/1287 (52 uncovered) throughout.
+
+Ported by hand: `check_quot_record` (Rust) and `checkQuotRecord` (twin) fail `Invalid` on those
+two exits; the model re-extracted; `Arena/CheckerTest`'s hand-pinned con-leche verdict for
+`dsQuotBad` follows (`.invalid`).  Theorems 1 and 2 unchanged (as upstream's proofs).
+Verdicts: `diff-e2e.sh` 815/815 (master's binary at the new pin: 812/815, `tower_quot`,
+`basis_quot_lift_type_bad`, `quot_other_sort_bad` differing, 2 → 1); `diff-olean.sh`
+551/560 (the 9 `--schedule` cases not ported).  `Init`, `--verified --jobs=1`,
+instructions:u, one run each, 57 919 accepted by both: `renovation` 435724b5
+163 230 440 426, this branch 163 230 330 126 (−0.00007 %).
+
+### Task #186 — con-leche sync a9446bf8 → 0580a1aa on `renovation`: #633's lazy applied projections reverted (2026-11-26, Opus)
+
+Upstream merge 0580a1aa (con-leche master's #637): #633 reverted, "applied projections again as
+in the official kernel".  Upstream's `Kernel/Core.lean` and `Cached/CoreC.lean` at 0580a1aa are
+byte-identical to 3871e142 (the pin before task #184), so the port restores the five files
+#184's projection strand changed — `arena/core.rs`, the twin's `Arena/Core.lean`,
+`Bridge/Core/Arms/Defeq.lean`, `Bridge/Core/Walks/Mono.lean`, `Refine2/Core/LS/Defeq.lean` —
+as they were at d6c48c36 (task #183).  No other #184 change was in them (the rest of their #184
+hunks were citation and twin-line digits that shifted with the strand), no lemma #184 added
+is used elsewhere, and `provenance.py check` and `twin-lines.py check` pass on the restored
+files at the new pin unchanged.  #184's hash mixing and `--help` stay.  `update --auto`: 9
+findings, 9 markers → 0; coverage 1235/1287 (52 uncovered).  One extraction; the full build green.
+
+Verdicts: `diff-e2e.sh` 814/814 (upstream deleted `proj_app_lazy_delta` with the revert);
+`diff-olean.sh` 551/560 (the 9 `--schedule` cases not ported).  `Init`, `--verified
+--jobs=1`, instructions:u, one run each, 57 919 accepted by both: `renovation` 888c3601
+163 230 485 315, this branch 165 570 470 819 (**+1.43 %**).  This corrects task #184's
+attribution: of its −1.55 % (165 794 562 801 → 163 230 342 182), the lazy applied
+projections were ~1.4 points and the hash mixing ~0.14 (165 794 562 801 → 165 570 470 819).
 
 ### Task #187 — con-leche sync bc667610 → 4d398342 on master: node hashes with `mixHash32`, a `quot` record off its pin is a reject, the concise `--help` (2026-11-27, Opus)
 
@@ -75356,6 +75640,75 @@ removed.  One agent, no lanes; the Rust and its extraction were committed before
 
 Left: con-leche's DESIGN.md at b3998526 ends in a stray merge marker (`||||||| 8a61078c3`,
 after the #640 record); not ours to fix.
+
+### Task #191 — con-leche sync 0580a1aa → afdc393f on `renovation`: con-leche's master merged into renovation — fuel-free tier, NOTERM, #638, #639, #640 (2026-11-30, Opus)
+
+Upstream afdc393f is con-leche master b3998526 merged into renovation (its record "Merge of master
+into renovation: fuel-free tier, NOTERM, #639, #640"; 80a103bc4 before it brought #638).  Every
+master change it carries con-ron master had already ported (#187–#190), so the sync is first a merge
+of con-ron master into the sync branch, then renovation's features restated on master's structure,
+as upstream did.  Started with `bump-con-leche.sh start afdc393f --from renovation`; lands on
+`renovation` by hand, as #172–#186.  con-ron master itself is untouched.
+
+**The merge, at one pin.**  `start`'s `update --auto` against 0580a1aa left 461 markers (444
+`CHANGED`, 17 `GONE`): master's changes.  To make the merge's conflicts real ones, master's own
+citations were first moved to afdc393f on a side branch (`t191-master-at-afdc`: master plus one
+commit, `provenance.py update --auto --old b3998526`, 133 markers: renovation's changes), and that
+branch was merged.  74 files conflicted; a script resolved every diff3 hunk that differed only in
+markers and citation line numbers by the side that changed the code (all but 78 hunks), the rest by
+hand:
+* hashes: master's `mix32` form (#638 supersedes renovation's #184 order) in `kernel::expr`, the
+  arena's `der_of_*` and the twin;
+* `IndTypeRec`: `all` (master, #640), then the five optional flags (renovation, #630), upstream's
+  order; the type record's required mask 2039 (`all` required, `isReflexive` optional); the scanner
+  loop carries `al` before the flags; the olean emitter fills `all` and no flags;
+* the twin's `ExportC`: renovation's flag helpers, then master's `allMismatchD`; `validateIndD` runs
+  the flag check, then the `all` check, as upstream; `quot` records: renovation's (form check kept);
+  `checkStructFieldSortsI` stays in StructInstall (renovation's move);
+* Theorem 1: `Walks/Mono.lean` deleted (master); renovation's `Walks/RecEta.lean` and
+  `whnfAppIota_specE` kept; `Stuck`/`DefeqStuck` at master's fuel-free statements with `stuckIrrel`'s
+  mode argument (upstream's monomorphic `stuckIrrel mode r env`);
+* Theorem 2: `Scan/Ind.lean`'s loop equation and claim with `al` and the flags, mask 2039,
+  `Olean/Emit.lean` at the 13-field record, `Abs.lean`'s `absIndTypeRec` with both;
+* Generated files, the link expectations and the pin files: renovation's, regenerated after.
+After the merge 138 markers were left; each was read against its cited diff (20 are the fuel-free
+tier's dropped monad parameter, the rest the resolutions above, already in the merged code) and
+deleted: **461 + 133 → 0**.  Coverage 1237/1285 (48 uncovered, none new; the nine newly uncovered of
+the work order are covered by master's ports or skips), `provenance.py check` and `twin-lines.py
+check` clean.
+
+**Ported after the merge** (Rust: nothing beyond the merge resolutions; one extraction).
+* Theorem 1, `Walks/RecEta.lean` fuel-free: `recEtaTeleP_*`, `recEtaCertP_*`, `stuckIrrelP_eq` are
+  equations at `pureFns .verified eager env` (no `max F` witnesses, no `_mono` merges);
+  `recEtaTele_spec`'s scoping is con-leche's `recEtaTele_WScoped` at a private `pureFns_scoped`
+  (as `Walks/Iota.lean`'s, which is private there; the restated copy keeps it so);
+  `RecEtaE` and the six `StuckE.*` exits are `SimBOp` equations closed by rewriting.  680 → 647 lines.
+  `whnfAppIota_specE` answers at `iotaRec` over `pureFns` (`iotaRecP_*` exits).
+  `BlockTail`/`Positivity`'s renovation lemmas at `pureOps .verified`.
+* Theorem 2: `ExportCInd`'s `IndTypeRec` patterns carry `all`.
+No headline statement change, no new axiom, no `maxHeartbeats` or `grind` limit raised, no
+Lockstep/Prims edit.  Against `renovation`, `proof/ConRon` (without `Generated/`) 106 files,
++5 002/−5 813 (most of it master's #187–#190); after the merge commit, 13 files +135/−200.
+
+**Verdicts.**  `diff-e2e.sh` 829/829 (renovation's binary at the new pin: 816/829, the 13 #639/#640
+fixtures); `diff-olean.sh` 551/560 (the 9 `--schedule` cases not ported, unchanged).
+
+**Measured** (by hand, as #172: `measure` compares with master).  `Init`, `--verified --jobs=1`,
+`perf stat -e instructions:u,cycles:u`, one run each, 57 919 accepted by all three:
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| `renovation` f3f04b0f | 165 570 567 805 | 62 858 233 760 |
+| master 56d3c2f1 | 165 373 407 797 | 62 748 237 673 |
+| this branch | **165 572 508 524** (+0.001 % on `renovation`) | 63 952 285 434 |
+
+Master's −0.12 % is renovation's recursor η (#183, +0.10 %) not being there.
+
+**Links.**  `--follow` moved 7 anchors and left 11 changed texts and 6 new expectations (the
+renovation expectation file against master's anchors).  Every cited text but four matches one that
+master's or renovation's expectations already held; of the four, OVERVIEW's `LANE_*` differs only in
+a twin line number, and README's two con-leche links (`model_exists`, `checkDecls_sound`) and
+OVERVIEW's "the bracket" were re-anchored to the text master's expectations hold.
 
 ### Task #192 — a sync from an unpushed con-leche commit (2026-11-30, Opus)
 

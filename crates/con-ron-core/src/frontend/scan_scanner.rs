@@ -344,6 +344,27 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
                 } else {
                     Key::KUnknown
                 }
+            } else if kl == 6 {
+                const S_HASETA: [u8; 6] = *b"hasEta";
+                if match_lit(b, j, &S_HASETA) {
+                    Key::KHasEta
+                } else {
+                    Key::KUnknown
+                }
+            } else if kl == 12 {
+                const S_HASLARGEELIM: [u8; 12] = *b"hasLargeElim";
+                if match_lit(b, j, &S_HASLARGEELIM) {
+                    Key::KHasLargeElim
+                } else {
+                    Key::KUnknown
+                }
+            } else if kl == 14 {
+                const S_HASPROJECTIONS: [u8; 14] = *b"hasProjections";
+                if match_lit(b, j, &S_HASPROJECTIONS) {
+                    Key::KHasProjections
+                } else {
+                    Key::KUnknown
+                }
             } else {
                 Key::KUnknown
             }
@@ -372,8 +393,11 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
                 }
             } else if kl == 3 {
                 const S_IDX: [u8; 3] = *b"idx";
+                const S_ISK: [u8; 3] = *b"isK";
                 if match_lit(b, j, &S_IDX) {
                     Key::KIdx
+                } else if match_lit(b, j, &S_ISK) {
+                    Key::KIsK
                 } else {
                     Key::KUnknown
                 }
@@ -416,6 +440,13 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
                 const S_ISREFLEXIVE: [u8; 11] = *b"isReflexive";
                 if match_lit(b, j, &S_ISREFLEXIVE) {
                     Key::KIsReflexive
+                } else {
+                    Key::KUnknown
+                }
+            } else if kl == 15 {
+                const S_ISIMPREDICATIVE: [u8; 15] = *b"isImpredicative";
+                if match_lit(b, j, &S_ISIMPREDICATIVE) {
+                    Key::KIsImpredicative
                 } else {
                     Key::KUnknown
                 }
@@ -1666,6 +1697,7 @@ pub fn slot_nat(b: &[u8], ks: usize, v: usize) -> ScanRes<u64> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:988-1036 scanStrNameLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_str_name_loop_refines, then delete this line
 pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1736,6 +1768,7 @@ pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1044-1091 scanNumNameLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_num_name_loop_refines, then delete this line
 pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1803,6 +1836,7 @@ pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1099-1146 scanAppExprLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_app_expr_loop_refines, then delete this line
 pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1989,6 +2023,7 @@ pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1302-1377 scanLetExprLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_let_expr_loop_refines, then delete this line
 pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2101,6 +2136,7 @@ pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1385-1433 scanConstExprLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_const_expr_loop_refines, then delete this line
 pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2171,6 +2207,7 @@ pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1441-1497 scanProjExprLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_proj_expr_loop_refines, then delete this line
 pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2252,6 +2289,7 @@ pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1505-1561 scanRuleLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_rule_loop_refines, then delete this line
 pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2398,6 +2436,7 @@ pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1603-1736 scanIndRecLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_rec_loop_refines, then delete this line
 pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2677,14 +2716,13 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1778-1957 scanIndTypeLoop
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove scan_scanner::scan_ind_type_loop_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_type_loop_refines, then delete this line
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
     let mut seen: u32 = 0;
     let mut ctors: Vec<u64> = Vec::new();
     let mut is_rec = false;
-    let mut is_refl = false;
     let mut is_uns = false;
     let mut lps: Vec<u64> = Vec::new();
     let mut nm: u64 = 0;
@@ -2693,6 +2731,11 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut n_p: u64 = 0;
     let mut ty: u64 = 0;
     let mut al: Vec<u64> = Vec::new();
+    let mut f_i: Option<bool> = None;
+    let mut f_k: Option<bool> = None;
+    let mut f_p: Option<bool> = None;
+    let mut f_e: Option<bool> = None;
+    let mut f_l: Option<bool> = None;
     loop {
         let (mem, ni, nw) = match next_member(b, i, want_member) {
             Err(er) => return Err(er),
@@ -2705,7 +2748,7 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                 if want_member && seen != 0 {
                     return err(i, ErrTag::ExpectedKey);
                 }
-                if seen & 2047 != 2047 {
+                if seen & 2039 != 2039 {
                     return err(i, ErrTag::MissingKey);
                 }
                 return Ok((
@@ -2717,12 +2760,16 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                         },
                         ctors,
                         is_rec,
-                        is_reflexive: is_refl,
                         is_unsafe: is_uns,
                         num_indices: n_idx,
                         num_nested: n_nest,
                         num_params: n_p,
                         all: al,
+                        is_impredicative: f_i,
+                        is_k: f_k,
+                        has_projections: f_p,
+                        has_eta: f_e,
+                        has_large_elim: f_l,
                     },
                     i + 1,
                 ));
@@ -2780,14 +2827,13 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                     if dup(seen, 8) {
                         return err(ks, ErrTag::DuplicateKey);
                     }
-                    let (x, e) = match scan_bool(b, v) {
+                    let (_x, e) = match scan_bool(b, v) {
                         Err(er) => return Err(er),
                         Ok(p) => p,
                     };
                     if !prog(ks, e) {
                         return err(ks, ErrTag::NoProgress);
                     }
-                    is_refl = x;
                     seen |= 8;
                     i = e;
                     want_member = false;
@@ -2889,6 +2935,86 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
                     i = e;
                     want_member = false;
                 }
+                Key::KIsImpredicative => {
+                    if dup(seen, 2048) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (x, e) = match scan_bool(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    f_i = Some(x);
+                    seen |= 2048;
+                    i = e;
+                    want_member = false;
+                }
+                Key::KIsK => {
+                    if dup(seen, 4096) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (x, e) = match scan_bool(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    f_k = Some(x);
+                    seen |= 4096;
+                    i = e;
+                    want_member = false;
+                }
+                Key::KHasProjections => {
+                    if dup(seen, 8192) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (x, e) = match scan_bool(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    f_p = Some(x);
+                    seen |= 8192;
+                    i = e;
+                    want_member = false;
+                }
+                Key::KHasEta => {
+                    if dup(seen, 16384) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (x, e) = match scan_bool(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    f_e = Some(x);
+                    seen |= 16384;
+                    i = e;
+                    want_member = false;
+                }
+                Key::KHasLargeElim => {
+                    if dup(seen, 32768) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (x, e) = match scan_bool(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    f_l = Some(x);
+                    seen |= 32768;
+                    i = e;
+                    want_member = false;
+                }
                 _ => return err(ks, ErrTag::UnknownKey),
             },
         }
@@ -2961,6 +3087,7 @@ pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2000-2105 scanIndCtorLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_ctor_loop_refines, then delete this line
 pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3187,6 +3314,7 @@ pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2149-2216 scanAxiomDeclLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_axiom_decl_loop_refines, then delete this line
 pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3298,6 +3426,7 @@ pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2224-2319 scanDefDeclLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_def_decl_loop_refines, then delete this line
 pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3458,6 +3587,7 @@ pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2329-2404 scanThmDeclLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_thm_decl_loop_refines, then delete this line
 pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3581,6 +3711,7 @@ pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2412-2497 scanOpaqueDeclLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_opaque_decl_loop_refines, then delete this line
 pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3722,6 +3853,7 @@ pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2505-2572 scanQuotDeclLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_quot_decl_loop_refines, then delete this line
 pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3833,6 +3965,7 @@ pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2580-2657 scanIndDeclLoop
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove scan_fast::scan_ind_decl_loop_refines, then delete this line
 pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -4347,6 +4480,11 @@ mod tests {
             ("\"numMotives\"", Key::KNumMotives),
             ("\"levelParams\"", Key::KLevelParams),
             ("\"binderInfo\"", Key::KBinderInfo),
+            ("\"idx\"", Key::KIdx),
+            ("\"isK\"", Key::KIsK),
+            ("\"isk\"", Key::KUnknown),
+            ("\"hasEta\"", Key::KHasEta),
+            ("\"isImpredicative\"", Key::KIsImpredicative),
             ("\"iex\"", Key::KUnknown),
             ("\"\"", Key::KUnknown),
         ] {
@@ -4375,6 +4513,9 @@ mod tests {
             "def",
             "fn",
             "forallE",
+            "hasEta",
+            "hasLargeElim",
+            "hasProjections",
             "hints",
             "i",
             "idx",
@@ -4384,6 +4525,8 @@ mod tests {
             "in",
             "induct",
             "inductive",
+            "isImpredicative",
+            "isK",
             "isRec",
             "isReflexive",
             "isUnsafe",
@@ -4443,7 +4586,7 @@ mod tests {
             let lke = key_end(lb, 1);
             assert!(!key_beq(&key_at(lb, 0, lke - 1), &k), "{}x classifies", sp);
         }
-        assert_eq!(codes.len(), 65);
+        assert_eq!(codes.len(), 70);
     }
 
     /// The three table kinds and a declaration, in the raw exporter's key
@@ -4680,6 +4823,100 @@ mod tests {
             }
             _ => panic!("not an inductive record"),
         }
+    }
+
+    /// An inductive record whose one type record carries `fs` before its
+    /// `levelParams` (the feature flags of lean4export 3.2.0).
+    fn flag_line(fs: &str) -> String {
+        format!(
+            "{}{}{}",
+            concat!(
+                "{\"inductive\":{\"ctors\":[],\"recs\":[],\"types\":[{\"all\":[1],",
+                "\"ctors\":[],\"isRec\":false,\"isReflexive\":false,\"isUnsafe\":false,"
+            ),
+            fs,
+            concat!(
+                "\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":0,",
+                "\"numParams\":0,\"type\":6}]}}\n"
+            )
+        )
+    }
+
+    fn type_rec(line: &str) -> IndTypeRec {
+        match one(line) {
+            LineRec::Decl(DeclRec::Ind(mut tys, _, _)) => {
+                assert_eq!(tys.len(), 1);
+                tys.pop().unwrap()
+            }
+            _ => panic!("not an inductive record"),
+        }
+    }
+
+    fn flags_of(t: &IndTypeRec) -> Option<[bool; 5]> {
+        crate::frontend::export_c::ind_type_rec_flags(t).map(|f| {
+            [f.is_impredicative, f.is_k, f.has_projections, f.has_eta, f.has_large_elim]
+        })
+    }
+
+    /// The feature flags (con-leche's `ScanTests`, task #630): all five in
+    /// either key order, none, a partial record, a non-boolean, a repeat.
+    #[test]
+    fn ind_type_feature_flags() {
+        use crate::frontend::export_c::ind_type_rec_flags_partial;
+        let t = type_rec(&flag_line(concat!(
+            "\"isImpredicative\":true,\"isK\":false,\"hasProjections\":false,",
+            "\"hasEta\":false,\"hasLargeElim\":true,"
+        )));
+        assert_eq!(flags_of(&t), Some([true, false, false, false, true]));
+        assert!(!ind_type_rec_flags_partial(&t));
+        let t = type_rec(&flag_line(concat!(
+            "\"hasLargeElim\":false,\"hasEta\":true,\"hasProjections\":true,",
+            "\"isK\":false,\"isImpredicative\":false,"
+        )));
+        assert_eq!(flags_of(&t), Some([false, false, true, true, false]));
+        let t = type_rec(&flag_line(""));
+        assert_eq!(flags_of(&t), None);
+        assert!(!ind_type_rec_flags_partial(&t));
+        let t = type_rec(&flag_line("\"isImpredicative\":true,\"isK\":false,"));
+        assert_eq!(flags_of(&t), None);
+        assert!(ind_type_rec_flags_partial(&t));
+        bad(&flag_line("\"hasEta\":1,"));
+        is_tag(&flag_line("\"isK\":true,\"isK\":false,"), ErrTag::DuplicateKey);
+    }
+
+    /// An inductive record whose one type record carries `refl` between
+    /// `isRec` and `isUnsafe`.
+    fn refl_line(refl: &str) -> String {
+        format!(
+            "{}{}{}",
+            concat!(
+                "{\"inductive\":{\"ctors\":[],\"recs\":[],\"types\":[{\"all\":[1],",
+                "\"ctors\":[2],\"isRec\":true,"
+            ),
+            refl,
+            concat!(
+                "\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"numIndices\":0,",
+                "\"numNested\":0,\"numParams\":0,\"type\":6}]}}\n"
+            )
+        )
+    }
+
+    /// `isReflexive` is optional (con-leche's `ScanTests`, task #630): lean4
+    /// dropped it from `InductiveVal`.  Read alike with and without it; a
+    /// non-boolean or a repeat stays an error.
+    #[test]
+    fn ind_type_reflexive_optional() {
+        let t = type_rec(&refl_line(""));
+        assert_eq!(t.ctors, vec![2]);
+        assert!(t.is_rec);
+        let t = type_rec(&refl_line("\"isReflexive\":true,"));
+        assert_eq!(t.ctors, vec![2]);
+        assert!(t.is_rec);
+        bad(&refl_line("\"isReflexive\":1,"));
+        is_tag(
+            &refl_line("\"isReflexive\":true,\"isReflexive\":true,"),
+            ErrTag::DuplicateKey,
+        );
     }
 
     /// `def` hints: the three spellings, and the `regular 0` default.

@@ -469,6 +469,16 @@ pub fn mk_const(n: Name, us: Vec<Level>) -> Expr {
 /// fixed context never shortens its hash cycle, con-leche task #638); both
 /// ranges are the componentwise `max` and the
 /// level-param bit the disjunction.
+///
+/// The order of the `mix_hash` calls is the cited one, in every arm: a
+/// 64-bit value (an index, a name's, level's or literal's hash) enters
+/// through the `k` slot, each child's 32-bit hash passes through `k` at most
+/// once, and the tag comes last.  Truncated to 32 bits, `mix_hash h k` is a
+/// bijection in `h`'s low half and lossy in `k`, so on a chain `x ↦ C[x]`
+/// (an accumulator `acc + 1`, a successor tower) every lossy pass per step
+/// shortens the random-function orbit the hashes run through, after which
+/// every memo lookup collides with an older chain element (con-leche task
+/// #634).
 pub fn app(f: Expr, a: Expr) -> Expr {
     let df: u64 = data(&f);
     let da: u64 = data(&a);

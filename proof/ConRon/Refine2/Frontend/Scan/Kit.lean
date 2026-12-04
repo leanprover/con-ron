@@ -511,7 +511,7 @@ port spells the same compare as one `match_lit` against a `[u8; N]` constant
 (deviation 2 of `scan_scanner.rs`'s module note).  `litFrom` is that chain as a
 function of the literal's bytes -- **an intermediate definition matching the
 port's shape**, with `matchLit_eq_litFrom` the equivalence to `matchLit`; it
-is what lets the 68 key literals be compared with `keyAt`'s `litN` calls by
+is what lets the 73 key literals be compared with `keyAt`'s `litN` calls by
 `simp`. -/
 
 /-- The unrolled `litN` compare of `Scan/Scanner.lean:197-259`, as a function of
@@ -615,6 +615,15 @@ private theorem uT9 : ((9 : USize)).toNat = 9 := by
 private theorem uT10 : ((10 : USize)).toNat = 10 := by
   simp [USize.toNat_ofNat, Nat.mod_eq_of_lt (usize_small 10 (by norm_num))]
 
+private theorem uT11 : (((11 : USize))).toNat = 11 := by
+  simp [USize.toNat_ofNat, Nat.mod_eq_of_lt (usize_small 11 (by norm_num))]
+private theorem uT12 : (((12 : USize))).toNat = 12 := by
+  simp [USize.toNat_ofNat, Nat.mod_eq_of_lt (usize_small 12 (by norm_num))]
+private theorem uT13 : (((13 : USize))).toNat = 13 := by
+  simp [USize.toNat_ofNat, Nat.mod_eq_of_lt (usize_small 13 (by norm_num))]
+private theorem uT14 : (((14 : USize))).toNat = 14 := by
+  simp [USize.toNat_ofNat, Nat.mod_eq_of_lt (usize_small 14 (by norm_num))]
+
 private theorem uA1 (x : USize) : x + 1 + 1 = x + 2 := by
   rw [USize.add_assoc]
   congr 1
@@ -717,6 +726,55 @@ private theorem uB9 (x : USize) : x + 1 + 9 = x + 10 := by
   apply USize.toNat_inj.mp
   simp only [USize.toNat_add, uT1, uT9, uT10,
     Nat.mod_eq_of_lt (usize_small 10 (by norm_num))]
+
+private theorem uA10 (x : USize) : x + 10 + 1 = x + 11 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT10, uT11,
+    Nat.mod_eq_of_lt (usize_small 11 (by norm_num))]
+private theorem uA11 (x : USize) : x + 11 + 1 = x + 12 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT11, uT12,
+    Nat.mod_eq_of_lt (usize_small 12 (by norm_num))]
+private theorem uA12 (x : USize) : x + 12 + 1 = x + 13 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT12, uT13,
+    Nat.mod_eq_of_lt (usize_small 13 (by norm_num))]
+private theorem uA13 (x : USize) : x + 13 + 1 = x + 14 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT13, uT14,
+    Nat.mod_eq_of_lt (usize_small 14 (by norm_num))]
+private theorem uB10 (x : USize) : x + 1 + 10 = x + 11 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT10, uT11,
+    Nat.mod_eq_of_lt (usize_small 11 (by norm_num))]
+private theorem uB11 (x : USize) : x + 1 + 11 = x + 12 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT11, uT12,
+    Nat.mod_eq_of_lt (usize_small 12 (by norm_num))]
+private theorem uB12 (x : USize) : x + 1 + 12 = x + 13 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT12, uT13,
+    Nat.mod_eq_of_lt (usize_small 13 (by norm_num))]
+private theorem uB13 (x : USize) : x + 1 + 13 = x + 14 := by
+  rw [USize.add_assoc]
+  congr 1
+  apply USize.toNat_inj.mp
+  simp only [USize.toNat_add, uT1, uT13, uT14,
+    Nat.mod_eq_of_lt (usize_small 14 (by norm_num))]
 
 private theorem litFrom_1 (B : ByteArray) (q : USize) (c0 : UInt8) :
     litFrom B q [c0] = (byteAt B q == c0) := by

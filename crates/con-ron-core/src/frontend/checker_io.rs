@@ -187,6 +187,7 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     fn print_help(&mut self) -> u8;
     /// con-leche: ConLeche/Driver/Cli.lean:324-523 runArgs
     /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+    /// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove checker_io::run_schedule_refines, then delete this line
     /// **`--olean --schedule`** (con-leche's `liftIO`): the scheduler's run of
     /// `root`'s closure, one worker process per module, a compared run's
     /// solution `sol`; its exit code.  The verified driver has made the usage

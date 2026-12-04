@@ -128,7 +128,7 @@ pub fn pi_tele(pers: &PersTier, st: &AState, fuel: u64, h: &EIdx) -> Result<(u64
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:32-43 motiveLevel?
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::motive_level_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::motive_level_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:68-89 motiveLevel?` —
 /// the sort level of a recursor's motive: the body's head is a prefix
 /// variable whose binder's domain ends in `Sort u`.
@@ -177,7 +177,7 @@ pub fn motive_level(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:31-37 iotaFrame
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_frame_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_frame_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:91-105 iotaFrame` —
 /// **a recursor's frame**: its rule prefix, the domains of the index binders
 /// and the major's, the body after them, and the motive's sort level.
@@ -277,9 +277,9 @@ pub fn minors_from(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::IotaRec_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::IotaRec_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::IotaRec_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::IotaRec_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:131-142 IotaRec` —
 /// what every rule of a recursor reads off its type: the rule prefix, the
 /// minor premises of the motive, the major's levels and parameters.
@@ -291,9 +291,9 @@ pub struct IotaRec {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_of_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_rec_of_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_of_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_rec_of_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:162-176 iotaRecOf` —
 /// the rule-independent part of `iotaPartsOf`, read once per recursor.
 pub fn iota_rec_of(
@@ -324,9 +324,9 @@ pub fn iota_rec_of(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_major_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_rec_major_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_rec_major_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_rec_major_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:144-160 iotaRecMajor` —
 /// `iotaRecOf` past the motive's head `k`: the minor premises, then the
 /// major's type at a constant head (a split for the tail-call rule).
@@ -383,9 +383,9 @@ pub struct IIotaParts {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_field_doms_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::lift_field_doms_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_field_doms_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::lift_field_doms_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:188-196 liftFieldDoms` —
 /// `fd.mapIdx (fun j d => d.liftLooseBVars amt j)`, from field `i` on.
 pub fn lift_field_doms(
@@ -411,9 +411,9 @@ pub fn lift_field_doms(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_idx_args_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::lift_idx_args_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::lift_idx_args_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::lift_idx_args_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:198-209 liftIdxArgs` —
 /// the conclusion's leading arguments as indices, from `i` on.
 pub fn lift_idx_args(
@@ -444,9 +444,9 @@ pub fn lift_idx_args(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaEq.lean:85-104 iotaPartsOf
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_parts_of_at_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_parts_of_at_refines, then delete this line
 /// con-leche: ConLeche/Cached/IotaReadC.lean:34-47 iotaPartsOfC
-/// con-leche: CHANGED since f619b393 — re-port, re-test, re-prove iota_read::iota_parts_of_at_refines, then delete this line
+/// con-leche: CHANGED since afdc393f — re-port, re-test, re-prove iota_read::iota_parts_of_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:211-230 iotaPartsOfAt` —
 /// **a rule's parts, read off the recursor's own type**, at its frame `rr`:
 /// the `i`-th minor premise's fields and its conclusion's indices.

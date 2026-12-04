@@ -503,7 +503,7 @@ def auxRuleFire (M : TargetMajor) (rP : Nat) : AM IRecRuleFire := do
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:444-455 generatedRules
 con-leche: ConLeche/Cached/IndTail.lean:39-46 generatedRulesC
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove RecCheck.generatedRules_bridge, then delete this line
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove RecCheck.generatedRules_bridge, then delete this line
 **One generated recursor's rules, at its major**: `sumRules` at the major's
 constructors; at an OUTSIDE major every rule fires `auxRuleFire` (computed
 once).  Reads no environment.  The Rust's `refire` is the `map`. -/
@@ -515,14 +515,21 @@ def generatedRules (rP : Nat) (M : TargetMajor) (rhss : List EIdx) : AM (List IR
     let f ← auxRuleFire M rP
     pure (rules.map fun rl => { rl with fire := f })
 
+/-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:462-466 BlockShape.ruleOut
+The cited `noRules` arm: **the generated recursors without rules or
+constructors to compare** (the caller reads `noRules`, so the other arm's
+`out` is passed as it is). -/
+def ruleOutAll (out : List (IConstantVal × TargetMajor × List EIdx)) :
+    List (IConstantVal × TargetMajor × List EIdx) :=
+  out.map fun g => (g.1, { g.2.1 with ctors := [] }, [])
+
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:468-477 recKExpected
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove RecCheck.recKExpected_bridge, then delete this line
-**The K flag a recursor of this block has** (official's `is_K_target`): the
-block is a proposition with one member, and the recursor's major is that member,
-with one constructor and no fields.  An outside major's recursor is never K. -/
+**The K flag a recursor of this block has** (official's `is_K_target`): member
+0's `isK` (`BlockShape.flagsAt`), and the recursor's major is a member, with
+one constructor and no fields.  An outside major's recursor is never K. -/
 def recKExpected (p : BlockShape) (M : TargetMajor) : Bool :=
   match M.member, M.ctors with
-  | some _, [c] => p.k == 1 && p.isProp && c.2 == 0
+  | some _, [c] => (p.flagsAt 0).isK && c.2 == 0
   | _, _ => false
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:490-496 blockNestedBit
@@ -533,7 +540,7 @@ def blockNestedBit (p : BlockShape) (kinds : List (List (List NestFieldKind))) :
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:498-508 blockRecInfosTF
 con-leche: ConLeche/Cached/IndTail.lean:48-56 blockRecInfosTC
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove RecCheck.blockRecInfosTF_bridge, then delete this line
+-- con-leche: CHANGED since afdc393f — re-port, re-test, re-prove RecCheck.blockRecInfosTF_bridge, then delete this line
 **The checked family's records, at their majors**, in push order: each recursor
 at its record's major index and rule prefix, its K flag `recKExpected` and its
 rules at ITS major (`generatedRules`).  Every record is built before the first

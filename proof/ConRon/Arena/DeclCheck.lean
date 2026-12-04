@@ -897,13 +897,12 @@ def installBasisDecl (fe : IFEnv) (ci : IConstantInfo) : AM IFEnv := do
   pure (fe.push ci)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:463-478 checkQuotRecord
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove DeclCheck.checkQuotRecord_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:96-106 checkQuotRecordC
--- con-leche: CHANGED since f619b393 — re-port, re-test, re-prove DeclCheck.checkQuotRecord_bridge, then delete this line
-**A quotient record's check and install**: compared with its slot's pin, the
-slots it needs stored, and installed at its own names.  A `quot` record that
-does not match its pin, or comes before the slots it needs, is rejected; a
-`Quot.sound` that does not match is declined (official accepts the soundness
+**A quotient record's check and install**: compared with its slot's pin in
+either form, the slots it needs stored, `Quot.sound` in the stored `Quot`'s
+form, and installed at its own names in the form it declares.  A `quot` record
+that matches neither form, or comes before the slots it needs, is rejected; a
+`Quot.sound` that matches neither is declined (official accepts the soundness
 axiom, an ordinary `axiom`, at any type). -/
 def checkQuotRecord (fe : IFEnv) (k : QuotKind) (cv : IConstantVal) : AM IFEnv := do
   unless ← quotPinHit k cv do
@@ -912,6 +911,8 @@ def checkQuotRecord (fe : IFEnv) (k : QuotKind) (cv : IConstantVal) : AM IFEnv :
       | _ => .invalid "quotient declaration mismatch")
   unless ← quotPredsOk fe k do
     fail (.invalid "quotient declaration before what it needs")
+  unless ← quotFormOk fe k cv do
+    fail (.invalid "Quot.sound's equation is at another universe than the stored Quot's type")
   installBasisDecl fe (← quotAt k cv)
 
 end ConRon.Arena
