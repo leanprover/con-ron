@@ -50,7 +50,7 @@ def rootConstants (mg : Merged) : Option (Array NIdx) → AM (Array NIdx)
     | some c => do fail (.internal s!"the constant {← readName c} is not in the import closure")
     | none => pure cs
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
 `constants.map (·.filter mg.map.contains)`: the named constants the closure holds
 (`lenient`). -/
 def heldConstants (mg : Merged) (constants : Option (Array NIdx)) : Option (Array NIdx) :=
@@ -75,16 +75,18 @@ instance : Inhabited ModRef := ⟨⟨default, {}⟩⟩
 **What a read gives**: the records, a theorem's value as its reference; what its
 check needs to read it, by the reference's module; the merged constants, for what a
 value mentions; each constant's home (`homesOf`), where the read was asked for them, empty
-otherwise; and the reader's pins (the Rust's note).  Upstream's `roots` (a cache,
-`findModule`) is not kept. -/
+otherwise; the reader's pins (the Rust's note); and the references of every theorem's value
+of the closure, where the read was asked for every constant (`loadedValueCodes`), empty
+otherwise.  Upstream's `roots` (a cache, `findModule`) is not kept. -/
 structure OleanRead where
   decls : Array IDeclaration
   values : Array ModRef
   merged : Merged
   homes : Std.HashMap NIdx NIdx
   pins : OleanPins
+  valueCodes : Array Nat
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:102-106 OleanRead.thmUses
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:105-109 OleanRead.thmUses
 **What a theorem's record mentions**, which its reference does not say: what the
 load read off the file.  `none` for any other record. -/
 def OleanRead.thmUses (rd : OleanRead) : IDeclaration → Option (Array NIdx)
@@ -100,14 +102,20 @@ def OleanRead.usedOf (rd : OleanRead) (d : IDeclaration) : AM (Array NIdx) :=
   | some u => pure u
   | none => ConRon.Arena.Frontend.IDeclaration.usedConsts d
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
 The frontiers, out of the loaded modules (the Rust moves them): `ls.map fun l =>
 ⟨l.name, l.frontier⟩`. -/
 def modRefs (mg : Merged) : Merged × Array ModRef :=
   ({ mg with ls := mg.ls.map fun l => { l with frontier := {} } },
    mg.ls.map fun l => ⟨l.name, l.frontier⟩)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+`ls.flatMap Loaded.valueCodes`: the references of every theorem's value of the loaded
+modules, in order. -/
+def allValueCodes (st : EStore) (ls : Array Loaded) : Array Nat :=
+  ls.foldl (fun out l => loadedValueCodes st l out) #[]
+
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
 **The whole read, through a lookup**: load, merge, emit, build, the heartbeat saying each
 step.  `constants` names the constants to start from; `none` is every constant of the
 closure.  A theorem's value is a reference.  A compared run reads through a lookup with a
@@ -128,16 +136,19 @@ def readOleans (fs : OleanFs) (sp : Roots) (roots : Array NIdx)
   | .error e => pure (.error e)
   | .ok ds =>
     let hs := if homes then homesOf mg.ls else {}
+    let codes ← match constants with
+      | none => do let s ← get; pure (allValueCodes s.store mg.ls)
+      | some _ => pure #[]
     let (mg, values) := modRefs mg
-    pure (.ok ⟨ds.decls, values, mg, hs, pk⟩)
+    pure (.ok ⟨ds.decls, values, mg, hs, pk, codes⟩)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:142-147 ValueCache
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 **What a worker keeps between its checks**: the region of the module it read last. -/
 structure ValueCache where
   idx : Nat := 0
   region : Option Region := none
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
 The region of module `idx` (named `m`), from the cache or the files, with the cache
 to go on with: a failure empties it. -/
 def regionFor (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (idx : Nat)
@@ -146,7 +157,7 @@ def regionFor (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (idx : Nat
   | some r => if c.idx == idx then return (c, .ok r) else readRegion
   | none => readRegion
 where
-  /-- con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor -/
+  /-- con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor -/
   readRegion : AM (ValueCache × Except CheckError Region) := do
     let mn ← readName m
     match readFiles fs sp mn .private with
@@ -156,7 +167,7 @@ where
       | none => pure ({}, .error (← viewError pk mn f .private))
       | some (r, _) => pure ({ idx, region := some r }, .ok r)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:166-178 readValue
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:170-182 readValue
 **A theorem's value, from its reference's code**: the files of its module
 (`regionFor`), then the value, over the module's frontier (`frontierExpr`). -/
 def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
@@ -170,5 +181,40 @@ def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRe
       match ← frontierExpr pk r md.frontier (refLoc code) with
       | some e => pure (c, .ok e)
       | none => pure (c, .error (undecodable (← readName md.name)))
+
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:193-197 checkedCodes
+**The values no check reads** (upstream task #651): a check reads the value of the theorem it
+checks and nothing else, so a theorem the merge did not keep and a hole a compared challenge
+reads as an axiom are never checked; the run reads those too, once each.  This is the set of
+the references the theorems' records of `ds` hold. -/
+def checkedCodes (st : EStore) (ds : Array IDeclaration) : Std.HashSet Nat :=
+  ds.foldl (fun s d =>
+    match (match d with
+      | .thmDecl _ v => valueCode st v
+      | _ => none) with
+    | some code => s.insert code
+    | none => s) {}
+
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:198-207 readOtherValuesGo
+`readOtherValues`'s walk over the references, the cache carried along; each value read is
+dropped. -/
+def readOtherValuesGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
+    (seen : Std.HashSet Nat) : ValueCache → List Nat → AM (Except CheckError Unit)
+  | _, [] => pure (.ok ())
+  | c, code :: codes => do
+    if seen.contains code then readOtherValuesGo fs pk sp values seen c codes
+    else
+      match ← readValue fs pk sp values c code with
+      | (_, .error e) => pure (.error e)
+      | (c, .ok _) => readOtherValuesGo fs pk sp values seen c codes
+
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:209-214 readOtherValues
+**The values of `codes` that no theorem's record of `checked` holds, read and dropped**: the
+values no check of `checked` reads.  `.error` where one does not decode. -/
+def readOtherValues (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
+    (c : ValueCache) (checked : Array IDeclaration) (codes : Array Nat) :
+    AM (Except CheckError Unit) := do
+  let s ← get
+  readOtherValuesGo fs pk sp values (checkedCodes s.store checked) c codes.toList
 
 end ConRon.Arena.Frontend.Olean

@@ -133,7 +133,7 @@ pub fn root_constants(pers: &PersTier, ar: &EStore, mg: &Merged, constants: &Opt
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
 /// `constants.map (·.filter mg.map.contains)`: the named constants the closure
 /// holds (`lenient`).
 pub fn held_constants(mg: &Merged, constants: &Option<Vec<NIdx>>) -> Option<Vec<NIdx>> {
@@ -186,17 +186,20 @@ pub struct ModRef {
 /// **What a read gives**: the records, a theorem's value as its reference; what
 /// its check needs to read it, by the reference's module; the merged constants,
 /// for what a value mentions; each constant's home (`homes_of`), where the read
-/// was asked for them, empty otherwise; and the reader's pins (module note).
-/// Upstream's `roots` (a cache, `files::find_module`) is not kept.
+/// was asked for them, empty otherwise; the reader's pins (module note); and the
+/// references of every theorem's value of the closure, where the read was asked
+/// for every constant (`lazy::loaded_value_codes`), empty otherwise.  Upstream's
+/// `roots` (a cache, `files::find_module`) is not kept.
 pub struct OleanRead {
     pub decls: Vec<IDeclaration>,
     pub values: Vec<ModRef>,
     pub merged: Merged,
     pub homes: HashMap2<NIdx, NIdx>,
     pub pins: spec::OleanPins,
+    pub value_codes: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:102-106 OleanRead.thmUses
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:105-109 OleanRead.thmUses
 /// **What a theorem's record mentions**, which its reference does not say: what
 /// the load read off the file.  `None` for any other record.
 pub fn olean_read_thm_uses(rd: &OleanRead, d: &IDeclaration) -> Option<Vec<NIdx>> {
@@ -223,7 +226,7 @@ impl UsedConsts for OleanRead {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
 /// The frontiers, moved out of the loaded modules: `ls.map fun l => ⟨l.name,
 /// l.frontier⟩` (module note).
 pub fn mod_refs(mg: &mut Merged) -> Vec<ModRef> {
@@ -237,7 +240,20 @@ pub fn mod_refs(mg: &mut Merged) -> Vec<ModRef> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+/// `ls.flatMap Loaded.valueCodes`: the references of every theorem's value of
+/// the loaded modules, in order.
+pub fn all_value_codes(pers: &PersTier, ar: &EStore, ls: &Vec<Loaded>) -> Vec<u64> {
+    let mut out: Vec<u64> = Vec::new();
+    let mut i = 0usize;
+    while i < ls.len() {
+        lazy::loaded_value_codes(pers, ar, &ls[i], &mut out);
+        i += 1;
+    }
+    out
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
 /// **The whole read, through a lookup**: load, merge, emit, build, the heartbeat
 /// saying each step (`CheckerFs::read_notes_say`).  `constants` names the constants
 /// to start from, as lean4export's arguments after `--` do; `None` is every
@@ -283,13 +299,17 @@ pub fn read_oleans<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &mut EStore, sp: &
         Err(e) => Err(e),
         Ok(ds) => {
             let hs = if homes { homes_of(&mg.ls) } else { HashMap2::new() };
+            let codes = match constants {
+                None => all_value_codes(pers, ar, &mg.ls),
+                Some(_) => Vec::new(),
+            };
             let values = mod_refs(&mut mg);
-            Ok(OleanRead { decls: ds.decls, values, merged: mg, homes: hs, pins: pk })
+            Ok(OleanRead { decls: ds.decls, values, merged: mg, homes: hs, pins: pk, value_codes: codes })
         }
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:142-147 ValueCache
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 /// **What a worker keeps between its checks**: the region of the module it read
 /// last, with its bytes.  One per worker of the check pool.
 pub struct ValueCache {
@@ -297,13 +317,13 @@ pub struct ValueCache {
     pub region: Option<RegionBuf>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:142-147 ValueCache
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 /// The empty cache (the structure's defaults): a worker's initial state.
 pub fn value_cache_empty() -> ValueCache {
     ValueCache { idx: 0, region: None }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
 /// `f.viewRegion .private`, owned: the bytes moved out of the files.
 pub fn owned_view(f: ModFiles, vb: ViewBytes) -> RegionBuf {
     match vb {
@@ -315,7 +335,7 @@ pub fn owned_view(f: ModFiles, vb: ViewBytes) -> RegionBuf {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
 /// The region of module `idx` (named `m`), from the cache or the files, the
 /// cache left to go on with: a failure empties it.
 pub fn region_for<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, m: &NIdx, idx: u64, c: &mut ValueCache) -> Result<(), CheckError> {
@@ -345,7 +365,7 @@ pub fn region_for<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:166-178 readValue
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:170-182 readValue
 /// **A theorem's value, from its reference's code**: the files of its module
 /// (`region_for`, the worker's cache `c`), then the value, over the module's
 /// frontier (`sparse::frontier_expr`), interned into `ar`: a worker's store,
@@ -370,7 +390,58 @@ pub fn read_value<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:180-187 fillRecord
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:193-197 checkedCodes
+/// **The values no check reads** (upstream task #651): a check reads the value
+/// of the theorem it checks and nothing else, so a theorem the merge did not
+/// keep (a second copy of a name) and a hole a compared challenge reads as an
+/// axiom are never checked; the run reads those too, once each.  This is the
+/// set of the references the theorems' records of `ds` hold.
+pub fn checked_codes(pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>) -> HashMap2<u64, bool> {
+    let mut s: HashMap2<u64, bool> = HashMap2::new();
+    let mut i = 0usize;
+    while i < ds.len() {
+        let code: Option<u64> = match &ds[i] {
+            IDeclaration::ThmDecl(_, v) => lazy::value_code(pers, ar, v),
+            _ => None,
+        };
+        match code {
+            Some(c) => {
+                s.insert(c, true);
+            }
+            None => (),
+        }
+        i += 1;
+    }
+    s
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:198-207 readOtherValuesGo
+/// `read_other_values`'s walk over the references from `k` on, the cache
+/// carried along; each value read is dropped.
+pub fn read_other_values_go<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, seen: &HashMap2<u64, bool>, c: &mut ValueCache, codes: &Vec<u64>, k: usize) -> Result<(), CheckError> {
+    let mut k = k;
+    while k < codes.len() {
+        if !seen.contains_key(&codes[k]) {
+            match read_value(fs, pk, pers, ar, sp, values, c, codes[k]) {
+                Err(e) => return Err(e),
+                Ok(_) => (),
+            }
+        }
+        k += 1;
+    }
+    Ok(())
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:209-214 readOtherValues
+/// **The values of `codes` that no theorem's record of `checked` holds, read
+/// and dropped**: the values no check of `checked` reads.  An error where one
+/// does not decode.
+pub fn read_other_values<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, c: &mut ValueCache, checked: &Vec<IDeclaration>, codes: &Vec<u64>) -> Result<(), CheckError> {
+    let seen = checked_codes(pers, ar, checked);
+    read_other_values_go(fs, pk, pers, ar, sp, values, &seen, c, codes, 0)
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:217-224 fillRecord
 /// A record with its theorem's value read, if it is a theorem's whose value is a
 /// reference.
 pub fn fill_record<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, c: &mut ValueCache, d: &IDeclaration) -> Result<IDeclaration, CheckError> {
@@ -386,7 +457,7 @@ pub fn fill_record<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:189-196 fillRecords
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:226-233 fillRecords
 /// `fillRecord` of each record, in order, one cache.
 pub fn fill_records<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, ds: &Vec<IDeclaration>) -> Result<Vec<IDeclaration>, CheckError> {
     let mut c = value_cache_empty();
@@ -402,7 +473,7 @@ pub fn fill_records<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier,
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:198-208 readOleansFull
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:235-245 readOleansFull
 /// **The records with every theorem's value read**, for the tools that compare
 /// them: the checker itself reads a value in its check.
 pub fn read_oleans_full<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, roots: &Vec<NIdx>, constants: &Option<Vec<NIdx>>) -> Result<Vec<IDeclaration>, (CheckError, u64)> {

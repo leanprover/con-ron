@@ -53,7 +53,7 @@ for p in json.load(open(sys.argv[1]))["packages"]:
     if p["name"].strip("«»") == "con-leche": print(p["rev"])
 PY
 )
-if [ ! -f "$W/.pin" ] || [ "$(cat "$W/.pin")" != "$PIN.np2" ]; then
+if [ ! -f "$W/.pin" ] || [ "$(cat "$W/.pin")" != "$PIN.np3" ]; then
   rm -rf "$W"; mkdir -p "$W/tests/mode" "$W/tmp"
   cp -r "$CL/tests/olean" "$W/tests/olean"
   cp "$CL/tests/olean.sh" "$W/tests/olean.sh"
@@ -89,6 +89,9 @@ subs = [
     ('echo "OLEAN FAIL (--schedule: the stack log line)"; fail=1;',
      'echo "OLEAN NOT PORTED (--schedule: the stack log line)"; notported=$((${notported:-0}+1));'),
     ('grep -qE "^/[^ ]*con-leche --', 'grep -qE "^/[^ ]*con-(leche|ron) --'),
+    # a worded-differently message (OVERVIEW §1): the kernel's "type mismatch in theorem"
+    # names the theorem in the line's bracket, not after the words (task #206)
+    ('1 "type mismatch in theorem boom"', '1 "type mismatch in theorem \\[at theorem boom,"'),
     ('echo "olean gate: $ok/$total as expected"',
      'echo "olean gate: $ok/$total as expected, ${notported:-0} NOT PORTED"'),
 ]
@@ -98,7 +101,7 @@ for a, b in subs:
     s = s.replace(a, b)
 open(p, 'w').write(s)
 PY
-  echo "$PIN.np2" > "$W/.pin"
+  echo "$PIN.np3" > "$W/.pin"
 fi
 
 run() { # <bin> <cmp> <log>

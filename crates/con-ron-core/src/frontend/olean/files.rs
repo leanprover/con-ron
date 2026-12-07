@@ -619,7 +619,7 @@ pub const HDR_CHUNK: u64 = 4096;
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:266-269 hdrFin
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:257-264 hdrStep
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:137-142 importsOr
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:160-165 importsOr
 /// The header validated and the imports decoded from the bytes read; where
 /// they do not decode, why, an import's module name the reason
 /// (`imports_diag`), the module `m` named, or the module's files undecodable.
@@ -855,7 +855,7 @@ pub fn read_part_names<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:411-428 readAllViews
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:415-432 readAllViews
 /// `([.exported, .server].find? fun l => (parseView f l).isNone).getD .private`.
 pub fn first_bad_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles) -> Result<OLeanLevel, CheckError> {
     match view::parse_view(pk, pers, ar, f, &OLeanLevel::Exported) {
@@ -870,7 +870,7 @@ pub fn first_bad_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModF
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:411-428 readAllViews
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:415-432 readAllViews
 /// **All three views of a module, each parsed whole, and the home's check of
 /// them** (`check_views` over the load): for the tools that compare the views.
 pub fn read_all_views<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &Roots, m: &NIdx) -> Result<(AllViews, Vec<Expo>), CheckError> {

@@ -327,7 +327,7 @@ pub fn kind_names_at(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8]
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:169-174 readKinds
+/// con-leche: ConLeche/Frontend/Olean/View.lean:170-175 readKinds
 /// `cs.mapM (kindNamesAt r)`.
 pub fn kinds_at(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, cs: &Vec<u64>) -> Result<Vec<CKindF<NIdx, ()>>, RdErr> {
     let mut out: Vec<CKindF<NIdx, ()>> = Vec::with_capacity(cs.len());

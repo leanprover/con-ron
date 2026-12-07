@@ -191,7 +191,7 @@ fn text(s: &[u32]) -> String {
 
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 impl WorkerNotes for StdIo {
-    /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
     fn worker_note(&self, n: &WorkerNote) {
         match n {
             WorkerNote::Failed(m, e, v) => eprintln!(
@@ -207,7 +207,7 @@ impl WorkerNotes for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
     fn module_starts(&self, pace: &Pace, m: &Name) {
         let label = format!("module {}", render::name_str(m));
         self.with_hb(|hb| {
@@ -216,7 +216,7 @@ impl WorkerNotes for StdIo {
         });
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
     /// The heartbeat's three lines about what the worker read, at a pace that is
     /// on: the home, the loads, the reach.
     fn worker_read_done(&self, pace: &Pace, m: &Name, w: &WorkerRead) {
@@ -249,7 +249,7 @@ impl WorkerNotes for StdIo {
         ));
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
     fn worker_hoisted(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -260,12 +260,12 @@ impl WorkerNotes for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
     fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
         let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, &who_text(who));
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
     /// The copies' lines, all made before any is printed (`copyRecs`, the
     /// reach's owner map, `copyLine`).
     fn worker_copies(&self, who: &Option<Name>, m: &Name, pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, w: &WorkerRead) -> Option<CheckError> {
@@ -565,6 +565,9 @@ impl CheckerIo for StdIo {
             Note::Accepted(records, v) => {
                 let _ = driver::verdict_accept(*records, mode_tag(*v));
             }
+            Note::OtherValues(e, v) => {
+                eprintln!("con-ron: {} ({})", driver::error_text(e), mode_tag(*v))
+            }
             Note::OleanRead(e, line, roots, v) => {
                 let m = driver::message(e);
                 match e {
@@ -629,7 +632,7 @@ impl CheckerIo for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+    /// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
     fn read_notes_end(&self) {
         if let Ok(mut g) = self.notes.lock() {
             *g = None;
@@ -642,7 +645,7 @@ impl CheckerIo for StdIo {
         println!("con-ron: graph: acyclic: {} modules, {} import edges", c.len(), edges);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -653,12 +656,12 @@ impl CheckerIo for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;

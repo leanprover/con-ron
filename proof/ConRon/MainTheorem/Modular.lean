@@ -66,12 +66,19 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     {w : frontend.modular.worker.WorkerRead}
     (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 sp ipins m x
       = ok (.Ok w, st4))
+    {codes : alloc.vec.Vec Std.U64}
+    (hcodes : frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home
+      (alloc.vec.Vec.new _) = ok codes)
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
+      w.values vc w.own codes = ok (.Ok (), storeO, vc'))
     {ds : alloc.vec.Vec arena.env.IDeclaration}
     (hds : frontend.modular.worker.worker_decls w = ok ds)
     {ix : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st4 e ds 0#usize) = ok (.Ok ix, st5))
+        arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize) = ok (.Ok ix, st5))
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st5.store ix = ok (tier, frozen))
     {ws ws' : arena.monad.AState}
@@ -93,9 +100,15 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     ConRon.Refine2.Modular.worker_read_refines hfs emptyTier_base.1 emptyTier_base.2 hrelC hinvC
       _ ipins m x w st4 hwork
   have hdecls := ConRon.Refine2.Modular.worker_decls_eq hwr.reach.ctx.symm hwr.own.symm hds
+  -- the home's values no own job reads
+  obtain ⟨sO, hO', hrelO, hinvO⟩ :=
+    read_other_values_refines hfs hwr.values (value_cache_empty_rel hvc)
+      (checked' := w'.own) (by rw [hwr.own]; simp [absIDeclArr])
+      (loaded_value_codes_new_rel hrelD.store hwr.home hcodes) hrelD hinvD hother
+  rw [← hwr.pins] at hO'
   -- the index, the freeze, the fresh worker, the inferred flags
   rw [stream_index_empty_eq, bind_ok] at h6
-  obtain ⟨I, sE, hE, hrelE, hinvE, hIrel, hIfr⟩ := build_index_empty_refines hrelD hinvD h6
+  obtain ⟨I, sE, hE, hrelE, hinvE, hIrel, hIfr⟩ := build_index_empty_refines hrelO hinvO h6
   obtain ⟨htier, -⟩ := freeze_tier_ok h7
   subst htier
   obtain ⟨hidle, hinvW⟩ := worker_state_rel ix hrelE hinvE rfl hws
@@ -103,7 +116,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hwr.reach.pending.imp fun _ _ h => h) hinfer
   -- the pool
   obtain ⟨I', sE', hP, -, -, -⟩ := olean_pool_accepts_from_sol_refines (values' := w'.values)
-    (sol := none) (J := none) trivial (fsRel_of_snapshot hsnap') hwr.values hrelD hinvD rfl
+    (sol := none) (J := none) trivial (fsRel_of_snapshot hsnap') hwr.values hrelO hinvO rfl
     (oleanPoolAcceptsFromSol_intro (by rw [stream_index_empty_eq, bind_ok]; exact h6) h7 h8)
   -- one index: the build is a function
   obtain ⟨parts, hbuild, hrest⟩ := hP
@@ -116,14 +129,14 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
   rw [← hwr.pins, ← hwr.start] at hrest
   have hP' : ConRon.Arena.PooledOleanAcceptsFromJ (ConRon.Bridge.Frontend.Olean.modelFs F) w'.pins
       (absRoots sp) w'.values .verified (absINatOpPinSetL ipins) none
-      w'.start (ConRon.Arena.Modular.workerDecls w') sD I sE :=
+      w'.start (ConRon.Arena.Modular.workerDecls w') sO I sE :=
     ⟨parts, hbuild, hrest⟩
   have hctxE : (absIDeclL w.reach.ctx).toArray = w'.reach.ctx := hwr.reach.ctx.symm
   rw [hctxE] at hF
   exact ConRon.Bridge.Modular.workerStage_run ConRon.Bridge.CoreSpec.of_core
     ConRon.Bridge.Inductives.indSpec_of_bridge ConRon.Bridge.Modular.Home.homeHyp_holds hR hsp
     (names := rest.map ConRon.Refine.absName) (hs := hs.map absNIdx) hA
-    (by simpa only [List.map_cons] using hB) (fun h => hx _ h) hC hD hP' hF
+    (by simpa only [List.map_cons] using hB) (fun h => hx _ h) hC hD hO' hP' hF
 
 
 end Worker2
@@ -409,10 +422,16 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
     {x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)}
     (h : driver.worker.module_read finst wn fsv pers st sp m mName x pins maxNatSize verified who
       pace = ok (.Ok (w, ipins, ds), st')) :
-    ∃ st1, arena.checker.intern_all_pins pers st pins maxNatSize = ok (.Ok ipins, st1) ∧
+    ∃ st1 st2 codes vc vc' storeO,
+      arena.checker.intern_all_pins pers st pins maxNatSize = ok (.Ok ipins, st1) ∧
       frontend.modular.worker.worker_read finst fsv pers st1 sp ipins m x
-        = ok (.Ok w, st') ∧
-      frontend.modular.worker.worker_decls w = ok ds := by
+        = ok (.Ok w, st2) ∧
+      frontend.olean.lazy.loaded_value_codes pers st2.store w.home (alloc.vec.Vec.new _)
+        = ok codes ∧
+      frontend.olean.records.value_cache_empty = ok vc ∧
+      frontend.olean.records.read_other_values finst fsv w.pins pers st2.store sp w.values vc
+        w.own codes = ok (.Ok (), storeO, vc') ∧
+      frontend.modular.worker.worker_decls w = ok ds ∧ st' = { st2 with store := storeO } := by
   rw [driver.worker.module_read] at h
   obtain ⟨⟨r, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
@@ -427,18 +446,20 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
     simp at h
   | Ok w' =>
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨st3, h3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have hst3 : st3 = st2 := by
-    split at h3
-    · obtain ⟨_, -, h3⟩ := ConRon.Refine.bind_eq_ok_iff.mp h3
-      exact (Result.ok_injective h3).symm
-    · exact (Result.ok_injective h3).symm
+  have h := hoisted_bind h
+  obtain ⟨codes, hcodes, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨vc, hvc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨rO, storeO, vc'⟩, hother, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rO with
+  | Err e =>
+    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    simp at h
+  | Ok u =>
   obtain ⟨ds', hds, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have h := Result.ok_injective h
   simp only [Prod.mk.injEq, core.result.Result.Ok.injEq] at h
   obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-  rw [← hst3] at h2
-  exact ⟨st1, h1, h2, hds⟩
+  exact ⟨st1, st2, codes, vc, vc', storeO, h1, h2, hcodes, hvc, hother, hds, rfl⟩
 
 /-- A worker step's failure is never exit 0. -/
 theorem worker_failed_ne {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {m e v}
@@ -472,7 +493,16 @@ theorem module_read_err {F : Type} {finst : frontend.checker_io.CheckerFs F}
     rw [← h.1]; exact worker_failed_ne hi
   | Ok w' =>
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨st3, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have h := hoisted_bind h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨rO, _, _⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rO with
+  | Err e =>
+    obtain ⟨i, hi, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    simp only [Result.ok.injEq, Prod.mk.injEq, core.result.Result.Err.injEq] at h
+    rw [← h.1]; exact worker_failed_ne hi
+  | Ok u =>
   obtain ⟨ds', -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   simp at h
 
@@ -636,10 +666,18 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
       (h5 : arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3))
       (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 sp ipins m x
         = ok (.Ok w, st4))
+      {codes : alloc.vec.Vec Std.U64} {vc vc' : frontend.olean.records.ValueCache}
+      {storeO : arena.store.EStore}
+      (hcodes : frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home
+        (alloc.vec.Vec.new _) = ok codes)
+      (hvc : frontend.olean.records.value_cache_empty = ok vc)
+      (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
+        w.values vc w.own codes = ok (.Ok (), storeO, vc'))
       (hds : frontend.modular.worker.worker_decls w = ok ds)
       (h6 : (do
         let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st4 e ds 0#usize) = ok (.Ok ix, st5))
+        arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
+        = ok (.Ok ix, st5))
       (h7 : arena.checker.freeze_tier st5.store ix = ok (tier, frozen))
       (hws : arena.checker.worker_state st5.pins = ok ws)
       (hinfer : frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws'))
@@ -655,10 +693,10 @@ theorem WorkerStages.accepted {fs : ConLeche.FS} {sp : frontend.olean.files.Root
     ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absRoots sp) fs
       (ConRon.Refine.absName mName) 1 (solX sol) := by
   cases h with
-  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hwork hds h6 h7 hws hinfer h8 =>
+  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8 =>
     obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
     exact rust_worker_gen2 ConRon.Bridge.Modular.reachRunHyp_holds hsnap hsnap' hbare hx h1 hroot
-      hdec h5 hwork hds h6 h7 hws hinfer h8
+      hdec h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8
 
 /-- A worker run's pins are the embedded ones. -/
 theorem WorkerStages.hpins {fs : ConLeche.FS} {sp : frontend.olean.files.Roots}
@@ -784,7 +822,8 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     exact (module_read_err hr2 hc).elim
   | Ok r3 =>
   obtain ⟨w, ipins, ds⟩ := r3
-  obtain ⟨st3', h5, hwork, hds⟩ := module_read_ok hr2
+  obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hother, hds, rfl⟩ :=
+    module_read_ok hr2
   obtain ⟨⟨jobs, io2⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨verdict, io3, st5⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨c1, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -796,7 +835,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨ix, rfl⟩ := module_verdict_zero hc1 (module_copies_zero hcp hc2)
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_ok hpool hph
   exact ⟨ps, WorkerStages.intro (hfs s) (hfs io2) hpins hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 hwork hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 end Worker
 
@@ -814,6 +853,11 @@ theorem modular_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
         ∃ (dv : alloc.vec.Vec (alloc.vec.Vec Std.U32)) (pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet),
           absSearchPath dv = absSearchPath dirs ∧
             WorkerStages fs ⟨dv, alloc.vec.Vec.new _⟩ mName none pins) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) fs m d) ∧
+    (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
+      ConLeche.Frontend.Olean.Loads (absSearchPath dirs) fs m m' p →
+      ∃ d, ConLeche.Frontend.Olean.PartOf (absSearchPath dirs) fs m' p d) ∧
     ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
       (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
         ConLeche.IsModel V (model m) (ConLeche.Frontend.Olean.moduleConstants (absSearchPath dirs) fs m)) ∧
@@ -1048,6 +1092,11 @@ theorem modular_of_canGive (V : Type w) [ConLeche.SetTheory V] {dirs root : Stri
     (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (ConLeche.Driver.searchPathOf dirs) fs [r] m' →
       ∃ root', ConLeche.Frontend.Olean.parseModName root' = some m' ∧
         CanGiveConforming ["--olean", "--module", "--search-path=" ++ dirs, "--", root'] fs 0) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.searchPathOf dirs) fs m d) ∧
+    (∀ m m' p, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
+      ConLeche.Frontend.Olean.Loads (ConLeche.Driver.searchPathOf dirs) fs m m' p →
+      ∃ d, ConLeche.Frontend.Olean.PartOf (ConLeche.Driver.searchPathOf dirs) fs m' p d) ∧
     ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
       (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
         ConLeche.IsModel V (model m)
@@ -1197,7 +1246,8 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
     exact (module_read_err hr3 hc).elim
   | Ok r4 =>
   obtain ⟨w, ipins, ds⟩ := r4
-  obtain ⟨st3', h5, hwork, hds⟩ := module_read_ok hr3
+  obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hother, hds, rfl⟩ :=
+    module_read_ok hr3
   obtain ⟨⟨verdict, st5⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨c1, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨c2, st6⟩, hcp, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -1205,7 +1255,7 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
   obtain ⟨ix, rfl⟩ := module_verdict_zero hc1 (module_copies_zero hcp hc2)
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_in_ok hph
   exact ⟨ps, WorkerStages.intro hsnap hsnap hr2 hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 hwork hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 /-- **What an exit 0 of `--olean --modular` ran**: the graph check's calls, its modules read
 back, and at every one of them, well formed, a worker's calls. -/
@@ -1385,6 +1435,11 @@ at the graph's modules, read back. -/
 theorem modular_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {rName : kernel.name.Name}
     (hm : ModularStages fs [rName] dirs) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) fs m d) ∧
+    (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
+      ConLeche.Frontend.Olean.Loads (absSearchPath dirs) fs m m' p →
+      ∃ d, ConLeche.Frontend.Olean.PartOf (absSearchPath dirs) fs m' p d) ∧
     ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
       (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
         ConLeche.IsModel V (model m) (ConLeche.Frontend.Olean.moduleConstants (absSearchPath dirs) fs m)) ∧
@@ -1419,6 +1474,11 @@ theorem modular_one_of_canGive (V : Type w) [ConLeche.SetTheory V] {dirs root : 
     {r : ConLeche.Name} {fs : ConLeche.FS}
     (hr : ConLeche.Frontend.Olean.parseModName root = some r)
     (h : CanGiveConforming ["--olean", "--modular", "--search-path=" ++ dirs, "--", root] fs 0) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.searchPathOf dirs) fs m d) ∧
+    (∀ m m' p, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
+      ConLeche.Frontend.Olean.Loads (ConLeche.Driver.searchPathOf dirs) fs m m' p →
+      ∃ d, ConLeche.Frontend.Olean.PartOf (ConLeche.Driver.searchPathOf dirs) fs m' p d) ∧
     ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
       (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
         ConLeche.IsModel V (model m)

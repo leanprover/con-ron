@@ -24,6 +24,7 @@ public import ConRon.Bridge.Checker.PoolFrom
 public import ConLeche.Verify.Driver.Worker
 public import ConRon.Bridge.Stages
 public import ConRon.Bridge.Checker.Pins
+public import ConRon.Bridge.Frontend.Olean.OtherValues
 import ConLeche.Verify.Driver.Reach
 import ConRon.Bridge.Specs
 import ConLeche.Verify.Driver.PropPart
@@ -40,14 +41,11 @@ open ConRon.Bridge.Frontend.Olean
 open ConRon.Arena.Frontend.Olean (OleanPins Loaded)
 open ConLeche.Frontend.Olean (Roots ImportF ImportRec Expo)
 
-/-- con-leche: none — `DriverOK` across a read of the files. -/
-theorem DriverOK.of_parse {s s' : AState} (h : DriverOK s) (hp : ParseStep s s') : DriverOK s' :=
-  DriverOK.of_check ⟨hp.ok, h.caches.monoF hp.ext hp.cframe, h.pins.mono hp.ext hp.pins,
-    h.ienv.mono hp.ext⟩ hp.pins
-
 /-- con-leche: ConLeche/Verify/Driver/Worker.lean WorkerFacts.home — **the home at the twin**:
 the private files read and the private view loaded and checked give upstream's load of them
-(`LoadOf`) and its views' check, the load read back, its frontier good on the files' region. -/
+(`LoadOf`) and its views' check, the exported part parsed whole where the module is of the module
+system, `M.olean` laid out as the import read expects (`importsAtStart`), the load read back, its
+frontier good on the files' region. -/
 @[expose] def HomeHyp : Prop :=
   ∀ {pk : OleanPins} {F : FS} {sp : Roots} {s s₁ s' : AState} {m : NIdx} {mC : ConLeche.Name}
     {f : ConLeche.Frontend.Olean.ModFiles} {l : Loaded} {expo : Array Expo},
@@ -59,6 +57,8 @@ the private files read and the private view loaded and checked give upstream's l
       ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp mC .private : ModelIO _) F (.ok f) ∧
       ConLeche.Driver.LoadOf 0 mC f lC ∧
       ConLeche.Frontend.Olean.checkViews mC f lC = .ok expoC ∧
+      (f.isModule = true → (ConLeche.Frontend.Olean.parseView f .exported).isSome) ∧
+      ConLeche.Frontend.Olean.importsAtStart f.exported = true ∧
       LoadedRel s'.store l lC ∧ FrontGoodAt s'.store f l.frontier
 
 /-- con-leche: ConLeche/Verify/Driver/Worker.lean WorkerFacts.reach — **the reach at the twin**:
@@ -90,7 +90,10 @@ structure WorkerReadOK (pins : List NatOpPinSet) (sp : Roots) (F : FS) (mC : Con
     Prop where
   home : ∃ f, ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp mC .private : ModelIO _) F (.ok f) ∧
     ConLeche.Driver.LoadOf 0 mC f wC.home ∧ ConLeche.Frontend.Olean.checkViews mC f wC.home = .ok wC.expo ∧
+    (f.isModule = true → (ConLeche.Frontend.Olean.parseView f .exported).isSome) ∧
+    ConLeche.Frontend.Olean.importsAtStart f.exported = true ∧
     ValuesRel sp F st w.values #[⟨mC, wC.home.frontier⟩]
+  homeRel : LoadedRel st w.home wC.home
   reads : ModelIO.CanGive (ConLeche.Frontend.Olean.workerReads (.ofPath sp) mC 1 xC) F (.ok wC.reads)
   emitted : ConLeche.Driver.ownRecords wC.home = .ok wC.emitted
   reach : ∀ fl : ConLeche.Driver.FlagInfer, fl wC.reach.ctx.toList pendC = .ok () →
@@ -151,7 +154,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   obtain ⟨le, s₄, h4, h⟩ := AM.bind_ok h
   obtain ⟨l, expo⟩ := le
   have hctx1 : Ctx pk s₁ := ⟨hok1.state, hoff1, hpk.nulls⟩
-  obtain ⟨hst4, lC, expoC, hgf, hload, hviews, hl, hfront⟩ := hH hsp hctx1 hpk hm1 h3 h4
+  obtain ⟨hst4, lC, expoC, hgf, hload, hviews, hexp, hat, hl, hfront⟩ := hH hsp hctx1 hpk hm1 h3 h4
   have hok4 := DriverOK.of_parse hok1 hst4
   have hoff4 : s₄.store.scratchOn = false := by rw [hst4.scratch]; exact hoff1
   have hpk4 := hpk.ext hst4.ext
@@ -264,8 +267,9 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
       (ConLeche.Driver.ownRecs xC wrC.index dsC)).1, rC,
     (ConLeche.Frontend.hoistNatOpGround (ConLeche.Driver.ownUses lC)
       (ConLeche.Driver.ownRecs xC wrC.index dsC)).2, {}⟩, pendC, ?_⟩
-  refine ⟨⟨f, hgf, hload, hviews, .cons ⟨denoteN_ext hm hst.ext, f, hgf, hfront.ext hx4_15⟩ .nil⟩,
-    hgr.canGive, hrecC, fun fl hfl => hcan fl hfl, hnd, rfl, rfl, hcop, hrr.ext hx11_15,
+  refine ⟨⟨f, hgf, hload, hviews, hexp, hat,
+      .cons ⟨denoteN_ext hm hst.ext, f, hgf, hfront.ext hx4_15⟩ .nil⟩,
+    ⟨(hl.ext hx4_15).name, (hl.ext hx4_15).constants⟩, hgr.canGive, hrecC, fun fl hfl => hcan fl hfl, hnd, rfl, rfl, hcop, hrr.ext hx11_15,
     listRel_ext (fun _ _ hq => ⟨denoteN_ext hq.1 hx11_15, denoteStmt_ext hx11_15 hq.2⟩) hpend,
     hown, hpctx, hpown, (hpk.ext (hst4.ext.trans hx4_15)).nulls, ?_⟩
   · have := denoteDecls_length hrr.ctx
@@ -278,28 +282,43 @@ theorem recsConsts_names (ds : List Declaration) :
   rfl
 
 /-- con-leche: ConLeche/Verify/Driver/Worker.lean:238-249 WorkerAccepted — **an accepted worker
-at the twin is upstream's accepted worker**: phases 1–4 (`workerRead_run`), the check phase of the
-own records from `start` (`Arena.pooledOleanAcceptsFrom_bridge`, the pure run from the context's
-environment), the inferred flags on a fresh worker at the frozen index (`inferFlags_run`, whose
-accept is `soundFlags`', a sound inference). -/
+at the twin is upstream's accepted worker**: phases 1–4 (`workerRead_run`), the home's values no
+own job reads (`readOtherValues_run`, `hO`: after `workerRead`, before the index, as the twin's
+`workerPipeline` and the Rust's `module_read`), the check phase of the own records from `start`
+(`Arena.pooledOleanAcceptsFrom_bridge`, the pure run from the context's environment, and the own
+theorems' values its jobs read), the inferred flags on a fresh worker at the frozen index
+(`inferFlags_run`, whose accept is `soundFlags`', a sound inference).  The two reads of values
+give upstream's `HomeValues` (as upstream's `worker_tail`). -/
 theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH : HomeHyp)
     (hR : ReachRunHyp) {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     {pins : List INatOpPinSet} {pinsC : List NatOpPinSet} {m : NIdx} {mC : ConLeche.Name}
     {x : Array (ImportF NIdx)} {xC : Array ImportRec} {w : ConRon.Arena.Modular.WorkerRead}
-    {s s' sE w₁ : AState} {I : IStreamIndex} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+    {s s' sO sE w₁ : AState} {I : IStreamIndex} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
     (hpp : PersPins s) (hpps : PersPinSets pins) (hpins : PinsDenote s.store pins pinsC)
     (hm : denoteN s.store.ns m = some mC) (hx : ImpsD s.store x xC)
     (h : ConRon.Arena.Modular.workerRead (modelFs F) sp pins m x s = .ok (.ok w, s'))
+    (hO : ConRon.Arena.Frontend.Olean.readOtherValues (modelFs F) w.pins sp w.values {} w.own
+      (ConRon.Arena.Frontend.Olean.loadedValueCodes s'.store w.home #[]) s' = .ok (.ok (), sO))
     (hP : Arena.PooledOleanAcceptsFromJ (modelFs F) w.pins sp w.values .verified pins none w.start
-      (ConRon.Arena.Modular.workerDecls w) s' I sE)
+      (ConRon.Arena.Modular.workerDecls w) sO I sE)
     (hI : ConRon.Arena.Modular.inferFlags I w.reach.ctx w.reach.pending sE.worker = .ok ((), w₁)) :
     ConLeche.Driver.WorkerAccepted pinsC sp F mC 1 xC := by
-  obtain ⟨hst, wC, pendC, hw⟩ := workerRead_run hH hR hsp hok hoff hpins hm hx h
-  have hpp' : PersPins s' := hpp.mono hst.pins
-  have hpins' : PinsDenote s'.store pins pinsC := hpins.mono hst.ext
-  have hctx : denoteDecls s'.store w.reach.ctx.toList = some wC.reach.ctx.toList := hw.reachRel.ctx
-  have hown : denoteDecls s'.store w.own.toList = some wC.own.toList := denoteDeclArray_iff.mp hw.ownRel
-  have hden : denoteDecls s'.store (ConRon.Arena.Modular.workerDecls w).toList =
+  obtain ⟨hst', wC, pendC, hw⟩ := workerRead_run hH hR hsp hok hoff hpins hm hx h
+  have hown' : denoteDecls s'.store w.own.toList = some wC.own.toList :=
+    denoteDeclArray_iff.mp hw.ownRel
+  obtain ⟨f, hgf, hload, hviews, hexp, hat, hvals'⟩ := hw.home
+  -- the home's values no own job reads
+  obtain ⟨hstO, hother⟩ := Frontend.Olean.readOtherValues_run hsp hst'.ok.state hw.nulls hvals'
+    (Frontend.Olean.CacheOK.empty sp F _) hown' hO
+  have hst : DStep s sO := hst'.trans ⟨DriverOK.of_parse hst'.ok hstO, hstO.ext, hstO.pins,
+    by rw [hstO.scratch]; exact hst'.scratch⟩
+  have hpp' : PersPins sO := hpp.mono hst.pins
+  have hpins' : PinsDenote sO.store pins pinsC := hpins.mono hst.ext
+  have hctx : denoteDecls sO.store w.reach.ctx.toList = some wC.reach.ctx.toList :=
+    denoteDecls_ext hstO.ext _ _ hw.reachRel.ctx
+  have hown : denoteDecls sO.store w.own.toList = some wC.own.toList :=
+    denoteDecls_ext hstO.ext _ _ hown'
+  have hden : denoteDecls sO.store (ConRon.Arena.Modular.workerDecls w).toList =
       some (wC.reach.ctx.toList ++ wC.own.toList) := by
     simp only [ConRon.Arena.Modular.workerDecls, Array.toList_append]
     exact denoteDecls_append hctx hown
@@ -330,37 +349,46 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
     exact (List.nodup_append.mp hn).1
   obtain ⟨-, hfl⟩ := inferFlags_run hk hokE.pins (hpp'.mono hpinsE) hokE.state.wf hoffE hIE hpIE hpre
     hw.persCtx (denoteDecls_ext hxE _ _ hctx)
-    (listRel_ext (fun _ _ hq => ⟨denoteN_ext hq.1 hxE, denoteStmt_ext hxE hq.2⟩) hw.pend)
+    (listRel_ext (fun _ _ hq => ⟨denoteN_ext hq.1 (hstO.ext.trans hxE),
+      denoteStmt_ext (hstO.ext.trans hxE) hq.2⟩) hw.pend)
     (WorkerOK.start hokE.state) hI
   -- the own records, from the context's environment
-  obtain ⟨f, hgf, hload, hviews, hvals⟩ := hw.home
   have hstart : w.start = wC.reach.ctx.toList.length := by rw [hw.start]; simp
   rw [hstart] at hP'
-  have hpure := Arena.pooledOleanAcceptsFrom_bridge (ctxC := wC.reach.ctx.toList)
+  obtain ⟨hpure, hjobv⟩ := Arena.pooledOleanAcceptsFrom_bridge (ctxC := wC.reach.ctx.toList)
     (ownC := wC.own.toList) (s₀ := s') hk hind hst.ok hst.scratch hpp' hpps hpins' hpd hden
-    hst.ok.state.wf hst.scratch (PExt.of_ext (Ext.refl _)) hvals hw.nulls hsp hwfC hndC hP'
-  exact ⟨wC, ⟨⟨f, hgf.canGive, hload, hviews⟩, hw.reads, hw.emitted,
+    hst'.ok.state.wf hst'.scratch (PExt.of_ext hstO.ext) hvals' hw.nulls hsp hwfC hndC hP'
+  -- every theorem's value of the home read: by its own job, or by the pass over the others
+  have hhv : ConLeche.Driver.HomeValues sp F mC wC := fun code hcode => by
+    rcases hother code (Frontend.Olean.loadedValueCodes_rel hst'.ok.state.wf hw.homeRel hcode)
+      with ⟨cv, hm⟩ | hv
+    · exact hjobv cv code hm
+    · exact hv
+  exact ⟨wC, ⟨⟨f, hgf.canGive, hload, hviews, hexp, hat⟩, hw.reads, hw.emitted,
     ⟨soundFlags, soundFlags_ok, hw.reach _ hfl⟩, hw.nodup, hw.own,
-    by rw [hw.values]; exact ConLeche.Driver.cacheOK_empty, hw.copies⟩, hpure⟩
+    by rw [hw.values]; exact ConLeche.Driver.cacheOK_empty, hw.copies⟩, hpure, hhv⟩
 
 /-- con-leche: ConLeche/Verify/Driver/Worker.lean:238-249 WorkerAccepted — **a worker run at the
 twin, from its start state, is upstream's accepted worker**: the reserved pins, the module's name
 (and under `--compare` the solution's) interned, the pins interned (before the worker, which reads
-them for the roots' pin ground), phases 1–4, the check phase from `start` and the inferred flags.
+them for the roots' pin ground), phases 1–4, the home's values no own job reads, the check phase
+from `start` and the inferred flags.
 `hx`: the imports the run adds, read back from the interned names. -/
 theorem workerStage_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH : HomeHyp)
     (hR : ReachRunHyp) {F : FS} {sp : Roots} (hsp : sp.bare = sp)
     {names : List ConLeche.Name} {hs : List NIdx} {m : NIdx} {mC : ConLeche.Name}
     {pinsC : List NatOpPinSet} {maxNatSize : Nat} {pins : List INatOpPinSet}
     {x : Array (ImportF NIdx)} {xC : Array ImportRec} {w : ConRon.Arena.Modular.WorkerRead}
-    {sA sB sC sD sE w₁ : AState} {I : IStreamIndex}
+    {sA sB sC sD sO sE w₁ : AState} {I : IStreamIndex}
     (hA : internReservedPins (AState.init EStore.empty) = .ok ((), sA))
     (hN : (mC :: names).mapM ConRon.Arena.internName sA = .ok (m :: hs, sB))
     (hx : ListRel (NR sB.store) (m :: hs) (mC :: names) → ImpsD sB.store x xC)
     (hE : internAllPins pinsC maxNatSize sB = .ok (pins, sC))
     (hW : ConRon.Arena.Modular.workerRead (modelFs F) sp pins m x sC = .ok (.ok w, sD))
+    (hO : ConRon.Arena.Frontend.Olean.readOtherValues (modelFs F) w.pins sp w.values {} w.own
+      (ConRon.Arena.Frontend.Olean.loadedValueCodes sD.store w.home #[]) sD = .ok (.ok (), sO))
     (hP : Arena.PooledOleanAcceptsFromJ (modelFs F) w.pins sp w.values .verified pins none w.start
-      (ConRon.Arena.Modular.workerDecls w) sD I sE)
+      (ConRon.Arena.Modular.workerDecls w) sO I sE)
     (hI : ConRon.Arena.Modular.inferFlags I w.reach.ctx w.reach.pending sE.worker = .ok ((), w₁)) :
     ConLeche.Driver.WorkerAccepted pinsC sp F mC 1 xC := by
   have hok0 : StateOK (AState.init EStore.empty) := ⟨EStore.empty_wf⟩
@@ -376,6 +404,7 @@ theorem workerStage_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH : H
   have hm : denoteN sC.store.ns m = some mC := by
     cases hnr with
     | cons h1 _ => exact denoteN_ext h1 hxC
-  exact workerAccepted_run hk hind hH hR hsp hdC hoffC hppC hpps hipins hm ((hx hnr).ext hxC) hW hP hI
+  exact workerAccepted_run hk hind hH hR hsp hdC hoffC hppC hpps hipins hm ((hx hnr).ext hxC) hW hO
+    hP hI
 
 end ConRon.Bridge.Modular

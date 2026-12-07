@@ -1705,7 +1705,8 @@ theorem own_records_refines {pk : frontend.olean.spec.OleanPins} {pers st lst}
   rfl
 
 /-- **`home_of`'s accept is `homeOf`'s**: the private view loaded (`load_view`), its parts
-checked against each other over the load (`check_views`). -/
+checked against each other over the load (`check_views`), and, where the module is of the module
+system, its exported part parsed whole (`parse_view`, task #206). -/
 theorem home_of_refines' {pk : frontend.olean.spec.OleanPins} {pers : arena.store.PersTier}
     {m : arena.handle.NIdx} {f : frontend.olean.view.ModFiles} {f' : ConLeche.Frontend.Olean.ModFiles}
     (hf : ModFilesRel f f') {st lst} :
@@ -1722,14 +1723,40 @@ theorem home_of_refines' {pk : frontend.olean.spec.OleanPins} {pers : arena.stor
   cases r2 with
   | Err e => cases (Prod.mk.inj (Result.ok_injective h)).1
   | Ok expo =>
-  obtain ⟨h4, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
-  cases h4
   obtain ⟨e', lst3, hx3, hE, hrel3, hinv3⟩ :=
     check_views_refines (st := withStore st ar1) hf hL hrel1 hinv1 expo ar3 h3
-  refine ⟨(l', e'), lst3, ?_, ⟨hL, hE⟩, hrel3, hinv3⟩
   have hx1' : (Arena.Frontend.Olean.loadView (absPins pk) 0 (absNIdx m) f').run lst = .ok (l', lst1) := hx1
   unfold homeOf
   rw [am_bind_ok hx1', am_bind_ok hx3]
-  rfl
+  -- the exported part parsed whole, where the module is of the module system (task #206)
+  obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [← mod_files_is_module_eq hf hb]
+  cases b with
+  | false =>
+    simp only [Bool.false_eq_true, ↓reduceIte] at h ⊢
+    obtain ⟨h4, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+    cases h4
+    exact ⟨(l', e'), lst3, rfl, ⟨hL, hE⟩, hrel3, hinv3⟩
+  | true =>
+    simp only [↓reduceIte] at h ⊢
+    obtain ⟨⟨r4, ar4⟩, h4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hP := parse_view_refines (pk := pk) (level := frontend.olean.view.OLeanLevel.Exported)
+      (st := withStore (withStore st ar1) ar3) hf hrel3 hinv3 r4 ar4 h4
+    cases r4 with
+    | Err re =>
+      cases re with
+      | Bad =>
+        obtain ⟨_, _, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        cases (Prod.mk.inj (Result.ok_injective h)).1
+      | Err e => cases (Prod.mk.inj (Result.ok_injective h)).1
+    | Ok d =>
+      obtain ⟨d', lst4, hx4, -, hrel4, hinv4⟩ := hP
+      obtain ⟨h5, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
+      cases h5
+      refine ⟨(l', e'), lst4, ?_, ⟨hL, hE⟩, hrel4, hinv4⟩
+      have hx4' : (Arena.Frontend.Olean.parseView (absPins pk) f' .exported).run lst3 =
+          .ok (some d', lst4) := hx4
+      rw [am_bind_ok hx4']
+      rfl
 
 end ConRon.Refine2.Modular

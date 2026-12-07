@@ -139,7 +139,7 @@ materialises as one buffer.  It is
 driver reads as con-leche's does. -/
 def chunkSize : USize := Frontend.chunkSize
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 **THE SEAM** (DESIGN.md §8.4): the whole checker, from the input's chunks
 to the verdict.
 
@@ -173,7 +173,7 @@ def runPipelineHead :
   | .error e => pure (.error e)
   | .ok pre => pure (.ok (pre, ← Frontend.StateD.init))
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 con-leche's `checkMainG` runs its check at `justify = none` (`checkDeclsIO … J rfl`) and
 its verdict with `who = ""` on this path: neither is a parameter here.
 The pipeline AFTER the parse: `preparePrelude`, then **the check**: the
@@ -304,7 +304,7 @@ partial def readFold (h : IO.FS.Handle)
     | .ok (.ok (st, carry, lineNo, total), s) =>
       readFold h st carry lineNo total (chunks + 1) s
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 **THE SEAM, DRIVEN FROM A HANDLE**: `runPipelineHead`, then `readFold` in
 place of the pure seam's `parseChunksGo`, then `runPipelineTail` — the same
 three steps `runPipeline` runs, with the input never held whole.  The chunk
@@ -407,12 +407,17 @@ def oleanPipeline (sp : List System.FilePath) (roots : Array Name) (constants : 
     | .ok rd =>
       let records := rd.decls.size
       let ds := (← Frontend.prepareD pre rd.decls rd.usedOf).decls
+      -- the values no check reads, read once (upstream task #651)
+      match ← Frontend.Olean.readOtherValues stdFs rd.pins (sp : ConLeche.Frontend.Olean.Roots)
+          rd.values {} ds rd.valueCodes with
+      | .error e => pure (.error e)
+      | .ok () =>
       let ipins ← internAllPins pins maxNatSize
       match ← checkOleans stdFs rd.pins (sp : ConLeche.Frontend.Olean.Roots) rd.values mode ipins ds with
       | .error (e, n) => pure (.error (atDecl e n))
       | .ok _ => pure (.ok records)
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 The driver on the `.olean` path. -/
 def checkMainOlean (sp : List System.FilePath) (roots : Array Name) (constants : Option (Array Name))
     (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) : IO UInt8 := do
@@ -623,7 +628,7 @@ con-leche prints it.  The Rust driver's `render::display_path`. -/
 def displayPath (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/-- con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 The driver, which `main` calls in process: read the chunks, run the seam,
 print the verdict.  Every VERDICT line names the mode — a `--trusted` run,
 the unverified lane, must never be mistaken for a `--verified` one in a
@@ -758,7 +763,7 @@ def fallbackOnly (trusted : List System.FilePath) (sr : ConLeche.Frontend.Olean.
         | _, _ => none
     .ok (why, s')
 
-/-- con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/-- con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
 **`--olean --compare`** (`compare_oleans`): the challenge's closure read through the trusted
 lookup alone with its homes, `--constant` names checked to be its own, prepared and its theorem
 holes read as axioms; the solution's closure read through the solution's lookup, prepared and
@@ -802,13 +807,18 @@ def compareOleanPipeline (trusted path : List System.FilePath) (c s : Name)
             | .error (e, n) => pure (.solution (atDecl e n))
             | .ok IS =>
               let recsC := (← sideRecordsGo [] holed.toList).toArray
+              -- the values no check of the challenge reads, read once (upstream task #651)
+              match ← Frontend.Olean.readOtherValues stdFs rdC.pins cr rdC.values {} recsC
+                  rdC.valueCodes with
+              | .error e => pure (.failed e)
+              | .ok () =>
               match ← checkOleansJ stdFs rdC.pins cr rdC.values mode ipins
                   (some (solutionOf IS recsC.toList)) recsC with
               | .error (e, n) => pure (.challenge (atDecl e n))
               | .ok _ => pure (.accepted rdC.decls.size (← holesOf dsC recsC) rdS.decls.size)
 
 /-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
-con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
 **A compared run's lines and exit code**: the solution's failure prefixed `the solution S: `,
 the accept line and one line per justified record. -/
 def cmpVerdictIO (modeTag solution : String) (t0 : Nat) : Except CheckError CmpVerdict → IO UInt8
@@ -870,7 +880,7 @@ def compareJsonMain (c s : String) (mode : CheckMode) (pins : List NatOpPinSet)
           cmpVerdictIO modeTag s t0
             ((compareJsonTail mode pins maxNatSize pre rC rS).run st |>.map (·.1))
 
-/-- con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/-- con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
 The driver of `--olean --compare`. -/
 def compareOleanMain (trusted path : List System.FilePath) (c s : Name)
     (constants : Option (Array Name)) (mode : CheckMode) (pins : List NatOpPinSet)
@@ -992,14 +1002,14 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
         IO.println l
       return 0
 
-/-- con-leche: ConLeche/Driver/Worker.lean:346-356 tagKind
+/-- con-leche: ConLeche/Driver/Worker.lean:349-359 tagKind
 A stored constant's kind, by its tag, for the messages. -/
 def tagKind : Nat → String
   | 0 => "axiom" | 1 => "definition" | 2 => "theorem" | 3 => "opaque constant"
   | 4 => "quotient constant" | 5 => "inductive type" | 6 => "constructor" | 7 => "recursor"
   | _ => "constant"
 
-/-- con-leche: ConLeche/Driver/Worker.lean:358-369 copyLine
+/-- con-leche: ConLeche/Driver/Worker.lean:361-372 copyLine
 **A copy, for the report**: a hole and the kind of what justifies it, or a constant the
 challenge restates, with the module it is read from. -/
 def copyLine (w : Modular.WorkerRead) (owner : Std.HashMap NIdx Nat) (d : IDeclaration) :
@@ -1020,7 +1030,7 @@ def copyLine (w : Modular.WorkerRead) (owner : Std.HashMap NIdx Nat) (d : IDecla
     pure s!"hole {nt} ({label}) justified by {h}'s {tagKind tag}"
   else pure s!"{Frontend.recKind d} {nt}: {h}'s {tagKind tag}"
 
-/-- con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
 **What a worker's run gives**: its phases' failure (`read`), its jobs' (`jobs`, over the
 records `ds`), or the accept: the own records' count and the copies' lines. -/
 inductive WorkerVerdict where
@@ -1028,7 +1038,7 @@ inductive WorkerVerdict where
   | jobs (e : CheckError)
   | accepted (n : Nat) (copies : Array String) (hoisted : Array String)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
 **The worker at module `m`** from fresh start values (`AState.init EStore.empty`): the reserved
 pins, the names, the pin walk, phases 1-4 (`workerRead`), the index over the context and the own
 records, the inferred flags, the own records' jobs from `start`; with `cmp`, the compare worker
@@ -1045,6 +1055,12 @@ def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option
   | .error (e, _) => pure (.read e)
   | .ok w =>
     let hoisted ← w.hoisted.mapM fun h => do pure (toString (← readName h))
+    -- the home's values no own job reads, read once (upstream task #651)
+    let st ← get
+    match ← Frontend.Olean.readOtherValues stdFs w.pins sp w.values {} w.own
+        (Frontend.Olean.loadedValueCodes st.store w.home #[]) with
+    | .error e => pure (.read e)
+    | .ok () =>
     let ds := Modular.workerDecls w
     match ← buildIndex ds with
     | .error (e, n) => pure (.jobs (atDecl e n))
@@ -1059,7 +1075,7 @@ def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option
         let lines ← cs.mapM (copyLine w owner)
         pure (.accepted w.own.size (if x.isEmpty then #[] else lines) hoisted)
 
-/-- con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+/-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
 A worker's lines and exit code; `alone`: the process's one check, else its lines name it. -/
 def workerMain (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option Name)
     (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) (alone : Bool) :

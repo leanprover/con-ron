@@ -2,7 +2,8 @@
 # `ConRon.Refine2.Frontend.Olean.Header` — a module's imports off the start of a file
 
 **Task #142, Theorem 2.**  `word_up`, `hdr_adv`, `hdr_walk` against upstream's; `imports_read`,
-`imports_in`, `imports_pre` against the twin's.
+`imports_in`, `imports_pre` against the twin's; `imports_at_start` against upstream's
+`importsAtStart` (task #206).
 
 The sums of the walk saturate where upstream's `Nat`s go on.  A file has fewer than `2 ^ 60`
 bytes (`PartFits`), so past that a word and its `Nat` are both beyond every test: `Loose`.
@@ -18,7 +19,7 @@ open frontend.olean.region (rd_u8 rd_u64 sat_add sat_mul8 region_tag region_file
   TAG_STRING TAG_MPZ DATA_START region_obj_array_go)
 open frontend.olean.spec (import_skel import_map name_p)
 open frontend.olean.header (word_up hdr_adv hdr_walk hdr_walk_loop imports_read imports_read_loop
-  imports_raw imports_safe imports_safe_loop imports_in imports_pre)
+  imports_raw imports_safe imports_safe_loop imports_in imports_pre imports_at_start)
 
 attribute [-grind] U32.bv_eq_imp_eq UScalar.val_eq_imp
 
@@ -662,5 +663,63 @@ theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.leng
       rfl
     rw [← er]
     exact imports_in_refines hfits
+
+/-! ## The layout of the start of a file -/
+
+/-- **`imports_at_start` is `importsAtStart`** (upstream task #648): the root's imports field
+points at the array the walk from the file's start finds. -/
+theorem imports_at_start_eq {ex : frontend.olean.region.Part} (hE : PartFits ex) {b : Bool}
+    (h : imports_at_start ex = ok b) :
+    b = ConLeche.Frontend.Olean.importsAtStart (absPart ex) := by
+  rw [imports_at_start] at h
+  peel h as r, hr
+  obtain ⟨er, -⟩ := region_single_eq hE hr
+  simp only [ConLeche.Frontend.Olean.importsAtStart, ← er]
+  peel h as hw, hhw
+  have ew := hdr_walk_eq (by rw [deref_val]; exact hE.size) hhw
+  rw [show DATA_START.val = ConLeche.Frontend.Olean.dataStart from data_start_val] at ew
+  have eb : (absPart ex).bytes = absBytes (alloc.vec.Vec.deref ex.bytes) := rfl
+  rw [eb, ← ew]
+  cases hw with
+  | Short => exact (Result.ok_injective h).symm
+  | Bad => exact (Result.ok_injective h).symm
+  | Found c e =>
+    simp only [absWalk]
+    peel h as i, hi
+    peel h as o, ho
+    rw [← part_module_data_addr_eq hi, ← region_loc_eq (alloc.vec.Vec.deref ex.bytes) ho]
+    cases o with
+    | none => exact (Result.ok_injective h).symm
+    | some g =>
+      simp only [locOf, Option.map_some]
+      peel h as b1, hb1
+      have eb1 := region_is_ctor_eq (alloc.vec.Vec.deref ex.bytes) (r := r) hb1
+      have l0 : (0#u64 : Std.U64).val = 0 := by decide
+      have l5 : (5#u64 : Std.U64).val = 5 := by decide
+      rw [l0, l5] at eb1
+      rw [← eb1]
+      cases b1 with
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte] at h
+        rw [← Result.ok_injective h]
+        rfl
+      | true =>
+        simp only [↓reduceIte] at h
+        peel h as i1, hi1
+        have ei1 := region_fld_eq (alloc.vec.Vec.deref ex.bytes) (r := r) hi1
+        rw [l0] at ei1
+        peel h as o1, ho1
+        rw [← ei1, ← region_loc_eq (alloc.vec.Vec.deref ex.bytes) ho1]
+        cases o1 with
+        | none =>
+          rw [← Result.ok_injective h]
+          rfl
+        | some c2 =>
+          rw [← Result.ok_injective h]
+          simp only [locOf, Option.map_some, Bool.true_and, Option.some_beq_some]
+          by_cases hc : c2 = c
+          · subst hc; simp
+          · have : c2.val ≠ c.val := fun he => hc (UScalar.eq_of_val_eq he)
+            simp [hc, this]
 
 end ConRon.Refine2.Frontend.Olean

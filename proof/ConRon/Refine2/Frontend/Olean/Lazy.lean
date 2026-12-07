@@ -1991,7 +1991,7 @@ theorem frontier_of_rel {m fr : alloc.vec.Vec Std.U8} {d : frontend.olean.fast.D
 /-! ## The load -/
 
 /-- **`load_at`'s accept is `loadAt`'s**: the load of a module's private view, everything but
-its theorems' values. -/
+its theorems' values, `M.olean`'s layout checked (`imports_at_start`, task #206). -/
 theorem load_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.PersTier}
     {st : arena.monad.AState} {lst : AState} {i : Std.U64} {m : arena.handle.NIdx}
     {f : frontend.olean.view.ModFiles} {f' : ConLeche.Frontend.Olean.ModFiles}
@@ -2020,6 +2020,12 @@ theorem load_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.Pers
   | false => cases (Prod.mk.inj (Result.ok_injective h)).1
   | true =>
   dsimp only [↓reduceIte] at h
+  -- the layout of the start of M.olean (task #206)
+  peel h as b1, hb1
+  have eb1 := imports_at_start_eq hf.fitsE hb1
+  cases b1 with
+  | false => cases (Prod.mk.inj (Result.ok_injective h)).1
+  | true =>
   peel h as o1, ho1
   have hsk := module_skel_eq hfit ho1
   cases o1 with
@@ -2128,6 +2134,7 @@ theorem load_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.Pers
   · rw [loadAt]
     simp only [hvr']
     rw [StateT.run_bind, hx1]
+    rw [hf.exported, ← eb1]
     simp only [hsk']
     -- the twin's imports' check, out of its `Option` wrapper
     have hli : (loadImports (absPins pk) (absRegion bs r) t sk' f').run lst3 = .ok (true, lst4) := by

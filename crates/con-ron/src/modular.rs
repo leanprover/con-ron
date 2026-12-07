@@ -453,7 +453,7 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
 // ---------------------------------------------------------------------------
 // `--module` and `--modular`: the worker
 
-/// con-leche: ConLeche/Driver/Worker.lean:346-356 tagKind
+/// con-leche: ConLeche/Driver/Worker.lean:349-359 tagKind
 /// A stored constant's kind, by its tag (`CKindF.tag`), for the messages.
 pub fn tag_kind(t: u64) -> &'static str {
     match t {
@@ -474,7 +474,7 @@ fn text(s: &[u32]) -> String {
     s.iter().filter_map(|c| char::from_u32(*c)).collect()
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:358-369 copyLine
+/// con-leche: ConLeche/Driver/Worker.lean:361-372 copyLine
 /// **A copy, for the report** (`--compare`'s worker): a hole and the kind of what
 /// justifies it, or a constant the challenge restates, with the module it is read
 /// from.

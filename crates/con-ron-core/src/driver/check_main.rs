@@ -73,6 +73,8 @@ pub enum Note {
     Parse(CheckError, u64, Vec<u32>, bool),
     /// the preparation or the pin walk failed
     Frontend(CheckError, bool),
+    /// a theorem's value no check reads failed to read (upstream task #651)
+    OtherValues(CheckError, bool),
     /// the accept line: the file's record count
     Accepted(u64, bool),
     /// the `.olean` read failed, at its line: the roots
@@ -444,7 +446,7 @@ pub fn verdict_of<I: CheckerIo>(
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 /// **The check of one lean4export file**, step for step: the reserved pins,
 /// the heartbeat's first line, the prelude, the streaming parse over the
 /// file's reads, the preparation and its receipt, the pin list, the pin walk,
@@ -527,7 +529,7 @@ pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
     verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 /// The failure of an `.olean` read: its line, and its exit code.
 pub fn oleans_failed<I: CheckerIo>(io: &mut I, e: CheckError, line: u64, roots: &Vec<Name>, verified: bool) -> u8 {
     let c = exit_code(&e);
@@ -546,7 +548,7 @@ pub fn name_vec_dup(ns: &Vec<Name>) -> Vec<Name> {
     out
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+/// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 /// con-leche: ConLeche/Driver/CheckMain.lean:89-100 readInputG
 /// **The check of the closure of root modules** (`--olean`): `check_main` with
 /// the stream's parse replaced by the roots interned and the `.olean` reader
@@ -606,9 +608,19 @@ pub fn check_oleans<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: &
         Ok(p) => p,
     };
     // what the check keeps of the read: the reader's pins and the values' modules
-    let OleanRead { decls: _, values, merged: _, homes: _, pins: pk } = rd;
+    let OleanRead { decls: _, values, merged: _, homes: _, pins: pk, value_codes } = rd;
     if prepared.hoisted.len() > 0 {
         io.hoisted(&pers, &st.store, &prepared.hoisted);
+    }
+    // ConRon.MainTheorem.Stages: hother — the values no check reads, read once
+    // (upstream task #651): a malformed one fails the run
+    match records::read_other_values(&*io, &pk, &pers, &mut st.store, sp, &values, &mut records::value_cache_empty(), &prepared.decls, &value_codes) {
+        Err(e) => {
+            let c = exit_code(&e);
+            io.note(&Note::OtherValues(e, verified));
+            return c;
+        }
+        Ok(()) => (),
     }
     // ConRon.MainTheorem.Stages: hpins
     let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {

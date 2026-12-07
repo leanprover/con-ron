@@ -70,7 +70,7 @@ use crate::frontend::olean::records;
 use crate::frontend::olean::records::ModRef;
 use crate::frontend::olean::sparse;
 use crate::frontend::olean::spec;
-use crate::frontend::olean::spec::{ImportRec, OleanPins};
+use crate::frontend::olean::spec::{ImportRec, OleanPins, RdErr};
 use crate::frontend::olean::view;
 use crate::frontend::olean::view::{ModFiles, OLeanLevel};
 use crate::frontend::text;
@@ -79,21 +79,32 @@ use crate::kernel::core_types::CheckError;
 use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::hashmap2::HashMap2;
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:400-409 homeOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:400-413 homeOf
 /// **A module's home**: its private view loaded (`load_view`, at module index
-/// 0) and its three parts checked against each other (`check_views`).
+/// 0), its three parts checked against each other (`check_views`), and its
+/// exported part, which importers read in parts, parsed whole where the module
+/// is of the module system (upstream task #651; a classic module's exported
+/// part is its private view).
 pub fn home_of(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles) -> Result<(Loaded, Vec<Expo>), CheckError> {
     let l = match lazy::load_view(pk, pers, ar, 0, m, f) {
         Err(e) => return Err(e),
         Ok(l) => l,
     };
-    match module::check_views(pk, pers, ar, m, f, &l) {
-        Err(e) => Err(e),
-        Ok(expo) => Ok((l, expo)),
+    let expo = match module::check_views(pk, pers, ar, m, f, &l) {
+        Err(e) => return Err(e),
+        Ok(expo) => expo,
+    };
+    if view::mod_files_is_module(f) {
+        match view::parse_view(pk, pers, ar, f, &OLeanLevel::Exported) {
+            Ok(_) => (),
+            Err(RdErr::Err(e)) => return Err(e),
+            Err(RdErr::Bad) => return Err(view::view_error(pk, pers, ar, m, f, &OLeanLevel::Exported)),
+        }
     }
+    Ok((l, expo))
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:44-51 ownRecords
+/// con-leche: ConLeche/Driver/Worker.lean:47-54 ownRecords
 /// `l.constants.toList.filter (!·.skipped)`, copied.
 pub fn unskipped(cs: &Vec<CEntry>) -> Vec<CEntry> {
     let mut out: Vec<CEntry> = Vec::new();
@@ -107,7 +118,7 @@ pub fn unskipped(cs: &Vec<CEntry>) -> Vec<CEntry> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:44-51 ownRecords
+/// con-leche: ConLeche/Driver/Worker.lean:47-54 ownRecords
 /// **A module's own records**: its loaded constants, unsafe and partial ones
 /// left out, their inductive groups checked (`blocks_ok`), emitted from every
 /// one of them; a name the emission meets that is not among them is a context
@@ -127,13 +138,13 @@ pub fn own_records(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, l: &Loaded)
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:53-66 pinGround
+/// con-leche: ConLeche/Driver/Worker.lean:56-69 pinGround
 /// `go`: one expression's constants into the walk's visited set and names.
 pub fn ground_go(pers: &PersTier, st: &AState, seen: &mut HashMap2<EIdx, bool>, acc: Vec<NIdx>, e: &EIdx) -> Result<Vec<NIdx>, CheckError> {
     nat_op_ground::used_consts_go(pers, st, seen, acc, CORE_WALK_FUEL, e)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:53-66 pinGround
+/// con-leche: ConLeche/Driver/Worker.lean:56-69 pinGround
 /// `es.foldl go x`.
 pub fn ground_go_all(pers: &PersTier, st: &AState, seen: &mut HashMap2<EIdx, bool>, acc: Vec<NIdx>, es: &Vec<EIdx>) -> Result<Vec<NIdx>, CheckError> {
     let mut out = acc;
@@ -148,7 +159,7 @@ pub fn ground_go_all(pers: &PersTier, st: &AState, seen: &mut HashMap2<EIdx, boo
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:53-66 pinGround
+/// con-leche: ConLeche/Driver/Worker.lean:56-69 pinGround
 /// The certificates' statements: `(divModCertStmts c).foldl (fun x st => go
 /// (st.1.foldl go x) st.2) x`.
 pub fn ground_stmts(pers: &PersTier, st: &mut AState, seen: &mut HashMap2<EIdx, bool>, acc: Vec<NIdx>, c: &NIdx) -> Result<Vec<NIdx>, CheckError> {
@@ -168,7 +179,7 @@ pub fn ground_stmts(pers: &PersTier, st: &mut AState, seen: &mut HashMap2<EIdx, 
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:53-66 pinGround
+/// con-leche: ConLeche/Driver/Worker.lean:56-69 pinGround
 /// One statement: `go (st.1.foldl go x) st.2`.
 pub fn ground_stmt(pers: &PersTier, st: &AState, seen: &mut HashMap2<EIdx, bool>, acc: Vec<NIdx>, s: &(Vec<EIdx>, EIdx)) -> Result<Vec<NIdx>, CheckError> {
     match ground_go_all(pers, st, seen, acc, &s.0) {
@@ -177,7 +188,7 @@ pub fn ground_stmt(pers: &PersTier, st: &AState, seen: &mut HashMap2<EIdx, bool>
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:53-66 pinGround
+/// con-leche: ConLeche/Driver/Worker.lean:56-69 pinGround
 /// One pin variant: its pinned defining expression, its certificates' proofs,
 /// then each type pin's name and type.
 pub fn ground_variant(pers: &PersTier, st: &mut AState, seen: &mut HashMap2<EIdx, bool>, acc: Vec<NIdx>, ps: &INatOpPinSet, c: &NIdx) -> Result<Vec<NIdx>, CheckError> {
@@ -214,7 +225,7 @@ pub fn ground_variant(pers: &PersTier, st: &mut AState, seen: &mut HashMap2<EIdx
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:53-66 pinGround
+/// con-leche: ConLeche/Driver/Worker.lean:56-69 pinGround
 /// **A certified operation's pin ground**: the names its install check asks
 /// resolved beyond `pin_footprint`, over every pin variant of `pins`: the
 /// constants of the certificates' statements, of the variant's pinned defining
@@ -250,7 +261,7 @@ pub fn pin_ground(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, c:
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:68-86 ownRoots
+/// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
 /// `fp`: every name a loaded constant's fast path reads (`pin_footprint`).
 pub fn footprints(st: &mut AState, cs: &Vec<CEntry>) -> Result<HashMap2<NIdx, bool>, CheckError> {
     let mut s: HashMap2<NIdx, bool> = HashMap2::new();
@@ -271,7 +282,7 @@ pub fn footprints(st: &mut AState, cs: &Vec<CEntry>) -> Result<HashMap2<NIdx, bo
     Ok(s)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:68-86 ownRoots
+/// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
 /// `xs.filter (fun x => ix.first.contains x || !fp.contains x)` pushed onto `out`.
 pub fn push_unpinned(out: &mut Vec<NIdx>, ix: &NameIndex, fp: &HashMap2<NIdx, bool>, xs: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -283,7 +294,7 @@ pub fn push_unpinned(out: &mut Vec<NIdx>, ix: &NameIndex, fp: &HashMap2<NIdx, bo
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:68-86 ownRoots
+/// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
 /// `xs.filter ix.first.contains` pushed onto `out`.
 pub fn push_loaded(out: &mut Vec<NIdx>, ix: &NameIndex, xs: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -295,7 +306,7 @@ pub fn push_loaded(out: &mut Vec<NIdx>, ix: &NameIndex, xs: &Vec<NIdx>) {
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:68-86 ownRoots
+/// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
 /// **The reach's roots**: what each own record reads (`record_reads`), what
 /// each own constant's load read, and the pin ground of each own certified
 /// operation that a loaded module holds; an unsafe or partial own constant is
@@ -324,7 +335,7 @@ pub fn own_roots(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, ix:
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:68-86 ownRoots
+/// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
 /// What each own record reads, filtered (`push_unpinned`).
 pub fn records_roots(pers: &PersTier, st: &mut AState, ix: &NameIndex, fp: &HashMap2<NIdx, bool>, ds: &Vec<IDeclaration>) -> Result<Vec<NIdx>, CheckError> {
     let mut out: Vec<NIdx> = Vec::new();
@@ -339,7 +350,7 @@ pub fn records_roots(pers: &PersTier, st: &mut AState, ix: &NameIndex, fp: &Hash
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:68-86 ownRoots
+/// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
 /// The pin ground of each own constant, filtered (`push_loaded`), onto `out`.
 pub fn ground_roots(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, ix: &NameIndex, cs: &Vec<CEntry>, out: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
     let mut out = out;
@@ -356,7 +367,7 @@ pub fn ground_roots(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, 
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:88-95 ownUses
+/// con-leche: ConLeche/Driver/Worker.lean:91-98 ownUses
 /// **What an own theorem's record mentions**, which its reference does not
 /// say: what the load read off the file (for the ground hoist).  `at` indexes
 /// the load's constants by name, the first of each (upstream's `find?`).
@@ -365,7 +376,7 @@ pub struct OwnUses<'a> {
     pub at: HashMap2<NIdx, u64>,
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:88-95 ownUses
+/// con-leche: ConLeche/Driver/Worker.lean:91-98 ownUses
 /// The index of a load's constants by name, the first of each.
 pub fn own_uses_of(cs: &Vec<CEntry>) -> OwnUses<'_> {
     let mut at: HashMap2<NIdx, u64> = HashMap2::new();
@@ -379,7 +390,7 @@ pub fn own_uses_of(cs: &Vec<CEntry>) -> OwnUses<'_> {
     OwnUses { cs, at }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:88-95 ownUses
+/// con-leche: ConLeche/Driver/Worker.lean:91-98 ownUses
 /// A theorem's load-read names: the first constant of its name's `uses`.
 pub fn own_uses_thm(u: &OwnUses<'_>, n: &NIdx) -> Option<Vec<NIdx>> {
     match u.at.get(n) {
@@ -394,9 +405,9 @@ pub fn own_uses_thm(u: &OwnUses<'_>, n: &NIdx) -> Option<Vec<NIdx>> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:88-95 ownUses
+/// con-leche: ConLeche/Driver/Worker.lean:91-98 ownUses
 impl UsedConsts for OwnUses<'_> {
-    /// con-leche: ConLeche/Driver/Worker.lean:88-95 ownUses
+    /// con-leche: ConLeche/Driver/Worker.lean:91-98 ownUses
     fn used_consts(&self, pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<Vec<NIdx>, CheckError> {
         match d {
             IDeclaration::ThmDecl(cv, _) => match own_uses_thm(self, &cv.name) {
@@ -408,7 +419,7 @@ impl UsedConsts for OwnUses<'_> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:97-99 ownNames
+/// con-leche: ConLeche/Driver/Worker.lean:100-102 ownNames
 /// **A module's own names**: every constant of its private view, unsafe and
 /// partial ones included (no context record may hold one).
 pub fn own_names(cs: &Vec<CEntry>) -> HashMap2<NIdx, bool> {
@@ -421,7 +432,7 @@ pub fn own_names(cs: &Vec<CEntry>) -> HashMap2<NIdx, bool> {
     s
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:101-104 namesNodupGo
+/// con-leche: ConLeche/Driver/Worker.lean:104-107 namesNodupGo
 /// **No name twice**, one hash set along the list from `i` on.
 pub fn names_nodup_go(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>, i: usize) -> bool {
     let mut k = i;
@@ -435,7 +446,7 @@ pub fn names_nodup_go(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>, i: usize) ->
     true
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:301-344 workerRead
+/// con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
 /// `namesNodupGo {} (r.ctx.toList.flatMap Modular.declNames)`.
 pub fn ctx_names_nodup(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>) -> Result<bool, CheckError> {
     let mut s: HashMap2<NIdx, bool> = HashMap2::new();
@@ -454,7 +465,7 @@ pub fn ctx_names_nodup(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>
     Ok(true)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:125-126 loadedRec
+/// con-leche: ConLeche/Driver/Worker.lean:128-129 loadedRec
 /// **A record some name of which a loaded module stores.**
 pub fn loaded_rec(pers: &PersTier, st: &mut AState, ix: &NameIndex, d: &IDeclaration) -> Result<bool, CheckError> {
     match reach::decl_names(pers, st, d) {
@@ -463,7 +474,7 @@ pub fn loaded_rec(pers: &PersTier, st: &mut AState, ix: &NameIndex, d: &IDeclara
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:125-126 loadedRec
+/// con-leche: ConLeche/Driver/Worker.lean:128-129 loadedRec
 /// `ns.any ix.first.contains`.
 pub fn any_loaded(ix: &NameIndex, ns: &Vec<NIdx>) -> bool {
     let mut i = 0usize;
@@ -476,7 +487,7 @@ pub fn any_loaded(ix: &NameIndex, ns: &Vec<NIdx>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:128-136 ownRecs
+/// con-leche: ConLeche/Driver/Worker.lean:131-139 ownRecs
 /// The emitted records some name of which is loaded (`want`), or none is.
 pub fn recs_loaded(pers: &PersTier, st: &mut AState, ix: &NameIndex, ds: &Vec<IDeclaration>, want: bool) -> Result<Vec<IDeclaration>, CheckError> {
     let mut out: Vec<IDeclaration> = Vec::new();
@@ -495,7 +506,7 @@ pub fn recs_loaded(pers: &PersTier, st: &mut AState, ix: &NameIndex, ds: &Vec<ID
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:128-131 ownRecs
+/// con-leche: ConLeche/Driver/Worker.lean:131-134 ownRecs
 /// **The own records** of a worker that adds the imports `x`, before the
 /// hoist: every emitted record; at a compared challenge (`x` not empty), those
 /// no name of which is loaded.
@@ -507,7 +518,7 @@ pub fn own_recs(pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, ix: &NameI
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:133-136 copyRecs
+/// con-leche: ConLeche/Driver/Worker.lean:136-139 copyRecs
 /// **The copies**: none, but at a compared challenge, the emitted records some
 /// name of which is loaded.
 pub fn copy_recs(pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, ix: &NameIndex, ds: &Vec<IDeclaration>) -> Result<Vec<IDeclaration>, CheckError> {
@@ -518,7 +529,7 @@ pub fn copy_recs(pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, ix: &Name
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:138-142 ownNamesOf
+/// con-leche: ConLeche/Driver/Worker.lean:141-145 ownNamesOf
 /// **The own names** of a worker that adds the imports `x`: every constant of
 /// the private view; at a compared challenge, those no loaded module stores.
 pub fn own_names_of(x: &Vec<ImportRec>, ix: &NameIndex, cs: &Vec<CEntry>) -> HashMap2<NIdx, bool> {
@@ -537,7 +548,7 @@ pub fn own_names_of(x: &Vec<ImportRec>, ix: &NameIndex, cs: &Vec<CEntry>) -> Has
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:144-154 rootsAt
+/// con-leche: ConLeche/Driver/Worker.lean:147-157 rootsAt
 /// `l.constants.filter (!ix.first.contains ·.name)`, copied.
 pub fn unloaded_constants(ix: &NameIndex, cs: &Vec<CEntry>) -> Vec<CEntry> {
     let mut out: Vec<CEntry> = Vec::new();
@@ -551,7 +562,7 @@ pub fn unloaded_constants(ix: &NameIndex, cs: &Vec<CEntry>) -> Vec<CEntry> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:144-154 rootsAt
+/// con-leche: ConLeche/Driver/Worker.lean:147-157 rootsAt
 /// **The reach's roots** of a worker that adds the imports `x`: what the own
 /// records read (`own_roots`); at a compared challenge, what the own records
 /// and the own constants read, and the copies' names.
@@ -589,7 +600,7 @@ pub fn roots_at(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, x: &
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:156-163 copyStmt?
+/// con-leche: ConLeche/Driver/Worker.lean:159-166 copyStmt?
 /// **The statement a copy may be read by**: a hole's (an axiom; a definition
 /// whose value uses `sorryAx`), a theorem's or an opaque constant's; none for
 /// any other record.
@@ -607,7 +618,7 @@ pub fn copy_stmt(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<O
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:156-163 copyStmt?
+/// con-leche: ConLeche/Driver/Worker.lean:159-166 copyStmt?
 /// `Expr.mentionsAnyConstC [sorryAxName] v`.
 pub fn uses_sorry(pers: &PersTier, st: &mut AState, v: &EIdx) -> Result<bool, CheckError> {
     match pins::pin_sorry_ax(st) {
@@ -620,7 +631,7 @@ pub fn uses_sorry(pers: &PersTier, st: &mut AState, v: &EIdx) -> Result<bool, Ch
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:165-170 sameDefUpToLevels
+/// con-leche: ConLeche/Driver/Worker.lean:168-173 sameDefUpToLevels
 /// **A definition of the challenge, the loaded one** up to the names of its
 /// level parameters (the loaded one renamed).
 pub fn same_def_up_to_levels(pers: &PersTier, st: &mut AState, c: &IConstantInfo, c2: &IConstantInfo) -> Result<bool, CheckError> {
@@ -638,7 +649,7 @@ pub fn same_def_up_to_levels(pers: &PersTier, st: &mut AState, c: &IConstantInfo
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:172-175 copyRecEq
+/// con-leche: ConLeche/Driver/Worker.lean:175-178 copyRecEq
 /// `listBeqBy ConstantInfo.beqP b b'`.
 pub fn infos_beq(b: &Vec<IConstantInfo>, b2: &Vec<IConstantInfo>) -> bool {
     if b.len() != b2.len() {
@@ -654,7 +665,7 @@ pub fn infos_beq(b: &Vec<IConstantInfo>, b2: &Vec<IConstantInfo>) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:172-175 copyRecEq
+/// con-leche: ConLeche/Driver/Worker.lean:175-178 copyRecEq
 /// **Two blocks, the same record.**
 pub fn copy_rec_eq(d: &IDeclaration, e: &IDeclaration) -> bool {
     match (d, e) {
@@ -663,7 +674,7 @@ pub fn copy_rec_eq(d: &IDeclaration, e: &IDeclaration) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:177-189 blockReadB
+/// con-leche: ConLeche/Driver/Worker.lean:180-192 blockReadB
 /// `xs.map (·.1.name)` of a list of constructors.
 pub fn ctor_names(xs: &Vec<(IConstantVal, u64)>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(xs.len());
@@ -675,7 +686,7 @@ pub fn ctor_names(xs: &Vec<(IConstantVal, u64)>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:177-189 blockReadB
+/// con-leche: ConLeche/Driver/Worker.lean:180-192 blockReadB
 /// `cs.map (·.1.name)` of a split's constructors.
 pub fn split_ctor_names(cs: &Vec<(IConstantVal, u64, u64)>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(cs.len());
@@ -687,7 +698,7 @@ pub fn split_ctor_names(cs: &Vec<(IConstantVal, u64, u64)>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:177-189 blockReadB
+/// con-leche: ConLeche/Driver/Worker.lean:180-192 blockReadB
 /// **A block the kernel's reader reads** (`read_block`), its constructors'
 /// names distinct and in the block's order; true for any other record.
 pub fn block_read_b(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<bool, CheckError> {
@@ -711,7 +722,7 @@ pub fn block_read_b(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Resul
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:191-195 ctxConst
+/// con-leche: ConLeche/Driver/Worker.lean:194-198 ctxConst
 /// **The context's constants, one layer** (upstream's `ctxConst` over
 /// `ownerMap`, whose names are distinct): every constant of every context
 /// record pushed, in order, over the empty base.
@@ -728,7 +739,7 @@ pub fn ctx_layer(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>) -> R
     Ok(fe)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:191-195 ctxConst
+/// con-leche: ConLeche/Driver/Worker.lean:194-198 ctxConst
 /// Every constant of `cs` pushed onto `fe`.
 pub fn push_all(pers: &PersTier, fe: IFEnv, cs: &Vec<IConstantInfo>) -> IFEnv {
     let mut fe = fe;
@@ -740,7 +751,7 @@ pub fn push_all(pers: &PersTier, fe: IFEnv, cs: &Vec<IConstantInfo>) -> IFEnv {
     fe
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:197-207 copyReadsB
+/// con-leche: ConLeche/Driver/Worker.lean:200-210 copyReadsB
 /// **A copied block's recursors read their ι equations off their own types**
 /// (`iota_read::recs_read`, upstream's `Cached.blockReadsOkC`), against the
 /// context's constants (`fe`, `ctx_layer`); true for any other record.
@@ -758,7 +769,7 @@ pub fn copy_reads_b(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &IDeclarati
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:209-241 copyCheck
+/// con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
 /// `(declConstants e).find? (·.toConstantVal.name == n)`.
 pub fn find_constant(pers: &PersTier, st: &mut AState, e: &IDeclaration, n: &NIdx) -> Result<Option<IConstantInfo>, CheckError> {
     match install::decl_constants(pers, st, e) {
@@ -767,7 +778,7 @@ pub fn find_constant(pers: &PersTier, st: &mut AState, e: &IDeclaration, n: &NId
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:209-241 copyCheck
+/// con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
 /// `cs.find? (·.toConstantVal.name == n)`, copied.
 pub fn find_named(cs: &Vec<IConstantInfo>, n: &NIdx) -> Option<IConstantInfo> {
     let mut i = 0usize;
@@ -780,7 +791,7 @@ pub fn find_named(cs: &Vec<IConstantInfo>, n: &NIdx) -> Option<IConstantInfo> {
     None
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:209-241 copyCheck
+/// con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
 /// `{n}: the constant of {h} is not of the statement of {m}'s {recKind d}`, and
 /// its two siblings: `{n}: {what} {h} {tail}`.
 pub fn copy_msg(pers: &PersTier, ar: &EStore, n: &NIdx, what: Vec<u32>, h: &NIdx, tail: &Vec<u32>) -> Vec<u32> {
@@ -788,7 +799,7 @@ pub fn copy_msg(pers: &PersTier, ar: &EStore, n: &NIdx, what: Vec<u32>, h: &NIdx
     text::cat(t, tail)
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:209-241 copyCheck
+/// con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
 /// The comparison of a copy with the context's record `e` (at home `h`) that
 /// holds its name `n`, and that record's constant `ci` of it, past the name
 /// tests.
@@ -850,7 +861,7 @@ pub fn copy_against(pers: &PersTier, st: &mut AState, fe: &IFEnv, m: &NIdx, src:
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:209-241 copyCheck
+/// con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
 /// A copied block: the context's record, read by the kernel's reader, its
 /// recursors reading their ι equations (`copy_rec_eq`, `block_read_b`,
 /// `copy_reads_b`, in order, each only where the last held).
@@ -865,7 +876,7 @@ pub fn copy_ind_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &IDeclaratio
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:209-241 copyCheck
+/// con-leche: ConLeche/Driver/Worker.lean:212-244 copyCheck
 /// **A copy against the loaded constants of its names** (`r`, the context;
 /// `owner`, the record of each of its names; `fe`, its constants, `ctx_layer`).
 #[allow(clippy::too_many_arguments)]
@@ -913,7 +924,7 @@ pub fn copy_check(pk: &OleanPins, pers: &PersTier, st: &mut AState, m: &NIdx, ld
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:243-249 isHoleRec
+/// con-leche: ConLeche/Driver/Worker.lean:246-252 isHoleRec
 /// **A hole** (an axiom other than a built-in one; a definition, opaque
 /// constant or theorem whose value uses `sorryAx`; `uses`, what a theorem's
 /// value read off the file).
@@ -936,7 +947,7 @@ pub fn is_hole_rec<U: UsedConsts>(uses: &U, pers: &PersTier, st: &mut AState, d:
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:251-258 ownHoleOk
+/// con-leche: ConLeche/Driver/Worker.lean:254-261 ownHoleOk
 /// **A hole of the challenge's own records**: the solution does not fill it.
 pub fn own_hole_ok<U: UsedConsts>(pk: &OleanPins, uses: &U, pers: &PersTier, st: &mut AState, m: &NIdx, d: &IDeclaration) -> Result<(), CheckError> {
     match is_hole_rec(uses, pers, st, d) {
@@ -953,7 +964,7 @@ pub fn own_hole_ok<U: UsedConsts>(pk: &OleanPins, uses: &U, pers: &PersTier, st:
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:260-264 copiesOk
+/// con-leche: ConLeche/Driver/Worker.lean:263-267 copiesOk
 /// Some record of `ds` an inductive block.
 pub fn any_ind(ds: &Vec<IDeclaration>) -> bool {
     let mut i = 0usize;
@@ -967,7 +978,7 @@ pub fn any_ind(ds: &Vec<IDeclaration>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:260-264 copiesOk
+/// con-leche: ConLeche/Driver/Worker.lean:263-267 copiesOk
 /// **Every copy against the loaded constants of its names** (`copy_check`).
 /// The context's layer is built only where a copy is an inductive block.
 #[allow(clippy::too_many_arguments)]
@@ -999,7 +1010,7 @@ pub fn copies_ok(pk: &OleanPins, pers: &PersTier, st: &mut AState, m: &NIdx, x: 
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:266-270 ownHolesOk
+/// con-leche: ConLeche/Driver/Worker.lean:269-273 ownHolesOk
 /// **No hole among the own records** of a compared challenge (`own_hole_ok`);
 /// nothing to ask of any other worker's.
 #[allow(clippy::too_many_arguments)]
@@ -1022,7 +1033,7 @@ pub fn own_holes_ok<U: UsedConsts>(pk: &OleanPins, uses: &U, pers: &PersTier, st
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:272-290 WorkerRead
+/// con-leche: ConLeche/Driver/Worker.lean:275-293 WorkerRead
 /// **What a worker has read and checked before its jobs.**
 pub struct WorkerRead {
     /// the module's private view, loaded (its frontier moved to `values`)
@@ -1048,7 +1059,7 @@ pub struct WorkerRead {
     pub start: usize,
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:301-344 workerRead
+/// con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
 /// The home's frontier, moved into the jobs' one value module.
 pub fn home_values(m: &NIdx, l: &mut Loaded) -> Vec<ModRef> {
     let fr = core::mem::replace(&mut l.frontier, sparse::frontier_empty());
@@ -1057,7 +1068,7 @@ pub fn home_values(m: &NIdx, l: &mut Loaded) -> Vec<ModRef> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:301-344 workerRead
+/// con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
 /// **Phases 1–4 of the worker at module `m`** (module note); `x` the imports a
 /// run adds to its header (a compared challenge's solution: its own records are
 /// those no loaded module stores, `own_recs`, and its copies are checked
@@ -1100,7 +1111,7 @@ pub fn worker_read<F: CheckerFs>(fs: &F, pers: &PersTier, st: &mut AState, sp: &
     Ok(WorkerRead { home: l, expo, reads: wr, emitted: ds, own, reach: r, hoisted, pins: pk, values, start })
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:301-344 workerRead
+/// con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
 /// Phase 4 and the hoist, over the load's constants `cs` and the emitted
 /// records `ds`: the own holes, the reach, its names distinct, the copies, and
 /// the own records hoisted.
@@ -1138,7 +1149,7 @@ pub fn worker_reach<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &
     }
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:301-344 workerRead
+/// con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
 /// The emitted records, copied (`ownRecs` filters them; `emitted` keeps them).
 pub fn decls_dup(ds: &Vec<IDeclaration>) -> Vec<IDeclaration> {
     let mut out: Vec<IDeclaration> = Vec::with_capacity(ds.len());
@@ -1150,7 +1161,7 @@ pub fn decls_dup(ds: &Vec<IDeclaration>) -> Vec<IDeclaration> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
+/// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
 /// **The jobs' records**: the context's, then the own records
 /// (`w.reach.ctx ++ w.own`), copied.  The jobs are those from `w.start` on.
 pub fn worker_decls(w: &WorkerRead) -> Vec<IDeclaration> {

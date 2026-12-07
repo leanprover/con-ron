@@ -304,11 +304,11 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 /// `checkDeclsIO` is at `justify = none` on this path (`hds` is `rfl`): no
 /// solution is checked against.
 pub trait PhaseObserver {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     /// The index build is about to start (`tIndex`).
     fn index_starts(&mut self) {}
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     /// The parse is done, the index built: `con-ron: parse done: …`.
     fn parse_done(&mut self, _pers: &PersTier, _ar: &EStore, _fold_records: usize) {}
 
@@ -402,7 +402,7 @@ pub struct Heartbeat {
 /// con-leche: ConLeche/Driver/Run.lean:26-30 beat
 /// The heartbeat's own lines.
 impl Heartbeat {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     /// A heartbeat at `pace`, starting now.
     pub fn new(pace: Pace, t0: Instant) -> Heartbeat {
         Heartbeat {
@@ -459,13 +459,13 @@ impl Heartbeat {
 /// con-leche: ConLeche/Driver/Run.lean:48-52 checkStarts
 /// The heartbeat as an observer of the run.
 impl PhaseObserver for Heartbeat {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     /// `tIndex`.
     fn index_starts(&mut self) {
         self.t_index = self.now();
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-387 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
     /// `con-ron: parse done: …`: the parse and the index are done.  Records
     /// `t_parse`, so the summary can price the parse whatever happens next.
     fn parse_done(&mut self, pers: &PersTier, ar: &EStore, fold_records: usize) {

@@ -279,7 +279,8 @@ open ConRon.Arena.Frontend.Olean (OleanPins ModRef) in
 con-leche: ConLeche/Model/Solution/Fold.lean:98 sideFold — **THEOREM 1 at an `--olean`
 challenge's check phase**: from `Arena.PooledOleanAcceptsJ` at the solution `J` on a snapshot
 `F`, the FILLED records are a mixed run from the empty environment to the one they denote,
-against con-leche's solution (`J`'s index and mates, as `Arena.pooledAcceptsJ_bridge`). -/
+against con-leche's solution (`J`'s index and mates, as `Arena.pooledAcceptsJ_bridge`); and every
+theorem's reference the records hold stands for a value on the snapshot (`ValueFact`). -/
 theorem Arena.pooledOleanAcceptsJ_bridge
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
     {ds : Array IDeclaration} {dsP : List Declaration} {s₀ s s' : AState} {I : IStreamIndex}
@@ -302,7 +303,8 @@ theorem Arena.pooledOleanAcceptsJ_bridge
       (some J) ds s I s') :
     Compare.MixedRun pinsP ⟨mkFEnv (ConLeche.streamEnv dsS), matesU⟩
       (fillStream sp F valuesP dsP) Env.empty
-      (ConLeche.streamEnv (fillStream sp F valuesP dsP)) := by
+      (ConLeche.streamEnv (fillStream sp F valuesP dsP)) ∧
+      ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
@@ -320,7 +322,7 @@ theorem Arena.pooledOleanAcceptsJ_bridge
   have hpins' := PinsDenote.mono hx pins pinsP hpins
   have hIS' := hIS.pmono hpIS hx'
   have hmates' := hmates.mono hx
-  have hfin := pooled_foldP
+  have hfin := pooled_foldP_reach
     (Inv := fun w : AState × ValueCache =>
       WorkerOK s' w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
     (Run := OleanRunJ (Frontend.Olean.modelFs F) pk sp values pins (some J) I ds)
@@ -338,8 +340,19 @@ theorem Arena.pooledOleanAcceptsJ_bridge
       obtain ⟨s'', h⟩ := hacc w hw
       exact ⟨(s'.worker, {}), ⟨WorkerOK.start hst'.state, Frontend.Olean.CacheOK.empty sp F valuesP⟩,
         checkOleanJobListJ_chain w {} _ _ h⟩)
-  obtain ⟨hrunF, -⟩ := hfin
+  obtain ⟨⟨hrunF, -⟩, hreach⟩ := hfin
   rw [List.take_of_length_le (Nat.le_refl _)] at hrunF
-  exact hrunF
+  refine ⟨hrunF, fun t => ?_⟩
+  -- every job read its theorem's value
+  rcases Nat.lt_or_ge t ds.size with ht | ht
+  · obtain ⟨wk, wk', hwk, hk, hjob⟩ := hreach t (by omega)
+    refine jobValue_of_ok hpd hden' hwf₀ hoff₀ (hx₀.trans hx') hv₀ hnu₀ hsp hwk hk ?_
+    rcases oleanJobJ_ok hk hjob with ⟨-, -, hnot⟩ | ⟨cv, v, code, e, sr, hd, hcode, hread, -⟩
+    · exact .inl hnot
+    · exact .inr ⟨cv, v, code, e, sr, _, hd, hcode, hread⟩
+  · intro cv code hd
+    have hl : dsP.length = ds.size := by simpa using hlen
+    have : dsP.length ≤ t := by omega
+    simp [List.getElem?_toArray, List.getElem?_eq_none this] at hd
 
 end ConRon.Bridge

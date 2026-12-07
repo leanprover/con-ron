@@ -17,6 +17,7 @@ module
 
 public import ConRon.Bridge.Frontend.Olean.Files
 public import ConLeche.Verify.Frontend.Olean.Lazy
+public import ConLeche.Verify.Driver.Loads
 import Std.Data.HashSet.Lemmas
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs
@@ -895,7 +896,8 @@ theorem loadImports_runOf {pk : OleanPins} {r : Region} {st : DS} {sk : ModSkel}
 /-- con-leche: ConLeche/Verify/Driver/Loads.lean:938 LoadOf — **the twin's load of a module's
 private view is the specification's, up to its theorems' values**, with what upstream's `LoadOf`
 asks beside `loadAt_spec`: the name table checked, the constants the skeletons' lazy entries
-position by position, the skeleton's imports those at the start of `M.olean`. -/
+position by position, the skeleton's imports those at the start of `M.olean`, and `M.olean` laid
+out as the import read expects (`importsAtStart`, upstream's `loadAt_importsAtStart`). -/
 theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
     {f : ConLeche.Frontend.Olean.ModFiles} {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}
     (hctx : Ctx pk s) (hp : PinsRel s.store pk) (hm : denoteN s.store.ns m = some mn)
@@ -908,7 +910,8 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
           ListRel (fun sk' e => lazyEntry (nameP r) (exprP r) r i sk' = some e.toCEntryF)
             skels lC.constants.toList ∧
           ∃ imports, sk.imports.mapM (ImportF.mapM (nameP r)) = some imports ∧
-            ConLeche.Frontend.Olean.importsPre f.exported.bytes = some imports.toArray := by
+            ConLeche.Frontend.Olean.importsPre f.exported.bytes = some imports.toArray ∧
+            ConLeche.Frontend.Olean.importsAtStart f.exported = true := by
   generalize hF : ConRon.Arena.Frontend.Olean.loadAt pk i m f = fn at h
   unfold ConRon.Arena.Frontend.Olean.loadAt at hF
   split at hF
@@ -925,6 +928,12 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
   | true =>
   obtain ⟨hst1, hcno⟩ := constNamesOk_run hctx h1
   simp only [↓reduceIte] at h
+  cases hat : ConLeche.Frontend.Olean.importsAtStart f.exported with
+  | false =>
+    simp only [hat, Bool.false_eq_true, ↓reduceIte] at h
+    cases (AM.pure_ok h).1
+  | true =>
+  simp only [hat, ↓reduceIte] at h
   cases hsk : moduleSkel r a with
   | none =>
     simp only [hsk] at h
@@ -984,18 +993,60 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
       (hst4.ext.trans hst5.ext)⟩, { name := mn, constants := csC.toArray, frontier := {} },
     ⟨denoteN_ext hm (hst.trans hst5).ext, by simpa using hcs⟩, rfl,
     ⟨r, a, sk, skels, hvr, hsk, hskels, by simpa using hlazy⟩, rfl,
-    r, a, sk, skels, hvr, hcno, hsk, hskels, by simpa using hal, imports, himps, hpre⟩
+    r, a, sk, skels, hvr, hcno, hsk, hskels, by simpa using hal, imports, himps, hpre, rfl⟩
 
-/-- con-leche: ConLeche/Verify/Frontend/Olean/Lazy.lean:191 loadAt_spec — **the twin's load of a
-module's private view is the specification's, up to its theorems' values.** -/
-theorem loadAt_run {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
+/-- A lazy load related position by position is a lazy load. -/
+theorem lazyOf_of_rel {r : Region} {i : Nat} :
+    ∀ {ss : List (CEntryF UInt64 UInt64)} {es : List ConLeche.Frontend.Olean.CEntry},
+      ListRel (fun sk e => ConLeche.Frontend.Olean.lazyEntry (nameP r) (exprP r) r i sk =
+        some e.toCEntryF) ss es → ConLeche.Frontend.Olean.LazyOf r i ss es
+  | [], [], .nil => ⟨by simp, by simp⟩
+  | _ :: _, _ :: _, .cons hh ht =>
+    let ih := lazyOf_of_rel ht
+    ⟨fun s0 hs0 => by
+      rcases List.mem_cons.mp hs0 with rfl | hs0
+      · exact ⟨_, List.mem_cons_self, hh⟩
+      · obtain ⟨x, hx, h⟩ := ih.of_skel s0 hs0
+        exact ⟨x, List.mem_cons_of_mem _ hx, h⟩,
+     fun e0 he0 => by
+      rcases List.mem_cons.mp he0 with rfl | he0
+      · exact ⟨_, List.mem_cons_self, hh⟩
+      · obtain ⟨x, hx, h⟩ := ih.to_skel e0 he0
+        exact ⟨x, List.mem_cons_of_mem _ hx, h⟩⟩
+
+/-- A relation position by position, at each position. -/
+theorem listRel_getElem {α β : Type} {R : α → β → Prop} :
+    ∀ {l : List α} {l' : List β}, ListRel R l l' →
+      ∃ hl : l'.length = l.length, ∀ (j : Nat) (hj : j < l.length), R l[j] (l'[j]'(hl ▸ hj))
+  | [], [], .nil => ⟨rfl, fun _ hj => absurd hj (Nat.not_lt_zero _)⟩
+  | _ :: _, _ :: _, .cons hh ht => by
+    obtain ⟨hl, hk⟩ := listRel_getElem ht
+    refine ⟨by simp [hl], fun j hj => ?_⟩
+    cases j with
+    | zero => exact hh
+    | succ j => exact hk j (by simpa using hj)
+
+/-- con-leche: ConLeche/Verify/Driver/Loads.lean:948 loadAt_loadOf — **the twin's load of a
+module's private view is a load by the specification** (`LoadOf`: `loadAt_spec`, the constants
+aligned with the skeletons, the imports at the start of `M.olean`), and `M.olean` is laid out as
+the import read expects (upstream's `loadAt_importsAtStart`). -/
+theorem loadAt_runLoad {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
     {f : ConLeche.Frontend.Olean.ModFiles} {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}
     (hctx : Ctx pk s) (hp : PinsRel s.store pk) (hm : denoteN s.store.ns m = some mn)
     (h : ConRon.Arena.Frontend.Olean.loadAt pk i m f s = .ok (some l, s')) :
     ParseStep s s' ∧ FrontGoodAt s'.store f l.frontier ∧
-      ∃ lC, LoadedRel s'.store l lC ∧ lC.name = mn ∧ LoadSpec f i lC :=
-  let ⟨hst, hfg, lC, hrel, hn, hspec, _⟩ := loadAt_runOf hctx hp hm h
-  ⟨hst, hfg, lC, hrel, hn, hspec⟩
+      ∃ lC, LoadedRel s'.store l lC ∧ lC.name = mn ∧ LoadSpec f i lC ∧
+        ConLeche.Driver.LoadOf i mn f lC ∧
+        ConLeche.Frontend.Olean.importsAtStart f.exported = true := by
+  obtain ⟨hst, hfg, lC, hrel, hn, hspec, hfr, r, a, sk, skels, hvr, hcno, hsk, hskels, hal, imports,
+    himps, hpre, hat⟩ := loadAt_runOf hctx hp hm h
+  obtain ⟨hl, hk⟩ := listRel_getElem hal
+  refine ⟨hst, hfg, lC, hrel, hn, hspec, ⟨⟨r, a, sk, skels, hvr, hcno, hsk, hskels, hn, ?_,
+    lazyOf_of_rel hal⟩, ⟨r, a, sk, skels, hvr, hsk, hskels, by simpa using hl, fun j hj => ?_⟩,
+    r, a, sk, imports, hvr, hsk, himps, hpre⟩, hat⟩
+  · rw [hfr]; exact ConLeche.Frontend.Olean.Frontier.good_empty r
+  · have := hk j hj
+    simpa using this
 
 /-- con-leche: ConLeche/Frontend/Olean/Closure.lean:62-74 loadModule -/
 theorem loadModule_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.Roots} {total : Nat} {m : NIdx}
@@ -1004,7 +1055,8 @@ theorem loadModule_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.R
     (h : ConRon.Arena.Frontend.Olean.loadModule (modelFs F) pk sp total m idx s = .ok (l, s')) :
     ParseStep s s' ∧ ∃ lC f, LoadedRel s'.store l lC ∧ lC.name = mn ∧
       ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp mn .private : ModelIO _) F (.ok f) ∧
-      LoadSpec f idx lC ∧ FrontGoodAt s'.store f l.frontier := by
+      LoadSpec f idx lC ∧ FrontGoodAt s'.store f l.frontier ∧ ConLeche.Driver.LoadOf idx mn f lC ∧
+      ConLeche.Frontend.Olean.importsAtStart f.exported = true := by
   unfold ConRon.Arena.Frontend.Olean.loadModule at h
   obtain ⟨mn', s₁, h1, h2⟩ := AM.bind_ok h
   obtain ⟨hs1, hd1⟩ := readName_run h1
@@ -1033,8 +1085,8 @@ theorem loadModule_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.R
   obtain ⟨hv, hs⟩ := AM.pure_ok h8
   cases hv
   rw [← hs] at h7
-  obtain ⟨hst, hfg, lC, hrel, hn, hspec⟩ := loadAt_run hctx hp hm h7
-  exact ⟨hst, lC, f, hrel, hn, readFiles_sim (roots_ok_of_bare hsp) rfl hrf, hspec, hfg⟩
+  obtain ⟨hst, hfg, lC, hrel, hn, hspec, hof, hat⟩ := loadAt_runLoad hctx hp hm h7
+  exact ⟨hst, lC, f, hrel, hn, readFiles_sim (roots_ok_of_bare hsp) rfl hrf, hspec, hfg, hof, hat⟩
 
 /-! ## The closure -/
 
@@ -1084,16 +1136,19 @@ theorem loadAll_go {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.Roots
       l.mapM (fun (p : NIdx × Nat) =>
         ConRon.Arena.Frontend.Olean.loadModule (modelFs F) pk sp total p.1 p.2) s = .ok (ys, s') →
       ParseStep s s' ∧ ∃ lsC, ListRel (LoadedRel s'.store) ys lsC ∧
-        ListRel (ModFront sp F s'.store) ys lsC ∧ lsC.map (·.name) = ns.map (·.1) ∧ ∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ ns ∧
+        ListRel (ModFront sp F s'.store) ys lsC ∧ lsC.map (·.name) = ns.map (·.1) ∧ (∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ ns ∧
           ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp lC.name .private : ModelIO _) F (.ok f) ∧
-          LoadSpec f i lC
+          LoadSpec f i lC) ∧
+        ∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ ns ∧
+          ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp lC.name .private : ModelIO _) F (.ok f) ∧
+          ConLeche.Driver.LoadOf i lC.name f lC ∧ ConLeche.Frontend.Olean.importsAtStart f.exported = true
   | [], ns, ys, s, s', hctx, _, hl, h => by
     cases hl
     simp only [List.mapM_nil] at h
     obtain ⟨hv, hs⟩ := AM.pure_ok h
     cases hv
     subst hs
-    exact ⟨ParseStep.refl hctx.ok, [], .nil, .nil, rfl, by simp⟩
+    exact ⟨ParseStep.refl hctx.ok, [], .nil, .nil, rfl, by simp, by simp⟩
   | p :: l, ns, ys, s, s', hctx, hp, hl, h => by
     cases hl with
     | @cons _ q _ ns' hm hrest =>
@@ -1104,11 +1159,12 @@ theorem loadAll_go {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.Roots
       obtain ⟨hv, hs⟩ := AM.pure_ok h
       cases hv
       subst hs
-      obtain ⟨hst1, lC, f, hd, hn, hf, hspec, hfg⟩ := loadModule_run hsp hctx hp hm h1
-      obtain ⟨hst2, lsC, hR, hF, hmap, hall⟩ := loadAll_go hsp l (hctx.step hst1) (hp.ext hst1.ext)
+      obtain ⟨hst1, lC, f, hd, hn, hf, hspec, hfg, hof, hat⟩ := loadModule_run hsp hctx hp hm h1
+      obtain ⟨hst2, lsC, hR, hF, hmap, hall, hallOf⟩ := loadAll_go hsp l (hctx.step hst1)
+        (hp.ext hst1.ext)
         (ListRel.mono' (fun a b hab => ⟨denoteN_ext hab.1 hst1.ext, hab.2⟩) hrest) h2
       refine ⟨hst1.trans hst2, lC :: lsC, .cons (hd.ext hst2.ext) hR,
-        .cons ⟨f, by rw [hn]; exact hf, hfg.ext hst2.ext⟩ hF, ?_, ?_⟩
+        .cons ⟨f, by rw [hn]; exact hf, hfg.ext hst2.ext⟩ hF, ?_, ?_, ?_⟩
       · simp [hn, hmap]
       · intro x hx
         simp only [List.mem_cons] at hx
@@ -1117,6 +1173,14 @@ theorem loadAll_go {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.Roots
           rw [hn]
           exact List.mem_cons_self
         · obtain ⟨i, f', h1, h2, h3⟩ := hall x hx
+          exact ⟨i, f', List.mem_cons_of_mem _ h1, h2, h3⟩
+      · intro x hx
+        simp only [List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · refine ⟨q.2, f, ?_, by rw [hn]; exact hf, by rw [← hi, hn]; exact hof, hat⟩
+          rw [hn]
+          exact List.mem_cons_self
+        · obtain ⟨i, f', h1, h2, h3⟩ := hallOf x hx
           exact ⟨i, f', List.mem_cons_of_mem _ h1, h2, h3⟩
 
 /-- con-leche: ConLeche/Frontend/Olean/Closure.lean:76-88 loadClosure — **the closure,
@@ -1132,9 +1196,13 @@ theorem loadClosure_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.
       ModelIO.Gives (ConLeche.Frontend.Olean.closureOrder sp rootsC :
         ModelIO _) F (.ok (orderC, R')) ∧
       ListRel (LoadedRel s'.store) ls.toList lsC ∧ ListRel (ModFront sp F s'.store) ls.toList lsC ∧
-      lsC.map (·.name) = orderC.toList ∧ ∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ orderC.toList.zipIdx ∧
+      lsC.map (·.name) = orderC.toList ∧ (∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ orderC.toList.zipIdx ∧
         ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp lC.name .private : ModelIO _) F (.ok f) ∧
-        LoadSpec f i lC := by
+        LoadSpec f i lC) ∧
+      ∀ lC ∈ lsC, ∃ i f, (lC.name, i) ∈ orderC.toList.zipIdx ∧
+        ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp lC.name .private : ModelIO _) F (.ok f) ∧
+        ConLeche.Driver.LoadOf i lC.name f lC ∧
+        ConLeche.Frontend.Olean.importsAtStart f.exported = true := by
   unfold ConRon.Arena.Frontend.Olean.loadClosure at h
   obtain ⟨order, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, orderC, R', hC, hR⟩ := closureOrder_run hsp hctx hr h1
@@ -1149,9 +1217,10 @@ theorem loadClosure_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.
   obtain ⟨ys, s₂⟩ := p
   rw [h2] at h
   cases h
-  obtain ⟨hst2, lsC, hL, hF, hmap, hall⟩ := loadAll_go hsp _ (hctx.step hst1) (hp.ext hst1.ext)
-    (listRel_zipIdx hR 0) h2
-  refine ⟨hst1.trans hst2, orderC, R', lsC, hC, by simpa using hL, by simpa using hF, ?_, hall⟩
+  obtain ⟨hst2, lsC, hL, hF, hmap, hall, hallOf⟩ := loadAll_go hsp _ (hctx.step hst1)
+    (hp.ext hst1.ext) (listRel_zipIdx hR 0) h2
+  refine ⟨hst1.trans hst2, orderC, R', lsC, hC, by simpa using hL, by simpa using hF, ?_, hall,
+    hallOf⟩
   rw [hmap]
   simp
 

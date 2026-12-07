@@ -196,7 +196,7 @@ decreasing_by
   omega
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:266-269 hdrFin
-con-leche: ConLeche/Frontend/Olean/Header.lean:137-142 importsOr
+con-leche: ConLeche/Frontend/Olean/Header.lean:160-165 importsOr
 The header validated and the imports decoded from the bytes read; where they do not decode,
 why, an import's module name the reason (`importsDiag`), or the module's files undecodable.
 Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named. -/
@@ -330,7 +330,7 @@ def readPartNames (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (level
   | .error e => fail e
   | .ok loc => readPartNamesAt fs pk loc mn level
 
-/-- con-leche: ConLeche/Frontend/Olean/Files.lean:411-428 readAllViews
+/-- con-leche: ConLeche/Frontend/Olean/Files.lean:415-432 readAllViews
 **All three views of a module, each parsed whole, and the home's check of them**
 (`checkViews` over the load): for the tools that compare the views. -/
 def readAllViews (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) :

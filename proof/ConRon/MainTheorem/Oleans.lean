@@ -73,10 +73,14 @@ theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
     {v : alloc.vec.Vec arena.env.IDeclaration}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts pers { stR with store := store3 } pre rd.decls { rd with decls := v }
       = ok (.Ok prepared, st4))
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins pers st4.store
+      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {maxNatSize : ron.nat.Nat}
-    (h5 : arena.checker.intern_all_pins pers st4 pins maxNatSize = ok (.Ok ipins, st5))
+    (h5 : arena.checker.intern_all_pins pers { st4 with store := storeO } pins maxNatSize = ok (.Ok ipins, st5))
     (h6 : OleanPoolAccepts finst' fsv' pers st5 .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩ ix st6) :
-    ∃ (sA sB sB' sC sD sE sF : ConRon.Arena.AState) (rd' : ConRon.Arena.Frontend.Olean.OleanRead)
+    ∃ (sA sB sB' sC sD sD' sE sF : ConRon.Arena.AState) (rd' : ConRon.Arena.Frontend.Olean.OleanRead)
       (I : ConRon.Arena.IStreamIndex),
       ConRon.Arena.internReservedPins
           (ConRon.Arena.AState.init ConRon.Arena.EStore.empty) = .ok ((), sA) ∧
@@ -87,8 +91,11 @@ theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
           (absSearchPath dirs) (roots.val.map absNIdx).toArray none false false sB' = .ok (.ok rd', sC) ∧
       ConRon.Arena.Frontend.prepareD (absPreludeIx pre) rd'.decls rd'.usedOf sC
           = .ok (absPrepared prepared, sD) ∧
+      ConRon.Arena.Frontend.Olean.readOtherValues (ConRon.Bridge.Frontend.Olean.modelFs F) rd'.pins
+          (absSearchPath dirs) rd'.values {} (absPrepared prepared).decls rd'.valueCodes sD
+          = .ok (.ok (), sD') ∧
       ConRon.Arena.internAllPins (ConRon.Refine.absPins pins)
-          (ConRon.Refine.Nat.toNat maxNatSize) sD
+          (ConRon.Refine.Nat.toNat maxNatSize) sD'
           = .ok (absINatOpPinSetL ipins, sE) ∧
       ConRon.Arena.PooledOleanAccepts (ConRon.Bridge.Frontend.Olean.modelFs F) rd'.pins
           (absSearchPath dirs) rd'.values .verified (absINatOpPinSetL ipins)
@@ -108,13 +115,18 @@ theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
   have hdecls : absIDeclArr rd.decls = rd'.decls := by
     simp [absIDeclArr, hrd.decls]
   rw [hdecls] at hD
+  obtain ⟨sD', hO', hrelO, hinvO⟩ :=
+    read_other_values_refines hfs hrd.values (value_cache_empty_rel hvc)
+      (checked' := (absPrepared prepared).decls) (by simp [absIDeclArr]) hrd.valueCodes hrelD
+      hinvD hother
+  rw [hrd.pins] at hO'
   obtain ⟨sE, hE, hrelE, hinvE⟩ :=
-    (intern_all_pins_refines hrelD hinvD
+    (intern_all_pins_refines hrelO hinvO
       (ConRon.Refine.PinsWF.decode_wf_refine2 hdec) h5).dest
   obtain ⟨I, sF, hF, hrelF, -⟩ :=
     olean_pool_accepts_refines (values' := rd'.values) (fsRel_of_snapshot hsnap') hrd.values hrelE hinvE hfz h6
   rw [hrd.pins] at hF
-  exact ⟨sA, sB, sB', sC, sD, sE, sF, rd', I, hA, hB, hR, hC, hD, hE, hF, hrelF⟩
+  exact ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, hrelF⟩
 
 
 /-- `oleans_model_of_stages` at the driver's preparation (`rust_stages_oleans_dec`): its
@@ -138,11 +150,15 @@ theorem oleans_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : ConL
     {v : alloc.vec.Vec arena.env.IDeclaration}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls { rd with decls := v }
       = ok (.Ok prepared, st4))
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
     {maxNatSize : ron.nat.Nat}
-    (h5 : arena.checker.intern_all_pins emptyTier st4 pins maxNatSize = ok (.Ok ipins, st5))
+    (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins maxNatSize = ok (.Ok ipins, st5))
     {ix : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
@@ -151,17 +167,20 @@ theorem oleans_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : ConL
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst' fsv' tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F
+        (names.map ConRon.Refine.absName).toArray m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
     ∃ model, IsModel V model
       (closureConstants (absSearchPath dirs) F (names.map ConRon.Refine.absName).toArray) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB', sC, sD, sE, sF, rd', I, hA, hB, hR, hC, hD, hE, hF, -⟩ :=
-    rust_stages_oleans_dec read_oleans_refines hdec rfl hest hst0 h1 h2 hroots hsnap hsnap' h3 h4 h5
-      (oleanPoolAccepts_intro h6 h7 h8)
+  obtain ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, -⟩ :=
+    rust_stages_oleans_dec read_oleans_refines hdec rfl hest hst0 h1 h2 hroots hsnap hsnap' h3 h4 hvc hother
+      h5      (oleanPoolAccepts_intro h6 h7 h8)
   exact ConRon.Bridge.stagesO_isModel V hk hind (pins := ConRon.Refine.absPins pins)
-    hA hB hR hC hD hE hF
+    hA hB hR hC hD hO' hE hF
 
 
 
@@ -406,8 +425,14 @@ inductive OleanStages (fs : ConLeche.FS) (names : List kernel.name.Name)
         frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts
         emptyTier { stR with store := store3 } pre rd.decls { rd with decls := v }
         = ok (.Ok prepared, st4))
+      {vc vc' : frontend.olean.records.ValueCache} {storeO : arena.store.EStore}
+      (hvc : frontend.olean.records.value_cache_empty = ok vc)
+      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+        ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes
+        = ok (.Ok (), storeO, vc'))
       (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
-      (h5 : arena.checker.intern_all_pins emptyTier st4 pins maxNatSize = ok (.Ok ipins, st5))
+      (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins maxNatSize
+        = ok (.Ok ipins, st5))
       (h6 : (do
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
@@ -487,6 +512,14 @@ theorem check_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     exact (code_ne h (exit_code_ne hc0) hc).elim
   | Ok prepared =>
   have h := hoisted_bind h
+  obtain ⟨vc, hvc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨rO, storeO, vc'⟩, hother, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rO with
+  | Err e =>
+    obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    exact (code_ne h (exit_code_ne hc0) hc).elim
+  | Ok u =>
   obtain ⟨o, hpr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases o with
   | none => exact (code_ne h (by decide) hc).elim
@@ -503,7 +536,8 @@ theorem check_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨⟨verdict, io3, st8⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
   obtain ⟨st6, tier, frozen, h6, h7, h8, -⟩ := check_phase_olean_ok hpool hph
-  exact OleanStages.intro h1 h2 (intern_names_roots hwf hr2) (hfs s) (hfs io2) h3 h4 hpins h5
+  exact OleanStages.intro h1 h2 (intern_names_roots hwf hr2) (hfs s) (hfs io2) h3 h4 hvc hother
+    hpins h5
     h6 h7 h8
 
 end Walk
@@ -791,19 +825,21 @@ theorem run_args_oleans (hfs : AnswersAs io fs) (hpool : PoolSound io)
 
 end Run
 
-/-- **`main_oleans`'s conclusion from an exit 0**: the closure of the root, along the search
-path `dirs`, has a model. -/
+/-- **`main_oleans`'s conclusion from an exit 0**: every module of the closure of the root, along
+the search path `dirs`, has its view, and the closure has a model. -/
 theorem oleans_of_canGive (V : Type w) [ConLeche.SetTheory V] {dirs root : String}
     {r : ConLeche.Name} {fs : ConLeche.FS}
     (hr : ConLeche.Frontend.Olean.parseModName root = some r)
     (h : CanGiveConforming ["--olean", "--search-path=" ++ dirs, "--", root] fs 0) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.searchPathOf dirs) fs m d) ∧
     ∃ model, IsModel V model (closureConstants (ConLeche.Driver.searchPathOf dirs) fs #[r]) := by
   obtain ⟨S, io, s, s', argv, c, hfs, hpool, -, hargv, hrun, hc⟩ := h
   obtain ⟨nm, dv, hp, hsp, hst⟩ := run_args_oleans hfs hpool hargv hrun (by simpa using hc)
   have hnm : ConRon.Refine.absName nm = r := Option.some.inj (hp.symm.trans hr)
   cases hst with
-  | intro h1 h2 hroots hsnap hsnap' h3 h4 hpins h5 h6 h7 h8 =>
-    have := oleans_model_of_stages_dec V h1 h2 hroots hsnap hsnap' h3 h4 hpins h5 h6 h7 h8
+  | intro h1 h2 hroots hsnap hsnap' h3 h4 hvc hother hpins h5 h6 h7 h8 =>
+    have := oleans_model_of_stages_dec V h1 h2 hroots hsnap hsnap' h3 h4 hvc hother hpins h5 h6 h7 h8
     rw [hsp] at this
     simpa [hnm] using this
 

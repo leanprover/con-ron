@@ -16,16 +16,18 @@ public import ConRon.Arena.Frontend.Olean.Reads
 namespace ConRon.Arena.Frontend.Olean
 
 open ConLeche
-open ConLeche.Frontend.Olean (Region CEntryF CKindF OLeanLevel ModFiles Part)
+open ConLeche.Frontend.Olean (Region CEntryF CKindF OLeanLevel ModFiles Part importsAtStart)
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:87-92 parseView
-`unless importsPre f.exported.bytes == some d.imports do none`, with `d`. -/
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
+`unless importsAtStart f.exported && importsPre f.exported.bytes == some d.imports do none`,
+with `d`: the layout checked first (upstream task #648). -/
 def checkImportsPre (pk : OleanPins) (f : ModFiles) (d : ModDecoded) : AM (Option ModDecoded) := do
+  if !importsAtStart f.exported then return none
   match ← importsPre pk f.exported.bytes with
   | some pre => if pre == d.imports then pure (some d) else pure none
   | none => pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:87-92 parseView
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
 **One view**, fast: what it reaches, each object once. -/
 def parseView (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) : AM (Option ModDecoded) := do
   match f.viewRegion level with
@@ -35,14 +37,14 @@ def parseView (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) : AM (Option 
     | none => pure none
     | some d => checkImportsPre pk f d
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:94-98 AllViews
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:95-99 AllViews
 All three views of a module. -/
 structure AllViews where
   exported : ModDecoded
   server : ModDecoded
   «private» : ModDecoded
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
 The module-system arm: one memo over all three files. -/
 def parseAllViewsModule (pk : OleanPins) (f : ModFiles) (s p : Part) : AM (Option AllViews) := do
   let ae := f.exported.moduleDataAddr
@@ -58,6 +60,7 @@ def parseAllViewsModule (pk : OleanPins) (f : ModFiles) (s p : Part) : AM (Optio
     | .ok r =>
       match ← parseMany pk r [ae, as', ap] with
       | some [de, ds, dp] =>
+        if !importsAtStart f.exported then return none
         match ← importsPre pk f.exported.bytes with
         | some pre =>
           if pre == de.imports && pre == ds.imports && pre == dp.imports then
@@ -66,7 +69,7 @@ def parseAllViewsModule (pk : OleanPins) (f : ModFiles) (s p : Part) : AM (Optio
         | none => pure none
       | _ => pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
 **All three views, each object once**, whatever views reach it. -/
 def parseAllViews (pk : OleanPins) (f : ModFiles) : AM (Option AllViews) := do
   if f.isModule then
@@ -78,14 +81,14 @@ def parseAllViews (pk : OleanPins) (f : ModFiles) : AM (Option AllViews) := do
     | none => pure none
     | some d => pure (some ⟨d, d, d⟩)
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:125-129 AllViews.at
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:126-130 AllViews.at
 A view at a level. -/
 def AllViews.at (v : AllViews) : OLeanLevel → ModDecoded
   | .exported => v.exported
   | .server => v.server
   | .private => v.private
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:146-150 readNamePositions
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:147-151 readNamePositions
 **Per constant of a view, its position, name, kind and filter.** -/
 def readNamePositions (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) :
     AM (Option NamePositions) := do
@@ -93,7 +96,7 @@ def readNamePositions (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) :
   | none => pure none
   | some (r, a) => namePositionsAt pk r a
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:152-155 readEntry
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:153-156 readEntry
 **The constant at a position of a view**, read with a memo of its own. -/
 def readEntry (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (c : Nat) :
     AM (Option (CEntryF NIdx EIdx)) := do
@@ -101,7 +104,7 @@ def readEntry (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (c : Nat) :
   | none => pure none
   | some (r, _) => entryAt pk r c
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:157-160 readStmts
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:158-161 readStmts
 **The statements of the constants at some positions of a view**, read together. -/
 def readStmts (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (cs : List Nat) :
     AM (Option (List StmtRec)) := do
@@ -109,7 +112,7 @@ def readStmts (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (cs : List Na
   | none => pure none
   | some (r, _) => stmtsAt pk r cs
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:169-174 readKinds
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:170-175 readKinds
 **The kinds of the constants at some positions of a view**, their expressions left out. -/
 def readKinds (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (cs : List Nat) :
     AM (Option (List (CKindF NIdx Unit))) := do
@@ -118,13 +121,13 @@ def readKinds (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (cs : List Na
   | some (r, _) =>
     (cs.mapM (m := OptionT AM) fun c => OptionT.mk (kindNamesAt pk r c)).run
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:178-181 undecodable
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:179-182 undecodable
 The module's files do not decode. -/
 def undecodable (m : Name) : CheckError :=
   .internal s!"module {m}: malformed .olean data (an object of the wrong shape, or a \
     pointer that does not point below its object)"
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:183-196 viewError
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:184-203 viewError
 Why a view does not read. -/
 def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : AM CheckError := do
   match f.viewRegion level with
@@ -136,8 +139,13 @@ def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : 
         match ← importsDiag pk f.exported.bytes with
         | some why => pure (.invalid s!"{why} (imported by {m})")
         | none =>
-          pure (.internal s!"module {m}: the {repr level} part's imports are not those at the \
-            start of its .olean")
+          if importsAtStart f.exported then
+            pure (.internal s!"module {m}: the {repr level} part's imports are not those at the \
+              start of its .olean")
+          else
+            pure (.notImplemented s!"module {m}: its {m}.olean is not laid out as Lean writes \
+              it: the imports its root names are not the file's first array, where con-leche \
+              reads them")
       | none => pure (undecodable m)
     else
       pure (.internal s!"module {m}: the {repr level} part's name table (constNames) does not list \
