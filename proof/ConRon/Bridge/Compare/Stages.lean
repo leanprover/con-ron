@@ -120,7 +120,7 @@ theorem stagesC_frame {chunksC chunksS : List ByteArray} {pins : List NatOpPinSe
     denoteDeclArray_ext hx2E hrelC.decls,
     denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrep)⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model
+/-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model
 con-leche: ConLeche/Model/PureChecker.lean:43 solution_model_exists — **the compared run's
 challenge has a model, at the pipeline**: the challenge's checked records (each prepared record
 through `sideRecord`) are what the twin's records denote at its end state, and their
@@ -191,7 +191,7 @@ theorem stagesC_model (V : Type w) [ConLeche.SetTheory V]
   exact ⟨hstepG.ok.wf, rcC, preC, _, hclC, rfl, hdenR,
     Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **a compared run accepting
+/-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model — **a compared run accepting
 a challenge file that declares a theorem of type `False` is impossible**: the theorem is in the
 challenge's prepared records (`parseChunks_jsonWithTheoremFalse`, `mem_preparePrelude`), its
 checked record (`sideRecord`: itself, or the axiom of its statement) installs a constant of type

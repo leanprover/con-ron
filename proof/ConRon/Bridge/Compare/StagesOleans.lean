@@ -190,7 +190,7 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrepS), hthm, hcovR,
     fun hv => hviewsI (by rw [← hcodesEq]; exact hv)⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **the compared `--olean` run's
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **the compared `--olean` run's
 challenge, at the pipeline**: what the reader puts in its records, and: the challenge's checked records, each reference
 filled with a value, denote a stream whose environment has a model.  The solution's check
 phase is a premise; nothing is concluded about the solution. -/
@@ -278,7 +278,7 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
   exact ⟨hstF.state.wf, preC, dsR, usedC, valueOf cr F valuesC, hthm, hdenR,
     Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **the compared `--olean` run's
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **the compared `--olean` run's
 challenge has a model, at the pipeline**: the challenge's checked records, each reference
 filled with a value, denote a stream whose environment has a model.  The solution's check
 phase is a premise; nothing is concluded about the solution. -/
@@ -317,7 +317,7 @@ theorem stagesOC_model (V : Type w) [ConLeche.SetTheory V]
     stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hOC hFC
   exact ⟨hwf, _, val, hden, hmod⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **a compared `--olean` run
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **a compared `--olean` run
 accepting a challenge whose closure holds a theorem of type `False` is impossible**: the reader
 puts the theorem in the challenge's records with a reference (`readOleans_run`), its hole, side
 record and fill install a constant of its type (`false_const_of_thm`), and the challenge's
