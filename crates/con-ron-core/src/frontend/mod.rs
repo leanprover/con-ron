@@ -119,6 +119,7 @@ pub mod nat_decimal;
 pub mod nat_op_ground;
 pub mod olean;
 pub mod pace;
+pub mod paths;
 pub mod prelude;
 pub mod prelude_text;
 pub mod prepare;

@@ -93,7 +93,7 @@ def oleanJobJ (fs : OleanFs) (pk : OleanPins) (sp : Roots)
     | none => finish plain
   | _ => finish plain
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:507-530 parWorker
 **A worker's fold over the jobs it claimed** on an `--olean` run, on one state and
 one cache, the first failure the answer (`PooledOleanAccepts`). -/
 def checkOleanJobList (fs : OleanFs) (pk : OleanPins) (sp : Roots)
@@ -107,7 +107,7 @@ def checkOleanJobList (fs : OleanFs) (pk : OleanPins) (sp : Roots)
     | .ok ((_, .error e), s') => .ok (.error e, s')
     | .error e => .error e
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:507-530 parWorker
 **A worker's fold over the jobs it claimed** on an `--olean` run, with the solution `J`. -/
 def checkOleanJobListJ (fs : OleanFs) (pk : OleanPins) (sp : Roots)
     (values : Array ModRef) (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)
@@ -148,7 +148,7 @@ def checkOleans (fs : OleanFs) (pk : OleanPins) (sp : Roots)
   | .ok (.error e, s₁) => .ok (.error e, s₁)
   | .error e => .error e
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:486-512 parMapWorkersIO
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:532-558 parMapWorkersIO
 **The pool's accept on an `--olean` run**: the index built from `s`, the stream's
 positions covered by job lists, each in range and increasing, and each list accepted
 from the worker of the post-index state with the empty cache.  `PooledAccepts`
@@ -164,7 +164,7 @@ def PooledOleanAccepts (fs : OleanFs) (pk : OleanPins) (sp : Roots)
     (∀ w ∈ parts, ∃ s'', checkOleanJobList fs pk sp values mode pins I ds w {} s'.worker
       = .ok (.ok (), s''))
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:486-512 parMapWorkersIO
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:532-558 parMapWorkersIO
 **The pool's accept on an `--olean` run with the solution `J`**: `PooledOleanAccepts` over
 `oleanJobJ` (a compared run's challenge closure). -/
 def PooledOleanAcceptsJ (fs : OleanFs) (pk : OleanPins) (sp : Roots)

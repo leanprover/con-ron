@@ -79,7 +79,7 @@ use crate::kernel::core_types::CheckError;
 use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::hashmap2::HashMap2;
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:385-394 homeOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:400-409 homeOf
 /// **A module's home**: its private view loaded (`load_view`, at module index
 /// 0) and its three parts checked against each other (`check_views`).
 pub fn home_of(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles) -> Result<(Loaded, Vec<Expo>), CheckError> {

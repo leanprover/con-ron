@@ -29,7 +29,7 @@ open ConRon.Arena.Frontend.Olean
 open ConRon.Arena.Frontend (recKey recKind)
 open ConLeche.Frontend.Olean (Expo OLeanLevel Roots)
 
-/-- con-leche: ConLeche/Frontend/Olean/Files.lean:385-394 homeOf
+/-- con-leche: ConLeche/Frontend/Olean/Files.lean:400-409 homeOf
 **A module's home**: its private view loaded (`loadView` at module index 0) and its three
 parts checked against each other (`checkViews`). -/
 def homeOf (pk : OleanPins) (m : NIdx) (f : ConLeche.Frontend.Olean.ModFiles) : AM (Loaded × Array Expo) := do

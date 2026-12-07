@@ -14,9 +14,14 @@ use crate::frontend::olean::region;
 use crate::frontend::olean::region::{Region, Seg};
 use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{ImportRec, OleanPins, PtrRead, RdErr};
+use crate::kernel::core_types::CheckError;
 use crate::arena::handle::{EIdx, NIdx};
+use crate::arena::env;
+use crate::frontend::paths;
+use crate::frontend::text;
+use crate::kernel::name::{Name, NameKind};
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:31-38 HdrWalk
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:32-39 HdrWalk
 /// The outcome of the walk to the imports array.
 pub enum HdrWalk {
     Found(u64, u64),
@@ -24,7 +29,7 @@ pub enum HdrWalk {
     Bad,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:40-41 wordUp
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:41-42 wordUp
 /// An object size rounded up to a word (`u64::MAX` past the last word, as
 /// `sat_add`).
 pub fn word_up(n: u64) -> u64 {
@@ -36,7 +41,7 @@ pub fn word_up(n: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:43-48 hdrAdv
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:44-49 hdrAdv
 /// The bytes an object of the import section takes at location `g`.
 pub fn hdr_adv(b: &[u8], g: u64) -> u64 {
     if (region::rd_u8(b, g + 7) as u64) == region::TAG_STRING {
@@ -46,7 +51,7 @@ pub fn hdr_adv(b: &[u8], g: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:50-65 hdrWalk
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:51-66 hdrWalk
 /// **The walk to the imports array** from location `g`.  The tests against the
 /// size take no sum, so that they answer as `Nat`'s do whatever the size.
 pub fn hdr_walk(b: &[u8], g: u64) -> HdrWalk {
@@ -76,25 +81,118 @@ pub fn hdr_walk(b: &[u8], g: u64) -> HdrWalk {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:70-75 safeModPre
+/// **Components of a module name, each safe**: string components only, each a
+/// `safe_comp` (the anonymous name has none).
+pub fn safe_mod_pre(n: &Name) -> bool {
+    match &n.0.kind {
+        NameKind::Anonymous => true,
+        NameKind::Str(p, s) => safe_mod_pre(p) && paths::safe_comp(s),
+        NameKind::Num(_, _) => false,
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:77-84 safeModName
+/// **A module name the checker reads files for**: one component or more, each
+/// a string and a `safe_comp`.
+pub fn safe_mod_name(n: &Name) -> bool {
+    match &n.0.kind {
+        NameKind::Str(p, s) => safe_mod_pre(p) && paths::safe_comp(s),
+        _ => false,
+    }
+}
+
+/// con-leche: none — `Char.quoteCore c (inString := true)`'s two hex digits
+/// (`smallCharToHex`), for a character below 128.
+pub fn hex_digit(d: u32) -> u32 {
+    if d < 10 { 48 + d } else { 87 + d }
+}
+
+/// con-leche: none — `String.quote`: the string in double quotes, `\n`, `\t`,
+/// `\\` and `\"` escaped, every other control character (and DEL) as `\x`
+/// with two hex digits.
+pub fn quote(s: &Vec<u32>) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::with_capacity(s.len() + 2);
+    out.push(34);
+    let mut i = 0usize;
+    while i < s.len() {
+        let c = s[i];
+        if c == 10 {
+            out.push(92);
+            out.push(110);
+        } else if c == 9 {
+            out.push(92);
+            out.push(116);
+        } else if c == 92 {
+            out.push(92);
+            out.push(92);
+        } else if c == 34 {
+            out.push(92);
+            out.push(34);
+        } else if c <= 31 || c == 127 {
+            out.push(92);
+            out.push(120);
+            out.push(hex_digit(c / 16));
+            out.push(hex_digit(c % 16));
+        } else {
+            out.push(c);
+        }
+        i += 1;
+    }
+    out.push(34);
+    out
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:86-91 compProblem
+/// Why a component is not allowed, if it is not.
+pub fn comp_problem(c: &Vec<u32>) -> Option<Vec<u32>> {
+    if paths::safe_comp(c) {
+        None
+    } else {
+        let t = text::cat({ const M: [u32; 22] = [109, 111, 100, 117, 108, 101, 32, 110, 97, 109, 101, 32, 99, 111, 109, 112, 111, 110, 101, 110, 116, 32]; crate::kernel::core_types::code_points(&M) }, &quote(c));
+        Some(text::cat(t, &{ const M: [u32; 156] = [32, 105, 115, 32, 110, 111, 116, 32, 97, 108, 108, 111, 119, 101, 100, 32, 105, 110, 32, 97, 32, 109, 111, 100, 117, 108, 101, 32, 110, 97, 109, 101, 32, 40, 97, 32, 99, 111, 109, 112, 111, 110, 101, 110, 116, 32, 105, 115, 32, 49, 32, 116, 111, 32, 50, 48, 48, 32, 65, 83, 67, 73, 73, 32, 108, 101, 116, 116, 101, 114, 115, 44, 32, 100, 105, 103, 105, 116, 115, 32, 97, 110, 100, 32, 95, 32, 39, 32, 33, 32, 46, 44, 32, 110, 101, 105, 116, 104, 101, 114, 32, 115, 116, 97, 114, 116, 105, 110, 103, 32, 110, 111, 114, 32, 101, 110, 100, 105, 110, 103, 32, 119, 105, 116, 104, 32, 46, 44, 32, 97, 110, 100, 32, 110, 111, 32, 87, 105, 110, 100, 111, 119, 115, 32, 100, 101, 118, 105, 99, 101, 32, 110, 97, 109, 101, 41]; crate::kernel::core_types::code_points(&M) }))
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:93-98 modNameProblem
+/// **Why a module name is not a `safe_mod_name`**, for the message; `None`
+/// where it is one.
+pub fn mod_name_problem(n: &Name) -> Option<Vec<u32>> {
+    match &n.0.kind {
+        NameKind::Anonymous => Some({ const M: [u32; 36] = [116, 104, 101, 32, 101, 109, 112, 116, 121, 32, 109, 111, 100, 117, 108, 101, 32, 110, 97, 109, 101, 32, 105, 115, 32, 110, 111, 116, 32, 97, 108, 108, 111, 119, 101, 100]; crate::kernel::core_types::code_points(&M) }),
+        NameKind::Num(_, k) => {
+            let t = text::cat({ const M: [u32; 22] = [109, 111, 100, 117, 108, 101, 32, 110, 97, 109, 101, 32, 99, 111, 109, 112, 111, 110, 101, 110, 116, 32]; crate::kernel::core_types::code_points(&M) }, &text::u64_str(*k));
+            Some(text::cat(t, &{ const M: [u32; 43] = [44, 32, 97, 32, 110, 117, 109, 98, 101, 114, 44, 32, 105, 115, 32, 110, 111, 116, 32, 97, 108, 108, 111, 119, 101, 100, 32, 105, 110, 32, 97, 32, 109, 111, 100, 117, 108, 101, 32, 110, 97, 109, 101]; crate::kernel::core_types::code_points(&M) }))
+        }
+        NameKind::Str(p, s) => match &p.0.kind {
+            NameKind::Anonymous => comp_problem(s),
+            _ => match mod_name_problem(p) {
+                Some(w) => Some(w),
+                None => comp_problem(s),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw
 /// The `nameP` of `ImportF.mapM (nameP r)`, as a pointer read.
 pub struct NamePRead;
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw
 impl PtrRead for NamePRead {
-    /// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+    /// con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw
     fn rd_name(&self, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, v: u64) -> Result<NIdx, RdErr> {
         spec::name_p(pk, pers, ar, bs, r, v)
     }
 
-    /// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+    /// con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw
     /// Never asked: an import holds no expression.
     fn rd_expr(&self, _pk: &OleanPins, _pers: &PersTier, _ar: &mut EStore, _bs: &[u8], _r: &Region, _v: u64) -> Result<EIdx, RdErr> {
         Err(RdErr::Bad)
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw
 /// `imps.mapM fun i => importSkel r i >>= ImportF.mapM (nameP r)`.
 pub fn imports_read(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, imps: &Vec<u64>) -> Result<Vec<ImportRec>, RdErr> {
     let mut out: Vec<ImportRec> = Vec::with_capacity(imps.len());
@@ -112,9 +210,9 @@ pub fn imports_read(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8],
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
-/// The imports array at location `c` of a region, decoded.
-pub fn imports_in(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, c: u64) -> Result<Vec<ImportRec>, RdErr> {
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw
+/// The imports array at location `c` of a region, decoded, whatever their names.
+pub fn imports_raw(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, c: u64) -> Result<Vec<ImportRec>, RdErr> {
     if region::region_tag(bs, c) != region::TAG_ARRAY {
         return Err(RdErr::Bad);
     }
@@ -128,7 +226,39 @@ pub fn imports_in(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:75-83 importsPre
+/// con-leche: none — `imps.all (safeModName ·.module)`, each name read back
+/// from its handle; a name that does not read back is the store's error.
+pub fn imports_safe(pers: &PersTier, ar: &EStore, imps: &Vec<ImportRec>) -> Result<bool, CheckError> {
+    let mut i = 0usize;
+    while i < imps.len() {
+        match env::read_name(pers, ar, &imps[i].module) {
+            Err(e) => return Err(e),
+            Ok(n) => {
+                if !safe_mod_name(&n) {
+                    return Ok(false);
+                }
+            }
+        }
+        i += 1;
+    }
+    Ok(true)
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+/// **The imports array at location `c` of a region, decoded**, each import's
+/// module name a `safe_mod_name`.
+pub fn imports_in(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, c: u64) -> Result<Vec<ImportRec>, RdErr> {
+    match imports_raw(pk, pers, ar, bs, r, c) {
+        Err(e) => Err(e),
+        Ok(imps) => match imports_safe(pers, ar, &imps) {
+            Err(e) => Err(RdErr::Err(e)),
+            Ok(false) => Err(RdErr::Bad),
+            Ok(true) => Ok(imps),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:117-125 importsPre
 /// **A module's imports from the start of its exported file**: the walk to the
 /// imports array, and the array decoded in the region of the bytes up to its end
 /// (the base address from the header).
@@ -141,5 +271,41 @@ pub fn imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -
             imports_in(pk, pers, ar, pre, &Region { segs }, c)
         }
         _ => Err(RdErr::Bad),
+    }
+}
+
+/// con-leche: none — `imps.findSome? fun i => modNameProblem i.module`, each
+/// name read back from its handle; a name that does not read back has nothing
+/// to say.
+pub fn imports_problem(pers: &PersTier, ar: &EStore, imps: &Vec<ImportRec>) -> Option<Vec<u32>> {
+    let mut i = 0usize;
+    while i < imps.len() {
+        match env::read_name(pers, ar, &imps[i].module) {
+            Err(_) => return None,
+            Ok(n) => match mod_name_problem(&n) {
+                Some(w) => return Some(w),
+                None => {}
+            },
+        }
+        i += 1;
+    }
+    None
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:127-135 importsDiag
+/// **Why the start of a file gives no imports, where an import's module name is
+/// the reason** (`mod_name_problem`); `None` for every other reason.
+pub fn imports_diag(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -> Option<Vec<u32>> {
+    match hdr_walk(b, region::DATA_START) {
+        HdrWalk::Found(c, e) => {
+            let pre: &[u8] = &b[0..(e as usize)];
+            let mut segs: Vec<Seg> = Vec::with_capacity(1);
+            segs.push(Seg { base: region::rd_u64(pre, 80), off: 0, size: e });
+            match imports_raw(pk, pers, ar, pre, &Region { segs }, c) {
+                Err(_) => None,
+                Ok(imps) => imports_problem(pers, ar, &imps),
+            }
+        }
+        _ => None,
     }
 }

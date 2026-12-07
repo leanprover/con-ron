@@ -9,6 +9,8 @@ bytes (`PartFits`), so past that a word and its `Nat` are both beyond every test
 -/
 import ConRon.Refine2.Frontend.Olean.SpecEntry
 import ConRon.Refine2.Frontend.Olean.Parts
+import ConRon.Refine2.Frontend.Text
+import ConRon.Refine2.Frontend.Paths
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -16,14 +18,15 @@ open frontend.olean.region (rd_u8 rd_u64 sat_add sat_mul8 region_tag region_file
   TAG_STRING TAG_MPZ DATA_START region_obj_array_go)
 open frontend.olean.spec (import_skel import_map name_p)
 open frontend.olean.header (word_up hdr_adv hdr_walk hdr_walk_loop imports_read imports_read_loop
-  imports_in imports_pre)
+  imports_raw imports_safe imports_safe_loop imports_in imports_pre)
 
 attribute [-grind] U32.bv_eq_imp_eq UScalar.val_eq_imp
 
 namespace ConRon.Refine2.Frontend.Olean
 
 open ConRon.Arena
-open ConRon.Arena.Frontend.Olean (nameP importsRead importsIn importsPre)
+open ConRon.Arena.Frontend.Olean (nameP importsRead importsRaw importsSafe importsSafeL importsIn
+  importsPre)
 open ConLeche.Frontend.Olean (wordUp hdrAdv hdrWalk rdU8 rdU64 tagArray tagString tagMPZ importSkel
   ImportF)
 open ConRon.Refine.HashMap (uscalar_add_eq uscalar_sub_eq uscalar_mul_eq uscalar_div_eq)
@@ -427,11 +430,11 @@ theorem imports_read_refines {pk bs r pers st lst} (hr : RegionFits bs r)
     show b.toArray = _
     rw [← forall₂_eqA h])
 
-/-- **`imports_in` is `importsIn`.** -/
-theorem imports_in_refines {pk bs r pers st lst} {c : Std.U64} (hr : RegionFits bs r) :
-    RS pers ImpA st lst (imports_in pk pers st.store bs r c)
-      (importsIn (absPins pk) (absRegion bs r) c.val) := by
-  rw [imports_in, importsIn]
+/-- **`imports_raw` is `importsRaw`.** -/
+theorem imports_raw_refines {pk bs r pers st lst} {c : Std.U64} (hr : RegionFits bs r) :
+    RS pers ImpA st lst (imports_raw pk pers st.store bs r c)
+      (importsRaw (absPins pk) (absRegion bs r) c.val) := by
+  rw [imports_raw, importsRaw]
   refine RS.pure_step fun t ht => ?_
   rw [← region_tag_eq bs ht]
   have tv : tagArray = 246 := rfl
@@ -475,6 +478,122 @@ theorem imports_in_refines {pk bs r pers st lst} {c : Std.U64} (hr : RegionFits 
       rw [tv2, he]
     rw [ite_eq_left (by simpa using hc), ite_eq_right (by simp [hc'])]
     exact RS.none
+
+/-- **`imports_safe`'s loop is `importsSafeL`** from position `i`: the same answer, or an error of
+the same kind. -/
+theorem imports_safe_loop_eq {pers : arena.store.PersTier} {ar : arena.store.EStore} {ls : AState}
+    (hrel : StoreRel pers ar ls.store)
+    (imps : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)) :
+    ∀ (k : Nat) (i : Std.Usize), imps.val.length - i.val = k → ∀ o,
+      imports_safe_loop pers ar imps i = ok o →
+      match o with
+      | .Ok b => importsSafeL ls ((imps.val.drop i.val).map (absImportF absNIdx)) = .ok b
+      | .Err e => ∃ le, importsSafeL ls ((imps.val.drop i.val).map (absImportF absNIdx)) = .error le ∧
+          absAErrKind e = lAErrKind le := by
+  intro k
+  induction k with
+  | zero =>
+    intro i hk o h
+    rw [imports_safe_loop] at h
+    rw [ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [List.drop_eq_nil_of_le (by omega)]
+    rfl
+  | succ k ih =>
+    intro i hk o h
+    rw [imports_safe_loop] at h
+    rw [ite_eq_left (by scalar_tac)] at h
+    obtain ⟨x, hx, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hx3 := ConRon.Refine.ExprOps.vec_index_getElem? hx
+    have hlt : i.val < imps.val.length := by omega
+    have hdrop : imps.val.drop i.val = x :: imps.val.drop (i.val + 1) := by
+      rw [List.drop_eq_getElem_cons hlt]
+      congr
+      exact (List.getElem?_eq_some_iff.mp hx3).2
+    rw [hdrop, List.map_cons]
+    obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hd := env_read_name_abs hrel hr
+    simp only [importsSafeL, absImportF]
+    cases hden : denoteN ls.store.ns (absNIdx x.module) with
+    | none =>
+      rw [hden] at hd
+      obtain ⟨e, rfl, hk'⟩ := hd
+      cases Result.ok_injective h
+      exact ⟨_, rfl, hk'⟩
+    | some nm =>
+      rw [hden] at hd
+      obtain ⟨y, rfl, hy⟩ := hd
+      dsimp only at h
+      obtain ⟨bb, hbb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hsafe := safe_mod_name_eq hbb
+      rw [hy] at hsafe
+      dsimp only
+      cases bb with
+      | false =>
+        rw [ite_eq_right (by simp)] at h
+        cases Result.ok_injective h
+        rw [ite_eq_right (by rw [← hsafe]; simp)]
+      | true =>
+        rw [ite_eq_left rfl] at h
+        obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have v2 := uscalar_add_eq hi2
+        rw [ite_eq_left (by rw [← hsafe])]
+        have := ih i2 (by rw [v2]; simp; omega) o h
+        rwa [v2, show (1#usize : Std.Usize).val = 1 from rfl] at this
+
+/-- **`imports_in` is `importsIn`.** -/
+theorem imports_in_refines {pk bs r pers st lst} {c : Std.U64} (hr : RegionFits bs r) :
+    RS pers ImpA st lst (imports_in pk pers st.store bs r c)
+      (importsIn (absPins pk) (absRegion bs r) c.val) := by
+  intro hrel hinv o s' hm
+  rw [imports_in] at hm
+  obtain ⟨⟨r1, ar1⟩, h1, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
+  have H := imports_raw_refines (pk := pk) (c := c) hr hrel hinv r1 ar1 h1
+  show RdOut pers ImpA _ o ((importsRaw (absPins pk) (absRegion bs r) c.val >>= _).run lst)
+  rw [StateT.run_bind]
+  cases r1 with
+  | Err e =>
+    cases Result.ok_injective hm
+    cases e with
+    | Bad =>
+      obtain ⟨lst1, hx, hrel1, hinv1⟩ := H
+      rw [hx]
+      exact ⟨lst1, rfl, hrel1, hinv1⟩
+    | Err e =>
+      show AErrSim e _
+      exact AErrSim.bind H _
+  | Ok imps =>
+    obtain ⟨b, lst1, hx, hR, hrel1, hinv1⟩ := H
+    rw [hx]
+    obtain ⟨r2, hr2, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
+    have hS := imports_safe_loop_eq hrel1.store imps _ 0#usize rfl r2 hr2
+    have hb : b.toList = (imps.val.drop (0#usize : Std.Usize).val).map (absImportF absNIdx) := by
+      rw [hR]; simp
+    rw [← hb] at hS
+    show RdOut pers ImpA _ o ((do
+      let x ← importsSafe b
+      if x = true then pure (some b) else pure none : AM _).run lst1)
+    rw [StateT.run_bind]
+    have e : (importsSafe b).run lst1 = (importsSafeL lst1 b.toList).map (·, lst1) := rfl
+    rw [e]
+    cases r2 with
+    | Ok bb =>
+      rw [hS]
+      cases bb with
+      | true =>
+        simp only [↓reduceIte] at hm
+        cases Result.ok_injective hm
+        exact ⟨b, lst1, rfl, hR, hrel1, hinv1⟩
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte] at hm
+        cases Result.ok_injective hm
+        exact ⟨lst1, rfl, hrel1, hinv1⟩
+    | Err e =>
+      cases Result.ok_injective hm
+      obtain ⟨le, hle, hk⟩ := hS
+      show AErrSim e _
+      rw [hle]
+      exact AErrSim.mk rfl hk
 
 /-- The bytes of a prefix. -/
 theorem absBytes_prefix {b pre : Slice Std.U8} {e : Nat} (h : pre.val = List.slice 0 e b.val) :

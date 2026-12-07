@@ -884,7 +884,7 @@ theorem check_graph_args_zero {s s' : S} {a : driver.cli.Args} (hol : a.olean = 
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨nm, hrs, hnm⟩ := one_root hfiles hr
   simp only [hcmp, Bool.false_eq_true, ite_false] at h
@@ -931,7 +931,7 @@ theorem olean_args_module {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = f
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨nm, hrs, hnm⟩ := one_root hfiles hr
   obtain ⟨cs, hcs, hcsv⟩ := parse_const_names_nil hcon
@@ -1311,7 +1311,7 @@ theorem olean_args_modular {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = 
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨nm, hrs, hnm⟩ := one_root hfiles hr
   obtain ⟨cs, hcs, hcsv⟩ := parse_const_names_nil hcon

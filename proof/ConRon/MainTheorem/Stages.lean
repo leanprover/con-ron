@@ -1987,6 +1987,7 @@ theorem model_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
     {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
     {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
+    (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
       absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
@@ -2061,7 +2062,7 @@ theorem model_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
   obtain ⟨Cg, rk, good, hC, edges, inj, hhdr⟩ := rust_graph_cmp hsnap hsp hgr h1g hpk hroots hgraph
   have acc := acc_compare hR hsnap hsr hpins hwork hcmp hhdr
   rw [hsr] at good hhdr acc
-  exact ConLeche.Driver.Compose.compare_sees_isModel V Cg rk good hC edges inj hhdr acc
+  exact ConLeche.Driver.Compose.compare_sees_isModel V hCs Cg rk good hC edges inj hhdr acc
 
 /-- con-leche: ConLeche/MainTheorem.lean:183 main_modular_compare_no_False — **NO ACCEPTED MODULAR
 COMPARISON'S CHALLENGE MODULE HOLDS A CONSTANT OF TYPE `False`**: under the premises of
@@ -2195,6 +2196,7 @@ models**. -/
 theorem model_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
     {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
     {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
+    (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
       absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
@@ -2265,7 +2267,8 @@ theorem model_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {f
           ConLeche.Frontend.Olean.Sees
             (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
             fs' m n m' → model m n = model m' n) :=
-  model_modular_compare_of ConRon.Bridge.Modular.reachRunHyp_holds V hsnap hsr hgr h1g hpk hroots hgraph hpins hwork hcmp
+  model_modular_compare_of ConRon.Bridge.Modular.reachRunHyp_holds V hsnap hCs hsr hgr h1g hpk hroots hgraph
+    hpins hwork hcmp
 
 /-- con-leche: ConLeche/MainTheorem.lean:183 main_modular_compare_no_False —
 `no_False_modular_compare_of` at Theorem 1 of the reach: **no accepted modular comparison's

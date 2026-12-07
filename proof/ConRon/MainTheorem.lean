@@ -42,9 +42,9 @@ with that code, if
    where a read finds the end).  Those checks catch a path replaced by another file, not a file
    rewritten in place: that the files do not change during the run is assumed, as con-leche
    assumes it, not enforced;
-   and on the binary's platform the Rust's spelling of a module's file (`files::mod_file_of`) is
-   upstream's (`modFile`), which the logic cannot decide (`System.FilePath`'s `/` reads the
-   opaque `System.Platform.isWindows`), so the model also fails where they would differ;
+   and the Rust's spelling of a module's file (`files::mod_file_of`) is upstream's (`modFile`):
+   both append the module's names to the directory with a `/` (upstream's `joinName`, con-leche
+   task #649), which is not proved here, so the model also fails where they would differ;
 2. the escapes and notifications do not change what the file operations see (none writes a file
    a check reads: they print, read the clock, count threads, keep what the run built, and start
    the scheduler, whose workers only read) and do not end the process with exit code 0;
@@ -228,7 +228,7 @@ theorem main_modular_compare (V : Type w) [SetTheory V] {T D c s : String} {C S 
   have ⟨_, _, good, hC, edges, inj, hhdr, acc⟩ :=
     modular_cmp_facts_of_canGive hc hs hgraph.conforming
       (fun m hm hne => (hwork m hm hne).imp fun _ h => ⟨h.1, h.2.conforming⟩) hcmp.conforming
-  cmp_family V good hC edges inj hhdr acc
+  cmp_family V (Olean.parseModName_safe hc) good hC edges inj hhdr acc
 
 open ConLeche ConLeche.Frontend in
 /-- con-leche: ConLeche/MainTheorem.lean:166-176 main_modular_compare_one —

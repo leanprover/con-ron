@@ -54,7 +54,7 @@ pub struct StdIoHooks {
     pub usage: fn(&str) -> u8,
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 /// **The binary's instance.**
 pub struct StdIo {
     hooks: StdIoHooks,
@@ -88,9 +88,9 @@ fn mode_tag(verified: bool) -> &'static str {
     }
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 impl StdIo {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
     /// The instance, its clock started now.
     pub fn new(hooks: StdIoHooks) -> StdIo {
         let t0 = Instant::now();
@@ -115,30 +115,30 @@ impl StdIo {
     }
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 impl CheckerFs for StdIo {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:141-200 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
     fn path_exists(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         StdFs.path_exists(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:141-200 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
     fn is_dir(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         StdFs.is_dir(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:141-200 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
     fn real_path(&self, p: &Vec<u32>) -> Result<Vec<u32>, Vec<u32>> {
         StdFs.real_path(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:141-200 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
     /// The bytes to the end of the file, through the run's handle of it.
     fn read_bin_file(&self, p: &Vec<u32>) -> Result<Vec<u8>, Vec<u32>> {
         self.files.read_bin_file(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:403-409 openReadIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:449-455 openReadIO
     /// **A positional read** through the run's handle of the file
     /// (`olean_fs::RunFiles`): the path must name a regular file, decided before
     /// it is opened (opening a FIFO with no writer would block); the bytes up to
@@ -148,7 +148,7 @@ impl CheckerFs for StdIo {
         self.files.read_range(p, off, len)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:141-200 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
     /// The size, checked against the contents, through the run's handle.
     fn file_size(&self, p: &Vec<u32>) -> Result<u64, Vec<u32>> {
         self.files.file_size(p)
@@ -189,7 +189,7 @@ fn text(s: &[u32]) -> String {
     s.iter().filter_map(|c| char::from_u32(*c)).collect()
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 impl WorkerNotes for StdIo {
     /// con-leche: ConLeche/Driver/Worker.lean:371-413 checkModuleG
     fn worker_note(&self, n: &WorkerNote) {
@@ -295,9 +295,9 @@ impl WorkerNotes for StdIo {
     }
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 impl CheckerIo for StdIo {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:491-513 parMapWorkersIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:537-559 parMapWorkersIO
     /// `pool::parallel_all` over `st`, the heartbeat's check line after each job
     /// (`jobEnd`: the count and its line under one lock, so the lines leave in
     /// count order), the pool's own failures internal errors
@@ -390,12 +390,12 @@ impl CheckerIo for StdIo {
         Ok(out)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:324-523 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
     fn print_help(&mut self) -> u8 {
         (self.hooks.help)()
     }
 
-    /// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+    /// con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
     /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
     /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).
@@ -422,7 +422,7 @@ impl CheckerIo for StdIo {
         modular::schedule(&q)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:324-523 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
     fn hardware_jobs(&mut self) -> u64 {
         driver::default_jobs()
     }
@@ -441,7 +441,7 @@ impl CheckerIo for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:324-523 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
     /// A usage error in the binary's words: the flag values' messages are
     /// `driver`'s own functions', so the two parses cannot drift apart.
     fn usage(&self, b: &Bad) {
@@ -600,6 +600,7 @@ impl CheckerIo for StdIo {
                 render::name_str(c),
                 mode_tag(*v)
             ),
+            Note::ModNameRejected(why) => eprintln!("con-ron: {}", path_of(why)),
         }
     }
 

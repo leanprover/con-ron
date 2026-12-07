@@ -164,7 +164,7 @@ theorem check_graph_args_cmp {s s' : S} {a : driver.cli.Args} (hcmp : a.compare 
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨n0, n1, hrs, h0, h1⟩ := two_roots hfiles hr
   simp only [hcmp, ite_true] at h
@@ -243,7 +243,7 @@ theorem olean_args_module_t {s s' : S} {a : driver.cli.Args} (hcmp : a.compare =
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨nm, hrs, hnm⟩ := one_root hfiles hr
   obtain ⟨cs, hcs, hcsv⟩ := parse_const_names_nil hcon
@@ -349,7 +349,7 @@ theorem olean_args_module_cmp {s s' : S} {a : driver.cli.Args} (hcmp : a.compare
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨n0, n1, hrs, h0, h1⟩ := two_roots hfiles hr
   obtain ⟨cs, hcs, hcsv⟩ := parse_const_names_nil hcon
@@ -626,7 +626,8 @@ end OneCmp
 facts at the lookup `R` and an accepted worker at every module of the graph, each at a lookup
 `R` too and adding con-leche's `cmpExtra` (upstream's `compare_sees_isModel`). -/
 theorem cmp_family (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
-    {C S : ConLeche.Name} {T D : ConLeche.Frontend.Olean.SearchPath}
+    {C S : ConLeche.Name} (hCs : ConLeche.Frontend.Olean.safeModName C = true)
+    {T D : ConLeche.Frontend.Olean.SearchPath}
     {Cg : List ConLeche.Driver.Graph.Node} {rk : ConLeche.Name → Nat}
     (good : ∀ e ∈ Cg, ConLeche.Driver.Graph.NodeOk (⟨C, S, T, D, none⟩ : ConLeche.Driver.CmpReq).solRoots fs
       (ConLeche.Driver.Graph.cmpExtra C S) e)
@@ -648,7 +649,7 @@ theorem cmp_family (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
           ConLeche.Frontend.Olean.Sees (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m n m' →
           model m n = model m' n) := by
   obtain ⟨pins0, m0, sol0, sp0, hm0, hsp0, hx0, hw0⟩ := hacc C hC
-  refine ConLeche.Driver.Compose.compare_sees_isModel (pins := ConRon.Refine.absPins pins0) V Cg rk
+  refine ConLeche.Driver.Compose.compare_sees_isModel (pins := ConRon.Refine.absPins pins0) V hCs Cg rk
     good hC edges inj hhdr (fun M hM => ?_)
   obtain ⟨pins, mName, sol, sp, hmn, hsp, hx, hw⟩ := hacc M hM
   have hpe : pins = pins0 := by
@@ -707,7 +708,8 @@ theorem modular_cmp_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConL
     {T D : ConLeche.Frontend.Olean.SearchPath}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName, T, D, none⟩ :
       ConLeche.Driver.CmpReq).solRoots)
-    (hm : ModularCmpStages fs cName sName spR) :
+    (hm : ModularCmpStages fs cName sName spR)
+    (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true) :
     ∀ fs', ConLeche.FS.AgreeUnder (ConLeche.Driver.trustedOr T D) fs fs' →
       ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
         (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs'
@@ -724,7 +726,7 @@ theorem modular_cmp_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConL
   obtain ⟨CC, rk, good, hC, edges, inj, hhdr, hnames, hwf⟩ :=
     rust_graph_cmp_names hsnap hbare hgr h1g hpk hroots hgraph hns
   rw [hsr] at good hhdr
-  refine cmp_family V good hC edges inj hhdr (fun M hM => ?_)
+  refine cmp_family V hCs good hC edges inj hhdr (fun M hM => ?_)
   rw [hnames] at hM
   obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hM
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hy
@@ -811,7 +813,7 @@ theorem olean_args_modular_cmp {s s' : S} {a : driver.cli.Args} (hcmp : a.compar
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨n0, n1, hrs, h0, h1⟩ := two_roots hfiles hr
   obtain ⟨cs, hcs, hcsv⟩ := parse_const_names_nil hcon
@@ -974,6 +976,7 @@ theorem modular_cmp_one_of_canGive (V : Type w) [ConLeche.SetTheory V] {T D c s 
   have hcn : ConRon.Refine.absName cn = C := Option.some.inj (hpc.symm.trans hc)
   have hsn : ConRon.Refine.absName sn = S := Option.some.inj (hps.symm.trans hs)
   have := modular_cmp_one_of_stages V (hsr _ _) hm
+    (by rw [hcn]; exact ConLeche.Frontend.Olean.parseModName_safe hc)
   rw [hcn] at this
   exact this
 

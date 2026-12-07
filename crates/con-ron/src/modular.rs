@@ -83,8 +83,8 @@ fn graph_failed(e: &CheckError) -> u8 {
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:42-50 spell
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:39-40 spellComp
 /// A module's name as the command line spells it, each component in `«»`.  It
-/// reads back as the module (`parse_mod_name`) only where the module is
-/// `spellable`.  Deviation: the cited recursion on the name is a loop over its
+/// reads back as the module (`parse_mod_name`) where the module is a
+/// `safe_mod_name`, as every module the scheduler checks is.  Deviation: the cited recursion on the name is a loop over its
 /// components, root first; the word is the same.
 pub fn spell(m: &Name) -> String {
     let mut comps: Vec<String> = Vec::new();
@@ -106,25 +106,7 @@ pub fn spell(m: &Name) -> String {
     comps.iter().map(|c| format!("«{}»", c)).collect::<Vec<_>>().join(".")
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:52-59 spellable
-/// **Whether a module has a spelling on the command line**: a name of string
-/// components only, none empty and none holding a `»`.  A module that is not
-/// (`A».«B`, whose `spell` is the spelling of `A.B`) has no worker the scheduler
-/// can start, so the scheduler declines its closure.
-pub fn spellable(m: &Name) -> bool {
-    match &m.0.kind {
-        NameKind::Str(p, s) => {
-            let p_ok = match &p.0.kind {
-                NameKind::Anonymous => true,
-                _ => spellable(p),
-            };
-            p_ok && !s.is_empty() && !s.contains(&0xBB)
-        }
-        _ => false,
-    }
-}
-
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:66-70 pathArgs
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:57-61 pathArgs
 /// **The flags of a lookup**: `--search-path=D`, or with trusted directories
 /// `T`, `--trusted-search-path=T --search-path=D` (each colon-separated).
 pub fn path_args(trusted: &str, dirs: &str) -> Vec<String> {
@@ -135,7 +117,7 @@ pub fn path_args(trusted: &str, dirs: &str) -> Vec<String> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:72-78 workerArgs
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:63-69 workerArgs
 /// **A worker's arguments** at module `m`: `--olean --module`, `--jobs=T` where
 /// `jobs` is `Some(T)`, the mode, the numeral bound, the lookup's flags `paths`
 /// (`path_args`), then `--` and `spell m` last.
@@ -152,7 +134,7 @@ pub fn worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: O
     v
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:80-86 cmpWorkerArgs
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:71-77 cmpWorkerArgs
 /// **The compare worker's arguments** at challenge `c` and solution `s`:
 /// `--olean --module --compare`, as `worker_args`, then `--`, `spell c` and
 /// `spell s`.
@@ -184,7 +166,7 @@ pub fn args_at(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: Optio
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:88-94 shellQuote
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:79-85 shellQuote
 /// A word as a POSIX shell reads it back: as it is where it is not empty and
 /// holds only letters, digits and `_-./=:,+@%`, else in single quotes, a `'` in
 /// it as `'\''`.
@@ -197,7 +179,7 @@ pub fn shell_quote(s: &str) -> String {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:96-108 parseSize
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:87-99 parseSize
 /// A memory size in KiB: a number with a unit, `K`, `M`, `G` or `T` (KiB, MiB,
 /// GiB, TiB; the lower-case letters too).  No unit is no size.
 pub fn parse_size(v: &str) -> Option<u64> {
@@ -222,7 +204,7 @@ fn to_nat(v: &str) -> Option<u64> {
     v.chars().filter(|c| *c != '_').collect::<String>().parse::<u64>().ok()
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:128-144 commandLines
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:119-135 commandLines
 /// **The commands that check a closure**, one line each, shell-quoted: the graph
 /// check of `root` (`app --check-graph PATHS -- root`), then one worker per
 /// module of `mods`, in the order given (`args` at each), each prefixed with
@@ -339,15 +321,15 @@ pub struct ScheduleReq<'a> {
     pub stack_kb: Option<u64>,
 }
 
-/// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+/// con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:611-628 runAll
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,
 /// a log or a memory limit is a usage error: the simple scheduler runs neither);
 /// the root's closure by the graph check (through the solution's lookup at a
 /// compared run, then the challenge's closure through the trusted path alone);
-/// a closure with a module that is not `spellable` declined (exit 2: no worker
-/// can be told that module); then with `--schedule-commands` the commands that check it on stdout, the
+/// every module of it a `safe_mod_name`, so each reads back from its spelling
+/// on a worker's command line (con-leche task #649); then with `--schedule-commands` the commands that check it on stdout, the
 /// modules in the start order, and without it those commands' workers run,
 /// each at `--jobs=1`, at most `--jobs` at a time (`schedule::run`), and the
 /// run's verdict (`schedule::summary`).
@@ -416,16 +398,9 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
             Err(e) => return graph_failed(&e),
         }
     }
-    // a worker is told its module on its command line: a module with no
-    // spelling there would be another module's worker, so its closure is
-    // declined
-    if let Some(m) = mods.iter().find(|m| !spellable(m)) {
-        eprintln!(
-            "con-ron: module {} cannot be written on a worker's command line, so --schedule cannot check it; check it with --modular",
-            render::name_str(m)
-        );
-        return 2;
-    }
+    // a worker is told its module on its command line, `spell(m)`, which reads
+    // back as `m`: every module of the closure is a `safe_mod_name` (con-leche
+    // task #649)
     let dirs = q.path.join(":");
     let tdirs = q.trusted.join(":");
     let paths: Vec<String> = if q.cmp.is_some() {
@@ -541,6 +516,7 @@ pub fn copy_line(pers: &PersTier, st: &mut AState, w: &WorkerRead, owner: &HashM
 mod tests {
     use super::*;
     use con_ron_core::frontend::olean::files::parse_mod_name;
+    use con_ron_core::frontend::olean::header::safe_mod_name;
 
     #[test]
     fn quoting() {
@@ -566,24 +542,22 @@ mod tests {
         assert_eq!(at(&s), worker_args("--verified", "0", &paths, None, &s));
     }
 
-    /// con-leche issue #28: a spellable module's spelling reads back as the
-    /// module (`parseModName_spell` upstream); `A».«B`, a number component and
-    /// an empty one are not spellable, and `A».«B`'s spelling is `A.B`'s.
+    /// con-leche issue #28 and task #649: a safe module's spelling reads back as
+    /// the module (`parseModName_spell` upstream); `A».«B`, a number component
+    /// and an empty one are not safe module names, and none reads back
+    /// (`A».«B`'s spelling is `A.B`'s).
     #[test]
-    fn a_spellable_module_reads_back() {
+    fn a_safe_module_reads_back() {
         let s = |p: Name, x: &str| name::mk_str(p, render::cps(x));
-        let a_b = s(s(name::anonymous(), "A"), "B");
-        let one = s(name::anonymous(), "A».«B");
         let rt = |m: &Name| parse_mod_name(&render::cps(&spell(m)));
-        for m in [s(name::anonymous(), "Init"), name::dup(&a_b), s(s(name::anonymous(), "«x"), "y z")] {
-            assert!(spellable(&m), "{}", spell(&m));
+        for m in [s(name::anonymous(), "Init"), s(s(name::anonymous(), "A"), "B"), s(s(name::anonymous(), "x.y"), "z'!_1")] {
+            assert!(safe_mod_name(&m), "{}", spell(&m));
             assert!(name::beq(&rt(&m).unwrap(), &m), "{}", spell(&m));
         }
-        assert!(!spellable(&one));
-        assert!(name::beq(&rt(&one).unwrap(), &a_b));
-        assert!(!spellable(&name::mk_num(s(name::anonymous(), "A"), 5)));
-        assert!(!spellable(&s(s(name::anonymous(), "A"), "")));
-        assert!(!spellable(&name::anonymous()));
+        for m in [s(name::anonymous(), "A».«B"), name::mk_num(s(name::anonymous(), "A"), 5), s(s(name::anonymous(), "A"), ""), name::anonymous()] {
+            assert!(!safe_mod_name(&m));
+            assert!(rt(&m).map_or(true, |r| !name::beq(&r, &m)), "{}", spell(&m));
+        }
     }
 
     /// The shuffle carries a payload: each module keeps its place in the graph.

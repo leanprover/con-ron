@@ -268,6 +268,7 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
     {c s : kernel.name.Name} {ch sh : arena.handle.NIdx} {stR1 stR : arena.monad.AState}
     (hwfC : ConRon.Refine.NameWF c) (hwfS : ConRon.Refine.NameWF s)
+    (hcs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName c) = true)
     (hnC : arena.monad.intern_name emptyTier st2 c = ok (.Ok ch, stR1))
     (hnS : arena.monad.intern_name emptyTier stR1 s = ok (.Ok sh, stR))
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
@@ -330,6 +331,6 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
       hsnap hrC hrS h3 hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol
       (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_isModel V hk hind (crp := absSearchPath dirs) rfl
-    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hCS hDS hE hF hSd hI
+    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hI
 
 end ConRon.MainTheorem

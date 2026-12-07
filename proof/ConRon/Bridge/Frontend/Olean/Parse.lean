@@ -356,7 +356,7 @@ theorem constsSkel_run {r : Region} :
 
 /-! ## The imports off the start of a file -/
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn — the imports read. -/
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw — the imports read. -/
 theorem importsRead_run {pk : OleanPins} {r : Region} {imps : Array Nat}
     {xs : Array (ImportF NIdx)} {s s' : AState} (hctx : Ctx pk s)
     (h : ConRon.Arena.Frontend.Olean.importsRead pk r imps s = .ok (some xs, s')) :
@@ -397,15 +397,15 @@ theorem importsRead_run {pk : OleanPins} {r : Region} {imps : Array Nat}
   · rw [Array.mapM_eq_mapM_toList, hzs]; rfl
   · simpa using hds
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn -/
-theorem importsIn_run {pk : OleanPins} {r : Region} {c : Nat}
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:102-108 importsRaw -/
+theorem importsRaw_run {pk : OleanPins} {r : Region} {c : Nat}
     {xs : Array (ImportF NIdx)} {s s' : AState} (hctx : Ctx pk s)
-    (h : ConRon.Arena.Frontend.Olean.importsIn pk r c s = .ok (some xs, s')) :
-    ParseStep s s' ∧ ∃ zs, ConLeche.Frontend.Olean.importsIn r c = some zs ∧
+    (h : ConRon.Arena.Frontend.Olean.importsRaw pk r c s = .ok (some xs, s')) :
+    ParseStep s s' ∧ ∃ zs, ConLeche.Frontend.Olean.importsRaw r c = some zs ∧
       xs.toList.mapM (denoteImport s'.store) = some zs.toList := by
-  generalize hF : ConRon.Arena.Frontend.Olean.importsIn pk r c = f at h
-  unfold ConRon.Arena.Frontend.Olean.importsIn at hF
-  unfold ConLeche.Frontend.Olean.importsIn
+  generalize hF : ConRon.Arena.Frontend.Olean.importsRaw pk r c = f at h
+  unfold ConRon.Arena.Frontend.Olean.importsRaw at hF
+  unfold ConLeche.Frontend.Olean.importsRaw
   by_cases h1 : (r.tag c == ConLeche.Frontend.Olean.tagArray) = true
   · simp only [h1, ↓reduceIte] at hF
     by_cases h2 : c + 24 + 8 * (ConLeche.Frontend.Olean.rdU64 r.bytes (c + 8)).toNat ≤ r.fileEnd c
@@ -427,6 +427,63 @@ theorem importsIn_run {pk : OleanPins} {r : Region} {c : Nat}
   · simp only [h1, Bool.false_eq_true, ↓reduceIte] at hF
     subst hF
     exact (none_not_some h).elim
+
+/-- con-leche: none — the twin's safety test of the imports read back is upstream's of the
+imports it reads. -/
+theorem importsSafe_denote {s : AState} :
+    ∀ {xs : List (ImportF NIdx)} {zs : List ImportRec}, xs.mapM (denoteImport s.store) = some zs →
+      ConRon.Arena.Frontend.Olean.importsSafeL s xs =
+        .ok (zs.all fun i => ConLeche.Frontend.Olean.safeModName i.module)
+  | [], zs, h => by
+    simp only [List.mapM_nil, pure, Option.some.injEq] at h
+    subst h; rfl
+  | x :: xs, zs, h => by
+    simp only [List.mapM_cons, bind, Option.bind] at h
+    cases hx : denoteImport s.store x with
+    | none => simp [hx] at h
+    | some z =>
+      cases hxs : xs.mapM (denoteImport s.store) with
+      | none => simp [hx, hxs] at h
+      | some zs' =>
+        simp only [hx, hxs, pure, Option.some.injEq] at h
+        subst h
+        have hm : denoteN s.store.ns x.module = some z.module := by
+          simp only [denoteImport, ImportF.mapM, bind, Option.bind, pure] at hx
+          cases hn : denoteN s.store.ns x.module with
+          | none => simp [hn] at hx
+          | some n => simp only [hn, Option.some.injEq] at hx; subst hx; rfl
+        simp only [ConRon.Arena.Frontend.Olean.importsSafeL, hm, List.all_cons]
+        cases ConLeche.Frontend.Olean.safeModName z.module with
+        | true => simpa using importsSafe_denote hxs
+        | false => rfl
+
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn -/
+theorem importsIn_run {pk : OleanPins} {r : Region} {c : Nat}
+    {xs : Array (ImportF NIdx)} {s s' : AState} (hctx : Ctx pk s)
+    (h : ConRon.Arena.Frontend.Olean.importsIn pk r c s = .ok (some xs, s')) :
+    ParseStep s s' ∧ ∃ zs, ConLeche.Frontend.Olean.importsIn r c = some zs ∧
+      xs.toList.mapM (denoteImport s'.store) = some zs.toList := by
+  unfold ConRon.Arena.Frontend.Olean.importsIn at h
+  obtain ⟨o, s₁, h1, h2⟩ := AM.bind_ok h
+  cases o with
+  | none => exact (none_not_some h2).elim
+  | some imps =>
+    obtain ⟨b, s₂, h3, h4⟩ := AM.bind_ok h2
+    obtain ⟨hst, zs, hz, hd⟩ := importsRaw_run hctx h1
+    have hs := importsSafe_denote (s := s₁) hd
+    simp only [ConRon.Arena.Frontend.Olean.importsSafe, hs, Except.map, Except.ok.injEq,
+      Prod.mk.injEq] at h3
+    obtain ⟨rfl, rfl⟩ := h3
+    split at h4
+    · rename_i hb
+      obtain ⟨hv, rfl⟩ := AM.pure_ok h4
+      cases hv
+      refine ⟨hst, zs, ?_, hd⟩
+      unfold ConLeche.Frontend.Olean.importsIn
+      simp only [List.all_eq_true, Array.mem_toList_iff] at hb
+      simp [hz, bind, Option.bind]
+      exact fun x hx => hb _ (Array.getElem_mem hx)
+    · exact (none_not_some h4).elim
 
 /-- con-leche: ConLeche/Frontend/Olean/Header.lean:75-83 importsPre -/
 theorem importsPre_run {pk : OleanPins} {b : ByteArray}
