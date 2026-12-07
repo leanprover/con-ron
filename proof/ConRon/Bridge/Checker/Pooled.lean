@@ -400,6 +400,29 @@ theorem pooled_foldP {σ : Type} {Inv : σ → Prop} {Run : Nat → σ → σ �
       exact (hspec hks hwk (ih (by omega) k (Nat.le_refl _)) hrun).2
   exact main N (Nat.le_refl _) N (Nat.le_refl _)
 
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:410 checkOleansG_jobs — **the pool at a prefix
+predicate, each position's job run**: `pooled_foldP`, and every position below `N` is the job of
+a step from a worker's state (`Inv`), which is where a job's own facts (`ValueFact`) come from. -/
+theorem pooled_foldP_reach {σ : Type} {Inv : σ → Prop} {Run : Nat → σ → σ → Prop} {N : Nat}
+    {P : Nat → Prop} (h0 : P 0)
+    (hspec : ∀ {k : Nat} {w w' : σ}, k < N → Inv w → P k → Run k w w' → Inv w' ∧ P (k + 1))
+    (hrange : ∀ {t : Nat} {w w' : σ}, Run t w w' → t < N) (parts : List (List Nat))
+    (hcov : ∀ t < N, ∃ w ∈ parts, t ∈ w) (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
+    (hacc : ∀ w ∈ parts, ∃ w₀, Inv w₀ ∧ JobChain Run w₀ w) :
+    P N ∧ ∀ k < N, ∃ wk wk', Inv wk ∧ Run k wk wk' := by
+  have h := pooled_foldP (Inv := Inv) (Run := Run) (N := N)
+    (P := fun t => P t ∧ ∀ k < t, ∃ wk wk', Inv wk ∧ Run k wk wk')
+    ⟨h0, fun _ hk => absurd hk (Nat.not_lt_zero _)⟩
+    (fun {k} {w} {w'} hk hw hP hr => by
+      obtain ⟨hw', hP'⟩ := hspec hk hw hP.1 hr
+      refine ⟨hw', hP', fun j hj => ?_⟩
+      rcases Nat.lt_or_ge j k with hj' | hj'
+      · exact hP.2 j hj'
+      · obtain rfl : j = k := by omega
+        exact ⟨w, w', hw, hr⟩)
+    hrange parts hcov hinc hacc
+  exact h
+
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **every job
 passing is an accept of con-leche's fold**, at the stream the records denote: job lists covering
 the positions, each increasing, each run from a worker's state by a step whose accept is the

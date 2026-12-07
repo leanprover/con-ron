@@ -235,8 +235,8 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
     hnuS, valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS, hdenH, hdenS, hthm, -⟩ :=
     stagesOC_frame hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE
   -- the solution: the pure fold accepts its filled stream
-  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
-    hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS
+  have hpure := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
+    hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS).1
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpp hoff hpdS hdenS hidxS
@@ -255,11 +255,11 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
       (ConLeche.Cached.recordMates (fillStream cr F valuesC dsP).toArray) := by
     rw [fillStream, recordMates_fillDecl]
     exact solutionOf_mates hstF.state.wf hdenR hpR
-  have hrun := Arena.pooledOleanAcceptsJ_bridge (pinsP := pins) (dsS := fS) (dsP := dsP)
+  have hrun := (Arena.pooledOleanAcceptsJ_bridge (pinsP := pins) (dsS := fS) (dsP := dsP)
     hk hind hstF hoffF (hpp.mono hpF) hpps (PinsDenote.mono hxF ipins pins hipins)
     (by simpa using hpR) (by simp only; exact hdenR) hwfC hoffC
     (hxC.trans (PExt.of_ext hxF)) hvals
-    hnu hcr hIS' hpIS (pure_nodup hpure) hmates hFC
+    hnu hcr hIS' hpIS (pure_nodup hpure) hmates hFC).1
   exact ⟨hstF.state.wf, preC, dsR, usedC, valueOf cr F valuesC, hthm, hdenR,
     Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
 

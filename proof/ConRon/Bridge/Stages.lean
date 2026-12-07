@@ -287,8 +287,8 @@ theorem stagesO_no_False (V : Type w) [ConLeche.SetTheory V]
     False := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
     hvals, hden, hthm, -⟩ := stagesO_frame hA hB hR hC hD hE
-  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
-    hden hwfC hoffC hxC hvals hnu rfl hF
+  have hpure := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
+    hden hwfC hoffC hxC hvals hnu rfl hF).1
   obtain ⟨code, hd⟩ := hthm hcl hv hmem hkind
   have hm := List.mem_map_of_mem (f := ConLeche.Cached.fillDecl (fillRef (valueOf sp F valuesP)))
     (Array.mem_toList_iff.mpr (ConLeche.Frontend.mem_prepareD (pre := preC) (used := usedC) hd))
@@ -320,8 +320,8 @@ theorem stagesO_model (V : Type w) [ConLeche.SetTheory V]
         (ConLeche.streamEnv (dsP.map (ConLeche.Cached.fillDecl (fillRef val))))) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
     hvals, hden, -⟩ := stagesO_frame hA hB hR hC hD hE
-  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
-    hden hwfC hoffC hxC hvals hnu rfl hF
+  have hpure := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
+    hden hwfC hoffC hxC hvals hnu rfl hF).1
   obtain ⟨parts, hidx, -⟩ := hF
   obtain ⟨hst', hx, -⟩ := buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
   exact ⟨hst'.state.wf, _, valueOf sp F valuesP, denoteDecls_ext hx _ _ hden,

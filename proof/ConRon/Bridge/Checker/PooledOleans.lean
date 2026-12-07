@@ -19,6 +19,7 @@ public import ConRon.Bridge.Checker.Pooled
 public import ConRon.Arena.OleanJobs
 public import ConRon.Bridge.Frontend.Olean.Value
 public import ConLeche.Verify.Cached.Fill
+public import ConLeche.Verify.Driver.Oleans
 import ConRon.Bridge.Frontend.Rel
 import ConRon.Bridge.Specs
 
@@ -325,6 +326,119 @@ theorem oleanJob_spec
               caches := rfl
               pins := (hp'.trans hps.pins).trans hpj }
 
+/-- con-leche: none — a record denoting a theorem is a theorem, its value denoting the
+theorem's. -/
+theorem denoteDecl_thm_inv {st : EStore} {d : IDeclaration} {cvP : ConstantVal} {x : Expr}
+    (h : Frontend.denoteDecl st d = some (.thmDecl cvP x)) :
+    ∃ cv v, d = .thmDecl cv v ∧ denoteE st v = some x := by
+  cases d with
+  | thmDecl cv v =>
+    simp only [Frontend.denoteDecl] at h
+    cases h1 : Frontend.denoteCV st cv <;> cases h2 : denoteE st v <;> rw [h1, h2] at h <;>
+      simp only [reduceCtorEq, Option.some.injEq, Declaration.thmDecl.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    exact ⟨cv, v, rfl, h2⟩
+  | axiomDecl cv =>
+    simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at h
+    obtain ⟨_, -, h⟩ := h
+    cases h
+  | quotDecl k cv =>
+    simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at h
+    obtain ⟨_, -, h⟩ := h
+    cases h
+  | indDecl b n =>
+    simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at h
+    obtain ⟨_, -, h⟩ := h
+    cases h
+  | defnDecl cv v hh =>
+    simp only [Frontend.denoteDecl] at h
+    cases h1 : Frontend.denoteCV st cv <;> cases h2 : denoteE st v <;> rw [h1, h2] at h <;>
+      simp only [reduceCtorEq, Option.some.injEq] at h
+  | opaqueDecl cv v =>
+    simp only [Frontend.denoteDecl] at h
+    cases h1 : Frontend.denoteCV st cv <;> cases h2 : denoteE st v <;> rw [h1, h2] at h <;>
+      simp only [reduceCtorEq, Option.some.injEq] at h
+
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:279 ValueFact — **what an accepted `--olean` job
+read**, from the shape of its accept (`oleanJob_ok`, `oleanJobJ_ok`): at a theorem's record holding
+a reference, the value it stands for on the snapshot (the job's `readValue`, `readValue_run`);
+every other record's job reads none. -/
+theorem jobValue_of_ok
+    {F : FS} {pk : ConRon.Arena.Frontend.Olean.OleanPins} {sp : ConLeche.Frontend.Olean.Roots}
+    {values : Array ConRon.Arena.Frontend.Olean.ModRef}
+    {valuesP : Array ConLeche.Frontend.Olean.ModRef}
+    {ds : Array IDeclaration} {dsP : List Declaration} {s₀ s₁ : AState}
+    (hpd : ∀ x ∈ ds.toList, PersDecl x)
+    (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
+      Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
+    (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s₁.store)
+    (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
+    (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
+    {k : Nat} {w : AState × ValueCache}
+    (hw : WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2) (hk : k < ds.size)
+    (hok : (∀ cv v, ds[k] = .thmDecl cv v →
+        (if v.tag == ETag.bvar then w.1.store.viewBVar v else none) = none) ∨
+      ∃ cv v code e s₁ c', ds[k] = .thmDecl cv v ∧
+        (if v.tag == ETag.bvar then w.1.store.viewBVar v else none) = some code ∧
+        (do enterScratch; readValue (Frontend.Olean.modelFs F) pk sp values w.2 code) w.1 =
+          .ok ((c', .ok e), s₁)) :
+    ConLeche.Driver.ValueFact sp F valuesP dsP.toArray k := by
+  intro cvP code hdP
+  obtain ⟨hkP, hdk⟩ := hden k hk
+  have hdP' : dsP[k]'hkP = .thmDecl cvP (.bvar code) := by
+    simpa [List.getElem?_toArray, List.getElem?_eq_getElem hkP] using hdP
+  rw [hdP'] at hdk
+  -- the record is a theorem whose value denotes the reference
+  obtain ⟨cv, v, hdt, hvx⟩ := denoteDecl_thm_inv hdk
+  have hpk : PersDecl (IDeclaration.thmDecl cv v) := by
+    have := hpd _ (Array.getElem_mem_toList hk); rw [hdt] at this; exact this
+  have hvw : denoteE w.1.store v = some (.bvar code) := denoteE_pext hw.1.pext hpk.2 hvx
+  have hcode : (if v.tag == ETag.bvar then w.1.store.viewBVar v else none) = some code :=
+    (refTest_iff hw.1.state.wf hvw code).mpr rfl
+  rcases hok with hnot | ⟨cv', v', code', e, sr, c', hd', hcode', hread⟩
+  · rw [hnot cv v hdt] at hcode
+    cases hcode
+  · rw [hdt] at hd'
+    cases hd'
+    rw [hcode] at hcode'
+    cases hcode'
+    simp only [Bind.bind, StateT.bind, Except.bind] at hread
+    have henter : enterScratch w.1 =
+        .ok ((), AState.mk w.1.store.enableScratch Memos.empty w.1.caches w.1.pins) := rfl
+    rw [henter] at hread
+    simp only at hread
+    have hxj : PExt s₁.store (AState.mk w.1.store.enableScratch Memos.empty w.1.caches
+        w.1.pins).store := hw.1.pext.trans (PExt.enterScratch hw.1.state.wf)
+    have hstj : StateOK (AState.mk w.1.store.enableScratch Memos.empty w.1.caches w.1.pins) :=
+      ⟨EStore.enableScratch_wf hw.1.state.wf⟩
+    have hx₀j := hx₀.trans hxj
+    obtain ⟨-, -, x', -, hva⟩ := Frontend.Olean.readValue_run hsp hstj
+      (hnu₀.pmono hwf₀ hoff₀ hx₀j) (hv₀.pmono hwf₀ hoff₀ hx₀j) hw.2 hread
+    exact ⟨x', hva⟩
+
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:279 ValueFact — **what an accepted `--olean` job
+read** (`jobValue_of_ok` at `oleanJob_ok`). -/
+theorem oleanJob_value
+    {F : FS} {pk : ConRon.Arena.Frontend.Olean.OleanPins} {sp : ConLeche.Frontend.Olean.Roots}
+    {values : Array ConRon.Arena.Frontend.Olean.ModRef}
+    {valuesP : Array ConLeche.Frontend.Olean.ModRef} {pins : List INatOpPinSet}
+    {ds : Array IDeclaration} {dsP : List Declaration} {I : IStreamIndex} {s₀ s₁ : AState}
+    (hpd : ∀ x ∈ ds.toList, PersDecl x)
+    (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
+      Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
+    (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s₁.store)
+    (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
+    (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
+    {k : Nat} {w w' : AState × ValueCache}
+    (hw : WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
+    (hrun : OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds k w w') :
+    ConLeche.Driver.ValueFact sp F valuesP dsP.toArray k := by
+  obtain ⟨hk, hjob⟩ := hrun
+  refine jobValue_of_ok hpd hden hwf₀ hoff₀ hx₀ hv₀ hnu₀ hsp hw hk ?_
+  rcases oleanJob_ok hk hjob with ⟨-, -, hnot⟩ | ⟨cv, v, code, e, sr, hd, hcode, hread, -⟩
+  · exact .inl hnot
+  · exact .inr ⟨cv, v, code, e, sr, _, hd, hcode, hread⟩
+
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — a worker's accepted list on
 an `--olean` run is a chain of `--olean` jobs. -/
 theorem checkOleanJobList_chain {fs : ConRon.Arena.Frontend.Olean.OleanFs}
@@ -382,18 +496,47 @@ theorem pooled_fold_oleans
       .verified pins I ds w {} s₁.worker = .ok (.ok (), s'')) :
     ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP
       (fillStream sp F valuesP dsP) =
-        .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) := by
+        .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) ∧
+      ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   have hlenF : (fillStream sp F valuesP dsP).length = ds.size := by simp [fillStream, hlen]
-  refine pooled_fold
-    (Inv := fun w => WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
-    (Run := OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds)
-    (oleanJob_spec hrec hpp hpinsOK hpersPins hpins hpd hden hI hpI hwf₀ hoff₀ hx₀ hv₀ hnu₀ hsp)
-    ?_ hpush parts (fun t ht => hcov t (by omega)) hinc (fun w hw => ?_)
-  · intro t w w' hr
+  have hrange : ∀ {t : Nat} {w w' : AState × ValueCache},
+      OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds t w w' →
+        t < (fillStream sp F valuesP dsP).length := fun hr => by
     obtain ⟨hk, -⟩ := hr
     omega
-  · obtain ⟨s'', h⟩ := hacc w hw
+  have hacc' : ∀ w ∈ parts, ∃ w₀, (WorkerOK s₁ w₀.1 ∧ Frontend.Olean.CacheOK sp F valuesP w₀.2) ∧
+      JobChain (OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds) w₀ w := fun w hw => by
+    obtain ⟨s'', h⟩ := hacc w hw
     exact ⟨(s₁.worker, {}), ⟨WorkerOK.start hst, Frontend.Olean.CacheOK.empty sp F valuesP⟩,
       checkOleanJobList_chain w {} _ _ h⟩
+  have hspec : JobSpecAt (fun w => WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
+      (OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds) pinsP
+      (fillStream sp F valuesP dsP) :=
+    oleanJob_spec hrec hpp hpinsOK hpersPins hpins hpd hden hI hpI hwf₀ hoff₀ hx₀ hv₀ hnu₀ hsp
+  refine ⟨pooled_fold (Inv := fun (w : AState × ValueCache) =>
+      WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
+    hspec hrange hpush parts (fun t ht => hcov t (by omega)) hinc hacc',
+    fun t => ?_⟩
+  -- every job ran from a worker's state, at the accepted prefixes
+  have h0 : (ConLeche.Cached.recsConsts ([] : List Declaration)).length = 0 := by
+    have := (ConLeche.Cached.buildIndex_spec (#[] : Array Declaration)).next
+    simpa [ConLeche.Cached.buildIndex] using this.symm
+  obtain ⟨-, hreach⟩ := pooled_foldP_reach
+    (Inv := fun w => WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
+    (Run := OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds)
+    (N := (fillStream sp F valuesP dsP).length)
+    (P := fun t => PrefixOK pinsP (fillStream sp F valuesP dsP) t ∧
+      ((ConLeche.Cached.recsConsts ((fillStream sp F valuesP dsP).take t)).map (·.name)).Nodup)
+    ⟨rfl, by rw [List.take_zero, List.eq_nil_of_length_eq_zero h0]; exact List.nodup_nil⟩
+    (fun hk hw hP hr => by
+      obtain ⟨hw', env', hF⟩ := hspec hk hw hP.1.envWF hP.2 hr
+      exact ⟨hw', PrefixOK.step hpush hk hP.1 hF hP.2⟩)
+    hrange parts (fun t ht => hcov t (by omega)) hinc hacc'
+  rcases Nat.lt_or_ge t ds.size with ht | ht
+  · obtain ⟨wk, wk', hwk, hr⟩ := hreach t (by omega)
+    exact oleanJob_value hpd hden hwf₀ hoff₀ hx₀ hv₀ hnu₀ hsp hwk hr
+  · intro cv code hd
+    have : dsP.length ≤ t := by omega
+    simp [List.getElem?_toArray, List.getElem?_eq_none this] at hd
 
 end ConRon.Bridge
