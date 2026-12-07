@@ -292,7 +292,7 @@ theorem rust_stages_oleans (hT2 : ReadOleansRefines)
       = ok (.Ok prepared, st4))
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rd.pins pers st4.store
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins pers st4.store
       ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {maxNatSize : ron.nat.Nat}
     (h5 : arena.checker.intern_all_pins pers { st4 with store := storeO } pins maxNatSize = ok (.Ok ipins, st5))
@@ -335,7 +335,7 @@ theorem rust_stages_oleans (hT2 : ReadOleansRefines)
   obtain ⟨sD', hO', hrelO, hinvO⟩ :=
     read_other_values_refines hfs hrd.values (value_cache_empty_rel hvc)
       (checked' := (absPrepared prepared).decls) (by simp [absIDeclArr]) hrd.valueCodes hrelD
-      hinvD hO
+      hinvD hother
   rw [hrd.pins] at hO'
   obtain ⟨sE, hE, hrelE, hinvE⟩ :=
     (intern_all_pins_refines hrelO hinvO
@@ -569,7 +569,7 @@ stream's replaced, as `check_main::check_oleans` makes them (`MainTheorem/Oleans
 | `hroots` | `intern_names`: `monad::intern_name` on each root |
 | `hsnap`, `h3` | `check_oleans`'s `records::read_oleans` at the instance's file operations, whose answers are one snapshot's |
 | `h4` | `check_oleans`'s `prepare::prepare_d` at the `OleanRead` |
-| `hvc`, `hO` | `check_oleans`'s `records::read_other_values` from `value_cache_empty()`: the values no check reads, read once (con-leche task #651) |
+| `hvc`, `hother` | `check_oleans`'s `records::read_other_values` from `value_cache_empty()`: the values no check reads, read once (con-leche task #651) |
 | `h5` | `check_oleans`'s `checker::intern_all_pins`, from the store the pass left |
 | `h8` | `check_phase_olean`'s worker map over `OleanJobStep`, `init` `(worker_state, value_cache_empty)` and `step` `olean_job` |
 
@@ -713,7 +713,7 @@ theorem no_False_oleans_of (hT2 : ReadOleansRefines)
       = ok (.Ok prepared, st4))
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
       ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
@@ -735,7 +735,7 @@ theorem no_False_oleans_of (hT2 : ReadOleansRefines)
   have hind : ConRon.Bridge.IndSpec :=
     ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, -⟩ :=
-    rust_stages_oleans hT2 hpins rfl hest hst0 h1 h2 hroots hsnap h3 h4 hvc hO h5
+    rust_stages_oleans hT2 hpins rfl hest hst0 h1 h2 hroots hsnap h3 h4 hvc hother h5
       (oleanPoolAccepts_intro h6 h7 h8)
   exact ConRon.Bridge.stagesO_no_False V hkc hind (pins := ConRon.Refine.absPins pins) hcl hv
     hmem hk hty hA hB hR hC hD hO' hE hF
@@ -764,7 +764,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
       = ok (.Ok prepared, st4))
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
       ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
@@ -786,7 +786,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
   have hind : ConRon.Bridge.IndSpec :=
     ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, hrelF⟩ :=
-    rust_stages_oleans hT2 hpins rfl hest hst0 h1 h2 hroots hsnap h3 h4 hvc hO h5
+    rust_stages_oleans hT2 hpins rfl hest hst0 h1 h2 hroots hsnap h3 h4 hvc hother h5
       (oleanPoolAccepts_intro h6 h7 h8)
   obtain ⟨hwfF, dsP, val, hden, ⟨hmod⟩⟩ :=
     ConRon.Bridge.stagesO_model V hkc hind (F := F) (pins := ConRon.Refine.absPins pins)
@@ -827,7 +827,7 @@ theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
       = ok (.Ok prepared, st4))
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
       ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
@@ -843,7 +843,7 @@ theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
     False :=
-  no_False_oleans_of read_oleans_refines V hcl hv hmem hk hty h1 h2 hroots hsnap h3 h4 hvc hO hpins
+  no_False_oleans_of read_oleans_refines V hcl hv hmem hk hty h1 h2 hroots hsnap h3 h4 hvc hother hpins
     h5 h6 h7 h8
 
 /-- con-leche: ConLeche/Model/Fold.lean:821 checkDeclsPure_inv — **the environment of
@@ -869,7 +869,7 @@ theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS
       = ok (.Ok prepared, st4))
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+    (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
       ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
@@ -885,7 +885,7 @@ theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
     ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
-  model_exists_oleans_of read_oleans_refines V h1 h2 hroots hsnap h3 h4 hvc hO hpins h5 h6 h7 h8
+  model_exists_oleans_of read_oleans_refines V h1 h2 hroots hsnap h3 h4 hvc hother hpins h5 h6 h7 h8
 
 end Headline
 
@@ -1082,7 +1082,7 @@ theorem rust_stages_oleans_compare (hT2 : ReadOleansRefines)
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rdC.pins pers st10.store cr rdC.values vc
+    (hother : frontend.olean.records.read_other_values finst fsv rdC.pins pers st10.store cr rdC.values vc
       recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     (h6 : OleanPoolAcceptsSol finst fsv pers { st10 with store := storeO } .Verified ipins recsC rdC.pins rdC.values cr
       (some sol) ixC st11) :
@@ -1167,7 +1167,7 @@ theorem rust_stages_oleans_compare (hT2 : ReadOleansRefines)
     solution_of_rel hIS hsol
   obtain ⟨sH', hOC, hrelO, hinvO⟩ :=
     read_other_values_refines (hfs) hrdC.values (value_cache_empty_rel hvc)
-      (checked' := (absIDeclL recsC).toArray) (by simp [absIDeclL]) hrdC.valueCodes hrelH hinvH hO
+      (checked' := (absIDeclL recsC).toArray) (by simp [absIDeclL]) hrdC.valueCodes hrelH hinvH hother
   rw [hrdC.pins] at hOC
   obtain ⟨IC, sI, hI, -, -, -⟩ :=
     olean_pool_accepts_sol_refines (values' := rdC'.values) hJ hfs hrdC.values hrelO hinvO hfz h6
@@ -1330,7 +1330,7 @@ by the compared run's two (`MainTheorem/CompareOleans.lean`'s `compare_oleans_ze
 | `hpins`, `h5` | the pins, as §4 |
 | `h6S`, `h7S`, `h8S` | the solution's check phase (`olean_job` at `sol = None`); `thaw_tier` hands back `ixS` and `st7` |
 | `hside`, `hsol` | `justify::side_records`, `justify::solution_of(ixS, &recsC)` |
-| `hvc`, `hO` | `records::read_other_values` of the challenge's values no check of it reads, from `value_cache_empty()` (con-leche task #651) |
+| `hvc`, `hother` | `records::read_other_values` of the challenge's values no check of it reads, from `value_cache_empty()` (con-leche task #651) |
 | `h6`, `h7`, `h8` | the challenge's check phase, `olean_job` at `Some(&sol)`, from the store the pass left |
 
 As in §4, `hcl`, `hv`, `hmem`, `hk`, `hty` are upstream's specification of the files, here of
@@ -1407,7 +1407,7 @@ theorem no_False_oleans_compare_of (hT2 : ReadOleansRefines)
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
+    (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
       rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
@@ -1426,7 +1426,7 @@ theorem no_False_oleans_compare_of (hT2 : ReadOleansRefines)
   obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA,
       hB, hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, hrelH⟩ :=
     rust_stages_oleans_compare hT2 hpins rfl hest hst0 h1 h2 hwfC hwfS hnC hnS hsnap hrC hrS h3
-      hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hO
+      hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hother
       (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_no_False V hkc hind rfl rfl (pins := ConRon.Refine.absPins pins)
     hcl hv hmem hk hty hA hB hRC hRS hC hD hH hCS hDS hE hF hSd hOC hI
@@ -1489,7 +1489,7 @@ theorem model_exists_oleans_compare_of (hT2 : ReadOleansRefines)
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
+    (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
       rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
@@ -1508,7 +1508,7 @@ theorem model_exists_oleans_compare_of (hT2 : ReadOleansRefines)
   obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA,
       hB, hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, hrelH⟩ :=
     rust_stages_oleans_compare hT2 hpins rfl hest hst0 h1 h2 hwfC hwfS hnC hnS hsnap hrC hrS h3
-      hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hO
+      hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hother
       (oleanPoolAcceptsSol_intro h6 h7 h8)
   obtain ⟨hwfH, dsP, val, hden, ⟨hmod⟩⟩ :=
     ConRon.Bridge.stagesOC_model V hkc hind rfl rfl (pins := ConRon.Refine.absPins pins)
@@ -1574,7 +1574,7 @@ theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
+    (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
       rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
@@ -1586,7 +1586,7 @@ theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLech
       (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
     False :=
   no_False_oleans_compare_of read_oleans_refines V hcl hv hmem hk hty h1 h2 hwfC hwfS hnC hnS
-    hsnap hrC hrS h3 hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hO h6 h7 h8
+    hsnap hrC hrS h3 hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hother h6 h7 h8
 
 /-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — `model_exists_oleans_compare_of`
 at the reader's Theorem 2, `read_oleans_refines`. -/
@@ -1639,7 +1639,7 @@ theorem model_exists_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : Con
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
+    (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
       rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
@@ -1651,7 +1651,7 @@ theorem model_exists_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : Con
       (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
     ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
   model_exists_oleans_compare_of read_oleans_refines V h1 h2 hwfC hwfS hnC hnS hsnap hrC hrS h3
-    hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hO h6 h7 h8
+    hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hother h6 h7 h8
 
 end HeadlineOleansCompare
 
@@ -1739,7 +1739,7 @@ theorem rust_worker_gen (hR : ConRon.Bridge.Modular.ReachRunHyp)
       (alloc.vec.Vec.new _) = ok codes)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
+    (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
       w.values vc w.own codes = ok (.Ok (), storeO, vc'))
     {ds : alloc.vec.Vec arena.env.IDeclaration}
     (hds : frontend.modular.worker.worker_decls w = ok ds)
@@ -1772,7 +1772,7 @@ theorem rust_worker_gen (hR : ConRon.Bridge.Modular.ReachRunHyp)
   obtain ⟨sO, hO', hrelO, hinvO⟩ :=
     read_other_values_refines hfs hwr.values (value_cache_empty_rel hvc)
       (checked' := w'.own) (by rw [hwr.own]; simp [absIDeclArr])
-      (loaded_value_codes_new_rel hrelD.store hwr.home hcodes) hrelD hinvD hO
+      (loaded_value_codes_new_rel hrelD.store hwr.home hcodes) hrelD hinvD hother
   rw [← hwr.pins] at hO'
   -- the index, the freeze, the fresh worker, the inferred flags
   rw [stream_index_empty_eq, bind_ok] at h6
@@ -1827,7 +1827,7 @@ theorem rust_worker_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
       (alloc.vec.Vec.new _) = ok codes)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store ⟨dirs, alloc.vec.Vec.new _⟩
+    (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store ⟨dirs, alloc.vec.Vec.new _⟩
       w.values vc w.own codes = ok (.Ok (), storeO, vc'))
     {ds : alloc.vec.Vec arena.env.IDeclaration}
     (hds : frontend.modular.worker.worker_decls w = ok ds)
@@ -1846,7 +1846,7 @@ theorem rust_worker_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absSearchPath dirs) F
       (ConRon.Refine.absName mName) 1 #[] :=
   rust_worker_gen hR hsnap (sp := ⟨dirs, alloc.vec.Vec.new _⟩) rfl (rest := []) (hs := [])
-    (x := alloc.vec.Vec.new _) (xC := #[]) (fun _ _ => rfl) h1 hroot hpins h5 hwork hcodes hvc hO hds h6
+    (x := alloc.vec.Vec.new _) (xC := #[]) (fun _ _ => rfl) h1 hroot hpins h5 hwork hcodes hvc hother hds h6
     h7 hws hinfer h8
 
 /-- con-leche: ConLeche/MainTheorem.lean:119 main_modular — **AN ACCEPTED MODULAR CHECK HAS A

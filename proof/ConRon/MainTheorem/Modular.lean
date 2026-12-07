@@ -71,7 +71,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
       (alloc.vec.Vec.new _) = ok codes)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
-    (hO : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
+    (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
       w.values vc w.own codes = ok (.Ok (), storeO, vc'))
     {ds : alloc.vec.Vec arena.env.IDeclaration}
     (hds : frontend.modular.worker.worker_decls w = ok ds)
@@ -104,7 +104,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
   obtain ⟨sO, hO', hrelO, hinvO⟩ :=
     read_other_values_refines hfs hwr.values (value_cache_empty_rel hvc)
       (checked' := w'.own) (by rw [hwr.own]; simp [absIDeclArr])
-      (loaded_value_codes_new_rel hrelD.store hwr.home hcodes) hrelD hinvD hO
+      (loaded_value_codes_new_rel hrelD.store hwr.home hcodes) hrelD hinvD hother
   rw [← hwr.pins] at hO'
   -- the index, the freeze, the fresh worker, the inferred flags
   rw [stream_index_empty_eq, bind_ok] at h6
@@ -449,7 +449,7 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
   have h := hoisted_bind h
   obtain ⟨codes, hcodes, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨vc, hvc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨⟨rO, storeO, vc'⟩, hO, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨rO, storeO, vc'⟩, hother, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases rO with
   | Err e =>
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -459,7 +459,7 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
   have h := Result.ok_injective h
   simp only [Prod.mk.injEq, core.result.Result.Ok.injEq] at h
   obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-  exact ⟨st1, st2, codes, vc, vc', storeO, h1, h2, hcodes, hvc, hO, hds, rfl⟩
+  exact ⟨st1, st2, codes, vc, vc', storeO, h1, h2, hcodes, hvc, hother, hds, rfl⟩
 
 /-- A worker step's failure is never exit 0. -/
 theorem worker_failed_ne {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {m e v}
@@ -671,7 +671,7 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
       (hcodes : frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home
         (alloc.vec.Vec.new _) = ok codes)
       (hvc : frontend.olean.records.value_cache_empty = ok vc)
-      (hO : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
+      (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
         w.values vc w.own codes = ok (.Ok (), storeO, vc'))
       (hds : frontend.modular.worker.worker_decls w = ok ds)
       (h6 : (do
@@ -693,10 +693,10 @@ theorem WorkerStages.accepted {fs : ConLeche.FS} {sp : frontend.olean.files.Root
     ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absRoots sp) fs
       (ConRon.Refine.absName mName) 1 (solX sol) := by
   cases h with
-  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hwork hcodes hvc hO hds h6 h7 hws hinfer h8 =>
+  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8 =>
     obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
     exact rust_worker_gen2 ConRon.Bridge.Modular.reachRunHyp_holds hsnap hsnap' hbare hx h1 hroot
-      hdec h5 hwork hcodes hvc hO hds h6 h7 hws hinfer h8
+      hdec h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8
 
 /-- A worker run's pins are the embedded ones. -/
 theorem WorkerStages.hpins {fs : ConLeche.FS} {sp : frontend.olean.files.Roots}
@@ -822,7 +822,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     exact (module_read_err hr2 hc).elim
   | Ok r3 =>
   obtain ⟨w, ipins, ds⟩ := r3
-  obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hO, hds, rfl⟩ :=
+  obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hother, hds, rfl⟩ :=
     module_read_ok hr2
   obtain ⟨⟨jobs, io2⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨verdict, io3, st5⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -835,7 +835,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨ix, rfl⟩ := module_verdict_zero hc1 (module_copies_zero hcp hc2)
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_ok hpool hph
   exact ⟨ps, WorkerStages.intro (hfs s) (hfs io2) hpins hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 hwork hcodes hvc hO hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 end Worker
 
@@ -1246,7 +1246,7 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
     exact (module_read_err hr3 hc).elim
   | Ok r4 =>
   obtain ⟨w, ipins, ds⟩ := r4
-  obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hO, hds, rfl⟩ :=
+  obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hother, hds, rfl⟩ :=
     module_read_ok hr3
   obtain ⟨⟨verdict, st5⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨c1, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -1255,7 +1255,7 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
   obtain ⟨ix, rfl⟩ := module_verdict_zero hc1 (module_copies_zero hcp hc2)
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_in_ok hph
   exact ⟨ps, WorkerStages.intro hsnap hsnap hr2 hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 hwork hcodes hvc hO hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 /-- **What an exit 0 of `--olean --modular` ran**: the graph check's calls, its modules read
 back, and at every one of them, well formed, a worker's calls. -/
