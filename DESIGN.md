@@ -76349,3 +76349,86 @@ doc (the trust paragraph's sentence on `modFile`, re-read), the compared modular
 `/` read `isWindows`) can go: prove `mod_file_of`/`mod_dir_of` give `modFile`/`modDir`'s string
 and let the snapshot model answer at the string alone.  Not done here (a model and trust-base
 change of its own); the trust paragraphs say it is not yet proved.
+
+### Task #206 — con-leche sync b9371ad8 → 1dd13d8c: the import read's layout checked (#648), `main_json_model` concludes its file (#650), the `.olean` theorems conclude their views (#651) (2026-12-07, Opus)
+
+Upstream (`git log --first-parent b9371ad8..1dd13d8c`; 1dd13d8c synced from the local con-leche
+checkout, not yet pushed): #648 (leanprover/con-leche#30, which reports con-ron too), #650, #651.
+
+`start 1dd13d8c` (`update --auto`: 91 findings, all `CHANGED`, none deleted mechanically; every
+one a citation of a driver function or reader whose range moved, read against the code).
+**91 → 0.**  Coverage 1231/1279 (48 uncovered, as before); `provenance.py check` clean.
+
+**Ported** (Rust in one pass and extracted before the proofs; then three lanes: Theorem 2,
+Theorem 1, the main theorems).
+* **#648**: `header::imports_at_start` (upstream's `importsAtStart`: the root `ModuleData` of
+  M.olean, in that file's region, has its imports field at the array the start-of-file walk
+  finds).  `lazy::load_at` checks it after the name table, `view::check_imports_pre`
+  (parseView) and `parse_all_views_module` before comparing the imports; `view_error` declines a
+  file laid out otherwise (`.notImplemented`, exit 2, upstream's message verbatim).  Every full
+  read of a module goes through `load_at`, so the gap the issue names in `check_views_module` is
+  closed there, as upstream closed it.  The twin calls upstream's own `importsAtStart`.
+* **#651, the run**: `OleanRead.value_codes` (every theorem's value reference of the closure,
+  `lazy::loaded_value_codes` over `lazy::value_code`, a `bvar`-tagged handle's code; empty under
+  `--constant`), `records::checked_codes`, `read_other_values(_go)`: the values no check reads,
+  read once and dropped, by `check_oleans` (after the hoisted note), `compare_oleans` (the
+  challenge, after `solution_of`) and the worker's `module_read` (the home's, after the hoisted
+  note); a malformed one is exit 3 (`Note::OtherValues`, upstream's `con-leche: {e} (mode)`; the
+  worker's failure line).  `home_of` parses the exported part whole where the module is of the
+  module system.  Deviation: upstream's worker passes the home's cached files to the pass; the
+  Rust's pass reads them again with a cache of its own (only a compare worker has such values).
+* **Theorem 2** (`Refine2/Frontend/Olean/OtherValues.lean`, new): `imports_at_start_eq`,
+  `value_code_eq`, `loaded_value_codes_rel`, `all_value_codes_rel`, `checked_codes_rel`,
+  `read_other_values_refines` (accept-only, as `read_value_refines`); `OleanReadRel.valueCodes`;
+  `home_of_refines'` through `parse_view_refines`, whose chain (`parse_at`, `parse_many`, …,
+  ~700 lines) task #166's dead census had deleted and this task restores from f2c4c62a^.
+* **Theorem 1**: `loadAt_runOf` concludes `importsAtStart`; `HomeHyp` the home's two new
+  `WorkerFacts.home` conjuncts (`parseView_run`, restored from #166's WIP 12555d03);
+  `readOtherValues_run` (`Bridge/Frontend/Olean/OtherValues.lean`); the pools' accepts conclude
+  upstream's `ValueFact`; `readOleans_run` gives `rd.valueCodes` as upstream's
+  `lsC.flatMap Loaded.valueCodes` and, where those values read, every closure module's
+  `ViewOf` (upstream's `readOleansAt_views` at the twin, through `loadOf_decode`);
+  `workerAccepted_run` takes the worker's pass and gives upstream's `WorkerAccepted` with
+  `HomeValues`; `stagesO_isModel`/`stagesOC_isModel` take the pass and conclude the views.
+* **Main theorems** (statements upstream's, word for word but `ConRon.CanGive`):
+  `main_json_model` concludes `∃ b r, fs.file file = some b ∧ …` (`fileChunks_file`: a
+  successful stream read means the file is there); `main_oleans`, `main_compare_model` conclude
+  the closure's views, the four modular ones the views and every loaded part (`PartOf`).  The
+  staged lemmas and walks take `hvc`/`hother` (the Rust's `// ConRon.MainTheorem.Stages: hother`).
+  **Deviation**: upstream's `compare_sees_isModel` now asks for the challenge walk's run in
+  con-leche's IO model (`chalWalk`, used only by `chalWalk_files`); con-ron's graph bridge gives
+  facts, not that run.  The compare worker's and `--olean --modular --compare`'s walk
+  (`compare_module::chal_walk`, no theorem used it before) is now a stage (`ChalWalkStages`),
+  `chalWalk_files_of` is upstream's `chalWalk_files` from its facts, and
+  `compare_sees_isModel_files` is upstream's theorem and proof with that files fact as the
+  premise; `cmp_family` uses it.
+No new axiom, no Lockstep/Prims edit, no raised limit.
+
+**Verdicts.**  `diff-olean.sh` 622/631, the 9 `--schedule` cases not ported, as before (604 at
+the old pin): upstream's new decoy (#648) and `vpatch` (#651) sections agree throughout.  Two of
+the decoy cases grep upstream's kernel message "type mismatch in theorem boom", which con-ron
+words "type mismatch in theorem [at theorem boom, …]" (OVERVIEW §1, worded differently);
+`diff-olean.sh` maps that pattern.  `diff-e2e.sh` 837/837.  The reporter's `repro_con_ron.py`
+(its asserts turned into prints): master's binary accepts `M` in all ten modes (exit 0); this
+branch's declines it (exit 2, "its M.olean is not laid out as Lean writes it: …") in every mode
+that reads it; `--check-graph` alone accepts (exit 0, "1 modules, 0 import edges"), as upstream
+pins it (the graph check reads the starts alone).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one
+run each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `bdecb08c` | 165 326 083 694 | 63 074 199 571 |
+| this branch `c992818d` | **165 326 089 046** (+0.000 %) | 62 675 432 580 |
+
+The `.olean` reader changed, so also (`--jobs=1`, one run each): `--olean -- Init` 178 651 573 809
+→ 178 716 236 359 (+0.036 %); `--olean --module` at `Init.Data.Array.Lemmas` 5 137 759 724 →
+5 167 084 140 (+0.57 %), at `Lean.Elab.Command` 1 577 101 972 → 1 585 271 068 (+0.52 %): the
+home's whole exported parse, as upstream's +0.7 %.
+
+**Links.**  `start`'s `--follow` moved 3 anchors and re-pinned 2 con-leche links; at the end the
+twelve links to the main theorems and the staged lemmas changed text (the new statements); their
+ranges reset to the statements, OVERVIEW §3's quotes re-synced from `MainTheorem.lean`, the
+paragraphs on `main_json_model`, `main_oleans`, the modular theorems, §3.2's premises and
+`model_modular(_compare)` say the views, parts and the pass; `--update`.
