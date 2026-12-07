@@ -28,7 +28,9 @@ The modules, in dependency order:
   (`modelFs`): `Nodes`, `Fast`, `Read`, `Parse` (a view is the specification's `decodeModuleSpec`),
   `Files`, `Closure` (the reads, `closureOrder`, the lazy load `loadAt_run`), `Merge`, `MergeAll`, `EmitRec`, `EmitWalk`,
   `EmitRun`, `Blocks`, `Records` (`readOleans_run`, the whole read; `filled_of`, a record's
-  reference with its value), `Value` (`readValue_run`: a theorem's value, read in its job).
+  reference with its value), `Value` (`readValue_run`: a theorem's value, read in its job),
+  `OtherValues` (`readOtherValues_run`: the values no check reads; above `Checker/PooledOleans`,
+  whose reference test it uses, so imported by its users, not here).
 
 ## What this tier does NOT contain, and why
 
