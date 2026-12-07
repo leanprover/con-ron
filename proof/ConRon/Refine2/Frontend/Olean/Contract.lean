@@ -10,7 +10,9 @@ by `OleanReadRel` and the states as `parse_chunks_refines` relates them.
 A read's result (upstream task #481) is an `OleanRead`: the records, a theorem's value a
 reference into its file; what a theorem's check needs to read it (`values`, a `ModRef` per
 module of the closure's order); the merged constants, which `usedOf` reads; and the reader's
-pins.  The check-phase read of a value is `ReadValue.lean`'s `read_value_refines`.
+pins; and the references of every theorem's value of the closure, where every constant was
+asked for.  The check-phase read of a value is `ReadValue.lean`'s `read_value_refines`, the read
+of those no check reads `OtherValues.lean`'s `read_other_values_refines`.
 -/
 import ConRon.Refine2.Frontend.Olean.Merge
 import ConRon.Refine2.Frontend.Olean.FsRel
@@ -36,7 +38,8 @@ structure HomesRel (h : ron.hashmap2.HashMap2 arena.handle.NIdx arena.handle.NId
   inv : ConRon.Refine.HashMap2.Inv arena.handle.NIdx.Insts.Con_ron_coreRonHashmapHashable h
 
 /-- **`records::OleanRead` against the twin's**: the records, the modules' references, the
-merged constants, the constants' homes and the reader's pins. -/
+merged constants, the constants' homes, the reader's pins, and the references of the closure's
+theorems' values (`read_other_values` reads those no check reads, task #206). -/
 structure OleanReadRel (rd : frontend.olean.records.OleanRead)
     (rd' : Arena.Frontend.Olean.OleanRead) : Prop where
   decls : rd.decls.val.map absIDeclaration = rd'.decls.toList
@@ -44,6 +47,7 @@ structure OleanReadRel (rd : frontend.olean.records.OleanRead)
   merged : MergedRel rd.merged rd'.merged
   homes : HomesRel rd.homes rd'.homes
   pins : absPins rd.pins = rd'.pins
+  valueCodes : rd.value_codes.val.map (·.val) = rd'.valueCodes.toList
 
 /-- **Theorem 2 at the reader, as the capstone takes it.**  `read_oleans` is the store's, and the
 rest of the state stands still around it: at any lookup (`absRoots`), named constants, and

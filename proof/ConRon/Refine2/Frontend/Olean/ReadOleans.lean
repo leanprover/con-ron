@@ -5,11 +5,14 @@
 `ReadOleansRefines`: `records::read_oleans`'s accept is the twin's `readOleans`.  Composition only,
 of the steps `read_oleans` takes: the pins (`olean_pins_refines`), the closure's lazy load
 (`load_closure_refines`), the merge, the blocks' check, the roots, the emission, the records
-(`decls_of_rel`) and the modules' references (`mod_refs_rel`), the store unchanged past the load.
+(`decls_of_rel`), the references of the theorems' values (`all_value_codes_rel`, where every
+constant was asked for) and the modules' references (`mod_refs_rel`), the store unchanged past
+the load.
 -/
 import ConRon.Refine2.Frontend.Olean.Contract
 import ConRon.Refine2.Frontend.Olean.ClosureRead
 import ConRon.Refine2.Frontend.Olean.Records
+import ConRon.Refine2.Frontend.Olean.OtherValues
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -116,14 +119,25 @@ theorem read_oleans_refines : ReadOleansRefines := by
     cases homes with
     | true => exact homes_of_rel hm.ls hhs
     | false => exact homes_new_rel hhs
+  -- the references of every theorem's value, where every constant was asked for (task #206)
+  peel h as codes, hcodes
+  have hC : codes.val.map (·.val) = (match cs.map absNIdxArr with
+      | none => Arena.Frontend.Olean.allValueCodes lst4.store mg'.ls
+      | some _ => #[]).toList := by
+    cases cs with
+    | none => exact all_value_codes_rel hrel4.store hm.ls hcodes
+    | some _ => cases Result.ok_injective hcodes; rfl
   peel h as q2, hq2
   obtain ⟨values, mg2⟩ := q2
   obtain ⟨h1, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
   cases h1
   obtain ⟨hvals, hmg2⟩ := mod_refs_rel hm hq2
   refine ⟨⟨dv.decls, (Arena.Frontend.Olean.modRefs mg').2, (Arena.Frontend.Olean.modRefs mg').1,
-    (if homes then Arena.Frontend.Olean.homesOf mg'.ls else {}), absPins p⟩, lst4, ?_,
-    ⟨?_, hvals, hmg2, hH, rfl⟩, hrel4, hinv4⟩
+    (if homes then Arena.Frontend.Olean.homesOf mg'.ls else {}), absPins p,
+    match cs.map absNIdxArr with
+      | none => Arena.Frontend.Olean.allValueCodes lst4.store mg'.ls
+      | some _ => #[]⟩, lst4, ?_,
+    ⟨?_, hvals, hmg2, hH, rfl, hC⟩, hrel4, hinv4⟩
   · show (Arena.Frontend.Olean.oleanPins >>= _).run lst = _
     rw [am_bind_ok hx1]
     show ((Arena.Frontend.Olean.loadClosure fs (absPins p) (absRoots sp) (absNIdxArr roots))
@@ -140,7 +154,7 @@ theorem read_oleans_refines : ReadOleansRefines := by
     rw [am_bind_ok hxe]
     show ((Arena.Frontend.Olean.declsOf lem) >>= _).run lst3 = _
     rw [am_bind_ok hxd]
-    rfl
+    cases cs <;> rfl
   · rw [hdv.decls, absIDeclArr]
 
 /-- `olean_read_thm_uses` is `OleanRead.thmUses`: a theorem's mentions, from the load. -/
