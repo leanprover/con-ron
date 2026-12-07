@@ -301,6 +301,16 @@ theorem denoteDecl_thm_inv {st : EStore} {d : IDeclaration} {cvP : ConstantVal} 
     cases h1 : Frontend.denoteCV st cv <;> cases h2 : denoteE st v <;> rw [h1, h2] at h <;>
       simp only [reduceCtorEq, Option.some.injEq] at h
 
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:279 ValueFact — a theorem's reference a record
+of the stream holds stands for a value, where every position's job read its value. -/
+theorem valueFact_mem {sp : ConLeche.Frontend.Olean.Roots} {F : FS}
+    {valuesP : Array ConLeche.Frontend.Olean.ModRef} {dsP : List Declaration}
+    (h : ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t) {cv : ConstantVal} {code : Nat}
+    (hm : Declaration.thmDecl cv (.bvar code) ∈ dsP) :
+    ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e := by
+  obtain ⟨t, ht, hdt⟩ := List.getElem_of_mem hm
+  exact h t cv code (by simp [List.getElem?_toArray, List.getElem?_eq_getElem ht, hdt])
+
 /-- con-leche: ConLeche/Verify/Driver/Oleans.lean:279 ValueFact — **what an accepted `--olean` job
 read**, from the shape of its accept (`oleanJob_ok`, `oleanJobJ_ok`): at a theorem's record holding
 a reference, the value it stands for on the snapshot (the job's `readValue`, `readValue_run`);

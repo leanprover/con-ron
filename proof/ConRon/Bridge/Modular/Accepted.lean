@@ -41,11 +41,6 @@ open ConRon.Bridge.Frontend.Olean
 open ConRon.Arena.Frontend.Olean (OleanPins Loaded)
 open ConLeche.Frontend.Olean (Roots ImportF ImportRec Expo)
 
-/-- con-leche: none — `DriverOK` across a read of the files. -/
-theorem DriverOK.of_parse {s s' : AState} (h : DriverOK s) (hp : ParseStep s s') : DriverOK s' :=
-  DriverOK.of_check ⟨hp.ok, h.caches.monoF hp.ext hp.cframe, h.pins.mono hp.ext hp.pins,
-    h.ienv.mono hp.ext⟩ hp.pins
-
 /-- con-leche: ConLeche/Verify/Driver/Worker.lean WorkerFacts.home — **the home at the twin**:
 the private files read and the private view loaded and checked give upstream's load of them
 (`LoadOf`) and its views' check, the exported part parsed whole where the module is of the module
