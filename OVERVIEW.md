@@ -497,7 +497,7 @@ Each premise says that one extracted Rust function, run on the state the
 previous one left, returned `Ok`; the first starts from `startState`, the
 value of `AState::empty()`, and every step is handed `emptyTier`, the value of
 `PersTier::empty()`.  These are the calls of the verified driver's
-[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L456-L530),
+[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L460-L534),
 each marked `// ConRon.MainTheorem.Stages: hᵢ` there, and the walk
 `check_main_zero` proves that an exit 0 made them.  `hreads` says that the
 chunk source handed out `chunks`, each nonempty, then an empty one; the walk
@@ -721,7 +721,7 @@ each module's worker (`worker::check_module`, one process per module under
 each from fresh start values) reads what Lean loads for the module, its own
 records and the context the reach takes from the loaded modules, and checks
 the own records against the context.
-[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2489-L2542)
+[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2492-L2545)
 takes one premise per call of the graph check and, for every module of the
 headers' closure, one per call of its worker, all on one snapshot `F` of the
 files (`SnapshotOf`), and concludes con-leche's family of models over the
@@ -751,8 +751,8 @@ establishes.
 
 `--modular --compare` and `--module --compare` check a challenge `C` with
 its solution `S` loaded whole (`import all S` added to `C`'s header):
-[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2547-L2653) and
-[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2660-L2742) take the compared
+[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2551-L2656) and
+[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2663-L2745) take the compared
 graph check's calls, a plain worker's at every module but `C` and the
 compare worker's at `C` (with the compare worker's walk of `C`'s closure
 through the trusted path, `compare_module::chal_walk`), and conclude
@@ -969,7 +969,7 @@ the row the handle names (task #148); it is proved by simulation, as
 
 The driver's `check_main` calls the verified functions in order, on one
 `AState`
-([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L456-L530)).
+([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L460-L534)).
 They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and the jobs.
 
 1. **`intern_reserved_pins`**
@@ -1086,7 +1086,7 @@ con-leche proves that every job passing is an accept of its pure fold
 
 After the index is built, the driver freezes the persistent tier (§4.4) and runs
 the jobs on a pool of threads
-([`check_phase`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L313-L350),
+([`check_phase`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L316-L353),
 [`pool.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/pool.rs#L35-L48)).
 A worker has its own `AState`
 ([`worker_state`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/checker.rs#L121-L135)):
