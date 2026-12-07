@@ -397,7 +397,7 @@ challenge, the compare worker at the challenge), or one `--olean --modular
 no constant of type `False`.
 
 **`ConRon.CanGive`**
-([def](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Model.lean#L417-L420)):
+([def](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Model.lean#L418-L421)):
 
 ```lean
 def CanGive (args : List String) (fs : ConLeche.FS) (c : UInt8) : Prop :=
@@ -482,7 +482,7 @@ Each premise says that one extracted Rust function, run on the state the
 previous one left, returned `Ok`; the first starts from `startState`, the
 value of `AState::empty()`, and every step is handed `emptyTier`, the value of
 `PersTier::empty()`.  These are the calls of the verified driver's
-[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L452-L526),
+[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L454-L528),
 each marked `// ConRon.MainTheorem.Stages: hᵢ` there, and the walk
 `check_main_zero` proves that an exit 0 made them.  `hreads` says that the
 chunk source handed out `chunks`, each nonempty, then an empty one; the walk
@@ -531,11 +531,11 @@ this section is that doc's counterpart, and the module doc of `MainTheorem.lean`
 full.  The assumption is about the run: only the calls it performs.  The binary's instance is
 [`std_io::StdIo`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/std_io.rs#L1-L12),
 and its `main` is
-[`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L149-L186).
+[`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L148-L185).
 
 | what a run that exits 0 must satisfy | why the binary does |
 |---|---|
-| **(1) The file operations it performs answer as one snapshot `fs`**: does the path exist, is it a directory, its real path, its bytes, a byte range of it, its size — the snapshot's value where it has one, a failure where it has none | The operations are the standard library's calls over the files.  A path is opened once and read through that handle while it stays open (at most 256 are), every byte range up to where a read finds the end (not the size the metadata reports).  A size is checked against where the contents end (a `/proc` file reports 0).  A path with a code point that is not a character fails, and so does a real path that is not valid UTF-8.  What is assumed is that the files do not change during the run.  On the binary's platform the Rust's spelling of a module's file is upstream's `modFile` (the logic cannot decide it: `System.FilePath`'s `/` reads the opaque `isWindows`).  For the theorems about several processes (`main_modular`, `main_modular_compare`, `main_modular_compare_no_False`) the snapshot is one across all of them, as con-leche's scheduler assumes |
+| **(1) The file operations it performs answer as one snapshot `fs`**: does the path exist, is it a directory, its real path, its bytes, a byte range of it, its size — the snapshot's value where it has one, a failure where it has none | The operations are the standard library's calls over the files.  A path is opened once and read through that handle while it stays open (at most 256 are), every byte range up to where a read finds the end (not the size the metadata reports).  A size is checked against where the contents end (a `/proc` file reports 0).  A path with a code point that is not a character fails, and so does a real path that is not valid UTF-8.  What is assumed is that the files do not change during the run.  The Rust's spelling of a module's file is upstream's `modFile`: both append the module's names to the directory with a `/` (upstream's `joinName`), which is not yet proved here.  For the theorems about several processes (`main_modular`, `main_modular_compare`, `main_modular_compare_no_False`) the snapshot is one across all of them, as con-leche's scheduler assumes |
 | **(2) The escapes and notifications write no file a check reads and do not end the process**: `print_help`, `hardware_jobs`, `run_schedule`, `keep_heap`, `keep_solution`, `worker_copies`, every output line and every heartbeat | They print, count threads, run the scheduler (whose workers only read), and keep what the run built until the exit.  The model takes every answer from the oracle, so every answer is covered.  `worker_copies` is the one `&self` escape that answers a value (it runs inside the code map, where the instance is shared): the model's answer is the oracle's function of the arguments, which the binary's, deterministic in them, is; and it can only turn an accept into a failure |
 | **(3) The two maps' actual runs are an oracle's**: the worker map's workers each ran from the job's first state over the positions they claimed, in increasing order, every position claimed, `Ok` only when every step was (`ParallelAll`); the code map ran every module's step and answered their codes in order | `pool::parallel_all`'s control flow (§8.2's pool row); the code map runs at least one thread, each module's thread stores its code at the module's position, and a thread that dies is a failure |
 | **`main` does what it says**: the arguments as code points, `run_args` on the checking thread at `StdIo`, the flush, and the exit with `run_args`'s code | `main` is plumbing.  An argument that is not UTF-8, a failed flush, or a panic on the checking thread is exit 3, never 0 |
@@ -705,7 +705,7 @@ each module's worker (`worker::check_module`, one process per module under
 each from fresh start values) reads what Lean loads for the module, its own
 records and the context the reach takes from the loaded modules, and checks
 the own records against the context.
-[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2149-L2189)
+[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2150-L2190)
 takes one premise per call of the graph check and, for every module of the
 headers' closure, one per call of its worker, all on one snapshot `F` of the
 files (`SnapshotOf`), and concludes con-leche's family of models over the
@@ -734,8 +734,8 @@ establishes.
 
 `--modular --compare` and `--module --compare` check a challenge `C` with
 its solution `S` loaded whole (`import all S` added to `C`'s header):
-[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2195-L2267) and
-[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2273-L2339) take the compared
+[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2195-L2269) and
+[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2276-L2342) take the compared
 graph check's calls, a plain worker's at every module but `C` and the
 compare worker's at `C`, and conclude con-leche's `compare_sees_isModel` and
 `compare_no_False` about the challenge's closure through its own
@@ -946,7 +946,7 @@ the row the handle names (task #148); it is proved by simulation, as
 
 The driver's `check_main` calls the verified functions in order, on one
 `AState`
-([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L452-L526)).
+([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L454-L528)).
 They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and the jobs.
 
 1. **`intern_reserved_pins`**
@@ -984,7 +984,7 @@ The parser is in the verified crate
 ([`frontend/`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/mod.rs#L19-L31)).
 The driver reads the file in 4 MiB chunks, each a positional read at the
 offset the last one ended, through the
-[`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L291-L328)
+[`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L286-L323)
 chunk source, and never holds the whole file.  Each line goes through the
 line scanner ported from con-leche's `Scan/Scanner.lean`, the scanner
 con-leche's binary runs: a line is a JSON text, read in one pass together
@@ -1037,7 +1037,7 @@ it is used, from the former's stored type.  The first failing job in fold order 
 the verdict; a failing guard at record 9 no longer overtakes a failing value at
 record 5.  On an `--olean` run a theorem's value stays in its file until its job,
 which reads it into the worker's scratch tier
-([`olean_job`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L177-L222)).
+([`olean_job`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L180-L225)).
 
 The checked install is con-leche's uniform route
 (`arena/inductives/`, `check_decl`'s `.indDecl` arm): the recogniser reads
@@ -1063,7 +1063,7 @@ con-leche proves that every job passing is an accept of its pure fold
 
 After the index is built, the driver freezes the persistent tier (§4.4) and runs
 the jobs on a pool of threads
-([`check_phase`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L308-L345),
+([`check_phase`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L311-L348),
 [`pool.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/pool.rs#L35-L48)).
 A worker has its own `AState`
 ([`worker_state`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/checker.rs#L121-L135)):
@@ -1101,7 +1101,7 @@ the frontend's error relation names that error value explicitly
 ([`ScanOverflowErr`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Shape.lean#L387-L389)).
 The twin's `native`, like a decline, claims nothing about con-leche.  The
 driver reports `Native` as a decline, exit 2
-([`exit_code`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L108-L115)).
+([`exit_code`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L111-L118)).
 
 ## 7. How the proof is built
 
@@ -1458,7 +1458,7 @@ differ.
 | **Aeneas and Charon**: the Lean model is what the Rust means | Nothing; a translator bug is a hole.  The crate stays inside the documented subset (§7.1), and `AENEAS_FINDINGS.md` records what the port found, all of it worked around in the Rust |
 | **`rustc`, the Rust standard library and the allocator** | Nothing.  This is the trade the project makes: these instead of Lean's compiler, runtime and GMP.  The mimalloc wrapper in `con-ron-dump` is the only `unsafe` code in the workspace; an allocator can change memory use and time, not a verdict |
 | **`overflow-checks = true`** in the [release profile](https://github.com/leanprover/con-ron/blob/master/Cargo.toml#L22-L23) | The model is the checked-arithmetic one.  A build without it would wrap where the model fails |
-| **The binary's instance and `main`**, [`std_io.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/std_io.rs#L1-L12) and [`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L149-L186) | §3.1: that a run that exits 0 is one of the model's (`Model.snapshotIo`), an assumption about the calls the run performs, not about the instance at every call.  The model's own premises (`AnswersAs`, `PoolSound`, `CodesSound`) are theorems.  The driver itself, from the argument parse to the exit code, is the extracted `driver::cli::run_args`, and every mode but the scheduler's is proved; the scheduler (`modular::schedule`, `schedule.rs`) is outside the theorems, as con-leche's is, and adds nothing to them (§3.5) |
+| **The binary's instance and `main`**, [`std_io.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/std_io.rs#L1-L12) and [`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L148-L185) | §3.1: that a run that exits 0 is one of the model's (`Model.snapshotIo`), an assumption about the calls the run performs, not about the instance at every call.  The model's own premises (`AnswersAs`, `PoolSound`, `CodesSound`) are theorems.  The driver itself, from the argument parse to the exit code, is the extracted `driver::cli::run_args`, and every mode but the scheduler's is proved; the scheduler (`modular::schedule`, `schedule.rs`) is outside the theorems, as con-leche's is, and adds nothing to them (§3.5) |
 | **The worker pool**, [`pool.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/pool.rs#L50-L102) | One generic combinator, `parallel_all(n, workers, init, step, after)`, that knows nothing about checking.  Its contract is an argument about its control flow, not a proof: if it returns `Ok`, every index in `0..n` was claimed by some worker, and each worker built its state with `init` once and folded `step` over its claims in claim order, every step `Ok`.  That is `PoolSound`, and at the driver's steps the staged lemmas' `h8`; the proof reads it as [`ParallelAll`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Checker/Jobs.lean#L170-L174) and turns it into one accepting fold per worker.  The contract also promises that each worker's claims strictly increase: the code hands out claims off one monotone counter, and the pool's test asserts it.  Theorem 1 needs this: it inducts in fold order, and a job's start state is reached through the jobs its worker ran before it, whose own checks are known correct only at positions already proved.  The contract does not promise that an index is claimed only once (the code does that too); the proof does not need it.  Results are merged by index, and an accept means every slot is `Ok`.  Nothing is claimed about which worker ran which index: the staged lemmas relate each worker's walk to the twin separately.  Tests check the partition property generically, and that the check phase agrees with the one-worker walk and reports the first failure, at every worker count |
 | **The file operations**, `olean_fs::StdFs` and `olean_fs::RunFiles` | That the answers of the operations a run performs are one snapshot's (§3.1 (1)).  The files' contents are not trusted |
 | **`Native` errors: partial correctness** | Theorem 2 relates a Rust `Native` to the twin's `native` at the same point, and a twin `native` claims nothing about con-leche, so soundness is unaffected and completeness is not proved.  The arena's sites are the 2²⁷-entry arrays' capacity tests, mirrored by the twin; the one the twin does not mirror is the scanner's `u64` overflow on an oversized numeral (§6.5).  The pin decoder's `Native` is outside Theorem 2: the staged lemmas assume the embedded pins decode |

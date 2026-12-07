@@ -76261,3 +76261,91 @@ expectation under the merged anchors; the cited text is master's, up to twin lin
 its own citations) and `LANE_*` (a twin line number only); each paragraph re-read, still true,
 `--update`.  OVERVIEW §6.3 says the stream's recursors are compared at the generated
 recursors without their rules.
+
+### Task #205 — con-leche sync e9368082 → b9371ad8: module names are safe names, paths by `joinName` (#649) (2026-12-07, Opus)
+
+Upstream (`git log --first-parent e9368082..b9371ad8`; b9371ad8 synced from the local
+con-leche checkout, not yet pushed): one task, con-leche #649, the fix of
+leanprover/con-leche#31.  Module-name components were joined raw into paths, so
+`«./FalseChal»` aliased `FalseChal.olean` and `TrustedRoot.«/abs/x»` escaped
+`--trusted-search-path` (`System.FilePath./` drops the base at an absolute operand).  con-ron had
+the same bug in `files::path_join`/`mod_dir_of` (the issue names them); the reporter's
+`repro_con_ron.py` reproduced all five accepts on master's binary.
+
+`start b9371ad8a` (`update --auto`: 59 findings, 58 `CHANGED`, 1 `GONE`; 57 changed, 1 doc-only,
+1 moved-doc; 2 deleted mechanically).  Most markers were citations of `runArgs`, which moved by
+the six lines of the new check; each was read against the code.  **57 → 0.**  Coverage 1231/1279
+(48 uncovered, as before); `provenance.py check` and `twin-lines.py check` clean.
+
+**Ported** (Rust in one pass and extracted before the proofs).
+* `frontend::paths` (new, upstream's `ConLeche/Frontend/Paths.lean`): `name_char`,
+  `device_name`, `safe_name` (1–255 characters `[A-Za-z0-9_'!.]`, no leading or trailing `.`, no
+  Windows device name), `safe_comp` (at most 200), `join_name` (`d ++ "/" ++ c`).
+  `files::mod_dir_of` is the fold of `join_name`; `mod_file_of` appends `last ++ "." ++ ext` as
+  one name to the directory of the prefix.  `path_join` and `path_add_extension` are deleted.
+* `header`: `safe_mod_pre`, `safe_mod_name`, `comp_problem`, `mod_name_problem` (the messages
+  verbatim, `String.quote` ported as `header::quote`), `imports_raw` (the old `imports_in`),
+  `imports_in` (each import's name read back and a `safe_mod_name`, `imports_safe`),
+  `imports_diag`.  `files::hdr_fin` (now given the module) and `view::view_error` name a
+  rejected import: `.invalid` "… (imported by M)", exit 1.
+* `files::scan_mod_name`, `parse_mod_name` (= scan, then `safe_mod_name`), `mod_name_rejected`;
+  `cli::check_graph_args`/`olean_args` answer a name that scans but is not safe with exit 1 and
+  the reason (`Note::ModNameRejected`, `con-ron: …`), an unscannable one stays exit 3.
+* The scheduler's `spellable` decline (#642) is deleted (`modular::schedule`, the twin's
+  `scheduleMain`): every module of a closure is safe, and a safe name's spelling reads back.
+* Twin: `importsRaw`, `importsSafeL`/`importsSafe` (the Rust loop: the first unsafe name the
+  answer, a dangling handle `readName`'s error), `importsIn`, `importsProblem`/`importsDiag`,
+  `hdrFin`, `viewError`, the CLI; `modDir`/`modFile`/`parseModName` are upstream's own.
+* Theorem 1: `importsRaw_run`/`importsRaw_none`, `importsSafe_denote` (the twin's test of the
+  imports read back is upstream's `all safeModName`), `importsIn_run`/`importsIn_none`; the
+  header fold at `importsOr`.
+* Theorem 2: `Refine2/Frontend/Paths.lean` (new): `safe_comp_eq`, `safe_mod_name_eq` (the Rust's
+  test is upstream's on the abstracted name, no well-formedness premise); `imports_safe_loop_eq`,
+  `imports_in_refines` (on `imports_raw_refines`); `read_imports_at_ok` at the new `hdr_fin`.
+* Main theorems (statements unchanged, as upstream's): `parse_mod_name_some` is
+  `scan_mod_name_some` and `safe_mod_name_eq`; `closureConstants_local` and
+  `compare_sees_isModel` take the challenge's `safeModName`, threaded from `parseModName_safe`
+  (`stagesOC_isModel`, `compare_model_of_stages{,_dec}`, `CmpOleanStages.model`, `cmp_family`,
+  `modular_cmp_one_of_stages`, `Stages.model_modular_compare{,_of}`).
+* The trust paragraphs (`MainTheorem.lean`, `Model.lean`, `FsRel.lean`, OVERVIEW §3.1) no longer
+  say the logic cannot decide the Rust's spelling of a module's file: upstream's `modFile` is
+  now a string append too.
+No headline statement change (the main theorems' statements are upstream's, which did not
+change), no new axiom, no Lockstep/Prims edit, no raised limit.
+
+**Verdicts.**  `diff-olean.sh` 595/604 (563 at the old pin), the 9 `--schedule` cases not
+ported, as before; upstream's new section "module names that are no paths" (files by
+`tests/olean/badnames.py`: the alias under every mode and the self-compare, the absolute
+component on the command line and in a trusted challenge's import, an importer of each unsafe
+shape and their command-line spellings, #642's `A».«B` import now 1) agrees throughout.
+Master's binary at the new pin: 518/604, every failure in that section (exit 0, 2 or 3 where 1
+is expected, and the messages).  `diff-e2e.sh` 837/837.  The reporter's `repro_con_ron.py` (its asserts
+turned into prints): master's binary accepts all five bypasses (exit 0); this branch's rejects
+each with exit 1 ("module name component "./FalseChal" is not allowed … (imported by
+SolAlias)", "module name component "/…/outside/FakeChal" is not allowed …").
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u,
+one run each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `a2c19727` | 165 326 042 319 | 62 856 539 391 |
+| this branch `d25538ba` | **165 326 116 936** (+0.000 %) | 62 879 014 553 |
+
+The `.olean` reader is what changed, so also `--olean --search-path=<toolchain lib/lean> --
+Init`, `--jobs=1`, one run each, 64 045 accepted by both: master 178 641 710 550, this branch
+178 657 333 278 (+0.009 %: each import's name read back once).
+
+**Links.**  `start`'s `--follow` moved 5 anchors and re-pinned 2 con-leche links; at the end,
+`--follow` moved 11 and left three whose text changed: OVERVIEW §3's `MainTheorem.lean` module
+doc (the trust paragraph's sentence on `modFile`, re-read), the compared modular theorems
+(`cmp_family`'s new premise, the statements unchanged) and `model_modular_compare` (its new
+`hCs` premise; the range moved to the statement's end, L2195-L2269); each paragraph still true,
+`--update`.
+
+**Left.**  Upstream's `modFile`/`modDir` are now string appends (`joinName`), so the model's
+`Spelled` side condition and `PathRel` (task #171 slice 6's "design misfit": the Rust's
+`mod_file_of` against upstream's `modFile`, not provably one string while `System.FilePath`'s
+`/` read `isWindows`) can go: prove `mod_file_of`/`mod_dir_of` give `modFile`/`modDir`'s string
+and let the snapshot model answer at the string alone.  Not done here (a model and trust-base
+change of its own); the trust paragraphs say it is not yet proved.
