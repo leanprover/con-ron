@@ -1048,17 +1048,6 @@ theorem loadAt_runLoad {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name
   · have := hk j hj
     simpa using this
 
-/-- con-leche: ConLeche/Verify/Frontend/Olean/Lazy.lean:191 loadAt_spec — **the twin's load of a
-module's private view is the specification's, up to its theorems' values.** -/
-theorem loadAt_run {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
-    {f : ConLeche.Frontend.Olean.ModFiles} {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}
-    (hctx : Ctx pk s) (hp : PinsRel s.store pk) (hm : denoteN s.store.ns m = some mn)
-    (h : ConRon.Arena.Frontend.Olean.loadAt pk i m f s = .ok (some l, s')) :
-    ParseStep s s' ∧ FrontGoodAt s'.store f l.frontier ∧
-      ∃ lC, LoadedRel s'.store l lC ∧ lC.name = mn ∧ LoadSpec f i lC :=
-  let ⟨hst, hfg, lC, hrel, hn, hspec, _⟩ := loadAt_runOf hctx hp hm h
-  ⟨hst, hfg, lC, hrel, hn, hspec⟩
-
 /-- con-leche: ConLeche/Frontend/Olean/Closure.lean:62-74 loadModule -/
 theorem loadModule_run {pk : OleanPins} {F : FS} {sp : ConLeche.Frontend.Olean.Roots} {total : Nat} {m : NIdx}
     {mn : ConLeche.Name} {idx : Nat} {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}

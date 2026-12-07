@@ -7,7 +7,7 @@ closure is among them, with its statement; its value is the reference the check 
 upstream's `readOleans_thm` (`Verify/Frontend/Olean/Files.lean`), re-run over the lemmas it rests
 on: upstream's `readOleans_ok` states its `Loaded`s through upstream's `loadAt`, whose `usesOf`
 and `frontierWalk` are `partial`, so it cannot speak of the twin's `uses` or frontier;
-`loadAt_spec`'s `LazyOf` (`Closure.lean`'s `loadAt_run`), `mergeAll_ok`, `blocksOk_good`,
+`loadAt_spec`'s `LazyOf` (`Closure.lean`'s `loadAt_runLoad`), `mergeAll_ok`, `blocksOk_good`,
 `declsOf_thm` hold of any `Merged`, and nothing of the emission reads what `uses` holds.
 
 The records are built by the stream parser's own `processLineCoreD`, so `Lines.lean`'s theorem
