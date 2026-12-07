@@ -895,7 +895,8 @@ theorem loadImports_runOf {pk : OleanPins} {r : Region} {st : DS} {sk : ModSkel}
 /-- con-leche: ConLeche/Verify/Driver/Loads.lean:938 LoadOf — **the twin's load of a module's
 private view is the specification's, up to its theorems' values**, with what upstream's `LoadOf`
 asks beside `loadAt_spec`: the name table checked, the constants the skeletons' lazy entries
-position by position, the skeleton's imports those at the start of `M.olean`. -/
+position by position, the skeleton's imports those at the start of `M.olean`, and `M.olean` laid
+out as the import read expects (`importsAtStart`, upstream's `loadAt_importsAtStart`). -/
 theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
     {f : ConLeche.Frontend.Olean.ModFiles} {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}
     (hctx : Ctx pk s) (hp : PinsRel s.store pk) (hm : denoteN s.store.ns m = some mn)
@@ -908,7 +909,8 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
           ListRel (fun sk' e => lazyEntry (nameP r) (exprP r) r i sk' = some e.toCEntryF)
             skels lC.constants.toList ∧
           ∃ imports, sk.imports.mapM (ImportF.mapM (nameP r)) = some imports ∧
-            ConLeche.Frontend.Olean.importsPre f.exported.bytes = some imports.toArray := by
+            ConLeche.Frontend.Olean.importsPre f.exported.bytes = some imports.toArray ∧
+            ConLeche.Frontend.Olean.importsAtStart f.exported = true := by
   generalize hF : ConRon.Arena.Frontend.Olean.loadAt pk i m f = fn at h
   unfold ConRon.Arena.Frontend.Olean.loadAt at hF
   split at hF
@@ -925,6 +927,12 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
   | true =>
   obtain ⟨hst1, hcno⟩ := constNamesOk_run hctx h1
   simp only [↓reduceIte] at h
+  cases hat : ConLeche.Frontend.Olean.importsAtStart f.exported with
+  | false =>
+    simp only [hat, Bool.false_eq_true, ↓reduceIte] at h
+    cases (AM.pure_ok h).1
+  | true =>
+  simp only [hat, ↓reduceIte] at h
   cases hsk : moduleSkel r a with
   | none =>
     simp only [hsk] at h
@@ -984,7 +992,7 @@ theorem loadAt_runOf {pk : OleanPins} {i : Nat} {m : NIdx} {mn : ConLeche.Name}
       (hst4.ext.trans hst5.ext)⟩, { name := mn, constants := csC.toArray, frontier := {} },
     ⟨denoteN_ext hm (hst.trans hst5).ext, by simpa using hcs⟩, rfl,
     ⟨r, a, sk, skels, hvr, hsk, hskels, by simpa using hlazy⟩, rfl,
-    r, a, sk, skels, hvr, hcno, hsk, hskels, by simpa using hal, imports, himps, hpre⟩
+    r, a, sk, skels, hvr, hcno, hsk, hskels, by simpa using hal, imports, himps, hpre, rfl⟩
 
 /-- con-leche: ConLeche/Verify/Frontend/Olean/Lazy.lean:191 loadAt_spec — **the twin's load of a
 module's private view is the specification's, up to its theorems' values.** -/
