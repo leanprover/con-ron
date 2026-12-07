@@ -798,39 +798,8 @@ theorem entryAt_run {pk : OleanPins} {r : Region} {c : Nat} {e : CEntryF NIdx EI
 
 /-! ## The load -/
 
-/-- A lazy load related position by position is a lazy load. -/
-theorem lazyOf_of_rel {r : Region} {i : Nat} :
-    ∀ {ss : List (CEntryF UInt64 UInt64)} {es : List ConLeche.Frontend.Olean.CEntry},
-      ListRel (fun sk e => ConLeche.Frontend.Olean.lazyEntry (nameP r) (exprP r) r i sk =
-        some e.toCEntryF) ss es → ConLeche.Frontend.Olean.LazyOf r i ss es
-  | [], [], .nil => ⟨by simp, by simp⟩
-  | _ :: _, _ :: _, .cons hh ht =>
-    let ih := lazyOf_of_rel ht
-    ⟨fun s0 hs0 => by
-      rcases List.mem_cons.mp hs0 with rfl | hs0
-      · exact ⟨_, List.mem_cons_self, hh⟩
-      · obtain ⟨x, hx, h⟩ := ih.of_skel s0 hs0
-        exact ⟨x, List.mem_cons_of_mem _ hx, h⟩,
-     fun e0 he0 => by
-      rcases List.mem_cons.mp he0 with rfl | he0
-      · exact ⟨_, List.mem_cons_self, hh⟩
-      · obtain ⟨x, hx, h⟩ := ih.to_skel e0 he0
-        exact ⟨x, List.mem_cons_of_mem _ hx, h⟩⟩
-
-/-- A relation position by position, at each position. -/
-theorem listRel_getElem {α β : Type} {R : α → β → Prop} :
-    ∀ {l : List α} {l' : List β}, ListRel R l l' →
-      ∃ hl : l'.length = l.length, ∀ (j : Nat) (hj : j < l.length), R l[j] (l'[j]'(hl ▸ hj))
-  | [], [], .nil => ⟨rfl, fun _ hj => absurd hj (Nat.not_lt_zero _)⟩
-  | _ :: _, _ :: _, .cons hh ht => by
-    obtain ⟨hl, hk⟩ := listRel_getElem ht
-    refine ⟨by simp [hl], fun j hj => ?_⟩
-    cases j with
-    | zero => exact hh
-    | succ j => exact hk j (by simpa using hj)
-
 /-- con-leche: ConLeche/Verify/Driver/Loads.lean:950 loadAt_loadOf — **the twin's load of the
-home is a load by the specification** (`LoadOf`). -/
+home is a load by the specification** (`LoadOf`), `M.olean` laid out as the import read expects. -/
 theorem loadView_run {pk : OleanPins} {m : NIdx} {mn : ConLeche.Name} {f : ModFiles}
     {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}
     (hctx : Ctx pk s) (hp : PinsRel s.store pk) (hm : denoteN s.store.ns m = some mn)
@@ -849,15 +818,8 @@ theorem loadView_run {pk : OleanPins} {m : NIdx} {mn : ConLeche.Name} {f : ModFi
   obtain ⟨hv, hs⟩ := AM.pure_ok h8
   cases hv
   subst hs
-  obtain ⟨hst, hfg, lC, hrel, hn, -, hfr, r, a, sk, skels, hvr, hcno, hsk, hskels, hal, imports,
-    himps, hpre, hat⟩ := loadAt_runOf hctx hp hm h7
-  obtain ⟨hl, hk⟩ := listRel_getElem hal
-  refine ⟨hst, hfg, lC, hrel, ⟨⟨r, a, sk, skels, hvr, hcno, hsk, hskels, hn, ?_, lazyOf_of_rel hal⟩,
-    ⟨r, a, sk, skels, hvr, hsk, hskels, by simpa using hl, fun j hj => ?_⟩,
-    r, a, sk, imports, hvr, hsk, himps, hpre⟩, hat⟩
-  · rw [hfr]; exact ConLeche.Frontend.Olean.Frontier.good_empty r
-  · have := hk j hj
-    simpa using this
+  obtain ⟨hst, hfg, lC, hrel, -, -, hof, hat⟩ := loadAt_runLoad hctx hp hm h7
+  exact ⟨hst, hfg, lC, hrel, hof, hat⟩
 
 /-! ## The exported level of the private constants -/
 

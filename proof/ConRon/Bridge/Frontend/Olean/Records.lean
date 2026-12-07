@@ -642,13 +642,16 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
             (.ok f) ∧ LoadSpec f i lC) ∧
         HomesDen s'.store.ns rd.homes
           (if homes then ConLeche.Frontend.Olean.homesOf lsC.toArray else {}) ∧
-        rd.valueCodes = lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes := by
+        rd.valueCodes = lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes ∧
+        ((∀ code ∈ lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes,
+            ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e) →
+          ∀ m, InClosure sp F rootsC m → ∃ d, ViewOf sp F m d) := by
   unfold ConRon.Arena.Frontend.Olean.readOleans at h
   obtain ⟨pk, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, hp1⟩ := oleanPins_run hok hoff h1
   have hctx1 : Ctx pk s₁ := ⟨hst1.ok, by rw [hst1.scratch]; exact hoff, hp1.nulls⟩
   obtain ⟨ls, s₂, h2, h⟩ := AM.bind_ok h
-  obtain ⟨hst2, orderC, R', lsC, ho, hlsR, hfront, hnames, hloads⟩ :=
+  obtain ⟨hst2, orderC, R', lsC, ho, hlsR, hfront, hnames, hloads, hloadOf⟩ :=
     loadClosure_run hsp hctx1 hp1 (NR_list_ext hst1.ext hroots) h2
   have hctx2 := hctx1.step hst2
   have hp2 := hp1.ext hst2.ext
@@ -689,7 +692,7 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
     ⟨usedOfC mgC, UsedRel.mono hst3.ext (usedRel_usedOf hmr.strip)⟩,
     (lsC.map fun l => (⟨l.name, l.frontier⟩ : ConLeche.Frontend.Olean.ModRef)).toArray, ds, ?_, hden,
     ?_, hcov, fun hd hv => filled_of hnames hloads hm hds hd hv, orderC, R', lsC, ho, hnames, hloads,
-    ?_, ?_⟩
+    ?_, ?_, ?_⟩
   · have := valuesRel_of_loads (ListRel.mono' (fun _ _ h => h.ext hst3.ext) hlsR)
       (ListRel.mono' (fun _ _ h => ModFront.ext h hst3.ext) hfront) (sp := sp) (F := F)
     simp only [ValuesRel, hmls]
@@ -749,8 +752,50 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
     exact (homesOf_denote (nsWF_of_StateOK hctx2.ok) (by rw [hmls]; exact hlsR)).ext hst3.ext
   | false => exact HomesDen.empty _
   -- the references of every theorem's value of the closure
-  rw [hmls]
-  exact allValueCodes_eq hst3.ok.wf
-    (ListRel.mono' (fun _ _ (h : LoadedRel s₂.store _ _) => h.ext hst3.ext) (by simpa using hlsR))
+  · rw [hmls]
+    exact allValueCodes_eq hst3.ok.wf
+      (ListRel.mono' (fun _ _ (h : LoadedRel s₂.store _ _) => h.ext hst3.ext) (by simpa using hlsR))
+  -- the closure's views, where the values the read lists stand for values (upstream's
+  -- `readOleansAt_views`): the load reads the rest of each view as the specification does
+  · intro hv m hcl
+    obtain ⟨_, ho'⟩ := ho.outcome #[]
+    obtain ⟨hco, hcr, -, -⟩ := ConLeche.Frontend.Olean.closureOrder_ok hsp ho'
+    have hmo := hcl.mem_order hco hcr
+    have hmem : m ∈ lsC.map (·.name) := by
+      rw [hnames]
+      simpa using hmo
+    obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hmem
+    obtain ⟨i, f, hzip, hf, hload, hat⟩ := hloadOf l hl
+    obtain ⟨d, hd⟩ := ConLeche.Driver.loadOf_decode hload hat
+      fun r a hreg c hc code all hk => by
+        -- the value's reference is listed, and stands for this module's value
+        have hmemc : code ∈ (lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes) := by
+          simp only [Array.mem_flatMap, List.mem_toArray]
+          refine ⟨l, hl, ?_⟩
+          simp only [ConLeche.Frontend.Olean.Loaded.valueCodes, Array.mem_filterMap]
+          exact ⟨c, hc, by simp [hk]⟩
+        obtain ⟨e, md, f', r', a', hmd, hf', hreg', hval⟩ := hv code hmemc
+        obtain ⟨⟨r₀, a₀, sk₀, skels₀, hreg₀, -, -, -, -, -, hlazy⟩, -⟩ := hload
+        rw [hreg, Option.some.injEq, Prod.mk.injEq] at hreg₀
+        obtain ⟨rfl, rfl⟩ := hreg₀
+        obtain ⟨s, -, hent⟩ := hlazy.to_skel c (Array.mem_toList_iff.mpr hc)
+        obtain ⟨p, g, -, -, hw, -, hi, -⟩ := ConLeche.Frontend.Olean.lazyEntry_thm hent hk
+        simp only [ConLeche.Frontend.Olean.valueRef, Expr.bvar.injEq] at hw
+        subst hw
+        have hzi : orderC.toList[i]? = some l.name := List.mem_zipIdx_iff_getElem?.mp hzip
+        rw [← hnames] at hzi
+        rw [(ConLeche.Frontend.Olean.refParts hi).1] at hmd
+        simp only [List.getElem?_map, Option.map_eq_some_iff] at hzi
+        obtain ⟨y, hy, hyn⟩ := hzi
+        simp only [List.getElem?_toArray, List.getElem?_map, hy, Option.map_some,
+          Option.some.injEq] at hmd
+        subst hmd
+        simp only at hf'
+        rw [hyn] at hf'
+        obtain rfl := ConLeche.Frontend.Olean.readFiles_unique hf.canGive hf'
+        rw [hreg, Option.some.injEq, Prod.mk.injEq] at hreg'
+        obtain ⟨rfl, rfl⟩ := hreg'
+        exact ⟨e, hval⟩
+    exact ⟨d, f, hf.canGive, hd⟩
 
 end ConRon.Bridge.Frontend.Olean
