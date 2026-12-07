@@ -104,7 +104,8 @@ theorem pairwise_shift {start : Nat} :
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs_from — **the own
 jobs of an `--olean` worker passing**: from a context whose environment is well formed with
-distinct names, every job at or past `start` passing is a run of the pure fold of the FILLED
+distinct names, every job at or past `start` passing, each worker from a region its module's
+files give (`seed`, upstream's `checkOleansG` seed), is a run of the pure fold of the FILLED
 records past `start` from the context's environment. -/
 theorem pooled_from_oleans
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {F : FS}
@@ -130,8 +131,10 @@ theorem pooled_from_oleans
     (hcov : ∀ t, start ≤ t → t < ds.size → ∃ w ∈ parts, t ∈ w)
     (hrng : ∀ w ∈ parts, ∀ t ∈ w, start ≤ t ∧ t < ds.size)
     (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
+    {seed : ConRon.Arena.Frontend.Olean.ValueCache}
+    (hseed : Frontend.Olean.CacheOK sp F valuesP seed)
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
-      .verified pins I ds w {} s₁.worker = .ok (.ok (), s'')) :
+      .verified pins I ds w seed s₁.worker = .ok (.ok (), s'')) :
     PureRun pinsP ((fillStream sp F valuesP dsP).drop start) (streamEnv (dsP.take start))
       (streamEnv (fillStream sp F valuesP dsP)) ∧
       ∀ t, start ≤ t → ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
@@ -181,8 +184,8 @@ theorem pooled_from_oleans
     (fun wl hwl => by
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hwl
       obtain ⟨s'', h⟩ := hacc w hw
-      exact ⟨(s₁.worker, {}), ⟨WorkerOK.start hst, Frontend.Olean.CacheOK.empty sp F valuesP⟩,
-        jobChain_shift w _ (fun t ht => (hrng w hw t ht).1) (checkOleanJobList_chain w {} _ _ h)⟩)
+      exact ⟨(s₁.worker, seed), ⟨WorkerOK.start hst, hseed⟩,
+        jobChain_shift w _ (fun t ht => (hrng w hw t ht).1) (checkOleanJobList_chain w seed _ _ h)⟩)
   obtain ⟨⟨-, -, hrun⟩, hreach⟩ := hfin
   rw [show start + (ds.size - start) = (fillStream sp F valuesP dsP).length by omega, List.take_length, henvF] at hrun
   refine ⟨hrun, fun t hst => ?_⟩
@@ -209,10 +212,11 @@ open ConRon.Arena.Frontend.Olean (OleanPins ModRef) in
 /-- con-leche: ConLeche/Driver/CheckMain.lean:152-170 checkOleansG
 con-leche: ConLeche/Verify/Driver/Worker.lean:234 WorkerAccepted — **THEOREM 1 at a worker's
 check phase**: from an accepting `Arena.PooledOleanAcceptsFromJ` at no solution on a snapshot
-`F`, over the context's records followed by the own records, claiming the own positions
-(`start` the context's length), the own records with their theorems' values in place
-(`fillOf` at the snapshot's module references) are a run of con-leche's pure fold from the
-context's environment to the environment of the context and the own records:
+`F`, every worker from a region its module's files give (`hseed`), over the context's records
+followed by the own records, claiming the own positions (`start` the context's length), the own
+records with their theorems' values in place (`fillOf` at the snapshot's module references) are a
+run of con-leche's pure fold from the context's environment to the environment of the context
+and the own records:
 `WorkerAccepted`'s `PureRun`.  What the context gives is a hypothesis: its environment well
 formed (`hwfC`) and its names distinct (`hndC`), upstream's `worker_ctx`/`ImportOk` facts.  And
 every own theorem's reference stands for a value on the snapshot: its job read it (upstream's
@@ -232,8 +236,10 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
     (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
     (hwfC : EnvWF (streamEnv ctxC))
     (hndC : ((ConLeche.Cached.recsConsts ctxC).map (·.name)).Nodup)
+    {seed : ConRon.Arena.Frontend.Olean.ValueCache}
+    (hseed : Frontend.Olean.CacheOK sp F valuesP seed)
     (hrun : Arena.PooledOleanAcceptsFromJ (Frontend.Olean.modelFs F) pk sp values .verified pins
-      none ctxC.length ds s I s') :
+      none ctxC.length seed ds s I s') :
     PureRun pinsP (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
       (streamEnv ctxC)
       (streamEnv (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
@@ -252,13 +258,13 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
   have hlen' : (ctxC ++ ownC).length = ds.size := by simpa using hlen
   have htake : (ctxC ++ ownC).take ctxC.length = ctxC := List.take_left' rfl
   have hacc' : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
-      .verified pins I ds w {} s'.worker = .ok (.ok (), s'') := fun w hw => by
+      .verified pins I ds w seed s'.worker = .ok (.ok (), s'') := fun w hw => by
     rw [checkOleanJobList_eq_J]; exact hacc w hw
   have h := pooled_from_oleans (recordSpec hk hind) (kernelPushes pinsP) hpp hst'.state
     (hst.pins.pmono hpersPins hx' hp') (hpersPins.mono hp') (PinsDenote.mono hx pins pinsP hpins)
     hpd hlen' hden' hI hpI hwf₀ hoff₀ (hx₀.trans hx') hv₀ hnu₀ hsp
     (by simp at hlen'; omega) (by rw [htake]; exact hwfC) (by rw [htake]; exact hndC)
-    parts hcov hrng hinc hacc'
+    parts hcov hrng hinc hseed hacc'
   obtain ⟨h, hvf⟩ := h
   rw [htake] at h
   have hd : (fillStream sp F valuesP (ctxC ++ ownC)).drop ctxC.length =

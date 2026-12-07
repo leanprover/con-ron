@@ -1055,9 +1055,10 @@ def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option
   | .error (e, _) => pure (.read e)
   | .ok w =>
     let hoisted ← w.hoisted.mapM fun h => do pure (toString (← readName h))
-    -- the home's values no own job reads, read once (upstream task #651)
+    -- the home's values no own job reads, read once (upstream task #651), from the region
+    -- the home's read kept
     let st ← get
-    match ← Frontend.Olean.readOtherValues stdFs w.pins sp w.values {} w.own
+    match ← Frontend.Olean.readOtherValues stdFs w.pins sp w.values w.cache w.own
         (Frontend.Olean.loadedValueCodes st.store w.home #[]) with
     | .error e => pure (.read e)
     | .ok () =>
@@ -1067,7 +1068,7 @@ def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option
     | .ok I =>
       Modular.inferFlags I w.reach.ctx w.reach.pending
       match ← (fun s => checkOleanJobListJ stdFs w.pins sp w.values mode ipins none I ds
-          (List.range' w.start (ds.size - w.start)) {} s) with
+          (List.range' w.start (ds.size - w.start)) w.cache s) with
       | .error (e, n) => pure (.jobs (atDecl e n))
       | .ok () =>
         let cs ← Modular.copyRecs x w.reads.index w.emitted

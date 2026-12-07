@@ -94,12 +94,11 @@ pub fn module_read<F: CheckerFs + WorkerNotes>(
         fs.worker_hoisted(who, pers, &st.store, &w.hoisted);
     }
     // ConRon.MainTheorem.Stages: hother — the home's values no own job reads (a
-    // compared challenge's copies), read once (upstream task #651).  Deviation:
-    // upstream's cache holds the home's files from the home's read; here the
-    // pass reads them again, with a cache of its own.
+    // compared challenge's copies), read once (upstream task #651), from the
+    // region the home's read kept
     let mut codes: Vec<u64> = Vec::new();
     lazy::loaded_value_codes(pers, &st.store, &w.home, &mut codes);
-    match records::read_other_values(fs, &w.pins, pers, &mut st.store, sp, &w.values, &mut records::value_cache_empty(), &w.own, &codes) {
+    match records::read_other_values(fs, &w.pins, pers, &mut st.store, sp, &w.values, &mut records::value_cache_dup(&w.cache), &w.own, &codes) {
         Err(e) => return Err(worker_failed(fs, m_name, e, verified)),
         Ok(()) => (),
     }
@@ -243,7 +242,7 @@ pub fn module_phase<I: CheckerIo>(
     }
     // ConRon.MainTheorem.Stages: h8
     let r = {
-        let step = OleanJobStep { tier: &tier, mode, pins: ipins, apins: &st.pins, ds, pk: &w.pins, values: &w.values, sp, sol: None, start };
+        let step = OleanJobStep { tier: &tier, mode, pins: ipins, apins: &st.pins, ds, pk: &w.pins, values: &w.values, sp, sol: None, start, seed: &w.cache };
         io.par_map_workers(&step, n, workers)
     };
     let ix: IStreamIndex = checker::thaw_tier(&mut st.store, tier);
@@ -322,7 +321,7 @@ pub fn module_phase_in<F: CheckerFs>(
     }
     // ConRon.MainTheorem.Stages: h8 (one worker: `oleanWorkerInit`, the jobs in order)
     let mut ws: AState = checker::worker_state(&st.pins);
-    let mut cache = records::value_cache_empty();
+    let mut cache = records::value_cache_dup(&w.cache);
     let r = jobs_in_order(fs, &tier, &mut ws, &mut cache, mode, ipins, ds, &w.pins, &w.values, sp, start, 0, n);
     let ix: IStreamIndex = checker::thaw_tier(&mut st.store, tier);
     match r {

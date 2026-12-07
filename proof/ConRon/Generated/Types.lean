@@ -1819,11 +1819,11 @@ structure frontend.olean.fast.DS where
   lists : alloc.vec.Vec Std.U32
 
 /-- [con_ron_core::frontend::olean::records::ValueCache]
-    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 315:0-318:1
+    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 319:0-322:1
     Visibility: public -/
 structure frontend.olean.records.ValueCache where
   idx : Std.U64
-  region : Option frontend.olean.region.RegionBuf
+  region : Option (alloc.sync.Arc frontend.olean.region.RegionBuf)
 
 /-- [con_ron_core::frontend::olean::files::Located]
     Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 443:0-445:1
@@ -1849,14 +1849,14 @@ structure frontend.olean.files.Roots where
   fallback : alloc.vec.Vec (alloc.vec.Vec Std.U32)
 
 /-- [con_ron_core::frontend::olean::records::ModRef]
-    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 180:0-183:1
+    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 182:0-185:1
     Visibility: public -/
 structure frontend.olean.records.ModRef where
   «name» : arena.handle.NIdx
   frontier : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::driver::check_main::OleanJobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 234:0-255:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 235:0-258:1
     Visibility: public -/
 structure driver.check_main.OleanJobStep where
   tier : arena.store.PersTier
@@ -1869,6 +1869,7 @@ structure driver.check_main.OleanJobStep where
   sp : frontend.olean.files.Roots
   sol : Option arena.justify.Solution
   start : Std.Usize
+  seed : frontend.olean.records.ValueCache
 
 /-- [con_ron_core::frontend::pace::Pace]
     Source: 'crates/con-ron-core/src/frontend/pace.rs', lines 19:0-24:1
@@ -1999,7 +2000,7 @@ structure frontend.modular.reach.Reach where
     frontend.olean.spec.StmtRec)
 
 /-- [con_ron_core::frontend::modular::worker::WorkerRead]
-    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 1038:0-1060:1
+    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 1039:0-1064:1
     Visibility: public -/
 structure frontend.modular.worker.WorkerRead where
   home : frontend.olean.lazy.Loaded
@@ -2011,6 +2012,7 @@ structure frontend.modular.worker.WorkerRead where
   hoisted : alloc.vec.Vec arena.handle.NIdx
   pins : frontend.olean.spec.OleanPins
   values : alloc.vec.Vec frontend.olean.records.ModRef
+  cache : frontend.olean.records.ValueCache
   start : Std.Usize
 
 /-- [con_ron_core::frontend::checker_io::WorkerNote]
@@ -2569,7 +2571,7 @@ structure frontend.olean.merge.Merged where
   order : alloc.vec.Vec arena.handle.NIdx
 
 /-- [con_ron_core::frontend::olean::records::OleanRead]
-    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 193:0-200:1
+    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 195:0-202:1
     Visibility: public -/
 structure frontend.olean.records.OleanRead where
   decls : alloc.vec.Vec arena.env.IDeclaration
@@ -2677,7 +2679,7 @@ structure frontend.olean.index.HeadTys where
 def frontend.olean.sparse.SparseRead := Unit
 
 /-- [con_ron_core::frontend::modular::worker::OwnUses]
-    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 374:0-377:1
+    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 375:0-378:1
     Visibility: public -/
 structure frontend.modular.worker.OwnUses where
   cs : alloc.vec.Vec frontend.olean.lazy.CEntry

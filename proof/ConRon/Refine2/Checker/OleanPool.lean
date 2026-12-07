@@ -78,11 +78,13 @@ def oleanJobStep {F : Type} (inst : frontend.checker_io.CheckerFs F) (fs : F)
   oleanJobStepSol inst fs tier mode pins ds pk values sp none
 
 /-- **The driver's `--olean` init closure**, `|| (checker::worker_state(&st.pins),
-value_cache_empty())`. -/
-def oleanWorkerInit (pins : arena.pins.Pins) :
+value_cache_dup(seed))`: every worker from the region `seed` kept, none but at a module's worker
+(upstream's `checkOleansG`, `seed := {}` but at `checkModuleG`). -/
+def oleanWorkerInit (pins : arena.pins.Pins)
+    (seed : frontend.olean.records.ValueCache := { idx := 0#u64, region := none }) :
     Result (arena.monad.AState × frontend.olean.records.ValueCache) := do
   let w ← arena.checker.worker_state pins
-  let c ← frontend.olean.records.value_cache_empty
+  let c ← frontend.olean.records.value_cache_dup seed
   ok (w, c)
 
 /-! ## A job, related -/

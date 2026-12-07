@@ -422,6 +422,9 @@ structure WorkerRead where
   hoisted : Array NIdx
   pins : OleanPins
   values : Array ModRef
+  /-- the home's region, which the theorems' values are read from: the home's files, read
+  once (upstream's `values`) -/
+  cache : ValueCache
   start : Nat
 
 /-- con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead
@@ -448,6 +451,10 @@ def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
   let pk ← oleanPins
   let f ← liftE (readFiles fs sp (← readName m) .private)
   let (l, expo) ← homeOf pk m f
+  -- the home's files give the values' region too
+  let cache : ValueCache := match f.viewRegion .private with
+    | some (r, _) => { idx := 0, region := some r }
+    | none => {}
   let wr ← workerReads fs pk sp m x
   if !x.isEmpty && wr.loads.index.contains m then
     fail (.invalid s!"the module {← readName m} is loaded by the imports added to its header: \
@@ -457,7 +464,7 @@ def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
   | .ok ds =>
     let (r, own, hoisted) ← workerReach fs pk sp pins m x wr l.constants ds
     pure (.ok { home := { l with frontier := {} }, expo, reads := wr, emitted := ds, own,
-                reach := r, hoisted, pins := pk, values := #[⟨m, l.frontier⟩],
+                reach := r, hoisted, pins := pk, values := #[⟨m, l.frontier⟩], cache,
                 start := r.ctx.size })
 
 /-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG

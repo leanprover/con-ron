@@ -29,9 +29,9 @@
 //! context's constants a copied block's recursors read are found through one
 //! layer holding every context constant (`ctx_layer`, upstream's `ctxConst`
 //! over `ownerMap`: the context's names are distinct, checked before).  The
-//! theorems' values are read by the jobs from the home's files
-//! (`WorkerRead::values`); upstream seeds every job worker with the home's
-//! region, con-ron's workers start from the empty cache.
+//! theorems' values are read from the home's files, read once: the region the
+//! home's read kept (`WorkerRead::cache`) is where the pass over the values no
+//! job reads and every job worker start (upstream task #508).
 
 use crate::arena::basis;
 use crate::arena::canon::i_constant_info_beq;
@@ -67,7 +67,7 @@ use crate::frontend::olean::levels::HeaderLoads;
 use crate::frontend::olean::module;
 use crate::frontend::olean::module::Expo;
 use crate::frontend::olean::records;
-use crate::frontend::olean::records::ModRef;
+use crate::frontend::olean::records::{ModRef, ValueCache};
 use crate::frontend::olean::sparse;
 use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{ImportRec, OleanPins, RdErr};
@@ -78,6 +78,7 @@ use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
 use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::hashmap2::HashMap2;
+use crate::ron::ptr;
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:400-413 homeOf
 /// **A module's home**: its private view loaded (`load_view`, at module index
@@ -1055,6 +1056,9 @@ pub struct WorkerRead {
     /// the module the jobs read the theorems' values from: the home, with its
     /// frontier (upstream's `#[⟨m, w.home.frontier⟩]`)
     pub values: Vec<ModRef>,
+    /// the home's region, which the theorems' values are read from: the home's
+    /// files, read once (upstream's `values`)
+    pub cache: ValueCache,
     /// the first own job: the context's size
     pub start: usize,
 }
@@ -1090,6 +1094,11 @@ pub fn worker_read<F: CheckerFs>(fs: &F, pers: &PersTier, st: &mut AState, sp: &
         Err(e) => return Err((e, 0)),
         Ok(h) => h,
     };
+    // the home's files give the values' region too
+    let cache = match view::mod_files_view_region(&f, &OLeanLevel::Private) {
+        Some((vb, _)) => ValueCache { idx: 0, region: Some(ptr::new(records::owned_view(f, vb))) },
+        None => records::value_cache_empty(),
+    };
     let wr = match index::worker_reads(fs, &pk, pers, &mut st.store, sp, m, x) {
         Err(e) => return Err((e, 0)),
         Ok(w) => w,
@@ -1108,7 +1117,7 @@ pub fn worker_read<F: CheckerFs>(fs: &F, pers: &PersTier, st: &mut AState, sp: &
     };
     let values = home_values(m, &mut l);
     let start = r.ctx.len();
-    Ok(WorkerRead { home: l, expo, reads: wr, emitted: ds, own, reach: r, hoisted, pins: pk, values, start })
+    Ok(WorkerRead { home: l, expo, reads: wr, emitted: ds, own, reach: r, hoisted, pins: pk, values, cache, start })
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:304-347 workerRead

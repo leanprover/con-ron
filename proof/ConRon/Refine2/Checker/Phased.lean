@@ -470,6 +470,7 @@ theorem olean_pool_accepts_sol_refines {F : Type} {inst : frontend.checker_io.Ch
     obtain ⟨c0, hc0, hws⟩ := ConRon.Refine.bind_eq_ok_iff.mp hws
     obtain rfl := (Result.ok_injective hws).symm
     obtain ⟨hrelW, hinvW⟩ := worker_state_rel ix hrel1 hinv1 hpers hw0
+    rw [value_cache_dup_ok] at hc0
     exact foldAllOk_oleanJobStepSol_refines hfs hv hJ rfl ⟨hI, hF⟩ w hrelW hinvW rfl
       (value_cache_empty_rel hc0) hf
   refine ⟨I, lst', ⟨parts, hx, fun t ht => ?_, fun w hw' t ht => ?_,

@@ -376,6 +376,10 @@ theorem check_phase_olean_ok (hpool : PoolSound io) {s s' : S}
     obtain ⟨workers, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨⟨tier, frozen⟩, hfz, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    -- the empty seed: no worker starts from a kept region
+    obtain ⟨seed, hseed, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [frontend.olean.records.value_cache_empty] at hseed
+    cases Result.ok_injective hseed
     obtain ⟨⟨r1, io1⟩, hpar, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨⟨ix1, e1⟩, hth, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     rw [(freeze_tier_ok hfz).2] at hth

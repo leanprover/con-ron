@@ -360,6 +360,23 @@ region of the files of the module it is cached for**, by upstream's values. -/
 theorem CacheOK.empty (sp : ConLeche.Frontend.Olean.Roots) (F : FS) (valuesP : Array ConLeche.Frontend.Olean.ModRef) :
     CacheOK sp F valuesP {} := fun r h => by cases h
 
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:74 cacheOK_files — **the region a module's files
+give is good**: the files of the module the values name at `i`, read on the snapshot, kept as
+upstream's `workerRead` keeps its home's. -/
+theorem CacheOK.files {sp : ConLeche.Frontend.Olean.Roots} {F : FS}
+    {valuesP : Array ConLeche.Frontend.Olean.ModRef} {i : Nat} {mdP : ConLeche.Frontend.Olean.ModRef}
+    {f : ConLeche.Frontend.Olean.ModFiles} (hmd : valuesP[i]? = some mdP)
+    (hf : ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp mdP.name .private : ModelIO _) F (.ok f)) :
+    CacheOK sp F valuesP (match f.viewRegion .private with
+      | some (r, _) => { idx := i, region := some r }
+      | none => {}) := by
+  intro r hr
+  split at hr
+  · rename_i r0 a hra
+    cases hr
+    exact ⟨mdP, f, a, hmd, hf, hra⟩
+  · cases hr
+
 /-- con-leche: ConLeche/Frontend/Olean/Records.lean:133-148 regionFor — the read of a module's
 region off its files: the files are the snapshot's, and the cache it leaves is good. -/
 theorem readRegion_run {F : FS} {pk : OleanPins} {sp : ConLeche.Frontend.Olean.Roots} {m : NIdx} {idx : Nat}

@@ -49,6 +49,12 @@ structure VCRel (c : frontend.olean.records.ValueCache) (c' : Arena.Frontend.Ole
       absRegion (alloc.vec.Vec.deref rb.bytes) rb.region = r' ∧
         RegionFits (alloc.vec.Vec.deref rb.bytes) rb.region) c.region c'.region
 
+/-- `value_cache_dup` answers its argument: the shared region is the region. -/
+theorem value_cache_dup_ok : ∀ c : frontend.olean.records.ValueCache,
+    frontend.olean.records.value_cache_dup c = ok c
+  | ⟨_, none⟩ => rfl
+  | ⟨_, some _⟩ => by simp [frontend.olean.records.value_cache_dup]
+
 /-- `value_cache_empty` is the twin's `{}`. -/
 theorem value_cache_empty_rel {c} (h : value_cache_empty = ok c) : VCRel c {} := by
   rw [value_cache_empty] at h
@@ -107,6 +113,40 @@ theorem owned_view_rel {f : frontend.olean.view.ModFiles} {vb : frontend.olean.v
     cases Result.ok_injective h
     exact hv _ _ rfl (by rw [frontend.olean.view.view_region_of]; exact region_dup_ok _)
 
+/-- **The region a worker's home read keeps** (`worker_read`, upstream's `workerRead`): the view
+of the home's files, owned and shared, is the twin's `f'.viewRegion .private`. -/
+theorem home_cache_rel {f : frontend.olean.view.ModFiles} {f' : ConLeche.Frontend.Olean.ModFiles}
+    (hf : ModFilesRel f f') {o}
+    (ho : frontend.olean.view.mod_files_view_region f frontend.olean.view.OLeanLevel.Private = ok o)
+    {c : frontend.olean.records.ValueCache}
+    (hc : (match (generalizing := false) o with
+      | none => value_cache_empty
+      | some p1 => do
+        let (vb, _) := p1
+        let rb ← owned_view f vb
+        let a ← ron.ptr.new rb
+        ok ({ idx := 0#u64, region := (some a) } : frontend.olean.records.ValueCache)) = ok c) :
+    VCRel c (match f'.viewRegion .private with
+      | some (r, _) => { idx := 0, region := some r }
+      | none => {}) := by
+  have hV := mod_files_view_region_eq hf ho
+  cases o with
+  | none =>
+    have hy : f'.viewRegion .private = none := hV
+    rw [hy]
+    exact value_cache_empty_rel hc
+  | some p =>
+    obtain ⟨vb, a⟩ := p
+    dsimp only at hc
+    peel hc as rb, hrb
+    rw [ConRon.Refine.ptr_new_eq, bind_ok] at hc
+    cases Result.ok_injective hc
+    obtain ⟨hy, hfit⟩ := owned_view_rel hV hrb
+    have hy' : f'.viewRegion .private =
+        some (absRegion (alloc.vec.Vec.deref rb.bytes) rb.region, absWord a) := hy
+    rw [hy']
+    exact ⟨rfl, .some ⟨rfl, hfit⟩⟩
+
 section reads
 
 variable {F : Type} {inst : frontend.checker_io.CheckerFs F} {fsv : F}
@@ -138,7 +178,8 @@ theorem region_for_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.P
           | some p =>
             let (vb, _) := p
             let rb ← owned_view f vb
-            ok (core.result.Result.Ok (), st.store, { idx, region := (some rb) })
+            let a ← ron.ptr.new rb
+            ok (core.result.Result.Ok (), st.store, { idx, region := (some a) })
         | core.result.Result.Err e =>
           let c1 ← value_cache_empty
           ok (core.result.Result.Err e, st.store, c1)) = ok (.Ok (), s', c1) →
@@ -169,6 +210,7 @@ theorem region_for_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.P
         obtain ⟨vb, a⟩ := p
         dsimp only at h
         peel h as rb, hrb
+        rw [ConRon.Refine.ptr_new_eq, bind_ok] at h
         obtain ⟨h1, h2⟩ := Prod.mk.inj (Result.ok_injective h)
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj h2
         obtain ⟨hy, hfit⟩ := owned_view_rel hV hrb
@@ -278,6 +320,9 @@ theorem read_value_refines {pk : frontend.olean.spec.OleanPins} {pers : arena.st
       obtain ⟨cidx, creg⟩ := c2
       simp only at hrb
       subst hrb
+      peel h as rb1, hrb1
+      rw [ConRon.Refine.arc_deref_eq] at hrb1
+      cases Result.ok_injective hrb1
       peel h as i4, hi4
       have hi4v := ref_loc_eq hi4
       peel h as q2, hq2
