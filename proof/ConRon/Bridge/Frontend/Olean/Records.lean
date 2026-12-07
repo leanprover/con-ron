@@ -27,6 +27,72 @@ public import ConRon.Bridge.Frontend.Olean.Covers
 
 public section
 
+namespace ConRon.Bridge
+
+set_option autoImplicit false
+
+open ConLeche ConRon.Arena
+
+/-! ## A reference is a `bvar`
+
+`oleanJob` reads a theorem's value as a reference exactly when its handle is a `bvar` (the tag
+test, then `viewBVar`); at a denoting handle that is exactly when the value denotes a `bvar`. -/
+
+/-- con-leche: none — a `bvar` view is the `bvar` projection's answer. -/
+theorem viewBVar_of_view {st : EStore} {i : EIdx} {k : Nat} (h : st.view i = some (.bvar k)) :
+    st.viewBVar i = some k := by
+  have htg : i.tag = ETag.bvar := by
+    have := EStore.tagOf_of_view h; simpa [ENodeView.tagOf] using this
+  rw [EStore.view_eq_tier] at h
+  simp only [EStore.viewBVar, EStore.persGetBVar]
+  have key : ∀ t : ETables, t.get i = some (.bvar k) → t.getBVar i = some k := by
+    intro t ht
+    simp only [ETables.get, htg, beq_self_eq_true, ↓reduceIte, Option.map_eq_some_iff] at ht
+    obtain ⟨r, hr, hk⟩ := ht
+    simp only [ENodeView.bvar.injEq] at hk
+    simp [ETables.getBVar, hr, hk]
+  by_cases hp : i.isPersistent = true
+  · rw [ite_eq_left hp] at h ⊢; exact key _ h
+  · simp only [Bool.not_eq_true] at hp
+    rw [hp] at h ⊢
+    simp only [Bool.false_eq_true, ite_false] at h ⊢
+    by_cases hon : st.scratchOn = true
+    · rw [ite_eq_left hon] at h ⊢; exact key _ h
+    · simp only [Bool.not_eq_true] at hon
+      rw [hon] at h; simp at h
+
+/-- con-leche: none — **the job's reference test is the denotation's `bvar`**. -/
+theorem refTest_iff {st : EStore} (hwf : StoreWF st) {v : EIdx} {x : Expr}
+    (hv : denoteE st v = some x) (code : Nat) :
+    (if v.tag == ETag.bvar then st.viewBVar v else none) = some code ↔ x = .bvar code := by
+  constructor
+  · intro h
+    split at h
+    · rename_i htg
+      have hview := view_of_viewBVar (by simpa using htg) h
+      exact denote_bvar_inv hwf hview hv
+    · cases h
+  · intro hx
+    subst hx
+    have htag : v.tag = ETag.bvar := by
+      have h := denote_tag hwf v
+      rw [hv] at h
+      have := h.some
+      simp [exprTag] at this
+      exact this.symm
+    obtain ⟨w, hw⟩ := denoteE_view hv
+    have hwt := EStore.tagOf_of_view hw
+    rw [htag] at hwt
+    cases w with
+    | bvar i =>
+      obtain ⟨⟩ := denote_bvar_inv hwf hw hv
+      simp only [htag, beq_self_eq_true, ↓reduceIte]
+      exact viewBVar_of_view hw
+    | _ => simp [ENodeView.tagOf, ETag.bvar, ETag.fvar, ETag.sort, ETag.const, ETag.app,
+        ETag.lam, ETag.forallE, ETag.letE, ETag.lit, ETag.proj] at hwt
+
+end ConRon.Bridge
+
 namespace ConRon.Bridge.Frontend.Olean
 
 set_option autoImplicit false
@@ -395,13 +461,155 @@ theorem filled_of {sp : Roots} {F : FS} {orderC : Array ConLeche.Name}
   refine ⟨md, f, r, a, sk, loc, _, all, ?_, by rw [hname]; exact hf, hreg, hsk, hlocm, hspec, rfl, hcv⟩
   rw [hm1, hmd]
 
+/-! ## The references of the loaded modules' theorems' values -/
+
+/-- con-leche: none — a constant's kind, read by `CEntryF.mapM`. -/
+theorem entry_kind_mapM {N E N' E' : Type} {fn : N → Option N'} {fe : E → Option E'}
+    {c : CEntryF N E} {e : CEntryF N' E'} (h : c.mapM fn fe = some e) :
+    c.kind.mapM fn fe = some e.kind := by
+  simp only [ConLeche.Frontend.Olean.CEntryF.mapM] at h
+  obtain ⟨_, _, h⟩ := bind_some_left h
+  obtain ⟨_, _, h⟩ := bind_some_left h
+  obtain ⟨_, _, h⟩ := bind_some_left h
+  obtain ⟨k, hk, h⟩ := bind_some_left h
+  simp only [pure, Option.some.injEq] at h
+  subst h
+  exact hk
+
+/-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:194-198 Loaded.valueCodes — a constant's
+reference, upstream's: its theorem's value where that is a `bvar`. -/
+@[expose] def thmCodeC (c : ConLeche.Frontend.Olean.CEntry) : Option Nat :=
+  match c.kind with
+  | .thm (.bvar code) _ => some code
+  | _ => none
+
+/-- con-leche: none — a constant's reference, the twin's (`loadedValueCodes`'s step). -/
+@[expose] def thmCode (st : EStore) (c : CEntry) : Option Nat :=
+  match c.c.kind with
+  | .thm v _ => ConRon.Arena.Frontend.Olean.valueCode st v
+  | _ => none
+
+/-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:194-198 Loaded.valueCodes — **a constant's
+reference, read back**: the twin's test (a theorem's value's handle a `bvar`, `valueCode`) is
+upstream's match on the value it denotes. -/
+theorem valueCodeOf_rel {st : EStore} (hwf : StoreWF st) {c : CEntry}
+    {cC : ConLeche.Frontend.Olean.CEntry} (h : denoteCEntry st c = some cC) :
+    thmCode st c = thmCodeC cC := by
+  simp only [denoteCEntry] at h
+  obtain ⟨e, he, h⟩ := bind_some_left h
+  obtain ⟨u, -, h⟩ := bind_some_left h
+  simp only [pure, Option.some.injEq] at h
+  subst h
+  have hk := entry_kind_mapM he
+  unfold thmCode thmCodeC
+  simp only
+  generalize e.kind = k at hk
+  revert hk
+  rcases c.c.kind with _ | _ | ⟨v, all⟩ | _ | _ | _ | _ | _ <;> intro hk <;>
+    simp only [CKindF.mapM] at hk
+  all_goals first
+    | (simp only [pure, Option.some.injEq] at hk; subst hk; rfl)
+    | (obtain ⟨_, -, hk⟩ := bind_some_left hk
+       simp only [pure, Option.some.injEq] at hk; subst hk; rfl)
+    | (obtain ⟨_, -, hk⟩ := bind_some_left hk
+       obtain ⟨_, -, hk⟩ := bind_some_left hk
+       simp only [pure, Option.some.injEq] at hk; subst hk; rfl)
+    | skip
+  obtain ⟨x, hx, hk⟩ := bind_some_left hk
+  obtain ⟨all', -, hk⟩ := bind_some_left hk
+  simp only [pure, Option.some.injEq] at hk
+  subst hk
+  simp only [ConRon.Arena.Frontend.Olean.valueCode]
+  cases x with
+  | bvar code => exact (refTest_iff hwf hx code).mpr rfl
+  | _ =>
+    cases hr : (if v.tag == ETag.bvar then st.viewBVar v else none) with
+    | none => rfl
+    | some code => exact absurd ((refTest_iff hwf hx code).mp hr) (by simp)
+
+theorem loadedValueCodes_go {st : EStore} (hwf : StoreWF st) :
+    ∀ {cs : List CEntry} {csC : List ConLeche.Frontend.Olean.CEntry},
+      cs.mapM (denoteCEntry st) = some csC → ∀ out : Array Nat,
+      cs.foldl (fun out c =>
+        match thmCode st c with
+        | some code => out.push code
+        | none => out) out =
+      out ++ (csC.filterMap thmCodeC).toArray
+  | [], csC, h, out => by
+    simp only [List.mapM_nil, pure, Option.some.injEq] at h
+    subst h
+    simp
+  | c :: cs, csC, h, out => by
+    simp only [List.mapM_cons] at h
+    obtain ⟨cC, hc, h⟩ := bind_some_left h
+    obtain ⟨csC', hcs, h⟩ := bind_some_left h
+    simp only [pure, Option.some.injEq] at h
+    subst h
+    simp only [List.foldl_cons, List.filterMap_cons, valueCodeOf_rel hwf hc]
+    cases hm : thmCodeC cC with
+    | none => simp only [loadedValueCodes_go hwf hcs]
+    | some k =>
+      simp only [loadedValueCodes_go hwf hcs]
+      apply Array.toList_inj.mp
+      simp
+
+/-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:194-198 Loaded.valueCodes — **the twin's
+references of a loaded module's theorems' values are upstream's**, at a load read back. -/
+theorem loadedValueCodes_eq {st : EStore} (hwf : StoreWF st)
+    {l : ConRon.Arena.Frontend.Olean.Loaded} {lC : ConLeche.Frontend.Olean.Loaded}
+    (hl : LoadedRel st l lC) (out : Array Nat) :
+    ConRon.Arena.Frontend.Olean.loadedValueCodes st l out = out ++ lC.valueCodes := by
+  have hC : lC.valueCodes = (lC.constants.toList.filterMap thmCodeC).toArray := by
+    apply Array.toList_inj.mp
+    simp only [ConLeche.Frontend.Olean.Loaded.valueCodes, Array.toList_filterMap]
+    rfl
+  rw [hC, ← loadedValueCodes_go hwf hl.constants out]
+  unfold ConRon.Arena.Frontend.Olean.loadedValueCodes
+  rw [← Array.foldl_toList]
+  rfl
+
+/-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:194-198 Loaded.valueCodes — a reference upstream
+lists is one the twin lists. -/
+theorem loadedValueCodes_rel {st : EStore} (hwf : StoreWF st)
+    {l : ConRon.Arena.Frontend.Olean.Loaded} {lC : ConLeche.Frontend.Olean.Loaded}
+    (hl : LoadedRel st l lC) {code : Nat} (hm : code ∈ lC.valueCodes) :
+    code ∈ ConRon.Arena.Frontend.Olean.loadedValueCodes st l #[] := by
+  rw [loadedValueCodes_eq hwf hl]
+  simpa using hm
+
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:141-142 readOleansAt — **the references of
+every theorem's value of the loaded modules**: the twin's `allValueCodes` is upstream's
+`ls.flatMap Loaded.valueCodes`, at loads read back. -/
+theorem allValueCodes_eq {st : EStore} (hwf : StoreWF st)
+    {ls : Array ConRon.Arena.Frontend.Olean.Loaded} {lsC : List ConLeche.Frontend.Olean.Loaded}
+    (hl : ListRel (LoadedRel st) ls.toList lsC) :
+    ConRon.Arena.Frontend.Olean.allValueCodes st ls =
+      lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes := by
+  unfold ConRon.Arena.Frontend.Olean.allValueCodes
+  rw [← Array.foldl_toList]
+  suffices H : ∀ (l : List ConRon.Arena.Frontend.Olean.Loaded)
+      (lC : List ConLeche.Frontend.Olean.Loaded), ListRel (LoadedRel st) l lC →
+      ∀ out : Array Nat, l.foldl (fun out l => ConRon.Arena.Frontend.Olean.loadedValueCodes st l out)
+        out = out ++ lC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes by
+    simpa using H _ _ hl #[]
+  intro l lC h
+  induction h with
+  | nil => intro out; simp
+  | cons hh _ ih =>
+    intro out
+    simp only [List.foldl_cons, loadedValueCodes_eq hwf hh, ih]
+    apply Array.toList_inj.mp
+    simp
+
 /-! ## The whole read -/
 
 /-- con-leche: ConLeche/Verify/Frontend/Olean/Files.lean:713 readOleans_thm — **THEOREM 1 FOR THE
 READER**: the twin's accepting read on a snapshot leaves a store its records denote in, and a
 theorem of the private view of a module of the closure, by the specification, is among them with
 its statement.  The record's value is the reference to where the theorem's value is stored (a
-`bvar`, upstream's `valueRef`): the check reads it.  `hroots` is the roots' denotation. -/
+`bvar`, upstream's `valueRef`): the check reads it.  The read lists every theorem's value of the
+closure (`OleanRead.valueCodes`, upstream's `ls.flatMap Loaded.valueCodes` at `constants = none`).
+`hroots` is the roots' denotation. -/
 theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
     {rootsC : Array ConLeche.Name} {lenient homes : Bool}
     {rd : ConRon.Arena.Frontend.Olean.OleanRead} {s s' : AState} (hsp : sp.bare = sp)
@@ -433,7 +641,8 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
           ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp lC.name .private : ModelIO _) F
             (.ok f) ∧ LoadSpec f i lC) ∧
         HomesDen s'.store.ns rd.homes
-          (if homes then ConLeche.Frontend.Olean.homesOf lsC.toArray else {}) := by
+          (if homes then ConLeche.Frontend.Olean.homesOf lsC.toArray else {}) ∧
+        rd.valueCodes = lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes := by
   unfold ConRon.Arena.Frontend.Olean.readOleans at h
   obtain ⟨pk, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, hp1⟩ := oleanPins_run hok hoff h1
@@ -479,7 +688,8 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
   refine ⟨(hst1.trans hst2).trans hst3, hpers, hp2.ext hst3.ext,
     ⟨usedOfC mgC, UsedRel.mono hst3.ext (usedRel_usedOf hmr.strip)⟩,
     (lsC.map fun l => (⟨l.name, l.frontier⟩ : ConLeche.Frontend.Olean.ModRef)).toArray, ds, ?_, hden,
-    ?_, hcov, fun hd hv => filled_of hnames hloads hm hds hd hv, orderC, R', lsC, ho, hnames, hloads, ?_⟩
+    ?_, hcov, fun hd hv => filled_of hnames hloads hm hds hd hv, orderC, R', lsC, ho, hnames, hloads,
+    ?_, ?_⟩
   · have := valuesRel_of_loads (ListRel.mono' (fun _ _ h => h.ext hst3.ext) hlsR)
       (ListRel.mono' (fun _ _ h => ModFront.ext h hst3.ext) hfront) (sp := sp) (F := F)
     simp only [ValuesRel, hmls]
@@ -538,5 +748,9 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
   | true =>
     exact (homesOf_denote (nsWF_of_StateOK hctx2.ok) (by rw [hmls]; exact hlsR)).ext hst3.ext
   | false => exact HomesDen.empty _
+  -- the references of every theorem's value of the closure
+  rw [hmls]
+  exact allValueCodes_eq hst3.ok.wf
+    (ListRel.mono' (fun _ _ (h : LoadedRel s₂.store _ _) => h.ext hst3.ext) (by simpa using hlsR))
 
 end ConRon.Bridge.Frontend.Olean

@@ -7,16 +7,11 @@ reference a theorem record of `checked` (read back) holding it, or the value ups
 names there — upstream's `readOtherValues_spec`.  Each value read is `readValue_run`'s; the
 references the checked records hold (`checkedCodes`) are their values' `bvar`s (`refTest_iff`).
 
-`loadedValueCodes_rel`: the twin's references of a loaded module's theorems' values, read back,
-are upstream's `Loaded.valueCodes`.
-
 Run style (simulations over `AM.bind_ok`), as `Value.lean`.
 -/
 module
 
 public import ConRon.Bridge.Frontend.Olean.Value
-public import ConRon.Bridge.Checker.PooledOleans
-public import ConLeche.Verify.Driver.Oleans
 
 public section
 
@@ -162,105 +157,5 @@ theorem readOtherValues_run {F : FS} {pk : OleanPins} {sp : ConLeche.Frontend.Ol
   rcases hall code (Array.mem_toList_iff.mpr hm) with h | h
   · exact .inl (checkedCodes_mem hok.wf hden h)
   · exact .inr h
-
-/-! ## A loaded module's references -/
-
-/-- con-leche: none — a constant's kind, read by `CEntryF.mapM`. -/
-theorem entry_kind_mapM {N E N' E' : Type} {fn : N → Option N'} {fe : E → Option E'}
-    {c : CEntryF N E} {e : CEntryF N' E'} (h : c.mapM fn fe = some e) :
-    c.kind.mapM fn fe = some e.kind := by
-  simp only [CEntryF.mapM] at h
-  obtain ⟨_, _, h⟩ := ConLeche.Frontend.Olean.bind_some_left h
-  obtain ⟨_, _, h⟩ := ConLeche.Frontend.Olean.bind_some_left h
-  obtain ⟨_, _, h⟩ := ConLeche.Frontend.Olean.bind_some_left h
-  obtain ⟨k, hk, h⟩ := ConLeche.Frontend.Olean.bind_some_left h
-  simp only [pure, Option.some.injEq] at h
-  subst h
-  exact hk
-
-/-- con-leche: none — a `mapM` in `Option` reaches each element of its answer. -/
-theorem mapM_mem_rev {α β : Type} {f : α → Option β} :
-    ∀ {xs : List α} {ys : List β}, xs.mapM f = some ys → ∀ y ∈ ys, ∃ x ∈ xs, f x = some y
-  | [], ys, h, y, hy => by
-    simp only [List.mapM_nil, pure, Option.some.injEq] at h
-    subst h
-    cases hy
-  | x :: xs, ys, h, y, hy => by
-    simp only [List.mapM_cons] at h
-    obtain ⟨z, hz, h⟩ := ConLeche.Frontend.Olean.bind_some_left h
-    obtain ⟨zs, hzs, h⟩ := ConLeche.Frontend.Olean.bind_some_left h
-    simp only [pure, Option.some.injEq] at h
-    subst h
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact ⟨x, List.mem_cons_self, hz⟩
-    · obtain ⟨x', hx', hfx⟩ := mapM_mem_rev hzs y hy
-      exact ⟨x', List.mem_cons_of_mem _ hx', hfx⟩
-
-theorem loadedValueCodes_go {st : EStore} {code : Nat} :
-    ∀ (cs : List ConRon.Arena.Frontend.Olean.CEntry) (out : Array Nat),
-      (code ∈ out ∨ ∃ c ∈ cs, ∃ v all, c.c.kind = .thm v all ∧
-        ConRon.Arena.Frontend.Olean.valueCode st v = some code) →
-      code ∈ cs.foldl (fun out c =>
-        match (match c.c.kind with
-          | .thm v _ => ConRon.Arena.Frontend.Olean.valueCode st v
-          | _ => none) with
-        | some code => out.push code
-        | none => out) out
-  | [], out, h => by
-    rcases h with h | ⟨c, hc, -⟩
-    · exact h
-    · cases hc
-  | c :: cs, out, h => by
-    simp only [List.foldl_cons]
-    refine loadedValueCodes_go cs _ ?_
-    rcases h with h | ⟨c', hc', v, all, hk, hv⟩
-    · left
-      split <;> simp [h]
-    · rcases List.mem_cons.mp hc' with rfl | hc'
-      · left
-        simp [hk, hv]
-      · exact .inr ⟨c', hc', v, all, hk, hv⟩
-
-/-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:194 Loaded.valueCodes — **the twin's references
-of a loaded module's theorems' values are upstream's**, at a load read back. -/
-theorem loadedValueCodes_rel {st : EStore} (hwf : StoreWF st)
-    {l : ConRon.Arena.Frontend.Olean.Loaded} {lC : ConLeche.Frontend.Olean.Loaded}
-    (hl : LoadedRel st l lC) {code : Nat} (hm : code ∈ lC.valueCodes) :
-    code ∈ ConRon.Arena.Frontend.Olean.loadedValueCodes st l #[] := by
-  simp only [ConLeche.Frontend.Olean.Loaded.valueCodes, Array.mem_filterMap] at hm
-  obtain ⟨cC, hcC, hk⟩ := hm
-  obtain ⟨c, hc, hden⟩ := mapM_mem_rev hl.constants cC (Array.mem_toList_iff.mpr hcC)
-  unfold ConRon.Arena.Frontend.Olean.loadedValueCodes
-  rw [← Array.foldl_toList]
-  refine loadedValueCodes_go _ _ (.inr ⟨c, hc, ?_⟩)
-  -- the kind read back
-  have hkind : ∃ allC, cC.kind = .thm (.bvar code) allC := by
-    revert hk
-    rcases cC.kind with _ | _ | ⟨vC, allC⟩ | _ | _ | _ | _ | _ <;> simp
-    rcases vC <;> simp
-  obtain ⟨allC, hkC⟩ := hkind
-  simp only [denoteCEntry] at hden
-  obtain ⟨e, he, hden⟩ := ConLeche.Frontend.Olean.bind_some_left hden
-  obtain ⟨u, -, hden⟩ := ConLeche.Frontend.Olean.bind_some_left hden
-  simp only [pure, Option.some.injEq] at hden
-  subst hden
-  have hk := entry_kind_mapM he
-  rw [hkC] at hk
-  revert hk
-  rcases c.c.kind with _ | _ | ⟨v, all⟩ | _ | _ | _ | _ | _ <;> intro hk <;>
-    simp only [CKindF.mapM] at hk
-  all_goals first
-    | (simp [pure] at hk; done)
-    | (obtain ⟨_, -, hk⟩ := ConLeche.Frontend.Olean.bind_some_left hk
-       simp [pure] at hk; done)
-    | (obtain ⟨_, -, hk⟩ := ConLeche.Frontend.Olean.bind_some_left hk
-       obtain ⟨_, -, hk⟩ := ConLeche.Frontend.Olean.bind_some_left hk
-       simp [pure] at hk; done)
-    | skip
-  obtain ⟨x, hx, hk⟩ := ConLeche.Frontend.Olean.bind_some_left hk
-  obtain ⟨_, -, hk⟩ := ConLeche.Frontend.Olean.bind_some_left hk
-  simp only [pure, Option.some.injEq, CKindF.thm.injEq] at hk
-  obtain ⟨rfl, -⟩ := hk
-  exact ⟨v, all, rfl, (refTest_iff hwf hx code).mpr rfl⟩
 
 end ConRon.Bridge.Frontend.Olean
