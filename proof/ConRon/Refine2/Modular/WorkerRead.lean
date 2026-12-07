@@ -17,6 +17,7 @@ import ConRon.Refine2.Modular.Worker
 import ConRon.Refine2.Modular.WorkerCopies
 import ConRon.Refine2.Modular.ReachRel
 import ConRon.Refine2.Modular.ReachGo
+import ConRon.Refine2.Frontend.Olean.ReadValue
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -152,6 +153,7 @@ structure WorkerReadRel
   hoisted : w'.hoisted = absNIdxArr w.hoisted
   pins : w'.pins = absPins w.pins
   values : List.Forall₂ ModRefRel w.values.val w'.values.toList
+  cache : VCRel w.cache w'.cache
   start : w'.start = w.start.val
 
 /-- **The accept of `worker_read`**: the Rust's `Ok` is the twin's `.ok`, in related states. -/
@@ -203,6 +205,10 @@ theorem worker_read_refines (hfs : FsRel inst fsv fs) {pers : arena.store.PersTi
   obtain ⟨⟨l', expo'⟩, lst2, hx2, ⟨hL, hE⟩, hrel2, hinv2⟩ :=
     home_of_refines' hf (st := withStore st e) hrel1 hinv1 _ e1 h2
   rw [am_bind_ok hx2]
+  -- the home's region, kept
+  obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨cache, hcache, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have hC := home_cache_rel hf ho hcache
   -- the worker's reads
   obtain ⟨⟨r3, e2⟩, h3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r3 with
@@ -253,7 +259,7 @@ theorem worker_read_refines (hfs : FsRel inst fsv fs) {pers : arena.store.PersTi
     obtain ⟨hV, hL1⟩ := home_values_rel hL h6
     obtain ⟨h7, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
     cases h7
-    refine ⟨_, lst5, rfl, ⟨hL1, hE, hW, rfl, rfl, hR, rfl, rfl, hV, ?_⟩, hrel5, hinv5⟩
+    refine ⟨_, lst5, rfl, ⟨hL1, hE, hW, rfl, rfl, hR, rfl, rfl, hV, hC, ?_⟩, hrel5, hinv5⟩
     rw [hR.ctx]; simp [absIDeclArr]
 end reads
 

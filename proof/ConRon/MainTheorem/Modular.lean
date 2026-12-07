@@ -69,7 +69,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     {codes : alloc.vec.Vec Std.U64}
     (hcodes : frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home
       (alloc.vec.Vec.new _) = ok codes)
-    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_dup w.cache = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
       w.values vc w.own codes = ok (.Ok (), storeO, vc'))
@@ -84,7 +84,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     {ws ws' : arena.monad.AState}
     (hws : arena.checker.worker_state st5.pins = ok ws)
     (hinfer : frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws'))
-    (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins)
+    (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
       (fun c k => oleanJobStepSol finst' fsv' tier .Verified ipins ds w.pins w.values
         sp none c (w.start.val + k))) :
     ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absRoots sp) F
@@ -100,9 +100,11 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     ConRon.Refine2.Modular.worker_read_refines hfs emptyTier_base.1 emptyTier_base.2 hrelC hinvC
       _ ipins m x w st4 hwork
   have hdecls := ConRon.Refine2.Modular.worker_decls_eq hwr.reach.ctx.symm hwr.own.symm hds
-  -- the home's values no own job reads
+  -- the home's values no own job reads, from the region the home's read kept
+  have hvcR : VCRel vc w'.cache := by
+    rw [value_cache_dup_ok] at hvc; cases Result.ok_injective hvc; exact hwr.cache
   obtain ⟨sO, hO', hrelO, hinvO⟩ :=
-    read_other_values_refines hfs hwr.values (value_cache_empty_rel hvc)
+    read_other_values_refines hfs hwr.values hvcR
       (checked' := w'.own) (by rw [hwr.own]; simp [absIDeclArr])
       (loaded_value_codes_new_rel hrelD.store hwr.home hcodes) hrelD hinvD hother
   rw [← hwr.pins] at hO'
@@ -116,7 +118,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hwr.reach.pending.imp fun _ _ h => h) hinfer
   -- the pool
   obtain ⟨I', sE', hP, -, -, -⟩ := olean_pool_accepts_from_sol_refines (values' := w'.values)
-    (sol := none) (J := none) trivial (fsRel_of_snapshot hsnap') hwr.values hrelO hinvO rfl
+    (sol := none) (J := none) trivial hwr.cache (fsRel_of_snapshot hsnap') hwr.values hrelO hinvO rfl
     (oleanPoolAcceptsFromSol_intro (by rw [stream_index_empty_eq, bind_ok]; exact h6) h7 h8)
   -- one index: the build is a function
   obtain ⟨parts, hbuild, hrest⟩ := hP
@@ -129,7 +131,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
   rw [← hwr.pins, ← hwr.start] at hrest
   have hP' : ConRon.Arena.PooledOleanAcceptsFromJ (ConRon.Bridge.Frontend.Olean.modelFs F) w'.pins
       (absRoots sp) w'.values .verified (absINatOpPinSetL ipins) none
-      w'.start (ConRon.Arena.Modular.workerDecls w') sO I sE :=
+      w'.start w'.cache (ConRon.Arena.Modular.workerDecls w') sO I sE :=
     ⟨parts, hbuild, hrest⟩
   have hctxE : (absIDeclL w.reach.ctx).toArray = w'.reach.ctx := hwr.reach.ctx.symm
   rw [hctxE] at hF
@@ -428,7 +430,7 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
         = ok (.Ok w, st2) ∧
       frontend.olean.lazy.loaded_value_codes pers st2.store w.home (alloc.vec.Vec.new _)
         = ok codes ∧
-      frontend.olean.records.value_cache_empty = ok vc ∧
+      frontend.olean.records.value_cache_dup w.cache = ok vc ∧
       frontend.olean.records.read_other_values finst fsv w.pins pers st2.store sp w.values vc
         w.own codes = ok (.Ok (), storeO, vc') ∧
       frontend.modular.worker.worker_decls w = ok ds ∧ st' = { st2 with store := storeO } := by
@@ -548,7 +550,7 @@ theorem module_phase_ok (hpool : PoolSound io) {s s' : S} {pers st mode ipins}
       arena.checker.freeze_tier st1.store ix0 = ok (tier, frozen) ∧
       arena.checker.worker_state st1.pins = ok ws ∧
       frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-      ParallelAll (ds.length - w.start.val) (oleanWorkerInit st1.pins)
+      ParallelAll (ds.length - w.start.val) (oleanWorkerInit st1.pins w.cache)
         (fun c k => oleanJobStepSol io.CheckerFsInst s tier mode ipins ds w.pins w.values sp none
           c (w.start.val + k)) := by
   rw [driver.worker.module_phase] at h
@@ -598,7 +600,7 @@ theorem module_phase_in_ok {F : Type} {finst : frontend.checker_io.CheckerFs F} 
       arena.checker.freeze_tier st1.store ix0 = ok (tier, frozen) ∧
       arena.checker.worker_state st1.pins = ok ws ∧
       frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-      ParallelAll (ds.length - w.start.val) (oleanWorkerInit st1.pins)
+      ParallelAll (ds.length - w.start.val) (oleanWorkerInit st1.pins w.cache)
         (fun c k => oleanJobStepSol finst fsv tier mode ipins ds w.pins w.values sp none
           c (w.start.val + k)) := by
   rw [driver.worker.module_phase_in] at h
@@ -670,7 +672,7 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
       {storeO : arena.store.EStore}
       (hcodes : frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home
         (alloc.vec.Vec.new _) = ok codes)
-      (hvc : frontend.olean.records.value_cache_empty = ok vc)
+      (hvc : frontend.olean.records.value_cache_dup w.cache = ok vc)
       (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store sp
         w.values vc w.own codes = ok (.Ok (), storeO, vc'))
       (hds : frontend.modular.worker.worker_decls w = ok ds)
@@ -681,7 +683,7 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
       (h7 : arena.checker.freeze_tier st5.store ix = ok (tier, frozen))
       (hws : arena.checker.worker_state st5.pins = ok ws)
       (hinfer : frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws'))
-      (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins)
+      (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
         (fun c k => oleanJobStepSol finst' fsv' tier .Verified ipins ds w.pins w.values
           sp none c (w.start.val + k))) :
       WorkerStages fs sp mName sol pins

@@ -229,8 +229,9 @@ pub fn olean_job<F: CheckerFs>(
 /// con-leche: ConLeche/Driver/CheckMain.lean:122-136 oleanJobRun
 /// **A job of an `.olean` run's check phase**: `olean_job` at position
 /// `start + k`, on the frozen tier, from `checker::worker_state` of the driver's
-/// pins and an empty region (con-leche's `OleanWorker`).  `start` is 0 but at a
-/// module's worker, whose context's records are no jobs.
+/// pins and the region `seed` kept (con-leche's `OleanWorker`, `cache := seed`):
+/// none but at a module's worker, whose home's read kept its region.  `start` is
+/// 0 but at a module's worker, whose context's records are no jobs.
 pub struct OleanJobStep<'a> {
     /// the frozen persistent tier
     pub tier: &'a PersTier,
@@ -252,15 +253,17 @@ pub struct OleanJobStep<'a> {
     pub sol: Option<&'a Solution>,
     /// the position of job 0 among the records
     pub start: usize,
+    /// the region every worker starts from
+    pub seed: &'a ValueCache,
 }
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:122-136 oleanJobRun
 impl<'a, F: CheckerFs> Step<F, (AState, ValueCache)> for OleanJobStep<'a> {
     /// con-leche: ConLeche/Driver/CheckMain.lean:122-136 oleanJobRun
-    /// A worker's state: a frozen store over the tier, the driver's pins, no
-    /// region yet.
+    /// A worker's state: a frozen store over the tier, the driver's pins, the
+    /// region the seed kept, shared.
     fn init(&self) -> (AState, ValueCache) {
-        (checker::worker_state(self.apins), records::value_cache_empty())
+        (checker::worker_state(self.apins), records::value_cache_dup(self.seed))
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:122-136 oleanJobRun
@@ -378,8 +381,9 @@ pub fn check_phase_olean<I: CheckerIo>(
     let workers = workers_for(jobs, n);
     io.check_starts(n, workers);
     let tier: PersTier = checker::freeze_tier(&mut st.store, ix);
+    let seed = records::value_cache_empty();
     let r = {
-        let step = OleanJobStep { tier: &tier, mode, pins: ipins, apins: &st.pins, ds, pk, values, sp, sol, start: 0 };
+        let step = OleanJobStep { tier: &tier, mode, pins: ipins, apins: &st.pins, ds, pk, values, sp, sol, start: 0, seed: &seed };
         io.par_map_workers(&step, n, workers)
     };
     let ix: IStreamIndex = checker::thaw_tier(&mut st.store, tier);

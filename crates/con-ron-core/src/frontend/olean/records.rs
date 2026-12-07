@@ -44,6 +44,8 @@ use crate::frontend::olean::sparse::Frontier;
 use crate::frontend::olean::spec::RdErr;
 use crate::frontend::olean::view::{ModFiles, OLeanLevel, ViewBytes};
 use crate::ron::hashmap::Dup;
+use crate::ron::ptr;
+use crate::ron::ptr::P;
 use crate::arena::store::{EStore, PersTier};
 use crate::frontend::export_c;
 use crate::frontend::export_c::{ParseResultD, StateD};
@@ -311,16 +313,29 @@ pub fn read_oleans<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &mut EStore, sp: &
 
 /// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 /// **What a worker keeps between its checks**: the region of the module it read
-/// last, with its bytes.  One per worker of the check pool.
+/// last, with its bytes.  One per worker of the check pool; the region is
+/// shared (`P`), as upstream's value is, so that the workers of a module's check
+/// all start from the region its home's read kept.
 pub struct ValueCache {
     pub idx: u64,
-    pub region: Option<RegionBuf>,
+    pub region: Option<P<RegionBuf>>,
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 /// The empty cache (the structure's defaults): a worker's initial state.
 pub fn value_cache_empty() -> ValueCache {
     ValueCache { idx: 0, region: None }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
+/// A second handle to the cache: the region shared, not copied (upstream's
+/// cache is a value, used again where it is passed on).
+pub fn value_cache_dup(c: &ValueCache) -> ValueCache {
+    let region = match &c.region {
+        None => None,
+        Some(r) => Some(ptr::clone(r)),
+    };
+    ValueCache { idx: c.idx, region }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
@@ -358,7 +373,7 @@ pub fn region_for<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
                 Err(e)
             }
             Some((vb, _)) => {
-                *c = ValueCache { idx, region: Some(owned_view(f, vb)) };
+                *c = ValueCache { idx, region: Some(ptr::new(owned_view(f, vb))) };
                 Ok(())
             }
         },

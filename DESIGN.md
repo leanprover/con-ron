@@ -76375,8 +76375,7 @@ Theorem 1, the main theorems).
   challenge, after `solution_of`) and the worker's `module_read` (the home's, after the hoisted
   note); a malformed one is exit 3 (`Note::OtherValues`, upstream's `con-leche: {e} (mode)`; the
   worker's failure line).  `home_of` parses the exported part whole where the module is of the
-  module system.  Deviation: upstream's worker passes the home's cached files to the pass; the
-  Rust's pass reads them again with a cache of its own (only a compare worker has such values).
+  module system.
 * **Theorem 2** (`Refine2/Frontend/Olean/OtherValues.lean`, new): `imports_at_start_eq`,
   `value_code_eq`, `loaded_value_codes_rel`, `all_value_codes_rel`, `checked_codes_rel`,
   `read_other_values_refines` (accept-only, as `read_value_refines`); `OleanReadRel.valueCodes`;
@@ -76419,7 +76418,7 @@ run each, 57 919 accepted by both):
 
 | binary | instructions:u | cycles:u |
 |---|---:|---:|
-| master `bdecb08c` | 165 326 083 694 | 63 074 199 571 |
+| master `164e4166` | 165 326 083 694 | 63 074 199 571 |
 | this branch `c992818d` | **165 326 089 046** (+0.000 %) | 62 675 432 580 |
 
 The `.olean` reader changed, so also (`--jobs=1`, one run each): `--olean -- Init` 178 651 573 809
@@ -76432,3 +76431,53 @@ twelve links to the main theorems and the staged lemmas changed text (the new st
 ranges reset to the statements, OVERVIEW §3's quotes re-synced from `MainTheorem.lean`, the
 paragraphs on `main_json_model`, `main_oleans`, the modular theorems, §3.2's premises and
 `model_modular(_compare)` say the views, parts and the pass; `--update`.
+
+### Task #207 — a worker reads its home's files once, as upstream (2026-12-07, Opus)
+
+The maintainer, on #206's recorded deviation ("upstream's worker passes the home's cached files
+to the pass; the Rust's pass reads them again"): why re-read, why differ.  Re-reading had no
+benefit, and it was not the only one: since task #166 every job worker of a module's check pool
+also started from the empty cache and read the home's files once more, where upstream
+(con-leche task 508) seeds every worker with the region the home's read kept.
+
+**Now as upstream.**  `worker_read` keeps the home's region (`WorkerRead::cache`, upstream's
+`WorkerRead.values`: `f.viewRegion .private` of the files `home_of` read, owned, `{}` where there
+is none) right after `home_of`; `module_read`'s pass over the values no own job reads starts from
+it; the pool's workers start from it (`OleanJobStep::seed`, upstream's `checkOleansG` `seed`, the
+empty cache at `check_main` and `compare`, as upstream's default), and so does `module_phase_in`'s
+one worker.  The region is shared, not copied: `ValueCache::region` is `Option<P<RegionBuf>>`
+(`ron::ptr::P`, modeled as its contents), `value_cache_dup` hands out a second handle.
+* Twin: `WorkerRead.cache`, `workerPipeline` passes it to `readOtherValues` and the job list;
+  `PooledOleanAcceptsFromJ` takes the `seed`.
+* Theorem 2: `home_cache_rel` (`ReadValue.lean`), `WorkerReadRel.cache`, `value_cache_dup_ok`;
+  `oleanWorkerInit pins seed` (default the empty cache, so the `check_main`/`compare` stages are
+  unchanged), `OleanPoolAcceptsFromSol`/`olean_pool_accepts_from_sol_refines` take the seed.
+* Theorem 1: `CacheOK.files` (upstream's `cacheOK_files`, on the twin's cache);
+  `WorkerReadOK.cache`; upstream's `WorkerFacts.values` is now the home's region by upstream's own
+  `cacheOK_files` (before: the empty cache, `cacheOK_empty`); `pooled_from_oleans` and
+  `pooledOleanAcceptsFrom_bridge` take the seed's `CacheOK`.  The worker stages' `hvc` is
+  `value_cache_dup w.cache = ok vc` and their `h8` `oleanWorkerInit st5.pins w.cache`.
+No new axiom, no Lockstep/Prims edit, no raised limit.
+
+**Measured** (instructions:u, one run each, master `7e82435f` → this branch; `.olean` reads by
+`strace -ff -e read,pread64`):
+
+| run | instructions:u | `.olean` bytes read | read calls |
+|---|---:|---:|---:|
+| `--olean --module --compare -- CmpChal CmpSol` (upstream's fixtures) | 196 944 359 → 196 894 351 (−0.03 %) | 11 790 803 → 11 778 235 | 230 → 224 |
+| `--olean --module --jobs=8 Init.Data.Array.Lemmas` | 5 197 748 882 → 5 180 802 786 (−0.33 %) | 168 736 193 → 100 341 761 | 3 437 → 2 357 |
+
+The first saves one read of `CmpChal`'s three files (5 104 + 1 072 + 6 392 bytes: the pass's);
+the second eight reads of the home's 8.55 MB (one per job worker).
+
+**Left as it is** (reported to the maintainer):
+* `check_main` reads the values no check reads before the pins and the index; upstream reads them
+  after `Jobs.build` and the `parse done` heartbeat.  `check_phase_olean` (and its stages) bundles
+  upstream's `Jobs.build` and `checkOleansG`, and is shared with `compare`, whose pass comes before
+  `Jobs.build` upstream too.  Only `--progress`'s line order differs.
+* The pass interns each value it reads into the run's store, before the freeze, where upstream
+  drops it: the arena has no collector, and its scratch tier exists only on a frozen store.  Only
+  the values no check reads stay (a second copy of a theorem, a compared challenge's holes).
+* `compare_sees_isModel_files` stays: dropping it needs the challenge walk as a ModelIO run of
+  upstream's `chalWalk` (`graphOf` at the IO level), and con-ron's graph bridge ends at
+  `graphOf_ok`'s facts.
