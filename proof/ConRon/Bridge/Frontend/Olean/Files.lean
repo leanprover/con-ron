@@ -316,7 +316,7 @@ theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
     ∀ (n off : Nat), b.size - off ≤ n → ∀ {acc : ByteArray}, off ≤ b.size →
       acc = b.extract 0 off →
       Arena.Frontend.Olean.readHdrBytes (modelFs F) p b.size off acc = .ok acc' →
-      foldList (hdrStep path) (hdrFin path) acc (readsFrom hdrChunk.toNat b off) = .ok (some x) := by
+      foldList (hdrStep path) (hdrFin path) acc (readsFrom hdrChunk.toNat b off) = .ok (.ok x) := by
   intro n
   induction n with
   | zero =>
@@ -326,7 +326,8 @@ theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
     simp only [hoff, dite_false, Except.ok.injEq] at h
     subst h
     rw [readsFrom.eq_1]
-    simp only [hoff, and_false, dite_false, foldList, hdrFin, hp, Except.map, hi]
+    simp only [hoff, and_false, dite_false, foldList, hdrFin, hp, Except.map,
+      ConLeche.Frontend.Olean.importsOr, hi]
   | succ n ih =>
     intro off hn acc ho hacc h
     rw [Arena.Frontend.Olean.readHdrBytes] at h
@@ -353,7 +354,7 @@ theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
           (match hdrWalk (b.extract 0 (min (off + 4096) b.size)) dataStart with
            | .short => .ok (b.extract 0 (min (off + 4096) b.size))
            | _ => .error ((Part.ofBytes path (b.extract 0 (min (off + 4096) b.size))).map
-               fun _ => ConLeche.Frontend.Olean.importsPre (b.extract 0 (min (off + 4096) b.size)))) := by
+               fun _ => ConLeche.Frontend.Olean.importsOr (b.extract 0 (min (off + 4096) b.size)))) := by
         simp only [hdrStep, happ]
         cases hdrWalk (b.extract 0 (min (off + 4096) b.size)) dataStart <;> rfl
       rw [hstep]
@@ -367,15 +368,16 @@ theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
       | found c e =>
         simp only [hw, Bool.false_eq_true, ↓reduceIte, Except.ok.injEq] at h
         subst h
-        simp only [hp, Except.map, hi]
+        simp only [hp, Except.map, ConLeche.Frontend.Olean.importsOr, hi]
       | bad =>
         simp only [hw, Bool.false_eq_true, ↓reduceIte, Except.ok.injEq] at h
         subst h
-        simp only [hp, Except.map, hi]
+        simp only [hp, Except.map, ConLeche.Frontend.Olean.importsOr, hi]
     · simp only [hoff, dite_false, Except.ok.injEq] at h
       subst h
       rw [readsFrom.eq_1]
-      simp only [hoff, and_false, dite_false, foldList, hdrFin, hp, Except.map, hi]
+      simp only [hoff, and_false, dite_false, foldList, hdrFin, hp, Except.map,
+      ConLeche.Frontend.Olean.importsOr, hi]
 
 /-! ## The imports -/
 
@@ -408,7 +410,9 @@ theorem readImportsAt_run {pk : OleanPins} {F : FS} {loc : Located} {m : ConLech
         simp only [hpart] at h
         obtain ⟨o, s₁, h1, h2⟩ := AM.bind_ok h
         cases o with
-        | none => cases h2
+        | none =>
+          obtain ⟨d, s₂, -, h3⟩ := AM.bind_ok h2
+          split at h3 <;> cases h3
         | some imps =>
           obtain ⟨hv, hs⟩ := AM.pure_ok h2
           cases hv

@@ -943,12 +943,11 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
 /-- con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Main.scheduleMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
-root's closure by the graph check, declined (exit 2) where a module of it is not `spellable`
-(no worker can be told that module), and the commands that check it, on stdout, the modules in
+root's closure by the graph check, every module of it a `safeModName` (so each reads back from
+its spelling on a worker's command line), and the commands that check it, on stdout, the modules in
 the start order (upstream's `commandLines`, `shuffle`, `workerArgs`). -/
 def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
   if let .percent _ := a.progress then
@@ -973,10 +972,8 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
       IO.eprintln s!"con-ron-lean: graph: {e.message}"
       return e.exitCode
     | .ok (mods, _) =>
-      if let some m := mods.find? (!ConLeche.Driver.Schedule.spellable ·) then
-        IO.eprintln s!"con-ron-lean: module {m} cannot be written on a worker's command line, so \
-          --schedule cannot check it; check it with --modular"
-        return 2
+      -- a worker is told its module on its command line, `spell m`, which reads back as `m`:
+      -- every module of the closure is a `safeModName` (con-leche task #649)
       let dirs := ":".intercalate (a.searchPath.map toString)
       let paths := if cmp.isSome then
           #["--trusted-search-path=" ++ ":".intercalate (tp.map toString), "--search-path=" ++ dirs]
@@ -1138,7 +1135,6 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
       return c
 
 /-- con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Main.checkGraphUsage_bridge, then delete this line
 `--check-graph`'s usage checks, con-leche's in its order, then the graph check
 (`graphPipeline`). -/
 def checkGraphUsage (a : Args) : IO UInt8 := do
@@ -1148,6 +1144,9 @@ def checkGraphUsage (a : Args) : IO UInt8 := do
   if a.files.isEmpty || (a.searchPath.isEmpty && a.trustedPath.isEmpty) then
     return ← usageError "--check-graph takes one or more module names and a --search-path=DIRS"
   if let some m := a.files.find? (fun f => (Frontend.Olean.parseModName f).isNone) then
+    if let some why := Frontend.Olean.modNameRejected m then
+      IO.eprintln s!"con-ron-lean: {why}"
+      return 1
     return ← usageError s!"not a module name: {Display.str m}"
   if a.compare then
     match (a.files.filterMap Frontend.Olean.parseModName).toList with
@@ -1163,7 +1162,6 @@ def checkGraphUsage (a : Args) : IO UInt8 := do
 
 /-- con-leche: Main.lean:56-103 main
 con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Main.main_bridge, then delete this line
 `--help` before any `--` prints the help on stdout and exits 0, reading
 nothing.  A bad flag prints its message and a pointer to `--help` on stderr
 and exits 3; no arguments prints the invocation forms and the pointer; more than
@@ -1187,6 +1185,9 @@ def main (args : List String) : IO UInt8 := do
       IO.eprintln tryHelp
       return 3
     if let some m := a.files.find? (fun f => (Frontend.Olean.parseModName f).isNone) then
+      if let some why := Frontend.Olean.modNameRejected m then
+        IO.eprintln s!"con-ron-lean: {why}"
+        return 1
       IO.eprintln s!"con-ron-lean: not a module name: {Display.str m}"
       IO.eprintln tryHelp
       return 3

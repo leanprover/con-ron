@@ -167,7 +167,6 @@ def readPartOr (fs : OleanFs) (p : System.FilePath) (absent : Unit → CheckErro
   | .ok b => partOfBytes p.toString b
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:257-264 hdrStep
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Files.hdrShort_bridge, then delete this line
 `hdrWalk acc dataStart` ran off the bytes read. -/
 def hdrShort (acc : ByteArray) : Bool :=
   match hdrWalk acc dataStart with
@@ -197,20 +196,25 @@ decreasing_by
   omega
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:266-269 hdrFin
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Files.hdrFin_bridge, then delete this line
-The header validated and the imports decoded from the bytes read. -/
+con-leche: ConLeche/Frontend/Olean/Header.lean:137-142 importsOr
+The header validated and the imports decoded from the bytes read; where they do not decode,
+why, an import's module name the reason (`importsDiag`), or the module's files undecodable.
+Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named. -/
 def hdrFin (pk : OleanPins) (m : Name) (path : String) (acc : ByteArray) : AM (Array ImportRec) := do
   match partOfBytes path acc with
   | .error e => fail e
   | .ok _ =>
     match ← importsPre pk acc with
     | some imps => pure imps
-    | none => fail (undecodable m)
+    | none =>
+      match ← importsDiag pk acc with
+      | some why => fail (.invalid s!"{why} (imported by {m})")
+      | none => fail (undecodable m)
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:271-286 readImportsAt
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Files.readImportsAt_bridge, then delete this line
 **A module's imports, read off the start of its exported `.olean`** at its location.  A file
-that cannot be read is `oleanFailed`'s error. -/
+that cannot be read is `oleanFailed`'s error; an import whose module name is not a
+`safeModName` is invalid input. -/
 def readImportsAt (fs : OleanFs) (pk : OleanPins) (loc : Located) (m : Name) :
     AM (Array ImportRec) := do
   let p := modFile loc.dir m "olean"

@@ -125,7 +125,6 @@ def undecodable (m : Name) : CheckError :=
     pointer that does not point below its object)"
 
 /-- con-leche: ConLeche/Frontend/Olean/View.lean:183-196 viewError
--- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove View.viewError_bridge, then delete this line
 Why a view does not read. -/
 def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : AM CheckError := do
   match f.viewRegion level with
@@ -134,8 +133,11 @@ def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : 
     if ← constNamesOk pk r a then
       match ← parseAt pk r a with
       | some _ =>
-        pure (.internal s!"module {m}: the {repr level} part's imports are not those at the \
-          start of its .olean")
+        match ← importsDiag pk f.exported.bytes with
+        | some why => pure (.invalid s!"{why} (imported by {m})")
+        | none =>
+          pure (.internal s!"module {m}: the {repr level} part's imports are not those at the \
+            start of its .olean")
       | none => pure (undecodable m)
     else
       pure (.internal s!"module {m}: the {repr level} part's name table (constNames) does not list \
