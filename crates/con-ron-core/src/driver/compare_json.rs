@@ -278,7 +278,6 @@ pub fn compare_json<I: CheckerIo>(io: &mut I, a: &Args, challenge: &Vec<u32>, so
 }
 
 /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove compare_json::compare_args_refines, then delete this line
 /// **`--compare` on two lean4export files, from the parsed arguments**:
 /// con-leche's usage checks of the mode in its order (no flag of `--olean`'s,
 /// two files, two different ones), then the run.

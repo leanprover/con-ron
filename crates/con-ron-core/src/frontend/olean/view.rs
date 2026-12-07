@@ -429,7 +429,6 @@ pub fn level_repr(level: &OLeanLevel) -> Vec<u32> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:183-196 viewError
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove view::view_error_refines, then delete this line
 /// Why a view does not read.
 pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles, level: &OLeanLevel) -> CheckError {
     let pre = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));
@@ -446,11 +445,18 @@ pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f:
                     core_types::internal(text::cat(t, &{ const M: [u32; 77] = [32, 112, 97, 114, 116, 39, 115, 32, 110, 97, 109, 101, 32, 116, 97, 98, 108, 101, 32, 40, 99, 111, 110, 115, 116, 78, 97, 109, 101, 115, 41, 32, 100, 111, 101, 115, 32, 110, 111, 116, 32, 108, 105, 115, 116, 32, 105, 116, 115, 32, 99, 111, 110, 115, 116, 97, 110, 116, 115, 39, 32, 110, 97, 109, 101, 115, 44, 32, 101, 97, 99, 104, 32, 111, 110, 99, 101]; crate::kernel::core_types::code_points(&M) }))
                 }
                 Ok(true) => match fast::parse_at(pk, pers, ar, bs, &r, a) {
-                    Ok(_) => {
-                        let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 116, 104, 101, 32]; crate::kernel::core_types::code_points(&M) });
-                        let t = text::cat(t, &level_repr(level));
-                        core_types::internal(text::cat(t, &{ const M: [u32; 56] = [32, 112, 97, 114, 116, 39, 115, 32, 105, 109, 112, 111, 114, 116, 115, 32, 97, 114, 101, 32, 110, 111, 116, 32, 116, 104, 111, 115, 101, 32, 97, 116, 32, 116, 104, 101, 32, 115, 116, 97, 114, 116, 32, 111, 102, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }))
-                    }
+                    Ok(_) => match header::imports_diag(pk, pers, ar, &f.exported.bytes) {
+                        Some(why) => {
+                            let t = text::cat(why, &{ const M: [u32; 14] = [32, 40, 105, 109, 112, 111, 114, 116, 101, 100, 32, 98, 121, 32]; crate::kernel::core_types::code_points(&M) });
+                            let t = text::cat(t, &name_text(pers, ar, m));
+                            core_types::invalid(text::cat(t, &{ const M: [u32; 1] = [41]; crate::kernel::core_types::code_points(&M) }))
+                        }
+                        None => {
+                            let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 116, 104, 101, 32]; crate::kernel::core_types::code_points(&M) });
+                            let t = text::cat(t, &level_repr(level));
+                            core_types::internal(text::cat(t, &{ const M: [u32; 56] = [32, 112, 97, 114, 116, 39, 115, 32, 105, 109, 112, 111, 114, 116, 115, 32, 97, 114, 101, 32, 110, 111, 116, 32, 116, 104, 111, 115, 101, 32, 97, 116, 32, 116, 104, 101, 32, 115, 116, 97, 114, 116, 32, 111, 102, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }))
+                        }
+                    },
                     Err(RdErr::Err(e)) => e,
                     Err(RdErr::Bad) => undecodable(pers, ar, m),
                 },

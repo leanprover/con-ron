@@ -24,9 +24,9 @@
 //!   Upstream's `IO.Error` is an exception that `findModule` catches for its own
 //!   reads and `runArgs` for the rest; here the rest is `.internal` with that
 //!   message, exit 3 as well, the verdict line's shape the reader's.
-//! * **Paths are `Vec<u32>`**, as every `String` of the core, and `System.FilePath`'s
-//!   `/`, `addExtension` and `withFileName` are spelled out: [`path_join`],
-//!   [`path_add_extension`].
+//! * **Paths are `Vec<u32>`**, as every `String` of the core; upstream forms
+//!   them with its own `joinName` (`frontend::paths::join_name`), a string
+//!   append, so the Rust's path is upstream's string.
 //! * **`parseConstName` of a number past the word** saturates: no stored name has
 //!   one (`spec::nat_word`), so the constant is not in the closure, exit 3 as
 //!   upstream's.
@@ -47,6 +47,7 @@ use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{ImportRec, ModDecoded, OleanPins, RdErr};
 use crate::frontend::olean::view;
 use crate::frontend::olean::view::{AllViews, ModFiles, OLeanLevel};
+use crate::frontend::paths;
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
@@ -55,59 +56,10 @@ use crate::kernel::name;
 use crate::kernel::name::Name;
 use crate::kernel::name::NameKind;
 
-/// con-leche: none — `System.FilePath`'s `/` (`join`): an absolute `sub` replaces
-/// the path, as it does there.
-pub fn path_join(p: &Vec<u32>, sub: &Vec<u32>) -> Vec<u32> {
-    if sub.len() > 0 && sub[0] == 47 {
-        expr::str_copy(sub)
-    } else {
-        let mut out = text::cat(expr::str_copy(p), &{ const M: [u32; 1] = [47]; crate::kernel::core_types::code_points(&M) });
-        out = text::cat(out, sub);
-        out
-    }
-}
-
-/// con-leche: none — `System.FilePath.addExtension` with its `fileName` and
-/// `withFileName`: `.ext` onto the last component, unless that is empty, `.` or
-/// `..`, which is no file name; a direct child of the root keeps upstream's
-/// spelling `//x.ext`.
-pub fn path_add_extension(p: &Vec<u32>, ext: &Vec<u32>) -> Vec<u32> {
-    let mut sep = p.len();
-    let mut found = false;
-    while sep > 0 && !found {
-        sep -= 1;
-        if p[sep] == 47 {
-            found = true;
-        }
-    }
-    let start = if found { sep + 1 } else { 0 };
-    let n = p.len() - start;
-    let is_dot = n == 1 && p[start] == 46;
-    let is_dotdot = n == 2 && p[start] == 46 && p[start + 1] == 46;
-    if n == 0 || is_dot || is_dotdot {
-        return expr::str_copy(p);
-    }
-    let mut out: Vec<u32> = Vec::with_capacity(p.len() + ext.len() + 2);
-    if found && sep == 0 {
-        out.push(47);
-    }
-    let mut i = 0usize;
-    while i < p.len() {
-        out.push(p[i]);
-        i += 1;
-    }
-    if ext.len() > 0 {
-        out.push(46);
-    }
-    text::cat(out, ext)
-}
-
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:28-33 modDir
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::mod_dir_of_refines, then delete this line
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:28-33 modDir.comps
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::mod_dir_of_refines, then delete this line
-/// A module's path below a directory, without an extension: its components as
-/// directories.
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:28-34 modDir
+/// **A module's directory below a directory**: its components appended one at
+/// a time (`join_name`).  Deviation: the cited recursion on the name is a loop
+/// over its components, root first (`component_list` holds them last first).
 pub fn mod_dir_of(dir: &Vec<u32>, n: &Name) -> Vec<u32> {
     let cs = name::component_list(n, Vec::new());
     let mut path = expr::str_copy(dir);
@@ -118,20 +70,25 @@ pub fn mod_dir_of(dir: &Vec<u32>, n: &Name) -> Vec<u32> {
             name::NameComponent::Str(s) => expr::str_copy(s),
             name::NameComponent::Num(i) => text::u64_str(*i),
         };
-        path = path_join(&path, &comp);
+        path = paths::join_name(&path, &comp);
     }
     path
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:43-50 modFile
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::mod_file_of_refines, then delete this line
-/// The file a module's level is stored in, for a name.
+/// **The file a module's level is stored in**, for a name: its last component
+/// with the extension, one name, appended to the directory of the components
+/// before it.
 pub fn mod_file_of(dir: &Vec<u32>, n: &Name, ext: &Vec<u32>) -> Vec<u32> {
-    path_add_extension(&mod_dir_of(dir, n), ext)
+    let dot = { const M: [u32; 1] = [46]; crate::kernel::core_types::code_points(&M) };
+    match &n.0.kind {
+        NameKind::Anonymous => paths::join_name(dir, &text::cat(dot, ext)),
+        NameKind::Str(p, s) => paths::join_name(&mod_dir_of(dir, p), &text::cat3(expr::str_copy(s), &dot, ext)),
+        NameKind::Num(p, k) => paths::join_name(&mod_dir_of(dir, p), &text::cat3(text::u64_str(*k), &dot, ext)),
+    }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:43-50 modFile
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::mod_file_refines, then delete this line
 /// The file a module's level is stored in, the module a handle.
 pub fn mod_file(pers: &PersTier, ar: &EStore, dir: &Vec<u32>, m: &NIdx, ext: &Vec<u32>) -> Result<Vec<u32>, CheckError> {
     match env::read_name(pers, ar, m) {
@@ -273,11 +230,37 @@ pub fn scan_name(nums: bool, s: &Vec<u32>) -> Option<Name> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:88-91 parseModName
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::parse_mod_name_refines, then delete this line
-/// **A module name as the command line spells it**.
-pub fn parse_mod_name(s: &Vec<u32>) -> Option<Name> {
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:80-86 scanModName
+/// **A name as the command line spells a module's**: `scan_name` without
+/// numbers.
+pub fn scan_mod_name(s: &Vec<u32>) -> Option<Name> {
     scan_name(false, s)
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:88-91 parseModName
+/// **A module name as the command line spells it** (`scan_mod_name`), where it
+/// is a `safe_mod_name`.
+pub fn parse_mod_name(s: &Vec<u32>) -> Option<Name> {
+    match scan_mod_name(s) {
+        None => None,
+        Some(n) => {
+            if header::safe_mod_name(&n) {
+                Some(n)
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:93-96 modNameRejected
+/// **Why a spelled module name is not allowed** (`mod_name_problem`), where it
+/// is spelled right but not a `safe_mod_name`.
+pub fn mod_name_rejected(s: &Vec<u32>) -> Option<Vec<u32>> {
+    match scan_mod_name(s) {
+        None => None,
+        Some(n) => header::mod_name_problem(&n),
+    }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:98-101 parseConstName
@@ -635,19 +618,32 @@ pub fn read_part_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &Lo
 pub const HDR_CHUNK: u64 = 4096;
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:266-269 hdrFin
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::hdr_fin_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:257-264 hdrStep
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::hdr_fin_refines, then delete this line
-/// The header validated and the imports decoded from the bytes read.
-pub fn hdr_fin(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, path: &Vec<u32>, acc: Vec<u8>) -> Result<Vec<ImportRec>, RdErr> {
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:137-142 importsOr
+/// The header validated and the imports decoded from the bytes read; where
+/// they do not decode, why, an import's module name the reason
+/// (`imports_diag`), the module `m` named, or the module's files undecodable.
+/// Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here,
+/// as the twin's `hdrFin` has them, so the bytes are not kept past the read.
+pub fn hdr_fin(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, path: &Vec<u32>, m: &NIdx, acc: Vec<u8>) -> Result<Vec<ImportRec>, CheckError> {
     match region::part_of_bytes(path, acc) {
-        Err(e) => Err(RdErr::Err(e)),
-        Ok(p) => header::imports_pre(pk, pers, ar, &p.bytes),
+        Err(e) => Err(e),
+        Ok(p) => match header::imports_pre(pk, pers, ar, &p.bytes) {
+            Ok(imps) => Ok(imps),
+            Err(RdErr::Err(e)) => Err(e),
+            Err(RdErr::Bad) => match header::imports_diag(pk, pers, ar, &p.bytes) {
+                Some(why) => {
+                    let t = text::cat(why, &{ const M: [u32; 14] = [32, 40, 105, 109, 112, 111, 114, 116, 101, 100, 32, 98, 121, 32]; crate::kernel::core_types::code_points(&M) });
+                    let t = text::cat(t, &view::name_text(pers, ar, m));
+                    Err(core_types::invalid(text::cat(t, &{ const M: [u32; 1] = [41]; crate::kernel::core_types::code_points(&M) })))
+                }
+                None => Err(view::undecodable(pers, ar, m)),
+            },
+        },
     }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:257-264 hdrStep
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::hdr_short_refines, then delete this line
 /// `hdrWalk acc dataStart` ran off the bytes read.
 pub fn hdr_short(acc: &Vec<u8>) -> bool {
     match header::hdr_walk(acc, region::DATA_START) {
@@ -675,13 +671,13 @@ pub fn read_hdr_bytes<F: CheckerFs>(fs: &F, p: &Vec<u32>, size: u64) -> Result<V
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:271-286 readImportsAt
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove files::read_imports_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-225 foldReads
 /// **A module's imports, read off the start of its exported `.olean`** at its
 /// location: the file read forward in `HDR_CHUNK` reads until the walk to the
 /// imports array is inside what was read.  A file that cannot be read is
-/// `olean_failed`'s error.
+/// `olean_failed`'s error; an import whose module name is not a
+/// `safe_mod_name` is invalid input.
 pub fn read_imports_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, loc: &Located, m: &NIdx) -> Result<Vec<ImportRec>, CheckError> {
     let p = match mod_file(pers, ar, &loc.dir, m, &{ const M: [u32; 5] = [111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }) {
         Err(e) => return Err(e),
@@ -695,11 +691,7 @@ pub fn read_imports_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar
         Err(_) => return Err(olean_failed(fs, pers, ar, loc, m)),
         Ok(acc) => acc,
     };
-    match hdr_fin(pk, pers, ar, &p, acc) {
-        Ok(imps) => Ok(imps),
-        Err(RdErr::Err(e)) => Err(e),
-        Err(RdErr::Bad) => Err(view::undecodable(pers, ar, m)),
-    }
+    hdr_fin(pk, pers, ar, &p, m, acc)
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:288-294 moduleImports

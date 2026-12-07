@@ -1475,7 +1475,7 @@ structure kernel.nat_op_pins.NatOpPinSet where
   shift_right_type_pins : alloc.vec.Vec (kernel.name.Name × kernel.expr.Expr)
 
 /-- [con_ron_core::driver::check_main::Note]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 63:0-103:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 63:0-106:1
     Visibility: public -/
 @[discriminant isize]
 inductive driver.check_main.Note where
@@ -1529,9 +1529,10 @@ inductive driver.check_main.Note where
   kernel.name.Name →
   Bool →
   driver.check_main.Note
+| ModNameRejected : alloc.vec.Vec Std.U32 → driver.check_main.Note
 
 /-- [con_ron_core::driver::check_main::JobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 133:0-146:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 136:0-149:1
     Visibility: public -/
 structure driver.check_main.JobStep where
   tier : arena.store.PersTier
@@ -1789,6 +1790,21 @@ structure frontend.olean.spec.PtrRead (Self : Type _) where
     Std.U64 → Result ((core.result.Result arena.handle.EIdx
     frontend.olean.spec.RdErr) × arena.store.EStore)
 
+/-- [con_ron_core::frontend::olean::header::NamePRead]
+    Source: 'crates/con-ron-core/src/frontend/olean/header.rs', lines 179:0-179:21
+    Visibility: public -/
+@[reducible]
+def frontend.olean.header.NamePRead := Unit
+
+/-- [con_ron_core::frontend::olean::header::HdrWalk]
+    Source: 'crates/con-ron-core/src/frontend/olean/header.rs', lines 26:0-30:1
+    Visibility: public -/
+@[discriminant isize]
+inductive frontend.olean.header.HdrWalk where
+| Found : Std.U64 → Std.U64 → frontend.olean.header.HdrWalk
+| Short : frontend.olean.header.HdrWalk
+| Bad : frontend.olean.header.HdrWalk
+
 /-- [con_ron_core::frontend::olean::fast::DS]
     Source: 'crates/con-ron-core/src/frontend/olean/fast.rs', lines 76:0-81:1
     Visibility: public -/
@@ -1806,13 +1822,13 @@ structure frontend.olean.records.ValueCache where
   region : Option frontend.olean.region.RegionBuf
 
 /-- [con_ron_core::frontend::olean::files::Located]
-    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 455:0-457:1
+    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 443:0-445:1
     Visibility: public -/
 structure frontend.olean.files.Located where
   dir : alloc.vec.Vec Std.U32
 
 /-- [con_ron_core::frontend::olean::files::RootAt]
-    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 287:0-296:1
+    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 275:0-284:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.olean.files.RootAt where
@@ -1822,7 +1838,7 @@ inductive frontend.olean.files.RootAt where
 | Failed : alloc.vec.Vec Std.U32 → frontend.olean.files.RootAt
 
 /-- [con_ron_core::frontend::olean::files::Roots]
-    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 423:0-426:1
+    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 411:0-414:1
     Visibility: public -/
 structure frontend.olean.files.Roots where
   path : alloc.vec.Vec (alloc.vec.Vec Std.U32)
@@ -1836,7 +1852,7 @@ structure frontend.olean.records.ModRef where
   frontier : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::driver::check_main::OleanJobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 229:0-250:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 232:0-253:1
     Visibility: public -/
 structure driver.check_main.OleanJobStep where
   tier : arena.store.PersTier
@@ -2040,7 +2056,7 @@ structure frontend.checker_io.CodeStep (Self : Type _) (F : Type _) where
   code : Self → F → Std.Usize → Result Std.U8
 
 /-- [con_ron_core::driver::cli::Bad]
-    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 81:0-135:1
+    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 82:0-136:1
     Visibility: public -/
 @[discriminant isize]
 inductive driver.cli.Bad where
@@ -2072,7 +2088,7 @@ inductive driver.cli.Bad where
 | ScheduleArgs : driver.cli.Bad
 
 /-- [con_ron_core::driver::cli::Args]
-    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 141:0-177:1
+    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 142:0-178:1
     Visibility: public -/
 structure driver.cli.Args where
   files : alloc.vec.Vec (alloc.vec.Vec Std.U32)
@@ -2581,23 +2597,8 @@ inductive frontend.olean.emit.Work where
   alloc.vec.Vec arena.handle.NIdx →
   frontend.olean.emit.Work
 
-/-- [con_ron_core::frontend::olean::header::NamePRead]
-    Source: 'crates/con-ron-core/src/frontend/olean/header.rs', lines 81:0-81:21
-    Visibility: public -/
-@[reducible]
-def frontend.olean.header.NamePRead := Unit
-
-/-- [con_ron_core::frontend::olean::header::HdrWalk]
-    Source: 'crates/con-ron-core/src/frontend/olean/header.rs', lines 21:0-25:1
-    Visibility: public -/
-@[discriminant isize]
-inductive frontend.olean.header.HdrWalk where
-| Found : Std.U64 → Std.U64 → frontend.olean.header.HdrWalk
-| Short : frontend.olean.header.HdrWalk
-| Bad : frontend.olean.header.HdrWalk
-
 /-- [con_ron_core::frontend::olean::files::NameScan]
-    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 157:0-162:1
+    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 118:0-123:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.olean.files.NameScan where

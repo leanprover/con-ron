@@ -387,10 +387,24 @@ fn the_names_of_the_command_line() {
     for bad in ["", "A.", ".A", "A..B", "\u{ab}A", "\u{ab}A\u{bb}B", "A.\u{ab}B", "\u{ab}\u{bb}", "A.\u{ab}\u{bb}"] {
         assert!(files::parse_mod_name(&cps(bad)).is_none(), "{:?}", bad);
     }
-    assert_eq!(files::path_join(&cps("a"), &cps("/b")), cps("/b"));
-    assert_eq!(files::path_add_extension(&cps("d/x"), &cps("olean")), cps("d/x.olean"));
-    assert_eq!(files::path_add_extension(&cps("/x"), &cps("olean")), cps("//x.olean"));
-    assert_eq!(files::path_add_extension(&cps("d/.."), &cps("olean")), cps("d/.."));
+    // con-leche task #649: a name that scans but is not safe does not parse, and
+    // says why; one that does not scan says nothing
+    for bad in ["\u{ab}./FalseChal\u{bb}", "T.\u{ab}/abs/x\u{bb}", "\u{ab}..\u{bb}", "\u{ab}.\u{bb}", "A.\u{ab}a\\b\u{bb}", "Lpt3", "nul.txt", "\u{ab}x.\u{bb}", "\u{e9}t\u{e9}"] {
+        assert!(files::parse_mod_name(&cps(bad)).is_none(), "{:?}", bad);
+        assert!(files::mod_name_rejected(&cps(bad)).is_some(), "{:?}", bad);
+    }
+    assert!(files::mod_name_rejected(&cps("A..B")).is_none());
+    assert!(files::parse_mod_name(&cps(&"x".repeat(200))).is_some());
+    assert!(files::parse_mod_name(&cps(&"x".repeat(201))).is_none());
+    assert!(files::parse_mod_name(&cps("UpNum.\u{ab}12.34\u{bb}.\u{ab}5\u{bb}")).is_some());
+    let why = files::mod_name_rejected(&cps("\u{ab}./FalseChal\u{bb}")).unwrap();
+    assert_eq!(String::from_iter(why.iter().map(|c| char::from_u32(*c).unwrap())),
+        "module name component \"./FalseChal\" is not allowed in a module name (a component is 1 to 200 ASCII letters, digits and _ ' ! ., neither starting nor ending with ., and no Windows device name)");
+    // paths: one name appended with a `/`, whatever the directory; the file is
+    // the last component with the extension
+    let n = files::parse_mod_name(&cps("A.B")).unwrap();
+    assert_eq!(files::mod_file_of(&cps("/d/"), &n, &cps("olean")), cps("/d//A/B.olean"));
+    assert_eq!(files::mod_dir_of(&cps(".."), &n), cps("../A/B"));
 }
 
 #[test]

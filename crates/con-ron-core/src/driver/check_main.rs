@@ -100,6 +100,9 @@ pub enum Note {
     /// a compared `--olean` run's solution imports its challenge: the solution,
     /// the challenge
     NotSolution(Name, Name, bool),
+    /// a module name of the command line that is spelled right but not a
+    /// `safe_mod_name`: why (`files::mod_name_rejected`)
+    ModNameRejected(Vec<u32>),
 }
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:38-51 ConLeche.CheckError.exitCode
@@ -405,7 +408,6 @@ pub fn embedded_pins<F: WorkerNotes>(fs: &F) -> Option<Vec<NatOpPinSet>> {
 }
 
 /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove check_main::jobs_for_run_refines, then delete this line
 /// The worker count: `--jobs=<n>`, or the instance's hardware default.
 pub fn jobs_for_run<I: CheckerIo>(io: &mut I, a: &Args) -> u64 {
     match a.jobs {

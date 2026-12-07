@@ -391,13 +391,11 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-    /// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove std_io::print_help_refines, then delete this line
     fn print_help(&mut self) -> u8 {
         (self.hooks.help)()
     }
 
     /// con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
-    /// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove std_io::run_schedule_refines, then delete this line
     /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
     /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).
@@ -425,7 +423,6 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-    /// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove std_io::hardware_jobs_refines, then delete this line
     fn hardware_jobs(&mut self) -> u64 {
         driver::default_jobs()
     }
@@ -445,7 +442,6 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-    /// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove std_io::usage_refines, then delete this line
     /// A usage error in the binary's words: the flag values' messages are
     /// `driver`'s own functions', so the two parses cannot drift apart.
     fn usage(&self, b: &Bad) {
@@ -604,6 +600,7 @@ impl CheckerIo for StdIo {
                 render::name_str(c),
                 mode_tag(*v)
             ),
+            Note::ModNameRejected(why) => eprintln!("con-ron: {}", path_of(why)),
         }
     }
 
