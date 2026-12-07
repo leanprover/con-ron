@@ -30,12 +30,17 @@ open ConRon.Arena.Frontend (recKey recKind)
 open ConLeche.Frontend.Olean (Expo OLeanLevel Roots)
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:400-413 homeOf
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Worker.homeOf_bridge, then delete this line
-**A module's home**: its private view loaded (`loadView` at module index 0) and its three
-parts checked against each other (`checkViews`). -/
+**A module's home**: its private view loaded (`loadView` at module index 0), its three
+parts checked against each other (`checkViews`), and its exported part, which importers read in
+parts, parsed whole where the module is of the module system (upstream task #651; a classic
+module's exported part is its private view). -/
 def homeOf (pk : OleanPins) (m : NIdx) (f : ConLeche.Frontend.Olean.ModFiles) : AM (Loaded × Array Expo) := do
   let l ← loadView pk 0 m f
   let expo ← checkViews pk m f l
+  if f.isModule then
+    match ← parseView pk f .exported with
+    | some _ => pure ()
+    | none => fail (← viewError pk (← readName m) f .exported)
   pure (l, expo)
 
 /-- con-leche: ConLeche/Driver/Worker.lean:47-54 ownRecords
@@ -456,7 +461,6 @@ def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
                 start := r.ctx.size })
 
 /-- con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Worker.workerDecls_bridge, then delete this line
 **The jobs' records**: the context's, then the own records. -/
 def workerDecls (w : WorkerRead) : Array IDeclaration := w.reach.ctx ++ w.own
 

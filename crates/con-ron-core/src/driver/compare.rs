@@ -199,7 +199,6 @@ pub fn fallback_scan<F: CheckerFs>(
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::step_failed_refines, then delete this line
 /// A step after the reads failed (the preparation, the pin walk, the holes,
 /// `side_records`): its line and its exit code.
 pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u8 {
@@ -209,7 +208,6 @@ pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::holds_module_refines, then delete this line
 /// **Whether a closure's modules hold `c`**: a solution importing its
 /// challenge is no solution.
 pub fn holds_module(values: &Vec<ModRef>, c: &NIdx) -> bool {
@@ -224,7 +222,6 @@ pub fn holds_module(values: &Vec<ModRef>, c: &NIdx) -> bool {
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::one_root_refines, then delete this line
 /// One name, as the list of roots a read and its lines take.
 pub fn one_root(h: &NIdx) -> Vec<NIdx> {
     let mut v: Vec<NIdx> = Vec::new();
@@ -233,7 +230,6 @@ pub fn one_root(h: &NIdx) -> Vec<NIdx> {
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::one_name_refines, then delete this line
 /// One module's name, as the list of roots a read's lines name.
 pub fn one_name(n: &Name) -> Vec<Name> {
     let mut v: Vec<Name> = Vec::new();
@@ -242,7 +238,6 @@ pub fn one_name(n: &Name) -> Vec<Name> {
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::compare_oleans_refines, then delete this line
 /// **The compared run** (module note): the challenge's closure read through
 /// the trusted lookup alone, its homes with it, `--constant` names checked to be
 /// its own, prepared and its theorem holes read as axioms (`hole_records`); the
@@ -328,7 +323,7 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
         Ok(v) => v,
     };
     // what the challenge's check keeps of its read: the reader's pins and the values' modules
-    let OleanRead { decls: _, values: values_c, merged: _, homes: _, pins: pk_c } = rd_c;
+    let OleanRead { decls: _, values: values_c, merged: _, homes: _, pins: pk_c, value_codes: codes_c } = rd_c;
     // THE SOLUTION'S CLOSURE, from the constants the challenge's records install, or all of it.
     let need: Option<Vec<NIdx>> = match &consts {
         None => None,
@@ -357,7 +352,7 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
         Err(e) => return step_failed(io, e, verified),
         Ok(p) => p,
     };
-    let OleanRead { decls: _, values: values_s, merged: _, homes: _, pins: pk_s } = rd_s;
+    let OleanRead { decls: _, values: values_s, merged: _, homes: _, pins: pk_s, value_codes: _ } = rd_s;
     if prep_s.hoisted.len() > 0 {
         io.hoisted(&pers, &st.store, &prep_s.hoisted);
     }
@@ -389,6 +384,16 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
     };
     // ConRon.MainTheorem.Stages: hsol
     let sol: Solution = justify::solution_of(ix_s, &recs_c);
+    // ConRon.MainTheorem.Stages: hother — the values no check of the challenge
+    // reads (its holes, a second copy), read once (upstream task #651)
+    match records::read_other_values(&*io, &pk_c, &pers, &mut st.store, &cr, &values_c, &mut records::value_cache_empty(), &recs_c, &codes_c) {
+        Err(e) => {
+            let c = check_main::exit_code(&e);
+            io.note(&Note::OtherValues(e, verified));
+            return c;
+        }
+        Ok(()) => (),
+    }
     // ConRon.MainTheorem.Stages: h6, h7, h8
     let verdict = check_main::check_phase_olean(io, &pers, &mut st, &mode, &ipins, &recs_c, &pk_c, &values_c, &cr, Some(&sol), jobs, records_c, prep_c.synthesised);
     compare_json::compare_verdict(io, &pers, st, prep_s.decls, prep_c.decls, recs_c, sol, verdict, records_c, &s_text, records_s, verified)

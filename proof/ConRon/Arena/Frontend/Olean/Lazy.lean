@@ -151,6 +151,23 @@ structure Loaded where
 `i` of the closure's order, as an expression. -/
 def valueRef (i g : Nat) : AM EIdx := internE (.bvar (g * refBase + i))
 
+/-- con-leche: none — `match v with | .bvar code => some code | _ => none` of a theorem's
+value: a reference only if its handle is a `bvar` (`viewBVar` reads the bvar table at the
+handle's slot whatever its tag, `oleanJob`'s note). -/
+def valueCode (st : EStore) (v : EIdx) : Option Nat :=
+  if v.tag == ETag.bvar then st.viewBVar v else none
+
+/-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:194-198 Loaded.valueCodes
+**The references of a loaded module's theorems' values**, in the module's order, pushed onto
+`out` (upstream's `ls.flatMap Loaded.valueCodes` is one call per module onto one array). -/
+def loadedValueCodes (st : EStore) (l : Loaded) (out : Array Nat) : Array Nat :=
+  l.constants.foldl (fun out c =>
+    match (match c.c.kind with
+      | .thm v _ => valueCode st v
+      | _ => none) with
+    | some code => out.push code
+    | none => out) out
+
 /-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:212-224 lazyEntry
 **A constant read, a theorem's value as its reference.**  As the Rust, `g` must be
 below `refBase` too (its code is a word). -/
@@ -232,13 +249,11 @@ def frontierOf (m fr : ByteArray) (st : DS) (n p : Nat) (b : Frontier) : Frontie
 termination_by n - p
 
 /-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Lazy.loadRoots_bridge, then delete this line
 The name and expression roots of the load. -/
 def loadRoots (sk : ModSkel) (skels : List (CEntryF UInt64 UInt64)) : List UInt64 × List UInt64 :=
   (sk.imports.map (·.module) ++ skels.flatMap CEntryF.names, skels.flatMap CEntryF.exprs)
 
 /-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Lazy.loadImports_bridge, then delete this line
 The imports read off the memo, against those at the start of `M.olean`. -/
 def loadImports (pk : OleanPins) (r : Region) (st : DS) (sk : ModSkel) (f : ModFiles) : AM Bool := do
   let some imports := sk.imports.mapM (fun i => i.mapM (st.nameOf pk r)) | return false
@@ -247,7 +262,6 @@ def loadImports (pk : OleanPins) (r : Region) (st : DS) (sk : ModSkel) (f : ModF
   | none => pure false
 
 /-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Lazy.valueRoots_bridge, then delete this line
 The values' locations, each with the expression kind's code: the walk's start. -/
 def valueRoots (r : Region) (skels : List (CEntryF UInt64 UInt64)) : List Nat :=
   skels.filterMap fun c => match c.kind with
@@ -255,12 +269,12 @@ def valueRoots (r : Region) (skels : List (CEntryF UInt64 UInt64)) : List Nat :=
     | _ => none
 
 /-- con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Lazy.loadAt_bridge, then delete this line
 **The load of a module's private view**, everything but its theorems' values.
 `none` where the part of the view it reads does not read: `viewError` says why. -/
 def loadAt (pk : OleanPins) (i : Nat) (m : NIdx) (f : ModFiles) : AM (Option Loaded) := do
   let some (r, a) := f.viewRegion .private | return none
   unless ← constNamesOk pk r a do return none
+  unless ConLeche.Frontend.Olean.importsAtStart f.exported do return none
   let some sk := moduleSkel r a | return none
   let some skels ← constsSkel r sk.consts | return none
   let (namesB, exprsAll) := loadRoots sk skels

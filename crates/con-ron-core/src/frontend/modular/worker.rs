@@ -70,7 +70,7 @@ use crate::frontend::olean::records;
 use crate::frontend::olean::records::ModRef;
 use crate::frontend::olean::sparse;
 use crate::frontend::olean::spec;
-use crate::frontend::olean::spec::{ImportRec, OleanPins};
+use crate::frontend::olean::spec::{ImportRec, OleanPins, RdErr};
 use crate::frontend::olean::view;
 use crate::frontend::olean::view::{ModFiles, OLeanLevel};
 use crate::frontend::text;
@@ -80,18 +80,28 @@ use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::hashmap2::HashMap2;
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:400-413 homeOf
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::home_of_refines, then delete this line
 /// **A module's home**: its private view loaded (`load_view`, at module index
-/// 0) and its three parts checked against each other (`check_views`).
+/// 0), its three parts checked against each other (`check_views`), and its
+/// exported part, which importers read in parts, parsed whole where the module
+/// is of the module system (upstream task #651; a classic module's exported
+/// part is its private view).
 pub fn home_of(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles) -> Result<(Loaded, Vec<Expo>), CheckError> {
     let l = match lazy::load_view(pk, pers, ar, 0, m, f) {
         Err(e) => return Err(e),
         Ok(l) => l,
     };
-    match module::check_views(pk, pers, ar, m, f, &l) {
-        Err(e) => Err(e),
-        Ok(expo) => Ok((l, expo)),
+    let expo = match module::check_views(pk, pers, ar, m, f, &l) {
+        Err(e) => return Err(e),
+        Ok(expo) => expo,
+    };
+    if view::mod_files_is_module(f) {
+        match view::parse_view(pk, pers, ar, f, &OLeanLevel::Exported) {
+            Ok(_) => (),
+            Err(RdErr::Err(e)) => return Err(e),
+            Err(RdErr::Bad) => return Err(view::view_error(pk, pers, ar, m, f, &OLeanLevel::Exported)),
+        }
     }
+    Ok((l, expo))
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:47-54 ownRecords
@@ -1152,7 +1162,6 @@ pub fn decls_dup(ds: &Vec<IDeclaration>) -> Vec<IDeclaration> {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::worker_decls_refines, then delete this line
 /// **The jobs' records**: the context's, then the own records
 /// (`w.reach.ctx ++ w.own`), copied.  The jobs are those from `w.start` on.
 pub fn worker_decls(w: &WorkerRead) -> Vec<IDeclaration> {

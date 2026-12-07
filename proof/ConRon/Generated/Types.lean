@@ -1475,7 +1475,7 @@ structure kernel.nat_op_pins.NatOpPinSet where
   shift_right_type_pins : alloc.vec.Vec (kernel.name.Name × kernel.expr.Expr)
 
 /-- [con_ron_core::driver::check_main::Note]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 63:0-106:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 63:0-108:1
     Visibility: public -/
 @[discriminant isize]
 inductive driver.check_main.Note where
@@ -1500,6 +1500,10 @@ inductive driver.check_main.Note where
   Bool →
   driver.check_main.Note
 | Frontend : kernel.core_types.CheckError → Bool → driver.check_main.Note
+| OtherValues :
+  kernel.core_types.CheckError →
+  Bool →
+  driver.check_main.Note
 | Accepted : Std.U64 → Bool → driver.check_main.Note
 | OleanRead :
   kernel.core_types.CheckError →
@@ -1532,7 +1536,7 @@ inductive driver.check_main.Note where
 | ModNameRejected : alloc.vec.Vec Std.U32 → driver.check_main.Note
 
 /-- [con_ron_core::driver::check_main::JobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 136:0-149:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 138:0-151:1
     Visibility: public -/
 structure driver.check_main.JobStep where
   tier : arena.store.PersTier
@@ -1815,7 +1819,7 @@ structure frontend.olean.fast.DS where
   lists : alloc.vec.Vec Std.U32
 
 /-- [con_ron_core::frontend::olean::records::ValueCache]
-    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 295:0-298:1
+    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 315:0-318:1
     Visibility: public -/
 structure frontend.olean.records.ValueCache where
   idx : Std.U64
@@ -1852,7 +1856,7 @@ structure frontend.olean.records.ModRef where
   frontier : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::driver::check_main::OleanJobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 232:0-253:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 234:0-255:1
     Visibility: public -/
 structure driver.check_main.OleanJobStep where
   tier : arena.store.PersTier
@@ -1995,7 +1999,7 @@ structure frontend.modular.reach.Reach where
     frontend.olean.spec.StmtRec)
 
 /-- [con_ron_core::frontend::modular::worker::WorkerRead]
-    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 1027:0-1049:1
+    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 1038:0-1060:1
     Visibility: public -/
 structure frontend.modular.worker.WorkerRead where
   home : frontend.olean.lazy.Loaded
@@ -2565,7 +2569,7 @@ structure frontend.olean.merge.Merged where
   order : alloc.vec.Vec arena.handle.NIdx
 
 /-- [con_ron_core::frontend::olean::records::OleanRead]
-    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 191:0-197:1
+    Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 193:0-200:1
     Visibility: public -/
 structure frontend.olean.records.OleanRead where
   decls : alloc.vec.Vec arena.env.IDeclaration
@@ -2573,6 +2577,7 @@ structure frontend.olean.records.OleanRead where
   merged : frontend.olean.merge.Merged
   homes : ron.hashmap2.HashMap2 arena.handle.NIdx arena.handle.NIdx
   pins : frontend.olean.spec.OleanPins
+  value_codes : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::frontend::olean::emit::Emit]
     Source: 'crates/con-ron-core/src/frontend/olean/emit.rs', lines 51:0-56:1
@@ -2672,7 +2677,7 @@ structure frontend.olean.index.HeadTys where
 def frontend.olean.sparse.SparseRead := Unit
 
 /-- [con_ron_core::frontend::modular::worker::OwnUses]
-    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 363:0-366:1
+    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 374:0-377:1
     Visibility: public -/
 structure frontend.modular.worker.OwnUses where
   cs : alloc.vec.Vec frontend.olean.lazy.CEntry
@@ -2784,7 +2789,7 @@ structure driver.modular.ModularStep where
   max_nat_size : ron.nat.Nat
 
 /-- [con_ron_core::frontend::olean::view::AllViews]
-    Source: 'crates/con-ron-core/src/frontend/olean/view.rs', lines 180:0-184:1
+    Source: 'crates/con-ron-core/src/frontend/olean/view.rs', lines 184:0-188:1
     Visibility: public -/
 structure frontend.olean.view.AllViews where
   exported : frontend.olean.spec.ModDecoded

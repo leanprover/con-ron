@@ -27,7 +27,7 @@
 //! * `nm`/`ex` are the passes' memo (`DS`, a `PtrRead`), and the literal names
 //!   `mkN [...]` are the reader's interned pins (`OleanPins`).
 
-use crate::arena::handle::{EIdx, NIdx};
+use crate::arena::handle::{EIdx, NIdx, ETAG_BVAR};
 use crate::arena::store::{EStore, PersTier};
 use crate::frontend::olean::closure;
 use crate::frontend::olean::fast;
@@ -331,6 +331,37 @@ pub fn value_ref(pers: &PersTier, ar: &mut EStore, i: u64, g: u64) -> Result<EId
     ar.intern_bvar(pers, g * REF_BASE + i)
 }
 
+/// con-leche: none — `match v with | .bvar code => some code | _ => none` of a
+/// theorem's value: a reference only if its handle is a `bvar` (the store's
+/// projection reads the bvar table at the handle's slot whatever its tag,
+/// `check_main::olean_job`'s note).
+pub fn value_code(pers: &PersTier, ar: &EStore, v: &EIdx) -> Option<u64> {
+    if v.tag() == ETAG_BVAR {
+        ar.view_bvar(pers, v)
+    } else {
+        None
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Lazy.lean:194-198 Loaded.valueCodes
+/// **The references of a loaded module's theorems' values**, in the module's
+/// order, pushed onto `out` (upstream's `ls.flatMap Loaded.valueCodes` is one
+/// call per module onto one vector).
+pub fn loaded_value_codes(pers: &PersTier, ar: &EStore, l: &Loaded, out: &mut Vec<u64>) {
+    let mut i = 0usize;
+    while i < l.constants.len() {
+        let code: Option<u64> = match &l.constants[i].c.kind {
+            CKindF::Thm(v, _) => value_code(pers, ar, v),
+            _ => None,
+        };
+        match code {
+            Some(c) => out.push(c),
+            None => (),
+        }
+        i += 1;
+    }
+}
+
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:200-201 refModule
 /// The module a reference's code names.
 pub fn ref_module(code: u64) -> u64 {
@@ -541,7 +572,6 @@ pub fn frontier_of(m: &Vec<u8>, fr: &Vec<u8>, st: &DS, n: u64, p: u64, b: Fronti
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove lazy::load_roots_refines, then delete this line
 /// The name and expression roots of the load, the walk's outputs' names among
 /// them.
 pub fn load_roots(sk: &spec::ModSkel, skels: &Vec<CEntryF<u64, u64>>) -> (Vec<u64>, Vec<u64>) {
@@ -562,7 +592,6 @@ pub fn load_roots(sk: &spec::ModSkel, skels: &Vec<CEntryF<u64, u64>>) -> (Vec<u6
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove lazy::load_imports_refines, then delete this line
 /// `sk.imports.mapM (ImportF.mapM (st.nameOf r))`, then `importsPre f.exported.bytes
 /// == some imports`.
 pub fn load_imports(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, st: &DS, sk: &spec::ModSkel, f: &ModFiles) -> Result<(), RdErr> {
@@ -588,7 +617,6 @@ pub fn load_imports(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8],
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove lazy::value_roots_refines, then delete this line
 /// The values' locations, each with the expression kind's code: the walk's
 /// start.
 pub fn value_roots(r: &Region, skels: &Vec<CEntryF<u64, u64>>) -> Vec<u64> {
@@ -596,7 +624,6 @@ pub fn value_roots(r: &Region, skels: &Vec<CEntryF<u64, u64>>) -> Vec<u64> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove lazy::value_roots_from_refines, then delete this line
 /// The cursor walk behind `value_roots`: a loop, one iteration per constant
 /// of the module.
 pub fn value_roots_from(r: &Region, skels: &Vec<CEntryF<u64, u64>>, i: usize, out: Vec<u64>) -> Vec<u64> {
@@ -619,7 +646,6 @@ pub fn value_roots_from(r: &Region, skels: &Vec<CEntryF<u64, u64>>, i: usize, ou
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Lazy.lean:300-320 loadAt
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove lazy::load_at_refines, then delete this line
 /// **The load of a module's private view**, everything but its theorems'
 /// values.  `RdErr::Bad` where the part of the view it reads does not read:
 /// `view_error` says why.
@@ -634,6 +660,9 @@ pub fn load_at(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, i: u64, m: &NId
         Err(e) => return Err(RdErr::Err(e)),
         Ok(false) => return Err(RdErr::Bad),
         Ok(true) => {}
+    }
+    if !header::imports_at_start(&f.exported) {
+        return Err(RdErr::Bad);
     }
     let sk = match spec::module_skel(bs, &r, a) {
         None => return Err(RdErr::Bad),

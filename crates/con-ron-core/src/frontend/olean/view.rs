@@ -144,9 +144,12 @@ pub fn mod_files_view_region(f: &ModFiles, level: &OLeanLevel) -> Option<(ViewBy
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::check_imports_pre_refines, then delete this line
-/// `unless importsPre f.exported.bytes == some d.imports do none`, with `d`.
+/// `unless importsAtStart f.exported && importsPre f.exported.bytes == some
+/// d.imports do none`, with `d`: the layout checked first (upstream task #648).
 pub fn check_imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, d: ModDecoded) -> Result<ModDecoded, RdErr> {
+    if !header::imports_at_start(&f.exported) {
+        return Err(RdErr::Bad);
+    }
     match header::imports_pre(pk, pers, ar, &f.exported.bytes) {
         Err(RdErr::Bad) => Err(RdErr::Bad),
         Err(e) => Err(e),
@@ -161,7 +164,6 @@ pub fn check_imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &M
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::parse_view_refines, then delete this line
 /// **One view**, fast: what it reaches, each object once.
 pub fn parse_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel) -> Result<ModDecoded, RdErr> {
     match mod_files_view_region(f, level) {
@@ -186,7 +188,6 @@ pub struct AllViews {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::c_entry_dup_refines, then delete this line
 /// A stored constant, copied.
 pub fn c_entry_dup(c: &CEntryF<NIdx, EIdx>) -> CEntryF<NIdx, EIdx> {
     use crate::ron::hashmap::Dup;
@@ -199,7 +200,6 @@ pub fn c_entry_dup(c: &CEntryF<NIdx, EIdx>) -> CEntryF<NIdx, EIdx> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::c_kind_dup_refines, then delete this line
 /// A stored constant's kind, copied.
 pub fn c_kind_dup(k: &spec::CKindF<NIdx, EIdx>) -> spec::CKindF<NIdx, EIdx> {
     use crate::ron::hashmap::Dup;
@@ -221,7 +221,6 @@ pub fn c_kind_dup(k: &spec::CKindF<NIdx, EIdx>) -> spec::CKindF<NIdx, EIdx> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::rules_dup_refines, then delete this line
 /// A recursor's rules, copied.
 pub fn rules_dup(rs: &Vec<(NIdx, u64, EIdx)>) -> Vec<(NIdx, u64, EIdx)> {
     use crate::ron::hashmap::Dup;
@@ -235,7 +234,6 @@ pub fn rules_dup(rs: &Vec<(NIdx, u64, EIdx)>) -> Vec<(NIdx, u64, EIdx)> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::mod_decoded_dup_refines, then delete this line
 /// A view, copied.
 pub fn mod_decoded_dup(d: &ModDecoded) -> ModDecoded {
     use crate::ron::hashmap::Dup;
@@ -256,7 +254,6 @@ pub fn mod_decoded_dup(d: &ModDecoded) -> ModDecoded {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::loc_is_some_refines, then delete this line
 /// `(r.loc a).isSome`.
 pub fn loc_is_some(r: &Region, a: u64) -> bool {
     match region::region_loc(r, a) {
@@ -266,7 +263,6 @@ pub fn loc_is_some(r: &Region, a: u64) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::loc_in_two_refines, then delete this line
 /// `(r2.loc as).isSome` in the region of the first two files, which must be one.
 pub fn loc_in_two(a: &Part, b: &Part, addr: u64) -> bool {
     match region::region_of_parts2(a, b) {
@@ -276,7 +272,6 @@ pub fn loc_in_two(a: &Part, b: &Part, addr: u64) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::parse_all_views_module_refines, then delete this line
 /// The module-system arm: one memo over all three files.
 pub fn parse_all_views_module(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, s: &Part, p: &Part) -> Result<AllViews, RdErr> {
     let ae = region::part_module_data_addr(&f.exported);
@@ -307,6 +302,9 @@ pub fn parse_all_views_module(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, 
     let dp = fast::take_decoded(&mut ds, 2);
     let d_s = fast::take_decoded(&mut ds, 1);
     let de = fast::take_decoded(&mut ds, 0);
+    if !header::imports_at_start(&f.exported) {
+        return Err(RdErr::Bad);
+    }
     match header::imports_pre(pk, pers, ar, &f.exported.bytes) {
         Err(e) => Err(e),
         Ok(pre) => {
@@ -320,7 +318,6 @@ pub fn parse_all_views_module(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, 
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::parse_all_views_refines, then delete this line
 /// **All three views, each object once**, whatever views reach it.
 pub fn parse_all_views(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles) -> Result<AllViews, RdErr> {
     if mod_files_is_module(f) {
@@ -439,7 +436,6 @@ pub fn level_repr(level: &OLeanLevel) -> Vec<u32> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:184-203 viewError
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::view_error_refines, then delete this line
 /// Why a view does not read.
 pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles, level: &OLeanLevel) -> CheckError {
     let pre = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));
@@ -463,9 +459,15 @@ pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f:
                             core_types::invalid(text::cat(t, &{ const M: [u32; 1] = [41]; crate::kernel::core_types::code_points(&M) }))
                         }
                         None => {
-                            let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 116, 104, 101, 32]; crate::kernel::core_types::code_points(&M) });
-                            let t = text::cat(t, &level_repr(level));
-                            core_types::internal(text::cat(t, &{ const M: [u32; 56] = [32, 112, 97, 114, 116, 39, 115, 32, 105, 109, 112, 111, 114, 116, 115, 32, 97, 114, 101, 32, 110, 111, 116, 32, 116, 104, 111, 115, 101, 32, 97, 116, 32, 116, 104, 101, 32, 115, 116, 97, 114, 116, 32, 111, 102, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }))
+                            if header::imports_at_start(&f.exported) {
+                                let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 116, 104, 101, 32]; crate::kernel::core_types::code_points(&M) });
+                                let t = text::cat(t, &level_repr(level));
+                                core_types::internal(text::cat(t, &{ const M: [u32; 56] = [32, 112, 97, 114, 116, 39, 115, 32, 105, 109, 112, 111, 114, 116, 115, 32, 97, 114, 101, 32, 110, 111, 116, 32, 116, 104, 111, 115, 101, 32, 97, 116, 32, 116, 104, 101, 32, 115, 116, 97, 114, 116, 32, 111, 102, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }))
+                            } else {
+                                let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 105, 116, 115, 32]; crate::kernel::core_types::code_points(&M) });
+                                let t = text::cat(t, &name_text(pers, ar, m));
+                                core_types::not_implemented(text::cat(t, &{ const M: [u32; 127] = [46, 111, 108, 101, 97, 110, 32, 105, 115, 32, 110, 111, 116, 32, 108, 97, 105, 100, 32, 111, 117, 116, 32, 97, 115, 32, 76, 101, 97, 110, 32, 119, 114, 105, 116, 101, 115, 32, 105, 116, 58, 32, 116, 104, 101, 32, 105, 109, 112, 111, 114, 116, 115, 32, 105, 116, 115, 32, 114, 111, 111, 116, 32, 110, 97, 109, 101, 115, 32, 97, 114, 101, 32, 110, 111, 116, 32, 116, 104, 101, 32, 102, 105, 108, 101, 39, 115, 32, 102, 105, 114, 115, 116, 32, 97, 114, 114, 97, 121, 44, 32, 119, 104, 101, 114, 101, 32, 99, 111, 110, 45, 108, 101, 99, 104, 101, 32, 114, 101, 97, 100, 115, 32, 116, 104, 101, 109]; crate::kernel::core_types::code_points(&M) }))
+                            }
                         }
                     },
                     Err(RdErr::Err(e)) => e,

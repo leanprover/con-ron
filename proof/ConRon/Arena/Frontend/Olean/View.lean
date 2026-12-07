@@ -16,18 +16,18 @@ public import ConRon.Arena.Frontend.Olean.Reads
 namespace ConRon.Arena.Frontend.Olean
 
 open ConLeche
-open ConLeche.Frontend.Olean (Region CEntryF CKindF OLeanLevel ModFiles Part)
+open ConLeche.Frontend.Olean (Region CEntryF CKindF OLeanLevel ModFiles Part importsAtStart)
 
 /-- con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove View.checkImportsPre_bridge, then delete this line
-`unless importsPre f.exported.bytes == some d.imports do none`, with `d`. -/
+`unless importsAtStart f.exported && importsPre f.exported.bytes == some d.imports do none`,
+with `d`: the layout checked first (upstream task #648). -/
 def checkImportsPre (pk : OleanPins) (f : ModFiles) (d : ModDecoded) : AM (Option ModDecoded) := do
+  if !importsAtStart f.exported then return none
   match ← importsPre pk f.exported.bytes with
   | some pre => if pre == d.imports then pure (some d) else pure none
   | none => pure none
 
 /-- con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove View.parseView_bridge, then delete this line
 **One view**, fast: what it reaches, each object once. -/
 def parseView (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) : AM (Option ModDecoded) := do
   match f.viewRegion level with
@@ -45,7 +45,6 @@ structure AllViews where
   «private» : ModDecoded
 
 /-- con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove View.parseAllViewsModule_bridge, then delete this line
 The module-system arm: one memo over all three files. -/
 def parseAllViewsModule (pk : OleanPins) (f : ModFiles) (s p : Part) : AM (Option AllViews) := do
   let ae := f.exported.moduleDataAddr
@@ -61,6 +60,7 @@ def parseAllViewsModule (pk : OleanPins) (f : ModFiles) (s p : Part) : AM (Optio
     | .ok r =>
       match ← parseMany pk r [ae, as', ap] with
       | some [de, ds, dp] =>
+        if !importsAtStart f.exported then return none
         match ← importsPre pk f.exported.bytes with
         | some pre =>
           if pre == de.imports && pre == ds.imports && pre == dp.imports then
@@ -70,7 +70,6 @@ def parseAllViewsModule (pk : OleanPins) (f : ModFiles) (s p : Part) : AM (Optio
       | _ => pure none
 
 /-- con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove View.parseAllViews_bridge, then delete this line
 **All three views, each object once**, whatever views reach it. -/
 def parseAllViews (pk : OleanPins) (f : ModFiles) : AM (Option AllViews) := do
   if f.isModule then
@@ -129,7 +128,6 @@ def undecodable (m : Name) : CheckError :=
     pointer that does not point below its object)"
 
 /-- con-leche: ConLeche/Frontend/Olean/View.lean:184-203 viewError
--- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove View.viewError_bridge, then delete this line
 Why a view does not read. -/
 def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : AM CheckError := do
   match f.viewRegion level with
@@ -141,8 +139,13 @@ def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : 
         match ← importsDiag pk f.exported.bytes with
         | some why => pure (.invalid s!"{why} (imported by {m})")
         | none =>
-          pure (.internal s!"module {m}: the {repr level} part's imports are not those at the \
-            start of its .olean")
+          if importsAtStart f.exported then
+            pure (.internal s!"module {m}: the {repr level} part's imports are not those at the \
+              start of its .olean")
+          else
+            pure (.notImplemented s!"module {m}: its {m}.olean is not laid out as Lean writes \
+              it: the imports its root names are not the file's first array, where con-leche \
+              reads them")
       | none => pure (undecodable m)
     else
       pure (.internal s!"module {m}: the {repr level} part's name table (constNames) does not list \

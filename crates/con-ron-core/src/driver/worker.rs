@@ -36,6 +36,7 @@ use crate::frontend::modular::reach;
 use crate::frontend::modular::worker;
 use crate::frontend::modular::worker::WorkerRead;
 use crate::frontend::olean::files::Roots;
+use crate::frontend::olean::lazy;
 use crate::frontend::olean::records;
 use crate::frontend::olean::records::ModRef;
 use crate::frontend::olean::spec::OleanPins;
@@ -48,7 +49,6 @@ use crate::kernel::nat_op_pins::NatOpPinSet;
 use crate::ron::nat::Nat;
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::worker_failed_refines, then delete this line
 /// A step of the worker failed: its line, naming the module, and its exit code.
 pub fn worker_failed<F: WorkerNotes>(fs: &F, m: &Name, e: CheckError, verified: bool) -> u8 {
     let c = check_main::exit_code(&e);
@@ -57,7 +57,6 @@ pub fn worker_failed<F: WorkerNotes>(fs: &F, m: &Name, e: CheckError, verified: 
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::module_read_refines, then delete this line
 /// **What the worker checks**: the pins interned (before the reads: the pin
 /// ground reads the interned variants), phases 1-4 (`worker::worker_read`, every
 /// read through `sp`, the imports `x` added to the header), the heartbeat's lines about it at the
@@ -94,13 +93,22 @@ pub fn module_read<F: CheckerFs + WorkerNotes>(
     if w.hoisted.len() > 0 {
         fs.worker_hoisted(who, pers, &st.store, &w.hoisted);
     }
+    // ConRon.MainTheorem.Stages: hother — the home's values no own job reads (a
+    // compared challenge's copies), read once (upstream task #651).  Deviation:
+    // upstream's cache holds the home's files from the home's read; here the
+    // pass reads them again, with a cache of its own.
+    let mut codes: Vec<u64> = Vec::new();
+    lazy::loaded_value_codes(pers, &st.store, &w.home, &mut codes);
+    match records::read_other_values(fs, &w.pins, pers, &mut st.store, sp, &w.values, &mut records::value_cache_empty(), &w.own, &codes) {
+        Err(e) => return Err(worker_failed(fs, m_name, e, verified)),
+        Ok(()) => (),
+    }
     // ConRon.MainTheorem.Stages: hds
     let ds: Vec<IDeclaration> = worker::worker_decls(&w);
     Ok((w, ipins, ds))
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::added_imports_refines, then delete this line
 /// **The imports a run adds to the module's header**: none, or at a compared
 /// challenge `import all` of its solution (`graph::solution_import`), the
 /// solution's name interned after the module's; a failure's exit code.
@@ -126,7 +134,6 @@ pub fn added_imports<F: WorkerNotes>(
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::module_copies_refines, then delete this line
 /// **After an accept, a compared challenge's copies** (`copyRecs`, `copyLine`,
 /// the instance's lines): none where no import was added; the exit code, a
 /// failure's if the copies' lines could not be made.
@@ -154,7 +161,6 @@ pub fn module_copies<F: WorkerNotes>(
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::module_verdict_refines, then delete this line
 /// **The worker's verdict**: the failure line and its exit code, or the accept
 /// line (the own records' count) and 0; the module named unless it is the run's
 /// one check.
@@ -186,7 +192,6 @@ pub fn module_verdict<F: WorkerNotes>(
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::module_jobs_refines, then delete this line
 /// The jobs of a module's check phase: those from `start`, `n` of them.
 pub fn module_jobs(ds: &Vec<IDeclaration>, start: usize) -> usize {
     let m = ds.len();
@@ -198,7 +203,6 @@ pub fn module_jobs(ds: &Vec<IDeclaration>, start: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::module_phase_refines, then delete this line
 /// con-leche: ConLeche/Driver/CheckMain.lean:156-179 checkOleansG
 /// **The check phase of the run's one module**: the index over every record from
 /// 0 (the context's records visible to every job), the frozen tier, the reach's
@@ -286,7 +290,6 @@ pub fn jobs_in_order<F: CheckerFs>(
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::module_phase_in_refines, then delete this line
 /// **The check phase of a module of `--modular`**: `module_phase` with the jobs
 /// in order on the module's own thread, and no heartbeat.
 pub fn module_phase_in<F: CheckerFs>(
@@ -329,7 +332,6 @@ pub fn module_phase_in<F: CheckerFs>(
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::check_module_refines, then delete this line
 /// con-leche: ConLeche/Driver/Dispatch.lean:63-87 runReq
 /// **`--olean --module`**: the worker of `m_name` as the run's one check, every
 /// module read through `sp` (the trusted path, then the search path), from
@@ -373,7 +375,6 @@ pub fn check_module<I: CheckerIo>(io: &mut I, a: &Args, sp: &Roots, m_name: &Nam
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove worker::check_module_in_refines, then delete this line
 /// **One module of `--olean --modular`**: its worker from fresh start values,
 /// every line naming it, the embedded pins, its jobs in order on this thread;
 /// with `sol`, the compare worker; the exit code.

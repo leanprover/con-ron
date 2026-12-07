@@ -116,36 +116,29 @@ pub trait CodeStep<F> {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::WorkerNotes_refines, then delete this line
 /// **A module worker's lines** (`checkModuleG`'s `diagLine`s and `outLine`s), as
 /// structured events: the notifications of a worker that may run inside the
 /// code map, where it has the instance's file operations and these, nothing
 /// else.  The instance renders each in the binary's words.
 pub trait WorkerNotes {
     /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::worker_note_refines, then delete this line
     /// A line of the worker that reads no store.
     fn worker_note(&self, n: &WorkerNote);
     /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::module_starts_refines, then delete this line
     /// A module's worker, the run's one check, starts: the heartbeat at `pace`.
     fn module_starts(&self, pace: &Pace, m: &Name);
     /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::worker_read_done_refines, then delete this line
     /// A module's worker, the run's one check, has read what it checks: the
     /// heartbeat's lines about it, at `pace`.
     fn worker_read_done(&self, pace: &Pace, m: &Name, w: &WorkerRead);
     /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::worker_hoisted_refines, then delete this line
     /// The ground hoist's receipt, the module named unless it is the run's one
     /// check (`who`).
     fn worker_hoisted(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
     /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::worker_verdict_failure_refines, then delete this line
     /// The failure line, the module named unless it is the run's one check.
     fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool);
     /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::worker_copies_refines, then delete this line
     /// After a compare worker's accept: its copies (`copyRecs` over the imports
     /// `x` the run added), one line each (`copyLine`), the module named unless
     /// it is the run's one check; the error that kept the lines from being made.
@@ -153,7 +146,6 @@ pub trait WorkerNotes {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::WorkerNote_refines, then delete this line
 /// **A worker's line that reads no store**; `bool` is the mode (`true`:
 /// `--verified`).
 pub enum WorkerNote {
@@ -222,16 +214,13 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// The heartbeat at `pace` starts, with what the run reads.
     fn read_starts(&self, pace: &Pace, path: &Vec<u32>);
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::hoisted_refines, then delete this line
     /// The ground hoist's receipt: the records moved ahead of the pinned `Nat`
     /// operations they ground.
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&self);
     /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::parse_done_refines, then delete this line
     /// The parse and the index are done: `fold` records, `file` of them the
     /// file's, `synthesised` the prelude's.
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64);
@@ -250,7 +239,6 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// here, at `pace`, timed from now.
     fn read_notes_begin(&self, pace: &Pace);
     /// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
-    /// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove checker_io::read_notes_end_refines, then delete this line
     /// The `.olean` read is over: its lines are off from here.
     fn read_notes_end(&self);
     /// con-leche: ConLeche/Driver/Graph.lean:240-251 checkGraphG

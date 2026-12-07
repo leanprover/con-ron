@@ -11,7 +11,7 @@
 
 use crate::arena::store::{EStore, PersTier};
 use crate::frontend::olean::region;
-use crate::frontend::olean::region::{Region, Seg};
+use crate::frontend::olean::region::{Part, Region, Seg};
 use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{ImportRec, OleanPins, PtrRead, RdErr};
 use crate::kernel::core_types::CheckError;
@@ -271,6 +271,29 @@ pub fn imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -
             imports_in(pk, pers, ar, pre, &Region { segs }, c)
         }
         _ => Err(RdErr::Bad),
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:141-148 importsAtStart
+/// **The imports array is where the shortcut looks for it** (upstream task
+/// #648): the root `ModuleData` of `M.olean`, in that file's region, has its
+/// imports field pointing at the array the walk from the file's start finds.
+pub fn imports_at_start(ex: &Part) -> bool {
+    let r = region::region_single(ex);
+    let c = match hdr_walk(&ex.bytes, region::DATA_START) {
+        HdrWalk::Found(c, _) => c,
+        _ => return false,
+    };
+    let g = match region::region_loc(&r, region::part_module_data_addr(ex)) {
+        Some(g) => g,
+        None => return false,
+    };
+    if !region::region_is_ctor(&ex.bytes, &r, g, 0, 5) {
+        return false;
+    }
+    match region::region_loc(&r, region::region_fld(&ex.bytes, g, 0)) {
+        Some(c2) => c2 == c,
+        None => false,
     }
 }
 
