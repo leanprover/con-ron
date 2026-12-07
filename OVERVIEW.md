@@ -482,7 +482,7 @@ Each premise says that one extracted Rust function, run on the state the
 previous one left, returned `Ok`; the first starts from `startState`, the
 value of `AState::empty()`, and every step is handed `emptyTier`, the value of
 `PersTier::empty()`.  These are the calls of the verified driver's
-[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L454-L528),
+[`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L455-L529),
 each marked `// ConRon.MainTheorem.Stages: hᵢ` there, and the walk
 `check_main_zero` proves that an exit 0 made them.  `hreads` says that the
 chunk source handed out `chunks`, each nonempty, then an empty one; the walk
@@ -946,7 +946,7 @@ the row the handle names (task #148); it is proved by simulation, as
 
 The driver's `check_main` calls the verified functions in order, on one
 `AState`
-([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L454-L528)).
+([`check_main`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/driver/check_main.rs#L455-L529)).
 They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and the jobs.
 
 1. **`intern_reserved_pins`**
@@ -984,7 +984,7 @@ The parser is in the verified crate
 ([`frontend/`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/mod.rs#L19-L31)).
 The driver reads the file in 4 MiB chunks, each a positional read at the
 offset the last one ended, through the
-[`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L286-L323)
+[`FileChunks`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/frontend/checker_io.rs#L298-L335)
 chunk source, and never holds the whole file.  Each line goes through the
 line scanner ported from con-leche's `Scan/Scanner.lean`, the scanner
 con-leche's binary runs: a line is a JSON text, read in one pass together

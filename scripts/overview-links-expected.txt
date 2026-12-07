@@ -546,82 +546,82 @@
    653        (jobStep tier .Verified ipins prepared.decls)) :
    654      False := by
 
-== crates/con-ron-core/src/driver/check_main.rs#L454-L528
-   454  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
-   455      let verified = a.verified;
-   456      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
-   457      let mut st = AState::empty();
-   458      let pers = PersTier::empty();
-   459      // ConRon.MainTheorem.Stages: h1
-   460      match pins::intern_reserved_pins(&pers, &mut st) {
-   461          Err(e) => {
-   462              io.note(&Note::ReservedPins(e, verified));
-   463              return 3;
-   464          }
-   465          Ok(()) => (),
-   466      }
-   467      io.read_starts(&a.progress, file);
-   468      // ConRon.MainTheorem.Stages: h2
-   469      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
-   470          Err((e, line)) => {
-   471              io.note(&Note::Prelude(e, line, verified));
-   472              return 3;
-   473          }
-   474          Ok(p) => p,
-   475      };
-   476      // ConRon.MainTheorem.Stages: hreads, h3
-   477      let (read, err) = {
-   478          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
-   479          let read = export_c::parse_source(&pers, &mut st, &mut src);
-   480          (read, src.err)
-   481      };
-   482      match err {
-   483          Some(m) => {
-   484              io.note(&Note::ReadFailed(str_copy(file), m));
-   485              return 3;
-   486          }
-   487          None => (),
-   488      }
-   489      let parsed = match read {
-   490          Err((e, line)) => {
-   491              let c = exit_code(&e);
-   492              io.note(&Note::Parse(e, line, str_copy(file), verified));
-   493              return c;
-   494          }
-   495          Ok(p) => p,
-   496      };
-   497      let file_records = parsed.decls.len();
-   498      // ConRon.MainTheorem.Stages: h4
-   499      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
-   500          Err(e) => {
-   501              let c = exit_code(&e);
-   502              io.note(&Note::Frontend(e, verified));
-   503              return c;
-   504          }
-   505          Ok(p) => p,
-   506      };
-   507      if prepared.hoisted.len() > 0 {
-   508          io.hoisted(&pers, &st.store, &prepared.hoisted);
-   509      }
-   510      // ConRon.MainTheorem.Stages: hpins
-   511      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
-   512          None => return 3,
-   513          Some(ps) => ps,
-   514      };
-   515      // ConRon.MainTheorem.Stages: h5
-   516      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
-   517          Err(e) => {
-   518              let c = exit_code(&e);
-   519              io.note(&Note::Frontend(e, verified));
-   520              return c;
-   521          }
-   522          Ok(p) => p,
-   523      };
-   524      let jobs: u64 = jobs_for_run(io, a);
-   525      // ConRon.MainTheorem.Stages: h6, h7, h8
-   526      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
-   527      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
-   528  }
+== crates/con-ron-core/src/driver/check_main.rs#L455-L529
+   455  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
+   456      let verified = a.verified;
+   457      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
+   458      let mut st = AState::empty();
+   459      let pers = PersTier::empty();
+   460      // ConRon.MainTheorem.Stages: h1
+   461      match pins::intern_reserved_pins(&pers, &mut st) {
+   462          Err(e) => {
+   463              io.note(&Note::ReservedPins(e, verified));
+   464              return 3;
+   465          }
+   466          Ok(()) => (),
+   467      }
+   468      io.read_starts(&a.progress, file);
+   469      // ConRon.MainTheorem.Stages: h2
+   470      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
+   471          Err((e, line)) => {
+   472              io.note(&Note::Prelude(e, line, verified));
+   473              return 3;
+   474          }
+   475          Ok(p) => p,
+   476      };
+   477      // ConRon.MainTheorem.Stages: hreads, h3
+   478      let (read, err) = {
+   479          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
+   480          let read = export_c::parse_source(&pers, &mut st, &mut src);
+   481          (read, src.err)
+   482      };
+   483      match err {
+   484          Some(m) => {
+   485              io.note(&Note::ReadFailed(str_copy(file), m));
+   486              return 3;
+   487          }
+   488          None => (),
+   489      }
+   490      let parsed = match read {
+   491          Err((e, line)) => {
+   492              let c = exit_code(&e);
+   493              io.note(&Note::Parse(e, line, str_copy(file), verified));
+   494              return c;
+   495          }
+   496          Ok(p) => p,
+   497      };
+   498      let file_records = parsed.decls.len();
+   499      // ConRon.MainTheorem.Stages: h4
+   500      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
+   501          Err(e) => {
+   502              let c = exit_code(&e);
+   503              io.note(&Note::Frontend(e, verified));
+   504              return c;
+   505          }
+   506          Ok(p) => p,
+   507      };
+   508      if prepared.hoisted.len() > 0 {
+   509          io.hoisted(&pers, &st.store, &prepared.hoisted);
+   510      }
+   511      // ConRon.MainTheorem.Stages: hpins
+   512      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
+   513          None => return 3,
+   514          Some(ps) => ps,
+   515      };
+   516      // ConRon.MainTheorem.Stages: h5
+   517      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
+   518          Err(e) => {
+   519              let c = exit_code(&e);
+   520              io.note(&Note::Frontend(e, verified));
+   521              return c;
+   522          }
+   523          Ok(p) => p,
+   524      };
+   525      let jobs: u64 = jobs_for_run(io, a);
+   526      // ConRon.MainTheorem.Stages: h6, h7, h8
+   527      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
+   528      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
+   529  }
 
 == proof/ConRon/MainTheorem/Stages.lean#L580-L605
    580  theorem model_exists (V : Type w) [ConLeche.SetTheory V]
@@ -1872,82 +1872,82 @@
     39  //! * A `Live` slot is **live only if its stamp is the table's `epoch`**;
     40  //!   a `Live` slot with a stale stamp is free space, indistinguishable from
 
-== crates/con-ron-core/src/driver/check_main.rs#L454-L528
-   454  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
-   455      let verified = a.verified;
-   456      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
-   457      let mut st = AState::empty();
-   458      let pers = PersTier::empty();
-   459      // ConRon.MainTheorem.Stages: h1
-   460      match pins::intern_reserved_pins(&pers, &mut st) {
-   461          Err(e) => {
-   462              io.note(&Note::ReservedPins(e, verified));
-   463              return 3;
-   464          }
-   465          Ok(()) => (),
-   466      }
-   467      io.read_starts(&a.progress, file);
-   468      // ConRon.MainTheorem.Stages: h2
-   469      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
-   470          Err((e, line)) => {
-   471              io.note(&Note::Prelude(e, line, verified));
-   472              return 3;
-   473          }
-   474          Ok(p) => p,
-   475      };
-   476      // ConRon.MainTheorem.Stages: hreads, h3
-   477      let (read, err) = {
-   478          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
-   479          let read = export_c::parse_source(&pers, &mut st, &mut src);
-   480          (read, src.err)
-   481      };
-   482      match err {
-   483          Some(m) => {
-   484              io.note(&Note::ReadFailed(str_copy(file), m));
-   485              return 3;
-   486          }
-   487          None => (),
-   488      }
-   489      let parsed = match read {
-   490          Err((e, line)) => {
-   491              let c = exit_code(&e);
-   492              io.note(&Note::Parse(e, line, str_copy(file), verified));
-   493              return c;
-   494          }
-   495          Ok(p) => p,
-   496      };
-   497      let file_records = parsed.decls.len();
-   498      // ConRon.MainTheorem.Stages: h4
-   499      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
-   500          Err(e) => {
-   501              let c = exit_code(&e);
-   502              io.note(&Note::Frontend(e, verified));
-   503              return c;
-   504          }
-   505          Ok(p) => p,
-   506      };
-   507      if prepared.hoisted.len() > 0 {
-   508          io.hoisted(&pers, &st.store, &prepared.hoisted);
-   509      }
-   510      // ConRon.MainTheorem.Stages: hpins
-   511      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
-   512          None => return 3,
-   513          Some(ps) => ps,
-   514      };
-   515      // ConRon.MainTheorem.Stages: h5
-   516      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
-   517          Err(e) => {
-   518              let c = exit_code(&e);
-   519              io.note(&Note::Frontend(e, verified));
-   520              return c;
-   521          }
-   522          Ok(p) => p,
-   523      };
-   524      let jobs: u64 = jobs_for_run(io, a);
-   525      // ConRon.MainTheorem.Stages: h6, h7, h8
-   526      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
-   527      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
-   528  }
+== crates/con-ron-core/src/driver/check_main.rs#L455-L529
+   455  pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
+   456      let verified = a.verified;
+   457      let mode = if verified { CheckMode::Verified } else { CheckMode::Trusted };
+   458      let mut st = AState::empty();
+   459      let pers = PersTier::empty();
+   460      // ConRon.MainTheorem.Stages: h1
+   461      match pins::intern_reserved_pins(&pers, &mut st) {
+   462          Err(e) => {
+   463              io.note(&Note::ReservedPins(e, verified));
+   464              return 3;
+   465          }
+   466          Ok(()) => (),
+   467      }
+   468      io.read_starts(&a.progress, file);
+   469      // ConRon.MainTheorem.Stages: h2
+   470      let prelude_ix = match prelude::builtin_prelude_e(&pers, &mut st) {
+   471          Err((e, line)) => {
+   472              io.note(&Note::Prelude(e, line, verified));
+   473              return 3;
+   474          }
+   475          Ok(p) => p,
+   476      };
+   477      // ConRon.MainTheorem.Stages: hreads, h3
+   478      let (read, err) = {
+   479          let mut src = FileChunks { fs: &*io, path: file, off: 0, reads: 0, err: None };
+   480          let read = export_c::parse_source(&pers, &mut st, &mut src);
+   481          (read, src.err)
+   482      };
+   483      match err {
+   484          Some(m) => {
+   485              io.note(&Note::ReadFailed(str_copy(file), m));
+   486              return 3;
+   487          }
+   488          None => (),
+   489      }
+   490      let parsed = match read {
+   491          Err((e, line)) => {
+   492              let c = exit_code(&e);
+   493              io.note(&Note::Parse(e, line, str_copy(file), verified));
+   494              return c;
+   495          }
+   496          Ok(p) => p,
+   497      };
+   498      let file_records = parsed.decls.len();
+   499      // ConRon.MainTheorem.Stages: h4
+   500      let prepared = match prepare::prepare_d(&pers, &mut st, prelude_ix, parsed.decls, &DeclUsedConsts) {
+   501          Err(e) => {
+   502              let c = exit_code(&e);
+   503              io.note(&Note::Frontend(e, verified));
+   504              return c;
+   505          }
+   506          Ok(p) => p,
+   507      };
+   508      if prepared.hoisted.len() > 0 {
+   509          io.hoisted(&pers, &st.store, &prepared.hoisted);
+   510      }
+   511      // ConRon.MainTheorem.Stages: hpins
+   512      let pins: Vec<NatOpPinSet> = match embedded_pins(&*io) {
+   513          None => return 3,
+   514          Some(ps) => ps,
+   515      };
+   516      // ConRon.MainTheorem.Stages: h5
+   517      let ipins = match checker::intern_all_pins(&pers, &mut st, &pins, &a.max_nat_size) {
+   518          Err(e) => {
+   519              let c = exit_code(&e);
+   520              io.note(&Note::Frontend(e, verified));
+   521              return c;
+   522          }
+   523          Ok(p) => p,
+   524      };
+   525      let jobs: u64 = jobs_for_run(io, a);
+   526      // ConRon.MainTheorem.Stages: h6, h7, h8
+   527      let verdict = check_phase(io, &pers, &mut st, &mode, &ipins, None, &prepared.decls, jobs, file_records, prepared.synthesised);
+   528      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
+   529  }
 
 == crates/con-ron-core/src/arena/pins.rs#L1-L60
      1  //! `arena::pins` — the reserved names, interned ONCE (task #97-P6-4a).
@@ -2146,45 +2146,45 @@
     30  //! | `prepare` | `Arena/Frontend/Prepare.lean` | `Frontend/Prepare.lean` |
     31  //! | `prelude` | `Arena/Frontend/Prelude.lean` | `Frontend/Prelude.lean` |
 
-== crates/con-ron-core/src/frontend/checker_io.rs#L286-L323
-   286  pub struct FileChunks<'a, F: CheckerFs> {
-   287      /// the file operations
-   288      pub fs: &'a F,
-   289      /// the file
-   290      pub path: &'a Vec<u32>,
-   291      /// where the next read starts: the bytes handed out so far
-   292      pub off: u64,
-   293      /// the reads that answered so far: a `usize`, so that the chunks they
-   294      /// handed out are a list a `usize` indexes (`Vec<Vec<u8>>`, the form the
-   295      /// staged lemmas' `parse_chunks` is stated over) on every platform
-   296      pub reads: usize,
-   297      /// the first read failure, if any
-   298      pub err: Option<Vec<u32>>,
-   299  }
-   300  
-   301  /// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
-   302  impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
-   303      /// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
-   304      /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
-   305      /// on a failure, and empty for good after a failure.
-   306      fn next_chunk(&mut self) -> Vec<u8> {
-   307          match &self.err {
-   308              Some(_) => return Vec::new(),
-   309              None => (),
-   310          }
-   311          match self.fs.read_range(self.path, self.off, CHUNK_SIZE as u64) {
-   312              Ok(b) => {
-   313                  self.off = self.off + (b.len() as u64);
-   314                  self.reads = self.reads + 1;
-   315                  b
-   316              }
-   317              Err(e) => {
-   318                  self.err = Some(e);
-   319                  Vec::new()
-   320              }
-   321          }
-   322      }
-   323  }
+== crates/con-ron-core/src/frontend/checker_io.rs#L298-L335
+   298  pub struct FileChunks<'a, F: CheckerFs> {
+   299      /// the file operations
+   300      pub fs: &'a F,
+   301      /// the file
+   302      pub path: &'a Vec<u32>,
+   303      /// where the next read starts: the bytes handed out so far
+   304      pub off: u64,
+   305      /// the reads that answered so far: a `usize`, so that the chunks they
+   306      /// handed out are a list a `usize` indexes (`Vec<Vec<u8>>`, the form the
+   307      /// staged lemmas' `parse_chunks` is stated over) on every platform
+   308      pub reads: usize,
+   309      /// the first read failure, if any
+   310      pub err: Option<Vec<u32>>,
+   311  }
+   312  
+   313  /// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
+   314  impl<'a, F: CheckerFs> ChunkSource for FileChunks<'a, F> {
+   315      /// con-leche: ConLeche/Frontend/CheckerIO.lean:232-240 foldChunks
+   316      /// One read of up to `CHUNK_SIZE` bytes at the offset; empty at the end or
+   317      /// on a failure, and empty for good after a failure.
+   318      fn next_chunk(&mut self) -> Vec<u8> {
+   319          match &self.err {
+   320              Some(_) => return Vec::new(),
+   321              None => (),
+   322          }
+   323          match self.fs.read_range(self.path, self.off, CHUNK_SIZE as u64) {
+   324              Ok(b) => {
+   325                  self.off = self.off + (b.len() as u64);
+   326                  self.reads = self.reads + 1;
+   327                  b
+   328              }
+   329              Err(e) => {
+   330                  self.err = Some(e);
+   331                  Vec::new()
+   332              }
+   333          }
+   334      }
+   335  }
 
 == crates/con-ron-core/src/arena/stream_index.rs#L178-L216
    178  /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex

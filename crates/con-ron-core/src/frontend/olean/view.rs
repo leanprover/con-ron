@@ -143,7 +143,8 @@ pub fn mod_files_view_region(f: &ModFiles, level: &OLeanLevel) -> Option<(ViewBy
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:87-92 parseView
+/// con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::check_imports_pre_refines, then delete this line
 /// `unless importsPre f.exported.bytes == some d.imports do none`, with `d`.
 pub fn check_imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, d: ModDecoded) -> Result<ModDecoded, RdErr> {
     match header::imports_pre(pk, pers, ar, &f.exported.bytes) {
@@ -159,7 +160,8 @@ pub fn check_imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &M
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:87-92 parseView
+/// con-leche: ConLeche/Frontend/Olean/View.lean:88-93 parseView
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::parse_view_refines, then delete this line
 /// **One view**, fast: what it reaches, each object once.
 pub fn parse_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel) -> Result<ModDecoded, RdErr> {
     match mod_files_view_region(f, level) {
@@ -175,7 +177,7 @@ pub fn parse_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:94-98 AllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:95-99 AllViews
 /// All three views of a module.
 pub struct AllViews {
     pub exported: ModDecoded,
@@ -183,7 +185,8 @@ pub struct AllViews {
     pub private_part: ModDecoded,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::c_entry_dup_refines, then delete this line
 /// A stored constant, copied.
 pub fn c_entry_dup(c: &CEntryF<NIdx, EIdx>) -> CEntryF<NIdx, EIdx> {
     use crate::ron::hashmap::Dup;
@@ -195,7 +198,8 @@ pub fn c_entry_dup(c: &CEntryF<NIdx, EIdx>) -> CEntryF<NIdx, EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::c_kind_dup_refines, then delete this line
 /// A stored constant's kind, copied.
 pub fn c_kind_dup(k: &spec::CKindF<NIdx, EIdx>) -> spec::CKindF<NIdx, EIdx> {
     use crate::ron::hashmap::Dup;
@@ -216,7 +220,8 @@ pub fn c_kind_dup(k: &spec::CKindF<NIdx, EIdx>) -> spec::CKindF<NIdx, EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::rules_dup_refines, then delete this line
 /// A recursor's rules, copied.
 pub fn rules_dup(rs: &Vec<(NIdx, u64, EIdx)>) -> Vec<(NIdx, u64, EIdx)> {
     use crate::ron::hashmap::Dup;
@@ -229,7 +234,8 @@ pub fn rules_dup(rs: &Vec<(NIdx, u64, EIdx)>) -> Vec<(NIdx, u64, EIdx)> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::mod_decoded_dup_refines, then delete this line
 /// A view, copied.
 pub fn mod_decoded_dup(d: &ModDecoded) -> ModDecoded {
     use crate::ron::hashmap::Dup;
@@ -249,7 +255,8 @@ pub fn mod_decoded_dup(d: &ModDecoded) -> ModDecoded {
     ModDecoded { is_module: d.is_module, imports, constants }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::loc_is_some_refines, then delete this line
 /// `(r.loc a).isSome`.
 pub fn loc_is_some(r: &Region, a: u64) -> bool {
     match region::region_loc(r, a) {
@@ -258,7 +265,8 @@ pub fn loc_is_some(r: &Region, a: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::loc_in_two_refines, then delete this line
 /// `(r2.loc as).isSome` in the region of the first two files, which must be one.
 pub fn loc_in_two(a: &Part, b: &Part, addr: u64) -> bool {
     match region::region_of_parts2(a, b) {
@@ -267,7 +275,8 @@ pub fn loc_in_two(a: &Part, b: &Part, addr: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::parse_all_views_module_refines, then delete this line
 /// The module-system arm: one memo over all three files.
 pub fn parse_all_views_module(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, s: &Part, p: &Part) -> Result<AllViews, RdErr> {
     let ae = region::part_module_data_addr(&f.exported);
@@ -310,7 +319,8 @@ pub fn parse_all_views_module(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:100-123 parseAllViews
+/// con-leche: ConLeche/Frontend/Olean/View.lean:101-124 parseAllViews
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::parse_all_views_refines, then delete this line
 /// **All three views, each object once**, whatever views reach it.
 pub fn parse_all_views(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles) -> Result<AllViews, RdErr> {
     if mod_files_is_module(f) {
@@ -330,7 +340,7 @@ pub fn parse_all_views(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &Mod
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:125-129 AllViews.at
+/// con-leche: ConLeche/Frontend/Olean/View.lean:126-130 AllViews.at
 /// A view at a level.
 pub fn all_views_at<'a>(v: &'a AllViews, level: &OLeanLevel) -> &'a ModDecoded {
     match level {
@@ -340,7 +350,7 @@ pub fn all_views_at<'a>(v: &'a AllViews, level: &OLeanLevel) -> &'a ModDecoded {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:131-135 ModFiles.upTo
+/// con-leche: ConLeche/Frontend/Olean/View.lean:132-136 ModFiles.upTo
 /// **The files a view reads** of a module's.  Deviation: consumes the record.
 pub fn mod_files_up_to(f: ModFiles, level: &OLeanLevel) -> ModFiles {
     match level {
@@ -350,7 +360,7 @@ pub fn mod_files_up_to(f: ModFiles, level: &OLeanLevel) -> ModFiles {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:146-150 readNamePositions
+/// con-leche: ConLeche/Frontend/Olean/View.lean:147-151 readNamePositions
 /// **Per constant of a view, its position, name, kind and filter**.
 pub fn read_name_positions(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel) -> Result<NamePositions, RdErr> {
     match mod_files_view_region(f, level) {
@@ -363,7 +373,7 @@ pub fn read_name_positions(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:152-155 readEntry
+/// con-leche: ConLeche/Frontend/Olean/View.lean:153-156 readEntry
 /// **The constant at a position of a view**, read with a memo of its own.
 pub fn read_entry(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel, c: u64) -> Result<CEntryF<NIdx, EIdx>, RdErr> {
     match mod_files_view_region(f, level) {
@@ -376,7 +386,7 @@ pub fn read_entry(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:157-160 readStmts
+/// con-leche: ConLeche/Frontend/Olean/View.lean:158-161 readStmts
 /// **The statements of the constants at some positions of a view**, read together.
 pub fn read_stmts(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel, cs: &Vec<u64>) -> Result<Vec<StmtRec>, RdErr> {
     match mod_files_view_region(f, level) {
@@ -389,7 +399,7 @@ pub fn read_stmts(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:169-174 readKinds
+/// con-leche: ConLeche/Frontend/Olean/View.lean:170-175 readKinds
 /// **The kinds of the constants at some positions of a view**, their
 /// expressions left out (`kindNamesAt`).
 pub fn read_kinds(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel, cs: &Vec<u64>) -> Result<Vec<spec::CKindF<NIdx, ()>>, RdErr> {
@@ -411,7 +421,7 @@ pub fn name_text(pers: &PersTier, ar: &EStore, m: &NIdx) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:178-181 undecodable
+/// con-leche: ConLeche/Frontend/Olean/View.lean:179-182 undecodable
 /// The module's files do not decode.
 pub fn undecodable(pers: &PersTier, ar: &EStore, m: &NIdx) -> CheckError {
     let t = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));
@@ -428,7 +438,8 @@ pub fn level_repr(level: &OLeanLevel) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:183-196 viewError
+/// con-leche: ConLeche/Frontend/Olean/View.lean:184-203 viewError
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove view::view_error_refines, then delete this line
 /// Why a view does not read.
 pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles, level: &OLeanLevel) -> CheckError {
     let pre = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));

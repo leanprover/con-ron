@@ -133,7 +133,8 @@ pub fn root_constants(pers: &PersTier, ar: &EStore, mg: &Merged, constants: &Opt
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove records::held_constants_refines, then delete this line
 /// `constants.map (·.filter mg.map.contains)`: the named constants the closure
 /// holds (`lenient`).
 pub fn held_constants(mg: &Merged, constants: &Option<Vec<NIdx>>) -> Option<Vec<NIdx>> {
@@ -196,7 +197,7 @@ pub struct OleanRead {
     pub pins: spec::OleanPins,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:102-106 OleanRead.thmUses
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:105-109 OleanRead.thmUses
 /// **What a theorem's record mentions**, which its reference does not say: what
 /// the load read off the file.  `None` for any other record.
 pub fn olean_read_thm_uses(rd: &OleanRead, d: &IDeclaration) -> Option<Vec<NIdx>> {
@@ -223,7 +224,8 @@ impl UsedConsts for OleanRead {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove records::mod_refs_refines, then delete this line
 /// The frontiers, moved out of the loaded modules: `ls.map fun l => ⟨l.name,
 /// l.frontier⟩` (module note).
 pub fn mod_refs(mg: &mut Merged) -> Vec<ModRef> {
@@ -237,7 +239,8 @@ pub fn mod_refs(mg: &mut Merged) -> Vec<ModRef> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove records::read_oleans_refines, then delete this line
 /// **The whole read, through a lookup**: load, merge, emit, build, the heartbeat
 /// saying each step (`CheckerFs::read_notes_say`).  `constants` names the constants
 /// to start from, as lean4export's arguments after `--` do; `None` is every
@@ -289,7 +292,7 @@ pub fn read_oleans<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &mut EStore, sp: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:142-147 ValueCache
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 /// **What a worker keeps between its checks**: the region of the module it read
 /// last, with its bytes.  One per worker of the check pool.
 pub struct ValueCache {
@@ -297,13 +300,13 @@ pub struct ValueCache {
     pub region: Option<RegionBuf>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:142-147 ValueCache
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 /// The empty cache (the structure's defaults): a worker's initial state.
 pub fn value_cache_empty() -> ValueCache {
     ValueCache { idx: 0, region: None }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
 /// `f.viewRegion .private`, owned: the bytes moved out of the files.
 pub fn owned_view(f: ModFiles, vb: ViewBytes) -> RegionBuf {
     match vb {
@@ -315,7 +318,7 @@ pub fn owned_view(f: ModFiles, vb: ViewBytes) -> RegionBuf {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
 /// The region of module `idx` (named `m`), from the cache or the files, the
 /// cache left to go on with: a failure empties it.
 pub fn region_for<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, m: &NIdx, idx: u64, c: &mut ValueCache) -> Result<(), CheckError> {
@@ -345,7 +348,7 @@ pub fn region_for<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:166-178 readValue
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:170-182 readValue
 /// **A theorem's value, from its reference's code**: the files of its module
 /// (`region_for`, the worker's cache `c`), then the value, over the module's
 /// frontier (`sparse::frontier_expr`), interned into `ar`: a worker's store,
@@ -370,7 +373,7 @@ pub fn read_value<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:180-187 fillRecord
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:217-224 fillRecord
 /// A record with its theorem's value read, if it is a theorem's whose value is a
 /// reference.
 pub fn fill_record<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, c: &mut ValueCache, d: &IDeclaration) -> Result<IDeclaration, CheckError> {
@@ -386,7 +389,7 @@ pub fn fill_record<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:189-196 fillRecords
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:226-233 fillRecords
 /// `fillRecord` of each record, in order, one cache.
 pub fn fill_records<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, values: &Vec<ModRef>, ds: &Vec<IDeclaration>) -> Result<Vec<IDeclaration>, CheckError> {
     let mut c = value_cache_empty();
@@ -402,7 +405,7 @@ pub fn fill_records<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier,
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Records.lean:198-208 readOleansFull
+/// con-leche: ConLeche/Frontend/Olean/Records.lean:235-245 readOleansFull
 /// **The records with every theorem's value read**, for the tools that compare
 /// them: the checker itself reads a value in its check.
 pub fn read_oleans_full<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, roots: &Vec<NIdx>, constants: &Option<Vec<NIdx>>) -> Result<Vec<IDeclaration>, (CheckError, u64)> {

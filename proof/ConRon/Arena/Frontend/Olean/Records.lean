@@ -50,7 +50,8 @@ def rootConstants (mg : Merged) : Option (Array NIdx) → AM (Array NIdx)
     | some c => do fail (.internal s!"the constant {← readName c} is not in the import closure")
     | none => pure cs
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+-- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Records.heldConstants_bridge, then delete this line
 `constants.map (·.filter mg.map.contains)`: the named constants the closure holds
 (`lenient`). -/
 def heldConstants (mg : Merged) (constants : Option (Array NIdx)) : Option (Array NIdx) :=
@@ -84,7 +85,7 @@ structure OleanRead where
   homes : Std.HashMap NIdx NIdx
   pins : OleanPins
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:102-106 OleanRead.thmUses
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:105-109 OleanRead.thmUses
 **What a theorem's record mentions**, which its reference does not say: what the
 load read off the file.  `none` for any other record. -/
 def OleanRead.thmUses (rd : OleanRead) : IDeclaration → Option (Array NIdx)
@@ -100,14 +101,16 @@ def OleanRead.usedOf (rd : OleanRead) (d : IDeclaration) : AM (Array NIdx) :=
   | some u => pure u
   | none => ConRon.Arena.Frontend.IDeclaration.usedConsts d
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+-- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Records.modRefs_bridge, then delete this line
 The frontiers, out of the loaded modules (the Rust moves them): `ls.map fun l =>
 ⟨l.name, l.frontier⟩`. -/
 def modRefs (mg : Merged) : Merged × Array ModRef :=
   ({ mg with ls := mg.ls.map fun l => { l with frontier := {} } },
    mg.ls.map fun l => ⟨l.name, l.frontier⟩)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:108-138 readOleansAt
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:111-142 readOleansAt
+-- con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove Records.readOleans_bridge, then delete this line
 **The whole read, through a lookup**: load, merge, emit, build, the heartbeat saying each
 step.  `constants` names the constants to start from; `none` is every constant of the
 closure.  A theorem's value is a reference.  A compared run reads through a lookup with a
@@ -131,13 +134,13 @@ def readOleans (fs : OleanFs) (sp : Roots) (roots : Array NIdx)
     let (mg, values) := modRefs mg
     pure (.ok ⟨ds.decls, values, mg, hs, pk⟩)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:142-147 ValueCache
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:146-151 ValueCache
 **What a worker keeps between its checks**: the region of the module it read last. -/
 structure ValueCache where
   idx : Nat := 0
   region : Option Region := none
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor
 The region of module `idx` (named `m`), from the cache or the files, with the cache
 to go on with: a failure empties it. -/
 def regionFor (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (idx : Nat)
@@ -146,7 +149,7 @@ def regionFor (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (idx : Nat
   | some r => if c.idx == idx then return (c, .ok r) else readRegion
   | none => readRegion
 where
-  /-- con-leche: ConLeche/Frontend/Olean/Records.lean:149-164 regionFor -/
+  /-- con-leche: ConLeche/Frontend/Olean/Records.lean:153-168 regionFor -/
   readRegion : AM (ValueCache × Except CheckError Region) := do
     let mn ← readName m
     match readFiles fs sp mn .private with
@@ -156,7 +159,7 @@ where
       | none => pure ({}, .error (← viewError pk mn f .private))
       | some (r, _) => pure ({ idx, region := some r }, .ok r)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:166-178 readValue
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:170-182 readValue
 **A theorem's value, from its reference's code**: the files of its module
 (`regionFor`), then the value, over the module's frontier (`frontierExpr`). -/
 def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)

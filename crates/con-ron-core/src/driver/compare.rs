@@ -198,7 +198,8 @@ pub fn fallback_scan<F: CheckerFs>(
     found
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::step_failed_refines, then delete this line
 /// A step after the reads failed (the preparation, the pin walk, the holes,
 /// `side_records`): its line and its exit code.
 pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u8 {
@@ -207,7 +208,8 @@ pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u
     c
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::holds_module_refines, then delete this line
 /// **Whether a closure's modules hold `c`**: a solution importing its
 /// challenge is no solution.
 pub fn holds_module(values: &Vec<ModRef>, c: &NIdx) -> bool {
@@ -221,7 +223,8 @@ pub fn holds_module(values: &Vec<ModRef>, c: &NIdx) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::one_root_refines, then delete this line
 /// One name, as the list of roots a read and its lines take.
 pub fn one_root(h: &NIdx) -> Vec<NIdx> {
     let mut v: Vec<NIdx> = Vec::new();
@@ -229,7 +232,8 @@ pub fn one_root(h: &NIdx) -> Vec<NIdx> {
     v
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::one_name_refines, then delete this line
 /// One module's name, as the list of roots a read's lines name.
 pub fn one_name(n: &Name) -> Vec<Name> {
     let mut v: Vec<Name> = Vec::new();
@@ -237,7 +241,8 @@ pub fn one_name(n: &Name) -> Vec<Name> {
     v
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:141-208 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/// con-leche: CHANGED since b9371ad8 — re-port, re-test, re-prove compare::compare_oleans_refines, then delete this line
 /// **The compared run** (module note): the challenge's closure read through
 /// the trusted lookup alone, its homes with it, `--constant` names checked to be
 /// its own, prepared and its theorem holes read as axioms (`hole_records`); the
