@@ -133,7 +133,8 @@ theorem pooled_from_oleans
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
       .verified pins I ds w {} s₁.worker = .ok (.ok (), s'')) :
     PureRun pinsP ((fillStream sp F valuesP dsP).drop start) (streamEnv (dsP.take start))
-      (streamEnv (fillStream sp F valuesP dsP)) := by
+      (streamEnv (fillStream sp F valuesP dsP)) ∧
+      ∀ t, start ≤ t → ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   have hlenF : (fillStream sp F valuesP dsP).length = ds.size := by simp [fillStream, hlen]
   -- the fill changes neither the environments nor the names
   have htakeF : ∀ k, (fillStream sp F valuesP dsP).take k = (dsP.take k).map
@@ -154,7 +155,7 @@ theorem pooled_from_oleans
       (OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds) pinsP
       (fillStream sp F valuesP dsP) := oleanJob_spec hrec hpp hpinsOK hpersPins hpins hpd hden hI hpI hwf₀ hoff₀ hx₀
     hv₀ hnu₀ hsp
-  have hfin := pooled_foldP
+  have hfin := pooled_foldP_reach
     (Inv := fun w => WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
     (Run := fun j => OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds (start + j))
     (N := ds.size - start)
@@ -182,9 +183,17 @@ theorem pooled_from_oleans
       obtain ⟨s'', h⟩ := hacc w hw
       exact ⟨(s₁.worker, {}), ⟨WorkerOK.start hst, Frontend.Olean.CacheOK.empty sp F valuesP⟩,
         jobChain_shift w _ (fun t ht => (hrng w hw t ht).1) (checkOleanJobList_chain w {} _ _ h)⟩)
-  obtain ⟨-, -, hrun⟩ := hfin
+  obtain ⟨⟨-, -, hrun⟩, hreach⟩ := hfin
   rw [show start + (ds.size - start) = (fillStream sp F valuesP dsP).length by omega, List.take_length, henvF] at hrun
-  exact hrun
+  refine ⟨hrun, fun t hst => ?_⟩
+  -- every own job read its theorem's value
+  rcases Nat.lt_or_ge t ds.size with ht | ht
+  · obtain ⟨wk, wk', hwk, hr⟩ := hreach (t - start) (by omega)
+    rw [show start + (t - start) = t by omega] at hr
+    exact oleanJob_value hpd hden hwf₀ hoff₀ hx₀ hv₀ hnu₀ hsp hwk hr
+  · intro cv code hd
+    have : dsP.length ≤ t := by omega
+    simp [List.getElem?_toArray, List.getElem?_eq_none this] at hd
 
 /-! ## Theorem 1 of the check phase from `start` -/
 
@@ -205,7 +214,9 @@ check phase**: from an accepting `Arena.PooledOleanAcceptsFromJ` at no solution 
 (`fillOf` at the snapshot's module references) are a run of con-leche's pure fold from the
 context's environment to the environment of the context and the own records:
 `WorkerAccepted`'s `PureRun`.  What the context gives is a hypothesis: its environment well
-formed (`hwfC`) and its names distinct (`hndC`), upstream's `worker_ctx`/`ImportOk` facts. -/
+formed (`hwfC`) and its names distinct (`hndC`), upstream's `worker_ctx`/`ImportOk` facts.  And
+every own theorem's reference stands for a value on the snapshot: its job read it (upstream's
+`ValueFact`, which `worker_tail` takes from `checkOleansG_jobs`). -/
 theorem Arena.pooledOleanAcceptsFrom_bridge
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
     {ds : Array IDeclaration} {ctxC ownC : List Declaration} {s₀ s s' : AState}
@@ -226,7 +237,9 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
     PureRun pinsP (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
       (streamEnv ctxC)
       (streamEnv (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
-        (streamEnv ctxC)) := by
+        (streamEnv ctxC)) ∧
+      ∀ cv code, Declaration.thmDecl cv (.bvar code) ∈ ownC →
+        ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e := by
   obtain ⟨parts, hidx, hcov, hrng, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
@@ -246,6 +259,7 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
     hpd hlen' hden' hI hpI hwf₀ hoff₀ (hx₀.trans hx') hv₀ hnu₀ hsp
     (by simp at hlen'; omega) (by rw [htake]; exact hwfC) (by rw [htake]; exact hndC)
     parts hcov hrng hinc hacc'
+  obtain ⟨h, hvf⟩ := h
   rw [htake] at h
   have hd : (fillStream sp F valuesP (ctxC ++ ownC)).drop ctxC.length =
       ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)) := by
@@ -258,6 +272,12 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
     simp only [fillStream, fillRef_valueOf, List.map_append]
     rw [happ, ConLeche.Cached.streamEnv_fill _ ctxC]
   rw [hd, he] at h
-  exact h
+  refine ⟨h, fun cv code hm => ?_⟩
+  -- an own theorem's value: its job's, past the context
+  obtain ⟨j, hj, hdj⟩ := List.getElem_of_mem hm
+  refine hvf (ctxC.length + j) (Nat.le_add_right _ _) cv code ?_
+  simp only [List.getElem?_toArray, List.getElem?_append_right (Nat.le_add_right _ _),
+    Nat.add_sub_cancel_left]
+  exact (List.getElem?_eq_getElem hj).trans (congrArg some hdj)
 
 end ConRon.Bridge

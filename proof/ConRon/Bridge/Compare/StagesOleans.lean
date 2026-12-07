@@ -120,7 +120,10 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
           ConLeche.Frontend.Olean.ViewOf cr F m d → cc ∈ d.constants → cc.kind = .thm v all →
           ∃ code, Declaration.thmDecl ⟨cc.name, cc.levelParams, cc.type⟩ (.bvar code) ∈ dsR) ∧
         (∀ r, ConLeche.Frontend.Olean.closureConstants cr F #[c] r →
-          ConLeche.Frontend.Olean.CoveredBy dsR r) := by
+          ConLeche.Frontend.Olean.CoveredBy dsR r) ∧
+        ((∀ code ∈ rdC.valueCodes, ∃ e, ConLeche.Frontend.Olean.ValueAt cr F valuesC code e) →
+          ∀ m, ConLeche.Frontend.Olean.InClosure cr F #[c] m →
+            ∃ d, ConLeche.Frontend.Olean.ViewOf cr F m d) := by
   have hok0 : StateOK (AState.init EStore.empty) := ⟨EStore.empty_wf⟩
   have hoff0 : (AState.init EStore.empty).store.scratchOn = false := rfl
   have hc0 : (AState.init EStore.empty).caches = Caches.empty := rfl
@@ -137,7 +140,8 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
   have hdc₂ := denoteN_ext hdc hn2'.ext
   have h12 := (hstep1.trans hn1').trans hn2'
   -- the challenge's read, preparation and holes
-  obtain ⟨hstC, hpersR, hpk, ⟨usedC, hU⟩, valuesC, dsR, hvals, hdenR, hthm, hcovR, -⟩ :=
+  obtain ⟨hstC, hpersR, hpk, ⟨usedC, hU⟩, valuesC, dsR, hvals, hdenR, hthm, hcovR, -, _, _, _, -, -,
+    -, -, hcodesEq, hviewsI⟩ :=
     Olean.readOleans_run (roots := #[ch]) (rootsC := #[c]) hcr hn2'.ok hoffB₂
       (hpinsA.mono h12.ext h12.pins) (by simpa using (show ListRel (Olean.NR sB₂.store) [ch] [c] from .cons hdc₂ .nil)) hC
   have h13 := h12.trans hstC
@@ -183,7 +187,8 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     hstC₂.ok.wf, hoffC₂, PExt.of_ext hxC₂E, hpkS.nulls,
     valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS,
     denoteDecls_ext ((hstC₂.ext.trans hstD₂.ext).trans hxP) _ _ (by simpa using hdenH),
-    denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrepS), hthm, hcovR⟩
+    denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrepS), hthm, hcovR,
+    fun hv => hviewsI (by rw [← hcodesEq]; exact hv)⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **the compared `--olean` run's
 challenge, at the pipeline**: what the reader puts in its records, and: the challenge's checked records, each reference
@@ -194,7 +199,7 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
     {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     (hcr : cr.bare = cr) (hsr : sr.bare = sr)
     {c s : ConLeche.Name} {pins : List NatOpPinSet} {maxNatSize : Nat}
-    {sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sI : AState} {pre : PreludeIx} {ch sh : NIdx}
+    {sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sH' sI : AState} {pre : PreludeIx} {ch sh : NIdx}
     {rdC rdS : ConRon.Arena.Frontend.Olean.OleanRead} {prepC prepS : Prepared}
     {holed recsC : List IDeclaration} {ipins : List INatOpPinSet} {IS IC : IStreamIndex}
     (hA : internReservedPins (AState.init EStore.empty) = .ok ((), sA))
@@ -212,8 +217,10 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
     (hFS : Arena.PooledOleanAccepts (Olean.modelFs F) rdS.pins sr rdS.values .verified ipins
       prepS.decls sE IS sF)
     (hside : sideRecordsGo [] holed sF = .ok (recsC, sH))
+    (hOC : ConRon.Arena.Frontend.Olean.readOtherValues (Olean.modelFs F) rdC.pins cr rdC.values {}
+      recsC.toArray rdC.valueCodes sH = .ok (.ok (), sH'))
     (hFC : Arena.PooledOleanAcceptsJ (Olean.modelFs F) rdC.pins cr rdC.values .verified ipins
-      (some (solutionOf IS recsC)) recsC.toArray sH IC sI) :
+      (some (solutionOf IS recsC)) recsC.toArray sH' IC sI) :
     StoreWF sH.store ∧ ∃ (preC : ConLeche.Frontend.PreludeIx) (dsR : Array Declaration)
       (usedC : Declaration → Array ConLeche.Name) (val : Nat → Expr),
       (∀ {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
@@ -232,11 +239,11 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
           (ConLeche.Driver.holeRecord usedC)).map ConLeche.Cached.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef val)))) := by
   obtain ⟨hoff, hst, hpp, hipins, hpps, hpdS, hpdH, hwfC, hoffC, hxC, hnu, hwfC₂, hoffC₂, hxC₂,
-    hnuS, valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS, hdenH, hdenS, hthm, -⟩ :=
-    stagesOC_frame hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE
+    hnuS, valuesC, valuesS, dsR, dsRS, preC, usedC, usedS, hvals, hvalsS, hdenH, hdenS, hthm, -,
+    -⟩ := stagesOC_frame hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE
   -- the solution: the pure fold accepts its filled stream
-  have hpure := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
-    hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS
+  have hpure := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
+    hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS).1
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpp hoff hpdS hdenS hidxS
@@ -245,21 +252,29 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
     (denoteDecls_ext hxF _ _ hdenH) hside
   simp only [List.nil_append] at hdenR
   have hpR : ∀ x ∈ recsC, PersDecl x := hpersR (fun _ h => nomatch h) hpdH
+  -- the values no check of the challenge reads
+  have hxCF : PExt sC.store sF.store := hxC.trans (PExt.of_ext hxF)
+  obtain ⟨hstO, -⟩ := Olean.readOtherValues_run hcr hstF.state (hnu.pmono hwfC hoffC hxCF)
+    (hvals.pmono hwfC hoffC hxCF) (Olean.CacheOK.empty _ F valuesC) (by simpa using hdenR) hOC
+  have hstF' : DriverOK sH' := DriverOK.of_parse hstF hstO
+  have hoffF' : sH'.store.scratchOn = false := by rw [hstO.scratch]; exact hoffF
   -- the challenge's check phase
   let dsP := (((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
     (ConLeche.Driver.holeRecord usedC)).map ConLeche.Cached.sideRecord)
   let fS := fillStream sr F valuesS (ConLeche.Frontend.prepareD preC dsRS usedS).decls.toList
-  have hIS' : IndexDenotes sF.store IS (ConLeche.Cached.buildIndex fS.toArray) := by
-    simp only [fS, fillStream, ← List.map_toArray, ConLeche.Cached.buildIndex_fill]; exact hIS
-  have hmates : MatesRel sF.store (solutionOf IS recsC).mates
+  have hIS' : IndexDenotes sH'.store IS (ConLeche.Cached.buildIndex fS.toArray) := by
+    simp only [fS, fillStream, ← List.map_toArray, ConLeche.Cached.buildIndex_fill]
+    exact hIS.pmono hpIS (PExt.of_ext hstO.ext)
+  have hmates : MatesRel sH'.store (solutionOf IS recsC).mates
       (ConLeche.Cached.recordMates (fillStream cr F valuesC dsP).toArray) := by
     rw [fillStream, recordMates_fillDecl]
-    exact solutionOf_mates hstF.state.wf hdenR hpR
-  have hrun := Arena.pooledOleanAcceptsJ_bridge (pinsP := pins) (dsS := fS) (dsP := dsP)
-    hk hind hstF hoffF (hpp.mono hpF) hpps (PinsDenote.mono hxF ipins pins hipins)
-    (by simpa using hpR) (by simp only; exact hdenR) hwfC hoffC
-    (hxC.trans (PExt.of_ext hxF)) hvals
-    hnu hcr hIS' hpIS (pure_nodup hpure) hmates hFC
+    exact (solutionOf_mates hstF.state.wf hdenR hpR).mono hstO.ext
+  have hrun := (Arena.pooledOleanAcceptsJ_bridge (pinsP := pins) (dsS := fS) (dsP := dsP)
+    hk hind hstF' hoffF' ((hpp.mono hpF).mono hstO.pins) hpps
+    (PinsDenote.mono (hxF.trans hstO.ext) ipins pins hipins)
+    (by simpa using hpR) (by simp only; exact denoteDecls_ext hstO.ext _ _ hdenR) hwfC hoffC
+    (hxCF.trans (PExt.of_ext hstO.ext)) hvals
+    hnu hcr hIS' hpIS (pure_nodup hpure) hmates hFC).1
   exact ⟨hstF.state.wf, preC, dsR, usedC, valueOf cr F valuesC, hthm, hdenR,
     Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
 
@@ -272,7 +287,7 @@ theorem stagesOC_model (V : Type w) [ConLeche.SetTheory V]
     {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     (hcr : cr.bare = cr) (hsr : sr.bare = sr)
     {c s : ConLeche.Name} {pins : List NatOpPinSet} {maxNatSize : Nat}
-    {sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sI : AState} {pre : PreludeIx} {ch sh : NIdx}
+    {sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sH' sI : AState} {pre : PreludeIx} {ch sh : NIdx}
     {rdC rdS : ConRon.Arena.Frontend.Olean.OleanRead} {prepC prepS : Prepared}
     {holed recsC : List IDeclaration} {ipins : List INatOpPinSet} {IS IC : IStreamIndex}
     (hA : internReservedPins (AState.init EStore.empty) = .ok ((), sA))
@@ -290,14 +305,16 @@ theorem stagesOC_model (V : Type w) [ConLeche.SetTheory V]
     (hFS : Arena.PooledOleanAccepts (Olean.modelFs F) rdS.pins sr rdS.values .verified ipins
       prepS.decls sE IS sF)
     (hside : sideRecordsGo [] holed sF = .ok (recsC, sH))
+    (hOC : ConRon.Arena.Frontend.Olean.readOtherValues (Olean.modelFs F) rdC.pins cr rdC.values {}
+      recsC.toArray rdC.valueCodes sH = .ok (.ok (), sH'))
     (hFC : Arena.PooledOleanAcceptsJ (Olean.modelFs F) rdC.pins cr rdC.values .verified ipins
-      (some (solutionOf IS recsC)) recsC.toArray sH IC sI) :
+      (some (solutionOf IS recsC)) recsC.toArray sH' IC sI) :
     StoreWF sH.store ∧ ∃ (dsP : List Declaration) (val : Nat → Expr),
       denoteDecls sH.store recsC = some dsP ∧
       Nonempty (ConLeche.Model.EnvModel V
         (ConLeche.streamEnv (dsP.map (ConLeche.Cached.fillDecl (fillRef val))))) := by
   obtain ⟨hwf, preC, dsR, usedC, val, -, hden, hmod, -⟩ :=
-    stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hFC
+    stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hOC hFC
   exact ⟨hwf, _, val, hden, hmod⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **a compared `--olean` run
@@ -317,7 +334,7 @@ theorem stagesOC_no_False (V : Type w) [ConLeche.SetTheory V]
     (hv : ConLeche.Frontend.Olean.ViewOf cr F m d) (hmem : cc ∈ d.constants)
     (hkind : cc.kind = .thm v all) (hty : cc.type = .const ConLeche.falseName [])
     {pins : List NatOpPinSet} {maxNatSize : Nat}
-    {sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sI : AState} {pre : PreludeIx} {ch sh : NIdx}
+    {sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sH' sI : AState} {pre : PreludeIx} {ch sh : NIdx}
     {rdC rdS : ConRon.Arena.Frontend.Olean.OleanRead} {prepC prepS : Prepared}
     {holed recsC : List IDeclaration} {ipins : List INatOpPinSet} {IS IC : IStreamIndex}
     (hA : internReservedPins (AState.init EStore.empty) = .ok ((), sA))
@@ -335,11 +352,13 @@ theorem stagesOC_no_False (V : Type w) [ConLeche.SetTheory V]
     (hFS : Arena.PooledOleanAccepts (Olean.modelFs F) rdS.pins sr rdS.values .verified ipins
       prepS.decls sE IS sF)
     (hside : sideRecordsGo [] holed sF = .ok (recsC, sH))
+    (hOC : ConRon.Arena.Frontend.Olean.readOtherValues (Olean.modelFs F) rdC.pins cr rdC.values {}
+      recsC.toArray rdC.valueCodes sH = .ok (.ok (), sH'))
     (hFC : Arena.PooledOleanAcceptsJ (Olean.modelFs F) rdC.pins cr rdC.values .verified ipins
-      (some (solutionOf IS recsC)) recsC.toArray sH IC sI) :
+      (some (solutionOf IS recsC)) recsC.toArray sH' IC sI) :
     False := by
   obtain ⟨-, preC, dsR, usedC, val, hthm, -, ⟨mp⟩, hnd⟩ :=
-    stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hFC
+    stagesOC_core V hk hind hcr hsr hA hB hRC hRS hC hD hhole hCS hDS hE hFS hside hOC hFC
   obtain ⟨code, hd⟩ := hthm hcl hv hmem hkind
   have hmem' : Declaration.thmDecl ⟨cc.name, cc.levelParams, cc.type⟩ (.bvar code) ∈
       (ConLeche.Frontend.prepareD preC dsR usedC).decls.toList :=

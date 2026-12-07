@@ -124,7 +124,8 @@ open ConRon.Arena.Frontend.Olean (OleanPins ModRef) in
 con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **THEOREM 1 at the
 check phase of an `--olean` run**: from an accepting `Arena.PooledOleanAccepts` on a snapshot
 `F`, con-leche's pure fold accepts the filled stream (`fillStream`: each theorem's reference
-replaced by the snapshot's value there), at the environment it denotes.  The reader's module
+replaced by the snapshot's value there), at the environment it denotes, and every theorem's
+reference the records hold stands for a value on the snapshot (`ValueFact`: its job read it).  The reader's module
 references and pins are related at an earlier state `s₀` (the read's), which the driver's
 persistently extends. -/
 theorem Arena.pooledOleanAccepts_bridge
@@ -143,7 +144,8 @@ theorem Arena.pooledOleanAccepts_bridge
       I s') :
     ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP
       (fillStream sp F valuesP dsP) =
-        .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) := by
+        .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) ∧
+      ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ := buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
   have hx' := PExt.of_ext hx
