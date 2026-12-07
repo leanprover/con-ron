@@ -243,6 +243,7 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
       .ok (.ok rdC, sC))
     (hD : prepareD pre rdC.decls rdC.usedOf sC = .ok (prepC, sD))
     (hhole : holeRecordsGo rdC.usedOf [] prepC.decls.toList sD = .ok (holed, sD'))
+    (hcs : ConLeche.Frontend.Olean.safeModName c = true)
     (hCS : ConRon.Arena.Frontend.Olean.readOleans (Olean.modelFs F) sr #[sh] none true false sD' =
       .ok (.ok rdS, sC₂))
     (hDS : prepareD pre rdS.decls rdS.usedOf sC₂ = .ok (prepS, sD₂))
@@ -299,7 +300,7 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
       (fun d => StoredAs.covers_trans (covers_stmt (holeRecord_constants usedC d))
         (by rw [fillDecl_constants]; exact covers_stmt (constants_sideRecord _)))
   intro fs' hag
-  rw [← closureConstants_local hag]
+  rw [← closureConstants_local hag (by simpa using hcs)]
   exact isModel_of_envModelS' m hstored
 
 end ConRon.Bridge

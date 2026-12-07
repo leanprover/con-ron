@@ -248,26 +248,31 @@ theorem read_imports_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.st
         cases Result.ok_injective h
       | Ok acc =>
         dsimp only at h
-        peel h as q3, hq3
-        obtain ⟨r3, ar1⟩ := q3
-        rw [hdr_fin] at hq3
-        peel hq3 as r4, hr4
+        rw [hdr_fin] at h
+        peel h as r4, hr4
         have hP := part_of_bytes_eq (ConLeche.Frontend.Olean.modFile ⟨absString loc.dir⟩ (absName n) "olean").toString hr4
         cases r4 with
-        | Err e =>
-          cases Result.ok_injective hq3
-          cases Result.ok_injective h
+        | Err e => cases Result.ok_injective h
         | Ok pt =>
           obtain ⟨e3, hb, hfit⟩ := hP
           cases hb
           have e2 := read_hdr_bytes_ok hfs hrelP hfit.size hr2
-          dsimp only at hq3
+          dsimp only at h
+          peel h as q3, hq3
+          obtain ⟨r3, ar1⟩ := q3
           cases r3 with
           | Err re =>
             cases re with
             | Bad =>
-              peel h as ce, -
-              cases Result.ok_injective h
+              peel h as q4, -
+              obtain ⟨o4, ar2⟩ := q4
+              cases o4 with
+              | none =>
+                peel h as ce, -
+                cases Result.ok_injective h
+              | some why =>
+                iterate 9 peel h as _x, -
+                cases Result.ok_injective h
             | Err e => cases Result.ok_injective h
           | Ok imps =>
             obtain ⟨h1, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
@@ -279,7 +284,11 @@ theorem read_imports_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.st
                 ((Arena.Frontend.Olean.importsPre (absPins pk) (absBytes (alloc.vec.Vec.deref pt.bytes)) >>= fun o =>
                   match o with
                   | some imps => pure imps
-                  | none => fail (Arena.Frontend.Olean.undecodable (absName n))) : AM _).run lst := by
+                  | none => do
+                    match ← Arena.Frontend.Olean.importsDiag (absPins pk)
+                        (absBytes (alloc.vec.Vec.deref pt.bytes)) with
+                    | some why => fail (.invalid s!"{why} (imported by {absName n})")
+                    | none => fail (Arena.Frontend.Olean.undecodable (absName n))) : AM _).run lst := by
               simp only [Arena.Frontend.Olean.readImportsAt, absLocated, e1, e2,
                 Arena.Frontend.Olean.hdrFin, e3]
               rfl

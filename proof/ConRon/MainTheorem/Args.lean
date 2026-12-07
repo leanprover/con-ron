@@ -1,4 +1,5 @@
 import ConRon.Refine2.Frontend.Text
+import ConRon.Refine2.Frontend.Paths
 import ConLeche.Driver.Cli
 import Batteries.Data.String.Lemmas
 
@@ -14,7 +15,7 @@ extracted parser (`driver::cli`) reads code points.  This module bridges the two
 |---|---|
 | `splitOn_one` | `String.splitOn` at a one-character separator is `List.splitOn` |
 | `push_dirs_search` | `cli::push_dirs` of `--search-path=` ++ `dirs` is `searchPathOf dirs` |
-| `parse_mod_name_some` | `files::parse_mod_name` of `root`'s code points is `parseModName root`, well formed |
+| `scan_mod_name_some`, `parse_mod_name_some` | `files::scan_mod_name`/`parse_mod_name` of `root`'s code points is `scanModName`/`parseModName root`, well formed |
 | `cps_beq_eq`, `cps_starts_with_eq` | the parser's word tests answer, as list tests |
 | `parse_one_*`, `loop_word`, `loop_end`, `help_word`, `help_end` | one argument of `cli::parse_args` and `cli::help_wanted` |
 -/
@@ -382,12 +383,12 @@ theorem scan_loop {cs : List Char} {s : alloc.vec.Vec Std.U32}
     refine ⟨hn, hcur, ?_⟩
     rw [List.drop_eq_nil_of_le (by omega)]
 
-/-- **A module name the Rust parses is the one `parseModName` reads**, well formed. -/
-theorem parse_mod_name_some {root : String} {f : alloc.vec.Vec Std.U32}
+/-- **A module name the Rust scans is the one `scanModName` reads**, well formed. -/
+theorem scan_mod_name_some {root : String} {f : alloc.vec.Vec Std.U32}
     (hf : f.val.map UScalar.val = root.toList.map Char.toNat) {nm : kernel.name.Name}
-    (h : frontend.olean.files.parse_mod_name f = ok (some nm)) :
-    NameWF nm ∧ ConLeche.Frontend.Olean.parseModName root = some (absName nm) := by
-  simp only [frontend.olean.files.parse_mod_name, frontend.olean.files.scan_name,
+    (h : frontend.olean.files.scan_mod_name f = ok (some nm)) :
+    NameWF nm ∧ ConLeche.Frontend.Olean.scanModName root = some (absName nm) := by
+  simp only [frontend.olean.files.scan_mod_name, frontend.olean.files.scan_name,
     frontend.olean.files.scan_name_go] at h
   obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n0, hn0, ho⟩ := ConRon.Refine.bind_eq_ok_iff.mp ho
@@ -400,7 +401,7 @@ theorem parse_mod_name_some {root : String} {f : alloc.vec.Vec Std.U32}
     obtain ⟨hw, hc, he⟩ := scan_loop hf _ 0#usize n0 _ _ rfl (by simp) hwf0 strwf_new _ ho
     simp only [List.drop_zero, show (0#usize : Std.Usize).val = 0 from rfl, hab0, absString_new,
       absScan] at he
-    unfold ConLeche.Frontend.Olean.parseModName
+    unfold ConLeche.Frontend.Olean.scanModName
     rw [he]
     dsimp only at h
     cases st' with
@@ -421,6 +422,30 @@ theorem parse_mod_name_some {root : String} {f : alloc.vec.Vec Std.U32}
       refine ⟨ConRon.Refine.NameWF.str hw hc hn1, ?_⟩
       simp [ConLeche.Frontend.Olean.scanName, ConLeche.Frontend.Olean.Name.pushPlain,
         ConRon.Refine.Name.mk_str_refines hn1]
+
+/-- **A module name the Rust parses is the one `parseModName` reads**, well formed: a scanned
+name that is a `safeModName`. -/
+theorem parse_mod_name_some {root : String} {f : alloc.vec.Vec Std.U32}
+    (hf : f.val.map UScalar.val = root.toList.map Char.toNat) {nm : kernel.name.Name}
+    (h : frontend.olean.files.parse_mod_name f = ok (some nm)) :
+    NameWF nm ∧ ConLeche.Frontend.Olean.parseModName root = some (absName nm) := by
+  rw [frontend.olean.files.parse_mod_name] at h
+  obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases o with
+  | none => cases Result.ok_injective h
+  | some n =>
+    dsimp only at h
+    obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    cases b with
+    | false => rw [ite_eq_right (by simp)] at h; cases Result.ok_injective h
+    | true =>
+      rw [ite_eq_left rfl] at h
+      cases Result.ok_injective h
+      obtain ⟨hw, hs⟩ := scan_mod_name_some hf ho
+      refine ⟨hw, ?_⟩
+      unfold ConLeche.Frontend.Olean.parseModName
+      rw [hs, Option.filter_some, ← ConRon.Refine2.Frontend.safe_mod_name_eq hb]
+      rfl
 
 end ConRon.Args
 

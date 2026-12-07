@@ -12,8 +12,8 @@ of the trait `frontend::checker_io::CheckerIo`, `snapshotIo fs`, built from a sn
 * **the file operations answer from `fs`**, by definition, at the path's string
   (`absString`).  A path that is not a well-formed string (`StrWF`), or whose spellings of one
   request (`PathRel`: the Rust's `mod_file_of` against upstream's `modFile`) name different
-  things in `fs`, fails.  The two spellings are one string on the binary's platform, but not in
-  the logic: `System.FilePath`'s `/` reads `System.Platform.isWindows`, which is opaque;
+  things in `fs`, fails.  The two spellings are one string (both append the module's names with a
+  `/`, upstream's `joinName`), which is not proved here;
 * **every escape that answers a value takes its answer from the oracle**, so every value of its
   type is a possible answer (`liftIO`'s "any outcome"): the help's and the scheduler's exit
   codes, the hardware thread count, the copies' error (`worker_copies`, a `&self` escape: its
@@ -137,7 +137,8 @@ theorem answerAt_ok {α : Type} {fs : ConLeche.FS} {p : alloc.vec.Vec Std.U32}
 /-- Every spelling of a request that names one thing has the string's bytes. -/
 theorem spelled_file {fs : ConLeche.FS} {p : alloc.vec.Vec Std.U32} {q : System.FilePath}
     (hs : Spelled fs p) (hq : PathRel p q) : fs.file q = fs.file ⟨absString p⟩ := by
-  simp only [ConLeche.FS.file, (hs.2 q hq).1]
+  show (fs.real q).bind fs.bytes = (fs.real ⟨absString p⟩).bind fs.bytes
+  rw [(hs.2 q hq).1]
 
 /-! ## The oracle -/
 

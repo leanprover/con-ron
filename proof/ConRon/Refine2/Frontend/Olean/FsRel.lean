@@ -8,8 +8,8 @@ Theorem 2 needs of the two is that they answer alike, at the paths the reader as
 
 **A path is not compared.**  The Rust and the twin compute the path of a module's file
 or directory each its own way (`files::mod_file_of`, `files::mod_dir_of`; upstream's
-`modFile`, `modDir`, over `System.FilePath`, whose separator is the opaque
-`System.Platform.isWindows`'s).  So `PathRel p q` pairs the two spellings of one request: `p`
+`modFile`, `modDir`, by its `joinName`, con-leche task #649: the same string, not proved
+equal here).  So `PathRel p q` pairs the two spellings of one request: `p`
 is what `mod_file_of` (or `mod_dir_of`) answers for a directory, a name and an extension, and
 `q` what `modFile` (or `modDir`) answers for the same; or `p` is a directory of the search
 path itself, spelled as given, and `q` its string.  Those are the only paths the reader's six

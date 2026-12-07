@@ -181,6 +181,7 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
     (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
     {c s : kernel.name.Name} {ch sh : arena.handle.NIdx} {stR1 stR : arena.monad.AState}
     (hwfC : ConRon.Refine.NameWF c) (hwfS : ConRon.Refine.NameWF s)
+    (hcs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName c) = true)
     (hnC : arena.monad.intern_name emptyTier st2 c = ok (.Ok ch, stR1))
     (hnS : arena.monad.intern_name emptyTier stR1 s = ok (.Ok sh, stR))
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
@@ -248,7 +249,7 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
       hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 hhole h3S h4S h5
       (oleanPoolAccepts_intro h6S h7S h8S) hside hsol (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_isModel V hk hind (crp := absSearchPath dirs) rfl
-    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hCS hDS hE hF hSd hI
+    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hI
 
 /-! ## The walk of `compare::compare_oleans` -/
 
@@ -314,14 +315,15 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
 /-- A compared run's stages have the challenge's model (`compare_model_of_stages_dec`). -/
 theorem CmpOleanStages.model (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
     {cName sName : kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
-    (h : CmpOleanStages fs cName sName dirs) :
+    (h : CmpOleanStages fs cName sName dirs)
+    (hcs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true) :
     ∀ fs', FS.AgreeUnder (absSearchPath dirs) fs fs' →
       ∃ model, IsModel V model
         (closureConstants (absSearchPath dirs) fs' #[ConRon.Refine.absName cName]) := by
   cases h with
   | intro h1 h2 hwfC hwfS hnC hnS hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 hhole h3S h4S hpins h5
       h6S h7S h8S hside hsol h6 h7 h8 =>
-    exact compare_model_of_stages_dec V h1 h2 hwfC hwfS hnC hnS hsnap hsnap' hsnap'' hrC hrS h3
+    exact compare_model_of_stages_dec V h1 h2 hwfC hwfS hcs hnC hnS hsnap hsnap' hsnap'' hrC hrS h3
       hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol h6 h7 h8
 
 section Walk
@@ -583,7 +585,7 @@ theorem olean_args_cmp {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = true
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨n0, n1, hrs, h0, h1⟩ := two_roots hfiles hr
   obtain ⟨cs, hcs, hcsv⟩ := parse_const_names_nil hcon
@@ -679,7 +681,7 @@ theorem compare_of_canGive (V : Type w) [ConLeche.SetTheory V] {T D c s : String
   obtain ⟨Sio, io, x, x', argv, code, hfs, hpool, -, hargv, hrun, hcode⟩ := h
   obtain ⟨cn, sn, dv, hpc, -, hdv, hst⟩ := run_args_cmp hfs hpool hargv hrun (by simpa using hcode)
   have hcn : ConRon.Refine.absName cn = C := Option.some.inj (hpc.symm.trans hc)
-  have := hst.model V
+  have := hst.model V (by rw [hcn]; exact ConLeche.Frontend.Olean.parseModName_safe hc)
   rw [hdv, hcn] at this
   exact this
 

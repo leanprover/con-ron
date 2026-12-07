@@ -659,6 +659,25 @@ theorem usage_ne {s s' : S} {b : driver.cli.Bad} {c : Std.U8}
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   exact code_ne h (by decide) hc
 
+/-- A module name of the command line that does not parse is no exit 0: exit 1 where it scans
+but is not a `safe_mod_name` (`mod_name_rejected`), the usage error's exit 3 otherwise. -/
+theorem rejected_ne {s s' : S} {f : alloc.vec.Vec Std.U32} {c : Std.U8}
+    (h : (do
+      let o ← frontend.olean.files.mod_name_rejected f
+      match o with
+      | none => do
+        io.usage s (driver.cli.Bad.NotModuleName f)
+        ok (3#u8, s)
+      | some why => do
+        io.note s (driver.check_main.Note.ModNameRejected why)
+        ok (1#u8, s)) = ok (c, s')) (hc : c.val = 0) : False := by
+  obtain ⟨o, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases o with
+  | none => exact usage_ne h hc
+  | some why =>
+    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    exact code_ne h (by decide) hc
+
 /-- **`--olean` on one root, at exit 0** (`cli::olean_args`, no `--module`, `--modular`,
 `--trusted-search-path` or `--constant`): the root parsed, the closure checked along a copy of
 the search path. -/
@@ -680,7 +699,7 @@ theorem olean_args_oleans {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = f
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
-  | Err e => exact (usage_ne h hc).elim
+  | Err e => exact (rejected_ne h hc).elim
   | Ok rs =>
   obtain ⟨ns, hrs, hfa⟩ := parse_mod_names_loop_val a.files _ _ 0#usize rfl (by simp) hr
   rw [hfiles] at hfa
