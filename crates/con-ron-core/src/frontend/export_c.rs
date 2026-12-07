@@ -2539,7 +2539,7 @@ pub fn parse_chunks(
     chunk_finish(pers, ar, st, &carry[..], line_no)
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:205-215 foldChunks
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 /// **Where the reader loop's bytes come from** (task #97-P5-Driver): the one
 /// input seam of the parse, declared here and implemented in the driver over a
 /// file handle.  `foldChunks` reads through a handle too (the class's
@@ -2550,7 +2550,7 @@ pub fn parse_chunks(
 /// (`Refine2/Frontend/Source.lean`'s `ReadsAs`), which is the one thing about
 /// the input the binary trusts.
 pub trait ChunkSource {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:205-215 foldChunks
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
     /// The next buffer of the input, read strictly forward, never seeked:
     /// EMPTY exactly at the end of the input.  A source whose read fails
     /// answers empty too and keeps the failure for its owner, who reports it
@@ -2558,7 +2558,7 @@ pub trait ChunkSource {
     fn next_chunk(&mut self) -> Vec<u8>;
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:205-215 foldChunks
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 /// Lean twin: none — the reads have no model; `Refine2/Frontend/Source.lean`'s
 /// `parse_source_eq` makes this `parse_chunks` over the chunks read.
 /// **THE READER LOOP**, moved here from the driver by task #97-P5-Driver:

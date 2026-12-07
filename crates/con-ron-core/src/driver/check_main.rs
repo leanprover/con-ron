@@ -404,7 +404,8 @@ pub fn embedded_pins<F: WorkerNotes>(fs: &F) -> Option<Vec<NatOpPinSet>> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:324-523 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove check_main::jobs_for_run_refines, then delete this line
 /// The worker count: `--jobs=<n>`, or the instance's hardware default.
 pub fn jobs_for_run<I: CheckerIo>(io: &mut I, a: &Args) -> u64 {
     match a.jobs {

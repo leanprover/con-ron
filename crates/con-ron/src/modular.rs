@@ -106,7 +106,7 @@ pub fn spell(m: &Name) -> String {
     comps.iter().map(|c| format!("«{}»", c)).collect::<Vec<_>>().join(".")
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:52-59 spellable
+/// con-leche: ConLeche/Verify/Driver/Spell.lean:23-28 spellable
 /// **Whether a module has a spelling on the command line**: a name of string
 /// components only, none empty and none holding a `»`.  A module that is not
 /// (`A».«B`, whose `spell` is the spelling of `A.B`) has no worker the scheduler
@@ -124,7 +124,7 @@ pub fn spellable(m: &Name) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:66-70 pathArgs
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:57-61 pathArgs
 /// **The flags of a lookup**: `--search-path=D`, or with trusted directories
 /// `T`, `--trusted-search-path=T --search-path=D` (each colon-separated).
 pub fn path_args(trusted: &str, dirs: &str) -> Vec<String> {
@@ -135,7 +135,7 @@ pub fn path_args(trusted: &str, dirs: &str) -> Vec<String> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:72-78 workerArgs
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:63-69 workerArgs
 /// **A worker's arguments** at module `m`: `--olean --module`, `--jobs=T` where
 /// `jobs` is `Some(T)`, the mode, the numeral bound, the lookup's flags `paths`
 /// (`path_args`), then `--` and `spell m` last.
@@ -152,7 +152,7 @@ pub fn worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: O
     v
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:80-86 cmpWorkerArgs
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:71-77 cmpWorkerArgs
 /// **The compare worker's arguments** at challenge `c` and solution `s`:
 /// `--olean --module --compare`, as `worker_args`, then `--`, `spell c` and
 /// `spell s`.
@@ -184,7 +184,7 @@ pub fn args_at(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: Optio
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:88-94 shellQuote
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:79-85 shellQuote
 /// A word as a POSIX shell reads it back: as it is where it is not empty and
 /// holds only letters, digits and `_-./=:,+@%`, else in single quotes, a `'` in
 /// it as `'\''`.
@@ -197,7 +197,7 @@ pub fn shell_quote(s: &str) -> String {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:96-108 parseSize
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:87-99 parseSize
 /// A memory size in KiB: a number with a unit, `K`, `M`, `G` or `T` (KiB, MiB,
 /// GiB, TiB; the lower-case letters too).  No unit is no size.
 pub fn parse_size(v: &str) -> Option<u64> {
@@ -222,7 +222,7 @@ fn to_nat(v: &str) -> Option<u64> {
     v.chars().filter(|c| *c != '_').collect::<String>().parse::<u64>().ok()
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:128-144 commandLines
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:119-135 commandLines
 /// **The commands that check a closure**, one line each, shell-quoted: the graph
 /// check of `root` (`app --check-graph PATHS -- root`), then one worker per
 /// module of `mods`, in the order given (`args` at each), each prefixed with
@@ -339,7 +339,8 @@ pub struct ScheduleReq<'a> {
     pub stack_kb: Option<u64>,
 }
 
-/// con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+/// con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove modular::schedule_refines, then delete this line
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:611-628 runAll
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,

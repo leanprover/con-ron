@@ -16,14 +16,16 @@ namespace ConRon.Arena.Frontend.Olean
 open ConLeche
 open ConLeche.Frontend.Olean (Region ImportF importSkel hdrWalk dataStart rdU64 tagArray rdU8 Part)
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+-- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Header.importsRead_bridge, then delete this line
 `imps.mapM fun i => importSkel r i >>= ImportF.mapM (nameP r)`. -/
 def importsRead (pk : OleanPins) (r : Region) (imps : Array Nat) : AM (Option (Array ImportRec)) :=
   (imps.mapM (m := OptionT AM) fun i => do
     let sk ← OptionT.mk (pure (importSkel r i))
     sk.mapM (m := OptionT AM) fun v => OptionT.mk (nameP pk r v)).run
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+-- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Header.importsIn_bridge, then delete this line
 The imports array at location `c` of a region, decoded. -/
 def importsIn (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array ImportRec)) :=
   if r.tag c == tagArray then
@@ -35,7 +37,7 @@ def importsIn (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array Import
     else pure none
   else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:75-83 importsPre
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:117-125 importsPre
 **A module's imports from the start of its exported file**: the walk to the imports
 array, and the array decoded in the region of the bytes up to its end. -/
 def importsPre (pk : OleanPins) (b : ByteArray) : AM (Option (Array ImportRec)) :=

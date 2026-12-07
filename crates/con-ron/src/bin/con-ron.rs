@@ -135,7 +135,8 @@ fn exit_after_verdict(code: u8) -> ! {
     std::process::exit(code as i32)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:302-521 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove con-ron::main_refines, then delete this line
 /// con-leche: Main.lean:56-103 main
 /// **The plumbing** (DESIGN.md §3.9): the arguments (one that is not UTF-8 is
 /// exit 3), the checking thread, its stack `driver::stack_bytes` (1 GiB, or
@@ -184,7 +185,8 @@ fn main() -> ! {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:302-521 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove con-ron::print_help_refines, then delete this line
 /// `--help`: the help text on stdout, and the build's allocator; a failed
 /// write is exit 3, as con-leche's `--help` on `/dev/full`.
 fn print_help() -> u8 {

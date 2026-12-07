@@ -86,7 +86,7 @@ def runJob (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)
     | .error e => .ok (.error (e, t), AState.abandoned)
   | none => .ok (.error (.internal "check phase: no job", t), AState.abandoned)
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:461-484 parWorker — **a worker's
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:507-530 parWorker — **a worker's
 fold over the jobs it claimed**, on one state, the first failure the answer
 (`PooledAccepts`, `Arena/Pooled.lean`), with the solution `J` if any. -/
 def checkJobList (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)

@@ -267,7 +267,7 @@ def msSecs (ms : Nat) : String :=
   let c := (ms % 1000) / 10
   s!"{s}.{if c < 10 then "0" else ""}{c}"
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:205-215 foldChunks
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 **THE READ LOOP**: the handle read strictly forward, 4 MiB at a time, each
 buffer fed to `Frontend.chunkStep` and then dropped; the first empty read is
 its end of file and `Frontend.chunkFinish` closes the stream.  Never seeked,
@@ -331,7 +331,7 @@ def runPipelineIO (h : IO.FS.Handle) (mode : CheckMode)
       | .error e => pure (.error e, chunks, tParse, 0)
       | .ok (v, s') => pure (v, chunks, tParse, s'.store.persCount)
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:400-406 openReadIO
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:446-452 openReadIO
 The reader's positional read at `IO`: the file opened by upstream's `openReadIO`
 (a regular file, or an exception), its first `off` bytes read and dropped, then
 up to `len` bytes, each read repeated until it has them or the file ends.
@@ -349,7 +349,7 @@ partial def readRangeIO (p : System.FilePath) (off len : Nat) : IO ByteArray := 
   if skipped.size < off then return .empty
   go len .empty
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 The binary's file operations, as the pure functions the reader takes: `IO` run where
 it is asked, outside every theorem (`Frontend/Olean/Files.lean`'s note). -/
 unsafe def stdFsImpl : Frontend.Olean.OleanFs where
@@ -378,7 +378,7 @@ unsafe def stdFsImpl : Frontend.Olean.OleanFs where
     | .ok b => pure (.ok b)
     | .error e => pure (.error (toString e))
 
-/-- con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+/-- con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 The binary's file operations, opaque to the logic. -/
 @[implemented_by stdFsImpl]
 opaque stdFs : Frontend.Olean.OleanFs
@@ -542,7 +542,7 @@ def Args.closed (a : Args) : Args :=
     { a with bad := some "--worker-stack-size takes --schedule" }
   else a
 
-/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:96-108 parseSize
+/-- con-leche: ConLeche/Driver/Schedule/Worker.lean:87-99 parseSize
 Whether `v` is a `--worker-stack-size=` value the cited `parseArgs` takes: a POSITIVE size
 with a unit, `K`, `M`, `G` or `T` (either case).  The size itself is a `--schedule` worker's,
 which this binary does not run, so it is not kept. -/
@@ -942,7 +942,8 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
     Modular.graphOf stdFs pk sr [c] (some (c, sh))
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
-/-- con-leche: ConLeche/Driver/Schedule.lean:56-117 scheduleG
+/-- con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
+-- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Main.scheduleMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
@@ -1136,7 +1137,8 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
         the graph's order: {m} ({modeTag})"
       return c
 
-/-- con-leche: ConLeche/Driver/Cli.lean:302-521 runArgs
+/-- con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+-- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Main.checkGraphUsage_bridge, then delete this line
 `--check-graph`'s usage checks, con-leche's in its order, then the graph check
 (`graphPipeline`). -/
 def checkGraphUsage (a : Args) : IO UInt8 := do
@@ -1160,7 +1162,8 @@ def checkGraphUsage (a : Args) : IO UInt8 := do
     Frontend.Olean.parseModName).toList none).run (AState.init EStore.empty) |>.map (·.1))
 
 /-- con-leche: Main.lean:56-103 main
-con-leche: ConLeche/Driver/Cli.lean:302-521 runArgs
+con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+-- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove Main.main_bridge, then delete this line
 `--help` before any `--` prints the help on stdout and exits 0, reading
 nothing.  A bad flag prints its message and a pointer to `--help` on stderr
 and exits 3; no arguments prints the invocation forms and the pointer; more than

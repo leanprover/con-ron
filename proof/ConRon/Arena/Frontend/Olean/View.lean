@@ -124,7 +124,8 @@ def undecodable (m : Name) : CheckError :=
   .internal s!"module {m}: malformed .olean data (an object of the wrong shape, or a \
     pointer that does not point below its object)"
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:183-195 viewError
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:183-196 viewError
+-- con-leche: CHANGED since e9368082 — re-port, re-test, re-prove View.viewError_bridge, then delete this line
 Why a view does not read. -/
 def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : AM CheckError := do
   match f.viewRegion level with

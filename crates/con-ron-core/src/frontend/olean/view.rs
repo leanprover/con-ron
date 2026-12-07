@@ -428,7 +428,8 @@ pub fn level_repr(level: &OLeanLevel) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/View.lean:183-195 viewError
+/// con-leche: ConLeche/Frontend/Olean/View.lean:183-196 viewError
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove view::view_error_refines, then delete this line
 /// Why a view does not read.
 pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles, level: &OLeanLevel) -> CheckError {
     let pre = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));

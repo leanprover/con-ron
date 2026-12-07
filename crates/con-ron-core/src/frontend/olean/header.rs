@@ -16,7 +16,7 @@ use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{ImportRec, OleanPins, PtrRead, RdErr};
 use crate::arena::handle::{EIdx, NIdx};
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:31-38 HdrWalk
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:32-39 HdrWalk
 /// The outcome of the walk to the imports array.
 pub enum HdrWalk {
     Found(u64, u64),
@@ -24,7 +24,7 @@ pub enum HdrWalk {
     Bad,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:40-41 wordUp
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:41-42 wordUp
 /// An object size rounded up to a word (`u64::MAX` past the last word, as
 /// `sat_add`).
 pub fn word_up(n: u64) -> u64 {
@@ -36,7 +36,7 @@ pub fn word_up(n: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:43-48 hdrAdv
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:44-49 hdrAdv
 /// The bytes an object of the import section takes at location `g`.
 pub fn hdr_adv(b: &[u8], g: u64) -> u64 {
     if (region::rd_u8(b, g + 7) as u64) == region::TAG_STRING {
@@ -46,7 +46,7 @@ pub fn hdr_adv(b: &[u8], g: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:50-65 hdrWalk
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:51-66 hdrWalk
 /// **The walk to the imports array** from location `g`.  The tests against the
 /// size take no sum, so that they answer as `Nat`'s do whatever the size.
 pub fn hdr_walk(b: &[u8], g: u64) -> HdrWalk {
@@ -76,25 +76,30 @@ pub fn hdr_walk(b: &[u8], g: u64) -> HdrWalk {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove header::NamePRead_refines, then delete this line
 /// The `nameP` of `ImportF.mapM (nameP r)`, as a pointer read.
 pub struct NamePRead;
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove header::impl PtrRead for NamePRead_refines, then delete this line
 impl PtrRead for NamePRead {
-    /// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+    /// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+    /// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove header::rd_name_refines, then delete this line
     fn rd_name(&self, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, v: u64) -> Result<NIdx, RdErr> {
         spec::name_p(pk, pers, ar, bs, r, v)
     }
 
-    /// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+    /// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+    /// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove header::rd_expr_refines, then delete this line
     /// Never asked: an import holds no expression.
     fn rd_expr(&self, _pk: &OleanPins, _pers: &PersTier, _ar: &mut EStore, _bs: &[u8], _r: &Region, _v: u64) -> Result<EIdx, RdErr> {
         Err(RdErr::Bad)
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove header::imports_read_refines, then delete this line
 /// `imps.mapM fun i => importSkel r i >>= ImportF.mapM (nameP r)`.
 pub fn imports_read(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, imps: &Vec<u64>) -> Result<Vec<ImportRec>, RdErr> {
     let mut out: Vec<ImportRec> = Vec::with_capacity(imps.len());
@@ -112,7 +117,8 @@ pub fn imports_read(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8],
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:67-73 importsIn
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:110-115 importsIn
+/// con-leche: CHANGED since e9368082 — re-port, re-test, re-prove header::imports_in_refines, then delete this line
 /// The imports array at location `c` of a region, decoded.
 pub fn imports_in(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, c: u64) -> Result<Vec<ImportRec>, RdErr> {
     if region::region_tag(bs, c) != region::TAG_ARRAY {
@@ -128,7 +134,7 @@ pub fn imports_in(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:75-83 importsPre
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:117-125 importsPre
 /// **A module's imports from the start of its exported file**: the walk to the
 /// imports array, and the array decoded in the region of the bytes up to its end
 /// (the base address from the header).

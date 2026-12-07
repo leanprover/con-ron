@@ -21,7 +21,7 @@ use con_ron_core::frontend::pace::Pace;
 
 use crate::render;
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 /// **The binary's instance**: the runtime's calls.
 pub struct StdFs;
 
@@ -63,7 +63,7 @@ fn path_msg(p: &str, what: &str) -> Vec<u32> {
     render::cps(&format!("{}: {}", render::display_path(p), what))
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:400-406 openReadIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:446-452 openReadIO
 /// **A regular file, opened for reading**: the metadata says it is one before it
 /// is opened (opening a FIFO with no writer would block), and the opened file's
 /// again (the path may have changed in between).
@@ -100,7 +100,7 @@ fn pread(f: &std::fs::File, buf: &mut [u8], off: u64) -> std::io::Result<usize> 
     f.seek_read(buf, off)
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:370-379 ModelIO.read
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:416-425 ModelIO.read
 /// **A positional read of an open file**: the bytes from `off` up to `off + len`
 /// or the end of the file, whichever comes first.  The end is where a read
 /// answers nothing, not the size the metadata reports (a file of `/proc` reports
@@ -129,7 +129,7 @@ pub fn read_at_most(f: &std::fs::File, s: &str, off: u64, len: Option<u64>, hint
     Ok(buf)
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:515-531 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 /// **The size of an open file**, checked against its contents: the metadata's
 /// size, where the file's last byte is at `size - 1` and a read at `size`
 /// answers nothing; a failure otherwise (a file of `/proc` or `/sys`, whose
@@ -145,20 +145,20 @@ pub fn checked_size(f: &std::fs::File, s: &str, md: &std::fs::Metadata) -> Resul
     Ok(size)
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 impl CheckerFs for StdFs {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn path_exists(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         Ok(std::path::Path::new(&fs_path(p)?).exists())
     }
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// `System.FilePath.isDir`: through symbolic links, `false` where the path
     /// names nothing.
     fn is_dir(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         Ok(std::path::Path::new(&fs_path(p)?).is_dir())
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// A real path that is not valid UTF-8 fails: two such would otherwise be
     /// one string.
     fn real_path(&self, p: &Vec<u32>) -> Result<Vec<u32>, Vec<u32>> {
@@ -172,7 +172,7 @@ impl CheckerFs for StdFs {
         }
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// The bytes to the end of the file (`read_at_most`).
     fn read_bin_file(&self, p: &Vec<u32>) -> Result<Vec<u8>, Vec<u32>> {
         let s = fs_path(p)?;
@@ -180,7 +180,7 @@ impl CheckerFs for StdFs {
         read_at_most(&f, &s, 0, None, md.len())
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:400-406 openReadIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:446-452 openReadIO
     /// A positional read (`read_at_most`) of the regular file at the path, on a
     /// handle of this call's own.
     fn read_range(&self, p: &Vec<u32>, off: u64, len: u64) -> Result<Vec<u8>, Vec<u32>> {
@@ -189,7 +189,7 @@ impl CheckerFs for StdFs {
         read_at_most(&f, &s, off, Some(len), md.len())
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
     /// The size, checked against the contents (`checked_size`).
     fn file_size(&self, p: &Vec<u32>) -> Result<u64, Vec<u32>> {
         let s = fs_path(p)?;
@@ -209,7 +209,7 @@ impl CheckerFs for StdFs {
 /// con-leche: none — how many handles a run keeps open at once
 const OPEN_CAP: usize = 256;
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:302-304 HS
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:348-350 HS
 /// **The files of one run**, by path (`StdIo`'s reads): a path is opened once
 /// and read through that handle while it stays open.  At most `OPEN_CAP`
 /// handles stay open (a closure of thousands of modules against the usual 1024
@@ -220,15 +220,15 @@ pub struct RunFiles {
     open: std::sync::Mutex<(std::collections::HashMap<String, std::sync::Arc<std::fs::File>>, std::collections::VecDeque<String>)>,
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:302-304 HS
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:348-350 HS
 impl RunFiles {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:302-304 HS
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:348-350 HS
     /// No file opened yet.
     pub fn new() -> RunFiles {
         RunFiles { open: std::sync::Mutex::new((std::collections::HashMap::new(), std::collections::VecDeque::new())) }
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:400-406 openReadIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:446-452 openReadIO
     /// **The run's handle of the regular file at `s`**, and its metadata.
     fn open(&self, s: &str) -> Result<(std::sync::Arc<std::fs::File>, std::fs::Metadata), Vec<u32>> {
         {
@@ -258,7 +258,7 @@ impl RunFiles {
         Ok((f, md))
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:370-379 ModelIO.read
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:416-425 ModelIO.read
     /// A positional read through the run's handle (`read_at_most`).
     pub fn read_range(&self, p: &Vec<u32>, off: u64, len: u64) -> Result<Vec<u8>, Vec<u32>> {
         let s = fs_path(p)?;
@@ -266,7 +266,7 @@ impl RunFiles {
         read_at_most(&f, &s, off, Some(len), md.len())
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     /// The bytes to the end of the file, through the run's handle.
     pub fn read_bin_file(&self, p: &Vec<u32>) -> Result<Vec<u8>, Vec<u32>> {
         let s = fs_path(p)?;
@@ -274,7 +274,7 @@ impl RunFiles {
         read_at_most(&f, &s, 0, None, md.len())
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
     /// The size, checked against the contents, through the run's handle.
     pub fn file_size(&self, p: &Vec<u32>) -> Result<u64, Vec<u32>> {
         let s = fs_path(p)?;
@@ -317,34 +317,34 @@ pub fn resident_set() -> Vec<u32> {
     Vec::new()
 }
 
-/// con-leche: ConLeche/Frontend/CheckerIO.lean:514-529 instCheckerIOIO
+/// con-leche: ConLeche/Frontend/CheckerIO.lean:560-575 instCheckerIOIO
 /// `StdFs`'s reads; the heartbeat's two actions print.
 impl CheckerFs for NotesFs {
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn path_exists(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         StdFs.path_exists(p)
     }
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn is_dir(&self, p: &Vec<u32>) -> Result<bool, Vec<u32>> {
         StdFs.is_dir(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn real_path(&self, p: &Vec<u32>) -> Result<Vec<u32>, Vec<u32>> {
         StdFs.real_path(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn read_bin_file(&self, p: &Vec<u32>) -> Result<Vec<u8>, Vec<u32>> {
         StdFs.read_bin_file(p)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn read_range(&self, p: &Vec<u32>, off: u64, len: u64) -> Result<Vec<u8>, Vec<u32>> {
         StdFs.read_range(p, off, len)
     }
 
-    /// con-leche: ConLeche/Frontend/CheckerIO.lean:137-184 CheckerIO
+    /// con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
     fn file_size(&self, p: &Vec<u32>) -> Result<u64, Vec<u32>> {
         StdFs.file_size(p)
     }
