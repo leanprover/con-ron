@@ -569,6 +569,8 @@ stream's replaced, as `check_main::check_oleans` makes them (`MainTheorem/Oleans
 | `hroots` | `intern_names`: `monad::intern_name` on each root |
 | `hsnap`, `h3` | `check_oleans`'s `records::read_oleans` at the instance's file operations, whose answers are one snapshot's |
 | `h4` | `check_oleans`'s `prepare::prepare_d` at the `OleanRead` |
+| `hvc`, `hO` | `check_oleans`'s `records::read_other_values` from `value_cache_empty()`: the values no check reads, read once (con-leche task #651) |
+| `h5` | `check_oleans`'s `checker::intern_all_pins`, from the store the pass left |
 | `h8` | `check_phase_olean`'s worker map over `OleanJobStep`, `init` `(worker_state, value_cache_empty)` and `step` `olean_job` |
 
 `h4` starts from the state `hroots` left with the store `h3` left: the reader takes the store
@@ -1179,7 +1181,7 @@ section HeadlineCompare
 
 open ConRon.Refine2 ConRon.Refine2.Frontend
 
-/-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **AN ACCEPTED COMPARISON'S
+/-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model — **AN ACCEPTED COMPARISON'S
 CHALLENGE HAS A MODEL**: the binary's calls on `--compare -- C S` (§4b's table) accepting, the
 records the challenge's check phase checks — `C`'s prepared records, each hole the axiom of its
 statement — denote a stream whose environment has a model, in every set theory.  Nothing is
@@ -1247,7 +1249,7 @@ theorem model_exists_compare (V : Type w) [ConLeche.SetTheory V]
   exact ⟨_, ⟨sH, dsP, hrelH.of₀ hwfH, hden, rfl⟩,
     ⟨hmod⟩⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **A COMPARISON WHOSE
+/-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model — **A COMPARISON WHOSE
 CHALLENGE FILE DECLARES A THEOREM OF TYPE `False` IS REJECTED**: the binary's calls on
 `--compare -- C S` (§4b's table) cannot all succeed when `C` declares one, whatever `S` is.
 
@@ -1328,7 +1330,8 @@ by the compared run's two (`MainTheorem/CompareOleans.lean`'s `compare_oleans_ze
 | `hpins`, `h5` | the pins, as §4 |
 | `h6S`, `h7S`, `h8S` | the solution's check phase (`olean_job` at `sol = None`); `thaw_tier` hands back `ixS` and `st7` |
 | `hside`, `hsol` | `justify::side_records`, `justify::solution_of(ixS, &recsC)` |
-| `h6`, `h7`, `h8` | the challenge's check phase, `olean_job` at `Some(&sol)` |
+| `hvc`, `hO` | `records::read_other_values` of the challenge's values no check of it reads, from `value_cache_empty()` (con-leche task #651) |
+| `h6`, `h7`, `h8` | the challenge's check phase, `olean_job` at `Some(&sol)`, from the store the pass left |
 
 As in §4, `hcl`, `hv`, `hmem`, `hk`, `hty` are upstream's specification of the files, here of
 the challenge's closure read through `cr`; the conclusion is about the challenge alone.  Both
@@ -1339,7 +1342,7 @@ section HeadlineOleansCompare
 
 open ConRon.Refine2 ConRon.Refine2.Frontend ConRon.Refine2.Frontend.Olean
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **A COMPARED `--olean` RUN
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **A COMPARED `--olean` RUN
 WHOSE CHALLENGE'S CLOSURE HOLDS A THEOREM OF TYPE `False` IS REJECTED**: the binary's calls on
 `--olean --compare -- C S` (§4c's table) cannot all succeed when a module of `C`'s import
 closure, read by the specification through the challenge's lookup, holds a theorem whose type is
@@ -1428,7 +1431,7 @@ theorem no_False_oleans_compare_of (hT2 : ReadOleansRefines)
   exact ConRon.Bridge.stagesOC_no_False V hkc hind rfl rfl (pins := ConRon.Refine.absPins pins)
     hcl hv hmem hk hty hA hB hRC hRS hC hD hH hCS hDS hE hF hSd hOC hI
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **AN ACCEPTED COMPARED `--olean`
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **AN ACCEPTED COMPARED `--olean`
 RUN'S CHALLENGE HAS A MODEL**: the binary's calls on `--olean --compare -- C S` (§4c's table)
 accepting, the records the challenge's check phase checks, each theorem's reference replaced by
 a value (`RustDenotesFilled`), denote a stream whose environment has a model.  `hT2` as in
@@ -1513,7 +1516,7 @@ theorem model_exists_oleans_compare_of (hT2 : ReadOleansRefines)
   exact ⟨_, ⟨sH, dsP, val, hrelH.of₀ hwfH, hden, rfl⟩,
     ⟨hmod⟩⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — `no_False_oleans_compare_of`
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — `no_False_oleans_compare_of`
 at the reader's Theorem 2, `read_oleans_refines`. -/
 theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
     {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
@@ -1585,7 +1588,7 @@ theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLech
   no_False_oleans_compare_of read_oleans_refines V hcl hv hmem hk hty h1 h2 hwfC hwfS hnC hnS
     hsnap hrC hrS h3 hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hO h6 h7 h8
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — `model_exists_oleans_compare_of`
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — `model_exists_oleans_compare_of`
 at the reader's Theorem 2, `read_oleans_refines`. -/
 theorem model_exists_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
     {st1 st2 st4 st4h st5 st6 st7 st10 st11 : arena.monad.AState}
@@ -1706,7 +1709,8 @@ theorem emptyTier_base : ConRon.Refine2.BaseRel emptyTier.env {} ∧ ConRon.Refi
 
 /-- **A worker run at the Rust** (`worker::check_module`, one module, no import added): from the
 binary's start values, the reserved pins, the module's name interned, the pins interned, phases
-1–4 (`worker::worker_read`), the jobs' records, the index over them, the freeze, the inferred
+1–4 (`worker::worker_read`), the home's values no own job reads (`lazy::loaded_value_codes`,
+`records::read_other_values`, con-leche task #651), the jobs' records, the index over them, the freeze, the inferred
 flags on a fresh worker, and the pool over the own jobs from `start`, on a snapshot `F`, give
 upstream's accepted worker at the module.  Theorem 2 per call, then `workerStage_run`. -/
 theorem rust_worker_gen (hR : ConRon.Bridge.Modular.ReachRunHyp)
@@ -1845,14 +1849,15 @@ theorem rust_worker_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (x := alloc.vec.Vec.new _) (xC := #[]) (fun _ _ => rfl) h1 hroot hpins h5 hwork hcodes hvc hO hds h6
     h7 hws hinfer h8
 
-/-- con-leche: ConLeche/MainTheorem.lean:109 main_modular — **AN ACCEPTED MODULAR CHECK HAS A
+/-- con-leche: ConLeche/MainTheorem.lean:119 main_modular — **AN ACCEPTED MODULAR CHECK HAS A
 FAMILY OF MODELS**: on a snapshot `F` of the files (`hsnap`), where the graph check of the root
 `r` succeeds (`h1g`, `hpk`, `hroots`, `hgraph`: `graph::check_graph`) and, for every module of the
 headers' closure, the worker's calls succeed, each from the binary's start values (`hwork`:
 `worker::check_module`, one premise per call; `--olean --module` per module, or all of them in one
 process under `--olean --modular`), every module of the closure of `r`, by the specification
-(`InClosure`), has a model of its constants (`moduleConstants`), and the models agree on what the
-modules see of each other (`Sees`).  The pins are one decoded list (`hpins`).  `hR` is Theorem 1 at
+(`InClosure`), has its view (`ViewOf`), every part a module of it loads decodes (`PartOf`), every
+module of the closure has a model of its constants (`moduleConstants`), and the models agree on
+what the modules see of each other (`Sees`).  The pins are one decoded list (`hpins`).  `hR` is Theorem 1 at
 the reach.
 
 Composition: `rust_graph`, `rust_worker_of` per module, upstream's `closure_sees_isModel`. -/
@@ -2253,15 +2258,18 @@ theorem ChalWalkStages.facts {fs : ConLeche.FS} {tdirs : alloc.vec.Vec (alloc.ve
     rw [hcr]
     exact ⟨CC, good, hr _ List.mem_cons_self, fun e he i hi => (edges e he i hi).1⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:143 main_modular_compare — **AN ACCEPTED MODULAR
+/-- con-leche: ConLeche/MainTheorem.lean:163 main_modular_compare — **AN ACCEPTED MODULAR
 COMPARISON'S CHALLENGE CLOSURE HAS A FAMILY OF MODELS**: on a snapshot `F` where the compared
 graph check succeeds (`h1g` … `hgraph`: `compare_module::check_graph_cmp`, over the solution's lookup
 `spR`, `hsr`), the worker's calls succeed at every module of the headers' closure of the challenge
 `C` and the solution `S` but `C` (`hwork`), and the compare worker's at `C` (`hcmp`: `import all`
 of `S` added to its header), each from the binary's start values, then on every snapshot that
 agrees with `F` under the challenge's directories, every module of the closure of `C` through
-them has a model of its constants, and the models agree on what the modules see of each other.
-`hR` is Theorem 1 at the reach.
+them has its view, every part a module of it loads decodes, every module of it has a model of its
+constants, and the models agree on what the modules see of each other.  The challenge's walk
+through the trusted path alone (`hwalk`: `compare_module::chal_walk`, answered none) is what
+upstream's theorem reads to find the closure's files through the trusted path.  `hR` is Theorem 1
+at the reach.
 
 Composition: `rust_graph_cmp`, `acc_compare`, upstream's `compare_sees_isModel`. -/
 theorem model_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
@@ -2379,7 +2387,7 @@ theorem model_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (fun _ hm _ _ hf => chalWalk_files_of
       (hwalk.facts (ConRon.Refine.absName sName) (absSearchPath ddirs)) hm hf)
 
-/-- con-leche: ConLeche/MainTheorem.lean:183 main_modular_compare_no_False — **NO ACCEPTED MODULAR
+/-- con-leche: ConLeche/MainTheorem.lean:209 main_modular_compare_no_False — **NO ACCEPTED MODULAR
 COMPARISON'S CHALLENGE MODULE HOLDS A CONSTANT OF TYPE `False`**: under the premises of
 `model_modular_compare_of`, a module of the challenge's closure through its own directories holds
 no constant of type `False` in its private part (what it sees through its solution included).
@@ -2475,7 +2483,7 @@ theorem no_False_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
   rw [hsr] at good hhdr acc
   exact ConLeche.Driver.Compose.compare_no_False V Cg rk good hC edges inj hhdr acc hcl hci hty
 
-/-- con-leche: ConLeche/MainTheorem.lean:109 main_modular — `model_modular_of` at Theorem 1 of the
+/-- con-leche: ConLeche/MainTheorem.lean:119 main_modular — `model_modular_of` at Theorem 1 of the
 reach (`reachRunHyp_holds`): **an accepted modular check has a family of models**, its premises
 the calls of the graph check and of every module's worker alone. -/
 theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
@@ -2534,7 +2542,7 @@ theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : f
         ConLeche.Frontend.Olean.Sees (absSearchPath dirs) F m n m' → model m n = model m' n) :=
   model_modular_of ConRon.Bridge.Modular.reachRunHyp_holds V hsnap h1g hpk hroots hgraph hpins hwork
 
-/-- con-leche: ConLeche/MainTheorem.lean:143 main_modular_compare — `model_modular_compare_of`
+/-- con-leche: ConLeche/MainTheorem.lean:163 main_modular_compare — `model_modular_compare_of`
 at Theorem 1 of the reach: **an accepted modular comparison's challenge closure has a family of
 models**. -/
 theorem model_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
@@ -2646,7 +2654,7 @@ theorem model_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {f
   model_modular_compare_of ConRon.Bridge.Modular.reachRunHyp_holds V hsnap hCs hsr hgr h1g hpk hroots hgraph
     hpins hwork hcmp hwalk
 
-/-- con-leche: ConLeche/MainTheorem.lean:183 main_modular_compare_no_False —
+/-- con-leche: ConLeche/MainTheorem.lean:209 main_modular_compare_no_False —
 `no_False_modular_compare_of` at Theorem 1 of the reach: **no accepted modular comparison's
 challenge module holds a constant of type `False`**. -/
 theorem no_False_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}

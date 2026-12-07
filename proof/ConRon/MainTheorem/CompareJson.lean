@@ -11,7 +11,6 @@ file's bytes (`CompareJsonStages`).
 
 | lemma | function |
 |---|---|
-| `fileChunks_file` | `export_c::parse_source` over `checker_io::FileChunks`: the file exists |
 | `read_export_ok` | `compare_json::read_export` |
 | `help_wanted_compare`, `parse_args_compare` | `cli::help_wanted`, `cli::parse_args` |
 | `compare_verdict_zero`, `solution_failed_ne` | `compare_json::compare_verdict`, `solution_failed` |
@@ -33,34 +32,6 @@ set_option autoImplicit false
 section Reads
 
 variable {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
-
-/-- **A parse over the file's reads, to an `Ok` with no read failure, read the file**: its
-first read answered, so the snapshot has the file. -/
-theorem fileChunks_file (hfs : AnswersAs io fs) {s : S} {file : alloc.vec.Vec Std.U32}
-    {q : System.FilePath} (hq : PathRel file q)
-    {pers : arena.store.PersTier} {ar ar' : arena.monad.AState} {r}
-    {src' : frontend.checker_io.FileChunks S}
-    (h : frontend.export_c.parse_source (fileSrc io) pers ar
-      { fs := s, path := file, off := 0#u64, reads := 0#usize, err := none } = ok (.Ok r, ar', src'))
-    (herr : src'.err = none) :
-    ∃ b, fs.file q = some b := by
-  rw [frontend.export_c.parse_source] at h
-  obtain ⟨⟨r0, e0⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  cases r0 with
-  | Err e1 =>
-    have := Result.ok_injective h
-    simp at this
-  | Ok v =>
-    obtain ⟨buf, src1, hn, hcase⟩ := parse_source_loop_inv h
-    obtain ⟨len, -, r, hr, hread⟩ := next_chunk_inv rfl hn
-    rcases hread with ⟨e, rfl, hnil, he⟩ | ⟨rfl, -⟩
-    · exfalso
-      rcases hcase with ⟨-, ho⟩ | ⟨hne, -⟩
-      · have ho' : src' = src1 := ho
-        rw [ho', he] at herr; exact absurd herr (by simp)
-      · exact hne hnil
-    · obtain ⟨whole, hw, -⟩ := (hfs s).read_range hq _ len buf hr
-      exact ⟨whole, hw⟩
 
 /-- **A lean4export file read and parsed** (`compare_json::read_export`, `Ok`): the file is in
 the snapshot, the reads are its chunks, each nonempty, then an empty one, they concatenate to

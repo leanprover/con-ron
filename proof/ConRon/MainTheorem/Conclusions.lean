@@ -94,7 +94,7 @@ theorem json_model_of_stages (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨r, hr, hm⟩ := ConRon.Bridge.stages_isModel V hk hind hA hB hC hD hE hF
   exact ⟨r, ConLeche.Frontend.parseChunks_single_of_concat hb hr, hm⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:55 main_no_False — **no accepted file declares a
+/-- con-leche: ConLeche/MainTheorem.lean:56 main_no_False — **no accepted file declares a
 theorem of type `False`**: the binary's calls on `-- <file>` cannot all succeed on chunks that
 put together are a `jsonWithTheoremFalse` file `b`.
 
@@ -136,7 +136,7 @@ theorem json_no_False_of_stages (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
   exact no_False_declaration V hfalse h1 h2 hreads h3 h4 hdec h5 h6 h7 h8
 
-/-- con-leche: ConLeche/MainTheorem.lean:63 main_compare_json_model — **an accepted comparison's
+/-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model — **an accepted comparison's
 challenge file has a model**, con-leche's conclusion at the binary's calls on `--compare -- C S`
 (`model_exists_compare`'s premises, the pins the embedded ones): the challenge's chunks put
 together are its bytes `bC` (`hbC`), and `bC` parses to records that have a model in every set
@@ -201,11 +201,12 @@ theorem compare_json_model_of_stages (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨r, hr, hm⟩ := ConRon.Bridge.stagesC_isModel V hk hind hA hB hC hCS hD hE hF hG hH hI
   exact ⟨r, ConLeche.Frontend.parseChunks_single_of_concat hbC hr, hm⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:77 main_oleans — **an accepted module's closure has a
-model**, con-leche's conclusion at the binary's calls on `--olean` (`model_exists_oleans`'s
-premises, the pins the embedded ones): every constant of the private views of the closure of the
-roots, read by the specification through the search path `dirs` (`closureConstants`), is in a
-model, in every set theory.  (con-leche's `searchPathOf dirs` and `parseModName root` are the
+/-- con-leche: ConLeche/MainTheorem.lean:79 main_oleans — **an accepted module's closure has its
+views and a model**, con-leche's conclusion at the binary's calls on `--olean`
+(`model_exists_oleans`'s premises, the pins the embedded ones, and the pass over the values no
+check reads): every module of the closure of the roots, read by the specification through the
+search path `dirs`, has its private view (`ViewOf`), and every constant of those views
+(`closureConstants`) is in a model, in every set theory.  (con-leche's `searchPathOf dirs` and `parseModName root` are the
 driver's argument strings, lane D's: here the search path and the roots are the Rust's own.)
 
 `rust_stages_oleans` (Theorem 2), `stagesO_isModel` (Theorem 1 + `oleans_isModel`'s proof at the
@@ -226,11 +227,15 @@ theorem oleans_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLeche
     {prepared : frontend.prepare.Prepared}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
       = ok (.Ok prepared, st4))
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hO : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
     {maxNatSize : ron.nat.Nat}
-    (h5 : arena.checker.intern_all_pins emptyTier st4 pins maxNatSize = ok (.Ok ipins, st5))
+    (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins maxNatSize = ok (.Ok ipins, st5))
     {ix : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
@@ -239,24 +244,27 @@ theorem oleans_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLeche
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+    (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F
+        (names.map ConRon.Refine.absName).toArray m →
+      ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
     ∃ model, IsModel V model
       (closureConstants (absSearchPath dirs) F (names.map ConRon.Refine.absName).toArray) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB', sC, sD, sE, sF, rd', I, hA, hB, hR, hC, hD, hE, hF, -⟩ :=
-    rust_stages_oleans read_oleans_refines hdec rfl hest hst0 h1 h2 hroots hsnap h3 h4 h5
+  obtain ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, -⟩ :=
+    rust_stages_oleans read_oleans_refines hdec rfl hest hst0 h1 h2 hroots hsnap h3 h4 hvc hO h5
       (oleanPoolAccepts_intro h6 h7 h8)
   exact ConRon.Bridge.stagesO_isModel V hk hind (pins := ConRon.Refine.absPins pins)
-    hA hB hR hC hD hE hF
+    hA hB hR hC hD hO' hE hF
 
-/-- con-leche: ConLeche/MainTheorem.lean:88 main_compare_model — **an accepted comparison's
-challenge closure has a model**, con-leche's conclusion at the binary's calls on `--olean
+/-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **an accepted comparison's
+challenge closure has its views and a model**, con-leche's conclusion at the binary's calls on `--olean
 --compare -- C S` (`model_exists_oleans_compare`'s premises, the pins the embedded ones, and the
 challenge's lookup the search path `dirs` with no fallback, as the driver's `chalRoots` builds
-it): on every snapshot `fs'` that agrees with the run's under `dirs`, the constants of the
-closure of `C` read through `dirs` have a model.  (con-leche's `trustedOr (searchPathOf T)
+it): on every snapshot `fs'` that agrees with the run's under `dirs`, every module of the closure
+of `C` read through `dirs` has its view, and the constants of the closure have a model.  (con-leche's `trustedOr (searchPathOf T)
 (searchPathOf D)` is the driver's, lane D's.)
 
 `rust_stages_oleans_compare` (Theorem 2), `stagesOC_isModel` (Theorem 1 + `compare_isModel`'s
@@ -309,28 +317,34 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
       ok (.Ok recsC, st10))
     {sol : arena.justify.Solution}
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hO : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store
+      ⟨dirs, alloc.vec.Vec.new _⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st10 e recsC 0#usize) = ok (.Ok ixC, st11))
+        arena.stream_index.build_index emptyTier { st10 with store := storeO } e recsC 0#usize) = ok (.Ok ixC, st11))
     {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
       (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values ⟨dirs, alloc.vec.Vec.new _⟩
         (some sol))) :
     ∀ fs', FS.AgreeUnder (absSearchPath dirs) F fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs' #[ConRon.Refine.absName c] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) fs' m d) ∧
       ∃ model, IsModel V model
         (closureConstants (absSearchPath dirs) fs' #[ConRon.Refine.absName c]) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sI, rdC', rdS', IS, IC, hA, hB,
-      hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hI, -⟩ :=
+  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA,
+      hB, hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, -⟩ :=
     rust_stages_oleans_compare read_oleans_refines hdec rfl hest hst0 h1 h2 hwfC hwfS hnC hnS
-      hsnap hrC hrS h3 hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol
+      hsnap hrC hrS h3 hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hO
       (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_isModel V hk hind (crp := absSearchPath dirs) rfl
-    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hI
+    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hOC hI
 
 end ConRon.MainTheorem

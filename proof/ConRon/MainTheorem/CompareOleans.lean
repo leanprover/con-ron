@@ -89,9 +89,13 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
       ok (.Ok recsC, st10))
     {sol : arena.justify.Solution}
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
-    (h6 : OleanPoolAcceptsSol finst'' fsv'' pers st10 .Verified ipins recsC rdC.pins rdC.values cr
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hO : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins pers st10.store cr rdC.values vc
+      recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+    (h6 : OleanPoolAcceptsSol finst'' fsv'' pers { st10 with store := storeO } .Verified ipins recsC rdC.pins rdC.values cr
       (some sol) ixC st11) :
-    ∃ (sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sI : ConRon.Arena.AState)
+    ∃ (sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sH' sI : ConRon.Arena.AState)
       (rdC' rdS' : ConRon.Arena.Frontend.Olean.OleanRead) (IS IC : ConRon.Arena.IStreamIndex),
       ConRon.Arena.internReservedPins
           (ConRon.Arena.AState.init ConRon.Arena.EStore.empty) = .ok ((), sA) ∧
@@ -115,10 +119,13 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
           (absRoots sr) rdS'.values .verified (absINatOpPinSetL ipins)
           (absPrepared prepS).decls sE IS sF ∧
       ConRon.Arena.sideRecordsGo [] (absIDeclL holed) sF = .ok (absIDeclL recsC, sH) ∧
+      ConRon.Arena.Frontend.Olean.readOtherValues (ConRon.Bridge.Frontend.Olean.modelFs F)
+          rdC'.pins (absRoots cr) rdC'.values {} (absIDeclL recsC).toArray rdC'.valueCodes sH
+          = .ok (.ok (), sH') ∧
       ConRon.Arena.PooledOleanAcceptsJ (ConRon.Bridge.Frontend.Olean.modelFs F) rdC'.pins
           (absRoots cr) rdC'.values .verified (absINatOpPinSetL ipins)
           (some (ConRon.Arena.solutionOf IS (absIDeclL recsC))) (absIDeclL recsC).toArray
-          sH IC sI ∧
+          sH' IC sI ∧
       AStateRel₀ pers st10 sH := by
   obtain ⟨hrel0, hinv0, -⟩ := init_rel (pers := pers) hfz hest hst0
   obtain ⟨sA, hA, hrelA, hinvA⟩ :=
@@ -164,12 +171,16 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
   subst hrecs'
   have hJ : OptSolRel (some sol) (some (ConRon.Arena.solutionOf IS (absIDeclL recsC))) :=
     solution_of_rel hIS hsol
+  obtain ⟨sH', hOC, hrelO, hinvO⟩ :=
+    read_other_values_refines (fsRel_of_snapshot hsnap'') hrdC.values (value_cache_empty_rel hvc)
+      (checked' := (absIDeclL recsC).toArray) (by simp [absIDeclL]) hrdC.valueCodes hrelH hinvH hO
+  rw [hrdC.pins] at hOC
   obtain ⟨IC, sI, hI, -, -, -⟩ :=
     olean_pool_accepts_sol_refines (values' := rdC'.values) hJ (fsRel_of_snapshot hsnap'')
-      hrdC.values hrelH hinvH hfz h6
+      hrdC.values hrelO hinvO hfz h6
   rw [hrdC.pins] at hI
-  exact ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sI, rdC', rdS', IS, IC, hA, hB,
-    hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hI, hrelH⟩
+  exact ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA, hB,
+    hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, hrelH⟩
 
 /-- `compare_model_of_stages` (lane C) at the driver's calls (`rust_stages_oleans_compare_dec`):
 the reads' records moved out before their preparations, the reads and the two pools each at a
@@ -227,29 +238,36 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
       ok (.Ok recsC, st10))
     {sol : arena.justify.Solution}
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
+    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+    {storeO : arena.store.EStore}
+    (hO : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins emptyTier st10.store
+      ⟨dirs, alloc.vec.Vec.new _⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st10 e recsC 0#usize) = ok (.Ok ixC, st11))
+        arena.stream_index.build_index emptyTier { st10 with store := storeO } e recsC 0#usize) = ok (.Ok ixC, st11))
     {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
       (oleanJobStepSol finst'' fsv'' tierC .Verified ipins recsC rdC.pins rdC.values ⟨dirs, alloc.vec.Vec.new _⟩
         (some sol))) :
     ∀ fs', FS.AgreeUnder (absSearchPath dirs) F fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs' #[ConRon.Refine.absName c] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) fs' m d) ∧
       ∃ model, IsModel V model
         (closureConstants (absSearchPath dirs) fs' #[ConRon.Refine.absName c]) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sI, rdC', rdS', IS, IC, hA, hB,
-      hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hI, -⟩ :=
+  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA,
+      hB, hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, -⟩ :=
     rust_stages_oleans_compare_dec read_oleans_refines hdec rfl hest hst0 h1 h2 hwfC hwfS hnC hnS
       hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 hhole h3S h4S h5
-      (oleanPoolAccepts_intro h6S h7S h8S) hside hsol (oleanPoolAcceptsSol_intro h6 h7 h8)
+      (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hO
+      (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_isModel V hk hind (crp := absSearchPath dirs) rfl
-    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hI
+    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hOC hI
 
 /-! ## The walk of `compare::compare_oleans` -/
 
@@ -303,28 +321,36 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
       (hside : arena.justify.side_records emptyTier st7 holed 0#usize (alloc.vec.Vec.new _) =
         ok (.Ok recsC, st10))
       (hsol : arena.justify.solution_of ixS recsC = ok sol)
+      {vc vc' : frontend.olean.records.ValueCache} {storeO : arena.store.EStore}
+      (hvc : frontend.olean.records.value_cache_empty = ok vc)
+      (hO : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins emptyTier st10.store
+        ⟨dirs, alloc.vec.Vec.new _⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
       (h6 : (do
           let e ← arena.stream_index.stream_index_empty
-          arena.stream_index.build_index emptyTier st10 e recsC 0#usize) = ok (.Ok ixC, st11))
+          arena.stream_index.build_index emptyTier { st10 with store := storeO } e recsC 0#usize)
+          = ok (.Ok ixC, st11))
       (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
       (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
         (oleanJobStepSol finst'' fsv'' tierC .Verified ipins recsC rdC.pins rdC.values
           ⟨dirs, alloc.vec.Vec.new _⟩ (some sol))) :
       CmpOleanStages fs cName sName dirs
 
-/-- A compared run's stages have the challenge's model (`compare_model_of_stages_dec`). -/
+/-- A compared run's stages have the challenge's views and model (`compare_model_of_stages_dec`). -/
 theorem CmpOleanStages.model (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
     {cName sName : kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     (h : CmpOleanStages fs cName sName dirs)
     (hcs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true) :
     ∀ fs', FS.AgreeUnder (absSearchPath dirs) fs fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs'
+          #[ConRon.Refine.absName cName] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) fs' m d) ∧
       ∃ model, IsModel V model
         (closureConstants (absSearchPath dirs) fs' #[ConRon.Refine.absName cName]) := by
   cases h with
   | intro h1 h2 hwfC hwfS hnC hnS hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 hhole h3S h4S hpins h5
-      h6S h7S h8S hside hsol h6 h7 h8 =>
+      h6S h7S h8S hside hsol hvc hO h6 h7 h8 =>
     exact compare_model_of_stages_dec V h1 h2 hwfC hwfS hcs hnC hnS hsnap hsnap' hsnap'' hrC hrS h3
-      hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol h6 h7 h8
+      hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hO h6 h7 h8
 
 section Walk
 
@@ -546,12 +572,20 @@ theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s'
   | Err e => exact (step_failed_ne h hc).elim
   | Ok recsC =>
   obtain ⟨sol, hsol, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨vc, hvc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨rO, storeO, vc'⟩, hO, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rO with
+  | Err e =>
+    obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    exact (code_ne h (exit_code_ne hc0) hc).elim
+  | Ok u =>
   obtain ⟨⟨verdict, io4, st14⟩, hph2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ixC, rfl⟩ := compare_verdict_zero h hc
   obtain ⟨st11', tierC, frozenC, h6, h7, h8, -⟩ := check_phase_olean_ok hpool hph2
   exact ⟨dirs, hdirs, CmpOleanStages.intro h1 h2 hwfC hwfS hnC hnS (hfs s) (hfs io2) (hfs io3)
     (one_root_val hrC) (one_root_val hrS) h3 hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol
-    h6 h7 h8⟩
+    hvc hO h6 h7 h8⟩
 
 /-- Two roots of a parse. -/
 theorem two_roots {a : driver.cli.Args} {f0 f1 : alloc.vec.Vec Std.U32}
@@ -675,6 +709,10 @@ theorem compare_of_canGive (V : Type w) [ConLeche.SetTheory V] {T D c s : String
       "--", c, s] fs 0) :
     ∀ fs', FS.AgreeUnder (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
         (ConLeche.Driver.searchPathOf D)) fs fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr
+          (ConLeche.Driver.searchPathOf T) (ConLeche.Driver.searchPathOf D)) fs' #[C] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.trustedOr
+          (ConLeche.Driver.searchPathOf T) (ConLeche.Driver.searchPathOf D)) fs' m d) ∧
       ∃ model, IsModel V model (closureConstants
         (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
           (ConLeche.Driver.searchPathOf D)) fs' #[C]) := by

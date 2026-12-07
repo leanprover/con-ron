@@ -21,6 +21,7 @@ as `Stages.lean`'s are:
 | lemma | function |
 |---|---|
 | `fileChunks_loop` | `export_c::parse_source`'s loop over `checker_io::FileChunks` |
+| `fileChunks_file` | `export_c::parse_source` over `checker_io::FileChunks`: the file exists |
 | `help_wanted_end`, `parse_args_end` | `cli::help_wanted`, `cli::parse_args` at `["--", f]` |
 | `check_phase_ok` | `check_main::check_phase` |
 | `verdict_of_zero` | `check_main::verdict_of` |
@@ -338,6 +339,34 @@ theorem fileChunks_parse (hfs : AnswersAs io fs) {s : S} {file : alloc.vec.Vec S
     rw [hcat]
     simp
 
+/-- **A parse over the file's reads, to an `Ok` with no read failure, read the file**: its
+first read answered, so the snapshot has the file. -/
+theorem fileChunks_file (hfs : AnswersAs io fs) {s : S} {file : alloc.vec.Vec Std.U32}
+    {q : System.FilePath} (hq : PathRel file q)
+    {pers : arena.store.PersTier} {ar ar' : arena.monad.AState} {r}
+    {src' : frontend.checker_io.FileChunks S}
+    (h : frontend.export_c.parse_source (fileSrc io) pers ar
+      { fs := s, path := file, off := 0#u64, reads := 0#usize, err := none } = ok (.Ok r, ar', src'))
+    (herr : src'.err = none) :
+    ∃ b, fs.file q = some b := by
+  rw [frontend.export_c.parse_source] at h
+  obtain ⟨⟨r0, e0⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases r0 with
+  | Err e1 =>
+    have := Result.ok_injective h
+    simp at this
+  | Ok v =>
+    obtain ⟨buf, src1, hn, hcase⟩ := parse_source_loop_inv h
+    obtain ⟨len, -, r, hr, hread⟩ := next_chunk_inv rfl hn
+    rcases hread with ⟨e, rfl, hnil, he⟩ | ⟨rfl, -⟩
+    · exfalso
+      rcases hcase with ⟨-, ho⟩ | ⟨hne, -⟩
+      · have ho' : src' = src1 := ho
+        rw [ho', he] at herr; exact absurd herr (by simp)
+      · exact hne hnil
+    · obtain ⟨whole, hw, -⟩ := (hfs s).read_range hq _ len buf hr
+      exact ⟨whole, hw⟩
+
 end Reads
 
 /-! ## The argument list `["--", file]` -/
@@ -640,13 +669,14 @@ theorem hoisted_bind {α β : Type} {c : Prop} [Decidable c] {m : Result Unit} {
     exact h
 
 /-- **The check of a lean4export file, 0** (`check_main::check_main` at `--verified`, the
-embedded pins): its calls are the staged lemmas' step premises (`JsonStages`). -/
+embedded pins): the file exists (`fileChunks_file`), and its calls are the staged lemmas' step
+premises (`JsonStages`) on its bytes. -/
 theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
     {a : driver.cli.Args} (hver : a.verified = true)
     {file : alloc.vec.Vec Std.U32} {q : System.FilePath}
-    (hq : PathRel file q) {b : ByteArray} (hb : fs.file q = some b) {c : Std.U8}
+    (hq : PathRel file q) {c : Std.U8}
     (h : driver.check_main.check_main io s a file = ok (c, s')) (hc : c.val = 0) :
-    JsonStages b := by
+    ∃ b, fs.file q = some b ∧ JsonStages b := by
   rw [driver.check_main.check_main] at h
   simp only [hver, ite_true, bind_ok] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
@@ -704,21 +734,22 @@ theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S
   obtain ⟨⟨verdict, io3, st7⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
   obtain ⟨st8, tier, frozen, h6, h7, h8, -⟩ := check_phase_ok hpool hph
+  obtain ⟨b, hb⟩ := fileChunks_file hfs hq h3 rfl
   obtain ⟨chunks, hreads, hcat⟩ := fileChunks_parse hfs hq hb h3 rfl
-  exact JsonStages.intro h1 h2 hreads h3 h4 hpins h5 h6 h7 h8 hcat
+  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 h6 h7 h8 hcat⟩
 
 end CheckMain
 
 /-! ## The run of `["--", file]` -/
 
 /-- **An exit 0 of `["--", file]`** (`cli::run_args`): the verified driver checked the file, at
-`--verified` and the embedded pins, and its calls are the staged lemmas' step premises with the
-chunks read concatenating to the file's bytes. -/
+`--verified` and the embedded pins: the file exists, and the run's calls are the staged lemmas'
+step premises with the chunks read concatenating to its bytes. -/
 theorem run_args_json {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
     (hfs : AnswersAs io fs) (hpool : PoolSound io) {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     {file : String} (hargv : ArgvOf argv ["--", file]) {s s' : S} {c : Std.U8}
-    (h : driver.cli.run_args io s argv = ok (c, s')) (hc : c.val = 0) {b : ByteArray}
-    (hb : fs.file file = some b) : JsonStages b := by
+    (h : driver.cli.run_args io s argv = ok (c, s')) (hc : c.val = 0) :
+    ∃ b, fs.file file = some b ∧ JsonStages b := by
   obtain ⟨d, f, hv, hd, hf⟩ := argv_end hargv
   rw [driver.cli.run_args] at h
   obtain ⟨hw, hhw, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -747,13 +778,13 @@ theorem run_args_json {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : Co
     rw [show f.val.map (fun c => Char.ofNat c.val) = (f.val.map UScalar.val).map Char.ofNat by
       simp, hf, List.map_map]
     simp [Function.comp_def, Char.ofNat_toNat]
-  exact check_main_zero hfs hpool hver hq hb h hc
+  exact check_main_zero hfs hpool hver hq h hc
 
-/-- **The run premise, unpacked**: every exit 0 of con-ron at `["--", file]` is one of
-`JsonStages`'s, on the file's bytes. -/
-theorem json_stages_of_canGive {file : String} {fs : ConLeche.FS} {b : ByteArray}
-    (h : CanGiveConforming ["--", file] fs 0) (hb : fs.file file = some b) : JsonStages b := by
+/-- **The run premise, unpacked**: every exit 0 of con-ron at `["--", file]` read an existing
+file, and is one of `JsonStages`'s, on the file's bytes. -/
+theorem json_stages_of_canGive {file : String} {fs : ConLeche.FS}
+    (h : CanGiveConforming ["--", file] fs 0) : ∃ b, fs.file file = some b ∧ JsonStages b := by
   obtain ⟨S, io, s, s', argv, c, hfs, hpool, -, hargv, hrun, hc⟩ := h
-  exact run_args_json hfs hpool hargv hrun (by simpa using hc) hb
+  exact run_args_json hfs hpool hargv hrun (by simpa using hc)
 
 end ConRon

@@ -106,32 +106,36 @@ namespace ConRon.MainTheorem
 
 universe w
 
-/-- con-leche: ConLeche/MainTheorem.lean:45-49 main_json_model —
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/MainTheorem.lean:47-51 main_json_model —
 **An accepted file's records have a model**: an exit 0 of `-- <file>` read the file as
 records that have a model in every set theory. -/
-theorem main_json_model (V : Type w) [ConLeche.SetTheory V] {file : String} {fs : FS}
-    {b : ByteArray}
-    (h : ConRon.CanGive ["--", file] fs 0) (hb : fs.file file = some b) :
-    ∃ r, parseChunks [b] = .ok r ∧ ∃ model, IsModel V model (· ∈ constantsOf r.decls.toList) :=
-  have ⟨h1, h2, hreads, h3, h4, hpins, h5, h6, h7, h8, hcat⟩ :=
-    ConRon.json_stages_of_canGive h.conforming hb
-  json_model_of_stages V h1 h2 hreads hcat h3 h4 hpins h5 h6 h7 h8
+theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}
+    (h : ConRon.CanGive ["--", file] fs 0) :
+    ∃ b r, fs.file file = some b ∧ parseChunks [b] = .ok r ∧
+      ∃ model, IsModel V model (· ∈ constantsOf r.decls.toList) :=
+  have ⟨b, hb, ⟨h1, h2, hreads, h3, h4, hpins, h5, h6, h7, h8, hcat⟩⟩ :=
+    ConRon.json_stages_of_canGive h.conforming
+  have ⟨r, hp, hm⟩ := json_model_of_stages V h1 h2 hreads hcat h3 h4 hpins h5 h6 h7 h8
+  ⟨b, r, hb, hp, hm⟩
 
-/-- con-leche: ConLeche/MainTheorem.lean:51-57 main_no_False —
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/MainTheorem.lean:56-59 main_no_False —
 **No accepted file declares a theorem of type `False`**: no exit 0 of `-- <file>` reads a
 `jsonWithTheoremFalse` file. -/
-theorem main_no_False (V : Type w) [ConLeche.SetTheory V] {file : String} {fs : FS}
-    {b : ByteArray}
+theorem main_no_False (V : Type w) [SetTheory V] {file : String} {fs : FS} {b : ByteArray}
     (h : ConRon.CanGive ["--", file] fs 0) (hb : fs.file file = some b)
     (hF : jsonWithTheoremFalse [b]) : False :=
-  have ⟨h1, h2, hreads, h3, h4, hpins, h5, h6, h7, h8, hcat⟩ :=
-    ConRon.json_stages_of_canGive h.conforming hb
-  json_no_False_of_stages V hcat hF h1 h2 hreads h3 h4 hpins h5 h6 h7 h8
+  have ⟨b', hb', ⟨h1, h2, hreads, h3, h4, hpins, h5, h6, h7, h8, hcat⟩⟩ :=
+    ConRon.json_stages_of_canGive h.conforming
+  have hbb : b' = b := Option.some.inj (hb'.symm.trans hb)
+  json_no_False_of_stages V (hbb ▸ hcat) hF h1 h2 hreads h3 h4 hpins h5 h6 h7 h8
 
-/-- con-leche: ConLeche/MainTheorem.lean:60-67 main_compare_json_model —
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/MainTheorem.lean:64-68 main_compare_json_model —
 **An accepted comparison's challenge file has a model**: an exit 0 of `--compare -- <c> <s>`
 read the file `c` as records that have a model in every set theory. -/
-theorem main_compare_json_model (V : Type w) [ConLeche.SetTheory V] {c s : String} {fs : FS}
+theorem main_compare_json_model (V : Type w) [SetTheory V] {c s : String} {fs : FS}
     (h : ConRon.CanGive ["--compare", "--", c, s] fs 0) :
     ∃ bC rC, fs.file c = some bC ∧ parseChunks [bC] = .ok rC ∧
       ∃ model, IsModel V model (· ∈ constantsOf rC.decls.toList) :=
@@ -142,42 +146,55 @@ theorem main_compare_json_model (V : Type w) [ConLeche.SetTheory V] {c s : Strin
   ⟨bC, rC, hbC, hp, hm⟩
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:77-81 main_oleans —
+/-- con-leche: ConLeche/MainTheorem.lean:79-85 main_oleans —
 **An accepted module's closure has a model**: every exit 0 of `--olean --search-path=<dirs>
--- <root>` has a model of the constants of the modules `root` imports, itself included. -/
+-- <root>` read every module `root` imports, itself included, as the specification reads it (its
+view), and has a model of the constants of those modules. -/
 theorem main_oleans (V : Type w) [SetTheory V] {dirs root : String} {r : Name} {fs : FS}
     (hr : Olean.parseModName root = some r)
     (h : ConRon.CanGive ["--olean", "--search-path=" ++ dirs, "--", root] fs 0) :
+    (∀ m, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, Olean.ViewOf (Driver.searchPathOf dirs) fs m d) ∧
     ∃ model, IsModel V model (Olean.closureConstants (Driver.searchPathOf dirs) fs #[r]) :=
   oleans_of_canGive V hr h.conforming
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:88-95 main_compare_model —
+/-- con-leche: ConLeche/MainTheorem.lean:93-103 main_compare_model —
 **An accepted comparison's challenge closure has a model**: every exit 0 of `--olean
---compare --trusted-search-path=<T> --search-path=<D> -- <c> <s>` has a model of the constants
-of the challenge's closure, read through the challenge's directories, on every snapshot that
-agrees with the run's there. -/
+--compare --trusted-search-path=<T> --search-path=<D> -- <c> <s>` has every module of the
+challenge's closure with its view and a model of the constants of those modules, read through the
+challenge's directories, on every snapshot that agrees with the run's below them: the closure's
+files are below the challenge's directories. -/
 theorem main_compare_model (V : Type w) [SetTheory V] {T D c s : String} {C S : Name} {fs : FS}
     (hc : Olean.parseModName c = some C) (hs : Olean.parseModName s = some S)
     (h : ConRon.CanGive ["--olean", "--compare", "--trusted-search-path=" ++ T,
       "--search-path=" ++ D, "--", c, s] fs 0) :
     ∀ fs', FS.AgreeUnder (Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D)) fs fs' →
+      (∀ m, Olean.InClosure (Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D)) fs'
+        #[C] m → ∃ d, Olean.ViewOf
+          (Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D)) fs' m d) ∧
       ∃ model, IsModel V model (Olean.closureConstants
         (Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D)) fs' #[C]) :=
   compare_of_canGive V hc hs h.conforming
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:109-122 main_modular —
+/-- con-leche: ConLeche/MainTheorem.lean:119-136 main_modular —
 **An accepted modular check has a family of models**: on a snapshot where `--check-graph
 --search-path=<dirs> -- <root>` exits 0 and every module of the headers' closure of `root` has
-an exit 0 of `--olean --module`, every module of the closure has a model of its constants, and
-the models agree on what the modules see of each other. -/
+an exit 0 of `--olean --module`, every module of the closure has its view, every part a module of
+it loads decodes, every module of the closure has a model of its constants, and the models agree
+on what the modules see of each other. -/
 theorem main_modular (V : Type w) [SetTheory V] {dirs root : String} {r : Name} {fs : FS}
     (hr : Olean.parseModName root = some r)
     (h : ConRon.CanGive ["--check-graph", "--search-path=" ++ dirs, "--", root] fs 0)
     (hwork : ∀ m', Olean.HdrClosure (Driver.searchPathOf dirs) fs [r] m' → ∃ root',
       Olean.parseModName root' = some m' ∧
         ConRon.CanGive ["--olean", "--module", "--search-path=" ++ dirs, "--", root'] fs 0) :
+    (∀ m, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, Olean.ViewOf (Driver.searchPathOf dirs) fs m d) ∧
+    (∀ m m' p, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
+      Olean.Loads (Driver.searchPathOf dirs) fs m m' p →
+      ∃ d, Olean.PartOf (Driver.searchPathOf dirs) fs m' p d) ∧
     ∃ model : Name → (Name → List Nat → V),
       (∀ m, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
         IsModel V (model m) (Olean.moduleConstants (Driver.searchPathOf dirs) fs m)) ∧
@@ -187,12 +204,17 @@ theorem main_modular (V : Type w) [SetTheory V] {dirs root : String} {r : Name} 
     fun m hm => (hwork m hm).imp fun _ h => ⟨h.1, h.2.conforming⟩
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:126-135 main_modular_one —
+/-- con-leche: ConLeche/MainTheorem.lean:141-155 main_modular_one —
 **The same, in one process**: every exit 0 of `--olean --modular --search-path=<dirs>
 -- <root>` has the family of models of `main_modular`. -/
 theorem main_modular_one (V : Type w) [SetTheory V] {dirs root : String} {r : Name} {fs : FS}
     (hr : Olean.parseModName root = some r)
     (h : ConRon.CanGive ["--olean", "--modular", "--search-path=" ++ dirs, "--", root] fs 0) :
+    (∀ m, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, Olean.ViewOf (Driver.searchPathOf dirs) fs m d) ∧
+    (∀ m m' p, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
+      Olean.Loads (Driver.searchPathOf dirs) fs m m' p →
+      ∃ d, Olean.PartOf (Driver.searchPathOf dirs) fs m' p d) ∧
     ∃ model : Name → (Name → List Nat → V),
       (∀ m, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
         IsModel V (model m) (Olean.moduleConstants (Driver.searchPathOf dirs) fs m)) ∧
@@ -201,11 +223,11 @@ theorem main_modular_one (V : Type w) [SetTheory V] {dirs root : String} {r : Na
   modular_one_of_canGive V hr h.conforming
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:143-161 main_modular_compare —
+/-- con-leche: ConLeche/MainTheorem.lean:163-184 main_modular_compare —
 **An accepted modular comparison's challenge closure has a family of models**: on a
 snapshot where every command `--schedule-commands --compare` prints for the challenge `C` and
 its solution `S` exits 0 (the graph check, a worker at every module of the headers' closure of
-`C` and `S` but `C`, the compare worker at `C`), on every snapshot that agrees with it under the
+`C` and `S` but `C`, the compare worker at `C`), on every snapshot that agrees with it below the
 challenge's directories, the family of `main_modular` for the closure of `C`. -/
 theorem main_modular_compare (V : Type w) [SetTheory V] {T D c s : String} {C S : Name}
     {fs : FS} (hc : Olean.parseModName c = some C) (hs : Olean.parseModName s = some S)
@@ -221,17 +243,20 @@ theorem main_modular_compare (V : Type w) [SetTheory V] {T D c s : String} {C S 
       "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s] fs 0) :
     let sp := Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D)
     ∀ fs', FS.AgreeUnder sp fs fs' →
+      (∀ m, Olean.InClosure sp fs' #[C] m → ∃ d, Olean.ViewOf sp fs' m d) ∧
+      (∀ m m' p, Olean.InClosure sp fs' #[C] m → Olean.Loads sp fs' m m' p →
+        ∃ d, Olean.PartOf sp fs' m' p d) ∧
       ∃ model : Name → (Name → List Nat → V),
         (∀ m, Olean.InClosure sp fs' #[C] m → IsModel V (model m) (Olean.moduleConstants sp fs' m)) ∧
         (∀ m n m', Olean.InClosure sp fs' #[C] m → Olean.Sees sp fs' m n m' →
           model m n = model m' n) :=
-  have ⟨_, _, good, hC, edges, inj, hhdr, acc⟩ :=
+  have ⟨_, _, good, hC, edges, inj, hhdr, acc, hwalk⟩ :=
     modular_cmp_facts_of_canGive hc hs hgraph.conforming
       (fun m hm hne => (hwork m hm hne).imp fun _ h => ⟨h.1, h.2.conforming⟩) hcmp.conforming
-  cmp_family V (Olean.parseModName_safe hc) good hC edges inj hhdr acc
+  cmp_family V (Olean.parseModName_safe hc) good hC edges inj hhdr acc hwalk
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:166-176 main_modular_compare_one —
+/-- con-leche: ConLeche/MainTheorem.lean:189-202 main_modular_compare_one —
 **The same, in one process**: every exit 0 of `--olean --modular --compare` has the family
 of `main_modular_compare`. -/
 theorem main_modular_compare_one (V : Type w) [SetTheory V] {T D c s : String} {C S : Name}
@@ -240,6 +265,9 @@ theorem main_modular_compare_one (V : Type w) [SetTheory V] {T D c s : String} {
       "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s] fs 0) :
     let sp := Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D)
     ∀ fs', FS.AgreeUnder sp fs fs' →
+      (∀ m, Olean.InClosure sp fs' #[C] m → ∃ d, Olean.ViewOf sp fs' m d) ∧
+      (∀ m m' p, Olean.InClosure sp fs' #[C] m → Olean.Loads sp fs' m m' p →
+        ∃ d, Olean.PartOf sp fs' m' p d) ∧
       ∃ model : Name → (Name → List Nat → V),
         (∀ m, Olean.InClosure sp fs' #[C] m → IsModel V (model m) (Olean.moduleConstants sp fs' m)) ∧
         (∀ m n m', Olean.InClosure sp fs' #[C] m → Olean.Sees sp fs' m n m' →
@@ -247,7 +275,7 @@ theorem main_modular_compare_one (V : Type w) [SetTheory V] {T D c s : String} {
   modular_cmp_one_of_canGive V hc hs h.conforming
 
 open ConLeche ConLeche.Frontend in
-/-- con-leche: ConLeche/MainTheorem.lean:183-199 main_modular_compare_no_False —
+/-- con-leche: ConLeche/MainTheorem.lean:209-225 main_modular_compare_no_False —
 **No accepted modular comparison's challenge module holds a constant of type `False`**: no
 snapshot where every command of `main_modular_compare` exits 0 has a constant of type `False` in
 the challenge module `C`, read through the challenge's directories.  This covers what `C` sees
@@ -268,7 +296,7 @@ theorem main_modular_compare_no_False (V : Type w) [SetTheory V] {T D c s : Stri
     (hci : Olean.InModulePart (Driver.trustedOr (Driver.searchPathOf T) (Driver.searchPathOf D))
       fs C .private ci)
     (hty : ci.type = .const falseName []) : False :=
-  have ⟨_, _, good, hC, edges, inj, hhdr, acc⟩ :=
+  have ⟨_, _, good, hC, edges, inj, hhdr, acc, _⟩ :=
     modular_cmp_facts_of_canGive hc hs hgraph.conforming
       (fun m hm hne => (hwork m hm hne).imp fun _ h => ⟨h.1, h.2.conforming⟩) hcmp.conforming
   cmp_no_False good hC edges inj hhdr acc V (.root (by simp)) hci hty

@@ -10,11 +10,16 @@ a module's worker at `--trusted-search-path` is `WorkerStages` at that lookup, a
 worker `WorkerStages` with the solution added (`solX`); an exit 0 of `--olean --modular --compare`
 is the compared graph's premises, its modules read back (`rust_graph_cmp_names`) and at every
 one a worker's, the challenge's the compare worker's (`ModularCmpStages`).  The challenge's
-walk through the trusted path alone (`compare_module::chal_walk`) runs on a store of its own and
-is its verdict only: no theorem needs it.  `cmp_family` and `cmp_no_False` compose them as
-`Stages.model_modular_compare_of` does, with upstream's `compare_sees_isModel` and
-`compare_no_False`, each worker its own run: con-leche's `main_modular_compare`,
-`main_modular_compare_one` and `main_modular_compare_no_False`.
+walk through the trusted path alone (`compare_module::chal_walk`), which the graph check and
+`--olean --modular --compare` run on a store of their own, answered none: no trusted path, or
+`graph::graph_of` from the challenge over the trusted path succeeded (`chal_walk_none`,
+`ChalWalkStages`); its graph's facts (`ChalWalkStages.facts`) are what upstream reads its walk
+as: every module of the challenge's closure is found through the trusted path
+(`Stages.chalWalk_files_of`).  `cmp_family` and `cmp_no_False` compose them as
+`Stages.model_modular_compare_of` does, with upstream's `compare_sees_isModel` (its walk premise
+read as its files fact, `Stages.compare_sees_isModel_files`) and `compare_no_False`, each worker
+its own run: con-leche's `main_modular_compare`, `main_modular_compare_one` and
+`main_modular_compare_no_False`.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -72,18 +77,72 @@ section Runs
 
 variable {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
 
+/-- **The challenge's walk, answered none** (`compare_module::chal_walk`): no trusted path, or
+the walk's calls (`ChalWalkStages`): the reserved pins, the reader's pins, the challenge interned
+and `graph::graph_of` from it over the trusted path's directories alone. -/
+theorem chal_walk_none {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
+    {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
+    {trusted path : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName : kernel.name.Name}
+    (hwf : ConRon.Refine.NameWF cName)
+    (h : driver.compare_module.chal_walk finst fsv trusted path cName = ok none) :
+    ChalWalkStages F trusted cName := by
+  rw [driver.compare_module.chal_walk] at h
+  by_cases h0 : trusted.val = []
+  · exact .untrusted h0
+  simp only [ite_eq_right (len_ne_zero_of_ne h0)] at h
+  rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
+  obtain ⟨⟨r, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases r with
+  | Err e => simp at h
+  | Ok u =>
+  obtain ⟨⟨r1, store2⟩, hpk, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases r1 with
+  | Err e => simp at h
+  | Ok pk =>
+  obtain ⟨⟨r2, stR⟩, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases r2 with
+  | Err e => simp at h
+  | Ok c =>
+  obtain ⟨tw, htw, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨cr, hcr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [frontend.olean.files.roots_of_path] at hcr
+  cases Result.ok_injective hcr
+  obtain ⟨⟨r3, store3⟩, hw, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases r3 with
+  | Err e2 =>
+    obtain ⟨⟨o, _⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    cases o with
+    | none => simp at h
+    | some why =>
+      obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      simp at h
+  | Ok _ =>
+  rw [frontend.modular.compare_module.chal_walk] at hw
+  simp only [arena.handle.NIdx.Insts.Con_ron_coreRonHashmapDup.dup2, bind_ok] at hw
+  obtain ⟨roots, hroots, hw⟩ := ConRon.Refine.bind_eq_ok_iff.mp hw
+  obtain ⟨⟨r4, store3'⟩, hg, hw⟩ := ConRon.Refine.bind_eq_ok_iff.mp hw
+  cases r4 with
+  | Err e => simp at hw
+  | Ok cg =>
+  have htw' := push_files_loop_val trusted _ _ 0#usize rfl htw
+  refine .walk hsnap (absSearchPath_of_vals (by simpa using htw')) (cg := cg)
+    (by rw [ConRon.Refine.vec_push_val hroots]; rfl) h1 hpk ⟨hwf, stR, hn, rfl⟩ hg
+
 /-- **The compared graph check, 0** (`compare_module::check_graph_cmp`): the challenge walk
-answered none, and the graph's calls are `rust_graph_cmp`'s premises at the solution's lookup. -/
+answered none (its calls `ChalWalkStages`), and the graph's calls are `rust_graph_cmp`'s premises
+at the solution's lookup. -/
 theorem check_graph_cmp_zero (hfs : AnswersAs io fs) {s s' : S} {a : driver.cli.Args}
     {cn sn : kernel.name.Name} (hwfC : ConRon.Refine.NameWF cn) (hwfS : ConRon.Refine.NameWF sn)
     {c : Std.U8} (h : driver.compare_module.check_graph_cmp io s a cn sn = ok (c, s'))
     (hc : c.val = 0) :
-    ∃ spR, driver.cli.sol_roots a = ok spR ∧ GraphCmpStages fs cn sn spR := by
+    ∃ spR, driver.cli.sol_roots a = ok spR ∧ GraphCmpStages fs cn sn spR ∧
+      ChalWalkStages fs a.trusted_path cn := by
   rw [driver.compare_module.check_graph_cmp] at h
-  obtain ⟨o, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨o, hwalk, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases o with
   | some e => exact (graph_failed_ne h hc).elim
   | none =>
+  have hwalk := chal_walk_none (hfs _) hwfC hwalk
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r, io1, st1⟩, hgs, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
@@ -109,7 +168,7 @@ theorem check_graph_cmp_zero (hfs : AnswersAs io fs) {s s' : S} {a : driver.cli.
   | Err e => exact (graph_failed_ne h hc).elim
   | Ok cg =>
   exact ⟨sp, hsp, GraphCmpStages.intro (hfs io1) (one_root_val hgr) h1g hpk
-    ⟨hwfC, stR1, hnc, hwfS, gR, hns, rfl⟩ hg⟩
+    ⟨hwfC, stR1, hnc, hwfS, gR, hns, rfl⟩ hg, hwalk⟩
 
 /-- Two different module names, at exit 0: the pair the check runs on. -/
 theorem two_names_ok {s s' : S} {roots : alloc.vec.Vec kernel.name.Name}
@@ -186,7 +245,9 @@ theorem run_args_graph_cmp (hfs : AnswersAs io fs)
       ConLeche.Frontend.Olean.parseModName s = some (ConRon.Refine.absName sn) ∧
       (∀ X Y, absRoots spR = (⟨X, Y, ConLeche.Driver.searchPathOf T,
         ConLeche.Driver.searchPathOf D, none⟩ : ConLeche.Driver.CmpReq).solRoots) ∧
-      GraphCmpStages fs cn sn spR := by
+      GraphCmpStages fs cn sn spR ∧
+      ∃ tdirs, absSearchPath tdirs = ConLeche.Driver.searchPathOf T ∧
+        ChalWalkStages fs tdirs cn := by
   obtain ⟨w0, w1, wT, wD, wE, f0, f1, hv, h0, h1, hT, hD, hE, hf0, hf1⟩ := argv_graph_cmp hargv
   obtain ⟨TT, hTT⟩ := trusted_word hT
   obtain ⟨DD, hDD⟩ := search_word hD
@@ -218,8 +279,9 @@ theorem run_args_graph_cmp (hfs : AnswersAs io fs)
   have hc1 : f1'.val.map UScalar.val = s.toList.map Char.toNat := by rw [hf1']; exact hf1
   obtain ⟨hwf0, hpm0⟩ := ConRon.Args.parse_mod_name_some hc0 hn0
   obtain ⟨hwf1, hpm1⟩ := ConRon.Args.parse_mod_name_some hc1 hn1
-  obtain ⟨spR, hspR, hst⟩ := check_graph_cmp_zero hfs hwf0 hwf1 hck hc
-  refine ⟨n0, n1, spR, hpm0, hpm1, fun X Y => ?_, hst⟩
+  obtain ⟨spR, hspR, hst, hwalk⟩ := check_graph_cmp_zero hfs hwf0 hwf1 hck hc
+  refine ⟨n0, n1, spR, hpm0, hpm1, fun X Y => ?_, hst, a.trusted_path,
+    ConRon.Args.push_dirs_trusted hT htp, hwalk⟩
   rw [sol_roots_abs hspR X Y, show absSearchPath a.trusted_path = _ from
     ConRon.Args.push_dirs_trusted hT htp,
     show absSearchPath a.search_path = _ from ConRon.Args.push_dirs_search hD hsp]
@@ -522,7 +584,7 @@ theorem step_sol_some {m root s : kernel.name.Name} (hm : ConRon.Refine.NameWF m
 
 /-- **The one-process comparison, 0** (`modular::check_modular` at the solution, `--verified`,
 the embedded pins): the compared graph check's calls, and at every module of it, its worker's,
-the challenge's the compare worker. -/
+the challenge's the compare worker; and the challenge's walk (`ChalWalkStages`). -/
 theorem check_modular_cmp_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) {s s' : S}
     {a : driver.cli.Args} (hver : a.verified = true)
     {roots : alloc.vec.Vec kernel.name.Name} {cName sName : kernel.name.Name}
@@ -530,7 +592,7 @@ theorem check_modular_cmp_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) 
     (hwfS : ConRon.Refine.NameWF sName)
     {sp : frontend.olean.files.Roots} (hbare : (absRoots sp).bare = absRoots sp) {c : Std.U8}
     (h : driver.modular.check_modular io s a roots sp (some sName) = ok (c, s'))
-    (hc : c.val = 0) : ModularCmpStages fs cName sName sp := by
+    (hc : c.val = 0) : ModularCmpStages fs cName sName sp ∧ ChalWalkStages fs a.trusted_path cName := by
   rw [driver.modular.check_modular] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r, io1, st1⟩, hgs, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -569,13 +631,14 @@ theorem check_modular_cmp_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) 
   rw [ConRon.Args.vec_index_ok' (by simp [hroots1])] at hn2
   simp [hroots1] at hn2
   subst hn2
-  obtain ⟨o, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨o, hwalk, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases o with
   | some e =>
     obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     exact (code_ne h (exit_code_ne hc0) hc).elim
   | none =>
+  have hwalk := chal_walk_none (hfs _) hwfC hwalk
   obtain ⟨r4, hr4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r4 with
   | Err e => exact (graph_failed_ne h hc).elim
@@ -595,7 +658,7 @@ theorem check_modular_cmp_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) 
   obtain ⟨hlen, hcode⟩ := hcodes _ _ io2 _ _ cs io3 hpar
   obtain ⟨-, -, -, -, -, -, -, hwfns⟩ :=
     rust_graph_cmp_names (hfs io1) hbare hrs h1g hpk hir2 hg hr4
-  refine ModularCmpStages.intro (hfs io1) hrs h1g hpk hir2 hg hr4 ?_
+  refine ⟨ModularCmpStages.intro (hfs io1) hrs h1g hpk hir2 hg hr4 ?_, hwalk⟩
   intro k hk hwk
   have hkn : k < (alloc.vec.Vec.len ns).val := by rw [alloc.vec.Vec.len_val]; exact hk
   have hc0 := hcode (UScalar.ofNatCore (ty := .Usize) k (by scalar_tac)) (by rw [UScalar.ofNatCore_val_eq]; exact hkn)
@@ -622,9 +685,11 @@ end OneCmp
 
 /-! ## The compositions -/
 
-/-- **The family of models of a compared modular check**, from the compared graph check's
-facts at the lookup `R` and an accepted worker at every module of the graph, each at a lookup
-`R` too and adding con-leche's `cmpExtra` (upstream's `compare_sees_isModel`). -/
+/-- **The views, parts and family of models of a compared modular check**, from the compared
+graph check's facts at the lookup `R`, an accepted worker at every module of the graph, each at a
+lookup `R` too and adding con-leche's `cmpExtra`, and the facts of the challenge's walk through
+the trusted path alone (`hwalk`; upstream's `compare_sees_isModel`, its walk premise read as the
+files fact it is used as: `compare_sees_isModel_files`, `chalWalk_files_of`). -/
 theorem cmp_family (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
     {C S : ConLeche.Name} (hCs : ConLeche.Frontend.Olean.safeModName C = true)
     {T D : ConLeche.Frontend.Olean.SearchPath}
@@ -639,8 +704,19 @@ theorem cmp_family (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
         (mName : kernel.name.Name) (sol : Option kernel.name.Name) (sp : frontend.olean.files.Roots),
       ConRon.Refine.absName mName = M ∧
       absRoots sp = (⟨C, S, T, D, none⟩ : ConLeche.Driver.CmpReq).solRoots ∧
-      solX sol = ConLeche.Driver.Graph.cmpExtra C S M ∧ WorkerStages fs sp mName sol pins) :
+      solX sol = ConLeche.Driver.Graph.cmpExtra C S M ∧ WorkerStages fs sp mName sol pins)
+    (hwalk :
+      (⟨C, S, T, D, none⟩ : ConLeche.Driver.CmpReq).trusted.isEmpty = false →
+        ∃ CC : List ConLeche.Driver.Graph.Node,
+          (∀ e ∈ CC, ConLeche.ModelIO.CanGive (ConLeche.Frontend.Olean.moduleImports
+            (⟨C, S, T, D, none⟩ : ConLeche.Driver.CmpReq).chalRoots e.1) fs (.ok e.2)) ∧
+          C ∈ CC.map (·.1) ∧ (∀ e ∈ CC, ∀ i ∈ e.2, i.module ∈ CC.map (·.1))) :
     ∀ fs', ConLeche.FS.AgreeUnder (ConLeche.Driver.trustedOr T D) fs fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' #[C] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m d) ∧
+      (∀ m m' p, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' #[C] m →
+        ConLeche.Frontend.Olean.Loads (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m m' p →
+        ∃ d, ConLeche.Frontend.Olean.PartOf (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m' p d) ∧
       ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
         (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' #[C] m →
           ConLeche.IsModel V (model m)
@@ -649,8 +725,8 @@ theorem cmp_family (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
           ConLeche.Frontend.Olean.Sees (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m n m' →
           model m n = model m' n) := by
   obtain ⟨pins0, m0, sol0, sp0, hm0, hsp0, hx0, hw0⟩ := hacc C hC
-  refine ConLeche.Driver.Compose.compare_sees_isModel (pins := ConRon.Refine.absPins pins0) V hCs Cg rk
-    good hC edges inj hhdr (fun M hM => ?_)
+  refine compare_sees_isModel_files (pins := ConRon.Refine.absPins pins0) V hCs Cg rk
+    good hC edges inj hhdr (fun M hM => ?_) (fun _ hm _ _ hf => chalWalk_files_of hwalk hm hf)
   obtain ⟨pins, mName, sol, sp, hmn, hsp, hx, hw⟩ := hacc M hM
   have hpe : pins = pins0 := by
     have := hw.hpins.symm.trans hw0.hpins
@@ -701,16 +777,25 @@ theorem solX_step (C S : kernel.name.Name) (m : kernel.name.Name) :
   · simp [solX, ConLeche.Driver.Graph.cmpExtra, he]
   · simp [solX, ConLeche.Driver.Graph.cmpExtra, he]
 
-/-- **`--olean --modular --compare`'s family**: the graph's facts, its modules read back, the
-workers the code map's. -/
+/-- **`--olean --modular --compare`'s views, parts and family**: the graph's facts, its modules
+read back, the workers the code map's, the challenge's walk. -/
 theorem modular_cmp_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
     {cName sName : kernel.name.Name} {spR : frontend.olean.files.Roots}
     {T D : ConLeche.Frontend.Olean.SearchPath}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName, T, D, none⟩ :
       ConLeche.Driver.CmpReq).solRoots)
     (hm : ModularCmpStages fs cName sName spR)
+    {tdirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} (htd : absSearchPath tdirs = T)
+    (hwalk : ChalWalkStages fs tdirs cName)
     (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true) :
     ∀ fs', ConLeche.FS.AgreeUnder (ConLeche.Driver.trustedOr T D) fs fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs'
+          #[ConRon.Refine.absName cName] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m d) ∧
+      (∀ m m' p, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs'
+          #[ConRon.Refine.absName cName] m →
+        ConLeche.Frontend.Olean.Loads (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m m' p →
+        ∃ d, ConLeche.Frontend.Olean.PartOf (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m' p d) ∧
       ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
         (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs'
             #[ConRon.Refine.absName cName] m →
@@ -726,7 +811,9 @@ theorem modular_cmp_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConL
   obtain ⟨CC, rk, good, hC, edges, inj, hhdr, hnames, hwf⟩ :=
     rust_graph_cmp_names hsnap hbare hgr h1g hpk hroots hgraph hns
   rw [hsr] at good hhdr
+  subst htd
   refine cmp_family V hCs good hC edges inj hhdr (fun M hM => ?_)
+    (hwalk.facts (ConRon.Refine.absName sName) D)
   rw [hnames] at hM
   obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hM
   obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hy
@@ -837,7 +924,7 @@ theorem olean_args_modular_cmp {s s' : S} {a : driver.cli.Args} (hcmp : a.compar
 
 /-- **An exit 0 of `--olean --modular --compare --trusted-search-path=T --search-path=D -- c s`**:
 the two roots module names the Rust parsed, the lookup con-leche's `CmpReq.solRoots`, the run's
-calls `ModularCmpStages`. -/
+calls `ModularCmpStages`, the challenge's walk `ChalWalkStages` at the trusted path. -/
 theorem run_args_modular_cmp (hfs : AnswersAs io fs) (hcodes : CodesSound io)
     {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {T D c s : String}
     (hargv : ArgvOf argv ["--olean", "--modular", "--compare", "--trusted-search-path=" ++ T,
@@ -848,7 +935,9 @@ theorem run_args_modular_cmp (hfs : AnswersAs io fs) (hcodes : CodesSound io)
       ConLeche.Frontend.Olean.parseModName s = some (ConRon.Refine.absName sn) ∧
       (∀ X Y, absRoots sp = (⟨X, Y, ConLeche.Driver.searchPathOf T,
         ConLeche.Driver.searchPathOf D, none⟩ : ConLeche.Driver.CmpReq).solRoots) ∧
-      ModularCmpStages fs cn sn sp := by
+      ModularCmpStages fs cn sn sp ∧
+      ∃ tdirs, absSearchPath tdirs = ConLeche.Driver.searchPathOf T ∧
+        ChalWalkStages fs tdirs cn := by
   obtain ⟨w0, w1, w2, wT, wD, wE, f0, f1, hv, h0, h1, h2, hT, hD, hE, hf0, hf1⟩ :=
     argv_modular_cmp hargv
   obtain ⟨TT, hTT⟩ := trusted_word hT
@@ -884,8 +973,10 @@ theorem run_args_modular_cmp (hfs : AnswersAs io fs) (hcodes : CodesSound io)
   have hc1 : f1'.val.map UScalar.val = s.toList.map Char.toNat := by rw [hf1']; exact hf1
   obtain ⟨hwf0, hpm0⟩ := ConRon.Args.parse_mod_name_some hc0 hn0
   obtain ⟨hwf1, hpm1⟩ := ConRon.Args.parse_mod_name_some hc1 hn1
-  have hst := check_modular_cmp_zero hfs hcodes hver hrs hwf0 hwf1 (sol_roots_bare hspR) hck hc
-  refine ⟨n0, n1, spR, hpm0, hpm1, fun X Y => ?_, hst⟩
+  obtain ⟨hst, hwalk⟩ :=
+    check_modular_cmp_zero hfs hcodes hver hrs hwf0 hwf1 (sol_roots_bare hspR) hck hc
+  refine ⟨n0, n1, spR, hpm0, hpm1, fun X Y => ?_, hst, a.trusted_path,
+    ConRon.Args.push_dirs_trusted hT htp, hwalk⟩
   rw [sol_roots_abs hspR X Y, show absSearchPath a.trusted_path = _ from
     ConRon.Args.push_dirs_trusted hT htp,
     show absSearchPath a.search_path = _ from ConRon.Args.push_dirs_search hD hsp]
@@ -895,7 +986,8 @@ end RunOneCmp
 /-! ## From the run premises -/
 
 /-- **The three runs of `main_modular_compare`, unpacked**: the graph check's and the workers'
-stages, composed (`modular_cmp_of_stages`), in con-leche's names. -/
+stages, composed (`modular_cmp_of_stages`), and the graph check's walk of the challenge through
+the trusted path alone, read back (`ChalWalkStages.facts`), in con-leche's names. -/
 theorem modular_cmp_facts_of_canGive {T D c s : String} {C S : ConLeche.Name} {fs : ConLeche.FS}
     (hc : ConLeche.Frontend.Olean.parseModName c = some C)
     (hs : ConLeche.Frontend.Olean.parseModName s = some S)
@@ -923,9 +1015,15 @@ theorem modular_cmp_facts_of_canGive {T D c s : String} {C S : ConLeche.Name} {f
         ConRon.Refine.absName mName = M ∧
         absRoots sp = (⟨C, S, ConLeche.Driver.searchPathOf T, ConLeche.Driver.searchPathOf D, none⟩ :
           ConLeche.Driver.CmpReq).solRoots ∧
-        solX sol = ConLeche.Driver.Graph.cmpExtra C S M ∧ WorkerStages fs sp mName sol pins) := by
+        solX sol = ConLeche.Driver.Graph.cmpExtra C S M ∧ WorkerStages fs sp mName sol pins) ∧
+      ((⟨C, S, ConLeche.Driver.searchPathOf T, ConLeche.Driver.searchPathOf D, none⟩ : ConLeche.Driver.CmpReq).trusted.isEmpty = false →
+        ∃ CC : List ConLeche.Driver.Graph.Node,
+          (∀ e ∈ CC, ConLeche.ModelIO.CanGive (ConLeche.Frontend.Olean.moduleImports
+            (⟨C, S, ConLeche.Driver.searchPathOf T, ConLeche.Driver.searchPathOf D, none⟩ : ConLeche.Driver.CmpReq).chalRoots e.1) fs (.ok e.2)) ∧
+          C ∈ CC.map (·.1) ∧ (∀ e ∈ CC, ∀ i ∈ e.2, i.module ∈ CC.map (·.1))) := by
   obtain ⟨S1, io, x, x', argv, code, hfs, -, -, hargv, hrun, hcode⟩ := hgraph
-  obtain ⟨cn, sn, spR, hpc, hps, hsr, hg⟩ := run_args_graph_cmp hfs hargv hrun (by simpa using hcode)
+  obtain ⟨cn, sn, spR, hpc, hps, hsr, hg, tdirs, htd, hwalk⟩ :=
+    run_args_graph_cmp hfs hargv hrun (by simpa using hcode)
   have hcn : ConRon.Refine.absName cn = C := Option.some.inj (hpc.symm.trans hc)
   have hsn : ConRon.Refine.absName sn = S := Option.some.inj (hps.symm.trans hs)
   obtain ⟨S2, io2, x2, x2', argv2, code2, hfs2, hpool2, -, hargv2, hrun2, hcode2⟩ := hcmp
@@ -947,7 +1045,10 @@ theorem modular_cmp_facts_of_canGive {T D c s : String} {C S : ConLeche.Name} {f
       exact ⟨nm, sp, pins, Option.some.inj (hpm.symm.trans hroot'), hsp _ _, hw⟩)
     (hspC _ _) hcn' hsn' hwC
   rw [hcn, hsn] at this
-  exact this
+  have hw := hwalk.facts (ConRon.Refine.absName sn) (ConLeche.Driver.searchPathOf D)
+  rw [htd, hcn, hsn] at hw
+  obtain ⟨Cg, rk, h1, h2, h3, h4, h5, h6⟩ := this
+  exact ⟨Cg, rk, h1, h2, h3, h4, h5, h6, hw⟩
 
 /-- **`main_modular_compare_one`'s conclusion from an exit 0**. -/
 theorem modular_cmp_one_of_canGive (V : Type w) [ConLeche.SetTheory V] {T D c s : String}
@@ -958,6 +1059,16 @@ theorem modular_cmp_one_of_canGive (V : Type w) [ConLeche.SetTheory V] {T D c s 
       "--search-path=" ++ D, "--", c, s] fs 0) :
     ∀ fs', ConLeche.FS.AgreeUnder (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
         (ConLeche.Driver.searchPathOf D)) fs fs' →
+      (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
+            (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' #[C] m →
+        ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
+            (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' m d) ∧
+      (∀ m m' p, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
+            (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' #[C] m →
+        ConLeche.Frontend.Olean.Loads (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
+            (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' m m' p →
+        ∃ d, ConLeche.Frontend.Olean.PartOf (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
+            (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' m' p d) ∧
       ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
         (∀ m, ConLeche.Frontend.Olean.InClosure (ConLeche.Driver.trustedOr (ConLeche.Driver.searchPathOf T)
             (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' #[C] m →
@@ -971,11 +1082,11 @@ theorem modular_cmp_one_of_canGive (V : Type w) [ConLeche.SetTheory V] {T D c s 
             (ConLeche.Driver.searchPathOf D) : ConLeche.Frontend.Olean.Roots) fs' m n m' →
           model m n = model m' n) := by
   obtain ⟨S1, io, x, x', argv, code, hfs, -, hcodes, hargv, hrun, hcode⟩ := h
-  obtain ⟨cn, sn, sp, hpc, hps, hsr, hm⟩ :=
+  obtain ⟨cn, sn, sp, hpc, hps, hsr, hm, tdirs, htd, hwalk⟩ :=
     run_args_modular_cmp hfs hcodes hargv hrun (by simpa using hcode)
   have hcn : ConRon.Refine.absName cn = C := Option.some.inj (hpc.symm.trans hc)
   have hsn : ConRon.Refine.absName sn = S := Option.some.inj (hps.symm.trans hs)
-  have := modular_cmp_one_of_stages V (hsr _ _) hm
+  have := modular_cmp_one_of_stages V (hsr _ _) hm htd hwalk
     (by rw [hcn]; exact ConLeche.Frontend.Olean.parseModName_safe hc)
   rw [hcn] at this
   exact this
