@@ -798,7 +798,7 @@ theorem entryAt_run {pk : OleanPins} {r : Region} {c : Nat} {e : CEntryF NIdx EI
 
 /-! ## The load -/
 
-/-- con-leche: ConLeche/Verify/Driver/Loads.lean:950 loadAt_loadOf — **the twin's load of the
+/-- con-leche: ConLeche/Verify/Driver/Loads.lean:948 loadAt_loadOf — **the twin's load of the
 home is a load by the specification** (`LoadOf`), `M.olean` laid out as the import read expects. -/
 theorem loadView_run {pk : OleanPins} {m : NIdx} {mn : ConLeche.Name} {f : ModFiles}
     {l : ConRon.Arena.Frontend.Olean.Loaded} {s s' : AState}

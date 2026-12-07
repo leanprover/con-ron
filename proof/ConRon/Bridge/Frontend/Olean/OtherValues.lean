@@ -76,7 +76,7 @@ theorem checkedCodes_go {st : EStore} {code : Nat} :
       | _ => exact .inl h
     · exact .inr ⟨cv, v, List.mem_cons_of_mem _ hm, hv⟩
 
-/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:226 checkedCodes_mem — **a reference
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:225 checkedCodes_mem — **a reference
 `checkedCodes` holds is a theorem record's**, read back. -/
 theorem checkedCodes_mem {st : EStore} (hwf : StoreWF st) {ds : Array IDeclaration}
     {dsC : List Declaration} (hden : denoteDecls st ds.toList = some dsC) {code : Nat}
@@ -98,7 +98,7 @@ theorem checkedCodes_mem {st : EStore} (hwf : StoreWF st) {ds : Array IDeclarati
 
 /-! ## The walk -/
 
-/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:233 readOtherValuesGo_spec — the walk: every
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:232 readOtherValuesGo_spec — the walk: every
 reference is `seen`, or its value read stands for upstream's value there. -/
 theorem readOtherValuesGo_run {F : FS} {pk : OleanPins} {sp : ConLeche.Frontend.Olean.Roots}
     {values : Array ModRef} {valuesP : Array ConLeche.Frontend.Olean.ModRef}
@@ -134,7 +134,7 @@ theorem readOtherValuesGo_run {F : FS} {pk : OleanPins} {sp : ConLeche.Frontend.
       · exact .inr ⟨x, hva⟩
       · exact hall code hm
 
-/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:259 readOtherValues_spec — **THEOREM 1 FOR THE
+/-- con-leche: ConLeche/Verify/Driver/Oleans.lean:258 readOtherValues_spec — **THEOREM 1 FOR THE
 VALUES NO CHECK READS**: on the record `modelFs F` of a snapshot, an accepting run of the twin's
 pass over the references `codes` past the records `checked` (read back as `checkedC`) gives, for
 every reference, a theorem record of `checkedC` holding it, or the value upstream's `ValueAt`

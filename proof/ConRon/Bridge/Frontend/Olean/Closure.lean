@@ -1026,7 +1026,7 @@ theorem listRel_getElem {α β : Type} {R : α → β → Prop} :
     | zero => exact hh
     | succ j => exact hk j (by simpa using hj)
 
-/-- con-leche: ConLeche/Verify/Driver/Loads.lean:950 loadAt_loadOf — **the twin's load of a
+/-- con-leche: ConLeche/Verify/Driver/Loads.lean:948 loadAt_loadOf — **the twin's load of a
 module's private view is a load by the specification** (`LoadOf`: `loadAt_spec`, the constants
 aligned with the skeletons, the imports at the start of `M.olean`), and `M.olean` is laid out as
 the import read expects (upstream's `loadAt_importsAtStart`). -/
