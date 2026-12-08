@@ -444,6 +444,16 @@ theorem hok_ok (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".
 
 end hok
 
+/-- A validated header's file is of fewer than `2 ^ 64 - 1` bytes (a whole number of words,
+the base address and the size summing below `2 ^ 64`). -/
+theorem headerOk_len_lt {ov : Option String} {p : String} {B : ByteArray}
+    (h : ConLeche.Frontend.Olean.headerOk ov p B = .ok ()) : B.size < 2 ^ 64 - 1 := by
+  obtain ⟨-, -, -, -, -, c5, c6⟩ := ConLeche.Frontend.Olean.headerOk_checks h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at c6
+  have := c6.2
+  simp only [beq_iff_eq] at c5
+  omega
+
 /-- An error of the twin at the kind of the Rust's. -/
 theorem twin_err_of_kind {α : Type} {e : kernel.core_types.CheckError} {K : AErrKind}
     {x : Except Arena.CheckError α} {le : Arena.CheckError} (hx : x = .error le)
