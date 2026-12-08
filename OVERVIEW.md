@@ -153,7 +153,8 @@ message and a pointer to `--help`, and exits 3.
   passes it to every worker.  A file whose format version is not the one `VERSION`
   writes is exit 3: format 2 before 4.37.0 and before nightly-2026-11-18, format 4
   otherwise.  A value of another shape, or the flag without `--olean` or
-  `--check-graph`, is a usage error.  The theorems cover these runs.
+  `--check-graph`, is a usage error.  The main theorems' argument lists carry no
+  `--olean-version`, as con-leche's do, so a run with it is outside them.
 * **`--constant=NAME`** restricts `--olean` to this constant and what it mentions,
   as lean4export's arguments after `--` do.  It may be given more than once.
   Without it every constant of the closure is checked, whatever its name; unsafe
