@@ -301,13 +301,12 @@ theorem rd_u64_eq {b : Slice Std.U8} {i : Std.U64} {x : Std.U64} (h : rd_u64 b i
 
 /-! ## The region -/
 
-theorem data_start_val : DATA_START.val = 96 := by unfold DATA_START; decide
 theorem tag_array_val : TAG_ARRAY.val = 246 := by unfold TAG_ARRAY; decide
 theorem tag_string_val : TAG_STRING.val = 249 := by unfold TAG_STRING; decide
 theorem tag_mpz_val : TAG_MPZ.val = 250 := by unfold TAG_MPZ; decide
 
 /-- A `Seg`, as upstream's. -/
-def absSeg (s : frontend.olean.region.Seg) : ConLeche.Frontend.Olean.Seg := ⟨absWord s.base, s.off.val, s.size.val⟩
+def absSeg (s : frontend.olean.region.Seg) : ConLeche.Frontend.Olean.Seg := ⟨absWord s.base, s.off.val, s.lo.val, s.size.val, s.v4, s.flags⟩
 
 /-- **A Rust `Region` with its bytes beside it, as upstream's `Region`.** -/
 def absRegion (bs : Slice Std.U8) (r : frontend.olean.region.Region) :
@@ -416,14 +415,12 @@ theorem region_loc_go_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} 
         have hg1v := uscalar_add_eq hg1
         peel h as m, hm
         have hmv : m.val = g1.val % 8 := ConRon.Refine.CoreK.uscalar_rem_eq (by decide) hm
-        have d : (ConLeche.Frontend.Olean.dataStart) = 96 := rfl
-        have d2 := data_start_val
         split at h
         · rename_i hm0
           have hm0' : g1.val % 8 = 0 := by have := congrArg UScalar.val hm0; rw [hmv] at this; rw [this]; rfl
           split at h
           · rename_i hd
-            have hd' : 96 ≤ o.val := by have : DATA_START.val ≤ o.val := hd; omega
+            have hd' : s.lo.val ≤ o.val := hd
             peel h as e, he
             have hev := uscalar_add_eq he
             rw [u64_val_lit8] at hev
@@ -431,17 +428,17 @@ theorem region_loc_go_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} 
             · rename_i hle
               have hle' : e.val ≤ s.size.val := hle
               cases Result.ok_injective h
-              rw [ite_eq_left (by simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, d]; omega)]
+              rw [ite_eq_left (by simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]; omega)]
               omega
             · rename_i hle
               have hle' : ¬ e.val ≤ s.size.val := hle
               cases Result.ok_injective h
-              rw [ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, d]; omega)]
+              rw [ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]; omega)]
               rfl
           · rename_i hd
-            have hd' : ¬ 96 ≤ o.val := by have : ¬ DATA_START.val ≤ o.val := hd; omega
+            have hd' : ¬ s.lo.val ≤ o.val := hd
             cases Result.ok_injective h
-            rw [ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, d]; omega)]
+            rw [ite_eq_right (by simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]; omega)]
             rfl
         · rename_i hm0
           have hm0' : g1.val % 8 ≠ 0 := by
@@ -551,6 +548,102 @@ theorem region_file_end_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region
   have := region_end_go_eq bs r.segs.val.length (by rw [usize_len_val]) h
   rw [← absRegion_size bs r] at this
   exact this
+
+/-- **`region_seg_go` is `Region.segGo`**: the index it answers is that of the file upstream's
+search answers, which is `absSeg` of it. -/
+theorem region_seg_go_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} {g : Std.U64} :
+    ∀ (n : Nat) {i : Std.Usize} {o : Option Std.Usize}, i.val = n → region_seg_go_loop r g i = ok o →
+      Option.Rel (fun (j : Std.Usize) (s : ConLeche.Frontend.Olean.Seg) =>
+        ∃ hj : j.val < r.segs.val.length, s = absSeg r.segs.val[j.val]) o
+        ((absRegion bs r).segGo g.val n) := by
+  intro n
+  induction n with
+  | zero =>
+    intro i o hi h
+    rw [region_seg_go_loop] at h
+    rw [ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    simp only [ConLeche.Frontend.Olean.Region.segGo]
+    exact Option.Rel.none
+  | succ n ih =>
+    intro i o hi h
+    rw [region_seg_go_loop] at h
+    rw [ite_eq_left (by scalar_tac)] at h
+    peel h as i1, hi1
+    have hi1v : i1.val = n := by
+      have := uscalar_sub_eq hi1
+      have l : (1#usize : Std.Usize).val = 1 := by decide
+      omega
+    peel h as s, hs
+    obtain ⟨hlt, hse⟩ := vec_index_eq hs
+    have hn : n < r.segs.val.length := by omega
+    have hse' : r.segs.val[n] = s := by rw [hse]; simp only [hi1v]
+    rw [ConLeche.Frontend.Olean.Region.segGo, dite_eq_left (by rw [absRegion_size]; exact hn),
+      absRegion_get bs r hn, hse']
+    simp only [absSeg]
+    split at h
+    · rename_i hb
+      have hb' : s.off.val ≤ g.val := hb
+      peel h as s2, hs2
+      have hs2v := uscalar_add_eq hs2
+      split at h
+      · rename_i hlt2
+        have hlt' : g.val < s2.val := hlt2
+        cases Result.ok_injective h
+        rw [ite_eq_left (by
+          simp only [Bool.and_eq_true]
+          exact ⟨decide_eq_true (by omega), decide_eq_true (by omega)⟩)]
+        refine Option.Rel.some ⟨by omega, ?_⟩
+        simp only [hi1v, hse']
+      · rename_i hge
+        have hge' : ¬ g.val < s2.val := hge
+        rw [ite_eq_right (by
+          simp only [Bool.and_eq_true]
+          exact fun ⟨_, h2⟩ => absurd (of_decide_eq_true h2) (by omega))]
+        exact ih hi1v h
+    · rename_i hb
+      have hb' : ¬ s.off.val ≤ g.val := hb
+      rw [ite_eq_right (by
+        simp only [Bool.and_eq_true]
+        exact fun ⟨h1, _⟩ => absurd (of_decide_eq_true h1) (by omega))]
+      exact ih hi1v h
+
+/-- **`region_flags_at` is `Region.flagsAt`.** -/
+theorem region_flags_at_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} {g : Std.U64}
+    {b : Bool} (h : region_flags_at r g = ok b) : b = (absRegion bs r).flagsAt g.val := by
+  rw [region_flags_at] at h
+  simp only [ConLeche.Frontend.Olean.Region.flagsAt, ConLeche.Frontend.Olean.Region.segAt]
+  peel h as o, ho
+  have e := region_seg_go_eq bs r.segs.val.length (by rw [usize_len_val]) ho
+  rw [absRegion_size]
+  generalize (absRegion bs r).segGo g.val r.segs.val.length = q at e ⊢
+  cases e with
+  | none => cases Result.ok_injective h; rfl
+  | @some j s hrel =>
+    obtain ⟨hj, rfl⟩ := hrel
+    peel h as s', hs'
+    obtain ⟨hj2, hse⟩ := vec_index_eq hs'
+    cases Result.ok_injective h
+    simp [hse, absSeg]
+
+/-- **`region_root_fields` is `Region.rootFields`.** -/
+theorem region_root_fields_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} {g x : Std.U64}
+    (h : region_root_fields r g = ok x) : x.val = (absRegion bs r).rootFields g.val := by
+  rw [region_root_fields] at h
+  simp only [ConLeche.Frontend.Olean.Region.rootFields, ConLeche.Frontend.Olean.Region.segAt]
+  peel h as o, ho
+  have e := region_seg_go_eq bs r.segs.val.length (by rw [usize_len_val]) ho
+  rw [absRegion_size]
+  generalize (absRegion bs r).segGo g.val r.segs.val.length = q at e ⊢
+  cases e with
+  | none => cases Result.ok_injective h; rfl
+  | @some j s hrel =>
+    obtain ⟨hj, rfl⟩ := hrel
+    peel h as s', hs'
+    obtain ⟨hj2, hse⟩ := vec_index_eq hs'
+    subst hse
+    simp only [absSeg]
+    split at h <;> rename_i hv <;> cases Result.ok_injective h <;> simp [hv]
 
 /-- **`region_down` is `Region.down`.** -/
 theorem region_down_eq (bs : Slice Std.U8) {r : frontend.olean.region.Region} {g v : Std.U64}
