@@ -331,7 +331,8 @@ pub fn module_phase_in<F: CheckerFs>(
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: ConLeche/Driver/Dispatch.lean:63-87 runReq
+/// con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
+/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove worker::check_module_refines, then delete this line
 /// **`--olean --module`**: the worker of `m_name` as the run's one check, every
 /// module read through `sp` (the trusted path, then the search path), from
 /// fresh start values; with `sol` (`--compare`) the compare worker, `import all`

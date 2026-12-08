@@ -95,7 +95,7 @@ pub fn hole_record<U: UsedConsts>(u: &U, pers: &PersTier, st: &mut AState, d: &I
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:132-138 chalRecords
+/// con-leche: ConLeche/Driver/Compare.lean:134-140 chalRecords
 /// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:55-62 holeRecordsGo` — the cited
 /// `recs.map (holeRecord uses)`: every record from cursor `i` through
 /// [`hole_record`], onto `out`.  A loop, one iteration per record
@@ -124,7 +124,7 @@ pub fn hole_records<U: UsedConsts>(
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:103-110 foreignConstant
+/// con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
 /// `homes[c]? != some challenge`: `c` is not a declaration of the challenge module.
 pub fn foreign_at(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, c: &NIdx) -> bool {
     match homes.get(c) {
@@ -133,7 +133,7 @@ pub fn foreign_at(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, c: &NIdx) -> b
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:103-110 foreignConstant
+/// con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
 /// `cs.find? (homes[·]? != some challenge)`, as a position (`cs.len()`: none).
 pub fn first_foreign(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, cs: &Vec<NIdx>) -> usize {
     let mut i = 0usize;
@@ -146,7 +146,7 @@ pub fn first_foreign(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, cs: &Vec<NI
     i
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:103-110 foreignConstant
+/// con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
 /// **A `--constant` name that is no declaration of the challenge module**, and
 /// why; `homes` the challenge closure's (`records::homes_of`).
 pub fn foreign_constant(pers: &PersTier, ar: &EStore, constants: &Option<Vec<NIdx>>, challenge: &NIdx, homes: &HashMap2<NIdx, NIdx>) -> Option<Vec<u32>> {

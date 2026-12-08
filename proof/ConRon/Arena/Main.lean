@@ -384,6 +384,7 @@ The binary's file operations, opaque to the logic. -/
 opaque stdFs : Frontend.Olean.OleanFs
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:89-100 readInputG
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.oleanPipeline_bridge, then delete this line
 **The seam on the `.olean` path**: the head of the pipeline, the reader in place of
 the chunks' fold, then the tail as the binary runs it on this path: the preparation
 with what a record mentions read off the load (`OleanRead.usedOf`), the pins, and the
@@ -451,7 +452,8 @@ def synopsis : String := String.intercalate "\n" [
 The line after a usage error. -/
 def tryHelp : String := "Try 'con-ron-lean --help' for more information."
 
-/-- con-leche: ConLeche/Driver/Cli.lean:127-175 helpText
+/-- con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.helpText_bridge, then delete this line
 The `--help` text: con-leche's, with this binary's name and con-ron's documentation, short on
 purpose as con-leche's (one line per option, two at most); con-leche's options of the modes this
 binary does not run are listed by name, as usage errors (`unsupported`).  `--jobs` is accepted
@@ -500,7 +502,8 @@ def helpText : String := String.intercalate "\n" [
   "Documentation:",
   "  README.md and OVERVIEW.md of the con-ron repository"]
 
-/-- con-leche: ConLeche/Driver/Cli.lean:177-218 Args
+/-- con-leche: ConLeche/Driver/Cli.lean:178-222 Args
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.Args_bridge, then delete this line
 The parsed command line.  `progress = .off` is "no flag given"; `jobs = none`
 is "no flag given", one worker per hardware thread. -/
 structure Args where
@@ -539,7 +542,8 @@ structure Args where
   files : Array String := #[]
   bad : Option String := none
 
-/-- con-leche: ConLeche/Driver/Cli.lean:234-239 Args.closed
+/-- con-leche: ConLeche/Driver/Cli.lean:242-249 Args.closed
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.Args.closed_bridge, then delete this line
 The arguments once all are read: `--worker-stack-size` without `--schedule` is a usage error
 (no other run starts a worker). -/
 def Args.closed (a : Args) : Args :=
@@ -559,7 +563,8 @@ def sizePositive (v : String) : Bool :=
   | true, some (_ + 1) => true
   | _, _ => false
 
-/-- con-leche: ConLeche/Driver/Cli.lean:241-292 parseArgs
+/-- con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.parseArgs_bridge, then delete this line
 The argument parse, clause for clause: the mode flags in either order with
 the heartbeat, `=`-carrying spellings after the bare ones, an unknown
 `-`-leading word a usage error, everything else a file. -/
@@ -613,7 +618,7 @@ def parseArgs : List String → Args → Args
       { a with bad := some s!"unknown option {Display.str s}" }
     else parseArgs rest { a with files := a.files.push s }
 
-/-- con-leche: ConLeche/Driver/Cli.lean:220-223 helpWanted
+/-- con-leche: ConLeche/Driver/Cli.lean:228-231 helpWanted
 `--help` before any `--`: after a `--` every argument is a file, whatever it is
 called. -/
 def helpWanted (args : List String) : Bool :=
@@ -741,7 +746,7 @@ def compareJsonTail (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : N
     | .error (e, n) => pure (.challenge (atDecl e n))
     | .ok _ => pure (.accepted rC.decls.size (← holesOf dsC recsC) rS.decls.size)
 
-/-- con-leche: ConLeche/Driver/Compare.lean:86-101 fallbackOnly
+/-- con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
 **Why a challenge module is not on the trusted path**, where the solution's lookup finds it on
 the search path: the challenge's closure walked through that lookup, the first module whose
 root only the search path holds.  For the message only. -/
@@ -763,7 +768,7 @@ def fallbackOnly (trusted : List System.FilePath) (sr : ConLeche.Frontend.Olean.
         | _, _ => none
     .ok (why, s')
 
-/-- con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/-- con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
 **`--olean --compare`** (`compare_oleans`): the challenge's closure read through the trusted
 lookup alone with its homes, `--constant` names checked to be its own, prepared and its theorem
 holes read as axioms; the solution's closure read through the solution's lookup, prepared and
@@ -818,7 +823,7 @@ def compareOleanPipeline (trusted path : List System.FilePath) (c s : Name)
               | .ok _ => pure (.accepted rdC.decls.size (← holesOf dsC recsC) rdS.decls.size)
 
 /-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
-con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
 **A compared run's lines and exit code**: the solution's failure prefixed `the solution S: `,
 the accept line and one line per justified record. -/
 def cmpVerdictIO (modeTag solution : String) (t0 : Nat) : Except CheckError CmpVerdict → IO UInt8
@@ -880,7 +885,7 @@ def compareJsonMain (c s : String) (mode : CheckMode) (pins : List NatOpPinSet)
           cmpVerdictIO modeTag s t0
             ((compareJsonTail mode pins maxNatSize pre rC rS).run st |>.map (·.1))
 
-/-- con-leche: ConLeche/Driver/Compare.lean:140-214 compareG
+/-- con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
 The driver of `--olean --compare`. -/
 def compareOleanMain (trusted path : List System.FilePath) (c s : Name)
     (constants : Option (Array Name)) (mode : CheckMode) (pins : List NatOpPinSet)
@@ -932,7 +937,8 @@ def chalWalk (trusted path : List System.FilePath) (pk : Frontend.Olean.OleanPin
     | .ok (some why, s') => .ok (some (.invalid why), s')
     | _ => .ok (some e, s)
 
-/-- con-leche: ConLeche/Driver/Dispatch.lean:63-87 runReq
+/-- con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.graphPipeline_bridge, then delete this line
 con-leche: ConLeche/Driver/CompareModule.lean:61-71 checkGraphCmpG
 **The graph check** (`--check-graph`): the roots' closure, its graph checked (`graphOf`); with
 `cmp` (a challenge, the one root, and its solution) the challenge's closure through the trusted
@@ -952,7 +958,8 @@ def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp
     Modular.graphOf stdFs pk sr [c] (some (c, sh))
   | _, _ => Modular.graphOf stdFs pk { path := path } rs none
 
-/-- con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
+/-- con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.scheduleMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
@@ -1105,7 +1112,8 @@ def workerMain (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option Nam
       for l in copies do IO.println s!"con-ron-lean: {l}"
     return 0
 
-/-- con-leche: ConLeche/Driver/Dispatch.lean:63-87 runReq
+/-- con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.modularMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
 **`--olean --module [--compare]` and `--olean --modular [--compare]`**: the root's (a compared
 run's challenge's) closure walked through the trusted path alone where one is given; for
@@ -1151,7 +1159,8 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
         the graph's order: {m} ({modeTag})"
       return c
 
-/-- con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/-- con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.checkGraphUsage_bridge, then delete this line
 `--check-graph`'s usage checks, con-leche's in its order, then the graph check
 (`graphPipeline`). -/
 def checkGraphUsage (a : Args) : IO UInt8 := do
@@ -1178,7 +1187,8 @@ def checkGraphUsage (a : Args) : IO UInt8 := do
     Frontend.Olean.parseModName).toList none).run (AState.init EStore.empty) |>.map (·.1))
 
 /-- con-leche: Main.lean:56-103 main
-con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.main_bridge, then delete this line
 `--help` before any `--` prints the help on stdout and exits 0, reading
 nothing.  A bad flag prints its message and a pointer to `--help` on stderr
 and exits 3; no arguments prints the invocation forms and the pointer; more than

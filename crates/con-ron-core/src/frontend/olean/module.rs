@@ -350,7 +350,8 @@ pub fn expo_of_parts(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8]
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:312-340 readFilesAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:324-352 readFilesAt
+/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove module::bad_module_refines, then delete this line
 /// `module {m}: {what}`, malformed input (`.internal`).
 pub fn bad_module(pers: &PersTier, ar: &EStore, m: &NIdx, what: Vec<u32>) -> CheckError {
     let t = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, m));

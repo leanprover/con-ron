@@ -294,7 +294,7 @@ pub fn intern_names(pers: &PersTier, st: &mut AState, ns: &Vec<Name>) -> Result<
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:298-300 Args.rootConstants
+/// con-leche: ConLeche/Driver/Cli.lean:313-315 Args.rootConstants
 /// The constants to start from, interned: none where none is named (every
 /// constant of the closure).
 pub fn intern_consts(pers: &PersTier, st: &mut AState, cs: &Vec<Name>) -> Result<Option<Vec<NIdx>>, CheckError> {
@@ -413,7 +413,8 @@ pub fn embedded_pins<F: WorkerNotes>(fs: &F) -> Option<Vec<NatOpPinSet>> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove check_main::jobs_for_run_refines, then delete this line
 /// The worker count: `--jobs=<n>`, or the instance's hardware default.
 pub fn jobs_for_run<I: CheckerIo>(io: &mut I, a: &Args) -> u64 {
     match a.jobs {
@@ -554,6 +555,7 @@ pub fn name_vec_dup(ns: &Vec<Name>) -> Vec<Name> {
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 /// con-leche: ConLeche/Driver/CheckMain.lean:89-100 readInputG
+/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove check_main::check_oleans_refines, then delete this line
 /// **The check of the closure of root modules** (`--olean`): `check_main` with
 /// the stream's parse replaced by the roots interned and the `.olean` reader
 /// over the lookup `sp` (`records::read_oleans`, the constants `cs` or the whole

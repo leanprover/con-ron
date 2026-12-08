@@ -58,7 +58,8 @@ def importsIn (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array Import
   | none => pure none
   | some imps => if ← importsSafe imps then pure (some imps) else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:131-139 importsPre
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:131-140 importsPre
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Header.importsPre_bridge, then delete this line
 **A module's imports from the start of its exported file**: the walk to the imports
 array, and the array decoded in the region of the bytes up to its end. -/
 def importsPre (pk : OleanPins) (b : ByteArray) : AM (Option (Array ImportRec)) :=
@@ -74,7 +75,8 @@ from its handle; a name that does not read back has nothing to say (the Rust's
 def importsProblem (imps : Array ImportRec) : AM (Option String) := fun s =>
   .ok (imps.findSome? fun i => (denoteN s.store.ns i.module).bind modNameProblem, s)
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:150-158 importsDiag
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:151-159 importsDiag
+-- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Header.importsDiag_bridge, then delete this line
 **Why the start of a file gives no imports, where an import's module name is the reason**
 (`modNameProblem`); `none` for every other reason. -/
 def importsDiag (pk : OleanPins) (b : ByteArray) : AM (Option String) :=

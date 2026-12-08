@@ -136,7 +136,8 @@ pub fn verdict_word(code: u8) -> &'static str {
 /// (`pool`'s module note), tens of MB.
 pub const JOBS_DEFAULT_CAP: u64 = 16;
 
-/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove driver::default_jobs_refines, then delete this line
 /// The `--jobs` default, which con-leche reads in `run` off
 /// `System.Platform.Internal.getHardwareConcurrency` — "one worker per
 /// hardware thread", and one worker on a machine that reports none — capped

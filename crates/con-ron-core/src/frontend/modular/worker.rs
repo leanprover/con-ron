@@ -80,7 +80,7 @@ use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::hashmap2::HashMap2;
 use crate::ron::ptr;
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:400-413 homeOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:412-425 homeOf
 /// **A module's home**: its private view loaded (`load_view`, at module index
 /// 0), its three parts checked against each other (`check_views`), and its
 /// exported part, which importers read in parts, parsed whole where the module
