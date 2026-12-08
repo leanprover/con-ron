@@ -305,11 +305,12 @@ variable {F : Type} {inst : frontend.checker_io.CheckerFs F} {fsv : F}
   {fs : Arena.Frontend.Olean.OleanFs}
 
 /-- **`read_part_names_at`'s accept is `readPartNamesAt`.** -/
-theorem read_part_names_at_refines {pk pers st lst} {loc : frontend.olean.files.Located}
+theorem read_part_names_at_refines {pk pers st lst} {ov : Option (alloc.vec.Vec Std.U32)}
+    {loc : frontend.olean.files.Located}
     {m : arena.handle.NIdx} {n : kernel.name.Name} {level : frontend.olean.view.OLeanLevel}
     (hfs : FsRel inst fsv fs) (hn : arena.env.read_name pers st.store m = ok (.Ok n)) :
-    AS pers (EqA absNamePositions) st lst (read_part_names_at inst fsv pk pers st.store loc m level)
-      (readPartNamesAt fs (absPins pk) (absLocated loc) (ConRon.Refine.absName n) (absLevel level)) := by
+    AS pers (EqA absNamePositions) st lst (read_part_names_at inst fsv pk pers st.store ov loc m level)
+      (readPartNamesAt fs (absPins pk) (ov.map ConRon.Refine.absString) (absLocated loc) (ConRon.Refine.absName n) (absLevel level)) := by
   intro hrel hinv a s' h
   rw [read_part_names_at] at h
   peel h as r, hr
@@ -324,9 +325,9 @@ theorem read_part_names_at_refines {pk pers st lst} {loc : frontend.olean.files.
     exact hx
 
 /-- The name `read_part_names_at`'s accept read. -/
-theorem read_part_names_at_name {pk pers ar} {loc : frontend.olean.files.Located}
+theorem read_part_names_at_name {pk pers ar ov} {loc : frontend.olean.files.Located}
     {m : arena.handle.NIdx} {level : frontend.olean.view.OLeanLevel} {a s'}
-    (h : read_part_names_at inst fsv pk pers ar loc m level = ok (.Ok a, s')) :
+    (h : read_part_names_at inst fsv pk pers ar ov loc m level = ok (.Ok a, s')) :
     ∃ n, arena.env.read_name pers ar m = ok (.Ok n) := by
   rw [read_part_names_at] at h
   peel h as r, hr
