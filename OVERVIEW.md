@@ -147,6 +147,13 @@ message and a pointer to `--help`, and exits 3.
 * **`--search-path=DIR[:DIR...]`** names the directories holding `.olean` trees,
   as `LEAN_PATH` lists them.  Every module is looked up in every directory, and a
   module in two places, or a missing, stray or split part, is exit 3.
+* **`--olean-version=VERSION`** reads every `.olean` file as Lean `VERSION` wrote
+  it (`4.37.0`, `4.37.0-rc1`, `4.38.0-nightly-2026-12-03`), in place of the version
+  its header names; it goes with `--olean` and `--check-graph`, and `--schedule`
+  passes it to every worker.  A file whose format version is not the one `VERSION`
+  writes is exit 3: format 2 before 4.37.0 and before nightly-2026-11-18, format 4
+  otherwise.  A value of another shape, or the flag without `--olean` or
+  `--check-graph`, is a usage error.  The theorems cover these runs.
 * **`--constant=NAME`** restricts `--olean` to this constant and what it mentions,
   as lean4export's arguments after `--` do.  It may be given more than once.
   Without it every constant of the closure is checked, whatever its name; unsafe
@@ -1033,6 +1040,15 @@ at the private level, merged as Lean's own import merges it and emitted in
 lean4export's order, through the stream parser's own record builder, so that
 everything after the parse is the stream path's.  The read is sequential: the store
 has one writer, and con-leche's parallel load is not ported.
+
+The reader reads `.olean` format versions 2 and 4 and declines another (exit 2).  It
+takes a module's constants from the `constants` array of its module data, as
+con-leche's does, and does not read the prefix trees over the constant names that
+Lean v4.37 and later store beside them.  The header's Lean version string says how
+an inductive type is stored: format 2, and format 4 from a release or release
+candidate below 4.38.0 or a nightly before 2026-12-03, store no feature flags; any
+other version, one the reader cannot parse included, is read in the newest layout,
+with the flags, which the block's check then validates as the stream's.
 
 ### 6.3 The index, then the jobs
 

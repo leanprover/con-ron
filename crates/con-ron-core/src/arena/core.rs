@@ -5179,7 +5179,7 @@ pub fn is_prop_type(
 /// major premise a proof?** (official's `is_prop(infer_type(major))` in
 /// `inductive_reduce_rec`, lean4#15371): the rules' family first
 /// (`rules_never_zero`), then the head-symbol readers (`not_proof_fast`,
-/// `is_proof_fast`), then `is_prop_type` of the major (its io-inferred type).
+/// `is_proof_fast`), then `is_prop_type` of the major's io-inferred type.
 /// The answer only decides whether the major is head-normalized.
 pub fn major_is_proof(
     pers: &PersTier,
@@ -5202,7 +5202,7 @@ pub fn major_is_proof(
             Ok(false) => match is_proof_fast(pers, st, fe, CORE_WALK_FUEL, m) {
                 Err(e) => Err(e),
                 Ok(true) => Ok(true),
-                Ok(false) => is_prop_type(pers, st, mode, eager, lane, fuel, fe, depth, m),
+                Ok(false) => match knot_infer_io(pers, st, mode, eager, lane, fuel, fe, depth, m) { Err(e) => Err(e), Ok(t) => is_prop_type(pers, st, mode, eager, lane, fuel, fe, depth, &t) },
             },
         }
     }
