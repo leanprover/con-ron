@@ -1965,4 +1965,362 @@ theorem header_version_eq {b : Slice Std.U8} {s : alloc.vec.Vec Std.U32}
       rw [← hdec]
       rfl
 
+
+/-- Every part of the `-`-split of a window is nonempty. -/
+def Gs (W : List Std.U32) : Prop := ∀ q ∈ (chs W).splitOn '-', q ≠ []
+
+theorem count_ne_zero_of_sep {W : List Std.U32} {f t d : Nat} {c : Std.U32} (ht : t ≤ W.length)
+    (hd : f ≤ d) (hdt : d < t) (hr : d < W.length) (he : W[d] = c) :
+    (seg W f t).countP (fun x => decide (x = c)) ≠ 0 := by
+  intro h0
+  exact ((count_zero_iff ht).mp h0) d hr hd hdt he
+
+theorem tpn_false {v : alloc.vec.Vec Std.U32} {N j : Std.Usize} :
+    tail_parts_nonempty_loop v N false j = ok false := by
+  rw [tail_parts_nonempty_loop]; simp
+
+theorem tail_parts_nonempty_loop_spec {v : alloc.vec.Vec Std.U32} {N : Std.Usize}
+    (hN : N.val = v.val.length) :
+    ∀ (m : Nat) {j : Std.Usize} {r : Bool}, N.val - j.val ≤ m →
+      tail_parts_nonempty_loop v N true j = ok r →
+      (r = true ↔ (N.val ≤ j.val ∨ Gs (seg v.val (j.val + 1) N.val))) := by
+  have hu0 : 0 < (45#u32 : Std.U32).val := by decide
+  have hu1 : (45#u32 : Std.U32).val < 0xD800 := by decide
+  intro m
+  induction m with
+  | zero =>
+    intro j r hm h
+    rw [tail_parts_nonempty_loop, ite_eq_left rfl, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    simp only [true_iff]; exact Or.inl (by omega)
+  | succ m ih =>
+    intro j r hm h
+    by_cases hlt : j < N
+    swap
+    · rw [tail_parts_nonempty_loop, ite_eq_left rfl, ite_eq_right hlt] at h
+      cases Result.ok_injective h
+      simp only [true_iff]; exact Or.inl (by scalar_tac)
+    have hltv : j.val < N.val := hlt
+    rw [tail_parts_nonempty_loop, ite_eq_left rfl, ite_eq_left hlt] at h
+    peel h as i, hi
+    have vi := uscalar_add_eq hi
+    rw [usize_one] at vi
+    split at h
+    · rename_i hge
+      rw [tpn_false] at h
+      cases Result.ok_injective h
+      have hge' : N.val ≤ j.val + 1 := by have : i.val ≥ N.val := hge; omega
+      rw [seg_nil _ hge']
+      simp only [Bool.false_eq_true, false_iff, not_or]
+      refine ⟨by omega, fun hG => ?_⟩
+      exact hG [] (by simp [chs, List.splitOn_nil]) rfl
+    · rename_i hge
+      have hiN : i.val < N.val := by have : ¬ i ≥ N := hge; scalar_tac
+      peel h as c, hc
+      have ex := ConRon.Refine.ExprOps.vec_index_getElem? hc
+      obtain ⟨hil, hx⟩ := List.getElem?_eq_some_iff.mp ex
+      split at h
+      · rename_i h45
+        rw [tpn_false] at h
+        cases Result.ok_injective h
+        simp only [Bool.false_eq_true, false_iff, not_or]
+        refine ⟨by omega, fun hG => ?_⟩
+        have hseg := seg_cons v.val (a := j.val + 1) (b := N.val) (by omega) (by omega)
+        have hch : ch (v.val[j.val + 1]'(by omega)) = '-' := by
+          have : (v.val[j.val + 1]'(by omega)) = c := by simp only [← hx, vi]
+          rw [this, h45]
+          show Char.ofNat 45 = '-'
+          rfl
+        have hgg := hG []
+        rw [hseg] at hgg
+        simp only [chs, List.map_cons] at hgg
+        have := hgg (by
+          rw [show ch (v.val[j.val + 1]'(by omega)) = '-' from hch, List.splitOn_cons_eq_ite_modifyHead]
+          simp) rfl
+        exact this
+      · rename_i h45
+        peel h as j1, hj1
+        have sp := next_sep_eq hj1
+        have v1 : (v.val[i.val]'hil) = c := hx
+        have hne : c ≠ 45#u32 := h45
+        obtain ⟨a1, a2, a3, a4⟩ := sp
+        have hjN := a2 (by omega)
+        have ihr := ih (j := j1) (r := r) (by omega) h
+        rw [ihr]
+        have hseg : seg v.val (j.val + 1) N.val = seg v.val i.val N.val := by simp only [vi]
+        rw [hseg]
+        by_cases hd : j1.val < N.val
+        · obtain ⟨hr, he⟩ := a4 hd
+          have hcnt := count_ne_zero_of_sep (W := v.val) (f := i.val) (t := N.val) (d := j1.val) (c := 45#u32)
+            (by omega) a1 hd hr he
+          obtain ⟨-, -, hP, -⟩ := first_sep (W := v.val) (f := i.val) (t := N.val) (d := j1.val) 45#u32 hu0 hu1
+            (by omega) (by omega) ⟨a1, a2, a3, a4⟩ hcnt
+          simp only [u45_val, dash_char] at hP
+          have hij : i.val < j1.val := by
+            rcases Nat.lt_or_ge i.val j1.val with hh | hh
+            · exact hh
+            · exfalso
+              have : j1.val = i.val := by omega
+              have e := he
+              simp only [this] at e
+              exact hne (by rw [← v1]; exact e)
+          have hnil : chs (seg v.val i.val j1.val) ≠ [] := by
+            intro hh
+            have := congrArg List.length hh
+            simp only [chs, List.length_map, seg_length, List.length_nil] at this
+            omega
+          unfold Gs
+          rw [hP]
+          simp only [List.mem_cons, forall_eq_or_imp]
+          constructor
+          · intro hh
+            rcases hh with hh | hh
+            · omega
+            · exact Or.inr ⟨hnil, hh⟩
+          · rintro (hh | ⟨-, hh⟩)
+            · omega
+            · exact Or.inr hh
+        · have hj1N : j1.val = N.val := by omega
+          have hno : ∀ k (hk : k < v.val.length), i.val ≤ k → k < N.val → v.val[k] ≠ 45#u32 :=
+            fun k hk h1 h2 => a3 k hk h1 (by omega)
+          have hP := splitOn_none (s := v.val) (f := i.val) (t := N.val) 45#u32 hu0 hu1 (by omega) hno
+          simp only [u45_val, dash_char] at hP
+          have hnil : chs (seg v.val i.val N.val) ≠ [] := by
+            intro hh
+            have := congrArg List.length hh
+            simp only [chs, List.length_map, seg_length, List.length_nil] at this
+            omega
+          constructor
+          · intro _
+            right
+            unfold Gs
+            rw [hP]
+            simp only [List.mem_singleton, forall_eq]
+            exact hnil
+          · intro _; left; omega
+
+
+theorem all_printable_loop_spec {v : alloc.vec.Vec Std.U32} :
+    ∀ (m : Nat) {i : Std.Usize} {ok1 r : Bool}, v.val.length - i.val ≤ m →
+      all_printable_loop v ok1 i = ok r →
+      (r = true ↔ ok1 = true ∧ ∀ k (hk : k < v.val.length), i.val ≤ k →
+        32 < (v.val[k]).val ∧ (v.val[k]).val < 127) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i ok1 r hm h
+    rw [all_printable_loop] at h
+    by_cases hok : ok1 = true
+    · simp only [hok, ite_true] at h
+      rw [ite_eq_right (by simp [alloc.vec.Vec.len]; scalar_tac)] at h
+      cases Result.ok_injective h
+      simp only [hok, true_and, true_iff]
+      intro k hk hik; omega
+    · simp only [hok] at h
+      cases Result.ok_injective h
+      simp [hok]
+  | succ m ih =>
+    intro i ok1 r hm h
+    rw [all_printable_loop] at h
+    by_cases hok : ok1 = true
+    · simp only [hok, ite_true] at h
+      by_cases hlt : i.val < v.val.length
+      · have hlt' : i < alloc.vec.Vec.len v := by simp [alloc.vec.Vec.len]; scalar_tac
+        rw [ite_eq_left hlt'] at h
+        peel h as c, hc
+        peel h as ok2, hok2
+        peel h as i3, hi3
+        have ex := ConRon.Refine.ExprOps.vec_index_getElem? hc
+        obtain ⟨hil, hx⟩ := List.getElem?_eq_some_iff.mp ex
+        have v3 := uscalar_add_eq hi3
+        rw [usize_one] at v3
+        have := ih (i := i3) (by omega) h
+        rw [this]
+        have hok2' : ok2 = true ↔ (32 < c.val ∧ c.val < 127) := by
+          split at hok2
+          · rename_i h32
+            cases Result.ok_injective hok2
+            have : 32 < c.val := h32
+            simp [this, show (c < 127#u32) ↔ c.val < 127 from Iff.rfl]
+          · rename_i h32
+            cases Result.ok_injective hok2
+            have : ¬ 32 < c.val := h32
+            simp [this]
+        rw [hok2']
+        constructor
+        · rintro ⟨hc1, hall⟩
+          refine ⟨hok, fun k hk hik => ?_⟩
+          by_cases hki : k = i.val
+          · subst hki; rw [hx]; exact hc1
+          · exact hall k hk (by omega)
+        · rintro ⟨-, hall⟩
+          refine ⟨?_, fun k hk hik => hall k hk (by omega)⟩
+          have := hall i.val hil le_rfl
+          rw [hx] at this; exact this
+      · have hlt' : ¬ i < alloc.vec.Vec.len v := by simp [alloc.vec.Vec.len]; scalar_tac
+        rw [ite_eq_right hlt'] at h
+        cases Result.ok_injective h
+        simp only [hok, true_and, true_iff]
+        intro k hk hik; omega
+    · simp only [hok] at h
+      cases Result.ok_injective h
+      simp [hok]
+
+def AllP (W : List Std.U32) : Prop := ∀ u ∈ W, 32 < u.val ∧ u.val < 127
+
+theorem ch_printable (u : Std.U32) :
+    (32 < (ch u).val ∧ (ch u).val < 127) ↔ (32 < u.val ∧ u.val < 127) := by
+  have key : (32 < (ch u).val ∧ (ch u).val < 127) ↔ (32 < (ch u).toNat ∧ (ch u).toNat < 127) := by
+    simp only [UInt32.lt_iff_toNat_lt]
+    exact Iff.rfl
+  rw [key]
+  by_cases hv : u.val.isValidChar
+  · rw [ch, toNat_ofNat_valid hv]
+  · rw [ch, toNat_ofNat_invalid hv]
+    constructor
+    · intro h; omega
+    · intro h
+      exfalso; apply hv; exact Or.inl (by omega)
+
+theorem strAll_printable (W : List Std.U32) :
+    (strOf W).all (fun c => decide (32 < c.val ∧ c.val < 127)) = true ↔ AllP W := by
+  rw [String.all_bool_eq, toList_strOf, List.all_eq_true]
+  unfold AllP chs
+  simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, decide_eq_true_eq]
+  exact forall_congr' fun u => imp_congr_right fun _ => ch_printable u
+
+theorem strOf_utf8ByteSize (W : List Std.U32) (h : AllP W) : (strOf W).utf8ByteSize = W.length := by
+  have hb : (strOf W).toByteArray.size = (strOf W).utf8ByteSize := rfl
+  rw [← hb]
+  have hasc : ∀ c ∈ chs W, c.toNat < 128 := by
+    intro c hc
+    obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hc
+    have := h u hu
+    rw [ch_toNat (by omega)]; omega
+  have := utf8Encode_ascii (chs W) hasc
+  have e : (strOf W).toByteArray = (chs W).utf8Encode := String.toByteArray_ofList
+  have hs : (strOf W).toByteArray.size = ((strOf W).toByteArray.data.toList).length := by simp
+  rw [hs, e, this]
+  simp [chs]
+
+theorem tailAll_iff (P : List (List Char)) :
+    (P.map String.ofList).tail.all (fun p => !p.isEmpty) = true ↔ ∀ q ∈ P.tail, q ≠ [] := by
+  rw [List.all_eq_true]
+  cases P with
+  | nil => simp
+  | cons a P =>
+    simp only [List.tail_cons, List.map_cons, List.mem_map, forall_exists_index, and_imp,
+      forall_apply_eq_imp_iff₂, Bool.not_eq_true', ]
+    refine forall_congr' fun q => imp_congr_right fun _ => ?_
+    rw [Bool.eq_false_iff, ne_eq, String.isEmpty_iff]
+    constructor
+    · intro h hq; subst hq; exact h rfl
+    · intro h hq
+      apply h
+      have := congrArg String.toList hq
+      simpa using this
+
+/-- **`version_string` is `versionString?`.** -/
+theorem version_string_eq {v : alloc.vec.Vec Std.U32} {b : Bool} (h : version_string v = ok b) :
+    b = ConLeche.Frontend.Olean.versionString? (strOf v.val) := by
+  rw [version_string] at h
+  have hu0 : 0 < (45#u32 : Std.U32).val := by decide
+  have hu1 : (45#u32 : Std.U32).val < 0xD800 := by decide
+  have hnv : (alloc.vec.Vec.len v).val = v.val.length := by simp
+  unfold ConLeche.Frontend.Olean.versionString?
+  split at h
+  · rename_i hgt
+    cases Result.ok_injective h
+    have hgt' : 32 < v.val.length := by have : (alloc.vec.Vec.len v).val > (32#usize : Std.Usize).val := hgt; simpa [hnv] using this
+    by_cases hp : AllP v.val
+    · rw [strOf_utf8ByteSize _ hp]
+      simp [hgt']
+    · have : (strOf v.val).all (fun c => decide (32 < c.val ∧ c.val < 127)) = false := by
+        rw [Bool.eq_false_iff]; intro hh; exact hp ((strAll_printable _).mp hh)
+      simp [this]
+  · rename_i hle
+    have hle' : v.val.length ≤ 32 := by
+      have : ¬ (alloc.vec.Vec.len v).val > (32#usize : Std.Usize).val := hle
+      simpa [hnv] using this
+    peel h as bp, hbp
+    have sp := all_printable_loop_spec (v := v) v.val.length (i := 0#usize) (ok1 := true) (r := bp)
+      (by simp) hbp
+    rw [usize_zero_val] at sp
+    by_cases hp : AllP v.val
+    · have hbpt : bp = true := sp.mpr ⟨rfl, fun k hk _ => hp _ (List.getElem_mem hk)⟩
+      simp only [hbpt, ite_true] at h
+      rw [strOf_utf8ByteSize _ hp]
+      have hall : (strOf v.val).all (fun c => decide (32 < c.val ∧ c.val < 127)) = true :=
+        (strAll_printable _).mpr hp
+      simp only [hle', hall, decide_true, Bool.and_self, Bool.true_and]
+      peel h as s1, hs1
+      peel h as ot, hot
+      have sp1 := next_sep_eq hs1
+      rw [usize_zero_val, hnv] at sp1
+      obtain ⟨a1, a2, a3, a4⟩ := sp1
+      have hs1N : s1.val ≤ v.val.length := a2 (by omega)
+      have rt := version_triple_eq (f := 0#usize) (tt := s1) hs1N (by rw [usize_zero_val]; omega) hot
+      rw [usize_zero_val] at rt
+      have rtS := Rel_isSome rt
+      -- the pieces of the split
+      have hsplit : ((strOf v.val).splitOn "-") = ((chs v.val).splitOn '-').map String.ofList := splitOn_dash _
+      rw [hsplit]
+      simp only [core.option.Option.is_some] at h
+      have hP : ((chs v.val).splitOn '-') = (chs (seg v.val 0 s1.val)) ::
+          (if s1.val < v.val.length then ((chs (seg v.val (s1.val + 1) v.val.length)).splitOn '-') else []) := by
+        by_cases hd : s1.val < v.val.length
+        · obtain ⟨hr, he⟩ := a4 hd
+          have hcnt := count_ne_zero_of_sep (W := v.val) (f := 0) (t := v.val.length) (d := s1.val) (c := 45#u32)
+            (le_refl _) (Nat.zero_le _) hd hr he
+          obtain ⟨-, -, hP, -⟩ := first_sep (W := v.val) (f := 0) (t := v.val.length) (d := s1.val) 45#u32 hu0 hu1
+            (le_refl _) (Nat.zero_le _) ⟨a1, a2, a3, a4⟩ hcnt
+          simp only [u45_val, dash_char, seg_full] at hP
+          rw [ite_eq_left hd]; exact hP
+        · have hs1N' : s1.val = v.val.length := by omega
+          have hno : ∀ k (hk : k < v.val.length), 0 ≤ k → k < v.val.length → v.val[k] ≠ 45#u32 :=
+            fun k hk h1 h2 => a3 k hk h1 (by omega)
+          have hP := splitOn_none (s := v.val) (f := 0) (t := v.val.length) 45#u32 hu0 hu1 (le_refl _) hno
+          simp only [u45_val, dash_char, seg_full] at hP
+          rw [ite_eq_right hd, hs1N', seg_full]
+          exact hP
+      rw [hP]
+      have htail : (((chs (seg v.val 0 s1.val)) :: (if s1.val < v.val.length then
+          ((chs (seg v.val (s1.val + 1) v.val.length)).splitOn '-') else [])).map String.ofList).tail.all
+          (fun p => !p.isEmpty) = true ↔ (v.val.length ≤ s1.val ∨ Gs (seg v.val (s1.val + 1) v.val.length)) := by
+        rw [tailAll_iff]
+        by_cases hd : s1.val < v.val.length
+        · simp only [hd, ite_true, List.tail_cons, Gs, not_le.mpr hd, false_or]
+        · simp only [hd, ite_false, List.tail_cons, List.not_mem_nil, false_imp_iff, implies_true, true_iff]
+          left; omega
+      rw [Bool.eq_iff_iff, Bool.and_eq_true, htail]
+      simp only [List.map_cons, List.headD_cons]
+      by_cases hso : ot.isSome = true
+      · simp only [hso, ite_true] at h
+        unfold tail_parts_nonempty at h
+        have tp := tail_parts_nonempty_loop_spec (v := v) (N := alloc.vec.Vec.len v) hnv
+          ((alloc.vec.Vec.len v).val - s1.val) (j := s1) (r := b) le_rfl h
+        rw [tp, hnv]
+        have hsome : (ConLeche.Frontend.Olean.versionTriple? (String.ofList (chs (seg v.val 0 s1.val)))).isSome = true :=
+          rtS.symm.trans hso
+        constructor
+        · intro hh; exact ⟨hsome, hh⟩
+        · rintro ⟨-, hh⟩; exact hh
+      · simp only [hso] at h
+        cases Result.ok_injective h
+        have hsome : (ConLeche.Frontend.Olean.versionTriple? (String.ofList (chs (seg v.val 0 s1.val)))).isSome = false :=
+          rtS.symm.trans (by simpa using hso)
+        constructor
+        · intro hh; exact absurd hh (by simp)
+        · rintro ⟨hh, -⟩; rw [hsome] at hh; exact absurd hh (by simp)
+    · have hbpf : bp = false := by
+        by_contra hcon
+        have : bp = true := by simpa using hcon
+        exact hp (fun u hu => by
+          obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hu
+          exact (sp.mp this).2 k hk (Nat.zero_le _))
+      simp only [hbpf, Bool.false_eq_true, ite_false] at h
+      cases Result.ok_injective h
+      have : (strOf v.val).all (fun c => decide (32 < c.val ∧ c.val < 127)) = false := by
+        rw [Bool.eq_false_iff]; intro hh; exact hp ((strAll_printable _).mp hh)
+      simp [this]
 end ConRon.Refine2.Frontend.Olean
