@@ -615,11 +615,12 @@ theorem find_module_ok {sp : frontend.olean.files.Roots} {l} (hfs : FsRel inst f
 
 /-- **`read_part_at`'s accept is the twin's `readPartOr`**, whatever the failure's reason, and
 what `part_of_bytes` leaves true. -/
-theorem read_part_at_ok {loc : Located} {ext : alloc.vec.Vec Std.U32} {olean : Bool}
+theorem read_part_at_ok {ov : Option (alloc.vec.Vec Std.U32)} {loc : Located}
+    {ext : alloc.vec.Vec Std.U32} {olean : Bool}
     {pt : frontend.olean.region.Part} (hfs : FsRel inst fsv fs)
     (hn : arena.env.read_name pers ar m = ok (.Ok n))
-    (h : read_part_at inst fsv pers ar loc m ext olean = ok (.Ok pt)) (absent : Unit → Arena.CheckError) :
-    Arena.Frontend.Olean.readPartOr fs
+    (h : read_part_at inst fsv pers ar ov loc m ext olean = ok (.Ok pt)) (absent : Unit → Arena.CheckError) :
+    Arena.Frontend.Olean.readPartOr fs (ov.map absString)
         (ConLeche.Frontend.Olean.modFile (absDir loc.dir) (absName n) (absString ext)) absent =
       .ok (absPart pt) ∧ PartFits pt := by
   rw [read_part_at] at h

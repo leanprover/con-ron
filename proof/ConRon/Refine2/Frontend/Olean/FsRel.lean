@@ -65,8 +65,10 @@ structure FsRel {F : Type} (inst : frontend.checker_io.CheckerFs F) (fsv : F)
 def absSearchPath (dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)) : List System.FilePath :=
   dirs.val.map fun d => ⟨ConRon.Refine.absString d⟩
 
-/-- A lookup, as the twin's: its search path and its fallback, no root resolved. -/
+/-- A lookup, as the twin's: its search path and its fallback, no root resolved, the Lean version
+the files are read as (`--olean-version`). -/
 def absRoots (sp : frontend.olean.files.Roots) : ConLeche.Frontend.Olean.Roots :=
-  { path := absSearchPath sp.path, fallback := absSearchPath sp.fallback }
+  { path := absSearchPath sp.path, fallback := absSearchPath sp.fallback,
+    oleanVersion := sp.olean_version.map ConRon.Refine.absString }
 
 end ConRon.Refine2.Frontend.Olean
