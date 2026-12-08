@@ -28,7 +28,8 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Arena.Frontend
 open ConRon.Arena.Frontend.Olean (OleanPins OleanFs partOfBytes toArenaError)
 open ConLeche.Frontend.Olean (ImportF ImportRec Part Located RootAt Roots modDir modFile OLeanLevel
-  ModFiles hdrChunk hdrStep hdrFin hdrWalk dataStart SearchPath undecodable)
+  ModFiles hdrChunk hdrStep hdrFin hdrWalk dataStart SearchPath undecodable headerOk
+  headerOk_checks rdU8 rdU64 dataEnd)
 
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:357-364 instCheckerIOModelIO — **the twin's
 record of a snapshot**: `ModelIO`'s operations, a message where they have no value.  The twin
@@ -273,19 +274,40 @@ theorem moduleImports_found {pk : OleanPins} {F : FS} {sp : Roots} {m : NIdx}
 
 /-! ## One file -/
 
-/-- con-leche: ConLeche/Frontend/Olean/Region.lean:103-119 Part.ofBytes — the path is the
+/-- con-leche: ConLeche/Frontend/Olean/Region.lean headerOk — the path is the messages'. -/
+theorem headerOk_label {ov : Option String} {p p' : String} {b : ByteArray}
+    (h : headerOk ov p b = .ok ()) : headerOk ov p' b = .ok () := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := headerOk_checks h
+  have h1' : b.size ≥ ConLeche.Frontend.Olean.headerSize + 8 := h1
+  unfold headerOk
+  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
+  rw [ite_eq_left h1', ite_eq_left h2, ite_eq_left h3, ite_eq_left h4, ite_eq_left h5,
+    ite_eq_left h6, ite_eq_left h7]
+
+/-- con-leche: ConLeche/Frontend/Olean/Region.lean Part.ofBytes — the path is the
 messages'. -/
-theorem ofBytes_label {p p' : String} {b : ByteArray} {x : Part} (h : Part.ofBytes p b = .ok x) :
-    Part.ofBytes p' b = .ok x := by
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := ConLeche.Frontend.Olean.Part.ofBytes_checks h
+theorem ofBytes_label {ov : Option String} {p p' : String} {b : ByteArray} {x : Part}
+    (h : Part.ofBytes ov p b = .ok x) : Part.ofBytes ov p' b = .ok x := by
+  have hh := Part.ofBytes_header h
+  have hh' := headerOk_label (p' := p') hh
   unfold Part.ofBytes at h ⊢
-  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw] at h ⊢
-  simp only [ge_iff_le, h1, h2, h3, h4, h5, h6, ↓reduceIte] at h ⊢
-  exact h
+  simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw, hh,
+    hh'] at h ⊢
+  by_cases c1 : (rdU8 b 5 == 4) = true
+  · by_cases c2 : (dataEnd b + 8 == b.size) = true
+    · by_cases c3 : (rdU64 b (b.size - 8) == 0) = true
+      · simp only [c1, c2, c3, ↓reduceIte] at h ⊢
+        exact h
+      · simp only [c1, c2, c3, ↓reduceIte, Bool.false_eq_true] at h
+        cases h
+    · simp only [c1, c2, ↓reduceIte, Bool.false_eq_true] at h
+      cases h
+  · simp only [c1, Bool.false_eq_true, ↓reduceIte] at h ⊢
+    exact h
 
 /-- con-leche: none — the twin's validation, the port's size limit aside. -/
-theorem partOfBytes_ok {path p' : String} {b : ByteArray} {x : Part} (h : partOfBytes path b = .ok x) :
-    Part.ofBytes p' b = .ok x := by
+theorem partOfBytes_ok {ov : Option String} {path p' : String} {b : ByteArray} {x : Part}
+    (h : partOfBytes ov path b = .ok x) : Part.ofBytes ov p' b = .ok x := by
   unfold partOfBytes at h
   split at h
   · cases h
@@ -296,27 +318,27 @@ theorem partOfBytes_ok {path p' : String} {b : ByteArray} {x : Part} (h : partOf
     · cases h
 
 /-- con-leche: ConLeche/Verify/Frontend/Olean/Files.lean:89 readPartOr_det -/
-theorem readPartOr_sim {F : FS} {p : System.FilePath} {absent : Unit → ConRon.Arena.CheckError}
+theorem readPartOr_sim {F : FS} {ov : Option String} {p : System.FilePath} {absent : Unit → ConRon.Arena.CheckError}
     {absentC : IO.Error → ModelIO ConLeche.CheckError} {x : Part}
-    (h : Arena.Frontend.Olean.readPartOr (modelFs F) p absent = .ok x) :
-    ModelIO.Gives (ConLeche.Frontend.Olean.readPartOr p absentC : ModelIO _) F (.ok x) := by
+    (h : Arena.Frontend.Olean.readPartOr (modelFs F) ov p absent = .ok x) :
+    ModelIO.Gives (ConLeche.Frontend.Olean.readPartOr ov p absentC : ModelIO _) F (.ok x) := by
   unfold Arena.Frontend.Olean.readPartOr at h
   split at h
   · cases h
   · rename_i b hb
-    have hd := ConLeche.Frontend.Olean.readPartOr_det (a := absentC) (modelFs_readBinFile hb)
+    have hd := ConLeche.Frontend.Olean.readPartOr_det (ov := ov) (a := absentC) (modelFs_readBinFile hb)
     rwa [partOfBytes_ok h] at hd
 
 /-- con-leche: ConLeche/Verify/Frontend/Olean/Files.lean:136 foldList_hdr — the twin's reads at
 offsets `off`, `off + 4096`, … are the handle's reads from `off` (`readsFrom`). -/
 theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
-    (hb : F.file p = some b) {path : String} {acc' : ByteArray} {x : Array ImportRec}
-    {ex : Part} (hp : Part.ofBytes path acc' = .ok ex)
+    (hb : F.file p = some b) {ov : Option String} {path : String} {acc' : ByteArray}
+    {x : Array ImportRec} (hp : headerOk ov path acc' = .ok ())
     (hi : ConLeche.Frontend.Olean.importsPre acc' = some x) :
     ∀ (n off : Nat), b.size - off ≤ n → ∀ {acc : ByteArray}, off ≤ b.size →
       acc = b.extract 0 off →
       Arena.Frontend.Olean.readHdrBytes (modelFs F) p b.size off acc = .ok acc' →
-      foldList (hdrStep path) (hdrFin path) acc (readsFrom hdrChunk.toNat b off) = .ok (.ok x) := by
+      foldList (hdrStep ov path) (hdrFin ov path) acc (readsFrom hdrChunk.toNat b off) = .ok (.ok x) := by
   intro n
   induction n with
   | zero =>
@@ -350,16 +372,19 @@ theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
       rw [← hacc] at happ
       rw [hN] at h
       rw [happ] at h
-      have hstep : hdrStep path acc (b.extract off (min (off + 4096) b.size)) =
-          (match hdrWalk (b.extract 0 (min (off + 4096) b.size)) dataStart with
+      have hstep : hdrStep ov path acc (b.extract off (min (off + 4096) b.size)) =
+          (match hdrWalk (b.extract 0 (min (off + 4096) b.size))
+            (dataStart (b.extract 0 (min (off + 4096) b.size))) with
            | .short => .ok (b.extract 0 (min (off + 4096) b.size))
-           | _ => .error ((Part.ofBytes path (b.extract 0 (min (off + 4096) b.size))).map
+           | _ => .error ((headerOk ov path (b.extract 0 (min (off + 4096) b.size))).map
                fun _ => ConLeche.Frontend.Olean.importsOr (b.extract 0 (min (off + 4096) b.size)))) := by
         simp only [hdrStep, happ]
-        cases hdrWalk (b.extract 0 (min (off + 4096) b.size)) dataStart <;> rfl
+        cases hdrWalk (b.extract 0 (min (off + 4096) b.size))
+            (dataStart (b.extract 0 (min (off + 4096) b.size))) <;> rfl
       rw [hstep]
       unfold Arena.Frontend.Olean.hdrShort at h
-      cases hw : hdrWalk (b.extract 0 (min (off + 4096) b.size)) dataStart with
+      cases hw : hdrWalk (b.extract 0 (min (off + 4096) b.size))
+            (dataStart (b.extract 0 (min (off + 4096) b.size))) with
       | short =>
         simp only [hw, ↓reduceIte] at h
         simp only
@@ -383,12 +408,12 @@ theorem readHdrBytes_fold {F : FS} {p : System.FilePath} {b : ByteArray}
 
 /-- con-leche: ConLeche/Verify/Frontend/Olean/Files.lean:252 readImportsAt_det — **the imports
 off the start of a file**, read on the snapshot. -/
-theorem readImportsAt_run {pk : OleanPins} {F : FS} {loc : Located} {m : ConLeche.Name}
+theorem readImportsAt_run {pk : OleanPins} {F : FS} {ov : Option String} {loc : Located} {m : ConLeche.Name}
     {xs : Array (ImportF NIdx)} {s s' : AState} (hctx : Ctx pk s)
-    (h : Arena.Frontend.Olean.readImportsAt (modelFs F) pk loc m s = .ok (xs, s')) :
-    ParseStep s s' ∧ ∃ zs, ModelIO.Gives (ConLeche.Frontend.Olean.readImportsAt loc m : ModelIO _) F (.ok zs) ∧
+    (h : Arena.Frontend.Olean.readImportsAt (modelFs F) pk ov loc m s = .ok (xs, s')) :
+    ParseStep s s' ∧ ∃ zs, ModelIO.Gives (ConLeche.Frontend.Olean.readImportsAt ov loc m : ModelIO _) F (.ok zs) ∧
       xs.toList.mapM (denoteImport s'.store) = some zs.toList := by
-  generalize hF : Arena.Frontend.Olean.readImportsAt (modelFs F) pk loc m = fn at h
+  generalize hF : Arena.Frontend.Olean.readImportsAt (modelFs F) pk ov loc m = fn at h
   unfold Arena.Frontend.Olean.readImportsAt at hF
   simp only [] at hF
   split at hF
@@ -402,7 +427,7 @@ theorem readImportsAt_run {pk : OleanPins} {F : FS} {loc : Located} {m : ConLech
     · rename_i acc hacc
       subst hF
       unfold Arena.Frontend.Olean.hdrFin at h
-      cases hpart : partOfBytes (modFile loc.dir m "olean").toString acc with
+      cases hpart : headerOk ov (Arena.Frontend.Olean.displayPathF (modFile loc.dir m "olean").toString) acc with
       | error e =>
         simp only [hpart] at h
         cases h
@@ -419,8 +444,8 @@ theorem readImportsAt_run {pk : OleanPins} {F : FS} {loc : Located} {m : ConLech
           subst hs
           obtain ⟨hst, zs, hz, hd⟩ := importsPre_run hctx h1
           refine ⟨hst, zs, ?_, hd⟩
-          have hp : Part.ofBytes (modFile loc.dir m "olean").toString acc = .ok part :=
-            partOfBytes_ok hpart
+          have hp : headerOk ov (modFile loc.dir m "olean").toString acc = .ok () :=
+            headerOk_label hpart
           have hf := readHdrBytes_fold hb hp hz b.size 0 (by omega) (by omega)
             (by simp) hacc
           simp only [ConLeche.Frontend.Olean.readImportsAt]
@@ -451,14 +476,17 @@ theorem moduleImports_run {pk : OleanPins} {F : FS} {sp : Roots} {R : Roots} (hR
     obtain ⟨hst, zs, hz, hd⟩ := readImportsAt_run hctx h2
     refine ⟨hst, zs, ?_, hd⟩
     simp only [ConLeche.Frontend.Olean.moduleImports]
+    have hov : R.oleanVersion = sp.oleanVersion :=
+      show R.bare.oleanVersion = sp.bare.oleanVersion from congrArg Roots.oleanVersion hb
+    rw [hov]
     exact (findModule_simR hR hb hfm).bind hz
 
 /-! ## The files of a view -/
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:297-325 readFilesAt -/
-theorem readFilesAt_sim {F : FS} {loc : Located} {m : ConLeche.Name} {level : OLeanLevel}
-    {f : ModFiles} (h : Arena.Frontend.Olean.readFilesAt (modelFs F) loc m level = .ok f) :
-    ModelIO.Gives (ConLeche.Frontend.Olean.readFilesAt loc m level : ModelIO _) F (.ok f) := by
+theorem readFilesAt_sim {F : FS} {ov : Option String} {loc : Located} {m : ConLeche.Name} {level : OLeanLevel}
+    {f : ModFiles} (h : Arena.Frontend.Olean.readFilesAt (modelFs F) ov loc m level = .ok f) :
+    ModelIO.Gives (ConLeche.Frontend.Olean.readFilesAt ov loc m level : ModelIO _) F (.ok f) := by
   unfold Arena.Frontend.Olean.readFilesAt at h
   obtain ⟨ex, h2, h⟩ := except_ok_of_bind h
   unfold ConLeche.Frontend.Olean.readFilesAt
@@ -513,6 +541,9 @@ theorem readFiles_sim {F : FS} {sp : Roots} {R : Roots} (hR : R.Ok F)
   unfold Arena.Frontend.Olean.readFiles at h
   obtain ⟨loc, h1, h⟩ := except_ok_of_bind h
   unfold ConLeche.Frontend.Olean.readFiles
+  have hov : R.oleanVersion = sp.oleanVersion :=
+    show R.bare.oleanVersion = sp.bare.oleanVersion from congrArg Roots.oleanVersion hb
+  rw [hov]
   exact (findModule_simR hR hb h1).bind (readFilesAt_sim h)
 
 end ConRon.Bridge.Frontend.Olean

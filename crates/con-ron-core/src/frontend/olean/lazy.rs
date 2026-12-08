@@ -722,7 +722,10 @@ pub fn load_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, i: u64, m: &N
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frontend::olean::region::{Seg, DATA_START};
+    use crate::frontend::olean::region::Seg;
+
+    /// A format-2 file's first object (`region::data_start` of such a file).
+    const DATA_START: u64 = 96;
 
     /// A module of a million theorems' skeletons, its values' roots on a
     /// thread with a 1 MiB stack (task #169): a walk with one frame per
@@ -734,7 +737,7 @@ mod tests {
             .spawn(|| {
                 let n: u64 = 1 << 20;
                 let base: u64 = 1 << 32;
-                let r = Region { segs: vec![Seg { base, off: 0, size: DATA_START + 8 * n + 8 }] };
+                let r = Region { segs: vec![Seg { base, off: 0, lo: DATA_START, size: DATA_START + 8 * n + 8, v4: false, flags: false }] };
                 let skels: Vec<CEntryF<u64, u64>> = (0..n)
                     .map(|i| CEntryF { name: i, level_params: Vec::new(), ty: 0, kind: CKindF::Thm(base + DATA_START + 8 * i, Vec::new()) })
                     .collect();

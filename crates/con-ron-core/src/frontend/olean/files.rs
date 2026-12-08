@@ -283,7 +283,7 @@ pub enum RootAt {
     Failed(Vec<u32>),
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:129-133 holdsRoot
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:132-136 holdsRoot
 /// **Whether a directory holds a root**, as Lean asks it: a directory of the
 /// root's name, or a file of that name with `.olean`.
 pub fn holds_root<F: CheckerFs>(fs: &F, r: &Name, d: &Vec<u32>) -> Result<bool, Vec<u32>> {
@@ -294,7 +294,7 @@ pub fn holds_root<F: CheckerFs>(fs: &F, r: &Name, d: &Vec<u32>) -> Result<bool, 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:140-151 rootHits
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:143-154 rootHits
 /// The directories holding the root, in search-path order (`held`, filtered).
 pub fn root_dirs<F: CheckerFs>(fs: &F, sp: &Vec<Vec<u32>>, r: &Name) -> Result<Vec<Vec<u32>>, Vec<u32>> {
     let mut out: Vec<Vec<u32>> = Vec::new();
@@ -310,7 +310,7 @@ pub fn root_dirs<F: CheckerFs>(fs: &F, sp: &Vec<Vec<u32>>, r: &Name) -> Result<V
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:140-151 rootHits
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:143-154 rootHits
 /// The real path of each directory holding the root, in order.
 pub fn real_paths<F: CheckerFs>(fs: &F, hits: &Vec<Vec<u32>>) -> Result<Vec<Vec<u32>>, Vec<u32>> {
     let mut out: Vec<Vec<u32>> = Vec::with_capacity(hits.len());
@@ -325,7 +325,7 @@ pub fn real_paths<F: CheckerFs>(fs: &F, hits: &Vec<Vec<u32>>) -> Result<Vec<Vec<
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:135-138 oneEach
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:138-141 oneEach
 /// Every real path is the first's: `oneEach` keeps one directory.
 pub fn all_same(reals: &Vec<Vec<u32>>) -> bool {
     let mut i = 1usize;
@@ -338,7 +338,7 @@ pub fn all_same(reals: &Vec<Vec<u32>>) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:135-138 oneEach
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:138-141 oneEach
 /// The directories, one for each location: real paths compared, the first
 /// spelling kept.
 pub fn one_each(hits: &Vec<Vec<u32>>, reals: &Vec<Vec<u32>>) -> Vec<Vec<u32>> {
@@ -353,7 +353,7 @@ pub fn one_each(hits: &Vec<Vec<u32>>, reals: &Vec<Vec<u32>>) -> Vec<Vec<u32>> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:135-138 oneEach
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:138-141 oneEach
 /// `acc.any (·.2 == d.2)`: an earlier directory has the real path of the `i`th.
 pub fn real_seen(reals: &Vec<Vec<u32>>, i: usize) -> bool {
     let mut j = 0usize;
@@ -366,7 +366,7 @@ pub fn real_seen(reals: &Vec<Vec<u32>>, i: usize) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:140-151 rootHits
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:143-154 rootHits
 /// **Where a root's modules are on the search path**: the directories holding
 /// the root; where two or more do, their real paths compared, so that a
 /// directory listed twice, or reached through a symbolic link, is one location.
@@ -393,7 +393,7 @@ pub fn root_hits<F: CheckerFs>(fs: &F, sp: &Vec<Vec<u32>>, r: &Name) -> Result<R
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:153-155 rootAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:156-158 rootAt
 /// `root_hits`, a failed operation its answer's reason.
 pub fn root_at<F: CheckerFs>(fs: &F, sp: &Vec<Vec<u32>>, r: &Name) -> RootAt {
     match root_hits(fs, sp, r) {
@@ -402,24 +402,27 @@ pub fn root_at<F: CheckerFs>(fs: &F, sp: &Vec<Vec<u32>>, r: &Name) -> RootAt {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:115-124 Roots
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:115-127 Roots
 /// **A search path and its fallback**: the directories, and the directories a
 /// root none of them holds is looked up on.  Only a compared solution has
 /// fallback directories (`--trusted-search-path`: the trusted path first, the
 /// search path after it); every other read has none.  Upstream's map of the
-/// roots resolved so far is not kept (`find_module`'s note).
+/// roots resolved so far is not kept (`find_module`'s note).  `olean_version`:
+/// the Lean version string the files are read as, in place of each file's
+/// header's (`--olean-version`, `part_of_bytes`); none, the headers'.
 pub struct Roots {
     pub path: Vec<Vec<u32>>,
     pub fallback: Vec<Vec<u32>>,
+    pub olean_version: Option<Vec<u32>>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:126-127 _
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:129-130 _
 /// A search path with no fallback.
 pub fn roots_of_path(path: Vec<Vec<u32>>) -> Roots {
-    Roots { path, fallback: Vec::new() }
+    Roots { path, fallback: Vec::new(), olean_version: None }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:157-161 lookNext
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:160-164 lookNext
 /// The fallback's turn: where the path holds no directory of the root, the
 /// fallback's answer.
 pub fn look_next<F: CheckerFs>(fs: &F, fallback: &Vec<Vec<u32>>, r: &Name, a: RootAt) -> RootAt {
@@ -429,7 +432,7 @@ pub fn look_next<F: CheckerFs>(fs: &F, fallback: &Vec<Vec<u32>>, r: &Name, a: Ro
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:163-167 lookAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:166-170 lookAt
 /// **Where a root's modules are, on a path and its fallback**: on the path, and
 /// where no directory of it holds the root, on the fallback.  A root the path
 /// holds shadows the fallback's copy; the one-location rule holds on each of the
@@ -438,13 +441,13 @@ pub fn look_at<F: CheckerFs>(fs: &F, path: &Vec<Vec<u32>>, fallback: &Vec<Vec<u3
     look_next(fs, fallback, r, root_at(fs, path, r))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:180-183 Located
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:183-186 Located
 /// **Where a module's files are**: the search-path directory holding its root.
 pub struct Located {
     pub dir: Vec<u32>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:185-193 locatedOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:188-196 locatedOf
 /// `", ".intercalate (ds.map toString)`.
 pub fn dirs_text(ds: &Vec<Vec<u32>>) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
@@ -459,7 +462,7 @@ pub fn dirs_text(ds: &Vec<Vec<u32>>) -> Vec<u32> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:185-193 locatedOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:188-196 locatedOf
 /// **The module's location from where its root is**, or why there is none; `mt`
 /// and `rt` are the module's and the root's names, as text.
 pub fn located_of(mt: &Vec<u32>, rt: &Vec<u32>, a: RootAt) -> Result<Located, CheckError> {
@@ -488,8 +491,8 @@ pub fn located_of(mt: &Vec<u32>, rt: &Vec<u32>, a: RootAt) -> Result<Located, Ch
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:24-26 SearchPath
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:195-215 findModule
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:169-173 Roots.rootOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:198-218 findModule
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:172-176 Roots.rootOf
 /// **Find a module, as Lean does, strictly**: the one directory holding its root,
 /// on the path or else on the fallback (`look_at`), or why there is none.  Each
 /// read looks the root up: upstream's `Roots` map, which resolves each root once
@@ -512,7 +515,7 @@ pub fn part_name(mt: &Vec<u32>, ext: &Vec<u32>) -> Vec<u32> {
     text::cat(t, ext)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:217-231 oleanFailed
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:220-234 oleanFailed
 /// **Why a module's `.olean` cannot be read at its location**: it is not there,
 /// with or without parts beside it, or it is there and cannot be read.  A failed
 /// `path_exists` is its message.
@@ -563,7 +566,7 @@ pub fn olean_failed<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &Lo
     module::bad_module(pers, ar, m, text::cat(t, &region::display_path(&loc.dir)))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:245-251 partFailed
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:248-254 partFailed
 /// Why a part of a module of the module system cannot be read at its location.
 pub fn part_failed<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &Located, m: &NIdx, ext: &Vec<u32>) -> CheckError {
     let p = match mod_file(pers, ar, &loc.dir, m, ext) {
@@ -592,11 +595,12 @@ pub fn path_exists_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:233-237 readPart
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:239-243 readPartOr
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:236-240 readPart
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:242-246 readPartOr
 /// **Read and validate one of a module's files** at its location: `ext`'s, a file
-/// that cannot be read `olean_failed`'s error (`olean`) or `part_failed`'s.
-pub fn read_part_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &Located, m: &NIdx, ext: &Vec<u32>, olean: bool) -> Result<Part, CheckError> {
+/// that cannot be read `olean_failed`'s error (`olean`) or `part_failed`'s; read
+/// as Lean version `ov` where given (`part_of_bytes`).
+pub fn read_part_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, ov: &Option<Vec<u32>>, loc: &Located, m: &NIdx, ext: &Vec<u32>, olean: bool) -> Result<Part, CheckError> {
     let p = match mod_file(pers, ar, &loc.dir, m, ext) {
         Err(e) => return Err(e),
         Ok(p) => p,
@@ -609,29 +613,31 @@ pub fn read_part_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &Lo
                 Err(part_failed(fs, pers, ar, loc, m, ext))
             }
         }
-        Ok(b) => region::part_of_bytes(&p, b),
+        Ok(b) => region::part_of_bytes(ov, &p, b),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:253-255 hdrChunk
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:256-258 hdrChunk
 /// The header read's chunk size.
 pub const HDR_CHUNK: u64 = 4096;
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:266-269 hdrFin
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:257-264 hdrStep
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:160-165 importsOr
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:260-267 hdrStep
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:161-166 importsOr
 /// The header validated and the imports decoded from the bytes read; where
 /// they do not decode, why, an import's module name the reason
 /// (`imports_diag`), the module `m` named, or the module's files undecodable.
 /// Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here,
 /// as the twin's `hdrFin` has them, so the bytes are not kept past the read.
-pub fn hdr_fin(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, path: &Vec<u32>, m: &NIdx, acc: Vec<u8>) -> Result<Vec<ImportRec>, CheckError> {
-    match region::part_of_bytes(path, acc) {
+/// The header is checked by `header_ok` alone (against `ov`), as it is a
+/// prefix of the file.
+pub fn hdr_fin(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, ov: &Option<Vec<u32>>, path: &Vec<u32>, m: &NIdx, acc: Vec<u8>) -> Result<Vec<ImportRec>, CheckError> {
+    match region::header_ok(ov, path, &acc) {
         Err(e) => Err(e),
-        Ok(p) => match header::imports_pre(pk, pers, ar, &p.bytes) {
+        Ok(()) => match header::imports_pre(pk, pers, ar, &acc) {
             Ok(imps) => Ok(imps),
             Err(RdErr::Err(e)) => Err(e),
-            Err(RdErr::Bad) => match header::imports_diag(pk, pers, ar, &p.bytes) {
+            Err(RdErr::Bad) => match header::imports_diag(pk, pers, ar, &acc) {
                 Some(why) => {
                     let t = text::cat(why, &{ const M: [u32; 14] = [32, 40, 105, 109, 112, 111, 114, 116, 101, 100, 32, 98, 121, 32]; crate::kernel::core_types::code_points(&M) });
                     let t = text::cat(t, &view::name_text(pers, ar, m));
@@ -643,10 +649,10 @@ pub fn hdr_fin(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, path: &Vec<u32>
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:257-264 hdrStep
-/// `hdrWalk acc dataStart` ran off the bytes read.
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:260-267 hdrStep
+/// `hdrWalk acc (dataStart acc)` ran off the bytes read.
 pub fn hdr_short(acc: &Vec<u8>) -> bool {
-    match header::hdr_walk(acc, region::DATA_START) {
+    match header::hdr_walk(acc, region::data_start(acc)) {
         HdrWalk::Short => true,
         _ => false,
     }
@@ -670,15 +676,16 @@ pub fn read_hdr_bytes<F: CheckerFs>(fs: &F, p: &Vec<u32>, size: u64) -> Result<V
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:271-286 readImportsAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:274-291 readImportsAt
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:227-237 foldChunks
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:210-225 foldReads
 /// **A module's imports, read off the start of its exported `.olean`** at its
 /// location: the file read forward in `HDR_CHUNK` reads until the walk to the
 /// imports array is inside what was read.  A file that cannot be read is
 /// `olean_failed`'s error; an import whose module name is not a
-/// `safe_mod_name` is invalid input.
-pub fn read_imports_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, loc: &Located, m: &NIdx) -> Result<Vec<ImportRec>, CheckError> {
+/// `safe_mod_name` is invalid input.  `ov`: the Lean version the files are read
+/// as (`Roots::olean_version`), checked against the header (`header_ok`).
+pub fn read_imports_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, ov: &Option<Vec<u32>>, loc: &Located, m: &NIdx) -> Result<Vec<ImportRec>, CheckError> {
     let p = match mod_file(pers, ar, &loc.dir, m, &{ const M: [u32; 5] = [111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }) {
         Err(e) => return Err(e),
         Ok(p) => p,
@@ -691,20 +698,20 @@ pub fn read_imports_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar
         Err(_) => return Err(olean_failed(fs, pers, ar, loc, m)),
         Ok(acc) => acc,
     };
-    hdr_fin(pk, pers, ar, &p, m, acc)
+    hdr_fin(pk, pers, ar, ov, &p, m, acc)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:288-294 moduleImports
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:293-299 moduleImports
 /// **A module's imports**, off the start of its exported `.olean`, located on the
 /// search path.
 pub fn module_imports<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &Roots, m: &NIdx) -> Result<Vec<ImportRec>, CheckError> {
     match find_module(fs, pers, ar, sp, m) {
         Err(e) => Err(e),
-        Ok(loc) => read_imports_at(fs, pk, pers, ar, &loc, m),
+        Ok(loc) => read_imports_at(fs, pk, pers, ar, &sp.olean_version, &loc, m),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:312-340 readFilesAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:324-352 readFilesAt
 /// `module {m}: a module of the module system without its {m}.{ext} in {dir}`.
 pub fn missing_part(pers: &PersTier, ar: &EStore, m: &NIdx, mt: &Vec<u32>, ext: &Vec<u32>, dir: &Vec<u32>) -> CheckError {
     let t = text::cat({ const M: [u32; 42] = [97, 32, 109, 111, 100, 117, 108, 101, 32, 111, 102, 32, 116, 104, 101, 32, 109, 111, 100, 117, 108, 101, 32, 115, 121, 115, 116, 101, 109, 32, 119, 105, 116, 104, 111, 117, 116, 32, 105, 116, 115, 32]; crate::kernel::core_types::code_points(&M) }, mt);
@@ -713,15 +720,32 @@ pub fn missing_part(pers: &PersTier, ar: &EStore, m: &NIdx, mt: &Vec<u32>, ext: 
     module::bad_module(pers, ar, m, text::cat(t, &region::display_path(dir)))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:296-310 outsideOrEscaping
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:301-322 outsideOrEscaping
 /// **An `M.olean` that is not a module of the module system, with a part beside
 /// it.**  Where `M.olean` does not read on its own, it is a malformed exported
 /// part (`.invalid`, exit 1): an exported part must not point into its
 /// `.olean.server` or `.olean.private`.  Otherwise it is a module outside the
-/// module system with a stray part beside it.
+/// module system with a stray part beside it.  A root that is a constructor of
+/// another field count than its format's `ModuleData` (`region_root_fields`) is
+/// malformed input (`.internal`).
 pub fn outside_or_escaping(pers: &PersTier, ar: &EStore, loc: &Located, m: &NIdx, ex: &Part, has_private: bool) -> CheckError {
     let mt = view::name_text(pers, ar, m);
     let r = region::region_single(ex);
+    match region::region_loc(&r, region::part_module_data_addr(ex)) {
+        Some(g) => {
+            let k = region::region_nobjs(&ex.bytes, g);
+            if region::region_tag(&ex.bytes, g) == 0 && k != region::region_root_fields(&r, g) {
+                let t = text::cat({ const M: [u32; 12] = [116, 104, 101, 32, 114, 111, 111, 116, 32, 111, 102, 32]; crate::kernel::core_types::code_points(&M) }, &mt);
+                let t = text::cat(t, &{ const M: [u32; 11] = [46, 111, 108, 101, 97, 110, 32, 104, 97, 115, 32]; crate::kernel::core_types::code_points(&M) });
+                let t = text::cat(t, &text::u64_str(k));
+                let t = text::cat(t, &{ const M: [u32; 65] = [32, 112, 111, 105, 110, 116, 101, 114, 32, 102, 105, 101, 108, 100, 115, 59, 32, 116, 104, 101, 32, 77, 111, 100, 117, 108, 101, 68, 97, 116, 97, 32, 111, 102, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110, 32, 102, 111, 114, 109, 97, 116, 32, 118, 101, 114, 115, 105, 111, 110, 32, 104, 97, 115, 32]; crate::kernel::core_types::code_points(&M) });
+                let t = if region::rd_u8(&ex.bytes, 5) == 4 { text::cat(t, &{ const M: [u32; 1] = [55]; crate::kernel::core_types::code_points(&M) }) } else { text::cat(t, &{ const M: [u32; 1] = [53]; crate::kernel::core_types::code_points(&M) }) };
+                let t = text::cat(t, &{ const M: [u32; 5] = [44, 32, 105, 110, 32]; crate::kernel::core_types::code_points(&M) });
+                return module::bad_module(pers, ar, m, text::cat(t, &region::display_path(&loc.dir)));
+            }
+        }
+        None => {}
+    }
     match spec::module_skel(&ex.bytes, &r, region::part_module_data_addr(ex)) {
         None => {
             let t = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &mt);
@@ -744,13 +768,14 @@ pub fn outside_or_escaping(pers: &PersTier, ar: &EStore, loc: &Located, m: &NIdx
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:312-340 readFilesAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:324-352 readFilesAt
 /// **The files of a module a view reads at its location**, each validated.  A
 /// part beside a classic `.olean` is no part of it, and a module of the module
 /// system has all three: reading the parts a view needs says whether they are
 /// there, and a server view asks for the private part's existence besides.
-pub fn read_files_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &Located, m: &NIdx, level: &OLeanLevel) -> Result<ModFiles, CheckError> {
-    let ex = match read_part_at(fs, pers, ar, loc, m, &{ const M: [u32; 5] = [111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }, true) {
+/// `ov`: the Lean version the files are read as (`Roots::olean_version`).
+pub fn read_files_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, ov: &Option<Vec<u32>>, loc: &Located, m: &NIdx, level: &OLeanLevel) -> Result<ModFiles, CheckError> {
+    let ex = match read_part_at(fs, pers, ar, ov, loc, m, &{ const M: [u32; 5] = [111, 108, 101, 97, 110]; crate::kernel::core_types::code_points(&M) }, true) {
         Err(e) => return Err(e),
         Ok(p) => p,
     };
@@ -773,14 +798,14 @@ pub fn read_files_at<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, loc: &L
         }
         return Ok(f);
     }
-    read_files_parts(fs, pers, ar, m, loc, f, level)
+    read_files_parts(fs, pers, ar, ov, m, loc, f, level)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:312-340 readFilesAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:324-352 readFilesAt
 /// The rest of `readFilesAt`: the server part, then the private part's existence
 /// at the server level, or the private part.
-pub fn read_files_parts<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, m: &NIdx, loc: &Located, f: ModFiles, level: &OLeanLevel) -> Result<ModFiles, CheckError> {
-    let s = match read_part_at(fs, pers, ar, loc, m, &{ const M: [u32; 12] = [111, 108, 101, 97, 110, 46, 115, 101, 114, 118, 101, 114]; crate::kernel::core_types::code_points(&M) }, false) {
+pub fn read_files_parts<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, ov: &Option<Vec<u32>>, m: &NIdx, loc: &Located, f: ModFiles, level: &OLeanLevel) -> Result<ModFiles, CheckError> {
+    let s = match read_part_at(fs, pers, ar, ov, loc, m, &{ const M: [u32; 12] = [111, 108, 101, 97, 110, 46, 115, 101, 114, 118, 101, 114]; crate::kernel::core_types::code_points(&M) }, false) {
         Err(e) => return Err(e),
         Ok(p) => p,
     };
@@ -797,23 +822,23 @@ pub fn read_files_parts<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, m: &
         }
         _ => {}
     }
-    match read_part_at(fs, pers, ar, loc, m, &{ const M: [u32; 13] = [111, 108, 101, 97, 110, 46, 112, 114, 105, 118, 97, 116, 101]; crate::kernel::core_types::code_points(&M) }, false) {
+    match read_part_at(fs, pers, ar, ov, loc, m, &{ const M: [u32; 13] = [111, 108, 101, 97, 110, 46, 112, 114, 105, 118, 97, 116, 101]; crate::kernel::core_types::code_points(&M) }, false) {
         Err(e) => Err(e),
         Ok(p) => Ok(ModFiles { exported: f.exported, server: Some(s), private_part: Some(p) }),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:342-348 readFiles
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:354-360 readFiles
 /// **The files of a module a view reads**, located on the search path
 /// (`find_module`), then read at that location (`read_files_at`).
 pub fn read_files<F: CheckerFs>(fs: &F, pers: &PersTier, ar: &EStore, sp: &Roots, m: &NIdx, level: &OLeanLevel) -> Result<ModFiles, CheckError> {
     match find_module(fs, pers, ar, sp, m) {
         Err(e) => Err(e),
-        Ok(loc) => read_files_at(fs, pers, ar, &loc, m, level),
+        Ok(loc) => read_files_at(fs, pers, ar, &sp.olean_version, &loc, m, level),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:350-358 readView
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:362-370 readView
 /// **One view of a module**, located on the search path.
 pub fn read_view<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &Roots, m: &NIdx, level: &OLeanLevel) -> Result<ModDecoded, CheckError> {
     match read_files(fs, pers, ar, sp, m, level) {
@@ -826,7 +851,7 @@ pub fn read_view<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:360-365 namesOf
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:372-377 namesOf
 /// **A part's name positions, off its files** (`read_name_positions`, with the
 /// reason where they do not read).
 pub fn names_of(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles, level: &OLeanLevel) -> Result<NamePositions, CheckError> {
@@ -837,25 +862,25 @@ pub fn names_of(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:367-372 readPartNamesAt
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:379-384 readPartNamesAt
 /// **One part's name positions**, read off its files at their location.
-pub fn read_part_names_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, loc: &Located, m: &NIdx, level: &OLeanLevel) -> Result<NamePositions, CheckError> {
-    match read_files_at(fs, pers, ar, loc, m, level) {
+pub fn read_part_names_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, ov: &Option<Vec<u32>>, loc: &Located, m: &NIdx, level: &OLeanLevel) -> Result<NamePositions, CheckError> {
+    match read_files_at(fs, pers, ar, ov, loc, m, level) {
         Err(e) => Err(e),
         Ok(f) => names_of(pk, pers, ar, m, &f, level),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:374-379 readPartNames
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:386-391 readPartNames
 /// **One part's name positions**, located on the search path.
 pub fn read_part_names<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &Roots, m: &NIdx, level: &OLeanLevel) -> Result<NamePositions, CheckError> {
     match find_module(fs, pers, ar, sp, m) {
         Err(e) => Err(e),
-        Ok(loc) => read_part_names_at(fs, pk, pers, ar, &loc, m, level),
+        Ok(loc) => read_part_names_at(fs, pk, pers, ar, &sp.olean_version, &loc, m, level),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:415-432 readAllViews
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:427-444 readAllViews
 /// `([.exported, .server].find? fun l => (parseView f l).isNone).getD .private`.
 pub fn first_bad_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles) -> Result<OLeanLevel, CheckError> {
     match view::parse_view(pk, pers, ar, f, &OLeanLevel::Exported) {
@@ -870,7 +895,7 @@ pub fn first_bad_view(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModF
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:415-432 readAllViews
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:427-444 readAllViews
 /// **All three views of a module, each parsed whole, and the home's check of
 /// them** (`check_views` over the load): for the tools that compare the views.
 pub fn read_all_views<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &Roots, m: &NIdx) -> Result<(AllViews, Vec<Expo>), CheckError> {

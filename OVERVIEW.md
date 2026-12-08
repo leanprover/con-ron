@@ -110,7 +110,7 @@ con-ron [OPTIONS] --olean --module|--modular|--schedule[-OPT=V]
         [--] CHALLENGE SOLUTION
 ```
 
-([the help text](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L49-L114)).
+([the help text](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L49-L115)).
 Run with no arguments, `con-ron` prints the first four, con-leche's short
 synopsis; a usage error prints its
 message and a pointer to `--help`, and exits 3.
@@ -147,6 +147,14 @@ message and a pointer to `--help`, and exits 3.
 * **`--search-path=DIR[:DIR...]`** names the directories holding `.olean` trees,
   as `LEAN_PATH` lists them.  Every module is looked up in every directory, and a
   module in two places, or a missing, stray or split part, is exit 3.
+* **`--olean-version=VERSION`** reads every `.olean` file as Lean `VERSION` wrote
+  it (`4.37.0`, `4.37.0-rc1`, `4.38.0-nightly-2026-12-03`), in place of the version
+  its header names; it goes with `--olean` and `--check-graph`, and `--schedule`
+  passes it to every worker.  A file whose format version is not the one `VERSION`
+  writes is exit 3: format 2 before 4.37.0 and before nightly-2026-11-18, format 4
+  otherwise.  A value of another shape, or the flag without `--olean` or
+  `--check-graph`, is a usage error.  The main theorems' argument lists carry no
+  `--olean-version`, as con-leche's do, so a run with it is outside them.
 * **`--constant=NAME`** restricts `--olean` to this constant and what it mentions,
   as lean4export's arguments after `--` do.  It may be given more than once.
   Without it every constant of the closure is checked, whatever its name; unsafe
@@ -546,7 +554,7 @@ this section is that doc's counterpart, and the module doc of `MainTheorem.lean`
 full.  The assumption is about the run: only the calls it performs.  The binary's instance is
 [`std_io::StdIo`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/std_io.rs#L1-L12),
 and its `main` is
-[`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L148-L185).
+[`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L149-L186).
 
 | what a run that exits 0 must satisfy | why the binary does |
 |---|---|
@@ -594,18 +602,18 @@ theorem ConRon.MainTheorem.Stages.no_False_oleans (V : Type w) [ConLeche.SetTheo
     (hroots : InternRoots emptyTier st2 names roots.val stR)
     (hsnap : SnapshotOf finst fsv F)
     (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false = ok (.Ok rd, store3))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false = ok (.Ok rd, store3))
     (h4 : frontend.prepare.prepare_d OleanRead.Insts… emptyTier { stR with store := store3 } pre
       rd.decls rd = ok (.Ok prepared, st4))
     …
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values
-        ⟨dirs, alloc.vec.Vec.new _⟩)) :
+        ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     False
 ```
 
 The read is the flat one: the search path `dirs` with no fallback
-(`⟨dirs, alloc.vec.Vec.new _⟩`, a `files::Roots`), and neither `lenient` nor
+(`⟨dirs, alloc.vec.Vec.new _, none⟩`, a `files::Roots` with no `--olean-version`), and neither `lenient` nor
 `homes`, the two flags only a compared run sets.
 
 In words: if, in the files `F`, a module of the roots' import closure holds a
@@ -853,7 +861,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12278-L12297)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12362-L12381)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -1033,6 +1041,15 @@ at the private level, merged as Lean's own import merges it and emitted in
 lean4export's order, through the stream parser's own record builder, so that
 everything after the parse is the stream path's.  The read is sequential: the store
 has one writer, and con-leche's parallel load is not ported.
+
+The reader reads `.olean` format versions 2 and 4 and declines another (exit 2).  It
+takes a module's constants from the `constants` array of its module data, as
+con-leche's does, and does not read the prefix trees over the constant names that
+Lean v4.37 and later store beside them.  The header's Lean version string says how
+an inductive type is stored: format 2, and format 4 from a release or release
+candidate below 4.38.0 or a nightly before 2026-12-03, store no feature flags; any
+other version, one the reader cannot parse included, is read in the newest layout,
+with the flags, which the block's check then validates as the stream's.
 
 ### 6.3 The index, then the jobs
 
@@ -1481,7 +1498,7 @@ differ.
 | **Aeneas and Charon**: the Lean model is what the Rust means | Nothing; a translator bug is a hole.  The crate stays inside the documented subset (§7.1), and `AENEAS_FINDINGS.md` records what the port found, all of it worked around in the Rust |
 | **`rustc`, the Rust standard library and the allocator** | Nothing.  This is the trade the project makes: these instead of Lean's compiler, runtime and GMP.  The mimalloc wrapper in `con-ron-dump` is the only `unsafe` code in the workspace; an allocator can change memory use and time, not a verdict |
 | **`overflow-checks = true`** in the [release profile](https://github.com/leanprover/con-ron/blob/master/Cargo.toml#L22-L23) | The model is the checked-arithmetic one.  A build without it would wrap where the model fails |
-| **The binary's instance and `main`**, [`std_io.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/std_io.rs#L1-L12) and [`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L148-L185) | §3.1: that a run that exits 0 is one of the model's (`Model.snapshotIo`), an assumption about the calls the run performs, not about the instance at every call.  The model's own premises (`AnswersAs`, `PoolSound`, `CodesSound`) are theorems.  The driver itself, from the argument parse to the exit code, is the extracted `driver::cli::run_args`, and every mode but the scheduler's is proved; the scheduler (`modular::schedule`, `schedule.rs`) is outside the theorems, as con-leche's is, and adds nothing to them (§3.5) |
+| **The binary's instance and `main`**, [`std_io.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/std_io.rs#L1-L12) and [`bin/con-ron.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L149-L186) | §3.1: that a run that exits 0 is one of the model's (`Model.snapshotIo`), an assumption about the calls the run performs, not about the instance at every call.  The model's own premises (`AnswersAs`, `PoolSound`, `CodesSound`) are theorems.  The driver itself, from the argument parse to the exit code, is the extracted `driver::cli::run_args`, and every mode but the scheduler's is proved; the scheduler (`modular::schedule`, `schedule.rs`) is outside the theorems, as con-leche's is, and adds nothing to them (§3.5) |
 | **The worker pool**, [`pool.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/pool.rs#L50-L102) | One generic combinator, `parallel_all(n, workers, init, step, after)`, that knows nothing about checking.  Its contract is an argument about its control flow, not a proof: if it returns `Ok`, every index in `0..n` was claimed by some worker, and each worker built its state with `init` once and folded `step` over its claims in claim order, every step `Ok`.  That is `PoolSound`, and at the driver's steps the staged lemmas' `h8`; the proof reads it as [`ParallelAll`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Checker/Jobs.lean#L170-L174) and turns it into one accepting fold per worker.  The contract also promises that each worker's claims strictly increase: the code hands out claims off one monotone counter, and the pool's test asserts it.  Theorem 1 needs this: it inducts in fold order, and a job's start state is reached through the jobs its worker ran before it, whose own checks are known correct only at positions already proved.  The contract does not promise that an index is claimed only once (the code does that too); the proof does not need it.  Results are merged by index, and an accept means every slot is `Ok`.  Nothing is claimed about which worker ran which index: the staged lemmas relate each worker's walk to the twin separately.  Tests check the partition property generically, and that the check phase agrees with the one-worker walk and reports the first failure, at every worker count |
 | **The file operations**, `olean_fs::StdFs` and `olean_fs::RunFiles` | That the answers of the operations a run performs are one snapshot's (§3.1 (1)).  The files' contents are not trusted |
 | **`Native` errors: partial correctness** | Theorem 2 relates a Rust `Native` to the twin's `native` at the same point, and a twin `native` claims nothing about con-leche, so soundness is unaffected and completeness is not proved.  The arena's sites are the 2²⁷-entry arrays' capacity tests, mirrored by the twin; the one the twin does not mirror is the scanner's `u64` overflow on an oversized numeral (§6.5).  The pin decoder's `Native` is outside Theorem 2: the staged lemmas assume the embedded pins decode |

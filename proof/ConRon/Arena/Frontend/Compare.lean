@@ -52,7 +52,7 @@ def holeRecord (used : IDeclaration → AM (Array NIdx)) (d : IDeclaration) : AM
       if us.contains sa then pure (.axiomDecl cv) else pure d
   | _ => pure d
 
-/-- con-leche: ConLeche/Driver/Compare.lean:132-138 chalRecords
+/-- con-leche: ConLeche/Driver/Compare.lean:134-140 chalRecords
 The cited `recs.map (holeRecord uses)`: every record through `holeRecord`, onto `out`. -/
 def holeRecordsGo (used : IDeclaration → AM (Array NIdx)) (out : List IDeclaration) :
     List IDeclaration → AM (List IDeclaration)
@@ -61,7 +61,7 @@ def holeRecordsGo (used : IDeclaration → AM (Array NIdx)) (out : List IDeclara
     let d' ← holeRecord used d
     holeRecordsGo used (out ++ [d']) ds
 
-/-- con-leche: ConLeche/Driver/Compare.lean:103-110 foreignConstant
+/-- con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
 `homes[c]? != some challenge`: `c` is not a declaration of the challenge module. -/
 def foreignAt (homes : Std.HashMap NIdx NIdx) (challenge c : NIdx) : Bool :=
   homes[c]? != some challenge
@@ -73,14 +73,14 @@ def nameText (h : NIdx) : AM String := do
   | some x => pure (toString x)
   | none => pure "?"
 
-/-- con-leche: ConLeche/Driver/Compare.lean:103-110 foreignConstant
+/-- con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
 `(← r.constants).find? (homes[·]? != some r.challenge)`: the first named constant that is no
 declaration of the challenge module. -/
 def foreignOf (constants : Option (Array NIdx)) (challenge : NIdx)
     (homes : Std.HashMap NIdx NIdx) : Option NIdx :=
   constants.bind (·.find? (foreignAt homes challenge))
 
-/-- con-leche: ConLeche/Driver/Compare.lean:103-110 foreignConstant
+/-- con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
 **A `--constant` name that is no declaration of the challenge module**, and why; `homes` the
 challenge closure's (`homesOf`). -/
 def foreignConstant (constants : Option (Array NIdx)) (challenge : NIdx)

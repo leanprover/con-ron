@@ -117,11 +117,12 @@ pub fn emit_one(st: &mut Emit, c: &CEntry) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-96 Emit.tyStep
-/// One inductive type of a block's record.
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-99 Emit.tyStep
+/// One inductive type of a block's record, its feature flags where its file
+/// carries them (con-leche task #655).
 pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
     match &c.c.kind {
-        CKindF::Induct(np, ni, all, cs, nn, ir, iu, _) => {
+        CKindF::Induct(np, ni, all, cs, nn, ir, iu, fl) => {
             let cv = emit_cv(st, c);
             let al = emit_names(st, all);
             let ctors = emit_names(st, cs);
@@ -134,18 +135,18 @@ pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
                 num_nested: *nn,
                 num_params: *np,
                 all: al,
-                is_impredicative: None,
-                is_k: None,
-                has_projections: None,
-                has_eta: None,
-                has_large_elim: None,
+                is_impredicative: match fl { Some(f) => Some(f.is_impredicative), None => None },
+                is_k: match fl { Some(f) => Some(f.is_k), None => None },
+                has_projections: match fl { Some(f) => Some(f.has_projections), None => None },
+                has_eta: match fl { Some(f) => Some(f.has_eta), None => None },
+                has_large_elim: match fl { Some(f) => Some(f.has_large_elim), None => None },
             });
         }
         _ => {}
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:98-107 Emit.ctorStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:101-110 Emit.ctorStep
 /// One constructor of a block's record.
 pub fn emit_ctor_step(st: &mut Emit, acc: &mut Vec<IndCtorRec>, c: &CEntry) {
     match &c.c.kind {
@@ -165,7 +166,7 @@ pub fn emit_ctor_step(st: &mut Emit, acc: &mut Vec<IndCtorRec>, c: &CEntry) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:109-115 Emit.ruleStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:112-118 Emit.ruleStep
 /// One rule of a recursor's record.
 pub fn emit_rule_step(st: &mut Emit, acc: &mut Vec<RuleRec>, r: &(NIdx, u64, EIdx)) {
     let ci = emit_name(st, &r.0);
@@ -173,7 +174,7 @@ pub fn emit_rule_step(st: &mut Emit, acc: &mut Vec<RuleRec>, r: &(NIdx, u64, EId
     acc.push(RuleRec { ctor: ci, nfields: r.1, rhs: ri });
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:117-127 Emit.recStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:120-130 Emit.recStep
 /// One recursor of a block's record.
 pub fn emit_rec_step(st: &mut Emit, acc: &mut Vec<IndRecRec>, c: &CEntry) {
     match &c.c.kind {
@@ -202,7 +203,7 @@ pub fn emit_rec_step(st: &mut Emit, acc: &mut Vec<IndRecRec>, c: &CEntry) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-96 Emit.tyStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-99 Emit.tyStep
 /// The step at a constant of the merge, by name.
 pub fn ty_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndTypeRec>, n: &NIdx) {
     match merge::mg_get(mg, n) {
@@ -211,7 +212,7 @@ pub fn ty_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndTypeRec>, n: &NIdx)
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:98-107 Emit.ctorStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:101-110 Emit.ctorStep
 /// The step at a constant of the merge, by name.
 pub fn ctor_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndCtorRec>, n: &NIdx) {
     match merge::mg_get(mg, n) {
@@ -220,7 +221,7 @@ pub fn ctor_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndCtorRec>, n: &NId
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:117-127 Emit.recStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:120-130 Emit.recStep
 /// The step at a constant of the merge, by name.
 pub fn rec_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndRecRec>, n: &NIdx) {
     match merge::mg_get(mg, n) {
@@ -238,7 +239,7 @@ pub fn one_named(st: &mut Emit, mg: &Merged, n: &NIdx) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:129-134 Emit.block
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:132-137 Emit.block
 /// **An inductive block's record**: lean4export's `inductive` object.  The names
 /// `tys`, `ctors`, `recs` were found in the merge by `blockTys` and friends.
 pub fn emit_block(st: &mut Emit, mg: &Merged, tys: &Vec<NIdx>, ctors: &Vec<NIdx>, recs: &Vec<NIdx>) {
@@ -263,7 +264,7 @@ pub fn emit_block(st: &mut Emit, mg: &Merged, tys: &Vec<NIdx>, ctors: &Vec<NIdx>
     st.out.push(DeclRec::Ind(ts, cts, rs));
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:267-268 blockTys
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:270-271 blockTys
 /// The constants of an inductive block's members: those of `all` stored.
 pub fn block_tys(mg: &Merged, all: &Vec<NIdx>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(all.len());
@@ -277,7 +278,7 @@ pub fn block_tys(mg: &Merged, all: &Vec<NIdx>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:270-274 blockCtors
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:273-277 blockCtors
 /// The stored constructors of one member, onto `out`.
 pub fn block_ctors_of(mg: &Merged, n: &NIdx, out: &mut Vec<NIdx>) {
     match merge::mg_get(mg, n) {
@@ -289,7 +290,7 @@ pub fn block_ctors_of(mg: &Merged, n: &NIdx, out: &mut Vec<NIdx>) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:270-274 blockCtors
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:273-277 blockCtors
 /// `cs.filterMap (mg.map[·]?)`, as names, onto `out`.
 pub fn push_stored(mg: &Merged, cs: &Vec<NIdx>, out: &mut Vec<NIdx>) {
     let mut j = 0usize;
@@ -301,7 +302,7 @@ pub fn push_stored(mg: &Merged, cs: &Vec<NIdx>, out: &mut Vec<NIdx>) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:270-274 blockCtors
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:273-277 blockCtors
 /// The constructors of a block's members.
 pub fn block_ctors(mg: &Merged, tys: &Vec<NIdx>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::new();
@@ -313,7 +314,7 @@ pub fn block_ctors(mg: &Merged, tys: &Vec<NIdx>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:276-278 blockRecs
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:279-281 blockRecs
 /// The recursors of a block.
 pub fn block_recs(mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>>, n: &NIdx) -> Vec<NIdx> {
     match rec_map.get(n) {
@@ -322,7 +323,7 @@ pub fn block_recs(mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>>, n: &NIdx) ->
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:280-282 quotNames
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:283-285 quotNames
 /// The quotient package's names.
 pub fn quot_names(pk: &OleanPins) -> Vec<NIdx> {
     let mut v: Vec<NIdx> = Vec::with_capacity(4);
@@ -333,13 +334,13 @@ pub fn quot_names(pk: &OleanPins) -> Vec<NIdx> {
     v
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:284-285 quotConstants
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:287-288 quotConstants
 /// The quotient package's constants.
 pub fn quot_constants(pk: &OleanPins, mg: &Merged) -> Vec<NIdx> {
     block_tys(mg, &quot_names(pk))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// Push onto the walk's stack with its top at `sp`; the new top.
 pub fn work_push(stack: &mut Vec<Work>, sp: usize, x: Work) -> usize {
     if sp < stack.len() {
@@ -350,7 +351,7 @@ pub fn work_push(stack: &mut Vec<Work>, sp: usize, x: Work) -> usize {
     sp + 1
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:287-288 Work.usesOf
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:290-291 Work.usesOf
 /// Visits of what one constant mentions, onto the stack (the last visit first, so
 /// that the first is on top); the new top.
 pub fn push_uses(stack: &mut Vec<Work>, sp: usize, c: &CEntry) -> usize {
@@ -363,7 +364,7 @@ pub fn push_uses(stack: &mut Vec<Work>, sp: usize, c: &CEntry) -> usize {
     s
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:287-288 Work.usesOf
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:290-291 Work.usesOf
 /// Visits of what some constants mention, the first constant's on top.
 pub fn push_uses_of(stack: &mut Vec<Work>, sp: usize, mg: &Merged, ns: &Vec<NIdx>) -> usize {
     let mut s = sp;
@@ -375,7 +376,7 @@ pub fn push_uses_of(stack: &mut Vec<Work>, sp: usize, mg: &Merged, ns: &Vec<NIdx
     s
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:287-288 Work.usesOf
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:290-291 Work.usesOf
 /// Visits of what one constant mentions, by name.
 pub fn push_uses_named(stack: &mut Vec<Work>, sp: usize, mg: &Merged, n: &NIdx) -> usize {
     match merge::mg_get(mg, n) {
@@ -384,7 +385,7 @@ pub fn push_uses_named(stack: &mut Vec<Work>, sp: usize, mg: &Merged, n: &NIdx) 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:290-291 Work.visits
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:293-294 Work.visits
 /// Visits of some names, the first on top.
 pub fn push_visits(stack: &mut Vec<Work>, sp: usize, ns: &Vec<NIdx>) -> usize {
     let mut s = sp;
@@ -396,7 +397,7 @@ pub fn push_visits(stack: &mut Vec<Work>, sp: usize, ns: &Vec<NIdx>) -> usize {
     s
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:293-294 Emit.ones
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-297 Emit.ones
 /// Some constants' records.
 pub fn emit_ones(st: &mut Emit, mg: &Merged, cs: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -406,7 +407,7 @@ pub fn emit_ones(st: &mut Emit, mg: &Merged, cs: &Vec<NIdx>) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// `(tys ++ ctors ++ recs).foldl (fun st x => st.mark x.name) st`, one list.
 pub fn mark_all(st: &mut Emit, ns: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -416,7 +417,7 @@ pub fn mark_all(st: &mut Emit, ns: &Vec<NIdx>) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// A `visit` of a name stored and not filtered out: what it pushes; the new top.
 pub fn visit_step(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>>, stack: &mut Vec<Work>, sp: usize, st: &mut Emit, n: &NIdx, c: &CEntry) -> usize {
     emit_mark(st, n);
@@ -445,7 +446,7 @@ pub fn visit_step(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// `Work.usesOf (tys ++ ctors ++ recs) ++ Work.block tys ctors recs :: rest`: the
 /// block item, then the visits above it, the types' on top.
 pub fn push_uses_block(stack: &mut Vec<Work>, sp: usize, mg: &Merged, tys: Vec<NIdx>, ctors: Vec<NIdx>, recs: Vec<NIdx>) -> usize {
@@ -458,7 +459,7 @@ pub fn push_uses_block(stack: &mut Vec<Work>, sp: usize, mg: &Merged, tys: Vec<N
     push_uses_of(stack, s, mg, &t2)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// A `visit n`: nothing if it is visited, not stored or filtered out; the new top.
 pub fn visit_named(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>>, stack: &mut Vec<Work>, sp: usize, st: &mut Emit, n: &NIdx) -> usize {
     if st.visited.contains_key(n) {
@@ -477,7 +478,7 @@ pub fn visit_named(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NId
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// One popped item; the new top.
 pub fn work_step(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>>, stack: &mut Vec<Work>, sp: usize, st: &mut Emit, w: Work) -> usize {
     match w {
@@ -497,7 +498,7 @@ pub fn work_step(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:296-340 emitLoop
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:299-343 emitLoop
 /// **The emission walk** (lean4export's `dumpConstant`, iterative): `visit n` emits
 /// `n`'s record after its dependencies.
 pub fn emit_loop(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>>, stack: &mut Vec<Work>, top: usize, st: &mut Emit) -> Result<(), CheckError> {
@@ -515,7 +516,7 @@ pub fn emit_loop(pk: &OleanPins, mg: &Merged, rec_map: &HashMap2<NIdx, Vec<NIdx>
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:342-347 recMapAdd
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:345-350 recMapAdd
 /// A recursor under one member of its block.
 pub fn rec_map_add(m: &mut HashMap2<NIdx, Vec<NIdx>>, n: &NIdx, i: &NIdx) {
     match m.remove(i) {
@@ -534,7 +535,7 @@ pub fn rec_map_add(m: &mut HashMap2<NIdx, Vec<NIdx>>, n: &NIdx, i: &NIdx) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:349-354 recMapStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:352-357 recMapStep
 /// `all.foldl (recMapAdd n) m`.
 pub fn rec_map_all(m: &mut HashMap2<NIdx, Vec<NIdx>>, n: &NIdx, all: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -544,7 +545,7 @@ pub fn rec_map_all(m: &mut HashMap2<NIdx, Vec<NIdx>>, n: &NIdx, all: &Vec<NIdx>)
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:349-354 recMapStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:352-357 recMapStep
 /// A constant's name under each member of its block, if it is a recursor.
 pub fn rec_map_step(mg: &Merged, m: &mut HashMap2<NIdx, Vec<NIdx>>, n: &NIdx) {
     match merge::mg_get(mg, n) {
@@ -556,7 +557,7 @@ pub fn rec_map_step(mg: &Merged, m: &mut HashMap2<NIdx, Vec<NIdx>>, n: &NIdx) {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:356-357 recMapOf
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:359-360 recMapOf
 /// The recursors of every member of a block.
 pub fn rec_map_of(mg: &Merged) -> HashMap2<NIdx, Vec<NIdx>> {
     let mut m: HashMap2<NIdx, Vec<NIdx>> = HashMap2::new();
@@ -568,7 +569,7 @@ pub fn rec_map_of(mg: &Merged) -> HashMap2<NIdx, Vec<NIdx>> {
     m
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:359-361 emitAll
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:362-364 emitAll
 /// **The record stream of the merged closure**, from the given constants.
 pub fn emit_all(pk: &OleanPins, mg: &Merged, roots: &Vec<NIdx>) -> Result<Emit, CheckError> {
     let rec_map = rec_map_of(mg);
@@ -581,7 +582,7 @@ pub fn emit_all(pk: &OleanPins, mg: &Merged, roots: &Vec<NIdx>) -> Result<Emit, 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:365-378 blockMemberOk
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:368-381 blockMemberOk
 /// The `the inductive data of {n}: …` of `blockStep` and its two helpers.
 pub fn block_bad(pers: &PersTier, ar: &EStore, n: &NIdx, what: Vec<u32>) -> CheckError {
     let t = text::cat({ const M: [u32; 22] = [116, 104, 101, 32, 105, 110, 100, 117, 99, 116, 105, 118, 101, 32, 100, 97, 116, 97, 32, 111, 102, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, n));
@@ -589,7 +590,7 @@ pub fn block_bad(pers: &PersTier, ar: &EStore, n: &NIdx, what: Vec<u32>) -> Chec
     core_types::internal(text::cat(t, &what))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:365-378 blockMemberOk
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:368-381 blockMemberOk
 /// A block member `x` of the inductive type `n`, whose block is `all`.
 pub fn block_member_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all: &Vec<NIdx>, sk: bool, x: &NIdx) -> Result<(), CheckError> {
     let pre = text::cat({ const M: [u32; 17] = [105, 116, 115, 32, 98, 108, 111, 99, 107, 32, 109, 101, 109, 98, 101, 114, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, x));
@@ -612,7 +613,7 @@ pub fn block_member_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all:
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:380-392 blockCtorOk
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:383-395 blockCtorOk
 /// A listed constructor `x` of the inductive type `n`.
 pub fn block_ctor_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, sk: bool, x: &NIdx) -> Result<(), CheckError> {
     let pre = text::cat({ const M: [u32; 16] = [105, 116, 115, 32, 99, 111, 110, 115, 116, 114, 117, 99, 116, 111, 114, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, x));
@@ -635,7 +636,7 @@ pub fn block_ctor_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, sk: bo
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// `all.forM (blockMemberOk mg n all c.skipped)`.
 pub fn block_members_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all: &Vec<NIdx>, sk: bool) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -649,7 +650,7 @@ pub fn block_members_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// `cs.forM (blockCtorOk mg n c.skipped)`.
 pub fn block_ctors_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, cs: &Vec<NIdx>, sk: bool) -> Result<(), CheckError> {
     let mut j = 0usize;
@@ -663,7 +664,7 @@ pub fn block_ctors_ok(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, cs: &
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// The inductive-type arm of `blockStep`.
 pub fn block_step_induct(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all: &Vec<NIdx>, cs: &Vec<NIdx>, sk: bool) -> Result<(), CheckError> {
     if !crate::arena::env::nidx_vec_contains(all, n) {
@@ -675,7 +676,7 @@ pub fn block_step_induct(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, al
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// The constructor arm of `blockStep`.
 pub fn block_step_ctor(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, ind: &NIdx) -> Result<(), CheckError> {
     let pre = text::cat({ const M: [u32; 9] = [105, 116, 115, 32, 116, 121, 112, 101, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, ind));
@@ -694,7 +695,7 @@ pub fn block_step_ctor(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, ind:
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// The recursor arm of `blockStep`.
 pub fn block_step_recur(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all: &Vec<NIdx>, sk: bool) -> Result<(), CheckError> {
     if all.len() == 0 {
@@ -729,7 +730,7 @@ pub fn block_step_recur(pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx, all
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// `(quotConstants mg).all (·.kind.tag == 4)`.
 pub fn quot_all_quot(pk: &OleanPins, mg: &Merged) -> bool {
     let qs = quot_constants(pk, mg);
@@ -743,7 +744,7 @@ pub fn quot_all_quot(pk: &OleanPins, mg: &Merged) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// `(·.kind.tag == 4)`, by name.
 pub fn quot_named(mg: &Merged, n: &NIdx) -> bool {
     match merge::mg_get(mg, n) {
@@ -752,7 +753,7 @@ pub fn quot_named(mg: &Merged, n: &NIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:394-440 blockStep
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:397-443 blockStep
 /// **One stored constant's part in its block.**
 pub fn block_step(pk: &OleanPins, pers: &PersTier, ar: &EStore, mg: &Merged, n: &NIdx) -> Result<(), CheckError> {
     match merge::mg_get(mg, n) {
@@ -777,7 +778,7 @@ pub fn block_step(pk: &OleanPins, pers: &PersTier, ar: &EStore, mg: &Merged, n: 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Emit.lean:442-443 blocksOk
+/// con-leche: ConLeche/Frontend/Olean/Emit.lean:445-446 blocksOk
 /// `blockStep` for every stored constant, before the walk.
 pub fn blocks_ok(pk: &OleanPins, pers: &PersTier, ar: &EStore, mg: &Merged) -> Result<(), CheckError> {
     let mut i = 0usize;

@@ -390,13 +390,13 @@ impl CheckerIo for StdIo {
         Ok(out)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-    fn print_help(&mut self) -> u8 {
+    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+        fn print_help(&mut self) -> u8 {
         (self.hooks.help)()
     }
 
-    /// con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
-    /// The scheduler (`crate::modular::schedule`) on the request off the
+    /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
+        /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
     /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).
     fn run_schedule(&mut self, a: &Args, root: &Name, sol: Option<&Name>) -> u8 {
@@ -418,12 +418,13 @@ impl CheckerIo for StdIo {
                 None => None,
                 Some(v) => modular::parse_size(&path_of(v)),
             },
+            olean_version: a.olean_version.as_ref().map(|v| path_of(v)),
         };
         modular::schedule(&q)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-    fn hardware_jobs(&mut self) -> u64 {
+    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+        fn hardware_jobs(&mut self) -> u64 {
         driver::default_jobs()
     }
 
@@ -441,8 +442,8 @@ impl CheckerIo for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
-    /// A usage error in the binary's words: the flag values' messages are
+    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+        /// A usage error in the binary's words: the flag values' messages are
     /// `driver`'s own functions', so the two parses cannot drift apart.
     fn usage(&self, b: &Bad) {
         let msg: String = match b {
@@ -471,6 +472,13 @@ impl CheckerIo for StdIo {
             ),
             Bad::UnknownOption(s) => format!("unknown option {}", render::display_str(&path_of(s))),
             Bad::WorkerStackNoSchedule => "--worker-stack-size takes --schedule".to_string(),
+            Bad::OleanVersionValue(v) => format!(
+                "--olean-version takes a Lean version as an .olean header names it: \
+                 MAJOR.MINOR.PATCH, optionally followed by -SUFFIX (e.g. 4.37.0, 4.37.0-rc1, \
+                 4.38.0-nightly-2026-12-03), got {}",
+                render::display_str(&path_of(v))
+            ),
+            Bad::OleanVersionTakes => "--olean-version takes --olean or --check-graph".to_string(),
             Bad::TakeOlean => "--search-path, --trusted-search-path, --constant, --module, --modular and \
                  --schedule take --olean"
                 .to_string(),

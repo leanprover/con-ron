@@ -281,7 +281,7 @@ pub fn c_kind_names<R: spec::PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, a
             Err(e) => Err(e),
             Ok(a) => match spec::names_map(rd, pk, pers, ar, bs, r, cs) {
                 Err(e) => Err(e),
-                Ok(c) => Ok(CKindF::Induct(*np, *ni, a, c, *nn, *ir, *iu, *irf)),
+                Ok(c) => Ok(CKindF::Induct(*np, *ni, a, c, *nn, *ir, *iu, crate::kernel::env::ind_flags_opt_dup(irf))),
             },
         },
         CKindF::Ctor(ind, ci, np, nf, iu) => match rd.rd_name(pk, pers, ar, bs, r, *ind) {

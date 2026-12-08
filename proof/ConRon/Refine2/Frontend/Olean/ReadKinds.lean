@@ -239,11 +239,14 @@ theorem c_kind_names_refines {R : Type} {inst : frontend.olean.spec.PtrRead R} {
     rw [ConRon.Refine.Expr.str_copy_eq hv1]
     exact RS.some ⟨rfl, w⟩
   case Induct.induct np ni all cs nn ir iu irf np' ni' all' cs' nn' ir' iu' irf' =>
-    obtain ⟨h1, h2, hl1, hl2, h3, rfl, rfl, rfl⟩ := hk
+    obtain ⟨h1, h2, hl1, hl2, h3, rfl, rfl, hfl⟩ := hk
     refine RS.bindT (names_map_refines hp hl1 st lst) (fun _ _ => by rfl)
       fun a b s1 lst1 hR => RS.bindT (names_map_refines hp hl2 (withStore st s1) lst1)
         (fun _ _ => by rfl) fun a2 b2 s2 lst2 hR2 => ?_
-    exact RS.some ⟨h1, h2, hR, hR2, h3, rfl, rfl, rfl⟩
+    refine RS.pure_step fun o ho => ?_
+    rw [ConRon.Refine.Env.ind_flags_opt_dup_eq] at ho
+    cases Result.ok_injective ho
+    exact RS.some ⟨h1, h2, hR, hR2, h3, rfl, rfl, hfl⟩
   case Ctor.ctor ind ci np nf iu ind' ci' np' nf' iu' =>
     obtain ⟨rfl, h1, h2, h3, rfl⟩ := hk
     refine RS.bindT (hp.nm st lst ind) (fun _ _ => by rfl) fun a b s1 lst1 hR => ?_

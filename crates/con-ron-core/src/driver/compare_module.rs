@@ -37,7 +37,7 @@ use crate::kernel::name::Name;
 /// module of it is not there, why (invalid where the search path holds it, as
 /// in `--olean --compare`); none where the walk succeeds or no trusted path is
 /// given.
-pub fn chal_walk<F: CheckerFs>(fs: &F, trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u32>>, c_name: &Name) -> Option<CheckError> {
+pub fn chal_walk<F: CheckerFs>(fs: &F, trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u32>>, ov: &Option<Vec<u32>>, c_name: &Name) -> Option<CheckError> {
     if trusted.len() == 0 {
         return None;
     }
@@ -55,10 +55,10 @@ pub fn chal_walk<F: CheckerFs>(fs: &F, trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u
         Err(e) => return Some(e),
         Ok(h) => h,
     };
-    let cr = files::roots_of_path(cli::push_files(Vec::new(), trusted, 0));
+    let cr = files::Roots { path: cli::push_files(Vec::new(), trusted, 0), fallback: Vec::new(), olean_version: cli::ov_dup(ov) };
     match mcompare::chal_walk(fs, &pk, &pers, &mut st.store, &cr, &c) {
         Ok(()) => None,
-        Err(e) => match compare::fallback_only(fs, &pers, &mut st, trusted, path, &c) {
+        Err(e) => match compare::fallback_only(fs, &pers, &mut st, trusted, path, ov, &c) {
             Some(why) => Some(core_types::invalid(why)),
             None => Some(e),
         },
@@ -71,7 +71,7 @@ pub fn chal_walk<F: CheckerFs>(fs: &F, trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u
 /// of `c_name` with the solution `s_name` added to its header, every module read
 /// through the solution's lookup; the exit code.
 pub fn check_cmp_module<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name: &Name) -> u8 {
-    match chal_walk(&*io, &a.trusted_path, &a.search_path, c_name) {
+    match chal_walk(&*io, &a.trusted_path, &a.search_path, &a.olean_version, c_name) {
         Some(e) => return graph::graph_failed(io, e),
         None => (),
     }
@@ -86,7 +86,7 @@ pub fn check_cmp_module<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_nam
 /// lookup, the solution added to the challenge's header; the accept line or the
 /// error's.
 pub fn check_graph_cmp<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name: &Name) -> u8 {
-    match chal_walk(&*io, &a.trusted_path, &a.search_path, c_name) {
+    match chal_walk(&*io, &a.trusted_path, &a.search_path, &a.olean_version, c_name) {
         Some(e) => return graph::graph_failed(io, e),
         None => (),
     }

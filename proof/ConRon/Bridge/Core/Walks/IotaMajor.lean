@@ -355,6 +355,7 @@ theorem prepareMajorP_nk {d : Nat} {cn : ConLeche.Name}
       else ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x : CheckM Expr)
         = .ok mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
+    (hp : ConLeche.majorIsProof (ConLeche.pureFns mode eager env) env d rules' mE = .ok false)
     (h1 : ConLeche.whnf mode eager env d mE = .ok m1)
     (h2 : ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d m1 = .ok m2)
     (h3 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' m2 = .ok m3) :
@@ -371,11 +372,37 @@ theorem prepareMajorP_nk {d : Nat} {cn : ConLeche.Name}
   · simp only [hs, Bool.false_eq_true, ite_false] at h0
     have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
         false rules' x = .ok mE := h0
-    simp only [Bool.false_eq_true, ite_false, e0, hc, e1, e2, e3, bind,
+    simp only [Bool.false_eq_true, ite_false, e0, hc, hp, e1, e2, e3, bind,
       Except.bind]
   · simp only [hs, ite_true] at h0
     cases h0
-    simp only [ite_true, hc, Bool.false_eq_true, ite_false, e1, e2, e3, bind,
+    simp only [ite_true, hc, hp, Bool.false_eq_true, ite_false, e1, e2, e3, bind,
+      Except.bind, pure, Except.pure]
+
+/-- con-leche: ConLeche/Kernel/Core.lean:880-890 prepareMajor — elsewhere, no
+constructor yet (or `Nat.succ x`), and the major is a proof (`majorIsProof`,
+con-leche task #658): the major as the first attempt left it, the redex stuck. -/
+theorem prepareMajorP_nkProof {d : Nat} {cn : ConLeche.Name}
+    {isK : Bool} {rules' : List RecRule} {x mE : Expr}
+    (hk : isK = false)
+    (h0 : (if x.isStrLit then .ok x
+      else ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x : CheckM Expr)
+        = .ok mE)
+    (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
+    (hp : ConLeche.majorIsProof (ConLeche.pureFns mode eager env) env d rules' mE = .ok true) :
+    ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok mE := by
+  subst hk
+  simp only [ConLeche.prepareMajor,
+    Bool.false_eq_true, ite_false]
+  cases hs : x.isStrLit
+  · simp only [hs, Bool.false_eq_true, ite_false] at h0
+    have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
+        false rules' x = .ok mE := h0
+    simp only [Bool.false_eq_true, ite_false, e0, hc, hp, bind, Except.bind, ite_true]
+    rfl
+  · simp only [hs, ite_true] at h0
+    cases h0
+    simp only [ite_true, hc, hp, Bool.false_eq_true, ite_false, bind,
       Except.bind, pure, Except.pure]
 
 /-! ## `majorToCtor`: the arena's three rescue blocks as named programs -/
@@ -1585,6 +1612,172 @@ theorem isStrLit_spec (s₀ : AState) (h : EIdx) (x : Expr)
   sym only [bridge_grind, isStrLit_eq] =>
     vcgen [isStrLit_split, ConRon.Arena.viewLit] <;> finish
 
+/-! ## `majorIsProof` -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:106-118 rulesNeverZero — **THEOREM 1
+for `rulesNeverZero`**: the first rule's constructor, its family and the family's
+record are read at the same names on both sides, so the two answers are equal. -/
+theorem rulesNeverZero_rel {s : AState} (hok : CheckOK eager env fe s) :
+    ∀ {rules : List IRecRule} {rules' : List RecRule},
+      Frontend.denoteRules s.store rules = some rules' →
+      ConRon.Arena.rulesNeverZero fe rules = ConLeche.rulesNeverZero env.find? rules'
+  | [], rules', hr => by
+    obtain rfl : rules' = [] := by simpa [Frontend.denoteRules] using hr.symm
+    rfl
+  | rl :: rs, rules', hr => by
+    obtain ⟨rl', rs', hrl, rfl⟩ : ∃ rl' rs', Frontend.denoteRule s.store rl = some rl' ∧
+        rules' = rl' :: rs' := by
+      simp only [Frontend.denoteRules] at hr
+      split at hr
+      · rename_i y ys hy hys
+        simp only [Option.some.injEq] at hr
+        exact ⟨y, ys, hy, hr.symm⟩
+      · simp at hr
+    obtain ⟨_, hct, _, _⟩ := rule_denote hrl
+    have hfind := optCI_find hok hct
+    simp only [ConRon.Arena.rulesNeverZero, ConLeche.rulesNeverZero]
+    generalize fe.find? rl.ctor = oi at hfind
+    generalize env.find? rl'.ctor = oc at hfind
+    cases oi with
+    | none => subst hfind; rfl
+    | some ci =>
+      obtain ⟨c, hci, rfl⟩ := hfind
+      cases ci with
+      | ctorInfo v nP nF T =>
+        obtain ⟨cv, t, _, hT, rfl⟩ := denoteCI_ctorInfo_some hci
+        have hfam := ctorFamily_rel hok hT
+        simp only
+        generalize ConRon.Arena.ctorFamily fe T = a at hfam
+        generalize ConLeche.ctorFamily env.find? t = b at hfam
+        cases a with
+        | none => subst hfam; rfl
+        | some p =>
+          obtain ⟨cvT, caps⟩ := p
+          cases b with
+          | none => exact hfam.elim
+          | some q =>
+            obtain ⟨cvP, capsP⟩ := q
+            obtain ⟨_, hcaps⟩ := hfam
+            simp only
+            exact (denoteCaps_neverZero hcaps).symm
+      | axiomInfo v =>
+        simp only [Frontend.denoteCI, Option.map_eq_some_iff] at hci
+        obtain ⟨_, _, rfl⟩ := hci; rfl
+      | thmInfo v =>
+        simp only [Frontend.denoteCI, Option.map_eq_some_iff] at hci
+        obtain ⟨_, _, rfl⟩ := hci; rfl
+      | defnInfo v e h =>
+        simp only [Frontend.denoteCI] at hci
+        split at hci
+        · cases hci; rfl
+        · cases hci
+      | indInfo v caps =>
+        simp only [Frontend.denoteCI] at hci
+        split at hci
+        · cases hci; rfl
+        · cases hci
+      | recInfo v mI rP k rs =>
+        simp only [Frontend.denoteCI] at hci
+        split at hci
+        · cases hci; rfl
+        · cases hci
+
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof — as a pure run. -/
+@[expose] def mipOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (rules : List RecRule)
+    (x : Expr) : CheckM Bool :=
+  ConLeche.majorIsProof (ConLeche.pureFns mode eager env) env d rules x
+
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof — the family's sort
+is never zero: not a proof. -/
+theorem mip_never {d : Nat} {rules : List RecRule} {x : Expr}
+    (h : ConLeche.rulesNeverZero env.find? rules = true) :
+    SimBOp (mipOp mode eager env d rules x) false := by
+  simp only [SimBOp, mipOp, ConLeche.majorIsProof, h, ite_true]; rfl
+
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof — `notProofFast`. -/
+theorem mip_notFast {d : Nat} {rules : List RecRule} {x : Expr}
+    (h0 : ConLeche.rulesNeverZero env.find? rules = false)
+    (h1 : ConLeche.notProofFast env.find? env.findTable? x = true) :
+    SimBOp (mipOp mode eager env d rules x) false := by
+  simp only [SimBOp, mipOp, ConLeche.majorIsProof, h0, h1, Bool.false_eq_true, ite_false, ite_true]
+  rfl
+
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof — `isProofFast`. -/
+theorem mip_isFast {d : Nat} {rules : List RecRule} {x : Expr}
+    (h0 : ConLeche.rulesNeverZero env.find? rules = false)
+    (h1 : ConLeche.notProofFast env.find? env.findTable? x = false)
+    (h2 : ConLeche.isProofFast env.find? env.findTable? x = true) :
+    SimBOp (mipOp mode eager env d rules x) true := by
+  simp only [SimBOp, mipOp, ConLeche.majorIsProof, h0, h1, h2, Bool.false_eq_true, ite_false,
+    ite_true]
+  rfl
+
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof — the major's
+io-inferred type is tested by `isPropType`. -/
+theorem mip_prop {d : Nat} {rules : List RecRule} {x t : Expr} {r : Bool}
+    (h0 : ConLeche.rulesNeverZero env.find? rules = false)
+    (h1 : ConLeche.notProofFast env.find? env.findTable? x = false)
+    (h2 : ConLeche.isProofFast env.find? env.findTable? x = false)
+    (ht : ConLeche.inferTypeIO mode eager env d x = .ok t)
+    (hp : PropE mode eager env d t r) :
+    SimBOp (mipOp mode eager env d rules x) r := by
+  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok t := ht
+  have hp' : ConLeche.isPropType (ConLeche.pureFns mode eager env) d t = .ok r := hp
+  simp only [SimBOp, mipOp, ConLeche.majorIsProof, h0, h1, h2, Bool.false_eq_true, ite_false,
+    e1, hp', bind, Except.bind]
+
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof
+con-leche: ConLeche/Cached/CoreC.lean:717-726 majorIsProofI — **THEOREM 1 for
+`majorIsProof`**: the rules' family, the two head-symbol readers, then the
+major's io-inferred type through `isPropType`. -/
+theorem majorIsProof_spec {fuel : Nat}
+    (hsim : KnotSpec eager env fe fuel)
+    (s₀ : AState) (d : Nat) (rules : List IRecRule) (major : EIdx)
+    (rules' : List RecRule) (x : Expr)
+    (hok : CheckOK eager env fe s₀)
+    (hr : Frontend.denoteRules s₀.store rules = some rules')
+    (hden : denoteE s₀.store major = some x) (hw : Expr.WScoped d x) :
+    ⦃fun s => s = s₀⦄
+      ConRon.Arena.majorIsProof (coreKnot .verified eager fe id fuel) fe d rules major
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+        SimBOp (mipOp .verified eager env d rules' x) r; ⊤⦄ := by
+  unfold ConRon.Arena.majorIsProof
+  rw [rulesNeverZero_rel hok hr]
+  by_cases h0 : ConLeche.rulesNeverZero env.find? rules' = true
+  · rw [ite_eq_left h0]
+    exact triple_pureR ⟨hok, Ext.refl _, rfl, mip_never h0⟩
+  have h0' : ConLeche.rulesNeverZero env.find? rules' = false := by simpa using h0
+  rw [ite_eq_right h0]
+  refine triple_seq (notProofFast_specA coreWalkFuel s₀ major hok (by rw [hden]; rfl)) ?_
+  rintro nf s1 ⟨hok1, hx1, hp1, hnf⟩
+  have hN : nf = ConLeche.notProofFast env.find? env.findTable? x := map_eq_some_at hnf hden
+  by_cases hNT : nf = true
+  · rw [ite_eq_left hNT]
+    exact triple_pureR ⟨hok1, hx1, hp1, mip_notFast h0' (hN ▸ hNT)⟩
+  have hNF : ConLeche.notProofFast env.find? env.findTable? x = false := by
+    rw [← hN]; simpa using hNT
+  rw [ite_eq_right hNT]
+  refine triple_seq (isProofFast_specA coreWalkFuel s1 major hok1
+    (by rw [denote_ext hden hx1]; rfl)) ?_
+  rintro isf s2 ⟨hok2, hx2, hp2, hisf⟩
+  have hI : isf = ConLeche.isProofFast env.find? env.findTable? x :=
+    map_eq_some_at hisf (denote_ext hden hx1)
+  have hx12 := hx1.trans hx2
+  have hp12 : s2.pins = s₀.pins := hp2.trans hp1
+  by_cases hIT : isf = true
+  · rw [ite_eq_left hIT]
+    exact triple_pureR ⟨hok2, hx12, hp12, mip_isFast h0' hNF (hI ▸ hIT)⟩
+  have hIF : ConLeche.isProofFast env.find? env.findTable? x = false := by
+    rw [← hI]; simpa using hIT
+  rw [ite_eq_right hIT]
+  refine triple_seq (hsim.inferIO s2 d major x hok2 (denote_ext hden hx12) hw) ?_
+  rintro th s3 ⟨hok3, hx3, hp3, vt, hvt, hwvt, hF⟩
+  refine triple_mono (isPropType_specA hsim s3 d th hok3 (by rw [hvt]; exact hwvt)) ?_
+  rintro r s4 ⟨hok4, hx4, hp4, hq⟩
+  rw [hvt, OneAns.some_eq] at hq
+  exact ⟨hok4, hx12.trans (hx3.trans hx4), hp4.trans (hp3.trans hp12),
+    mip_prop h0' hNF hIF hF hq⟩
+
 /-! ## `prepareMajor` -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — as a pure run. -/
@@ -1658,6 +1851,7 @@ literal conversion and the rescues once more. -/
 theorem prep_nk {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x mE m1 m2 m3 : Expr}
     (hk : isK = false) (hE : PrepE mode eager env d cn isK rules x mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
+    (hp : SimBOp (mipOp mode eager env d rules mE) false)
     (h1 : RunE (ConLeche.whnf mode eager env) d mE m1)
     (h2 : Runs (litMajorOp mode eager env d m1) m2)
     (h3 : Runs (majorToCtorOp mode eager env d cn isK rules m2) m3) :
@@ -1667,15 +1861,28 @@ theorem prep_nk {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRul
   have hF1 := h1
   have hF2 := h2
   have hF3 := h3
-  refine prepareMajorP_nk hk ?_ hc hF1 hF2 hF3
+  refine prepareMajorP_nk hk ?_ hc hp hF1 hF2 hF3
   cases hs : x.isStrLit
   · simp only [hs, Bool.false_eq_true, ite_false] at hF0 ⊢
     exact hF0
   · simp only [hs, ite_true] at hF0 ⊢
     exact hF0
 grind_pattern [bridge_grind] prep_nk => prepOp mode eager env d cn isK rules x, PrepE mode eager env d cn isK rules x mE,
+  SimBOp (mipOp mode eager env d rules mE) false,
   RunE (ConLeche.whnf mode eager env) d mE m1, Runs (litMajorOp mode eager env d m1) m2,
   Runs (majorToCtorOp mode eager env d cn isK rules m2) m3
+
+/-- con-leche: ConLeche/Kernel/Core.lean:880-890 prepareMajor — elsewhere: the
+major is a proof (con-leche task #658), left as the first attempt found it. -/
+theorem prep_nkProof {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule}
+    {x mE : Expr}
+    (hk : isK = false) (hE : PrepE mode eager env d cn isK rules x mE)
+    (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
+    (hp : SimBOp (mipOp mode eager env d rules mE) true) :
+    Runs (prepOp mode eager env d cn isK rules x) mE :=
+  prepareMajorP_nkProof hk hE hc hp
+grind_pattern [bridge_grind] prep_nkProof => prepOp mode eager env d cn isK rules x,
+  PrepE mode eager env d cn isK rules x mE, SimBOp (mipOp mode eager env d rules mE) true
 
 /-- con-leche: ConLeche/Kernel/Core.lean:759-771 litMajorToCtor — the literal
 conversion of a constructor application is the identity. -/
@@ -1725,6 +1932,41 @@ theorem prepareMajorWhnf_spec {fuel : Nat}
   exact ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), m1, m2, m3, (hF1),
     hR2, hrel, hwm3, hR3⟩
 
+/-- con-leche: ConLeche/Kernel/Core.lean:880-890 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:979-1000 prepareMajorI — **THEOREM 1 for
+`prepareMajorProof`**: a major that is a proof stays as the first attempt left it
+(the redex stuck); any other is head-normalized (`prepareMajorWhnf_spec`). -/
+theorem prepareMajorProof_spec {fuel : Nat}
+    (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
+    (s₀ : AState) (d : Nat) (c : NIdx) (rules : List IRecRule) (vE : MajorView)
+    (cn : ConLeche.Name) (rules' : List RecRule) (x mE : Expr)
+    (hok : CheckOK eager env fe s₀)
+    (hr : Frontend.denoteRules s₀.store rules = some rules')
+    (hrel : MajorViewRel env fe s₀.store vE mE) (hw : Expr.WScoped d mE)
+    (hE : PrepE .verified eager env d cn false rules' x mE)
+    (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false) :
+    ⦃fun s => s = s₀⦄
+      ConRon.Arena.prepareMajorProof .verified (coreKnot .verified eager fe id fuel) fe d c false
+        rules vE
+    ⦃fun v s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ SimVOp (prepOp .verified eager env d cn false rules' x) d env fe
+          s'.store v; ⊤⦄ := by
+  have hve := hrel.expr
+  unfold ConRon.Arena.prepareMajorProof
+  refine triple_seq (majorIsProof_spec hsim s₀ d rules vE.expr rules' mE hok hr hve hw) ?_
+  rintro b s1 ⟨hok1, hx1, hp1, hb⟩
+  cases b
+  · simp only [Bool.false_eq_true, ite_false]
+    have hr1 : Frontend.denoteRules s1.store rules = some rules' := denoteRules_ext hx1 _ _ hr
+    refine triple_mono (prepareMajorWhnf_spec hsim henv s1 d c false rules vE.expr cn rules'
+      mE hok1 hr1 (denote_ext hve hx1) hw) ?_
+    rintro v s3 ⟨hok3, hx3, hp3, m1, m2, m3, h1, h2, hrel3, hw3, h3⟩
+    exact ⟨hok3, hx1.trans hx3, hp3.trans hp1, m3, hrel3, hw3,
+      prep_nk rfl hE hc hb h1 h2 h3⟩
+  · simp only [ite_true]
+    exact triple_pureS ⟨hok1, hx1, hp1, mE, (hrel.ext hx1), hw,
+      prep_nkProof rfl hE hc hb⟩
+
 /-- con-leche: ConLeche/Kernel/Core.lean:795-874 prepareMajor
 con-leche: ConLeche/Cached/CoreC.lean:979-1000 prepareMajorI — **THEOREM 1 for
 `prepareMajor`**, the answer classified (`SimVOp`).  K: the rescue's answer is
@@ -1756,12 +1998,12 @@ theorem prepareMajor_spec {fuel : Nat}
           (if vE.isCtor = true then do
               let n ← ConRon.Arena.isNatSuccApp vE.expr
               if n = true then
-                ConRon.Arena.prepareMajorWhnf .verified (coreKnot .verified eager fe id fuel) fe d c
-                  false rules vE.expr
+                ConRon.Arena.prepareMajorProof .verified (coreKnot .verified eager fe id fuel) fe d c
+                  false rules vE
               else pure vE
             else
-              ConRon.Arena.prepareMajorWhnf .verified (coreKnot .verified eager fe id fuel) fe d c
-                false rules vE.expr)
+              ConRon.Arena.prepareMajorProof .verified (coreKnot .verified eager fe id fuel) fe d c
+                false rules vE)
         ⦃fun v s' => CheckOK eager env fe s' ∧ Ext s1.store s'.store ∧
             s'.pins = s1.pins ∧ SimVOp (prepOp .verified eager env d cn false rules' x) d env fe
               s'.store v; ⊤⦄ := by
@@ -1770,12 +2012,9 @@ theorem prepareMajor_spec {fuel : Nat}
       have hr2 : Frontend.denoteRules s2.store rules = some rules' := denoteRules_ext hx2 _ _ hr
       cases hc : vE.isCtor
       · simp only [Bool.false_eq_true, ite_false]
-        refine triple_mono (prepareMajorWhnf_spec hsim henv s2 d c false rules vE.expr cn rules'
-          mE hok2 hr2 hve hwm) ?_
-        rintro v s3 ⟨hok3, hx3, hp3, m1, m2, m3, h1, h2, hrel3, hw3, h3⟩
-        refine ⟨hok3, hx2.trans hx3, hp3.trans hp2, m3, hrel3, hw3,
-          prep_nk rfl hE ?_ h1 h2 h3⟩
-        rw [hrel.isCtor, hc]; rfl
+        exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
+          hr2 hrel hwm hE (by rw [hrel.isCtor, hc]; rfl))
+          fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
       · simp only [ite_true]
         refine triple_seq (isNatSuccApp_spec s2 vE.expr mE hok2 hve) ?_
         rintro n s3 ⟨hs3, rfl⟩
@@ -1785,12 +2024,9 @@ theorem prepareMajor_spec {fuel : Nat}
           exact triple_pureS ⟨hok2, hx2, hp2, mE, hrel, hwm,
             prep_nkCtor rfl hE (by rw [hrel.isCtor, hc]) hn⟩
         · simp only [ite_true]
-          refine triple_mono (prepareMajorWhnf_spec hsim henv s2 d c false rules vE.expr cn
-            rules' mE hok2 hr2 hve hwm) ?_
-          rintro v s3 ⟨hok3, hx3, hp3, m1, m2, m3, h1, h2, hrel3, hw3, h3⟩
-          refine ⟨hok3, hx2.trans hx3, hp3.trans hp2, m3, hrel3, hw3,
-            prep_nk rfl hE ?_ h1 h2 h3⟩
-          rw [hrel.isCtor, hc, hn]; rfl
+          exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
+            hr2 hrel hwm hE (by rw [hrel.isCtor, hc, hn]; rfl))
+            fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
     cases hs : x.isStrLit
     · simp only [Bool.false_eq_true, ite_false]
       refine triple_seq (majorToCtor_spec hsim henv s1 d c false rules major cn rules' x hok

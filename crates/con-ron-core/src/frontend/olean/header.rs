@@ -11,7 +11,7 @@
 
 use crate::arena::store::{EStore, PersTier};
 use crate::frontend::olean::region;
-use crate::frontend::olean::region::{Part, Region, Seg};
+use crate::frontend::olean::region::{Part, Region};
 use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{ImportRec, OleanPins, PtrRead, RdErr};
 use crate::kernel::core_types::CheckError;
@@ -258,29 +258,29 @@ pub fn imports_in(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:131-139 importsPre
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:131-140 importsPre
 /// **A module's imports from the start of its exported file**: the walk to the
 /// imports array, and the array decoded in the region of the bytes up to its end
 /// (the base address from the header).
 pub fn imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -> Result<Vec<ImportRec>, RdErr> {
-    match hdr_walk(b, region::DATA_START) {
+    match hdr_walk(b, region::data_start(b)) {
         HdrWalk::Found(c, e) => {
             let pre: &[u8] = &b[0..(e as usize)];
-            let mut segs: Vec<Seg> = Vec::with_capacity(1);
-            segs.push(Seg { base: region::rd_u64(pre, 80), off: 0, size: e });
+            let mut segs: Vec<region::Seg> = Vec::with_capacity(1);
+            segs.push(region::bytes_seg(region::rd_u64(pre, 80), pre, 0, false));
             imports_in(pk, pers, ar, pre, &Region { segs }, c)
         }
         _ => Err(RdErr::Bad),
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:141-148 importsAtStart
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:142-149 importsAtStart
 /// **The imports array is where the shortcut looks for it** (upstream task
 /// #648): the root `ModuleData` of `M.olean`, in that file's region, has its
 /// imports field pointing at the array the walk from the file's start finds.
 pub fn imports_at_start(ex: &Part) -> bool {
     let r = region::region_single(ex);
-    let c = match hdr_walk(&ex.bytes, region::DATA_START) {
+    let c = match hdr_walk(&ex.bytes, region::data_start(&ex.bytes)) {
         HdrWalk::Found(c, _) => c,
         _ => return false,
     };
@@ -288,7 +288,7 @@ pub fn imports_at_start(ex: &Part) -> bool {
         Some(g) => g,
         None => return false,
     };
-    if !region::region_is_ctor(&ex.bytes, &r, g, 0, 5) {
+    if !region::region_is_ctor(&ex.bytes, &r, g, 0, region::region_root_fields(&r, g)) {
         return false;
     }
     match region::region_loc(&r, region::region_fld(&ex.bytes, g, 0)) {
@@ -315,15 +315,15 @@ pub fn imports_problem(pers: &PersTier, ar: &EStore, imps: &Vec<ImportRec>) -> O
     None
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:150-158 importsDiag
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:151-159 importsDiag
 /// **Why the start of a file gives no imports, where an import's module name is
 /// the reason** (`mod_name_problem`); `None` for every other reason.
 pub fn imports_diag(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -> Option<Vec<u32>> {
-    match hdr_walk(b, region::DATA_START) {
+    match hdr_walk(b, region::data_start(b)) {
         HdrWalk::Found(c, e) => {
             let pre: &[u8] = &b[0..(e as usize)];
-            let mut segs: Vec<Seg> = Vec::with_capacity(1);
-            segs.push(Seg { base: region::rd_u64(pre, 80), off: 0, size: e });
+            let mut segs: Vec<region::Seg> = Vec::with_capacity(1);
+            segs.push(region::bytes_seg(region::rd_u64(pre, 80), pre, 0, false));
             match imports_raw(pk, pers, ar, pre, &Region { segs }, c) {
                 Err(_) => None,
                 Ok(imps) => imports_problem(pers, ar, &imps),

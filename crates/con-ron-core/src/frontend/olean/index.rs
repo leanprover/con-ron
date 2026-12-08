@@ -162,7 +162,7 @@ pub fn c_kind_names_dup(k: &CKindF<NIdx, ()>) -> CKindF<NIdx, ()> {
         CKindF::Opaq(_, u) => CKindF::Opaq((), *u),
         CKindF::Quot(s) => CKindF::Quot(crate::kernel::expr::str_copy(s)),
         CKindF::Induct(np, ni, all, cs, nn, ir, iu, irf) => {
-            CKindF::Induct(*np, *ni, env::nidx_vec_dup(all), env::nidx_vec_dup(cs), *nn, *ir, *iu, *irf)
+            CKindF::Induct(*np, *ni, env::nidx_vec_dup(all), env::nidx_vec_dup(cs), *nn, *ir, *iu, crate::kernel::env::ind_flags_opt_dup(irf))
         }
         CKindF::Ctor(ind, ci, np, nf, iu) => CKindF::Ctor(ind.dup2(), *ci, *np, *nf, *iu),
         CKindF::Recur(all, np, ni, nmo, nmi, rules, k2, iu) => {

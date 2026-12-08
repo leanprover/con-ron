@@ -54,7 +54,7 @@ fn lib() -> Option<String> {
 fn part(p: &str) -> region::Part {
     let cps: Vec<u32> = p.chars().map(|c| c as u32).collect();
     let b = StdFs.read_bin_file(&cps).expect("the file reads");
-    region::part_of_bytes(&cps, b).unwrap_or_else(|_| panic!("{} is an .olean", p))
+    region::part_of_bytes(&None, &cps, b).unwrap_or_else(|_| panic!("{} is an .olean", p))
 }
 
 fn files_of(lib: &str, m: &str) -> ModFiles {
@@ -141,7 +141,7 @@ fn every_partial_read_is_its_part_and_each_view_the_one_memo_read() {
         // an importer holding M.olean alone reads the home's exported view
         let bytes = f.exported.bytes.clone();
         let alone = ModFiles {
-            exported: region::part_of_bytes(&Vec::new(), bytes.clone()).ok().unwrap(),
+            exported: region::part_of_bytes(&None, &Vec::new(), bytes.clone()).ok().unwrap(),
             server: None,
             private_part: None,
         };
@@ -153,7 +153,7 @@ fn every_partial_read_is_its_part_and_each_view_the_one_memo_read() {
         // the imports off every prefix the walk does not run off, up to the file
         for k in 0..(bytes.len() / 512 + 1) {
             let pre = &bytes[..std::cmp::min(k * 512, bytes.len())];
-            if !matches!(header::hdr_walk(pre, region::DATA_START), header::HdrWalk::Short) {
+            if !matches!(header::hdr_walk(pre, region::data_start(pre)), header::HdrWalk::Short) {
                 let imps = ok_or_panic(header::imports_pre(&pk, &e, &mut st.store, pre), m);
                 assert!(spec::imports_beq(&imps, &v.exported.imports), "{}: the imports off a prefix", m);
             }
@@ -193,7 +193,7 @@ fn the_fixtures_facts_from_their_sources() {
     let (ta, tb) = (nm(&mut st, "T.a"), nm(&mut st, "T.b"));
     let tn = nm(&mut st, "T");
     match &t.kind {
-        CKindF::Induct(0, 0, all, cs, 0, false, false, false) => {
+        CKindF::Induct(0, 0, all, cs, 0, false, false, None) => {
             assert!(all.len() == 1 && all[0].eq2(&tn));
             assert!(cs.len() == 2 && cs[0].eq2(&ta) && cs[1].eq2(&tb));
         }
@@ -272,7 +272,7 @@ impl Blocks {
     fn ind_i(&mut self, all: &[&str], cs: &[&str], u: bool) -> CEntry {
         let a: Vec<NIdx> = all.iter().map(|x| self.n(x)).collect();
         let c: Vec<NIdx> = cs.iter().map(|x| self.n(x)).collect();
-        self.ent("I", CKindF::Induct(0, 0, a, c, 0, false, u, false))
+        self.ent("I", CKindF::Induct(0, 0, a, c, 0, false, u, None))
     }
     fn ctor(&mut self, ind: &str, u: bool) -> CEntry {
         let i = self.n(ind);
@@ -320,7 +320,7 @@ fn the_emissions_validation() {
     // Two types that disagree on the block.
     let x = b.ind_i(&["I", "J"], &[], false);
     let jn = b.n("J");
-    let j = b.ent("J", CKindF::Induct(0, 0, vec![jn], Vec::new(), 0, false, false, false));
+    let j = b.ent("J", CKindF::Induct(0, 0, vec![jn], Vec::new(), 0, false, false, None));
     assert!(b.is_err(vec![x, j]));
     // A listed constructor not stored, no constructor, or naming another type.
     let x = b.ind_i(&["I"], &["I.c"], false);

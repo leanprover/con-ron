@@ -77,7 +77,7 @@ pub fn lv_work_dup(w: &LvWork) -> LvWork {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:403-404 ImportRec
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:421-422 ImportRec
 /// An import, copied.
 pub fn import_rec_dup(i: &ImportRec) -> ImportRec {
     ImportF { module: i.module.dup2(), import_all: i.import_all, is_exported: i.is_exported, is_meta: i.is_meta }

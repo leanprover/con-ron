@@ -53,7 +53,7 @@ for p in json.load(open(sys.argv[1]))["packages"]:
     if p["name"].strip("«»") == "con-leche": print(p["rev"])
 PY
 )
-if [ ! -f "$W/.pin" ] || [ "$(cat "$W/.pin")" != "$PIN.np3" ]; then
+if [ ! -f "$W/.pin" ] || [ "$(cat "$W/.pin")" != "$PIN.np4" ]; then
   rm -rf "$W"; mkdir -p "$W/tests/mode" "$W/tmp"
   cp -r "$CL/tests/olean" "$W/tests/olean"
   cp "$CL/tests/olean.sh" "$W/tests/olean.sh"
@@ -92,6 +92,9 @@ subs = [
     # a worded-differently message (OVERVIEW §1): the kernel's "type mismatch in theorem"
     # names the theorem in the line's bracket, not after the words (task #206)
     ('1 "type mismatch in theorem boom"', '1 "type mismatch in theorem \\[at theorem boom,"'),
+    # the stream's flag checks' messages are templates without their values (`stream_recs`'s
+    # `M_FLAG_LARGE_REC`, DESIGN.md §3.1): "hasLargeElim is , but ..." (task #208)
+    ('1 "hasLargeElim is false"', '1 "hasLargeElim is , but"'),
     ('echo "olean gate: $ok/$total as expected"',
      'echo "olean gate: $ok/$total as expected, ${notported:-0} NOT PORTED"'),
 ]
@@ -101,7 +104,7 @@ for a, b in subs:
     s = s.replace(a, b)
 open(p, 'w').write(s)
 PY
-  echo "$PIN.np3" > "$W/.pin"
+  echo "$PIN.np4" > "$W/.pin"
 fi
 
 run() { # <bin> <cmp> <log>

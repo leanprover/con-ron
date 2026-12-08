@@ -143,11 +143,14 @@ theorem c_kind_map_refines {R : Type} {inst : frontend.olean.spec.PtrRead R} {rd
     rw [ConRon.Refine.Expr.str_copy_eq hv1]
     exact RS.some ⟨rfl, w⟩
   case Induct.induct np ni all cs nn ir iu irf np' ni' all' cs' nn' ir' iu' irf' =>
-    obtain ⟨h1, h2, hl1, hl2, h3, rfl, rfl, rfl⟩ := hk
+    obtain ⟨h1, h2, hl1, hl2, h3, rfl, rfl, hfl⟩ := hk
     refine RS.bindT (names_map_refines hp hl1 st lst) (fun _ _ => by rfl)
       fun a b s1 lst1 hR => RS.bindT (names_map_refines hp hl2 (withStore st s1) lst1)
         (fun _ _ => by rfl) fun a2 b2 s2 lst2 hR2 => ?_
-    exact RS.some ⟨h1, h2, hR, hR2, h3, rfl, rfl, rfl⟩
+    refine RS.pure_step fun o ho => ?_
+    rw [ConRon.Refine.Env.ind_flags_opt_dup_eq] at ho
+    cases Result.ok_injective ho
+    exact RS.some ⟨h1, h2, hR, hR2, h3, rfl, rfl, hfl⟩
   case Ctor.ctor ind ci np nf iu ind' ci' np' nf' iu' =>
     obtain ⟨rfl, h1, h2, h3, rfl⟩ := hk
     refine RS.bindT (hp.nm st lst ind) (fun _ _ => by rfl) fun a b s1 lst1 hR => ?_
@@ -924,8 +927,9 @@ theorem const_names_ok_refines {pk bs r pers st lst} {root : Std.U64} (hr : Regi
   | none => exact CS.pure rfl
   | some g =>
     dsimp only [locOf, Option.map_some]
-    refine CS.pure_step fun b hb => ?_
-    rw [← (ctor_at bs 0 5 hb)]
+    refine CS.pure_step fun rf hrf => CS.pure_step fun b hb => ?_
+    have hrfv := region_root_fields_eq bs hrf
+    rw [← (ctor_at bs 0 ((absRegion bs r).rootFields g.val) hb (by rfl) hrfv)]
     cases b with
     | false =>
       rw [ite_eq_right Bool.false_ne_true, ite_eq_right Bool.false_ne_true]

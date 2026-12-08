@@ -29,7 +29,7 @@ open ConRon.Arena.Frontend.Olean
 open ConRon.Arena.Frontend (recKey recKind)
 open ConLeche.Frontend.Olean (Expo OLeanLevel Roots)
 
-/-- con-leche: ConLeche/Frontend/Olean/Files.lean:400-413 homeOf
+/-- con-leche: ConLeche/Frontend/Olean/Files.lean:412-425 homeOf
 **A module's home**: its private view loaded (`loadView` at module index 0), its three
 parts checked against each other (`checkViews`), and its exported part, which importers read in
 parts, parsed whole where the module is of the module system (upstream task #651; a classic

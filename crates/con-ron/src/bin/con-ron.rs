@@ -57,7 +57,7 @@ Usage:
 /// The line after a usage error.
 const TRY_HELP: &str = "Try 'con-ron --help' for more information.";
 
-/// con-leche: ConLeche/Driver/Cli.lean:127-175 helpText
+/// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
 /// The `--help` text: con-leche's, with this binary's name and con-ron's
 /// documentation.  DESIGN.md §3.1: message
 /// strings need not match.  Short on purpose, as con-leche's: one line per
@@ -67,7 +67,7 @@ const HELP_HEAD: &str = "\
 Check Lean declarations from a lean4export file or from .olean modules.
 ";
 
-/// con-leche: ConLeche/Driver/Cli.lean:127-175 helpText
+/// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
 /// The rest of the `--help` text, after the synopsis.  The scheduler is the
 /// simple one (`con_ron::schedule`): the two settings con-ron does not run
 /// are listed by name, as usage errors, in place of their descriptions.
@@ -95,6 +95,7 @@ Options:
   --module            Check only MODULE's own declarations
   --modular           Check each module of the closure on its own
   --schedule          Check each module in its own --module process
+  --olean-version=V   Read .olean files as Lean V wrote them (header's default)
 
 Scheduler options (each --schedule-... option implies --schedule):
   --schedule-timeout=S      Time limit per worker, in seconds
@@ -135,7 +136,7 @@ fn exit_after_verdict(code: u8) -> ! {
     std::process::exit(code as i32)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
 /// con-leche: Main.lean:56-103 main
 /// **The plumbing** (DESIGN.md §3.9): the arguments (one that is not UTF-8 is
 /// exit 3), the checking thread, its stack `driver::stack_bytes` (1 GiB, or
@@ -184,7 +185,7 @@ fn main() -> ! {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:302-527 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
 /// `--help`: the help text on stdout, and the build's allocator; a failed
 /// write is exit 3, as con-leche's `--help` on `/dev/full`.
 fn print_help() -> u8 {

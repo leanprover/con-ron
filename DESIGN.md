@@ -76481,3 +76481,112 @@ the second eight reads of the home's 8.55 MB (one per job worker).
 * `compare_sees_isModel_files` stays: dropping it needs the challenge walk as a ModelIO run of
   upstream's `chalWalk` (`graphOf` at the IO level), and con-ron's graph bridge ends at
   `graphOf_ok`'s facts.
+
+### Task #208 — con-leche sync 1dd13d8c → 0cc8c865: `.olean` format 4 and v4.37's files (#654, #655), `--olean-version` (#655, #659, #660), a proof major is not head-normalized (#658) (2026-12-08, Opus)
+
+Upstream (`git log --first-parent 1dd13d8c..0cc8c865`; 0cc8c865 synced from the local con-leche
+checkout, not yet pushed): con-leche #652 and #653 (rules-tier metatheory, nothing executed),
+#654 (format version 4), #658 (a recursor's major premise that is a proof is not
+head-normalized), #655 (v4.37's seven-field `ModuleData`, `InductiveVal`'s feature flags by the
+header's version string, `--olean-version`), #659 (`--olean-version` must name a version of the
+files' format), #660 (every `.olean` read checks its header against it).
+
+`start 0cc8c865` (`update --auto`: 130 findings, all `CHANGED`; 3 doc-only deleted
+mechanically, 127 left: 82 Rust core, 13 unverified Rust, 32 twin, most of them citations of
+`runArgs`/`parseArgs`/the readers whose ranges moved).  **127 → 0.**  Coverage 1234/1282 (the
+three new declarations `rulesNeverZero`, `majorIsProof`, `majorIsProofI` covered; 48
+uncovered, as before); `provenance.py check` and `twin-lines.py check` clean.
+
+**Ported** (Rust in one pass, extracted, then three proof lanes: kernel, Theorem 2 of the
+reader, Theorem 1 of the reader with the main theorems).
+* **#658**: `core::rules_never_zero` (after `ctor_family`), `core::major_is_proof` (after
+  `is_prop_type`), `core::prepare_major_proof` (the non-K path past a rescue without a
+  constructor, or with `Nat.succ x`: a proof major is returned as found); twin
+  `rulesNeverZero`, `majorIsProof`, `prepareMajorProof`.  The port first called
+  `is_prop_type` on the major itself; upstream's `isPropType` infers its argument's type, so the
+  test is of the major's type (`knot_infer_io` first).  The differential suites could not see
+  it (the head-symbol readers decide every fixture's major); the kernel lane found it before
+  any proof was written (b4de81f5).
+* **#654/#655 (reader)**: `region`: `header_version`, `dec_nat`, `version_triple`,
+  `version_below`, `date_before`, `built_before`, `old_ind_layout_v4`, `format_of_version`,
+  `version_string`, `flags_layout`; `Part.flags`; `root_slot`, `data_start`, `data_end` (the
+  constant `DATA_START` is gone); `header_ok` (the prefix-stable checks and the
+  `--olean-version` check) and `part_of_bytes` (it, then format 4's extent); `Seg`'s `lo`,
+  `v4`, `flags`, built by `bytes_seg`/`part_seg`; `region_loc_go` tests `lo`;
+  `region_seg_go`, `region_flags_at`, `region_root_fields`.  `spec::ind_flags_skel`,
+  `CKindF::Induct`'s `Option<IndFlags>`, `module_skel`/`const_names_ok`/`imports_at_start` at
+  `region_root_fields`; `emit::emit_ty_step` puts the flags on the `IndTypeRec`, so the
+  install validates them as on the stream path; `files::outside_or_escaping`'s
+  wrong-field-count error.
+* **#655/#659/#660 (the option)**: `files::Roots::olean_version`, threaded as `ov` into
+  `read_part_at`, `hdr_fin` (now `header_ok` alone: the header read sees a prefix),
+  `read_imports_at`, `read_files_at`/`read_files_parts`, `read_part_names_at`;
+  `cli::Args::olean_version`, `Bad::OleanVersionValue`/`OleanVersionTakes` (upstream's messages
+  verbatim in `std_io::usage`), `closed`, `parse_valued`, `args_roots`, `ov_dup`;
+  `compare::sol_roots_of`, `compare::fallback_only`, `compare_module::chal_walk` take `ov`;
+  the scheduler (`modular::schedule`) passes `--olean-version=V` to every worker; the help
+  text's line.  Twin: the same `ov` parameters (`partOfBytes`, `readPartOr`, `hdrFin`,
+  `readImportsAt`, `readFilesAt`, `readPartNamesAt`, `chalWalk`, `graphPipeline`,
+  `compareOleanPipeline`; `oleanPipeline`/`checkMainOlean` take a `Roots`), `Args`, `closed`,
+  `parseArgs` (upstream's `versionString?`), `helpText`, `scheduleMain`.
+
+Deviations (Rust shape only): `dec_nat` saturates at `u64::MAX` (it is only compared with
+small numbers); `region_seg_go` returns the segment's index, not a copy of it; `version_string`
+is split into `all_printable` and `tail_parts_nonempty` (Aeneas: no return inside a second
+loop).  `scripts/diff-olean.sh` maps upstream's grep "hasLargeElim is false" to con-ron's
+message template "hasLargeElim is , but" (the flag checks' messages carry no values, as since
+#204).
+
+**Verdicts.**  `diff-olean.sh` 686/695, the 9 `--schedule` cases not ported, as before (631
+at the old pin): upstream's sections "format version 4", the layouts and `--olean-version`
+agree throughout.  `diff-e2e.sh` 838/838 (master's binary at the new pin: 834, `acc_major_reduce`
+0 where 1 is expected, `proof_major_stuck`, `whnf_delta_loop`, `whnf_core_loop` timed out).
+`Init` of v4.37.0-rc1 and nightly-2026-12-03: accepted, `--olean` (67 292 resp. 67 562
+declarations) and `--olean --modular` (678 modules), as upstream's matrix pins.
+
+**Proofs** (three lanes on the extracted Rust; 35 files, +3 987/−695 lines; no new axiom, no
+Lockstep/Prims edit, no raised limit).
+* Kernel (#658).  Theorem 1: `rulesNeverZero_rel`, the pure run `mipOp` of con-leche's
+  `majorIsProof` and its four exits, `majorIsProof_spec` (in the manual `triple_seq` style of
+  its neighbour `propIrrel_spec`), `prepareMajorProof_spec`, the stuck case
+  `prepareMajorP_nkProof`; `prepareMajorP_nk`/`prep_nk` take `majorIsProof … = .ok false`.
+  Theorem 2: `rules_never_zero_ls`, `major_is_proof_ls`, `prepare_major_proof_ls` (a
+  standalone `@[lockstep]` lemma: inlined, the view's expression read twice gave two handles).
+* Theorem 2 of the reader: `Refine2/Frontend/Olean/Version.lean` (new, 2.0 k lines: the
+  reader's version-string functions equal upstream's on code-point vectors; `version_string`,
+  the parse of the option's value, has none: its lemma was dead, no main theorem's argument
+  list carrying the flag, and the dead-census gate took it out); `absSeg`/`absPart` with
+  the new fields, `header_ok_eq`, `part_of_bytes_eq` with `ov`, `region_seg_go_eq`,
+  `region_flags_at_eq`, `region_root_fields_eq`, `ind_flags_skel_eq` (`IndFlagsRel`;
+  `KindRel`'s inductive arm), `emit_ty_step_rel` with the flags, `ov` through every read,
+  `absRoots` with `oleanVersion`.  `hdr_fin` now reads through `header_ok`, which has no 2^60
+  cap, so the header walk's proofs are generalized to files below 2^64 bytes
+  (`headerOk_len_lt`).
+* Theorem 1 of the reader and the main theorems: `headerOk_label`, `ov` through
+  `partOfBytes_ok`, `readPartOr_sim`, `readImportsAt_run`, `readFilesAt_sim`; the header fold
+  through `headerOk`; `CKindF.induct`'s flags in `EmitWalk`/`ReachRecord`.  The main
+  theorems' statements change exactly as upstream's: the `CmpReq` literals' sixth field
+  (`none`).  Their argument lists carry no `--olean-version`, as upstream's, so the staged
+  lemmas and the argument lemmas conclude `olean_version = none` and use `cli::args_roots`,
+  `sol_roots_of`, `chal_roots` with it.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one
+run each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `74a7683f` | 165 326 103 687 | 63 074 895 334 |
+| this branch `b4de81f5` | **165 873 559 005** (+0.331 %) | 65 048 763 039 |
+
+The cost of #658's gate (upstream measured +0.48 % on its init-full stream).  `--olean -- Init`
+(v4.36.0's, `--jobs=1`, one run each, 64 045 accepted by both): 178 718 580 646 →
+179 160 141 309 (+0.25 %).
+
+**Links.**  `start`'s `--follow` moved 6 anchors and re-pinned 2 con-leche links; the help
+text's link (OVERVIEW §2.1) changed text (the new option's line).  OVERVIEW §2.1 has the
+option's entry, §6.2 the format versions, the prefix trees not read and the layout rule.
+
+**Left.**  con-ron's staged `.olean` lemmas (and so the main theorems, as upstream's) speak of
+runs without `--olean-version`; upstream's driver lemma `runArgs_oleans_accept` is stated over
+`(parseArgs args {}).roots` and covers such runs.  Extending the staged lemmas to a given `ov`
+is possible and not done here.

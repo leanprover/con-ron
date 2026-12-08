@@ -33,7 +33,6 @@ use con_ron_core::frontend::compare as fcompare;
 use con_ron_core::frontend::modular::graph;
 use con_ron_core::frontend::modular::worker;
 use con_ron_core::frontend::modular::worker::WorkerRead;
-use con_ron_core::frontend::olean::files;
 use con_ron_core::frontend::olean::index;
 use con_ron_core::frontend::olean::spec;
 use con_ron_core::frontend::olean::spec::OleanPins;
@@ -319,9 +318,11 @@ pub struct ScheduleReq<'a> {
     pub pace: &'a Pace,
     pub jobs: Option<u64>,
     pub stack_kb: Option<u64>,
+    /// `--olean-version`'s value, which every worker is given
+    pub olean_version: Option<String>,
 }
 
-/// con-leche: ConLeche/Driver/Schedule.lean:56-113 scheduleG
+/// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:611-628 runAll
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,
@@ -354,6 +355,7 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
     }
     let cps_all = |v: &[String]| -> Vec<Vec<u32>> { v.iter().map(|d| render::cps(d)).collect() };
     let (trusted, path) = (cps_all(q.trusted), cps_all(q.path));
+    let ov: Option<Vec<u32>> = q.olean_version.as_ref().map(|v| render::cps(v));
     // ConRon.MainTheorem.Stages: `startState`
     let mut st = AState::empty();
     // ConRon.MainTheorem.Stages: `emptyTier`
@@ -374,11 +376,7 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
         },
     };
     // the solution's lookup: the trusted path first, then the search path
-    let sr = if trusted.is_empty() {
-        files::roots_of_path(path.clone())
-    } else {
-        files::Roots { path: trusted.clone(), fallback: path.clone() }
-    };
+    let sr = con_ron_core::driver::compare::sol_roots_of(&trusted, &path, &ov);
     // ConRon.MainTheorem.Stages: hgraph (`graph_of` through the solution's lookup)
     let c = match graph::graph_of(&olean_fs::StdFs, &pk, pers, &mut st.store, &sr, &vec![root.dup2()], &cmp) {
         Ok(c) => c,
@@ -387,7 +385,7 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
     if q.cmp.is_some() {
         // the challenge's closure through the trusted path alone (the verified
         // driver's walk, on a store of its own)
-        if let Some(e) = con_ron_core::driver::compare_module::chal_walk(&olean_fs::StdFs, &trusted, &path, &q.root) {
+        if let Some(e) = con_ron_core::driver::compare_module::chal_walk(&olean_fs::StdFs, &trusted, &path, &ov, &q.root) {
             return graph_failed(&e);
         }
     }
@@ -407,6 +405,15 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
         vec![format!("--trusted-search-path={}", tdirs), format!("--search-path={}", dirs)]
     } else {
         path_args("", &dirs)
+    };
+    // every worker reads the files as the run does
+    let paths: Vec<String> = match &q.olean_version {
+        Some(v) => {
+            let mut p = paths;
+            p.push(format!("--olean-version={}", v));
+            p
+        }
+        None => paths,
     };
     // the printed commands carry `--jobs` only where it is given; the run's
     // workers one thread each
