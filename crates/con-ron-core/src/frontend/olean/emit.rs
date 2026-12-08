@@ -118,11 +118,11 @@ pub fn emit_one(st: &mut Emit, c: &CEntry) {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-99 Emit.tyStep
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove emit::emit_ty_step_refines, then delete this line
-/// One inductive type of a block's record.
+/// One inductive type of a block's record, its feature flags where its file
+/// carries them (con-leche task #655).
 pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
     match &c.c.kind {
-        CKindF::Induct(np, ni, all, cs, nn, ir, iu, _) => {
+        CKindF::Induct(np, ni, all, cs, nn, ir, iu, fl) => {
             let cv = emit_cv(st, c);
             let al = emit_names(st, all);
             let ctors = emit_names(st, cs);
@@ -135,11 +135,11 @@ pub fn emit_ty_step(st: &mut Emit, acc: &mut Vec<IndTypeRec>, c: &CEntry) {
                 num_nested: *nn,
                 num_params: *np,
                 all: al,
-                is_impredicative: None,
-                is_k: None,
-                has_projections: None,
-                has_eta: None,
-                has_large_elim: None,
+                is_impredicative: match fl { Some(f) => Some(f.is_impredicative), None => None },
+                is_k: match fl { Some(f) => Some(f.is_k), None => None },
+                has_projections: match fl { Some(f) => Some(f.has_projections), None => None },
+                has_eta: match fl { Some(f) => Some(f.has_eta), None => None },
+                has_large_elim: match fl { Some(f) => Some(f.has_large_elim), None => None },
             });
         }
         _ => {}
@@ -204,7 +204,6 @@ pub fn emit_rec_step(st: &mut Emit, acc: &mut Vec<IndRecRec>, c: &CEntry) {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Emit.lean:86-99 Emit.tyStep
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove emit::ty_named_refines, then delete this line
 /// The step at a constant of the merge, by name.
 pub fn ty_named(st: &mut Emit, mg: &Merged, acc: &mut Vec<IndTypeRec>, n: &NIdx) {
     match merge::mg_get(mg, n) {

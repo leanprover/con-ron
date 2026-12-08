@@ -82,17 +82,19 @@ def Emit.one (st : Emit) (c : CEntry) : Emit :=
   | _ => st
 
 /-- con-leche: ConLeche/Frontend/Olean/Emit.lean:86-99 Emit.tyStep
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Emit.Emit.tyStep_bridge, then delete this line
-One inductive type of a block's record. -/
+One inductive type of a block's record, its feature flags where its file carries them. -/
 def Emit.tyStep (x : Emit × Array IndTypeRec) (c : CEntry) : Emit × Array IndTypeRec :=
   let (st, acc) := x
   match c.c.kind with
-  | .induct np ni all cs nn ir iu _ =>
+  | .induct np ni all cs nn ir iu fl =>
     let (st, cv) := st.cv c
     let (st, al) := st.names' all
     let (st, cs) := st.names' cs
     (st, acc.push { cv, all := al, ctors := cs, isRec := ir, isUnsafe := iu,
-                    numIndices := ni, numNested := nn, numParams := np : IndTypeRec })
+                    numIndices := ni, numNested := nn, numParams := np,
+                    isImpredicative := fl.map (·.isImpredicative), isK := fl.map (·.isK),
+                    hasProjections := fl.map (·.hasProjections), hasEta := fl.map (·.hasEta),
+                    hasLargeElim := fl.map (·.hasLargeElim) : IndTypeRec })
   | _ => (st, acc)
 
 /-- con-leche: ConLeche/Frontend/Olean/Emit.lean:101-110 Emit.ctorStep

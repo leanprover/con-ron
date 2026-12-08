@@ -468,6 +468,20 @@ def ctorFamily (fe : IFEnv) (induct : NIdx) : Option (IConstantVal × IIndCaps) 
   | some (.indInfo cvT caps) => some (cvT, caps)
   | _ => none
 
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:106-118 rulesNeverZero — **a
+recursor's majors are never proofs**: the family of its first rule's
+constructor records a sort that is never zero (`IIndCaps.neverZero`).
+`false` claims nothing. -/
+def rulesNeverZero (fe : IFEnv) : List IRecRule → Bool
+  | rl :: _ =>
+    match fe.find? rl.ctor with
+    | some (.ctorInfo _ _ _ T) =>
+      match ctorFamily fe T with
+      | some (_, caps) => caps.neverZero
+      | none => false
+    | _ => false
+  | [] => false
+
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:120-139 unfoldDefinition — unfold
 the (application of a) definition at the head, one step.  The stored value
 is instantiated through `constValAt`, so a constant unfolded twice at the
@@ -1895,6 +1909,18 @@ def isPropType (r : CoreFnsA) (depth : Nat) (T : EIdx) : AM Bool := do
       liftFueled "level comparison" (← lvlEq? u z)
   else pure false
 
+/-- con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof
+con-leche: ConLeche/Cached/CoreC.lean:717-726 majorIsProofI — **is a recursor's
+major premise a proof?** (official's `is_prop(infer_type(major))`,
+lean4#15371): the rules' family first (`rulesNeverZero`), then the head-symbol
+readers, then `isPropType` of the major (its io-inferred type). -/
+def majorIsProof (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rules : List IRecRule)
+    (m : EIdx) : AM Bool := do
+  if rulesNeverZero fe rules then pure false
+  else if ← notProofFast fe coreWalkFuel m then pure false
+  else if ← isProofFast fe coreWalkFuel m then pure true
+  else isPropType r depth m
+
 /-- con-leche: ConLeche/Kernel/Core.lean:445-460 unitLikeFields
 con-leche: ConLeche/Cached/CoreC.lean:728-742 unitLikeFieldsI — **the field
 loop of official's `is_unit_like`**: each of the `n` field binders of an η
@@ -2383,10 +2409,8 @@ def isStrLit (h : EIdx) : AM Bool := do
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:801-892 prepareMajor
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Core.prepareMajorWhnf_bridge, then delete this line
-con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI — the non-K path
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Core.prepareMajorWhnf_bridge, then delete this line
-past a rescue that produced no constructor (or produced `Nat.succ x`):
+-- con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI — the non-K path
+-- past a rescue that produced no constructor (or produced `Nat.succ x`):
 head-normalize the major, convert its literal, try the rescue once more on the
 reduct. -/
 def prepareMajorWhnf (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -2397,10 +2421,19 @@ def prepareMajorWhnf (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat
   majorToCtor mode r fe depth recName isK rules major₁
 
 /-- con-leche: ConLeche/Kernel/Core.lean:801-892 prepareMajor
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Core.prepareMajor_bridge, then delete this line
-con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI — the major
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Core.prepareMajor_bridge, then delete this line
-premise's preparation before a rule fires, answering with the result
+con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI — the non-K path
+past a rescue that produced no constructor (or `Nat.succ x`): a major that is
+a proof (`majorIsProof`, con-leche task #658) is left as found and the redex
+is stuck; any other is head-normalized (`prepareMajorWhnf`). -/
+def prepareMajorProof (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
+    (recName : NIdx) (isK : Bool) (rules : List IRecRule) (vE : MajorView) :
+    AM MajorView := do
+  if ← majorIsProof r fe depth rules vE.expr then pure vE
+  else prepareMajorWhnf mode r fe depth recName isK rules vE.expr
+
+/-- con-leche: ConLeche/Kernel/Core.lean:801-892 prepareMajor
+-- con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI — the major
+-- premise's preparation before a rule fires, answering with the result
 classified (`MajorView`): at a K-flagged recursor (the record's `isK`) the K
 rescue runs on the **raw** major and its answer is final (con-leche task #334;
 the spec's literal conversion of a constructor application is the identity);
@@ -2408,7 +2441,8 @@ elsewhere the structure rescues run on the major AS FOUND first (lean4#15351,
 con-leche's task #342 R2; a `String` literal skips that attempt), and only if
 they produce no constructor — or a `Nat.succ x` (`isNatSuccApp`), whose whnf
 folds it to a literal — is the major head-normalized, its literal converted
-and the rescue tried on the reduct. -/
+and the rescue tried on the reduct, unless it is a proof (`prepareMajorProof`,
+con-leche task #658). -/
 def prepareMajor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx) :
     AM MajorView := do
@@ -2418,9 +2452,9 @@ def prepareMajor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       if ← isStrLit major then pure (.stuck major)
       else majorToCtor mode r fe depth recName isK rules major
     if vE.isCtor then
-      if ← isNatSuccApp vE.expr then prepareMajorWhnf mode r fe depth recName isK rules vE.expr
+      if ← isNatSuccApp vE.expr then prepareMajorProof mode r fe depth recName isK rules vE
       else pure vE
-    else prepareMajorWhnf mode r fe depth recName isK rules vE.expr
+    else prepareMajorProof mode r fe depth recName isK rules vE
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1041-1063 recFireComparands — the
 nested rule's stored level comparands, substituted and re-interned

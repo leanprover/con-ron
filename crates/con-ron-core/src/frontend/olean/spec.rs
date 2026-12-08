@@ -36,6 +36,7 @@ use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
 use crate::kernel::expr;
 use crate::kernel::expr::Literal;
+use crate::kernel::env::IndFlags;
 use crate::ron::hashmap::Dup;
 use crate::ron::hashmap::Eq2;
 use crate::ron::hashmap2::HashMap2;
@@ -635,7 +636,6 @@ pub fn name_p(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &R
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:251-261 CKindF
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::CKindF_refines, then delete this line
 /// A constant's kind, generic in what stands for a name and an expression:
 /// pointers in the skeleton, handles once read.
 pub enum CKindF<N, E> {
@@ -644,7 +644,7 @@ pub enum CKindF<N, E> {
     Thm(E, Vec<N>),
     Opaq(E, bool),
     Quot(Vec<u32>),
-    Induct(u64, u64, Vec<N>, Vec<N>, u64, bool, bool, bool),
+    Induct(u64, u64, Vec<N>, Vec<N>, u64, bool, bool, Option<IndFlags>),
     Ctor(N, u64, u64, u64, bool),
     Recur(Vec<N>, u64, u64, u64, u64, Vec<(N, u64, E)>, bool, bool),
 }
@@ -736,7 +736,7 @@ pub fn c_kind_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut 
             Err(e) => Err(e),
             Ok(a) => match names_map(rd, pk, pers, ar, bs, r, cs) {
                 Err(e) => Err(e),
-                Ok(c) => Ok(CKindF::Induct(*np, *ni, a, c, *nn, *ir, *iu, *irf)),
+                Ok(c) => Ok(CKindF::Induct(*np, *ni, a, c, *nn, *ir, *iu, crate::kernel::env::ind_flags_opt_dup(irf))),
             },
         },
         CKindF::Ctor(ind, ci, np, nf, iu) => match rd.rd_name(pk, pers, ar, bs, r, *ind) {
@@ -834,7 +834,6 @@ pub fn rule_skel(bs: &[u8], r: &Region, x: u64, v: u64) -> Option<(u64, u64, u64
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::rules_skel_refines, then delete this line
 /// `cells.toList.mapM (ruleSkel r x)`.
 pub fn rules_skel(bs: &[u8], r: &Region, x: u64, cells: &Vec<u64>) -> Option<Vec<(u64, u64, u64)>> {
     let mut out: Vec<(u64, u64, u64)> = Vec::with_capacity(cells.len());
@@ -850,7 +849,6 @@ pub fn rules_skel(bs: &[u8], r: &Region, x: u64, cells: &Vec<u64>) -> Option<Vec
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::kind_skel_defn_refines, then delete this line
 /// A definition's arm of `kindSkel`.
 pub fn kind_skel_defn(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>> {
     if !region::region_is_ctor(bs, r, x, 0, 4) {
@@ -870,8 +868,43 @@ pub fn kind_skel_defn(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>>
     }
 }
 
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:337-345 indFlagsSkel
+/// **An `InductiveVal`'s feature flags**, at `x`: in its file's layout
+/// (`region_flags_at`), the five bytes after `isRec isUnsafe`; in the old
+/// layout none, its third byte (`isReflexive`) a `Bool` that is not used.
+pub fn ind_flags_skel(bs: &[u8], r: &Region, x: u64) -> Option<Option<IndFlags>> {
+    if region::region_flags_at(r, x) {
+        match region::region_bool(bs, r, x, 2) {
+            None => None,
+            Some(a) => match region::region_bool(bs, r, x, 3) {
+                None => None,
+                Some(b) => match region::region_bool(bs, r, x, 4) {
+                    None => None,
+                    Some(c) => match region::region_bool(bs, r, x, 5) {
+                        None => None,
+                        Some(d) => match region::region_bool(bs, r, x, 6) {
+                            None => None,
+                            Some(e) => Some(Some(IndFlags {
+                                is_impredicative: a,
+                                is_k: b,
+                                has_projections: c,
+                                has_eta: d,
+                                has_large_elim: e,
+                            })),
+                        },
+                    },
+                },
+            },
+        }
+    } else {
+        match region::region_bool(bs, r, x, 2) {
+            None => None,
+            Some(_) => Some(None),
+        }
+    }
+}
+
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::kind_skel_induct_refines, then delete this line
 /// An inductive type's arm of `kindSkel`.
 pub fn kind_skel_induct(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>> {
     if !region::region_is_ctor(bs, r, x, 0, 6) {
@@ -891,9 +924,9 @@ pub fn kind_skel_induct(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64
                             None => None,
                             Some(ir) => match region::region_bool(bs, r, x, 1) {
                                 None => None,
-                                Some(iu) => match region::region_bool(bs, r, x, 2) {
+                                Some(iu) => match ind_flags_skel(bs, r, x) {
                                     None => None,
-                                    Some(irf) => Some(CKindF::Induct(np, ni, all, cs, nn, ir, iu, irf)),
+                                    Some(fl) => Some(CKindF::Induct(np, ni, all, cs, nn, ir, iu, fl)),
                                 },
                             },
                         },
@@ -905,7 +938,6 @@ pub fn kind_skel_induct(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::kind_skel_recur_refines, then delete this line
 /// A recursor's arm of `kindSkel`.
 pub fn kind_skel_recur(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>> {
     if !region::region_is_ctor(bs, r, x, 0, 7) {
@@ -942,7 +974,6 @@ pub fn kind_skel_recur(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::kind_skel_refines, then delete this line
 /// The kind of the `ConstantInfo` of tag `t`, its value object at `x`.
 pub fn kind_skel(bs: &[u8], r: &Region, t: u64, x: u64) -> Option<CKindF<u64, u64>> {
     if t == 0 {
@@ -1166,7 +1197,6 @@ pub struct ModSkel {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:444-451 moduleSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::imports_skel_refines, then delete this line
 /// `imps.toList.mapM (importSkel r)`.
 pub fn imports_skel(bs: &[u8], r: &Region, imps: &Vec<u64>) -> Option<Vec<ImportF<u64>>> {
     let mut out: Vec<ImportF<u64>> = Vec::with_capacity(imps.len());
@@ -1182,14 +1212,13 @@ pub fn imports_skel(bs: &[u8], r: &Region, imps: &Vec<u64>) -> Option<Vec<Import
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:444-451 moduleSkel
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::module_skel_refines, then delete this line
 /// The skeleton of the `ModuleData` at address `root`.
 pub fn module_skel(bs: &[u8], r: &Region, root: u64) -> Option<ModSkel> {
     let g = match region::region_loc(r, root) {
         None => return None,
         Some(g) => g,
     };
-    if !region::region_is_ctor(bs, r, g, 0, 5) {
+    if !region::region_is_ctor(bs, r, g, 0, region::region_root_fields(r, g)) {
         return None;
     }
     let is_module = match region::region_bool(bs, r, g, 0) {
@@ -1277,7 +1306,6 @@ pub fn const_names_go(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:477-497 constNamesOk
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove spec::const_names_ok_refines, then delete this line
 /// **A part's name table agrees with its constants**: as many entries, entry `i`
 /// the name of constant `i`, no name twice.
 pub fn const_names_ok(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, root: u64) -> Result<bool, CheckError> {
@@ -1285,7 +1313,7 @@ pub fn const_names_ok(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8
         None => return Ok(false),
         Some(g) => g,
     };
-    if !region::region_is_ctor(bs, r, g, 0, 5) {
+    if !region::region_is_ctor(bs, r, g, 0, region::region_root_fields(r, g)) {
         return Ok(false);
     }
     let ns = match region::region_obj_array(bs, r, g, region::region_fld(bs, g, 1)) {

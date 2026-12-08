@@ -113,7 +113,7 @@ pub fn kinds_same(a: &CKindF<NIdx, EIdx>, b: &CKindF<NIdx, EIdx>) -> bool {
         (CKindF::Opaq(v, u), CKindF::Opaq(v2, u2)) => v.eq2(v2) && *u == *u2,
         (CKindF::Quot(k), CKindF::Quot(k2)) => crate::kernel::name::str_eq(k, k2),
         (CKindF::Induct(x1, x2, x3, x4, x5, x6, x7, x8), CKindF::Induct(y1, y2, y3, y4, y5, y6, y7, y8)) => {
-            *x1 == *y1 && *x2 == *y2 && nidx_list_eq(x3, y3) && nidx_list_eq(x4, y4) && *x5 == *y5 && *x6 == *y6 && *x7 == *y7 && *x8 == *y8
+            *x1 == *y1 && *x2 == *y2 && nidx_list_eq(x3, y3) && nidx_list_eq(x4, y4) && *x5 == *y5 && *x6 == *y6 && *x7 == *y7 && crate::kernel::env::ind_flags_opt_beq(x8, y8)
         }
         (CKindF::Ctor(x1, x2, x3, x4, x5), CKindF::Ctor(y1, y2, y3, y4, y5)) => {
             x1.eq2(y1) && *x2 == *y2 && *x3 == *y3 && *x4 == *y4 && *x5 == *y5
@@ -351,7 +351,6 @@ pub fn expo_of_parts(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8]
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:324-352 readFilesAt
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove module::bad_module_refines, then delete this line
 /// `module {m}: {what}`, malformed input (`.internal`).
 pub fn bad_module(pers: &PersTier, ar: &EStore, m: &NIdx, what: Vec<u32>) -> CheckError {
     let t = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, m));

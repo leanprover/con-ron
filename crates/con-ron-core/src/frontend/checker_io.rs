@@ -183,13 +183,10 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// step's at its position.
     fn par_map_codes<St: CodeStep<Self> + Sync>(&mut self, st: &St, n: usize, threads: usize) -> Result<Vec<u8>, Vec<u32>>;
     /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
-    /// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove checker_io::print_help_refines, then delete this line
     /// `--help`: the help text on stdout; the exit code (3 when the write fails).
     fn print_help(&mut self) -> u8;
     /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
-    /// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove checker_io::run_schedule_refines, then delete this line
     /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
-    /// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove checker_io::run_schedule_refines, then delete this line
     /// **`--olean --schedule`** (con-leche's `liftIO`): the scheduler's run of
     /// `root`'s closure, one worker process per module, a compared run's
     /// solution `sol`; its exit code.  The verified driver has made the usage
@@ -197,7 +194,6 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// to read.
     fn run_schedule(&mut self, a: &Args, root: &Name, sol: Option<&Name>) -> u8;
     /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
-    /// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove checker_io::hardware_jobs_refines, then delete this line
     /// The `--jobs` default: one worker per hardware thread, capped
     /// (`System.Platform.Internal.getHardwareConcurrency`).
     fn hardware_jobs(&mut self) -> u64;
@@ -209,7 +205,6 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// challenge's as prepared, and the solution.
     fn keep_solution(&mut self, ds_s: Vec<IDeclaration>, ds_c: Vec<IDeclaration>, sol: Solution);
     /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
-    /// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove checker_io::usage_refines, then delete this line
     /// A usage error's two lines.
     fn usage(&self, b: &Bad);
     /// con-leche: ConLeche/Driver/CheckMain.lean:72-77 diagLine

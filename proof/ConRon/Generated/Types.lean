@@ -1124,7 +1124,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11010:0-11017:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11094:0-11101:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1132,7 +1132,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 10777:0-10790:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 10861:0-10874:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where
@@ -1142,7 +1142,7 @@ inductive arena.core.DeltaStepA where
 | Unknown : arena.core.DeltaStepA
 
 /-- [con_ron_core::arena::core::WhnfStep]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 7308:0-7311:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 7392:0-7395:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.WhnfStep where
@@ -1150,7 +1150,7 @@ inductive arena.core.WhnfStep where
 | Cont : arena.handle.EIdx → arena.core.WhnfStep
 
 /-- [con_ron_core::arena::core::NatBinOp]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 3149:0-3164:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 3168:0-3183:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.NatBinOp where
@@ -1170,7 +1170,7 @@ inductive arena.core.NatBinOp where
 | ShiftRight : arena.core.NatBinOp
 
 /-- [con_ron_core::arena::core::NatOpPins]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2644:0-2660:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2663:0-2679:1
     Visibility: public -/
 structure arena.core.NatOpPins where
   pr : arena.handle.NIdx
@@ -1391,7 +1391,7 @@ structure arena.inductives.positivity.NestState where
   ctor_nfs : alloc.vec.Vec arena.inductives.positivity.NestCtorNf
 
 /-- [con_ron_core::arena::core::NatEqCtx]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2865:0-2874:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 2884:0-2893:1
     Visibility: public -/
 structure arena.core.NatEqCtx where
   x : arena.handle.EIdx
@@ -1578,7 +1578,7 @@ structure frontend.checker_io.Step (Self : Type _) (F : Type _) (S : Type _)
     (alloc.vec.Vec arena.env.IDeclaration) × Std.Usize)
 
 /-- [con_ron_core::frontend::olean::spec::OleanPins]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 51:0-71:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 52:0-72:1
     Visibility: public -/
 structure frontend.olean.spec.OleanPins where
   anon : arena.handle.NIdx
@@ -1594,7 +1594,7 @@ structure frontend.olean.spec.OleanPins where
   n_quot_ind : arena.handle.NIdx
 
 /-- [con_ron_core::frontend::olean::spec::RdErr]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 45:0-48:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 46:0-49:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.olean.spec.RdErr where
@@ -1602,7 +1602,7 @@ inductive frontend.olean.spec.RdErr where
 | Err : kernel.core_types.CheckError → frontend.olean.spec.RdErr
 
 /-- Trait declaration: [con_ron_core::frontend::olean::spec::Sub]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 167:0-176:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 168:0-177:1
     Visibility: public -/
 structure frontend.olean.spec.Sub (Self : Type _) where
   sub_name : Self → Std.U64 → Result (Option arena.handle.NIdx)
@@ -1611,15 +1611,18 @@ structure frontend.olean.spec.Sub (Self : Type _) where
   sub_expr : Self → Std.U64 → Result (Option arena.handle.EIdx)
 
 /-- [con_ron_core::frontend::olean::region::Seg]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 200:0-204:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 536:0-543:1
     Visibility: public -/
 structure frontend.olean.region.Seg where
   base : Std.U64
   off : Std.U64
+  lo : Std.U64
   size : Std.U64
+  v4 : Bool
+  flags : Bool
 
 /-- [con_ron_core::frontend::olean::region::Region]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 209:0-211:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 548:0-550:1
     Visibility: public -/
 structure frontend.olean.region.Region where
   segs : alloc.vec.Vec frontend.olean.region.Seg
@@ -1657,7 +1660,7 @@ structure frontend.olean.sparse.SMIn where
   b : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::frontend::olean::region::RegionBuf]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 216:0-219:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 555:0-558:1
     Visibility: public -/
 structure frontend.olean.region.RegionBuf where
   bytes : alloc.vec.Vec Std.U8
@@ -1681,11 +1684,12 @@ inductive frontend.olean.view.ViewBytes where
 | Joined : frontend.olean.region.RegionBuf → frontend.olean.view.ViewBytes
 
 /-- [con_ron_core::frontend::olean::region::Part]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 103:0-106:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 354:0-358:1
     Visibility: public -/
 structure frontend.olean.region.Part where
   base : Std.U64
   bytes : alloc.vec.Vec Std.U8
+  flags : Bool
 
 /-- [con_ron_core::frontend::olean::view::ModFiles]
     Source: 'crates/con-ron-core/src/frontend/olean/view.rs', lines 42:0-46:1
@@ -1696,7 +1700,7 @@ structure frontend.olean.view.ModFiles where
   private_part : Option frontend.olean.region.Part
 
 /-- [con_ron_core::frontend::olean::spec::ImportF]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1087:0-1092:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1124:0-1129:1
     Visibility: public -/
 structure frontend.olean.spec.ImportF (N : Type _) where
   module : N
@@ -1705,7 +1709,7 @@ structure frontend.olean.spec.ImportF (N : Type _) where
   is_meta : Bool
 
 /-- [con_ron_core::frontend::olean::spec::ModSkel]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1156:0-1160:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1193:0-1197:1
     Visibility: public -/
 structure frontend.olean.spec.ModSkel where
   is_module : Bool
@@ -1722,7 +1726,7 @@ inductive frontend.scan_records.HintsRec where
 | Regular : Std.U64 → frontend.scan_records.HintsRec
 
 /-- [con_ron_core::frontend::olean::spec::CKindF]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 640:0-649:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 641:0-650:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.olean.spec.CKindF (N : Type _) (E : Type _) where
@@ -1743,7 +1747,7 @@ inductive frontend.olean.spec.CKindF (N : Type _) (E : Type _) where
   Std.U64 →
   Bool →
   Bool →
-  Bool →
+  Option kernel.env.IndFlags →
   frontend.olean.spec.CKindF N E
 | Ctor :
   N →
@@ -1764,7 +1768,7 @@ inductive frontend.olean.spec.CKindF (N : Type _) (E : Type _) where
   frontend.olean.spec.CKindF N E
 
 /-- [con_ron_core::frontend::olean::spec::CEntryF]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 654:0-659:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 655:0-660:1
     Visibility: public -/
 structure frontend.olean.spec.CEntryF (N : Type _) (E : Type _) where
   «name» : N
@@ -1773,7 +1777,7 @@ structure frontend.olean.spec.CEntryF (N : Type _) (E : Type _) where
   kind : frontend.olean.spec.CKindF N E
 
 /-- [con_ron_core::frontend::olean::spec::ModDecoded]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1207:0-1211:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1244:0-1248:1
     Visibility: public -/
 structure frontend.olean.spec.ModDecoded where
   is_module : Bool
@@ -1782,7 +1786,7 @@ structure frontend.olean.spec.ModDecoded where
     arena.handle.EIdx)
 
 /-- Trait declaration: [con_ron_core::frontend::olean::spec::PtrRead]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 664:0-669:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 665:0-670:1
     Visibility: public -/
 structure frontend.olean.spec.PtrRead (Self : Type _) where
   rd_name : Self → frontend.olean.spec.OleanPins → arena.store.PersTier →
@@ -1826,7 +1830,7 @@ structure frontend.olean.records.ValueCache where
   region : Option (alloc.sync.Arc frontend.olean.region.RegionBuf)
 
 /-- [con_ron_core::frontend::olean::files::Located]
-    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 443:0-445:1
+    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 446:0-448:1
     Visibility: public -/
 structure frontend.olean.files.Located where
   dir : alloc.vec.Vec Std.U32
@@ -1842,11 +1846,12 @@ inductive frontend.olean.files.RootAt where
 | Failed : alloc.vec.Vec Std.U32 → frontend.olean.files.RootAt
 
 /-- [con_ron_core::frontend::olean::files::Roots]
-    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 411:0-414:1
+    Source: 'crates/con-ron-core/src/frontend/olean/files.rs', lines 413:0-417:1
     Visibility: public -/
 structure frontend.olean.files.Roots where
   path : alloc.vec.Vec (alloc.vec.Vec Std.U32)
   fallback : alloc.vec.Vec (alloc.vec.Vec Std.U32)
+  olean_version : Option (alloc.vec.Vec Std.U32)
 
 /-- [con_ron_core::frontend::olean::records::ModRef]
     Source: 'crates/con-ron-core/src/frontend/olean/records.rs', lines 182:0-185:1
@@ -1946,7 +1951,7 @@ structure frontend.olean.levels.HeaderLoads where
   index : ron.hashmap2.HashMap2 arena.handle.NIdx Std.U64
 
 /-- [con_ron_core::frontend::olean::spec::StmtRec]
-    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1299:0-1303:1
+    Source: 'crates/con-ron-core/src/frontend/olean/spec.rs', lines 1336:0-1340:1
     Visibility: public -/
 structure frontend.olean.spec.StmtRec where
   «name» : arena.handle.NIdx
@@ -2062,7 +2067,7 @@ structure frontend.checker_io.CodeStep (Self : Type _) (F : Type _) where
   code : Self → F → Std.Usize → Result Std.U8
 
 /-- [con_ron_core::driver::cli::Bad]
-    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 82:0-136:1
+    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 85:0-143:1
     Visibility: public -/
 @[discriminant isize]
 inductive driver.cli.Bad where
@@ -2071,9 +2076,11 @@ inductive driver.cli.Bad where
 | JobsZero : driver.cli.Bad
 | JobsValue : alloc.vec.Vec Std.U32 → driver.cli.Bad
 | MaxNatValue : alloc.vec.Vec Std.U32 → driver.cli.Bad
+| OleanVersionValue : alloc.vec.Vec Std.U32 → driver.cli.Bad
 | WorkerStackValue : alloc.vec.Vec Std.U32 → driver.cli.Bad
 | UnknownOption : alloc.vec.Vec Std.U32 → driver.cli.Bad
 | WorkerStackNoSchedule : driver.cli.Bad
+| OleanVersionTakes : driver.cli.Bad
 | TakeOlean : driver.cli.Bad
 | OneInputFile : driver.cli.Bad
 | CompareTakeOlean : driver.cli.Bad
@@ -2094,7 +2101,7 @@ inductive driver.cli.Bad where
 | ScheduleArgs : driver.cli.Bad
 
 /-- [con_ron_core::driver::cli::Args]
-    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 142:0-178:1
+    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 149:0-189:1
     Visibility: public -/
 structure driver.cli.Args where
   files : alloc.vec.Vec (alloc.vec.Vec Std.U32)
@@ -2113,6 +2120,7 @@ structure driver.cli.Args where
   compare : Bool
   trusted_path : alloc.vec.Vec (alloc.vec.Vec Std.U32)
   worker_stack : Option (alloc.vec.Vec Std.U32)
+  olean_version : Option (alloc.vec.Vec Std.U32)
   bad : Option driver.cli.Bad
 
 /-- Trait declaration: [con_ron_core::frontend::checker_io::CheckerIo]

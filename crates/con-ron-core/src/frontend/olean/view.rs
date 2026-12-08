@@ -86,7 +86,7 @@ pub fn region_dup(r: &Region) -> Region {
     let mut segs: Vec<region::Seg> = Vec::with_capacity(r.segs.len());
     let mut i = 0usize;
     while i < r.segs.len() {
-        segs.push(region::Seg { base: r.segs[i].base, off: r.segs[i].off, size: r.segs[i].size });
+        segs.push(region::Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, v4: r.segs[i].v4, flags: r.segs[i].flags });
         i += 1;
     }
     Region { segs }
@@ -211,7 +211,7 @@ pub fn c_kind_dup(k: &spec::CKindF<NIdx, EIdx>) -> spec::CKindF<NIdx, EIdx> {
         CKindF::Opaq(v, u) => CKindF::Opaq(v.dup2(), *u),
         CKindF::Quot(s) => CKindF::Quot(crate::kernel::expr::str_copy(s)),
         CKindF::Induct(np, ni, all, cs, nn, ir, iu, irf) => {
-            CKindF::Induct(*np, *ni, env::nidx_vec_dup(all), env::nidx_vec_dup(cs), *nn, *ir, *iu, *irf)
+            CKindF::Induct(*np, *ni, env::nidx_vec_dup(all), env::nidx_vec_dup(cs), *nn, *ir, *iu, crate::kernel::env::ind_flags_opt_dup(irf))
         }
         CKindF::Ctor(ind, ci, np, nf, iu) => CKindF::Ctor(ind.dup2(), *ci, *np, *nf, *iu),
         CKindF::Recur(all, np, ni, nmo, nmi, rules, k2, iu) => {

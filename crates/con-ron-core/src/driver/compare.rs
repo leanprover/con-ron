@@ -78,14 +78,14 @@ pub fn rec_keys(ds: &Vec<IDeclaration>) -> Vec<NIdx> {
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:83-86 CmpReq.solRoots
-/// con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove compare::sol_roots_of_refines, then delete this line
 /// **The solution's lookup** of the directories: the trusted path first, then
-/// the search path; the search path alone where no trusted path is given.
-pub fn sol_roots_of(trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u32>>) -> Roots {
+/// the search path; the search path alone where no trusted path is given; read
+/// as the Lean version `ov` (`--olean-version`).
+pub fn sol_roots_of(trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u32>>, ov: &Option<Vec<u32>>) -> Roots {
     if trusted.len() == 0 {
-        files::roots_of_path(cli::push_files(Vec::new(), path, 0))
+        Roots { path: cli::push_files(Vec::new(), path, 0), fallback: Vec::new(), olean_version: cli::ov_dup(ov) }
     } else {
-        Roots { path: cli::push_files(Vec::new(), trusted, 0), fallback: cli::push_files(Vec::new(), path, 0) }
+        Roots { path: cli::push_files(Vec::new(), trusted, 0), fallback: cli::push_files(Vec::new(), path, 0), olean_version: cli::ov_dup(ov) }
     }
 }
 
@@ -150,6 +150,7 @@ pub fn fallback_only<F: CheckerFs>(
     st: &mut AState,
     trusted: &Vec<Vec<u32>>,
     path: &Vec<Vec<u32>>,
+    ov: &Option<Vec<u32>>,
     c: &NIdx,
 ) -> Option<Vec<u32>> {
     if trusted.len() == 0 {
@@ -159,7 +160,7 @@ pub fn fallback_only<F: CheckerFs>(
         Err(_) => return None,
         Ok(p) => p,
     };
-    let sr = sol_roots_of(trusted, path);
+    let sr = sol_roots_of(trusted, path, ov);
     let roots: Vec<NIdx> = one_root(c);
     let order = match closure::closure_order(fs, &pk, pers, &mut st.store, &sr, &roots) {
         Err(_) => return None,
@@ -292,7 +293,7 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
     let read_c = records::read_oleans(&*io, &pers, &mut st.store, &cr, &roots_c, &consts, true, true);
     io.read_notes_end();
     let mut rd_c: OleanRead = match read_c {
-        Err((e, line)) => match fallback_only(&*io, &pers, &mut st, &a.trusted_path, &a.search_path, &c) {
+        Err((e, line)) => match fallback_only(&*io, &pers, &mut st, &a.trusted_path, &a.search_path, &a.olean_version, &c) {
             Some(why) => {
                 io.note(&Note::CompareWhy(why, verified));
                 return 1;

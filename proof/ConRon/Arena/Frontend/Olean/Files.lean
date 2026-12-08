@@ -29,7 +29,7 @@ public import ConRon.Arena.Frontend.Olean.Module
 namespace ConRon.Arena.Frontend.Olean
 
 open ConLeche
-open ConLeche.Frontend.Olean (Located RootAt Roots oneEach locatedOf modDir modFile hdrWalk HdrWalk dataStart
+open ConLeche.Frontend.Olean (Located RootAt Roots oneEach locatedOf modDir modFile hdrWalk HdrWalk dataStart headerOk rdU8
   OLeanLevel ModFiles Part Region moduleSkel Expo)
 
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
@@ -66,13 +66,13 @@ def displayPathF (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
 /-- con-leche: ConLeche/Frontend/Olean/Region.lean:235-251 Part.ofBytes
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.partOfBytes_bridge, then delete this line
-**The header, validated.**  The Rust's cap on a file's size, then upstream's own. -/
-def partOfBytes (path : String) (b : ByteArray) : Except CheckError Part :=
+**A whole file, validated**, read as Lean version `ov` where given.  The Rust's cap on a
+file's size, then upstream's own. -/
+def partOfBytes (ov : Option String) (path : String) (b : ByteArray) : Except CheckError Part :=
   if 2 ^ 60 ≤ b.size then
     .error (.native s!"{displayPathF path}: an .olean file past the port's size limit")
   else
-    match Part.ofBytes (displayPathF path) b with
+    match Part.ofBytes ov (displayPathF path) b with
     | .ok p => .ok p
     | .error e => .error (toArenaError e)
 
@@ -158,22 +158,19 @@ def partFailed (fs : OleanFs) (loc : Located) (m : Name) (ext : String) : CheckE
       in {displayPathF loc.dir.toString}"
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:236-240 readPart
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readPartOr_bridge, then delete this line
 con-leche: ConLeche/Frontend/Olean/Files.lean:242-246 readPartOr
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readPartOr_bridge, then delete this line
 **Read and validate one of a module's files**, `absent` saying why where it cannot be
-read. -/
-def readPartOr (fs : OleanFs) (p : System.FilePath) (absent : Unit → CheckError) :
-    Except CheckError Part :=
+read; read as Lean version `ov` where given. -/
+def readPartOr (fs : OleanFs) (ov : Option String) (p : System.FilePath)
+    (absent : Unit → CheckError) : Except CheckError Part :=
   match fs.readBinFile p with
   | .error _ => .error (absent ())
-  | .ok b => partOfBytes p.toString b
+  | .ok b => partOfBytes ov p.toString b
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:260-267 hdrStep
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.hdrShort_bridge, then delete this line
-`hdrWalk acc dataStart` ran off the bytes read. -/
+`hdrWalk acc (dataStart acc)` ran off the bytes read. -/
 def hdrShort (acc : ByteArray) : Bool :=
-  match hdrWalk acc dataStart with
+  match hdrWalk acc (dataStart acc) with
   | .short => true
   | _ => false
 
@@ -200,14 +197,15 @@ decreasing_by
   omega
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.hdrFin_bridge, then delete this line
 con-leche: ConLeche/Frontend/Olean/Header.lean:161-166 importsOr
 The header validated and the imports decoded from the bytes read; where they do not decode,
 why, an import's module name the reason (`importsDiag`), or the module's files undecodable.
-Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named. -/
-def hdrFin (pk : OleanPins) (m : Name) (path : String) (acc : ByteArray) : AM (Array ImportRec) := do
-  match partOfBytes path acc with
-  | .error e => fail e
+Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named.
+The header is checked by upstream's `headerOk` (against `ov`), the path rendered. -/
+def hdrFin (pk : OleanPins) (ov : Option String) (m : Name) (path : String) (acc : ByteArray) :
+    AM (Array ImportRec) := do
+  match headerOk ov (displayPathF path) acc with
+  | .error e => fail (toArenaError e)
   | .ok _ =>
     match ← importsPre pk acc with
     | some imps => pure imps
@@ -217,11 +215,11 @@ def hdrFin (pk : OleanPins) (m : Name) (path : String) (acc : ByteArray) : AM (A
       | none => fail (undecodable m)
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:274-291 readImportsAt
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readImportsAt_bridge, then delete this line
 **A module's imports, read off the start of its exported `.olean`** at its location.  A file
 that cannot be read is `oleanFailed`'s error; an import whose module name is not a
-`safeModName` is invalid input. -/
-def readImportsAt (fs : OleanFs) (pk : OleanPins) (loc : Located) (m : Name) :
+`safeModName` is invalid input.  `ov`: the Lean version the files are read as
+(`Roots.oleanVersion`), checked against the header. -/
+def readImportsAt (fs : OleanFs) (pk : OleanPins) (ov : Option String) (loc : Located) (m : Name) :
     AM (Array ImportRec) := do
   let p := modFile loc.dir m "olean"
   match fs.fileSize p with
@@ -229,10 +227,9 @@ def readImportsAt (fs : OleanFs) (pk : OleanPins) (loc : Located) (m : Name) :
   | .ok size =>
     match readHdrBytes fs p size 0 .empty with
     | .error _ => fail (oleanFailed fs loc m)
-    | .ok acc => hdrFin pk m p.toString acc
+    | .ok acc => hdrFin pk ov m p.toString acc
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:293-299 moduleImports
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.moduleImports_bridge, then delete this line
 **A module's imports**, off the start of its exported `.olean`, located on the search
 path. -/
 def moduleImports (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) :
@@ -240,16 +237,24 @@ def moduleImports (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) :
   let mn ← readName m
   match findModule fs sp mn with
   | .error e => fail e
-  | .ok loc => readImportsAt fs pk loc mn
+  | .ok loc => readImportsAt fs pk sp.oleanVersion loc mn
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:301-322 outsideOrEscaping
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.outsideOrEscaping_bridge, then delete this line
 **An `M.olean` that is not a module of the module system, with a part beside it.**  Where
 `M.olean` does not read on its own, it is a malformed exported part (`.invalid`, exit 1): an
-exported part must not point into its `.olean.server` or `.olean.private`.  Otherwise it is a
-module outside the module system with a stray part beside it. -/
+exported part must not point into its `.olean.server` or `.olean.private`.  A root that is a
+constructor of another field count than its format's `ModuleData` (`Region.rootFields`) is
+malformed input (`.internal`).  Otherwise it is a module outside the module system with a
+stray part beside it. -/
 def outsideOrEscaping (loc : Located) (m : Name) (ex : Part) (hasPrivate : Bool) : CheckError :=
-  if (moduleSkel (Region.single ex) ex.moduleDataAddr).isNone then
+  let r := Region.single ex
+  let wrongFields : Option Nat := (r.loc ex.moduleDataAddr).bind fun g =>
+    if r.tag g == 0 && r.nobjs g != r.rootFields g then some (r.nobjs g) else none
+  if let some k := wrongFields then
+    .internal s!"module {m}: the root of {m}.olean has {k} pointer fields; the ModuleData of \
+      its .olean format version has {if rdU8 ex.bytes 5 == 4 then 7 else 5}, in \
+      {displayPathF loc.dir.toString}"
+  else if (moduleSkel r ex.moduleDataAddr).isNone then
     .invalid s!"module {m}: its exported part {m}.olean does not read on its own (an \
       exported part must not point outside its file, into its .olean.server or .olean.private), \
       in {displayPathF loc.dir.toString}"
@@ -265,15 +270,15 @@ def pathExistsE (fs : OleanFs) (p : System.FilePath) : Except CheckError Bool :=
   | .ok b => .ok b
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:324-352 readFilesAt
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readFilesAt_bridge, then delete this line
 **The files of a module a view reads at its location**, each validated.  A part beside a
 classic `.olean` is no part of it, and a module of the module system has all three: reading
 the parts a view needs says whether they are there, and a server view asks for the private
-part's existence besides. -/
-def readFilesAt (fs : OleanFs) (loc : Located) (m : Name) (level : OLeanLevel) :
-    Except CheckError ModFiles := do
+part's existence besides.  `ov`: the Lean version the files are read as
+(`Roots.oleanVersion`). -/
+def readFilesAt (fs : OleanFs) (ov : Option String) (loc : Located) (m : Name)
+    (level : OLeanLevel) : Except CheckError ModFiles := do
   let bad (what : String) : CheckError := .internal s!"module {m}: {what}"
-  let ex ← readPartOr fs (modFile loc.dir m "olean") fun _ => oleanFailed fs loc m
+  let ex ← readPartOr fs ov (modFile loc.dir m "olean") fun _ => oleanFailed fs loc m
   if level == .exported then return { exported := ex }
   if !(ModFiles.isModule { exported := ex }) then
     let hasServer ← pathExistsE fs (modFile loc.dir m "olean.server")
@@ -281,25 +286,24 @@ def readFilesAt (fs : OleanFs) (loc : Located) (m : Name) (level : OLeanLevel) :
     if hasServer || hasPrivate then
       throw (outsideOrEscaping loc m ex hasPrivate)
     return { exported := ex }
-  let s ← readPartOr fs (modFile loc.dir m "olean.server") fun _ =>
+  let s ← readPartOr fs ov (modFile loc.dir m "olean.server") fun _ =>
     partFailed fs loc m "olean.server"
   if level == .server then
     if !(← pathExistsE fs (modFile loc.dir m "olean.private")) then
       throw (bad s!"a module of the module system without its {m}.olean.private in \
         {displayPathF loc.dir.toString}")
     return { exported := ex, server := some s }
-  let p ← readPartOr fs (modFile loc.dir m "olean.private") fun _ =>
+  let p ← readPartOr fs ov (modFile loc.dir m "olean.private") fun _ =>
     partFailed fs loc m "olean.private"
   return { exported := ex, server := some s, «private» := some p }
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:354-360 readFiles
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readFiles_bridge, then delete this line
 **The files of a module a view reads**, located on the search path (`findModule`), then read
 at that location (`readFilesAt`). -/
 def readFiles (fs : OleanFs) (sp : Roots) (m : Name) (level : OLeanLevel) :
     Except CheckError ModFiles := do
   let loc ← findModule fs sp m
-  readFilesAt fs loc m level
+  readFilesAt fs sp.oleanVersion loc m level
 
 /-- con-leche: none — a pure failure, in `AM` -/
 @[inline] def liftE {α : Type} : Except CheckError α → AM α
@@ -325,22 +329,20 @@ def namesOf (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : AM
   | none => fail (← viewError pk m f level)
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:379-384 readPartNamesAt
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readPartNamesAt_bridge, then delete this line
 **One part's name positions**, read off its files at their location. -/
-def readPartNamesAt (fs : OleanFs) (pk : OleanPins) (loc : Located) (m : Name) (level : OLeanLevel) :
-    AM NamePositions := do
-  let f ← liftE (readFilesAt fs loc m level)
+def readPartNamesAt (fs : OleanFs) (pk : OleanPins) (ov : Option String) (loc : Located) (m : Name)
+    (level : OLeanLevel) : AM NamePositions := do
+  let f ← liftE (readFilesAt fs ov loc m level)
   namesOf pk m f level
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:386-391 readPartNames
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Files.readPartNames_bridge, then delete this line
 **One part's name positions**, located on the search path. -/
 def readPartNames (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (level : OLeanLevel) :
     AM NamePositions := do
   let mn ← readName m
   match findModule fs sp mn with
   | .error e => fail e
-  | .ok loc => readPartNamesAt fs pk loc mn level
+  | .ok loc => readPartNamesAt fs pk sp.oleanVersion loc mn level
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:427-444 readAllViews
 **All three views of a module, each parsed whole, and the home's check of them**

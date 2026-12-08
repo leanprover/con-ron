@@ -342,14 +342,13 @@ def constNamesGo (pk : OleanPins) (r : Region) :
   | _, _, _ => pure false
 
 /-- con-leche: ConLeche/Frontend/Olean/Spec.lean:477-497 constNamesOk
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Spec.constNamesOk_bridge, then delete this line
 **A part's name table agrees with its constants**: as many entries, entry `i` the
 name of constant `i`, no name twice. -/
 def constNamesOk (pk : OleanPins) (r : Region) (root : UInt64) : AM Bool :=
   match r.loc root with
   | none => pure false
   | some g =>
-    if r.isCtor g 0 5 then
+    if r.isCtor g 0 (r.rootFields g) then
       match r.objArray g (r.fld g 1), r.objArray g (r.fld g 2) with
       | some ns, some cs =>
         if ns.size == cs.size then

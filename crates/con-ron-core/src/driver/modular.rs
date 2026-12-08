@@ -175,7 +175,7 @@ pub fn check_modular<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, sp: 
         };
         match sol {
             None => (),
-            Some(_) => match compare_module::chal_walk(&*io, &a.trusted_path, &a.search_path, &roots[0]) {
+            Some(_) => match compare_module::chal_walk(&*io, &a.trusted_path, &a.search_path, &a.olean_version, &roots[0]) {
                 None => (),
                 Some(e) => {
                     let code = check_main::exit_code(&e);

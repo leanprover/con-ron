@@ -59,14 +59,14 @@ def importsIn (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array Import
   | some imps => if ← importsSafe imps then pure (some imps) else pure none
 
 /-- con-leche: ConLeche/Frontend/Olean/Header.lean:131-140 importsPre
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Header.importsPre_bridge, then delete this line
 **A module's imports from the start of its exported file**: the walk to the imports
 array, and the array decoded in the region of the bytes up to its end. -/
 def importsPre (pk : OleanPins) (b : ByteArray) : AM (Option (Array ImportRec)) :=
-  match hdrWalk b dataStart with
+  -- (the prefix's part reads no `InductiveVal`: its flags layout is not looked at)
+  match hdrWalk b (dataStart b) with
   | .found c e =>
     let pre := b.extract 0 e
-    importsIn pk (Region.single ⟨rdU64 pre 80, pre⟩) c
+    importsIn pk (Region.single ⟨rdU64 pre 80, pre, false⟩) c
   | _ => pure none
 
 /-- con-leche: none — `imps.findSome? fun i => modNameProblem i.module`, each name read back
@@ -76,14 +76,13 @@ def importsProblem (imps : Array ImportRec) : AM (Option String) := fun s =>
   .ok (imps.findSome? fun i => (denoteN s.store.ns i.module).bind modNameProblem, s)
 
 /-- con-leche: ConLeche/Frontend/Olean/Header.lean:151-159 importsDiag
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Header.importsDiag_bridge, then delete this line
 **Why the start of a file gives no imports, where an import's module name is the reason**
 (`modNameProblem`); `none` for every other reason. -/
 def importsDiag (pk : OleanPins) (b : ByteArray) : AM (Option String) :=
-  match hdrWalk b dataStart with
+  match hdrWalk b (dataStart b) with
   | .found c e =>
     let pre := b.extract 0 e
-    fun s => match importsRaw pk (Region.single ⟨rdU64 pre 80, pre⟩) c s with
+    fun s => match importsRaw pk (Region.single ⟨rdU64 pre 80, pre, false⟩) c s with
       | .ok (some imps, s') => importsProblem imps s'
       | _ => .ok (none, s)
   | _ => pure none

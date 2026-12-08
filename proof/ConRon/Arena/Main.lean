@@ -384,7 +384,6 @@ The binary's file operations, opaque to the logic. -/
 opaque stdFs : Frontend.Olean.OleanFs
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:89-100 readInputG
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.oleanPipeline_bridge, then delete this line
 **The seam on the `.olean` path**: the head of the pipeline, the reader in place of
 the chunks' fold, then the tail as the binary runs it on this path: the preparation
 with what a record mentions read off the load (`OleanRead.usedOf`), the pins, and the
@@ -393,7 +392,7 @@ check phase whose theorem jobs read their values (`checkOleans`, the binary's
 twin does not print the read's `read:` lines: its reader is pure, and the file
 seam's two note fields are no-ops here (a `Unit`-valued call a pure reader discards
 is erased by the compiler). -/
-def oleanPipeline (sp : List System.FilePath) (roots : Array Name) (constants : Option (Array Name))
+def oleanPipeline (sp : ConLeche.Frontend.Olean.Roots) (roots : Array Name) (constants : Option (Array Name))
     (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) :
     AM (Except CheckError Nat) := do
   match ← runPipelineHead with
@@ -403,24 +402,23 @@ def oleanPipeline (sp : List System.FilePath) (roots : Array Name) (constants : 
     let cs ← match constants with
       | none => pure none
       | some cs => pure (some (← cs.mapM internName))
-    match ← Frontend.Olean.readOleans stdFs (sp : ConLeche.Frontend.Olean.Roots) rs cs false false with
+    match ← Frontend.Olean.readOleans stdFs sp rs cs false false with
     | .error (e, n) => pure (.error (Frontend.atLine e n))
     | .ok rd =>
       let records := rd.decls.size
       let ds := (← Frontend.prepareD pre rd.decls rd.usedOf).decls
       -- the values no check reads, read once (upstream task #651)
-      match ← Frontend.Olean.readOtherValues stdFs rd.pins (sp : ConLeche.Frontend.Olean.Roots)
-          rd.values {} ds rd.valueCodes with
+      match ← Frontend.Olean.readOtherValues stdFs rd.pins sp rd.values {} ds rd.valueCodes with
       | .error e => pure (.error e)
       | .ok () =>
       let ipins ← internAllPins pins maxNatSize
-      match ← checkOleans stdFs rd.pins (sp : ConLeche.Frontend.Olean.Roots) rd.values mode ipins ds with
+      match ← checkOleans stdFs rd.pins sp rd.values mode ipins ds with
       | .error (e, n) => pure (.error (atDecl e n))
       | .ok _ => pure (.ok records)
 
 /-- con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
 The driver on the `.olean` path. -/
-def checkMainOlean (sp : List System.FilePath) (roots : Array Name) (constants : Option (Array Name))
+def checkMainOlean (sp : ConLeche.Frontend.Olean.Roots) (roots : Array Name) (constants : Option (Array Name))
     (mode : CheckMode) (pins : List NatOpPinSet) (maxNatSize : Nat) : IO UInt8 := do
   let t0 ← IO.monoMsNow
   let modeTag : String := match mode with
@@ -453,7 +451,6 @@ The line after a usage error. -/
 def tryHelp : String := "Try 'con-ron-lean --help' for more information."
 
 /-- con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.helpText_bridge, then delete this line
 The `--help` text: con-leche's, with this binary's name and con-ron's documentation, short on
 purpose as con-leche's (one line per option, two at most); con-leche's options of the modes this
 binary does not run are listed by name, as usage errors (`unsupported`).  `--jobs` is accepted
@@ -484,6 +481,7 @@ def helpText : String := String.intercalate "\n" [
   "  --check-graph       Check only that the import graph is acyclic",
   "  --module            Check only MODULE's own declarations",
   "  --modular           Check each module of the closure on its own",
+  "  --olean-version=V   Read .olean files as Lean V wrote them (header's default)",
   "",
   "Scheduler options (only --schedule-commands is run here):",
   "  --schedule-commands       Print the worker commands (for xargs or parallel)",
@@ -503,7 +501,6 @@ def helpText : String := String.intercalate "\n" [
   "  README.md and OVERVIEW.md of the con-ron repository"]
 
 /-- con-leche: ConLeche/Driver/Cli.lean:178-222 Args
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.Args_bridge, then delete this line
 The parsed command line.  `progress = .off` is "no flag given"; `jobs = none`
 is "no flag given", one worker per hardware thread. -/
 structure Args where
@@ -539,16 +536,21 @@ structure Args where
   /-- its value in KiB, which `--schedule-commands` prints as each worker's
   `LEAN_STACK_SIZE_KB` -/
   workerStackKb : Option Nat := none
+  /-- `--olean-version=VERSION`: with `--olean` or `--check-graph`, the Lean version string
+  every `.olean` file is read as, in place of its header's (`Roots.oleanVersion`) -/
+  oleanVersion : Option String := none
   files : Array String := #[]
   bad : Option String := none
 
 /-- con-leche: ConLeche/Driver/Cli.lean:242-249 Args.closed
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.Args.closed_bridge, then delete this line
 The arguments once all are read: `--worker-stack-size` without `--schedule` is a usage error
-(no other run starts a worker). -/
+(no other run starts a worker), and so is `--olean-version` without `--olean` or
+`--check-graph`. -/
 def Args.closed (a : Args) : Args :=
   if a.workerStack && !a.scheduled then
     { a with bad := some "--worker-stack-size takes --schedule" }
+  else if a.oleanVersion.isSome && !a.olean && !a.checkGraph then
+    { a with bad := some "--olean-version takes --olean or --check-graph" }
   else a
 
 /-- con-leche: ConLeche/Driver/Schedule/Worker.lean:87-99 parseSize
@@ -564,7 +566,6 @@ def sizePositive (v : String) : Bool :=
   | _, _ => false
 
 /-- con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.parseArgs_bridge, then delete this line
 The argument parse, clause for clause: the mode flags in either order with
 the heartbeat, `=`-carrying spellings after the bare ones, an unknown
 `-`-leading word a usage error, everything else a file. -/
@@ -607,6 +608,13 @@ def parseArgs : List String → Args → Args
     else if s.startsWith "--schedule" then
       parseArgs rest { a with schedule := a.schedule.push (s.drop "--schedule".length).toString,
                               scheduled := true }
+    else if s.startsWith "--olean-version=" then
+      let v := (s.drop "--olean-version=".length).toString
+      if ConLeche.Frontend.Olean.versionString? v then
+        parseArgs rest { a with oleanVersion := some v }
+      else { a with bad := some s!"--olean-version takes a Lean version as an .olean header \
+          names it: MAJOR.MINOR.PATCH, optionally followed by -SUFFIX (e.g. 4.37.0, \
+          4.37.0-rc1, 4.38.0-nightly-2026-12-03), got {Display.str v}" }
     else if s.startsWith "--worker-stack-size=" then
       let v := (s.drop "--worker-stack-size=".length).toString
       if sizePositive v then
@@ -773,7 +781,7 @@ def fallbackOnly (trusted : List System.FilePath) (sr : ConLeche.Frontend.Olean.
 lookup alone with its homes, `--constant` names checked to be its own, prepared and its theorem
 holes read as axioms; the solution's closure read through the solution's lookup, prepared and
 checked; then the challenge's records read with the solution and checked with it. -/
-def compareOleanPipeline (trusted path : List System.FilePath) (c s : Name)
+def compareOleanPipeline (trusted path : List System.FilePath) (ov : Option String) (c s : Name)
     (constants : Option (Array Name)) (mode : CheckMode) (pins : List NatOpPinSet)
     (maxNatSize : Nat) : AM CmpVerdict := do
   match ← runPipelineHead with
@@ -785,9 +793,11 @@ def compareOleanPipeline (trusted path : List System.FilePath) (c s : Name)
       | none => pure none
       | some cs => pure (some (← cs.mapM internName))
     let cr : ConLeche.Frontend.Olean.Roots :=
-      if trusted.isEmpty then { path := path } else { path := trusted }
+      if trusted.isEmpty then { path := path, oleanVersion := ov }
+      else { path := trusted, oleanVersion := ov }
     let sr : ConLeche.Frontend.Olean.Roots :=
-      if trusted.isEmpty then { path := path } else { path := trusted, fallback := path }
+      if trusted.isEmpty then { path := path, oleanVersion := ov }
+      else { path := trusted, fallback := path, oleanVersion := ov }
     match ← Frontend.Olean.readOleans stdFs cr #[ch] cs true true with
     | .error (e, n) =>
       match ← fallbackOnly trusted sr ch with
@@ -887,7 +897,7 @@ def compareJsonMain (c s : String) (mode : CheckMode) (pins : List NatOpPinSet)
 
 /-- con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
 The driver of `--olean --compare`. -/
-def compareOleanMain (trusted path : List System.FilePath) (c s : Name)
+def compareOleanMain (trusted path : List System.FilePath) (ov : Option String) (c s : Name)
     (constants : Option (Array Name)) (mode : CheckMode) (pins : List NatOpPinSet)
     (maxNatSize : Nat) : IO UInt8 := do
   let t0 ← IO.monoMsNow
@@ -895,7 +905,7 @@ def compareOleanMain (trusted path : List System.FilePath) (c s : Name)
     | .verified => "--verified"
     | .trusted => "--trusted"
   cmpVerdictIO modeTag (toString s) t0
-    ((compareOleanPipeline trusted path c s constants mode pins maxNatSize).run
+    ((compareOleanPipeline trusted path ov c s constants mode pins maxNatSize).run
       (AState.init EStore.empty) |>.map (·.1))
 
 /-- con-leche: none — a usage error's two lines (con-leche writes them out at each site of
@@ -926,11 +936,11 @@ def graphVerdictIO : Except CheckError (Array Modular.Node) → IO UInt8
 **The challenge's closure through the trusted path alone** (`--trusted-search-path`, its verdict
 only): where a module of it is not there, why (invalid where the search path holds it); none
 where the walk succeeds or no trusted path is given. -/
-def chalWalk (trusted path : List System.FilePath) (pk : Frontend.Olean.OleanPins) (c : NIdx) :
-    AM (Option CheckError) := fun s =>
+def chalWalk (trusted path : List System.FilePath) (ov : Option String)
+    (pk : Frontend.Olean.OleanPins) (c : NIdx) : AM (Option CheckError) := fun s =>
   if trusted.isEmpty then .ok (none, s) else
-  let sr : ConLeche.Frontend.Olean.Roots := { path := trusted, fallback := path }
-  match Modular.chalWalk stdFs pk { path := trusted } c s with
+  let sr : ConLeche.Frontend.Olean.Roots := { path := trusted, fallback := path, oleanVersion := ov }
+  match Modular.chalWalk stdFs pk { path := trusted, oleanVersion := ov } c s with
   | .ok (_, s') => .ok (none, s')
   | .error e =>
     match fallbackOnly trusted sr c s with
@@ -938,28 +948,27 @@ def chalWalk (trusted path : List System.FilePath) (pk : Frontend.Olean.OleanPin
     | _ => .ok (some e, s)
 
 /-- con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.graphPipeline_bridge, then delete this line
 con-leche: ConLeche/Driver/CompareModule.lean:61-71 checkGraphCmpG
 **The graph check** (`--check-graph`): the roots' closure, its graph checked (`graphOf`); with
 `cmp` (a challenge, the one root, and its solution) the challenge's closure through the trusted
 path first (`chalWalk`), then both closures through the solution's lookup, the solution added to
 the challenge's header. -/
-def graphPipeline (trusted path : List System.FilePath) (roots : List Name) (cmp : Option Name) :
-    AM (Array Modular.Node) := do
+def graphPipeline (trusted path : List System.FilePath) (ov : Option String) (roots : List Name)
+    (cmp : Option Name) : AM (Array Modular.Node) := do
   internReservedPins
   let pk ← Frontend.Olean.oleanPins
   let rs ← roots.mapM internName
   match cmp, rs with
   | some s, [c] =>
     let sh ← internName s
-    if let some e ← chalWalk trusted path pk c then fail e
+    if let some e ← chalWalk trusted path ov pk c then fail e
     let sr : ConLeche.Frontend.Olean.Roots :=
-      if trusted.isEmpty then { path := path } else { path := trusted, fallback := path }
+      if trusted.isEmpty then { path := path, oleanVersion := ov }
+      else { path := trusted, fallback := path, oleanVersion := ov }
     Modular.graphOf stdFs pk sr [c] (some (c, sh))
-  | _, _ => Modular.graphOf stdFs pk { path := path } rs none
+  | _, _ => Modular.graphOf stdFs pk { path := path, oleanVersion := ov } rs none
 
 /-- con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.scheduleMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Schedule/Run.lean:630-640 printCommands
 **`--schedule[-OPT=V]`**: the settings read (upstream's `Opts.parse`); without
 `--schedule-commands` the scheduler, which this binary does not run (a usage error); with it the
@@ -980,7 +989,7 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
       return ← unsupported (if cmp.isSome then "--olean --schedule --compare" else "--olean --schedule")
     let tp := if cmp.isSome then a.trustedPath else []
     let run : AM (Array Name) := do
-      let C ← graphPipeline tp a.searchPath [root] cmp
+      let C ← graphPipeline tp a.searchPath a.oleanVersion [root] cmp
       C.mapM fun e => fun s => match denoteN s.store.ns e.1 with
         | some n => .ok (n, s)
         | none => .error (.internal "a module of the closure does not denote")
@@ -995,6 +1004,10 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
       let paths := if cmp.isSome then
           #["--trusted-search-path=" ++ ":".intercalate (tp.map toString), "--search-path=" ++ dirs]
         else ConLeche.Driver.Schedule.pathArgs "" dirs
+      -- every worker reads the files as the run does
+      let paths := match a.oleanVersion with
+        | some v => paths.push ("--olean-version=" ++ v)
+        | none => paths
       let args (m : Name) : Array String :=
         match cmp with
         | some s => if m == root then ConLeche.Driver.Schedule.cmpWorkerArgs a.mode a.maxNatSize
@@ -1113,7 +1126,6 @@ def workerMain (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option Nam
     return 0
 
 /-- con-leche: ConLeche/Driver/Dispatch.lean:63-89 runReq
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.modularMain_bridge, then delete this line
 con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
 **`--olean --module [--compare]` and `--olean --modular [--compare]`**: the root's (a compared
 run's challenge's) closure walked through the trusted path alone where one is given; for
@@ -1126,14 +1138,14 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
     | .trusted => "--trusted"
   let pins := ConLeche.natOpPinSets
   let sr : ConLeche.Frontend.Olean.Roots :=
-    if a.trustedPath.isEmpty then { path := a.searchPath }
-    else { path := a.trustedPath, fallback := a.searchPath }
+    if a.trustedPath.isEmpty then { path := a.searchPath, oleanVersion := a.oleanVersion }
+    else { path := a.trustedPath, fallback := a.searchPath, oleanVersion := a.oleanVersion }
   let pre : AM (Array Name) := do
     internReservedPins
     let pk ← Frontend.Olean.oleanPins
     let c ← internName root
     if cmp.isSome then
-      if let some e ← chalWalk a.trustedPath a.searchPath pk c then fail e
+      if let some e ← chalWalk a.trustedPath a.searchPath a.oleanVersion pk c then fail e
     if !all then return #[root]
     let x ← match cmp with
       | some s => pure (some (c, ← internName s))
@@ -1160,7 +1172,6 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
       return c
 
 /-- con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.checkGraphUsage_bridge, then delete this line
 `--check-graph`'s usage checks, con-leche's in its order, then the graph check
 (`graphPipeline`). -/
 def checkGraphUsage (a : Args) : IO UInt8 := do
@@ -1179,16 +1190,16 @@ def checkGraphUsage (a : Args) : IO UInt8 := do
     | [c, s] =>
       if c == s then
         return ← usageError "--compare takes two different modules, a challenge and its solution"
-      return ← graphVerdictIO ((graphPipeline a.trustedPath a.searchPath [c] (some s)).run
+      return ← graphVerdictIO ((graphPipeline a.trustedPath a.searchPath a.oleanVersion [c]
+        (some s)).run
         (AState.init EStore.empty) |>.map (·.1))
     | _ => return ← usageError "--check-graph --compare takes two module names, a challenge and \
         its solution"
-  graphVerdictIO ((graphPipeline [] a.searchPath (a.files.filterMap
+  graphVerdictIO ((graphPipeline [] a.searchPath a.oleanVersion (a.files.filterMap
     Frontend.Olean.parseModName).toList none).run (AState.init EStore.empty) |>.map (·.1))
 
 /-- con-leche: Main.lean:56-103 main
 con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
--- con-leche: CHANGED since 1dd13d8c — re-port, re-test, re-prove Main.main_bridge, then delete this line
 `--help` before any `--` prints the help on stdout and exits 0, reading
 nothing.  A bad flag prints its message and a pointer to `--help` on stderr
 and exits 3; no arguments prints the invocation forms and the pointer; more than
@@ -1238,7 +1249,8 @@ def main (args : List String) : IO UInt8 := do
           return ← scheduleMain a c (some s)
         let cs := if a.constants.isEmpty then none
           else some (a.constants.filterMap Frontend.Olean.parseConstName)
-        return ← compareOleanMain a.trustedPath a.searchPath c s cs a.mode pins a.maxNatSize
+        return ← compareOleanMain a.trustedPath a.searchPath a.oleanVersion c s cs a.mode pins
+          a.maxNatSize
       | _ => return ← usageError "--compare takes two module names, a challenge and its solution"
     if !a.trustedPath.isEmpty && (!a.module || a.modular || a.scheduled) then
       return ← usageError "--trusted-search-path takes --compare or --module"
@@ -1257,7 +1269,8 @@ def main (args : List String) : IO UInt8 := do
       return ← modularMain a roots[0]! none false
     let cs := if a.constants.isEmpty then none
       else some (a.constants.filterMap Frontend.Olean.parseConstName)
-    return ← checkMainOlean a.searchPath roots cs a.mode pins a.maxNatSize
+    return ← checkMainOlean { path := a.searchPath, oleanVersion := a.oleanVersion } roots cs a.mode
+      pins a.maxNatSize
   if a.compare then
     if !a.searchPath.isEmpty || !a.constants.isEmpty || a.module || a.modular || a.scheduled ||
         !a.trustedPath.isEmpty then
