@@ -288,7 +288,7 @@ theorem constNamesOk_run {pk : OleanPins} {r : Region} {root : UInt64} {s s' : A
     cases (AM.pure_ok h).1
   · rename_i g hg
     simp only [hg]
-    by_cases hc : r.isCtor g 0 5 = true
+    by_cases hc : r.isCtor g 0 (r.rootFields g) = true
     · simp only [hc, ↓reduceIte] at hF ⊢
       split at hF
       · rename_i ns cs hns hcs
