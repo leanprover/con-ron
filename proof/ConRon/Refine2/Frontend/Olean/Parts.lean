@@ -6,7 +6,7 @@ validated; `region_single`, `region_of_parts2`/`3` against upstream's `Region.si
 `Region.ofParts`.  `PartFits` is what `part_of_bytes` leaves true of a part, and from it
 `RegionFits`, which the reads' saturating comparisons ask.
 -/
-import ConRon.Refine2.Frontend.Olean.Region
+import ConRon.Refine2.Frontend.Olean.Version
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -156,11 +156,6 @@ theorem part_max_val {x : Std.U64} (h : PART_MAX = ok x) : x.val = 2 ^ 60 := by
   unfold PART_MAX at h
   have := (ConRon.Refine.Nat.ushiftLeftI_val h).2
   rw [this]; decide
-
-theorem absByte_eq_lit {c : Std.U8} {k : UInt8} : absByte c = k ↔ c.val = k.toNat := by
-  constructor
-  · intro h; rw [← h, absByte_toNat]
-  · intro h; apply UInt8.toNat_inj.mp; rw [absByte_toNat, h]
 
 theorem toUTF8_olean : ("olean".toUTF8).data = #[111, 108, 101, 97, 110] := by decide
 

@@ -1690,4 +1690,279 @@ theorem built_before_eq {v date : alloc.vec.Vec Std.U32} {major minor : Std.U64}
           | (exfalso; simp at hlen; omega)
           | rfl
 
+
+theorem fov_M : (Array.to_slice format_of_version.M).val =
+    [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 49#u32, 49#u32, 56#u32] := by
+  unfold format_of_version.M
+  simp [Array.to_slice, Array.make_val]
+
+theorem fov_str : strOf [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 49#u32, 49#u32, 56#u32] = "20261118" := by
+  decide
+
+theorem fov_dig : AllDig [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 49#u32, 49#u32, 56#u32] := by
+  unfold AllDig; decide
+
+theorem oil_M : (Array.to_slice old_ind_layout_v4.M).val =
+    [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 51#u32] := by
+  unfold old_ind_layout_v4.M
+  simp [Array.to_slice, Array.make_val]
+
+theorem oil_str : strOf [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 51#u32] = "20261203" := by
+  decide
+
+theorem oil_dig : AllDig [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 51#u32] := by
+  unfold AllDig; decide
+
+theorem absByte_eq_lit {c : Std.U8} {k : UInt8} : absByte c = k ↔ c.val = k.toNat := by
+  constructor
+  · intro h; rw [← h, absByte_toNat]
+  · intro h; apply UInt8.toNat_inj.mp; rw [absByte_toNat, h]
+
+/-- **`format_of_version` is `formatOfVersion`.** -/
+theorem format_of_version_eq {v : alloc.vec.Vec Std.U32} {x : Std.U8}
+    (h : format_of_version v = ok x) :
+    absByte x = ConLeche.Frontend.Olean.formatOfVersion (strOf v.val) := by
+  rw [format_of_version] at h
+  simp only [lift, bind_ok] at h
+  peel h as v1, hv1
+  have e1 := ConRon.Refine.code_points_val hv1
+  rw [fov_M] at e1
+  peel h as bb, hbb
+  have e := built_before_eq (major := 4#u64) (minor := 37#u64) (by decide) (by rw [e1]; exact fov_dig) hbb
+  rw [e1, fov_str, show (4#u64 : Std.U64).val = 4 from by decide,
+    show (37#u64 : Std.U64).val = 37 from by decide] at e
+  unfold ConLeche.Frontend.Olean.formatOfVersion
+  rw [← e]
+  split at h
+  · cases Result.ok_injective h
+    rename_i hb
+    simp [hb]
+  · cases Result.ok_injective h
+    rename_i hb
+    simp [hb]
+
+/-- **`old_ind_layout_v4` is `oldIndLayoutV4`.** -/
+theorem old_ind_layout_v4_eq {v : alloc.vec.Vec Std.U32} {x : Bool}
+    (h : old_ind_layout_v4 v = ok x) :
+    x = ConLeche.Frontend.Olean.oldIndLayoutV4 (strOf v.val) := by
+  rw [old_ind_layout_v4] at h
+  simp only [lift, bind_ok] at h
+  peel h as v1, hv1
+  have e1 := ConRon.Refine.code_points_val hv1
+  rw [oil_M] at e1
+  have e := built_before_eq (major := 4#u64) (minor := 38#u64) (by decide) (by rw [e1]; exact oil_dig) h
+  rw [e1, oil_str, show (4#u64 : Std.U64).val = 4 from by decide,
+    show (38#u64 : Std.U64).val = 38 from by decide] at e
+  exact e
+
+/-- **`flags_layout` is `flagsLayout`.** -/
+theorem flags_layout_eq {ver : Std.U8} {v : alloc.vec.Vec Std.U32} {x : Bool}
+    (h : flags_layout ver v = ok x) :
+    x = ConLeche.Frontend.Olean.flagsLayout (absByte ver) (strOf v.val) := by
+  rw [flags_layout] at h
+  unfold ConLeche.Frontend.Olean.flagsLayout
+  split at h
+  · rename_i h4
+    peel h as b, hb
+    cases Result.ok_injective h
+    have := old_ind_layout_v4_eq hb
+    have h4' : (absByte ver == 4) = true := by
+      rw [beq_iff_eq, absByte_eq_lit]
+      have : ver.val = (4#u8 : Std.U8).val := by rw [h4]
+      simpa using this
+    simp [h4', ← this]
+  · rename_i h4
+    cases Result.ok_injective h
+    have h4' : (absByte ver == 4) = false := by
+      rw [beq_eq_false_iff_ne]
+      intro he
+      apply h4
+      apply UScalar.eq_of_val_eq
+      have := absByte_eq_lit.mp he
+      simpa using this
+    simp [h4']
+
+
+theorem slice_index_ok' {t : Slice Std.U8} {i : Std.Usize}
+    (hi : i.val < t.val.length) : Slice.index_usize t i = ok t.val[i.val] := by
+  obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (Slice.index_usize_spec t i hi)
+  rw [hy, hyv]
+
+theorem hv_arith {len hi e : Nat} (h : hi = min len 40) (a1 : 7 ≤ e) (a2 : 7 ≤ hi → e ≤ hi)
+    (a5 : hi ≤ 7 → e = 7) : e - 7 ≤ min 33 (len - 7) := by omega
+
+theorem hv_arith2 {len hi e : Nat} (h : hi = min len 40) (a1 : 7 ≤ e) (hlt : e - 7 < min 33 (len - 7)) :
+    e < hi := by omega
+
+theorem hv_arith3 {len k : Nat} (hk : k < min 33 (len - 7)) : 7 + k < len := by omega
+
+theorem header_version_loop_spec {b : Slice Std.U8} {hi : Std.U64} (hb : hi.val ≤ b.val.length) :
+    ∀ (m : Nat) {e0 e : Std.U64}, hi.val - e0.val = m → header_version_loop b hi e0 = ok e →
+      e0.val ≤ e.val ∧ (e0.val ≤ hi.val → e.val ≤ hi.val) ∧
+      (∀ k (hk : k < b.val.length), e0.val ≤ k → k < e.val → (b.val[k]).val ≠ 0) ∧
+      (e.val < hi.val → ∃ hl : e.val < b.val.length, (b.val[e.val]).val = 0) ∧
+      (hi.val ≤ e0.val → e.val = e0.val) := by
+  intro m
+  induction m with
+  | zero =>
+    intro e0 e hm h
+    rw [header_version_loop, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    exact ⟨le_refl _, fun _ => by omega, fun k _ h1 h2 => by omega, fun h => by omega, fun _ => rfl⟩
+  | succ m ih =>
+    intro e0 e hm h
+    have hlt : e0 < hi := by scalar_tac
+    rw [header_version_loop, ite_eq_left hlt] at h
+    peel h as i, hi1
+    peel h as c, hc
+    have hi1' := Result.ok_injective (show ok _ = ok i from hi1)
+    have hiv : i.val = e0.val := by
+      rw [← hi1']
+      exact ConRon.Refine.ExprOps.u64_cast_usize_val (by scalar_tac)
+    have hbd : i.val < b.val.length := by omega
+    rw [slice_index_ok' hbd] at hc
+    have hc' := Result.ok_injective hc
+    split at h
+    · rename_i hne
+      peel h as e1, he1
+      have v1 := uscalar_add_eq he1
+      have l1 : (1#u64 : Std.U64).val = 1 := by decide
+      rw [l1] at v1
+      obtain ⟨a1, a2, a3, a4, -⟩ := ih (e0 := e1) (by omega) h
+      refine ⟨by omega, fun _ => a2 (by omega), fun k hk h1 h2 => ?_, a4, fun hh => by omega⟩
+      by_cases hk0 : k = e0.val
+      · subst hk0
+        have : (b.val[i.val]).val ≠ 0 := by
+          rw [hc']
+          intro he
+          have : c = 0#u8 := UScalar.eq_of_val_eq (by simpa using he)
+          rw [this] at hne; simp at hne
+        simpa [hiv] using this
+      · exact a3 k hk (by omega) h2
+    · rename_i hne
+      cases Result.ok_injective h
+      refine ⟨le_refl _, fun _ => by omega, fun k _ h1 h2 => by omega, fun _ => ⟨by omega, ?_⟩,
+        fun _ => rfl⟩
+      have : c.val = 0 := by
+        have : ¬ (c != 0#u8) = true := hne
+        simpa using this
+      have e : b.val[e0.val]'(by omega) = b.val[i.val]'hbd := by simp only [hiv]
+      rw [e, hc']
+      exact this
+
+
+theorem takeWhile_nz (W : List UInt8) : ∀ (m : Nat), m ≤ W.length →
+    (∀ k (hk : k < W.length), k < m → W[k] ≠ 0) → (m < W.length → ∀ h : m < W.length, W[m] = 0) →
+    W.takeWhile (· != 0) = W.take m := by
+  induction W with
+  | nil => intro m hm _ _; simp at hm; subst hm; rfl
+  | cons a W ih =>
+    intro m hm h1 h2
+    cases m with
+    | zero =>
+      have := h2 (by simp) (by simp)
+      simp only [List.getElem_cons_zero] at this
+      subst this
+      simp
+    | succ m =>
+      have ha : a ≠ 0 := h1 0 (by simp) (by omega)
+      simp only [List.takeWhile_cons, List.take_succ_cons]
+      have : (a != 0) = true := by simpa using ha
+      rw [this]
+      simp only [ite_true, List.cons.injEq, true_and]
+      exact ih m (by simpa using hm) (fun k hk hkm => h1 (k + 1) (by simpa using hk) (by omega))
+        (fun hlt h => h2 (by simpa using hlt) (by simpa using h))
+
+/-- **`header_version` is `headerVersion`.** -/
+theorem header_version_eq {b : Slice Std.U8} {s : alloc.vec.Vec Std.U32}
+    (h : header_version b = ok s) :
+    ConRon.Refine.absString s = ConLeche.Frontend.Olean.headerVersion (absBytes b) := by
+  rw [header_version] at h
+  simp only [lift, bind_ok] at h
+  peel h as hi, hhi
+  have hcast : (UScalar.cast UScalarTy.U64 (Slice.len b)).val = b.val.length := by
+    rw [cast_u64_usize]; simp
+  have hhiv : hi.val = min b.val.length 40 := by
+    split at hhi
+    · rename_i hlt
+      cases Result.ok_injective hhi
+      have : (UScalar.cast UScalarTy.U64 (Slice.len b)).val < (40#u64 : Std.U64).val := hlt
+      have l40 : (40#u64 : Std.U64).val = 40 := by decide
+      omega
+    · rename_i hge
+      cases Result.ok_injective hhi
+      have : ¬ (UScalar.cast UScalarTy.U64 (Slice.len b)).val < (40#u64 : Std.U64).val := hge
+      have l40 : (40#u64 : Std.U64).val = 40 := by decide
+      show (40#u64 : Std.U64).val = _
+      omega
+  peel h as e, he
+  have l7 : (7#u64 : Std.U64).val = 7 := by decide
+  obtain ⟨a1, a2, a3, a4, a5⟩ := header_version_loop_spec (b := b) (hi := hi) (by omega) (hi.val - (7#u64 : Std.U64).val) rfl he
+  rw [l7] at a1 a2 a3 a5
+  have hem := hv_arith hhiv a1 a2 a5
+  -- the bytes upstream decodes
+  have hbytes : (⟨((((absBytes b).extract 7 40).data.toList.takeWhile (· != 0)).toArray)⟩ : ByteArray) =
+      (absBytes b).extract 7 e.val := by
+    apply ByteArray.ext
+    apply Array.toList_inj.mp
+    simp only [List.toList_toArray, ByteArray.data_extract, Array.toList_extract, absBytes,
+      List.toList_toArray]
+    rw [List.extract_eq_take_drop, List.extract_eq_take_drop]
+    simp only [Nat.reduceSub]
+    have hWl : (((List.map absByte b.val).drop 7).take 33).length = min 33 (b.val.length - 7) := by
+      simp
+    rw [takeWhile_nz _ (e.val - 7) (by rw [hWl]; exact hem)]
+    · rw [List.take_take, Nat.min_eq_left (le_trans hem (Nat.min_le_left _ _))]
+    · intro k hk hkm
+      simp only [List.getElem_take, List.getElem_drop, List.getElem_map]
+      intro hz
+      have := absByte_eq_lit.mp hz
+      simp only [UInt8.toNat_zero] at this
+      exact a3 (7 + k) (hv_arith3 (by simpa using hk)) (Nat.le_add_right _ _) (by omega) this
+    · intro hlt hh
+      simp only [List.getElem_take, List.getElem_drop, List.getElem_map]
+      rw [hWl] at hlt
+      have hlt' : e.val < hi.val := hv_arith2 hhiv a1 hlt
+      obtain ⟨hl, hz⟩ := a4 hlt'
+      have : (7 + (e.val - 7)) = e.val := Nat.add_sub_cancel' a1
+      simp only [this]
+      rw [absByte_eq_lit]; simpa using hz
+  unfold ConLeche.Frontend.Olean.headerVersion
+  rw [hbytes]
+  split at h
+  · rename_i hle
+    cases Result.ok_injective h
+    have hle' : e.val ≤ 7 := by
+      have : e.val ≤ (7#u64 : Std.U64).val := hle
+      rwa [l7] at this
+    have hemp : (absBytes b).extract 7 e.val = ByteArray.empty := by
+      apply ByteArray.ext
+      simp only [ByteArray.data_extract]
+      simp [hle']
+    rw [hemp]
+    have : String.fromUTF8? ByteArray.empty = some "" := by decide
+    rw [this]
+    rfl
+  · rename_i hgt
+    peel h as o, ho
+    have hdec := utf8_decode_spec _ _ _ _ ho
+    have he40 : e.val ≤ 40 := by
+      have : ¬ e.val ≤ 7 := fun hh => hgt (by rw [← l7] at hh; exact hh)
+      omega
+    have hc : (UScalar.cast UScalarTy.Usize e).val = e.val :=
+      ConRon.Refine.ExprOps.u64_cast_usize_val (by scalar_tac)
+    have h7 : (7#usize : Std.Usize).val = 7 := by decide
+    rw [hc, h7] at hdec
+    cases o with
+    | none =>
+      cases Result.ok_injective h
+      simp only [Option.map_none] at hdec
+      rw [← hdec]
+      rfl
+    | some s2 =>
+      cases Result.ok_injective h
+      simp only [Option.map_some] at hdec
+      rw [← hdec]
+      rfl
+
 end ConRon.Refine2.Frontend.Olean
