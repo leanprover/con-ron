@@ -32991,7 +32991,13 @@ def arena.core.major_is_proof
         | core.result.Result.Ok b2 =>
           if b2
           then ok (r1, st2)
-          else arena.core.is_prop_type pers st2 mode eager lane fuel fe depth m
+          else
+            let (r2, st3) ←
+              arena.core.knot_infer_io pers st2 mode eager lane fuel fe depth m
+            match r2 with
+            | core.result.Result.Ok t =>
+              arena.core.is_prop_type pers st3 mode eager lane fuel fe depth t
+            | core.result.Result.Err e => ok (core.result.Result.Err e, st3)
         | core.result.Result.Err _ => ok (r1, st2)
     | core.result.Result.Err _ => ok (r, st1)
 partial_fixpoint
