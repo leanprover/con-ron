@@ -74,6 +74,14 @@ theorem MajorViewRel.isCtor {st : EStore} {v : MajorView} {y : Expr}
   · exact h.2.1
   · exact h.2
 
+/-- con-leche: none — a view's meaning survives a store extension. -/
+theorem MajorViewRel.ext {st st' : EStore} {v : MajorView} {y : Expr} (hx : Ext st st')
+    (h : MajorViewRel env fe st v y) : MajorViewRel env fe st' v y := by
+  cases v
+  · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+    exact ⟨denote_ext h1 hx, h2, h3, h4, denoteN_ext h5 hx, denoteLs_ext h6 hx⟩
+  · exact ⟨denote_ext h.1 hx, h.2⟩
+
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:58-65 isCtorApp
 con-leche: ConLeche/Cached/CoreC.lean:233-240 ctorViewC — **THEOREM 1 for
 `ctorView`**: `isCtorApp` through the index, keeping what the lookup found
