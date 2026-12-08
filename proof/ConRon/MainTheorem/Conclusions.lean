@@ -222,7 +222,7 @@ theorem oleans_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLeche
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
     (hsnap : SnapshotOf finst fsv F)
     {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
       = ok (.Ok rd, store3))
     {prepared : frontend.prepare.Prepared}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -230,7 +230,7 @@ theorem oleans_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLeche
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -243,7 +243,7 @@ theorem oleans_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLeche
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F
         (names.map ConRon.Refine.absName).toArray m →
       ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
@@ -284,7 +284,7 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {sr : frontend.olean.files.Roots} {rootsC rootsS : alloc.vec.Vec arena.handle.NIdx}
     (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
     {rdC rdS : frontend.olean.records.OleanRead} {store3 store5 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ rootsC none true true
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ rootsC none true true
       = ok (.Ok rdC, store3))
     {preC : frontend.prepare.PreludeIx}
     (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
@@ -320,7 +320,7 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
@@ -328,7 +328,7 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
-      (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values ⟨dirs, alloc.vec.Vec.new _⟩
+      (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values ⟨dirs, alloc.vec.Vec.new _, none⟩
         (some sol))) :
     ∀ fs', FS.AgreeUnder (absSearchPath dirs) F fs' →
       (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs' #[ConRon.Refine.absName c] m →

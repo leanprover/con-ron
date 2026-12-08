@@ -78,7 +78,8 @@ theorem push_dirs_trusted {dirs : String} {v : alloc.vec.Vec Std.U32}
   simp only [show (22#usize : Std.Usize).val = 22 from rfl, hdrop, absString_new,
     String.toList_empty, List.reverse_nil] at key
   simp only [ConLeche.Driver.searchPathOf]
-  rw [hr, show (":" : String) = String.singleton ':' from rfl, splitOn_one]
+  rw [hr, show (":" : String) = String.singleton ':' from rfl,
+    ConRon.Refine2.Frontend.Olean.splitOn_one]
   have : List.map (fun d => (⟨absString d⟩ : System.FilePath)) (out1.val ++ (if cur.val = [] then [] else [cur]))
       = ((out1.val ++ (if cur.val = [] then [] else [cur])).map absString).map System.FilePath.mk := by
     rw [List.map_map]; rfl
@@ -136,7 +137,7 @@ theorem parse_args_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.verified = true ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wT 22#usize = ok a.trusted_path ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wD 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [f0.val, f1.val] := by
+      a.files.val.map (·.val) = [f0.val, f1.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -161,7 +162,7 @@ theorem parse_args_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 5#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--check-graph", "--compare", "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s]`'s `argv`. -/
@@ -198,7 +199,7 @@ theorem parse_args_graph_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.verified = true ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wT 22#usize = ok a.trusted_path ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wD 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [f0.val, f1.val] := by
+      a.files.val.map (·.val) = [f0.val, f1.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -223,7 +224,7 @@ theorem parse_args_graph_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 5#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--module", "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", root]`'s `argv`. -/
@@ -259,7 +260,7 @@ theorem parse_args_module_t {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.verified = true ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wT 22#usize = ok a.trusted_path ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wD 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [f0.val] := by
+      a.files.val.map (·.val) = [f0.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -284,7 +285,7 @@ theorem parse_args_module_t {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 5#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--module", "--compare", "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s]`'s `argv`. -/
@@ -323,7 +324,7 @@ theorem parse_args_module_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.verified = true ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wT 22#usize = ok a.trusted_path ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wD 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [f0.val, f1.val] := by
+      a.files.val.map (·.val) = [f0.val, f1.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -351,7 +352,7 @@ theorem parse_args_module_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 6#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--modular", "--compare", "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s]`'s `argv`. -/
@@ -390,7 +391,7 @@ theorem parse_args_modular_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.verified = true ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wT 22#usize = ok a.trusted_path ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) wD 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [f0.val, f1.val] := by
+      a.files.val.map (·.val) = [f0.val, f1.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -418,7 +419,7 @@ theorem parse_args_modular_cmp {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 6#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, htp, hsp, ?_, rfl⟩
   simpa using hf
 
 end ConRon.MainTheorem

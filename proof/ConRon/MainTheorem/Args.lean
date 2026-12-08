@@ -1,5 +1,6 @@
 import ConRon.Refine2.Frontend.Text
 import ConRon.Refine2.Frontend.Paths
+import ConRon.Refine2.Frontend.Olean.Version
 import ConLeche.Driver.Cli
 import Batteries.Data.String.Lemmas
 
@@ -13,7 +14,6 @@ extracted parser (`driver::cli`) reads code points.  This module bridges the two
 
 | lemma | what it says |
 |---|---|
-| `splitOn_one` | `String.splitOn` at a one-character separator is `List.splitOn` |
 | `push_dirs_search` | `cli::push_dirs` of `--search-path=` ++ `dirs` is `searchPathOf dirs` |
 | `scan_mod_name_some`, `parse_mod_name_some` | `files::scan_mod_name`/`parse_mod_name` of `root`'s code points is `scanModName`/`parseModName root`, well formed |
 | `cps_beq_eq`, `cps_starts_with_eq` | the parser's word tests answer, as list tests |
@@ -24,84 +24,6 @@ open Aeneas Aeneas.Std Result
 open ConRon.Generated
 open ConRon.Refine (absString absName StrWF NameWF)
 
-
-namespace ConRon.Args
-section Split
-open String
-
-theorem splitOnAux_one (c : Char) : ∀ (r l m : List Char) (acc : List String),
-    String.splitOnAux (ofList (l ++ m ++ r)) (String.singleton c) ⟨utf8Len l⟩
-      ⟨utf8Len l + utf8Len m⟩ 0 acc
-      = acc.reverse ++ (List.splitOnPPrepend (· == c) r m.reverse).map ofList := by
-  intro r
-  induction r with
-  | nil =>
-    intro l m acc
-    rw [String.splitOnAux]
-    simp only [List.append_nil]
-    have hend : Pos.Raw.atEnd (ofList (l ++ m)) ⟨utf8Len l + utf8Len m⟩ := by
-      rw [String.atEnd_iff, rawEndPos_ofList, Pos.Raw.mk_le_mk, utf8Len_append]
-    rw [ite_eq_left hend]
-    simpa using extract_of_valid l m []
-  | cons c' r ih =>
-    intro l m acc
-    rw [String.splitOnAux]
-    have hne : ¬ (Pos.Raw.atEnd (ofList (l ++ m ++ c' :: r)) ⟨utf8Len l + utf8Len m⟩) := by
-      rw [String.atEnd_iff, rawEndPos_ofList, Pos.Raw.mk_le_mk]
-      simp only [utf8Len_append, utf8Len_cons]
-      have := Char.utf8Size_pos c'
-      omega
-    rw [ite_eq_right hne]
-    have hg : Pos.Raw.get (ofList (l ++ m ++ c' :: r)) ⟨utf8Len l + utf8Len m⟩ = c' := by
-      simpa [List.append_assoc] using get_of_valid (l ++ m) (c' :: r)
-    have hgs : Pos.Raw.get (String.singleton c) 0 = c := by
-      simpa using get_of_valid [] [c]
-    have hn : Pos.Raw.next (ofList (l ++ m ++ c' :: r)) ⟨utf8Len l + utf8Len m⟩ =
-        ⟨utf8Len l + utf8Len m + c'.utf8Size⟩ := by
-      simpa [List.append_assoc] using next_of_valid (l ++ m) c' r
-    rw [hg, hgs, List.splitOnPPrepend_cons_eq_ite]
-    by_cases hc : c' = c
-    · subst hc
-      simp only [beq_self_eq_true, ite_true, hn]
-      have hns : Pos.Raw.next (String.singleton c') 0 = ⟨c'.utf8Size⟩ := by
-        simpa using next_of_valid [] c' []
-      have hend : Pos.Raw.atEnd (String.singleton c') ⟨c'.utf8Size⟩ := by
-        rw [show String.singleton c' = ofList [c'] by simp, String.atEnd_iff, rawEndPos_ofList]
-        simp
-      rw [hns, ite_eq_left hend]
-      have hu : Pos.Raw.unoffsetBy ⟨utf8Len l + utf8Len m + c'.utf8Size⟩ ⟨c'.utf8Size⟩
-          = ⟨utf8Len l + utf8Len m⟩ := by
-        simp [Pos.Raw.unoffsetBy]
-      rw [hu, extract_of_valid l m (c' :: r)]
-      have := ih (l ++ m ++ [c']) [] (ofList m :: acc)
-      simp only [List.append_nil, List.append_assoc, List.cons_append, List.nil_append,
-        utf8Len_append, utf8Len_cons, utf8Len_nil, Nat.add_zero, Nat.zero_add, List.reverse_nil] at this ⊢
-      rw [show utf8Len l + (utf8Len m + c'.utf8Size) = utf8Len l + utf8Len m + c'.utf8Size by omega] at this
-      rw [this, List.splitOnPPrepend_nil_right]
-      simp
-    · have hb : (c' == c) = false := by simpa using hc
-      simp only [hb, Bool.false_eq_true, ite_false]
-      have hu : Pos.Raw.unoffsetBy ⟨utf8Len l + utf8Len m⟩ 0 = ⟨utf8Len l + utf8Len m⟩ := by
-        simp [Pos.Raw.unoffsetBy]
-      rw [hu, hn]
-      have := ih l (m ++ [c']) acc
-      simp only [List.append_assoc, List.cons_append, List.nil_append,
-        utf8Len_append, utf8Len_cons, utf8Len_nil, Nat.zero_add, List.reverse_append,
-        List.reverse_cons, List.reverse_nil] at this ⊢
-      rw [show utf8Len l + (utf8Len m + c'.utf8Size) = utf8Len l + utf8Len m + c'.utf8Size by omega] at this
-      rw [this]
-
-/-- **`splitOn` at a one-character separator** is the list split. -/
-theorem splitOn_one (s : String) (c : Char) :
-    s.splitOn (String.singleton c) = (s.toList.splitOn c).map ofList := by
-  rw [String.splitOn, ite_eq_right (by simp)]
-  have := splitOnAux_one c s.toList [] [] []
-  simp only [List.nil_append, utf8Len_nil, Nat.add_zero, List.reverse_nil, ofList_toList] at this
-  refine this.trans ?_
-  rw [List.splitOnPPrepend_nil_right]
-  rfl
-end Split
-end ConRon.Args
 
 namespace ConRon.Args
 
@@ -478,7 +400,8 @@ theorem push_dirs_search {dirs : String} {v : alloc.vec.Vec Std.U32}
   simp only [show (14#usize : Std.Usize).val = 14 from rfl, hdrop, absString_new,
     String.toList_empty, List.reverse_nil] at key
   simp only [ConLeche.Driver.searchPathOf]
-  rw [hr, show (":" : String) = String.singleton ':' from rfl, splitOn_one]
+  rw [hr, show (":" : String) = String.singleton ':' from rfl,
+    ConRon.Refine2.Frontend.Olean.splitOn_one]
   have : List.map (fun d => (⟨absString d⟩ : System.FilePath)) (out1.val ++ (if cur.val = [] then [] else [cur]))
       = ((out1.val ++ (if cur.val = [] then [] else [cur])).map absString).map System.FilePath.mk := by
     rw [List.map_map]; rfl

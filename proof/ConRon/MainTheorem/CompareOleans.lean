@@ -205,7 +205,7 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
     {rootsC rootsS : alloc.vec.Vec arena.handle.NIdx}
     (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
     {rdC rdS : frontend.olean.records.OleanRead} {store3 store5 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ rootsC none true true
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ rootsC none true true
       = ok (.Ok rdC, store3))
     {preC : frontend.prepare.PreludeIx}
     (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
@@ -241,7 +241,7 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins emptyTier st10.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
@@ -249,7 +249,7 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
     {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
     (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
-      (oleanJobStepSol finst'' fsv'' tierC .Verified ipins recsC rdC.pins rdC.values ⟨dirs, alloc.vec.Vec.new _⟩
+      (oleanJobStepSol finst'' fsv'' tierC .Verified ipins recsC rdC.pins rdC.values ⟨dirs, alloc.vec.Vec.new _, none⟩
         (some sol))) :
     ∀ fs', FS.AgreeUnder (absSearchPath dirs) F fs' →
       (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs' #[ConRon.Refine.absName c] m →
@@ -299,7 +299,7 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
       (hsnap : SnapshotOf finst fsv fs) (hsnap' : SnapshotOf finst' fsv' fs)
       (hsnap'' : SnapshotOf finst'' fsv'' fs)
       (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
-      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ rootsC none true true
+      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ rootsC none true true
         = ok (.Ok rdC, store3))
       (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
       (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls { rdC with decls := vC }
@@ -324,7 +324,7 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
       {vc vc' : frontend.olean.records.ValueCache} {storeO : arena.store.EStore}
       (hvc : frontend.olean.records.value_cache_empty = ok vc)
       (hother : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins emptyTier st10.store
-        ⟨dirs, alloc.vec.Vec.new _⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+        ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
       (h6 : (do
           let e ← arena.stream_index.stream_index_empty
           arena.stream_index.build_index emptyTier { st10 with store := storeO } e recsC 0#usize)
@@ -332,7 +332,7 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
       (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
       (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
         (oleanJobStepSol finst'' fsv'' tierC .Verified ipins recsC rdC.pins rdC.values
-          ⟨dirs, alloc.vec.Vec.new _⟩ (some sol))) :
+          ⟨dirs, alloc.vec.Vec.new _, none⟩ (some sol))) :
       CmpOleanStages fs cName sName dirs
 
 /-- A compared run's stages have the challenge's views and model (`compare_model_of_stages_dec`). -/
@@ -398,15 +398,18 @@ theorem absSearchPath_isEmpty {d : alloc.vec.Vec (alloc.vec.Vec Std.U32)} :
 /-- **The challenge's lookup** (`cli::chal_roots`): a search path with no fallback, its
 directories con-leche's `trustedOr` of the trusted path and the search path. -/
 theorem chal_roots_val {a : driver.cli.Args} {cr : frontend.olean.files.Roots}
-    (h : driver.cli.chal_roots a = ok cr) :
-    ∃ dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32), cr = ⟨dirs, alloc.vec.Vec.new _⟩ ∧
+    (hov : a.olean_version = none) (h : driver.cli.chal_roots a = ok cr) :
+    ∃ dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32), cr = ⟨dirs, alloc.vec.Vec.new _, none⟩ ∧
       absSearchPath dirs = ConLeche.Driver.trustedOr (absSearchPath a.trusted_path)
         (absSearchPath a.search_path) := by
   rw [driver.cli.chal_roots] at h
   by_cases h0 : a.trusted_path.val = []
   · rw [ite_eq_left (len_zero_of_nil h0)] at h
     obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    rw [frontend.olean.files.roots_of_path] at h
+    obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [hov] at ho
+    simp only [driver.cli.ov_dup] at ho
+    cases Result.ok_injective ho
     cases Result.ok_injective h
     refine ⟨v, rfl, ?_⟩
     have := push_files_loop_val a.search_path _ _ 0#usize rfl hv
@@ -414,7 +417,10 @@ theorem chal_roots_val {a : driver.cli.Args} {cr : frontend.olean.files.Roots}
     simp [ConLeche.Driver.trustedOr, absSearchPath_isEmpty, h0]
   · rw [ite_eq_right (len_ne_zero_of_ne h0)] at h
     obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    rw [frontend.olean.files.roots_of_path] at h
+    obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [hov] at ho
+    simp only [driver.cli.ov_dup] at ho
+    cases Result.ok_injective ho
     cases Result.ok_injective h
     refine ⟨v, rfl, ?_⟩
     have := push_files_loop_val a.trusted_path _ _ 0#usize rfl hv
@@ -424,14 +430,17 @@ theorem chal_roots_val {a : driver.cli.Args} {cr : frontend.olean.files.Roots}
 /-- **The solution's lookup** (`cli::sol_roots`): con-leche's `CmpReq.solRoots` at the
 command line's trusted path and search path. -/
 theorem sol_roots_abs {a : driver.cli.Args} {sp : frontend.olean.files.Roots}
-    (h : driver.cli.sol_roots a = ok sp) (X Y : ConLeche.Name) :
-    absRoots sp = (⟨X, Y, absSearchPath a.trusted_path, absSearchPath a.search_path, none⟩ :
+    (hov : a.olean_version = none) (h : driver.cli.sol_roots a = ok sp) (X Y : ConLeche.Name) :
+    absRoots sp = (⟨X, Y, absSearchPath a.trusted_path, absSearchPath a.search_path, none, none⟩ :
       ConLeche.Driver.CmpReq).solRoots := by
-  rw [driver.cli.sol_roots] at h
+  rw [driver.cli.sol_roots, driver.compare.sol_roots_of] at h
   by_cases h0 : a.trusted_path.val = []
   · rw [ite_eq_left (len_zero_of_nil h0)] at h
     obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    rw [frontend.olean.files.roots_of_path] at h
+    obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [hov] at ho
+    simp only [driver.cli.ov_dup] at ho
+    cases Result.ok_injective ho
     cases Result.ok_injective h
     have := push_files_loop_val a.search_path _ _ 0#usize rfl hv
     simp only [absRoots, ConLeche.Driver.CmpReq.solRoots, absSearchPath_isEmpty, h0,
@@ -441,6 +450,10 @@ theorem sol_roots_abs {a : driver.cli.Args} {sp : frontend.olean.files.Roots}
   · rw [ite_eq_right (len_ne_zero_of_ne h0)] at h
     obtain ⟨v1, hv1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨v2, hv2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [hov] at ho
+    simp only [driver.cli.ov_dup] at ho
+    cases Result.ok_injective ho
     cases Result.ok_injective h
     have e1 := push_files_loop_val a.trusted_path _ _ 0#usize rfl hv1
     have e2 := push_files_loop_val a.search_path _ _ 0#usize rfl hv2
@@ -448,12 +461,13 @@ theorem sol_roots_abs {a : driver.cli.Args} {sp : frontend.olean.files.Roots}
       decide_false, Bool.false_eq_true, ite_false]
     rw [absSearchPath_of_vals (d := v1) (d' := a.trusted_path) (by simpa using e1),
       absSearchPath_of_vals (d := v2) (d' := a.search_path) (by simpa using e2)]
+    rfl
 
 /-- **The compared run, 0** (`compare::compare_oleans` at `--verified`, the embedded pins, no
 `--constant`): its calls are `compare_model_of_stages_dec`'s premises, the challenge's
 directories `trustedOr` of the command line's. -/
 theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true)
+    {a : driver.cli.Args} (hver : a.verified = true) (hov : a.olean_version = none)
     {cn sn : kernel.name.Name} (hwfC : ConRon.Refine.NameWF cn)
     (hwfS : ConRon.Refine.NameWF sn) {cs : alloc.vec.Vec kernel.name.Name} (hcs : cs.val = [])
     {c : Std.U8} (h : driver.compare.compare_oleans io s a cn sn cs = ok (c, s'))
@@ -487,7 +501,7 @@ theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s'
   | Ok sh =>
   simp only [intern_consts_nil hcs, bind_ok] at h
   obtain ⟨cr, hcr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨dirs, rfl, hdirs⟩ := chal_roots_val hcr
+  obtain ⟨dirs, rfl, hdirs⟩ := chal_roots_val hov hcr
   obtain ⟨sr, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -680,7 +694,7 @@ theorem run_args_cmp (hfs : AnswersAs io fs) (hpool : PoolSound io)
   rw [driver.cli.run_args, hhelp, bind_ok] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, hcon, htp, hsp, hfl⟩ :=
+  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, hcon, htp, hsp, hfl, hov⟩ :=
     parse_args_cmp hv h0 h1 hTT hDD hE ha
   simp only [hbad, hcg, hol, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f0', f1', hf', hf0', hf1'⟩ : ∃ f0' f1', a.files.val = [f0', f1'] ∧
@@ -693,7 +707,7 @@ theorem run_args_cmp (hfs : AnswersAs io fs) (hpool : PoolSound io)
   have hc1 : f1'.val.map UScalar.val = s.toList.map Char.toNat := by rw [hf1']; exact hf1
   obtain ⟨hwf0, hpm0⟩ := ConRon.Args.parse_mod_name_some hc0 hn0
   obtain ⟨hwf1, hpm1⟩ := ConRon.Args.parse_mod_name_some hc1 hn1
-  obtain ⟨dv, hdv, hst⟩ := compare_oleans_zero hfs hpool hver hwf0 hwf1 hcs hck hc
+  obtain ⟨dv, hdv, hst⟩ := compare_oleans_zero hfs hpool hver hov hwf0 hwf1 hcs hck hc
   refine ⟨n0, n1, dv, hpm0, hpm1, ?_, hst⟩
   rw [hdv, show absSearchPath a.trusted_path = _ from ConRon.Args.push_dirs_trusted hT htp,
     show absSearchPath a.search_path = _ from ConRon.Args.push_dirs_search hD hsp]
