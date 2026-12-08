@@ -348,6 +348,10 @@ theorem dec_nat_loop_spec {s : alloc.vec.Vec Std.U32} {tt : Std.Usize}
         · exact hrec.2 (fun hh' => hh ⟨⟨h48, h57⟩, hh'⟩)
 
 
+theorem usub_le {ty} {x y z : UScalar ty} (h : x - y = ok z) : y.val ≤ x.val := by
+  have := UScalar.sub_equiv x y
+  rw [h] at this; simp at this; omega
+
 /-- A code point as a character. -/
 def ch (u : Std.U32) : Char := Char.ofNat u.val
 
@@ -725,5 +729,425 @@ theorem version_triple_eq {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {o}
           dsimp only at h
           cases Result.ok_injective h
           exact Option.Rel.some ⟨hq, hq2, hq3⟩
+
+theorem utf8Encode_ascii (L : List Char) (h : ∀ c ∈ L, c.toNat < 128) :
+    (L.utf8Encode).data.toList = L.map (fun c => c.val.toUInt8) := by
+  induction L with
+  | nil => simp [List.utf8Encode]
+  | cons a L ih =>
+    have ha := h a (by simp)
+    have hs : a.utf8Size = 1 := by
+      rw [Char.utf8Size_eq_one_iff, UInt32.le_iff_toNat_le]
+      show a.val.toNat ≤ 127
+      have : a.val.toNat < 128 := ha
+      omega
+    rw [List.utf8Encode_cons, List.utf8Encode_singleton, String.utf8EncodeChar_eq_singleton hs]
+    simp
+    rw [ih (fun c hc => h c (by simp [hc]))]
+    rfl
+
+theorem toUInt8_toNat (c : Char) (h : c.toNat < 128) : (c.val.toUInt8).toNat = c.toNat := by
+  rw [UInt32.toNat_toUInt8]
+  have : c.val.toNat < 128 := h
+  show c.val.toNat % 256 = c.val.toNat
+  omega
+
+theorem lt_map_ascii (L M : List Char) (hL : ∀ c ∈ L, c.toNat < 128) (hM : ∀ c ∈ M, c.toNat < 128) :
+    List.map (fun c => c.val.toUInt8) L < List.map (fun c => c.val.toUInt8) M ↔
+      List.map (fun x => x.toNat) L < List.map (fun x => x.toNat) M := by
+  induction L generalizing M with
+  | nil =>
+    cases M with
+    | nil => simp
+    | cons b M => simp [List.nil_lt_cons]
+  | cons a L ih =>
+    cases M with
+    | nil => simp
+    | cons b M =>
+      have ha := hL a (by simp)
+      have hb := hM b (by simp)
+      simp only [List.map_cons, List.cons_lt_cons_iff]
+      rw [ih M (fun c hc => hL c (by simp [hc])) (fun c hc => hM c (by simp [hc]))]
+      have e1 : (a.val.toUInt8 < b.val.toUInt8) ↔ a.toNat < b.toNat := by
+        rw [UInt8.lt_iff_toNat_lt, toUInt8_toNat a ha, toUInt8_toNat b hb]
+      have e2 : (a.val.toUInt8 = b.val.toUInt8) ↔ a.toNat = b.toNat := by
+        rw [← UInt8.toNat_inj, toUInt8_toNat a ha, toUInt8_toNat b hb]
+      rw [e1, e2]
+
+theorem lt_ascii (L M : List Char) (hL : ∀ c ∈ L, c.toNat < 128) (hM : ∀ c ∈ M, c.toNat < 128) :
+    String.ofList L < String.ofList M ↔ L.map (·.toNat) < M.map (·.toNat) := by
+  rw [← String.toByteArray_lt_toByteArray_iff]
+  simp only [String.toByteArray_ofList, ← ByteArray.data_lt_data]
+  rw [← Array.lt_toList]
+  rw [utf8Encode_ascii L hL, utf8Encode_ascii M hM]
+  exact lt_map_ascii L M hL hM
+
+theorem str_lt_loop_spec {a b : alloc.vec.Vec Std.U32} :
+    ∀ (m : Nat) {i : Std.Usize} {r : Bool}, b.val.length - i.val = m → str_lt_loop a b i = ok r →
+      (r = true ↔ (a.val.map (·.val)).drop i.val < (b.val.map (·.val)).drop i.val) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i r hm h
+    rw [str_lt_loop, ite_eq_left (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [List.drop_of_length_le (l := b.val.map (·.val)) (by simp; omega)]
+    simp
+  | succ m ih =>
+    intro i r hm h
+    have hib : i.val < b.val.length := by omega
+    have hibm : i.val < (b.val.map (·.val)).length := by simpa using hib
+    rw [str_lt_loop, ite_eq_right (by scalar_tac)] at h
+    by_cases hia : i.val < a.val.length
+    · have hiam : i.val < (a.val.map (·.val)).length := by simpa using hia
+      rw [ite_eq_right (by scalar_tac)] at h
+      peel h as x, hx
+      peel h as y, hy
+      have ex := ConRon.Refine.ExprOps.vec_index_getElem? hx
+      have ey := ConRon.Refine.ExprOps.vec_index_getElem? hy
+      obtain ⟨_, hx'⟩ := List.getElem?_eq_some_iff.mp ex
+      obtain ⟨_, hy'⟩ := List.getElem?_eq_some_iff.mp ey
+      rw [List.drop_eq_getElem_cons hiam, List.drop_eq_getElem_cons hibm]
+      simp only [List.getElem_map, hx', hy', List.cons_lt_cons_iff]
+      have hxy : (x < y) ↔ x.val < y.val := Iff.rfl
+      split at h
+      · rename_i hne
+        cases Result.ok_injective h
+        have : x.val ≠ y.val := fun he => by
+          have : x = y := UScalar.eq_of_val_eq he
+          subst this; simp at hne
+        simp only [decide_eq_true_eq, hxy]
+        constructor
+        · intro hh; exact Or.inl hh
+        · rintro (hh | ⟨hh, -⟩)
+          · exact hh
+          · exact absurd hh this
+      · rename_i heq
+        have : x = y := UScalar.eq_of_val_eq (by simpa using heq)
+        subst this
+        peel h as i5, hi5
+        have v5 := uscalar_add_eq hi5
+        rw [usize_one] at v5
+        have := ih (i := i5) (by omega) h
+        rw [v5] at this
+        rw [this]
+        simp
+    · rw [ite_eq_left (by scalar_tac)] at h
+      cases Result.ok_injective h
+      rw [List.drop_of_length_le (l := a.val.map (·.val)) (by simp; omega),
+        List.drop_eq_getElem_cons hibm]
+      simp
+
+theorem map_val_chs {l : List Std.U32} (h : AllDig l) : (chs l).map Char.toNat = l.map (·.val) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have ha := h a (by simp)
+    simp only [chs, List.map_cons] at ih ⊢
+    rw [ch_toNat (by omega), ih (fun c hc => h c (by simp [hc]))]
+
+theorem str_lt_eq {a b : alloc.vec.Vec Std.U32} {r : Bool} (ha : AllDig a.val) (hb : AllDig b.val)
+    (h : str_lt a b = ok r) : r = true ↔ strOf a.val < strOf b.val := by
+  rw [str_lt] at h
+  have := str_lt_loop_spec (a := a) (b := b) _ rfl h
+  have h0 : (0#usize : Std.Usize).val = 0 := rfl
+  rw [h0] at this
+  simp only [List.drop_zero] at this
+  rw [this]
+  have e : strOf a.val < strOf b.val ↔ (chs a.val).map Char.toNat < (chs b.val).map Char.toNat :=
+    lt_ascii (chs a.val) (chs b.val)
+      (fun c hc => by
+        obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hc
+        have := ha u hu
+        rw [ch_toNat (by omega)]; omega)
+      (fun c hc => by
+        obtain ⟨u, hu, rfl⟩ := List.mem_map.mp hc
+        have := hb u hu
+        rw [ch_toNat (by omega)]; omega)
+  rw [e, map_val_chs ha, map_val_chs hb]
+
+
+theorem SatRel.lt_iff {r : Std.U64} {q M : Nat} (h : SatRel r q) (hM : M < 2 ^ 64 - 1) :
+    r.val < M ↔ q < M := by
+  unfold SatRel at h; omega
+
+theorem SatRel.eq_iff {r : Std.U64} {q M : Nat} (h : SatRel r q) (hM : M < 2 ^ 64 - 1) :
+    r.val = M ↔ q = M := by
+  unfold SatRel at h; omega
+
+theorem Rel_isSome {α β : Type} {R : α → β → Prop} {o : Option α} {q : Option β}
+    (h : Option.Rel R o q) : o.isSome = q.isSome := by
+  cases h <;> rfl
+
+theorem Rel_none_left {α β : Type} {R : α → β → Prop} {q : Option β}
+    (h : Option.Rel R none q) : q = none := by
+  cases h; rfl
+
+/-- **`version_below` is `versionBelow`** on the window. -/
+theorem version_below_eq {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {major minor : Std.U64} {b : Bool}
+    (htt : tt.val ≤ s.val.length) (hf : f.val ≤ tt.val) (hMj : major.val < 2 ^ 64 - 1)
+    (h : version_below s f tt major minor = ok b) :
+    b = ConLeche.Frontend.Olean.versionBelow (strOf (seg s.val f.val tt.val)) major.val minor.val := by
+  rw [version_below] at h
+  peel h as o, ho
+  have e := version_triple_eq htt hf ho
+  unfold ConLeche.Frontend.Olean.versionBelow
+  generalize ConLeche.Frontend.Olean.versionTriple? (strOf (seg s.val f.val tt.val)) = q at e
+  cases e with
+  | none => cases Result.ok_injective h; rfl
+  | @some r q hr =>
+    obtain ⟨ra, rb, rc⟩ := r
+    obtain ⟨qa, qb, qc⟩ := q
+    obtain ⟨hr1, hr2, -⟩ := hr
+    dsimp only at hr1 hr2 ⊢
+    change (if ra < major then ok true else if ra = major then ok (decide (rb < minor)) else ok false) = ok b at h
+    split at h
+    · rename_i hlt
+      cases Result.ok_injective h
+      have : ra.val < major.val := hlt
+      have := (hr1.lt_iff hMj).mp this
+      simp [this]
+    · rename_i hge
+      split at h
+      · rename_i heq
+        have : ra.val = major.val := by rw [heq]
+        have hq := (hr1.eq_iff hMj).mp this
+        cases Result.ok_injective h
+        have : rb.val < minor.val ↔ qb < minor.val := by
+          have := hr2; unfold SatRel at this; have := u64_lt rb; have := u64_lt minor; omega
+        have hb : (rb < minor) ↔ rb.val < minor.val := Iff.rfl
+        simp only [hq, beq_self_eq_true, Bool.true_and, hb, this]
+        simp
+      · rename_i hne
+        cases Result.ok_injective h
+        have : ¬ ra.val < major.val := fun hh => hge hh
+        have hnl : ¬ qa < major.val := fun hh => this ((hr1.lt_iff hMj).mpr hh)
+        have hne' : qa ≠ major.val := fun hh => hne (UScalar.eq_of_val_eq ((hr1.eq_iff hMj).mpr hh))
+        simp [hnl, hne']
+
+theorem date_before_loop0_spec {s : alloc.vec.Vec Std.U32} {y1 : Std.Usize}
+    (hy : y1.val ≤ s.val.length) :
+    ∀ (m : Nat) {i : Std.Usize} {v v' : alloc.vec.Vec Std.U32}, y1.val - i.val = m →
+      date_before_loop0 s y1 v i = ok v' → v'.val = v.val ++ seg s.val i.val y1.val := by
+  intro m
+  induction m with
+  | zero =>
+    intro i v v' hm h
+    rw [date_before_loop0, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [seg_nil _ (by omega)]; simp
+  | succ m ih =>
+    intro i v v' hm h
+    have hlt : i < y1 := by scalar_tac
+    rw [date_before_loop0, ite_eq_left hlt] at h
+    peel h as x, hx
+    peel h as v1, hv1
+    peel h as i2, hi2
+    have ex := ConRon.Refine.ExprOps.vec_index_getElem? hx
+    obtain ⟨_, hx'⟩ := List.getElem?_eq_some_iff.mp ex
+    have e1 := ConRon.Refine.vec_push_val hv1
+    have v2 := uscalar_add_eq hi2
+    rw [usize_one] at v2
+    have := ih (i := i2) (by omega) h
+    rw [this, e1, v2, seg_cons s.val (a := i.val) (b := y1.val) (by scalar_tac) hy, hx']
+    simp
+
+theorem date_before_loop1_spec {s : alloc.vec.Vec Std.U32} {y1 : Std.Usize}
+    (hy : y1.val ≤ s.val.length) :
+    ∀ (m : Nat) {i : Std.Usize} {v v' : alloc.vec.Vec Std.U32}, y1.val - i.val = m →
+      date_before_loop1 s y1 v i = ok v' → v'.val = v.val ++ seg s.val i.val y1.val := by
+  intro m
+  induction m with
+  | zero =>
+    intro i v v' hm h
+    rw [date_before_loop1, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [seg_nil _ (by omega)]; simp
+  | succ m ih =>
+    intro i v v' hm h
+    have hlt : i < y1 := by scalar_tac
+    rw [date_before_loop1, ite_eq_left hlt] at h
+    peel h as x, hx
+    peel h as v1, hv1
+    peel h as i2, hi2
+    have ex := ConRon.Refine.ExprOps.vec_index_getElem? hx
+    obtain ⟨_, hx'⟩ := List.getElem?_eq_some_iff.mp ex
+    have e1 := ConRon.Refine.vec_push_val hv1
+    have v2 := uscalar_add_eq hi2
+    rw [usize_one] at v2
+    have := ih (i := i2) (by omega) h
+    rw [this, e1, v2, seg_cons s.val (a := i.val) (b := y1.val) (by scalar_tac) hy, hx']
+    simp
+
+theorem date_before_loop2_spec {s : alloc.vec.Vec Std.U32} {y1 : Std.Usize}
+    (hy : y1.val ≤ s.val.length) :
+    ∀ (m : Nat) {i : Std.Usize} {v v' : alloc.vec.Vec Std.U32}, y1.val - i.val = m →
+      date_before_loop2 s y1 v i = ok v' → v'.val = v.val ++ seg s.val i.val y1.val := by
+  intro m
+  induction m with
+  | zero =>
+    intro i v v' hm h
+    rw [date_before_loop2, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [seg_nil _ (by omega)]; simp
+  | succ m ih =>
+    intro i v v' hm h
+    have hlt : i < y1 := by scalar_tac
+    rw [date_before_loop2, ite_eq_left hlt] at h
+    peel h as x, hx
+    peel h as v1, hv1
+    peel h as i2, hi2
+    have ex := ConRon.Refine.ExprOps.vec_index_getElem? hx
+    obtain ⟨_, hx'⟩ := List.getElem?_eq_some_iff.mp ex
+    have e1 := ConRon.Refine.vec_push_val hv1
+    have v2 := uscalar_add_eq hi2
+    rw [usize_one] at v2
+    have := ih (i := i2) (by omega) h
+    rw [this, e1, v2, seg_cons s.val (a := i.val) (b := y1.val) (by scalar_tac) hy, hx']
+    simp
+
+
+theorem strOf_length (W : List Std.U32) : (strOf W).length = W.length := by
+  simp [strOf]
+
+theorem strOf_seg_length (s : List Std.U32) {f t : Nat} (ht : t ≤ s.length) (hf : f ≤ t) :
+    (strOf (seg s f t)).length = t - f := by
+  rw [strOf_length, seg_length]; omega
+
+theorem strOf_append (A B : List Std.U32) : strOf A ++ strOf B = strOf (A ++ B) := by
+  simp [strOf, String.ofList_append]
+
+theorem allDig_of_dec {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {o}
+    (htt : tt.val ≤ s.val.length) (h : dec_nat s f tt = ok o) (hs : o.isSome = true) :
+    AllDig (seg s.val f.val tt.val) := by
+  by_contra hn
+  rw [dec_nat] at h
+  split at h
+  · cases Result.ok_injective h; simp at hs
+  · obtain ⟨-, a2⟩ := dec_nat_loop_spec htt (tt.val - f.val) 0 (by unfold SatRel; simp) rfl h
+    rw [a2 hn] at hs; simp at hs
+
+/-- **`date_before` is `dateBefore`** on the windows. -/
+theorem date_before_eq {s : alloc.vec.Vec Std.U32} {y0 y1 m0 m1 d0 d1 : Std.Usize}
+    {limit : alloc.vec.Vec Std.U32} {b : Bool}
+    (hy : y1.val ≤ s.val.length) (hm : m1.val ≤ s.val.length) (hd : d1.val ≤ s.val.length)
+    (hl : AllDig limit.val)
+    (h : date_before s y0 y1 m0 m1 d0 d1 limit = ok b) :
+    b = ConLeche.Frontend.Olean.dateBefore (strOf (seg s.val y0.val y1.val))
+      (strOf (seg s.val m0.val m1.val)) (strOf (seg s.val d0.val d1.val)) (strOf limit.val) := by
+  rw [date_before] at h
+  unfold ConLeche.Frontend.Olean.dateBefore
+  peel h as i, hi
+  have hle := usub_le hi
+  have vi := uscalar_sub_eq hi
+  rw [strOf_seg_length s.val hy hle]
+  split at h
+  · rename_i h4
+    have e4 : y1.val - y0.val = 4 := by
+      have : i.val = 4 := by rw [h4]; rfl
+      omega
+    peel h as i1, hi1
+    have hle1 := usub_le hi1
+    have vi1 := uscalar_sub_eq hi1
+    rw [strOf_seg_length s.val hm hle1]
+    split at h
+    · rename_i h2
+      have e2 : m1.val - m0.val = 2 := by
+        have : i1.val = 2 := by rw [h2]; rfl
+        omega
+      peel h as i2, hi2
+      have hle2 := usub_le hi2
+      have vi2 := uscalar_sub_eq hi2
+      rw [strOf_seg_length s.val hd hle2]
+      split at h
+      · rename_i h2'
+        have e2' : d1.val - d0.val = 2 := by
+          have : i2.val = 2 := by rw [h2']; rfl
+          omega
+        peel h as oy, hoy
+        have ry := dec_nat_eq hy hoy
+        have ryS := Rel_isSome ry
+        simp only [core.option.Option.is_none] at h
+        by_cases hn : oy.isNone = true
+        · simp only [hn] at h
+          cases Result.ok_injective h
+          have this : oy.isNone = true := hn
+          rw [Option.isNone_iff_eq_none] at this
+          subst this
+          have := Rel_none_left ry
+          simp [this, e4, e2, e2']
+        · simp only [hn] at h
+          peel h as om, hom
+          have rm := dec_nat_eq hm hom
+          have rmS := Rel_isSome rm
+          by_cases hn2 : om.isNone = true
+          · simp only [hn2] at h
+            cases Result.ok_injective h
+            have this : om.isNone = true := hn2
+            rw [Option.isNone_iff_eq_none] at this
+            subst this
+            have := Rel_none_left rm
+            simp [this, e4, e2, e2']
+          · simp only [hn2] at h
+            peel h as od, hod
+            have rd := dec_nat_eq hd hod
+            have rdS := Rel_isSome rd
+            by_cases hn3 : od.isNone = true
+            · simp only [hn3] at h
+              cases Result.ok_injective h
+              have this : od.isNone = true := hn3
+              rw [Option.isNone_iff_eq_none] at this
+              subst this
+              have := Rel_none_left rd
+              simp [this, e4, e2, e2']
+            · simp only [hn3] at h
+              have hy' : oy.isSome = true := Option.isSome_iff_ne_none.mpr (by simpa using hn)
+              have hm' : om.isSome = true := Option.isSome_iff_ne_none.mpr (by simpa using hn2)
+              have hd' : od.isSome = true := Option.isSome_iff_ne_none.mpr (by simpa using hn3)
+              have dy := allDig_of_dec hy hoy hy'
+              have dm := allDig_of_dec hm hom hm'
+              have dd := allDig_of_dec hd hod hd'
+              simp only [alloc.vec.Vec.with_capacity] at h
+              peel h as v1, hv1
+              peel h as v2, hv2
+              peel h as v3, hv3
+              have l1 := date_before_loop0_spec hy (y1.val - y0.val) (i := y0) (v := _) rfl hv1
+              have l2 := date_before_loop1_spec hm (m1.val - m0.val) (i := m0) rfl hv2
+              have l3 := date_before_loop2_spec hd (d1.val - d0.val) (i := d0) rfl hv3
+              have hv : v3.val = seg s.val y0.val y1.val ++ seg s.val m0.val m1.val ++ seg s.val d0.val d1.val := by
+                rw [l3, l2, l1]; simp
+              have hAll : AllDig v3.val := by
+                rw [hv]
+                intro c hc
+                simp only [List.mem_append] at hc
+                rcases hc with (hc | hc) | hc
+                · exact dy c hc
+                · exact dm c hc
+                · exact dd c hc
+              have es := str_lt_eq hAll hl h
+              rw [hv, ← strOf_append, ← strOf_append] at es
+              have ryy : (ConLeche.Frontend.Olean.decNat? (strOf (seg s.val y0.val y1.val))).isSome = true := by
+                rw [← ryS]; exact hy'
+              have rmm : (ConLeche.Frontend.Olean.decNat? (strOf (seg s.val m0.val m1.val))).isSome = true := by
+                rw [← rmS]; exact hm'
+              have rdd : (ConLeche.Frontend.Olean.decNat? (strOf (seg s.val d0.val d1.val))).isSome = true := by
+                rw [← rdS]; exact hd'
+              simp only [e4, e2, e2', beq_self_eq_true, ryy, rmm, rdd, Bool.and_self, Bool.true_and]
+              cases hb : b <;> simp_all
+      · rename_i h2'
+        cases Result.ok_injective h
+        have : i2.val ≠ 2 := fun he => h2' (UScalar.eq_of_val_eq he)
+        have e : d1.val - d0.val ≠ 2 := by omega
+        simp [e]
+    · rename_i h2
+      cases Result.ok_injective h
+      have : i1.val ≠ 2 := fun he => h2 (UScalar.eq_of_val_eq he)
+      have e : m1.val - m0.val ≠ 2 := by omega
+      simp [e]
+  · rename_i h4
+    cases Result.ok_injective h
+    have : i.val ≠ 4 := fun he => h4 (UScalar.eq_of_val_eq he)
+    have e : y1.val - y0.val ≠ 4 := by omega
+    simp [e]
 
 end ConRon.Refine2.Frontend.Olean
