@@ -77,6 +77,9 @@ theorem c_kind_dup_eq {k r : frontend.olean.spec.CKindF arena.handle.NIdx arena.
   | Induct np ni all cs nn ir iu irf =>
     peel h as v1, hv1
     peel h as v2, hv2
+    peel h as o, ho
+    rw [ConRon.Refine.Env.ind_flags_opt_dup_eq] at ho
+    cases Result.ok_injective ho
     cases Result.ok_injective h
     rw [vec_ext (nidx_vec_dup_val hv1), vec_ext (nidx_vec_dup_val hv2)]
   | Ctor ind ci np nf iu =>

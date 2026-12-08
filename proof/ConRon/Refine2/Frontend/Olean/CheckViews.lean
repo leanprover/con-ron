@@ -334,6 +334,22 @@ theorem rules_abs_map {r : alloc.vec.Vec (arena.handle.NIdx × Std.U64 × arena.
     subst h1 h2 h3
     rfl
 
+theorem indFlagsRel_map {x : Option kernel.env.IndFlags} {x' : Option ConLeche.IndFlags}
+    (h : Option.Rel IndFlagsRel x x') : x.map ConRon.Refine.absIndFlags = x' := by
+  cases h with
+  | none => rfl
+  | some hv =>
+    obtain ⟨e1, e2, e3, e4, e5⟩ := hv
+    simp only [Option.map_some, ConRon.Refine.absIndFlags, e1, e2, e3, e4, e5]
+
+theorem flags_bt {x y : Option kernel.env.IndFlags} {x' y' : Option ConLeche.IndFlags}
+    (hx : Option.Rel IndFlagsRel x x') (hy : Option.Rel IndFlagsRel y y') :
+    BT (kernel.env.ind_flags_opt_beq x y) (x' == y') := by
+  intro b h
+  rw [ConRon.Refine.Env.ind_flags_opt_beq_eq] at h
+  cases Result.ok_injective h
+  rw [indFlagsRel_map hx, indFlagsRel_map hy, Bool.eq_iff_iff, decide_eq_true_eq, beq_iff_eq]
+
 /-- **`kinds_same` is the `match` of `entrySame`.** -/
 theorem kinds_same_bt {a b : frontend.olean.spec.CKindF arena.handle.NIdx arena.handle.EIdx}
     {a' b' : CKindF NIdx EIdx} (ha : KRel a a') (hb : KRel b b') :
@@ -356,11 +372,11 @@ theorem kinds_same_bt {a b : frontend.olean.spec.CKindF arena.handle.NIdx arena.
   · obtain ⟨rfl, h1⟩ := ha
     obtain ⟨rfl, h2⟩ := hb
     exact str_eq_bt h1 h2
-  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := ha
-    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hb
+  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, hf1⟩ := ha
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, hf2⟩ := hb
     exact (BT.andc (u64_iff _ _) <| BT.andc (u64_iff _ _) <| BT.and (nidx_list_eq_bt _ _) <|
       BT.and (nidx_list_eq_bt _ _) <| BT.andc (u64_iff _ _) <| BT.andc (bool_iff _ _) <|
-      BT.andc (bool_iff _ _) <| BT.dec (bool_iff _ _)).of_eq (by simp only [kindsSameT, Bool.and_assoc])
+      BT.andc (bool_iff _ _) <| flags_bt hf1 hf2).of_eq (by simp only [kindsSameT, Bool.and_assoc])
   · obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := ha
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hb
     exact (BT.and (BT.nidx _ _) <| BT.andc (u64_iff _ _) <| BT.andc (u64_iff _ _) <|
