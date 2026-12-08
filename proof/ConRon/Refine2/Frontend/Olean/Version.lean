@@ -523,4 +523,207 @@ theorem splitOn_none {s : List Std.U32} {f t : Nat} (cu : Std.U32) (h0 : 0 < cu.
   simp only [List.getElem_take, List.getElem_drop, List.length_take, List.length_drop] at hie hi
   exact hno (f + i) (by omega) (by omega) (by omega) (by rw [← hie])
 
+
+/-- What `next_sep` answers. -/
+def SepAt (s : List Std.U32) (f tt : Nat) (c : Std.U32) (r : Nat) : Prop :=
+  f ≤ r ∧ (f ≤ tt → r ≤ tt) ∧ (∀ k (hk : k < s.length), f ≤ k → k < r → s[k] ≠ c) ∧
+    (r < tt → ∃ hr : r < s.length, s[r] = c)
+
+theorem next_sep_eq {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {c : Std.U32} {r : Std.Usize}
+    (h : next_sep s f tt c = ok r) : SepAt s.val f.val tt.val c r.val :=
+  next_sep_loop_spec (tt := tt) (tt.val - f.val) rfl h
+
+theorem count_sep_eq {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {c : Std.U32} {r : Std.Usize}
+    (htt : tt.val ≤ s.val.length) (h : count_sep s f tt c = ok r) :
+    r.val = (seg s.val f.val tt.val).countP (fun x => decide (x = c)) := by
+  have := count_sep_loop_spec htt (tt.val - f.val) rfl h
+  simpa using this
+
+theorem getElem_mem_seg {s : List Std.U32} {f t k : Nat} (hk : k < s.length) (h1 : f ≤ k) (h2 : k < t)
+    (ht : t ≤ s.length) : s[k] ∈ seg s f t := by
+  rw [seg_split s h1 h2 ht]
+  simp
+
+theorem mem_seg_idx {s : List Std.U32} {f t : Nat} {u : Std.U32} (hu : u ∈ seg s f t) :
+    ∃ k, ∃ hk : k < s.length, f ≤ k ∧ k < t ∧ s[k] = u := by
+  have hmem := List.mem_iff_getElem.mp (by simpa [seg] using hu : u ∈ (s.drop f).take (t - f))
+  obtain ⟨i, hi, hie⟩ := hmem
+  simp only [List.getElem_take, List.getElem_drop, List.length_take, List.length_drop] at hie hi
+  exact ⟨f + i, by omega, by omega, by omega, hie⟩
+
+theorem count_zero_iff {s : List Std.U32} {f t : Nat} {c : Std.U32} (ht : t ≤ s.length) :
+    (seg s f t).countP (fun x => decide (x = c)) = 0 ↔
+      ∀ k (hk : k < s.length), f ≤ k → k < t → s[k] ≠ c := by
+  rw [List.countP_eq_zero]
+  constructor
+  · intro h k hk h1 h2 he
+    exact h _ (getElem_mem_seg hk h1 h2 ht) (by simp [he])
+  · intro h u hu
+    obtain ⟨k, hk, h1, h2, he⟩ := mem_seg_idx hu
+    simp only [decide_eq_true_eq]
+    rw [← he]; exact h k hk h1 h2
+
+theorem count_split {s : List Std.U32} {f d t : Nat} {c : Std.U32} (hd : d < t) (hf : f ≤ d)
+    (ht : t ≤ s.length) :
+    (seg s f t).countP (fun x => decide (x = c)) =
+      (seg s f d).countP (fun x => decide (x = c)) + (if s[d]'(by omega) = c then 1 else 0) +
+        (seg s (d + 1) t).countP (fun x => decide (x = c)) := by
+  rw [seg_split s hf hd ht]
+  simp [List.countP_append, List.countP_cons]
+  omega
+
+theorem toList_strOf (W : List Std.U32) : (strOf W).toList = chs W := by
+  simp [strOf, chs, ch]
+
+/-- `"."` and `'.'`. -/
+theorem dot_char : (Char.ofNat 46 : Char) = '.' := rfl
+theorem dash_char : (Char.ofNat 45 : Char) = '-' := rfl
+
+/-- The pieces of a `.`-separated string, as strings. -/
+theorem splitOn_dot (W : List Std.U32) :
+    (strOf W).splitOn "." = ((chs W).splitOn '.').map String.ofList := by
+  rw [show "." = String.singleton '.' from rfl, splitOn_one, toList_strOf]
+
+theorem splitOn_dash (W : List Std.U32) :
+    (strOf W).splitOn "-" = ((chs W).splitOn '-').map String.ofList := by
+  rw [show "-" = String.singleton '-' from rfl, splitOn_one, toList_strOf]
+
+def TriRel (r : Std.U64 × Std.U64 × Std.U64) (q : Nat × Nat × Nat) : Prop :=
+  SatRel r.1 q.1 ∧ SatRel r.2.1 q.2.1 ∧ SatRel r.2.2 q.2.2
+
+
+theorem usize_one : (1#usize : Std.Usize).val = 1 := by decide
+
+/-- **`version_triple` is `versionTriple?`** on the window, saturated. -/
+theorem version_triple_eq {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {o}
+    (htt : tt.val ≤ s.val.length) (hf : f.val ≤ tt.val) (h : version_triple s f tt = ok o) :
+    Option.Rel TriRel o
+      (ConLeche.Frontend.Olean.versionTriple? (strOf (seg s.val f.val tt.val))) := by
+  rw [version_triple] at h
+  peel h as k, hk
+  have ck := count_sep_eq htt hk
+  have hu0 : 0 < (46#u32 : Std.U32).val := by decide
+  have hu1 : (46#u32 : Std.U32).val < 0xD800 := by decide
+  have hlen : ((chs (seg s.val f.val tt.val)).splitOn '.').length = k.val + 1 := by
+    have := count_chs 46#u32 hu0 hu1 (seg s.val f.val tt.val)
+    rw [show (46#u32 : Std.U32).val = 46 from by decide] at this
+    rw [length_splitOn_char, ← dot_char, this, ck]
+  unfold ConLeche.Frontend.Olean.versionTriple?
+  rw [splitOn_dot]
+  split at h
+  · rename_i hne
+    cases Result.ok_injective h
+    have hk2 : k.val ≠ 2 := fun he => by
+      have : k = 2#usize := UScalar.eq_of_val_eq (by rw [he]; rfl)
+      rw [this] at hne; simp at hne
+    generalize ((chs (seg s.val f.val tt.val)).splitOn '.') = P at hlen ⊢
+    rcases P with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, e⟩⟩⟩⟩
+    · exact Option.Rel.none
+    · exact Option.Rel.none
+    · exact Option.Rel.none
+    · simp at hlen; omega
+    · exact Option.Rel.none
+  · rename_i heq
+    have hk2 : k.val = 2 := by simpa using heq
+    peel h as d1, hd1
+    peel h as i1, hi1
+    peel h as d2, hd2
+    have s1 := next_sep_eq hd1
+    have s2 := next_sep_eq hd2
+    have v1 := uscalar_add_eq hi1
+    rw [usize_one] at v1
+    obtain ⟨a1, a2, a3, a4⟩ := s1
+    have hd1le := a2 hf
+    obtain ⟨b1, b2, b3, b4⟩ := s2
+    -- the first separator is inside the window
+    have hd1t : d1.val < tt.val := by
+      by_contra hcon
+      have hno : ∀ k (hk : k < s.val.length), f.val ≤ k → k < tt.val → s.val[k] ≠ 46#u32 :=
+        fun k hk h1 h2 => a3 k hk h1 (by omega)
+      have := (count_zero_iff htt).mpr hno
+      omega
+    obtain ⟨hr1, he1⟩ := a4 hd1t
+    have cs1 := count_split (c := 46#u32) hd1t a1 htt
+    have z1 : (seg s.val f.val d1.val).countP (fun x => decide (x = 46#u32)) = 0 :=
+      (count_zero_iff (by omega)).mpr (fun k hk h1 h2 => a3 k hk h1 h2)
+    simp only [he1, ite_true, z1] at cs1
+    have hd2t : d2.val < tt.val := by
+      by_contra hcon
+      have hno : ∀ k (hk : k < s.val.length), i1.val ≤ k → k < tt.val → s.val[k] ≠ 46#u32 :=
+        fun k hk h1 h2 => b3 k hk h1 (by omega)
+      have := (count_zero_iff htt).mpr hno
+      rw [v1] at this
+      omega
+    have hd2le := b2 (by omega)
+    obtain ⟨hr2, he2⟩ := b4 hd2t
+    have cs2 := count_split (c := 46#u32) hd2t (by omega : i1.val ≤ d2.val) htt
+    have z2 : (seg s.val i1.val d2.val).countP (fun x => decide (x = 46#u32)) = 0 :=
+      (count_zero_iff (by omega)).mpr (fun k hk h1 h2 => b3 k hk h1 h2)
+    simp only [he2, ite_true, z2] at cs2
+    have z3 : (seg s.val (d2.val + 1) tt.val).countP (fun x => decide (x = 46#u32)) = 0 := by
+      rw [v1] at cs2
+      rw [hk2, cs1] at ck
+      rw [cs2] at ck
+      have key : ∀ Z : Nat, 2 = 0 + 1 + (0 + 1 + Z) → Z = 0 := by intro Z hZ; omega
+      exact key _ ck
+    have hP1 := sep_split (s := s.val) (f := f.val) (d := d1.val) (t := tt.val) 46#u32 hu0 hu1 a1 hd1t htt
+      (fun k hk h1 h2 => a3 k hk h1 h2) ⟨hr1, he1⟩
+    have hP2 := sep_split (s := s.val) (f := i1.val) (d := d2.val) (t := tt.val) 46#u32 hu0 hu1
+      (by omega) hd2t htt (fun k hk h1 h2 => b3 k hk h1 h2) ⟨hr2, he2⟩
+    have hP3 := splitOn_none (s := s.val) (f := d2.val + 1) (t := tt.val) 46#u32 hu0 hu1 htt
+      ((count_zero_iff htt).mp z3)
+    rw [v1] at hP2
+    have hsp : ((chs (seg s.val f.val tt.val)).splitOn '.') =
+        [chs (seg s.val f.val d1.val), chs (seg s.val (d1.val + 1) d2.val),
+          chs (seg s.val (d2.val + 1) tt.val)] := by
+      rw [← dot_char]
+      simp only [show (46#u32 : Std.U32).val = 46 from by decide] at hP1 hP2 hP3
+      rw [hP1, hP2, hP3]
+    rw [hsp]
+    simp only [List.map_cons, List.map_nil]
+    peel h as oa, hoa
+    have ea : Option.Rel SatRel oa (ConLeche.Frontend.Olean.decNat?
+        (String.ofList (chs (seg s.val f.val d1.val)))) := dec_nat_eq (by omega) hoa
+    generalize ConLeche.Frontend.Olean.decNat? (String.ofList (chs (seg s.val f.val d1.val))) = qa at ea ⊢
+    cases ea with
+    | none =>
+      dsimp only at h
+      cases Result.ok_injective h
+      exact Option.Rel.none
+    | @some a q hq =>
+      dsimp only at h
+      peel h as ob, hob
+      have eb : Option.Rel SatRel ob (ConLeche.Frontend.Olean.decNat?
+          (String.ofList (chs (seg s.val (d1.val + 1) d2.val)))) := by
+        have := dec_nat_eq (f := i1) (by omega) hob
+        rw [v1] at this
+        exact this
+      generalize ConLeche.Frontend.Olean.decNat? (String.ofList (chs (seg s.val (d1.val + 1) d2.val))) = qb at eb ⊢
+      cases eb with
+      | none =>
+        dsimp only at h
+        cases Result.ok_injective h
+        exact Option.Rel.none
+      | @some b q2 hq2 =>
+        dsimp only at h
+        peel h as i2, hi2
+        peel h as oc, hoc
+        have v2 := uscalar_add_eq hi2
+        rw [usize_one] at v2
+        have ec : Option.Rel SatRel oc (ConLeche.Frontend.Olean.decNat?
+            (String.ofList (chs (seg s.val (d2.val + 1) tt.val)))) := by
+          have := dec_nat_eq (f := i2) htt hoc
+          rw [v2] at this
+          exact this
+        generalize ConLeche.Frontend.Olean.decNat? (String.ofList (chs (seg s.val (d2.val + 1) tt.val))) = qc at ec ⊢
+        cases ec with
+        | none =>
+          dsimp only at h
+          cases Result.ok_injective h
+          exact Option.Rel.none
+        | @some c q3 hq3 =>
+          dsimp only at h
+          cases Result.ok_injective h
+          exact Option.Rel.some ⟨hq, hq2, hq3⟩
+
 end ConRon.Refine2.Frontend.Olean
