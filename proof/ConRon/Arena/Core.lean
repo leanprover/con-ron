@@ -1913,13 +1913,13 @@ def isPropType (r : CoreFnsA) (depth : Nat) (T : EIdx) : AM Bool := do
 con-leche: ConLeche/Cached/CoreC.lean:717-726 majorIsProofI — **is a recursor's
 major premise a proof?** (official's `is_prop(infer_type(major))`,
 lean4#15371): the rules' family first (`rulesNeverZero`), then the head-symbol
-readers, then `isPropType` of the major (its io-inferred type). -/
+readers, then `isPropType` of the major's io-inferred type. -/
 def majorIsProof (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rules : List IRecRule)
     (m : EIdx) : AM Bool := do
   if rulesNeverZero fe rules then pure false
   else if ← notProofFast fe coreWalkFuel m then pure false
   else if ← isProofFast fe coreWalkFuel m then pure true
-  else isPropType r depth m
+  else isPropType r depth (← r.inferIO depth m)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:445-460 unitLikeFields
 con-leche: ConLeche/Cached/CoreC.lean:728-742 unitLikeFieldsI — **the field
