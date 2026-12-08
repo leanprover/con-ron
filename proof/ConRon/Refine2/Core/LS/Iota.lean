@@ -383,6 +383,61 @@ theorem ctor_family_abs {pers : arena.store.PersTier} {fe lfe} (hctx : CoreCtx p
         (o.map fun p => (absIConstantVal p.1, absIIndCaps p.2))) :=
   fun _ h => (ctor_family_abs hctx h).symm
 
+/-- `rules_never_zero` is pure on both sides: the first rule's constructor, its family
+and the family's record, read in place. -/
+theorem rules_never_zero_abs {pers : arena.store.PersTier} {fe lfe} (hctx : CoreCtx pers fe lfe)
+    {rules : alloc.vec.Vec arena.env.IRecRule} {b : Bool}
+    (h : arena.core.rules_never_zero pers fe rules = ok b) :
+    b = rulesNeverZero lfe (rules.val.map absIRecRule) := by
+  rw [arena.core.rules_never_zero] at h
+  have hlen : (alloc.vec.Vec.len rules).val = rules.val.length := alloc.vec.Vec.len_val _
+  rcases hv : rules.val with _ | ⟨r0, rest⟩
+  · have hz : alloc.vec.Vec.len rules = 0#usize :=
+      Std.UScalar.eq_of_val_eq (by rw [hlen, hv]; rfl)
+    simp only [hz, ite_true] at h
+    cases Result.ok_injective h
+    simp [rulesNeverZero]
+  · have hnz : ¬ alloc.vec.Vec.len rules = 0#usize := by
+      intro hz
+      have := congrArg Std.UScalar.val hz
+      rw [hlen, hv] at this
+      simp at this
+    simp only [hnz, ite_false] at h
+    have hi : (0#usize : Std.Usize).val < rules.length := by
+      show 0 < rules.val.length
+      rw [hv]; simp
+    have hidx : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice arena.env.IRecRule)
+        rules 0#usize = ok r0 := by
+      simp only [alloc.vec.Vec.index_slice_index]
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec rules 0#usize hi)
+      rw [hy, hyv]
+      simp [hv]
+    rw [hidx] at h
+    simp only [bind_ok] at h
+    obtain ⟨o1, ho1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hct : (absIRecRule r0).ctor = absNIdx r0.ctor := rfl
+    simp only [List.map_cons, rulesNeverZero, hct]
+    rw [← ifenv_find_abs hctx ho1]
+    rcases o1 with _ | ci
+    · cases Result.ok_injective h; rfl
+    · cases ci with
+      | CtorInfo cv nP nF t =>
+        obtain ⟨o2, ho2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have hf := ctor_family_abs hctx ho2
+        simp only [Option.map_some, absIConstantInfo]
+        rw [← hf]
+        rcases o2 with _ | ⟨cv', caps⟩
+        · cases Result.ok_injective h; rfl
+        · cases Result.ok_injective h; simp [absIIndCaps]
+      | _ => cases Result.ok_injective h; rfl
+
+/-- `rules_never_zero` ⊑ `rulesNeverZero`. -/
+@[lockstep] theorem rules_never_zero_ls {pers fe lfe} (hctx : CoreCtx pers fe lfe)
+    (rules : alloc.vec.Vec arena.env.IRecRule) :
+    LSP (arena.core.rules_never_zero pers fe rules)
+      (fun b => TwinEq (rulesNeverZero lfe (rules.val.map absIRecRule)) b) :=
+  fun _ h => (rules_never_zero_abs hctx h).symm
+
 /-- `iota_no_cert` is pure on both sides: the stored facts read in place. -/
 theorem iota_no_cert_abs {pers : arena.store.PersTier} {fe lfe} (hctx : CoreCtx pers fe lfe)
     {isK : Bool} {induct : arena.handle.NIdx} {n : Std.U64} {b : Bool}
@@ -654,6 +709,36 @@ attribute [lockstep_inline] arena.core.prepare_major_whnf
   rw [arena.core.is_nat_succ_app, isNatSuccApp]
   lockstep_c2
   (simp only [Bool.true_and, beq_eq_decide]; lockstep_c2)
+
+/-- `major_is_proof` ⊑ `majorIsProof`: the rules' family first, the head-symbol readers,
+then `is_prop_type` of the major's io-inferred type. -/
+@[lockstep] theorem major_is_proof_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth rules m lst}
+    (hx : ExprOpsHyp pers)
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = a)
+      (arena.core.major_is_proof pers st mode eager lane fu fe depth rules m) lst
+      (majorIsProof (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
+        lfe (absU depth) (rules.val.map absIRecRule) (absEIdx m)) := by
+  rw [arena.core.major_is_proof, majorIsProof]
+  lockstep_c2
+
+/-- `prepare_major_proof` ⊑ `prepareMajorProof`: a proof major stays as found, any other
+is head-normalized (`prepare_major_whnf`). -/
+@[lockstep] theorem prepare_major_proof_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth recName isK rules vE lst}
+    (hx : ExprOpsHyp pers)
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absMajorView a)
+      (arena.core.prepare_major_proof pers st mode eager lane fu fe depth recName isK rules vE)
+      lst
+      (prepareMajorProof (ConRon.Refine.absMode mode)
+        (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
+        lfe (absU depth) (absNIdx recName) isK (rules.val.map absIRecRule) (absMajorView vE)) := by
+  rw [arena.core.prepare_major_proof, prepareMajorProof]
+  lockstep_c2
 
 set_option maxHeartbeats 0 in
 @[lockstep] theorem prepare_major_ls {f : Nat} (hk : KnotRel f)
