@@ -1150,4 +1150,164 @@ theorem date_before_eq {s : alloc.vec.Vec Std.U32} {y0 y1 m0 m1 d0 d1 : Std.Usiz
     have e : y1.val - y0.val ≠ 4 := by omega
     simp [e]
 
+theorem rc_cond (R : List Std.U32) :
+    ((strOf R).startsWith "rc" && (ConLeche.Frontend.Olean.decNat? ((strOf R).drop 2).toString).isSome) = true ↔
+      ∃ a b T, R = a :: b :: T ∧ a.val = 114 ∧ b.val = 99 ∧
+        (ConLeche.Frontend.Olean.decNat? (strOf T)).isSome = true := by
+  rw [Bool.and_eq_true]
+  have hdrop : ((strOf R).drop 2).toString = strOf (R.drop 2) := by
+    apply String.toList_injective
+    rw [toList_strOf]
+    show ((strOf R).drop 2).copy.toList = _
+    rw [String.toList_copy_drop, toList_strOf]
+    simp [chs, List.map_drop]
+  rw [hdrop, String.startsWith_string_iff, toList_strOf]
+  have hr : ∀ u : Std.U32, 'r' = ch u ↔ u.val = 114 := fun u => eq_comm.trans (ch_eq_iff (d := 114) (by decide) (by decide))
+  have hc : ∀ u : Std.U32, 'c' = ch u ↔ u.val = 99 := fun u => eq_comm.trans (ch_eq_iff (d := 99) (by decide) (by decide))
+  have hrc : "rc".toList = ['r', 'c'] := by decide
+  rw [hrc]
+  rcases R with _ | ⟨a, _ | ⟨b, T⟩⟩
+  · simp [chs]
+  · simp [chs]
+  · simp only [chs, List.map_cons, List.cons_prefix_cons, hr, hc, List.drop_succ_cons,
+      List.drop_zero]
+    constructor
+    · rintro ⟨⟨h1, h2, -⟩, h3⟩; exact ⟨a, b, T, rfl, h1, h2, h3⟩
+    · rintro ⟨a', b', T', he, h1, h2, h3⟩
+      cases he
+      exact ⟨⟨h1, h2, List.nil_prefix⟩, h3⟩
+
+theorem seg_full {α : Type} (l : List α) : seg l 0 l.length = l := by simp [seg]
+
+theorem seg_getElem {α : Type} (l : List α) {a b j : Nat} (hb : b ≤ l.length) (hj : j < b - a) :
+    (seg l a b)[j]'(by rw [seg_length]; omega) = l[a + j]'(by omega) := by
+  simp [seg]
+
+/-- The code points of `nightly`. -/
+def W7 : List Nat := [110, 105, 103, 104, 116, 108, 121]
+
+theorem strOf_nightly (B : List Std.U32) : strOf B = "nightly" ↔ B.map (·.val) = W7 := by
+  have hs : "nightly" = String.ofList ['n', 'i', 'g', 'h', 't', 'l', 'y'] := by decide
+  have key : ∀ (c : Char) (d : Nat), c = Char.ofNat d → 0 < d → d < 0xD800 → ∀ u : Std.U32, ch u = c ↔ u.val = d := by
+    intro c d hc h0 h1 u; subst hc; exact ch_eq_iff h0 h1
+  rw [hs]
+  constructor
+  · intro he
+    have := congrArg String.toList he
+    simp only [strOf, String.toList_ofList] at this
+    rcases B with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨f, _ | ⟨g, _ | ⟨h, T⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+      simp only [List.map_cons, List.map_nil, List.cons.injEq, List.nil_eq, reduceCtorEq, and_false,
+        and_true] at this
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := this
+    have := (key 'n' 110 rfl (by decide) (by decide) a).mp h1
+    have := (key 'i' 105 rfl (by decide) (by decide) b).mp h2
+    have := (key 'g' 103 rfl (by decide) (by decide) c).mp h3
+    have := (key 'h' 104 rfl (by decide) (by decide) d).mp h4
+    have := (key 't' 116 rfl (by decide) (by decide) e).mp h5
+    have := (key 'l' 108 rfl (by decide) (by decide) f).mp h6
+    have := (key 'y' 121 rfl (by decide) (by decide) g).mp h7
+    simp [W7, *]
+  · intro he
+    apply String.toList_injective
+    simp only [strOf, String.toList_ofList]
+    rcases B with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨f, _ | ⟨g, _ | ⟨h, T⟩⟩⟩⟩⟩⟩⟩⟩ <;>
+      simp only [W7, List.map_cons, List.map_nil, List.cons.injEq, reduceCtorEq, and_false] at he
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := he
+    simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true]
+    exact ⟨(key 'n' 110 rfl (by decide) (by decide) a).mpr h1, (key 'i' 105 rfl (by decide) (by decide) b).mpr h2,
+      (key 'g' 103 rfl (by decide) (by decide) c).mpr h3, (key 'h' 104 rfl (by decide) (by decide) d).mpr h4,
+      (key 't' 116 rfl (by decide) (by decide) e).mpr h5, (key 'l' 108 rfl (by decide) (by decide) f).mpr h6,
+      (key 'y' 121 rfl (by decide) (by decide) g).mpr h7.1⟩
+
+
+theorem array_index_val {n : Std.Usize} {w : Array Std.U32 n} {i : Std.Usize} {x : Std.U32}
+    (h : Array.index_usize w i = ok x) : ∃ hi : i.val < w.val.length, w.val[i.val] = x := by
+  unfold Array.index_usize at h
+  rcases hq : w.val[i.val]? with _ | y
+  · rw [show w[i]? = w.val[i.val]? from rfl, hq] at h; simp at h
+  · rw [show w[i]? = w.val[i.val]? from rfl, hq] at h
+    have := Result.ok_injective h
+    subst this
+    exact List.getElem?_eq_some_iff.mp hq
+
+theorem built_before_loop_spec {v : alloc.vec.Vec Std.U32} {s1 : Std.Usize} {w : Array Std.U32 7#usize}
+    (hw : w.val.map (·.val) = W7) :
+    ∀ (m : Nat) {i : Std.Usize} {nightly r : Bool}, 7 - i.val = m →
+      built_before_loop v s1 w nightly i = ok r →
+      (r = true ↔ nightly = true ∧ ∀ j, j < 7 → i.val ≤ j →
+        ∃ hlen : s1.val + 1 + j < v.val.length, (v.val[s1.val + 1 + j]).val = W7.getD j 0) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i nightly r hm h
+    rw [built_before_loop] at h
+    split at h
+    · rw [ite_eq_right (by scalar_tac)] at h
+      cases Result.ok_injective h
+      constructor
+      · intro h; exact ⟨h, fun j hj hij => by omega⟩
+      · intro h; exact h.1
+    · cases Result.ok_injective h
+      simp_all
+  | succ m ih =>
+    intro i nightly r hm h
+    rw [built_before_loop] at h
+    split at h
+    · rename_i hn
+      rw [ite_eq_left (by scalar_tac)] at h
+      peel h as i1, hi1
+      peel h as i2, hi2
+      peel h as i3, hi3
+      peel h as i4, hi4
+      have ex := ConRon.Refine.ExprOps.vec_index_getElem? hi3
+      obtain ⟨hlen, hx⟩ := List.getElem?_eq_some_iff.mp ex
+      obtain ⟨hwl, hwx⟩ := array_index_val hi4
+      have v1 := uscalar_add_eq hi1
+      have v2 := uscalar_add_eq hi2
+      rw [usize_one] at v1
+      have hW : (W7.getD i.val 0) = i4.val := by
+        have := congrArg (fun l => l.getD i.val 0) hw
+        simp only [List.getD_eq_getElem?_getD, List.getElem?_map] at this
+        rw [← hwx]
+        simpa [List.getElem?_eq_getElem hwl] using this.symm
+      peel h as nightly1, hn1
+      peel h as i5, hi5
+      have v5 := uscalar_add_eq hi5
+      rw [usize_one] at v5
+      have := ih (i := i5) (nightly := nightly1) (r := r) (by omega) h
+      rw [this, v5]
+      have hi2v : i2.val = s1.val + 1 + i.val := by omega
+      have hi7 : i.val < 7 := by scalar_tac
+      have hn' : nightly = true := hn
+      have hx2 : v.val[s1.val + 1 + i.val]'(by omega) = i3 := by
+        have : (s1.val + 1 + i.val) = i2.val := hi2v.symm
+        simp only [this]; exact hx
+      split at hn1
+      · rename_i hne
+        cases Result.ok_injective hn1
+        constructor
+        · intro hh; exact absurd hh.1 (by simp)
+        · rintro ⟨-, hall⟩
+          obtain ⟨hl, he⟩ := hall i.val hi7 le_rfl
+          exfalso
+          have h34 : i3 = i4 := by
+            apply UScalar.eq_of_val_eq
+            rw [← hW, ← he]; simp only [hx2]
+          rw [h34] at hne; simp at hne
+      · rename_i hne
+        cases Result.ok_injective hn1
+        constructor
+        · rintro ⟨-, hall⟩
+          refine ⟨hn', fun j hj hij => ?_⟩
+          by_cases hji : j = i.val
+          · subst hji
+            have h34 : i3 = i4 := UScalar.eq_of_val_eq (by simpa using hne)
+            refine ⟨by omega, ?_⟩
+            rw [hx2, h34, hW]
+          · exact hall j hj (by omega)
+        · rintro ⟨-, hall⟩
+          exact ⟨hn', fun j hj hij => hall j hj (by omega)⟩
+    · rename_i hn
+      cases Result.ok_injective h
+      simp_all
 end ConRon.Refine2.Frontend.Olean
