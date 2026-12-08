@@ -983,10 +983,6 @@ theorem absPart_bytes_size (p : frontend.olean.region.Part) :
     (absPart p).bytes.size = p.bytes.val.length := by
   simp only [absPart]; rw [absBytes_size, deref_val]
 
-theorem absBytes_size' (s : alloc.vec.Vec Std.U8) :
-    (absBytes (alloc.vec.Vec.deref s)).size = s.val.length := by
-  rw [absBytes_size, deref_val]
-
 theorem emptyCap_append (n : Nat) (x : ByteArray) : ByteArray.emptyWithCapacity n ++ x = x := by
   apply ByteArray.ext
   simp only [ByteArray.data_append]
