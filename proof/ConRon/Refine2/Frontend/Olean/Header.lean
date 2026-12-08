@@ -5,8 +5,8 @@
 `imports_in`, `imports_pre` against the twin's; `imports_at_start` against upstream's
 `importsAtStart` (task #206).
 
-The sums of the walk saturate where upstream's `Nat`s go on.  A file has fewer than `2 ^ 60`
-bytes (`PartFits`), so past that a word and its `Nat` are both beyond every test: `Loose`.
+The sums of the walk saturate where upstream's `Nat`s go on.  A file has fewer than `2 ^ 64`
+bytes, so past `2 ^ 64 - 16` a word and its `Nat` are both beyond every test: `Loose`.
 -/
 import ConRon.Refine2.Frontend.Olean.SpecEntry
 import ConRon.Refine2.Frontend.Olean.Parts
@@ -16,7 +16,7 @@ import ConRon.Refine2.Frontend.Paths
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
 open frontend.olean.region (rd_u8 rd_u64 sat_add sat_mul8 region_tag region_file_end TAG_ARRAY
-  TAG_STRING TAG_MPZ DATA_START region_obj_array_go)
+  TAG_STRING TAG_MPZ region_obj_array_go)
 open frontend.olean.spec (import_skel import_map name_p)
 open frontend.olean.header (word_up hdr_adv hdr_walk hdr_walk_loop imports_read imports_read_loop
   imports_raw imports_safe imports_safe_loop imports_in imports_pre imports_at_start)
@@ -35,7 +35,7 @@ open ConRon.Refine.HashMap (uscalar_add_eq uscalar_sub_eq uscalar_mul_eq uscalar
 /-! ## The walk -/
 
 /-- A word and a `Nat`: equal, or both past anything a file's size asks. -/
-def Loose (k : Std.U64) (x : Nat) : Prop := k.val = x ∨ (2 ^ 60 ≤ k.val ∧ 2 ^ 60 ≤ x)
+def Loose (k : Std.U64) (x : Nat) : Prop := k.val = x ∨ (2 ^ 64 - 16 ≤ k.val ∧ 2 ^ 64 - 16 ≤ x)
 
 /-- **`word_up` is `wordUp`**, of a saturated number. -/
 theorem word_up_spec {n k : Std.U64} {x : Nat} (hn : n.val = min x (2 ^ 64 - 1))
@@ -134,7 +134,7 @@ def absWalk : frontend.olean.header.HdrWalk → ConLeche.Frontend.Olean.HdrWalk
 
 /-- **The walk**, whatever the size below `2 ^ 60`. -/
 theorem hdr_walk_loop_eq {b : Slice Std.U8} {size : Std.U64} (hs : size.val = b.val.length)
-    (hb : b.val.length < 2 ^ 60) :
+    (hb : b.val.length < 2 ^ 64) :
     ∀ (k : Nat) {g : Std.U64} {G : Nat} {o}, b.val.length - G ≤ k → Loose g G →
       hdr_walk_loop b g size = ok o → absWalk o = hdrWalk (absBytes b) G := by
   have l16 : (16#u64 : Std.U64).val = 16 := by decide
@@ -324,7 +324,7 @@ theorem hdr_walk_loop_eq {b : Slice Std.U8} {size : Std.U64} (hs : size.val = b.
             rfl
 
 /-- **`hdr_walk` is `hdrWalk`.** -/
-theorem hdr_walk_eq {b : Slice Std.U8} {g : Std.U64} {o} (hb : b.val.length < 2 ^ 60)
+theorem hdr_walk_eq {b : Slice Std.U8} {g : Std.U64} {o} (hb : b.val.length < 2 ^ 64)
     (h : hdr_walk b g = ok o) : absWalk o = hdrWalk (absBytes b) g.val := by
   rw [hdr_walk] at h
   simp only [lift, bind_ok] at h
@@ -604,14 +604,13 @@ theorem absBytes_prefix {b pre : Slice Std.U8} {e : Nat} (h : pre.val = List.sli
   apply Array.ext'
   simp [absBytes, h]
 
-/-- **`imports_pre` is `importsPre`**, of a file of fewer than `2 ^ 60` bytes. -/
-theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.length < 2 ^ 60) :
+/-- **`imports_pre` is `importsPre`**, of a file of fewer than `2 ^ 64 - 1` bytes. -/
+theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.length < 2 ^ 64 - 1) :
     RS pers ImpA st lst (imports_pre pk pers st.store b) (importsPre (absPins pk) (absBytes b)) := by
   rw [imports_pre, importsPre]
-  refine RS.pure_step fun hw hhw => ?_
-  have ew := hdr_walk_eq hb hhw
-  have hds : DATA_START.val = ConLeche.Frontend.Olean.dataStart := data_start_val
-  rw [hds] at ew
+  refine RS.pure_step fun ds hds => RS.pure_step fun hw hhw => ?_
+  have ew := hdr_walk_eq (by omega) hhw
+  rw [data_start_eq hds] at ew
   rw [← ew]
   cases hw with
   | Short => exact RS.none
@@ -625,7 +624,8 @@ theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.leng
       have : b.val.length ≤ Std.Usize.max := by scalar_tac
       omega
     have hce := ConRon.Refine.ExprOps.u64_cast_usize_val hmax
-    refine RS.pure_step fun pre hpre => RS.pure_step fun i1 hi1 => RS.pure_step fun segs1 hs1 => ?_
+    refine RS.pure_step fun pre hpre => RS.pure_step fun i1 hi1 => RS.pure_step fun sg hsg =>
+      RS.pure_step fun segs1 hs1 => ?_
     rw [Slice.index_SliceIndexRangeUsizeSliceInst, core.slice.index.SliceIndexRangeUsizeSlice.index] at hpre
     have hc0 : (0#usize : Std.Usize).val = 0 := by decide
     have hprev : pre.val = List.slice 0 e.val b.val := by
@@ -636,30 +636,29 @@ theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.leng
       · exact absurd hpre (by simp)
     have hplen : pre.val.length = e.val := by
       rw [hprev]; simp [List.slice]; omega
-    have hsv : segs1.val = [({ base := i1, off := 0#u64, size := e } : frontend.olean.region.Seg)] := by
+    obtain ⟨esg, hoff, hsz⟩ := bytes_seg_eq hsg
+    have hsv : segs1.val = [sg] := by
       rw [ConRon.Refine.vec_push_val hs1]; rfl
     have hfits : RegionFits pre { segs := segs1 } := by
       intro s hm
-      have : s = ({ base := i1, off := 0#u64, size := e } : frontend.olean.region.Seg) := by
-        simpa [hsv] using hm
+      have : s = sg := by simpa [hsv] using hm
       subst this
+      rw [hoff]
       have l0 : (0#u64 : Std.U64).val = 0 := by decide
-      show (0#u64 : Std.U64).val + e.val ≤ _ ∧ (0#u64 : Std.U64).val + e.val < _
-      rw [l0, hplen]
+      rw [l0]
       omega
     have hbytes := absBytes_prefix hprev
     have er : absRegion pre { segs := segs1 } =
         ConLeche.Frontend.Olean.Region.single
-          ⟨rdU64 ((absBytes b).extract 0 e.val) 80, (absBytes b).extract 0 e.val⟩ := by
+          ⟨rdU64 ((absBytes b).extract 0 e.val) 80, (absBytes b).extract 0 e.val, false⟩ := by
       have hs := absRegion_segs_one pre { segs := segs1 } hsv
       have e80 := rd_u64_eq hi1
       have l80 : (80#u64 : Std.U64).val = 80 := by decide
       rw [l80] at e80
+      have l0 : (0#u64 : Std.U64).val = 0 := by decide
       simp only [ConLeche.Frontend.Olean.Region.single, ← hbytes, ← e80]
       show (⟨absBytes pre, (absRegion pre { segs := segs1 }).segs⟩ : ConLeche.Frontend.Olean.Region) = _
-      rw [hs]
-      have : (absBytes pre).size = e.val := by rw [absBytes_size, hplen]
-      simp only [this, absSeg]
+      rw [hs, esg, l0]
       rfl
     rw [← er]
     exact imports_in_refines hfits
@@ -675,9 +674,10 @@ theorem imports_at_start_eq {ex : frontend.olean.region.Part} (hE : PartFits ex)
   peel h as r, hr
   obtain ⟨er, -⟩ := region_single_eq hE hr
   simp only [ConLeche.Frontend.Olean.importsAtStart, ← er]
+  peel h as ds, hds
   peel h as hw, hhw
-  have ew := hdr_walk_eq (by rw [deref_val]; exact hE.size) hhw
-  rw [show DATA_START.val = ConLeche.Frontend.Olean.dataStart from data_start_val] at ew
+  have ew := hdr_walk_eq (by rw [deref_val]; have := hE.size; omega) hhw
+  rw [data_start_eq hds] at ew
   have eb : (absPart ex).bytes = absBytes (alloc.vec.Vec.deref ex.bytes) := rfl
   rw [eb, ← ew]
   cases hw with
@@ -692,11 +692,12 @@ theorem imports_at_start_eq {ex : frontend.olean.region.Part} (hE : PartFits ex)
     | none => exact (Result.ok_injective h).symm
     | some g =>
       simp only [locOf, Option.map_some]
+      peel h as rf, hrf
+      have hrfv := region_root_fields_eq (alloc.vec.Vec.deref ex.bytes) hrf
       peel h as b1, hb1
       have eb1 := region_is_ctor_eq (alloc.vec.Vec.deref ex.bytes) (r := r) hb1
       have l0 : (0#u64 : Std.U64).val = 0 := by decide
-      have l5 : (5#u64 : Std.U64).val = 5 := by decide
-      rw [l0, l5] at eb1
+      rw [l0, hrfv] at eb1
       rw [← eb1]
       cases b1 with
       | false =>

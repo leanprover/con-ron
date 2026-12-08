@@ -27,13 +27,14 @@ open ConRon.Refine2.Lockstep (LSP)
 open ConRon.Refine2 (AErrKind absAErrKind)
 open Arena.Frontend.Olean (findModule readPartOr hdrShort readHdrBytes hdrChunkN)
 
-/-- **`hdr_short` is `hdrShort`**, of fewer than `2 ^ 60` bytes. -/
-theorem hdr_short_eq {acc : alloc.vec.Vec Std.U8} {b : Bool} (hb : acc.val.length < 2 ^ 60)
+/-- **`hdr_short` is `hdrShort`**, of fewer than `2 ^ 64` bytes. -/
+theorem hdr_short_eq {acc : alloc.vec.Vec Std.U8} {b : Bool} (hb : acc.val.length < 2 ^ 64)
     (h : hdr_short acc = ok b) : b = hdrShort (absBytes (alloc.vec.Vec.deref acc)) := by
   rw [hdr_short] at h
+  peel h as ds, hds
   peel h as w, hw
   have ew := hdr_walk_eq (by rw [deref_val]; exact hb) hw
-  rw [show frontend.olean.region.DATA_START.val = ConLeche.Frontend.Olean.dataStart from data_start_val] at ew
+  rw [data_start_eq hds] at ew
   rw [hdrShort, ← ew]
   cases w <;> exact (Result.ok_injective h).symm
 
@@ -97,7 +98,7 @@ decreasing_by
 /-- **`read_hdr_bytes`'s loop is `readHdrBytes`**, what it answers being under the size limit. -/
 theorem read_hdr_bytes_loop_ok {p : alloc.vec.Vec Std.U32} {q : System.FilePath} {size : Std.U64}
     (hfs : FsRel inst fsv fs) (hrel : PathRel p q)
-    (acc : alloc.vec.Vec Std.U8) (off : Std.U64) (more : Bool) {o} (hb : o.val.length < 2 ^ 60)
+    (acc : alloc.vec.Vec Std.U8) (off : Std.U64) (more : Bool) {o} (hb : o.val.length < 2 ^ 64)
     (h : read_hdr_bytes_loop inst fsv p size acc off more = ok (.Ok o)) :
     (if more then readHdrBytes fs q size.val off.val (absBytes (alloc.vec.Vec.deref acc))
       else .ok (absBytes (alloc.vec.Vec.deref acc))) = .ok (absBytes (alloc.vec.Vec.deref o)) := by
@@ -165,7 +166,7 @@ decreasing_by
 
 /-- **`read_hdr_bytes` is `readHdrBytes`**, from the start of the file. -/
 theorem read_hdr_bytes_ok {p : alloc.vec.Vec Std.U32} {q : System.FilePath} {size : Std.U64} {o}
-    (hfs : FsRel inst fsv fs) (hrel : PathRel p q) (hb : o.val.length < 2 ^ 60)
+    (hfs : FsRel inst fsv fs) (hrel : PathRel p q) (hb : o.val.length < 2 ^ 64)
     (h : read_hdr_bytes inst fsv p size = ok (.Ok o)) :
     readHdrBytes fs q size.val 0 .empty = .ok (absBytes (alloc.vec.Vec.deref o)) := by
   rw [read_hdr_bytes] at h
@@ -202,8 +203,8 @@ theorem read_name_run {pers : arena.store.PersTier} {st : arena.monad.AState} {l
 /-! ## The imports -/
 
 /-- The name `read_imports_at`'s accept read. -/
-theorem read_imports_at_name {pk pers ar loc m a s'}
-    (h : read_imports_at inst fsv pk pers ar loc m = ok (.Ok a, s')) :
+theorem read_imports_at_name {pk pers ar ov loc m a s'}
+    (h : read_imports_at inst fsv pk pers ar ov loc m = ok (.Ok a, s')) :
     ∃ n, arena.env.read_name pers ar m = ok (.Ok n) := by
   rw [read_imports_at] at h
   peel h as s0, -
@@ -215,11 +216,13 @@ theorem read_imports_at_name {pk pers ar loc m a s'}
 
 /-- **`read_imports_at`'s accept is the twin's `readImportsAt`.** -/
 theorem read_imports_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.store.PersTier}
-    {st : arena.monad.AState} {lst : AState} {loc : Located} {m : arena.handle.NIdx}
+    {st : arena.monad.AState} {lst : AState} {ov : Option (alloc.vec.Vec Std.U32)} {loc : Located}
+    {m : arena.handle.NIdx}
     {n : kernel.name.Name} (hfs : FsRel inst fsv fs)
     (hn : arena.env.read_name pers st.store m = ok (.Ok n)) :
-    AS pers (EqA absImports) st lst (read_imports_at inst fsv pk pers st.store loc m)
-      (Arena.Frontend.Olean.readImportsAt fs (absPins pk) (absLocated loc) (absName n)) := by
+    AS pers (EqA absImports) st lst (read_imports_at inst fsv pk pers st.store ov loc m)
+      (Arena.Frontend.Olean.readImportsAt fs (absPins pk) (ov.map absString) (absLocated loc)
+        (absName n)) := by
   intro hrel hinv a s' h
   rw [read_imports_at] at h
   peel h as s0, hs0
@@ -250,13 +253,16 @@ theorem read_imports_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.st
         dsimp only at h
         rw [hdr_fin] at h
         peel h as r4, hr4
-        have hP := part_of_bytes_eq (ConLeche.Frontend.Olean.modFile ⟨absString loc.dir⟩ (absName n) "olean").toString hr4
+        have hP := header_ok_eq (ov := ov)
+          (Arena.Frontend.Olean.displayPathF
+            (ConLeche.Frontend.Olean.modFile ⟨absString loc.dir⟩ (absName n) "olean").toString) hr4
         cases r4 with
         | Err e => cases Result.ok_injective h
-        | Ok pt =>
-          obtain ⟨e3, hb, hfit⟩ := hP
-          cases hb
-          have e2 := read_hdr_bytes_ok hfs hrelP hfit.size hr2
+        | Ok u =>
+          dsimp only at hP
+          have hlen := headerOk_len_lt hP
+          rw [absBytes_size, deref_val] at hlen
+          have e2 := read_hdr_bytes_ok hfs hrelP (by omega) hr2
           dsimp only at h
           peel h as q3, hq3
           obtain ⟨r3, ar1⟩ := q3
@@ -277,20 +283,21 @@ theorem read_imports_at_ok {pk : frontend.olean.spec.OleanPins} {pers : arena.st
           | Ok imps =>
             obtain ⟨h1, rfl⟩ := Prod.mk.inj (Result.ok_injective h)
             cases h1
-            obtain ⟨b, lst1, hx, hR, hrel1, hinv1⟩ := imports_pre_refines (st := st) (lst := lst) (pk := pk) (b := alloc.vec.Vec.deref pt.bytes)
-              (by rw [deref_val]; exact hfit.size) hrel hinv _ _ hq3
+            obtain ⟨b, lst1, hx, hR, hrel1, hinv1⟩ := imports_pre_refines (st := st) (lst := lst) (pk := pk)
+              (b := alloc.vec.Vec.deref acc) (by rw [deref_val]; exact hlen) hrel hinv _ _ hq3
             refine ⟨b, lst1, ?_, hR, hrel1, hinv1⟩
-            have hE : (Arena.Frontend.Olean.readImportsAt fs (absPins pk) (absLocated loc) (absName n)).run lst =
-                ((Arena.Frontend.Olean.importsPre (absPins pk) (absBytes (alloc.vec.Vec.deref pt.bytes)) >>= fun o =>
+            have hE : (Arena.Frontend.Olean.readImportsAt fs (absPins pk) (ov.map absString) (absLocated loc)
+                (absName n)).run lst =
+                ((Arena.Frontend.Olean.importsPre (absPins pk) (absBytes (alloc.vec.Vec.deref acc)) >>= fun o =>
                   match o with
                   | some imps => pure imps
                   | none => do
                     match ← Arena.Frontend.Olean.importsDiag (absPins pk)
-                        (absBytes (alloc.vec.Vec.deref pt.bytes)) with
+                        (absBytes (alloc.vec.Vec.deref acc)) with
                     | some why => fail (.invalid s!"{why} (imported by {absName n})")
                     | none => fail (Arena.Frontend.Olean.undecodable (absName n))) : AM _).run lst := by
               simp only [Arena.Frontend.Olean.readImportsAt, absLocated, e1, e2,
-                Arena.Frontend.Olean.hdrFin, e3]
+                Arena.Frontend.Olean.hdrFin, hP]
               rfl
             rw [hE, am_bind_ok hx]
             rfl
@@ -322,39 +329,39 @@ theorem module_imports_refines {pk : frontend.olean.spec.OleanPins} {pers : aren
 section twin
 open ConLeche.Frontend.Olean (modFile ModFiles OLeanLevel Part)
 open Arena.Frontend.Olean (readFilesAt pathExistsE)
-variable {m : ConLeche.Name} {loc : ConLeche.Frontend.Olean.Located} {ex : Part}
+variable {ovS : Option String} {m : ConLeche.Name} {loc : ConLeche.Frontend.Olean.Located} {ex : Part}
 
 theorem readFilesAt_exported
-    (hE : ∀ a, readPartOr fs (modFile loc.dir m "olean") a = .ok ex) :
-    readFilesAt fs loc m .exported = .ok { exported := ex } := by
+    (hE : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean") a = .ok ex) :
+    readFilesAt fs ovS loc m .exported = .ok { exported := ex } := by
   simp only [readFilesAt, Bind.bind, Except.bind, hE]
   rfl
 
 theorem readFilesAt_classic {level : OLeanLevel} (hl : level ≠ .exported)
-    (hE : ∀ a, readPartOr fs (modFile loc.dir m "olean") a = .ok ex)
+    (hE : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean") a = .ok ex)
     (hM : ModFiles.isModule { exported := ex } = false)
     (hs : pathExistsE fs (modFile loc.dir m "olean.server") = .ok false)
     (hp : pathExistsE fs (modFile loc.dir m "olean.private") = .ok false) :
-    readFilesAt fs loc m level = .ok { exported := ex } := by
+    readFilesAt fs ovS loc m level = .ok { exported := ex } := by
   have hl' : (level == .exported) = false := by cases level <;> first | rfl | exact absurd rfl hl
   simp only [readFilesAt, Bind.bind, Except.bind, hE, hl', hM, hs, hp]
   rfl
 
 theorem readFilesAt_server {s : Part}
-    (hE : ∀ a, readPartOr fs (modFile loc.dir m "olean") a = .ok ex)
+    (hE : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean") a = .ok ex)
     (hM : ModFiles.isModule { exported := ex } = true)
-    (hS : ∀ a, readPartOr fs (modFile loc.dir m "olean.server") a = .ok s)
+    (hS : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean.server") a = .ok s)
     (hp : pathExistsE fs (modFile loc.dir m "olean.private") = .ok true) :
-    readFilesAt fs loc m .server = .ok { exported := ex, server := some s } := by
+    readFilesAt fs ovS loc m .server = .ok { exported := ex, server := some s } := by
   simp only [readFilesAt, Bind.bind, Except.bind, hE, hM, hS, hp]
   rfl
 
 theorem readFilesAt_private {s p : Part}
-    (hE : ∀ a, readPartOr fs (modFile loc.dir m "olean") a = .ok ex)
+    (hE : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean") a = .ok ex)
     (hM : ModFiles.isModule { exported := ex } = true)
-    (hS : ∀ a, readPartOr fs (modFile loc.dir m "olean.server") a = .ok s)
-    (hP : ∀ a, readPartOr fs (modFile loc.dir m "olean.private") a = .ok p) :
-    readFilesAt fs loc m .private = .ok { exported := ex, server := some s, «private» := some p } := by
+    (hS : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean.server") a = .ok s)
+    (hP : ∀ a, readPartOr fs ovS (modFile loc.dir m "olean.private") a = .ok p) :
+    readFilesAt fs ovS loc m .private = .ok { exported := ex, server := some s, «private» := some p } := by
   simp only [readFilesAt, Bind.bind, Except.bind, hE, hM, hS, hP]
   rfl
 
@@ -364,7 +371,7 @@ end twin
 
 section files
 variable {pers : arena.store.PersTier} {ar : arena.store.EStore} {m : arena.handle.NIdx}
-  {n : kernel.name.Name}
+  {n : kernel.name.Name} {ov : Option (alloc.vec.Vec Std.U32)}
 
 /-- The twin's request for a file beside the `.olean`. -/
 abbrev fileQ (dir : alloc.vec.Vec Std.U32) (n : kernel.name.Name) (e : String) : System.FilePath :=
@@ -372,8 +379,8 @@ abbrev fileQ (dir : alloc.vec.Vec Std.U32) (n : kernel.name.Name) (e : String) :
 
 theorem read_files_parts_server {l : Located} {f o} (hfs : FsRel inst fsv fs)
     (hn : arena.env.read_name pers ar m = ok (.Ok n))
-    (h : read_files_parts inst fsv pers ar m l f .Server = ok (.Ok o)) :
-    ∃ s, (∀ a, readPartOr fs (fileQ l.dir n "olean.server") a = .ok (absPart s)) ∧ PartFits s ∧
+    (h : read_files_parts inst fsv pers ar ov m l f .Server = ok (.Ok o)) :
+    ∃ s, (∀ a, readPartOr fs (ov.map absString) (fileQ l.dir n "olean.server") a = .ok (absPart s)) ∧ PartFits s ∧
       Arena.Frontend.Olean.pathExistsE fs (fileQ l.dir n "olean.private") = .ok true ∧
       o = { f with server := some s, private_part := none } := by
   rw [read_files_parts] at h
@@ -409,9 +416,9 @@ theorem read_files_parts_server {l : Located} {f o} (hfs : FsRel inst fsv fs)
 
 theorem read_files_parts_private {l : Located} {f o} (hfs : FsRel inst fsv fs)
     (hn : arena.env.read_name pers ar m = ok (.Ok n))
-    (h : read_files_parts inst fsv pers ar m l f .Private = ok (.Ok o)) :
-    ∃ s p, (∀ a, readPartOr fs (fileQ l.dir n "olean.server") a = .ok (absPart s)) ∧ PartFits s ∧
-      (∀ a, readPartOr fs (fileQ l.dir n "olean.private") a = .ok (absPart p)) ∧ PartFits p ∧
+    (h : read_files_parts inst fsv pers ar ov m l f .Private = ok (.Ok o)) :
+    ∃ s p, (∀ a, readPartOr fs (ov.map absString) (fileQ l.dir n "olean.server") a = .ok (absPart s)) ∧ PartFits s ∧
+      (∀ a, readPartOr fs (ov.map absString) (fileQ l.dir n "olean.private") a = .ok (absPart p)) ∧ PartFits p ∧
       o = { f with server := some s, private_part := some p } := by
   rw [read_files_parts] at h
   peel h as s0, hs0
@@ -501,7 +508,7 @@ theorem classic_arm {l : Located} {ex : frontend.olean.region.Part} {o : fronten
       all_goals exact absurd h (not_ok_of_err (by err_any))
 
 /-- The name `read_files_at`'s accept read. -/
-theorem read_files_at_name {l level o} (h : read_files_at inst fsv pers ar l m level = ok (.Ok o)) :
+theorem read_files_at_name {l level o} (h : read_files_at inst fsv pers ar ov l m level = ok (.Ok o)) :
     ∃ n, arena.env.read_name pers ar m = ok (.Ok n) := by
   rw [read_files_at] at h
   peel h as s0, -
@@ -519,8 +526,8 @@ theorem read_files_at_name {l level o} (h : read_files_at inst fsv pers ar l m l
 /-- **`read_files_at`' accept is the twin's `readFilesAt`.** -/
 theorem read_files_at_refines {l : Located} {level o}
     (hfs : FsRel inst fsv fs) (hn : arena.env.read_name pers ar m = ok (.Ok n))
-    (h : read_files_at inst fsv pers ar l m level = ok (.Ok o)) :
-    ∃ f', Arena.Frontend.Olean.readFilesAt fs (absLocated l) (absName n) (absLevel level) = .ok f' ∧
+    (h : read_files_at inst fsv pers ar ov l m level = ok (.Ok o)) :
+    ∃ f', Arena.Frontend.Olean.readFilesAt fs (ov.map absString) (absLocated l) (absName n) (absLevel level) = .ok f' ∧
       ModFilesRel o f' := by
   rw [read_files_at] at h
   peel h as s0, hs0
@@ -533,7 +540,7 @@ theorem read_files_at_refines {l : Located} {level o}
     have hE := fun a => (read_part_at_ok hfs hn hr1 a).1
     have hfit := (read_part_at_ok hfs hn hr1 (fun _ => .internal "")).2
     rw [ev] at hE
-    have hE' : ∀ a, readPartOr fs (ConLeche.Frontend.Olean.modFile (absLocated l).dir (absName n) "olean") a =
+    have hE' : ∀ a, readPartOr fs (ov.map absString) (ConLeche.Frontend.Olean.modFile (absLocated l).dir (absName n) "olean") a =
         .ok (absPart ex) := hE
     dsimp only at h
     cases level with
@@ -593,7 +600,7 @@ theorem read_files_refines {sp : frontend.olean.files.Roots} {level o}
   | Ok l =>
     have hF := find_module_ok hfs hn hr
     obtain ⟨f', e1, hrel⟩ := read_files_at_refines hfs hn h
-    exact ⟨f', by simp only [Arena.Frontend.Olean.readFiles, Bind.bind, Except.bind, hF, e1], hrel⟩
+    exact ⟨f', by simp only [Arena.Frontend.Olean.readFiles, Bind.bind, Except.bind, hF]; exact e1, hrel⟩
 
 end files
 

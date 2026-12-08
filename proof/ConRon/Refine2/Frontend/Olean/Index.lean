@@ -481,6 +481,9 @@ theorem c_kind_names_dup_eq {k r : frontend.olean.spec.CKindF arena.handle.NIdx 
     peel h as v2, hv2
     have e1 := ConRon.Refine2.nidx_vec_dup_val hv1
     have e2 := ConRon.Refine2.nidx_vec_dup_val hv2
+    peel h as o, ho
+    rw [ConRon.Refine.Env.ind_flags_opt_dup_eq] at ho
+    cases Result.ok_injective ho
     cases Result.ok_injective h
     rw [alloc.vec.Vec.ext _ _ e1, alloc.vec.Vec.ext _ _ e2]
   | Ctor ind ci np nf iu =>

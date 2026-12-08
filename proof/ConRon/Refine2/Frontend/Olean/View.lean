@@ -275,6 +275,6 @@ theorem imports_pre_ok {pk pers f f'} (hf : ModFilesRel f f') (st lst) :
     RS pers (EqA absImports) st lst
       (frontend.olean.header.imports_pre pk pers st.store (alloc.vec.Vec.deref f.exported.bytes))
       (importsPre (absPins pk) (absBytes (alloc.vec.Vec.deref f.exported.bytes))) :=
-  imports_pre_refines (by rw [deref_val]; exact hf.fitsE.size)
+  imports_pre_refines (by rw [deref_val]; have := hf.fitsE.size; omega)
 
 end ConRon.Refine2.Frontend.Olean
