@@ -41,6 +41,11 @@ def RuleRel {N N' E E' : Type} (AN : N → N') (AE : E → E') (RN : NatRel)
     (r : N × Std.U64 × E) (r' : N' × Nat × E') : Prop :=
   AN r.1 = r'.1 ∧ RN r.2.1 r'.2.1 ∧ AE r.2.2 = r'.2.2
 
+/-- An inductive type's feature flags, as upstream's. -/
+def IndFlagsRel (a : kernel.env.IndFlags) (b : ConLeche.IndFlags) : Prop :=
+  a.is_impredicative = b.isImpredicative ∧ a.is_k = b.isK ∧ a.has_projections = b.hasProjections ∧
+    a.has_eta = b.hasEta ∧ a.has_large_elim = b.hasLargeElim
+
 /-- **`spec::CKindF` against upstream's**, generic in what stands for a name and an
 expression, and in how a number is read. -/
 def KindRel {N N' E E' : Type} (AN : N → N') (AE : E → E') (RN : NatRel) :
@@ -53,7 +58,7 @@ def KindRel {N N' E E' : Type} (AN : N → N') (AE : E → E') (RN : NatRel) :
   | .Quot k, .quot k' => ConRon.Refine.absString k = k' ∧ StrWF k
   | .Induct np ni all cs nn ir iu irf, .induct np' ni' all' cs' nn' ir' iu' irf' =>
       RN np np' ∧ RN ni ni' ∧ ListA AN all all' ∧ ListA AN cs cs' ∧ RN nn nn' ∧
-        ir = ir' ∧ iu = iu' ∧ irf = irf'
+        ir = ir' ∧ iu = iu' ∧ Option.Rel IndFlagsRel irf irf'
   | .Ctor ind ci np nf iu, .ctor ind' ci' np' nf' iu' =>
       AN ind = ind' ∧ RN ci ci' ∧ RN np np' ∧ RN nf nf' ∧ iu = iu'
   | .Recur all np ni nmo nmi rules k iu, .recur all' np' ni' nmo' nmi' rules' k' iu' =>
@@ -391,6 +396,33 @@ theorem kind_skel_defn_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region}
     · exact Option.Rel.none
 
 open ConLeche.Frontend.Olean in
+/-- **`ind_flags_skel` is `indFlagsSkel`.** -/
+theorem ind_flags_skel_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {x : Std.U64} {o}
+    (h : frontend.olean.spec.ind_flags_skel bs r x = ok o) :
+    Option.Rel (Option.Rel IndFlagsRel) o (indFlagsSkel (absRegion bs r) x.val) := by
+  rw [frontend.olean.spec.ind_flags_skel] at h
+  unfold indFlagsSkel
+  peel h as fb, hfb
+  rw [← region_flags_at_eq bs hfb]
+  split at h
+  · rename_i hfl
+    rw [ite_eq_left hfl]
+    opt_clean
+    opt_step h as a by bool_at bs 2
+    opt_step h as b by bool_at bs 3
+    opt_step h as c by bool_at bs 4
+    opt_step h as d by bool_at bs 5
+    opt_step h as e by bool_at bs 6
+    cases Result.ok_injective h
+    exact Option.Rel.some (Option.Rel.some ⟨rfl, rfl, rfl, rfl, rfl⟩)
+  · rename_i hfl
+    rw [ite_eq_right hfl]
+    opt_clean
+    opt_step h as a by bool_at bs 2
+    cases Result.ok_injective h
+    exact Option.Rel.some Option.Rel.none
+
+open ConLeche.Frontend.Olean in
 /-- **The inductive-type arm of `kindSkel`.** -/
 theorem kind_skel_induct_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {x : Std.U64} {o}
     (h : kind_skel_induct bs r x = ok o) :
@@ -406,9 +438,15 @@ theorem kind_skel_induct_eq {bs : Slice Std.U8} {r : frontend.olean.region.Regio
   sat_opt h as nn n3 h3 by nat_at bs 5
   opt_step h as ir by bool_at bs 0
   opt_step h as iu by bool_at bs 1
-  opt_step h as irf by bool_at bs 2
-  cases Result.ok_injective h
-  exact Option.Rel.some (⟨h1, h2, rfl, rfl, h3, rfl, rfl, rfl⟩ : _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _)
+  peel h as of1, hof1
+  have hfl := ind_flags_skel_eq hof1
+  generalize indFlagsSkel (absRegion bs r) x.val = q at hfl ⊢
+  cases hfl with
+  | none => cases Result.ok_injective h; exact Option.Rel.none
+  | some hv =>
+    dsimp only at h
+    cases Result.ok_injective h
+    exact Option.Rel.some (⟨h1, h2, rfl, rfl, h3, rfl, rfl, hv⟩ : _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _)
 
 open ConLeche.Frontend.Olean in
 /-- **The recursor arm of `kindSkel`.** -/
@@ -703,7 +741,9 @@ theorem module_skel_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {r
   simp only [moduleSkel]
   opt_clean
   opt_step h as g by region_loc_eq bs
-  ctor_step h by ctor_at bs 0 5
+  peel h as rf, hrf
+  have hrfv := region_root_fields_eq bs hrf
+  ctor_step h by (fun hb => ctor_at bs 0 ((absRegion bs r).rootFields g.val) hb (by rfl) hrfv)
   opt_step h as b1 by bool_at bs 0
   peel h as i, hi
   rw [fld_0 hi]

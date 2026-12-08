@@ -357,12 +357,15 @@ theorem emit_ty_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arra
   rw [emit_ty_step] at h
   have hk := hc.1.kind
   have e : Emit.tyStep (lst, lacc) c' = match c'.c.kind with
-      | .induct np ni all cs nn ir iu _ =>
+      | .induct np ni all cs nn ir iu fl =>
         let (st, cv) := lst.cv c'
         let (st, al) := st.names' all
         let (st, cs) := st.names' cs
         (st, lacc.push { cv, all := al, ctors := cs, isRec := ir, isUnsafe := iu,
-                         numIndices := ni, numNested := nn, numParams := np : IndTypeRec })
+                         numIndices := ni, numNested := nn, numParams := np,
+                         isImpredicative := fl.map (·.isImpredicative), isK := fl.map (·.isK),
+                         hasProjections := fl.map (·.hasProjections), hasEta := fl.map (·.hasEta),
+                         hasLargeElim := fl.map (·.hasLargeElim) : IndTypeRec })
       | _ => (lst, lacc) := rfl
   rw [e]
   generalize c.c.kind = k at h hk
@@ -371,7 +374,7 @@ theorem emit_ty_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arra
     | exact (hk : False).elim
     | (cases Result.ok_injective h; exact ⟨hs, ha⟩)
   case Induct.induct np ni all cs nn ir iu irf np' ni' all' cs' nn' ir' iu' irf' =>
-    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := hk
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, hfl⟩ := hk
     peel h as q1, h1
     obtain ⟨cv, st1⟩ := q1
     obtain ⟨a1, b1⟩ := emit_cv_rel hs hc h1
@@ -381,12 +384,25 @@ theorem emit_ty_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Arra
     peel h as q3, h3
     obtain ⟨ctors, st3⟩ := q3
     obtain ⟨a3, b3⟩ := emit_names_rel b2 h3
-    peel h as acc1, hacc
-    cases Result.ok_injective h
-    refine ⟨b3, acc_push ha hacc ?_⟩
-    show IndTypeRec.mk _ _ _ _ _ _ _ _ _ _ _ _ _ = IndTypeRec.mk _ _ _ _ _ _ _ _ _ _ _ _ _
-    dsimp only at a1 a2 a3
-    rw [a1, a2, a3]
+    dsimp only at a1 a2 a3 h
+    cases hfl with
+    | none =>
+      dsimp only at h
+      peel h as acc1, hacc
+      cases Result.ok_injective h
+      refine ⟨b3, acc_push ha hacc ?_⟩
+      show IndTypeRec.mk _ _ _ _ _ _ _ _ _ _ _ _ _ = IndTypeRec.mk _ _ _ _ _ _ _ _ _ _ _ _ _
+      rw [a1, a2, a3]
+      rfl
+    | @some f f' hv =>
+      dsimp only at h
+      peel h as acc1, hacc
+      cases Result.ok_injective h
+      refine ⟨b3, acc_push ha hacc ?_⟩
+      show IndTypeRec.mk _ _ _ _ _ _ _ _ _ _ _ _ _ = IndTypeRec.mk _ _ _ _ _ _ _ _ _ _ _ _ _
+      obtain ⟨e1, e2, e3, e4, e5⟩ := hv
+      rw [a1, a2, a3]
+      simp only [Option.map_some, e1, e2, e3, e4, e5]
 
 theorem emit_ctor_step_rel {st : frontend.olean.emit.Emit} {acc} {y : Emit × Array IndCtorRec}
     (hx : StAcc absIndCtorRec (st, acc) y) {c : frontend.olean.lazy.CEntry}
