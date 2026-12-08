@@ -520,7 +520,7 @@ theorem readPartNames_run {pk : OleanPins} {F : FS} {sp R : Roots} (hR : R.Ok F)
   simp only [hloc] at h2
   unfold ConRon.Arena.Frontend.Olean.readPartNamesAt at h2
   obtain ⟨fv, s₂, h3, h4⟩ := AM.bind_ok h2
-  cases hf : ConRon.Arena.Frontend.Olean.readFilesAt (modelFs F) loc mn level with
+  cases hf : ConRon.Arena.Frontend.Olean.readFilesAt (modelFs F) sp.oleanVersion loc mn level with
   | error e =>
     rw [hf] at h3
     exact (AM.fail_ok h3).elim
@@ -530,6 +530,9 @@ theorem readPartNames_run {pk : OleanPins} {F : FS} {sp R : Roots} (hR : R.Ok F)
     obtain ⟨hst, pC, hp, hrel⟩ := namesOf_run hctx h4
     refine ⟨hst, pC, ?_, hrel⟩
     unfold ConLeche.Frontend.Olean.readPartNames ConLeche.Frontend.Olean.readPartNamesAt
+    have hov : R.oleanVersion = sp.oleanVersion :=
+      show R.bare.oleanVersion = sp.bare.oleanVersion from congrArg Roots.oleanVersion hb
+    rw [hov]
     refine (findModule_simR hR hb hloc).bind ((readFilesAt_sim hf).bind ?_)
     simp only [hp]
     exact ModelIO.gives_pure _ _
