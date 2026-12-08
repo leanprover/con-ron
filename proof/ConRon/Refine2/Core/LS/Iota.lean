@@ -751,7 +751,6 @@ set_option maxHeartbeats 0 in
       (prepareMajor (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
         lfe (absU depth) (absNIdx recName) isK (rules.val.map absIRecRule) (absEIdx major)) := by
   rw [arena.core.prepare_major, prepareMajor]
-  simp only [prepareMajorWhnf]
   lockstep_c2
 
 /-! ## `iotaRecAt` -/
