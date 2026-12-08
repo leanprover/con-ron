@@ -110,7 +110,7 @@ con-ron [OPTIONS] --olean --module|--modular|--schedule[-OPT=V]
         [--] CHALLENGE SOLUTION
 ```
 
-([the help text](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L49-L114)).
+([the help text](https://github.com/leanprover/con-ron/blob/master/crates/con-ron/src/bin/con-ron.rs#L49-L115)).
 Run with no arguments, `con-ron` prints the first four, con-leche's short
 synopsis; a usage error prints its
 message and a pointer to `--help`, and exits 3.
@@ -602,18 +602,18 @@ theorem ConRon.MainTheorem.Stages.no_False_oleans (V : Type w) [ConLeche.SetTheo
     (hroots : InternRoots emptyTier st2 names roots.val stR)
     (hsnap : SnapshotOf finst fsv F)
     (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false = ok (.Ok rd, store3))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false = ok (.Ok rd, store3))
     (h4 : frontend.prepare.prepare_d OleanRead.Insts… emptyTier { stR with store := store3 } pre
       rd.decls rd = ok (.Ok prepared, st4))
     …
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
       (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values
-        ⟨dirs, alloc.vec.Vec.new _⟩)) :
+        ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     False
 ```
 
 The read is the flat one: the search path `dirs` with no fallback
-(`⟨dirs, alloc.vec.Vec.new _⟩`, a `files::Roots`), and neither `lenient` nor
+(`⟨dirs, alloc.vec.Vec.new _, none⟩`, a `files::Roots` with no `--olean-version`), and neither `lenient` nor
 `homes`, the two flags only a compared run sets.
 
 In words: if, in the files `F`, a module of the roots' import closure holds a
@@ -861,7 +861,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12282-L12301)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12362-L12381)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves

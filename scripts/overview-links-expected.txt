@@ -64,7 +64,7 @@
   1209      pub projs: Tbl<ProjNode, EIdx, u64>,
   1210  }
 
-== crates/con-ron/src/bin/con-ron.rs#L49-L114
+== crates/con-ron/src/bin/con-ron.rs#L49-L115
     49  const SYNOPSIS: &str = "\
     50  Usage:
     51    con-ron [OPTIONS] FILE.ndjson
@@ -76,7 +76,7 @@
     57  /// The line after a usage error.
     58  const TRY_HELP: &str = "Try 'con-ron --help' for more information.";
     59  
-    60  /// con-leche: ConLeche/Driver/Cli.lean:127-175 helpText
+    60  /// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
     61  /// The `--help` text: con-leche's, with this binary's name and con-ron's
     62  /// documentation.  DESIGN.md §3.1: message
     63  /// strings need not match.  Short on purpose, as con-leche's: one line per
@@ -86,7 +86,7 @@
     67  Check Lean declarations from a lean4export file or from .olean modules.
     68  ";
     69  
-    70  /// con-leche: ConLeche/Driver/Cli.lean:127-175 helpText
+    70  /// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
     71  /// The rest of the `--help` text, after the synopsis.  The scheduler is the
     72  /// simple one (`con_ron::schedule`): the two settings con-ron does not run
     73  /// are listed by name, as usage errors, in place of their descriptions.
@@ -114,23 +114,24 @@
     95    --module            Check only MODULE's own declarations
     96    --modular           Check each module of the closure on its own
     97    --schedule          Check each module in its own --module process
-    98  
-    99  Scheduler options (each --schedule-... option implies --schedule):
-   100    --schedule-timeout=S      Time limit per worker, in seconds
-   101    --schedule-order=ORDER    shuffled (default) or graph
-   102    --schedule-commands       Print the worker commands instead of running them
-   103    --worker-stack-size=SIZE  Thread stack size of the workers (e.g. 8G)
-   104    --schedule-memory=SIZE, --schedule-log=FILE: con-leche's, not run here
-   105                              (a usage error, exit 3)
-   106  
-   107  Exit status:
-   108    0  accepted
-   109    1  rejected: a declaration is invalid
-   110    2  declined: an unsupported feature
-   111    3  error: bad usage, malformed input or an internal failure
-   112  
-   113  Documentation:
-   114    README.md and OVERVIEW.md of the con-ron repository";
+    98    --olean-version=V   Read .olean files as Lean V wrote them (header's default)
+    99  
+   100  Scheduler options (each --schedule-... option implies --schedule):
+   101    --schedule-timeout=S      Time limit per worker, in seconds
+   102    --schedule-order=ORDER    shuffled (default) or graph
+   103    --schedule-commands       Print the worker commands instead of running them
+   104    --worker-stack-size=SIZE  Thread stack size of the workers (e.g. 8G)
+   105    --schedule-memory=SIZE, --schedule-log=FILE: con-leche's, not run here
+   106                              (a usage error, exit 3)
+   107  
+   108  Exit status:
+   109    0  accepted
+   110    1  rejected: a declaration is invalid
+   111    2  declined: an unsupported feature
+   112    3  error: bad usage, malformed input or an internal failure
+   113  
+   114  Documentation:
+   115    README.md and OVERVIEW.md of the con-ron repository";
 
 == crates/con-ron/src/driver.rs#L18-L23
     18  
@@ -384,7 +385,7 @@
    234      (hgraph : ConRon.CanGive ["--check-graph", "--compare",
    235        "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s] fs 0)
    236      (hwork : ∀ m, Olean.HdrClosure
-   237          (⟨C, S, Driver.searchPathOf T, Driver.searchPathOf D, none⟩ : Driver.CmpReq).solRoots fs
+   237          (⟨C, S, Driver.searchPathOf T, Driver.searchPathOf D, none, none⟩ : Driver.CmpReq).solRoots fs
    238          [C, S] m → m ≠ C →
    239        ∃ root', Olean.parseModName root' = some m ∧ ConRon.CanGive
    240          ["--olean", "--module", "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--",
@@ -436,7 +437,7 @@
    286      (hgraph : ConRon.CanGive ["--check-graph", "--compare",
    287        "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--", c, s] fs 0)
    288      (hwork : ∀ m, Olean.HdrClosure
-   289          (⟨C, S, Driver.searchPathOf T, Driver.searchPathOf D, none⟩ : Driver.CmpReq).solRoots fs
+   289          (⟨C, S, Driver.searchPathOf T, Driver.searchPathOf D, none, none⟩ : Driver.CmpReq).solRoots fs
    290          [C, S] m → m ≠ C →
    291        ∃ root', Olean.parseModName root' = some m ∧ ConRon.CanGive
    292          ["--olean", "--module", "--trusted-search-path=" ++ T, "--search-path=" ++ D, "--",
@@ -757,7 +758,7 @@
    820      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
    821      (hsnap : SnapshotOf finst fsv F)
    822      {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-   823      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+   823      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
    824        = ok (.Ok rd, store3))
    825      {prepared : frontend.prepare.Prepared}
    826      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -765,7 +766,7 @@
    828      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
    829      {storeO : arena.store.EStore}
    830      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-   831        ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+   831        ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
    832      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
    833      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
    834      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -778,7 +779,7 @@
    841      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
    842      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
    843      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-   844        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+   844        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
    845      False :=
 
 == proof/ConRon/MainTheorem/Stages.lean#L854-L887
@@ -793,7 +794,7 @@
    862      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
    863      (hsnap : SnapshotOf finst fsv F)
    864      {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-   865      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+   865      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
    866        = ok (.Ok rd, store3))
    867      {prepared : frontend.prepare.Prepared}
    868      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -801,7 +802,7 @@
    870      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
    871      {storeO : arena.store.EStore}
    872      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-   873        ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+   873        ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
    874      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
    875      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
    876      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -814,7 +815,7 @@
    883      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
    884      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
    885      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-   886        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+   886        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
    887      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
 == proof/ConRon/MainTheorem/Stages.lean#L197-L210
@@ -1078,7 +1079,7 @@
   2499      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
   2500      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [rName] groots.val gR)
   2501      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
-  2502        ⟨dirs, alloc.vec.Vec.new _⟩ groots none = ok (.Ok c, gstore3))
+  2502        ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3))
   2503      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
   2504      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
   2505      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absSearchPath dirs) F
@@ -1094,13 +1095,13 @@
   2515          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
   2516          InternRoots emptyTier st1 [mName] [m] st2 ∧
   2517          arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3) ∧
-  2518          frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _⟩
+  2518          frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _, none⟩
   2519            ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
   2520          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
   2521            = ok codes ∧
   2522          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
   2523          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store
-  2524            ⟨dirs, alloc.vec.Vec.new _⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+  2524            ⟨dirs, alloc.vec.Vec.new _, none⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
   2525          frontend.modular.worker.worker_decls w = ok ds ∧
   2526          (do
   2527            let e ← arena.stream_index.stream_index_empty
@@ -1111,7 +1112,7 @@
   2532          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
   2533          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
   2534            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-  2535              ⟨dirs, alloc.vec.Vec.new _⟩ none c (w.start.val + k))) :
+  2535              ⟨dirs, alloc.vec.Vec.new _, none⟩ none c (w.start.val + k))) :
   2536      (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
   2537        ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
   2538      (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
@@ -1130,7 +1131,7 @@
   2554      (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
   2555      {spR : frontend.olean.files.Roots}
   2556      (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-  2557        absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+  2557        absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
   2558      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
   2559      {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
   2560      {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
@@ -1237,7 +1238,7 @@
   2665      {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
   2666      {spR : frontend.olean.files.Roots}
   2667      (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-  2668        absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+  2668        absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
   2669      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
   2670      {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
   2671      {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
@@ -1570,27 +1571,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12282-L12301
- 12282  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12283  pub fn flush_caches(st: &mut AState) {
- 12284      st.caches.reset();
- 12285  }
- 12286  
- 12287  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12288  /// Lean twin: `proof/ConRon/Arena/Core.lean:4692-4700 dropScratch` —
- 12289  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12290  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12291  /// worker's store is frozen for its whole life, so between two jobs it is
- 12292  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12293  /// is interned there.
- 12294  pub fn leave_record(st: &mut AState) {
- 12295      flush_caches(st);
- 12296      st.store.clear_scratch();
- 12297  }
- 12298  
- 12299  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12300  /// Lean twin: `proof/ConRon/Arena/Core.lean:4702-4709 enterScratch` —
- 12301  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12362-L12381
+ 12362  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12363  pub fn flush_caches(st: &mut AState) {
+ 12364      st.caches.reset();
+ 12365  }
+ 12366  
+ 12367  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12368  /// Lean twin: `proof/ConRon/Arena/Core.lean:4730-4738 dropScratch` —
+ 12369  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12370  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12371  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12372  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12373  /// is interned there.
+ 12374  pub fn leave_record(st: &mut AState) {
+ 12375      flush_caches(st);
+ 12376      st.store.clear_scratch();
+ 12377  }
+ 12378  
+ 12379  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12380  /// Lean twin: `proof/ConRon/Arena/Core.lean:4740-4747 enterScratch` —
+ 12381  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1919,7 +1920,7 @@
    425  // ---------------------------------------------------------------------------
    426  
    427  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4538-4625 coreKnot` — **the
+   428  /// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — **the
    429  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    430  /// mutual block `whnfCore` … `isDefEqCore` heads).
    431  pub const LANE_FULL: u32 = 0;
