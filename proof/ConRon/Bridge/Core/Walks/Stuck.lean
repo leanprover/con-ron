@@ -1261,7 +1261,7 @@ shape at one subject). -/
     OneAns P (some x) r = P x r := rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:431-436 isPropType — its answer. -/
-def PropE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (r : Bool) : Prop :=
+@[expose] def PropE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (r : Bool) : Prop :=
   SimBOp (ConLeche.isPropType (ConLeche.pureFns mode eager env) d x) r
 
 /-- con-leche: ConLeche/Kernel/Core.lean:431-436 isPropType — the type's type
