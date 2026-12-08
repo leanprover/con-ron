@@ -76506,7 +76506,7 @@ reader, Theorem 1 of the reader with the main theorems).
   `is_prop_type` on the major itself; upstream's `isPropType` infers its argument's type, so the
   test is of the major's type (`knot_infer_io` first).  The differential suites could not see
   it (the head-symbol readers decide every fixture's major); the kernel lane found it before
-  any proof was written (f1222217).
+  any proof was written (b4de81f5).
 * **#654/#655 (reader)**: `region`: `header_version`, `dec_nat`, `version_triple`,
   `version_below`, `date_before`, `built_before`, `old_ind_layout_v4`, `format_of_version`,
   `version_string`, `flags_layout`; `Part.flags`; `root_slot`, `data_start`, `data_end` (the
@@ -76552,8 +76552,10 @@ Lockstep/Prims edit, no raised limit).
   `prepareMajorP_nkProof`; `prepareMajorP_nk`/`prep_nk` take `majorIsProof … = .ok false`.
   Theorem 2: `rules_never_zero_ls`, `major_is_proof_ls`, `prepare_major_proof_ls` (a
   standalone `@[lockstep]` lemma: inlined, the view's expression read twice gave two handles).
-* Theorem 2 of the reader: `Refine2/Frontend/Olean/Version.lean` (new, 2.3 k lines: the
-  version-string functions equal upstream's on code-point vectors); `absSeg`/`absPart` with
+* Theorem 2 of the reader: `Refine2/Frontend/Olean/Version.lean` (new, 2.0 k lines: the
+  reader's version-string functions equal upstream's on code-point vectors; `version_string`,
+  the parse of the option's value, has none: its lemma was dead, no main theorem's argument
+  list carrying the flag, and the dead-census gate took it out); `absSeg`/`absPart` with
   the new fields, `header_ok_eq`, `part_of_bytes_eq` with `ov`, `region_seg_go_eq`,
   `region_flags_at_eq`, `region_root_fields_eq`, `ind_flags_skel_eq` (`IndFlagsRel`;
   `KindRel`'s inductive arm), `emit_ty_step_rel` with the flags, `ov` through every read,
@@ -76574,7 +76576,7 @@ run each, 57 919 accepted by both):
 | binary | instructions:u | cycles:u |
 |---|---:|---:|
 | master `74a7683f` | 165 326 103 687 | 63 074 895 334 |
-| this branch `f1222217` | **165 873 559 005** (+0.331 %) | 65 048 763 039 |
+| this branch `b4de81f5` | **165 873 559 005** (+0.331 %) | 65 048 763 039 |
 
 The cost of #658's gate (upstream measured +0.48 % on its init-full stream).  `--olean -- Init`
 (v4.36.0's, `--jobs=1`, one run each, 64 045 accepted by both): 178 718 580 646 →
