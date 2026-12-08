@@ -1,0 +1,526 @@
+/-
+# `ConRon.Refine2.Frontend.Olean.Version` — the version-string functions of `olean/region.rs`
+
+**Task #208, Theorem 2.**  `header_version`, `dec_nat`, `version_triple`, ..., `format_of_version`,
+`flags_layout`, `version_string` against upstream's `headerVersion`, `decNat?`, ..., on the
+abstraction `absStr`.  The Rust reads positions of a code-point vector; upstream splits
+`String`s: `splitOn_one` and the list lemmas of `List.splitOn` connect them.
+-/
+import ConRon.Refine2.Frontend.Olean.Region
+import Batteries.Data.String.Lemmas
+
+open Aeneas Aeneas.Std Result
+open ConRon.Generated
+open frontend.olean.region
+
+attribute [-grind] U32.bv_eq_imp_eq UScalar.val_eq_imp
+
+namespace ConRon.Refine2.Frontend.Olean
+
+open ConRon.Refine.HashMap (uscalar_add_eq uscalar_sub_eq uscalar_mul_eq uscalar_div_eq)
+
+/-- A code-point list as a `String`. -/
+def strOf (l : List Std.U32) : String := String.ofList (l.map fun c => Char.ofNat c.val)
+
+theorem absStr_eq (v : alloc.vec.Vec Std.U32) : ConRon.Refine.absString v = strOf v.val := rfl
+
+/-- The window `[a, b)` of a list. -/
+def seg {α : Type} (l : List α) (a b : Nat) : List α := (l.drop a).take (b - a)
+
+/-! ## `String.splitOn` and `toNat?` -/
+
+section Split
+/- Copied from `ConRon.MainTheorem.Args` (lane t1's), which sits above this tier: the same lemma. -/
+open String
+
+theorem splitOnAux_one (c : Char) : ∀ (r l m : List Char) (acc : List String),
+    String.splitOnAux (ofList (l ++ m ++ r)) (String.singleton c) ⟨utf8Len l⟩
+      ⟨utf8Len l + utf8Len m⟩ 0 acc
+      = acc.reverse ++ (List.splitOnPPrepend (· == c) r m.reverse).map ofList := by
+  intro r
+  induction r with
+  | nil =>
+    intro l m acc
+    rw [String.splitOnAux]
+    simp only [List.append_nil]
+    have hend : Pos.Raw.atEnd (ofList (l ++ m)) ⟨utf8Len l + utf8Len m⟩ := by
+      rw [String.atEnd_iff, rawEndPos_ofList, Pos.Raw.mk_le_mk, utf8Len_append]
+    rw [ite_eq_left hend]
+    simpa using extract_of_valid l m []
+  | cons c' r ih =>
+    intro l m acc
+    rw [String.splitOnAux]
+    have hne : ¬ (Pos.Raw.atEnd (ofList (l ++ m ++ c' :: r)) ⟨utf8Len l + utf8Len m⟩) := by
+      rw [String.atEnd_iff, rawEndPos_ofList, Pos.Raw.mk_le_mk]
+      simp only [utf8Len_append, utf8Len_cons]
+      have := Char.utf8Size_pos c'
+      omega
+    rw [ite_eq_right hne]
+    have hg : Pos.Raw.get (ofList (l ++ m ++ c' :: r)) ⟨utf8Len l + utf8Len m⟩ = c' := by
+      simpa [List.append_assoc] using get_of_valid (l ++ m) (c' :: r)
+    have hgs : Pos.Raw.get (String.singleton c) 0 = c := by
+      simpa using get_of_valid [] [c]
+    have hn : Pos.Raw.next (ofList (l ++ m ++ c' :: r)) ⟨utf8Len l + utf8Len m⟩ =
+        ⟨utf8Len l + utf8Len m + c'.utf8Size⟩ := by
+      simpa [List.append_assoc] using next_of_valid (l ++ m) c' r
+    rw [hg, hgs, List.splitOnPPrepend_cons_eq_ite]
+    by_cases hc : c' = c
+    · subst hc
+      simp only [beq_self_eq_true, ite_true, hn]
+      have hns : Pos.Raw.next (String.singleton c') 0 = ⟨c'.utf8Size⟩ := by
+        simpa using next_of_valid [] c' []
+      have hend : Pos.Raw.atEnd (String.singleton c') ⟨c'.utf8Size⟩ := by
+        rw [show String.singleton c' = ofList [c'] by simp, String.atEnd_iff, rawEndPos_ofList]
+        simp
+      rw [hns, ite_eq_left hend]
+      have hu : Pos.Raw.unoffsetBy ⟨utf8Len l + utf8Len m + c'.utf8Size⟩ ⟨c'.utf8Size⟩
+          = ⟨utf8Len l + utf8Len m⟩ := by
+        simp [Pos.Raw.unoffsetBy]
+      rw [hu, extract_of_valid l m (c' :: r)]
+      have := ih (l ++ m ++ [c']) [] (ofList m :: acc)
+      simp only [List.append_nil, List.append_assoc, List.cons_append, List.nil_append,
+        utf8Len_append, utf8Len_cons, utf8Len_nil, Nat.add_zero, Nat.zero_add, List.reverse_nil] at this ⊢
+      rw [show utf8Len l + (utf8Len m + c'.utf8Size) = utf8Len l + utf8Len m + c'.utf8Size by omega] at this
+      rw [this, List.splitOnPPrepend_nil_right]
+      simp
+    · have hb : (c' == c) = false := by simpa using hc
+      simp only [hb, Bool.false_eq_true, ite_false]
+      have hu : Pos.Raw.unoffsetBy ⟨utf8Len l + utf8Len m⟩ 0 = ⟨utf8Len l + utf8Len m⟩ := by
+        simp [Pos.Raw.unoffsetBy]
+      rw [hu, hn]
+      have := ih l (m ++ [c']) acc
+      simp only [List.append_assoc, List.cons_append, List.nil_append,
+        utf8Len_append, utf8Len_cons, utf8Len_nil, Nat.zero_add, List.reverse_append,
+        List.reverse_cons, List.reverse_nil] at this ⊢
+      rw [show utf8Len l + (utf8Len m + c'.utf8Size) = utf8Len l + utf8Len m + c'.utf8Size by omega] at this
+      rw [this]
+
+/-- **`splitOn` at a one-character separator** is the list split. -/
+theorem splitOn_one (s : String) (c : Char) :
+    s.splitOn (String.singleton c) = (s.toList.splitOn c).map ofList := by
+  rw [String.splitOn, ite_eq_right (by simp)]
+  have := splitOnAux_one c s.toList [] [] []
+  simp only [List.nil_append, utf8Len_nil, Nat.add_zero, List.reverse_nil, ofList_toList] at this
+  refine this.trans ?_
+  rw [List.splitOnPPrepend_nil_right]
+  rfl
+end Split
+
+theorem forIn_digits (l : List Char) (h : ∀ c ∈ l, c.isDigit = true) (b : Bool) :
+    (forIn l ((none : Option Bool), b) fun c (__s : Option Bool × Bool) =>
+              if c = '_' then
+                if __s.2 = false then (pure (ForInStep.done (some false, __s.2)) : Id _)
+                else pure (ForInStep.yield (none, false))
+              else
+                if c.isDigit = true then pure (ForInStep.yield (none, true))
+                else pure (ForInStep.done (some false, __s.2))).run = (none, (!l.isEmpty || b)) := by
+  induction l generalizing b with
+  | nil => simp
+  | cons a l ih =>
+    have ha := h a (by simp)
+    have hn : a ≠ '_' := by rintro rfl; simp at ha
+    simp [List.forIn_cons, hn, ha]
+    rw [ih (fun c hc => h c (by simp [hc]))]
+    simp
+
+theorem isNat_digits (l : List Char) (hl : l ≠ []) (h : ∀ c ∈ l, c.isDigit = true) :
+    (String.ofList l).toSlice.isNat = true := by
+  unfold String.Slice.isNat
+  simp only [String.Slice.forIn_eq_forIn_toList]
+  simp
+  have := forIn_digits l h false
+  rw [this]
+  simp [hl]
+
+theorem toNat?_digits (l : List Char) (hl : l ≠ []) (h : ∀ c ∈ l, c.isDigit = true) :
+    (String.ofList l).toNat? = some (l.foldl (fun n c => n * 10 + (c.toNat - 48)) 0) := by
+  unfold String.toNat? 
+  unfold String.Slice.toNat?
+  rw [isNat_digits l hl h]
+  simp only [ite_true]
+  congr 1
+  rw [String.Slice.foldl_eq_foldl_toList]
+  simp
+  have : ∀ n, List.foldl (fun n c => if c = '_' then n else n * 10 + (c.toNat - 48)) n l =
+      List.foldl (fun n c => n * 10 + (c.toNat - 48)) n l := by
+    clear hl
+    intro n
+    induction l generalizing n with
+    | nil => rfl
+    | cons a l ih =>
+      have ha := h a (by simp)
+      have hn : a ≠ '_' := by rintro rfl; simp at ha
+      simp only [List.foldl_cons, hn, ite_false]
+      exact ih (fun c hc => h c (by simp [hc])) _
+  exact this 0
+
+theorem decNat?_ofList (l : List Char) :
+    ConLeche.Frontend.Olean.decNat? (String.ofList l) =
+      if l ≠ [] ∧ l.all Char.isDigit = true then
+        some (l.foldl (fun n c => n * 10 + (c.toNat - 48)) 0) else none := by
+  unfold ConLeche.Frontend.Olean.decNat?
+  simp only [String.all_bool_eq, String.toList_ofList]
+  by_cases hl : l = []
+  · subst hl; simp
+  · have he : (String.ofList l).isEmpty = false := by
+      rw [Bool.eq_false_iff]; intro hh
+      have := String.isEmpty_iff.mp hh
+      have := congrArg String.toList this
+      simp at this; exact hl this
+    by_cases ha : l.all Char.isDigit = true
+    · simp only [he, ha, Bool.not_false, Bool.and_true, ite_true, ne_eq, hl, not_false_eq_true, and_self]
+      exact toNat?_digits l hl (by simpa using ha)
+    · simp [ha, hl]
+
+/-! ## The scans -/
+
+theorem next_sep_loop_spec {s : alloc.vec.Vec Std.U32} {tt : Std.Usize} {c : Std.U32} :
+    ∀ (m : Nat) {i r : Std.Usize}, tt.val - i.val = m → next_sep_loop s tt c i = ok r →
+      i.val ≤ r.val ∧ (i.val ≤ tt.val → r.val ≤ tt.val) ∧
+      (∀ k (hk : k < s.val.length), i.val ≤ k → k < r.val → s.val[k] ≠ c) ∧
+      (r.val < tt.val → ∃ hr : r.val < s.val.length, s.val[r.val] = c) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i r hm h
+    rw [next_sep_loop, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    refine ⟨le_refl _, fun _ => by omega, fun k _ h1 h2 => by omega, fun h => by omega⟩
+  | succ m ih =>
+    intro i r hm h
+    have hlt : i < tt := by scalar_tac
+    rw [next_sep_loop, ite_eq_left hlt] at h
+    peel h as c', hc
+    have hi := ConRon.Refine.ExprOps.vec_index_getElem? hc
+    obtain ⟨hil, hce⟩ := List.getElem?_eq_some_iff.mp hi
+    split at h
+    · rename_i hne
+      peel h as i2, hi2
+      have v2 := uscalar_add_eq hi2
+      have l1 : (1#usize : Std.Usize).val = 1 := by decide
+      obtain ⟨a1, a2, a3, a4⟩ := ih (i := i2) (by omega) h
+      refine ⟨by omega, fun _ => a2 (by omega), fun k hk h1 h2 => ?_, a4⟩
+      by_cases hk0 : k = i.val
+      · subst hk0
+        intro he
+        have : c' = c := by rw [← hce]; simpa using he
+        rw [this] at hne; simp at hne
+      · exact a3 k hk (by omega) h2
+    · rename_i hne
+      cases Result.ok_injective h
+      have hc' : c' = c := UScalar.eq_of_val_eq (by simpa using hne)
+      refine ⟨le_refl _, fun _ => by omega, fun k _ h1 h2 => by omega, fun _ => ⟨hil, by rw [hce, hc']⟩⟩
+
+
+theorem seg_nil {α : Type} (l : List α) {a b : Nat} (h : b ≤ a) : seg l a b = [] := by
+  simp [seg, Nat.sub_eq_zero_of_le h]
+
+theorem seg_cons {α : Type} (l : List α) {a b : Nat} (h : a < b) (hb : b ≤ l.length) :
+    seg l a b = l[a]'(by omega) :: seg l (a + 1) b := by
+  unfold seg
+  rw [List.drop_eq_getElem_cons (by omega), show b - a = (b - (a + 1)) + 1 by omega,
+    List.take_succ_cons]
+
+theorem count_sep_loop_spec {s : alloc.vec.Vec Std.U32} {tt : Std.Usize} {c : Std.U32}
+    (htt : tt.val ≤ s.val.length) :
+    ∀ (m : Nat) {i k r : Std.Usize}, tt.val - i.val = m → count_sep_loop s tt c k i = ok r →
+      r.val = k.val + (seg s.val i.val tt.val).countP (fun x => decide (x = c)) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i k r hm h
+    rw [count_sep_loop, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [seg_nil _ (by omega)]; simp
+  | succ m ih =>
+    intro i k r hm h
+    have hlt : i < tt := by scalar_tac
+    rw [count_sep_loop, ite_eq_left hlt] at h
+    peel h as c', hc
+    have hi := ConRon.Refine.ExprOps.vec_index_getElem? hc
+    obtain ⟨hil, hce⟩ := List.getElem?_eq_some_iff.mp hi
+    peel h as k1, hk1
+    peel h as i2, hi2
+    have v2 := uscalar_add_eq hi2
+    have l1 : (1#usize : Std.Usize).val = 1 := by decide
+    have := ih (i := i2) (k := k1) (by omega) h
+    rw [this, seg_cons s.val (a := i.val) (b := tt.val) (by scalar_tac) htt]
+    simp only [List.countP_cons, hce, v2, l1]
+    split at hk1
+    · rename_i he
+      have := uscalar_add_eq hk1
+      simp [he] at *
+      omega
+    · rename_i he
+      cases Result.ok_injective hk1
+      simp [he]
+
+/-- The value of a digit string, as `decNat?` and `dec_nat` fold it. -/
+def foldN (n : Nat) (l : List Std.U32) : Nat := l.foldl (fun n c => n * 10 + (c.val - 48)) n
+
+def AllDig (l : List Std.U32) : Prop := ∀ c ∈ l, 48 ≤ c.val ∧ c.val ≤ 57
+
+theorem dec_nat_loop_spec {s : alloc.vec.Vec Std.U32} {tt : Std.Usize}
+    (htt : tt.val ≤ s.val.length) :
+    ∀ (m : Nat) {i : Std.Usize} {acc : Std.U64} {o} (N : Nat), SatRel acc N → tt.val - i.val = m →
+      dec_nat_loop s tt acc i = ok o →
+      (AllDig (seg s.val i.val tt.val) → ∃ r, o = some r ∧ SatRel r (foldN N (seg s.val i.val tt.val))) ∧
+      (¬ AllDig (seg s.val i.val tt.val) → o = none) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i acc o N hN hm h
+    rw [dec_nat_loop, ite_eq_right (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [seg_nil _ (by omega)]
+    exact ⟨fun _ => ⟨acc, rfl, hN⟩, fun hn => absurd (fun c hc => by simp at hc) hn⟩
+  | succ m ih =>
+    intro i acc o N hN hm h
+    have hlt : i < tt := by scalar_tac
+    rw [dec_nat_loop, ite_eq_left hlt] at h
+    peel h as c, hc
+    have hi := ConRon.Refine.ExprOps.vec_index_getElem? hc
+    obtain ⟨hil, hce⟩ := List.getElem?_eq_some_iff.mp hi
+    rw [seg_cons s.val (a := i.val) (b := tt.val) (by scalar_tac) htt]
+    simp only [hce]
+    have hAll : AllDig (c :: seg s.val (i.val + 1) tt.val) ↔
+        (48 ≤ c.val ∧ c.val ≤ 57) ∧ AllDig (seg s.val (i.val + 1) tt.val) := by
+      unfold AllDig; simp
+    rw [hAll]
+    split at h
+    · rename_i hc48
+      cases Result.ok_injective h
+      have : c.val < 48 := hc48
+      exact ⟨fun hh => absurd hh.1.1 (by omega), fun _ => rfl⟩
+    · rename_i hc48
+      split at h
+      · rename_i hc57
+        cases Result.ok_injective h
+        have : 57 < c.val := hc57
+        exact ⟨fun hh => absurd hh.1.2 (by omega), fun _ => rfl⟩
+      · rename_i hc57
+        have h48 : 48 ≤ c.val := by have : ¬ c.val < 48 := hc48; omega
+        have h57 : c.val ≤ 57 := by have : ¬ c.val > 57 := hc57; omega
+        peel h as i1, hi1
+        peel h as d, hd
+        peel h as i2, hi2
+        peel h as i3, hi3
+        peel h as acc1, hacc1
+        peel h as i4, hi4
+        have v1 := uscalar_sub_eq hi1
+        have l48' : (48#u32 : Std.U32).val = 48 := by decide
+        rw [l48'] at v1
+        have hd' := Result.ok_injective (show ok _ = ok d from hd)
+        have l48 : (48#u32 : Std.U32).val = 48 := by decide
+        have vd : d.val = c.val - 48 := by
+          rw [← hd', cast_u64_u32]; omega
+        have vi2 := uscalar_sub_eq hi2
+        have vi3 := uscalar_div_eq hi3
+        have l10 : (10#u64 : Std.U64).val = 10 := by decide
+        have l1 : (1#usize : Std.Usize).val = 1 := by decide
+        have v4 := uscalar_add_eq hi4
+        rw [u64_max_val] at vi2
+        rw [l10] at vi3
+        have hacc : SatRel acc1 (N * 10 + d.val) := by
+          unfold SatRel at hN ⊢
+          have hab := u64_lt acc
+          split at hacc1
+          · rename_i hgt
+            have : acc.val > i3.val := hgt
+            cases Result.ok_injective hacc1
+            rw [u64_max_val]
+            omega
+          · rename_i hle
+            have : acc.val ≤ i3.val := by have : ¬ acc > i3 := hle; scalar_tac
+            peel hacc1 as i5, hi5
+            have v5 := uscalar_mul_eq hi5
+            have v6 := uscalar_add_eq hacc1
+            rw [l10] at v5
+            omega
+        have hrec := ih (i := i4) (acc := acc1) (N * 10 + d.val) hacc (by omega) h
+        have e4 : i4.val = i.val + 1 := by omega
+        rw [e4] at hrec
+        refine ⟨fun hh => ?_, fun hh => ?_⟩
+        · obtain ⟨r, hr, hsr⟩ := hrec.1 hh.2
+          refine ⟨r, hr, ?_⟩
+          rw [vd] at hsr
+          exact hsr
+        · exact hrec.2 (fun hh' => hh ⟨⟨h48, h57⟩, hh'⟩)
+
+
+/-- A code point as a character. -/
+def ch (u : Std.U32) : Char := Char.ofNat u.val
+
+theorem toNat_ofNat_valid {d : Nat} (h : d.isValidChar) : (Char.ofNat d).toNat = d := by
+  unfold Char.ofNat
+  rw [dite_eq_left h]
+  simp [Char.ofNatAux, Char.toNat]
+
+theorem toNat_ofNat_invalid {d : Nat} (h : ¬ d.isValidChar) : (Char.ofNat d).toNat = 0 := by
+  unfold Char.ofNat
+  rw [dite_eq_right h]
+  rfl
+
+theorem ch_toNat {u : Std.U32} (h : u.val < 0xD800) : (ch u).toNat = u.val :=
+  toNat_ofNat_valid (Or.inl h)
+
+theorem ch_eq_iff {u : Std.U32} {d : Nat} (hd : 0 < d) (hd2 : d < 0xD800) :
+    ch u = Char.ofNat d ↔ u.val = d := by
+  have hdv : (Char.ofNat d).toNat = d := toNat_ofNat_valid (Or.inl hd2)
+  constructor
+  · intro h
+    have := congrArg Char.toNat h
+    rw [hdv] at this
+    by_cases hv : u.val.isValidChar
+    · rw [ch, toNat_ofNat_valid hv] at this
+      exact this
+    · rw [ch, toNat_ofNat_invalid hv] at this
+      omega
+  · intro h; rw [ch, h]
+
+theorem ch_isDigit (u : Std.U32) : (ch u).isDigit = true ↔ 48 ≤ u.val ∧ u.val ≤ 57 := by
+  have key : (ch u).isDigit = true ↔ 48 ≤ (ch u).toNat ∧ (ch u).toNat ≤ 57 := by
+    unfold Char.isDigit
+    simp only [Bool.and_eq_true, decide_eq_true_eq, ge_iff_le, UInt32.le_iff_toNat_le]
+    exact Iff.rfl
+  rw [key]
+  by_cases hv : u.val.isValidChar
+  · rw [ch, toNat_ofNat_valid hv]
+  · rw [ch, toNat_ofNat_invalid hv]
+    constructor
+    · intro h; omega
+    · intro h
+      exfalso; apply hv; exact Or.inl (by omega)
+
+theorem seg_length {α : Type} (l : List α) (a b : Nat) :
+    (seg l a b).length = min b l.length - a := by
+  simp [seg]; omega
+
+theorem foldChar_eq {l : List Std.U32} (h : AllDig l) (N : Nat) :
+    (l.map ch).foldl (fun n c => n * 10 + (c.toNat - 48)) N = foldN N l := by
+  induction l generalizing N with
+  | nil => rfl
+  | cons a l ih =>
+    have ha := h a (by simp)
+    simp only [List.map_cons, List.foldl_cons, foldN]
+    rw [ch_toNat (by omega)]
+    exact ih (fun c hc => h c (by simp [hc])) _
+
+theorem allDig_iff (l : List Std.U32) : (l.map ch).all Char.isDigit = true ↔ AllDig l := by
+  simp only [List.all_eq_true, List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂,
+    ch_isDigit, AllDig]
+
+/-- **`dec_nat` is `decNat?`** on the window, saturated. -/
+theorem dec_nat_eq {s : alloc.vec.Vec Std.U32} {f tt : Std.Usize} {o}
+    (htt : tt.val ≤ s.val.length) (h : dec_nat s f tt = ok o) :
+    Option.Rel SatRel o (ConLeche.Frontend.Olean.decNat? (strOf (seg s.val f.val tt.val))) := by
+  rw [dec_nat] at h
+  have hs : strOf (seg s.val f.val tt.val) = String.ofList ((seg s.val f.val tt.val).map ch) := rfl
+  rw [hs, decNat?_ofList]
+  split at h
+  · rename_i hge
+    cases Result.ok_injective h
+    rw [seg_nil _ (by scalar_tac)]
+    simp only [List.map_nil, ne_eq, not_true_eq_false, false_and, ite_false]
+    exact Option.Rel.none
+  · rename_i hlt
+    have hne : seg s.val f.val tt.val ≠ [] := by
+      intro he
+      have := seg_length s.val f.val tt.val
+      rw [he] at this
+      simp at this
+      scalar_tac
+    obtain ⟨a1, a2⟩ := dec_nat_loop_spec htt (tt.val - f.val) 0 (by unfold SatRel; simp) rfl h
+    by_cases hd : AllDig (seg s.val f.val tt.val)
+    · obtain ⟨r, hr, hsr⟩ := a1 hd
+      have hc : (seg s.val f.val tt.val).map ch ≠ [] ∧ ((seg s.val f.val tt.val).map ch).all Char.isDigit = true :=
+        ⟨by simpa using hne, (allDig_iff _).mpr hd⟩
+      rw [hr, ite_eq_left hc, foldChar_eq hd]
+      exact Option.Rel.some hsr
+    · rw [a2 hd, ite_eq_right (fun hh => hd ((allDig_iff _).mp hh.2))]
+      exact Option.Rel.none
+
+
+/-! ## Splitting at a separator -/
+
+/-- The characters of a code-point window. -/
+def chs (l : List Std.U32) : List Char := l.map ch
+
+theorem seg_split {α : Type} (l : List α) {a d b : Nat} (h1 : a ≤ d) (h2 : d < b) (hb : b ≤ l.length) :
+    seg l a b = seg l a d ++ l[d]'(by omega) :: seg l (d + 1) b := by
+  obtain ⟨k, hk⟩ : ∃ k, d - a = k := ⟨_, rfl⟩
+  induction k generalizing a with
+  | zero =>
+    have : a = d := by omega
+    subst this
+    rw [seg_nil l (le_refl _), seg_cons l h2 hb]; rfl
+  | succ k ih =>
+    rw [seg_cons l (by omega) hb, seg_cons l (by omega) (by omega : d ≤ l.length)]
+    rw [ih (a := a + 1) (by omega) (by omega)]
+    rfl
+
+theorem length_splitOn_char (L : List Char) (c : Char) : (L.splitOn c).length = L.count c + 1 := by
+  induction L with
+  | nil => simp
+  | cons a L ih =>
+    rw [List.splitOn_cons_eq_ite_modifyHead]
+    by_cases hac : a = c
+    · subst hac; simp [ih]
+    · have : (a == c) = false := by simpa using hac
+      simp only [this, Bool.false_eq_true, ite_false]
+      rw [List.length_modifyHead, ih]
+      simp [hac]
+
+theorem splitOn_len1 (L : List Char) (c : Char) {x : List Char} (h : L.splitOn c = [x]) :
+    x = L := by
+  have := List.intercalate_splitOn (xs := L) c
+  rw [h] at this
+  simpa using this
+
+/-- A separator's code point. -/
+theorem ch_sep (cu : Std.U32) (h0 : 0 < cu.val) (h1 : cu.val < 0xD800) (u : Std.U32) :
+    ch u = Char.ofNat cu.val ↔ u = cu := by
+  rw [ch_eq_iff h0 h1]
+  exact ⟨fun h => UScalar.eq_of_val_eq h, fun h => by rw [h]⟩
+
+theorem count_chs (cu : Std.U32) (h0 : 0 < cu.val) (h1 : cu.val < 0xD800) (W : List Std.U32) :
+    (chs W).count (Char.ofNat cu.val) = W.countP (fun x => decide (x = cu)) := by
+  rw [List.count_eq_countP, chs, List.countP_map]
+  apply List.countP_congr
+  intro u _
+  simp [ch_sep cu h0 h1]
+
+theorem sep_split {s : List Std.U32} {f d t : Nat} (cu : Std.U32) (h0 : 0 < cu.val) (h1 : cu.val < 0xD800)
+    (hf : f ≤ d) (hd : d < t) (ht : t ≤ s.length) (hno : ∀ k (hk : k < s.length), f ≤ k → k < d → s[k] ≠ cu)
+    (hc : ∃ hr : d < s.length, s[d] = cu) :
+    (chs (seg s f t)).splitOn (Char.ofNat cu.val) =
+      chs (seg s f d) :: (chs (seg s (d + 1) t)).splitOn (Char.ofNat cu.val) := by
+  rw [seg_split s hf hd ht]
+  obtain ⟨hr, he⟩ := hc
+  simp only [chs, List.map_append, List.map_cons]
+  have : (ch (s[d]'(by omega))) = Char.ofNat cu.val := by rw [he]; rfl
+  rw [this, List.splitOn_append_cons_self_of_not_mem]
+  intro hm
+  obtain ⟨u, hu, hue⟩ := List.mem_map.mp hm
+  rw [ch_sep cu h0 h1] at hue
+  subst hue
+  have hmem := List.mem_iff_getElem.mp (by simpa [seg] using hu : u ∈ (s.drop f).take (d - f))
+  obtain ⟨i, hi, hie⟩ := hmem
+  simp only [List.getElem_take, List.getElem_drop, List.length_take, List.length_drop] at hie hi
+  exact hno (f + i) (by omega) (by omega) (by omega) (by rw [← hie])
+
+/-- A window with no separator splits into itself. -/
+theorem splitOn_none {s : List Std.U32} {f t : Nat} (cu : Std.U32) (h0 : 0 < cu.val) (h1 : cu.val < 0xD800)
+    (ht : t ≤ s.length) (hno : ∀ k (hk : k < s.length), f ≤ k → k < t → s[k] ≠ cu) :
+    (chs (seg s f t)).splitOn (Char.ofNat cu.val) = [chs (seg s f t)] := by
+  apply List.splitOn_eq_singleton
+  intro hm
+  obtain ⟨u, hu, hue⟩ := List.mem_map.mp hm
+  rw [ch_sep cu h0 h1] at hue
+  subst hue
+  have hmem := List.mem_iff_getElem.mp (by simpa [seg] using hu : u ∈ (s.drop f).take (t - f))
+  obtain ⟨i, hi, hie⟩ := hmem
+  simp only [List.getElem_take, List.getElem_drop, List.length_take, List.length_drop] at hie hi
+  exact hno (f + i) (by omega) (by omega) (by omega) (by rw [← hie])
+
+end ConRon.Refine2.Frontend.Olean
