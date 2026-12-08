@@ -334,7 +334,7 @@ theorem rust_graph_names {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} 
     (hpk : frontend.olean.spec.olean_pins emptyTier st1.store = ok (.Ok pk, store2))
     (hroots : InternRoots emptyTier { st1 with store := store2 } names roots.val stR)
     (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier stR.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ roots none = ok (.Ok c, store3))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none = ok (.Ok c, store3))
     {ns : alloc.vec.Vec kernel.name.Name}
     (hns : driver.modular.graph_names emptyTier { stR with store := store3 } c = ok (.Ok ns)) :
     ∃ (CC : List ConLeche.Driver.Graph.Node) (rk : ConLeche.Name → Nat),
@@ -372,14 +372,14 @@ inductive GraphStages (fs : ConLeche.FS) (names : List kernel.name.Name)
       (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
       (hroots : InternRoots emptyTier { g1 with store := gstore2 } names groots.val gR)
       (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
-        ⟨dirs, alloc.vec.Vec.new _⟩ groots none = ok (.Ok c, gstore3)) :
+        ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3)) :
       GraphStages fs names dirs
 
 /-- **The graph check, 0** (`graph::check_graph`): its calls are `rust_graph`'s premises. -/
 theorem check_graph_zero (hfs : AnswersAs io fs) {s s' : S}
     {roots : alloc.vec.Vec kernel.name.Name} (hwf : ∀ n ∈ roots.val, ConRon.Refine.NameWF n)
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {c : Std.U8}
-    (h : driver.graph.check_graph io s ⟨dirs, alloc.vec.Vec.new _⟩ roots = ok (c, s'))
+    (h : driver.graph.check_graph io s ⟨dirs, alloc.vec.Vec.new _, none⟩ roots = ok (c, s'))
     (hc : c.val = 0) : GraphStages fs roots.val dirs := by
   rw [driver.graph.check_graph] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
@@ -854,7 +854,7 @@ theorem modular_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
       ∃ mName : kernel.name.Name, ConRon.Refine.absName mName = m' ∧
         ∃ (dv : alloc.vec.Vec (alloc.vec.Vec Std.U32)) (pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet),
           absSearchPath dv = absSearchPath dirs ∧
-            WorkerStages fs ⟨dv, alloc.vec.Vec.new _⟩ mName none pins) :
+            WorkerStages fs ⟨dv, alloc.vec.Vec.new _, none⟩ mName none pins) :
     (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
       ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) fs m d) ∧
     (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) fs #[ConRon.Refine.absName rName] m →
@@ -904,13 +904,14 @@ theorem one_root {a : driver.cli.Args} {f : alloc.vec.Vec Std.U32} (hfiles : a.f
 /-- **`--check-graph` on one root, at exit 0** (`cli::check_graph_args`). -/
 theorem check_graph_args_zero {s s' : S} {a : driver.cli.Args} (hol : a.olean = false)
     (hcmp : a.compare = false) (hmo : a.module = false) (htp : a.trusted_path.val = []) (hcon : a.constants.val = [])
+    (hov : a.olean_version = none)
     {f : alloc.vec.Vec Std.U32} (hfiles : a.files.val = [f]) {c : Std.U8}
     (h : driver.cli.check_graph_args io s a = ok (c, s')) (hc : c.val = 0) :
     ∃ (roots : alloc.vec.Vec kernel.name.Name) (nm : kernel.name.Name)
       (dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)),
       roots.val = [nm] ∧ frontend.olean.files.parse_mod_name f = ok (some nm) ∧
       dirs.val.map (·.val) = a.search_path.val.map (·.val) ∧
-      driver.graph.check_graph io s ⟨dirs, alloc.vec.Vec.new _⟩ roots = ok (c, s') := by
+      driver.graph.check_graph io s ⟨dirs, alloc.vec.Vec.new _, none⟩ roots = ok (c, s') := by
   rw [driver.cli.check_graph_args] at h
   have hfb : driver.cli.check_graph_flags_bad a = ok false := by
     rw [driver.cli.check_graph_flags_bad]
@@ -934,9 +935,13 @@ theorem check_graph_args_zero {s s' : S} {a : driver.cli.Args} (hol : a.olean = 
   | Ok rs =>
   obtain ⟨nm, hrs, hnm⟩ := one_root hfiles hr
   simp only [hcmp, Bool.false_eq_true, ite_false] at h
-  obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨sp, hsp, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  rw [frontend.olean.files.roots_of_path] at hsp
+  rw [driver.cli.args_roots] at hsp
+  obtain ⟨v, hv, hsp⟩ := ConRon.Refine.bind_eq_ok_iff.mp hsp
+  obtain ⟨o, ho, hsp⟩ := ConRon.Refine.bind_eq_ok_iff.mp hsp
+  rw [hov] at ho
+  simp only [driver.cli.ov_dup] at ho
+  cases Result.ok_injective ho
   cases Result.ok_injective hsp
   refine ⟨rs, nm, v, hrs, hnm, ?_, h⟩
   have := push_files_loop_val a.search_path _ _ 0#usize rfl hv
@@ -944,16 +949,19 @@ theorem check_graph_args_zero {s s' : S} {a : driver.cli.Args} (hol : a.olean = 
 
 /-- `sol_roots` with no trusted path: the search path's copy, no fallback. -/
 theorem sol_roots_plain {a : driver.cli.Args} (htp : a.trusted_path.val = [])
-    {sp : frontend.olean.files.Roots} (h : driver.cli.sol_roots a = ok sp) :
-    ∃ dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32), sp = ⟨dirs, alloc.vec.Vec.new _⟩ ∧
+    (hov : a.olean_version = none) {sp : frontend.olean.files.Roots} (h : driver.cli.sol_roots a = ok sp) :
+    ∃ dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32), sp = ⟨dirs, alloc.vec.Vec.new _, none⟩ ∧
       dirs.val.map (·.val) = a.search_path.val.map (·.val) := by
-  rw [driver.cli.sol_roots] at h
+  rw [driver.cli.sol_roots, driver.compare.sol_roots_of] at h
   have h0 : alloc.vec.Vec.len a.trusted_path = 0#usize := by
     have := alloc.vec.Vec.len_val a.trusted_path
     simp [alloc.vec.Vec.length, htp] at this; scalar_tac
   rw [ite_eq_left h0] at h
   obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  rw [frontend.olean.files.roots_of_path] at h
+  obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [hov] at ho
+  simp only [driver.cli.ov_dup] at ho
+  cases Result.ok_injective ho
   cases Result.ok_injective h
   refine ⟨v, rfl, ?_⟩
   have := push_files_loop_val a.search_path _ _ 0#usize rfl hv
@@ -963,12 +971,13 @@ theorem sol_roots_plain {a : driver.cli.Args} (htp : a.trusted_path.val = [])
 theorem olean_args_module {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = false)
     (hsch : a.scheduled = false) (hmod : a.modular = false)
     (hmo : a.module = true) (htp : a.trusted_path.val = []) (hcon : a.constants.val = [])
+    (hov : a.olean_version = none)
     {f : alloc.vec.Vec Std.U32} (hfiles : a.files.val = [f]) {c : Std.U8}
     (h : driver.cli.olean_args io s a = ok (c, s')) (hc : c.val = 0) :
     ∃ (nm : kernel.name.Name) (dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)),
       frontend.olean.files.parse_mod_name f = ok (some nm) ∧
       dirs.val.map (·.val) = a.search_path.val.map (·.val) ∧
-      driver.worker.check_module io s a ⟨dirs, alloc.vec.Vec.new _⟩ nm none = ok (c, s') := by
+      driver.worker.check_module io s a ⟨dirs, alloc.vec.Vec.new _, none⟩ nm none = ok (c, s') := by
   rw [driver.cli.olean_args] at h
   obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases b with
@@ -999,7 +1008,7 @@ theorem olean_args_module {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = f
     simp [alloc.vec.Vec.length, hcsv] at this; scalar_tac
   rw [ite_eq_right h1, ite_eq_right h2] at h
   obtain ⟨sp, hsp, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨dirs, rfl, hd⟩ := sol_roots_plain htp hsp
+  obtain ⟨dirs, rfl, hd⟩ := sol_roots_plain htp hov hsp
   rw [ConRon.Args.vec_index_ok' (by simp [hrs]), bind_ok] at h
   simp only [hrs] at h
   exact ⟨nm, dirs, hnm, hd, h⟩
@@ -1027,13 +1036,13 @@ theorem run_args_graph (hfs : AnswersAs io fs)
   rw [driver.cli.run_args, hhelp, bind_ok] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl⟩ :=
+  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_graph hv h0 hT h2 ha
   simp only [hbad, hcg, hcmp, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = w3.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩
-  obtain ⟨roots, nm, dv, hroots, hnm, hdv, hck⟩ := check_graph_args_zero hol hcmp hmo htp hcon hf' h hc
+  obtain ⟨roots, nm, dv, hroots, hnm, hdv, hck⟩ := check_graph_args_zero hol hcmp hmo htp hcon hov hf' h hc
   have hf3 : f'.val.map UScalar.val = root.toList.map Char.toNat := by rw [hf'v]; exact h3
   obtain ⟨hwf, hpm⟩ := ConRon.Args.parse_mod_name_some hf3 hnm
   have hst := check_graph_zero hfs (by rw [hroots]; intro n hn; simp at hn; subst hn; exact hwf)
@@ -1053,7 +1062,7 @@ theorem run_args_module (hfs : AnswersAs io fs) (hpool : PoolSound io)
     ∃ (nm : kernel.name.Name) (dv : alloc.vec.Vec (alloc.vec.Vec Std.U32)),
       ConLeche.Frontend.Olean.parseModName root = some (ConRon.Refine.absName nm) ∧
       absSearchPath dv = ConLeche.Driver.searchPathOf dirs ∧
-      ∃ pins, WorkerStages fs ⟨dv, alloc.vec.Vec.new _⟩ nm none pins := by
+      ∃ pins, WorkerStages fs ⟨dv, alloc.vec.Vec.new _, none⟩ nm none pins := by
   obtain ⟨w0, wm, w1, w2, w3, hv, h0, hm, h1, h2, h3⟩ := argv_module hargv
   obtain ⟨T, hT⟩ := search_word h1
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
@@ -1069,13 +1078,13 @@ theorem run_args_module (hfs : AnswersAs io fs) (hpool : PoolSound io)
   rw [driver.cli.run_args, hhelp, bind_ok] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl⟩ :=
+  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_module hv h0 hm hT h2 ha
   simp only [hbad, hcg, hol, hcmp, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = w3.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩
-  obtain ⟨nm, dv, hnm, hdv, hck⟩ := olean_args_module hcmp hsch hmod hmo htp hcon hf' h hc
+  obtain ⟨nm, dv, hnm, hdv, hck⟩ := olean_args_module hcmp hsch hmod hmo htp hcon hov hf' h hc
   have hf3 : f'.val.map UScalar.val = root.toList.map Char.toNat := by rw [hf'v]; exact h3
   obtain ⟨hwf, hpm⟩ := ConRon.Args.parse_mod_name_some hf3 hnm
   obtain ⟨pins, hst⟩ := check_module_zero hfs hpool hver rfl hwf (by simp) hck hc
@@ -1273,10 +1282,10 @@ inductive ModularStages (fs : ConLeche.FS) (names : List kernel.name.Name)
       (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
       (hroots : InternRoots emptyTier { g1 with store := gstore2 } names groots.val gR)
       (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
-        ⟨dirs, alloc.vec.Vec.new _⟩ groots none = ok (.Ok c, gstore3))
+        ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3))
       (hns : driver.modular.graph_names emptyTier { gR with store := gstore3 } c = ok (.Ok ns))
       (hwork : ∀ k (hk : k < ns.val.length), ConRon.Refine.NameWF ns.val[k] →
-        ∃ pins, WorkerStages fs ⟨dirs, alloc.vec.Vec.new _⟩ ns.val[k] none pins) :
+        ∃ pins, WorkerStages fs ⟨dirs, alloc.vec.Vec.new _, none⟩ ns.val[k] none pins) :
       ModularStages fs names dirs
 
 /-- **The one-process mode, 0** (`modular::check_modular` at `--verified`, the embedded pins):
@@ -1285,7 +1294,7 @@ theorem check_modular_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) {s s
     {a : driver.cli.Args} (hver : a.verified = true)
     {roots : alloc.vec.Vec kernel.name.Name} (hwf : ∀ n ∈ roots.val, ConRon.Refine.NameWF n)
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {c : Std.U8}
-    (h : driver.modular.check_modular io s a roots ⟨dirs, alloc.vec.Vec.new _⟩ none = ok (c, s'))
+    (h : driver.modular.check_modular io s a roots ⟨dirs, alloc.vec.Vec.new _, none⟩ none = ok (c, s'))
     (hc : c.val = 0) : ModularStages fs roots.val dirs := by
   rw [driver.modular.check_modular] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
@@ -1348,13 +1357,14 @@ theorem check_modular_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) {s s
 theorem olean_args_modular {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = false)
     (hsch : a.scheduled = false) (hmod : a.modular = true)
     (hmo : a.module = false) (htp : a.trusted_path.val = []) (hcon : a.constants.val = [])
+    (hov : a.olean_version = none)
     {f : alloc.vec.Vec Std.U32} (hfiles : a.files.val = [f]) {c : Std.U8}
     (h : driver.cli.olean_args io s a = ok (c, s')) (hc : c.val = 0) :
     ∃ (roots : alloc.vec.Vec kernel.name.Name) (nm : kernel.name.Name)
       (dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)),
       roots.val = [nm] ∧ frontend.olean.files.parse_mod_name f = ok (some nm) ∧
       dirs.val.map (·.val) = a.search_path.val.map (·.val) ∧
-      driver.modular.check_modular io s a roots ⟨dirs, alloc.vec.Vec.new _⟩ none = ok (c, s') := by
+      driver.modular.check_modular io s a roots ⟨dirs, alloc.vec.Vec.new _, none⟩ none = ok (c, s') := by
   rw [driver.cli.olean_args] at h
   obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases b with
@@ -1386,7 +1396,7 @@ theorem olean_args_modular {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = 
   rw [ite_eq_right h1, ite_eq_right h2] at h
   simp only [hmo, Bool.false_eq_true, ite_false] at h
   obtain ⟨sp, hsp, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨dirs, rfl, hd⟩ := sol_roots_plain htp hsp
+  obtain ⟨dirs, rfl, hd⟩ := sol_roots_plain htp hov hsp
   exact ⟨rs, nm, dirs, hrs, hnm, hd, h⟩
 
 /-- **An exit 0 of `["--olean", "--modular", "--search-path=" ++ dirs, "--", root]`**
@@ -1414,13 +1424,13 @@ theorem run_args_modular (hfs : AnswersAs io fs) (hcodes : CodesSound io)
   rw [driver.cli.run_args, hhelp, bind_ok] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl⟩ :=
+  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_modular hv h0 hm hT h2 ha
   simp only [hbad, hcg, hol, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = w3.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩
-  obtain ⟨roots, nm, dv, hroots, hnm, hdv, hck⟩ := olean_args_modular hcmp hsch hmod hmo htp hcon hf' h hc
+  obtain ⟨roots, nm, dv, hroots, hnm, hdv, hck⟩ := olean_args_modular hcmp hsch hmod hmo htp hcon hov hf' h hc
   have hf3 : f'.val.map UScalar.val = root.toList.map Char.toNat := by rw [hf'v]; exact h3
   obtain ⟨hwf, hpm⟩ := ConRon.Args.parse_mod_name_some hf3 hnm
   have hst := check_modular_zero hfs hcodes hver
@@ -1453,7 +1463,7 @@ theorem modular_one_of_stages (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche
     rust_graph_names hsnap h1g hpk hroots hgraph hns
   have hacc : ∀ M ∈ CC.map (·.1), ∃ pins, ∃ mName : kernel.name.Name,
       ConRon.Refine.absName mName = M ∧
-        WorkerStages fs ⟨dirs, alloc.vec.Vec.new _⟩ mName none pins := by
+        WorkerStages fs ⟨dirs, alloc.vec.Vec.new _, none⟩ mName none pins := by
     intro M hM
     rw [hnames] at hM
     obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hM

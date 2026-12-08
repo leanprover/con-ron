@@ -81,7 +81,7 @@ theorem blockTys_rel {st : EStore} {mg : Merged} {mgC : ConLeche.Frontend.Olean.
 theorem kindCtors_rel {st : EStore} {k : CKindF NIdx EIdx}
     {zk : ConLeche.Frontend.Olean.CKind}
     (hk : k.mapM (denoteN st.ns) (denoteE st) = some zk) {np ni : Nat} {all cs : List NIdx} {nn : Nat}
-    {ir iu irf : Bool} (h : k = .induct np ni all cs nn ir iu irf) :
+    {ir iu : Bool} {irf : Option ConLeche.IndFlags} (h : k = .induct np ni all cs nn ir iu irf) :
     ∃ allC csC, zk = .induct np ni allC csC nn ir iu irf ∧ ListRel (NR st) all allC ∧
       ListRel (NR st) cs csC := by
   subst h

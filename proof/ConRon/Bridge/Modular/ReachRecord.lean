@@ -500,7 +500,7 @@ theorem denoteEntry_kind {st : EStore} {c : CEntryF NIdx EIdx} {cC : CEntryF Con
 /-- An inductive type's kind read back: its members and constructors. -/
 theorem kind_induct_rel {st : EStore} {k : CKindF NIdx EIdx} {kC : CKindF ConLeche.Name Expr}
     (h : k.mapM (denoteN st.ns) (denoteE st) = some kC) {np ni nn : Nat} {all cs : List NIdx}
-    {ir iu irf : Bool} (hk : k = .induct np ni all cs nn ir iu irf) :
+    {ir iu : Bool} {irf : Option ConLeche.IndFlags} (hk : k = .induct np ni all cs nn ir iu irf) :
     ∃ allC csC, kC = .induct np ni allC csC nn ir iu irf ∧ all.mapM (denoteN st.ns) = some allC ∧
       cs.mapM (denoteN st.ns) = some csC := by
   subst hk

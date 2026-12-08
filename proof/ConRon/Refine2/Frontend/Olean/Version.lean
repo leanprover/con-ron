@@ -30,7 +30,6 @@ def seg {α : Type} (l : List α) (a b : Nat) : List α := (l.drop a).take (b - 
 /-! ## `String.splitOn` and `toNat?` -/
 
 section Split
-/- Copied from `ConRon.MainTheorem.Args` (lane t1's), which sits above this tier: the same lemma. -/
 open String
 
 theorem splitOnAux_one (c : Char) : ∀ (r l m : List Char) (acc : List String),

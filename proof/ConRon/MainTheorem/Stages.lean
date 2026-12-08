@@ -286,17 +286,17 @@ theorem rust_stages_oleans (hT2 : ReadOleansRefines)
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs} {F : ConLeche.FS}
     (hsnap : SnapshotOf finst fsv F)
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv pers stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+    (h3 : frontend.olean.records.read_oleans finst fsv pers stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
       = ok (.Ok rd, store3))
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts pers { stR with store := store3 } pre rd.decls rd
       = ok (.Ok prepared, st4))
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rd.pins pers st4.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {maxNatSize : ron.nat.Nat}
     (h5 : arena.checker.intern_all_pins pers { st4 with store := storeO } pins maxNatSize = ok (.Ok ipins, st5))
-    (h6 : OleanPoolAccepts finst fsv pers st5 .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩ ix st6) :
+    (h6 : OleanPoolAccepts finst fsv pers st5 .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩ ix st6) :
     ∃ (sA sB sB' sC sD sD' sE sF : ConRon.Arena.AState) (rd' : ConRon.Arena.Frontend.Olean.OleanRead)
       (I : ConRon.Arena.IStreamIndex),
       ConRon.Arena.internReservedPins
@@ -706,7 +706,7 @@ theorem no_False_oleans_of (hT2 : ReadOleansRefines)
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
     (hsnap : SnapshotOf finst fsv F)
     {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
       = ok (.Ok rd, store3))
     {prepared : frontend.prepare.Prepared}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -714,7 +714,7 @@ theorem no_False_oleans_of (hT2 : ReadOleansRefines)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -727,7 +727,7 @@ theorem no_False_oleans_of (hT2 : ReadOleansRefines)
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     False := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hkc : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel :=
@@ -757,7 +757,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
     (hsnap : SnapshotOf finst fsv F)
     {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
       = ok (.Ok rd, store3))
     {prepared : frontend.prepare.Prepared}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -765,7 +765,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -778,7 +778,7 @@ theorem model_exists_oleans_of (hT2 : ReadOleansRefines)
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
   obtain ⟨est, hest, hst0⟩ := startState_init
   have hkc : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel :=
@@ -820,7 +820,7 @@ theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
     (hsnap : SnapshotOf finst fsv F)
     {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
       = ok (.Ok rd, store3))
     {prepared : frontend.prepare.Prepared}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -828,7 +828,7 @@ theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -841,7 +841,7 @@ theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     False :=
   no_False_oleans_of read_oleans_refines V hcl hv hmem hk hty h1 h2 hroots hsnap h3 h4 hvc hother hpins
     h5 h6 h7 h8
@@ -862,7 +862,7 @@ theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS
     {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
     (hsnap : SnapshotOf finst fsv F)
     {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _⟩ roots none false false
+    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
       = ok (.Ok rd, store3))
     {prepared : frontend.prepare.Prepared}
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
@@ -870,7 +870,7 @@ theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
     (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -883,7 +883,7 @@ theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS
     {tier : arena.store.PersTier} {frozen : arena.store.EStore}
     (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
     (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _⟩)) :
+      (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
     ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
   model_exists_oleans_of read_oleans_refines V h1 h2 hroots hsnap h3 h4 hvc hother hpins h5 h6 h7 h8
 
@@ -1685,7 +1685,7 @@ theorem rust_graph {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv :
     (hpk : frontend.olean.spec.olean_pins emptyTier st1.store = ok (.Ok pk, store2))
     (hroots : InternRoots emptyTier { st1 with store := store2 } names roots.val stR)
     (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier stR.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ roots none = ok (.Ok c, store3)) :
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none = ok (.Ok c, store3)) :
     ∃ (CC : List ConLeche.Driver.Graph.Node) (rk : ConLeche.Name → Nat),
       (∀ e ∈ CC, ConLeche.ModelIO.CanGive
         (ConLeche.Frontend.Olean.moduleImports (absSearchPath dirs) e.1) F (.ok e.2)) ∧
@@ -1823,14 +1823,14 @@ theorem rust_worker_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {maxNatSize : ron.nat.Nat}
     (h5 : arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3))
     {w : frontend.modular.worker.WorkerRead}
-    (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _⟩
+    (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _, none⟩
       ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4))
     {codes : alloc.vec.Vec Std.U64}
     (hcodes : frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home
       (alloc.vec.Vec.new _) = ok codes)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_dup w.cache = ok vc)
     {storeO : arena.store.EStore}
-    (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store ⟨dirs, alloc.vec.Vec.new _⟩
+    (hother : frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store ⟨dirs, alloc.vec.Vec.new _, none⟩
       w.values vc w.own codes = ok (.Ok (), storeO, vc'))
     {ds : alloc.vec.Vec arena.env.IDeclaration}
     (hds : frontend.modular.worker.worker_decls w = ok ds)
@@ -1845,10 +1845,10 @@ theorem rust_worker_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hinfer : frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws'))
     (h8 : ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
       (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-        ⟨dirs, alloc.vec.Vec.new _⟩ none c (w.start.val + k))) :
+        ⟨dirs, alloc.vec.Vec.new _, none⟩ none c (w.start.val + k))) :
     ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absSearchPath dirs) F
       (ConRon.Refine.absName mName) 1 #[] :=
-  rust_worker_gen hR hsnap (sp := ⟨dirs, alloc.vec.Vec.new _⟩) rfl (rest := []) (hs := [])
+  rust_worker_gen hR hsnap (sp := ⟨dirs, alloc.vec.Vec.new _, none⟩) rfl (rest := []) (hs := [])
     (x := alloc.vec.Vec.new _) (xC := #[]) (fun _ _ => rfl) h1 hroot hpins h5 hwork hcodes hvc hother hds h6
     h7 hws hinfer h8
 
@@ -1875,7 +1875,7 @@ theorem model_modular_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
     (hroots : InternRoots emptyTier { g1 with store := gstore2 } [rName] groots.val gR)
     (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ groots none = ok (.Ok c, gstore3))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absSearchPath dirs) F
@@ -1891,13 +1891,13 @@ theorem model_modular_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
         arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
         InternRoots emptyTier st1 [mName] [m] st2 ∧
         arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3) ∧
-        frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _⟩
+        frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _, none⟩
           ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
         frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
           = ok codes ∧
         frontend.olean.records.value_cache_dup w.cache = ok vc ∧
         frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store
-          ⟨dirs, alloc.vec.Vec.new _⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+          ⟨dirs, alloc.vec.Vec.new _, none⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
         frontend.modular.worker.worker_decls w = ok ds ∧
         (do
           let e ← arena.stream_index.stream_index_empty
@@ -1908,7 +1908,7 @@ theorem model_modular_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
         frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
         ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
           (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-            ⟨dirs, alloc.vec.Vec.new _⟩ none c (w.start.val + k))) :
+            ⟨dirs, alloc.vec.Vec.new _, none⟩ none c (w.start.val + k))) :
     (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
       ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
     (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
@@ -1991,7 +1991,7 @@ theorem acc_compare (hR : ConRon.Bridge.Modular.ReachRunHyp) {Fs : Type} {finst 
     {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-      absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+      absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absRoots spR) F
@@ -2132,7 +2132,7 @@ theorem chalWalk_files_of {r : CmpReq} {fs : FS}
 /-- con-leche: ConLeche/Model/Modular/SeesCompare.lean:46-119 compare_sees_isModel — **the family
 of an accepted compared run, over the challenge's closure through its own directories**, its views
 and its parts: upstream's statement and proof, with one deviation.  Upstream's statement asks for
-the challenge walk's ModelIO run (`hwalk : ∃ jobs, ModelIO.CanGive (chalWalk ⟨C, S, T, D, none⟩
+the challenge walk's ModelIO run (`hwalk : ∃ jobs, ModelIO.CanGive (chalWalk ⟨C, S, T, D, none, none⟩
 jobs) fs none`), read only through `chalWalk_files`; con-ron's bridge gives the walk's facts, not
 its ModelIO run, so the premise here is that files fact (`hfiles`, from the facts by
 `chalWalk_files_of`). -/
@@ -2140,18 +2140,18 @@ theorem compare_sees_isModel_files (V : Type w) [SetTheory V] {pins : List NatOp
     {C S : Name} (hCs : safeModName C = true)
     {fs : FS} {T D : SearchPath}
     (Cg : List Graph.Node) (rk : Name → Nat)
-    (good : ∀ e ∈ Cg, Graph.NodeOk (⟨C, S, T, D, none⟩ : CmpReq).solRoots fs
+    (good : ∀ e ∈ Cg, Graph.NodeOk (⟨C, S, T, D, none, none⟩ : CmpReq).solRoots fs
       (Graph.cmpExtra C S) e)
     (hC : C ∈ Cg.map (·.1))
     (edges : ∀ e ∈ Cg, ∀ i ∈ e.2, i.module ∈ Cg.map (·.1) ∧ rk i.module < rk e.1)
     (inj : (Cg.map fun e => rk e.1).Nodup)
-    (hhdr : ∀ e ∈ Cg, HdrClosure (⟨C, S, T, D, none⟩ : CmpReq).solRoots fs [C, S] e.1)
+    (hhdr : ∀ e ∈ Cg, HdrClosure (⟨C, S, T, D, none, none⟩ : CmpReq).solRoots fs [C, S] e.1)
     (acc : ∀ M ∈ Cg.map (·.1), ∃ jobs, WorkerAccepted pins
-      (⟨C, S, T, D, none⟩ : CmpReq).solRoots fs M jobs (Graph.cmpExtra C S M))
-    (hfiles : ∀ m, HdrClosure (⟨C, S, T, D, none⟩ : CmpReq).chalRoots fs [C] m →
+      (⟨C, S, T, D, none, none⟩ : CmpReq).solRoots fs M jobs (Graph.cmpExtra C S M))
+    (hfiles : ∀ m, HdrClosure (⟨C, S, T, D, none, none⟩ : CmpReq).chalRoots fs [C] m →
       ∀ {p : OLeanLevel} {f : ModFiles},
-        ModelIO.CanGive (readFiles (⟨C, S, T, D, none⟩ : CmpReq).solRoots m p) fs (.ok f) →
-        ModelIO.CanGive (readFiles (⟨C, S, T, D, none⟩ : CmpReq).chalRoots m p) fs (.ok f)) :
+        ModelIO.CanGive (readFiles (⟨C, S, T, D, none, none⟩ : CmpReq).solRoots m p) fs (.ok f) →
+        ModelIO.CanGive (readFiles (⟨C, S, T, D, none, none⟩ : CmpReq).chalRoots m p) fs (.ok f)) :
     ∀ fs', FS.AgreeUnder (trustedOr T D) fs fs' →
       (∀ m, InClosure (trustedOr T D : Roots) fs' #[C] m →
         ∃ d, ViewOf (trustedOr T D : Roots) fs' m d) ∧
@@ -2162,7 +2162,7 @@ theorem compare_sees_isModel_files (V : Type w) [SetTheory V] {pins : List NatOp
           IsModel V (model m) (moduleConstants (trustedOr T D : Roots) fs' m)) ∧
         (∀ m n m', InClosure (trustedOr T D : Roots) fs' #[C] m →
           Sees (trustedOr T D : Roots) fs' m n m' → model m n = model m' n) := by
-  let r : CmpReq := ⟨C, S, T, D, none⟩
+  let r : CmpReq := ⟨C, S, T, D, none, none⟩
   have htr : ((trustedOr T D : SearchPath) : Roots).Trims r.solRoots := by
     have := r.chal_trims
     rwa [CmpReq.chalRoots_trustedOr] at this
@@ -2229,7 +2229,7 @@ inductive ChalWalkStages (fs : ConLeche.FS) (tdirs : alloc.vec.Vec (alloc.vec.Ve
       (hpk : frontend.olean.spec.olean_pins emptyTier st1.store = ok (.Ok pk, store2))
       (hroot : InternRoots emptyTier { st1 with store := store2 } [cName] [c] stR)
       (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier stR.store
-        ⟨tw, alloc.vec.Vec.new _⟩ roots none = ok (.Ok cg, store3)) :
+        ⟨tw, alloc.vec.Vec.new _, none⟩ roots none = ok (.Ok cg, store3)) :
       ChalWalkStages fs tdirs cName
 
 /-- **The challenge's walk, read back** (`rust_graph`): where a trusted path is given, the walk's
@@ -2237,11 +2237,11 @@ graph over the challenge's lookup, the challenge in it, closed under imports. -/
 theorem ChalWalkStages.facts {fs : ConLeche.FS} {tdirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     {cName : kernel.name.Name} (h : ChalWalkStages fs tdirs cName) (S : ConLeche.Name)
     (D : ConLeche.Frontend.Olean.SearchPath) :
-    (⟨ConRon.Refine.absName cName, S, absSearchPath tdirs, D, none⟩ :
+    (⟨ConRon.Refine.absName cName, S, absSearchPath tdirs, D, none, none⟩ :
       ConLeche.Driver.CmpReq).trusted.isEmpty = false →
     ∃ CC : List ConLeche.Driver.Graph.Node,
       (∀ e ∈ CC, ConLeche.ModelIO.CanGive (ConLeche.Frontend.Olean.moduleImports
-        (⟨ConRon.Refine.absName cName, S, absSearchPath tdirs, D, none⟩ :
+        (⟨ConRon.Refine.absName cName, S, absSearchPath tdirs, D, none, none⟩ :
           ConLeche.Driver.CmpReq).chalRoots e.1) fs (.ok e.2)) ∧
       ConRon.Refine.absName cName ∈ CC.map (·.1) ∧
       (∀ e ∈ CC, ∀ i ∈ e.2, i.module ∈ CC.map (·.1)) := by
@@ -2252,7 +2252,7 @@ theorem ChalWalkStages.facts {fs : ConLeche.FS} {tdirs : alloc.vec.Vec (alloc.ve
   | @walk _ _ _ _ _ _ _ _ _ _ tw _ hsnap htw hrv h1 hpk hroot hgraph =>
     rw [← hrv] at hroot
     obtain ⟨CC, rk, good, hr, edges, -, -⟩ := rust_graph hsnap h1 hpk hroot hgraph
-    have hcr : (⟨ConRon.Refine.absName cName, S, absSearchPath tdirs, D, none⟩ :
+    have hcr : (⟨ConRon.Refine.absName cName, S, absSearchPath tdirs, D, none, none⟩ :
         ConLeche.Driver.CmpReq).chalRoots = ((absSearchPath tw : ConLeche.Frontend.Olean.SearchPath) :
           ConLeche.Frontend.Olean.Roots) := by
       simp only [ConLeche.Driver.CmpReq.chalRoots] at ht ⊢
@@ -2282,7 +2282,7 @@ theorem model_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-      absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+      absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
     {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
     {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
     {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
@@ -2402,7 +2402,7 @@ theorem no_False_modular_compare_of (hR : ConRon.Bridge.Modular.ReachRunHyp)
     {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-      absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+      absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
     {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
     {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
     {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
@@ -2499,7 +2499,7 @@ theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : f
     (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
     (hroots : InternRoots emptyTier { g1 with store := gstore2 } [rName] groots.val gR)
     (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
-      ⟨dirs, alloc.vec.Vec.new _⟩ groots none = ok (.Ok c, gstore3))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3))
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
     (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absSearchPath dirs) F
@@ -2515,13 +2515,13 @@ theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : f
         arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
         InternRoots emptyTier st1 [mName] [m] st2 ∧
         arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3) ∧
-        frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _⟩
+        frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _, none⟩
           ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
         frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
           = ok codes ∧
         frontend.olean.records.value_cache_dup w.cache = ok vc ∧
         frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store
-          ⟨dirs, alloc.vec.Vec.new _⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+          ⟨dirs, alloc.vec.Vec.new _, none⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
         frontend.modular.worker.worker_decls w = ok ds ∧
         (do
           let e ← arena.stream_index.stream_index_empty
@@ -2532,7 +2532,7 @@ theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : f
         frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
         ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
           (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-            ⟨dirs, alloc.vec.Vec.new _⟩ none c (w.start.val + k))) :
+            ⟨dirs, alloc.vec.Vec.new _, none⟩ none c (w.start.val + k))) :
     (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
       ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
     (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
@@ -2554,7 +2554,7 @@ theorem model_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {f
     (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-      absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+      absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
     {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
     {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
     {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
@@ -2665,7 +2665,7 @@ theorem no_False_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type}
     {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
     {spR : frontend.olean.files.Roots}
     (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-      absSearchPath tdirs, absSearchPath ddirs, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+      absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
     {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
     {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
     {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])

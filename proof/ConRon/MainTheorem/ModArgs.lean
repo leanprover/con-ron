@@ -31,7 +31,7 @@ theorem parse_args_graph {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.scheduled = false ∧ a.modular = false ∧ a.module = false ∧
       a.verified = true ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [w3.val] := by
+      a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -50,7 +50,7 @@ theorem parse_args_graph {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 3#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--check-graph", "--search-path=" ++ dirs, "--", root]`'s `argv`. -/
@@ -84,7 +84,7 @@ theorem parse_args_module {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.scheduled = false ∧ a.modular = false ∧ a.module = true ∧
       a.verified = true ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [w3.val] := by
+      a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -106,7 +106,7 @@ theorem parse_args_module {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 4#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--module", "--search-path=" ++ dirs, "--", root]`'s `argv`. -/
@@ -140,7 +140,7 @@ theorem parse_args_modular {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
       a.scheduled = false ∧ a.modular = true ∧ a.module = false ∧
       a.verified = true ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
-      a.files.val.map (·.val) = [w3.val] := by
+      a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
@@ -162,7 +162,7 @@ theorem parse_args_modular {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
   cases Result.ok_injective h
   have hf := push_files_loop_val argv _ _ 4#usize rfl hfl
   simp only [hv] at hf
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, hsp, ?_, rfl⟩
   simpa using hf
 
 /-- `["--olean", "--modular", "--search-path=" ++ dirs, "--", root]`'s `argv`. -/
