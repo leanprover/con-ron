@@ -1376,6 +1376,33 @@ theorem rc_small (W : List Std.U32) {s N : Nat} (hN : N ≤ W.length) (hle : ¬ 
   simp at this
   omega
 
+theorem nat_sub_one {K n X : Nat} (e : K = 1 + X) (hK : K = n + 1) : X = n := by omega
+
+theorem nightly_iff (W : List Std.U32) {a b : Nat} (hb : b ≤ W.length) (hab : a ≤ b) :
+    (seg W a b).map (·.val) = W7 ↔ b - a = 7 ∧
+      ∀ j, j < 7 → ∃ hl : a + j < W.length, (W[a + j]).val = W7.getD j 0 := by
+  constructor
+  · intro h
+    have hl := congrArg List.length h
+    simp only [List.length_map, seg_length, W7, List.length_cons, List.length_nil] at hl
+    refine ⟨by omega, fun j hj => ⟨by omega, ?_⟩⟩
+    have := congrArg (fun l => l.getD j 0) h
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_map] at this
+    rw [List.getElem?_eq_getElem (by rw [seg_length]; omega)] at this
+    simp only [Option.map_some, Option.getD_some, seg_getElem W hb (by omega : j < b - a)] at this
+    rw [this]
+    simp [List.getD_eq_getElem?_getD]
+  · rintro ⟨h7, hj⟩
+    apply List.ext_getElem
+    · simp only [List.length_map, seg_length, W7, List.length_cons, List.length_nil]; omega
+    · intro j h1 h2
+      have h3 : j < 7 := by simp only [W7, List.length_cons, List.length_nil] at h2; omega
+      obtain ⟨hl, he⟩ := hj j h3
+      have hsg := seg_getElem W hb (a := a) (j := j) (by omega)
+      simp only [List.getElem_map]
+      rw [hsg, he]
+      simp [W7, List.getD_eq_getElem?_getD, h3]
+
 /-- **`built_before` is `builtBefore`.** -/
 theorem built_before_eq {v date : alloc.vec.Vec Std.U32} {major minor : Std.U64} {b : Bool}
     (hMj : major.val < 2 ^ 64 - 1) (hd : AllDig date.val)
@@ -1525,6 +1552,142 @@ theorem built_before_eq {v date : alloc.vec.Vec Std.U32} {major minor : Std.U64}
           show i.val ≤ (alloc.vec.Vec.len v).val
           omega
         rw [hABs hle']; rfl
-    · sorry
+    · rename_i hk1
+      split at h
+      · rename_i hk4
+        have hk4' : k.val = 4 := by
+          have : k = 4#usize := by simpa using hk4
+          rw [this]; rfl
+        have hc0 : v.val.countP (fun x => decide (x = 45#u32)) ≠ 0 := fun h0 => by
+          have := ck.trans h0; omega
+        obtain ⟨hs1t, hfs, hP, hc⟩ := first_sep (W := v.val) (f := 0) (t := v.val.length) (d := s1.val)
+          45#u32 hu0 hu1 (le_refl _) (by omega) sp1 (by rw [seg_full]; exact hc0)
+        rw [seg_full] at hc
+        peel h as i, hi
+        peel h as s2, hs2
+        peel h as i1, hi1
+        peel h as s3, hs3
+        peel h as i2, hi2
+        peel h as s4, hs4
+        have vi := uscalar_add_eq hi
+        have vi1 := uscalar_add_eq hi1
+        have vi2 := uscalar_add_eq hi2
+        rw [usize_one] at vi vi1 vi2
+        have sp2 := next_sep_eq hs2
+        have sp3 := next_sep_eq hs3
+        have sp4 := next_sep_eq hs4
+        rw [hnv] at sp2 sp3 sp4
+        have c1 : (seg v.val (s1.val + 1) v.val.length).countP (fun x => decide (x = 45#u32)) = 3 :=
+          nat_sub_one (ck.trans hc) hk4'
+        rw [vi] at sp2
+        obtain ⟨hs2t, hfs2, hP2, hc2⟩ := first_sep (W := v.val) (f := s1.val + 1) (t := v.val.length)
+          (d := s2.val) 45#u32 hu0 hu1 (le_refl _) (by omega) sp2 (by rw [c1]; decide)
+        have c2 : (seg v.val (s2.val + 1) v.val.length).countP (fun x => decide (x = 45#u32)) = 2 :=
+          nat_sub_one (c1.symm.trans hc2) rfl
+        rw [vi1] at sp3
+        obtain ⟨hs3t, hfs3, hP3, hc3⟩ := first_sep (W := v.val) (f := s2.val + 1) (t := v.val.length)
+          (d := s3.val) 45#u32 hu0 hu1 (le_refl _) (by omega) sp3 (by rw [c2]; decide)
+        have c3 : (seg v.val (s3.val + 1) v.val.length).countP (fun x => decide (x = 45#u32)) = 1 :=
+          nat_sub_one (c2.symm.trans hc3) rfl
+        rw [vi2] at sp4
+        obtain ⟨hs4t, hfs4, hP4, hc4⟩ := first_sep (W := v.val) (f := s3.val + 1) (t := v.val.length)
+          (d := s4.val) 45#u32 hu0 hu1 (le_refl _) (by omega) sp4 (by rw [c3]; decide)
+        have c4 : (seg v.val (s4.val + 1) v.val.length).countP (fun x => decide (x = 45#u32)) = 0 :=
+          nat_sub_one (c3.symm.trans hc4) rfl
+        have hP5 := splitOn_one_piece (W := v.val) (f := s4.val + 1) (t := v.val.length) 45#u32 hu0 hu1
+          (le_refl _) c4
+        simp only [u45_val, dash_char, seg_full] at hP hP2 hP3 hP4 hP5
+        rw [hP, hP2, hP3, hP4, hP5]
+        simp only [List.map_cons, List.map_nil]
+        split
+        · rename_i x heq; simp at heq
+        · rename_i x rc heq; simp at heq
+        · rename_i x y m d heq
+          simp only [List.cons.injEq] at heq
+          obtain ⟨rfl, hB, rfl, rfl, rfl, -⟩ := heq
+          peel h as i3, hi3
+          peel h as nl, hnl
+          have vi3 := uscalar_sub_eq hi3
+          have hw : (Array.make 7#usize [110#u32, 105#u32, 103#u32, 104#u32, 116#u32, 108#u32, 121#u32]).val.map
+              (·.val) = W7 := by simp [Array.make_val, W7]
+          have spec := built_before_loop_spec (v := v) (s1 := s1) hw 7 (i := 0#usize) (by simp) hnl
+          rw [usize_zero_val] at spec
+          have hBn : (seg v.val (s1.val + 1) s2.val).map (·.val) = W7 ↔ s2.val - (s1.val + 1) = 7 ∧
+              ∀ j, j < 7 → ∃ hl : s1.val + 1 + j < v.val.length, (v.val[s1.val + 1 + j]).val = W7.getD j 0 :=
+            nightly_iff v.val (by omega) (by omega)
+          have hBs := (strOf_nightly (seg v.val (s1.val + 1) s2.val))
+          have hnl' : nl = true := by
+            apply spec.mpr
+            obtain ⟨h7, hj⟩ := hBn.mp (hBs.mp hB)
+            refine ⟨?_, fun j hj7 _ => hj j hj7⟩
+            have l7 : (7#usize : Std.Usize).val = 7 := by decide
+            have : i3 = 7#usize := UScalar.eq_of_val_eq (by rw [vi3, l7]; simp only [vi]; omega)
+            simpa using this
+          simp only [hnl', ite_true] at h
+          peel h as ot, hot
+          have rt := version_triple_eq (f := 0#usize) (tt := s1) (by omega) (by rw [usize_zero_val]; omega) hot
+          rw [usize_zero_val] at rt
+          have rtS := Rel_isSome rt
+          by_cases hso : ot.isSome = true
+          · simp only [core.option.Option.is_some, hso, ite_true] at h
+            peel h as i4, hi4
+            peel h as i5, hi5
+            peel h as i6, hi6
+            have w4 := uscalar_add_eq hi4
+            have w5 := uscalar_add_eq hi5
+            have w6 := uscalar_add_eq hi6
+            rw [usize_one] at w4 w5 w6
+            have e := date_before_eq (s := v) (y0 := i4) (y1 := s3) (m0 := i5) (m1 := s4) (d0 := i6)
+              (d1 := alloc.vec.Vec.len v) (limit := date) (by omega) (by omega) (by omega) hd h
+            rw [w4, w5, w6, hnv] at e
+            have hsome : (ConLeche.Frontend.Olean.versionTriple? (strOf (seg v.val 0 s1.val))).isSome = true := by
+              rw [← rtS]; exact hso
+            rw [e]
+            show _ = ((ConLeche.Frontend.Olean.versionTriple? (strOf (seg v.val 0 s1.val))).isSome && _)
+            rw [hsome]; rfl
+          · simp only [core.option.Option.is_some, hso] at h
+            cases Result.ok_injective h
+            have hsome : (ConLeche.Frontend.Olean.versionTriple? (strOf (seg v.val 0 s1.val))).isSome = false := by
+              rw [← rtS]; simpa using hso
+            show _ = ((ConLeche.Frontend.Olean.versionTriple? (strOf (seg v.val 0 s1.val))).isSome && _)
+            rw [hsome]; rfl
+        · rename_i hnn
+          peel h as i3, hi3
+          peel h as nl, hnl
+          have vi3 := uscalar_sub_eq hi3
+          have hw : (Array.make 7#usize [110#u32, 105#u32, 103#u32, 104#u32, 116#u32, 108#u32, 121#u32]).val.map
+              (·.val) = W7 := by simp [Array.make_val, W7]
+          have spec := built_before_loop_spec (v := v) (s1 := s1) hw 7 (i := 0#usize) (by simp) hnl
+          rw [usize_zero_val] at spec
+          have hBn : (seg v.val (s1.val + 1) s2.val).map (·.val) = W7 ↔ s2.val - (s1.val + 1) = 7 ∧
+              ∀ j, j < 7 → ∃ hl : s1.val + 1 + j < v.val.length, (v.val[s1.val + 1 + j]).val = W7.getD j 0 :=
+            nightly_iff v.val (by omega) (by omega)
+          have hBs := (strOf_nightly (seg v.val (s1.val + 1) s2.val))
+          have hnl' : nl = false := by
+            by_contra hcon
+            have hnt : nl = true := by simpa using hcon
+            obtain ⟨h3, hj⟩ := spec.mp hnt
+            have h7 : s2.val - (s1.val + 1) = 7 := by
+              have : i3 = 7#usize := by simpa using h3
+              have := congrArg UScalar.val this
+              have l7 : (7#usize : Std.Usize).val = 7 := by decide
+              rw [vi3, l7] at this
+              simp only [vi] at this
+              exact this
+            have := hBs.mpr (hBn.mpr ⟨h7, fun j hj7 => hj j hj7 (Nat.zero_le _)⟩)
+            exact hnn _ _ _ _ (by rw [show String.ofList (chs (seg v.val (s1.val + 1) s2.val)) = "nightly" from this])
+          simp only [hnl'] at h
+          cases Result.ok_injective h
+          rfl
+      · rename_i hk4
+        cases Result.ok_injective h
+        have hk4' : k.val ≠ 4 := fun he => hk4 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+        have hk0' : k.val ≠ 0 := fun he => hk0 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+        have hk1' : k.val ≠ 1 := fun he => hk1 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+        generalize ((chs v.val).splitOn '-') = P at hlen ⊢
+        rcases P with _ | ⟨a, _ | ⟨b', _ | ⟨c, _ | ⟨d', _ | ⟨e, _ | ⟨f, T⟩⟩⟩⟩⟩⟩
+        all_goals first
+          | (exfalso; simp at hlen; omega)
+          | rfl
 
 end ConRon.Refine2.Frontend.Olean
