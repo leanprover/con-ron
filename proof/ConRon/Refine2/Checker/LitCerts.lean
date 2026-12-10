@@ -198,6 +198,107 @@ local macro "pushes_done" : tactic => `(tactic| all_goals
   unfold ofListBytesEq
   lockstep
 
+/-- A zip's twin side read up to an equation. -/
+theorem LS_of_twin_eq {α β : Type} {pers : arena.store.PersTier} {R : α → β → Prop}
+    {m : Result (core.result.Result α kernel.core_types.CheckError × arena.monad.AState)}
+    {lst : AState} {t t' : AM β} (h : LS pers R m lst t) (e : t = t') : LS pers R m lst t' := by
+  subst e; exact h
+
+/-! ## The ranges' hypotheses: the Rust's loop over two arrays of bounds -/
+
+/-- The Rust's lower bounds. -/
+abbrev utf8Los : Aeneas.Std.Array Std.U64 5#usize :=
+  Aeneas.Std.Array.make 5#usize [0#u64, 128#u64, 2048#u64, 57344#u64, 65536#u64]
+
+/-- The Rust's upper bounds. -/
+abbrev utf8His : Aeneas.Std.Array Std.U64 5#usize :=
+  Aeneas.Std.Array.make 5#usize [127#u64, 2047#u64, 55295#u64, 65535#u64, 1114111#u64]
+
+/-- One read of a five-element bounds array at a known index. -/
+theorem utf8_bound_idx {l : List Std.U64} {hl : l.length = (5#usize : Std.Usize).val}
+    {i : Std.Usize} {x : Std.U64} (hx : l[i.val]? = some x) :
+    Aeneas.Std.Array.index_usize (Aeneas.Std.Array.make 5#usize l hl) i = ok x := by
+  have hlt : i.val < l.length := by
+    rcases Nat.lt_or_ge i.val l.length with h | h
+    · exact h
+    · rw [List.getElem?_eq_none h] at hx; cases hx
+  obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists
+    (Aeneas.Std.Array.index_usize_spec (Aeneas.Std.Array.make 5#usize l hl) i
+      (by simpa using hlt))
+  rw [hy, hyv]
+  simp only [Aeneas.Std.Array.make_val]
+  rw [List.getElem?_eq_getElem hlt] at hx
+  exact congrArg ok (Option.some.inj hx)
+
+set_option hygiene false in
+/-- The loop's recursive call: the induction hypothesis at the next index, the
+accumulator's pushes read off. -/
+local macro "utf8_hyps_step" : tactic => `(tactic| all_goals
+  (refine LS_of_twin_eq (ih1 _ _ ?_ ?_ ?_) ?_
+   · simp_all
+   · assumption
+   · assumption
+   · simp_all [absEIdxLL, absEIdxL, alloc.vec.Vec.new]))
+
+theorem utf8_range_hyps_loop_aux {n : arena.handle.EIdx} (k : Nat) :
+    ∀ (j : Nat), j + k = 5 → ∀ {pers st lst}
+      (out : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx)) (i : Std.Usize),
+      i.val = j → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun v b => b = absEIdxLL v)
+        (arena.decl_check.utf8_range_hyps_loop pers st n utf8Los utf8His out i) lst
+        (do pure (absEIdxLL out ++
+          (← utf8RangeHypsGo (absEIdx n) (j == 0) (utf8Bounds.drop j)))) := by
+  induction k with
+  | zero =>
+    intro j hj pers st lst out i hi hrel hinv
+    rw [arena.decl_check.utf8_range_hyps_loop.eq_def, ite_eq_left (by scalar_tac)]
+    obtain rfl : j = 5 := by omega
+    simp only [utf8Bounds, List.drop, utf8RangeHypsGo, List.append_nil, pure_bind]
+    exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro j hj pers st lst out i hi hrel hinv
+    have ih1 := @ih (j + 1) (by omega) pers
+    rw [arena.decl_check.utf8_range_hyps_loop.eq_def, ite_eq_right (by scalar_tac)]
+    have hcase : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega
+    rcases hcase with rfl | rfl | rfl | rfl | rfl
+    · rw [ite_eq_right (by scalar_tac), utf8_bound_idx (x := 127#u64) (by simp [hi])]
+      simp only [utf8Bounds, List.drop] at ih1 ⊢
+      rw [utf8RangeHypsGo]
+      lockstep
+      utf8_hyps_step
+    · rw [ite_eq_left (by scalar_tac), utf8_bound_idx (x := 128#u64) (by simp [hi]),
+        utf8_bound_idx (x := 2047#u64) (by simp [hi])]
+      simp only [utf8Bounds, List.drop] at ih1 ⊢
+      rw [utf8RangeHypsGo]
+      lockstep
+      utf8_hyps_step
+    · rw [ite_eq_left (by scalar_tac), utf8_bound_idx (x := 2048#u64) (by simp [hi]),
+        utf8_bound_idx (x := 55295#u64) (by simp [hi])]
+      simp only [utf8Bounds, List.drop] at ih1 ⊢
+      rw [utf8RangeHypsGo]
+      lockstep
+      utf8_hyps_step
+    · rw [ite_eq_left (by scalar_tac), utf8_bound_idx (x := 57344#u64) (by simp [hi]),
+        utf8_bound_idx (x := 65535#u64) (by simp [hi])]
+      simp only [utf8Bounds, List.drop] at ih1 ⊢
+      rw [utf8RangeHypsGo]
+      lockstep
+      utf8_hyps_step
+    · rw [ite_eq_left (by scalar_tac), utf8_bound_idx (x := 65536#u64) (by simp [hi]),
+        utf8_bound_idx (x := 1114111#u64) (by simp [hi])]
+      simp only [utf8Bounds, List.drop] at ih1 ⊢
+      rw [utf8RangeHypsGo]
+      lockstep
+      utf8_hyps_step
+
+@[lockstep] theorem utf8_range_hyps_ls {pers st lst} {n : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdxLL a) (arena.decl_check.utf8_range_hyps pers st n) lst
+      (utf8RangeHyps (absEIdx n)) := by
+  rw [arena.decl_check.utf8_range_hyps, utf8RangeHyps]
+  have h := utf8_range_hyps_loop_aux (n := n) 5 0 rfl (alloc.vec.Vec.new _) 0#usize rfl hrel hinv
+  simpa [absEIdxLL, alloc.vec.Vec.new] using h
+
 end Lockstep
 
 end ConRon.Refine2
