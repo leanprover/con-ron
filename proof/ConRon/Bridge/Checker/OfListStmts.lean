@@ -359,4 +359,46 @@ theorem ofListCertStmts_spec (s₀ : AState) (ofl : EIdx) (V : Expr)
     -- interns' extension chain to the steps
     finish (gen := 16) (ematch := 10)
 
+/-- con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts — **THEOREM 1 for
+`charOfNatCertStmts`**, over the term `V` standing for `Char.ofNat`. -/
+theorem charOfNatCertStmts_spec (s₀ : AState) (ofn : EIdx) (V : Expr)
+    (hok : CheckOK eager env fe s₀) (hV : denoteE s₀.store ofn = some V) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.charOfNatCertStmts ofn
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteTele s'.store r = some (ConLeche.charOfNatCertStmts V); ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.charOfNatCertStmts, leqE, geqE, bleTrueE, litKE] =>
+    vcgen [ConRon.Arena.charOfNatCertStmts, ConRon.Arena.pinNat, pinAt_specE,
+      constE_specA (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe),
+      charCode_spec (eager := eager) (env := env) (fe := fe),
+      eqAt1_spec (eager := eager) (env := env) (fe := fe),
+      utf8Leq_spec (eager := eager) (env := env) (fe := fe),
+      utf8Geq_spec (eager := eager) (env := env) (fe := fe)] <;>
+    -- `gen := 16`, `ematch := 10`: the code point and the bounds carried along the
+    -- interns' extension chain to the last store
+    finish (gen := 16) (ematch := 10)
+
 end ConRon.Bridge.Core
+
+namespace ConRon.Bridge
+
+open ConLeche ConRon.Arena ConRon.Bridge.Core
+
+/-- con-leche: none — a denoting telescope list is `StmtsDenote`'s pairing. -/
+theorem stmtsDenote_of_denoteTele {st : EStore} :
+    ∀ (l : List (List EIdx × EIdx)) (x : List (List Expr × Expr)),
+      Core.denoteTele st l = some x → StmtsDenote st l x := by
+  intro l
+  induction l with
+  | nil =>
+    intro x h
+    simp only [Core.denoteTele, Option.some.injEq] at h
+    subst h; trivial
+  | cons p t ih =>
+    intro x h
+    obtain ⟨hs, c⟩ := p
+    simp only [Core.denoteTele, Core.denoteTeleOne, opt2_eq_some_iff] at h
+    obtain ⟨a, b, ⟨u, w, hu, hw, rfl⟩, hb, rfl⟩ := h
+    exact ⟨hu, hw, ih b hb⟩
+
+end ConRon.Bridge
