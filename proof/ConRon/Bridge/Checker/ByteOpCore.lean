@@ -741,9 +741,9 @@ section Census
 #print axioms optCI_findI
 #print axioms isSome_findI
 #print axioms natLitSupported_specI
-#print axioms byteArraySupported_spec
+#print axioms byteArraySupported_specI
 #print axioms byteLitSupported_eq
-#print axioms byteLitSupported_spec
+#print axioms byteLitSupported_specI
 #print axioms byteOpGuard_spec
 #print axioms byteOpTy_spec
 #print axioms byteOpStoredOk_eq
