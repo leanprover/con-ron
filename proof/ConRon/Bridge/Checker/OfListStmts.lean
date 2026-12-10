@@ -333,4 +333,30 @@ theorem ofListStepsGo_spec (ofl : EIdx) (V : Expr) (cx : OfListCtxA) :
       vcgen [ConRon.Arena.ofListStepsGo, ih,
         ofListStep_specA (eager := eager) (env := env) (fe := fe) (V := V)] <;> finish
 
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
+`ofListCertStmts`**: the interned statements denote con-leche's, over the term `V`
+standing for `String.ofList`. -/
+theorem ofListCertStmts_spec (s₀ : AState) (ofl : EIdx) (V : Expr)
+    (hok : CheckOK eager env fe s₀) (hV : denoteE s₀.store ofl = some V) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.ofListCertStmts ofl
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteTele s'.store r = some (ConLeche.ofListCertStmts V); ⊤⦄ := by
+  sym only [bridge_grind, ofListCertStmts_eq, ofListFirstE, OfListCtxOK, eqStrE, ofBAE,
+      charTyE, Option.getD_some, denoteLsView_eq, ConRon.Arena.denoteLList,
+      ← lsViewOK_single, viewOK_const_of_denote] =>
+    vcgen [ConRon.Arena.ofListCertStmts, ConRon.Arena.ofListSteps, ConRon.Arena.pinListNil,
+      ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
+      internLsNode_okS (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe),
+      ofListCtx_spec (eager := eager) (env := env) (fe := fe) (V := V),
+      byteListNil_spec (eager := eager) (env := env) (fe := fe),
+      utf8Valid_spec (eager := eager) (env := env) (fe := fe),
+      ofBA_spec (eager := eager) (env := env) (fe := fe),
+      eqStr_spec (eager := eager) (env := env) (fe := fe),
+      utf8Ranges_spec (eager := eager) (env := env) (fe := fe),
+      ofListStepsGo_spec (eager := eager) (env := env) (fe := fe) (V := V)] <;>
+    -- `gen := 16`, `ematch := 10`: the first statement's parts carried along the
+    -- interns' extension chain to the steps
+    finish (gen := 16) (ematch := 10)
+
 end ConRon.Bridge.Core
