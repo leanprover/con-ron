@@ -171,6 +171,37 @@ def readString (bs : Bytes) : Option (List Nat × Bytes) :=
       | none => none
       | some (s, r) => if s.length = n then some (s, r) else none
 
+/-! ## Byte array fields (`E … y`, lean4#16917) -/
+
+/-- `read_bytes`' loop: pairs of hexadecimal digits (`hex_nibble` is
+`hexDigit`) until a space or a newline, where the count must be `n`.  A single
+byte before the end, or the end itself, is no pair (`byte_at`'s `256` is no
+digit). -/
+def readBytesFrom (n : Nat) : Bytes → List Nat → Option (List Nat × Bytes)
+  | [], _ => none
+  | b :: r, out =>
+    if b = 32 || b = 10 then
+      (if out.length = n then some (out, b :: r) else none)
+    else match r with
+      | [] => none
+      | c :: r' =>
+        if hexDigit b < 16 && hexDigit c < 16 then
+          readBytesFrom n r' (out ++ [16 * hexDigit b + hexDigit c])
+        else none
+
+/-- `read_bytes`: the byte count, a space, then the hexadecimal pairs. -/
+def readBytes (bs : Bytes) : Option (List Nat × Bytes) :=
+  match readIndex bs with
+  | none => none
+  | some (n, r) =>
+    match afterSpace r with
+    | none => none
+    | some r => readBytesFrom n r []
+
+/-- The bytes of a byte array field as a `ByteArray` — `Refine/Abs.lean`'s
+`absLiteral` on the port's `Vec<u8>`. -/
+def decBytes (bs : List Nat) : ByteArray := ⟨⟨bs.map UInt8.ofNat⟩⟩
+
 /-- The code points of a string field as a Lean `String` — `Refine/Abs.lean`'s
 `absString` on the port's `Vec<u32>`, and `Read.lean`'s `unescapeGo` result on
 the reader's side. -/
@@ -493,6 +524,17 @@ def recordExprStrLit (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
       | some r =>
         some ({ tb with exprs := tb.exprs ++ [.lit (.strVal (decString s))] }, r)
 
+/-- `record_expr_bytes_lit`. -/
+def recordExprBytesLit (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
+  match afterSpace bs with
+  | none => none
+  | some r => match readBytes r with
+    | none => none
+    | some (b, r) => match afterNewline r with
+      | none => none
+      | some r =>
+        some ({ tb with exprs := tb.exprs ++ [.lit (.byteArrayVal (decBytes b))] }, r)
+
 /-- `record_expr_proj`. -/
 def recordExprProj (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
   match afterSpace bs with
@@ -512,7 +554,8 @@ def recordExprProj (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
               | some r =>
                 some ({ tb with exprs := tb.exprs ++ [.proj sn idx s] }, r)
 
-/-- `record_expr`: `E <id> <kind> …`, the ten `Expr` constructors. -/
+/-- `record_expr`: `E <id> <kind> …`, the ten `Expr` constructors (the literal
+in three kinds). -/
 def recordExpr (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
   match expectId bs tb.exprs.length with
   | none => none
@@ -529,13 +572,14 @@ def recordExpr (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
       else if k = 116 then recordExprLet r tb
       else if k = 110 then recordExprNatLit r tb
       else if k = 103 then recordExprStrLit r tb
+      else if k = 121 then recordExprBytesLit r tb
       else if k = 112 then recordExprProj r tb
       else none
 
 /-! ## The payload record (FORMAT.md §4) -/
 
-/-- `pins_eight_from`: the eight pinned defining expressions. -/
-def pinsEightFrom (bs : Bytes) (tb : Tables) : Nat → List Expr →
+/-- `pins_from`: the counted pinned values. -/
+def pinsFrom (bs : Bytes) (tb : Tables) : Nat → List Expr →
     Option (List Expr × Bytes)
   | 0, out => some (out, bs)
   | k + 1, out =>
@@ -543,14 +587,14 @@ def pinsEightFrom (bs : Bytes) (tb : Tables) : Nat → List Expr →
     | none => none
     | some r => match exprRef r tb with
       | none => none
-      | some (e, r) => pinsEightFrom r tb k (out ++ [e])
+      | some (e, r) => pinsFrom r tb k (out ++ [e])
 
-/-- `pins_eight`. -/
-def pinsEight (bs : Bytes) (tb : Tables) : Option (List Expr × Bytes) :=
-  pinsEightFrom bs tb 8 []
+/-- `pins_ten`: the eight operations' pins, `String`'s and `String.ofList`'s. -/
+def pinsTen (bs : Bytes) (tb : Tables) : Option (List Expr × Bytes) :=
+  pinsFrom bs tb 10 []
 
-/-- `proofs_eight_from`: the eight counted certificate lists. -/
-def proofsEightFrom (bs : Bytes) (tb : Tables) : Nat → List (List Expr) →
+/-- `proofs_from`: the counted certificate lists. -/
+def proofsFrom (bs : Bytes) (tb : Tables) : Nat → List (List Expr) →
     Option (List (List Expr) × Bytes)
   | 0, out => some (out, bs)
   | k + 1, out =>
@@ -558,15 +602,15 @@ def proofsEightFrom (bs : Bytes) (tb : Tables) : Nat → List (List Expr) →
     | none => none
     | some r => match exprList r tb with
       | none => none
-      | some (es, r) => proofsEightFrom r tb k (out ++ [es])
+      | some (es, r) => proofsFrom r tb k (out ++ [es])
 
-/-- `proofs_eight`. -/
-def proofsEight (bs : Bytes) (tb : Tables) :
+/-- `proofs_eleven`. -/
+def proofsEleven (bs : Bytes) (tb : Tables) :
     Option (List (List Expr) × Bytes) :=
-  proofsEightFrom bs tb 8 []
+  proofsFrom bs tb 11 []
 
-/-- `type_pins_eight_from`: the eight counted type-pin lists. -/
-def typePinsEightFrom (bs : Bytes) (tb : Tables) : Nat → List (List (Name × Expr)) →
+/-- `type_pins_from`: the counted type-pin lists. -/
+def typePinsFrom (bs : Bytes) (tb : Tables) : Nat → List (List (Name × Expr)) →
     Option (List (List (Name × Expr)) × Bytes)
   | 0, out => some (out, bs)
   | k + 1, out =>
@@ -574,43 +618,46 @@ def typePinsEightFrom (bs : Bytes) (tb : Tables) : Nat → List (List (Name × E
     | none => none
     | some r => match typePinList r tb with
       | none => none
-      | some (ps, r) => typePinsEightFrom r tb k (out ++ [ps])
+      | some (ps, r) => typePinsFrom r tb k (out ++ [ps])
 
-/-- `type_pins_eight`. -/
-def typePinsEight (bs : Bytes) (tb : Tables) :
+/-- `type_pins_eleven`. -/
+def typePinsEleven (bs : Bytes) (tb : Tables) :
     Option (List (List (Name × Expr)) × Bytes) :=
-  typePinsEightFrom bs tb 8 []
+  typePinsFrom bs tb 11 []
 
-/-- `record_pin_set`: `S <string> <expr>×8 (<k> <expr>*)×8
-(<k> (<name> <expr>)*)×8`.  An `S` record carries no id — the record *is*
+/-- `record_pin_set`: `S <string> <expr>×10 (<k> <expr>*)×11
+(<k> (<name> <expr>)*)×11`.  An `S` record carries no id — the record *is*
 the payload. -/
 def recordPinSet (bs : Bytes) (tb : Tables) : Option (Tables × Bytes) :=
   match readString bs with
   | none => none
-  | some (toolchain, r) => match pinsEight r tb with
+  | some (toolchain, r) => match pinsTen r tb with
     | none => none
-    | some (pins, r) => match proofsEight r tb with
+    | some (pins, r) => match proofsEleven r tb with
       | none => none
-      | some (proofs, r) => match typePinsEight r tb with
+      | some (proofs, r) => match typePinsEleven r tb with
         | none => none
         | some (tps, r) => match afterNewline r with
           | none => none
           | some r =>
             match pins, proofs, tps with
-            | [p0, p1, p2, p3, p4, p5, p6, p7],
-              [q0, q1, q2, q3, q4, q5, q6, q7],
-              [t0, t1, t2, t3, t4, t5, t6, t7] =>
+            | [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9],
+              [q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10],
+              [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10] =>
               some ({ tb with sets := tb.sets ++ [{
                 toolchain := decString toolchain
                 divPin := p0, modPin := p1, gcdPin := p2, landPin := p3
                 lorPin := p4, xorPin := p5, shiftLeftPin := p6
-                shiftRightPin := p7
+                shiftRightPin := p7, stringPin := p8, ofListPin := p9
                 divProofs := q0, modProofs := q1, gcdProofs := q2
                 landProofs := q3, lorProofs := q4, xorProofs := q5
                 shiftLeftProofs := q6, shiftRightProofs := q7
+                stringProofs := q8, ofListProofs := q9, charOfNatProofs := q10
                 divTypePins := t0, modTypePins := t1, gcdTypePins := t2
                 landTypePins := t3, lorTypePins := t4, xorTypePins := t5
-                shiftLeftTypePins := t6, shiftRightTypePins := t7 }] }, r)
+                shiftLeftTypePins := t6, shiftRightTypePins := t7
+                stringTypePins := t8, ofListTypePins := t9
+                charOfNatTypePins := t10 }] }, r)
             | _, _, _ => none
 
 end ConRon.Refine.PinsDec
