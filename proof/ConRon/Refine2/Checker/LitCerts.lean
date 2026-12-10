@@ -408,6 +408,80 @@ theorem bytes_onto_loop_aux (bs : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
   simp only [absEIdxL]
   lockstep
 
+/-! ## The UTF-8 certificate statements -/
+
+/-- The ranges from a cursor on. -/
+def absRangesFrom (v : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx ×
+    alloc.vec.Vec arena.handle.EIdx)) (i : Nat) : List (List EIdx × List EIdx) :=
+  (v.val.drop i).map fun q => (absEIdxL q.1, absEIdxL q.2)
+
+set_option hygiene false in
+/-- A cursor loop's recursive call: the induction hypothesis at the next cursor, the
+accumulator's push read off. -/
+local macro "cursor_step" : tactic => `(tactic| all_goals
+  (refine LS_of_twin_eq (ih _ _ ?_ ?_ ?_) ?_
+   · simp_all; omega
+   · assumption
+   · assumption
+   · simp_all [absStrStmts, absTeleStmts, absEIdxL, absEIdxLL, absRangesFrom]))
+
+theorem str_cert_steps_loop_aux {l vl : arena.handle.EIdx}
+    (rs : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × alloc.vec.Vec arena.handle.EIdx))
+    (k : Nat) :
+    ∀ {pers st lst} (out : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx ×
+        arena.handle.EIdx)) (i : Std.Usize),
+      rs.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun a b => b = absStrStmts a)
+        (arena.decl_check.str_cert_steps_loop pers st l vl rs out i) lst
+        (strCertSteps (absEIdx l) (absEIdx vl) (absStrStmts out) (absRangesFrom rs i.val)) := by
+  induction k with
+  | zero =>
+    intro pers st lst out i hk hrel hinv
+    rw [arena.decl_check.str_cert_steps_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac)]
+    rw [show absRangesFrom rs i.val = [] by
+      simp only [absRangesFrom]; rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl]
+    simp only [strCertSteps]
+    exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro pers st lst out i hk hrel hinv
+    have hlt : i.val < rs.val.length := by omega
+    rw [arena.decl_check.str_cert_steps_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac)]
+    rw [show absRangesFrom rs i.val = (absEIdxL rs.val[i.val].1, absEIdxL rs.val[i.val].2) ::
+        absRangesFrom rs (i.val + 1) by
+      simp only [absRangesFrom]; rw [List.drop_eq_getElem_cons hlt]; rfl]
+    simp only [strCertSteps]
+    refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hp⟩ => ?_
+    subst hp
+    generalize (↑rs : List _)[↑i] = p
+    obtain ⟨v, v1⟩ := p
+    lockstep
+    cursor_step
+
+@[lockstep] theorem str_cert_steps_ls {pers st lst} {l vl : arena.handle.EIdx}
+    {rs : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × alloc.vec.Vec arena.handle.EIdx)}
+    {out : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absStrStmts a) (arena.decl_check.str_cert_steps pers st l vl rs out)
+      lst (strCertSteps (absEIdx l) (absEIdx vl) (absStrStmts out) (absRanges rs)) := by
+  rw [arena.decl_check.str_cert_steps]
+  have h := str_cert_steps_loop_aux (l := l) (vl := vl) rs _ out 0#usize rfl hrel hinv
+  simpa [absRangesFrom, absRanges] using h
+
+@[lockstep] theorem str_cert_stmts_ls {pers st lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absStrStmts a) (arena.decl_check.str_cert_stmts pers st) lst
+      strCertStmts := by
+  rw [arena.decl_check.str_cert_stmts]
+  unfold strCertStmts
+  lockstep
+  all_goals
+    refine LS_of_twin_eq (str_cert_steps_ls ‹_› ‹_›) ?_
+    simp_all [absStrStmts, absEIdxL, alloc.vec.Vec.new]
+
 end Lockstep
 
 end ConRon.Refine2
