@@ -3236,12 +3236,7 @@ pub fn str_cert_env_guard(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Resul
                     match pin_list_utf8_encode(st) {
                         Err(e) => Err(e),
                         Ok(ue) => {
-                            let ok: bool = match ifenv_find(pers, fe, &ue) {
-                                Some(IConstantInfo::DefnInfo(cv, _, _)) => cv.level_params.len() == 0,
-                                Some(_) => false,
-                                None => false,
-                            };
-                            if !ok {
+                            if !defn_lp_free(ifenv_find(pers, fe, &ue)) {
                                 Ok(false)
                             } else {
                                 match pin_byte_array_is_valid_utf8(st) {
@@ -3254,6 +3249,17 @@ pub fn str_cert_env_guard(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Resul
                 }
             }
         },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard
+/// `match env.find? listUtf8EncodeName with | some (.defnInfo cv _ _) =>
+/// cv.levelParams.isEmpty | _ => false`: a stored level-free definition.
+pub fn defn_lp_free(ci: Option<&IConstantInfo>) -> bool {
+    match ci {
+        Some(IConstantInfo::DefnInfo(cv, _, _)) => cv.level_params.len() == 0,
+        Some(_) => false,
+        None => false,
     }
 }
 
