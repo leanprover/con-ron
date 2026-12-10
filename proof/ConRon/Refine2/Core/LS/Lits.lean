@@ -448,24 +448,26 @@ theorem str_lit_cons_spine_loop_aux (n : Nat) :
   rw [arena.core.str_lit_cons_spine, strLitConsSpine_eq_spineOnto]
   lockstep
 
-attribute [lockstep_inline] arena.core.str_lit_to_constructor_rest
+attribute [lockstep_inline] arena.core.str_lit_of_list_rest
 
 attribute [local lockstep_simp] absString_toList List.drop_zero
 
-@[lockstep] theorem str_lit_to_constructor_ls {pers st s lst}
+/-- `str_lit_of_list` ⊑ `strLitOfList`: the old string-literal rule's constructor form
+(task #662; until task #210 `str_lit_to_constructor`). -/
+@[lockstep] theorem str_lit_of_list_ls {pers st s lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hs : ConRon.Refine.StrWF s) :
-    LS pers (fun a b => b = absEIdx a) (arena.core.str_lit_to_constructor pers st s) lst
-      (strLitToConstructor (ConRon.Refine.absString s)) := by
-  rw [arena.core.str_lit_to_constructor, strLitToConstructor]
+    LS pers (fun a b => b = absEIdx a) (arena.core.str_lit_of_list pers st s) lst
+      (strLitOfList (ConRon.Refine.absString s)) := by
+  rw [arena.core.str_lit_of_list, strLitOfList]
   lockstep
 
-/-! ## The `String` literal guards -/
+/-! ## The literal guards' shape tests -/
 
 private theorem usize_zero_val_lits : (0#usize : Std.Usize).val = 0 := rfl
 
 set_option hygiene false in
-/-- Glue for `listTyOk`/`listNilTyOk`/`listConsTyOk`: the twin matches
+/-- Glue for `listTyOk`/`listNilTyOk`/`listConsTyOk`/`arrayMkTyOk`: the twin matches
 `cv.levelParams` against `[p]`, the port tests the length and reads slot 0.
 Case on the twin's list; the length decides the port's test, and slot 0 is
 `p`. -/
@@ -514,29 +516,29 @@ macro "lockstep_lp" : tactic =>
   rcases ci with _ | c <;> rw [arena.core.string_ty_ok.eq_def] <;>
     simp only [Option.map_none, Option.map_some, stringTyOk] <;> lockstep
 
+/-- `char_ty_ok` is `string_ty_ok` on both sides. -/
 @[lockstep] theorem char_ty_ok_ls {pers st ci lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
     LS pers (fun a b => b = a) (arena.core.char_ty_ok st ci) lst
       (charTyOk (ci.map absIConstantInfo)) := by
-  rcases ci with _ | c <;> rw [arena.core.char_ty_ok.eq_def] <;>
-    simp only [Option.map_none, Option.map_some, charTyOk] <;> lockstep
+  rw [arena.core.char_ty_ok, charTyOk]; exact string_ty_ok_ls hrel hinv
 
-@[lockstep] theorem char_of_nat_ty_ok_ls {pers st ci lst}
+/-- `byte_array_ty_ok` is `string_ty_ok` on both sides. -/
+@[lockstep] theorem byte_array_ty_ok_ls {pers st ci lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LS pers (fun a b => b = a) (arena.core.char_of_nat_ty_ok pers st ci) lst
-      (charOfNatTyOk (ci.map absIConstantInfo)) := by
-  rcases ci with _ | c <;> rw [arena.core.char_of_nat_ty_ok.eq_def] <;>
-    simp only [Option.map_none, Option.map_some, charOfNatTyOk] <;> lockstep
+    LS pers (fun a b => b = a) (arena.core.byte_array_ty_ok st ci) lst
+      (byteArrayTyOk (ci.map absIConstantInfo)) := by
+  rw [arena.core.byte_array_ty_ok, byteArrayTyOk]; exact string_ty_ok_ls hrel hinv
 
-attribute [lockstep_inline] arena.core.string_of_list_ty_body arena.core.list_nil_ty_body
-  arena.core.list_cons_ty_body arena.core.list_cons_ty_at
-
-@[lockstep] theorem string_of_list_ty_ok_ls {pers st ci lst}
+/-- `uint8_ty_ok` is `string_ty_ok` on both sides. -/
+@[lockstep] theorem uint8_ty_ok_ls {pers st ci lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LS pers (fun a b => b = a) (arena.core.string_of_list_ty_ok pers st ci) lst
-      (stringOfListTyOk (ci.map absIConstantInfo)) := by
-  rcases ci with _ | c <;> rw [arena.core.string_of_list_ty_ok.eq_def] <;>
-    simp only [Option.map_none, Option.map_some, stringOfListTyOk] <;> lockstep
+    LS pers (fun a b => b = a) (arena.core.uint8_ty_ok st ci) lst
+      (uint8TyOk (ci.map absIConstantInfo)) := by
+  rw [arena.core.uint8_ty_ok, uint8TyOk]; exact string_ty_ok_ls hrel hinv
+
+attribute [lockstep_inline] arena.core.list_nil_ty_body arena.core.list_cons_ty_body
+  arena.core.list_cons_ty_at arena.core.array_mk_ty_at arena.core.array_mk_ty_body
 
 @[lockstep] theorem list_ty_ok_ls {pers st ci lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
@@ -544,6 +546,13 @@ attribute [lockstep_inline] arena.core.string_of_list_ty_body arena.core.list_ni
       (listTyOk (ci.map absIConstantInfo)) := by
   rcases ci with _ | c <;> rw [arena.core.list_ty_ok.eq_def] <;>
     simp only [Option.map_none, Option.map_some, listTyOk] <;> lockstep_lp
+
+/-- `array_ty_ok` is `list_ty_ok` on both sides. -/
+@[lockstep] theorem array_ty_ok_ls {pers st ci lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = a) (arena.core.array_ty_ok pers st ci) lst
+      (arrayTyOk (ci.map absIConstantInfo)) := by
+  rw [arena.core.array_ty_ok, arrayTyOk]; exact list_ty_ok_ls hrel hinv
 
 @[lockstep] theorem list_nil_ty_ok_ls {pers st ci lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
@@ -569,10 +578,102 @@ attribute [lockstep_inline] arena.core.string_of_list_ty_body arena.core.list_ni
   rcases ci with _ | c <;> rw [arena.core.list_cons_ty_ok.eq_def] <;>
     simp only [Option.map_none, Option.map_some, listConsTyOk] <;> lockstep_lp
 
-attribute [lockstep_inline] arena.core.str_support_stored
+@[lockstep] theorem array_mk_ty_ok_ls {pers st ci lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = a) (arena.core.array_mk_ty_ok pers st ci) lst
+      (arrayMkTyOk (ci.map absIConstantInfo)) := by
+  rcases ci with _ | c <;> rw [arena.core.array_mk_ty_ok.eq_def] <;>
+    simp only [Option.map_none, Option.map_some, arrayMkTyOk] <;> lockstep_lp
 
+/-- A `Vec`'s length is `0` exactly at the empty list. -/
+theorem vec_len_zero_iff {α : Type} (v : alloc.vec.Vec α) :
+    alloc.vec.Vec.len v = 0#usize ↔ v.val = [] := by
+  constructor
+  · intro h0
+    have := congrArg Std.UScalar.val h0
+    exact List.eq_nil_of_length_eq_zero (by simpa [alloc.vec.Vec.len] using this)
+  · intro h0
+    apply Std.UScalar.eq_of_val_eq
+    simp [alloc.vec.Vec.len, h0]
 
-attribute [lockstep_inline] arena.core.lit_shape_ok_str arena.core.lit_shape_ok_rest
+/-- The shared tail of `lpFreeTyIs` and `defnLpFreeTyIs`: the port's length test and
+handle comparison against the twin's `isEmpty && ==`. -/
+theorem lp_free_tail {cv : arena.env.IConstantVal} {t : arena.handle.EIdx} {b : Bool}
+    (h : (if alloc.vec.Vec.len cv.level_params = 0#usize
+      then arena.handle.EIdx.Insts.Con_ron_coreRonHashmapEq2.eq2 cv.ty t else ok false) = ok b) :
+    ((cv.level_params.val.map absNIdx).isEmpty && absEIdx cv.ty == absEIdx t) = b := by
+  by_cases hz : cv.level_params.val = []
+  · rw [ite_eq_left ((vec_len_zero_iff _).mpr hz)] at h
+    rw [hz, eidx_eq2_spec _ _ _ h]; rfl
+  · rw [ite_eq_right (fun hc => hz ((vec_len_zero_iff _).mp hc))] at h
+    rw [← Result.ok_injective h]
+    cases hl : cv.level_params.val with
+    | nil => exact absurd hl hz
+    | cons _ _ => rfl
+
+/-- `lp_free_ty_is` ⊑ `lpFreeTyIs`: a pure test on both sides. -/
+@[lockstep] theorem lp_free_ty_is_spec (ci : Option arena.env.IConstantInfo)
+    (t : arena.handle.EIdx) :
+    LSP (arena.core.lp_free_ty_is ci t)
+      (fun b => TwinEq (lpFreeTyIs (ci.map absIConstantInfo) (absEIdx t)) b) := by
+  intro b h
+  unfold arena.core.lp_free_ty_is at h
+  rcases ci with _ | c
+  · exact (Result.ok_injective h)
+  · obtain ⟨cv, hcv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hcv' := i_constant_info_to_constant_val_abs hcv
+    show TwinEq (lpFreeTyIs (some (absIConstantInfo c)) (absEIdx t)) b
+    unfold TwinEq lpFreeTyIs
+    dsimp only
+    rw [← hcv']
+    exact lp_free_tail h
+
+/-- `defn_lp_free_ty_is` ⊑ `defnLpFreeTyIs`: a pure test on both sides. -/
+@[lockstep] theorem defn_lp_free_ty_is_spec (ci : Option arena.env.IConstantInfo)
+    (t : arena.handle.EIdx) :
+    LSP (arena.core.defn_lp_free_ty_is ci t)
+      (fun b => TwinEq (defnLpFreeTyIs (ci.map absIConstantInfo) (absEIdx t)) b) := by
+  intro b h
+  unfold arena.core.defn_lp_free_ty_is at h
+  rcases ci with _ | c
+  · exact (Result.ok_injective h)
+  · rcases c <;> simp only [Option.map_some, absIConstantInfo, defnLpFreeTyIs, TwinEq] at h ⊢ <;>
+      try exact (Result.ok_injective h)
+    exact lp_free_tail h
+
+@[lockstep] theorem const_e_zero_ls {pers st n lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a) (arena.core.const_e_zero pers st n) lst
+      (constEZero (absNIdx n)) := by
+  rw [arena.core.const_e_zero, constEZero]
+  lockstep
+
+@[lockstep] theorem arrow_consts_ls {pers st a b lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a) (arena.core.arrow_consts pers st a b) lst
+      (arrowConsts (absNIdx a) (absNIdx b)) := by
+  rw [arena.core.arrow_consts, arrowConsts]
+  lockstep
+
+@[lockstep] theorem list_char_ty_ls {pers st lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a) (arena.core.list_char_ty pers st) lst listCharTy := by
+  rw [arena.core.list_char_ty, listCharTy]
+  lockstep
+
+macro "ty_ok_ls" rust:ident twin:ident : command =>
+  `(@[lockstep] theorem $(Lean.mkIdent (rust.getId.componentsRev.head!.appendAfter "_ls"))
+        {pers st ci lst} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+        LS pers (fun a b => b = a) ($rust pers st ci) lst ($twin (ci.map absIConstantInfo)) := by
+      rw [$rust:ident, $twin:ident]
+      lockstep)
+
+ty_ok_ls arena.core.is_valid_utf8_ty_ok isValidUTF8TyOk
+ty_ok_ls arena.core.string_of_byte_array_ty_ok stringOfByteArrayTyOk
+ty_ok_ls arena.core.byte_array_mk_ty_ok byteArrayMkTyOk
+ty_ok_ls arena.core.uint8_of_nat_ty_ok uint8OfNatTyOk
+ty_ok_ls arena.core.char_of_nat_ok charOfNatOk
+ty_ok_ls arena.core.string_of_list_ok stringOfListOk
 
 /-- `arena::env::i_constant_info_name` is the twin's `IConstantInfo.name`. -/
 @[lockstep] theorem i_constant_info_name_ls (c : arena.env.IConstantInfo) :
@@ -583,7 +684,10 @@ attribute [lockstep_inline] arena.core.lit_shape_ok_str arena.core.lit_shape_ok_
   cases c <;> simp only [absIConstantInfo, IConstantInfo.name, absIConstantVal,
     dupId_nidx _ _ h] <;> rfl
 
-/-- `lit_shape_ok` ⊑ `litShapeOk`: the declaration's name against the ten literal
+attribute [lockstep_inline] arena.core.lit_shape_ok_str arena.core.lit_shape_ok_rest
+  arena.core.lit_shape_ok_bytes
+
+/-- `lit_shape_ok` ⊑ `litShapeOk`: the declaration's name against the fourteen literal
 pins in order, each match the shape test at the declaration. -/
 @[lockstep] theorem lit_shape_ok_ls {pers st c lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
@@ -591,6 +695,110 @@ pins in order, each match the shape test at the declaration. -/
       (litShapeOk (absIConstantInfo c)) := by
   rw [arena.core.lit_shape_ok, litShapeOk]
   lockstep
+
+/-! ## The literals' projection tables (lean4#16917) -/
+
+/-- `proj_table_ok` ⊑ `projTableOk`: a pure read of the projection table on both sides. -/
+theorem proj_table_ok_abs {pers : arena.store.PersTier} {fe : arena.env.IFEnv} {lfe : IFEnv}
+    (hctx : CoreCtx pers fe lfe) {t ctor : arena.handle.NIdx} {i np nf : Std.U64} {b : Bool}
+    (h : arena.core.proj_table_ok pers fe t i ctor np nf = ok b) :
+    b = projTableOk lfe (absNIdx t) (absU i) (absNIdx ctor) (absU np) (absU nf) := by
+  rw [arena.core.proj_table_ok] at h
+  obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [projTableOk, ← ifenv_find_proj_abs hctx ho]
+  rcases o with _ | e
+  · exact (Result.ok_injective h).symm
+  · simp only [Option.map_some, absIProjEntry]
+    obtain ⟨c, hc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [← PB.nidx_eq2_spec _ _ _ hc]
+    cases c
+    · exact (Result.ok_injective h).symm
+    simp only [Bool.true_and]
+    by_cases h1 : e.num_params = np
+    · rw [ite_eq_left h1] at h
+      by_cases h2 : e.num_fields = nf
+      · rw [ite_eq_left h2] at h
+        rw [← Result.ok_injective h, h1, h2]
+        simp only [beq_self_eq_true, Bool.true_and]
+        rw [Bool.eq_iff_iff]
+        simp only [decide_eq_true_eq, List.isEmpty_iff, alloc.vec.Vec.len]
+        constructor
+        · intro h0
+          exact List.map_eq_nil_iff.mpr ((vec_len_zero_iff _).mp h0)
+        · intro h0; exact (vec_len_zero_iff _).mpr (List.map_eq_nil_iff.mp h0)
+      · rw [ite_eq_right h2] at h
+        rw [← Result.ok_injective h]
+        have : (absU e.num_fields == absU nf) = false := by
+          simp only [absU, beq_eq_false_iff_ne, ne_eq]
+          exact fun hv => h2 (Std.UScalar.eq_of_val_eq hv)
+        simp [this]
+    · rw [ite_eq_right h1] at h
+      rw [← Result.ok_injective h]
+      have : (absU e.num_params == absU np) = false := by
+        simp only [absU, beq_eq_false_iff_ne, ne_eq]
+        exact fun hv => h1 (Std.UScalar.eq_of_val_eq hv)
+      simp [this]
+
+@[lockstep] theorem proj_table_ok_spec {fe : arena.env.IFEnv} {lfe : IFEnv}
+    (hctx : CoreCtx pers fe lfe) (t : arena.handle.NIdx) (i : Std.U64) (ctor : arena.handle.NIdx)
+    (np nf : Std.U64) :
+    LSP (arena.core.proj_table_ok pers fe t i ctor np nf)
+      (fun b => TwinEq (projTableOk lfe (absNIdx t) (absU i) (absNIdx ctor) (absU np) (absU nf)) b) :=
+  fun _ h => (proj_table_ok_abs hctx h).symm
+
+/-- `byte_lit_stored_by` ⊑ `IFEnv.byteLitStoredBy`: a pure read on both sides. -/
+@[lockstep] theorem byte_lit_stored_by_spec {fe : arena.env.IFEnv} {lfe : IFEnv}
+    (hctx : CoreCtx pers fe lfe) :
+    LSP (arena.env.byte_lit_stored_by pers fe) (fun b => TwinEq lfe.byteLitStoredBy b) :=
+  fun _ h => (byte_lit_stored_by_abs hctx h).symm
+
+@[lockstep] theorem str_table_ok_ls {pers st fe lfe lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = a) (arena.core.str_table_ok pers st fe) lst (strTableOk lfe) := by
+  rw [arena.core.str_table_ok, strTableOk]
+  lockstep
+
+@[lockstep] theorem byte_table_ok_ls {pers st fe lfe lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = a) (arena.core.byte_table_ok pers st fe) lst (byteTableOk lfe) := by
+  rw [arena.core.byte_table_ok, byteTableOk]
+  lockstep
+
+@[lockstep] theorem str_gate_ok_ls {pers st fe lfe lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = a) (arena.core.str_gate_ok pers st fe) lst (strGateOk lfe) := by
+  rw [arena.core.str_gate_ok, strGateOk, hctx.strLit]
+  lockstep
+
+/-! ## The old string-literal rule (task #662) -/
+
+/-- Local: `str_copy` is the identity (`PrimsC2`'s `str_copy_ls`, which this file does
+not import). -/
+@[local lockstep] theorem str_copy_lits_ls (s : alloc.vec.Vec Std.U32) :
+    LSP (kernel.expr.str_copy s) (fun r => r = s) :=
+  fun _ h => ConRon.Refine.Expr.str_copy_eq h
+
+@[lockstep] theorem of_list_on_ls {pers st fe lfe lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = a) (arena.core.of_list_on pers st fe) lst (ofListOn lfe) := by
+  rw [arena.core.of_list_on, ofListOn]
+  lockstep
+
+@[lockstep] theorem str_of_list_expand_ls {pers st fe lfe a b lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = Option.map absEIdx a) (arena.core.str_of_list_expand pers st fe a b)
+      lst (strOfListExpand lfe (absEIdx a) (absEIdx b)) := by
+  rw [arena.core.str_of_list_expand, strOfListExpand]
+  lockstep
+
+@[lockstep] theorem of_list_gate_names_ls {pers st lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LSR pers (fun a b => b = absNIdxList a) (arena.core.of_list_gate_names st) st lst
+      ofListGateNames := by
+  apply LSR.of_LS
+  rw [arena.core.of_list_gate_names, ofListGateNames]
+  lockstep_core
+
 
 /-! ## `reduceNat` -/
 
