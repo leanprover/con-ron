@@ -267,6 +267,20 @@ pub fn bool_false_name() -> Name {
     name::mk_str(bool_name(), core_types::code_points(&S))
 }
 
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:734-735 byteArraySizeName
+/// `ByteArray.size` (lean4#16917).
+pub fn byte_array_size_name() -> Name {
+    const S: [u32; 4] = [115, 105, 122, 101];
+    name::mk_str(basis_names::byte_array_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:737-738 byteArrayGetAsNatName
+/// `ByteArray.getAsNat!` (lean4#16917).
+pub fn byte_array_get_as_nat_name() -> Name {
+    const S: [u32; 9] = [103, 101, 116, 65, 115, 78, 97, 116, 33];
+    name::mk_str(basis_names::byte_array_name(), core_types::code_points(&S))
+}
+
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName
 /// `eagerReduce` (`Init/Core.lean`: `def eagerReduce (a : α) : α := a`), the
 /// gadget that sets the official kernel's eager flag.

@@ -129,10 +129,10 @@ pub fn string_name() -> Name {
     name::mk_str(name::anonymous(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:82-83 stringOfListName
-/// The name `String.ofList`.
-pub fn string_of_list_name() -> Name {
-    const S: [u32; 6] = [111, 102, 76, 105, 115, 116];
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:65-67 stringOfByteArrayName
+/// The name `String.ofByteArray`, `String`'s constructor.
+pub fn string_of_byte_array_name() -> Name {
+    const S: [u32; 11] = [111, 102, 66, 121, 116, 101, 65, 114, 114, 97, 121];
     name::mk_str(string_name(), core_types::code_points(&S))
 }
 
@@ -141,6 +141,34 @@ pub fn string_of_list_name() -> Name {
 pub fn list_name() -> Name {
     const S: [u32; 4] = [76, 105, 115, 116];
     name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:72-74 listUtf8EncodeName
+/// The name `List.utf8Encode` (the string certificates' variant pin).
+pub fn list_utf8_encode_name() -> Name {
+    const S: [u32; 10] = [117, 116, 102, 56, 69, 110, 99, 111, 100, 101];
+    name::mk_str(list_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:82-83 stringOfListName
+/// The name `String.ofList`.
+pub fn string_of_list_name() -> Name {
+    const S: [u32; 6] = [111, 102, 76, 105, 115, 116];
+    name::mk_str(string_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:85-86 charName
+/// The name `Char`.
+pub fn char_name() -> Name {
+    const S: [u32; 4] = [67, 104, 97, 114];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:88-89 charOfNatName
+/// The name `Char.ofNat`.
+pub fn char_of_nat_name() -> Name {
+    const S: [u32; 5] = [111, 102, 78, 97, 116];
+    name::mk_str(char_name(), core_types::code_points(&S))
 }
 
 /// con-leche: ConLeche/Kernel/Basis/Names.lean:91-92 listNilName
@@ -157,13 +185,6 @@ pub fn list_cons_name() -> Name {
     name::mk_str(list_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:85-86 charName
-/// The name `Char`.
-pub fn char_name() -> Name {
-    const S: [u32; 4] = [67, 104, 97, 114];
-    name::mk_str(name::anonymous(), core_types::code_points(&S))
-}
-
 /// con-leche: ConLeche/Kernel/Basis/Names.lean:97-107 andName
 /// The name `And`: the one propositional structure whose recursor is rescued
 /// on a stuck proof (`core_k::major_to_ctor`'s `And` branch).
@@ -172,11 +193,74 @@ pub fn and_name() -> Name {
     name::mk_str(name::anonymous(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:88-89 charOfNatName
-/// The name `Char.ofNat`.
-pub fn char_of_nat_name() -> Name {
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:114-115 byteArrayName
+/// The name `ByteArray`.
+pub fn byte_array_name() -> Name {
+    const S: [u32; 9] = [66, 121, 116, 101, 65, 114, 114, 97, 121];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:117-119 byteArrayIsValidUTF8Name
+/// The name `ByteArray.IsValidUTF8`.
+pub fn byte_array_is_valid_utf8_name() -> Name {
+    const S: [u32; 11] = [73, 115, 86, 97, 108, 105, 100, 85, 84, 70, 56];
+    name::mk_str(byte_array_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:121-122 byteArrayMkName
+/// The name `ByteArray.mk`.
+pub fn byte_array_mk_name() -> Name {
+    const S: [u32; 2] = [109, 107];
+    name::mk_str(byte_array_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:124-125 arrayName
+/// The name `Array`.
+pub fn array_name() -> Name {
+    const S: [u32; 5] = [65, 114, 114, 97, 121];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:127-128 arrayMkName
+/// The name `Array.mk`.
+pub fn array_mk_name() -> Name {
+    const S: [u32; 2] = [109, 107];
+    name::mk_str(array_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:130-131 uint8Name
+/// The name `UInt8`.
+pub fn uint8_name() -> Name {
+    const S: [u32; 5] = [85, 73, 110, 116, 56];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:133-134 uint8OfNatName
+/// The name `UInt8.ofNat`.
+pub fn uint8_of_nat_name() -> Name {
     const S: [u32; 5] = [111, 102, 78, 97, 116];
-    name::mk_str(char_name(), core_types::code_points(&S))
+    name::mk_str(uint8_name(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:136-137 bitVecName
+/// The name `BitVec` (the field type of `UInt8`).
+pub fn bit_vec_name() -> Name {
+    const S: [u32; 6] = [66, 105, 116, 86, 101, 99];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:139-140 finName
+/// The name `Fin` (the field type of `BitVec`).
+pub fn fin_name() -> Name {
+    const S: [u32; 3] = [70, 105, 110];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
+}
+
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:142-143 uint32Name
+/// The name `UInt32` (the field type of `Char`).
+pub fn uint32_name() -> Name {
+    const S: [u32; 6] = [85, 73, 110, 116, 51, 50];
+    name::mk_str(name::anonymous(), core_types::code_points(&S))
 }
 
 /// con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames

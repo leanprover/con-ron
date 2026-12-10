@@ -100,12 +100,12 @@ use crate::ron::ptr::P;
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Expr.lean:140-146 Literal
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::Literal_refines, then delete this line
-/// The two literals.  Deviation (DESIGN.md §3.3): `natVal`'s `Nat` is
-/// `crate::ron::nat::Nat`, the crate's own bignum, and `strVal`'s `String` is a
-/// `Vec<u32>` of code points.
+/// The three literals.  Deviation (DESIGN.md §3.3): `natVal`'s `Nat` is
+/// `crate::ron::nat::Nat`, the crate's own bignum, `strVal`'s `String` is a
+/// `Vec<u32>` of code points, and `byteArrayVal`'s `ByteArray` (lean4#16917) a
+/// `Vec<u8>`.
 ///
-/// **Both payloads are behind a handle** (task #38): a `Vec` header is 24 bytes, so an inline `Literal` was 32
+/// **The payloads are behind a handle** (task #38): a `Vec` header is 24 bytes, so an inline `Literal` was 32
 /// and `ExprKind::Lit` was one of the two arms that kept the node wide once
 /// the binder datum had shrunk.  Behind handles the literal is two words.  Every
 /// *pattern* is unchanged — `P<T>` derefs to `T`, and `P<T>` is modeled as
@@ -114,10 +114,10 @@ use crate::ron::ptr::P;
 pub enum Literal {
     NatVal(P<nat::Nat>),
     StrVal(P<Vec<u32>>),
+    ByteArrayVal(P<Vec<u8>>),
 }
 
 /// con-leche: ConLeche/Kernel/Expr.lean:140-146 Literal
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::literal_nat_refines, then delete this line
 /// `Literal.natVal`, taking its bignum by value as the cited constructor
 /// does; the handle of the note above is taken here.
 pub fn literal_nat(n: nat::Nat) -> Literal {
@@ -125,18 +125,20 @@ pub fn literal_nat(n: nat::Nat) -> Literal {
 }
 
 /// con-leche: ConLeche/Kernel/Expr.lean:140-146 Literal
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::literal_str_refines, then delete this line
 /// `Literal.strVal`, taking its code points by value.
 pub fn literal_str(s: Vec<u32>) -> Literal {
     Literal::StrVal(ptr::new(s))
 }
 
 /// con-leche: ConLeche/Kernel/Expr.lean:140-146 Literal
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::literal_beq_refines, then delete this line
+/// `Literal.byteArrayVal`, taking its bytes by value.
+pub fn literal_bytes(b: Vec<u8>) -> Literal {
+    Literal::ByteArrayVal(ptr::new(b))
+}
+
+/// con-leche: ConLeche/Kernel/Expr.lean:140-146 Literal
 /// con-leche: ConLeche/Kernel/Expr.lean:148-158 Literal.decEq
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::literal_beq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Expr.lean:160-184 Literal.decEqPtr
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::literal_beq_refines, then delete this line
 /// Literal equality: the cited structural `Literal.decEq`, which compiled
 /// code runs as `Literal.decEqPtr`.  Deviation: no pointer test on the
 /// `Literal` or on its number.  The arena interns literals, so equal
@@ -148,16 +150,17 @@ pub fn literal_beq(a: &Literal, b: &Literal) -> bool {
     match (a, b) {
         (Literal::NatVal(m), Literal::NatVal(n)) => nat::beq(m, n),
         (Literal::StrVal(s), Literal::StrVal(t)) => name::str_eq(s, t),
+        (Literal::ByteArrayVal(s), Literal::ByteArrayVal(t)) => bytes_eq(s, t),
         _ => false,
     }
 }
 
 /// con-leche: ConLeche/Kernel/Expr.lean:219-225 Literal.hash
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove expr::literal_hash_refines, then delete this line
 /// A literal's hash, by cases on the literal as the cited `Literal.hash`.
-/// Deviation: the constructor index is mixed in, and the `Nat` and `String`
-/// hashes are the crate's own (`nat::hash64`, `name::str_hash`) rather than
-/// con-leche's `natHash` and `lean_string_hash` — a free choice by DESIGN.md
+/// Deviation: the constructor index is mixed in, and the `Nat`, `String` and
+/// `ByteArray` hashes are the crate's own (`nat::hash64`, `name::str_hash`,
+/// `bytes_hash`) rather than con-leche's `natHash`, `lean_string_hash` and
+/// `lean_byte_array_hash` — a free choice by DESIGN.md
 /// §3.2, where a hash need only be a function of the value.  Like `natHash`
 /// (lean4#16146), `nat::hash64` reads every limb, so literals that agree in
 /// their low 64 bits do not share a hash (lean4#15686; task #161).
@@ -165,6 +168,7 @@ pub fn literal_hash(l: &Literal) -> u64 {
     match l {
         Literal::NatVal(n) => name::mix_hash(0, nat::hash64(n)),
         Literal::StrVal(s) => name::mix_hash(1, name::str_hash(s)),
+        Literal::ByteArrayVal(b) => name::mix_hash(2, bytes_hash(b)),
     }
 }
 
@@ -174,6 +178,85 @@ pub fn literal_dup(l: &Literal) -> Literal {
     match l {
         Literal::NatVal(n) => Literal::NatVal(ptr::clone(n)),
         Literal::StrVal(s) => Literal::StrVal(ptr::clone(s)),
+        Literal::ByteArrayVal(b) => Literal::ByteArrayVal(ptr::clone(b)),
+    }
+}
+
+/// con-leche: none — `ByteArray`'s `DecidableEq`, a runtime primitive (`ByteArray.decEq`)
+/// Two byte arrays are equal: the lengths, then a loop over the bytes.
+pub fn bytes_eq(a: &Vec<u8>, b: &Vec<u8>) -> bool {
+    if a.len() != b.len() {
+        false
+    } else {
+        let mut i: usize = 0;
+        loop {
+            if i >= a.len() {
+                return true;
+            }
+            if a[i] != b[i] {
+                return false;
+            }
+            i = i + 1;
+        }
+    }
+}
+
+/// con-leche: none — Lean's `hash : ByteArray → UInt64`, a runtime primitive (`lean_byte_array_hash`); any function of the value will do (`name::str_hash`'s note)
+/// A loop, one iteration per byte.
+pub fn bytes_hash(b: &Vec<u8>) -> u64 {
+    let mut i: usize = 0;
+    let mut acc: u64 = 13;
+    loop {
+        if i >= b.len() {
+            return acc;
+        }
+        acc = name::mix_hash(acc, b[i] as u64);
+        i = i + 1;
+    }
+}
+
+/// con-leche: none — Lean's `String.toUTF8`, a runtime primitive (the port's strings are code points, DESIGN.md §3.3)
+/// The UTF-8 encoding of a string's code points, a loop, one iteration per
+/// code point, each encoded as `String.utf8EncodeChar` does: one byte below
+/// `0x80`, two below `0x800`, three below `0x10000`, four above.
+pub fn str_to_utf8(s: &Vec<u32>) -> Vec<u8> {
+    let mut o: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    loop {
+        if i >= s.len() {
+            return o;
+        }
+        let c: u32 = s[i];
+        if c < 128 {
+            o.push(c as u8);
+        } else if c < 2048 {
+            o.push((192 + c / 64) as u8);
+            o.push((128 + c % 64) as u8);
+        } else if c < 65536 {
+            o.push((224 + c / 4096) as u8);
+            o.push((128 + (c / 64) % 64) as u8);
+            o.push((128 + c % 64) as u8);
+        } else {
+            o.push((240 + (c / 262144) % 8) as u8);
+            o.push((128 + (c / 4096) % 64) as u8);
+            o.push((128 + (c / 64) % 64) as u8);
+            o.push((128 + c % 64) as u8);
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: none — a `Vec<u8>` copy; Lean's byte arrays are shared values (DESIGN.md §3.3)
+/// The plain copy of a byte array, a loop over its bytes.
+pub fn bytes_copy(b: &Vec<u8>) -> Vec<u8> {
+    let mut o: Vec<u8> = Vec::new();
+    let mut i: usize = 0;
+    loop {
+        if i >= b.len() {
+            return o;
+        }
+        o.push(b[i]);
+        i = i + 1;
     }
 }
 

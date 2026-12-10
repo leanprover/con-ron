@@ -1479,6 +1479,7 @@ pub fn consts_resolve(
                     Ok(strs) => Ok(nats && strs),
                 },
             },
+            Ok(ENodeView::Lit(Literal::ByteArrayVal(_))) => Ok(false), // TEMP-210
             Ok(ENodeView::Const(n, _)) => Ok(stored(pers, fe, &n)),
             Ok(ENodeView::FVar(_, ty)) => consts_resolve(pers, st, fe, fuel - 1, &ty),
             Ok(ENodeView::App(f, a)) => match consts_resolve(pers, st, fe, fuel - 1, &f) {
@@ -10200,6 +10201,7 @@ pub fn infer_body(
         Ok(ENodeView::Const(n, us)) => infer_const(pers, st, fe, &n, &us),
         Ok(ENodeView::Lit(Literal::NatVal(n))) => infer_lit_nat(pers, st, fe, &n),
         Ok(ENodeView::Lit(Literal::StrVal(_))) => infer_lit_str(pers, st, fe),
+        Ok(ENodeView::Lit(Literal::ByteArrayVal(_))) => infer_lit_str(pers, st, fe), // TEMP-210
         Ok(ENodeView::ForallE(ty, body)) => {
             infer_forall(pers, st, mode, eager, lane, fuel, fe, depth, &ty, &body)
         }
@@ -10252,6 +10254,7 @@ pub fn infer_body_io(
         Ok(ENodeView::Const(n, us)) => infer_const(pers, st, fe, &n, &us),
         Ok(ENodeView::Lit(Literal::NatVal(n))) => infer_lit_nat(pers, st, fe, &n),
         Ok(ENodeView::Lit(Literal::StrVal(_))) => infer_lit_str(pers, st, fe),
+        Ok(ENodeView::Lit(Literal::ByteArrayVal(_))) => infer_lit_str(pers, st, fe), // TEMP-210
         Ok(ENodeView::ForallE(ty, body)) => {
             infer_forall_io(pers, st, mode, eager, lane, io, fuel, fe, depth, &ty, &body)
         }
@@ -11422,6 +11425,7 @@ pub fn defeq_str_app(
 ) -> Result<bool, CheckError> {
     match l {
         Literal::NatVal(_) => stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2),
+        Literal::ByteArrayVal(_) => stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2), // TEMP-210
         Literal::StrVal(s) => {
             let cs: Vec<u32> = expr::str_copy(s);
             if fo.tag() == ETAG_CONST {

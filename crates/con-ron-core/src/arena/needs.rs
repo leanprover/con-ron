@@ -81,6 +81,7 @@ pub fn lit_needs(st: &AState, l: &Literal, acc: Vec<NIdx>) -> Result<Vec<NIdx>, 
         Err(e) => Err(e),
         Ok(ns) => match l {
             Literal::NatVal(_) => Ok(nidx_append(acc, &ns, 0, 3)),
+            Literal::ByteArrayVal(_) => Ok(nidx_append(acc, &ns, 0, 3)), // TEMP-210
             Literal::StrVal(_) => {
                 let k: usize = ns.len();
                 Ok(nidx_append(acc, &ns, 0, k))
