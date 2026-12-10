@@ -830,4 +830,124 @@ theorem ofListBytesEq_run {env : Env} {fe : IFEnv} {val : EIdx} {v : Expr}
   rw [hrh]
   rfl
 
+/-! ## The gate past the reads at `fe2` -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:739-744 ofListBytesEq — both sides
+are scoped at depth 1 over a closed value (`l` is `fvar 0`). -/
+theorem ofListBytesEq_wscoped {v : Expr} (hvf : v.hasFvar = false) :
+    Expr.WScoped 1 (ConLeche.ofListBytesEq v).1 ∧
+      Expr.WScoped 1 (ConLeche.ofListBytesEq v).2 := by
+  have hv1 : Expr.WScoped 1 v := ConLeche.Expr.WScoped.of_not_hasFvar hvf
+  simp only [ConLeche.ofListBytesEq, ConLeche.listCharTy, Expr.WScoped]
+  exact ⟨⟨hv1, by omega, trivial, trivial⟩, trivial, by omega, trivial, trivial⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate — **the
+gate past the reads at `fe2`** (`Arena.checkOfListGateAt`), at a name of
+`ofListGateNames`: the environment (`henvok`, `ofListEnvOk`'s run), the
+stored value (`hval`, `checkOfListGateAtFe2_bridge`'s), for `String.ofList`
+its bytes by one `KnotSpec.defeq` at depth 1 (`ofListBytesEq_run`), the
+statements (`hstmts`) and the variant loop (`checkOfListLoop_bridge`). -/
+theorem checkOfListGateAt_bridge
+    {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env env2 : Env}
+    {fe : IFEnv} {cn : NIdx} {nm : ConLeche.Name} {isOfList ok2 : Bool}
+    {value2 : Option EIdx} {s s' : AState}
+    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s) (henv : EnvWF env)
+    (hpins : PinsDenote s.store pins pinsP)
+    (hn : denoteN s.store.ns cn = some nm)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hgs : ConLeche.ofListGateNames.contains nm = true)
+    (hval : ∀ val, value2 = some val → ∃ cv' v' hint',
+        env2.find? nm = some (.defnInfo cv' v' hint') ∧
+        denoteE s.store val = some v' ∧ v'.hasFvar = false)
+    (henvok : ∀ {r : Bool} {t t' : AState}, CheckOK false env fe t →
+      Arena.ofListEnvOk fe isOfList ok2 t = .ok (r, t') →
+      CoreStep env fe t t' ∧ r = ConLeche.ofListEnvOk env env2 nm)
+    (hstmts : ∀ {val : EIdx} {v : Expr} {st : List (List EIdx × EIdx)} {t t' : AState},
+      CheckOK false env fe t → denoteN t.store.ns cn = some nm →
+      denoteE t.store val = some v →
+      Arena.ofListCertStmtsAt cn val t = .ok (st, t') →
+      CoreStep env fe t t' ∧ StmtsDenote t'.store st (ConLeche.ofListCertStmtsAt nm v))
+    (hue : ∀ {u : EIdx} {t t' : AState}, CheckOK false env fe t →
+      Arena.utf8EncodeStored fe t = .ok (u, t') →
+      CoreStep env fe t t' ∧ denoteE t'.store u = some (ConLeche.utf8EncodeStored env))
+    (hrun : Arena.checkOfListGateAt .verified pins fe cn isOfList ok2 value2 s = .ok ((), s')) :
+    CoreStep env fe s s' ∧
+      ConLeche.checkOfListGate (ConLeche.pureOps .verified) pinsP env env2 nm = .ok () := by
+  have hknot := hk.knot env fe henv
+  simp only [Arena.checkOfListGateAt] at hrun
+  obtain ⟨eok, s1, g1, r1⟩ := AM.bind_ok hrun
+  obtain ⟨c1, rfl⟩ := henvok hck g1
+  cases hE : ConLeche.ofListEnvOk env env2 nm with
+  | false =>
+    rw [hE] at r1
+    simp only [Bool.not_false, ite_true] at r1
+    split at r1 <;> exact absurd r1 (AM.Never.fail _ _ _ _)
+  | true =>
+  rw [hE] at r1
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
+  cases hv2 : value2 with
+  | none =>
+    rw [hv2] at r1
+    exact absurd r1 (AM.Never.fail _ _ _ _)
+  | some val =>
+  rw [hv2] at r1
+  obtain ⟨cv', v', hint', hfind, hdv, hvf⟩ := hval val hv2
+  have hdv1 := denote_ext hdv c1.ext
+  simp only at r1
+  -- the statements and the loop, from past the bytes
+  have tail : ∀ {t : AState}, CoreStep env fe s1 t →
+      (do
+        let stmts ← Arena.ofListCertStmtsAt cn val
+        Arena.checkOfListLoop .verified fe cn val isOfList stmts pins : AM Unit) t
+        = .ok ((), s') →
+      CoreStep env fe s s' ∧
+        ConLeche.checkOfListLoop (ConLeche.pureOps .verified) env nm v' pinsP [] = .ok () := by
+    intro t ct hrt
+    have c0t := c1.trans ct
+    obtain ⟨st, s3, g3, r3⟩ := AM.bind_ok hrt
+    obtain ⟨c3, hsd⟩ := hstmts ct.ok (denoteN_ext hn c0t.ext) (denote_ext hdv c0t.ext) g3
+    have c03 := c0t.trans c3
+    obtain ⟨c4, hF⟩ := checkOfListLoop_bridge hk henv hvf hiso hue pins pinsP [] s3 s' c3.ok
+      (PinsDenote.mono c03.ext _ _ hpins) (denoteN_ext hn c03.ext) (denote_ext hdv c03.ext)
+      hsd r3
+    exact ⟨c03.trans c4, hF⟩
+  cases isOfList with
+  | false =>
+    have hsl : ¬ nm = ConLeche.stringOfListName := fun h => absurd (hiso.mpr h) (by simp)
+    simp only [Bool.false_eq_true, ite_false] at r1
+    replace r1 := AM.pure_bind_ok r1
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
+    obtain ⟨c4, hF⟩ := tail (CoreStep.refl c1.ok) r1
+    refine ⟨c4, ?_⟩
+    unfold ConLeche.checkOfListGate
+    simp only [hgs, ite_true, hE, hfind, hsl, ite_false]
+    exact hF
+  | true =>
+    have hsl : nm = ConLeche.stringOfListName := hiso.mp rfl
+    simp only [ite_true] at r1
+    obtain ⟨pr, s3, g3, r3⟩ := AM.bind_ok r1
+    obtain ⟨lhs, rhs⟩ := pr
+    obtain ⟨c3, hl, hr⟩ := ofListBytesEq_run c1.ok hdv1 g3
+    obtain ⟨hw1, hw2⟩ := ofListBytesEq_wscoped hvf
+    obtain ⟨bok, s4, g4, r4⟩ := AM.bind_ok r3
+    obtain ⟨hck4, hx4, hp4, hsim4⟩ := AM.of_run (P := fun t => t = s3)
+      (Q := fun r t => CheckOK false env fe t ∧ Ext s3.store t.store ∧ t.pins = s3.pins ∧
+        Core.SimV (ConLeche.isDefEqCore .verified false env) 1
+          (ConLeche.ofListBytesEq v').1 (ConLeche.ofListBytesEq v').2 r)
+      rfl g4 (hknot.defeq s3 1 lhs rhs _ _ c3.ok hl hr hw1 hw2)
+    have hbS : (ConLeche.pureOps .verified).isDefEq env 1 (ConLeche.ofListBytesEq v').1
+        (ConLeche.ofListBytesEq v').2 = .ok bok := hsim4
+    cases bok with
+    | false =>
+      simp only [Bool.not_false, ite_true] at r4
+      exact absurd r4 (AM.Never.fail _ _ _ _)
+    | true =>
+      simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r4
+      obtain ⟨c5, hF⟩ := tail (c3.trans ⟨hck4, hx4, hp4⟩) r4
+      refine ⟨c5, ?_⟩
+      unfold ConLeche.checkOfListGate
+      subst hsl
+      simp only [hgs, ite_true, hE, hfind, hbS]
+      exact hF
+
 end ConRon.Bridge
