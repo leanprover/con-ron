@@ -169,7 +169,6 @@ pub fn str_close(b: &[u8], j: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:139-218 Key
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::Key_refines, then delete this line
 /// Every key of the dialect, as a no-argument enumeration.  A key outside this
 /// alphabet is an error — the recogniser knows the whole format, and a key it
 /// does not know is a stream it does not know.
@@ -333,7 +332,6 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:220-242 keyTable
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::key_of_string_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:244-248 Key.ofString
 /// The key with this spelling; `KUnknown` outside the dialect.  The spelling
 /// is a decoded key (`key_of_member`'s slow path: a key written
@@ -403,7 +401,6 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:386-625 keyAt
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::key_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:299-301 lit1
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:303-305 lit2
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:307-310 lit3
@@ -4367,7 +4364,6 @@ pub fn line_payload_is_absent(p: &LinePayload) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2835-2991 scanLineLoop
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::scan_line_loop_refines, then delete this line
 /// con-leche: ConLeche/Verify/Scan/Proof/LineFold.lean:24-28 IdxKey
 /// The members of one line.  `idx_kind` is `0` for none, `1` for `in`, `2` for
 /// `il`, `3` for `ie` (`Naive.lean` spells the same thing as an `IdxKey`

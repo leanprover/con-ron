@@ -381,7 +381,6 @@ pub fn region_for<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Records.lean:170-183 readValue
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove records::read_value_refines, then delete this line
 /// **A theorem's value, from its reference's code**: the files of its module
 /// (`region_for`, the worker's cache `c`), then the value, over the module's
 /// frontier (`sparse::frontier_expr`), interned into `ar`: a worker's store,
@@ -400,7 +399,13 @@ pub fn read_value<F: CheckerFs>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, a
             Some(rb) => match sparse::frontier_expr(pk, pers, ar, &rb.bytes, &rb.region, &md.frontier, lazy::ref_loc(code)) {
                 Ok(e) => Ok(e),
                 Err(RdErr::Err(e)) => Err(e),
-                Err(RdErr::Bad) => Err(view::undecodable(pers, ar, &md.name)),
+                Err(RdErr::Bad) => {
+                    let lossy = match sparse::frontier_expr(pk, pers, ar, &rb.bytes, &region::region_lossy(&rb.region), &md.frontier, lazy::ref_loc(code)) {
+                        Ok(_) => true,
+                        Err(_) => false,
+                    };
+                    Err(view::undecodable_as(pers, ar, &md.name, lossy))
+                }
             },
         },
     }

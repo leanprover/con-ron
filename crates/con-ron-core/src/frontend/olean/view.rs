@@ -89,7 +89,7 @@ pub fn region_dup(r: &Region) -> Region {
         segs.push(region::Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, v4: r.segs[i].v4, flags: r.segs[i].flags });
         i += 1;
     }
-    Region { segs }
+    Region { segs, lossy_strings: r.lossy_strings }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:61-77 ModFiles.viewRegion
@@ -425,6 +425,20 @@ pub fn undecodable(pers: &PersTier, ar: &EStore, m: &NIdx) -> CheckError {
     core_types::internal(text::cat(t, &{ const M: [u32; 105] = [58, 32, 109, 97, 108, 102, 111, 114, 109, 101, 100, 32, 46, 111, 108, 101, 97, 110, 32, 100, 97, 116, 97, 32, 40, 97, 110, 32, 111, 98, 106, 101, 99, 116, 32, 111, 102, 32, 116, 104, 101, 32, 119, 114, 111, 110, 103, 32, 115, 104, 97, 112, 101, 44, 32, 111, 114, 32, 97, 32, 112, 111, 105, 110, 116, 101, 114, 32, 116, 104, 97, 116, 32, 100, 111, 101, 115, 32, 110, 111, 116, 32, 112, 111, 105, 110, 116, 32, 98, 101, 108, 111, 119, 32, 105, 116, 115, 32, 111, 98, 106, 101, 99, 116, 41]; crate::kernel::core_types::code_points(&M) }))
 }
 
+/// con-leche: ConLeche/Frontend/Olean/View.lean:184-189 undecodableAs
+/// **A failed read, and why**: `reads_lossy` says whether the same read
+/// succeeds where a string's bytes that are not UTF-8 are read as some string
+/// (`region::region_lossy`).  Then a string the read needs is not UTF-8:
+/// invalid input, as such a string in an export is.  Else malformed.
+pub fn undecodable_as(pers: &PersTier, ar: &EStore, m: &NIdx, reads_lossy: bool) -> CheckError {
+    if reads_lossy {
+        let t = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));
+        core_types::invalid(text::cat(t, &{ const M: [u32; 37] = [58, 32, 97, 32, 115, 116, 114, 105, 110, 103, 32, 105, 110, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110, 32, 105, 115, 32, 110, 111, 116, 32, 85, 84, 70, 45, 56]; crate::kernel::core_types::code_points(&M) }))
+    } else {
+        undecodable(pers, ar, m)
+    }
+}
+
 /// con-leche: ConLeche/Frontend/Olean/View.lean:40-46 OLeanLevel
 /// `repr level`.
 pub fn level_repr(level: &OLeanLevel) -> Vec<u32> {
@@ -436,7 +450,6 @@ pub fn level_repr(level: &OLeanLevel) -> Vec<u32> {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/View.lean:191-211 viewError
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove view::view_error_refines, then delete this line
 /// Why a view does not read.
 pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f: &ModFiles, level: &OLeanLevel) -> CheckError {
     let pre = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; crate::kernel::core_types::code_points(&M) }, &name_text(pers, ar, m));
@@ -447,11 +460,14 @@ pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f:
             let r: Region = view_region_of(f, &vb);
             match spec::const_names_ok(pk, pers, ar, bs, &r, a) {
                 Err(e) => e,
-                Ok(false) => {
-                    let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 116, 104, 101, 32]; crate::kernel::core_types::code_points(&M) });
-                    let t = text::cat(t, &level_repr(level));
-                    core_types::internal(text::cat(t, &{ const M: [u32; 77] = [32, 112, 97, 114, 116, 39, 115, 32, 110, 97, 109, 101, 32, 116, 97, 98, 108, 101, 32, 40, 99, 111, 110, 115, 116, 78, 97, 109, 101, 115, 41, 32, 100, 111, 101, 115, 32, 110, 111, 116, 32, 108, 105, 115, 116, 32, 105, 116, 115, 32, 99, 111, 110, 115, 116, 97, 110, 116, 115, 39, 32, 110, 97, 109, 101, 115, 44, 32, 101, 97, 99, 104, 32, 111, 110, 99, 101]; crate::kernel::core_types::code_points(&M) }))
-                }
+                Ok(false) => match spec::const_names_ok(pk, pers, ar, bs, &region::region_lossy(&r), a) {
+                    Ok(true) => undecodable_as(pers, ar, m, true),
+                    _ => {
+                        let t = text::cat(pre, &{ const M: [u32; 6] = [58, 32, 116, 104, 101, 32]; crate::kernel::core_types::code_points(&M) });
+                        let t = text::cat(t, &level_repr(level));
+                        core_types::internal(text::cat(t, &{ const M: [u32; 77] = [32, 112, 97, 114, 116, 39, 115, 32, 110, 97, 109, 101, 32, 116, 97, 98, 108, 101, 32, 40, 99, 111, 110, 115, 116, 78, 97, 109, 101, 115, 41, 32, 100, 111, 101, 115, 32, 110, 111, 116, 32, 108, 105, 115, 116, 32, 105, 116, 115, 32, 99, 111, 110, 115, 116, 97, 110, 116, 115, 39, 32, 110, 97, 109, 101, 115, 44, 32, 101, 97, 99, 104, 32, 111, 110, 99, 101]; crate::kernel::core_types::code_points(&M) }))
+                    }
+                },
                 Ok(true) => match fast::parse_at(pk, pers, ar, bs, &r, a) {
                     Ok(_) => match header::imports_diag(pk, pers, ar, &f.exported.bytes) {
                         Some(why) => {
@@ -472,7 +488,13 @@ pub fn view_error(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, m: &NIdx, f:
                         }
                     },
                     Err(RdErr::Err(e)) => e,
-                    Err(RdErr::Bad) => undecodable(pers, ar, m),
+                    Err(RdErr::Bad) => {
+                        let lossy = match fast::parse_at(pk, pers, ar, bs, &region::region_lossy(&r), a) {
+                            Ok(_) => true,
+                            Err(_) => false,
+                        };
+                        undecodable_as(pers, ar, m, lossy)
+                    }
                 },
             }
         }

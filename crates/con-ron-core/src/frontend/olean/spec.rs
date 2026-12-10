@@ -241,7 +241,6 @@ pub fn expr_in<S: Sub>(r: &Region, g: u64, v: u64, sub: &S) -> Result<EIdx, RdEr
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Spec.lean:101-109 Region.litP
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove spec::lit_p_refines, then delete this line
 /// **A `Literal`** the object at `g` holds.
 pub fn lit_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Literal> {
     match region::region_down(r, g, v) {
@@ -254,6 +253,11 @@ pub fn lit_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Literal> {
             } else if region::region_is_ctor(bs, r, c, 1, 1) {
                 match region::region_str_p(bs, r, c, region::region_fld(bs, c, 0)) {
                     Some(s) => Some(expr::literal_str(s)),
+                    None => None,
+                }
+            } else if region::region_is_ctor(bs, r, c, 2, 1) {
+                match region::region_bytes_p(bs, r, c, region::region_fld(bs, c, 0)) {
+                    Some(b) => Some(expr::literal_bytes(b)),
                     None => None,
                 }
             } else {

@@ -26,11 +26,14 @@ use crate::frontend::checker_io::CheckerFs;
 use crate::frontend::olean::levels;
 use crate::frontend::olean::levels::HeaderLoads;
 use crate::frontend::olean::merge;
+use crate::frontend::olean::reads;
 use crate::frontend::olean::reads::{ModHeader, NamePosition, NamePositions};
+use crate::frontend::olean::region;
+use crate::frontend::olean::region::Region;
 use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{CKindF, ImportRec, OleanPins, RdErr, StmtRec};
 use crate::frontend::olean::view;
-use crate::frontend::olean::view::OLeanLevel;
+use crate::frontend::olean::view::{ModFiles, OLeanLevel};
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
@@ -189,7 +192,6 @@ pub fn header_loads_name_at(pk: &OleanPins, ld: &HeaderLoads, i: u64) -> NIdx {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove index::header_loads_level_at_refines, then delete this line
 /// A module's level in the load order (its flags' `level`, the default flags'
 /// past the end).
 pub fn header_loads_level_at(ld: &HeaderLoads, i: u64) -> OLeanLevel {
@@ -202,7 +204,27 @@ pub fn header_loads_level_at(ld: &HeaderLoads, i: u64) -> OLeanLevel {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove index::read_infos_of_refines, then delete this line
+/// The failed read once more, strings that are not UTF-8 read lossily
+/// (`region::region_lossy`): whether both the statements and the kinds read
+/// then (`view::undecodable_as`'s argument).
+pub fn read_infos_lossy(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel, locs: &Vec<u64>) -> bool {
+    match view::mod_files_view_region(f, level) {
+        None => false,
+        Some((vb, _)) => {
+            let bs = view::view_bytes(f, &vb);
+            let r: Region = region::region_lossy(&view::view_region_of(f, &vb));
+            match reads::stmts_at(pk, pers, ar, bs, &r, locs) {
+                Ok(_) => match reads::kinds_at(pk, pers, ar, bs, &r, locs) {
+                    Ok(_) => true,
+                    Err(_) => false,
+                },
+                Err(_) => false,
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
 /// **The statements and kinds of some copies** of module `i`, read together.
 pub fn read_infos_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, ld: &HeaderLoads, ix: &NameIndex, i: u64, cs: &Vec<Copy>) -> Result<Vec<(Copy, StmtRec, CKindF<NIdx, ()>)>, CheckError> {
     let m = header_loads_name_at(pk, ld, i);
@@ -222,12 +244,18 @@ pub fn read_infos_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: 
     };
     let ss = match view::read_stmts(pk, pers, ar, &f, &level, &locs) {
         Err(RdErr::Err(e)) => return Err(e),
-        Err(RdErr::Bad) => return Err(view::undecodable(pers, ar, &m)),
+        Err(RdErr::Bad) => {
+            let lossy = read_infos_lossy(pk, pers, ar, &f, &level, &locs);
+            return Err(view::undecodable_as(pers, ar, &m, lossy));
+        }
         Ok(ss) => ss,
     };
     let ks = match view::read_kinds(pk, pers, ar, &f, &level, &locs) {
         Err(RdErr::Err(e)) => return Err(e),
-        Err(RdErr::Bad) => return Err(view::undecodable(pers, ar, &m)),
+        Err(RdErr::Bad) => {
+            let lossy = read_infos_lossy(pk, pers, ar, &f, &level, &locs);
+            return Err(view::undecodable_as(pers, ar, &m, lossy));
+        }
         Ok(ks) => ks,
     };
     if ss.len() != cs.len() || ks.len() != cs.len() {

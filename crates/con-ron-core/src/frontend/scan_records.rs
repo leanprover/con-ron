@@ -293,7 +293,7 @@ pub enum BinderInfoRec {
     InstImplicit,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:155-170 ExprRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:155-171 ExprRec
 /// An expression-table entry.  A binder keeps its `name` index and its
 /// `binderInfo`, and a `letE` its `name` and `nondep`, as the line has them;
 /// `export_c` does not read them (parsed binders are anonymous, con-leche task
@@ -477,6 +477,6 @@ mod tests {
             assert!(!seen.contains(&d), "duplicate description {}", d);
             seen.push(d);
         }
-        assert_eq!(seen.len(), 21);
+        assert_eq!(seen.len(), 22);
     }
 }
