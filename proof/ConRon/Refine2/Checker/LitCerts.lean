@@ -389,12 +389,6 @@ theorem bytes_onto_loop_aux (bs : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
       rw [List.take_add_one, List.getElem?_eq_getElem hlt]; rfl
     simp only [htake, List.map_append, List.map_cons, List.map_nil, bytesOnto_append_single]
     lockstep
-    all_goals
-      refine LS_of_twin_eq (ih _ _ ?_ (by omega) ?_ ?_) ?_
-      · simp_all; omega
-      · assumption
-      · assumption
-      · simp_all
 
 @[lockstep] theorem bytes_onto_ls {pers st lst} {bs : alloc.vec.Vec arena.handle.EIdx}
     {t : arena.handle.EIdx}
@@ -478,9 +472,114 @@ theorem str_cert_steps_loop_aux {l vl : arena.handle.EIdx}
   rw [arena.decl_check.str_cert_stmts]
   unfold strCertStmts
   lockstep
-  all_goals
-    refine LS_of_twin_eq (str_cert_steps_ls ‹_› ‹_›) ?_
-    simp_all [absStrStmts, absEIdxL, alloc.vec.Vec.new]
+  refine LS_of_twin_eq (str_cert_steps_ls ‹_› ‹_›) ?_
+  simp_all [absStrStmts, absEIdxL, alloc.vec.Vec.new]
+
+/-! ## The `String.ofList` and `Char.ofNat` certificate statements -/
+
+/-- `arena::core::append_eidx` is the list append (`of_list_step`'s binders). -/
+@[lockstep] theorem append_eidx_ls (xs ys : alloc.vec.Vec arena.handle.EIdx) :
+    LSP (arena.core.append_eidx xs ys)
+      (fun r => absEIdxL xs ++ absEIdxL ys = absEIdxL r) := by
+  intro r h
+  rw [arena.core.append_eidx] at h
+  have := append_eidx_from_abs h
+  exact this.symm
+
+attribute [local lockstep_inline] arena.decl_check.of_list_ctx_rest
+attribute [local lockstep_simp] absOfListCtx
+
+@[lockstep] theorem of_list_ctx_ls {pers st lst} {ofl : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absOfListCtx a) (arena.decl_check.of_list_ctx pers st ofl) lst
+      (ofListCtx (absEIdx ofl)) := by
+  rw [arena.decl_check.of_list_ctx]
+  unfold ofListCtx
+  lockstep
+
+@[lockstep] theorem of_list_step_ls {pers st lst} {ofl : arena.handle.EIdx}
+    {cx : arena.decl_check.OfListCtx} {hyps bs : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = (absEIdxL a.1, absEIdx a.2))
+      (arena.decl_check.of_list_step pers st ofl cx hyps bs) lst
+      (ofListStep (absEIdx ofl) (absOfListCtx cx) (absEIdxL hyps) (absEIdxL bs)) := by
+  rw [arena.decl_check.of_list_step]
+  unfold ofListStep
+  lockstep
+  refine LS.pure ?_ ‹_› ‹_›
+  simp_all [absEIdxL, alloc.vec.Vec.new]
+  simp only [← List.cons_append]
+  congr 1
+
+/-- The telescope statements from a cursor on. -/
+def absTeleStmtsFrom (v : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (i : Nat) : List (List EIdx × EIdx) :=
+  (v.val.drop i).map fun q => (absEIdxL q.1, absEIdx q.2)
+
+theorem of_list_steps_loop_aux {ofl e e1 e2 e3 e4 e5 e6 e7 e8 : arena.handle.EIdx}
+    (rs : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × alloc.vec.Vec arena.handle.EIdx))
+    (k : Nat) :
+    ∀ {pers st lst} (out : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+      (i : Std.Usize),
+      rs.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun a b => b = absTeleStmts a)
+        (arena.decl_check.of_list_steps_loop pers st ofl e e1 e2 e3 e4 e5 e6 e7 e8 rs out i) lst
+        (ofListStepsGo (absEIdx ofl)
+          ⟨absEIdx e, absEIdx e1, absEIdx e2, absEIdx e3, absEIdx e4, absEIdx e5, absEIdx e6,
+            absEIdx e7, absEIdx e8⟩
+          (absTeleStmts out) (absRangesFrom rs i.val)) := by
+  induction k with
+  | zero =>
+    intro pers st lst out i hk hrel hinv
+    rw [arena.decl_check.of_list_steps_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac)]
+    rw [show absRangesFrom rs i.val = [] by
+      simp only [absRangesFrom]; rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl]
+    simp only [ofListStepsGo]
+    exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro pers st lst out i hk hrel hinv
+    have hlt : i.val < rs.val.length := by omega
+    rw [arena.decl_check.of_list_steps_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac)]
+    rw [show absRangesFrom rs i.val = (absEIdxL rs.val[i.val].1, absEIdxL rs.val[i.val].2) ::
+        absRangesFrom rs (i.val + 1) by
+      simp only [absRangesFrom]; rw [List.drop_eq_getElem_cons hlt]; rfl]
+    simp only [ofListStepsGo]
+    refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hp⟩ => ?_
+    subst hp
+    generalize (↑rs : List _)[↑i] = p
+    obtain ⟨v, v1⟩ := p
+    lockstep
+    cursor_step
+
+@[lockstep] theorem of_list_steps_ls {pers st lst} {ofl : arena.handle.EIdx}
+    {cx : arena.decl_check.OfListCtx}
+    {out : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absTeleStmts a) (arena.decl_check.of_list_steps pers st ofl cx out)
+      lst (ofListSteps (absEIdx ofl) (absOfListCtx cx) (absTeleStmts out)) := by
+  rw [arena.decl_check.of_list_steps]
+  unfold ofListSteps
+  have h := fun {st lst} (rs : alloc.vec.Vec _) =>
+    of_list_steps_loop_aux (ofl := ofl) (e := cx.char_ty) (e1 := cx.list_char)
+      (e2 := cx.list_u8) (e3 := cx.c) (e4 := cx.n) (e5 := cx.l) (e6 := cx.t)
+      (e7 := cx.valid_t) (e8 := cx.heq) rs _ (pers := pers) (st := st) (lst := lst) out 0#usize rfl
+  simp only [absRangesFrom, show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at h
+  simp only [absOfListCtx]
+  lockstep
+
+@[lockstep] theorem of_list_cert_stmts_ls {pers st lst} {ofl : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absTeleStmts a) (arena.decl_check.of_list_cert_stmts pers st ofl)
+      lst (ofListCertStmts (absEIdx ofl)) := by
+  rw [arena.decl_check.of_list_cert_stmts]
+  unfold ofListCertStmts
+  lockstep
+  refine LS_of_twin_eq (of_list_steps_ls ‹_› ‹_›) ?_
+  simp_all [absTeleStmts, absEIdxL, alloc.vec.Vec.new, absOfListCtx]
 
 end Lockstep
 
