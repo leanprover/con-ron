@@ -363,4 +363,30 @@ theorem nat_to_dec_refines {i : Std.U64} {r : alloc.vec.Vec Std.U32}
   rw [absCodes, h1, Nat.toString_eq_ofList_toDigits]
   simp
 
+/-! ## The byte array operations' names (lean4#16917) -/
+
+/-- `ConLeche/Kernel/CoreDefs.lean:735 byteArraySizeName` (lean4#16917) --
+`core_k::byte_array_size_name` refines `byteArraySizeName`. -/
+theorem byte_array_size_name_refines {n : name.Name} (h : core_k.byte_array_size_name = ok n) :
+    absName n = ConLeche.byteArraySizeName ∧ NameWF n := by
+  rw [core_k.byte_array_size_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := byte_array_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [115#u32, 105#u32, 122#u32, 101#u32]) (by simp [core_k.byte_array_size_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/CoreDefs.lean:738 byteArrayGetAsNatName` (lean4#16917) --
+`core_k::byte_array_get_as_nat_name` refines `byteArrayGetAsNatName`. -/
+theorem byte_array_get_as_nat_name_refines {n : name.Name} (h : core_k.byte_array_get_as_nat_name = ok n) :
+    absName n = ConLeche.byteArrayGetAsNatName ∧ NameWF n := by
+  rw [core_k.byte_array_get_as_nat_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := byte_array_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [103#u32, 101#u32, 116#u32, 65#u32, 115#u32, 78#u32, 97#u32, 116#u32, 33#u32]) (by simp [core_k.byte_array_get_as_nat_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
 end ConRon.Refine.CoreK

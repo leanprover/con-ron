@@ -32,9 +32,9 @@ def absTypePins (ps : alloc.vec.Vec (name.Name × expr.Expr)) :
   ps.val.map fun p => (absName p.1, absExpr p.2)
 
 /-- A pin variant of the model as `ConLeche.NatOpPinSet`
-(`ConLeche/Kernel/NatOpPinSet.lean:35-68`): the toolchain string, the eight
-pinned defining expressions and the literal certificates' two pins (task
-#210), the certificate lists and the type-pin lists, field for field, through the abstractions of
+(`ConLeche/Kernel/NatOpPinSet.lean:35-88`): the toolchain string, the ten
+pinned values, the eleven certificate lists and the eleven
+type-pin lists, field for field, through the abstractions of
 `ConRon/Refine/Abs.lean`. -/
 def absNatOpPinSet (s : nat_op_pins.NatOpPinSet) : ConLeche.NatOpPinSet :=
   { toolchain := absString s.toolchain

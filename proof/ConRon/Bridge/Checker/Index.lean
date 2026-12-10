@@ -189,8 +189,9 @@ environment's, over a base holding nothing but the literal names off the pin tab
 `mkIFEnvLits` builds it. -/
 @[expose] def driverFE (p : Pins) : IFEnv :=
   IFEnv.ofParts IEnv.empty ∅
-    { lits := [PIN_NAT, PIN_NAT_ZERO, PIN_NAT_SUCC, PIN_STRING, PIN_STRING_OF_LIST, PIN_LIST,
-        PIN_LIST_NIL, PIN_LIST_CONS, PIN_CHAR, PIN_CHAR_OF_NAT].map (p.names.getD · default) } ∅
+    { lits := [PIN_NAT, PIN_NAT_ZERO, PIN_NAT_SUCC, PIN_BYTE_ARRAY, PIN_BYTE_ARRAY_MK,
+        PIN_ARRAY, PIN_ARRAY_MK, PIN_UINT8, PIN_UINT8_OF_NAT, PIN_LIST, PIN_LIST_NIL,
+        PIN_LIST_CONS, PIN_STRING, PIN_STRING_OF_BYTE_ARRAY].map (p.names.getD · default) } ∅
 
 /-- con-leche: none — the driver's index's literal names are the pins'. -/
 theorem driverFE_lits {s : AState} (hp : PinsOK s) : LitsOK (driverFE s.pins).base s.store := by
@@ -205,7 +206,8 @@ theorem driverFE_lits {s : AState} (hp : PinsOK s) : LitsOK (driverFE s.pins).ba
   unfold LitsOK driverFE IFEnv.ofParts
   simp only [List.map_cons, List.map_nil]
   rw [h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide),
-    h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide)]
+    h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide),
+    h _ (by decide), h _ (by decide), h _ (by decide), h _ (by decide)]
   rfl
 
 /-- con-leche: none — **the driver's state before the check phase**: the core tier's invariant at
@@ -353,7 +355,7 @@ theorem pinAt_runP {s s' : AState} {i : Nat} {n : NIdx} {x : ConLeche.Name}
   exact ⟨rfl, hd x hx, hpn⟩
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:57-60 strLitNames — **the twin's literal names are
-con-leche's ten**, at persistent handles off the pin table. -/
+con-leche's fourteen**, at persistent handles off the pin table. -/
 theorem strLitNames_run {s s' : AState} {L : List NIdx} (hp : PinsOK s) (hpp : PersPins s)
     (h : Arena.strLitNames s = .ok (L, s')) :
     s' = s ∧ L.map (denoteN s.store.ns) = ConLeche.strLitNames.map some ∧ PersNList L := by
@@ -371,32 +373,44 @@ theorem strLitNames_run {s s' : AState} {L : List NIdx} (hp : PinsOK s) (hpp : P
   subst e2
   obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
   obtain ⟨b3, t3, g3, k3⟩ := AM.bind_ok hB
-  obtain ⟨e3, d3, p3⟩ := pinAt_runP (i := PIN_STRING) hp hpp pinNames_eq_stringName g3
+  obtain ⟨e3, d3, p3⟩ := pinAt_runP (i := PIN_BYTE_ARRAY) hp hpp pinNames_eq_byteArrayName g3
   subst e3
   obtain ⟨b4, t4, g4, k4⟩ := AM.bind_ok k3
-  obtain ⟨e4, d4, p4⟩ := pinAt_runP (i := PIN_STRING_OF_LIST) hp hpp pinNames_eq_stringOfListName g4
+  obtain ⟨e4, d4, p4⟩ := pinAt_runP (i := PIN_BYTE_ARRAY_MK) hp hpp pinNames_eq_byteArrayMkName g4
   subst e4
   obtain ⟨b5, t5, g5, k5⟩ := AM.bind_ok k4
-  obtain ⟨e5, d5, p5⟩ := pinAt_runP (i := PIN_LIST) hp hpp pinNames_eq_listName g5
+  obtain ⟨e5, d5, p5⟩ := pinAt_runP (i := PIN_ARRAY) hp hpp pinNames_eq_arrayName g5
   subst e5
   obtain ⟨b6, t6, g6, k6⟩ := AM.bind_ok k5
-  obtain ⟨e6, d6, p6⟩ := pinAt_runP (i := PIN_LIST_NIL) hp hpp pinNames_eq_listNilName g6
+  obtain ⟨e6, d6, p6⟩ := pinAt_runP (i := PIN_ARRAY_MK) hp hpp pinNames_eq_arrayMkName g6
   subst e6
   obtain ⟨b7, t7, g7, k7⟩ := AM.bind_ok k6
-  obtain ⟨e7, d7, p7⟩ := pinAt_runP (i := PIN_LIST_CONS) hp hpp pinNames_eq_listConsName g7
+  obtain ⟨e7, d7, p7⟩ := pinAt_runP (i := PIN_UINT8) hp hpp pinNames_eq_uint8Name g7
   subst e7
   obtain ⟨b8, t8, g8, k8⟩ := AM.bind_ok k7
-  obtain ⟨e8, d8, p8⟩ := pinAt_runP (i := PIN_CHAR) hp hpp pinNames_eq_charName g8
+  obtain ⟨e8, d8, p8⟩ := pinAt_runP (i := PIN_UINT8_OF_NAT) hp hpp pinNames_eq_uint8OfNatName g8
   subst e8
   obtain ⟨b9, t9, g9, k9⟩ := AM.bind_ok k8
-  obtain ⟨e9, d9, p9⟩ := pinAt_runP (i := PIN_CHAR_OF_NAT) hp hpp pinNames_eq_charOfNatName g9
+  obtain ⟨e9, d9, p9⟩ := pinAt_runP (i := PIN_LIST) hp hpp pinNames_eq_listName g9
   subst e9
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok k9
+  obtain ⟨b10, t10, g10, k10⟩ := AM.bind_ok k9
+  obtain ⟨e10, d10, p10⟩ := pinAt_runP (i := PIN_LIST_NIL) hp hpp pinNames_eq_listNilName g10
+  subst e10
+  obtain ⟨b11, t11, g11, k11⟩ := AM.bind_ok k10
+  obtain ⟨e11, d11, p11⟩ := pinAt_runP (i := PIN_LIST_CONS) hp hpp pinNames_eq_listConsName g11
+  subst e11
+  obtain ⟨b12, t12, g12, k12⟩ := AM.bind_ok k11
+  obtain ⟨e12, d12, p12⟩ := pinAt_runP (i := PIN_STRING) hp hpp pinNames_eq_stringName g12
+  subst e12
+  obtain ⟨b13, t13, g13, k13⟩ := AM.bind_ok k12
+  obtain ⟨e13, d13, p13⟩ := pinAt_runP (i := PIN_STRING_OF_BYTE_ARRAY) hp hpp pinNames_eq_stringOfByteArrayName g13
+  subst e13
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok k13
   refine ⟨rfl, ?_, ?_⟩
-  · simp [d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, ConLeche.strLitNames, ConLeche.natLitNames]
+  · simp [d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, ConLeche.strLitNames, ConLeche.natLitNames]
   · intro n hn
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hn
-    rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     all_goals assumption
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:78-80 StreamIndex.freeze — **the twin's freeze**:

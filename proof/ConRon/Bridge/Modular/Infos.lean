@@ -140,11 +140,17 @@ theorem readInfosOf_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = 
   obtain ⟨rfl, rfl⟩ := AM.pure_ok h2
   obtain ⟨o1, s₃, h3, hC⟩ := AM.bind_ok hB
   cases o1 with
-  | none => exact (AM.fail_ok hC).elim
+  | none =>
+    dsimp only at hC
+    obtain ⟨_, _, _, hC'⟩ := AM.bind_ok hC
+    exact (AM.fail_ok hC').elim
   | some ss =>
   obtain ⟨o2, s₄, h4, hD⟩ := AM.bind_ok hC
   cases o2 with
-  | none => exact (AM.fail_ok hD).elim
+  | none =>
+    dsimp only at hD
+    obtain ⟨_, _, _, hD'⟩ := AM.bind_ok hD
+    exact (AM.fail_ok hD').elim
   | some ks =>
   obtain ⟨hst3, ssC, hss, hds⟩ := readStmts_run hctx h3
   obtain ⟨hst4, ksC, hks, hdk⟩ := readKinds_run (hctx.step hst3) h4

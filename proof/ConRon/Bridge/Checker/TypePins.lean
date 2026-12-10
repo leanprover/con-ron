@@ -155,11 +155,6 @@ theorem constsResolveFFast_specC (s₀ : AState) (e : EIdx)
 
 /-! ## The stored type -/
 
-/-- con-leche: none — `denoteEView` at a `sort` view (the vocabulary of
-`Bridge/Grind.lean` §6 has the other constructors). -/
-theorem denoteEView_sort_eq (st : EStore) (u : LIdx) :
-    denoteEView st (.sort u) = (denoteL st.ls u).map Expr.sort := rfl
-
 /-- con-leche: ConLeche/Kernel/Checker.lean:154-161 typePinStored — the
 stored type a type pin is compared against denotes con-leche's: the found
 constant's type, or the `Sort 0` the twin interns for an absent one. -/
@@ -168,7 +163,7 @@ theorem typePinStored_spec (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
     ⦃fun s => s = s₀⦄ Arena.typePinStored fe n
     ⦃fun r s' => CheckOK false env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         denoteE s'.store r = some (ConLeche.typePinStored env nm); ⊤⦄ := by
-  sym only [bridge_grind, typePinStored_eq, denoteCV_type, denoteEView_sort_eq] =>
+  sym only [bridge_grind, typePinStored_eq, denoteCV_type] =>
     vcgen [Arena.typePinStored, Arena.zeroLevel, pinZeroLevel_spec s₀ hok.pins,
       internE_specC (eager := false) (env := env) (fe := fe)] <;> finish
 

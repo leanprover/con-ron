@@ -793,6 +793,38 @@ theorem record_expr_str_lit_refines {t : Slice Std.U8} {i : Std.Usize}
   simp only [absTables, vec_push_val hw, List.map_append, List.map_cons,
     List.map_nil, Expr.lit_refines hnd, absLiteral, decString_absString]
 
+/-- The full outcome; the `.Err` branch is the module's one `Native` error. -/
+theorem record_expr_bytes_lit_refines {t : Slice Std.U8} {i : Std.Usize}
+    {tb : pins_decode.Tables}
+    {o : core.result.Result (pins_decode.Tables × Std.Usize) core_types.CheckError}
+    (h : pins_decode.record_expr_bytes_lit t i tb = ok o) :
+    match o with
+    | .Ok (tb', j) =>
+        PinsDec.recordExprBytesLit (bytesFrom t i) (absTables tb)
+            = some (absTables tb', bytesFrom t j)
+          ∧ i.val ≤ j.val ∧ j.val ≤ t.length
+    | .Err ce => absErrKind ce = none := by
+  rw [pins_decode.record_expr_bytes_lit] at h
+  obtain ⟨i1, hr, h⟩ | ⟨ce, hce, rfl⟩ := peel h
+  case inr => exact after_space_refines hce
+  obtain ⟨e1, b1, b2⟩ := after_space_refines hr
+  obtain ⟨⟨bs, i2⟩, hr1, h⟩ | ⟨ce, hce, rfl⟩ := peel h
+  case inr => exact read_bytes_refines hce
+  obtain ⟨e2, b3, b4⟩ := read_bytes_refines hr1
+  obtain ⟨i3, hr2, h⟩ | ⟨ce, hce, rfl⟩ := peel h
+  case inr => exact after_newline_refines hce
+  obtain ⟨e3, b5, b6⟩ := after_newline_refines hr2
+  obtain ⟨lit, hlit, h⟩ := bind_eq_ok_iff.mp h
+  simp only [expr.literal_bytes, ptr_new_eq, bind_ok, Result.ok.injEq] at hlit
+  subst hlit
+  obtain ⟨nd, hnd, h⟩ := bind_eq_ok_iff.mp h
+  obtain ⟨w, hw, h⟩ := bind_eq_ok_iff.mp h
+  simp only [Result.ok.injEq] at h
+  subst h
+  refine ⟨?_, by omega, by omega⟩
+  simp only [PinsDec.recordExprBytesLit, e1, e2, e3]
+  simp [absTables, vec_push_val hw, Expr.lit_refines hnd, absLiteral, PinsDec.decBytes]
+
 /-- The full outcome (task #67).  The `.Err` branch is the module's one
 `Native` error, about which nothing is claimed: con-leche has no decoder
 to mirror, so every failure here is `bad_text` — see the module note. -/
@@ -862,9 +894,9 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
   have hkv := byte_at_refines hk
   have hlen : (absTables tb).exprs.length = (alloc.vec.Vec.len tb.exprs).val := by
     simp [absTables]
-  split at h
+  by_cases hkb : k = 98#u64
   · -- `b`: a bound variable
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 98 :: bytesFrom t i4 :=
@@ -877,9 +909,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 118#u64
   · -- `v`: a free variable
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 118 :: bytesFrom t i4 :=
@@ -892,9 +925,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 115#u64
   · -- `s`: a sort
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 115 :: bytesFrom t i4 :=
@@ -907,9 +941,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 99#u64
   · -- `c`: a constant
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 99 :: bytesFrom t i4 :=
@@ -922,9 +957,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 97#u64
   · -- `a`: an application
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 97 :: bytesFrom t i4 :=
@@ -937,9 +973,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 108#u64
   · -- `l`: a lambda
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 108 :: bytesFrom t i4 :=
@@ -954,9 +991,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp at e3 ⊢
     exact e3
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 102#u64
   · -- `f`: a pi
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 102 :: bytesFrom t i4 :=
@@ -971,9 +1009,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp at e3 ⊢
     exact e3
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 116#u64
   · -- `t`: a `let`
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 116 :: bytesFrom t i4 :=
@@ -986,9 +1025,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 110#u64
   · -- `n`: a natural literal
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 110 :: bytesFrom t i4 :=
@@ -1001,9 +1041,10 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 103#u64
   · -- `g`: a string literal
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 103 :: bytesFrom t i4 :=
@@ -1016,9 +1057,26 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  split at h
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 121#u64
+  · -- `y`: a byte array literal
+    rw [ite_eq_left hkb] at h
+    obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+    have hi4v := step_val hi4
+    have hc : bytesFrom t i3 = 121 :: bytesFrom t i4 :=
+      bytesFrom_cons_val (by rw [← hkv, hkb]; rfl) (by omega) hi4v
+    cases o with
+    | Err ce => exact record_expr_bytes_lit_refines h
+    | Ok pr =>
+    obtain ⟨tb', j⟩ := pr
+    obtain ⟨e3, b5, b6⟩ := record_expr_bytes_lit_refines h
+    refine ⟨?_, by omega, by omega⟩
+    simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
+    simp [e3]
+  rw [ite_eq_right hkb] at h
+  by_cases hkb : k = 112#u64
   · -- `p`: a projection
-    rename_i hkb
+    rw [ite_eq_left hkb] at h
     obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
     have hi4v := step_val hi4
     have hc : bytesFrom t i3 = 112 :: bytesFrom t i4 :=
@@ -1031,7 +1089,8 @@ theorem record_expr_refines {t : Slice Std.U8} {i : Std.Usize}
     refine ⟨?_, by omega, by omega⟩
     simp only [PinsDec.recordExpr, hlen, e1, e2, hc]
     simp [e3]
-  · obtain ⟨ce, rfl, hce⟩ := err_native h
+  · rw [ite_eq_right hkb] at h
+    obtain ⟨ce, rfl, hce⟩ := err_native h
     exact hce
 
 /-! ## Axiom census (DESIGN.md §5, the P3 gate)

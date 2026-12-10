@@ -357,4 +357,144 @@ info: 'ConRon.Refine.BasisNames.reserved_basis_names_refines' depends on axioms:
 #guard_msgs in
 #print axioms reserved_basis_names_refines
 
+/-! ## The byte array literal's names (lean4#16917) -/
+
+/-- `ConLeche/Kernel/Basis/Names.lean:67 stringOfByteArrayName` (lean4#16917) --
+`basis_names::string_of_byte_array_name` refines `stringOfByteArrayName`. -/
+theorem string_of_byte_array_name_refines {n : name.Name} (h : basis_names.string_of_byte_array_name = ok n) :
+    absName n = ConLeche.stringOfByteArrayName ∧ NameWF n := by
+  rw [basis_names.string_of_byte_array_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := string_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [111#u32, 102#u32, 66#u32, 121#u32, 116#u32, 101#u32, 65#u32, 114#u32, 114#u32, 97#u32, 121#u32]) (by simp [basis_names.string_of_byte_array_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:74 listUtf8EncodeName` (lean4#16917) --
+`basis_names::list_utf8_encode_name` refines `listUtf8EncodeName`. -/
+theorem list_utf8_encode_name_refines {n : name.Name} (h : basis_names.list_utf8_encode_name = ok n) :
+    absName n = ConLeche.listUtf8EncodeName ∧ NameWF n := by
+  rw [basis_names.list_utf8_encode_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := list_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [117#u32, 116#u32, 102#u32, 56#u32, 69#u32, 110#u32, 99#u32, 111#u32, 100#u32, 101#u32]) (by simp [basis_names.list_utf8_encode_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:115 byteArrayName` (lean4#16917) --
+`basis_names::byte_array_name` refines `byteArrayName`. -/
+theorem byte_array_name_refines {n : name.Name} (h : basis_names.byte_array_name = ok n) :
+    absName n = ConLeche.byteArrayName ∧ NameWF n := by
+  rw [basis_names.byte_array_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
+    (L := [66#u32, 121#u32, 116#u32, 101#u32, 65#u32, 114#u32, 114#u32, 97#u32, 121#u32]) (by simp [basis_names.byte_array_name.S]) (by decide)
+  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:119 byteArrayIsValidUTF8Name` (lean4#16917) --
+`basis_names::byte_array_is_valid_utf8_name` refines `byteArrayIsValidUTF8Name`. -/
+theorem byte_array_is_valid_utf8_name_refines {n : name.Name} (h : basis_names.byte_array_is_valid_utf8_name = ok n) :
+    absName n = ConLeche.byteArrayIsValidUTF8Name ∧ NameWF n := by
+  rw [basis_names.byte_array_is_valid_utf8_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := byte_array_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [73#u32, 115#u32, 86#u32, 97#u32, 108#u32, 105#u32, 100#u32, 85#u32, 84#u32, 70#u32, 56#u32]) (by simp [basis_names.byte_array_is_valid_utf8_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:122 byteArrayMkName` (lean4#16917) --
+`basis_names::byte_array_mk_name` refines `byteArrayMkName`. -/
+theorem byte_array_mk_name_refines {n : name.Name} (h : basis_names.byte_array_mk_name = ok n) :
+    absName n = ConLeche.byteArrayMkName ∧ NameWF n := by
+  rw [basis_names.byte_array_mk_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := byte_array_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [109#u32, 107#u32]) (by simp [basis_names.byte_array_mk_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:125 arrayName` (lean4#16917) --
+`basis_names::array_name` refines `arrayName`. -/
+theorem array_name_refines {n : name.Name} (h : basis_names.array_name = ok n) :
+    absName n = ConLeche.arrayName ∧ NameWF n := by
+  rw [basis_names.array_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
+    (L := [65#u32, 114#u32, 114#u32, 97#u32, 121#u32]) (by simp [basis_names.array_name.S]) (by decide)
+  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:128 arrayMkName` (lean4#16917) --
+`basis_names::array_mk_name` refines `arrayMkName`. -/
+theorem array_mk_name_refines {n : name.Name} (h : basis_names.array_mk_name = ok n) :
+    absName n = ConLeche.arrayMkName ∧ NameWF n := by
+  rw [basis_names.array_mk_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := array_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [109#u32, 107#u32]) (by simp [basis_names.array_mk_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:131 uint8Name` (lean4#16917) --
+`basis_names::uint8_name` refines `uint8Name`. -/
+theorem uint8_name_refines {n : name.Name} (h : basis_names.uint8_name = ok n) :
+    absName n = ConLeche.uint8Name ∧ NameWF n := by
+  rw [basis_names.uint8_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
+    (L := [85#u32, 73#u32, 110#u32, 116#u32, 56#u32]) (by simp [basis_names.uint8_name.S]) (by decide)
+  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:134 uint8OfNatName` (lean4#16917) --
+`basis_names::uint8_of_nat_name` refines `uint8OfNatName`. -/
+theorem uint8_of_nat_name_refines {n : name.Name} (h : basis_names.uint8_of_nat_name = ok n) :
+    absName n = ConLeche.uint8OfNatName ∧ NameWF n := by
+  rw [basis_names.uint8_of_nat_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨hp, hpwf⟩ := uint8_name_refines ha
+  obtain ⟨h1, h1wf⟩ := str_lit_step hpwf hs hv hmk
+    (L := [111#u32, 102#u32, 78#u32, 97#u32, 116#u32]) (by simp [basis_names.uint8_of_nat_name.S]) (by decide)
+  exact ⟨by rw [h1, hp]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:137 bitVecName` (lean4#16917) --
+`basis_names::bit_vec_name` refines `bitVecName`. -/
+theorem bit_vec_name_refines {n : name.Name} (h : basis_names.bit_vec_name = ok n) :
+    absName n = ConLeche.bitVecName ∧ NameWF n := by
+  rw [basis_names.bit_vec_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
+    (L := [66#u32, 105#u32, 116#u32, 86#u32, 101#u32, 99#u32]) (by simp [basis_names.bit_vec_name.S]) (by decide)
+  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:140 finName` (lean4#16917) --
+`basis_names::fin_name` refines `finName`. -/
+theorem fin_name_refines {n : name.Name} (h : basis_names.fin_name = ok n) :
+    absName n = ConLeche.finName ∧ NameWF n := by
+  rw [basis_names.fin_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
+    (L := [70#u32, 105#u32, 110#u32]) (by simp [basis_names.fin_name.S]) (by decide)
+  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
+
+/-- `ConLeche/Kernel/Basis/Names.lean:143 uint32Name` (lean4#16917) --
+`basis_names::uint32_name` refines `uint32Name`. -/
+theorem uint32_name_refines {n : name.Name} (h : basis_names.uint32_name = ok n) :
+    absName n = ConLeche.uint32Name ∧ NameWF n := by
+  rw [basis_names.uint32_name] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
+  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
+    (L := [85#u32, 73#u32, 110#u32, 116#u32, 51#u32, 50#u32]) (by simp [basis_names.uint32_name.S]) (by decide)
+  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
+
 end ConRon.Refine.BasisNames

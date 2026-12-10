@@ -249,7 +249,7 @@ def absStmtsFrom
     (i : Std.Usize) : List (List EIdx × EIdx) :=
   (v.val.drop i.val).map fun p => (p.1.val.map absEIdx, absEIdx p.2)
 
-/-- `Vec<(EIdx, EIdx)>` as the twin's `List (EIdx × EIdx)` — `certifyNatEqs`'
+/-- `Vec<(EIdx, EIdx)>` as the twin's `List (EIdx × EIdx)` — `certifyEqs`'
 equation list. -/
 def absEqPairs (v : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx)) :
     List (EIdx × EIdx) := v.val.map fun p => (absEIdx p.1, absEIdx p.2)

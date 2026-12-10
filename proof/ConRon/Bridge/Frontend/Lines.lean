@@ -602,6 +602,12 @@ theorem parseExprEntryD_run {s s' : AState} (hok : StateOK s)
     refine hcl e s₁ (.lit (.strVal str)) histep hpe (by rw [hde]; rfl) hrest2 ?_
     simp only [ConLeche.Frontend.parseExprEntryD, exprOf, exprOfF, hguard]
     rfl
+  | byteArrayVal b =>
+    obtain ⟨e, s₁, hin, hrest2⟩ := AM.bind_ok hrest
+    obtain ⟨histep, hpe, hde⟩ := internE_istep hok hoff viewOK_lit hin
+    refine hcl e s₁ (.lit (.byteArrayVal b)) histep hpe (by rw [hde]; rfl) hrest2 ?_
+    simp only [ConLeche.Frontend.parseExprEntryD, exprOf, exprOfF, hguard]
+    rfl
   | sort u =>
     obtain ⟨lu, s₁, hlu, hrest2⟩ := AM.bind_ok hrest
     obtain ⟨hs1, uP, hclu, hdlu⟩ := StateD_level_run hrel hlu

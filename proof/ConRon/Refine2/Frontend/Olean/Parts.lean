@@ -207,7 +207,7 @@ theorem region_single_eq {p : frontend.olean.region.Part} {r} (hp : PartFits p)
     simpa [alloc.vec.Vec.with_capacity] using hv
   have hps := hp.size
   constructor
-  · show (⟨absBytes _, (segs1.val.map absSeg).toArray⟩ : ConLeche.Frontend.Olean.Region) = _
+  · show (⟨absBytes _, (segs1.val.map absSeg).toArray, false⟩ : ConLeche.Frontend.Olean.Region) = _
     rw [hsv]
     simp only [List.map_cons, List.map_nil, e, ConLeche.Frontend.Olean.Region.single]
     have : (0#u64 : Std.U64).val = 0 := by decide
@@ -950,7 +950,7 @@ theorem ofParts2 (a b : ConLeche.Frontend.Olean.Part) :
       if decide (a.base.toNat + a.bytes.size ≤ b.base.toNat) = true then
         .ok ⟨(ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size) ++ a.bytes) ++ b.bytes,
           #[a.seg (ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size)).size,
-            b.seg (ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size) ++ a.bytes).size]⟩
+            b.seg (ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size) ++ a.bytes).size], false⟩
       else .error (.internal "the .olean files of a module overlap") := by
   by_cases h : decide (a.base.toNat + a.bytes.size ≤ b.base.toNat) = true
   · simp only [ConLeche.Frontend.Olean.Region.ofParts, ConLeche.Frontend.Olean.partsOrdered, h]
@@ -968,7 +968,7 @@ theorem ofParts3 (a b c : ConLeche.Frontend.Olean.Part) :
         .ok ⟨(ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size + c.bytes.size) ++ a.bytes) ++ b.bytes ++ c.bytes,
           #[a.seg (ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size + c.bytes.size)).size,
             b.seg (ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size + c.bytes.size) ++ a.bytes).size,
-            c.seg ((ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size + c.bytes.size) ++ a.bytes) ++ b.bytes).size]⟩
+            c.seg ((ByteArray.emptyWithCapacity (a.bytes.size + b.bytes.size + c.bytes.size) ++ a.bytes) ++ b.bytes).size], false⟩
       else .error (.internal "the .olean files of a module overlap") := by
   by_cases h : (decide (a.base.toNat + a.bytes.size ≤ b.base.toNat) &&
       decide (b.base.toNat + b.bytes.size ≤ c.base.toNat)) = true

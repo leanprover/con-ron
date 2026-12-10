@@ -30,13 +30,13 @@ namespace ConRon.Refine2.Lockstep
 
 open ConRon.Arena ConRon.Refine2
 
-/-! ## Two readers the Checker tier states above this file
+/-! ## Readers the byte array guards and the declaration checks share
 
-`nat_lit_supported` and `nat_lit_names` are stated for the declaration checks
-(`Checker/DeclCheck.lean`, `Checker/IndexBuild.lean`), which this tier does not
-import; the byte array guards read them here, at the core's `CoreCtx`. -/
+`nat_lit_supported` (at the core's `CoreCtx`), `nat_lit_names` and `str_lit_names`, stated
+once here, below both the byte array guards and their declaration-check callers
+(`Checker/DeclCheck.lean`, `Checker/IndexBuild.lean`, `Checker/Needs.lean`). -/
 
-@[local lockstep] theorem nat_lit_supported_core_ls {pers st lst} {rf lf}
+@[lockstep] theorem nat_lit_supported_ls {pers st lst} {rf lf}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers rf lf) :
     LS pers (fun a b => b = a) (arena.core.nat_lit_supported pers st rf) lst
@@ -44,11 +44,20 @@ import; the byte array guards read them here, at the core's `CoreCtx`. -/
   rw [arena.core.nat_lit_supported, natLitSupported]
   lockstep
 
-@[local lockstep] theorem nat_lit_names_core_ls {pers st lst}
+@[lockstep] theorem nat_lit_names_ls {pers st lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
     LSR pers (fun a b => b = absNIdxList a) (arena.env.nat_lit_names st) st lst natLitNames := by
   apply LSR.of_LS
   rw [arena.env.nat_lit_names, natLitNames]
+  lockstep
+
+/-- `str_lit_names` ⊑ `strLitNames`: the `Nat` names (`nat_lit_names_ls`), then eleven pin reads. -/
+@[lockstep] theorem str_lit_names_ls {pers st lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LSR pers (fun a b => b = absNIdxList a) (arena.env.str_lit_names st) st lst strLitNames := by
+  apply LSR.of_LS
+  rw [arena.env.str_lit_names, strLitNames]
+  simp only [arena.env.str_lit_names_rest]
   lockstep
 
 /-! ## The constructor forms -/

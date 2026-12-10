@@ -996,6 +996,219 @@ theorem decString_absString (s : alloc.vec.Vec Std.U32) :
     PinsDec.decString (s.val.map (fun c => c.val)) = absString s := by
   simp [PinsDec.decString, absString, Function.comp_def]
 
+/-! ## Byte array fields (lean4#16917) -/
+
+/-- `hex_nibble` is `hex_digit`: lowercase only, `16` for "not one". -/
+theorem hex_nibble_refines {b r : Std.U64} (h : pins_decode.hex_nibble b = ok r) :
+    r.val = PinsDec.hexDigit b.val := by
+  rw [pins_decode.hex_nibble] at h
+  unfold PinsDec.hexDigit
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  split at h
+  · split at h
+    · obtain ⟨w, hw, hwv⟩ := u64_sub_ok (x := b) (y := 48#u64) (by scalar_tac)
+      rw [hw] at h; simp only [Result.ok.injEq] at h; subst h
+      split_ifs <;> scalar_tac
+    · split at h
+      · split at h
+        · obtain ⟨w, hw, hwv⟩ := u64_sub_ok (x := b) (y := 87#u64) (by scalar_tac)
+          rw [hw] at h; simp only [Result.ok.injEq] at h; subst h
+          split_ifs <;> scalar_tac
+        · simp only [Result.ok.injEq] at h; subst h
+          split_ifs <;> scalar_tac
+      · simp only [Result.ok.injEq] at h; subst h
+        split_ifs <;> scalar_tac
+  · split at h
+    · split at h
+      · obtain ⟨w, hw, hwv⟩ := u64_sub_ok (x := b) (y := 87#u64) (by scalar_tac)
+        rw [hw] at h; simp only [Result.ok.injEq] at h; subst h
+        split_ifs <;> scalar_tac
+      · simp only [Result.ok.injEq] at h; subst h
+        split_ifs <;> scalar_tac
+    · simp only [Result.ok.injEq] at h; subst h
+      split_ifs <;> scalar_tac
+
+/-- A `u64` below `2^8` survives the `as u8` narrowing a byte takes. -/
+private theorem u64_cast_u8_val {x : Std.U64} (h : x.val < 256) :
+    (Std.UScalar.cast .U8 x : Std.U8).val = x.val := by
+  refine Std.UScalar.cast_val_mod_pow_of_inBounds_eq _ _ ?_
+  simp only [Std.UScalarTy.U8_numBits_eq]
+  omega
+
+/-- The sentinel is no digit. -/
+private theorem hexDigit_256 : PinsDec.hexDigit 256 = 16 := by
+  simp [PinsDec.hexDigit]
+
+/-- The fuel induction behind `read_bytes_refines`: the loop advances the index
+by two bytes per pair. -/
+private theorem read_bytes_loop_aux {t : Slice Std.U8} {n : Std.Usize} :
+    ∀ k (i : Std.Usize) (out : alloc.vec.Vec Std.U8),
+      t.length - i.val ≤ k →
+      ∀ (o : core.result.Result (alloc.vec.Vec Std.U8 × Std.Usize)
+              core_types.CheckError),
+        pins_decode.read_bytes_loop t n out i = ok o →
+        match o with
+        | .Ok (s, j) =>
+            PinsDec.readBytesFrom n.val (bytesFrom t i) (out.val.map (fun c => c.val))
+                = some (s.val.map (fun c => c.val), bytesFrom t j)
+              ∧ i.val ≤ j.val ∧ j.val ≤ t.length
+        | .Err ce => absErrKind ce = none := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  intro i out hk o h
+  rw [pins_decode.read_bytes_loop.eq_def] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨b, hb, h⟩ := h
+  have hbv := byte_at_refines hb
+  by_cases hsp : b = 32#u64 ∨ b = 10#u64
+  · -- the field ends: the count decides
+    have hb256 : b.val ≠ 256 := by rcases hsp with rfl | rfl <;> scalar_tac
+    have hi := byte_at_lt hb hb256
+    have hcons : bytesFrom t i = b.val :: (bytesOf t).drop (i.val + 1) := by
+      rw [bytesFrom_cons hi, byte_at_head hb hi]
+    have hsp' : (b.val = 32 || b.val = 10) = true := by
+      rcases hsp with rfl | rfl <;> simp
+    have hstep : ∀ (o' : core.result.Result (alloc.vec.Vec Std.U8 × Std.Usize)
+          core_types.CheckError),
+        (if alloc.vec.Vec.len out = n then ok (core.result.Result.Ok (out, i))
+          else Std.bind pins_decode.bad_text fun ce => ok (core.result.Result.Err ce))
+          = ok o' →
+        match o' with
+        | .Ok (s, j) =>
+            PinsDec.readBytesFrom n.val (bytesFrom t i) (out.val.map (fun c => c.val))
+                = some (s.val.map (fun c => c.val), bytesFrom t j)
+              ∧ i.val ≤ j.val ∧ j.val ≤ t.length
+        | .Err ce => absErrKind ce = none := by
+      intro o' h'
+      split at h'
+      · rename_i hlen
+        simp only [Result.ok.injEq] at h'
+        subst h'
+        refine ⟨?_, le_refl _, by omega⟩
+        have hl : (out.val.map (fun c => c.val)).length = n.val := by
+          have := congrArg Std.UScalar.val hlen
+          simpa using this
+        rw [hcons, PinsDec.readBytesFrom.eq_def]
+        simp only [hsp', ite_true, hl]
+      · obtain ⟨ce, rfl, hce⟩ := err_native h'
+        exact hce
+    rcases hsp with hs | hs
+    · rw [ite_eq_left hs] at h; exact hstep o h
+    · rw [ite_eq_right (by rintro rfl; scalar_tac), ite_eq_left hs] at h; exact hstep o h
+  · -- a pair of digits
+    have hn32 : ¬ b = 32#u64 := fun h' => hsp (Or.inl h')
+    have hn10 : ¬ b = 10#u64 := fun h' => hsp (Or.inr h')
+    rw [ite_eq_right hn32, ite_eq_right hn10] at h
+    simp only [bind_eq_ok_iff] at h
+    obtain ⟨hi4, hhi, i1, hi1, c, hc, lo, hlo, h⟩ := h
+    have hhiv := hex_nibble_refines hhi
+    have hlov := hex_nibble_refines hlo
+    have hcv := byte_at_refines hc
+    split at h
+    · obtain ⟨ce, rfl, hce⟩ := err_native h
+      exact hce
+    · split at h
+      · obtain ⟨ce, rfl, hce⟩ := err_native h
+        exact hce
+      · rename_i hhi16 hlo16
+        have hhi' : PinsDec.hexDigit b.val < 16 := by rw [← hhiv]; scalar_tac
+        have hlo' : PinsDec.hexDigit c.val < 16 := by rw [← hlov]; scalar_tac
+        have hb256 : b.val ≠ 256 := by
+          intro h256; rw [h256, hexDigit_256] at hhi'; omega
+        have hc256 : c.val ≠ 256 := by
+          intro h256; rw [h256, hexDigit_256] at hlo'; omega
+        have hi := byte_at_lt hb hb256
+        have hi1v : i1.val = i.val + 1 := by
+          have := Std.UScalar.add_equiv i 1#usize
+          rw [hi1] at this; simp at this; omega
+        have hi1t := byte_at_lt hc hc256
+        simp only [bind_eq_ok_iff] at h
+        obtain ⟨m, hm, a, ha, x, hx, out1, hpush, k1, hk1, h⟩ := h
+        obtain ⟨m', hm', hm'v⟩ := u64_mul_ok (x := 16#u64) (y := hi4) (by scalar_tac)
+        rw [hm', Result.ok.injEq] at hm
+        subst hm
+        obtain ⟨a', ha', ha'v⟩ := u64_add_ok (x := m') (y := lo) (by scalar_tac)
+        rw [ha', Result.ok.injEq] at ha
+        subst ha
+        simp only [Std.lift, Result.ok.injEq] at hx
+        subst hx
+        have hk1v : k1.val = i.val + 2 := by
+          have := Std.UScalar.add_equiv i 2#usize
+          rw [hk1] at this; simp at this; omega
+        have hval : a'.val = 16 * PinsDec.hexDigit b.val + PinsDec.hexDigit c.val := by
+          rw [ha'v, hm'v, hhiv, hlov]; scalar_tac
+        have hcast : (Std.UScalar.cast .U8 a' : Std.U8).val
+            = 16 * PinsDec.hexDigit b.val + PinsDec.hexDigit c.val := by
+          rw [u64_cast_u8_val (by omega), hval]
+        have hcons : bytesFrom t i = b.val :: c.val :: (bytesOf t).drop (i.val + 2) := by
+          rw [bytesFrom_cons hi, byte_at_head hb hi]
+          have h2 : (bytesOf t).drop (i.val + 1) = bytesFrom t i1 := by
+            simp [bytesFrom, hi1v]
+          rw [h2, bytesFrom_cons hi1t, byte_at_head hc hi1t, hi1v]
+        have hrec := ih (t.length - k1.val) (by omega) k1 out1 (le_refl _) o h
+        cases o with
+        | Err ce => exact hrec
+        | Ok pr =>
+        obtain ⟨s, j⟩ := pr
+        obtain ⟨hrec, hij, hjt⟩ := hrec
+        refine ⟨?_, by omega, hjt⟩
+        have hsp' : (b.val = 32 || b.val = 10) = false := by
+          have h1 : b.val ≠ 32 := by intro h'; exact hn32 (by scalar_tac)
+          have h2 : b.val ≠ 10 := by intro h'; exact hn10 (by scalar_tac)
+          simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not]
+          exact ⟨h1, h2⟩
+        rw [hcons, PinsDec.readBytesFrom.eq_def]
+        simp only [hsp', Bool.false_eq_true, ite_false, hhi', hlo',
+          decide_true, Bool.and_self, ite_true]
+        rw [show bytesFrom t k1 = (bytesOf t).drop (i.val + 2) by simp [bytesFrom, hk1v]]
+          at hrec
+        rw [vec_push_val hpush] at hrec
+        simp only [List.map_append, List.map_cons, List.map_nil, hcast] at hrec
+        exact hrec
+
+/-- The full outcome; the `.Err` branch is the module's one `Native` error —
+`read_index`'s, `after_space`'s, or the loop's. -/
+theorem read_bytes_refines {t : Slice Std.U8} {i : Std.Usize}
+    {o : core.result.Result (alloc.vec.Vec Std.U8 × Std.Usize) core_types.CheckError}
+    (h : pins_decode.read_bytes t i = ok o) :
+    match o with
+    | .Ok (s, j) =>
+        PinsDec.readBytes (bytesFrom t i) = some (s.val.map (fun c => c.val), bytesFrom t j)
+          ∧ i.val ≤ j.val ∧ j.val ≤ t.length
+    | .Err ce => absErrKind ce = none := by
+  rw [pins_decode.read_bytes] at h
+  simp only [bind_eq_ok_iff] at h
+  obtain ⟨r, hr, h⟩ := h
+  cases r with
+  | Err e =>
+    simp only [Result.ok.injEq] at h
+    subst h
+    exact read_index_refines hr
+  | Ok pr =>
+    obtain ⟨n, j1⟩ := pr
+    replace h : (Std.bind (pins_decode.after_space t j1) _) = ok o := h
+    simp only [bind_eq_ok_iff] at h
+    obtain ⟨r1, hr1, h⟩ := h
+    cases r1 with
+    | Err e =>
+      simp only [Result.ok.injEq] at h
+      subst h
+      exact after_space_refines hr1
+    | Ok k =>
+      obtain ⟨hidx, hij1, hj1t⟩ := read_index_refines hr
+      obtain ⟨hsp, hj1k, hkt⟩ := after_space_refines hr1
+      have hrec := read_bytes_loop_aux (t.length - k.val) k _ (le_refl _) o h
+      cases o with
+      | Err ce => exact hrec
+      | Ok pr =>
+      obtain ⟨s, j⟩ := pr
+      obtain ⟨hrec, hkj, hjt⟩ := hrec
+      refine ⟨?_, by omega, hjt⟩
+      rw [show (alloc.vec.Vec.new Std.U8).val.map (fun c => c.val) = [] from rfl] at hrec
+      simp only [PinsDec.readBytes, hidx, hsp]
+      exact hrec
+
 /-! ## Backward references -/
 
 /-- The full outcome; the `.Err` branch is the module's one `Native` error,

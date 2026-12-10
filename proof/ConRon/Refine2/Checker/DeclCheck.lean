@@ -1066,16 +1066,6 @@ theorem map_absNIdx_isEmpty (l : alloc.vec.Vec arena.handle.NIdx) :
 attribute [local lockstep_simp] map_absNIdx_isEmpty
 
 open Lockstep in
-/-- `arena::core::nat_lit_supported` ⊑ `natLitSupported`. -/
-@[lockstep] theorem nat_lit_supported_ls {pers st lst} {rf lf}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hfe : IFEnvRelI pers rf lf) :
-    LS pers (fun a b => b = id a) (arena.core.nat_lit_supported pers st rf) lst
-      (natLitSupported lf) := by
-  rw [arena.core.nat_lit_supported, natLitSupported]
-  lockstep
-
-open Lockstep in
 /-- `arena::core::nat_op_cod` ⊑ `natOpCod` (the Rust's `bool_ty_ok` is the
 twin's inline `match`). -/
 @[lockstep] theorem nat_op_cod_ls {pers st lst} {rf lf}
@@ -1136,6 +1126,35 @@ the Rust's `nat_op_pins` does (fixed in the twin, this lane). -/
   simp only [arena.core.nat_eq_ctx, arena.core.nat_eq_ctx_rest, arena.core.nat_op_pins,
     arena.core.nat_op_pins_rest, arena.core.nat_op_equations_at, arena.core.nat_op_equations_pow,
     arena.core.nat_op_equations_beq, arena.core.nat_op_equations_ble]
+  lockstep
+
+open Lockstep in
+/-- A numeral built from a machine word (`Nat::from_u64`, then interned): the
+twin's literal at the word's value. -/
+@[lockstep] theorem intern_e_lit_nat_ls {pers st lst} {a : ron.nat.Nat} {k : Nat}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (ha : ConRon.Refine.Nat.NatWF a ∧ ConRon.Refine.Nat.toNat a = k) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.monad.intern_e_lit pers st (kernel.expr.Literal.NatVal a)) lst
+      (internE (.lit (.natVal k))) := by
+  have h := intern_e_lit_ls hrel hinv (.NatVal a) ha.1
+  simp only [ConRon.Refine.absLiteral, ha.2] at h
+  exact h
+
+open Lockstep in
+/-- `arena::core::byte_op_equations` ⊑ `byteOpEquations` — a byte array
+operation's recurrence equations, over three variables.  The Rust's context
+record (`ByteEqCtx`) and its three arms are inlined. -/
+@[lockstep] theorem byte_op_equations_ls {pers st lst} {d : Std.U64}
+    {c : arena.handle.NIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEqPairs a)
+      (arena.core.byte_op_equations pers st d c) lst
+      (byteOpEquations (absU d) (absNIdx c)) := by
+  rw [arena.core.byte_op_equations, byteOpEquations]
+  simp only [arena.core.byte_eq_ctx, arena.core.byte_eq_ctx_rest,
+    arena.core.byte_op_equations_size, arena.core.byte_op_equations_get,
+    arena.core.byte_op_equations_of_nat]
   lockstep
 
 theorem absNIdxLFrom_cons' (v : alloc.vec.Vec arena.handle.NIdx)
@@ -1216,6 +1235,7 @@ theorem nat_op_guard_aux {pers st lst} {rf lf}
     LS pers (fun a b => b = id a)
       (arena.core.nat_op_guard pers st rf c) lst
       (natOpGuard lf (absNIdx c)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
   rw [arena.core.nat_op_guard, natOpGuard]
   simp only [ite_bor]
   lockstep
@@ -1271,7 +1291,7 @@ open Lockstep in
     (hfe : IFEnvRelI pers rf lf)
     (c : arena.handle.NIdx) :
     LSP (arena.decl_check.defn_value pers rf c)
-      (fun o => TwinEq (defnValueOf lf (absNIdx c)) (o.map absEIdx)) :=
+      (fun o => TwinEq (defnValue lf (absNIdx c)) (o.map absEIdx)) :=
   fun _ h => (defn_value_refines hfe.rel hfe.inv h).symm
 
 theorem absEqPairsFrom_cons' (v : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx))
@@ -1510,24 +1530,24 @@ open Lockstep in
   LS.ofSim₀ fun _ h => consts_resolve_all_refines hrel hinv hfe.rel hfe.inv h
 
 open Lockstep in
-theorem certify_nat_eqs_aux (n : Nat) :
-    ∀ {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+theorem certify_eqs_aux (n : Nat) :
+    ∀ {pers st lst} {rf lf} {mode : kernel.env.CheckMode} {d : Std.U64}
       (eqs : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx)) (i : Std.Usize),
       eqs.val.length - i.val = n → AStateRel₀ pers st lst → AStateInv pers st →
       IFEnvRelI pers rf lf →
       LS pers (fun a b => b = id a)
-        (arena.decl_check.certify_nat_eqs pers st mode rf eqs i) lst
-        (certifyNatEqs (ConRon.Refine.absMode mode) lf (absEqPairsFrom eqs i)) := by
+        (arena.decl_check.certify_eqs pers st mode rf d eqs i) lst
+        (certifyEqs (ConRon.Refine.absMode mode) lf (absU d) (absEqPairsFrom eqs i)) := by
   induction n with
   | zero =>
-    intro pers st lst rf lf mode eqs i hn hrel hinv hfe
-    rw [arena.decl_check.certify_nat_eqs, absEqPairsFrom_nil' eqs i (by omega), certifyNatEqs]
+    intro pers st lst rf lf mode d eqs i hn hrel hinv hfe
+    rw [arena.decl_check.certify_eqs, absEqPairsFrom_nil' eqs i (by omega), certifyEqs]
     have hl := alloc.vec.Vec.len_val eqs
     rw [ite_eq_left (by scalar_tac)]
     exact LS.pure rfl hrel hinv
   | succ k ih =>
-    intro pers st lst rf lf mode eqs i hn hrel hinv hfe
-    rw [arena.decl_check.certify_nat_eqs, absEqPairsFrom_cons' eqs i (by omega), certifyNatEqs]
+    intro pers st lst rf lf mode d eqs i hn hrel hinv hfe
+    rw [arena.decl_check.certify_eqs, absEqPairsFrom_cons' eqs i (by omega), certifyEqs]
     have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
     have hl := alloc.vec.Vec.len_val eqs
     rw [ite_eq_right (by scalar_tac)]
@@ -1538,29 +1558,29 @@ theorem certify_nat_eqs_aux (n : Nat) :
     simp only [absEqPairsFrom] at ih
     lockstep
 
-/-- `certify_nat_eqs` ⊑ `certifyNatEqs` at the cursor. -/
-theorem certify_nat_eqs_refines {pers st lst} {rf lf}
-    {mode : kernel.env.CheckMode}
+/-- `certify_eqs` ⊑ `certifyEqs` at the cursor and the depth. -/
+theorem certify_eqs_refines {pers st lst} {rf lf}
+    {mode : kernel.env.CheckMode} {d : Std.U64}
     {eqs : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx)}
     {i : Std.Usize} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hfe : IFEnvRel pers rf lf) (hfinv : IFEnvInv rf)
-    (hrun : arena.decl_check.certify_nat_eqs pers st mode rf eqs i = ok o) :
+    (hrun : arena.decl_check.certify_eqs pers st mode rf d eqs i = ok o) :
     Sim₀ id pers lst o
-      (certifyNatEqs (ConRon.Refine.absMode mode) lf (absEqPairsFrom eqs i)) := by
-  exact Lockstep.LS.toSim₀ (certify_nat_eqs_aux _ eqs i rfl hrel hinv ⟨hfe, hfinv⟩) hrun
+      (certifyEqs (ConRon.Refine.absMode mode) lf (absU d) (absEqPairsFrom eqs i)) := by
+  exact Lockstep.LS.toSim₀ (certify_eqs_aux _ eqs i rfl hrel hinv ⟨hfe, hfinv⟩) hrun
 
 open Lockstep in
-@[lockstep] theorem certify_nat_eqs_ls {pers st lst} {rf lf}
-    {mode : kernel.env.CheckMode}
+@[lockstep] theorem certify_eqs_ls {pers st lst} {rf lf}
+    {mode : kernel.env.CheckMode} {d : Std.U64}
     {eqs : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx)}
     {i : Std.Usize}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hfe : IFEnvRelI pers rf lf) :
     LS pers (fun a b => b = id a)
-      (arena.decl_check.certify_nat_eqs pers st mode rf eqs i) lst
-      (certifyNatEqs (ConRon.Refine.absMode mode) lf (absEqPairsFrom eqs i)) :=
-  LS.ofSim₀ fun _ h => certify_nat_eqs_refines hrel hinv hfe.rel hfe.inv h
+      (arena.decl_check.certify_eqs pers st mode rf d eqs i) lst
+      (certifyEqs (ConRon.Refine.absMode mode) lf (absU d) (absEqPairsFrom eqs i)) :=
+  LS.ofSim₀ fun _ h => certify_eqs_refines hrel hinv hfe.rel hfe.inv h
 
 /-! ### The certificate statements — the `CertCtx` family (finding 11) -/
 

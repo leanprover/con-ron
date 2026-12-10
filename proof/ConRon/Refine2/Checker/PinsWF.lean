@@ -18,7 +18,7 @@ that was owed, and task #66's whole content.
 `Refine/Pins.lean`'s `check_decls_pins_refines` says what the embedded pin list
 *abstracts to*; it says nothing about how it was *built*.  The checker tier
 needs the second fact too: `Refine/CheckerPins.lean`'s `PinsWF` — `ExprWF` for
-each of the eight pinned expressions and each of the eight certificate lists,
+each of the ten pinned expressions and each of the eleven certificate lists,
 `StrWF` for the toolchain string — is what makes `expr::beq` exact on a pin
 (two pin lists can abstract to `natOpPinSets` with one carrying a stored hash
 word the smart constructors would never have written).  It was the last
@@ -87,6 +87,8 @@ structure NatOpPinSetWF (s : nat_op_pins.NatOpPinSet) : Prop where
   xorPin : ExprWF s.xor_pin
   shiftLeftPin : ExprWF s.shift_left_pin
   shiftRightPin : ExprWF s.shift_right_pin
+  stringPin : ExprWF s.string_pin
+  ofListPin : ExprWF s.of_list_pin
   divProofs : ExprsWF s.div_proofs
   modProofs : ExprsWF s.mod_proofs
   gcdProofs : ExprsWF s.gcd_proofs
@@ -95,6 +97,9 @@ structure NatOpPinSetWF (s : nat_op_pins.NatOpPinSet) : Prop where
   xorProofs : ExprsWF s.xor_proofs
   shiftLeftProofs : ExprsWF s.shift_left_proofs
   shiftRightProofs : ExprsWF s.shift_right_proofs
+  stringProofs : ExprsWF s.string_proofs
+  ofListProofs : ExprsWF s.of_list_proofs
+  charOfNatProofs : ExprsWF s.char_of_nat_proofs
   divTypePins : ConRon.Refine2.TypePinsWF s.div_type_pins
   modTypePins : ConRon.Refine2.TypePinsWF s.mod_type_pins
   gcdTypePins : ConRon.Refine2.TypePinsWF s.gcd_type_pins
@@ -103,6 +108,9 @@ structure NatOpPinSetWF (s : nat_op_pins.NatOpPinSet) : Prop where
   xorTypePins : ConRon.Refine2.TypePinsWF s.xor_type_pins
   shiftLeftTypePins : ConRon.Refine2.TypePinsWF s.shift_left_type_pins
   shiftRightTypePins : ConRon.Refine2.TypePinsWF s.shift_right_type_pins
+  stringTypePins : ConRon.Refine2.TypePinsWF s.string_type_pins
+  ofListTypePins : ConRon.Refine2.TypePinsWF s.of_list_type_pins
+  charOfNatTypePins : ConRon.Refine2.TypePinsWF s.char_of_nat_type_pins
 
 /-- Every variant of a pin list is well formed. -/
 def PinListWF (ps : alloc.vec.Vec nat_op_pins.NatOpPinSet) : Prop :=
@@ -621,6 +629,11 @@ private theorem literal_str_wf {s : alloc.vec.Vec Std.U32} {l : expr.Literal}
     (hs : StrWF s) (h : expr.literal_str s = ok l) : LiteralWF l := by
   simp only [expr.literal_str, ptr_new_eq, bind_ok, Result.ok.injEq] at h
   rw [← h]; exact hs
+
+private theorem literal_bytes_wf {b : alloc.vec.Vec Std.U8} {l : expr.Literal}
+    (h : expr.literal_bytes b = ok l) : LiteralWF l := by
+  simp only [expr.literal_bytes, ptr_new_eq, bind_ok, Result.ok.injEq] at h
+  rw [← h]; trivial
 
 /-! ### `N` — the name records -/
 
@@ -1175,6 +1188,33 @@ theorem record_expr_str_lit_wf {t : Slice Std.U8} {i j : Std.Usize}
           (push_wf htb.exprs
             (.lit (literal_str_wf (read_string_wf hr1) hl) hex) hv)
 
+theorem record_expr_bytes_lit_wf {t : Slice Std.U8} {i j : Std.Usize}
+    {tb tb' : pins_decode.Tables} (htb : TablesWF tb)
+    (h : pins_decode.record_expr_bytes_lit t i tb = ok (.Ok (tb', j))) :
+    TablesWF tb' := by
+  rw [pins_decode.record_expr_bytes_lit] at h
+  obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+  cases r with
+  | Err e => simp at h
+  | Ok i1 =>
+    obtain ⟨r1, hr1, h⟩ := bind_eq_ok_iff.mp h
+    cases r1 with
+    | Err e => simp at h
+    | Ok p =>
+      obtain ⟨b, i2⟩ := p
+      obtain ⟨r2, hr2, h⟩ := bind_eq_ok_iff.mp h
+      cases r2 with
+      | Err e => simp at h
+      | Ok i3 =>
+        obtain ⟨l, hl, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨ex, hex, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+        simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
+          Prod.mk.injEq] at h
+        rw [← h.1]
+        exact with_exprs htb
+          (push_wf htb.exprs (.lit (literal_bytes_wf hl) hex) hv)
+
 theorem record_expr_proj_wf {t : Slice Std.U8} {i j : Std.Usize}
     {tb tb' : pins_decode.Tables} (htb : TablesWF tb)
     (h : pins_decode.record_expr_proj t i tb = ok (.Ok (tb', j))) :
@@ -1237,59 +1277,87 @@ theorem record_expr_wf {t : Slice Std.U8} {i j : Std.Usize}
     | Err e => simp at h
     | Ok i3 =>
       obtain ⟨k, hk, h⟩ := bind_eq_ok_iff.mp h
-      split at h
+      by_cases hkb : k = 98#u64
       · -- `b`: a bound variable
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_bvar_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 118#u64
       · -- `v`: a free variable
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_fvar_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 115#u64
       · -- `s`: a sort
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_sort_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 99#u64
       · -- `c`: a constant
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_const_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 97#u64
       · -- `a`: an application
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_app_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 108#u64
       · -- `l`: a lambda
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_binder_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 102#u64
       · -- `f`: a dependent function type
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_binder_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 116#u64
       · -- `t`: a `let`
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_let_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 110#u64
       · -- `n`: a bignum literal
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_nat_lit_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 103#u64
       · -- `g`: a string literal
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_str_lit_wf htb h
-      split at h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 121#u64
+      · -- `y`: a byte array literal
+        rw [ite_eq_left hkb] at h
+        obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
+        exact record_expr_bytes_lit_wf htb h
+      rw [ite_eq_right hkb] at h
+      by_cases hkb : k = 112#u64
       · -- `p`: a projection
+        rw [ite_eq_left hkb] at h
         obtain ⟨i4, hi4, h⟩ := bind_eq_ok_iff.mp h
         exact record_expr_proj_wf htb h
+      rw [ite_eq_right hkb] at h
       exact (err_ne_ok h).elim
 
 
 /-! ### `S` — the payload record
 
 The one record that builds a `NatOpPinSet`, and the only place a `<string>`
-field and the three eight-element lists meet.  `pins_eight`/`proofs_eight`/
-`type_pins_eight` are counted lists like the three above, over `expr_ref`,
-`expr_list` and `type_pin_list`; the twenty-five fields are then read back out
+field and the three counted lists (ten, eleven, eleven) meet.  `pins_ten`/`proofs_eleven`/
+`type_pins_eleven` are counted lists like the three above, over `expr_ref`,
+`expr_list` and `type_pin_list`; the thirty-three fields are then read back out
 of them by index, through `expr::dup`, `env::exprs_copy` and
 `pins_decode::type_pins_copy`, all of which are the identity. -/
 
@@ -1299,24 +1367,24 @@ private theorem expr_dup_wf {e d : expr.Expr} (he : ExprWF e)
   rw [expr_dup_ok e, Result.ok.injEq] at h
   rw [← h]; exact he
 
-private theorem pins_eight_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
+private theorem pins_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
     (htb : TablesWF tb) :
     ∀ (kf : Nat) (i k : Std.Usize) (out : alloc.vec.Vec expr.Expr),
       k.val ≤ kf → ExprsWF out →
       ∀ (res : alloc.vec.Vec expr.Expr) (j : Std.Usize),
-        pins_decode.pins_eight_from t i tb k out = ok (.Ok (res, j)) → ExprsWF res := by
+        pins_decode.pins_from t i tb k out = ok (.Ok (res, j)) → ExprsWF res := by
   intro kf
   induction kf with
   | zero =>
     intro i k out hk hout res j h
-    rw [pins_decode.pins_eight_from.eq_def] at h
+    rw [pins_decode.pins_from.eq_def] at h
     rw [ite_eq_left (show k = 0#usize from by scalar_tac)] at h
     simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact hout
   | succ kf ih =>
     intro i k out hk hout res j h
-    rw [pins_decode.pins_eight_from.eq_def] at h
+    rw [pins_decode.pins_from.eq_def] at h
     split at h
     · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -1341,33 +1409,33 @@ private theorem pins_eight_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
           exact ih m k1 out1 (by omega)
             (push_wf hout (expr_ref_wf htb hr1) hout1) res j h
 
-/-- The eight pinned terms are well formed. -/
-theorem pins_eight_wf {t : Slice Std.U8} {i j : Std.Usize} {tb : pins_decode.Tables}
+/-- The ten pinned terms are well formed. -/
+theorem pins_ten_wf {t : Slice Std.U8} {i j : Std.Usize} {tb : pins_decode.Tables}
     {res : alloc.vec.Vec expr.Expr} (htb : TablesWF tb)
-    (h : pins_decode.pins_eight t i tb = ok (.Ok (res, j))) : ExprsWF res := by
-  rw [pins_decode.pins_eight] at h
-  exact pins_eight_from_wf htb 8 i 8#usize _ (by scalar_tac)
+    (h : pins_decode.pins_ten t i tb = ok (.Ok (res, j))) : ExprsWF res := by
+  rw [pins_decode.pins_ten] at h
+  exact pins_from_wf htb 10 i 10#usize _ (by scalar_tac)
     (by simp [ExprsWF, alloc.vec.Vec.new]) res j h
 
-private theorem proofs_eight_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
+private theorem proofs_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
     (htb : TablesWF tb) :
     ∀ (kf : Nat) (i k : Std.Usize) (out : alloc.vec.Vec (alloc.vec.Vec expr.Expr)),
       k.val ≤ kf → (∀ es ∈ out.val, ExprsWF es) →
       ∀ (res : alloc.vec.Vec (alloc.vec.Vec expr.Expr)) (j : Std.Usize),
-        pins_decode.proofs_eight_from t i tb k out = ok (.Ok (res, j)) →
+        pins_decode.proofs_from t i tb k out = ok (.Ok (res, j)) →
         ∀ es ∈ res.val, ExprsWF es := by
   intro kf
   induction kf with
   | zero =>
     intro i k out hk hout res j h
-    rw [pins_decode.proofs_eight_from.eq_def] at h
+    rw [pins_decode.proofs_from.eq_def] at h
     rw [ite_eq_left (show k = 0#usize from by scalar_tac)] at h
     simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact hout
   | succ kf ih =>
     intro i k out hk hout res j h
-    rw [pins_decode.proofs_eight_from.eq_def] at h
+    rw [pins_decode.proofs_from.eq_def] at h
     split at h
     · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -1392,14 +1460,14 @@ private theorem proofs_eight_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables
           exact ih m k1 out1 (by omega)
             (push_wf hout (expr_list_wf htb hr1) hout1) res j h
 
-/-- The eight certificate lists are well formed. -/
-theorem proofs_eight_wf {t : Slice Std.U8} {i j : Std.Usize}
+/-- The eleven certificate lists are well formed. -/
+theorem proofs_eleven_wf {t : Slice Std.U8} {i j : Std.Usize}
     {tb : pins_decode.Tables} {res : alloc.vec.Vec (alloc.vec.Vec expr.Expr)}
     (htb : TablesWF tb)
-    (h : pins_decode.proofs_eight t i tb = ok (.Ok (res, j))) :
+    (h : pins_decode.proofs_eleven t i tb = ok (.Ok (res, j))) :
     ∀ es ∈ res.val, ExprsWF es := by
-  rw [pins_decode.proofs_eight] at h
-  exact proofs_eight_from_wf htb 8 i 8#usize _ (by scalar_tac)
+  rw [pins_decode.proofs_eleven] at h
+  exact proofs_from_wf htb 11 i 11#usize _ (by scalar_tac)
     (by simp [alloc.vec.Vec.new]) res j h
 
 private theorem type_pin_list_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
@@ -1467,26 +1535,26 @@ theorem type_pin_list_wf {t : Slice Std.U8} {i j : Std.Usize} {tb : pins_decode.
     exact type_pin_list_from_wf htb n.val j1 n _ (le_refl _)
       (by simp [ConRon.Refine2.TypePinsWF, alloc.vec.Vec.new]) res j h
 
-private theorem type_pins_eight_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
+private theorem type_pins_from_wf {t : Slice Std.U8} {tb : pins_decode.Tables}
     (htb : TablesWF tb) :
     ∀ (kf : Nat) (i k : Std.Usize)
       (out : alloc.vec.Vec (alloc.vec.Vec (name.Name × expr.Expr))),
       k.val ≤ kf → (∀ ps ∈ out.val, ConRon.Refine2.TypePinsWF ps) →
       ∀ (res : alloc.vec.Vec (alloc.vec.Vec (name.Name × expr.Expr))) (j : Std.Usize),
-        pins_decode.type_pins_eight_from t i tb k out = ok (.Ok (res, j)) →
+        pins_decode.type_pins_from t i tb k out = ok (.Ok (res, j)) →
         ∀ ps ∈ res.val, ConRon.Refine2.TypePinsWF ps := by
   intro kf
   induction kf with
   | zero =>
     intro i k out hk hout res j h
-    rw [pins_decode.type_pins_eight_from.eq_def] at h
+    rw [pins_decode.type_pins_from.eq_def] at h
     rw [ite_eq_left (show k = 0#usize from by scalar_tac)] at h
     simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact hout
   | succ kf ih =>
     intro i k out hk hout res j h
-    rw [pins_decode.type_pins_eight_from.eq_def] at h
+    rw [pins_decode.type_pins_from.eq_def] at h
     split at h
     · simp only [Result.ok.injEq, core.result.Result.Ok.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -1511,15 +1579,15 @@ private theorem type_pins_eight_from_wf {t : Slice Std.U8} {tb : pins_decode.Tab
           exact ih m k1 out1 (by omega)
             (push_wf hout (type_pin_list_wf htb hr1) hout1) res j h
 
-/-- The eight type-pin lists are well formed. -/
-theorem type_pins_eight_wf {t : Slice Std.U8} {i j : Std.Usize}
+/-- The eleven type-pin lists are well formed. -/
+theorem type_pins_eleven_wf {t : Slice Std.U8} {i j : Std.Usize}
     {tb : pins_decode.Tables}
     {res : alloc.vec.Vec (alloc.vec.Vec (name.Name × expr.Expr))}
     (htb : TablesWF tb)
-    (h : pins_decode.type_pins_eight t i tb = ok (.Ok (res, j))) :
+    (h : pins_decode.type_pins_eleven t i tb = ok (.Ok (res, j))) :
     ∀ ps ∈ res.val, ConRon.Refine2.TypePinsWF ps := by
-  rw [pins_decode.type_pins_eight] at h
-  exact type_pins_eight_from_wf htb 8 i 8#usize _ (by scalar_tac)
+  rw [pins_decode.type_pins_eleven] at h
+  exact type_pins_from_wf htb 11 i 11#usize _ (by scalar_tac)
     (by simp [alloc.vec.Vec.new]) res j h
 
 /-- `pins_decode::type_pins_copy` is the identity, so it keeps the
@@ -1528,8 +1596,8 @@ private theorem type_pins_copy_wf {ps v : alloc.vec.Vec (name.Name × expr.Expr)
     (hps : ConRon.Refine2.TypePinsWF ps) (h : pins_decode.type_pins_copy ps = ok v) : ConRon.Refine2.TypePinsWF v := by
   rw [ConRon.Refine.PinsRun.type_pins_copy_refines h]; exact hps
 
-/-- **The `S` record.**  Twenty-five fields, each read out of one of the
-three eight-element lists and copied; the copies are the identity, so each
+/-- **The `S` record.**  Thirty-three fields, each read out of one of the
+three counted lists and copied; the copies are the identity, so each
 field carries the list entry's own derivation. -/
 theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
     {tb tb' : pins_decode.Tables} (htb : TablesWF tb)
@@ -1545,19 +1613,19 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
     | Err e => simp at h
     | Ok p1 =>
       obtain ⟨pins, i2⟩ := p1
-      have hpins : ExprsWF pins := pins_eight_wf htb hr1
+      have hpins : ExprsWF pins := pins_ten_wf htb hr1
       obtain ⟨r2, hr2, h⟩ := bind_eq_ok_iff.mp h
       cases r2 with
       | Err e => simp at h
       | Ok p2 =>
         obtain ⟨proofs, i3⟩ := p2
-        have hproofs : ∀ es ∈ proofs.val, ExprsWF es := proofs_eight_wf htb hr2
+        have hproofs : ∀ es ∈ proofs.val, ExprsWF es := proofs_eleven_wf htb hr2
         obtain ⟨r5, hr5, h⟩ := bind_eq_ok_iff.mp h
         cases r5 with
         | Err e => simp at h
         | Ok p5 =>
         obtain ⟨tps, i5⟩ := p5
-        have htps : ∀ ps ∈ tps.val, ConRon.Refine2.TypePinsWF ps := type_pins_eight_wf htb hr5
+        have htps : ∀ ps ∈ tps.val, ConRon.Refine2.TypePinsWF ps := type_pins_eleven_wf htb hr5
         obtain ⟨r3, hr3, h⟩ := bind_eq_ok_iff.mp h
         cases r3 with
         | Err e => simp at h
@@ -1566,20 +1634,19 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
           rw [pins_decode.record_pin_set_push] at h
           split at h
           · exact (err_ne_ok h).elim
-          · rename_i hp8
+          · rename_i hp10
             dsimp only at h
             split at h
             · exact (err_ne_ok h).elim
-            · rename_i hq8
+            · rename_i hq11
               split at h
               · exact (err_ne_ok h).elim
-              rename_i ht8
+              rename_i ht11
               -- The three guards the record just passed, in the form the
-              -- twenty-four field reads want: all three lists are exactly
-              -- eight long.
-              have hplen : pins.length = 8 := by scalar_tac
-              have hqlen : proofs.length = 8 := by scalar_tac
-              have htlen : tps.length = 8 := by scalar_tac
+              -- thirty-two field reads want.
+              have hplen : pins.length = 10 := by scalar_tac
+              have hqlen : proofs.length = 11 := by scalar_tac
+              have htlen : tps.length = 11 := by scalar_tac
               have ht0 : (0#usize).val < tps.length := by simp [htlen]
               have ht1 : (1#usize).val < tps.length := by simp [htlen]
               have ht2 : (2#usize).val < tps.length := by simp [htlen]
@@ -1588,6 +1655,9 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               have ht5 : (5#usize).val < tps.length := by simp [htlen]
               have ht6 : (6#usize).val < tps.length := by simp [htlen]
               have ht7 : (7#usize).val < tps.length := by simp [htlen]
+              have ht8 : (8#usize).val < tps.length := by simp [htlen]
+              have ht9 : (9#usize).val < tps.length := by simp [htlen]
+              have ht10 : (10#usize).val < tps.length := by simp [htlen]
               have hp0 : (0#usize).val < pins.length := by simp [hplen]
               have hp1 : (1#usize).val < pins.length := by simp [hplen]
               have hp2 : (2#usize).val < pins.length := by simp [hplen]
@@ -1596,6 +1666,8 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               have hp5 : (5#usize).val < pins.length := by simp [hplen]
               have hp6 : (6#usize).val < pins.length := by simp [hplen]
               have hp7 : (7#usize).val < pins.length := by simp [hplen]
+              have hp8 : (8#usize).val < pins.length := by simp [hplen]
+              have hp9 : (9#usize).val < pins.length := by simp [hplen]
               have hq0 : (0#usize).val < proofs.length := by simp [hqlen]
               have hq1 : (1#usize).val < proofs.length := by simp [hqlen]
               have hq2 : (2#usize).val < proofs.length := by simp [hqlen]
@@ -1604,6 +1676,9 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               have hq5 : (5#usize).val < proofs.length := by simp [hqlen]
               have hq6 : (6#usize).val < proofs.length := by simp [hqlen]
               have hq7 : (7#usize).val < proofs.length := by simp [hqlen]
+              have hq8 : (8#usize).val < proofs.length := by simp [hqlen]
+              have hq9 : (9#usize).val < proofs.length := by simp [hqlen]
+              have hq10 : (10#usize).val < proofs.length := by simp [hqlen]
               obtain ⟨a0, ha0, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨b0, hb0, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨a1, ha1, h⟩ := bind_eq_ok_iff.mp h
@@ -1620,6 +1695,10 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               obtain ⟨b6, hb6, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨a7, ha7, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨b7, hb7, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨a8, ha8, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨b8, hb8, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨a9, ha9, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨b9, hb9, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨c0, hc0, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨d0, hd0, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
@@ -1636,6 +1715,12 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               obtain ⟨d6, hd6, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨c7, hc7, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨d7, hd7, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨c8, hc8, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨d8, hd8, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨c9, hc9, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨d9, hd9, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨c10, hc10, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨d10, hd10, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨e0, he0, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨f0, hf0, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨e1, he1, h⟩ := bind_eq_ok_iff.mp h
@@ -1652,12 +1737,17 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               obtain ⟨f6, hf6, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨e7, he7, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨f7, hf7, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨e8, he8, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨f8, hf8, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨e9, he9, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨f9, hf9, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨e10, he10, h⟩ := bind_eq_ok_iff.mp h
+              obtain ⟨f10, hf10, h⟩ := bind_eq_ok_iff.mp h
               obtain ⟨v16, hv16, h⟩ := bind_eq_ok_iff.mp h
               simp only [Result.ok.injEq, core.result.Result.Ok.injEq,
                 Prod.mk.injEq] at h
               rw [← h.1]
-              refine with_sets htb (push_wf htb.sets ⟨read_string_wf hr, ?_, ?_,
-                ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+              refine with_sets htb (push_wf htb.sets ⟨read_string_wf hr, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
                 type_pins_copy_wf (htps _ (vec_index_mem ht0 he0)) hf0,
                 type_pins_copy_wf (htps _ (vec_index_mem ht1 he1)) hf1,
                 type_pins_copy_wf (htps _ (vec_index_mem ht2 he2)) hf2,
@@ -1665,7 +1755,10 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
                 type_pins_copy_wf (htps _ (vec_index_mem ht4 he4)) hf4,
                 type_pins_copy_wf (htps _ (vec_index_mem ht5 he5)) hf5,
                 type_pins_copy_wf (htps _ (vec_index_mem ht6 he6)) hf6,
-                type_pins_copy_wf (htps _ (vec_index_mem ht7 he7)) hf7⟩ hv16)
+                type_pins_copy_wf (htps _ (vec_index_mem ht7 he7)) hf7,
+                type_pins_copy_wf (htps _ (vec_index_mem ht8 he8)) hf8,
+                type_pins_copy_wf (htps _ (vec_index_mem ht9 he9)) hf9,
+                type_pins_copy_wf (htps _ (vec_index_mem ht10 he10)) hf10⟩ hv16)
               · exact expr_dup_wf (hpins _ (vec_index_mem hp0 ha0)) hb0
               · exact expr_dup_wf (hpins _ (vec_index_mem hp1 ha1)) hb1
               · exact expr_dup_wf (hpins _ (vec_index_mem hp2 ha2)) hb2
@@ -1674,6 +1767,8 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
               · exact expr_dup_wf (hpins _ (vec_index_mem hp5 ha5)) hb5
               · exact expr_dup_wf (hpins _ (vec_index_mem hp6 ha6)) hb6
               · exact expr_dup_wf (hpins _ (vec_index_mem hp7 ha7)) hb7
+              · exact expr_dup_wf (hpins _ (vec_index_mem hp8 ha8)) hb8
+              · exact expr_dup_wf (hpins _ (vec_index_mem hp9 ha9)) hb9
               · exact ConRon.Refine.Env.exprs_copy_wf
                   (hproofs _ (vec_index_mem hq0 hc0)) hd0
               · exact ConRon.Refine.Env.exprs_copy_wf
@@ -1690,6 +1785,12 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
                   (hproofs _ (vec_index_mem hq6 hc6)) hd6
               · exact ConRon.Refine.Env.exprs_copy_wf
                   (hproofs _ (vec_index_mem hq7 hc7)) hd7
+              · exact ConRon.Refine.Env.exprs_copy_wf
+                  (hproofs _ (vec_index_mem hq8 hc8)) hd8
+              · exact ConRon.Refine.Env.exprs_copy_wf
+                  (hproofs _ (vec_index_mem hq9 hc9)) hd9
+              · exact ConRon.Refine.Env.exprs_copy_wf
+                  (hproofs _ (vec_index_mem hq10 hc10)) hd10
 
 
 /-! ## The pass
@@ -1851,10 +1952,13 @@ theorem decode_wf_refine2 {t : Slice Std.U8}
   intro p hp
   have w := decode_wf h p hp
   exact ⟨w.toolchain, w.divPin, w.modPin, w.gcdPin, w.landPin, w.lorPin, w.xorPin,
-    w.shiftLeftPin, w.shiftRightPin, w.divProofs, w.modProofs, w.gcdProofs,
+    w.shiftLeftPin, w.shiftRightPin, w.stringPin, w.ofListPin,
+    w.divProofs, w.modProofs, w.gcdProofs,
     w.landProofs, w.lorProofs, w.xorProofs, w.shiftLeftProofs, w.shiftRightProofs,
+    w.stringProofs, w.ofListProofs, w.charOfNatProofs,
     w.divTypePins, w.modTypePins, w.gcdTypePins, w.landTypePins, w.lorTypePins,
-    w.xorTypePins, w.shiftLeftTypePins, w.shiftRightTypePins⟩
+    w.xorTypePins, w.shiftLeftTypePins, w.shiftRightTypePins,
+    w.stringTypePins, w.ofListTypePins, w.charOfNatTypePins⟩
 
 /-- info: 'ConRon.Refine.PinsWF.decode_wf_refine2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms decode_wf_refine2

@@ -183,9 +183,18 @@ theorem region_str_at_wf {bs : Slice Std.U8} {r : frontend.olean.region.Region} 
         · simp only [lift, bind_ok] at h
           peel h as i8, -
           peel h as i9, -
+          peel h as o0, ho0
           intro s hs
           subst hs
-          exact utf8_decode_wf h
+          cases o0 with
+          | some s' => cases Result.ok_injective h; exact utf8_decode_wf ho0
+          | none =>
+            dsimp only at h
+            split at h
+            · peel h as v, hv
+              cases Result.ok_injective h
+              exact not_utf8_placeholder_wf hv
+            · cases Result.ok_injective h
         · cases Result.ok_injective h; intro s hs; cases hs
       · cases Result.ok_injective h; intro s hs; cases hs
     · cases Result.ok_injective h; intro s hs; cases hs
@@ -626,8 +635,26 @@ theorem lit_p_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {g v : S
           exact ⟨rfl, fun l hl => by cases hl; exact hwf⟩
       · rename_i hb2
         rw [ite_eq_right hb2]
-        cases Result.ok_injective h
-        exact ⟨rfl, fun l hl => by cases hl⟩
+        peel h as b2, hb2'
+        have eb2 : b2 = (absRegion bs r).isCtor c.val 2 1 := region_is_ctor_eq bs hb2'
+        rw [← eb2]
+        split at h
+        · rename_i hb3
+          rw [ite_eq_left hb3]
+          peel h as i, hi
+          peel h as o1, ho1
+          have e := region_bytes_p_eq hr ho1
+          rw [fld_0 hi, ← e]
+          cases o1 with
+          | none => cases Result.ok_injective h; exact ⟨rfl, fun l hl => by cases hl⟩
+          | some bt =>
+            simp only [kernel.expr.literal_bytes, ConRon.Refine.ptr_new_eq, bind_ok] at h
+            cases Result.ok_injective h
+            exact ⟨rfl, fun l hl => by cases hl; trivial⟩
+        · rename_i hb3
+          rw [ite_eq_right hb3]
+          cases Result.ok_injective h
+          exact ⟨rfl, fun l hl => by cases hl⟩
 
 /-- A number of a node: the `Native` decline, or its value. -/
 theorem RS.nat_word_step {α β : Type} {pers : arena.store.PersTier} {R : α → β → Prop}

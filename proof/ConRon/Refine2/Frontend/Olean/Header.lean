@@ -639,7 +639,7 @@ theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.leng
     obtain ⟨esg, hoff, hsz⟩ := bytes_seg_eq hsg
     have hsv : segs1.val = [sg] := by
       rw [ConRon.Refine.vec_push_val hs1]; rfl
-    have hfits : RegionFits pre { segs := segs1 } := by
+    have hfits : RegionFits pre { segs := segs1, lossy_strings := false } := by
       intro s hm
       have : s = sg := by simpa [hsv] using hm
       subst this
@@ -648,16 +648,16 @@ theorem imports_pre_refines {pk pers st lst} {b : Slice Std.U8} (hb : b.val.leng
       rw [l0]
       omega
     have hbytes := absBytes_prefix hprev
-    have er : absRegion pre { segs := segs1 } =
+    have er : absRegion pre { segs := segs1, lossy_strings := false } =
         ConLeche.Frontend.Olean.Region.single
           ⟨rdU64 ((absBytes b).extract 0 e.val) 80, (absBytes b).extract 0 e.val, false⟩ := by
-      have hs := absRegion_segs_one pre { segs := segs1 } hsv
+      have hs := absRegion_segs_one pre { segs := segs1, lossy_strings := false } hsv
       have e80 := rd_u64_eq hi1
       have l80 : (80#u64 : Std.U64).val = 80 := by decide
       rw [l80] at e80
       have l0 : (0#u64 : Std.U64).val = 0 := by decide
       simp only [ConLeche.Frontend.Olean.Region.single, ← hbytes, ← e80]
-      show (⟨absBytes pre, (absRegion pre { segs := segs1 }).segs⟩ : ConLeche.Frontend.Olean.Region) = _
+      show (⟨absBytes pre, (absRegion pre { segs := segs1, lossy_strings := false }).segs, false⟩ : ConLeche.Frontend.Olean.Region) = _
       rw [hs, esg, l0]
       rfl
     rw [← er]

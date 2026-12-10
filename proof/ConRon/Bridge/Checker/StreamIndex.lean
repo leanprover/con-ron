@@ -289,11 +289,12 @@ theorem view_ok {s : AState} {I : IStreamIndex} {J : ConLeche.Cached.StreamIndex
     · show Arena.fromLe I.natFrom _ = (I.view pre.length).litsStored 0 NAT_LIT_COUNT
       rw [hI.natFrom]
       exact key NAT_LIT_COUNT
-    · show Arena.fromLe I.strFrom _ =
-        ((I.view pre.length).litsStored 0 NAT_LIT_COUNT &&
-          (I.view pre.length).litsStored NAT_LIT_COUNT STR_LIT_COUNT)
-      rw [hI.strFrom,
-        ← IFEnv.litsStored_split (I.view pre.length) (Nat.zero_le _) (by decide : NAT_LIT_COUNT ≤ STR_LIT_COUNT)]
+    · show Arena.fromLe I.strFrom _ = (I.view pre.length).strLitStoredBy
+      rw [hI.strFrom, IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy,
+        ← IFEnv.litsStored_split (I.view pre.length) (Nat.zero_le _)
+          (by decide : NAT_LIT_COUNT ≤ BYTE_LIT_COUNT),
+        ← IFEnv.litsStored_split (I.view pre.length) (Nat.zero_le _)
+          (by decide : BYTE_LIT_COUNT ≤ STR_LIT_COUNT)]
       exact key STR_LIT_COUNT
   refine ⟨⟨?_, ?_, ?_, ?_, hflags, hI.lits⟩, gate⟩
   · intro n ci hf

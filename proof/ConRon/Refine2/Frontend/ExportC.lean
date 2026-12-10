@@ -1191,6 +1191,47 @@ theorem from_decimal_wf {s : Slice Std.U8} {n : ron.nat.Nat}
 theorem no_lit_wf {v : arena.store.ENodeView} (hv : ∀ l, v ≠ .Lit l) :
     ∀ l, v = .Lit l → ConRon.Refine.LiteralWF l := fun l hl => absurd hl (hv l)
 
+/-- `expr::bytes_copy`'s loop appends the rest of the bytes (`Refine/Expr.lean`'s
+`str_copy_from_val` at `u8`). -/
+theorem bytes_copy_loop_val {s : alloc.vec.Vec Std.U8} :
+    ∀ k : Nat, ∀ (i : Std.Usize) (out r : alloc.vec.Vec Std.U8),
+      s.val.length - i.val ≤ k → kernel.expr.bytes_copy_loop s out i = ok r →
+      r.val = out.val ++ s.val.drop i.val := by
+  intro k
+  induction k with
+  | zero =>
+    intro i out r hk h
+    rw [kernel.expr.bytes_copy_loop.eq_def] at h; simp only [] at h
+    rw [ite_eq_left (show i >= alloc.vec.Vec.len s by scalar_tac), Result.ok.injEq] at h
+    rw [← h, List.drop_eq_nil_of_le (by scalar_tac), List.append_nil]
+  | succ k ih =>
+    intro i out r hk h
+    rw [kernel.expr.bytes_copy_loop.eq_def] at h; simp only [] at h
+    by_cases hi : i.val ≥ s.val.length
+    · rw [ite_eq_left (show i >= alloc.vec.Vec.len s by scalar_tac), Result.ok.injEq] at h
+      rw [← h, List.drop_eq_nil_of_le (by scalar_tac), List.append_nil]
+    · rw [ite_eq_right (show ¬ i >= alloc.vec.Vec.len s by scalar_tac)] at h
+      have hlt : i.val < s.val.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := s.slice.property; scalar_tac
+      obtain ⟨w, hw, hwv⟩ := ConRon.Refine.usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec s i hlt)
+      subst hyv
+      simp only [alloc.vec.Vec.index_slice_index, ConRon.Refine.bind_eq_ok_iff, hy,
+        Result.ok.injEq, exists_eq_left'] at h
+      obtain ⟨o1, ho1, h⟩ := h
+      simp only [hw, Result.ok.injEq, exists_eq_left'] at h
+      have hrec := ih w o1 r (by scalar_tac) h
+      rw [hrec, ConRon.Refine.vec_push_val ho1, hwv, List.drop_eq_getElem_cons hlt]
+      simp
+
+/-- **`expr::bytes_copy` is the identity in the model.** -/
+theorem bytes_copy_eq {s r : alloc.vec.Vec Std.U8} (h : kernel.expr.bytes_copy s = ok r) :
+    r = s := by
+  rw [kernel.expr.bytes_copy] at h
+  have := bytes_copy_loop_val s.val.length 0#usize (alloc.vec.Vec.new Std.U8) r
+    (by scalar_tac) h
+  exact alloc.vec.Vec.ext _ _ (by simpa [alloc.vec.Vec.new] using this)
+
 /-- **`parse_expr_rec_d`** — the value half of `parseExprEntryD` (`Spec.lean`'s
 `parseExprRecD`), arm for arm: the table reads, then one intern.  Round 3's
 F11: false only while `AStateRel` carried `storeWF` (a child handle out of the
@@ -1392,6 +1433,19 @@ theorem parse_expr_rec_d_refines {pers rst lst rsd lsd r o}
         cases hl
         intro c hc; rw [hvv] at hc; exact hs c hc) h
     simp only [absENodeView, ConRon.Refine.absLiteral, hsv] at hT
+    exact hT
+  | ByteArrayVal bs =>
+    simp only at h
+    obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    cases bytes_copy_eq hv
+    obtain ⟨l, hl, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    rw [kernel.expr.literal_bytes, ron.ptr.new, alloc.sync.Arc.new, bind_ok] at hl
+    cases Result.ok_injective hl
+    simp only [absExprRec, parseExprRecD]
+    have hT := expr_intern_tail hrel hinv
+      (v := arena.store.ENodeView.Lit (kernel.expr.Literal.ByteArrayVal bs))
+      (fun l hl => by cases hl; trivial) h
+    simp only [absENodeView, ConRon.Refine.absLiteral] at hT
     exact hT
 
 /-- **`parse_expr_entry_d` refines `parseExprEntryD`**
