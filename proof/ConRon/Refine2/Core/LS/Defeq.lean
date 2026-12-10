@@ -16,11 +16,11 @@ lemmas of the `defeq` half of `arena::core` against `Arena/Core.lean`:
 | `isNatZero`, `natPred?`, `defeqOffset` | `is_nat_zero`, `nat_pred`, `defeq_offset` |
 | `headIsProj`, `tryUnfoldProjApp` | `head_is_proj`, `try_unfold_proj_app` |
 | `deltaQuick` | `delta_quick` |
-| `lazyDeltaStep` | `lazy_delta_step` + the fragments `lazy_delta_side`, `lazy_delta_one` (the two mirrored one-sided arms, a `flipped` flag), `lazy_delta_both`, `lazy_delta_unfold_both` |
+| `lazyDeltaStep` | `lazy_delta_step` + the fragments `lazy_delta_side` (the old string-literal rule, `str_of_list_expand`), `lazy_delta_side_proj`, `lazy_delta_one` (the two mirrored one-sided arms, a `flipped` flag), `lazy_delta_both`, `lazy_delta_unfold_both` |
 | `lazyDeltaReduction` | `lazy_delta_reduction` (its own budget: induction on `n`) + the fragment `lazy_delta_nat` |
 | `lazyDeltaProjReduction` | `lazy_delta_proj_reduction` (its own budget: induction on `n`) + the fragment `lazy_delta_proj_fields` |
 | `defeqProjPair` | `defeq_proj_pair` |
-| `defeqStuck` | `defeq_stuck` + the fragments `defeq_str_app` (the two mirrored string-literal arms, a `flipped` flag), `defeq_apps` |
+| `defeqStuck` | `defeq_stuck` + the fragment `defeq_apps` |
 | `defeqLazy` | `defeq_lazy` + the fragments `defeq_after_whnf`, `defeq_after_lazy` |
 | `defeqBody` | `defeq_body` + the fragments `defeq_ctor_right`, `defeq_ctor_left` |
 
@@ -518,11 +518,12 @@ attribute [local lockstep_simp] absDeltaStepA absLazyResA
   rw [arena.core.delta_quick, deltaQuick]
   lockstep_f
 
-/-! The port's step fragments have no twin of their own: `lazy_delta_side`
-and `lazy_delta_one` are the twin's two mirrored one-sided arms at once (the
-`flipped` flag), `lazy_delta_both` / `lazy_delta_unfold_both` its both-sides
-arm; each is unfolded in place, where `flipped` is a literal. -/
-attribute [lockstep_inline] arena.core.lazy_delta_side arena.core.lazy_delta_one
+/-! The port's step fragments have no twin of their own: `lazy_delta_side`,
+`lazy_delta_side_proj` and `lazy_delta_one` are the twin's two mirrored one-sided
+arms at once (the `flipped` flag), `lazy_delta_both` / `lazy_delta_unfold_both` its
+both-sides arm; each is unfolded in place, where `flipped` is a literal. -/
+attribute [lockstep_inline] arena.core.lazy_delta_side arena.core.lazy_delta_side_proj
+  arena.core.lazy_delta_one
   arena.core.lazy_delta_both arena.core.lazy_delta_unfold_both
 
 set_option maxRecDepth 8000 in
@@ -659,10 +660,8 @@ set_option maxHeartbeats 8000000 in
   rw [arena.core.defeq_proj_pair, defeqProjPair]
   lockstep_f
 
-/-! `defeq_str_app` is the twin's two mirrored string-literal arms at once
-(the `flipped` flag) and `defeq_apps` its spine-wise application arm: both
-unfolded in place. -/
-attribute [lockstep_inline] arena.core.defeq_str_app arena.core.defeq_apps
+/-! `defeq_apps` is the twin's spine-wise application arm, unfolded in place. -/
+attribute [lockstep_inline] arena.core.defeq_apps
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 40000000 in
@@ -678,7 +677,7 @@ set_option maxHeartbeats 40000000 in
         (absU depth) (absEIdx a) (absEIdx b)) := by
   have hview := @PF.view_wf_ls
   have hlift := @lift_fueled_level_ls
-  rw [arena.core.defeq_stuck, defeqStuck, hctx.strLit]
+  rw [arena.core.defeq_stuck, defeqStuck]
   lockstep_f
 
 /-! ## The body
