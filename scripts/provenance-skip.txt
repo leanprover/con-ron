@@ -299,6 +299,9 @@ ConLeche/Kernel/FEnv.lean mkIdxGo The Rust builds no environment from a constant
 ConLeche/Kernel/FEnv.lean mkTblsGo As `mkIdxGo`.
 ConLeche/Kernel/FEnv.lean mkFEnv As `mkIdxGo`.
 ConLeche/Kernel/CoreDefs.lean strLitSupported Read only by `denote` and the proofs since #480's literal guards; the executed core reads `strLitStored`.
+ConLeche/Kernel/CoreDefs.lean strLitToConstructor Proof-only since lean4#16917 (task #657/#663): the meaning a string literal denotes (`String.ofByteArray b"…" (.proj String 1 s)`), which `Red.strProj_sound` reads; nothing executed builds it (only the literal's first field reduces, `core::lit_proj`), task #210.
+ConLeche/Kernel/CoreDefs.lean byteLitToConstructor Proof-only (task #663): the meaning a byte array literal denotes, `ByteArray.mk (byteLitData b)`; nothing executed builds it (the projection's reduct is `core::byte_lit_data`), task #210.
+ConLeche/Kernel/Expr.lean reprByteArrayLit A `Repr` instance (display only, `deriving Repr` of `Literal`); §3.1: rendering is the CLI's, task #210.
 ConLeche/Cached/Decls.lean declStep The spec fold's step: the binary runs every record's job at the stream index's view (`stream_index::record_job`), and the fold is the twin's statement shape (`Arena/CheckDecl.lean`).
 ConLeche/Cached/Decls.lean DeclsRun Proof-only: an accepting run of the spec fold.
 ConLeche/Cached/Decls.lean checkDecls As `declStep`.

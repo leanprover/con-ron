@@ -127,12 +127,14 @@ mod tests {
         // hash-consed, so what the prelude ADDS is the twin's count minus
         // what the two share: the pins' one expression node (`Sort 1`) and
         // both its level nodes (`0`, `1`) are the prelude's too, and some of
-        // their 64 name nodes are (task #106: `And.intro` and `And.rec` are
+        // their 78 name nodes are (task #106: `And.intro` and `And.rec` are
         // pinned, so two of the prelude's name nodes are the pins'; task #125:
-        // `eagerReduce` is pinned, a name the prelude does not declare).
+        // `eagerReduce` is pinned, a name the prelude does not declare; task
+        // #210: the byte array and string literals' fourteen names, none of
+        // which the prelude declares).
         assert_eq!(e0, 1, "the pins' expression nodes");
         assert_eq!(l0, 2, "the pins' level nodes");
-        assert_eq!(n0, 64, "the pins' name nodes");
+        assert_eq!(n0, 78, "the pins' name nodes");
         assert_eq!(ar.store.node_count(pers) - e0, 129, "expression nodes added");
         assert_eq!(ar.store.ls().node_count(pers) - l0, 2, "level nodes added");
         assert_eq!(ar.store.ns().node_count(pers) - n0, 22, "name nodes added");
@@ -140,7 +142,7 @@ mod tests {
         // re-declares is:
         assert_eq!(ar.store.node_count(pers), 130, "expression nodes");
         assert_eq!(ar.store.ls().node_count(pers), 4, "level nodes");
-        assert_eq!(ar.store.ns().node_count(pers), 86, "name nodes");
+        assert_eq!(ar.store.ns().node_count(pers), 100, "name nodes");
     }
 
     /// The prelude text is `con-ron-core`'s generated constant, byte for byte

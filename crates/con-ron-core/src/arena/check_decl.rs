@@ -22,9 +22,9 @@
 use crate::arena::basis::{basis_names_error, basis_names_ok};
 use crate::arena::checker_base;
 use crate::arena::checker_base::{check_constant_val, nidx_contains_from};
-use crate::arena::core::{flush_caches, nat_div_mod_names, nat_op_equations, nat_op_guard, nat_op_names, nat_op_stored_ok};
+use crate::arena::core::{byte_op_names, decl_stores_string, flush_caches, nat_div_mod_names, nat_op_equations, nat_op_guard, nat_op_names, nat_op_stored_ok, str_gate_ok};
 use crate::arena::decl_check::{
-    certify_nat_eqs, check_defn_val, check_div_mod_pin, check_opaque_val,
+    certify_eqs, check_byte_op, check_of_list_gate, check_str_cert_pin, str_table_error, check_defn_val, check_div_mod_pin, check_opaque_val,
     check_quot_record, check_reduce_pin, check_thm_val, defn_value,
     of_reduce_ax_ok, std_axiom_ok, subst_const0_pairs, trust_compiler_ok,
 };
@@ -107,9 +107,7 @@ pub const M_STD_AXIOM_SHAPE: [u32; 29] = [
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_decl_kind_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_decl_kind_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — **a
 /// declaration's own checks**, by its kind, extending the environment on
 /// success.  A block under a pinned basis block's names takes the same route as
@@ -137,13 +135,13 @@ pub fn check_decl_kind(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:192-205 checkDecl
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:473-483 checkDeclC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_decl_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:160-173 checkDecl` — **check a single
-/// declaration**: its own checks (`check_decl_kind`), then the reserved names'
-/// (`basis_names_ok`), which justify the model's fixed meanings of the basis
-/// names.
+/// declaration**: at the declaration storing `String`, its UTF-8 certificates
+/// first (`str_gate_before`); its own checks (`check_decl_kind`); at the
+/// declaration storing `String`, the structure's table (`str_gate_after`); then
+/// the reserved names' (`basis_names_ok`), which justify the model's fixed
+/// meanings of the basis names.
 ///
 /// Deviation: the per-declaration caches are flushed between the two
 /// (`flush_caches`, which the next record does first anyway), so the reserved
@@ -157,26 +155,72 @@ pub fn check_decl(
     fe: IFEnv,
     d: &IDeclaration,
 ) -> Result<IFEnv, CheckError> {
-    match check_decl_kind(pers, st, mode, pins, fe, d) {
+    match str_gate_before(pers, st, mode, pins, &fe, d) {
         Err(e) => Err(e),
-        Ok(fe2) => {
-            flush_caches(st);
-            match basis_names_ok(pers, st, d) {
+        Ok(()) => match check_decl_kind(pers, st, mode, pins, fe, d) {
+            Err(e) => Err(e),
+            Ok(fe2) => match str_gate_after(pers, st, &fe2, d) {
                 Err(e) => Err(e),
-                Ok(true) => Ok(fe2),
-                Ok(false) => match basis_names_error(pers, st, d) {
-                    Err(e) => Err(e),
-                    Ok(e) => fail(e),
-                },
-            }
-        }
+                Ok(()) => {
+                    flush_caches(st);
+                    match basis_names_ok(pers, st, d) {
+                        Err(e) => Err(e),
+                        Ok(true) => Ok(fe2),
+                        Ok(false) => match basis_names_error(pers, st, d) {
+                            Err(e) => Err(e),
+                            Ok(e) => fail(e),
+                        },
+                    }
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:181-185 strGateBefore
+/// con-leche: ConLeche/Cached/ParsedC.lean:465-467 strGateBeforeC
+/// The string literal's gate before the declaration that stores `String`: its
+/// UTF-8 certificates, in the environment before it (task #657; the cached
+/// tier's, on `fe` before the push).
+pub fn str_gate_before(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    pins: &Vec<INatOpPinSet>,
+    fe: &IFEnv,
+    d: &IDeclaration,
+) -> Result<(), CheckError> {
+    match decl_stores_string(st, d) {
+        Err(e) => Err(e),
+        Ok(true) => check_str_cert_pin(pers, st, mode, pins, fe),
+        Ok(false) => Ok(()),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:187-190 strGateAfter
+/// con-leche: ConLeche/Cached/ParsedC.lean:469-471 strGateAfterF
+/// The string literal's gate after the declaration that stores `String`:
+/// `String` is the structure the literal is a value of, whose constants are
+/// stored (`str_gate_ok`, task #657).
+pub fn str_gate_after(
+    pers: &PersTier,
+    st: &mut AState,
+    fe2: &IFEnv,
+    d: &IDeclaration,
+) -> Result<(), CheckError> {
+    match decl_stores_string(st, d) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(()),
+        Ok(true) => match str_gate_ok(pers, st, fe2) {
+            Err(e) => Err(e),
+            Ok(true) => Ok(()),
+            Ok(false) => fail(str_table_error()),
+        },
     }
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_defn_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_defn_decl_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.defnDecl`
 /// arm: the common constant check (a definition may take a certified
 /// operation's name), the value check returning the record unpushed, then the
@@ -201,9 +245,7 @@ pub fn check_defn_decl(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_defn_pins_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_defn_pins_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.defnDecl`
 /// arm's structural-`Nat` gate (`natOpNames.contains`), then the next.
 pub fn check_defn_pins(
@@ -222,21 +264,19 @@ pub fn check_defn_pins(
                 let mut fe1: IFEnv = fe;
                 match check_structural_nat_pin(pers, st, mode, &mut fe1, &ci, n) {
                     Err(e) => Err(e),
-                    Ok(()) => check_defn_div_mod_pin(pers, st, mode, pins, fe1, ci, n),
+                    Ok(()) => check_defn_byte_op(pers, st, mode, pins, fe1, ci, n),
                 }
             } else {
-                check_defn_div_mod_pin(pers, st, mode, pins, fe, ci, n)
+                check_defn_byte_op(pers, st, mode, pins, fe, ci, n)
             }
         }
     }
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_defn_div_mod_pin_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_defn_div_mod_pin_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
-/// `natDivModNames.contains` gate of the `.defnDecl` arm, and the push last.
+/// `natDivModNames.contains` gate of the `.defnDecl` arm, then the next.
 pub fn check_defn_div_mod_pin(
     pers: &PersTier,
     st: &mut AState,
@@ -253,19 +293,67 @@ pub fn check_defn_div_mod_pin(
                 let mut fe1: IFEnv = fe;
                 match check_div_mod_pin(pers, st, mode, pins, &mut fe1, &ci, n) {
                     Err(e) => Err(e),
-                    Ok(()) => Ok(ifenv_push(pers, fe1, ci)),
+                    Ok(()) => check_defn_of_list_gate(pers, st, mode, pins, fe1, ci, n),
                 }
             } else {
-                Ok(ifenv_push(pers, fe, ci))
+                check_defn_of_list_gate(pers, st, mode, pins, fe, ci, n)
             }
         }
     }
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_structural_nat_pin_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_structural_nat_pin_refines, then delete this line
+/// The `.defnDecl` arm's byte array operations' gate (lean4#16917,
+/// `byteOpNames.contains`: `checkByteOp`), then the next.
+pub fn check_defn_byte_op(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    pins: &Vec<INatOpPinSet>,
+    fe: IFEnv,
+    ci: IConstantInfo,
+    n: &NIdx,
+) -> Result<IFEnv, CheckError> {
+    match byte_op_names(st) {
+        Err(e) => Err(e),
+        Ok(ns) => {
+            if nidx_contains_from(&ns, 0, n) {
+                let mut fe1: IFEnv = fe;
+                match check_byte_op(pers, st, mode, &mut fe1, &ci, n) {
+                    Err(e) => Err(e),
+                    Ok(()) => check_defn_div_mod_pin(pers, st, mode, pins, fe1, ci, n),
+                }
+            } else {
+                check_defn_div_mod_pin(pers, st, mode, pins, fe, ci, n)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+/// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
+/// The `.defnDecl` arm's last gate, the old string-literal rule's certificates
+/// at `String.ofList` or `Char.ofNat` (`checkOfListGate`, task #662), and the
+/// push last.
+pub fn check_defn_of_list_gate(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    pins: &Vec<INatOpPinSet>,
+    fe: IFEnv,
+    ci: IConstantInfo,
+    n: &NIdx,
+) -> Result<IFEnv, CheckError> {
+    let mut fe1: IFEnv = fe;
+    match check_of_list_gate(pers, st, mode, pins, &mut fe1, &ci, n) {
+        Err(e) => Err(e),
+        Ok(()) => Ok(ifenv_push(pers, fe1, ci)),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+/// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
 /// structural-`Nat` gate: the environment guards and the stored value at `fe2`,
 /// the environment with the definition, then `certifyNatEqs` at `fe`, the one
@@ -297,9 +385,7 @@ pub fn check_structural_nat_pin(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_structural_nat_pin_at_fe2_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_structural_nat_pin_at_fe2_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the reads at
 /// `fe2`: `natOpGuard` and the operation's own pinned type (`natOpStoredOk`),
 /// then the stored value.
@@ -328,9 +414,7 @@ pub fn check_structural_nat_pin_at_fe2(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_structural_nat_pin_eqs_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_structural_nat_pin_eqs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the equations,
 /// substituted with the stored value, certified at `fe`.
 pub fn check_structural_nat_pin_eqs(
@@ -345,7 +429,7 @@ pub fn check_structural_nat_pin_eqs(
         Err(e) => Err(e),
         Ok(eqs) => match subst_const0_pairs(pers, st, n, value2, &eqs, 0, Vec::new()) {
             Err(e) => Err(e),
-            Ok(seqs) => match certify_nat_eqs(pers, st, mode, fe, &seqs, 0) {
+            Ok(seqs) => match certify_eqs(pers, st, mode, fe, 2, &seqs, 0) {
                 Err(e) => Err(e),
                 Ok(ok) => {
                     if ok {
@@ -360,9 +444,7 @@ pub fn check_structural_nat_pin_eqs(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_thm_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_thm_decl_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.thmDecl`
 /// arm: the common constant check, the value check (`checkThmValCI`), the push
 /// of the statement.
@@ -384,9 +466,7 @@ pub fn check_thm_decl(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_opaque_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_opaque_decl_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.opaqueDecl`
 /// arm: the opaque check returning the record unpushed, the compiler-trust gate
 /// for `Lean.reduceNat`/`Lean.reduceBool`, the push last.
@@ -408,9 +488,7 @@ pub fn check_opaque_decl(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_opaque_reduce_pin_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_opaque_reduce_pin_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
 /// `reduceOpNames.contains` gate of the `.opaqueDecl` arm, and the push.
 pub fn check_opaque_reduce_pin(
@@ -439,9 +517,7 @@ pub fn check_opaque_reduce_pin(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.axiomDecl`
 /// arm.  **`Quot.sound` is the pinned quotient package's own record**: the
 /// export writes it as an ordinary axiom record beside the four `#QUOT` ones.
@@ -467,9 +543,7 @@ pub fn check_axiom_decl(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_std_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_std_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the rest of
 /// the `.axiomDecl` arm: the two standard axioms and the `Init` compiler-trust
 /// family are INSTALLED, `sorryAx` is tolerated and installs nothing, and
@@ -500,9 +574,7 @@ pub fn check_axiom_decl_std(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_trust_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_trust_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
 /// `Lean.trustCompiler` branch: `True` is trivially realizable, so the axiom is
 /// installed exactly like a checked `opaque` with witness `True.intro` over the
@@ -539,9 +611,7 @@ pub fn check_axiom_decl_trust(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_of_reduce_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_of_reduce_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the pinned
 /// `ofReduce*` axioms: over the pinned `Eq` basis, the element inductive and
 /// the identity-certified reduce opaque, `∀ a b, reduce a = b → a = b`
@@ -581,9 +651,7 @@ pub fn check_axiom_decl_of_reduce(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_rest_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_axiom_decl_rest_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the last
 /// three tests: a pinned standard-axiom NAME whose shape did not match
 /// declines under its own message, `sorryAx` is tolerated as a DECLARATION and
@@ -627,7 +695,6 @@ pub fn check_axiom_decl_rest(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove check_decl::check_ind_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:108-128 checkIndDeclC
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.indDecl`
 /// arm: the DECLARED parameter count first (con-leche's task #228: `indParamsOk`

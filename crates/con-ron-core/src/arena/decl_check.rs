@@ -34,6 +34,11 @@ use crate::arena::checker_base::{
     all_level_params_defined, consts_resolve_f_fast, unresolved_consts_fail,
 };
 use crate::arena::core::{
+    append_eidx, byte_array_get_as_nat_name, byte_array_of_list, byte_array_size_name,
+    byte_lit_supported, byte_list_cons, byte_list_nil, byte_op_equations, byte_op_guard,
+    byte_op_stored_ok, byte_op_tower_ok, char_code, char_of_nat_ok, char_tower_ok, char_ty_ok,
+    const_e_zero, is_valid_utf8_ty_ok, list_char_ty, nat_lit_supported, of_list_gate_names,
+    str_table_ok, string_of_list_ok,
     bool_false_name, bool_name, bool_true_name, const_e, ensure_sort_core,
     infer_type_core, is_def_eq_core, lift_fueled, lvl_eq, nat_add_name, nat_ap1, nat_ap2,
     nat_ble_name, nat_div_name, nat_gcd_name, nat_land_name, nat_lor_name, nat_mod_name,
@@ -43,13 +48,14 @@ use crate::arena::core::{
 };
 use crate::arena::env::{
     i_constant_info_dup, i_constant_info_to_constant_val, ifenv_find, ifenv_pop_temp, ifenv_push, ifenv_set_flags,
-    ifenv_push_temp, IConstantInfo, IConstantVal, IFEnv,
+    ifenv_push_temp, nidx_vec_contains, IConstantInfo, IConstantVal, IFEnv,
 };
+use crate::arena::env;
 use crate::arena::expr_ops::{has_fvar_fast, loose_bvars_bounded_fast};
 use crate::arena::handle::{EIdx, NIdx};
 use crate::arena::monad::{
-    AState, fail, intern_e_app, intern_e_const, intern_e_fvar, intern_e_sort, intern_l_node,
-    intern_ls_node,
+    AState, fail, intern_e_app, intern_e_const, intern_e_forall_e, intern_e_fvar, intern_e_lit,
+    intern_e_proj, intern_e_sort, intern_l_node, intern_ls_node,
 };
 use crate::arena::nat_op_pin_set::INatOpPinSet;
 use crate::arena::std_axioms::{
@@ -64,7 +70,13 @@ use crate::arena::trust_axioms::{
     reduce_nat_name, reduce_op_cv_a, true_cv_a, true_intro_cv_a, true_intro_name, true_name,
     trust_compiler_a,
 };
-use crate::arena::pins::{pin_eq, pin_nat, pin_nat_succ, pin_nat_zero};
+use crate::arena::pins::{
+    pin_byte_array_is_valid_utf8, pin_char, pin_eq, pin_list, pin_list_cons, pin_list_nil,
+    pin_list_utf8_encode, pin_nat, pin_nat_succ, pin_nat_zero, pin_string,
+    pin_string_of_byte_array, pin_string_of_list, pin_uint8, pin_uint8_of_nat,
+};
+use crate::kernel::expr;
+use crate::ron::nat;
 use crate::kernel::core_types::{code_points, CheckError};
 use crate::kernel::env::{CheckMode, QuotKind, ReducibilityHint};
 use crate::ron::hashmap::{Dup, Eq2};
@@ -96,6 +108,148 @@ pub const M_DIVMOD_NOT_STORED: [u32; 32] = [
     78, 97, 116, 46, 100, 105, 118, 47, 109, 111, 100, 32, 111, 112, 101, 114, 97, 116,
     105, 111, 110, 32, 110, 111, 116, 32, 115, 116, 111, 114, 101, 100
 ];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard byte array operation environment (ByteArray.size)"`, as code points.
+pub const M_NONSTD_BYTE_ENV_SIZE: [u32; 61] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 98, 121, 116, 101, 32, 97, 114,
+    114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 32, 101, 110, 118, 105,
+    114, 111, 110, 109, 101, 110, 116, 32, 40, 66, 121, 116, 101, 65, 114, 114, 97, 121, 46,
+    115, 105, 122, 101, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard byte array operation environment (ByteArray.getAsNat!)"`, as code points.
+pub const M_NONSTD_BYTE_ENV_GET: [u32; 66] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 98, 121, 116, 101, 32, 97, 114,
+    114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 32, 101, 110, 118, 105,
+    114, 111, 110, 109, 101, 110, 116, 32, 40, 66, 121, 116, 101, 65, 114, 114, 97, 121, 46,
+    103, 101, 116, 65, 115, 78, 97, 116, 33, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard byte array operation environment (UInt8.ofNat)"`, as code points.
+pub const M_NONSTD_BYTE_ENV_OFNAT: [u32; 58] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 98, 121, 116, 101, 32, 97, 114,
+    114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 32, 101, 110, 118, 105,
+    114, 111, 110, 109, 101, 110, 116, 32, 40, 85, 73, 110, 116, 56, 46, 111, 102, 78, 97,
+    116, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard byte array operation (ByteArray.size)"`, as code points.
+pub const M_NONSTD_BYTE_SIZE: [u32; 49] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 98, 121, 116, 101, 32, 97, 114,
+    114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 32, 40, 66, 121, 116, 101,
+    65, 114, 114, 97, 121, 46, 115, 105, 122, 101, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard byte array operation (ByteArray.getAsNat!)"`, as code points.
+pub const M_NONSTD_BYTE_GET: [u32; 54] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 98, 121, 116, 101, 32, 97, 114,
+    114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 32, 40, 66, 121, 116, 101,
+    65, 114, 114, 97, 121, 46, 103, 101, 116, 65, 115, 78, 97, 116, 33, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard byte array operation (UInt8.ofNat)"`, as code points.
+pub const M_NONSTD_BYTE_OFNAT: [u32; 46] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 98, 121, 116, 101, 32, 97, 114,
+    114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111, 110, 32, 40, 85, 73, 110, 116,
+    56, 46, 111, 102, 78, 97, 116, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"byte array operation not stored"`, as code points.
+pub const M_BYTE_NOT_STORED: [u32; 31] = [
+    98, 121, 116, 101, 32, 97, 114, 114, 97, 121, 32, 111, 112, 101, 114, 97, 116, 105, 111,
+    110, 32, 110, 111, 116, 32, 115, 116, 111, 114, 101, 100,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported String: no pin variant's UTF-8 certificates checked"`, as code points.
+pub const M_STR_NO_VARIANT: [u32; 63] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 83, 116, 114, 105, 110, 103,
+    58, 32, 110, 111, 32, 112, 105, 110, 32, 118, 97, 114, 105, 97, 110, 116, 39, 115, 32,
+    85, 84, 70, 45, 56, 32, 99, 101, 114, 116, 105, 102, 105, 99, 97, 116, 101, 115, 32, 99,
+    104, 101, 99, 107, 101, 100,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported String environment (the UTF-8 certificates' constants)"`, as code points.
+pub const M_STR_ENV: [u32; 66] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 83, 116, 114, 105, 110, 103,
+    32, 101, 110, 118, 105, 114, 111, 110, 109, 101, 110, 116, 32, 40, 116, 104, 101, 32,
+    85, 84, 70, 45, 56, 32, 99, 101, 114, 116, 105, 102, 105, 99, 97, 116, 101, 115, 39, 32,
+    99, 111, 110, 115, 116, 97, 110, 116, 115, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported String.ofList: no pin variant's certificates checked"`, as code points.
+pub const M_OFLIST_NO_VARIANT: [u32; 64] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 83, 116, 114, 105, 110, 103,
+    46, 111, 102, 76, 105, 115, 116, 58, 32, 110, 111, 32, 112, 105, 110, 32, 118, 97, 114,
+    105, 97, 110, 116, 39, 115, 32, 99, 101, 114, 116, 105, 102, 105, 99, 97, 116, 101, 115,
+    32, 99, 104, 101, 99, 107, 101, 100,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported Char.ofNat: no pin variant's certificates checked"`, as code points.
+pub const M_CHAROFNAT_NO_VARIANT: [u32; 61] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 67, 104, 97, 114, 46, 111,
+    102, 78, 97, 116, 58, 32, 110, 111, 32, 112, 105, 110, 32, 118, 97, 114, 105, 97, 110,
+    116, 39, 115, 32, 99, 101, 114, 116, 105, 102, 105, 99, 97, 116, 101, 115, 32, 99, 104,
+    101, 99, 107, 101, 100,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported String.ofList environment (its certificates' constants)"`, as code points.
+pub const M_OFLIST_ENV: [u32; 67] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 83, 116, 114, 105, 110, 103,
+    46, 111, 102, 76, 105, 115, 116, 32, 101, 110, 118, 105, 114, 111, 110, 109, 101, 110,
+    116, 32, 40, 105, 116, 115, 32, 99, 101, 114, 116, 105, 102, 105, 99, 97, 116, 101, 115,
+    39, 32, 99, 111, 110, 115, 116, 97, 110, 116, 115, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported Char.ofNat environment (its certificates' constants)"`, as code points.
+pub const M_CHAROFNAT_ENV: [u32; 64] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 67, 104, 97, 114, 46, 111,
+    102, 78, 97, 116, 32, 101, 110, 118, 105, 114, 111, 110, 109, 101, 110, 116, 32, 40,
+    105, 116, 115, 32, 99, 101, 114, 116, 105, 102, 105, 99, 97, 116, 101, 115, 39, 32, 99,
+    111, 110, 115, 116, 97, 110, 116, 115, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"nonstandard String.ofList (its bytes are not List.utf8Encode's)"`, as code points.
+pub const M_OFLIST_NONSTD: [u32; 63] = [
+    110, 111, 110, 115, 116, 97, 110, 100, 97, 114, 100, 32, 83, 116, 114, 105, 110, 103,
+    46, 111, 102, 76, 105, 115, 116, 32, 40, 105, 116, 115, 32, 98, 121, 116, 101, 115, 32,
+    97, 114, 101, 32, 110, 111, 116, 32, 76, 105, 115, 116, 46, 117, 116, 102, 56, 69, 110,
+    99, 111, 100, 101, 39, 115, 41,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"String.ofList certificate name not stored"`, as code points.
+pub const M_OFLIST_NOT_STORED: [u32; 41] = [
+    83, 116, 114, 105, 110, 103, 46, 111, 102, 76, 105, 115, 116, 32, 99, 101, 114, 116,
+    105, 102, 105, 99, 97, 116, 101, 32, 110, 97, 109, 101, 32, 110, 111, 116, 32, 115, 116,
+    111, 114, 101, 100,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"unsupported String: not the structure String.ofByteArray (toByteArray : ByteArray) (isValidUTF8 : toByteArray.IsValidUTF8)"`, as code points.
+pub const M_STR_TABLE: [u32; 122] = [
+    117, 110, 115, 117, 112, 112, 111, 114, 116, 101, 100, 32, 83, 116, 114, 105, 110, 103,
+    58, 32, 110, 111, 116, 32, 116, 104, 101, 32, 115, 116, 114, 117, 99, 116, 117, 114,
+    101, 32, 83, 116, 114, 105, 110, 103, 46, 111, 102, 66, 121, 116, 101, 65, 114, 114, 97,
+    121, 32, 40, 116, 111, 66, 121, 116, 101, 65, 114, 114, 97, 121, 32, 58, 32, 66, 121,
+    116, 101, 65, 114, 114, 97, 121, 41, 32, 40, 105, 115, 86, 97, 108, 105, 100, 85, 84,
+    70, 56, 32, 58, 32, 116, 111, 66, 121, 116, 101, 65, 114, 114, 97, 121, 46, 73, 115, 86,
+    97, 108, 105, 100, 85, 84, 70, 56, 41,
+];
+
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
 /// `"unsupported compiler-trust opaque declaration"`, as code points.
@@ -2612,6 +2766,1459 @@ pub fn check_div_mod_pin_try(
     }
 }
 
+// ---------------------------------------------------------------------------
+// The UTF-8 certificates of the string literal (task #657), and the
+// certificates of the old string-literal rule (task #662)
+// ---------------------------------------------------------------------------
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts
+/// `Eq.{1} Bool (Nat.ble a b) Bool.true`, the statements' bound hypotheses.
+pub fn ble_true(pers: &PersTier, st: &mut AState, a: &EIdx, b: &EIdx) -> Result<EIdx, CheckError> {
+    match nat_ble_name(st) {
+        Err(e) => Err(e),
+        Ok(bl) => match nat_ap2(pers, st, &bl, a, b) {
+            Err(e) => Err(e),
+            Ok(x) => match bool_name(st) {
+                Err(e) => Err(e),
+                Ok(bn) => match const_e(pers, st, &bn) {
+                    Err(e) => Err(e),
+                    Ok(bty) => match bool_true_name(st) {
+                        Err(e) => Err(e),
+                        Ok(btn) => match const_e(pers, st, &btn) {
+                            Err(e) => Err(e),
+                            Ok(bt) => eq_at1(pers, st, &bty, &x, &bt),
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts
+/// The numeral `lit k`, interned.
+pub fn lit_k(pers: &PersTier, st: &mut AState, k: u64) -> Result<EIdx, CheckError> {
+    intern_e_lit(pers, st, expr::literal_nat(nat::from_u64(k)))
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `geq k`: `Nat.ble (lit k) n = true`.
+pub fn utf8_geq(pers: &PersTier, st: &mut AState, n: &EIdx, k: u64) -> Result<EIdx, CheckError> {
+    match lit_k(pers, st, k) {
+        Err(e) => Err(e),
+        Ok(lk) => ble_true(pers, st, &lk, n),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `leq k`: `Nat.ble n (lit k) = true`.
+pub fn utf8_leq(pers: &PersTier, st: &mut AState, n: &EIdx, k: u64) -> Result<EIdx, CheckError> {
+    match lit_k(pers, st, k) {
+        Err(e) => Err(e),
+        Ok(lk) => ble_true(pers, st, n, &lk),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// One encoded byte, `UInt8.ofNat (Nat.add (Nat.mod (q) (lit m)) (lit k))`
+/// with `q` the code point `n` itself (`d = 1`) or `Nat.div n (lit d)`: the
+/// cited `tail` (`d = 1, m = 64, k = 128`), `mid d` (`m = 64, k = 128`) and
+/// `lead d m k`.
+pub fn utf8_byte(
+    pers: &PersTier,
+    st: &mut AState,
+    n: &EIdx,
+    d: u64,
+    m: u64,
+    k: u64,
+) -> Result<EIdx, CheckError> {
+    let q: Result<EIdx, CheckError> = if d == 1 {
+        Ok(n.dup2())
+    } else {
+        match lit_k(pers, st, d) {
+            Err(e) => Err(e),
+            Ok(ld) => match nat_div_name(st) {
+                Err(e) => Err(e),
+                Ok(dv) => nat_ap2(pers, st, &dv, n, &ld),
+            },
+        }
+    };
+    match q {
+        Err(e) => Err(e),
+        Ok(q) => match lit_k(pers, st, m) {
+            Err(e) => Err(e),
+            Ok(lm) => match nat_mod_name(st) {
+                Err(e) => Err(e),
+                Ok(mo) => match nat_ap2(pers, st, &mo, &q, &lm) {
+                    Err(e) => Err(e),
+                    Ok(r) => match lit_k(pers, st, k) {
+                        Err(e) => Err(e),
+                        Ok(lk) => match nat_add_name(st) {
+                            Err(e) => Err(e),
+                            Ok(ad) => match nat_ap2(pers, st, &ad, &r, &lk) {
+                                Err(e) => Err(e),
+                                Ok(s) => utf8_u(pers, st, &s),
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `u x`: `UInt8.ofNat x`.
+pub fn utf8_u(pers: &PersTier, st: &mut AState, x: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_uint8_of_nat(st) {
+        Err(e) => Err(e),
+        Ok(on) => nat_ap1(pers, st, &on, x),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// **The five UTF-8 ranges over the code point `n`**, both statement lists'
+/// shared part: per range its `Nat.ble` hypotheses and its bytes
+/// (`String.utf8EncodeChar`'s formulas), in the cited order.
+pub fn utf8_ranges(
+    pers: &PersTier,
+    st: &mut AState,
+    n: &EIdx,
+) -> Result<Vec<(Vec<EIdx>, Vec<EIdx>)>, CheckError> {
+    match utf8_range_hyps(pers, st, n) {
+        Err(e) => Err(e),
+        Ok(hs) => match utf8_range_bytes(pers, st, n) {
+            Err(e) => Err(e),
+            Ok(bs) => {
+                let mut out: Vec<(Vec<EIdx>, Vec<EIdx>)> = Vec::new();
+                let mut i: usize = 0;
+                loop {
+                    if i >= hs.len() || i >= bs.len() {
+                        return Ok(out);
+                    }
+                    out.push((env::eidx_vec_dup(&hs[i]), env::eidx_vec_dup(&bs[i])));
+                    i = i + 1;
+                }
+            }
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The five ranges' hypotheses: `[leq 127]`, `[geq 128, leq 2047]`, `[geq
+/// 2048, leq 55295]`, `[geq 57344, leq 65535]`, `[geq 65536, leq 1114111]`.
+pub fn utf8_range_hyps(pers: &PersTier, st: &mut AState, n: &EIdx) -> Result<Vec<Vec<EIdx>>, CheckError> {
+    let los: [u64; 5] = [0, 128, 2048, 57344, 65536];
+    let his: [u64; 5] = [127, 2047, 55295, 65535, 1114111];
+    let mut out: Vec<Vec<EIdx>> = Vec::new();
+    let mut i: usize = 0;
+    loop {
+        if i >= 5 {
+            return Ok(out);
+        }
+        let mut hs: Vec<EIdx> = Vec::new();
+        if i > 0 {
+            match utf8_geq(pers, st, n, los[i]) {
+                Err(e) => return Err(e),
+                Ok(g) => hs.push(g),
+            }
+        }
+        match utf8_leq(pers, st, n, his[i]) {
+            Err(e) => return Err(e),
+            Ok(l) => hs.push(l),
+        }
+        out.push(hs);
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The five ranges' bytes: `[u n]`, `[lead 64 32 192, tail]`, `[lead 4096 16
+/// 224, mid 64, tail]` twice, `[lead 262144 8 240, mid 4096, mid 64, tail]`.
+pub fn utf8_range_bytes(pers: &PersTier, st: &mut AState, n: &EIdx) -> Result<Vec<Vec<EIdx>>, CheckError> {
+    match utf8_u(pers, st, n) {
+        Err(e) => Err(e),
+        Ok(un) => match utf8_byte(pers, st, n, 1, 64, 128) {
+            Err(e) => Err(e),
+            Ok(tail) => match utf8_byte(pers, st, n, 64, 64, 128) {
+                Err(e) => Err(e),
+                Ok(mid64) => match utf8_byte(pers, st, n, 4096, 64, 128) {
+                    Err(e) => Err(e),
+                    Ok(mid4096) => match utf8_byte(pers, st, n, 64, 32, 192) {
+                        Err(e) => Err(e),
+                        Ok(lead2) => match utf8_byte(pers, st, n, 4096, 16, 224) {
+                            Err(e) => Err(e),
+                            Ok(lead3) => match utf8_byte(pers, st, n, 262144, 8, 240) {
+                                Err(e) => Err(e),
+                                Ok(lead4) => {
+                                    let mut r1: Vec<EIdx> = Vec::new();
+                                    r1.push(un);
+                                    let mut r2: Vec<EIdx> = Vec::new();
+                                    r2.push(lead2);
+                                    r2.push(tail.dup2());
+                                    let mut r3: Vec<EIdx> = Vec::new();
+                                    r3.push(lead3.dup2());
+                                    r3.push(mid64.dup2());
+                                    r3.push(tail.dup2());
+                                    let mut r4: Vec<EIdx> = Vec::new();
+                                    r4.push(lead3);
+                                    r4.push(mid64.dup2());
+                                    r4.push(tail.dup2());
+                                    let mut r5: Vec<EIdx> = Vec::new();
+                                    r5.push(lead4);
+                                    r5.push(mid4096);
+                                    r5.push(mid64);
+                                    r5.push(tail);
+                                    let mut out: Vec<Vec<EIdx>> = Vec::new();
+                                    out.push(r1);
+                                    out.push(r2);
+                                    out.push(r3);
+                                    out.push(r4);
+                                    out.push(r5);
+                                    Ok(out)
+                                }
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `bs.foldr byteListCons t`: the bytes `bs` in front of the byte list `t`, a
+/// loop from the last byte down.
+pub fn bytes_onto(pers: &PersTier, st: &mut AState, bs: &Vec<EIdx>, t: &EIdx) -> Result<EIdx, CheckError> {
+    let mut k: usize = bs.len();
+    let mut acc: EIdx = t.dup2();
+    loop {
+        if k == 0 {
+            return Ok(acc);
+        }
+        k = k - 1;
+        match byte_list_cons(pers, st, &bs[k], &acc) {
+            Err(e) => return Err(e),
+            Ok(x) => acc = x,
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `valid bs`: `ByteArray.IsValidUTF8 (ByteArray.mk (Array.mk.{0} UInt8 bs))`.
+pub fn utf8_valid(pers: &PersTier, st: &mut AState, bs: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_byte_array_is_valid_utf8(st) {
+        Err(e) => Err(e),
+        Ok(vn) => match byte_array_of_list(pers, st, bs) {
+            Err(e) => Err(e),
+            Ok(ba) => nat_ap1(pers, st, &vn, &ba),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `List.{0} UInt8`, interned.
+pub fn list_u8_ty(pers: &PersTier, st: &mut AState) -> Result<EIdx, CheckError> {
+    match pin_list(st) {
+        Err(e) => Err(e),
+        Ok(ln) => match const_e_zero(pers, st, &ln) {
+            Err(e) => Err(e),
+            Ok(lc) => match pin_uint8(st) {
+                Err(e) => Err(e),
+                Ok(un) => match const_e(pers, st, &un) {
+                    Err(e) => Err(e),
+                    Ok(uc) => intern_e_app(pers, st, lc, uc),
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// **The pinned UTF-8 certificate statements**, open over `n := fvar 0 : Nat`,
+/// `l := fvar 1 : List UInt8`: per certificate the number of variables it
+/// quantifies (`0` for the empty list's, `2` otherwise), its `Nat.ble`
+/// hypotheses, and its conclusion `IsValidUTF8 ⟨⟨l⟩⟩ → IsValidUTF8 ⟨⟨bytes ++
+/// l⟩⟩`.
+pub fn str_cert_stmts(pers: &PersTier, st: &mut AState) -> Result<Vec<(u64, Vec<EIdx>, EIdx)>, CheckError> {
+    match nat_var(pers, st, 0) {
+        Err(e) => Err(e),
+        Ok(n) => match list_u8_ty(pers, st) {
+            Err(e) => Err(e),
+            Ok(lty) => match intern_e_fvar(pers, st, 1, lty) {
+                Err(e) => Err(e),
+                Ok(l) => match byte_list_nil(pers, st) {
+                    Err(e) => Err(e),
+                    Ok(nil_e) => match utf8_valid(pers, st, &nil_e) {
+                        Err(e) => Err(e),
+                        Ok(vnil) => match utf8_valid(pers, st, &l) {
+                            Err(e) => Err(e),
+                            Ok(vl) => match utf8_ranges(pers, st, &n) {
+                                Err(e) => Err(e),
+                                Ok(rs) => {
+                                    let mut out: Vec<(u64, Vec<EIdx>, EIdx)> = Vec::new();
+                                    out.push((0, Vec::new(), vnil));
+                                    str_cert_steps(pers, st, &l, &vl, &rs, out)
+                                }
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+/// The five range statements, `step bs = ∀ (_ : valid l), valid (bs ++ l)`, a
+/// loop over the ranges.
+pub fn str_cert_steps(
+    pers: &PersTier,
+    st: &mut AState,
+    l: &EIdx,
+    vl: &EIdx,
+    rs: &Vec<(Vec<EIdx>, Vec<EIdx>)>,
+    out: Vec<(u64, Vec<EIdx>, EIdx)>,
+) -> Result<Vec<(u64, Vec<EIdx>, EIdx)>, CheckError> {
+    let mut out: Vec<(u64, Vec<EIdx>, EIdx)> = out;
+    let mut i: usize = 0;
+    loop {
+        if i >= rs.len() {
+            return Ok(out);
+        }
+        match bytes_onto(pers, st, &rs[i].1, l) {
+            Err(e) => return Err(e),
+            Ok(bl) => match utf8_valid(pers, st, &bl) {
+                Err(e) => return Err(e),
+                Ok(vb) => match intern_e_forall_e(pers, st, vl.dup2(), vb) {
+                    Err(e) => return Err(e),
+                    Ok(stp) => out.push((2, env::eidx_vec_dup(&rs[i].0), stp)),
+                },
+            },
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:466-476 strCertApplied
+/// The vendored proof applied to the statement's variables and hypotheses
+/// (`fvar 0 : Nat`, `fvar 1 : List UInt8`, then one `fvar` per hypothesis,
+/// carrying its type); a statement of no variables is its proof.
+pub fn str_cert_applied(
+    pers: &PersTier,
+    st: &mut AState,
+    proof: &EIdx,
+    vars: u64,
+    hyps: &Vec<EIdx>,
+) -> Result<EIdx, CheckError> {
+    if vars == 0 {
+        Ok(proof.dup2())
+    } else {
+        match nat_var(pers, st, 0) {
+            Err(e) => Err(e),
+            Ok(n) => match list_u8_ty(pers, st) {
+                Err(e) => Err(e),
+                Ok(lty) => match intern_e_fvar(pers, st, 1, lty) {
+                    Err(e) => Err(e),
+                    Ok(l) => match intern_e_app(pers, st, proof.dup2(), n) {
+                        Err(e) => Err(e),
+                        Ok(b1) => match intern_e_app(pers, st, b1, l) {
+                            Err(e) => Err(e),
+                            Ok(base) => div_mod_cert_applied_hyps(pers, st, base, hyps),
+                        },
+                    },
+                },
+            },
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:478-482 strCertGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:348-351 strCertGuardF
+/// con-leche: ConLeche/Cached/ParsedC.lean:229-233 strCertGuardC
+/// con-leche: ConLeche/Kernel/Checker.lean:658-662 teleCertGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:426-429 teleCertGuardF
+/// con-leche: ConLeche/Cached/ParsedC.lean:291-295 teleCertGuardC
+/// The syntactic guards of one certificate (the UTF-8 ones and the telescope
+/// ones are spelled alike): the proof is closed, level-monomorphic and
+/// resolving (`ground_guards`), and the statement's components resolve.
+pub fn lit_cert_guard(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    hyps: &Vec<EIdx>,
+    concl: &EIdx,
+    proof: &EIdx,
+) -> Result<bool, CheckError> {
+    match ground_guards(pers, st, fe, proof) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match consts_resolve_all(pers, st, fe, hyps, 0) {
+            Err(e) => Err(e),
+            Ok(false) => Ok(false),
+            Ok(true) => consts_resolve_f_fast(pers, st, fe, concl),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:484-496 checkStrCerts
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:353-363 checkStrCertsF
+/// con-leche: ConLeche/Cached/ParsedC.lean:235-244 checkStrCertsC
+/// Check the UTF-8 certificates: per certificate, the vendored proof applied
+/// to the statement's variables, its type inferred and compared with the pinned
+/// conclusion by definitional equality, at depth 4.  The cited two-list
+/// recursion as a loop over a cursor; lists of different lengths are `false`.
+pub fn check_str_certs(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    stmts: &Vec<(u64, Vec<EIdx>, EIdx)>,
+    proofs: &Vec<EIdx>,
+) -> Result<bool, CheckError> {
+    let mut i: usize = 0;
+    loop {
+        if i >= stmts.len() && i >= proofs.len() {
+            return Ok(true);
+        }
+        if i >= stmts.len() || i >= proofs.len() {
+            return Ok(false);
+        }
+        match lit_cert_guard(pers, st, fe, &stmts[i].1, &stmts[i].2, &proofs[i]) {
+            Err(e) => return Err(e),
+            Ok(false) => return Ok(false),
+            Ok(true) => match str_cert_applied(pers, st, &proofs[i], stmts[i].0, &stmts[i].1) {
+                Err(e) => return Err(e),
+                Ok(a) => match infer_type_core(pers, st, mode, fe, CHECK_FUEL, 4, &a) {
+                    Err(e) => return Err(e),
+                    Ok(tp) => match is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, 4, &tp, &stmts[i].2) {
+                        Err(e) => return Err(e),
+                        Ok(false) => return Ok(false),
+                        Ok(true) => {}
+                    },
+                },
+            },
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:365-373 strCertEnvGuardF
+/// The certificates' environment: the byte array literal's support constants
+/// with their pinned types, the certified `Nat` operations the statements read,
+/// the pinned `Eq`, `Bool` and its constructor `true`, `List.utf8Encode` a
+/// level-free definition and `ByteArray.IsValidUTF8 : ByteArray → Prop`.
+pub fn str_cert_env_guard(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match byte_lit_supported(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match str_cert_env_names(st) {
+            Err(e) => Err(e),
+            Ok(ns) => {
+                if !names_stored(pers, fe, &ns) {
+                    Ok(false)
+                } else {
+                    match pin_list_utf8_encode(st) {
+                        Err(e) => Err(e),
+                        Ok(ue) => {
+                            let ok: bool = match ifenv_find(pers, fe, &ue) {
+                                Some(IConstantInfo::DefnInfo(cv, _, _)) => cv.level_params.len() == 0,
+                                Some(_) => false,
+                                None => false,
+                            };
+                            if !ok {
+                                Ok(false)
+                            } else {
+                                match pin_byte_array_is_valid_utf8(st) {
+                                    Err(e) => Err(e),
+                                    Ok(iv) => is_valid_utf8_ty_ok(pers, st, ifenv_find(pers, fe, &iv)),
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard
+/// The cited name list `[natAddName, natDivName, natModName, natBleName,
+/// eqName, boolName, boolTrueName]`.
+pub fn str_cert_env_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
+    match nat_add_name(st) {
+        Err(e) => Err(e),
+        Ok(a) => match nat_div_name(st) {
+            Err(e) => Err(e),
+            Ok(b) => match nat_mod_name(st) {
+                Err(e) => Err(e),
+                Ok(c) => match char_of_nat_env_names(st) {
+                    Err(e) => Err(e),
+                    Ok(rest) => {
+                        let mut out: Vec<NIdx> = Vec::new();
+                        out.push(a);
+                        out.push(b);
+                        out.push(c);
+                        let k: usize = rest.len();
+                        Ok(crate::arena::needs::nidx_append(out, &rest, 0, k))
+                    }
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard
+/// con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard
+/// `ns.all (fun n => (env.find? n).isSome)`, a loop.
+pub fn names_stored(pers: &PersTier, fe: &IFEnv, ns: &Vec<NIdx>) -> bool {
+    let mut i: usize = 0;
+    loop {
+        if i >= ns.len() {
+            return true;
+        }
+        if ifenv_find(pers, fe, &ns[i]).is_none() {
+            return false;
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:511-516 utf8EncodeStored
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:375-379 utf8EncodeStoredF
+/// The stored value of `List.utf8Encode` (`Sort 0` where it is not a stored
+/// definition, which the guard excludes).
+pub fn utf8_encode_stored(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<EIdx, CheckError> {
+    match pin_list_utf8_encode(st) {
+        Err(e) => Err(e),
+        Ok(ue) => match defn_value(pers, fe, &ue) {
+            Some(v) => Ok(v),
+            None => match zero_level(st) {
+                Err(e) => Err(e),
+                Ok(z) => intern_e_sort(pers, st, z),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:381-387 checkStrCertsAtF
+/// con-leche: ConLeche/Cached/ParsedC.lean:246-252 checkStrCertsAtC
+/// One variant's attempt at the UTF-8 certificates: its type pins, the stored
+/// `List.utf8Encode` against its pin by definitional equality (a foreign
+/// variant fails here by a boolean `false`, before any certificate is
+/// inferred), then its proofs.
+pub fn check_str_certs_at(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    stmts: &Vec<(u64, Vec<EIdx>, EIdx)>,
+    ps: &INatOpPinSet,
+) -> Result<bool, CheckError> {
+    match check_type_pins(pers, st, mode, fe, &ps.string_type_pins, 0) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match utf8_encode_stored(pers, st, fe) {
+            Err(e) => Err(e),
+            Ok(ue) => match is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, 0, &ue, &ps.string_pin) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => check_str_certs(pers, st, mode, fe, stmts, &ps.string_proofs),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:528-534 strPinGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:389-395 strPinGuardF
+/// con-leche: ConLeche/Cached/ParsedC.lean:254-260 strPinGuardC
+/// A variant's ground guard: its certificates' syntactic guards (`zip`ped with
+/// the statements, so the shorter list bounds them), its type pins' and its
+/// pin's.
+pub fn str_pin_guard(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    stmts: &Vec<(u64, Vec<EIdx>, EIdx)>,
+    ps: &INatOpPinSet,
+) -> Result<bool, CheckError> {
+    let mut i: usize = 0;
+    loop {
+        if i >= stmts.len() || i >= ps.string_proofs.len() {
+            break;
+        }
+        match lit_cert_guard(pers, st, fe, &stmts[i].1, &stmts[i].2, &ps.string_proofs[i]) {
+            Err(e) => return Err(e),
+            Ok(false) => return Ok(false),
+            Ok(true) => {}
+        }
+        i = i + 1;
+    }
+    str_pin_guard_rest(pers, st, fe, ps)
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:528-534 strPinGuard
+/// The guard's tail: the type pins' guards and the pin's ground guards.
+pub fn str_pin_guard_rest(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    ps: &INatOpPinSet,
+) -> Result<bool, CheckError> {
+    match type_pins_guard(pers, st, fe, &ps.string_type_pins, 0) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => ground_guards(pers, st, fe, &ps.string_pin),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:536-551 checkStrCertLoop
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:397-411 checkStrCertLoopF
+/// con-leche: ConLeche/Cached/ParsedC.lean:262-275 checkStrCertLoopC
+/// **The variant loop of the UTF-8 certificates**: the first variant whose
+/// guards pass and whose certificates check admits `String`; none is a
+/// decline.  Deviation (as `check_div_mod_pin_loop`): the cited loop
+/// accumulates one reason per variant for the message; the port declines with
+/// the message's fixed part, `M_STR_NO_VARIANT`.
+pub fn check_str_cert_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    stmts: &Vec<(u64, Vec<EIdx>, EIdx)>,
+    pins: &Vec<INatOpPinSet>,
+) -> Result<(), CheckError> {
+    let mut i: usize = 0;
+    loop {
+        if i >= pins.len() {
+            return fail(CheckError::NotImplemented(code_points(&M_STR_NO_VARIANT)));
+        }
+        match str_pin_guard(pers, st, fe, stmts, &pins[i]) {
+            Err(e) => return Err(e),
+            Ok(false) => {}
+            Ok(true) => match check_str_certs_at(pers, st, mode, fe, stmts, &pins[i]) {
+                Err(e) => return Err(e),
+                Ok(true) => return Ok(()),
+                Ok(false) => {}
+            },
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:553-558 checkStrCertPin
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:413-417 checkStrCertPinF
+/// con-leche: ConLeche/Cached/ParsedC.lean:277-281 checkStrCertPinC
+/// **The UTF-8 certificates' gate** (task #657), run at the declaration that
+/// stores `String`, in the environment before it: the certificates'
+/// environment, then the variant loop.
+pub fn check_str_cert_pin(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    pins: &Vec<INatOpPinSet>,
+    fe: &IFEnv,
+) -> Result<(), CheckError> {
+    match str_cert_env_guard(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(false) => fail(CheckError::NotImplemented(code_points(&M_STR_ENV))),
+        Ok(true) => match str_cert_stmts(pers, st) {
+            Err(e) => Err(e),
+            Ok(stmts) => check_str_cert_loop(pers, st, mode, fe, &stmts, pins),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `String.ofByteArray ⟨⟨bs⟩⟩ h`, the statements' right-hand sides.
+pub fn of_ba(pers: &PersTier, st: &mut AState, bs: &EIdx, h: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_string_of_byte_array(st) {
+        Err(e) => Err(e),
+        Ok(ob) => match byte_array_of_list(pers, st, bs) {
+            Err(e) => Err(e),
+            Ok(ba) => nat_ap2(pers, st, &ob, &ba, h),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// `Eq.{1} String a b`.
+pub fn eq_str(pers: &PersTier, st: &mut AState, a: &EIdx, b: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_string(st) {
+        Err(e) => Err(e),
+        Ok(sn) => match const_e(pers, st, &sn) {
+            Err(e) => Err(e),
+            Ok(sty) => eq_at1(pers, st, &sty, a, b),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The comparands the cited `let` block opens with: `c := fvar 0 : Char`, its
+/// code point `n := charCode c`, `l := fvar 1 : List Char`, `t := fvar 2 :
+/// List UInt8`, `List UInt8`, `valid t`, and `heq := String.ofList l =
+/// String.ofByteArray ⟨⟨t⟩⟩ h'` (`h' := fvar 3 : valid t`).
+pub struct OfListCtx {
+    pub char_ty: EIdx,
+    pub list_char: EIdx,
+    pub list_u8: EIdx,
+    pub c: EIdx,
+    pub n: EIdx,
+    pub l: EIdx,
+    pub t: EIdx,
+    pub valid_t: EIdx,
+    pub heq: EIdx,
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The `let` prefix of `of_list_cert_stmts`, over the term `ofl` standing for
+/// `String.ofList`.
+pub fn of_list_ctx(pers: &PersTier, st: &mut AState, ofl: &EIdx) -> Result<OfListCtx, CheckError> {
+    match pin_char(st) {
+        Err(e) => Err(e),
+        Ok(chn) => match const_e(pers, st, &chn) {
+            Err(e) => Err(e),
+            Ok(char_ty) => match intern_e_fvar(pers, st, 0, char_ty.dup2()) {
+                Err(e) => Err(e),
+                Ok(c) => match char_code(pers, st, &c) {
+                    Err(e) => Err(e),
+                    Ok(n) => match list_char_ty(pers, st) {
+                        Err(e) => Err(e),
+                        Ok(list_char) => match intern_e_fvar(pers, st, 1, list_char.dup2()) {
+                            Err(e) => Err(e),
+                            Ok(l) => match list_u8_ty(pers, st) {
+                                Err(e) => Err(e),
+                                Ok(list_u8) => match intern_e_fvar(pers, st, 2, list_u8.dup2()) {
+                                    Err(e) => Err(e),
+                                    Ok(t) => of_list_ctx_rest(pers, st, ofl, char_ty, list_char, list_u8, c, n, l, t),
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The prefix's last two: `valid t` and `heq`.
+pub fn of_list_ctx_rest(
+    pers: &PersTier,
+    st: &mut AState,
+    ofl: &EIdx,
+    char_ty: EIdx,
+    list_char: EIdx,
+    list_u8: EIdx,
+    c: EIdx,
+    n: EIdx,
+    l: EIdx,
+    t: EIdx,
+) -> Result<OfListCtx, CheckError> {
+    match utf8_valid(pers, st, &t) {
+        Err(e) => Err(e),
+        Ok(valid_t) => match intern_e_fvar(pers, st, 3, valid_t.dup2()) {
+            Err(e) => Err(e),
+            Ok(h1) => match intern_e_app(pers, st, ofl.dup2(), l.dup2()) {
+                Err(e) => Err(e),
+                Ok(ol) => match of_ba(pers, st, &t, &h1) {
+                    Err(e) => Err(e),
+                    Ok(rhs) => match eq_str(pers, st, &ol, &rhs) {
+                        Err(e) => Err(e),
+                        Ok(heq) => Ok(OfListCtx { char_ty, list_char, list_u8, c, n, l, t, valid_t, heq }),
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// **The pinned `String.ofList` certificate statements**, over the term `ofl`
+/// standing for `String.ofList`: per certificate its binders' types (binder `i`
+/// is `fvar i`) and its conclusion.  The empty list's, then one per UTF-8 range
+/// (`of_list_step`).
+pub fn of_list_cert_stmts(pers: &PersTier, st: &mut AState, ofl: &EIdx) -> Result<Vec<(Vec<EIdx>, EIdx)>, CheckError> {
+    match of_list_ctx(pers, st, ofl) {
+        Err(e) => Err(e),
+        Ok(cx) => match byte_list_nil(pers, st) {
+            Err(e) => Err(e),
+            Ok(nil_e) => match utf8_valid(pers, st, &nil_e) {
+                Err(e) => Err(e),
+                Ok(vnil) => match intern_e_fvar(pers, st, 0, vnil.dup2()) {
+                    Err(e) => Err(e),
+                    Ok(h0) => match of_ba(pers, st, &nil_e, &h0) {
+                        Err(e) => Err(e),
+                        Ok(rhs) => match pin_list_nil(st) {
+                            Err(e) => Err(e),
+                            Ok(lnn) => match const_e_zero(pers, st, &lnn) {
+                                Err(e) => Err(e),
+                                Ok(lnc) => match intern_e_app(pers, st, lnc, cx.char_ty.dup2()) {
+                                    Err(e) => Err(e),
+                                    Ok(nil_c) => match intern_e_app(pers, st, ofl.dup2(), nil_c) {
+                                        Err(e) => Err(e),
+                                        Ok(lhs) => match eq_str(pers, st, &lhs, &rhs) {
+                                            Err(e) => Err(e),
+                                            Ok(c0) => {
+                                                let mut tys: Vec<EIdx> = Vec::new();
+                                                tys.push(vnil);
+                                                let mut out: Vec<(Vec<EIdx>, EIdx)> = Vec::new();
+                                                out.push((tys, c0));
+                                                of_list_steps(pers, st, ofl, &cx, out)
+                                            }
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The five range statements, a loop over `utf8_ranges` of the code point.
+pub fn of_list_steps(
+    pers: &PersTier,
+    st: &mut AState,
+    ofl: &EIdx,
+    cx: &OfListCtx,
+    out: Vec<(Vec<EIdx>, EIdx)>,
+) -> Result<Vec<(Vec<EIdx>, EIdx)>, CheckError> {
+    match utf8_ranges(pers, st, &cx.n) {
+        Err(e) => Err(e),
+        Ok(rs) => {
+            let mut out: Vec<(Vec<EIdx>, EIdx)> = out;
+            let mut i: usize = 0;
+            loop {
+                if i >= rs.len() {
+                    return Ok(out);
+                }
+                match of_list_step(pers, st, ofl, cx, &rs[i].0, &rs[i].1) {
+                    Err(e) => return Err(e),
+                    Ok(s) => out.push(s),
+                }
+                i = i + 1;
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+/// The cited `step hyps bs`: `bt := bs ++ t`, `h := fvar (5 + hyps.length) :
+/// valid bt`; the binders `[Char, List Char, List UInt8, valid t, heq] ++
+/// hyps ++ [valid bt]` and the conclusion `String.ofList (c :: l) =
+/// String.ofByteArray ⟨⟨bt⟩⟩ h`.
+pub fn of_list_step(
+    pers: &PersTier,
+    st: &mut AState,
+    ofl: &EIdx,
+    cx: &OfListCtx,
+    hyps: &Vec<EIdx>,
+    bs: &Vec<EIdx>,
+) -> Result<(Vec<EIdx>, EIdx), CheckError> {
+    match bytes_onto(pers, st, bs, &cx.t) {
+        Err(e) => Err(e),
+        Ok(bt) => match utf8_valid(pers, st, &bt) {
+            Err(e) => Err(e),
+            Ok(vbt) => match intern_e_fvar(pers, st, 5 + (hyps.len() as u64), vbt.dup2()) {
+                Err(e) => Err(e),
+                Ok(h) => match of_ba(pers, st, &bt, &h) {
+                    Err(e) => Err(e),
+                    Ok(rhs) => match pin_list_cons(st) {
+                        Err(e) => Err(e),
+                        Ok(lcn) => match const_e_zero(pers, st, &lcn) {
+                            Err(e) => Err(e),
+                            Ok(lcc) => match intern_e_app(pers, st, lcc, cx.char_ty.dup2()) {
+                                Err(e) => Err(e),
+                                Ok(f1) => match intern_e_app(pers, st, f1, cx.c.dup2()) {
+                                    Err(e) => Err(e),
+                                    Ok(f2) => match intern_e_app(pers, st, f2, cx.l.dup2()) {
+                                        Err(e) => Err(e),
+                                        Ok(cl) => match intern_e_app(pers, st, ofl.dup2(), cl) {
+                                            Err(e) => Err(e),
+                                            Ok(lhs) => match eq_str(pers, st, &lhs, &rhs) {
+                                                Err(e) => Err(e),
+                                                Ok(concl) => {
+                                                    let mut tys: Vec<EIdx> = Vec::new();
+                                                    tys.push(cx.char_ty.dup2());
+                                                    tys.push(cx.list_char.dup2());
+                                                    tys.push(cx.list_u8.dup2());
+                                                    tys.push(cx.valid_t.dup2());
+                                                    tys.push(cx.heq.dup2());
+                                                    let mut tys = append_eidx(tys, hyps);
+                                                    tys.push(vbt);
+                                                    Ok((tys, concl))
+                                                }
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts
+/// **The pinned `Char.ofNat` certificate statements**, over the term `ofn`
+/// standing for `Char.ofNat`: `∀ n, Nat.ble n 55295 = true → charCode (ofn n)
+/// = n` and `∀ n, Nat.ble 57344 n = true → Nat.ble n 1114111 = true →
+/// charCode (ofn n) = n`.
+pub fn char_of_nat_cert_stmts(pers: &PersTier, st: &mut AState, ofn: &EIdx) -> Result<Vec<(Vec<EIdx>, EIdx)>, CheckError> {
+    match pin_nat(st) {
+        Err(e) => Err(e),
+        Ok(nn) => match const_e(pers, st, &nn) {
+            Err(e) => Err(e),
+            Ok(nat_ty) => match intern_e_fvar(pers, st, 0, nat_ty.dup2()) {
+                Err(e) => Err(e),
+                Ok(n) => match intern_e_app(pers, st, ofn.dup2(), n.dup2()) {
+                    Err(e) => Err(e),
+                    Ok(on) => match char_code(pers, st, &on) {
+                        Err(e) => Err(e),
+                        Ok(cc) => match eq_at1(pers, st, &nat_ty, &cc, &n) {
+                            Err(e) => Err(e),
+                            Ok(concl) => match utf8_leq(pers, st, &n, 55295) {
+                                Err(e) => Err(e),
+                                Ok(h1) => match utf8_geq(pers, st, &n, 57344) {
+                                    Err(e) => Err(e),
+                                    Ok(h2) => match utf8_leq(pers, st, &n, 1114111) {
+                                        Err(e) => Err(e),
+                                        Ok(h3) => {
+                                            let mut t1: Vec<EIdx> = Vec::new();
+                                            t1.push(nat_ty.dup2());
+                                            t1.push(h1);
+                                            let mut t2: Vec<EIdx> = Vec::new();
+                                            t2.push(nat_ty);
+                                            t2.push(h2);
+                                            t2.push(h3);
+                                            let mut out: Vec<(Vec<EIdx>, EIdx)> = Vec::new();
+                                            out.push((t1, concl.dup2()));
+                                            out.push((t2, concl));
+                                            Ok(out)
+                                        }
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:640-643 ofListCertStmtsAt
+/// The statements at the definition of `c` (`String.ofList` or `Char.ofNat`),
+/// whose value `v` stands for it.
+pub fn of_list_cert_stmts_at(pers: &PersTier, st: &mut AState, c: &NIdx, v: &EIdx) -> Result<Vec<(Vec<EIdx>, EIdx)>, CheckError> {
+    match pin_string_of_list(st) {
+        Err(e) => Err(e),
+        Ok(sl) => {
+            if c.eq2(&sl) {
+                of_list_cert_stmts(pers, st, v)
+            } else {
+                char_of_nat_cert_stmts(pers, st, v)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:645-647 ofListProofsOf
+/// A variant's proofs of `c`'s certificates.
+pub fn of_list_proofs_of<'a>(ps: &'a INatOpPinSet, is_of_list: bool) -> &'a Vec<EIdx> {
+    if is_of_list {
+        &ps.of_list_proofs
+    } else {
+        &ps.char_of_nat_proofs
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:649-651 ofListTypePinsOf
+/// A variant's type pins of `c`'s certificates.
+pub fn of_list_type_pins_of<'a>(ps: &'a INatOpPinSet, is_of_list: bool) -> &'a Vec<(NIdx, EIdx)> {
+    if is_of_list {
+        &ps.of_list_type_pins
+    } else {
+        &ps.char_of_nat_type_pins
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:653-656 teleApplied
+/// A proof applied to its statement's binders, `fvar i` carrying the binder
+/// `i`'s type: the cited recursion over the list as a loop.
+pub fn tele_applied(pers: &PersTier, st: &mut AState, e: &EIdx, tys: &Vec<EIdx>) -> Result<EIdx, CheckError> {
+    let mut acc: EIdx = e.dup2();
+    let mut i: usize = 0;
+    loop {
+        if i >= tys.len() {
+            return Ok(acc);
+        }
+        match intern_e_fvar(pers, st, i as u64, tys[i].dup2()) {
+            Err(er) => return Err(er),
+            Ok(f) => match intern_e_app(pers, st, acc, f) {
+                Err(er) => return Err(er),
+                Ok(a) => acc = a,
+            },
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:664-675 checkTeleCerts
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:431-441 checkTeleCertsF
+/// con-leche: ConLeche/Cached/ParsedC.lean:297-306 checkTeleCertsC
+/// Check telescope certificates: per certificate, the proof applied to its
+/// binders, its type inferred and compared with the pinned conclusion by
+/// definitional equality, at the depth of its binders.  Lists of different
+/// lengths are `false`.
+pub fn check_tele_certs(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    stmts: &Vec<(Vec<EIdx>, EIdx)>,
+    proofs: &Vec<EIdx>,
+) -> Result<bool, CheckError> {
+    let mut i: usize = 0;
+    loop {
+        if i >= stmts.len() && i >= proofs.len() {
+            return Ok(true);
+        }
+        if i >= stmts.len() || i >= proofs.len() {
+            return Ok(false);
+        }
+        match lit_cert_guard(pers, st, fe, &stmts[i].0, &stmts[i].1, &proofs[i]) {
+            Err(e) => return Err(e),
+            Ok(false) => return Ok(false),
+            Ok(true) => {
+                let d: u64 = stmts[i].0.len() as u64;
+                match tele_applied(pers, st, &proofs[i], &stmts[i].0) {
+                    Err(e) => return Err(e),
+                    Ok(a) => match infer_type_core(pers, st, mode, fe, CHECK_FUEL, d, &a) {
+                        Err(e) => return Err(e),
+                        Ok(tp) => match is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, d, &tp, &stmts[i].1) {
+                            Err(e) => return Err(e),
+                            Ok(false) => return Ok(false),
+                            Ok(true) => {}
+                        },
+                    },
+                }
+            }
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:677-679 ofListProofsAt
+/// con-leche: ConLeche/Cached/ParsedC.lean:331-346 checkOfListLoopC
+/// A variant's proofs of `c`'s certificates at the definition of `c` (value
+/// `v`): each with `c` replaced by `v` (`subst_const_all`).  Run once per
+/// variant, as the cached tier's loop does (`sps`), and fed to both the guard
+/// and the check.
+pub fn of_list_proofs_at(
+    pers: &PersTier,
+    st: &mut AState,
+    proofs: &Vec<EIdx>,
+    c: &NIdx,
+    v: &EIdx,
+) -> Result<Vec<EIdx>, CheckError> {
+    let mut out: Vec<EIdx> = Vec::new();
+    let mut i: usize = 0;
+    loop {
+        if i >= proofs.len() {
+            return Ok(out);
+        }
+        match subst_const_all(pers, st, c, v, CORE_WALK_FUEL, &proofs[i]) {
+            Err(e) => return Err(e),
+            Ok(p) => out.push(p),
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:681-691 checkOfListCertsAt
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:443-452 checkOfListCertsAtF
+/// con-leche: ConLeche/Cached/ParsedC.lean:308-317 checkOfListCertsAtC
+/// One variant's attempt at `c`'s certificates, at the substituted proofs
+/// `sps`: its type pins, for `String.ofList` the stored `List.utf8Encode`
+/// against its pin, its proofs.
+pub fn check_of_list_certs_at(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    is_of_list: bool,
+    stmts: &Vec<(Vec<EIdx>, EIdx)>,
+    ps: &INatOpPinSet,
+    sps: &Vec<EIdx>,
+) -> Result<bool, CheckError> {
+    match check_type_pins(pers, st, mode, fe, of_list_type_pins_of(ps, is_of_list), 0) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => {
+            if is_of_list {
+                match utf8_encode_stored(pers, st, fe) {
+                    Err(e) => Err(e),
+                    Ok(ue) => match is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, 0, &ue, &ps.of_list_pin) {
+                        Err(e) => Err(e),
+                        Ok(false) => Ok(false),
+                        Ok(true) => check_tele_certs(pers, st, mode, fe, stmts, sps),
+                    },
+                }
+            } else {
+                check_tele_certs(pers, st, mode, fe, stmts, sps)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:454-464 ofListPinGuardF
+/// con-leche: ConLeche/Cached/ParsedC.lean:319-329 ofListPinGuardC
+/// A variant's ground guard for `c`'s certificates, at the substituted proofs
+/// `sps`: the certificates' guards (`zip`ped), the type pins', for
+/// `String.ofList` its pin's.
+pub fn of_list_pin_guard(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    is_of_list: bool,
+    stmts: &Vec<(Vec<EIdx>, EIdx)>,
+    ps: &INatOpPinSet,
+    sps: &Vec<EIdx>,
+) -> Result<bool, CheckError> {
+    let mut i: usize = 0;
+    loop {
+        if i >= stmts.len() || i >= sps.len() {
+            break;
+        }
+        match lit_cert_guard(pers, st, fe, &stmts[i].0, &stmts[i].1, &sps[i]) {
+            Err(e) => return Err(e),
+            Ok(false) => return Ok(false),
+            Ok(true) => {}
+        }
+        i = i + 1;
+    }
+    match type_pins_guard(pers, st, fe, of_list_type_pins_of(ps, is_of_list), 0) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => {
+            if is_of_list {
+                ground_guards(pers, st, fe, &ps.of_list_pin)
+            } else {
+                Ok(true)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:705-720 checkOfListLoop
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:466-480 checkOfListLoopF
+/// con-leche: ConLeche/Cached/ParsedC.lean:331-346 checkOfListLoopC
+/// **The variant loop of `c`'s certificates**: per variant its proofs
+/// substituted once (the cached tier's `sps`), the first variant whose guards
+/// pass and whose certificates check; none is a decline.  Deviation (as
+/// `check_div_mod_pin_loop`): the message is the cited one's fixed part,
+/// naming `c`, without the per-variant reasons.
+pub fn check_of_list_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    c: &NIdx,
+    v: &EIdx,
+    is_of_list: bool,
+    stmts: &Vec<(Vec<EIdx>, EIdx)>,
+    pins: &Vec<INatOpPinSet>,
+) -> Result<(), CheckError> {
+    let mut i: usize = 0;
+    loop {
+        if i >= pins.len() {
+            if is_of_list {
+                return fail(CheckError::NotImplemented(code_points(&M_OFLIST_NO_VARIANT)));
+            } else {
+                return fail(CheckError::NotImplemented(code_points(&M_CHAROFNAT_NO_VARIANT)));
+            }
+        }
+        match of_list_proofs_at(pers, st, of_list_proofs_of(&pins[i], is_of_list), c, v) {
+            Err(e) => return Err(e),
+            Ok(sps) => match of_list_pin_guard(pers, st, fe, is_of_list, stmts, &pins[i], &sps) {
+                Err(e) => return Err(e),
+                Ok(false) => {}
+                Ok(true) => match check_of_list_certs_at(pers, st, mode, fe, is_of_list, stmts, &pins[i], &sps) {
+                    Err(e) => return Err(e),
+                    Ok(true) => return Ok(()),
+                    Ok(false) => {}
+                },
+            },
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard
+/// The cited name list `[natBleName, eqName, boolName, boolTrueName]`.
+pub fn char_of_nat_env_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
+    match nat_ble_name(st) {
+        Err(e) => Err(e),
+        Ok(a) => match pin_eq(st) {
+            Err(e) => Err(e),
+            Ok(b) => match bool_name(st) {
+                Err(e) => Err(e),
+                Ok(c) => match bool_true_name(st) {
+                    Err(e) => Err(e),
+                    Ok(d) => {
+                        let mut out: Vec<NIdx> = Vec::new();
+                        out.push(a);
+                        out.push(b);
+                        out.push(c);
+                        out.push(d);
+                        Ok(out)
+                    }
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:482-485 charOfNatEnvGuardF
+/// The constants `Char.ofNat`'s certificate statements read beyond the code
+/// point's projections: the `Nat` literal's support, `Nat.ble`, the pinned
+/// `Eq`, `Bool` and `Bool.true`.
+pub fn char_of_nat_env_guard(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match nat_lit_supported(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match char_of_nat_env_names(st) {
+            Err(e) => Err(e),
+            Ok(ns) => Ok(names_stored(pers, fe, &ns)),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:728-737 ofListEnvOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:487-492 ofListEnvOkF
+/// **What `c`'s certificates need**, in the environment `fe` before its
+/// definition: `Char : Type` and the code point's projections
+/// (`char_tower_ok`); `c` stored at its type, a level-free definition (`ok2`,
+/// read at `fe2` by the caller); for `String.ofList`, `String` the literal's
+/// structure and the UTF-8 certificates' constants, for `Char.ofNat` its
+/// statements'.  The cited `&&` chain, short-circuiting.
+pub fn of_list_env_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    is_of_list: bool,
+    ok2: bool,
+) -> Result<bool, CheckError> {
+    match pin_char(st) {
+        Err(e) => Err(e),
+        Ok(ch) => match char_ty_ok(st, ifenv_find(pers, fe, &ch)) {
+            Err(e) => Err(e),
+            Ok(false) => Ok(false),
+            Ok(true) => match char_tower_ok(pers, st, fe) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => {
+                    if !ok2 {
+                        Ok(false)
+                    } else if is_of_list {
+                        match str_table_ok(pers, st, fe) {
+                            Err(e) => Err(e),
+                            Ok(false) => Ok(false),
+                            Ok(true) => str_cert_env_guard(pers, st, fe),
+                        }
+                    } else {
+                        char_of_nat_env_guard(pers, st, fe)
+                    }
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:739-744 ofListBytesEq
+/// `String.ofList`'s bytes are `List.utf8Encode`'s, at an open list `l` (`fvar
+/// 0 : List Char`): `(v l).toByteArray` (field 0 of `String`) against
+/// `List.utf8Encode l`.
+pub fn of_list_bytes_eq(pers: &PersTier, st: &mut AState, v: &EIdx) -> Result<(EIdx, EIdx), CheckError> {
+    match list_char_ty(pers, st) {
+        Err(e) => Err(e),
+        Ok(lct) => match intern_e_fvar(pers, st, 0, lct) {
+            Err(e) => Err(e),
+            Ok(l) => match intern_e_app(pers, st, v.dup2(), l.dup2()) {
+                Err(e) => Err(e),
+                Ok(vl) => match pin_string(st) {
+                    Err(e) => Err(e),
+                    Ok(sn) => match intern_e_proj(pers, st, sn, 0, vl) {
+                        Err(e) => Err(e),
+                        Ok(lhs) => match pin_list_utf8_encode(st) {
+                            Err(e) => Err(e),
+                            Ok(ue) => match nat_ap1(pers, st, &ue, &l) {
+                                Err(e) => Err(e),
+                                Ok(rhs) => Ok((lhs, rhs)),
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
+/// con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
+/// **The old string-literal rule's gate at a definition** (task #662): at the
+/// definition of `String.ofList` or `Char.ofNat`, its certificates at its
+/// stored value, in the environment `fe` before it; what they need absent, the
+/// value nonstandard, or no variant's certificates checking is a decline.
+/// Any other name passes.
+///
+/// Deviation (as `check_structural_nat_pin`): the cited `fe2` is `fe.overlay
+/// [ci]`, pushed in place for its two reads (`c`'s stored type and value) and
+/// popped before the reads at `fe`.
+pub fn check_of_list_gate(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    pins: &Vec<INatOpPinSet>,
+    fe: &mut IFEnv,
+    ci: &IConstantInfo,
+    c: &NIdx,
+) -> Result<(), CheckError> {
+    match of_list_gate_names(st) {
+        Err(e) => Err(e),
+        Ok(gs) => {
+            if !nidx_vec_contains(&gs, c) {
+                Ok(())
+            } else {
+                match pin_string_of_list(st) {
+                    Err(e) => Err(e),
+                    Ok(sl) => {
+                        let is_of_list: bool = c.eq2(&sl);
+                        let nl: bool = fe.nat_lit;
+                        let s_l: bool = fe.str_lit;
+                        let prev: Option<u64> = ifenv_push_temp(pers, fe, i_constant_info_dup(ci));
+                        let at_fe2: Result<(bool, Option<EIdx>), CheckError> =
+                            check_of_list_gate_at_fe2(pers, st, fe, c, is_of_list);
+                        ifenv_pop_temp(fe, c, prev);
+                        ifenv_set_flags(fe, nl, s_l);
+                        match at_fe2 {
+                            Err(e) => Err(e),
+                            Ok((ok2, value2)) => {
+                                check_of_list_gate_at(pers, st, mode, pins, fe, c, is_of_list, ok2, value2)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
+/// The two reads at `fe2`: `c` stored at its type, a level-free definition
+/// (`stringOfListOk`/`charOfNatOk`), and its stored value.
+pub fn check_of_list_gate_at_fe2(
+    pers: &PersTier,
+    st: &mut AState,
+    fe2: &IFEnv,
+    c: &NIdx,
+    is_of_list: bool,
+) -> Result<(bool, Option<EIdx>), CheckError> {
+    let r: Result<bool, CheckError> = if is_of_list {
+        string_of_list_ok(pers, st, ifenv_find(pers, fe2, c))
+    } else {
+        char_of_nat_ok(pers, st, ifenv_find(pers, fe2, c))
+    };
+    match r {
+        Err(e) => Err(e),
+        Ok(ok2) => Ok((ok2, defn_value(pers, fe2, c))),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
+/// con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
+/// The gate past the reads at `fe2`: the environment (`of_list_env_ok`), the
+/// stored value, for `String.ofList` its bytes (`of_list_bytes_eq`, at depth
+/// 1), then the variant loop.
+pub fn check_of_list_gate_at(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    pins: &Vec<INatOpPinSet>,
+    fe: &IFEnv,
+    c: &NIdx,
+    is_of_list: bool,
+    ok2: bool,
+    value2: Option<EIdx>,
+) -> Result<(), CheckError> {
+    match of_list_env_ok(pers, st, fe, is_of_list, ok2) {
+        Err(e) => Err(e),
+        Ok(false) => {
+            if is_of_list {
+                fail(CheckError::NotImplemented(code_points(&M_OFLIST_ENV)))
+            } else {
+                fail(CheckError::NotImplemented(code_points(&M_CHAROFNAT_ENV)))
+            }
+        }
+        Ok(true) => match value2 {
+            None => fail(CheckError::Internal(code_points(&M_OFLIST_NOT_STORED))),
+            Some(v) => {
+                let bytes_ok: Result<bool, CheckError> = if is_of_list {
+                    match of_list_bytes_eq(pers, st, &v) {
+                        Err(e) => Err(e),
+                        Ok((lhs, rhs)) => is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, 1, &lhs, &rhs),
+                    }
+                } else {
+                    Ok(true)
+                };
+                match bytes_ok {
+                    Err(e) => Err(e),
+                    Ok(false) => fail(CheckError::NotImplemented(code_points(&M_OFLIST_NONSTD))),
+                    Ok(true) => match of_list_cert_stmts_at(pers, st, c, &v) {
+                        Err(e) => Err(e),
+                        Ok(stmts) => check_of_list_loop(pers, st, mode, fe, c, &v, is_of_list, &stmts, pins),
+                    },
+                }
+            }
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:764-768 strTableError
+/// What the declaration storing `String` reports when `String` is not the
+/// structure a string literal is a value of (`str_table_ok`).
+pub fn str_table_error() -> CheckError {
+    CheckError::NotImplemented(code_points(&M_STR_TABLE))
+}
+
 /// con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:538-548 checkDivModPinF
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:728-745 checkDivModPin` — the
@@ -2816,27 +4423,28 @@ pub fn check_reduce_identity(
 // The structural-`Nat` recurrence certification (`DeclCheck.lean:566-587`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove decl_check::certify_nat_eqs_refines, then delete this line
+/// con-leche: ConLeche/Kernel/Checker.lean:103-112 certifyEqs
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:798-807 certifyNatEqs` —
-/// certify a list of recurrence equations by definitional equality (at depth 2:
-/// the equations' variables are `fvar 0`/`fvar 1`).
-pub fn certify_nat_eqs(
+/// certify a list of recurrence equations by definitional equality at depth
+/// `d` (the equations' variables are `fvar 0` … `fvar (d - 1)`: two for the
+/// structural `Nat` operations, three for the byte array operations).
+pub fn certify_eqs(
     pers: &PersTier,
     st: &mut AState,
     mode: &CheckMode,
     fe: &IFEnv,
+    d: u64,
     eqs: &Vec<(EIdx, EIdx)>,
     i: usize,
 ) -> Result<bool, CheckError> {
     if i >= eqs.len() {
         Ok(true)
     } else {
-        match is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, 2, &eqs[i].0, &eqs[i].1) {
+        match is_def_eq_core(pers, st, mode, fe, CHECK_FUEL, d, &eqs[i].0, &eqs[i].1) {
             Err(e) => Err(e),
             Ok(ok) => {
                 if ok {
-                    certify_nat_eqs(pers, st, mode, fe, eqs, i + 1)
+                    certify_eqs(pers, st, mode, fe, d, eqs, i + 1)
                 } else {
                     Ok(false)
                 }
@@ -2871,6 +4479,132 @@ pub fn subst_const0_pairs(
                 }
             },
         }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:335-346 checkByteOpF
+/// **A certified byte array operation's install check** (lean4#16917), in the
+/// environment `fe` before it is stored and `fe2` after: the support constants
+/// its recurrences read stored with their pinned types (`byte_op_guard`), the
+/// operation's own type pinned (`byte_op_stored_ok`), the projections its
+/// recurrences read the expected ones in `fe` (`byte_op_tower_ok`), and its
+/// recurrences (`byte_op_equations`, three variables) holding by definitional
+/// equality in `fe` with its self-references replaced by its value.  A
+/// nonstandard definition is declined.
+///
+/// Deviation (as `check_structural_nat_pin`): the cited `fe2` is `fe.overlay
+/// [ci]`, pushed in place for the reads at `fe2` and popped before the reads at
+/// `fe`; the tower test, a pure read of `fe`, runs after the two at `fe2` it
+/// follows in the cited `&&`.
+pub fn check_byte_op(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &mut IFEnv,
+    ci: &IConstantInfo,
+    c: &NIdx,
+) -> Result<(), CheckError> {
+    let nl: bool = fe.nat_lit;
+    let sl: bool = fe.str_lit;
+    let prev: Option<u64> = ifenv_push_temp(pers, fe, i_constant_info_dup(ci));
+    let at_fe2: Result<Option<EIdx>, CheckError> = check_byte_op_at_fe2(pers, st, fe, c);
+    ifenv_pop_temp(fe, c, prev);
+    ifenv_set_flags(fe, nl, sl);
+    match at_fe2 {
+        Err(e) => Err(e),
+        Ok(None) => byte_op_env_fail(st, c),
+        Ok(Some(value2)) => match byte_op_tower_ok(pers, st, fe, c) {
+            Err(e) => Err(e),
+            Ok(false) => byte_op_env_fail(st, c),
+            Ok(true) => check_byte_op_eqs(pers, st, mode, fe, c, &value2),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:335-346 checkByteOpF
+/// The reads at `fe2`: `byte_op_guard` and `byte_op_stored_ok`, then the
+/// stored value (`None`: a guard failed, the decline).  A stored definition is
+/// what `byte_op_stored_ok` passed, so the value is there; the cited
+/// `byte array operation not stored` is the internal error otherwise.
+pub fn check_byte_op_at_fe2(
+    pers: &PersTier,
+    st: &mut AState,
+    fe2: &IFEnv,
+    c: &NIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    match byte_op_guard(pers, st, fe2, c) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(None),
+        Ok(true) => match byte_op_stored_ok(pers, st, fe2, c) {
+            Err(e) => Err(e),
+            Ok(false) => Ok(None),
+            Ok(true) => match defn_value(pers, fe2, c) {
+                None => fail(CheckError::Internal(code_points(&M_BYTE_NOT_STORED))),
+                Some(v) => Ok(Some(v)),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+/// The decline of a byte array operation's environment, naming the operation
+/// as the cited message does (`({c})`, one of the three `byteOpNames`).
+pub fn byte_op_env_fail(st: &AState, c: &NIdx) -> Result<(), CheckError> {
+    match byte_array_size_name(st) {
+        Err(e) => Err(e),
+        Ok(sz) => match byte_array_get_as_nat_name(st) {
+            Err(e) => Err(e),
+            Ok(gt) => {
+                if c.eq2(&sz) {
+                    fail(CheckError::NotImplemented(code_points(&M_NONSTD_BYTE_ENV_SIZE)))
+                } else if c.eq2(&gt) {
+                    fail(CheckError::NotImplemented(code_points(&M_NONSTD_BYTE_ENV_GET)))
+                } else {
+                    fail(CheckError::NotImplemented(code_points(&M_NONSTD_BYTE_ENV_OFNAT)))
+                }
+            }
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:335-346 checkByteOpF
+/// The recurrences, substituted with the stored value, certified at `fe` at
+/// depth 3 (`certify_eqs`); a failure is the decline naming the operation.
+pub fn check_byte_op_eqs(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    c: &NIdx,
+    value2: &EIdx,
+) -> Result<(), CheckError> {
+    match byte_op_equations(pers, st, 0, c) {
+        Err(e) => Err(e),
+        Ok(eqs) => match subst_const0_pairs(pers, st, c, value2, &eqs, 0, Vec::new()) {
+            Err(e) => Err(e),
+            Ok(seqs) => match certify_eqs(pers, st, mode, fe, 3, &seqs, 0) {
+                Err(e) => Err(e),
+                Ok(true) => Ok(()),
+                Ok(false) => match byte_array_size_name(st) {
+                    Err(e) => Err(e),
+                    Ok(sz) => match byte_array_get_as_nat_name(st) {
+                        Err(e) => Err(e),
+                        Ok(gt) => {
+                            if c.eq2(&sz) {
+                                fail(CheckError::NotImplemented(code_points(&M_NONSTD_BYTE_SIZE)))
+                            } else if c.eq2(&gt) {
+                                fail(CheckError::NotImplemented(code_points(&M_NONSTD_BYTE_GET)))
+                            } else {
+                                fail(CheckError::NotImplemented(code_points(&M_NONSTD_BYTE_OFNAT)))
+                            }
+                        }
+                    },
+                },
+            },
+        },
     }
 }
 

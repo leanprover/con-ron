@@ -1866,7 +1866,7 @@ pub fn lp_free_ty_is(ci: Option<&IConstantInfo>, t: &EIdx) -> bool {
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:141-145 byteOpStoredOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
 /// `lp_free_ty_is` of a stored DEFINITION: `some (.defnInfo cv _ _)` with
 /// `cv.levelParams.isEmpty && cv.type == t`; any other kind is `false`.
 pub fn defn_lp_free_ty_is(ci: Option<&IConstantInfo>, t: &EIdx) -> bool {
@@ -2722,7 +2722,7 @@ pub fn uint8_of_nat_ty_ok(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:96-107 byteLitSupportedF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:95-106 byteLitSupportedF
 /// `nat_lit_supported` plus `ByteArray`, `ByteArray.mk`, `Array`, `Array.mk`,
 /// `UInt8`, `UInt8.ofNat`, `List`, `List.nil` and `List.cons` stored with exactly
 /// the expected level parameters and types.  Deviation (order of pure
@@ -4804,7 +4804,7 @@ pub fn byte_op_ty_pinned(pers: &PersTier, st: &mut AState, c: &NIdx, ty: &EIdx) 
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:83-94 byteArraySupportedF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
 /// `byte_lit_supported` but for `UInt8.ofNat`: the support constants the array
 /// operations' recurrences read.  The cited `&&` chain, short-circuiting.
 pub fn byte_array_supported(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
@@ -4837,7 +4837,7 @@ pub fn byte_array_supported(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Res
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:83-94 byteArraySupportedF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
 /// The chain's last five tests: `Array.mk`, `UInt8`, `List`, `List.nil`,
 /// `List.cons`.
 pub fn byte_array_supported_rest(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
@@ -4876,7 +4876,7 @@ pub fn byte_array_supported_rest(pers: &PersTier, st: &mut AState, fe: &IFEnv) -
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:109-116 byteOpGuardF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:108-115 byteOpGuardF
 /// **A certified byte array operation's install guard**, read after it is
 /// stored: the byte array's support for `ByteArray.size`; that, `BitVec` and
 /// `Fin` for `ByteArray.getAsNat!`; the `Nat` literal's support, `UInt8`,
@@ -5023,7 +5023,7 @@ pub fn byte_op_reads_array(st: &mut AState, out: Vec<NIdx>) -> Result<Vec<NIdx>,
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:141-145 byteOpStoredOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
 /// Byte operation `n` is stored as a level-monomorphic definition with the
 /// pinned type.
 pub fn byte_op_stored_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv, n: &NIdx) -> Result<bool, CheckError> {
@@ -5060,7 +5060,7 @@ pub fn app_of_const(pers: &PersTier, st: &mut AState, n: &NIdx, e: &EIdx) -> Res
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:118-125 structTypeValuedF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:117-124 structTypeValuedF
 /// The stored structure `t` is a type, not a proposition: its stored type ends
 /// in a sort that is not zero at every valuation.
 pub fn struct_type_valued(pers: &PersTier, st: &mut AState, fe: &IFEnv, t: &NIdx) -> Result<bool, CheckError> {
@@ -5082,7 +5082,7 @@ pub fn struct_type_valued(pers: &PersTier, st: &mut AState, fe: &IFEnv, t: &NIdx
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:127-132 byteFieldOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
 /// The test `byte_field_ok` applies to the field's type: the cited `body : Expr
 /// → Bool` argument, which is always one of the two lambdas `appOfConst n` or
 /// `(· == .const n [])`.  Deviation (DESIGN.md §3.4, no closures): an enum of
@@ -5093,7 +5093,7 @@ pub enum FieldBody {
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:127-132 byteFieldOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
 /// Apply a `FieldBody` to a field's type.
 pub fn field_body_ok(pers: &PersTier, st: &mut AState, body: &FieldBody, e: &EIdx) -> Result<bool, CheckError> {
     match body {
@@ -5106,7 +5106,7 @@ pub fn field_body_ok(pers: &PersTier, st: &mut AState, body: &FieldBody, e: &EId
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:127-132 byteFieldOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
 /// Field 0 of the structure `t`: a level-free table of `np` parameters, the
 /// field's type satisfying `body`, and `t` a type.
 pub fn byte_field_ok(
@@ -5173,7 +5173,7 @@ pub fn bit_vec_fin_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bo
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:243-248 charTowerOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:419-424 charTowerOkF
 /// **The projections a character's code point is read through** (task #662,
 /// `c.val.toBitVec.toFin.val`): field 0 of `Char` is a `UInt32`, field 0 of
 /// `UInt32` a `BitVec`, then `byte_tower_ok`'s two steps.
@@ -5227,7 +5227,7 @@ pub fn char_code(pers: &PersTier, st: &mut AState, c: &EIdx) -> Result<EIdx, Che
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1131-1133 byteOpTowerOk
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:134-139 byteOpTowerOkF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:133-138 byteOpTowerOkF
 /// The projections an operation's recurrences read: all but `ByteArray.size`'s.
 pub fn byte_op_tower_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv, c: &NIdx) -> Result<bool, CheckError> {
     match pin_byte_array_size(st) {
