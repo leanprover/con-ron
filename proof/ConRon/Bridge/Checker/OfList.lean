@@ -443,4 +443,132 @@ theorem ofListPinGuard_run {env : Env} {fe : IFEnv} {ps : INatOpPinSet}
       ((PinsDenote.mono c1.ext [ps] [psP] ⟨hps, trivial⟩).1) hiso r1
     exact ⟨c1.trans c2, by rw [Bool.true_and]⟩
 
+/-! ## One variant's attempt -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:513-516 utf8EncodeStored — the
+stored `List.utf8Encode` is closed: a stored definition's value is
+(`EnvWF`), and the fallback `Sort 0` is. -/
+theorem utf8EncodeStored_wscoped {env : Env} (henv : EnvWF env) :
+    Expr.WScoped 0 (ConLeche.utf8EncodeStored env) := by
+  unfold ConLeche.utf8EncodeStored
+  split
+  · rename_i cv v hint hf
+    have hwc := henv.consts _ (List.mem_of_find?_eq_some hf)
+    obtain ⟨hf1, -, -, -⟩ := hwc.2.2.2.2.1 cv v hint rfl
+    exact ConLeche.Expr.WScoped.of_not_hasFvar hf1
+  · simp [Expr.WScoped]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard — a variant
+whose guard passed has closed type pins on both sides (the precondition of
+`checkTypePins_spec`), and for `String.ofList` a closed pin. -/
+theorem ofListPinGuard_closed {env : Env} {nm : ConLeche.Name} {v : Expr}
+    {psP : NatOpPinSet} (h : ConLeche.ofListPinGuard env nm v psP = true) :
+    (∀ p ∈ ConLeche.ofListTypePinsOf psP nm,
+      (ConLeche.typePinStored env p.1).hasFvar = false ∧ p.2.hasFvar = false) ∧
+    (nm = ConLeche.stringOfListName → psP.ofListPin.hasFvar = false) := by
+  simp only [ConLeche.ofListPinGuard, Bool.and_eq_true, List.all_eq_true,
+    Bool.not_eq_true'] at h
+  refine ⟨fun p hp => ?_, fun hnm => ?_⟩
+  · have hp' := h.1.2 p hp
+    exact ⟨hp'.1.1.1.2, hp'.1.2⟩
+  · have h2 := h.2
+    rw [ite_eq_left hnm] at h2
+    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h2
+    exact h2.1.1.2
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:681-691 checkOfListCertsAt — **one
+variant's attempt**, at the substituted proofs: on success the invariant stands
+and the answer is con-leche's.
+
+**Proof:** `checkTypePins_spec` (the type pins, closed by the guard); for
+`String.ofList` the stored `List.utf8Encode` (`hue`, the run of
+`utf8EncodeStored`) against the pin by one `KnotSpec.defeq` at depth 0; then
+`checkTeleCerts_bridge` over the statements, scoped by con-leche's
+`ofListCertStmtsAt_wscopedB` at the closed value. -/
+theorem checkOfListCertsAt_bridge {env : Env} {fe : IFEnv}
+    {ps : INatOpPinSet} {psP : NatOpPinSet} {isOfList : Bool} {nm : ConLeche.Name}
+    {v : Expr} {stmts : List (List EIdx × EIdx)} {sps : List EIdx} {b : Bool} {s s' : AState}
+    (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (hck : CheckOK false env fe s)
+    (hps : PinSetDenote s.store ps psP)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hvf : v.hasFvar = false)
+    (hsd : StmtsDenote s.store stmts (ConLeche.ofListCertStmtsAt nm v))
+    (hsp : Frontend.denoteEList s.store sps = some (ConLeche.ofListProofsAt psP nm v))
+    (hpg : ConLeche.ofListPinGuard env nm v psP = true)
+    (hue : ∀ {u : EIdx} {t t' : AState}, CheckOK false env fe t →
+      Arena.utf8EncodeStored fe t = .ok (u, t') →
+      CoreStep env fe t t' ∧ denoteE t'.store u = some (ConLeche.utf8EncodeStored env))
+    (hr : Arena.checkOfListCertsAt .verified fe isOfList stmts ps sps s = .ok (b, s')) :
+    CoreStep env fe s s' ∧
+      ConLeche.checkOfListCertsAt (ConLeche.pureOps .verified) env nm v psP = .ok b := by
+  have hknot := hk.knot env fe henv
+  obtain ⟨hcl, hpcl⟩ := ofListPinGuard_closed hpg
+  have hws := ConLeche.ofListCertStmtsAt_wscopedB (c := nm) hvf
+  simp only [Arena.checkOfListCertsAt] at hr
+  obtain ⟨okT, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨hck1, hx1, hp1, hF1⟩ := AM.of_run (P := fun t => t = s) rfl g1
+    (checkTypePins_spec hk henv _ _ s hck (ofListTypePinsOf_denote hps hiso) hcl)
+  simp only [typePinsOp, Core.SimBOp] at hF1
+  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  -- the certificates, from a state past the type pins (and the pin)
+  have certs : ∀ {t : AState}, CoreStep env fe s t →
+      Arena.checkTeleCerts .verified fe stmts sps t = .ok (b, s') →
+      CoreStep env fe s s' ∧ ConLeche.checkTeleCerts (ConLeche.pureOps .verified) env
+        (ConLeche.ofListCertStmtsAt nm v) (ConLeche.ofListProofsAt psP nm v) = .ok b := by
+    intro t ct hrt
+    obtain ⟨c2, hF⟩ := checkTeleCerts_bridge hk henv stmts _ sps _ b t s' ct.ok
+      (StmtsDenote.mono ct.ext _ _ hsd) (denoteEList_ext ct.ext _ _ hsp) hws hrt
+    exact ⟨ct.trans c2, hF⟩
+  cases okT with
+  | false =>
+    simp only [Bool.not_false, ite_true] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    refine ⟨c1, ?_⟩
+    simp only [ConLeche.checkOfListCertsAt, hF1, bind, Except.bind, Bool.false_eq_true,
+      ite_false]
+    rfl
+  | true =>
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
+  cases isOfList with
+  | false =>
+    have hnm : ¬ nm = ConLeche.stringOfListName := fun h => absurd (hiso.mpr h) (by simp)
+    simp only [Bool.false_eq_true, ite_false] at r1
+    obtain ⟨c2, hF⟩ := certs c1 r1
+    refine ⟨c2, ?_⟩
+    simp only [ConLeche.checkOfListCertsAt, hF1, bind, Except.bind, ite_true, hnm, ite_false]
+    exact hF
+  | true =>
+  have hnm : nm = ConLeche.stringOfListName := hiso.mp rfl
+  simp only [ite_true] at r1
+  obtain ⟨ue, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨c2, hue2⟩ := hue hck1 g2
+  have c02 := c1.trans c2
+  obtain ⟨ok, s3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨hck3, hx3, hp3, hsim3⟩ := AM.of_run (P := fun t => t = s2)
+    (Q := fun r t => CheckOK false env fe t ∧ Ext s2.store t.store ∧ t.pins = s2.pins ∧
+      Core.SimV (ConLeche.isDefEqCore .verified false env) 0 (ConLeche.utf8EncodeStored env)
+        psP.ofListPin r)
+    rfl g3 (hknot.defeq s2 0 ue ps.ofListPin _ _ c2.ok hue2
+      (denote_ext hps.ofListPin c02.ext) (utf8EncodeStored_wscoped henv)
+      (ConLeche.Expr.WScoped.of_not_hasFvar (hpcl hnm)))
+  have hF3 : (ConLeche.pureOps .verified).isDefEq env 0 (ConLeche.utf8EncodeStored env)
+      psP.ofListPin = .ok ok := hsim3
+  have c3 : CoreStep env fe s2 s3 := ⟨hck3, hx3, hp3⟩
+  cases ok with
+  | false =>
+    simp only [Bool.not_false, ite_true] at r3
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r3
+    refine ⟨c02.trans c3, ?_⟩
+    subst hnm
+    simp only [ConLeche.checkOfListCertsAt, hF1, bind, Except.bind, ite_true, hF3,
+      Bool.false_eq_true, ite_false]
+    rfl
+  | true =>
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r3
+    obtain ⟨c4, hF⟩ := certs (c02.trans c3) r3
+    refine ⟨c4, ?_⟩
+    subst hnm
+    simp only [ConLeche.checkOfListCertsAt, hF1, bind, Except.bind, ite_true, hF3]
+    exact hF
+
 end ConRon.Bridge
