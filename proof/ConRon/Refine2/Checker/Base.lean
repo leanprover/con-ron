@@ -22,6 +22,7 @@ import ConRon.Refine2.Checker.Axioms
 import ConRon.Refine2.Checker.Spec
 import ConRon.Refine2.Checker.Leaves
 import ConRon.Refine2.Checker.LitFlags
+import ConRon.Refine2.Core.LS.ByteOps
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
