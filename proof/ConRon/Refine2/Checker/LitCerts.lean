@@ -1042,6 +1042,126 @@ theorem str_pin_guard_loop_aux
   simp only [absINatOpPinSet]
   lockstep
 
+theorem of_list_proofs_at_loop_aux {c : arena.handle.NIdx} {v : arena.handle.EIdx}
+    (proofs : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
+    ∀ {pers st lst} (out : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize),
+      proofs.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun a b => b = absEIdxL a)
+        (arena.decl_check.of_list_proofs_at_loop pers st proofs c v out i) lst
+        (do pure (absEIdxL out ++
+          (← ofListProofsAt (absNIdx c) (absEIdx v) (absEIdxLFromN proofs i.val)))) := by
+  induction k with
+  | zero =>
+    intro pers st lst out i hk hrel hinv
+    rw [arena.decl_check.of_list_proofs_at_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac), absEIdxLFromN, drop_map_nil (by omega)]
+    simp only [ofListProofsAt]
+    lockstep
+  | succ k ih =>
+    intro pers st lst out i hk hrel hinv
+    have hlt : i.val < proofs.val.length := by omega
+    rw [arena.decl_check.of_list_proofs_at_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac), absEIdxLFromN, drop_map_cons hlt]
+    simp only [ofListProofsAt]
+    simp only [absEIdxLFromN] at ih
+    lockstep
+
+@[lockstep] theorem of_list_proofs_at_ls {pers st lst} {c : arena.handle.NIdx}
+    {v : arena.handle.EIdx} {proofs : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdxL a) (arena.decl_check.of_list_proofs_at pers st proofs c v)
+      lst (ofListProofsAt (absNIdx c) (absEIdx v) (absEIdxL proofs)) := by
+  rw [arena.decl_check.of_list_proofs_at]
+  have h := of_list_proofs_at_loop_aux (c := c) (v := v) proofs _ (alloc.vec.Vec.new _) 0#usize
+    rfl hrel hinv
+  simpa [absEIdxLFromN, absEIdxL, alloc.vec.Vec.new] using h
+
+theorem of_list_pin_guard_loop_aux {isOfList : Bool}
+    (stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (ps : arena.nat_op_pin_set.INatOpPinSet) (sps : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
+    ∀ {pers st lst} {rf lf} (i : Std.Usize),
+      stmts.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      IFEnvRelI pers rf lf →
+      LS pers (fun a b => b = id a)
+        (arena.decl_check.of_list_pin_guard_loop pers st rf isOfList stmts ps sps i) lst
+        (do
+          if !(← ofListPinGuardGo lf (absTeleStmtsFromN stmts i.val) (absEIdxLFromN sps i.val))
+          then pure false
+          else if !(← typePinsGuard lf (ofListTypePinsOf (absINatOpPinSet ps) isOfList)) then
+            pure false
+          else if isOfList then groundGuards lf (absINatOpPinSet ps).ofListPin
+          else pure true) := by
+  induction k with
+  | zero =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    rw [arena.decl_check.of_list_pin_guard_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac), absTeleStmtsFromN, drop_map_nil (by omega)]
+    simp only [ofListPinGuardGo]
+    have h := fun {st lst} (tps : alloc.vec.Vec _) =>
+      @type_pins_guard_ls pers st lst rf lf tps 0#usize
+    simp only [absTypePinsIFrom, show ((0#usize : Std.Usize)).val = 0 from rfl,
+      List.drop_zero] at h
+    cases isOfList <;> simp only [absINatOpPinSet] <;> lockstep
+  | succ k ih =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    have hlt : i.val < stmts.val.length := by omega
+    rw [arena.decl_check.of_list_pin_guard_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac), absTeleStmtsFromN, drop_map_cons hlt]
+    by_cases hp : i.val < sps.val.length
+    · rw [ite_eq_right (by scalar_tac), absEIdxLFromN, drop_map_cons hp]
+      simp only [ofListPinGuardGo]
+      refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hpq⟩ => ?_
+      subst hpq
+      generalize (↑stmts : List _)[↑i] = q
+      obtain ⟨v, e⟩ := q
+      simp only [absTeleStmtsFromN, absEIdxLFromN] at ih
+      lockstep
+    · rw [ite_eq_left (by scalar_tac), absEIdxLFromN,
+        drop_map_nil (l := sps.val) (by omega)]
+      simp only [ofListPinGuardGo]
+      have h := fun {st lst} (tps : alloc.vec.Vec _) =>
+        @type_pins_guard_ls pers st lst rf lf tps 0#usize
+      simp only [absTypePinsIFrom, show ((0#usize : Std.Usize)).val = 0 from rfl,
+        List.drop_zero] at h
+      cases isOfList <;> simp only [absINatOpPinSet] <;> lockstep
+
+@[lockstep] theorem of_list_pin_guard_ls {pers st lst} {rf lf} {isOfList : Bool}
+    {stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {ps : arena.nat_op_pin_set.INatOpPinSet} {sps : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a)
+      (arena.decl_check.of_list_pin_guard pers st rf isOfList stmts ps sps) lst
+      (ofListPinGuard lf isOfList (absTeleStmts stmts) (absINatOpPinSet ps) (absEIdxL sps)) := by
+  rw [arena.decl_check.of_list_pin_guard]
+  have h := of_list_pin_guard_loop_aux (isOfList := isOfList) stmts ps sps _ 0#usize rfl hrel
+    hinv hfe
+  simp only [absTeleStmtsFromN, absEIdxLFromN, show ((0#usize : Std.Usize)).val = 0 from rfl,
+    List.drop_zero] at h
+  unfold ofListPinGuard
+  simpa [absTeleStmts, absEIdxL] using h
+
+@[lockstep] theorem check_of_list_certs_at_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {isOfList : Bool}
+    {stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {ps : arena.nat_op_pin_set.INatOpPinSet} {sps : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a)
+      (arena.decl_check.check_of_list_certs_at pers st mode rf isOfList stmts ps sps) lst
+      (checkOfListCertsAt (ConRon.Refine.absMode mode) lf isOfList (absTeleStmts stmts)
+        (absINatOpPinSet ps) (absEIdxL sps)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.check_of_list_certs_at]
+  unfold checkOfListCertsAt
+  have h := fun {st lst} (tps : alloc.vec.Vec _) =>
+    @check_type_pins_ls pers st lst rf lf mode tps 0#usize
+  simp only [absTypePinsIFrom, show ((0#usize : Std.Usize)).val = 0 from rfl,
+    List.drop_zero] at h
+  cases isOfList <;> simp only [absINatOpPinSet] <;> lockstep
+
 end Lockstep
 
 end ConRon.Refine2
