@@ -76590,3 +76590,67 @@ option's entry, §6.2 the format versions, the prefix trees not read and the lay
 runs without `--olean-version`; upstream's driver lemma `runArgs_oleans_accept` is stated over
 `(parseArgs args {}).roots` and covers such runs.  Extending the staged lemmas to a given `ov`
 is possible and not done here.
+
+### Task #209 — con-leche sync 0cc8c865 → a13d9937: the line scanner's specification synced back from Lean core (#661), `readNatDC` (lean4 #17104) (2026-12-10, Opus)
+
+Upstream (`git log --first-parent 0cc8c865..a13d9937`, one task; a13d9937 synced from the
+local con-leche checkout, not yet pushed): con-leche #661.  Lean core adopted the #641
+scanner and reshaped its specification in review; upstream ports that back: `decodeLine`
+returns `Option` (fields keyed by strings with an `optional` flag, `DecodeErr` deleted), the
+spec and the proofs split into `Verify/Scan/Spec/*` and `Verify/Scan/Proof/*` (the JSON parser
+moved there from `ConLeche/Json/`), the main theorems in `Verify/Scan/Main.lean`.  **The accepted
+language is unchanged**, and the one executed change is lean4 #17104: a digit run of more than
+18 digits is read by `readNatDC` (halves joined by `Nat` multiplication) instead of the
+digit-by-digit `readNat`, and `Key`, `keyTable`, `Key.ofString` moved from `Scan/Records.lean`
+to `Scan/Scanner.lean`.  master's binary at the new pin: `diff-e2e.sh` 838/838.
+
+`start a13d99379` (`update --auto`: 10 findings, 4 `CHANGED`, 6 `GONE`; 3 doc-only and 5
+moved deleted mechanically, 2 left, both on `read_nat_at`).  **2 → 0.**  Coverage 1234/1282 as
+before; `Scan/Scanner.lean` 2711/2711 translated (`readNatDC` cited).
+
+* **The Rust.**  `Key`, `key_code`, `key_beq` and `key_of_string` (with the test
+  `key_eq_is_by_ordinal`) move from `scan_records` to `scan_scanner`, after `str_close`, where
+  upstream's `Key`/`keyTable`/`Key.ofString` now stand (one Rust module per Lean file; it also
+  removes `scan_records`' one call into `scan_scanner`, `key_at`).  `read_nat_at` cites
+  `readNatDC` in `readNat`'s place: deviation 4 of `scan_scanner`'s module note (numbers are
+  `u64`, past that `IndexOverflow`; a `natVal` literal keeps its digits) already covers it, and
+  the port's halving read of a long literal is `nat_decimal::from_decimal` (task #159, split
+  at `19 · 2^t` with Karatsuba), which predates upstream's.  So no new Rust function and no new
+  deviation; the note now says so.  Doc paths at upstream's new modules.  Extracted: only names
+  and `Source:` lines move in `Generated/`.
+* **The proofs** (`Refine2/Frontend/Scan/*`, 7 files, +270/−339).  A `sed` for the four
+  generated names (`frontend.scan_records.{Key,key_*}` → `frontend.scan_scanner.*`, 194 sites).
+  `readNat` is gone, so `Scan/Kit.lean` states the proofs' reading of a run itself: `natRun B i
+  acc`, the fold over `(tailAt B i).takeWhile isDigit` (con-leche's own form of a run's value),
+  with `natRun_eq` its one-step unfolding in `readNat_eq`'s shape, so `read_nat_at_loop_nat` and
+  `Scan/Str.lean`'s `natRun_run` (was `readNat_run`) changed only names.
+  `readNatAt_eq_natRun` (no `i ≤ e` premise any more) is upstream's `readNatAt_digits` (which
+  goes through `readNatDC_eq`) where the run does not start with a minus, and `0 = 0` where it
+  does; `readNat64_eq_readNat` went with it (dead).  `Kit.lean` imports con-leche's
+  `Verify/Scan/Proof/Scalars`; `Str.lean` imports `Proof/KeyTable` and `Proof/LineLoop`.  No
+  statement of a refinement or totality lemma changed, no new axiom, no raised limit, no
+  Lockstep/Prims edit; the twin and Theorem 1 needed nothing (neither names `Key` nor reads a
+  digit run).
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 838/838.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one
+run each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `27711c4d` | 165 873 170 313 | 63 894 765 764 |
+| this branch `eaca5c16` | **165 873 221 819** (+0.000 %) | 64 794 345 374 |
+
+As expected: the executed Rust did not change.
+
+**For con-agua.**  The generated names `frontend.scan_records.{Key,key_code,key_beq,
+key_of_string,key_of_string_loop}` are `frontend.scan_scanner.*`; con-ron's
+`ConRon.Refine2.Frontend.readNat_eq`/`readNatAt_eq_readNat` are `natRun_eq`/
+`readNatAt_eq_natRun` (the latter without its `i.val ≤ e.val` argument); con-leche's
+`Verify/Scan/*` proof modules are `Verify/Scan/Proof/*`.
+
+**Left.**  Nothing of #661.  The upstream specification's new main theorems
+(`Verify/Scan/Main.lean`, `decodeLine v = some r`) are not restated for the port; con-ron's
+`scan_line_fwd_agrees` is stated against con-leche's `scanLineFwd` and so carries them over as
+before.
