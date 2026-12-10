@@ -141,133 +141,133 @@ pub fn nat_to_dec_go(i: u64, out: Vec<u32>) -> Vec<u32> {
 // The certified structural-`Nat` operations (`Core.lean:505-775`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:441 natPredName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:678 natPredName
 /// `Nat.pred`.
 pub fn nat_pred_name() -> Name {
     const S: [u32; 4] = [112, 114, 101, 100];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:442 natAddName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:679 natAddName
 /// `Nat.add`.
 pub fn nat_add_name() -> Name {
     const S: [u32; 3] = [97, 100, 100];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:443 natSubName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:680 natSubName
 /// `Nat.sub`.
 pub fn nat_sub_name() -> Name {
     const S: [u32; 3] = [115, 117, 98];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:444 natMulName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:681 natMulName
 /// `Nat.mul`.
 pub fn nat_mul_name() -> Name {
     const S: [u32; 3] = [109, 117, 108];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:445 natPowName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:682 natPowName
 /// `Nat.pow`.
 pub fn nat_pow_name() -> Name {
     const S: [u32; 3] = [112, 111, 119];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:446 natBeqName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:683 natBeqName
 /// `Nat.beq`.
 pub fn nat_beq_name() -> Name {
     const S: [u32; 3] = [98, 101, 113];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:447 natBleName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:684 natBleName
 /// `Nat.ble`.
 pub fn nat_ble_name() -> Name {
     const S: [u32; 3] = [98, 108, 101];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:448 natDivName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:685 natDivName
 /// `Nat.div`.
 pub fn nat_div_name() -> Name {
     const S: [u32; 3] = [100, 105, 118];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:449 natModName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:686 natModName
 /// `Nat.mod`.
 pub fn nat_mod_name() -> Name {
     const S: [u32; 3] = [109, 111, 100];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:450 natGcdName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:687 natGcdName
 /// `Nat.gcd`.
 pub fn nat_gcd_name() -> Name {
     const S: [u32; 3] = [103, 99, 100];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:451 natLandName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:688 natLandName
 /// `Nat.land`.
 pub fn nat_land_name() -> Name {
     const S: [u32; 4] = [108, 97, 110, 100];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:452 natLorName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:689 natLorName
 /// `Nat.lor`.
 pub fn nat_lor_name() -> Name {
     const S: [u32; 3] = [108, 111, 114];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:453 natXorName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:690 natXorName
 /// `Nat.xor`.
 pub fn nat_xor_name() -> Name {
     const S: [u32; 3] = [120, 111, 114];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:454 natShiftLeftName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:691 natShiftLeftName
 /// `Nat.shiftLeft`.
 pub fn nat_shift_left_name() -> Name {
     const S: [u32; 9] = [115, 104, 105, 102, 116, 76, 101, 102, 116];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:455 natShiftRightName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:692 natShiftRightName
 /// `Nat.shiftRight`.
 pub fn nat_shift_right_name() -> Name {
     const S: [u32; 10] = [115, 104, 105, 102, 116, 82, 105, 103, 104, 116];
     name::mk_str(basis_names::nat_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:456 boolName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:693 boolName
 /// `Bool`.
 pub fn bool_name() -> Name {
     const S: [u32; 4] = [66, 111, 111, 108];
     name::mk_str(name::anonymous(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:468 boolTrueName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:705 boolTrueName
 /// `Bool.true`.
 pub fn bool_true_name() -> Name {
     const S: [u32; 4] = [116, 114, 117, 101];
     name::mk_str(bool_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:469 boolFalseName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:706 boolFalseName
 /// `Bool.false`.
 pub fn bool_false_name() -> Name {
     const S: [u32; 5] = [102, 97, 108, 115, 101];
     name::mk_str(bool_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:458-460 eagerReduceName
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName
 /// `eagerReduce` (`Init/Core.lean`: `def eagerReduce (a : α) : α := a`), the
 /// gadget that sets the official kernel's eager flag.
 pub fn eager_reduce_name() -> Name {

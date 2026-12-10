@@ -87,7 +87,7 @@ the `native` decline (the Rust's `spec::nat_word`). -/
   if wordMax ≤ k then fail (.native "a number in an .olean file does not fit a machine word")
   else pure k
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 The `sub` arguments of the node functions: a value of a recursive type at a
 location below the object being read. -/
 structure Sub where
@@ -126,7 +126,7 @@ structure Sub where
   | some c => sub.expr c
   | none => none
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 The two arms of a `Name` node after its parent: the component, and the intern. -/
 def nameTail (r : Region) (g : Nat) (t : Nat) (p : NIdx) : AM (Option NIdx) := do
   if t == 1 then
@@ -138,7 +138,7 @@ def nameTail (r : Region) (g : Nat) (t : Nat) (p : NIdx) : AM (Option NIdx) := d
     | none => pure none
     | some i => pure (some (← internNNode (.num p (← natWord i))))
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 **A `Name` object** at `g`, interned. -/
 def nameNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option NIdx) := do
   if r.fits g then
@@ -150,7 +150,7 @@ def nameNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option NI
     else pure none
   else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:128-149 levelNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:129-150 levelNode
 **A `Level` object** at `g`, interned (`mvar` is malformed input). -/
 def levelNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option LIdx) := do
   if r.fits g then
@@ -175,13 +175,13 @@ def levelNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option L
     | _, _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:151-161 levelsNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:152-162 levelsNode
 `u :: us` over handles. -/
 def levelsCons (u : LIdx) (us : LsIdx) : AM (Option LsIdx) := do
   let rest ← viewLs us
   pure (some (← internLsNode (u :: rest)))
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:151-161 levelsNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:152-162 levelsNode
 **A `List Level` cell** at `g`: `u :: us` as one interned list. -/
 def levelsNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option LsIdx) := do
   if r.fits g then
@@ -192,12 +192,13 @@ def levelsNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option 
     else pure none
   else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:101-108 Region.litP
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:101-109 Region.litP
+-- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Spec.litP_bridge, then delete this line
 **A `Literal`** the object at `g` holds, as con-leche's: a literal is a value of
 the store. -/
 def litP (r : Region) (g : Nat) (v : UInt64) : Option Literal := r.litP g v
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 **An `Expr` object** at `g`, interned.  Metadata is transparent: an `mdata` node
 IS its body. -/
 def exprNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option EIdx) := do
@@ -250,7 +251,7 @@ def exprNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option EI
     | _, _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:211-214 nameAt
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:212-215 nameAt
 **The `Name` stored at location `g`**, interned: a `Name` is a chain, so this is
 linear, and it is the one read of the specification that executes. -/
 def nameAt (pk : OleanPins) (r : Region) (g : Nat) : AM (Option NIdx) := do
@@ -271,7 +272,7 @@ def nameAt (pk : OleanPins) (r : Region) (g : Nat) : AM (Option NIdx) := do
   else pure none
 termination_by g
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:232-237 nameP
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:233-238 nameP
 The `Name` a pointer stands for. -/
 def nameP (pk : OleanPins) (r : Region) (v : UInt64) : AM (Option NIdx) :=
   if v == 1 then pure (some pk.anon)
@@ -279,13 +280,13 @@ def nameP (pk : OleanPins) (r : Region) (v : UInt64) : AM (Option NIdx) :=
     | some c => nameAt pk r c
     | none => pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:282-304 CKindF.mapM
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:283-305 CKindF.mapM
 The `fn` and `fe` of `CEntryF.mapM`: what a pointer of a skeleton stands for. -/
 structure PtrRead where
   rdName : UInt64 → AM (Option NIdx)
   rdExpr : UInt64 → AM (Option EIdx)
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:306-313 CEntryF.mapM
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:307-314 CEntryF.mapM
 Read every name and expression of a constant: upstream's `mapM`, at `OptionT AM`. -/
 def entryMap (rd : PtrRead) (c : CEntryF UInt64 UInt64) : AM (Option (CEntryF NIdx EIdx)) :=
   (c.mapM (m := OptionT AM) (fun v => OptionT.mk (rd.rdName v)) (fun v => OptionT.mk (rd.rdExpr v))).run
@@ -305,18 +306,18 @@ def skelFits {N E : Type} (c : CEntryF N E) : AM Unit := do
     let _ ← natWord wordMax
     pure ()
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:421-422 ImportRec
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:422-423 ImportRec
 An `import`, its name read. -/
 abbrev ImportRec := ImportF NIdx
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:453-458 ModDecoded
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:454-459 ModDecoded
 What the reader takes of a module: the flag, the imports and the constants. -/
 structure ModDecoded where
   isModule : Bool
   imports : Array ImportRec
   constants : Array (CEntryF NIdx EIdx)
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:465-475 constNamesGo
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:466-476 constNamesGo
 `constNamesOk`'s walk over the two arrays: `seen` the names before. -/
 def constNamesGo (pk : OleanPins) (r : Region) :
     List Nat → List Nat → Std.HashSet NIdx → AM Bool
@@ -341,7 +342,7 @@ def constNamesGo (pk : OleanPins) (r : Region) :
           if b then pure false else constNamesGo pk r ns cs seen
   | _, _, _ => pure false
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:477-497 constNamesOk
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:478-498 constNamesOk
 **A part's name table agrees with its constants**: as many entries, entry `i` the
 name of constant `i`, no name twice. -/
 def constNamesOk (pk : OleanPins) (r : Region) (root : UInt64) : AM Bool :=
@@ -357,7 +358,7 @@ def constNamesOk (pk : OleanPins) (r : Region) (root : UInt64) : AM Bool :=
       | _, _ => pure false
     else pure false
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:510-511 CEntryF.stmt
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:511-512 CEntryF.stmt
 A stored constant's statement over handles. -/
 structure StmtRec where
   name : NIdx
@@ -365,7 +366,7 @@ structure StmtRec where
   type : EIdx
   deriving BEq
 
-/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:510-511 CEntryF.stmt
+/-- con-leche: ConLeche/Frontend/Olean/Spec.lean:511-512 CEntryF.stmt
 A stored constant's statement. -/
 def entryStmt (c : CEntryF NIdx EIdx) : StmtRec := ⟨c.name, c.levelParams, c.type⟩
 

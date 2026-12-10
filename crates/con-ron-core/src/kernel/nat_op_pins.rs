@@ -43,7 +43,8 @@ use crate::kernel::expr::Expr;
 use crate::kernel::name::Name;
 use std::vec::Vec;
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-68 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove nat_op_pins::NatOpPinSet_refines, then delete this line
 /// The pins of one toolchain: eight pinned defining expressions, eight
 /// certificate-proof lists and eight type-pin lists, in the order of
 /// `natDivModNames`' family, plus the toolchain string for diagnostics.  A

@@ -40,7 +40,8 @@
 
 use crate::kernel::core_types;
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:38-86 ErrTag
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:38-88 ErrTag
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_records::ErrTag_refines, then delete this line
 /// What went wrong, as a static tag: the recogniser reports a position and one
 /// of these, and the driver renders the sentence.  No formatting runs while a
 /// stream is being read.
@@ -72,7 +73,7 @@ pub enum ErrTag {
     IndexOverflow,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:88-92 ScanErr
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:90-94 ScanErr
 /// Where the recogniser stopped, and why.  `offset` is a byte offset from the
 /// start of the *chunk*; the caller subtracts the line's start, as
 /// `feed_chunk` does.
@@ -82,7 +83,8 @@ pub struct ScanErr {
 }
 
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:94-115 ErrTag.describe
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:96-118 ErrTag.describe
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_records::err_tag_describe_refines, then delete this line
 /// The sentence the driver prints for a syntactic failure.
 pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     match t {
@@ -243,12 +245,12 @@ pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:117-124 ScanRes
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:120-127 ScanRes
 /// A scanner's result: the value and the position after it, or a failure
 /// (deviation 3 of the module note).
 pub type ScanRes<T> = Result<(T, usize), ScanErr>;
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:126-128 ScanErr.render
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:129-131 ScanErr.render
 /// The parse-error message, at the byte offset in the line:
 /// `s!"{e.what.describe} (byte {e.offset})"`.
 pub fn scan_err_render(e: &ScanErr) -> Vec<u32> {
@@ -262,7 +264,7 @@ pub fn scan_err_render(e: &ScanErr) -> Vec<u32> {
     crate::frontend::text::cat(b, &core_types::code_points(&CLOSE))
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:132-136 NameRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:135-139 NameRec
 /// A name-table entry: `{"in":i,"str":{"pre":p,"str":s}}` or
 /// `{"in":i,"num":{"i":n,"pre":p}}`.
 pub enum NameRec {
@@ -270,7 +272,7 @@ pub enum NameRec {
     Num(u64, u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:138-143 LevelRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:141-146 LevelRec
 /// A level-table entry.
 pub enum LevelRec {
     Succ(u64),
@@ -279,7 +281,7 @@ pub enum LevelRec {
     Param(u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:145-150 BinderInfoRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:148-153 BinderInfoRec
 /// A binder's annotation, by its four spellings.
 pub enum BinderInfoRec {
     Default,
@@ -288,7 +290,7 @@ pub enum BinderInfoRec {
     InstImplicit,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:152-167 ExprRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:155-170 ExprRec
 /// An expression-table entry.  A binder keeps its `name` index and its
 /// `binderInfo`, and a `letE` its `name` and `nondep`, as the line has them;
 /// `export_c` does not read them (parsed binders are anonymous, con-leche task
@@ -312,7 +314,7 @@ pub enum ExprRec {
     StrVal(Vec<u32>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:169-173 CVRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:173-177 CVRec
 /// A declaration's common data, in stream indices.
 pub struct CVRec {
     pub name: u64,
@@ -320,7 +322,7 @@ pub struct CVRec {
     pub ty: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:175-179 HintsRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:179-183 HintsRec
 /// A definition's reducibility hint.
 pub enum HintsRec {
     Abbrev,
@@ -328,7 +330,7 @@ pub enum HintsRec {
     Regular(u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:181-185 RuleRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:185-189 RuleRec
 /// One recursor rule.
 pub struct RuleRec {
     pub ctor: u64,
@@ -336,7 +338,7 @@ pub struct RuleRec {
     pub rhs: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:187-206 IndTypeRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:191-210 IndTypeRec
 /// One member of an inductive block's `types`.  `all` is the format's
 /// redundant list of the block's type names (con-leche issue #27), a required
 /// key: validated against the block at `export_c::all_mismatch`.
@@ -359,7 +361,7 @@ pub struct IndTypeRec {
     pub has_large_elim: Option<bool>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:208-221 IndCtorRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:212-225 IndCtorRec
 /// One member of an inductive block's `ctors`.  `cidx` and `induct` are the
 /// format's REDUNDANT fields (task #271, issues #5 and #7): the block's own
 /// records determine both, and the parse validates what the stream claims
@@ -374,7 +376,7 @@ pub struct IndCtorRec {
     pub induct: Option<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:223-235 IndRecRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:227-239 IndRecRec
 /// One member of an inductive block's `recs`.  `all` as at `IndTypeRec`.
 pub struct IndRecRec {
     pub cv: CVRec,
@@ -389,7 +391,7 @@ pub struct IndRecRec {
     pub all: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:237-247 DeclRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:241-251 DeclRec
 /// A declaration record.  `safety` and `kind` keep their spelling (as code
 /// points): both are reported back to the user verbatim (an unsupported
 /// safety is a DECLINE naming it).
@@ -402,7 +404,7 @@ pub enum DeclRec {
     Ind(Vec<IndTypeRec>, Vec<IndCtorRec>, Vec<IndRecRec>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:249-258 LineRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:253-262 LineRec
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),

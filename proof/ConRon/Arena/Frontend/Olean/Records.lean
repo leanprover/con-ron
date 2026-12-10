@@ -167,7 +167,8 @@ where
       | none => pure ({}, .error (← viewError pk mn f .private))
       | some (r, _) => pure ({ idx, region := some r }, .ok r)
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:170-182 readValue
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:170-183 readValue
+-- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Records.readValue_bridge, then delete this line
 **A theorem's value, from its reference's code**: the files of its module
 (`regionFor`), then the value, over the module's frontier (`frontierExpr`). -/
 def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
@@ -182,7 +183,7 @@ def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRe
       | some e => pure (c, .ok e)
       | none => pure (c, .error (undecodable (← readName md.name)))
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:193-197 checkedCodes
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:194-198 checkedCodes
 **The values no check reads** (upstream task #651): a check reads the value of the theorem it
 checks and nothing else, so a theorem the merge did not keep and a hole a compared challenge
 reads as an axiom are never checked; the run reads those too, once each.  This is the set of
@@ -195,7 +196,7 @@ def checkedCodes (st : EStore) (ds : Array IDeclaration) : Std.HashSet Nat :=
     | some code => s.insert code
     | none => s) {}
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:198-207 readOtherValuesGo
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:199-208 readOtherValuesGo
 `readOtherValues`'s walk over the references, the cache carried along; each value read is
 dropped. -/
 def readOtherValuesGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
@@ -208,7 +209,7 @@ def readOtherValuesGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Arr
       | (_, .error e) => pure (.error e)
       | (c, .ok _) => readOtherValuesGo fs pk sp values seen c codes
 
-/-- con-leche: ConLeche/Frontend/Olean/Records.lean:209-214 readOtherValues
+/-- con-leche: ConLeche/Frontend/Olean/Records.lean:210-215 readOtherValues
 **The values of `codes` that no theorem's record of `checked` holds, read and dropped**: the
 values no check of `checked` reads.  `.error` where one does not decode. -/
 def readOtherValues (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)

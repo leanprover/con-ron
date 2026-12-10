@@ -93,7 +93,8 @@ def checkBlockRec (mode : CheckMode) (fe : IFEnv) (p : BlockShape) (nested : Boo
     AM (IFEnv × List (IConstantVal × TargetMajor × List EIdx)) :=
   genRecCheck mode fe p nested params tbl rd ms block
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+-- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove BlockTail.consBlockRecsTemp_bridge, then delete this line
 **Constants consed TEMPORARILY**: the list pushed in place (`blockReadsAt`:
 the block's install, against which every recursor it installs reads).
 Returns the rows the pushes displaced (`idx[n]?` before each push), in push
@@ -194,13 +195,14 @@ def checkBlockTail (mode : CheckMode) (block : List IConstantInfo) (q : BlockPas
 
 /-! ## The block's check -/
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-135 declinedAtDefinition
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-138 declinedAtDefinition
+-- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove BlockTail.declinedAtDefinition_bridge, then delete this line
 **The families declined at a definition**: the names a literal's constructor
 form applies, and `Bool`. -/
 def declinedAtDefinition : AM (List NIdx) := do
   pure [← pinStringOfList, ← pinListNil, ← pinListCons, ← pinCharOfNat, ← pinBool]
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:137-149 reduceMember
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
 con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
 **A member's former at its telescope**, official's `whnf` loop where the
 declared type does not show it: the declared type checked, reduced, and the two
@@ -219,7 +221,7 @@ def reduceMember (mode : CheckMode) (fe : IFEnv) (ms : MemberShape) (nP : Nat) :
       pure { ms with cvT := cvR }
   else pure ms
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:151-158 reduceMembers
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:154-161 reduceMembers
 con-leche: ConLeche/Cached/CheckerC.lean:270-277 reduceMembersS
 The members, each at its telescope, a flush before each (the cached twin's). -/
 def reduceMembers (mode : CheckMode) (fe : IFEnv) (nP : Nat) :
@@ -231,7 +233,7 @@ def reduceMembers (mode : CheckMode) (fe : IFEnv) (nP : Nat) :
     let rest' ← reduceMembers mode fe nP rest
     pure (ms' :: rest')
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:160-176 checkBlock
+/-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:163-179 checkBlock
 con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
 **Check an inductive block and install it**: the distinct names, no member at
 a `Bool` constructor's name, each former reduced to its telescope once

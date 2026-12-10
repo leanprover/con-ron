@@ -1401,52 +1401,52 @@
    212  }
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L559
-   511  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   511  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    512  /// Lean twin: `proof/ConRon/Arena/Handle.lean:264-266 ETag.bvar` — the `bvar`
    513  /// constructor, line 401.
    514  pub const ETAG_BVAR: u32 = 0;
    515  
-   516  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   516  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    517  /// Lean twin: `proof/ConRon/Arena/Handle.lean:267-269 ETag.fvar` — the `fvar`
    518  /// constructor, line 402.
    519  pub const ETAG_FVAR: u32 = 1;
    520  
-   521  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   521  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    522  /// Lean twin: `proof/ConRon/Arena/Handle.lean:270-272 ETag.sort` — the `sort`
    523  /// constructor, line 403.
    524  pub const ETAG_SORT: u32 = 2;
    525  
-   526  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   526  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    527  /// Lean twin: `proof/ConRon/Arena/Handle.lean:273-275 ETag.const` — the `const`
    528  /// constructor, line 404.
    529  pub const ETAG_CONST: u32 = 3;
    530  
-   531  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   531  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    532  /// Lean twin: `proof/ConRon/Arena/Handle.lean:276-278 ETag.app` — the `app`
    533  /// constructor, line 405.
    534  pub const ETAG_APP: u32 = 4;
    535  
-   536  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   536  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    537  /// Lean twin: `proof/ConRon/Arena/Handle.lean:279-281 ETag.lam` — the `lam`
    538  /// constructor, line 406.
    539  pub const ETAG_LAM: u32 = 5;
    540  
-   541  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   541  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    542  /// Lean twin: `proof/ConRon/Arena/Handle.lean:282-284 ETag.forallE` — the
    543  /// `forallE` constructor, line 407.
    544  pub const ETAG_FORALL_E: u32 = 6;
    545  
-   546  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   546  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    547  /// Lean twin: `proof/ConRon/Arena/Handle.lean:285-287 ETag.letE` — the `letE`
    548  /// constructor, line 408.
    549  pub const ETAG_LET_E: u32 = 7;
    550  
-   551  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   551  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    552  /// Lean twin: `proof/ConRon/Arena/Handle.lean:288-290 ETag.lit` — the `lit`
    553  /// constructor, line 409.
    554  pub const ETAG_LIT: u32 = 8;
    555  
-   556  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   556  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    557  /// Lean twin: `proof/ConRon/Arena/Handle.lean:291-293 ETag.proj` — the `proj`
    558  /// constructor, line 410.
    559  pub const ETAG_PROJ: u32 = 9;
@@ -1571,27 +1571,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L12362-L12381
- 12362  /// its eleven journals — P3 needs it to state that flushing is sound.
- 12363  pub fn flush_caches(st: &mut AState) {
- 12364      st.caches.reset();
- 12365  }
- 12366  
- 12367  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 12368  /// Lean twin: `proof/ConRon/Arena/Core.lean:4730-4738 dropScratch` —
- 12369  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 12370  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 12371  /// worker's store is frozen for its whole life, so between two jobs it is
- 12372  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 12373  /// is interned there.
- 12374  pub fn leave_record(st: &mut AState) {
- 12375      flush_caches(st);
- 12376      st.store.clear_scratch();
- 12377  }
- 12378  
- 12379  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 12380  /// Lean twin: `proof/ConRon/Arena/Core.lean:4740-4747 enterScratch` —
- 12381  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L12453-L12472
+ 12453  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 12454  pub fn flush_caches(st: &mut AState) {
+ 12455      st.caches.reset();
+ 12456  }
+ 12457  
+ 12458  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 12459  /// Lean twin: `proof/ConRon/Arena/Core.lean:4730-4738 dropScratch` —
+ 12460  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 12461  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 12462  /// worker's store is frozen for its whole life, so between two jobs it is
+ 12463  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 12464  /// is interned there.
+ 12465  pub fn leave_record(st: &mut AState) {
+ 12466      flush_caches(st);
+ 12467      st.store.clear_scratch();
+ 12468  }
+ 12469  
+ 12470  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 12471  /// Lean twin: `proof/ConRon/Arena/Core.lean:4740-4747 enterScratch` —
+ 12472  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1674,45 +1674,45 @@
   1278      pub env: IStreamIndex,
   1279  }
 
-== crates/con-ron-core/src/arena/env.rs#L755-L792
-   755  /// con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv
-   756  /// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — the environment
-   757  /// with its `O(1)` index (DESIGN.md §8.3 lesson 13), over the frozen base of a
-   758  /// stream's index, and the two literal flags of its lookups.  con-leche's `ovl`
-   759  /// field is not ported (see `ifenv_find`).
-   760  ///
-   761  /// **The environment has two tiers, like the store.**  An `IFEnv` is one LAYER:
-   762  /// a job's own, empty until its record pushes.  The BASE is the stream's index
-   763  /// (`arena::stream_index::IStreamIndex`), built once before any check and
-   764  /// frozen into the `PersTier` (`checker::freeze_tier`), where every worker reads
-   765  /// it by reference.  The layer's own entries are all visible (con-leche's local
-   766  /// index has no counter); the base is read below the layer's two bounds,
-   767  /// con-leche's `FBase.below` and `FBase.belowRec`, which live here because the
-   768  /// base itself is shared.
-   769  ///
-   770  /// **The index row is a SLOT and not an `IConstantInfo`** (task #97-P6-5,
-   771  /// lever 1): the twin's row carries the constant itself, a shared value in Lean
-   772  /// and a second deep copy in Rust.  Every writer keeps `idx` and `env.consts`
-   773  /// in step (`ifenv_push`, `ifenv_push_temp`, `ifenv_pop_temp`) and
-   774  /// `ifenv_find` reads `env.consts[s]`.  The table map `tbls` is built the same
-   775  /// way: its row is the table's slot in `env.tables`.
-   776  pub struct IFEnv {
-   777      pub env: IEnv,
-   778      pub idx: HashMap<NIdx, u64>,
-   779      pub tbls: HashMap<NIdx, u64>,
-   780      /// The base's constants are visible below this counter (`FBase.below`).
-   781      pub base_below: u64,
-   782      /// The base's tables are visible below this record position
-   783      /// (`FBase.belowRec`).
-   784      pub base_below_rec: u64,
-   785      /// **Are `Nat` literals expandable** here (`nat_lit_stored_by`): the core
-   786      /// reads it at every literal it meets, so it is set where the layer is made
-   787      /// and kept by every push.
-   788      pub nat_lit: bool,
-   789      /// **Are string literals expandable** here (`str_lit_stored_by`), as
-   790      /// `nat_lit`.
-   791      pub str_lit: bool,
-   792  }
+== crates/con-ron-core/src/arena/env.rs#L760-L797
+   760  /// con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv
+   761  /// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — the environment
+   762  /// with its `O(1)` index (DESIGN.md §8.3 lesson 13), over the frozen base of a
+   763  /// stream's index, and the two literal flags of its lookups.  con-leche's `ovl`
+   764  /// field is not ported (see `ifenv_find`).
+   765  ///
+   766  /// **The environment has two tiers, like the store.**  An `IFEnv` is one LAYER:
+   767  /// a job's own, empty until its record pushes.  The BASE is the stream's index
+   768  /// (`arena::stream_index::IStreamIndex`), built once before any check and
+   769  /// frozen into the `PersTier` (`checker::freeze_tier`), where every worker reads
+   770  /// it by reference.  The layer's own entries are all visible (con-leche's local
+   771  /// index has no counter); the base is read below the layer's two bounds,
+   772  /// con-leche's `FBase.below` and `FBase.belowRec`, which live here because the
+   773  /// base itself is shared.
+   774  ///
+   775  /// **The index row is a SLOT and not an `IConstantInfo`** (task #97-P6-5,
+   776  /// lever 1): the twin's row carries the constant itself, a shared value in Lean
+   777  /// and a second deep copy in Rust.  Every writer keeps `idx` and `env.consts`
+   778  /// in step (`ifenv_push`, `ifenv_push_temp`, `ifenv_pop_temp`) and
+   779  /// `ifenv_find` reads `env.consts[s]`.  The table map `tbls` is built the same
+   780  /// way: its row is the table's slot in `env.tables`.
+   781  pub struct IFEnv {
+   782      pub env: IEnv,
+   783      pub idx: HashMap<NIdx, u64>,
+   784      pub tbls: HashMap<NIdx, u64>,
+   785      /// The base's constants are visible below this counter (`FBase.below`).
+   786      pub base_below: u64,
+   787      /// The base's tables are visible below this record position
+   788      /// (`FBase.belowRec`).
+   789      pub base_below_rec: u64,
+   790      /// **Are `Nat` literals expandable** here (`nat_lit_stored_by`): the core
+   791      /// reads it at every literal it meets, so it is set where the layer is made
+   792      /// and kept by every push.
+   793      pub nat_lit: bool,
+   794      /// **Are string literals expandable** here (`str_lit_stored_by`), as
+   795      /// `nat_lit`.
+   796      pub str_lit: bool,
+   797  }
 
 == crates/con-ron-core/src/arena/monad.rs#L173-L237
    173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:206-208 MemoXP
@@ -1805,7 +1805,7 @@
    469  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    470  
    471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
-   472  /// con-leche: ConLeche/Cached/StateC.lean:678-680 constsResolveFC
+   472  /// con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
    473  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    474  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
    475  /// **the parked walk memo, moved out of the state and emptied** (task
@@ -2210,28 +2210,28 @@
     49  N 0 a
     50  N 1 s 0 12 instOfNatNat
 
-== crates/con-ron-core/src/kernel/pins_decode.rs#L1336-L1356
-  1336  /// in file order — which is the order `arena::decl_check::check_div_mod_pin_loop` tries
-  1337  /// them in, and therefore the order the list has to be in.
-  1338  pub fn decode(t: &[u8]) -> CheckM<Vec<NatOpPinSet>> {
-  1339      let hdr = pins_header();
-  1340      if !starts_with_from(t, &hdr, 0) {
-  1341          Err(bad_text())
-  1342      } else {
-  1343          run_records(t, hdr.len(), tables_new())
-  1344      }
-  1345  }
-  1346  
-  1347  /// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-  1348  /// (The cited range is the `#load_natop_pins` command that *produces*
-  1349  /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
-  1350  /// written there, hence the `_`.)
-  1351  /// **The pin list the binary checks with**: the embedded text, decoded.  This
-  1352  /// is the pin list of every run (`driver::check_main::embedded_pins`), and the
-  1353  /// staged `_embedded` lemmas (`proof/ConRon/MainTheorem/Stages.lean`) take its output as
-  1354  /// their pin premise.
-  1355  pub fn decode_embedded() -> CheckM<Vec<NatOpPinSet>> {
-  1356      decode(PINS_TEXT.as_bytes())
+== crates/con-ron-core/src/kernel/pins_decode.rs#L1338-L1358
+  1338  /// in file order — which is the order `arena::decl_check::check_div_mod_pin_loop` tries
+  1339  /// them in, and therefore the order the list has to be in.
+  1340  pub fn decode(t: &[u8]) -> CheckM<Vec<NatOpPinSet>> {
+  1341      let hdr = pins_header();
+  1342      if !starts_with_from(t, &hdr, 0) {
+  1343          Err(bad_text())
+  1344      } else {
+  1345          run_records(t, hdr.len(), tables_new())
+  1346      }
+  1347  }
+  1348  
+  1349  /// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
+  1350  /// (The cited range is the `#load_natop_pins` command that *produces*
+  1351  /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
+  1352  /// written there, hence the `_`.)
+  1353  /// **The pin list the binary checks with**: the embedded text, decoded.  This
+  1354  /// is the pin list of every run (`driver::check_main::embedded_pins`), and the
+  1355  /// staged `_embedded` lemmas (`proof/ConRon/MainTheorem/Stages.lean`) take its output as
+  1356  /// their pin premise.
+  1357  pub fn decode_embedded() -> CheckM<Vec<NatOpPinSet>> {
+  1358      decode(PINS_TEXT.as_bytes())
 
 == crates/con-ron-core/src/frontend/mod.rs#L19-L31
     19  //! | Rust | Lean twin | con-leche |
@@ -2603,7 +2603,7 @@
     23  overflow-checks = true
 
 == proof/ConRon/Arena/Denote.lean#L185-L208
-   185  /-- con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr — the fuel-indexed
+   185  /-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the fuel-indexed
    186  readback of an expression handle. -/
    187  def denoteEAux (st : EStore) : Nat → EIdx → Option Expr
    188    | 0, _ => none
@@ -2623,7 +2623,7 @@
    202        | .proj n k e =>
    203          opt2 (fun nm x => Expr.proj nm k x) (denoteN st.ns n) (denoteEAux st f e)
    204  
-   205  /-- con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr — the readback of an
+   205  /-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the readback of an
    206  expression handle, at the store's own node count as fuel. -/
    207  def denoteE (st : EStore) (i : EIdx) : Option Expr :=
    208    denoteEAux st (st.nodeCount + 1) i
@@ -3358,7 +3358,7 @@
    174  def ParallelAll {S E : Type} (n : Nat) (init : Result S)
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L514
-   511  /// con-leche: ConLeche/Kernel/Expr.lean:376-504 Expr
+   511  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
    512  /// Lean twin: `proof/ConRon/Arena/Handle.lean:264-266 ETag.bvar` — the `bvar`
    513  /// constructor, line 401.
    514  pub const ETAG_BVAR: u32 = 0;

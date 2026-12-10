@@ -315,7 +315,8 @@ pub fn imports_problem(pers: &PersTier, ar: &EStore, imps: &Vec<ImportRec>) -> O
     None
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:151-159 importsDiag
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:151-160 importsDiag
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove header::imports_diag_refines, then delete this line
 /// **Why the start of a file gives no imports, where an import's module name is
 /// the reason** (`mod_name_problem`); `None` for every other reason.
 pub fn imports_diag(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -> Option<Vec<u32>> {

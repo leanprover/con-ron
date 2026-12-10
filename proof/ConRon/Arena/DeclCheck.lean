@@ -40,9 +40,9 @@ open ConLeche
 /-! ## The standard axioms' environment shape -/
 
 /-- con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
-con-leche: ConLeche/Kernel/DeclCheck.lean:87-117 stdAxiomOkF
+con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
-con-leche: ConLeche/Kernel/Checker.lean:295-308 divModEnvGuard
+con-leche: ConLeche/Kernel/Checker.lean:314-327 divModEnvGuard
 The `(fe.find? eqName).isSome` the three guards share: the environment holds
 `Eq` only ever as a copy of its pin (at the stream's level-parameter names), so
 presence is the whole test. -/
@@ -50,7 +50,7 @@ def eqStored (fe : IFEnv) : AM Bool := do
   pure (fe.find? (← pinEq)).isSome
 
 /-- con-leche: ConLeche/Kernel/StdAxioms.lean:168-214 stdAxiomOk
-con-leche: ConLeche/Kernel/DeclCheck.lean:87-117 stdAxiomOkF
+con-leche: ConLeche/Kernel/DeclCheck.lean:146-176 stdAxiomOkF
 Is this checked axiom one of the two recognized standard axioms, over
 standardly-shaped stored `Iff` / `Nonempty` families (and the pinned `Eq`
 basis)?  All three of each family's constants are pinned (the check must
@@ -99,7 +99,7 @@ def stdAxiomOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
 /-! ## The compiler-trust family's environment shape -/
 
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:141-152 trustCompilerOk
-con-leche: ConLeche/Kernel/DeclCheck.lean:119-127 trustCompilerOkF
+con-leche: ConLeche/Kernel/DeclCheck.lean:178-186 trustCompilerOkF
 Is `Lean.trustCompiler` installable here?  The `True` family must be stored
 with the pinned shapes, and the checked axiom's type must match the pin. -/
 def trustCompilerOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
@@ -114,7 +114,7 @@ def trustCompilerOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
   | _ => pure false
 
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:154-160 reduceStoredOk
-con-leche: ConLeche/Kernel/DeclCheck.lean:129-133 reduceStoredOkF
+con-leche: ConLeche/Kernel/DeclCheck.lean:188-192 reduceStoredOkF
 Is the reduce operation `c` stored as a checked opaque (`axiomInfo`, the
 storage kind of every checked `opaque`) of the pinned type? -/
 def reduceStoredOk (fe : IFEnv) (c : NIdx) : AM Bool := do
@@ -123,7 +123,7 @@ def reduceStoredOk (fe : IFEnv) (c : NIdx) : AM Bool := do
   | _ => pure false
 
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:162-172 reduceElemOk
-con-leche: ConLeche/Kernel/DeclCheck.lean:135-144 reduceElemOkF
+con-leche: ConLeche/Kernel/DeclCheck.lean:194-203 reduceElemOkF
 The element-inductive shape an `ofReduce*` axiom needs: a stored `Nat`
 inductive at the pin's `ConstantVal` resp. a standardly-shaped stored `Bool`. -/
 def reduceElemOk (fe : IFEnv) (c : NIdx) : AM Bool := do
@@ -139,7 +139,7 @@ def reduceElemOk (fe : IFEnv) (c : NIdx) : AM Bool := do
     | _ => pure false
 
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:174-184 ofReduceAxOk
-con-leche: ConLeche/Kernel/DeclCheck.lean:146-152 ofReduceAxOkF
+con-leche: ConLeche/Kernel/DeclCheck.lean:205-211 ofReduceAxOkF
 Is this checked axiom a pinned `ofReduce*` over a standardly-shaped
 environment? -/
 def ofReduceAxOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
@@ -150,8 +150,8 @@ def ofReduceAxOk (fe : IFEnv) (cv : IConstantVal) : AM Bool := do
   else cv.matchesPin (← ofReducePinA cv.name)
 
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:195-199 reducePinGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:154-158 reducePinGuardF
-con-leche: ConLeche/Cached/ParsedC.lean:223-227 reducePinGuardC
+con-leche: ConLeche/Kernel/DeclCheck.lean:213-217 reducePinGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:363-367 reducePinGuardC
 Syntactic guards on the generated reduce pin (checked once). -/
 def reducePinGuard (fe : IFEnv) (c : NIdx) : AM Bool := do
   let p ← reduceDeclPin c
@@ -171,7 +171,7 @@ own types).  One twin, in the module that sits lower. -/
 `Arena/NatOpPinSet.lean` holds the record; these are the checks that read
 it. -/
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:113-125 divModDeclPin — the pinned
+/-- con-leche: ConLeche/Kernel/Checker.lean:132-144 divModDeclPin — the pinned
 defining expression of a pin-certified WF-recursive op in one pin variant.
 con-leche's `c = natDivName` chain is a handle comparison here. -/
 def divModDeclPin (ps : INatOpPinSet) (c : NIdx) : AM EIdx := do
@@ -184,7 +184,7 @@ def divModDeclPin (ps : INatOpPinSet) (c : NIdx) : AM EIdx := do
   else if c == (← natShiftRightName) then pure ps.shiftRightPin
   else pure ps.modPin
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:127-137 divModCertProofs — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:146-156 divModCertProofs — the
 certificate proof terms of a pin-certified WF-recursive op in one pin
 variant, one per statement of `divModCertStmts`. -/
 def divModCertProofs (ps : INatOpPinSet) (c : NIdx) : AM (List EIdx) := do
@@ -197,7 +197,7 @@ def divModCertProofs (ps : INatOpPinSet) (c : NIdx) : AM (List EIdx) := do
   else if c == (← natShiftRightName) then pure ps.shiftRightProofs
   else pure ps.modProofs
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:139-151 divModTypePins — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:158-170 divModTypePins — the
 type pins of a pin-certified WF-recursive op in one pin variant: the
 constants its certificates use whose types differ between supported
 toolchains, each with its type in this variant's toolchain. -/
@@ -211,8 +211,8 @@ def divModTypePins (ps : INatOpPinSet) (c : NIdx) : AM (List (NIdx × EIdx)) := 
   else if c == (← natShiftRightName) then pure ps.shiftRightTypePins
   else pure ps.modTypePins
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:153-160 typePinStored
-con-leche: ConLeche/Kernel/DeclCheck.lean:182-186 typePinStoredF
+/-- con-leche: ConLeche/Kernel/Checker.lean:172-179 typePinStored
+con-leche: ConLeche/Kernel/DeclCheck.lean:241-245 typePinStoredF
 The stored type a type pin is compared against: the constant's type in the
 environment.  An absent constant gives `Sort 0`, which nothing is compared
 against: the guard (`divModPinGuard`) requires every type-pinned constant
@@ -229,7 +229,7 @@ constructors.  Over handles every one of them interns, and DESIGN §3.4
 forbids the function values, so each is a `def` — the treatment
 `Arena/Core.lean` gives `natOpEquations`' three. -/
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 statements' `Eq.{1} τ a b` former. -/
 def eqAt1 (ty a b : EIdx) : AM EIdx := do
   let z ← zeroLevel
@@ -241,20 +241,20 @@ def eqAt1 (ty a b : EIdx) : AM EIdx := do
   let e2 ← internE (.app e1 a)
   internE (.app e2 b)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 numeral `1` as `Nat.succ Nat.zero`. -/
 def natOne : AM EIdx := do
   let s ← pinNatSucc
   let z ← pinNatZero
   natAp1 s (← constE z)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 open statements' variables `x := fvar 0`, `y := fvar 1` at `Nat`. -/
 def natVar (i : Nat) : AM EIdx := do
   let nt ← pinNat
   internE (.fvar i (← constE nt))
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 twenty-one pinned handles the statements are built from (the port's
 `CertCtx`: a record, because a `let`-bound handle that outlives a `match` arm is
 a loan the Aeneas subset will not take; the twin follows the port's factoring,
@@ -282,7 +282,7 @@ structure CertCtxA where
   lorN : NIdx
   xorN : NIdx
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 context, in the port's order (`cert_ctx`). -/
 def certCtx : AM CertCtxA := do
   let nt ← pinNat
@@ -311,25 +311,25 @@ def certCtx : AM CertCtxA := do
   pure ⟨natTy, x, y, one, bleN, boolTy, bT, bF, z, two, modN, divN, addN, mulN,
     subN, gcdN, slN, srN, landN, lorN, xorN⟩
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 guard `ble a b = r` (`eqB (ble2 a b) r`). -/
 def certGuard (cx : CertCtxA) (a b r : EIdx) : AM EIdx := do
   eqAt1 cx.boolTy (← natAp2 cx.bleN a b) r
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 characteristic equation `c x y = rhs` (`eqN (op2 x y) rhs`), its left side
 interned AFTER the right one, as the port does. -/
 def certEq (cx : CertCtxA) (c : NIdx) (rhs : EIdx) : AM EIdx := do
   eqAt1 cx.natTy (← natAp2 c cx.x cx.y) rhs
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 bitwise branches' `op2 (div2 x two) (div2 y two)`. -/
 def certHalves (cx : CertCtxA) (c : NIdx) : AM EIdx := do
   let hx ← natAp2 cx.divN cx.x cx.two
   let hy ← natAp2 cx.divN cx.y cx.two
   natAp2 c hx hy
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 six one-hypothesis branches' two certificates. -/
 def certTwoEqs (cx : CertCtxA) (c : NIdx) (h1 h2 r1 r2 : EIdx) :
     AM (List (List EIdx × EIdx)) := do
@@ -337,7 +337,7 @@ def certTwoEqs (cx : CertCtxA) (c : NIdx) (h1 h2 r1 r2 : EIdx) :
   let e2 ← certEq cx c r2
   pure [([h1], e1), ([h2], e2)]
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `gcd`: `1 ≤ x → gcd x y = gcd (y % x) x`, `x = 0 → gcd x y = y`. -/
 def certGcd (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let h1 ← certGuard cx cx.one cx.x cx.bT
@@ -345,7 +345,7 @@ def certGcd (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let r1 ← natAp2 c (← natAp2 cx.modN cx.y cx.x) cx.x
   certTwoEqs cx c h1 h2 r1 cx.y
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `1 ≤ y → x <<< y = (2*x) <<< (y-1)`, `y = 0 → x <<< y = x`. -/
 def certShiftLeft (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let h1 ← certGuard cx cx.one cx.y cx.bT
@@ -353,7 +353,7 @@ def certShiftLeft (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := 
   let r1 ← natAp2 c (← natAp2 cx.mulN cx.two cx.x) (← natAp2 cx.subN cx.y cx.one)
   certTwoEqs cx c h1 h2 r1 cx.x
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `1 ≤ y → x >>> y = (x >>> (y-1)) / 2`, `y = 0 → x >>> y = x`. -/
 def certShiftRight (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let h1 ← certGuard cx cx.one cx.y cx.bT
@@ -361,7 +361,7 @@ def certShiftRight (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) :=
   let r1 ← natAp2 cx.divN (← natAp2 c cx.x (← natAp2 cx.subN cx.y cx.one)) cx.two
   certTwoEqs cx c h1 h2 r1 cx.x
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `1 ≤ x → x &&& y = 2*((x/2) &&& (y/2)) + (x%2)*(y%2)`, `x = 0 → … = 0`. -/
 def certLand (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let h1 ← certGuard cx cx.one cx.x cx.bT
@@ -372,7 +372,7 @@ def certLand (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
       (← natAp2 cx.modN cx.y cx.two))
   certTwoEqs cx c h1 h2 r1 cx.z
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `|||`'s right-hand side `2*((x/2) ||| (y/2)) + (x%2 + y%2 - (x%2)*(y%2))`. -/
 def certLorRhs (cx : CertCtxA) (c : NIdx) : AM EIdx := do
   let rec1 ← certHalves cx c
@@ -382,7 +382,7 @@ def certLorRhs (cx : CertCtxA) (c : NIdx) : AM EIdx := do
   natAp2 cx.addN t2 (← natAp2 cx.subN (← natAp2 cx.addN mx my)
     (← natAp2 cx.mulN mx my))
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `|||`: `x = 0 → x ||| y = y`. -/
 def certLor (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let h1 ← certGuard cx cx.one cx.x cx.bT
@@ -390,7 +390,7 @@ def certLor (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let r1 ← certLorRhs cx c
   certTwoEqs cx c h1 h2 r1 cx.y
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `^^^`'s right-hand side `2*((x/2) ^^^ (y/2)) + (x%2 + y%2) % 2`. -/
 def certXorRhs (cx : CertCtxA) (c : NIdx) : AM EIdx := do
   let rec1 ← certHalves cx c
@@ -399,7 +399,7 @@ def certXorRhs (cx : CertCtxA) (c : NIdx) : AM EIdx := do
   let my ← natAp2 cx.modN cx.y cx.two
   natAp2 cx.addN t2 (← natAp2 cx.modN (← natAp2 cx.addN mx my) cx.two)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts —
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts —
 `^^^`: `x = 0 → x ^^^ y = y`. -/
 def certXor (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let h1 ← certGuard cx cx.one cx.x cx.bT
@@ -407,7 +407,7 @@ def certXor (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let r1 ← certXorRhs cx c
   certTwoEqs cx c h1 h2 r1 cx.y
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 `div`/`mod` branch's recursive right-hand side: `c (x - y) y`, under
 `Nat.succ` for `div` (the successor pin read after the two interns, as the
 port's `cert_rec_rhs` does). -/
@@ -416,7 +416,7 @@ def certRecRhs (cx : CertCtxA) (c : NIdx) : AM EIdx := do
   let step ← natAp2 c d cx.y
   if c == cx.divN then natAp1 (← pinNatSucc) step else pure step
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 `div`/`mod` branch's three certificates, at the four guards. -/
 def certDivModEqs (cx : CertCtxA) (c : NIdx)
     (h1 h2 h3 h4 recRhs baseRhs : EIdx) : AM (List (List EIdx × EIdx)) := do
@@ -424,7 +424,7 @@ def certDivModEqs (cx : CertCtxA) (c : NIdx)
   let e2 ← certEq cx c baseRhs
   pure [([h1, h2], e1), ([h3], e2), ([h4], e2)]
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 `div`/`mod` branch's four guards. -/
 def certDivModGuards (cx : CertCtxA) (c : NIdx) (recRhs baseRhs : EIdx) :
     AM (List (List EIdx × EIdx)) := do
@@ -434,14 +434,14 @@ def certDivModGuards (cx : CertCtxA) (c : NIdx) (recRhs baseRhs : EIdx) :
   let h4 ← certGuard cx cx.one cx.y cx.bF
   certDivModEqs cx c h1 h2 h3 h4 recRhs baseRhs
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 `div`/`mod` branch. -/
 def certDivMod (cx : CertCtxA) (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   let recRhs ← certRecRhs cx c
   let baseRhs := if c == cx.divN then cx.z else cx.x
   certDivModGuards cx c recRhs baseRhs
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — the
 seven-way dispatch over the operation name. -/
 def divModCertStmtsAt (cx : CertCtxA) (c : NIdx) :
     AM (List (List EIdx × EIdx)) := do
@@ -453,7 +453,7 @@ def divModCertStmtsAt (cx : CertCtxA) (c : NIdx) :
   else if c == cx.xorN then certXor cx c
   else certDivMod cx c
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:162-240 divModCertStmts — **the
+/-- con-leche: ConLeche/Kernel/Checker.lean:181-259 divModCertStmts — **the
 pinned characterization statements** of a pin-certified WF-recursive op, in
 *open* form over `x := fvar 0`, `y := fvar 1` (the hypotheses become
 `fvar 2, fvar 3`): per certificate, the list of hypothesis types and the
@@ -467,7 +467,7 @@ different handles. -/
 def divModCertStmts (c : NIdx) : AM (List (List EIdx × EIdx)) := do
   divModCertStmtsAt (← certCtx) c
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:242-255 divModCertApplied — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:261-274 divModCertApplied — the
 vendored proof applied to the statement's free variables (`x`, `y`, then one
 `fvar` per hypothesis, carrying the hypothesis *type* as its annotation — the
 checker's implicit local context). -/
@@ -503,8 +503,8 @@ def constsResolveAll (fe : IFEnv) : List EIdx → AM Bool
   | h :: hs => do
     if ← constsResolveFFast fe h then constsResolveAll fe hs else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:257-268 divModCertGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:171-180 divModCertGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:276-287 divModCertGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:230-239 divModCertGuardF
 The syntactic guards of one certificate check: the substituted proof is
 closed, level-monomorphic and resolving, and the substituted statement
 components resolve. -/
@@ -519,7 +519,7 @@ def divModCertGuard (fe : IFEnv) (c : NIdx) (annVal : EIdx)
     pure false
   else constsResolveFFast fe (← substConst0 c annVal coreWalkFuel eqE)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:295-308 divModEnvGuard
+/-- con-leche: ConLeche/Kernel/Checker.lean:314-327 divModEnvGuard
 One `Bool` constructor's clause: is `n` stored with the type `Bool` itself?  The
 lookup first, then the stored type, then `Bool` interned: the Rust's order
 (`bool_ctor_typed`).  The twin used to intern `.const Bool []` once, BEFORE
@@ -534,8 +534,8 @@ def boolCtorTyped (fe2 : IFEnv) (n : NIdx) : AM Bool := do
     pure (cv.type == boolTy)
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:295-308 divModEnvGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:160-169 divModEnvGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:314-327 divModEnvGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:219-228 divModEnvGuardF
 Environment prerequisites of a certified `Nat.div`/`Nat.mod`: dependency
 guard, the operation's own pinned type, the pinned `Eq` basis, and the `Bool`
 constructors stored at the type `Bool` itself. -/
@@ -546,8 +546,8 @@ def divModEnvGuard (fe2 : IFEnv) (c : NIdx) : AM Bool := do
         if !(← boolCtorTyped fe2 (← boolTrueName)) then pure false
         else boolCtorTyped fe2 (← boolFalseName)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:310-320 divModPinGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:188-195 divModPinGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:329-339 divModPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:247-254 divModPinGuardF
 con-leche: ConLeche/Cached/ParsedC.lean:153-160 divModPinGuardC
 The pin's four ground guards — closed, free-variable-free, level-monomorphic
 and resolving — the first four clauses of `divModPinGuard`. -/
@@ -557,8 +557,8 @@ def groundGuards (fe : IFEnv) (p : EIdx) : AM Bool := do
   else if !(← allLevelParamsDefined [] p) then pure false
   else constsResolveFFast fe p
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:310-320 divModPinGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:188-195 divModPinGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:329-339 divModPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:247-254 divModPinGuardF
 con-leche: ConLeche/Cached/ParsedC.lean:153-160 divModPinGuardC
 One type pin's guard, the body of `divModPinGuard`'s `List.all` closure: the
 constant stored, its stored type free of free variables, the pinned type
@@ -571,8 +571,8 @@ def typePinGuard (fe : IFEnv) (n : NIdx) (ty : EIdx) : AM Bool := do
     else constsResolveFFast fe ty
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:310-320 divModPinGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:188-195 divModPinGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:329-339 divModPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:247-254 divModPinGuardF
 con-leche: ConLeche/Cached/ParsedC.lean:153-160 divModPinGuardC
 `(divModTypePins ps c).all fun p => …` as a list recursion (DESIGN §3.4
 forbids the closure). -/
@@ -582,8 +582,8 @@ def typePinsGuard (fe : IFEnv) : List (NIdx × EIdx) → AM Bool
     if ← typePinGuard fe p.1 p.2 then typePinsGuard fe rest
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:310-320 divModPinGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:188-195 divModPinGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:329-339 divModPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:247-254 divModPinGuardF
 con-leche: ConLeche/Cached/ParsedC.lean:153-160 divModPinGuardC
 Syntactic guards on one variant's pin (generated; checked once at install
 rather than proven about the blob), and on its type pins: each type-pinned
@@ -594,8 +594,8 @@ def divModPinGuard (ps : INatOpPinSet) (fe : IFEnv) (c : NIdx) : AM Bool := do
   if ← groundGuards fe p then typePinsGuard fe (← divModTypePins ps c)
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:322-329 divModCertsGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:197-201 divModCertsGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:341-348 divModCertsGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:256-260 divModCertsGuardF
 All of one variant's certificates' syntactic guards at once, `zip`ped with
 the statements.  Checked *before* the pin comparison; a failure moves on to
 the next variant. -/
@@ -608,16 +608,16 @@ def divModCertsGuardGo (fe : IFEnv) (c : NIdx) (annVal : EIdx) :
       divModCertsGuardGo fe c annVal srest prest
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:322-329 divModCertsGuard
-con-leche: ConLeche/Kernel/DeclCheck.lean:197-201 divModCertsGuardF
+/-- con-leche: ConLeche/Kernel/Checker.lean:341-348 divModCertsGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:256-260 divModCertsGuardF
 `List.zip` truncates at the shorter list, which is why the helper's two
 `[]` clauses are both `true`. -/
 def divModCertsGuard (ps : INatOpPinSet) (fe : IFEnv) (c : NIdx)
     (annVal : EIdx) : AM Bool := do
   divModCertsGuardGo fe c annVal (← divModCertStmts c) (← divModCertProofs ps c)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:270-293 checkDivModCerts
-con-leche: ConLeche/Kernel/DeclCheck.lean:251-265 checkDivModCertsF
+/-- con-leche: ConLeche/Kernel/Checker.lean:289-312 checkDivModCerts
+con-leche: ConLeche/Kernel/DeclCheck.lean:310-324 checkDivModCertsF
 Check the pinned certificates of op `c`: per certificate, the vendored proof
 (with the op's self-references replaced by the stored value — the
 checks run in the *pre-insertion* environment) is applied to free variables
@@ -639,8 +639,8 @@ def checkDivModCerts (mode : CheckMode) (fe : IFEnv) (c : NIdx)
     else pure false
   | _, _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:331-339 checkTypePins
-con-leche: ConLeche/Kernel/DeclCheck.lean:267-274 checkTypePinsF
+/-- con-leche: ConLeche/Kernel/Checker.lean:350-358 checkTypePins
+con-leche: ConLeche/Kernel/DeclCheck.lean:326-333 checkTypePinsF
 con-leche: ConLeche/Cached/ParsedC.lean:162-168 checkTypePinsC
 The type pins: each type-pinned constant's stored type against the variant's
 pinned one, by definitional equality. -/
@@ -651,8 +651,8 @@ def checkTypePins (mode : CheckMode) (fe : IFEnv) : List (NIdx × EIdx) → AM B
       checkTypePins mode fe rest
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:341-368 checkDivModPinAt
-con-leche: ConLeche/Kernel/DeclCheck.lean:276-286 checkDivModPinAtF
+/-- con-leche: ConLeche/Kernel/Checker.lean:360-387 checkDivModPinAt
+con-leche: ConLeche/Kernel/DeclCheck.lean:509-519 checkDivModPinAtF
 The attempt past its type pins: the stored value against the variant's pin
 by definitional equality, and on a match the variant's certificates. -/
 def checkDivModPinValue (mode : CheckMode) (fe : IFEnv) (c : NIdx)
@@ -664,8 +664,8 @@ def checkDivModPinValue (mode : CheckMode) (fe : IFEnv) (c : NIdx)
       (← divModCertProofs ps c)
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:341-368 checkDivModPinAt
-con-leche: ConLeche/Kernel/DeclCheck.lean:276-286 checkDivModPinAtF
+/-- con-leche: ConLeche/Kernel/Checker.lean:360-387 checkDivModPinAt
+con-leche: ConLeche/Kernel/DeclCheck.lean:509-519 checkDivModPinAtF
 **One pin variant's attempt**: the variant's type pins (`checkTypePins`),
 then the value pin and the certificates (`checkDivModPinValue`).  `true` =
 matched; `false` = a type pin or the pin is not definitionally equal, or a
@@ -677,14 +677,14 @@ def checkDivModPinAt (mode : CheckMode) (fe : IFEnv) (c : NIdx)
     checkDivModPinValue mode fe c value' ps
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:370-374 divModAttemptReason —
+/-- con-leche: ConLeche/Kernel/Checker.lean:389-393 divModAttemptReason —
 what a variant whose guards passed failed on, for the decline message. -/
 def divModAttemptReason (ps : INatOpPinSet) : String :=
   s!"{ps.toolchain}: a type pin or the pin not definitionally equal, or \
     a certificate failed"
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:376-396 checkDivModPinLoop
-con-leche: ConLeche/Kernel/DeclCheck.lean:288-303 checkDivModPinLoopF
+/-- con-leche: ConLeche/Kernel/Checker.lean:395-415 checkDivModPinLoop
+con-leche: ConLeche/Kernel/DeclCheck.lean:521-536 checkDivModPinLoopF
 **The variant loop**: the first variant whose guards pass and whose attempt
 succeeds enables the fast path; every other outcome moves on to the next
 variant, and when none is left the stream DECLINES with the per-variant
@@ -713,8 +713,8 @@ def checkDivModPinLoop (mode : CheckMode) (fe : IFEnv) (c : NIdx)
         (tried ++ [s!"{ps.toolchain}: pin or certificate ground constants \
           absent"])
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:398-424 checkDivModPin
-con-leche: ConLeche/Kernel/DeclCheck.lean:305-315 checkDivModPinF
+/-- con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
+con-leche: ConLeche/Kernel/DeclCheck.lean:538-548 checkDivModPinF
 The two reads at `fe2`, the environment with the definition:
 `divModEnvGuardF fe2 c`, then the stored definition's value. -/
 def checkDivModPinAtFe2 (fe2 : IFEnv) (c : NIdx) : AM EIdx := do
@@ -725,8 +725,8 @@ def checkDivModPinAtFe2 (fe2 : IFEnv) (c : NIdx) : AM EIdx := do
   else fail (.notImplemented
     "unsupported Nat.div/mod environment")
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:398-424 checkDivModPin
-con-leche: ConLeche/Kernel/DeclCheck.lean:305-315 checkDivModPinF
+/-- con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
+con-leche: ConLeche/Kernel/DeclCheck.lean:538-548 checkDivModPinF
 The pin-certified operations' gate: the environment guards and the stored
 value at `fe2`, then the variant loop at `fe`, the environment without the
 definition.  The variant list is its parameter (con-leche's task #304).
@@ -744,9 +744,9 @@ def checkDivModPin (mode : CheckMode) (pins : List INatOpPinSet)
   checkDivModPinLoop mode fe c value' pins []
   pure fe
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:426-461 checkReducePin
-con-leche: ConLeche/Kernel/DeclCheck.lean:317-336 checkReducePinF
-con-leche: ConLeche/Cached/ParsedC.lean:229-247 checkReducePinC
+/-- con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
+con-leche: ConLeche/Kernel/DeclCheck.lean:550-569 checkReducePinF
+con-leche: ConLeche/Cached/ParsedC.lean:369-387 checkReducePinC
 The body at `fe`, the environment without the opaque: the element guard, the
 pin's own syntactic guards, the definitional comparison of the witness
 against the pin, and the identity certificate. -/
@@ -771,9 +771,9 @@ def checkReducePinPre (mode : CheckMode) (fe : IFEnv) (c : NIdx)
   else fail (.notImplemented
     "unsupported compiler-trust opaque declaration")
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:426-461 checkReducePin
-con-leche: ConLeche/Kernel/DeclCheck.lean:317-336 checkReducePinF
-con-leche: ConLeche/Cached/ParsedC.lean:229-247 checkReducePinC
+/-- con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
+con-leche: ConLeche/Kernel/DeclCheck.lean:550-569 checkReducePinF
+con-leche: ConLeche/Cached/ParsedC.lean:369-387 checkReducePinC
 The `Lean.reduceNat`/`Lean.reduceBool` gate, after the ordinary opaque check:
 the stored constant carries the pinned type (at `fe2`, the environment with
 it), then `checkReducePinPre` at `fe`.  The two guards short-circuit, as the
@@ -796,6 +796,7 @@ def checkReducePin (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo) (c : NId
 /-! ## The structural-`Nat` recurrence certification -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — certify a
+-- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove DeclCheck.certifyNatEqs_bridge, then delete this line
 list of recurrence equations by definitional equality (at depth 2: the
 equations' variables are `fvar 0`/`fvar 1`). -/
 def certifyNatEqs (mode : CheckMode) (fe : IFEnv) :
@@ -888,7 +889,7 @@ def checkOpaqueVal (mode : CheckMode) (fe : IFEnv) (cv : IConstantVal)
 /-! ## The quotient records -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:24-28 installBasisDecl
-con-leche: ConLeche/Kernel/DeclCheck.lean:245-249 installBasisDeclF
+con-leche: ConLeche/Kernel/DeclCheck.lean:304-308 installBasisDeclF
 Install one pinned basis declaration (duplicate-checked), returning the
 pushed index. -/
 def installBasisDecl (fe : IFEnv) (ci : IConstantInfo) : AM IFEnv := do
@@ -896,7 +897,7 @@ def installBasisDecl (fe : IFEnv) (ci : IConstantInfo) : AM IFEnv := do
     fail (.invalid "duplicate declaration")
   pure (fe.push ci)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:463-478 checkQuotRecord
+/-- con-leche: ConLeche/Kernel/Checker.lean:835-850 checkQuotRecord
 con-leche: ConLeche/Cached/ParsedC.lean:96-106 checkQuotRecordC
 **A quotient record's check and install**: compared with its slot's pin in
 either form, the slots it needs stored, `Quot.sound` in the stored `Quot`'s

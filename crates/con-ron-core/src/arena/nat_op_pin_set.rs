@@ -26,7 +26,8 @@ use crate::kernel::name::Name;
 use crate::kernel::nat_op_pins::NatOpPinSet;
 use crate::arena::store::PersTier;
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-68 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove nat_op_pin_set::INatOpPinSet_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:29-63 INatOpPinSet` — the
 /// pins of one toolchain: eight pinned defining expressions, eight
 /// certificate-proof lists and eight type-pin lists, in the order of

@@ -26,7 +26,8 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-- con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-68 NatOpPinSet — the pins
+/-- con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet — the pins
+-- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove NatOpPinSet.INatOpPinSet_bridge, then delete this line
 of one toolchain: eight pinned defining expressions, eight certificate-proof
 lists and eight type-pin lists, in the order of `natDivModNames`' family
 (`div`, `mod`, `gcd`, `land`, `lor`, `xor`, `shiftLeft`, `shiftRight`), plus

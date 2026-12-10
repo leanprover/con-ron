@@ -197,7 +197,7 @@ decreasing_by
   omega
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
-con-leche: ConLeche/Frontend/Olean/Header.lean:161-166 importsOr
+con-leche: ConLeche/Frontend/Olean/Header.lean:162-167 importsOr
 The header validated and the imports decoded from the bytes read; where they do not decode,
 why, an import's module name the reason (`importsDiag`), or the module's files undecodable.
 Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named.

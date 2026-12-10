@@ -144,7 +144,7 @@ pub fn is_one_kind(u: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:212-220 levelHasParam
+/// con-leche: ConLeche/Kernel/Expr.lean:229-237 levelHasParam
 /// con-leche: ConLeche/Kernel/ExprOps.lean:1008-1014 Level.hasParam
 /// `levelHasParam`.  The second citation is the same recurrence written as
 /// the *spec* function `Level.hasParam` in `ExprOps.lean`; the cited file's
@@ -160,13 +160,13 @@ pub fn level_has_param(u: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:222-225 levelsHaveParam
+/// con-leche: ConLeche/Kernel/Expr.lean:239-242 levelsHaveParam
 /// `levelsHaveParam`.
 pub fn levels_have_param(us: &Vec<Level>) -> bool {
     levels_have_param_from(us, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:222-225 levelsHaveParam
+/// con-leche: ConLeche/Kernel/Expr.lean:239-242 levelsHaveParam
 /// The index recursion the cited `List` recursion becomes (DESIGN.md §3.3).
 pub fn levels_have_param_from(us: &Vec<Level>, i: usize) -> bool {
     if i >= us.len() {
@@ -176,19 +176,19 @@ pub fn levels_have_param_from(us: &Vec<Level>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:227-229 levelHash
+/// con-leche: ConLeche/Kernel/Expr.lean:244-246 levelHash
 /// `levelHash`.
 pub fn level_hash(u: &Level) -> u64 {
     hash_data(u)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:231-234 levelsHash
+/// con-leche: ConLeche/Kernel/Expr.lean:248-251 levelsHash
 /// `levelsHash`.
 pub fn levels_hash(us: &Vec<Level>) -> u64 {
     levels_hash_from(us, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:231-234 levelsHash
+/// con-leche: ConLeche/Kernel/Expr.lean:248-251 levelsHash
 /// The index recursion the cited `List` recursion becomes.
 pub fn levels_hash_from(us: &Vec<Level>, i: usize) -> u64 {
     if i >= us.len() {

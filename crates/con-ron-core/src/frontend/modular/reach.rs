@@ -666,7 +666,8 @@ pub fn look_at(c: &ReachCache, k: &PartKey, n: &NIdx) -> Result<Option<NamePosit
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:262-282 withPart
+/// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::take_part_refines, then delete this line
 /// **A part taken out of the caches for a read** (upstream's `withPart` up to
 /// the read): its files read once, its region cut, an empty memo.
 pub fn take_part<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, k: &PartKey) -> Result<PartRead, CheckError> {
@@ -685,7 +686,8 @@ pub fn take_part<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:262-282 withPart
+/// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::put_part_refines, then delete this line
 /// **A part put back after a read**: with its memo where the read went
 /// through; with an empty memo, and the failure, where it did not.
 pub fn put_part<T>(pers: &PersTier, st: &AState, c: &mut ReachCache, k: &PartKey, p: PartRead, r: Result<T, RdErr>) -> Result<T, CheckError> {
@@ -704,7 +706,7 @@ pub fn put_part<T>(pers: &PersTier, st: &AState, c: &mut ReachCache, k: &PartKey
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:284-301 loadPart
+/// con-leche: ConLeche/Driver/Reach.lean:285-302 loadPart
 /// **A part's region and name table off one read of its files**: the region
 /// kept with an empty memo, the table the region's, kept where none is yet.
 /// Nothing is read where the region is kept already.
@@ -737,7 +739,7 @@ pub fn load_part<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:303-309 entriesWith
+/// con-leche: ConLeche/Driver/Reach.lean:304-310 entriesWith
 /// Several constants with one memo (`entryWith`, in order).
 pub fn entries_with(pk: &OleanPins, pers: &PersTier, st: &mut AState, bs: &[u8], r: &Region, m: &mut SM, ls: &Vec<u64>) -> Result<Vec<CEntryF<NIdx, EIdx>>, RdErr> {
     let mut out: Vec<CEntryF<NIdx, EIdx>> = Vec::with_capacity(ls.len());
@@ -752,7 +754,8 @@ pub fn entries_with(pk: &OleanPins, pers: &PersTier, st: &mut AState, bs: &[u8],
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:262-282 withPart
+/// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::part_entry_refines, then delete this line
 /// `withPart env c k fun r st => entryWith r st l`.
 pub fn part_entry<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, k: &PartKey, l: u64) -> Result<CEntryF<NIdx, EIdx>, CheckError> {
     let mut p = match take_part(fs, pk, pers, st, sp, c, k) {
@@ -763,7 +766,8 @@ pub fn part_entry<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mu
     put_part(pers, st, c, k, p, r)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:262-282 withPart
+/// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::part_entries_refines, then delete this line
 /// `withPart env c k fun r st => entriesWith r st ls`.
 pub fn part_entries<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, k: &PartKey, ls: &Vec<u64>) -> Result<Vec<CEntryF<NIdx, EIdx>>, CheckError> {
     let mut p = match take_part(fs, pk, pers, st, sp, c, k) {
@@ -774,7 +778,7 @@ pub fn part_entries<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &
     put_part(pers, st, c, k, p, r)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:311-314 stmtAt
+/// con-leche: ConLeche/Driver/Reach.lean:312-315 stmtAt
 /// **A copy's statement and kind** (the kind's expressions left out).
 pub fn stmt_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, s: &Spot) -> Result<(StmtRec, CKindF<NIdx, ()>), CheckError> {
     let mut p = match take_part(fs, pk, pers, st, sp, c, &s.part) {
@@ -785,7 +789,7 @@ pub fn stmt_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut A
     put_part(pers, st, c, &s.part, p, r)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:316-328 privSpot
+/// con-leche: ConLeche/Driver/Reach.lean:317-329 privSpot
 /// **A copy in a module's private part**: itself, or the private part's
 /// constant of its name.
 pub fn priv_spot<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, s: &Spot) -> Result<Spot, CheckError> {
@@ -813,7 +817,7 @@ pub fn priv_spot<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut
 // A home's view, and a search in it
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:332-340 viewAdd
+/// con-leche: ConLeche/Driver/Reach.lean:333-341 viewAdd
 /// One part's names into a view.
 pub fn view_add_one<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, v: &mut HashMap2<NIdx, Spot>, k: &PartKey) -> Result<(), CheckError> {
     match table_of(fs, pk, pers, st, sp, wr, c, k) {
@@ -829,7 +833,7 @@ pub fn view_add_one<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:332-340 viewAdd
+/// con-leche: ConLeche/Driver/Reach.lean:333-341 viewAdd
 /// The names of some parts into a view, the first copy kept.
 pub fn view_add<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, v: &mut HashMap2<NIdx, Spot>, ks: &Vec<PartKey>) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -843,7 +847,7 @@ pub fn view_add<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut 
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:342-357 viewOf
+/// con-leche: ConLeche/Driver/Reach.lean:343-358 viewOf
 /// The header fixpoint of module `h`'s own private part.
 pub fn home_loads<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &ReachCache, k: &PartKey) -> Result<HeaderLoads, CheckError> {
     match table_get(wr, c, k) {
@@ -852,7 +856,7 @@ pub fn home_loads<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mu
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:342-357 viewOf
+/// con-leche: ConLeche/Driver/Reach.lean:343-358 viewOf
 /// **Module `h`'s view, by name**: `h`'s own private part, then the parts
 /// `h`'s header fixpoint loads, in its order, the first copy of each name.
 /// Built once per home (`ReachCache::views` holds it).
@@ -878,7 +882,7 @@ pub fn view_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut A
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:359-364 locate
+/// con-leche: ConLeche/Driver/Reach.lean:360-365 locate
 /// A name in a home's cached view.
 pub fn view_at(c: &ReachCache, h: &NIdx, y: &NIdx) -> Result<Option<Spot>, CheckError> {
     match c.views.get(h) {
@@ -890,7 +894,7 @@ pub fn view_at(c: &ReachCache, h: &NIdx, y: &NIdx) -> Result<Option<Spot>, Check
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:359-364 locate
+/// con-leche: ConLeche/Driver/Reach.lean:360-365 locate
 /// **`y` located in `h`'s view.**
 pub fn locate<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, h: &NIdx, y: &NIdx) -> Result<Option<Spot>, CheckError> {
     match view_of(fs, pk, pers, st, sp, wr, c, h) {
@@ -901,7 +905,7 @@ pub fn locate<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AS
     view_at(c, h, y)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:366-372 importerSpot
+/// con-leche: ConLeche/Driver/Reach.lean:367-373 importerSpot
 /// **The importer's copy of a loaded name**: its module's position in the load
 /// order and the copy.
 pub fn importer_spot(pk: &OleanPins, wr: &WorkerReads, y: &NIdx) -> Option<(u64, Spot)> {
@@ -921,7 +925,7 @@ pub fn importer_spot(pk: &OleanPins, wr: &WorkerReads, y: &NIdx) -> Option<(u64,
 // Agreement
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:376-382 ProofStatus
+/// con-leche: ConLeche/Driver/Reach.lean:377-383 ProofStatus
 /// **Is a copy a proof**: `yes`, `no`, or decided by inferring that its
 /// statement is a proposition.
 pub enum ProofStatus {
@@ -930,7 +934,7 @@ pub enum ProofStatus {
     Infer,
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:384-402 proofStatus
+/// con-leche: ConLeche/Driver/Reach.lean:385-403 proofStatus
 /// **A copy's proof flag**: a theorem is a proof; a definition, opaque
 /// constant or axiom is one if its type is a proposition; an exported axiom is
 /// what its home's private part declares there.
@@ -960,7 +964,7 @@ pub fn proof_status<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:404-406 partnerReads
+/// con-leche: ConLeche/Driver/Reach.lean:405-407 partnerReads
 /// The names a statement reads, each paired with a home, onto `acc`.
 pub fn partner_reads(pers: &PersTier, st: &mut AState, acc: &mut Vec<(NIdx, NIdx)>, h: &NIdx, ty: &EIdx) -> Result<(), CheckError> {
     match needs_expr(pers, st, needs_st_empty(), ty) {
@@ -976,7 +980,7 @@ pub fn partner_reads(pers: &PersTier, st: &mut AState, acc: &mut Vec<(NIdx, NIdx
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:408-440 agreeCheck
+/// con-leche: ConLeche/Driver/Reach.lean:409-441 agreeCheck
 /// `s!"name capture at {y}, read by module {h}"`.
 pub fn capture_what(pers: &PersTier, st: &AState, h: &NIdx, y: &NIdx) -> Vec<u32> {
     let t = text::cat({ const M: [u32; 16] = [110, 97, 109, 101, 32, 99, 97, 112, 116, 117, 114, 101, 32, 97, 116, 32]; core_types::code_points(&M) }, &view::name_text(pers, &st.store, y));
@@ -984,7 +988,7 @@ pub fn capture_what(pers: &PersTier, st: &AState, h: &NIdx, y: &NIdx) -> Vec<u32
     text::cat(t, &view::name_text(pers, &st.store, h))
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:408-440 agreeCheck
+/// con-leche: ConLeche/Driver/Reach.lean:409-441 agreeCheck
 /// The copies of `y` of two modules are not one constant.
 pub fn agree_bad(pers: &PersTier, st: &AState, h: &NIdx, y: &NIdx, m1: &NIdx, m2: &NIdx) -> CheckError {
     let t = text::cat(capture_what(pers, st, h, y), &{ const M: [u32; 16] = [58, 32, 116, 104, 101, 32, 99, 111, 112, 105, 101, 115, 32, 111, 102, 32]; core_types::code_points(&M) });
@@ -996,7 +1000,7 @@ pub fn agree_bad(pers: &PersTier, st: &AState, h: &NIdx, y: &NIdx, m1: &NIdx, m2
     core_types::invalid(text::cat(t, &{ const M: [u32; 55] = [32, 97, 114, 101, 32, 110, 111, 116, 32, 111, 110, 101, 32, 99, 111, 110, 115, 116, 97, 110, 116, 32, 40, 110, 111, 116, 32, 116, 119, 111, 32, 112, 114, 111, 111, 102, 115, 32, 111, 102, 32, 111, 110, 101, 32, 115, 116, 97, 116, 101, 109, 101, 110, 116, 41]; core_types::code_points(&M) }))
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:408-440 agreeCheck
+/// con-leche: ConLeche/Driver/Reach.lean:409-441 agreeCheck
 /// Whether a status is `no`, `yes`.
 pub fn status_is(p: &ProofStatus, yes: bool) -> bool {
     match p {
@@ -1006,7 +1010,7 @@ pub fn status_is(p: &ProofStatus, yes: bool) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:408-440 agreeCheck
+/// con-leche: ConLeche/Driver/Reach.lean:409-441 agreeCheck
 /// **Two copies of `y` agree**, the context's `s1` and `s2` of home `h`'s
 /// view: one module, or both proofs of one statement (one of them a theorem,
 /// or else an inference recorded with the statement), whose names `s2`'s
@@ -1056,7 +1060,7 @@ pub fn agree_check<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:442-476 clashAgree
+/// con-leche: ConLeche/Driver/Reach.lean:443-477 clashAgree
 /// A clash's copies the index locates, as spots with their statements and
 /// kinds.
 pub fn clash_spots(pk: &OleanPins, wr: &WorkerReads, cl: &Clash) -> Vec<(Spot, StmtRec, CKindF<NIdx, ()>)> {
@@ -1072,7 +1076,7 @@ pub fn clash_spots(pk: &OleanPins, wr: &WorkerReads, cl: &Clash) -> Vec<(Spot, S
     out
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:442-476 clashAgree
+/// con-leche: ConLeche/Driver/Reach.lean:443-477 clashAgree
 /// One copy of a clash as a spot with its statement and kind, where the index
 /// locates it.
 pub fn clash_spot(pk: &OleanPins, wr: &WorkerReads, x: &(index::Copy, StmtRec, CKindF<NIdx, ()>)) -> Option<(Spot, StmtRec, CKindF<NIdx, ()>)> {
@@ -1085,7 +1089,7 @@ pub fn clash_spot(pk: &OleanPins, wr: &WorkerReads, x: &(index::Copy, StmtRec, C
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:442-476 clashAgree
+/// con-leche: ConLeche/Driver/Reach.lean:443-477 clashAgree
 /// `statuses`: each spot's proof flag, in order; whether one is `no`, one
 /// `yes` (upstream's `ps.contains`).
 pub fn clash_statuses<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, spots: &Vec<(Spot, StmtRec, CKindF<NIdx, ()>)>) -> Result<(bool, bool), CheckError> {
@@ -1109,7 +1113,7 @@ pub fn clash_statuses<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st:
     Ok((no, yes))
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:442-476 clashAgree
+/// con-leche: ConLeche/Driver/Reach.lean:443-477 clashAgree
 /// `s!"{spots.map (·.1.part.mod)}"`: the modules, Lean's list rendering.
 pub fn spots_text(pers: &PersTier, st: &AState, spots: &Vec<(Spot, StmtRec, CKindF<NIdx, ()>)>) -> Vec<u32> {
     let mut t = { const M: [u32; 1] = [91]; core_types::code_points(&M) };
@@ -1124,7 +1128,7 @@ pub fn spots_text(pers: &PersTier, st: &AState, spots: &Vec<(Spot, StmtRec, CKin
     text::cat(t, &{ const M: [u32; 1] = [93]; core_types::code_points(&M) })
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:442-476 clashAgree
+/// con-leche: ConLeche/Driver/Reach.lean:443-477 clashAgree
 /// One clash: its copies must be proofs of one statement; its name onto `acc`.
 pub fn clash_agree_one<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, cl: &Clash, acc: &mut Vec<NIdx>) -> Result<(), CheckError> {
     let spots = clash_spots(pk, wr, cl);
@@ -1150,7 +1154,7 @@ pub fn clash_agree_one<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:442-476 clashAgree
+/// con-leche: ConLeche/Driver/Reach.lean:443-477 clashAgree
 /// **The clash rule**: the copies of every name two loaded modules hold must be
 /// proofs of one statement, one of them a theorem or the statement inferred to
 /// be a proposition.  Every clashing name is returned, to be reached.
@@ -1171,7 +1175,7 @@ pub fn clash_agree<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
 // The capture check
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:480-486 inExported
+/// con-leche: ConLeche/Driver/Reach.lean:481-487 inExported
 /// **Is `y` in module `m`'s exported part** (`m` loaded at `level`).
 pub fn in_exported<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, m: &NIdx, lvl: &OLeanLevel, y: &NIdx) -> Result<bool, CheckError> {
     if level_index(lvl) == 0 {
@@ -1188,7 +1192,7 @@ pub fn in_exported<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:488-531 captureOne
+/// con-leche: ConLeche/Driver/Reach.lean:489-532 captureOne
 /// Whether `h`'s public-import closure holds the module at load position `i`.
 pub fn pub_has(wr: &WorkerReads, h: &NIdx, i: u64) -> bool {
     match wr.loads.index.get(h) {
@@ -1204,7 +1208,7 @@ pub fn pub_has(wr: &WorkerReads, h: &NIdx, i: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:488-531 captureOne
+/// con-leche: ConLeche/Driver/Reach.lean:489-532 captureOne
 /// `module {h} reads {y}, which {what}`.
 pub fn reads_which(pers: &PersTier, st: &AState, h: &NIdx, y: &NIdx, what: Vec<u32>) -> CheckError {
     let t = text::cat({ const M: [u32; 7] = [109, 111, 100, 117, 108, 101, 32]; core_types::code_points(&M) }, &view::name_text(pers, &st.store, h));
@@ -1214,7 +1218,7 @@ pub fn reads_which(pers: &PersTier, st: &AState, h: &NIdx, y: &NIdx, what: Vec<u
     core_types::invalid(text::cat(t, &what))
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:488-531 captureOne
+/// con-leche: ConLeche/Driver/Reach.lean:489-532 captureOne
 /// A located or loaded copy `s1` of `y` against the copy `h`'s view holds.
 pub fn capture_against<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, h: &NIdx, y: &NIdx, s1: &Spot) -> Result<(), CheckError> {
     match locate(fs, pk, pers, st, sp, wr, c, h, y) {
@@ -1224,7 +1228,7 @@ pub fn capture_against<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:488-531 captureOne
+/// con-leche: ConLeche/Driver/Reach.lean:489-532 captureOne
 /// **The capture check of one read** `y` of a record of home `h`, and the
 /// completion of a name the index lacks.
 pub fn capture_one<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, c: &mut ReachCache, h: &NIdx, y: &NIdx) -> Result<(), CheckError> {
@@ -1277,7 +1281,7 @@ pub fn capture_one<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:488-531 captureOne
+/// con-leche: ConLeche/Driver/Reach.lean:489-532 captureOne
 /// A name's located copy, copied.
 pub fn located_at(c: &ReachCache, y: &NIdx) -> Option<Spot> {
     match c.located.get(y) {
@@ -1286,7 +1290,7 @@ pub fn located_at(c: &ReachCache, y: &NIdx) -> Option<Spot> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:533-558 storedNamesOk
+/// con-leche: ConLeche/Driver/Reach.lean:534-559 storedNamesOk
 /// `a record read from module {h} stores {n}, which the context reads from
 /// module {k}`.
 pub fn stored_bad(pers: &PersTier, st: &AState, h: &NIdx, n: &NIdx, k: &NIdx) -> CheckError {
@@ -1297,7 +1301,7 @@ pub fn stored_bad(pers: &PersTier, st: &AState, h: &NIdx, n: &NIdx, k: &NIdx) ->
     core_types::invalid(text::cat(t, &view::name_text(pers, &st.store, k)))
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:533-558 storedNamesOk
+/// con-leche: ConLeche/Driver/Reach.lean:534-559 storedNamesOk
 /// One name a record of home `h` stores, against the importer's copies.
 pub fn stored_name_ok<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, h: &NIdx, n: &NIdx) -> Result<(), CheckError> {
     match importer_spot(pk, wr, n) {
@@ -1340,7 +1344,7 @@ pub fn stored_name_ok<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st:
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:533-558 storedNamesOk
+/// con-leche: ConLeche/Driver/Reach.lean:534-559 storedNamesOk
 /// **The names a record stores, against the importer's copies**: each has no
 /// importer copy or one of `h`, and no located copy or one of `h`; one with
 /// neither is located at `h`'s private part.
@@ -1356,7 +1360,7 @@ pub fn stored_names_ok<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:560-566 clashPartners
+/// con-leche: ConLeche/Driver/Reach.lean:561-567 clashPartners
 /// One stored name's copies, if it clashes, each statement's names as reads of
 /// the copy's module.
 pub fn clash_partners_one(pers: &PersTier, st: &mut AState, env: &ReachEnv, acc: &mut Vec<(NIdx, NIdx)>, n: &NIdx) -> Result<(), CheckError> {
@@ -1366,7 +1370,7 @@ pub fn clash_partners_one(pers: &PersTier, st: &mut AState, env: &ReachEnv, acc:
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:560-566 clashPartners
+/// con-leche: ConLeche/Driver/Reach.lean:561-567 clashPartners
 /// `cs.foldl (fun acc (k, cv) => acc ++ partnerReads k cv.type) acc`.
 pub fn copies_partners(pers: &PersTier, st: &mut AState, acc: &mut Vec<(NIdx, NIdx)>, cs: &Vec<(NIdx, StmtRec)>) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -1380,7 +1384,7 @@ pub fn copies_partners(pers: &PersTier, st: &mut AState, acc: &mut Vec<(NIdx, NI
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:560-566 clashPartners
+/// con-leche: ConLeche/Driver/Reach.lean:561-567 clashPartners
 /// **Every copy of a clashing name the context stores**, its statement's names
 /// each as a read of the copy's module, onto `acc`.
 pub fn clash_partners(pers: &PersTier, st: &mut AState, env: &ReachEnv, acc: &mut Vec<(NIdx, NIdx)>, ns: &Vec<NIdx>) -> Result<(), CheckError> {
@@ -1395,7 +1399,7 @@ pub fn clash_partners(pers: &PersTier, st: &mut AState, env: &ReachEnv, acc: &mu
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:568-575 captureAll
+/// con-leche: ConLeche/Driver/Reach.lean:569-576 captureAll
 /// The capture check of every read of a record.
 pub fn capture_all<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, c: &mut ReachCache, h: &NIdx, ys: &Vec<NIdx>) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -1409,7 +1413,7 @@ pub fn capture_all<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:577-584 capturePairs
+/// con-leche: ConLeche/Driver/Reach.lean:578-585 capturePairs
 /// **The partners' reads checked**: each name capture-checked as a read of its
 /// home.
 pub fn capture_pairs<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, c: &mut ReachCache, ps: &Vec<(NIdx, NIdx)>) -> Result<(), CheckError> {
@@ -1428,7 +1432,7 @@ pub fn capture_pairs<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: 
 // A record read
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:588-595 recBlocksAt
+/// con-leche: ConLeche/Driver/Reach.lean:589-596 recBlocksAt
 /// One recursor's location onto the block of its first member.
 pub fn rec_blocks_add(m: &mut HashMap2<NIdx, Vec<u64>>, l: u64, k: &CKindF<NIdx, ()>) {
     match k {
@@ -1446,7 +1450,7 @@ pub fn rec_blocks_add(m: &mut HashMap2<NIdx, Vec<u64>>, l: u64, k: &CKindF<NIdx,
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:588-595 recBlocksAt
+/// con-leche: ConLeche/Driver/Reach.lean:589-596 recBlocksAt
 /// **A part's recursors' locations by their block's first member**, in the
 /// part's order: `t` its name table, `r` its region.
 pub fn rec_blocks_at(pk: &OleanPins, pers: &PersTier, st: &mut AState, bs: &[u8], r: &Region, t: &NamePositions) -> Result<HashMap2<NIdx, Vec<u64>>, RdErr> {
@@ -1464,7 +1468,7 @@ pub fn rec_blocks_at(pk: &OleanPins, pers: &PersTier, st: &mut AState, bs: &[u8]
     Ok(m)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:597-608 recBlocksOf
+/// con-leche: ConLeche/Driver/Reach.lean:598-609 recBlocksOf
 /// `recBlocksAt` at a part taken out, its table where it is.
 pub fn rec_blocks_read(pk: &OleanPins, pers: &PersTier, st: &mut AState, wr: &WorkerReads, c: &ReachCache, k: &PartKey, p: &PartRead) -> Result<HashMap2<NIdx, Vec<u64>>, RdErr> {
     match table_get(wr, c, k) {
@@ -1473,7 +1477,7 @@ pub fn rec_blocks_read(pk: &OleanPins, pers: &PersTier, st: &mut AState, wr: &Wo
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:597-608 recBlocksOf
+/// con-leche: ConLeche/Driver/Reach.lean:598-609 recBlocksOf
 /// A part's recursors' locations by their block's first member, read once
 /// (`ReachCache::rec_blocks` holds them).
 pub fn rec_blocks_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, k: &PartKey) -> Result<(), CheckError> {
@@ -1498,7 +1502,7 @@ pub fn rec_blocks_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: 
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:610-614 groupCtorNames
+/// con-leche: ConLeche/Driver/Reach.lean:611-615 groupCtorNames
 /// The constructors a group's types list.
 pub fn group_ctor_names(tys: &Vec<CEntryF<NIdx, EIdx>>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::new();
@@ -1519,7 +1523,7 @@ pub fn group_ctor_names(tys: &Vec<CEntryF<NIdx, EIdx>>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:616-618 groupRecLocs
+/// con-leche: ConLeche/Driver/Reach.lean:617-619 groupRecLocs
 /// The locations of a group's recursors in a part, by its first member.
 pub fn group_rec_locs(rb: &HashMap2<NIdx, Vec<u64>>, all: &Vec<NIdx>) -> Vec<u64> {
     if all.len() == 0 {
@@ -1539,7 +1543,7 @@ pub fn group_rec_locs(rb: &HashMap2<NIdx, Vec<u64>>, all: &Vec<NIdx>) -> Vec<u64
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:620-627 groupMerged
+/// con-leche: ConLeche/Driver/Reach.lean:621-628 groupMerged
 /// Whether a constant is kept among a group's rest: a recursor of the block
 /// `all`, or not a recursor.
 pub fn group_keeps(e: &CEntryF<NIdx, EIdx>, all: &Vec<NIdx>) -> bool {
@@ -1549,7 +1553,7 @@ pub fn group_keeps(e: &CEntryF<NIdx, EIdx>, all: &Vec<NIdx>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:620-627 groupMerged
+/// con-leche: ConLeche/Driver/Reach.lean:621-628 groupMerged
 /// A group's constants as a merge: `n`'s type, the types, the constructors and
 /// the recursors of the block `all` among `rest`.
 pub fn group_merged(pk: &OleanPins, t: CEntryF<NIdx, EIdx>, tys: &Vec<CEntryF<NIdx, EIdx>>, rest: &Vec<CEntryF<NIdx, EIdx>>, all: &Vec<NIdx>) -> Merged {
@@ -1570,7 +1574,7 @@ pub fn group_merged(pk: &OleanPins, t: CEntryF<NIdx, EIdx>, tys: &Vec<CEntryF<NI
     group::merged_of_list(pk, &cs)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:629-667 groupAt
+/// con-leche: ConLeche/Driver/Reach.lean:630-668 groupAt
 /// The locations of some names in a part's lookup, `none` where one is
 /// missing (`ns.mapM (look[·]?)`).
 pub fn look_locs(c: &ReachCache, k: &PartKey, ns: &Vec<NIdx>) -> Result<Option<Vec<u64>>, CheckError> {
@@ -1580,7 +1584,7 @@ pub fn look_locs(c: &ReachCache, k: &PartKey, ns: &Vec<NIdx>) -> Result<Option<V
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:629-667 groupAt
+/// con-leche: ConLeche/Driver/Reach.lean:630-668 groupAt
 /// `ns.mapM (look[·]?)` over one lookup.
 pub fn look_locs_in(l: &HashMap2<NIdx, NamePosition>, ns: &Vec<NIdx>) -> Option<Vec<u64>> {
     let mut out: Vec<u64> = Vec::with_capacity(ns.len());
@@ -1595,7 +1599,7 @@ pub fn look_locs_in(l: &HashMap2<NIdx, NamePosition>, ns: &Vec<NIdx>) -> Option<
     Some(out)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:629-667 groupAt
+/// con-leche: ConLeche/Driver/Reach.lean:630-668 groupAt
 /// A name's location in a lookup.
 pub fn look_loc(l: &HashMap2<NIdx, NamePosition>, n: &NIdx) -> Option<u64> {
     match l.get(n) {
@@ -1604,7 +1608,7 @@ pub fn look_loc(l: &HashMap2<NIdx, NamePosition>, n: &NIdx) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:629-667 groupAt
+/// con-leche: ConLeche/Driver/Reach.lean:630-668 groupAt
 /// A group's recursors' locations in a cached part.
 pub fn rec_locs_at(c: &ReachCache, k: &PartKey, all: &Vec<NIdx>) -> Result<Vec<u64>, CheckError> {
     match c.rec_blocks.get(k) {
@@ -1613,7 +1617,7 @@ pub fn rec_locs_at(c: &ReachCache, k: &PartKey, all: &Vec<NIdx>) -> Result<Vec<u
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:629-667 groupAt
+/// con-leche: ConLeche/Driver/Reach.lean:630-668 groupAt
 /// **Type `n`'s group, read from one part**: `None` where the part lacks one of
 /// its members or constructors.  The part's files are read once, for its table
 /// and its region (`load_part`).
@@ -1684,7 +1688,7 @@ pub fn group_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut 
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:669-676 groupOfKind
+/// con-leche: ConLeche/Driver/Reach.lean:670-677 groupOfKind
 /// The type whose group presents a copy of `x` of kind `k`: `x` itself, a
 /// constructor's type, a recursor's block's first member (`x` itself for a
 /// recursor of no block); none for any other kind.
@@ -1703,13 +1707,13 @@ pub fn group_of_kind(x: &NIdx, k: &CKindF<NIdx, ()>) -> Option<NIdx> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:678-691 stmtRecord
+/// con-leche: ConLeche/Driver/Reach.lean:679-692 stmtRecord
 /// A statement as an axiom's record.
 pub fn axiom_of(cv: StmtRec) -> IDeclaration {
     IDeclaration::AxiomDecl(IConstantVal { name: cv.name, level_params: cv.level_params, ty: cv.ty })
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:678-691 stmtRecord
+/// con-leche: ConLeche/Driver/Reach.lean:679-692 stmtRecord
 /// **A copy presented as its statement** (`.axiomDecl cv`).  At a
 /// compiler-trust name only where its home's private part declares an opaque
 /// constant or an axiom there.
@@ -1737,7 +1741,7 @@ pub fn stmt_record<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:693-729 readRecord
+/// con-leche: ConLeche/Driver/Reach.lean:694-730 readRecord
 /// The copy presenting `x`: the importer's, else a completion's located copy
 /// (`true`).
 pub fn record_spot(pk: &OleanPins, wr: &WorkerReads, c: &ReachCache, x: &NIdx) -> Option<(Spot, bool)> {
@@ -1750,7 +1754,7 @@ pub fn record_spot(pk: &OleanPins, wr: &WorkerReads, c: &ReachCache, x: &NIdx) -
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:693-729 readRecord
+/// con-leche: ConLeche/Driver/Reach.lean:694-730 readRecord
 /// **The record presenting `x`, and its home**: read at the importer's copy,
 /// or at a completion's located copy as a statement.
 pub fn read_record<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, c: &mut ReachCache, x: &NIdx) -> Result<(IDeclaration, NIdx), CheckError> {
@@ -1812,7 +1816,7 @@ pub fn read_record<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &m
 // The worklist
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:735-744 ReachLog
+/// con-leche: ConLeche/Driver/Reach.lean:736-745 ReachLog
 /// **The reach's logical state**: the names pushed so far, the names the
 /// context's records install, the records, their homes and what each reads,
 /// the names still to read (`stack` up to its height `sp`, the top last).
@@ -1826,7 +1830,7 @@ pub struct ReachLog {
     pub sp: usize,
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:746-752 pushNames
+/// con-leche: ConLeche/Driver/Reach.lean:747-753 pushNames
 /// One name onto the stack at height `sp`.
 pub fn stack_push(stack: &mut Vec<NIdx>, sp: usize, y: &NIdx) -> usize {
     if sp < stack.len() {
@@ -1837,7 +1841,7 @@ pub fn stack_push(stack: &mut Vec<NIdx>, sp: usize, y: &NIdx) -> usize {
     sp + 1
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:746-752 pushNames
+/// con-leche: ConLeche/Driver/Reach.lean:747-753 pushNames
 /// Push the names not seen yet.
 pub fn push_names(seen: &mut HashMap2<NIdx, bool>, stack: &mut Vec<NIdx>, sp: usize, ys: &Vec<NIdx>) -> usize {
     let mut sp = sp;
@@ -1852,7 +1856,7 @@ pub fn push_names(seen: &mut HashMap2<NIdx, bool>, stack: &mut Vec<NIdx>, sp: us
     sp
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:746-752 pushNames
+/// con-leche: ConLeche/Driver/Reach.lean:747-753 pushNames
 /// The second names of some pairs (`ps.map (·.2)`).
 pub fn pair_seconds(ps: &Vec<(NIdx, NIdx)>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(ps.len());
@@ -1864,7 +1868,7 @@ pub fn pair_seconds(ps: &Vec<(NIdx, NIdx)>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:754-758 ReachLog.add
+/// con-leche: ConLeche/Driver/Reach.lean:755-759 ReachLog.add
 /// Some names into a set.
 pub fn set_add_all(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -1874,7 +1878,7 @@ pub fn set_add_all(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>) {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:754-758 ReachLog.add
+/// con-leche: ConLeche/Driver/Reach.lean:755-759 ReachLog.add
 /// **A record added**: its names `ns` stored, what it reads (`rd`) pushed.
 pub fn reach_log_add(l: &mut ReachLog, d: IDeclaration, h: NIdx, ns: &Vec<NIdx>, rd: Vec<NIdx>) {
     l.sp = push_names(&mut l.seen, &mut l.stack, l.sp, &rd);
@@ -1884,7 +1888,7 @@ pub fn reach_log_add(l: &mut ReachLog, d: IDeclaration, h: NIdx, ns: &Vec<NIdx>,
     l.reads.push(rd);
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:760-763 ReachLog.init
+/// con-leche: ConLeche/Driver/Reach.lean:761-764 ReachLog.init
 /// **The worklist's start**: the roots pushed, nothing read.
 pub fn reach_log_init(rs: &Vec<NIdx>) -> ReachLog {
     let mut l = ReachLog { seen: HashMap2::new(), stored: HashMap2::new(), ctx: Vec::new(), homes: Vec::new(), reads: Vec::new(), stack: Vec::new(), sp: 0 };
@@ -1892,7 +1896,7 @@ pub fn reach_log_init(rs: &Vec<NIdx>) -> ReachLog {
     l
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:765-776 missingError
+/// con-leche: ConLeche/Driver/Reach.lean:766-777 missingError
 /// Why the record read for `x` does not store it (`ns`: its names).
 pub fn missing_error(pers: &PersTier, st: &mut AState, d: &IDeclaration, ns: &Vec<NIdx>, x: &NIdx, h: &NIdx) -> CheckError {
     let xs = view::name_text(pers, &st.store, x);
@@ -1921,7 +1925,7 @@ pub fn missing_error(pers: &PersTier, st: &mut AState, d: &IDeclaration, ns: &Ve
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:778-782 clashCopiesOf
+/// con-leche: ConLeche/Driver/Reach.lean:779-783 clashCopiesOf
 /// **The copies of every name two loaded modules hold**, by name: each copy's
 /// module and statement.
 pub fn clash_copies_of(pk: &OleanPins, wr: &WorkerReads) -> HashMap2<NIdx, Vec<(NIdx, StmtRec)>> {
@@ -1934,7 +1938,7 @@ pub fn clash_copies_of(pk: &OleanPins, wr: &WorkerReads) -> HashMap2<NIdx, Vec<(
     m
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:778-782 clashCopiesOf
+/// con-leche: ConLeche/Driver/Reach.lean:779-783 clashCopiesOf
 /// One clash's copies: each copy's module and statement.
 pub fn clash_copy_list(pk: &OleanPins, wr: &WorkerReads, cl: &Clash) -> Vec<(NIdx, StmtRec)> {
     let mut out: Vec<(NIdx, StmtRec)> = Vec::with_capacity(cl.copies.len());
@@ -1946,7 +1950,7 @@ pub fn clash_copy_list(pk: &OleanPins, wr: &WorkerReads, cl: &Clash) -> Vec<(NId
     out
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:784-787 inRecord
+/// con-leche: ConLeche/Driver/Reach.lean:785-788 inRecord
 /// A failed read of the record of `x`, read from `h`, names the record.
 pub fn in_record(pers: &PersTier, st: &AState, x: &NIdx, h: &NIdx, e: CheckError) -> CheckError {
     match e {
@@ -1961,7 +1965,7 @@ pub fn in_record(pers: &PersTier, st: &AState, x: &NIdx, h: &NIdx, e: CheckError
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:789-826 reachGo
+/// con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
 /// Whether a record stores a name already stored.
 pub fn any_stored(stored: &HashMap2<NIdx, bool>, ns: &Vec<NIdx>) -> bool {
     let mut i = 0usize;
@@ -1974,7 +1978,7 @@ pub fn any_stored(stored: &HashMap2<NIdx, bool>, ns: &Vec<NIdx>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:789-826 reachGo
+/// con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
 /// The worklist's step at an empty stack: the partners' reads recorded so far
 /// capture-checked and pushed.
 pub fn reach_partners<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, l: &mut ReachLog, c: &mut ReachCache) -> Result<(), CheckError> {
@@ -1987,7 +1991,7 @@ pub fn reach_partners<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st:
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:789-826 reachGo
+/// con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
 /// The worklist's step at a name `x` popped: its record read, checked and
 /// added, unless a record stores it already.
 pub fn reach_read<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, l: &mut ReachLog, c: &mut ReachCache, x: &NIdx) -> Result<(), CheckError> {
@@ -2027,13 +2031,13 @@ pub fn reach_read<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mu
     clash_partners(pers, st, env, &mut c.partners, &ns)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:789-826 reachGo
+/// con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
 /// `"the reach ran out of steps"`.
 pub fn reach_out_of_steps() -> CheckError {
     core_types::internal({ const M: [u32; 26] = [116, 104, 101, 32, 114, 101, 97, 99, 104, 32, 114, 97, 110, 32, 111, 117, 116, 32, 111, 102, 32, 115, 116, 101, 112, 115]; core_types::code_points(&M) })
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:789-826 reachGo
+/// con-leche: ConLeche/Driver/Reach.lean:790-827 reachGo
 /// **The reach's worklist**: a name popped and read, or at an empty stack the
 /// partners' reads checked, until both are empty; each step spends one fuel.
 pub fn reach_go<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, l: &mut ReachLog, c: &mut ReachCache, fuel: u64) -> Result<(), CheckError> {
@@ -2064,7 +2068,7 @@ pub fn reach_go<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut 
 // The validation and the flags
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:830-837 validateCtx
+/// con-leche: ConLeche/Driver/Reach.lean:831-838 validateCtx
 /// **Every context record validated** (`record_ok`), the first failure named.
 pub fn validate_ctx(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, hs: &Vec<NIdx>) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -2079,7 +2083,7 @@ pub fn validate_ctx(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, hs
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:830-837 validateCtx
+/// con-leche: ConLeche/Driver/Reach.lean:831-838 validateCtx
 /// The malformed record at position `i` named, with its home.
 pub fn validate_bad(pers: &PersTier, st: &mut AState, d: &IDeclaration, hs: &Vec<NIdx>, i: usize) -> CheckError {
     if i >= hs.len() {
@@ -2096,7 +2100,7 @@ pub fn validate_bad(pers: &PersTier, st: &mut AState, d: &IDeclaration, hs: &Vec
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:839-843 typeIsPropC
+/// con-leche: ConLeche/Driver/Reach.lean:840-844 typeIsPropC
 /// **Is a statement's type a proposition**, by the kernel's inference at `fe`
 /// (verified mode).
 pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &StmtRec) -> Result<bool, CheckError> {
@@ -2115,7 +2119,7 @@ pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &St
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:845-848 ctxPart
+/// con-leche: ConLeche/Driver/Reach.lean:846-849 ctxPart
 /// **Each context name's first record**, by its position: the view of that
 /// position is the part of the context below the name.
 pub fn first_owner(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> Result<HashMap2<NIdx, u64>, CheckError> {
@@ -2131,7 +2135,7 @@ pub fn first_owner(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> 
     Ok(m)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:845-848 ctxPart
+/// con-leche: ConLeche/Driver/Reach.lean:846-849 ctxPart
 /// A record's names into the first-owner map, a name owned already kept.
 pub fn first_owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
     let mut i = 0usize;
@@ -2143,7 +2147,7 @@ pub fn first_owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:845-848 ctxPart
+/// con-leche: ConLeche/Driver/Reach.lean:846-849 ctxPart
 /// The position whose view is the part of the context below `y`.
 pub fn part_pos(m: &HashMap2<NIdx, u64>, n: u64, y: &NIdx) -> u64 {
     match m.get(y) {
@@ -2163,7 +2167,7 @@ pub fn cps_dup(a: &Vec<u32>) -> Vec<u32> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:850-865 inferFlags
+/// con-leche: ConLeche/Driver/Reach.lean:851-866 inferFlags
 /// One recorded statement inferred, in its record's bracket: its names stored
 /// before it, its type a proposition.
 pub fn infer_one(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, what: &Vec<u32>, y: &NIdx, cv: &StmtRec) -> Result<(), CheckError> {
@@ -2190,7 +2194,7 @@ pub fn infer_one(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, what: &Vec<u
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:850-865 inferFlags
+/// con-leche: ConLeche/Driver/Reach.lean:851-866 inferFlags
 /// **The inferred flags**: every recorded statement a proposition over the
 /// part of the context below its name, at the frozen index of `ctx ++ own`
 /// (`pers`): the view of the first record storing the name, else of the first
@@ -2227,7 +2231,7 @@ pub fn infer_flags(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>, pe
 // The read order
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:869-872 ownerMap
+/// con-leche: ConLeche/Driver/Reach.lean:870-873 ownerMap
 /// One record's names into the owner map, at position `j`.
 pub fn owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
     let mut i = 0usize;
@@ -2237,7 +2241,7 @@ pub fn owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:869-872 ownerMap
+/// con-leche: ConLeche/Driver/Reach.lean:870-873 ownerMap
 /// **Each context name's record**, by its position (the last record storing a
 /// name kept).
 pub fn owner_map(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> Result<HashMap2<NIdx, u64>, CheckError> {
@@ -2253,7 +2257,7 @@ pub fn owner_map(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> Re
     Ok(m)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:874-877 SortSt
+/// con-leche: ConLeche/Driver/Reach.lean:875-878 SortSt
 /// **The read order's state**: the positions placed so far, in order, and as
 /// a set.
 pub struct SortSt {
@@ -2261,13 +2265,13 @@ pub struct SortSt {
     pub placed: HashMap2<u64, bool>,
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:879-901 sortVisit
+/// con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
 /// `"the read order ran out of steps"`.
 pub fn sort_out_of_steps() -> CheckError {
     core_types::internal({ const M: [u32; 31] = [116, 104, 101, 32, 114, 101, 97, 100, 32, 111, 114, 100, 101, 114, 32, 114, 97, 110, 32, 111, 117, 116, 32, 111, 102, 32, 115, 116, 101, 112, 115]; core_types::code_points(&M) })
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:879-901 sortVisit
+/// con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
 /// The records at positions `i` and `j` read each other through `y`.
 pub fn sort_cycle(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, i: u64, j: u64, y: &NIdx) -> CheckError {
     let a = if (i as usize) < ds.len() {
@@ -2291,7 +2295,7 @@ pub fn sort_cycle(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, i: u
     core_types::invalid(text::cat3(t, &view::name_text(pers, &st.store, y), &{ const M: [u32; 1] = [41]; core_types::code_points(&M) }))
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:879-901 sortVisit
+/// con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
 /// One read `y` of record `i`: stored by `i` itself or a placed record, else
 /// its record placed first, unless on the walk's path.
 pub fn sort_visit_one(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds: &Vec<Vec<NIdx>>, owner: &HashMap2<NIdx, u64>, fuel: u64, i: u64, path: &mut HashMap2<u64, bool>, y: &NIdx, ss: &mut SortSt) -> Result<(), CheckError> {
@@ -2318,7 +2322,7 @@ pub fn sort_visit_one(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, 
     r
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:879-901 sortVisit
+/// con-leche: ConLeche/Driver/Reach.lean:880-902 sortVisit
 /// **The record at position `i` placed after its reads** `ys` still to place
 /// (a post-order walk): a cycle among the records' reads is malformed input.
 /// `fuel` bounds the walk's depth.  The path is `&mut`, each record taken off
@@ -2340,7 +2344,7 @@ pub fn sort_visit(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds:
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:903-912 sortFrom
+/// con-leche: ConLeche/Driver/Reach.lean:904-913 sortFrom
 /// Record `i` placed, each after its reads, unless placed already.
 pub fn sort_from_one(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds: &Vec<Vec<NIdx>>, owner: &HashMap2<NIdx, u64>, fuel: u64, i: u64, ss: &mut SortSt) -> Result<(), CheckError> {
     if ss.placed.contains_key(&i) {
@@ -2355,7 +2359,7 @@ pub fn sort_from_one(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, r
     }
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:903-912 sortFrom
+/// con-leche: ConLeche/Driver/Reach.lean:904-913 sortFrom
 /// Every record placed, in position order, each after its reads.
 pub fn sort_from(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds: &Vec<Vec<NIdx>>, owner: &HashMap2<NIdx, u64>, fuel: u64, ss: &mut SortSt) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -2369,7 +2373,7 @@ pub fn sort_from(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds: 
     Ok(())
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:914-918 readOrder
+/// con-leche: ConLeche/Driver/Reach.lean:915-919 readOrder
 /// **The context's records in read order**: their positions, each record after
 /// the records storing what it reads (`rds`); a cycle among their reads is
 /// malformed input.
@@ -2389,7 +2393,7 @@ pub fn read_order(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds:
 // The reach
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Reach.lean:922-929 Reach
+/// con-leche: ConLeche/Driver/Reach.lean:923-930 Reach
 /// **What the reach gives**: the context's records with their homes, the
 /// completed names with the homes that located them, its counts, and the
 /// statements whose inference `infer_flags` runs after the freeze.
@@ -2402,7 +2406,7 @@ pub struct Reach {
     pub pending: Vec<(Vec<u32>, NIdx, StmtRec)>,
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:937-968 reachWith
+/// con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
 /// The roots and the clashing names, the own names left out.
 pub fn reach_roots(own: &HashMap2<NIdx, bool>, roots: &Vec<NIdx>, extra: &Vec<NIdx>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(roots.len() + extra.len());
@@ -2423,7 +2427,7 @@ pub fn reach_roots(own: &HashMap2<NIdx, bool>, roots: &Vec<NIdx>, extra: &Vec<NI
     out
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:937-968 reachWith
+/// con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
 /// The first root no loaded module holds.
 pub fn first_unloaded(wr: &WorkerReads, rs: &Vec<NIdx>) -> Option<usize> {
     let mut i = 0usize;
@@ -2436,7 +2440,7 @@ pub fn first_unloaded(wr: &WorkerReads, rs: &Vec<NIdx>) -> Option<usize> {
     None
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:937-968 reachWith
+/// con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
 /// The records at the read order's positions, with their homes.
 pub fn in_read_order(l: &ReachLog, o: &Vec<u64>) -> (Vec<IDeclaration>, Vec<NIdx>) {
     let mut ctx: Vec<IDeclaration> = Vec::with_capacity(o.len());
@@ -2453,7 +2457,7 @@ pub fn in_read_order(l: &ReachLog, o: &Vec<u64>) -> (Vec<IDeclaration>, Vec<NIdx
     (ctx, homes)
 }
 
-/// con-leche: ConLeche/Driver/Reach.lean:937-968 reachWith
+/// con-leche: ConLeche/Driver/Reach.lean:938-969 reachWith
 /// **The reach of module `m`** from the names its own records read (`roots`):
 /// the clash rule's keys, the worklist, the read order, the context's
 /// validation.  The inferred flags are `infer_flags`'s, after the freeze.

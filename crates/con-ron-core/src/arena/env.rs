@@ -592,7 +592,8 @@ pub fn i_env_empty() -> IEnv {
 /// three.
 pub const NAT_LIT_COUNT: usize = 3;
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:57-60 strLitNames
+/// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::STR_LIT_COUNT_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:244-246 STR_LIT_COUNT` — how many a string
 /// literal's expansion needs: all ten.
 pub const STR_LIT_COUNT: usize = 10;
@@ -620,7 +621,8 @@ pub fn nat_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:57-60 strLitNames
+/// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::str_lit_names_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:125-138 strLitNames` — the names a string
 /// literal's expansion needs, as handles off the pin table: the `Nat` ones
 /// (`nat_lit_names`), then `String`, `String.ofList`, `List`, `List.nil`,
@@ -665,7 +667,7 @@ pub fn str_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:62-72 litFrom
+/// con-leche: ConLeche/Kernel/FEnv.lean:63-73 litFrom
 /// Lean twin: `proof/ConRon/Arena/Env.lean:248-262 litFrom` — **from which counter a
 /// view of the frozen index holds all of `lits[i..stop]`**: one past the largest
 /// counter of their entries, `None` if one has no entry (or the list is short).
@@ -694,7 +696,7 @@ pub fn lit_from(idx: &HashMap<NIdx, u64>, lits: &Vec<NIdx>, i: usize, stop: usiz
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:73-76 fromLe
+/// con-leche: ConLeche/Kernel/FEnv.lean:74-77 fromLe
 /// Lean twin: `proof/ConRon/Arena/Env.lean:264-268 fromLe` — is a counter threshold
 /// (`lit_from`) reached at `c`.
 pub fn from_le(k: Option<u64>, c: u64) -> bool {
@@ -704,8 +706,9 @@ pub fn from_le(k: Option<u64>, c: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:122-126 natLitStoredBy
-/// con-leche: ConLeche/Kernel/FEnv.lean:128-134 strLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::lits_stored_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:323-334 IFEnv.litsStored` — are the
 /// frozen index's literal names `lits[i..stop]` all stored in `fe`, read through
 /// `ifenv_find`.  A list too short to hold them answers `false`.
@@ -722,7 +725,7 @@ pub fn lits_stored(pers: &PersTier, fe: &IFEnv, i: usize, stop: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:122-126 natLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
 /// Lean twin: `proof/ConRon/Arena/Env.lean:336-339 IFEnv.natLitStoredBy` — **are `Nat`
 /// literals expandable** in `fe`, by lookups: `Nat`, `Nat.zero` and `Nat.succ`
 /// are stored.
@@ -730,7 +733,8 @@ pub fn nat_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
     lits_stored(pers, fe, 0, NAT_LIT_COUNT)
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:128-134 strLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::str_lit_stored_by_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:341-345 IFEnv.strLitStoredBy` — **are
 /// string literals expandable** in `fe`, by lookups: the `Nat` constants and the
 /// seven string-support constants are stored.
@@ -738,7 +742,8 @@ pub fn str_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
     nat_lit_stored_by(pers, fe) && lits_stored(pers, fe, NAT_LIT_COUNT, STR_LIT_COUNT)
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:144-148 litName
+/// con-leche: ConLeche/Kernel/FEnv.lean:151-156 litName
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::lit_name_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:270-276 litNameAt` — is `n` one of the
 /// frozen index's literal names from `i` on: the ten names the two literal flags
 /// read, so that a push of any other name leaves them as they are.
@@ -752,7 +757,7 @@ pub fn lit_name_at(lits: &Vec<NIdx>, n: &NIdx, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv
+/// con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv
 /// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — the environment
 /// with its `O(1)` index (DESIGN.md §8.3 lesson 13), over the frozen base of a
 /// stream's index, and the two literal flags of its lookups.  con-leche's `ovl`
@@ -791,8 +796,9 @@ pub struct IFEnv {
     pub str_lit: bool,
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv
-/// con-leche: ConLeche/Kernel/FEnv.lean:220-230 FEnv.ofParts
+/// con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv
+/// con-leche: ConLeche/Kernel/FEnv.lean:230-243 FEnv.ofParts
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::ifenv_layer_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — **an empty layer
 /// over the frozen base**, the base visible below counter `below` and record
 /// position `below_rec`, with its literal flags: con-leche's `⟨⟨[], []⟩, ∅, {
@@ -811,10 +817,10 @@ pub fn ifenv_layer(below: u64, below_rec: u64, nat_lit: bool, str_lit: bool) -> 
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:267-269 FEnv.lookup
-/// con-leche: ConLeche/Kernel/FEnv.lean:278-283 FEnv.find?
-/// con-leche: ConLeche/Kernel/FEnv.lean:102-110 lookupIn
-/// con-leche: ConLeche/Kernel/FEnv.lean:112-120 findIn
+/// con-leche: ConLeche/Kernel/FEnv.lean:280-282 FEnv.lookup
+/// con-leche: ConLeche/Kernel/FEnv.lean:291-296 FEnv.find?
+/// con-leche: ConLeche/Kernel/FEnv.lean:103-111 lookupIn
+/// con-leche: ConLeche/Kernel/FEnv.lean:113-121 findIn
 /// Lean twin: `proof/ConRon/Arena/Env.lean:317-321 IFEnv.find?` — indexed
 /// lookup: the own layer, and on a miss the frozen base (`ifenv_find_base`).
 /// con-leche's `FEnv` also carries an overlay (the inductive block's rule-less
@@ -858,7 +864,7 @@ pub fn ifenv_find_base<'a>(pers: &'a PersTier, below: u64, n: &NIdx) -> Option<&
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:352-371 FEnv.push
+/// con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push
 /// Lean twin: `proof/ConRon/Arena/Env.lean:354-366 IFEnv.push` — the index of
 /// the cons-extended environment: the new entry's slot indexed under its
 /// name; the tables are untouched.  The literal flags are recomputed only
@@ -881,7 +887,7 @@ pub fn ifenv_push(pers: &PersTier, fe: IFEnv, ci: IConstantInfo) -> IFEnv {
     fe
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:373-379 FEnv.pushTable
+/// con-leche: ConLeche/Kernel/FEnv.lean:386-392 FEnv.pushTable
 /// Lean twin: `proof/ConRon/Arena/Env.lean:368-373 IFEnv.pushTable` — **install a
 /// projection table**: the table component extended and the table map's row
 /// under the structure's name pointed at it; the constant index and the
@@ -894,7 +900,7 @@ pub fn ifenv_push_table(fe: IFEnv, t: IProjTable) -> IFEnv {
     fe
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:406-411 FEnv.rawTable?
+/// con-leche: ConLeche/Kernel/FEnv.lean:419-424 FEnv.rawTable?
 /// Lean twin: `proof/ConRon/Arena/Env.lean:393-398 IFEnv.rawTable?` — the table
 /// map's lookup, ungated: the own layer, and on a miss the frozen base
 /// (`ifenv_table_base`).
@@ -928,7 +934,7 @@ pub fn ifenv_table_base<'a>(pers: &'a PersTier, below_rec: u64, t: &NIdx) -> Opt
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:413-417 FEnv.findTable?
+/// con-leche: ConLeche/Kernel/FEnv.lean:426-430 FEnv.findTable?
 /// Lean twin: `proof/ConRon/Arena/Env.lean:400-403 IFEnv.findTable?` — **the table
 /// lookup**: `t`'s table, visible exactly where the constant `t` is.
 pub fn ifenv_find_table<'a>(pers: &'a PersTier, fe: &'a IFEnv, t: &NIdx) -> Option<&'a IProjTable> {
@@ -974,7 +980,7 @@ impl core::clone::Clone for IConstantInfo {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:352-371 FEnv.push
+/// con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push
 /// Lean twin: `proof/ConRon/Arena/Env.lean:354-366 IFEnv.push` — **the push of
 /// a TEMPORARY extension, with what it displaced** (task #97-P6-5, lever 4).
 ///
@@ -1004,7 +1010,7 @@ pub fn ifenv_push_temp(pers: &PersTier, fe: &mut IFEnv, ci: IConstantInfo) -> Op
     prev
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:352-371 FEnv.push
+/// con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push
 /// Lean twin: `proof/ConRon/Arena/Env.lean:375-385 IFEnv.popTemp` — the inverse
 /// of `ifenv_push_temp`: the constant popped, the displaced index row put
 /// back.  See that function's note.  The literal flags are left as the push
@@ -1043,7 +1049,7 @@ pub fn ifenv_set_flags(fe: &mut IFEnv, nat_lit: bool, str_lit: bool) {
     fe.str_lit = str_lit;
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:419-423 FEnv.findProj?
+/// con-leche: ConLeche/Kernel/FEnv.lean:432-436 FEnv.findProj?
 /// Lean twin: `proof/ConRon/Arena/Env.lean:405-410 IFEnv.findProj?` — indexed
 /// projection-table lookup: the structure's table, viewed at field `i`.
 pub fn ifenv_find_proj(pers: &PersTier, fe: &IFEnv, t: &NIdx, i: u64) -> Option<IProjEntry> {

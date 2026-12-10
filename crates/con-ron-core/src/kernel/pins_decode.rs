@@ -1094,7 +1094,8 @@ pub fn record_expr_proj(
 // The payload record (FORMAT.md §4)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-68 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove pins_decode::record_pin_set_refines, then delete this line
 /// con-leche: none — `Read.lean`'s `S` arm of `parseRecord`
 /// `S <string> <expr>×8 (<k> <expr>*)×8 (<k> (<name> <expr>)*)×8`: one
 /// toolchain's pins.  An `S` record carries no id — the record *is* the
@@ -1119,7 +1120,8 @@ pub fn record_pin_set(t: &[u8], i: usize, tb: Tables) -> CheckM<(Tables, usize)>
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-68 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove pins_decode::record_pin_set_push_refines, then delete this line
 /// con-leche: none — `Read.lean`'s `S` arm of `parseRecord`, its last line
 /// The record out of its three eight-column reads, pushed onto the tables.
 pub fn record_pin_set_push(

@@ -39,7 +39,7 @@ pub const M_FUEL_NEEDS: [u32; 23] = [
     100, 115, 71, 111,
 ];
 
-/// con-leche: ConLeche/Cached/Needs.lean:71-72 NeedsSt
+/// con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:24-28 NeedsSt` — the walk's state through
 /// several expressions: the compound nodes walked, and the names so far.
 pub struct NeedsSt {
@@ -47,7 +47,7 @@ pub struct NeedsSt {
     pub acc: Vec<NIdx>,
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:71-72 NeedsSt
+/// con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:30-32 NeedsSt.empty` — the state of a
 /// fresh walk, con-leche's `({}, #[])`.
 pub fn needs_st_empty() -> NeedsSt {
@@ -70,7 +70,8 @@ pub fn nidx_append(acc: Vec<NIdx>, ns: &Vec<NIdx>, i: usize, stop: usize) -> Vec
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:24-29 litNeeds
+/// con-leche: ConLeche/Cached/Needs.lean:24-32 litNeeds
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::lit_needs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:39-46 litNeeds` — **the names a literal
 /// reads**, pushed onto `acc`: the `Nat` basis, and for a string the
 /// string-support constants.  They are the literal guards' ten names, in the
@@ -88,8 +89,8 @@ pub fn lit_needs(st: &AState, l: &Literal, acc: Vec<NIdx>) -> Result<Vec<NIdx>, 
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:42-69 needsGo
-/// con-leche: ConLeche/Cached/Needs.lean:31-40 _root_.ConLeche.Expr.needs
+/// con-leche: ConLeche/Cached/Needs.lean:45-72 needsGo
+/// con-leche: ConLeche/Cached/Needs.lean:34-43 _root_.ConLeche.Expr.needs
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:48-84 needsGo` — **`Expr.needs`, one
 /// memoised walk of the DAG**: `seen` the compound nodes walked, `acc` the
 /// names so far.  A node is recorded after its children.  The fuel bounds the
@@ -133,7 +134,7 @@ pub fn needs_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:42-69 needsGo
+/// con-leche: ConLeche/Cached/Needs.lean:45-72 needsGo
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:48-84 needsGo` — the walk's compound
 /// arms, split off so that the `view`'s loans are dead at the memo's join
 /// (extraction rule 5).
@@ -175,7 +176,7 @@ pub fn needs_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt.expr
+/// con-leche: ConLeche/Cached/Needs.lean:77-78 NeedsSt.expr
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:86-89 NeedsSt.expr` — one more
 /// expression's names.
 pub fn needs_expr(pers: &PersTier, st: &mut AState, x: NeedsSt, e: &EIdx) -> Result<NeedsSt, CheckError> {
@@ -185,7 +186,7 @@ pub fn needs_expr(pers: &PersTier, st: &mut AState, x: NeedsSt, e: &EIdx) -> Res
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:77-78 NeedsSt.names
+/// con-leche: ConLeche/Cached/Needs.lean:80-81 NeedsSt.names
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:91-93 NeedsSt.names` — some names.
 pub fn needs_names(x: NeedsSt, ns: &Vec<NIdx>) -> NeedsSt {
     let k: usize = ns.len();
@@ -195,7 +196,7 @@ pub fn needs_names(x: NeedsSt, ns: &Vec<NIdx>) -> NeedsSt {
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:77-78 NeedsSt.names
+/// con-leche: ConLeche/Cached/Needs.lean:80-81 NeedsSt.names
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:95-98 NeedsSt.name` — one name,
 /// con-leche's `x.names [n]`.
 pub fn needs_name(x: NeedsSt, n: &NIdx) -> NeedsSt {
@@ -204,7 +205,7 @@ pub fn needs_name(x: NeedsSt, n: &NIdx) -> NeedsSt {
     NeedsSt { seen: x.seen, acc }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:80-85 NeedsSt.rule
+/// con-leche: ConLeche/Cached/Needs.lean:83-88 NeedsSt.rule
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:100-106 NeedsSt.exprs` — the cited
 /// `pins.foldl NeedsSt.expr`, from cursor `i`.
 pub fn needs_exprs(
@@ -224,7 +225,7 @@ pub fn needs_exprs(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:80-85 NeedsSt.rule
+/// con-leche: ConLeche/Cached/Needs.lean:83-88 NeedsSt.rule
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:108-115 NeedsSt.rule` — **what a
 /// recursor rule reads**: its right-hand side, its constructor, a nested
 /// datum's pins.
@@ -241,7 +242,7 @@ pub fn needs_rule(pers: &PersTier, st: &mut AState, x: NeedsSt, r: &IRecRule) ->
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:87-95 NeedsSt.const
+/// con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:117-123 NeedsSt.rules` — the cited
 /// `rules.foldl NeedsSt.rule`, from cursor `i`.
 pub fn needs_rules(
@@ -261,7 +262,8 @@ pub fn needs_rules(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:106-115 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::pin_footprint_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:147-156 pinFootprint` — **the names a
 /// pinned constant's fast path reads**: a certified `Nat` operation's
 /// dependencies and the `Nat` basis (and `Bool` for the comparisons and the
@@ -285,7 +287,8 @@ pub fn pin_footprint(st: &mut AState, n: &NIdx) -> Result<Vec<NIdx>, CheckError>
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:106-115 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::pin_footprint_nat_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:147-156 pinFootprint` — the first
 /// summand: the operation's dependencies, the `Nat` basis, and `Bool` for
 /// `Nat.beq`, `Nat.ble` and the division (`dms`, the cited
@@ -330,7 +333,8 @@ pub fn pin_footprint_nat(st: &mut AState, n: &NIdx, dms: &Vec<NIdx>) -> Result<V
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:106-115 pinFootprint
+/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
+/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::pin_footprint_reduce_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:147-156 pinFootprint` — the second
 /// summand, pushed onto `xs`: a compiler-trust operation's element type.
 pub fn pin_footprint_reduce(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
@@ -353,7 +357,7 @@ pub fn pin_footprint_reduce(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:87-95 NeedsSt.const
+/// con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:158-169 NeedsSt.const` — **what a
 /// constant's laws read**: its type, a definition's value, a recursor's rules,
 /// a type former's block, and its pin's fast-path names.
@@ -387,7 +391,7 @@ pub fn needs_const(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:97-99 NeedsSt.table
+/// con-leche: ConLeche/Cached/Needs.lean:100-102 NeedsSt.table
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:171-174 NeedsSt.table` — **what a table
 /// reads**: its structure, its constructor, its bodies.
 pub fn needs_table(
