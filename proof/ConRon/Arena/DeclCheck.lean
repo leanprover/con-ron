@@ -713,6 +713,732 @@ def checkDivModPinLoop (mode : CheckMode) (fe : IFEnv) (c : NIdx)
         (tried ++ [s!"{ps.toolchain}: pin or certificate ground constants \
           absent"])
 
+/-! ## The UTF-8 certificates of the string literal (task #657), and the
+certificates of the old string-literal rule (task #662)
+
+con-leche writes the statements with local lambdas over `Expr` constructors;
+over handles every one of them interns, and DESIGN §3.4 forbids the function
+values, so each is a `def`, as the Rust's (`ble_true`, `utf8_byte`, …). -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts
+`Eq.{1} Bool (Nat.ble a b) Bool.true`, the statements' bound hypotheses. -/
+def bleTrue (a b : EIdx) : AM EIdx := do
+  let bl ← natBleName
+  let x ← natAp2 bl a b
+  let bn ← boolName
+  let bty ← constE bn
+  let btn ← boolTrueName
+  let bt ← constE btn
+  eqAt1 bty x bt
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts
+The numeral `lit k`, interned. -/
+def litK (k : Nat) : AM EIdx := internE (.lit (.natVal k))
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+`geq k`: `Nat.ble (lit k) n = true`. -/
+def utf8Geq (n : EIdx) (k : Nat) : AM EIdx := do
+  let lk ← litK k
+  bleTrue lk n
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+`leq k`: `Nat.ble n (lit k) = true`. -/
+def utf8Leq (n : EIdx) (k : Nat) : AM EIdx := do
+  let lk ← litK k
+  bleTrue n lk
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+`u x`: `UInt8.ofNat x`. -/
+def utf8U (x : EIdx) : AM EIdx := do
+  let on ← pinUInt8OfNat
+  natAp1 on x
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+One encoded byte, `UInt8.ofNat (Nat.add (Nat.mod (q) (lit m)) (lit k))` with `q`
+the code point `n` itself (`d = 1`) or `Nat.div n (lit d)`: the cited `tail`
+(`d = 1, m = 64, k = 128`), `mid d` (`m = 64, k = 128`) and `lead d m k`. -/
+def utf8Byte (n : EIdx) (d m k : Nat) : AM EIdx := do
+  let q ← if d == 1 then pure n else do
+    let ld ← litK d
+    let dv ← natDivName
+    natAp2 dv n ld
+  let lm ← litK m
+  let mo ← natModName
+  let r ← natAp2 mo q lm
+  let lk ← litK k
+  let ad ← natAddName
+  let s ← natAp2 ad r lk
+  utf8U s
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+The ranges' lower and upper bounds, in the cited order (the Rust's `los`,
+`his`). -/
+def utf8Bounds : List (Nat × Nat) :=
+  [(0, 127), (128, 2047), (2048, 55295), (57344, 65535), (65536, 1114111)]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+The five ranges' hypotheses: `[leq 127]`, `[geq 128, leq 2047]`, `[geq 2048, leq
+55295]`, `[geq 57344, leq 65535]`, `[geq 65536, leq 1114111]`; the first range
+has no lower bound (the Rust's loop at `i > 0`). -/
+def utf8RangeHypsGo (n : EIdx) (first : Bool) :
+    List (Nat × Nat) → AM (List (List EIdx))
+  | [] => pure []
+  | (lo, hi) :: rest => do
+    let hs ← if first then pure [] else do
+      let g ← utf8Geq n lo
+      pure [g]
+    let l ← utf8Leq n hi
+    let out ← utf8RangeHypsGo n false rest
+    pure ((hs ++ [l]) :: out)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+The five ranges' hypotheses (`utf8RangeHypsGo`). -/
+def utf8RangeHyps (n : EIdx) : AM (List (List EIdx)) :=
+  utf8RangeHypsGo n true utf8Bounds
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+The five ranges' bytes: `[u n]`, `[lead 64 32 192, tail]`, `[lead 4096 16 224,
+mid 64, tail]` twice, `[lead 262144 8 240, mid 4096, mid 64, tail]`; each byte
+interned once, in the Rust's order. -/
+def utf8RangeBytes (n : EIdx) : AM (List (List EIdx)) := do
+  let un ← utf8U n
+  let tail ← utf8Byte n 1 64 128
+  let mid64 ← utf8Byte n 64 64 128
+  let mid4096 ← utf8Byte n 4096 64 128
+  let lead2 ← utf8Byte n 64 32 192
+  let lead3 ← utf8Byte n 4096 16 224
+  let lead4 ← utf8Byte n 262144 8 240
+  pure [[un], [lead2, tail], [lead3, mid64, tail], [lead3, mid64, tail],
+    [lead4, mid4096, mid64, tail]]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+**The five UTF-8 ranges over the code point `n`**, both statement lists' shared
+part: per range its `Nat.ble` hypotheses and its bytes
+(`String.utf8EncodeChar`'s formulas), in the cited order. -/
+def utf8Ranges (n : EIdx) : AM (List (List EIdx × List EIdx)) := do
+  let hs ← utf8RangeHyps n
+  let bs ← utf8RangeBytes n
+  pure (hs.zip bs)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+`bs.foldr byteListCons t`: the bytes `bs` in front of the byte list `t`, the
+innermost cell first. -/
+def bytesOnto : List EIdx → EIdx → AM EIdx
+  | [], t => pure t
+  | b :: bs, t => do
+    let r ← bytesOnto bs t
+    byteListCons b r
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+`valid bs`: `ByteArray.IsValidUTF8 (ByteArray.mk (Array.mk.{0} UInt8 bs))`. -/
+def utf8Valid (bs : EIdx) : AM EIdx := do
+  let vn ← pinByteArrayIsValidUtf8
+  let ba ← byteArrayOfList bs
+  natAp1 vn ba
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts
+con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts
+`List.{0} UInt8`, interned. -/
+def listU8Ty : AM EIdx := do
+  let ln ← pinList
+  let lc ← constEZero ln
+  let un ← pinUInt8
+  let uc ← constE un
+  internE (.app lc uc)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts — the five range
+statements, `step bs = ∀ (_ : valid l), valid (bs ++ l)`, onto `out`. -/
+def strCertSteps (l vl : EIdx) (out : List (Nat × List EIdx × EIdx)) :
+    List (List EIdx × List EIdx) → AM (List (Nat × List EIdx × EIdx))
+  | [] => pure out
+  | (hs, bs) :: rest => do
+    let bl ← bytesOnto bs l
+    let vb ← utf8Valid bl
+    let stp ← internE (.forallE vl vb)
+    strCertSteps l vl (out ++ [(2, hs, stp)]) rest
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:433-464 strCertStmts — **the pinned
+UTF-8 certificate statements**, open over `n := fvar 0 : Nat`, `l := fvar 1 :
+List UInt8`: per certificate the number of variables it quantifies (`0` for the
+empty list's, `2` otherwise), its `Nat.ble` hypotheses, and its conclusion
+`IsValidUTF8 ⟨⟨l⟩⟩ → IsValidUTF8 ⟨⟨bytes ++ l⟩⟩`. -/
+def strCertStmts : AM (List (Nat × List EIdx × EIdx)) := do
+  let n ← natVar 0
+  let lty ← listU8Ty
+  let l ← internE (.fvar 1 lty)
+  let nilE ← byteListNil
+  let vnil ← utf8Valid nilE
+  let vl ← utf8Valid l
+  let rs ← utf8Ranges n
+  strCertSteps l vl [(0, [], vnil)] rs
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:466-476 strCertApplied — the vendored
+proof applied to the statement's variables and hypotheses (`fvar 0 : Nat`, `fvar
+1 : List UInt8`, then one `fvar` per hypothesis, carrying its type); a statement
+of no variables is its proof.  The hypotheses' arm is `divModCertApplied`'s (the
+Rust's `div_mod_cert_applied_hyps`). -/
+def strCertApplied (proof : EIdx) (vars : Nat) (hyps : List EIdx) : AM EIdx := do
+  if vars == 0 then pure proof else do
+    let n ← natVar 0
+    let lty ← listU8Ty
+    let l ← internE (.fvar 1 lty)
+    let b1 ← internE (.app proof n)
+    let base ← internE (.app b1 l)
+    match hyps with
+    | [h1] => do
+      let f2 ← internE (.fvar 2 h1)
+      internE (.app base f2)
+    | [h1, h2] => do
+      let f2 ← internE (.fvar 2 h1)
+      let a1 ← internE (.app base f2)
+      let f3 ← internE (.fvar 3 h2)
+      internE (.app a1 f3)
+    | _ => pure base
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:478-482 strCertGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:348-351 strCertGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:229-233 strCertGuardC
+con-leche: ConLeche/Kernel/Checker.lean:658-662 teleCertGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:426-429 teleCertGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:291-295 teleCertGuardC
+The syntactic guards of one certificate (the UTF-8 ones and the telescope ones
+are spelled alike): the proof is closed, level-monomorphic and resolving
+(`groundGuards`), and the statement's components resolve. -/
+def litCertGuard (fe : IFEnv) (hyps : List EIdx) (concl proof : EIdx) : AM Bool := do
+  if !(← groundGuards fe proof) then pure false
+  else if !(← constsResolveAll fe hyps) then pure false
+  else constsResolveFFast fe concl
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:484-496 checkStrCerts
+con-leche: ConLeche/Kernel/DeclCheck.lean:353-363 checkStrCertsF
+con-leche: ConLeche/Cached/ParsedC.lean:235-244 checkStrCertsC
+Check the UTF-8 certificates: per certificate, the vendored proof applied to the
+statement's variables, its type inferred and compared with the pinned
+conclusion by definitional equality, at depth 4.  Lists of different lengths
+are `false`. -/
+def checkStrCerts (mode : CheckMode) (fe : IFEnv) :
+    List (Nat × List EIdx × EIdx) → List EIdx → AM Bool
+  | [], [] => pure true
+  | (vars, hyps, concl) :: srest, proof :: prest => do
+    if ← litCertGuard fe hyps concl proof then do
+      let a ← strCertApplied proof vars hyps
+      let tp ← inferTypeCore mode fe checkFuel 4 a
+      if ← isDefEqCore mode fe checkFuel 4 tp concl then
+        checkStrCerts mode fe srest prest
+      else pure false
+    else pure false
+  | _, _ => pure false
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard
+con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard
+`ns.all (fun n => (env.find? n).isSome)`, as a list recursion. -/
+def namesStored (fe : IFEnv) : List NIdx → Bool
+  | [] => true
+  | n :: ns => if (fe.find? n).isNone then false else namesStored fe ns
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard — the cited
+name list `[natBleName, eqName, boolName, boolTrueName]`.  (Before
+`strCertEnvNames` here, which reads it: a definition precedes its use.) -/
+def charOfNatEnvNames : AM (List NIdx) := do
+  let a ← natBleName
+  let b ← pinEq
+  let c ← boolName
+  let d ← boolTrueName
+  pure [a, b, c, d]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — the cited
+name list `[natAddName, natDivName, natModName, natBleName, eqName, boolName,
+boolTrueName]`. -/
+def strCertEnvNames : AM (List NIdx) := do
+  let a ← natAddName
+  let b ← natDivName
+  let c ← natModName
+  let rest ← charOfNatEnvNames
+  pure ([a, b, c] ++ rest)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — `match
+env.find? listUtf8EncodeName with | some (.defnInfo cv _ _) =>
+cv.levelParams.isEmpty | _ => false`: a stored level-free definition. -/
+def defnLpFree : Option IConstantInfo → Bool
+  | some (.defnInfo cv _ _) => cv.levelParams.isEmpty
+  | some _ => false
+  | none => false
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:365-373 strCertEnvGuardF
+The certificates' environment: the byte array literal's support constants with
+their pinned types, the certified `Nat` operations the statements read, the
+pinned `Eq`, `Bool` and its constructor `true`, `List.utf8Encode` a level-free
+definition and `ByteArray.IsValidUTF8 : ByteArray → Prop`. -/
+def strCertEnvGuard (fe : IFEnv) : AM Bool := do
+  if !(← byteLitSupported fe) then pure false else do
+    let ns ← strCertEnvNames
+    if !namesStored fe ns then pure false else do
+      let ue ← pinListUtf8Encode
+      if !defnLpFree (fe.find? ue) then pure false else do
+        let iv ← pinByteArrayIsValidUtf8
+        isValidUTF8TyOk (fe.find? iv)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin — the
+`match fe2.find? c with | some (.defnInfo _ value' _)`: the stored definition's
+value. -/
+def defnValue (fe : IFEnv) (c : NIdx) : Option EIdx :=
+  match fe.find? c with
+  | some (.defnInfo _ v _) => some v
+  | _ => none
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:511-516 utf8EncodeStored
+con-leche: ConLeche/Kernel/DeclCheck.lean:375-379 utf8EncodeStoredF
+The stored value of `List.utf8Encode` (`Sort 0` where it is not a stored
+definition, which the guard excludes). -/
+def utf8EncodeStored (fe : IFEnv) : AM EIdx := do
+  let ue ← pinListUtf8Encode
+  match defnValue fe ue with
+  | some v => pure v
+  | none => do
+    let z ← zeroLevel
+    internE (.sort z)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt
+con-leche: ConLeche/Kernel/DeclCheck.lean:381-387 checkStrCertsAtF
+con-leche: ConLeche/Cached/ParsedC.lean:246-252 checkStrCertsAtC
+One variant's attempt at the UTF-8 certificates: its type pins, the stored
+`List.utf8Encode` against its pin by definitional equality (a foreign variant
+fails here by a boolean `false`, before any certificate is inferred), then its
+proofs.  The statements are built once by the caller (`checkStrCertPin`), as
+the Rust's. -/
+def checkStrCertsAt (mode : CheckMode) (fe : IFEnv)
+    (stmts : List (Nat × List EIdx × EIdx)) (ps : INatOpPinSet) : AM Bool := do
+  if !(← checkTypePins mode fe ps.stringTypePins) then pure false else do
+    let ue ← utf8EncodeStored fe
+    if !(← isDefEqCore mode fe checkFuel 0 ue ps.stringPin) then pure false
+    else checkStrCerts mode fe stmts ps.stringProofs
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:528-534 strPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:389-395 strPinGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:254-260 strPinGuardC
+The certificates' syntactic guards, `zip`ped with the statements (the shorter
+list bounds them, hence the two `[]` clauses). -/
+def strPinGuardGo (fe : IFEnv) :
+    List (Nat × List EIdx × EIdx) → List EIdx → AM Bool
+  | [], _ => pure true
+  | _, [] => pure true
+  | (_, hyps, concl) :: srest, proof :: prest => do
+    if ← litCertGuard fe hyps concl proof then strPinGuardGo fe srest prest
+    else pure false
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:528-534 strPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:389-395 strPinGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:254-260 strPinGuardC
+A variant's ground guard: its certificates' syntactic guards, its type pins'
+and its pin's (the Rust splits the tail off, `str_pin_guard_rest`, for its
+nesting only). -/
+def strPinGuard (fe : IFEnv) (stmts : List (Nat × List EIdx × EIdx))
+    (ps : INatOpPinSet) : AM Bool := do
+  if !(← strPinGuardGo fe stmts ps.stringProofs) then pure false else do
+    if !(← typePinsGuard fe ps.stringTypePins) then pure false
+    else groundGuards fe ps.stringPin
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:536-551 checkStrCertLoop
+con-leche: ConLeche/Kernel/DeclCheck.lean:397-411 checkStrCertLoopF
+con-leche: ConLeche/Cached/ParsedC.lean:262-275 checkStrCertLoopC
+**The variant loop of the UTF-8 certificates**: the first variant whose guards
+pass and whose certificates check admits `String`; none is a decline.  The
+Rust's deviation (as its `check_div_mod_pin_loop`): the message is the cited
+one's fixed part, without the per-variant reasons. -/
+def checkStrCertLoop (mode : CheckMode) (fe : IFEnv)
+    (stmts : List (Nat × List EIdx × EIdx)) : List INatOpPinSet → AM Unit
+  | [] => fail (.notImplemented
+      "unsupported String: no pin variant's UTF-8 certificates checked")
+  | ps :: rest => do
+    if ← strPinGuard fe stmts ps then
+      if ← checkStrCertsAt mode fe stmts ps then pure ()
+      else checkStrCertLoop mode fe stmts rest
+    else checkStrCertLoop mode fe stmts rest
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:553-558 checkStrCertPin
+con-leche: ConLeche/Kernel/DeclCheck.lean:413-417 checkStrCertPinF
+con-leche: ConLeche/Cached/ParsedC.lean:277-281 checkStrCertPinC
+**The UTF-8 certificates' gate** (task #657), run at the declaration that
+stores `String`, in the environment before it: the certificates' environment,
+then the statements (once) and the variant loop. -/
+def checkStrCertPin (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv) :
+    AM Unit := do
+  if !(← strCertEnvGuard fe) then
+    fail (.notImplemented
+      "unsupported String environment (the UTF-8 certificates' constants)")
+  else do
+    let stmts ← strCertStmts
+    checkStrCertLoop mode fe stmts pins
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts —
+`String.ofByteArray ⟨⟨bs⟩⟩ h`, the statements' right-hand sides. -/
+def ofBA (bs h : EIdx) : AM EIdx := do
+  let ob ← pinStringOfByteArray
+  let ba ← byteArrayOfList bs
+  natAp2 ob ba h
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — `Eq.{1}
+String a b`. -/
+def eqStr (a b : EIdx) : AM EIdx := do
+  let sn ← pinString
+  let sty ← constE sn
+  eqAt1 sty a b
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — the
+comparands the cited `let` block opens with: `c := fvar 0 : Char`, its code
+point `n := charCode c`, `l := fvar 1 : List Char`, `t := fvar 2 : List UInt8`,
+`List UInt8`, `valid t`, and `heq := String.ofList l = String.ofByteArray ⟨⟨t⟩⟩
+h'` (`h' := fvar 3 : valid t`): a record, as the Rust's `OfListCtx` (and as
+`CertCtxA`). -/
+structure OfListCtxA where
+  charTy : EIdx
+  listChar : EIdx
+  listU8 : EIdx
+  c : EIdx
+  n : EIdx
+  l : EIdx
+  t : EIdx
+  validT : EIdx
+  heq : EIdx
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — the `let`
+prefix of `ofListCertStmts`, over the term `ofl` standing for `String.ofList`
+(the Rust splits the last two off, `of_list_ctx_rest`, for its nesting
+only). -/
+def ofListCtx (ofl : EIdx) : AM OfListCtxA := do
+  let chn ← pinChar
+  let charTy ← constE chn
+  let c ← internE (.fvar 0 charTy)
+  let n ← charCode c
+  let listChar ← listCharTy
+  let l ← internE (.fvar 1 listChar)
+  let listU8 ← listU8Ty
+  let t ← internE (.fvar 2 listU8)
+  let validT ← utf8Valid t
+  let h1 ← internE (.fvar 3 validT)
+  let ol ← internE (.app ofl l)
+  let rhs ← ofBA t h1
+  let heq ← eqStr ol rhs
+  pure ⟨charTy, listChar, listU8, c, n, l, t, validT, heq⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — the cited
+`step hyps bs`: `bt := bs ++ t`, `h := fvar (5 + hyps.length) : valid bt`; the
+binders `[Char, List Char, List UInt8, valid t, heq] ++ hyps ++ [valid bt]`
+and the conclusion `String.ofList (c :: l) = String.ofByteArray ⟨⟨bt⟩⟩ h`. -/
+def ofListStep (ofl : EIdx) (cx : OfListCtxA) (hyps bs : List EIdx) :
+    AM (List EIdx × EIdx) := do
+  let bt ← bytesOnto bs cx.t
+  let vbt ← utf8Valid bt
+  let h ← internE (.fvar (5 + hyps.length) vbt)
+  let rhs ← ofBA bt h
+  let lcn ← pinListCons
+  let lcc ← constEZero lcn
+  let f1 ← internE (.app lcc cx.charTy)
+  let f2 ← internE (.app f1 cx.c)
+  let cl ← internE (.app f2 cx.l)
+  let lhs ← internE (.app ofl cl)
+  let concl ← eqStr lhs rhs
+  pure ([cx.charTy, cx.listChar, cx.listU8, cx.validT, cx.heq] ++ hyps ++ [vbt], concl)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — the five
+range statements onto `out`, one `ofListStep` per range. -/
+def ofListStepsGo (ofl : EIdx) (cx : OfListCtxA) (out : List (List EIdx × EIdx)) :
+    List (List EIdx × List EIdx) → AM (List (List EIdx × EIdx))
+  | [] => pure out
+  | (hs, bs) :: rest => do
+    let s ← ofListStep ofl cx hs bs
+    ofListStepsGo ofl cx (out ++ [s]) rest
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — the five
+range statements, over `utf8Ranges` of the code point. -/
+def ofListSteps (ofl : EIdx) (cx : OfListCtxA) (out : List (List EIdx × EIdx)) :
+    AM (List (List EIdx × EIdx)) := do
+  let rs ← utf8Ranges cx.n
+  ofListStepsGo ofl cx out rs
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **the
+pinned `String.ofList` certificate statements**, over the term `ofl` standing
+for `String.ofList`: per certificate its binders' types (binder `i` is `fvar
+i`) and its conclusion.  The empty list's, then one per UTF-8 range
+(`ofListStep`). -/
+def ofListCertStmts (ofl : EIdx) : AM (List (List EIdx × EIdx)) := do
+  let cx ← ofListCtx ofl
+  let nilE ← byteListNil
+  let vnil ← utf8Valid nilE
+  let h0 ← internE (.fvar 0 vnil)
+  let rhs ← ofBA nilE h0
+  let lnn ← pinListNil
+  let lnc ← constEZero lnn
+  let nilC ← internE (.app lnc cx.charTy)
+  let lhs ← internE (.app ofl nilC)
+  let c0 ← eqStr lhs rhs
+  ofListSteps ofl cx [([vnil], c0)]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts — **the
+pinned `Char.ofNat` certificate statements**, over the term `ofn` standing for
+`Char.ofNat`: `∀ n, Nat.ble n 55295 = true → charCode (ofn n) = n` and `∀ n,
+Nat.ble 57344 n = true → Nat.ble n 1114111 = true → charCode (ofn n) = n`. -/
+def charOfNatCertStmts (ofn : EIdx) : AM (List (List EIdx × EIdx)) := do
+  let nn ← pinNat
+  let natTy ← constE nn
+  let n ← internE (.fvar 0 natTy)
+  let on ← internE (.app ofn n)
+  let cc ← charCode on
+  let concl ← eqAt1 natTy cc n
+  let h1 ← utf8Leq n 55295
+  let h2 ← utf8Geq n 57344
+  let h3 ← utf8Leq n 1114111
+  pure [([natTy, h1], concl), ([natTy, h2, h3], concl)]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:640-643 ofListCertStmtsAt — the
+statements at the definition of `c` (`String.ofList` or `Char.ofNat`), whose
+value `v` stands for it. -/
+def ofListCertStmtsAt (c : NIdx) (v : EIdx) : AM (List (List EIdx × EIdx)) := do
+  let sl ← pinStringOfList
+  if c == sl then ofListCertStmts v else charOfNatCertStmts v
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:645-647 ofListProofsOf — a variant's
+proofs of `c`'s certificates (`isOfList`: `c` is `String.ofList`; the Rust's
+flag, read once by the caller). -/
+def ofListProofsOf (ps : INatOpPinSet) (isOfList : Bool) : List EIdx :=
+  if isOfList then ps.ofListProofs else ps.charOfNatProofs
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:649-651 ofListTypePinsOf — a
+variant's type pins of `c`'s certificates. -/
+def ofListTypePinsOf (ps : INatOpPinSet) (isOfList : Bool) : List (NIdx × EIdx) :=
+  if isOfList then ps.ofListTypePins else ps.charOfNatTypePins
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:653-656 teleApplied — a proof applied
+to its statement's binders, `fvar i` carrying the binder `i`'s type. -/
+def teleApplied (e : EIdx) (i : Nat) : List EIdx → AM EIdx
+  | [] => pure e
+  | ty :: tys => do
+    let f ← internE (.fvar i ty)
+    let a ← internE (.app e f)
+    teleApplied a (i + 1) tys
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:664-675 checkTeleCerts
+con-leche: ConLeche/Kernel/DeclCheck.lean:431-441 checkTeleCertsF
+con-leche: ConLeche/Cached/ParsedC.lean:297-306 checkTeleCertsC
+Check telescope certificates: per certificate, the proof applied to its binders,
+its type inferred and compared with the pinned conclusion by definitional
+equality, at the depth of its binders.  Lists of different lengths are
+`false`. -/
+def checkTeleCerts (mode : CheckMode) (fe : IFEnv) :
+    List (List EIdx × EIdx) → List EIdx → AM Bool
+  | [], [] => pure true
+  | (tys, concl) :: srest, proof :: prest => do
+    if ← litCertGuard fe tys concl proof then do
+      let a ← teleApplied proof 0 tys
+      let tp ← inferTypeCore mode fe checkFuel tys.length a
+      if ← isDefEqCore mode fe checkFuel tys.length tp concl then
+        checkTeleCerts mode fe srest prest
+      else pure false
+    else pure false
+  | _, _ => pure false
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:677-679 ofListProofsAt
+con-leche: ConLeche/Cached/ParsedC.lean:331-346 checkOfListLoopC
+A variant's proofs of `c`'s certificates at the definition of `c` (value `v`):
+each with `c` replaced by `v` (`substConstAll`).  Run once per variant, as the
+cached tier's loop does (`sps`), and fed to both the guard and the check. -/
+def ofListProofsAt (c : NIdx) (v : EIdx) : List EIdx → AM (List EIdx)
+  | [] => pure []
+  | p :: ps => do
+    let p' ← substConstAll c v coreWalkFuel p
+    let ps' ← ofListProofsAt c v ps
+    pure (p' :: ps')
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:681-691 checkOfListCertsAt
+con-leche: ConLeche/Kernel/DeclCheck.lean:443-452 checkOfListCertsAtF
+con-leche: ConLeche/Cached/ParsedC.lean:308-317 checkOfListCertsAtC
+One variant's attempt at `c`'s certificates, at the substituted proofs `sps`:
+its type pins, for `String.ofList` the stored `List.utf8Encode` against its
+pin, its proofs. -/
+def checkOfListCertsAt (mode : CheckMode) (fe : IFEnv) (isOfList : Bool)
+    (stmts : List (List EIdx × EIdx)) (ps : INatOpPinSet) (sps : List EIdx) :
+    AM Bool := do
+  if !(← checkTypePins mode fe (ofListTypePinsOf ps isOfList)) then pure false
+  else if isOfList then do
+    let ue ← utf8EncodeStored fe
+    if !(← isDefEqCore mode fe checkFuel 0 ue ps.ofListPin) then pure false
+    else checkTeleCerts mode fe stmts sps
+  else checkTeleCerts mode fe stmts sps
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:454-464 ofListPinGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:319-329 ofListPinGuardC
+The certificates' syntactic guards, `zip`ped with the statements. -/
+def ofListPinGuardGo (fe : IFEnv) : List (List EIdx × EIdx) → List EIdx → AM Bool
+  | [], _ => pure true
+  | _, [] => pure true
+  | (tys, concl) :: srest, sp :: sprest => do
+    if ← litCertGuard fe tys concl sp then ofListPinGuardGo fe srest sprest
+    else pure false
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:454-464 ofListPinGuardF
+con-leche: ConLeche/Cached/ParsedC.lean:319-329 ofListPinGuardC
+A variant's ground guard for `c`'s certificates, at the substituted proofs
+`sps`: the certificates' guards (`zip`ped), the type pins', for `String.ofList`
+its pin's. -/
+def ofListPinGuard (fe : IFEnv) (isOfList : Bool) (stmts : List (List EIdx × EIdx))
+    (ps : INatOpPinSet) (sps : List EIdx) : AM Bool := do
+  if !(← ofListPinGuardGo fe stmts sps) then pure false
+  else if !(← typePinsGuard fe (ofListTypePinsOf ps isOfList)) then pure false
+  else if isOfList then groundGuards fe ps.ofListPin
+  else pure true
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:705-720 checkOfListLoop
+con-leche: ConLeche/Kernel/DeclCheck.lean:466-480 checkOfListLoopF
+con-leche: ConLeche/Cached/ParsedC.lean:331-346 checkOfListLoopC
+**The variant loop of `c`'s certificates**: per variant its proofs substituted
+once (the cached tier's `sps`), the first variant whose guards pass and whose
+certificates check; none is a decline.  The Rust's deviation (as its
+`check_div_mod_pin_loop`): the message is the cited one's fixed part, naming
+`c`, without the per-variant reasons. -/
+def checkOfListLoop (mode : CheckMode) (fe : IFEnv) (c : NIdx) (v : EIdx)
+    (isOfList : Bool) (stmts : List (List EIdx × EIdx)) :
+    List INatOpPinSet → AM Unit
+  | [] =>
+    if isOfList then
+      fail (.notImplemented "unsupported String.ofList: no pin variant's certificates checked")
+    else
+      fail (.notImplemented "unsupported Char.ofNat: no pin variant's certificates checked")
+  | ps :: rest => do
+    let sps ← ofListProofsAt c v (ofListProofsOf ps isOfList)
+    if ← ofListPinGuard fe isOfList stmts ps sps then
+      if ← checkOfListCertsAt mode fe isOfList stmts ps sps then pure ()
+      else checkOfListLoop mode fe c v isOfList stmts rest
+    else checkOfListLoop mode fe c v isOfList stmts rest
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:482-485 charOfNatEnvGuardF
+The constants `Char.ofNat`'s certificate statements read beyond the code
+point's projections: the `Nat` literal's support, `Nat.ble`, the pinned `Eq`,
+`Bool` and `Bool.true`. -/
+def charOfNatEnvGuard (fe : IFEnv) : AM Bool := do
+  if !(← natLitSupported fe) then pure false else do
+    let ns ← charOfNatEnvNames
+    pure (namesStored fe ns)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:728-737 ofListEnvOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:487-492 ofListEnvOkF
+**What `c`'s certificates need**, in the environment `fe` before its
+definition: `Char : Type` and the code point's projections (`charTowerOk`); `c`
+stored at its type, a level-free definition (`ok2`, read at `fe2` by the
+caller); for `String.ofList`, `String` the literal's structure and the UTF-8
+certificates' constants, for `Char.ofNat` its statements'.  The cited `&&`
+chain, short-circuiting. -/
+def ofListEnvOk (fe : IFEnv) (isOfList ok2 : Bool) : AM Bool := do
+  let ch ← pinChar
+  if !(← charTyOk (fe.find? ch)) then pure false
+  else if !(← charTowerOk fe) then pure false
+  else if !ok2 then pure false
+  else if isOfList then do
+    if !(← strTableOk fe) then pure false else strCertEnvGuard fe
+  else charOfNatEnvGuard fe
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:739-744 ofListBytesEq —
+`String.ofList`'s bytes are `List.utf8Encode`'s, at an open list `l` (`fvar 0 :
+List Char`): `(v l).toByteArray` (field 0 of `String`) against
+`List.utf8Encode l`. -/
+def ofListBytesEq (v : EIdx) : AM (EIdx × EIdx) := do
+  let lct ← listCharTy
+  let l ← internE (.fvar 0 lct)
+  let vl ← internE (.app v l)
+  let sn ← pinString
+  let lhs ← internE (.proj sn 0 vl)
+  let ue ← pinListUtf8Encode
+  let rhs ← natAp1 ue l
+  pure (lhs, rhs)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
+con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
+The two reads at `fe2`: `c` stored at its type, a level-free definition
+(`stringOfListOk`/`charOfNatOk`), and its stored value. -/
+def checkOfListGateAtFe2 (fe2 : IFEnv) (c : NIdx) (isOfList : Bool) :
+    AM (Bool × Option EIdx) := do
+  let ok2 ← if isOfList then stringOfListOk (fe2.find? c) else charOfNatOk (fe2.find? c)
+  pure (ok2, defnValue fe2 c)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
+con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
+con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
+The gate past the reads at `fe2`: the environment (`ofListEnvOk`), the stored
+value, for `String.ofList` its bytes (`ofListBytesEq`, at depth 1), then the
+statements and the variant loop. -/
+def checkOfListGateAt (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
+    (c : NIdx) (isOfList ok2 : Bool) (value2 : Option EIdx) : AM Unit := do
+  if !(← ofListEnvOk fe isOfList ok2) then
+    if isOfList then
+      fail (.notImplemented
+        "unsupported String.ofList environment (its certificates' constants)")
+    else
+      fail (.notImplemented
+        "unsupported Char.ofNat environment (its certificates' constants)")
+  else
+    match value2 with
+    | none => fail (.internal "String.ofList certificate name not stored")
+    | some v => do
+      let bytesOk ← if isOfList then do
+          let (lhs, rhs) ← ofListBytesEq v
+          isDefEqCore mode fe checkFuel 1 lhs rhs
+        else pure true
+      if !bytesOk then
+        fail (.notImplemented
+          "nonstandard String.ofList (its bytes are not List.utf8Encode's)")
+      else do
+        let stmts ← ofListCertStmtsAt c v
+        checkOfListLoop mode fe c v isOfList stmts pins
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
+con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
+con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
+**The old string-literal rule's gate at a definition** (task #662): at the
+definition of `String.ofList` or `Char.ofNat`, its certificates at its stored
+value, in the environment `fe` before it; what they need absent, the value
+nonstandard, or no variant's certificates checking is a decline.  Any other
+name passes.
+
+**Deviation** (as `checkDivModPin`): the cited `fe2` is `fe.overlay [ci]`,
+pushed for its two reads and popped before the reads at `fe`; the index comes
+back, as the Rust's `&mut` does. -/
+def checkOfListGate (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
+    (ci : IConstantInfo) (c : NIdx) : AM IFEnv := do
+  let gs ← ofListGateNames
+  if !gs.contains c then pure fe else do
+    let sl ← pinStringOfList
+    let isOfList := c == sl
+    let prev := fe.idx[c]?
+    let fe2 := fe.push ci
+    let (ok2, value2) ← checkOfListGateAtFe2 fe2 c isOfList
+    let fe := (fe2.popTemp c prev).setFlags fe.natLit fe.strLit
+    checkOfListGateAt mode pins fe c isOfList ok2 value2
+    pure fe
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:764-768 strTableError — what the
+declaration storing `String` reports when `String` is not the structure a
+string literal is a value of (`strTableOk`). -/
+def strTableError : CheckError :=
+  .notImplemented "unsupported String: not the structure String.ofByteArray (toByteArray : ByteArray) (isValidUTF8 : toByteArray.IsValidUTF8)"
+
 /-- con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
 con-leche: ConLeche/Kernel/DeclCheck.lean:538-548 checkDivModPinF
 The two reads at `fe2`, the environment with the definition:
@@ -795,16 +1521,16 @@ def checkReducePin (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo) (c : NId
 
 /-! ## The structural-`Nat` recurrence certification -/
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — certify a
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove DeclCheck.certifyNatEqs_bridge, then delete this line
-list of recurrence equations by definitional equality (at depth 2: the
-equations' variables are `fvar 0`/`fvar 1`). -/
-def certifyNatEqs (mode : CheckMode) (fe : IFEnv) :
+/-- con-leche: ConLeche/Kernel/Checker.lean:103-112 certifyEqs — certify a list
+of recurrence equations by definitional equality at depth `d` (the equations'
+variables are `fvar 0` … `fvar (d - 1)`: two for the structural `Nat`
+operations, three for the byte array operations). -/
+def certifyEqs (mode : CheckMode) (fe : IFEnv) (d : Nat) :
     List (EIdx × EIdx) → AM Bool
   | [] => pure true
   | eq :: rest => do
-    if ← isDefEqCore mode fe checkFuel 2 eq.1 eq.2 then
-      certifyNatEqs mode fe rest
+    if ← isDefEqCore mode fe checkFuel d eq.1 eq.2 then
+      certifyEqs mode fe d rest
     else pure false
 
 /-- con-leche: none — `(natOpEquations 0 c).map fun eq => (substConst0 c v
@@ -816,6 +1542,80 @@ def substConst0Pairs (n : NIdx) (r : EIdx) : List (EIdx × EIdx) → AM (List (E
     let b' ← substConst0 n r coreWalkFuel b
     let rest' ← substConst0Pairs n r rest
     pure ((a', b') :: rest')
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+con-leche: ConLeche/Kernel/DeclCheck.lean:335-346 checkByteOpF
+The reads at `fe2`: `byteOpGuard` and `byteOpStoredOk`, then the stored value
+(`none`: a guard failed, the decline).  A stored definition is what
+`byteOpStoredOk` passed, so the value is there; the cited `byte array operation
+not stored` is the internal error otherwise. -/
+def checkByteOpAtFe2 (fe2 : IFEnv) (c : NIdx) : AM (Option EIdx) := do
+  if !(← byteOpGuard fe2 c) then pure none
+  else if !(← byteOpStoredOk fe2 c) then pure none
+  else
+    match defnValue fe2 c with
+    | none => fail (.internal "byte array operation not stored")
+    | some v => pure (some v)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp — the decline of
+a byte array operation's environment, naming the operation as the cited message
+does (`({c})`, one of the three `byteOpNames`). -/
+def byteOpEnvFail (c : NIdx) : AM Unit := do
+  let sz ← byteArraySizeName
+  let gt ← byteArrayGetAsNatName
+  if c == sz then
+    fail (.notImplemented "nonstandard byte array operation environment (ByteArray.size)")
+  else if c == gt then
+    fail (.notImplemented "nonstandard byte array operation environment (ByteArray.getAsNat!)")
+  else
+    fail (.notImplemented "nonstandard byte array operation environment (UInt8.ofNat)")
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+con-leche: ConLeche/Kernel/DeclCheck.lean:335-346 checkByteOpF
+The recurrences, substituted with the stored value, certified at `fe` at depth
+3 (`certifyEqs`); a failure is the decline naming the operation. -/
+def checkByteOpEqs (mode : CheckMode) (fe : IFEnv) (c : NIdx) (value2 : EIdx) :
+    AM Unit := do
+  let eqs ← byteOpEquations 0 c
+  let seqs ← substConst0Pairs c value2 eqs
+  if ← certifyEqs mode fe 3 seqs then pure ()
+  else do
+    let sz ← byteArraySizeName
+    let gt ← byteArrayGetAsNatName
+    if c == sz then
+      fail (.notImplemented "nonstandard byte array operation (ByteArray.size)")
+    else if c == gt then
+      fail (.notImplemented "nonstandard byte array operation (ByteArray.getAsNat!)")
+    else
+      fail (.notImplemented "nonstandard byte array operation (UInt8.ofNat)")
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:114-130 checkByteOp
+con-leche: ConLeche/Kernel/DeclCheck.lean:335-346 checkByteOpF
+**A certified byte array operation's install check** (lean4#16917), in the
+environment `fe` before it is stored and `fe2` after: the support constants its
+recurrences read stored with their pinned types (`byteOpGuard`), the
+operation's own type pinned (`byteOpStoredOk`), the projections its recurrences
+read the expected ones in `fe` (`byteOpTowerOk`), and its recurrences
+(`byteOpEquations`, three variables) holding by definitional equality in `fe`
+with its self-references replaced by its value.  A nonstandard definition is
+declined.
+
+**Deviation** (as `checkStructuralNatPin`): the cited `fe2` is `fe.overlay
+[ci]`, pushed for the reads at `fe2` and popped before the reads at `fe`; the
+tower test, a pure read of `fe`, runs after the two at `fe2` it follows in the
+cited `&&`. -/
+def checkByteOp (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo) (c : NIdx) :
+    AM IFEnv := do
+  let prev := fe.idx[c]?
+  let fe2 := fe.push ci
+  let atFe2 ← checkByteOpAtFe2 fe2 c
+  let fe := (fe2.popTemp c prev).setFlags fe.natLit fe.strLit
+  match atFe2 with
+  | none => byteOpEnvFail c
+  | some value2 =>
+    if !(← byteOpTowerOk fe c) then byteOpEnvFail c
+    else checkByteOpEqs mode fe c value2
+  pure fe
 
 /-! ## The three value kinds' full checks -/
 

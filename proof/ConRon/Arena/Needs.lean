@@ -37,13 +37,15 @@ def nidxAppend (acc ns : List NIdx) (i stop : Nat) : List NIdx :=
   acc ++ (ns.drop i).take (stop - i)
 
 /-- con-leche: ConLeche/Cached/Needs.lean:24-32 litNeeds — **the names a literal reads**, pushed
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Needs.litNeeds_bridge, then delete this line
-onto `acc`: the `Nat` basis, and for a string the string-support constants.  They are the literal
-guards' ten names, in the cited order (`litGuardNames`): a numeral's are the first three. -/
+onto `acc`: the `Nat` basis, for a byte array the byte-array-support constants, for a string those
+and `String`, `String.ofByteArray`.  They are the literal names in `strLitNames`' order (the cited
+lists' order): a numeral's are the first `NAT_LIT_COUNT`, a byte array's the first
+`BYTE_LIT_COUNT`, a string's all. -/
 def litNeeds (l : ConLeche.Literal) (acc : List NIdx) : AM (List NIdx) := do
-  let ns ← litGuardNames
+  let ns ← strLitNames
   match l with
-  | .natVal _ => pure (nidxAppend acc ns 0 3)
+  | .natVal _ => pure (nidxAppend acc ns 0 NAT_LIT_COUNT)
+  | .byteArrayVal _ => pure (nidxAppend acc ns 0 BYTE_LIT_COUNT)
   | .strVal _ => pure (nidxAppend acc ns 0 ns.length)
 
 /-- con-leche: ConLeche/Cached/Needs.lean:45-72 needsGo
@@ -123,15 +125,52 @@ def NeedsSt.rules (x : NeedsSt) : List IRecRule → AM NeedsSt
     let x2 ← x.rule r
     x2.rules rs
 
+/-- con-leche: ConLeche/Kernel/Install.lean:105-110 strFootprint — **what a string literal's
+meaning reads**, beyond `String` (task #657), pushed onto `xs`: the byte array literal's
+constants (`strLitNames`' first `BYTE_LIT_COUNT`), `String.ofByteArray` and
+`ByteArray.IsValidUTF8`. -/
+def strFootprint (xs : List NIdx) : AM (List NIdx) := do
+  let ns ← strLitNames
+  let ob ← pinStringOfByteArray
+  let iv ← pinByteArrayIsValidUtf8
+  pure (nidxAppend xs ns 0 BYTE_LIT_COUNT ++ [ob] ++ [iv])
+
+/-- con-leche: ConLeche/Kernel/Install.lean:112-122 ofListFootprint — **what a certificate of the
+old string-literal rule reads** (task #662), at `String.ofList` or `Char.ofNat`, pushed onto
+`xs`: `Char` and the projections of its code point (`Char`, `UInt32`, `BitVec`, `Fin`), the `Nat`
+basis, `Nat.ble`, `Eq` and `Bool`, `Bool.true`; at `String.ofList` also `String`,
+`strFootprint`, `Nat.add`, `Nat.div`, `Nat.mod` and `List.utf8Encode`.  The Rust splits the tail
+off (`of_list_footprint_rest`, `of_list_footprint_string`) for its nesting only. -/
+def ofListFootprint (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
+  let ch ← pinChar
+  let u32n ← pinUInt32
+  let bv ← pinBitVec
+  let fi ← pinFin
+  let lits ← litGuardNames
+  let xs := nidxAppend (xs ++ [ch] ++ [u32n] ++ [bv] ++ [fi]) lits 0 NAT_LIT_COUNT
+  let bl ← natBleName
+  let eq ← pinEq
+  let b ← boolName
+  let bt ← boolTrueName
+  let sl ← pinStringOfList
+  let xs := xs ++ [bl] ++ [eq] ++ [b] ++ [bt]
+  if n == sl then do
+    let sn ← pinString
+    let xs ← strFootprint (xs ++ [sn])
+    let ad ← natAddName
+    let di ← natDivName
+    let mo ← natModName
+    let ue ← pinListUtf8Encode
+    pure (xs ++ [ad] ++ [di] ++ [mo] ++ [ue])
+  else pure xs
+
 /-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — the second summand, pushed
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Needs.pinFootprintReduce_bridge, then delete this line
 onto `xs`: a compiler-trust operation's element type. -/
 def pinFootprintReduce (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
   if (← reduceOpNames).contains n then pure (xs ++ [← reduceElemName n])
   else pure xs
 
 /-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — the first summand: the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Needs.pinFootprintNat_bridge, then delete this line
 operation's dependencies, the `Nat` basis, and `Bool` for `Nat.beq`, `Nat.ble` and the division
 (`dms`, the cited `natDivModNames`). -/
 def pinFootprintNat (n : NIdx) (dms : List NIdx) : AM (List NIdx) := do
@@ -147,17 +186,33 @@ def pinFootprintNat (n : NIdx) (dms : List NIdx) : AM (List NIdx) := do
     pure (xs ++ [b] ++ [bt] ++ [bf])
   else pure xs
 
+/-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — the last three summands,
+pushed onto `xs`: a byte array operation's reads (`byteOpReads`), `String`'s footprint
+(`strFootprint`), the old string-literal rule's names' footprints (`ofListFootprint`). -/
+def pinFootprintLits (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
+  let bs ← byteOpNames
+  let xs ← if bs.contains n then do
+      let rs ← byteOpReads n
+      pure (nidxAppend xs rs 0 rs.length)
+    else pure xs
+  let sn ← pinString
+  let xs ← if n == sn then strFootprint xs else pure xs
+  let gs ← ofListGateNames
+  if gs.contains n then ofListFootprint n xs else pure xs
+
 /-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — **the names a pinned
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Needs.pinFootprint_bridge, then delete this line
 constant's fast path reads**: a certified `Nat` operation's dependencies and the `Nat` basis (and
-`Bool` for the comparisons and the division), a compiler-trust operation's element type. -/
+`Bool` for the comparisons and the division), a compiler-trust operation's element type, then the
+literal summands (`pinFootprintLits`), in the cited summands' order. -/
 def pinFootprint (n : NIdx) : AM (List NIdx) := do
   let ops ← natOpNames
   let dms ← natDivModNames
-  if ops.contains n || dms.contains n then
-    let xs ← pinFootprintNat n dms
-    pinFootprintReduce n xs
-  else pinFootprintReduce n []
+  let xs ←
+    if ops.contains n || dms.contains n then do
+      let xs ← pinFootprintNat n dms
+      pinFootprintReduce n xs
+    else pinFootprintReduce n []
+  pinFootprintLits n xs
 
 /-- con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const — **what a constant's laws read**:
 its type, a definition's value, a recursor's rules, a type former's block, and its pin's

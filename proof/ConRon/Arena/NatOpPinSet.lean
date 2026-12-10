@@ -27,11 +27,12 @@ namespace ConRon.Arena
 open ConLeche
 
 /-- con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet — the pins
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove NatOpPinSet.INatOpPinSet_bridge, then delete this line
 of one toolchain: eight pinned defining expressions, eight certificate-proof
 lists and eight type-pin lists, in the order of `natDivModNames`' family
-(`div`, `mod`, `gcd`, `land`, `lor`, `xor`, `shiftLeft`, `shiftRight`), plus
-the toolchain string for diagnostics.  A type pin `(n, ty)` says that the
+(`div`, `mod`, `gcd`, `land`, `lor`, `xor`, `shiftLeft`, `shiftRight`), then
+`String`'s and `String.ofList`'s value pins, the UTF-8, `String.ofList` and
+`Char.ofNat` certificates and their type pins (con-leche tasks #657, #662),
+plus the toolchain string for diagnostics.  A type pin `(n, ty)` says that the
 constant `n`, which the operation's certificates use, has type `ty` in that
 toolchain. -/
 structure INatOpPinSet where
@@ -46,6 +47,8 @@ structure INatOpPinSet where
   xorPin : EIdx
   shiftLeftPin : EIdx
   shiftRightPin : EIdx
+  stringPin : EIdx
+  ofListPin : EIdx
   divProofs : List EIdx
   modProofs : List EIdx
   gcdProofs : List EIdx
@@ -54,6 +57,9 @@ structure INatOpPinSet where
   xorProofs : List EIdx
   shiftLeftProofs : List EIdx
   shiftRightProofs : List EIdx
+  stringProofs : List EIdx
+  ofListProofs : List EIdx
+  charOfNatProofs : List EIdx
   divTypePins : List (NIdx × EIdx)
   modTypePins : List (NIdx × EIdx)
   gcdTypePins : List (NIdx × EIdx)
@@ -62,6 +68,9 @@ structure INatOpPinSet where
   xorTypePins : List (NIdx × EIdx)
   shiftLeftTypePins : List (NIdx × EIdx)
   shiftRightTypePins : List (NIdx × EIdx)
+  stringTypePins : List (NIdx × EIdx)
+  ofListTypePins : List (NIdx × EIdx)
+  charOfNatTypePins : List (NIdx × EIdx)
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — one type-pin list:
 each name and each type interned, in list order. -/
@@ -73,9 +82,22 @@ def internTypePins : List (ConLeche.Name × ConLeche.Expr) → AM (List (NIdx ×
     let r ← internTypePins rest
     pure ((n, t) :: r)
 
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal
+certificates' three type-pin lists (con-leche tasks #657, #662), written into
+the record last. -/
+def internPinSetLitTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet := do
+  let stp ← internTypePins ps.stringTypePins
+  let otp ← internTypePins ps.ofListTypePins
+  let ctp ← internTypePins ps.charOfNatTypePins
+  pure { s with
+    stringTypePins := stp
+    ofListTypePins := otp
+    charOfNatTypePins := ctp }
+
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the eight type-pin
-lists, written into the record the sixteen term fields built (its type-pin
-fields empty until here). -/
+lists, written into the record the term fields built (its type-pin fields
+empty until here), then the literal certificates' three
+(`internPinSetLitTypePins`). -/
 def internPinSetTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet := do
   let dtp ← internTypePins ps.divTypePins
   let mtp ← internTypePins ps.modTypePins
@@ -85,7 +107,7 @@ def internPinSetTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet
   let xtp ← internTypePins ps.xorTypePins
   let sltp ← internTypePins ps.shiftLeftTypePins
   let srtp ← internTypePins ps.shiftRightTypePins
-  pure { s with
+  internPinSetLitTypePins ps { s with
     divTypePins := dtp
     modTypePins := mtp
     gcdTypePins := gtp
@@ -95,9 +117,30 @@ def internPinSetTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet
     shiftLeftTypePins := sltp
     shiftRightTypePins := srtp }
 
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal
+certificates' fields (con-leche tasks #657, #662): `String`'s and
+`String.ofList`'s value pins and the three proof lists, written into the record
+the sixteen term fields built (their slots a placeholder until here), then the
+type-pin lists (`internPinSetTypePins`). -/
+def internPinSetLits (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet := do
+  let sp ← internExpr ps.stringPin
+  let op ← internExpr ps.ofListPin
+  let sc ← internExprList ps.stringProofs
+  let oc ← internExprList ps.ofListProofs
+  let cc ← internExprList ps.charOfNatProofs
+  internPinSetTypePins ps { s with
+    stringPin := sp
+    ofListPin := op
+    stringProofs := sc
+    ofListProofs := oc
+    charOfNatProofs := cc }
+
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — intern one pin
-variant: the one-time tree walk of DESIGN §8.6 P2d, twenty-four fields
-deep. -/
+variant: the one-time tree walk of DESIGN §8.6 P2d, thirty-two fields
+deep: the sixteen term fields here, the literal certificates' five
+(`internPinSetLits`), the eleven type-pin lists (`internPinSetTypePins`).  The
+two literal pin slots hold `modPin` until `internPinSetLits` writes them, as
+the Rust's placeholder does. -/
 def internPinSet (ps : NatOpPinSet) : AM INatOpPinSet := do
   let dp ← internExpr ps.divPin
   let mp ← internExpr ps.modPin
@@ -115,8 +158,9 @@ def internPinSet (ps : NatOpPinSet) : AM INatOpPinSet := do
   let xc ← internExprList ps.xorProofs
   let slc ← internExprList ps.shiftLeftProofs
   let src ← internExprList ps.shiftRightProofs
-  internPinSetTypePins ps ⟨ps.toolchain, dp, mp, gp, lap, lop, xp, slp, srp,
-    dc, mc, gc, lac, loc, xc, slc, src, [], [], [], [], [], [], [], []⟩
+  internPinSetLits ps ⟨ps.toolchain, dp, mp, gp, lap, lop, xp, slp, srp, mp, mp,
+    dc, mc, gc, lac, loc, xc, slc, src, [], [], [],
+    [], [], [], [], [], [], [], [], [], [], []⟩
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — intern the variant
 LIST, in the order the install gate tries them. -/

@@ -94,7 +94,6 @@ def checkBlockRec (mode : CheckMode) (fe : IFEnv) (p : BlockShape) (nested : Boo
   genRecCheck mode fe p nested params tbl rd ms block
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove BlockTail.consBlockRecsTemp_bridge, then delete this line
 **Constants consed TEMPORARILY**: the list pushed in place (`blockReadsAt`:
 the block's install, against which every recursor it installs reads).
 Returns the rows the pushes displaced (`idx[n]?` before each push), in push
@@ -196,11 +195,12 @@ def checkBlockTail (mode : CheckMode) (block : List IConstantInfo) (q : BlockPas
 /-! ## The block's check -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-138 declinedAtDefinition
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove BlockTail.declinedAtDefinition_bridge, then delete this line
-**The families declined at a definition**: the names a literal's constructor
-form applies, and `Bool`. -/
+**The families declined at a definition**: the names a literal's meaning
+applies (`String.ofByteArray`, `List.nil`, `List.cons`, `ByteArray.mk`,
+`Array.mk`, `UInt8.ofNat`), and `Bool`, in the cited order. -/
 def declinedAtDefinition : AM (List NIdx) := do
-  pure [← pinStringOfList, ← pinListNil, ← pinListCons, ← pinCharOfNat, ← pinBool]
+  pure [← pinStringOfByteArray, ← pinListNil, ← pinListCons, ← pinBool,
+    ← pinByteArrayMk, ← pinArrayMk, ← pinUInt8OfNat]
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
 con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS

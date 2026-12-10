@@ -70,15 +70,15 @@ def sideRecordsGo (out : List IDeclaration) : List IDeclaration → AM (List IDe
     sideRecordsGo (out ++ [d']) ds
 
 /-- con-leche: ConLeche/Cached/Justify.lean:69-78 justifiable — **the statement a record offers to
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Justify.justifiable_bridge, then delete this line
-a solution**: an axiom's, other than a built-in one's, and not at a certified `Nat` operation's or
-a compiler-trust operation's name. -/
+a solution**: an axiom's, other than a built-in one's, and not at a certified operation's, a
+compiler-trust operation's or `String`'s name (those are installed only by their own checks). -/
 def justifiable (pd : IDeclaration) : AM (Option IConstantVal) := do
   match pd with
   | .axiomDecl cv =>
     if ← builtinAxiomName cv.name then pure none
     else if ← natOpName cv.name then pure none
     else if (← reduceOpNames).contains cv.name then pure none
+    else if cv.name == (← pinString) then pure none
     else pure (some cv)
   | _ => pure none
 
