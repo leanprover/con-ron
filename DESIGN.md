@@ -76626,7 +76626,7 @@ before; `Scan/Scanner.lean` 2711/2711 translated (`readNatDC` cited).
   `Scan/Str.lean`'s `natRun_run` (was `readNat_run`) changed only names.
   `readNatAt_eq_natRun` (no `i ≤ e` premise any more) is upstream's `readNatAt_digits` (which
   goes through `readNatDC_eq`) where the run does not start with a minus, and `0 = 0` where it
-  does; `readNat64_eq_readNat` went with it (dead).  `Kit.lean` imports con-leche's
+  does; `readNat64_eq_readNat` and `skipDigits_first` went with it (dead; the dead-census gate).  `Kit.lean` imports con-leche's
   `Verify/Scan/Proof/Scalars`; `Str.lean` imports `Proof/KeyTable` and `Proof/LineLoop`.  No
   statement of a refinement or totality lemma changed, no new axiom, no raised limit, no
   Lockstep/Prims edit; the twin and Theorem 1 needed nothing (neither names `Key` nor reads a

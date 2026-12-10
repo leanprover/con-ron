@@ -2695,17 +2695,6 @@ theorem natRun_eq (b : Slice Std.U8) (k : Std.Usize) (acc : Nat) :
   · rw [tailAt_of_not_lt (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
     rfl
 
-/-- A digit run that moved starts inside the buffer, on a digit. -/
-private theorem skipDigits_first {b : Slice Std.U8} {i e : Std.Usize}
-    (hrun : skipDigits (absBytes b) (absPos i) = absPos e) (hlt : i.val < e.val) :
-    i.val < b.val.length ∧ isDigit (absByte (pByteAt b i.val)) = true := by
-  have hk : i.val < b.val.length := by
-    by_contra hk
-    rw [skipDigits_eq, ite_eq_right hk] at hrun
-    have := absPos_inj hrun; omega
-  obtain ⟨k1, -, hk1v⟩ := usize_add_ok (i := i) (by have := Slice.length_ineq b; omega)
-  exact ⟨hk, (skipDigits_step hk hlt hk1v hrun).1⟩
-
 /-- **`readNatAt` is `natRun` on a digit run** (`Scan/Scanner.lean:696-703`):
 con-leche's own `readNatAt_digits` where the run does not start with a minus,
 and an empty run (`0`) where it does.  This is the characterisation
