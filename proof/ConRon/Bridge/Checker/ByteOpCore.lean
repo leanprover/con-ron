@@ -547,4 +547,167 @@ theorem byteOpTowerOk_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
 
 end Towers
 
+/-! ## 3. The guards, at an index known through `IFEnvOK` alone
+
+The gates read these in the environment WITH the declaration (`fe.push ci`, con-leche's
+`env2`), where the core invariant `CheckOK` does not hold.  The invariant is carried at the
+gate's own environment (`env`, `fe`), and the index read, `fe2`, answers `env2` by
+`IFEnvOK env2 fe2 s₀` at the starting state, transported along the run's extension. -/
+
+section Guards
+
+variable {env2 : Env} {fe2 : IFEnv}
+
+local grind_pattern [bridge_grind] nameIdx => denoteN st.ns n
+local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
+
+/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the index's two halves at one denoted
+name, packaged as `OptCI`, from `IFEnvOK` at an earlier state. -/
+theorem optCI_findI {s₀ s : AState} (hie : IFEnvOK env2 fe2 s₀) (hx : Ext s₀.store s.store)
+    (hst : StateOK s) {n : NIdx} {nm : ConLeche.Name} (hn : denoteN s.store.ns n = some nm) :
+    OptCI s.store (fe2.find? n) (env2.find? nm) := by
+  have hie' := hie.mono (s' := s) hx
+  cases hf : fe2.find? n with
+  | none => exact IFEnvOK.miss hst hie' hn hf
+  | some ci =>
+    obtain ⟨nm', c, hn', hci, hfind⟩ := hie'.hit n ci hf
+    obtain rfl := Option.some.inj (hn'.symm.trans hn)
+    exact ⟨c, hci, hfind⟩
+grind_pattern [bridge_grind] optCI_findI =>
+  IFEnvOK env2 fe2 s₀, OptCI s.store (fe2.find? n) (env2.find? nm)
+
+/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a lookup's presence at a denoted name, from
+`IFEnvOK` at an earlier state. -/
+theorem isSome_findI {s₀ s : AState} (hie : IFEnvOK env2 fe2 s₀) (hx : Ext s₀.store s.store)
+    (hst : StateOK s) {n : NIdx} {nm : ConLeche.Name} (hn : denoteN s.store.ns n = some nm) :
+    (fe2.find? n).isSome = (env2.find? nm).isSome :=
+  IFEnvOK.isSome_find hst (hie.mono hx) hn
+grind_pattern [bridge_grind] isSome_findI =>
+  IFEnvOK env2 fe2 s₀, (fe2.find? n).isSome, (env2.find? nm).isSome, denoteN s.store.ns n
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:225-233 natLitSupported — **THEOREM 1 for
+`natLitSupported`** at an index known through `IFEnvOK` (`natLitSupported_run`). -/
+theorem natLitSupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
+    (hie : IFEnvOK env2 fe2 s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.natLitSupported fe2
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.natLitSupported env2; ⊤⦄ :=
+  AM.triple_of_run_at fun r s' h => by
+    obtain ⟨hs, rfl⟩ := natLitSupported_run hok.state hok.pins hie r s' h
+    exact ⟨hok.mono hs.ok hs.ext hs.caches hs.pins, hs.ext, hs.pins, rfl⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported — **THEOREM 1 for
+`byteArraySupported`**: the cited `&&` chain, short-circuiting. -/
+theorem byteArraySupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
+    (hie : IFEnvOK env2 fe2 s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteArraySupported fe2
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteArraySupported env2; ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.byteArraySupported] =>
+    vcgen [ConRon.Arena.byteArraySupported, ConRon.Arena.pinByteArray,
+      ConRon.Arena.pinByteArrayMk, ConRon.Arena.pinArray, ConRon.Arena.pinArrayMk,
+      ConRon.Arena.pinUInt8, ConRon.Arena.pinList, ConRon.Arena.pinListNil,
+      ConRon.Arena.pinListCons, pinAt_specE,
+      natLitSupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
+      byteArrayTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.byteArrayName),
+      byteArrayMkTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.byteArrayMkName),
+      arrayTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.arrayName),
+      arrayMkTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.arrayMkName),
+      uint8TyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.uint8Name),
+      listTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.listName),
+      listNilTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.listNilName),
+      listConsTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.listConsName)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — as
+`byteArraySupported` and `UInt8.ofNat`'s test (the twin's order: every test is a pure lookup
+and comparison). -/
+theorem byteLitSupported_eq (env : Env) :
+    ConLeche.byteLitSupported env =
+      (ConLeche.byteArraySupported env &&
+        ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName)) := by
+  simp only [ConLeche.byteLitSupported, ConLeche.byteArraySupported]
+  cases ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName) <;> simp
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — **THEOREM 1 for
+`byteLitSupported`**. -/
+theorem byteLitSupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
+    (hie : IFEnvOK env2 fe2 s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitSupported fe2
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteLitSupported env2; ⊤⦄ := by
+  sym only [bridge_grind, byteLitSupported_eq] =>
+    vcgen [ConRon.Arena.byteLitSupported, ConRon.Arena.pinUInt8OfNat, pinAt_specE,
+      byteArraySupported_spec (eager := eager) (env := env) (fe := fe) (hie := hie),
+      uint8OfNatTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.uint8OfNatName)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard — **THEOREM 1 for
+`byteOpGuard`**: the three operations' support constants. -/
+theorem byteOpGuard_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
+    (hok : CheckOK eager env fe s₀) (hie : IFEnvOK env2 fe2 s₀)
+    (hn : denoteN s₀.store.ns c = some nm) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpGuard fe2 c
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteOpGuard env2 nm; ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.byteOpGuard] =>
+    vcgen [ConRon.Arena.byteOpGuard, ConRon.Arena.pinByteArraySize,
+      ConRon.Arena.pinByteArrayGetAsNat, ConRon.Arena.pinBitVec, ConRon.Arena.pinFin,
+      ConRon.Arena.pinUInt8, ConRon.Arena.natModName, ConRon.Arena.pinNatMod, pinAt_specE,
+      byteArraySupported_spec (eager := eager) (env := env) (fe := fe) (hie := hie),
+      natLitSupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
+      uint8TyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env2.find? ConLeche.uint8Name)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy — **THEOREM 1 for
+`byteOpTy`**: the pinned type, interned. -/
+theorem byteOpTy_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
+    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpTy c
+    ⦃fun t s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteE s'.store t = some (ConLeche.byteOpTy nm); ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.byteOpTy] =>
+    vcgen [ConRon.Arena.byteOpTy, ConRon.Arena.pinByteArraySize,
+      ConRon.Arena.pinByteArrayGetAsNat, ConRon.Arena.pinByteArray, ConRon.Arena.pinNat,
+      ConRon.Arena.pinUInt8, ConRon.Arena.arrowConsts, pinAt_specE,
+      constE_specA (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+    -- `gen := 16`, `ematch := 10`: the type's nodes' denotations carried along the interns'
+    -- extension chain to the last store
+    finish (gen := 16) (ematch := 10)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk — as `defnLpFreeOn` at
+the pinned type. -/
+theorem byteOpStoredOk_eq (env : Env) (n : ConLeche.Name) :
+    ConLeche.byteOpStoredOk env n = defnLpFreeOn (env.find? n) (ConLeche.byteOpTy n) := by
+  simp only [ConLeche.byteOpStoredOk, ConLeche.byteOpTyPinned]
+  rcases env.find? n with _ | c
+  · rfl
+  · cases c <;> rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk — **THEOREM 1 for
+`byteOpStoredOk`**: the pinned type interned (`byteOpTy_spec`), then one comparison with the
+stored definition's (`defnLpFreeTyIs_rel`). -/
+theorem byteOpStoredOk_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
+    (hok : CheckOK eager env fe s₀) (hie : IFEnvOK env2 fe2 s₀)
+    (hn : denoteN s₀.store.ns c = some nm) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpStoredOk fe2 c
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteOpStoredOk env2 nm; ⊤⦄ := by
+  simp only [ConRon.Arena.byteOpStoredOk]
+  refine triple_seq (byteOpTy_spec s₀ c nm hok hn) ?_
+  rintro t s1 ⟨hok1, hx1, hp1, ht⟩
+  refine triple_pureS ⟨hok1, hx1, hp1, ?_⟩
+  rw [byteOpStoredOk_eq, defnLpFreeTyIs_rel hok1.state.wf hx1
+    (optCI_findI hie (Ext.refl _) hok.state hn) (by rw [ht]; rfl), ht, Option.getD_some]
+
+end Guards
+
 end ConRon.Bridge.Core
