@@ -235,9 +235,9 @@ namespace ConRon.Bridge
 
 -- the recurrence certifier
 #print axioms EqPairsDenote.mono
-#print axioms certifyNatEqs_cons_pure
-#print axioms certifyNatEqs_bridge_aux
-#print axioms certifyNatEqs_bridge
+#print axioms certifyEqs_cons_pure
+#print axioms certifyEqs_bridge_aux
+#print axioms certifyEqs_bridge
 
 -- `EnvWF` at a push, and the three value checks that stand on it.
 

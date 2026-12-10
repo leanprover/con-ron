@@ -111,7 +111,7 @@ theorem checkDecl_defn_pure {pinsP : List NatOpPinSet} {env env2 : Env}
     (h3 : ConLeche.natOpNames.contains c.name = true →
       (ConLeche.natOpGuard env2 c.name && ConLeche.natOpStoredOk env2 c.name) = true ∧
       ∃ cv' v' hint', env2.find? c.name = some (.defnInfo cv' v' hint') ∧
-        ConLeche.certifyNatEqs ((ConLeche.pureOps .verified).isDefEq env)
+        ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
           ((ConLeche.natOpEquations 0 c.name).map fun eq =>
             (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true)
     (h4 : ConLeche.natDivModNames.contains c.name = true →
@@ -327,7 +327,7 @@ theorem checkDeclKind_bridge_defn
           ConLeche.natOpStoredOk ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name) = true ∧
         ∃ cv' v' hint', (⟨.defnInfo c x hint :: env.consts, env.tables⟩ : Env).find? c.name =
             some (.defnInfo cv' v' hint') ∧
-          ConLeche.certifyNatEqs ((ConLeche.pureOps .verified).isDefEq env)
+          ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
             ((ConLeche.natOpEquations 0 c.name).map fun eq =>
               (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true) →
       (do
