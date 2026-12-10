@@ -152,6 +152,23 @@ pin_slot arena.pins.pin_nat_lor pinNatLor arena.pins.PIN_NAT_LOR
 pin_slot arena.pins.pin_nat_xor pinNatXor arena.pins.PIN_NAT_XOR
 pin_slot arena.pins.pin_nat_shift_left pinNatShiftLeft arena.pins.PIN_NAT_SHIFT_LEFT
 pin_slot arena.pins.pin_nat_shift_right pinNatShiftRight arena.pins.PIN_NAT_SHIFT_RIGHT
+-- the literals' slots (task #210, lean4#16917)
+pin_slot arena.pins.pin_string_of_byte_array pinStringOfByteArray
+  arena.pins.PIN_STRING_OF_BYTE_ARRAY
+pin_slot arena.pins.pin_byte_array pinByteArray arena.pins.PIN_BYTE_ARRAY
+pin_slot arena.pins.pin_byte_array_is_valid_utf8 pinByteArrayIsValidUtf8
+  arena.pins.PIN_BYTE_ARRAY_IS_VALID_UTF8
+pin_slot arena.pins.pin_byte_array_mk pinByteArrayMk arena.pins.PIN_BYTE_ARRAY_MK
+pin_slot arena.pins.pin_array pinArray arena.pins.PIN_ARRAY
+pin_slot arena.pins.pin_array_mk pinArrayMk arena.pins.PIN_ARRAY_MK
+pin_slot arena.pins.pin_uint8 pinUInt8 arena.pins.PIN_UINT8
+pin_slot arena.pins.pin_uint8_of_nat pinUInt8OfNat arena.pins.PIN_UINT8_OF_NAT
+pin_slot arena.pins.pin_bit_vec pinBitVec arena.pins.PIN_BIT_VEC
+pin_slot arena.pins.pin_fin pinFin arena.pins.PIN_FIN
+pin_slot arena.pins.pin_uint32 pinUInt32 arena.pins.PIN_UINT32
+pin_slot arena.pins.pin_byte_array_size pinByteArraySize arena.pins.PIN_BYTE_ARRAY_SIZE
+pin_slot arena.pins.pin_byte_array_get_as_nat pinByteArrayGetAsNat
+  arena.pins.PIN_BYTE_ARRAY_GET_AS_NAT
 
 /-! ## Handle equality -/
 

@@ -128,6 +128,9 @@ theorem nat_lit_count_val : arena.env.NAT_LIT_COUNT.val = NAT_LIT_COUNT := by
 theorem str_lit_count_val : arena.env.STR_LIT_COUNT.val = STR_LIT_COUNT := by
   unfold arena.env.STR_LIT_COUNT; rfl
 
+theorem byte_lit_count_val : arena.env.BYTE_LIT_COUNT.val = BYTE_LIT_COUNT := by
+  unfold arena.env.BYTE_LIT_COUNT; rfl
+
 /-- **`nat_lit_stored_by` ⊑ `IFEnv.natLitStoredBy`.** -/
 theorem nat_lit_stored_by_abs {pers : arena.store.PersTier} {rf : arena.env.IFEnv} {lf : IFEnv}
     (hctx : CoreCtx pers rf lf) {b : Bool}
@@ -137,20 +140,36 @@ theorem nat_lit_stored_by_abs {pers : arena.store.PersTier} {rf : arena.env.IFEn
   rw [nat_lit_count_val] at this
   exact this
 
+/-- **`byte_lit_stored_by` ⊑ `IFEnv.byteLitStoredBy`.** -/
+theorem byte_lit_stored_by_abs {pers : arena.store.PersTier} {rf : arena.env.IFEnv} {lf : IFEnv}
+    (hctx : CoreCtx pers rf lf) {b : Bool}
+    (h : arena.env.byte_lit_stored_by pers rf = ok b) : b = lf.byteLitStoredBy := by
+  rw [arena.env.byte_lit_stored_by] at h
+  obtain ⟨b0, hb0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have h0 := nat_lit_stored_by_abs hctx hb0
+  rw [IFEnv.byteLitStoredBy, ← h0]
+  cases b0 with
+  | false => exact (Result.ok_injective h).symm
+  | true =>
+    simp only [Bool.true_and]
+    have := lits_stored_abs hctx _ _ _ rfl h
+    rw [nat_lit_count_val, byte_lit_count_val] at this
+    exact this
+
 /-- **`str_lit_stored_by` ⊑ `IFEnv.strLitStoredBy`.** -/
 theorem str_lit_stored_by_abs {pers : arena.store.PersTier} {rf : arena.env.IFEnv} {lf : IFEnv}
     (hctx : CoreCtx pers rf lf) {b : Bool}
     (h : arena.env.str_lit_stored_by pers rf = ok b) : b = lf.strLitStoredBy := by
   rw [arena.env.str_lit_stored_by] at h
   obtain ⟨b0, hb0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have h0 := nat_lit_stored_by_abs hctx hb0
+  have h0 := byte_lit_stored_by_abs hctx hb0
   rw [IFEnv.strLitStoredBy, ← h0]
   cases b0 with
   | false => exact (Result.ok_injective h).symm
   | true =>
     simp only [Bool.true_and]
     have := lits_stored_abs hctx _ _ _ rfl h
-    rw [nat_lit_count_val, str_lit_count_val] at this
+    rw [byte_lit_count_val, str_lit_count_val] at this
     exact this
 
 /-- The relation at other literal flags, the same on both sides. -/
