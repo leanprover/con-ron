@@ -1124,7 +1124,7 @@ theorem arrayMkTyOk_split (ci : IConstantInfo) :
          pure (ci.toConstantVal.type == t)
        | _ => pure false) := by
   rcases h : ci.toConstantVal.levelParams with _ | ⟨p, _ | ⟨q, r⟩⟩ <;>
-    simp [ConRon.Arena.arrayMkTyOk, arrayMkTyE, h, bind_assoc]
+    simp [ConRon.Arena.arrayMkTyOk, arrayMkTyE, h]
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk — the comparand's interning
 denotes `arrayMkTy`. -/
