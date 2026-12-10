@@ -1717,7 +1717,7 @@ structure frontend.olean.spec.ModSkel where
   consts : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::frontend::scan_records::HintsRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 322:0-326:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 325:0-329:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.HintsRec where
@@ -2205,85 +2205,85 @@ structure frontend.nat_op_ground.UsedConsts (Self : Type _) where
     arena.env.IDeclaration → Result ((core.result.Result (alloc.vec.Vec
     arena.handle.NIdx) kernel.core_types.CheckError) × arena.monad.AState)
 
-/-- [con_ron_core::frontend::scan_records::Key]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 419:0-491:1
+/-- [con_ron_core::frontend::scan_scanner::Key]
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 175:0-247:1
     Visibility: public -/
 @[discriminant isize]
-inductive frontend.scan_records.Key where
-| KUnknown : frontend.scan_records.Key
-| KAll : frontend.scan_records.Key
-| KApp : frontend.scan_records.Key
-| KArg : frontend.scan_records.Key
-| KAxiom : frontend.scan_records.Key
-| KBinderInfo : frontend.scan_records.Key
-| KBody : frontend.scan_records.Key
-| KBvar : frontend.scan_records.Key
-| KCidx : frontend.scan_records.Key
-| KConst : frontend.scan_records.Key
-| KCtor : frontend.scan_records.Key
-| KCtors : frontend.scan_records.Key
-| KDef : frontend.scan_records.Key
-| KFn : frontend.scan_records.Key
-| KForallE : frontend.scan_records.Key
-| KHasEta : frontend.scan_records.Key
-| KHasLargeElim : frontend.scan_records.Key
-| KHasProjections : frontend.scan_records.Key
-| KHints : frontend.scan_records.Key
-| KI : frontend.scan_records.Key
-| KIdx : frontend.scan_records.Key
-| KIe : frontend.scan_records.Key
-| KIl : frontend.scan_records.Key
-| KImax : frontend.scan_records.Key
-| KIn : frontend.scan_records.Key
-| KInduct : frontend.scan_records.Key
-| KInductive : frontend.scan_records.Key
-| KIsImpredicative : frontend.scan_records.Key
-| KIsK : frontend.scan_records.Key
-| KIsRec : frontend.scan_records.Key
-| KIsReflexive : frontend.scan_records.Key
-| KIsUnsafe : frontend.scan_records.Key
-| KK : frontend.scan_records.Key
-| KKind : frontend.scan_records.Key
-| KLam : frontend.scan_records.Key
-| KLetE : frontend.scan_records.Key
-| KLevelParams : frontend.scan_records.Key
-| KMax : frontend.scan_records.Key
-| KMeta : frontend.scan_records.Key
-| KName : frontend.scan_records.Key
-| KNatVal : frontend.scan_records.Key
-| KNfields : frontend.scan_records.Key
-| KNondep : frontend.scan_records.Key
-| KNum : frontend.scan_records.Key
-| KNumFields : frontend.scan_records.Key
-| KNumIndices : frontend.scan_records.Key
-| KNumMinors : frontend.scan_records.Key
-| KNumMotives : frontend.scan_records.Key
-| KNumNested : frontend.scan_records.Key
-| KNumParams : frontend.scan_records.Key
-| KOpaque : frontend.scan_records.Key
-| KParam : frontend.scan_records.Key
-| KPre : frontend.scan_records.Key
-| KProj : frontend.scan_records.Key
-| KQuot : frontend.scan_records.Key
-| KRecs : frontend.scan_records.Key
-| KRegular : frontend.scan_records.Key
-| KRhs : frontend.scan_records.Key
-| KRules : frontend.scan_records.Key
-| KSafety : frontend.scan_records.Key
-| KSort : frontend.scan_records.Key
-| KStr : frontend.scan_records.Key
-| KStrVal : frontend.scan_records.Key
-| KStruct : frontend.scan_records.Key
-| KSucc : frontend.scan_records.Key
-| KThm : frontend.scan_records.Key
-| KType : frontend.scan_records.Key
-| KTypeName : frontend.scan_records.Key
-| KTypes : frontend.scan_records.Key
-| KUs : frontend.scan_records.Key
-| KValue : frontend.scan_records.Key
+inductive frontend.scan_scanner.Key where
+| KUnknown : frontend.scan_scanner.Key
+| KAll : frontend.scan_scanner.Key
+| KApp : frontend.scan_scanner.Key
+| KArg : frontend.scan_scanner.Key
+| KAxiom : frontend.scan_scanner.Key
+| KBinderInfo : frontend.scan_scanner.Key
+| KBody : frontend.scan_scanner.Key
+| KBvar : frontend.scan_scanner.Key
+| KCidx : frontend.scan_scanner.Key
+| KConst : frontend.scan_scanner.Key
+| KCtor : frontend.scan_scanner.Key
+| KCtors : frontend.scan_scanner.Key
+| KDef : frontend.scan_scanner.Key
+| KFn : frontend.scan_scanner.Key
+| KForallE : frontend.scan_scanner.Key
+| KHasEta : frontend.scan_scanner.Key
+| KHasLargeElim : frontend.scan_scanner.Key
+| KHasProjections : frontend.scan_scanner.Key
+| KHints : frontend.scan_scanner.Key
+| KI : frontend.scan_scanner.Key
+| KIdx : frontend.scan_scanner.Key
+| KIe : frontend.scan_scanner.Key
+| KIl : frontend.scan_scanner.Key
+| KImax : frontend.scan_scanner.Key
+| KIn : frontend.scan_scanner.Key
+| KInduct : frontend.scan_scanner.Key
+| KInductive : frontend.scan_scanner.Key
+| KIsImpredicative : frontend.scan_scanner.Key
+| KIsK : frontend.scan_scanner.Key
+| KIsRec : frontend.scan_scanner.Key
+| KIsReflexive : frontend.scan_scanner.Key
+| KIsUnsafe : frontend.scan_scanner.Key
+| KK : frontend.scan_scanner.Key
+| KKind : frontend.scan_scanner.Key
+| KLam : frontend.scan_scanner.Key
+| KLetE : frontend.scan_scanner.Key
+| KLevelParams : frontend.scan_scanner.Key
+| KMax : frontend.scan_scanner.Key
+| KMeta : frontend.scan_scanner.Key
+| KName : frontend.scan_scanner.Key
+| KNatVal : frontend.scan_scanner.Key
+| KNfields : frontend.scan_scanner.Key
+| KNondep : frontend.scan_scanner.Key
+| KNum : frontend.scan_scanner.Key
+| KNumFields : frontend.scan_scanner.Key
+| KNumIndices : frontend.scan_scanner.Key
+| KNumMinors : frontend.scan_scanner.Key
+| KNumMotives : frontend.scan_scanner.Key
+| KNumNested : frontend.scan_scanner.Key
+| KNumParams : frontend.scan_scanner.Key
+| KOpaque : frontend.scan_scanner.Key
+| KParam : frontend.scan_scanner.Key
+| KPre : frontend.scan_scanner.Key
+| KProj : frontend.scan_scanner.Key
+| KQuot : frontend.scan_scanner.Key
+| KRecs : frontend.scan_scanner.Key
+| KRegular : frontend.scan_scanner.Key
+| KRhs : frontend.scan_scanner.Key
+| KRules : frontend.scan_scanner.Key
+| KSafety : frontend.scan_scanner.Key
+| KSort : frontend.scan_scanner.Key
+| KStr : frontend.scan_scanner.Key
+| KStrVal : frontend.scan_scanner.Key
+| KStruct : frontend.scan_scanner.Key
+| KSucc : frontend.scan_scanner.Key
+| KThm : frontend.scan_scanner.Key
+| KType : frontend.scan_scanner.Key
+| KTypeName : frontend.scan_scanner.Key
+| KTypes : frontend.scan_scanner.Key
+| KUs : frontend.scan_scanner.Key
+| KValue : frontend.scan_scanner.Key
 
 /-- [con_ron_core::frontend::scan_records::RuleRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 330:0-334:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 333:0-337:1
     Visibility: public -/
 structure frontend.scan_records.RuleRec where
   ctor : Std.U64
@@ -2291,7 +2291,7 @@ structure frontend.scan_records.RuleRec where
   rhs : Std.U64
 
 /-- [con_ron_core::frontend::scan_records::CVRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 314:0-318:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 317:0-321:1
     Visibility: public -/
 structure frontend.scan_records.CVRec where
   «name» : Std.U64
@@ -2299,7 +2299,7 @@ structure frontend.scan_records.CVRec where
   ty : Std.U64
 
 /-- [con_ron_core::frontend::scan_records::IndRecRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 376:0-387:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 379:0-390:1
     Visibility: public -/
 structure frontend.scan_records.IndRecRec where
   cv : frontend.scan_records.CVRec
@@ -2313,7 +2313,7 @@ structure frontend.scan_records.IndRecRec where
   all : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::frontend::scan_records::IndCtorRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 365:0-372:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 368:0-375:1
     Visibility: public -/
 structure frontend.scan_records.IndCtorRec where
   cv : frontend.scan_records.CVRec
@@ -2324,7 +2324,7 @@ structure frontend.scan_records.IndCtorRec where
   induct : Option Std.U64
 
 /-- [con_ron_core::frontend::scan_records::IndTypeRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 340:0-357:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 343:0-360:1
     Visibility: public -/
 structure frontend.scan_records.IndTypeRec where
   cv : frontend.scan_records.CVRec
@@ -2342,7 +2342,7 @@ structure frontend.scan_records.IndTypeRec where
   has_large_elim : Option Bool
 
 /-- [con_ron_core::frontend::scan_records::DeclRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 393:0-400:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 396:0-403:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.DeclRec where
@@ -2373,7 +2373,7 @@ inductive frontend.scan_records.DeclRec where
   frontend.scan_records.DeclRec
 
 /-- [con_ron_core::frontend::scan_records::BinderInfoRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 281:0-286:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 284:0-289:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.BinderInfoRec where
@@ -2383,7 +2383,7 @@ inductive frontend.scan_records.BinderInfoRec where
 | InstImplicit : frontend.scan_records.BinderInfoRec
 
 /-- [con_ron_core::frontend::scan_records::ExprRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 296:0-310:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 299:0-313:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.ExprRec where
@@ -2415,7 +2415,7 @@ inductive frontend.scan_records.ExprRec where
 | StrVal : alloc.vec.Vec Std.U32 → frontend.scan_records.ExprRec
 
 /-- [con_ron_core::frontend::scan_records::LevelRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 272:0-277:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 275:0-280:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.LevelRec where
@@ -2425,7 +2425,7 @@ inductive frontend.scan_records.LevelRec where
 | Param : Std.U64 → frontend.scan_records.LevelRec
 
 /-- [con_ron_core::frontend::scan_records::NameRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 265:0-268:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 268:0-271:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.NameRec where
@@ -2433,7 +2433,7 @@ inductive frontend.scan_records.NameRec where
 | Num : Std.U64 → Std.U64 → frontend.scan_records.NameRec
 
 /-- [con_ron_core::frontend::scan_scanner::LinePayload]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4083:0-4090:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4275:0-4282:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_scanner.LinePayload where
@@ -2445,7 +2445,7 @@ inductive frontend.scan_scanner.LinePayload where
 | Header : frontend.scan_scanner.LinePayload
 
 /-- [con_ron_core::frontend::scan_records::ErrTag]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 48:0-70:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 51:0-73:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.ErrTag where
@@ -2472,26 +2472,26 @@ inductive frontend.scan_records.ErrTag where
 | IndexOverflow : frontend.scan_records.ErrTag
 
 /-- [con_ron_core::frontend::scan_records::ScanErr]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 76:0-79:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 79:0-82:1
     Visibility: public -/
 structure frontend.scan_records.ScanErr where
   offset : Std.Usize
   what : frontend.scan_records.ErrTag
 
 /-- [con_ron_core::frontend::scan_scanner::Member]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1588:0-1594:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1780:0-1786:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_scanner.Member where
 | Close : frontend.scan_scanner.Member
 | Key :
-  frontend.scan_records.Key →
+  frontend.scan_scanner.Key →
   Std.Usize →
   Std.Usize →
   frontend.scan_scanner.Member
 
 /-- [con_ron_core::frontend::scan_records::LineRec]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 404:0-413:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 407:0-416:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.scan_records.LineRec where

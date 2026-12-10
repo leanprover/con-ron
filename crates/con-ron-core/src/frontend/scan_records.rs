@@ -4,7 +4,7 @@
 //! consumes them.  A record keeps every field of its line, including those
 //! the checker does not read (a binder's name and binder info, a `letE`'s
 //! name and `nondep`): what a line MEANS is con-leche's format schema
-//! (`ConLeche/Verify/Scan/Schema.lean`), what the checker does with it is
+//! (`ConLeche/Verify/Scan/Spec/Schema.lean`), what the checker does with it is
 //! `export_c::apply_line`'s.
 //!
 //! **Three standing deviations**, all of them §3.3's machine-word split or
@@ -27,6 +27,9 @@
 //!
 //! The stream-index tables that lived here until con-leche task #641 are
 //! `frontend::id_table` now, as upstream's are `Frontend/IdTable.lean`.
+//! The key alphabet (`Key`, `key_of_string`) is `scan_scanner`'s since
+//! con-leche task #661, as upstream's `Key`, `keyTable` and `Key.ofString`
+//! are `Scan/Scanner.lean`'s.
 //!
 //! **Task #84's own deviation**: every Lean `String` of a record is a
 //! `Vec<u32>` of code points, and the two the dialect carries as *spelling* —
@@ -37,7 +40,7 @@
 
 use crate::kernel::core_types;
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:42-90 ErrTag
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:38-86 ErrTag
 /// What went wrong, as a static tag: the recogniser reports a position and one
 /// of these, and the driver renders the sentence.  No formatting runs while a
 /// stream is being read.
@@ -69,7 +72,7 @@ pub enum ErrTag {
     IndexOverflow,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:92-96 ScanErr
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:88-92 ScanErr
 /// Where the recogniser stopped, and why.  `offset` is a byte offset from the
 /// start of the *chunk*; the caller subtracts the line's start, as
 /// `feed_chunk` does.
@@ -79,7 +82,7 @@ pub struct ScanErr {
 }
 
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:98-119 ErrTag.describe
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:94-115 ErrTag.describe
 /// The sentence the driver prints for a syntactic failure.
 pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     match t {
@@ -240,12 +243,12 @@ pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:121-128 ScanRes
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:117-124 ScanRes
 /// A scanner's result: the value and the position after it, or a failure
 /// (deviation 3 of the module note).
 pub type ScanRes<T> = Result<(T, usize), ScanErr>;
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:130-132 ScanErr.render
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:126-128 ScanErr.render
 /// The parse-error message, at the byte offset in the line:
 /// `s!"{e.what.describe} (byte {e.offset})"`.
 pub fn scan_err_render(e: &ScanErr) -> Vec<u32> {
@@ -259,7 +262,7 @@ pub fn scan_err_render(e: &ScanErr) -> Vec<u32> {
     crate::frontend::text::cat(b, &core_types::code_points(&CLOSE))
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:136-140 NameRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:132-136 NameRec
 /// A name-table entry: `{"in":i,"str":{"pre":p,"str":s}}` or
 /// `{"in":i,"num":{"i":n,"pre":p}}`.
 pub enum NameRec {
@@ -267,7 +270,7 @@ pub enum NameRec {
     Num(u64, u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:142-147 LevelRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:138-143 LevelRec
 /// A level-table entry.
 pub enum LevelRec {
     Succ(u64),
@@ -276,7 +279,7 @@ pub enum LevelRec {
     Param(u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:149-154 BinderInfoRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:145-150 BinderInfoRec
 /// A binder's annotation, by its four spellings.
 pub enum BinderInfoRec {
     Default,
@@ -285,7 +288,7 @@ pub enum BinderInfoRec {
     InstImplicit,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:156-171 ExprRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:152-167 ExprRec
 /// An expression-table entry.  A binder keeps its `name` index and its
 /// `binderInfo`, and a `letE` its `name` and `nondep`, as the line has them;
 /// `export_c` does not read them (parsed binders are anonymous, con-leche task
@@ -309,7 +312,7 @@ pub enum ExprRec {
     StrVal(Vec<u32>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:173-177 CVRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:169-173 CVRec
 /// A declaration's common data, in stream indices.
 pub struct CVRec {
     pub name: u64,
@@ -317,7 +320,7 @@ pub struct CVRec {
     pub ty: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:179-183 HintsRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:175-179 HintsRec
 /// A definition's reducibility hint.
 pub enum HintsRec {
     Abbrev,
@@ -325,7 +328,7 @@ pub enum HintsRec {
     Regular(u64),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:185-189 RuleRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:181-185 RuleRec
 /// One recursor rule.
 pub struct RuleRec {
     pub ctor: u64,
@@ -333,7 +336,7 @@ pub struct RuleRec {
     pub rhs: u64,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:191-210 IndTypeRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:187-206 IndTypeRec
 /// One member of an inductive block's `types`.  `all` is the format's
 /// redundant list of the block's type names (con-leche issue #27), a required
 /// key: validated against the block at `export_c::all_mismatch`.
@@ -356,7 +359,7 @@ pub struct IndTypeRec {
     pub has_large_elim: Option<bool>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:212-225 IndCtorRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:208-221 IndCtorRec
 /// One member of an inductive block's `ctors`.  `cidx` and `induct` are the
 /// format's REDUNDANT fields (task #271, issues #5 and #7): the block's own
 /// records determine both, and the parse validates what the stream claims
@@ -371,7 +374,7 @@ pub struct IndCtorRec {
     pub induct: Option<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:227-239 IndRecRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:223-235 IndRecRec
 /// One member of an inductive block's `recs`.  `all` as at `IndTypeRec`.
 pub struct IndRecRec {
     pub cv: CVRec,
@@ -386,7 +389,7 @@ pub struct IndRecRec {
     pub all: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:241-251 DeclRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:237-247 DeclRec
 /// A declaration record.  `safety` and `kind` keep their spelling (as code
 /// points): both are reported back to the user verbatim (an unsupported
 /// safety is a DECLINE naming it).
@@ -399,7 +402,7 @@ pub enum DeclRec {
     Ind(Vec<IndTypeRec>, Vec<IndCtorRec>, Vec<IndRecRec>),
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:253-262 LineRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:249-258 LineRec
 /// One line of the stream.
 pub enum LineRec {
     Name(u64, NameRec),
@@ -412,208 +415,12 @@ pub enum LineRec {
     Header,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:266-344 Key
-/// Every key of the dialect, as a no-argument enumeration.  A key outside this
-/// alphabet is an error — the recogniser knows the whole format, and a key it
-/// does not know is a stream it does not know.
-pub enum Key {
-    KUnknown,
-    KAll,
-    KApp,
-    KArg,
-    KAxiom,
-    KBinderInfo,
-    KBody,
-    KBvar,
-    KCidx,
-    KConst,
-    KCtor,
-    KCtors,
-    KDef,
-    KFn,
-    KForallE,
-    KHasEta,
-    KHasLargeElim,
-    KHasProjections,
-    KHints,
-    KI,
-    KIdx,
-    KIe,
-    KIl,
-    KImax,
-    KIn,
-    KInduct,
-    KInductive,
-    KIsImpredicative,
-    KIsK,
-    KIsRec,
-    KIsReflexive,
-    KIsUnsafe,
-    KK,
-    KKind,
-    KLam,
-    KLetE,
-    KLevelParams,
-    KMax,
-    KMeta,
-    KName,
-    KNatVal,
-    KNfields,
-    KNondep,
-    KNum,
-    KNumFields,
-    KNumIndices,
-    KNumMinors,
-    KNumMotives,
-    KNumNested,
-    KNumParams,
-    KOpaque,
-    KParam,
-    KPre,
-    KProj,
-    KQuot,
-    KRecs,
-    KRegular,
-    KRhs,
-    KRules,
-    KSafety,
-    KSort,
-    KStr,
-    KStrVal,
-    KStruct,
-    KSucc,
-    KThm,
-    KType,
-    KTypeName,
-    KTypes,
-    KUs,
-    KValue,
-}
-
-/// con-leche: none — `Key`'s ordinal, which `key_beq` compares (DESIGN.md
-/// §3.4 forbids `#[derive(PartialEq)]`)
-pub fn key_code(k: &Key) -> u64 {
-    match k {
-        Key::KUnknown => 0,
-        Key::KAll => 1,
-        Key::KApp => 2,
-        Key::KArg => 3,
-        Key::KAxiom => 4,
-        Key::KBinderInfo => 5,
-        Key::KBody => 6,
-        Key::KBvar => 7,
-        Key::KCidx => 8,
-        Key::KConst => 9,
-        Key::KCtor => 10,
-        Key::KCtors => 11,
-        Key::KDef => 12,
-        Key::KFn => 13,
-        Key::KForallE => 14,
-        Key::KHasEta => 15,
-        Key::KHasLargeElim => 16,
-        Key::KHasProjections => 17,
-        Key::KHints => 18,
-        Key::KI => 19,
-        Key::KIdx => 20,
-        Key::KIe => 21,
-        Key::KIl => 22,
-        Key::KImax => 23,
-        Key::KIn => 24,
-        Key::KInduct => 25,
-        Key::KInductive => 26,
-        Key::KIsImpredicative => 27,
-        Key::KIsK => 28,
-        Key::KIsRec => 29,
-        Key::KIsReflexive => 30,
-        Key::KIsUnsafe => 31,
-        Key::KK => 32,
-        Key::KKind => 33,
-        Key::KLam => 34,
-        Key::KLetE => 35,
-        Key::KLevelParams => 36,
-        Key::KMax => 37,
-        Key::KMeta => 38,
-        Key::KName => 39,
-        Key::KNatVal => 40,
-        Key::KNfields => 41,
-        Key::KNondep => 42,
-        Key::KNum => 43,
-        Key::KNumFields => 44,
-        Key::KNumIndices => 45,
-        Key::KNumMinors => 46,
-        Key::KNumMotives => 47,
-        Key::KNumNested => 48,
-        Key::KNumParams => 49,
-        Key::KOpaque => 50,
-        Key::KParam => 51,
-        Key::KPre => 52,
-        Key::KProj => 53,
-        Key::KQuot => 54,
-        Key::KRecs => 55,
-        Key::KRegular => 56,
-        Key::KRhs => 57,
-        Key::KRules => 58,
-        Key::KSafety => 59,
-        Key::KSort => 60,
-        Key::KStr => 61,
-        Key::KStrVal => 62,
-        Key::KStruct => 63,
-        Key::KSucc => 64,
-        Key::KThm => 65,
-        Key::KType => 66,
-        Key::KTypeName => 67,
-        Key::KTypes => 68,
-        Key::KUs => 69,
-        Key::KValue => 70,
-    }
-}
-
-/// con-leche: none — `Key`'s `DecidableEq`, as a `beq`
-pub fn key_beq(a: &Key, b: &Key) -> bool {
-    key_code(a) == key_code(b)
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:346-368 keyTable
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:370-374 Key.ofString
-/// The key with this spelling; `KUnknown` outside the dialect.  The spelling
-/// is a decoded key (`scan_scanner::key_of_member`'s slow path: a key written
-/// with escapes).
-///
-/// Deviation: no table.  Every spelling of `keyTable` is ASCII, so a string
-/// with a code point above `0x7F` is none of them; any other string is its
-/// own bytes, and `scan_scanner::key_at` — the classifier the scanner runs on
-/// a key in place — is the table lookup on those bytes (con-leche proves its
-/// own `keyAt` so, `Verify/Scan/KeyTable.lean`'s `keyAt_eq`).  So the bytes
-/// are laid out as a key in place, behind an opening quote at `0`, and
-/// classified there.
-pub fn key_of_string(s: &[u32]) -> Key {
-    let n = s.len();
-    let mut v: Vec<u8> = Vec::new();
-    v.push(34);
-    let mut k = 0usize;
-    while k < n {
-        let c = s[k];
-        if 0x80 <= c {
-            return Key::KUnknown;
-        }
-        v.push(c as u8);
-        k += 1;
-    }
-    crate::frontend::scan_scanner::key_at(&v, 0, n)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn s(v: &[u32]) -> String {
         v.iter().filter_map(|c| char::from_u32(*c)).collect()
-    }
-
-    #[test]
-    fn key_eq_is_by_ordinal() {
-        assert!(key_beq(&Key::KValue, &Key::KValue));
-        assert!(!key_beq(&Key::KValue, &Key::KUs));
     }
 
     #[test]

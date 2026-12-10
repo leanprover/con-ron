@@ -107,10 +107,10 @@ attribute [simp] absPos_zero
 
 `ScanKit` owns the scalar readers now, including `read_nat_at_refines` with the
 **side condition** this file's first draft discovered it needs: con-leche's
-`readNatAt` falls back to `readNat`, which runs to the end of the *digit run*
-rather than to `e`, so "the port's `read_nat_at b i e` is `readNatAt b i e`" is
-false for an `e` inside a run (a 22-digit run and `e = i + 19` make the two
-sides differ).  The condition is that `num_end` delimited `[i, e)` and moved;
+`readNatAt` then fell back to `readNat`, which ran to the end of the *digit
+run* rather than to `e` (a 22-digit run and `e = i + 19` made the two sides
+differ), and the proof still reads the whole run (`Scan/Kit.lean`'s
+`natRun`).  The condition is that `num_end` delimited `[i, e)` and moved;
 the one line below is how the object loops get it, with the progress fact. -/
 
 /-- A `lift`ed pure step is an equation on its value. -/
@@ -137,7 +137,7 @@ E's, from `Refine/Frontend/ScanExpr.lean`, with two changes:
   were fields of it; they are proved above instead, and `natSlot_step` uses
   the proofs.
 * `KitFacts.read_nat_at` could not have been proved as it stood: con-leche's
-  `readNatAt` falls back to `readNat`, which runs to the end of the **digit
+  `readNatAt` fell back to `readNat`, which ran to the end of the **digit
   run** rather than to `e`, so the claim needs `e` to be that end.  Every
   caller has it (`num_end`/`skip_digits` produced `e`), and `kit_read_nat_at`
   takes it as a hypothesis. -/
@@ -217,7 +217,7 @@ structure KitFacts (b : Slice Std.U8) : Prop where
       valueAt (absBytes b) (absPos i) (absPos ke) = absPos v
   /-- `scan_scanner::key_of_member` against `Scan/Scanner.lean:725-735
   keyOfMember`. -/
-  key_of_member : ∀ (i ke : Std.Usize) (k : frontend.scan_records.Key),
+  key_of_member : ∀ (i ke : Std.Usize) (k : frontend.scan_scanner.Key),
     frontend.scan_scanner.key_of_member b i ke = ok k →
       keyOfMember (absBytes b) (absPos i) (absPos ke) = absKey k
 
@@ -345,7 +345,7 @@ theorem MemberStep.close {α : Type} {L CL : USize → Bool → ScanRes α}
 
 theorem MemberStep.key {α : Type} {L CL : USize → Bool → ScanRes α}
     {DI : Key → USize → USize → ScanRes α} {i ks v ni : Std.Usize} {w nw : Bool}
-    {k : frontend.scan_records.Key}
+    {k : frontend.scan_scanner.Key}
     (h : MemberStep L CL DI i w (.Ok (.Key k ks v, ni, nw))) :
     L (absPos i) w = DI (absKey k) (absPos ks) (absPos v) := h
 
@@ -765,7 +765,7 @@ that returned `Ok` was inside the chunk. -/
 /-- `scan_scanner::next_member` only ever skips forward: the key it reports sits at
 or after the cursor it was given. -/
 theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
-    ∀ (i : Std.Usize) (w : Bool) (k : frontend.scan_records.Key)
+    ∀ (i : Std.Usize) (w : Bool) (k : frontend.scan_scanner.Key)
       (ks v ni : Std.Usize) (nw : Bool),
       b.length - i.val ≤ f →
       frontend.scan_scanner.next_member b i w

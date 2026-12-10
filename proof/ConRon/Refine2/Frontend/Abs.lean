@@ -138,7 +138,7 @@ Every record field con-leche types `Nat` the port types `u64` (deviation 1 of
 def absU64s (v : alloc.vec.Vec Std.U64) : List Nat := v.val.map absU64
 
 /-- **A `natVal` literal's decimal digits as its value** (deviation 2).  The
-port's scanner keeps the bytes; `readNatAt` (`Scan/Fast.lean:499-500`) is what
+port's scanner keeps the bytes; `readNatAt` (`Scan/Scanner.lean:696-703`) is what
 con-leche computes from the same run. -/
 def natOfDigits (ds : alloc.vec.Vec Std.U8) : Nat :=
   ds.val.foldl (fun a c => a * 10 + (c.val - 48)) 0
@@ -229,8 +229,8 @@ theorem ScanSim.err {T α : Type} {A : T → α} {e : frontend.scan_records.Scan
 
 /-! ## The key alphabet -/
 
-/-- `scan_records::Key` against `ConLeche/Frontend/Scan/Records.lean:254-328`. -/
-def absKey : frontend.scan_records.Key → ConLeche.Frontend.Key
+/-- `scan_scanner::Key` against `ConLeche/Frontend/Scan/Scanner.lean:139-217`. -/
+def absKey : frontend.scan_scanner.Key → ConLeche.Frontend.Key
   | .KUnknown => .kUnknown
   | .KAll => .kAll
   | .KApp => .kApp
