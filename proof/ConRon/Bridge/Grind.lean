@@ -744,6 +744,17 @@ names `eqName`. -/
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:693 boolName — the `PIN_BOOL` slot
 names `boolName`. -/
 @[bridge_grind =] theorem pinNames_eq_boolName : pinNames[PIN_BOOL]? = some ConLeche.boolName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:137 bitVecName — the `PIN_BIT_VEC` slot names
+`bitVecName`. -/
+@[bridge_grind =] theorem pinNames_eq_bitVecName :
+    pinNames[PIN_BIT_VEC]? = some ConLeche.bitVecName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:140 finName — the `PIN_FIN` slot names `finName`. -/
+@[bridge_grind =] theorem pinNames_eq_finName :
+    pinNames[PIN_FIN]? = some ConLeche.finName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:143 uint32Name — the `PIN_UINT32` slot names
+`uint32Name`. -/
+@[bridge_grind =] theorem pinNames_eq_uint32Name :
+    pinNames[PIN_UINT32]? = some ConLeche.uint32Name := rfl
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:735 byteArraySizeName — the
 `PIN_BYTE_ARRAY_SIZE` slot names `byteArraySizeName`. -/
 @[bridge_grind =] theorem pinNames_eq_byteArraySizeName :
