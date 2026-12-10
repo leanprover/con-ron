@@ -594,6 +594,15 @@ def EqPairsDenote (st : EStore) :
       EqPairsDenote st ps qs
   | _, _ => False
 
+/-- con-leche: none — `EqPairsDenote` at two empty lists (for `grind`). -/
+theorem eqPairsDenote_nil (st : EStore) : EqPairsDenote st [] [] = True := by rfl
+
+/-- con-leche: none — `EqPairsDenote` at two conses, as one equation (for `grind`). -/
+theorem eqPairsDenote_cons (st : EStore) (p : EIdx × EIdx) (ps : List (EIdx × EIdx))
+    (q : Expr × Expr) (qs : List (Expr × Expr)) :
+    EqPairsDenote st (p :: ps) (q :: qs) =
+      (denoteE st p.1 = some q.1 ∧ denoteE st p.2 = some q.2 ∧ EqPairsDenote st ps qs) := by rfl
+
 /-- con-leche: none — the pairing survives an arena extension; `denote_ext`
 at each of the two components. -/
 theorem EqPairsDenote.mono {st st' : EStore} (hx : Ext st st') :
