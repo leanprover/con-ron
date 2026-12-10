@@ -19,6 +19,7 @@ import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
 import ConRon.Bridge.ExprOps.Subst
+import ConRon.Bridge.Core.Memo
 
 public section
 
@@ -34,6 +35,7 @@ variable {eager : Bool} {env : Env} {fe : IFEnv}
 
 attribute [local bridge_grind =] denoteEView_fvar_eq
 attribute [local bridge_grind ←] viewOK_fvar
+attribute [local bridge_grind →] opt2_isSome_inv
 
 /-! ## The pure side: con-leche's `let`s, named -/
 
@@ -232,6 +234,14 @@ nine handles denote con-leche's `let`s, over the term `V` standing for
   denoteE st cx.t = some olTE ∧ denoteE st cx.validT = some (utf8ValidE olTE) ∧
   denoteE st cx.heq = some (olHeqE V)
 
+/-- con-leche: none — the context's denotations survive an arena extension. -/
+theorem OfListCtxOK.le {st st' : EStore} {V : Expr} {cx : OfListCtxA} (hx : st ≤ st')
+    (h : OfListCtxOK st V cx) : OfListCtxOK st' V cx := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  exact ⟨denote_ext h1 hx, denote_ext h2 hx, denote_ext h3 hx, denote_ext h4 hx,
+    denote_ext h5 hx, denote_ext h6 hx, denote_ext h7 hx, denote_ext h8 hx, denote_ext h9 hx⟩
+grind_pattern [bridge_grind] OfListCtxOK.le => st ≤ st', OfListCtxOK st V cx
+
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
 `ofListCtx`**: the `let` prefix. -/
 theorem ofListCtx_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (hok : CheckOK eager env fe s₀)
@@ -252,5 +262,75 @@ theorem ofListCtx_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (hok : CheckOK ea
     -- `gen := 16`, `ematch := 10`: nine handles' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
+`ofListStep`**: one range's statement. -/
+theorem ofListStep_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtxA)
+    (hyps bs : List EIdx) (Hs Bs : List Expr) (hok : CheckOK eager env fe s₀)
+    (hV : denoteE s₀.store ofl = some V) (hcx : OfListCtxOK s₀.store V cx)
+    (hhs : Frontend.denoteEList s₀.store hyps = some Hs)
+    (hbs : Frontend.denoteEList s₀.store bs = some Bs) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.ofListStep ofl cx hyps bs
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteTeleOne s'.store r = some (ofListStepE V Hs Bs); ⊤⦄ := by
+  have hlen : hyps.length = Hs.length := denoteEList_length_eq hhs
+  simp only [OfListCtxOK] at hcx
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hcx
+  sym only [bridge_grind, ofListStepE, olConsE, eqStrE, ofBAE, charTyE, olCE, olLE,
+      olTE, Option.getD_some, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
+      viewOK_const_of_denote, denoteEList_append_eq] =>
+    vcgen [ConRon.Arena.ofListStep, ConRon.Arena.pinListCons, ConRon.Arena.constEZero,
+      ConRon.Arena.zeroLevel, pinAt_specE,
+      internLsNode_okS (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe),
+      bytesOnto_spec (eager := eager) (env := env) (fe := fe),
+      utf8Valid_spec (eager := eager) (env := env) (fe := fe),
+      ofBA_spec (eager := eager) (env := env) (fe := fe),
+      eqStr_spec (eager := eager) (env := env) (fe := fe)] <;>
+    -- `gen := 16`, `ematch := 10`: the context's handles' denotations carried along the
+    -- interns' extension chain to the last store
+    finish (gen := 16) (ematch := 10)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — `ofListStep_spec`,
+answer-shaped (`opt2` over the handle lists' denotations). -/
+theorem ofListStep_specA (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtxA)
+    (hyps bs : List EIdx) (hok : CheckOK eager env fe s₀)
+    (hV : denoteE s₀.store ofl = some V) (hcx : OfListCtxOK s₀.store V cx)
+    (hhs : (Frontend.denoteEList s₀.store hyps).isSome = true)
+    (hbs : (Frontend.denoteEList s₀.store bs).isSome = true) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.ofListStep ofl cx hyps bs
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧
+        denoteTeleOne s'.store r = opt2 (ofListStepE V) (Frontend.denoteEList s₀.store hyps)
+          (Frontend.denoteEList s₀.store bs); ⊤⦄ := by
+  obtain ⟨Hs, hHs⟩ := Option.isSome_iff_exists.mp hhs
+  obtain ⟨Bs, hBs⟩ := Option.isSome_iff_exists.mp hbs
+  refine triple_mono (ofListStep_spec s₀ ofl V cx hyps bs Hs Bs hok hV hcx hHs hBs) ?_
+  rintro r s' ⟨h1, h2, h3, h4⟩
+  exact ⟨h1, h2, h3, by rw [h4, hHs, hBs]; rfl⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
+`ofListStepsGo`**: the range statements onto `out`. -/
+theorem ofListStepsGo_spec (ofl : EIdx) (V : Expr) (cx : OfListCtxA) :
+    ∀ (rest : List (List EIdx × List EIdx)) (out : List (List EIdx × EIdx)) (s₀ : AState),
+      CheckOK eager env fe s₀ → denoteE s₀.store ofl = some V → OfListCtxOK s₀.store V cx →
+      (denoteTele s₀.store out).isSome = true → (denotePairs s₀.store rest).isSome = true →
+      ⦃fun s => s = s₀⦄ ConRon.Arena.ofListStepsGo ofl cx out rest
+      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+          s'.pins = s₀.pins ∧
+          denoteTele s'.store r = opt2 (ofListStepsGoE V) (denoteTele s₀.store out)
+            (denotePairs s₀.store rest); ⊤⦄ := by
+  intro rest
+  induction rest with
+  | nil =>
+    intro out s₀ hok _ _ _ _
+    sym only [bridge_grind] =>
+      vcgen [ConRon.Arena.ofListStepsGo] <;> finish
+  | cons p rest ih =>
+    obtain ⟨hs, bs⟩ := p
+    intro out s₀ hok hV hcx hout hrest
+    sym only [bridge_grind] =>
+      vcgen [ConRon.Arena.ofListStepsGo, ih,
+        ofListStep_specA (eager := eager) (env := env) (fe := fe) (V := V)] <;> finish
 
 end ConRon.Bridge.Core
