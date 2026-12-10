@@ -257,8 +257,9 @@ check at the input index and acted on after it).  `checkDeclKind`'s
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.indDecl`
 arm) — **THE INDUCTIVES TIER'S THEOREM, as this tier's hypothesis**.
 
-What the route's environment becomes is not a clause: con-leche's `checkDecl`
-pushes what the declaration says (con-leche's `checkDecl_pushes`, `Verify/Cached/PureRun.lean`), the job's
+The route's index answers the environment con-leche's step built (`IFEnvOK`):
+the string literal's gate after the declaration that stores `String` reads
+`String`'s table there (`strGateAfter`).  Nothing later reads it: the job's
 environment is dropped with its scratch tier, and the next record checks at
 its own view of the stream's index.  No fold theorem reads `IndSpec`; they pass
 it down to `checkDeclKind_bridge_ind`, and `Bridge/Inductives/Decl.lean`'s
@@ -272,6 +273,6 @@ structure IndSpec : Prop where
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ∃ env',
         ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
-          = .ok env'
+          = .ok env' ∧ IFEnvOK env' fe' s'
 
 end ConRon.Bridge

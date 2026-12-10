@@ -203,14 +203,18 @@ structure DeclOut (pinsP : List NatOpPinSet) (env : Env)
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — **what an
 arm concludes**: `DeclOut`'s clauses at the declaration's own checks
-(`checkDeclKind`), which `Arena.checkDecl_bridge` composes with the reserved
-names' check (`basisNamesOk_run`). -/
+(`checkDeclKind`), which `Arena.checkDecl_bridge` composes with the string
+literal's gates around it and the reserved names' check after it.  At the
+declaration that stores `String` the arm also says that the index it hands back
+answers the environment con-leche's step built (`IFEnvOK`): the gate after it
+(`strGateAfter`) reads `String`'s table there. -/
 structure DeclKindOut (pinsP : List NatOpPinSet) (env : Env)
-    (d : Declaration) (s : AState) (s' : AState) : Prop where
+    (d : Declaration) (fe' : IFEnv) (s : AState) (s' : AState) : Prop where
   state : StateOK s'
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env d = .ok env'
+    ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env d = .ok env' ∧
+      (ConLeche.declStoresString d = true → IFEnvOK env' fe' s')
 
 end ConRon.Bridge

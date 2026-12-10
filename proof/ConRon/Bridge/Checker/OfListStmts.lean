@@ -14,6 +14,7 @@ module
 public import ConRon.Bridge.Checker.StrCertStmts
 public import ConRon.Bridge.Checker.DivMod
 import ConRon.Bridge.Checker.ByteOpCore
+import ConRon.Bridge.Core.Walks.Former
 import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs

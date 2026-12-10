@@ -719,12 +719,13 @@ theorem strGateOk_run {env₂ : Env} {fe₂ : IFEnv} {b : Bool} {s s' : AState}
 gate after the declaration that stores `String`**: at that declaration `String` is the
 structure the literal is a value of and the literal's constants are stored
 (`strGateOk_run`, at the index the declaration's own checks produced, which answers
-`env₂`); at any other, nothing.  An accepting arena gate is an accepting pure gate:
+`env₂` there); at any other, nothing.  An accepting arena gate is an accepting pure gate:
 the `strTableError` branch is discharged by `AM.Never.fail`.  The state is
 untouched. -/
 theorem strGateAfter_bridge {env₂ : Env} {fe₂ : IFEnv} {pd : IDeclaration}
     {d : Declaration} {s s' : AState} (hst : StateOK s) (hp : PinsOK s)
-    (hie : IFEnvOK env₂ fe₂ s) (hd : Frontend.denoteDecl s.store pd = some d)
+    (hie : ConLeche.declStoresString d = true → IFEnvOK env₂ fe₂ s)
+    (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.strGateAfter fe₂ pd s = .ok ((), s')) :
     s' = s ∧ ConLeche.strGateAfter (m := CheckM) env₂ d = .ok () := by
   simp only [Arena.strGateAfter] at hrun
@@ -742,7 +743,7 @@ theorem strGateAfter_bridge {env₂ : Env} {fe₂ : IFEnv} {pd : IDeclaration}
     rw [hb] at r1
     simp only [ite_true] at r1
     obtain ⟨g, s2, g2, r2⟩ := AM.bind_ok r1
-    obtain ⟨rfl, rfl⟩ := strGateOk_run hst hp hie g2
+    obtain ⟨rfl, rfl⟩ := strGateOk_run hst hp (hie hb) g2
     cases hg : ConLeche.strGateOk env₂ with
     | false =>
       rw [hg] at r2

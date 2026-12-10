@@ -1532,11 +1532,12 @@ theorem checkDeclKind_bridge_quot {pins : List INatOpPinSet} {pinsP : List NatOp
     {cv : ConstantVal} {s s' : AState}
     (hok : FoldOK env fe s) (hv : Frontend.denoteCV s.store v = some cv)
     (hrun : Arena.checkDeclKind .verified pins fe (.quotDecl k v) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.quotDecl k cv) s s' := by
+    DeclKindOut pinsP env (.quotDecl k cv) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨h1, h2, h3, env', h4⟩ := checkQuotRecord_bridge hok hv hrun
   exact { state := h1, ext := h2, pins := h3,
-          run := ⟨env', by simp only [ConLeche.checkDeclKind]; exact h4⟩ }
+          run := ⟨env', by simp only [ConLeche.checkDeclKind]; exact h4,
+            fun h => by simp [ConLeche.declStoresString] at h⟩ }
 
 /-! ## The reserved names' check -/
 
