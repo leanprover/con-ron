@@ -785,6 +785,178 @@ theorem names_stored_loop_val {pers} {fe : arena.env.IFEnv} {lfe : IFEnv}
   unfold ofListCertStmtsAt
   lockstep
 
+/-! ## The certificates, checked -/
+
+/-- A handle list from a cursor on. -/
+def absEIdxLFromN (v : alloc.vec.Vec arena.handle.EIdx) (i : Nat) : List EIdx :=
+  (v.val.drop i).map absEIdx
+
+/-- The UTF-8 certificate statements from a cursor on. -/
+def absStrStmtsFrom (v : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx ×
+    arena.handle.EIdx)) (i : Nat) : List (Nat × List EIdx × EIdx) :=
+  (v.val.drop i).map fun q => (q.1.val, absEIdxL q.2.1, absEIdx q.2.2)
+
+theorem drop_map_nil {α β : Type} {l : List α} {f : α → β} {i : Nat} (h : l.length ≤ i) :
+    (l.drop i).map f = [] := by
+  rw [List.drop_eq_nil_of_le h]; rfl
+
+theorem drop_map_cons {α β : Type} {l : List α} {f : α → β} {i : Nat} (h : i < l.length) :
+    (l.drop i).map f = f l[i] :: (l.drop (i + 1)).map f := by
+  rw [List.drop_eq_getElem_cons h]; rfl
+
+theorem tele_applied_loop_aux (tys : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
+    ∀ {pers st lst} (acc : arena.handle.EIdx) (i : Std.Usize),
+      tys.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun a b => b = absEIdx a)
+        (arena.decl_check.tele_applied_loop pers st tys acc i) lst
+        (teleApplied (absEIdx acc) i.val (absEIdxLFromN tys i.val)) := by
+  induction k with
+  | zero =>
+    intro pers st lst acc i hk hrel hinv
+    rw [arena.decl_check.tele_applied_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac), absEIdxLFromN, drop_map_nil (by omega)]
+    simp only [teleApplied]
+    exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro pers st lst acc i hk hrel hinv
+    have hlt : i.val < tys.val.length := by omega
+    rw [arena.decl_check.tele_applied_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac), absEIdxLFromN, drop_map_cons hlt]
+    simp only [teleApplied]
+    simp only [absEIdxLFromN] at ih
+    lockstep
+
+@[lockstep] theorem tele_applied_ls {pers st lst} {e : arena.handle.EIdx}
+    {tys : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a) (arena.decl_check.tele_applied pers st e tys) lst
+      (teleApplied (absEIdx e) 0 (absEIdxL tys)) := by
+  rw [arena.decl_check.tele_applied]
+  have h := fun acc => tele_applied_loop_aux tys _ (pers := pers) (st := st) (lst := lst) acc
+    0#usize rfl hrel hinv
+  simp only [absEIdxLFromN, show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at h
+  simp only [absEIdxL]
+  lockstep
+
+/-- The telescope certificate statements, from a cursor on. -/
+def absTeleStmtsFromN (v : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (i : Nat) : List (List EIdx × EIdx) :=
+  (v.val.drop i).map fun q => (absEIdxL q.1, absEIdx q.2)
+
+theorem check_tele_certs_loop_aux {mode : kernel.env.CheckMode}
+    (stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (proofs : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
+    ∀ {pers st lst} {rf lf} (i : Std.Usize),
+      stmts.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      IFEnvRelI pers rf lf →
+      LS pers (fun a b => b = id a)
+        (arena.decl_check.check_tele_certs_loop pers st mode rf stmts proofs i) lst
+        (checkTeleCerts (ConRon.Refine.absMode mode) lf (absTeleStmtsFromN stmts i.val)
+          (absEIdxLFromN proofs i.val)) := by
+  induction k with
+  | zero =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    rw [arena.decl_check.check_tele_certs_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac), absTeleStmtsFromN, drop_map_nil (by omega)]
+    by_cases hp : i.val < proofs.val.length
+    · rw [ite_eq_right (by scalar_tac), ite_eq_left (by scalar_tac), absEIdxLFromN,
+        drop_map_cons hp]
+      simp only [checkTeleCerts]
+      exact LS.pure rfl hrel hinv
+    · rw [ite_eq_left (by scalar_tac), absEIdxLFromN, drop_map_nil (by omega)]
+      simp only [checkTeleCerts]
+      exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+    have hlt : i.val < stmts.val.length := by omega
+    rw [arena.decl_check.check_tele_certs_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac), absTeleStmtsFromN,
+      drop_map_cons hlt]
+    by_cases hp : i.val < proofs.val.length
+    · rw [ite_eq_right (by scalar_tac), absEIdxLFromN, drop_map_cons hp]
+      simp only [checkTeleCerts]
+      refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hpq⟩ => ?_
+      subst hpq
+      generalize (↑stmts : List _)[↑i] = q
+      obtain ⟨v, e⟩ := q
+      simp only [absTeleStmtsFromN, absEIdxLFromN] at ih
+      lockstep
+    · rw [ite_eq_left (by scalar_tac), absEIdxLFromN,
+        drop_map_nil (l := proofs.val) (by omega)]
+      simp only [checkTeleCerts]
+      exact LS.pure rfl hrel hinv
+
+@[lockstep] theorem check_tele_certs_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {proofs : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.check_tele_certs pers st mode rf stmts proofs)
+      lst (checkTeleCerts (ConRon.Refine.absMode mode) lf (absTeleStmts stmts) (absEIdxL proofs)) := by
+  rw [arena.decl_check.check_tele_certs]
+  have h := check_tele_certs_loop_aux (mode := mode) stmts proofs _ 0#usize rfl hrel hinv hfe
+  simpa [absTeleStmtsFromN, absEIdxLFromN, absTeleStmts, absEIdxL] using h
+
+theorem check_str_certs_loop_aux {mode : kernel.env.CheckMode}
+    (stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (proofs : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
+    ∀ {pers st lst} {rf lf} (i : Std.Usize),
+      stmts.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      IFEnvRelI pers rf lf →
+      LS pers (fun a b => b = id a)
+        (arena.decl_check.check_str_certs_loop pers st mode rf stmts proofs i) lst
+        (checkStrCerts (ConRon.Refine.absMode mode) lf (absStrStmtsFrom stmts i.val)
+          (absEIdxLFromN proofs i.val)) := by
+  induction k with
+  | zero =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    rw [arena.decl_check.check_str_certs_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac), absStrStmtsFrom, drop_map_nil (by omega)]
+    by_cases hp : i.val < proofs.val.length
+    · rw [ite_eq_right (by scalar_tac), ite_eq_left (by scalar_tac), absEIdxLFromN,
+        drop_map_cons hp]
+      simp only [checkStrCerts]
+      exact LS.pure rfl hrel hinv
+    · rw [ite_eq_left (by scalar_tac), absEIdxLFromN, drop_map_nil (by omega)]
+      simp only [checkStrCerts]
+      exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+    have hlt : i.val < stmts.val.length := by omega
+    rw [arena.decl_check.check_str_certs_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac), absStrStmtsFrom,
+      drop_map_cons hlt]
+    by_cases hp : i.val < proofs.val.length
+    · rw [ite_eq_right (by scalar_tac), absEIdxLFromN, drop_map_cons hp]
+      simp only [checkStrCerts]
+      refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hpq⟩ => ?_
+      subst hpq
+      generalize (↑stmts : List _)[↑i] = q
+      obtain ⟨vars, v, e⟩ := q
+      simp only [absStrStmtsFrom, absEIdxLFromN] at ih
+      lockstep
+    · rw [ite_eq_left (by scalar_tac), absEIdxLFromN,
+        drop_map_nil (l := proofs.val) (by omega)]
+      simp only [checkStrCerts]
+      exact LS.pure rfl hrel hinv
+
+@[lockstep] theorem check_str_certs_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {proofs : alloc.vec.Vec arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.check_str_certs pers st mode rf stmts proofs)
+      lst (checkStrCerts (ConRon.Refine.absMode mode) lf (absStrStmts stmts) (absEIdxL proofs)) := by
+  rw [arena.decl_check.check_str_certs]
+  have h := check_str_certs_loop_aux (mode := mode) stmts proofs _ 0#usize rfl hrel hinv hfe
+  simpa [absStrStmtsFrom, absEIdxLFromN, absStrStmts, absEIdxL] using h
+
 end Lockstep
 
 end ConRon.Refine2
