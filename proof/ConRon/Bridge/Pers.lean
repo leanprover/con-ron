@@ -508,13 +508,13 @@ type handle. -/
 (`internAllPins` runs before the parse, with the scratch tier closed). -/
 structure PersPinSet (p : INatOpPinSet) : Prop where
   pins : PersEList [p.divPin, p.modPin, p.gcdPin, p.landPin, p.lorPin,
-    p.xorPin, p.shiftLeftPin, p.shiftRightPin]
+    p.xorPin, p.shiftLeftPin, p.shiftRightPin, p.stringPin, p.ofListPin]
   proofs : PersEList (p.divProofs ++ p.modProofs ++ p.gcdProofs ++
     p.landProofs ++ p.lorProofs ++ p.xorProofs ++ p.shiftLeftProofs ++
-    p.shiftRightProofs)
+    p.shiftRightProofs ++ p.stringProofs ++ p.ofListProofs ++ p.charOfNatProofs)
   typePins : PersTypePins (p.divTypePins ++ p.modTypePins ++ p.gcdTypePins ++
     p.landTypePins ++ p.lorTypePins ++ p.xorTypePins ++ p.shiftLeftTypePins ++
-    p.shiftRightTypePins)
+    p.shiftRightTypePins ++ p.stringTypePins ++ p.ofListTypePins ++ p.charOfNatTypePins)
 
 /-- con-leche: none — every pin variant is persistent. -/
 @[expose] def PersPinSets (ps : List INatOpPinSet) : Prop := ∀ p ∈ ps, PersPinSet p

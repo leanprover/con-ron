@@ -99,6 +99,8 @@ structure PinSetDenote (st : EStore) (p : INatOpPinSet) (q : NatOpPinSet) :
   xorPin : denoteE st p.xorPin = some q.xorPin
   shiftLeftPin : denoteE st p.shiftLeftPin = some q.shiftLeftPin
   shiftRightPin : denoteE st p.shiftRightPin = some q.shiftRightPin
+  stringPin : denoteE st p.stringPin = some q.stringPin
+  ofListPin : denoteE st p.ofListPin = some q.ofListPin
   divProofs : Frontend.denoteEList st p.divProofs = some q.divProofs
   modProofs : Frontend.denoteEList st p.modProofs = some q.modProofs
   gcdProofs : Frontend.denoteEList st p.gcdProofs = some q.gcdProofs
@@ -109,6 +111,9 @@ structure PinSetDenote (st : EStore) (p : INatOpPinSet) (q : NatOpPinSet) :
     = some q.shiftLeftProofs
   shiftRightProofs : Frontend.denoteEList st p.shiftRightProofs
     = some q.shiftRightProofs
+  stringProofs : Frontend.denoteEList st p.stringProofs = some q.stringProofs
+  ofListProofs : Frontend.denoteEList st p.ofListProofs = some q.ofListProofs
+  charOfNatProofs : Frontend.denoteEList st p.charOfNatProofs = some q.charOfNatProofs
   divTypePins : TypePinsDenote st p.divTypePins q.divTypePins
   modTypePins : TypePinsDenote st p.modTypePins q.modTypePins
   gcdTypePins : TypePinsDenote st p.gcdTypePins q.gcdTypePins
@@ -117,6 +122,9 @@ structure PinSetDenote (st : EStore) (p : INatOpPinSet) (q : NatOpPinSet) :
   xorTypePins : TypePinsDenote st p.xorTypePins q.xorTypePins
   shiftLeftTypePins : TypePinsDenote st p.shiftLeftTypePins q.shiftLeftTypePins
   shiftRightTypePins : TypePinsDenote st p.shiftRightTypePins q.shiftRightTypePins
+  stringTypePins : TypePinsDenote st p.stringTypePins q.stringTypePins
+  ofListTypePins : TypePinsDenote st p.ofListTypePins q.ofListTypePins
+  charOfNatTypePins : TypePinsDenote st p.charOfNatTypePins q.charOfNatTypePins
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the interned pin LIST
 denotes con-leche's, variant by variant and in order (the order is the order
@@ -150,6 +158,8 @@ theorem PinsDenote.mono {st st' : EStore} (hx : Ext st st') :
         xorPin := hx.expr _ _ h1.xorPin
         shiftLeftPin := hx.expr _ _ h1.shiftLeftPin
         shiftRightPin := hx.expr _ _ h1.shiftRightPin
+        stringPin := hx.expr _ _ h1.stringPin
+        ofListPin := hx.expr _ _ h1.ofListPin
         divProofs := denoteEList_ext hx _ _ h1.divProofs
         modProofs := denoteEList_ext hx _ _ h1.modProofs
         gcdProofs := denoteEList_ext hx _ _ h1.gcdProofs
@@ -158,6 +168,9 @@ theorem PinsDenote.mono {st st' : EStore} (hx : Ext st st') :
         xorProofs := denoteEList_ext hx _ _ h1.xorProofs
         shiftLeftProofs := denoteEList_ext hx _ _ h1.shiftLeftProofs
         shiftRightProofs := denoteEList_ext hx _ _ h1.shiftRightProofs
+        stringProofs := denoteEList_ext hx _ _ h1.stringProofs
+        ofListProofs := denoteEList_ext hx _ _ h1.ofListProofs
+        charOfNatProofs := denoteEList_ext hx _ _ h1.charOfNatProofs
         divTypePins := TypePinsDenote.mono hx _ _ h1.divTypePins
         modTypePins := TypePinsDenote.mono hx _ _ h1.modTypePins
         gcdTypePins := TypePinsDenote.mono hx _ _ h1.gcdTypePins
@@ -165,7 +178,10 @@ theorem PinsDenote.mono {st st' : EStore} (hx : Ext st st') :
         lorTypePins := TypePinsDenote.mono hx _ _ h1.lorTypePins
         xorTypePins := TypePinsDenote.mono hx _ _ h1.xorTypePins
         shiftLeftTypePins := TypePinsDenote.mono hx _ _ h1.shiftLeftTypePins
-        shiftRightTypePins := TypePinsDenote.mono hx _ _ h1.shiftRightTypePins }
+        shiftRightTypePins := TypePinsDenote.mono hx _ _ h1.shiftRightTypePins
+        stringTypePins := TypePinsDenote.mono hx _ _ h1.stringTypePins
+        ofListTypePins := TypePinsDenote.mono hx _ _ h1.ofListTypePins
+        charOfNatTypePins := TypePinsDenote.mono hx _ _ h1.charOfNatTypePins }
 
 /-! ## What an arm concludes -/
 
