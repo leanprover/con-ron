@@ -139,10 +139,10 @@ theorem MixedStep.scoped {env env' : Env} {pd : Declaration} (hw : EnvWF env) (h
     (h : MixedStep pinsP JS env pd env') : Scoped env' := by
   have hw₁ := h.envWF hw
   rcases h with ⟨-, hF⟩ | ⟨cv, hj, rfl, -, -, hrun⟩
-  · exact checkDecl_scoped hw hS hF
-  · obtain ⟨hop, hred⟩ := justifiable_names hj
+  · exact checkDecl_scoped hw hS hF (checkDecl_pushes hF) (checkDecl_fresh hF).2
+  · obtain ⟨hop, hred, hstr⟩ := justifiable_names hj
     exact hS.cons_of hw₁ (fun _ _ _ _ _ he => nomatch he) (fun _ _ he => nomatch he)
-      (footprint_of_nil hop hred)
+      (footprint_of_nil hop hred hstr)
 
 /-! ## The push chain -/
 
@@ -407,6 +407,7 @@ theorem sideFoldM (hind : IndTier V) {envS Ef : Env} (hJ : JS.idx = mkFEnv envS)
     · -- a record's own step
       obtain ⟨⟨mReg, hleafReg, hcovReg, -⟩, hNReg⟩ := declStepS hind mp hcov hN
         (checkDeclRun_ofEnvFactsK hF) (checkDecl_fresh hF).2 (checkDecl_new hF)
+        (checkDecl_pushes hF)
       by_cases hsh : ∃ c ∈ declConstants pd, Shared JS Ef c.name
       · obtain ⟨c, hc, hsc⟩ := hsh
         have hall : ∀ x, (E₁.find? x).isSome = true → (E.find? x).isSome = false →

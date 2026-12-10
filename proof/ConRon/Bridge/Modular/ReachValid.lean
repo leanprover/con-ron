@@ -96,6 +96,9 @@ theorem XFree.pinAt' (k : Nat) : XFree (Arena.pinAt k) := by
 theorem XFree.pinSortOne' : XFree Arena.pinSortOne := by
   unfold Arena.pinSortOne; xfree_auto
 
+theorem XFree.pinZeroLevel' : XFree Arena.pinZeroLevel := by
+  unfold Arena.pinZeroLevel; xfree_auto
+
 theorem XFree.emptyLevels' : XFree Arena.emptyLevels := by
   unfold Arena.emptyLevels
   first | xfree_auto | exact XFree.internLsNode _
@@ -107,12 +110,15 @@ theorem XFree.constE' (n : NIdx) : XFree (Arena.constE n) := by
 theorem XFree.litShapeOk' (c : IConstantInfo) : XFree (Arena.litShapeOk c) := by
   have h1 := XFree.pinAt'; have h2 := XFree.pinSortOne'; have h3 := XFree.constE'
   have h4 := XFree.internE; have h5 := XFree.internLNode; have h6 := XFree.view'
-  have h7 := XFree.internLsNode
+  have h7 := XFree.internLsNode; have h8 := XFree.pinZeroLevel'
   unfold Arena.litShapeOk Arena.natIndOk Arena.natZeroOk Arena.natSuccOk Arena.stringTyOk
-    Arena.stringOfListTyOk Arena.listTyOk Arena.listNilTyOk Arena.listConsTyOk Arena.charTyOk
-    Arena.charOfNatTyOk Arena.sortOne Arena.pinNat Arena.pinNatZero Arena.pinNatSucc
-    Arena.pinString Arena.pinStringOfList Arena.pinList Arena.pinListNil Arena.pinListCons
-    Arena.pinChar Arena.pinCharOfNat
+    Arena.stringOfByteArrayTyOk Arena.listTyOk Arena.listNilTyOk Arena.listConsTyOk
+    Arena.byteArrayTyOk Arena.byteArrayMkTyOk Arena.arrayTyOk Arena.arrayMkTyOk Arena.uint8TyOk
+    Arena.uint8OfNatTyOk Arena.arrowConsts Arena.constEZero Arena.zeroLevel Arena.sortOne
+    Arena.pinNat Arena.pinNatZero Arena.pinNatSucc Arena.pinString Arena.pinStringOfByteArray
+    Arena.pinByteArrayIsValidUtf8 Arena.pinList Arena.pinListNil Arena.pinListCons
+    Arena.pinByteArray Arena.pinByteArrayMk Arena.pinArray Arena.pinArrayMk Arena.pinUInt8
+    Arena.pinUInt8OfNat
   xauto
 
 theorem XFree.streamNestedOk' (ty : EIdx) (mI rP : Nat) (fire : IRecRuleFire) :

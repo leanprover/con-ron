@@ -91,7 +91,7 @@ theorem region_dup_ok (r : frontend.olean.region.Region) :
     frontend.olean.view.region_dup r = ok r := by
   have ⟨out, ho⟩ := region_dup_loop_ok r.segs _ (alloc.vec.Vec.with_capacity _ (alloc.vec.Vec.len r.segs))
     0#usize rfl (by simp [alloc.vec.Vec.with_capacity])
-  have h : frontend.olean.view.region_dup r = ok { segs := out } := by
+  have h : frontend.olean.view.region_dup r = ok { r with segs := out } := by
     rw [frontend.olean.view.region_dup]
     simp only [bind_ok, ho]
   rw [h, region_dup_eq h]
@@ -333,6 +333,10 @@ theorem read_value_refines {pk : frontend.olean.spec.OleanPins} {pers : arena.st
       | Err re =>
         cases re with
         | Bad =>
+          peel h as _r2, -
+          peel h as q3, -
+          obtain ⟨_r3, _ar3⟩ := q3
+          peel h as _lossy, -
           peel h as ce, -
           cases (Prod.mk.inj (Result.ok_injective h)).1
         | Err e => cases (Prod.mk.inj (Result.ok_injective h)).1

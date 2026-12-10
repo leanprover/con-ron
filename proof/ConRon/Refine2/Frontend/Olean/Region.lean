@@ -304,6 +304,7 @@ theorem rd_u64_eq {b : Slice Std.U8} {i : Std.U64} {x : Std.U64} (h : rd_u64 b i
 theorem tag_array_val : TAG_ARRAY.val = 246 := by unfold TAG_ARRAY; decide
 theorem tag_string_val : TAG_STRING.val = 249 := by unfold TAG_STRING; decide
 theorem tag_mpz_val : TAG_MPZ.val = 250 := by unfold TAG_MPZ; decide
+theorem tag_scalar_array_val : TAG_SCALAR_ARRAY.val = 248 := by unfold TAG_SCALAR_ARRAY; decide
 
 /-- A `Seg`, as upstream's. -/
 def absSeg (s : frontend.olean.region.Seg) : ConLeche.Frontend.Olean.Seg := ⟨absWord s.base, s.off.val, s.lo.val, s.size.val, s.v4, s.flags⟩
@@ -311,7 +312,7 @@ def absSeg (s : frontend.olean.region.Seg) : ConLeche.Frontend.Olean.Seg := ⟨a
 /-- **A Rust `Region` with its bytes beside it, as upstream's `Region`.** -/
 def absRegion (bs : Slice Std.U8) (r : frontend.olean.region.Region) :
     ConLeche.Frontend.Olean.Region :=
-  ⟨absBytes bs, (r.segs.val.map absSeg).toArray⟩
+  ⟨absBytes bs, (r.segs.val.map absSeg).toArray, r.lossy_strings⟩
 
 /-- What a saturating comparison and a `usize` cast need of a region: every file
 ends inside the bytes and below `u64::MAX`. -/
@@ -1231,6 +1232,120 @@ theorem file_end_fits {bs : Slice Std.U8} {r : frontend.olean.region.Region} {g 
   rw [region_file_end_eq bs h]
   exact end_go_fits hr _
 
+/-! ### The lossy read's placeholder (`not_utf8_placeholder`, `Region.strAt`'s
+`s!"<not UTF-8: object {c}>"`) -/
+
+private theorem placeholder_loop0 :
+    ∀ (n : Nat) (k : Std.Usize) (out r : alloc.vec.Vec Std.U32), 19 - k.val ≤ n → k.val ≤ 19 →
+      out.val = not_utf8_placeholder.PRE.val.take k.val →
+      not_utf8_placeholder_loop0 out k = ok r → r.val = not_utf8_placeholder.PRE.val := by
+  have hlen : not_utf8_placeholder.PRE.val.length = 19 := by simp
+  intro n
+  induction n with
+  | zero =>
+    intro k out r hn hk hout h
+    rw [not_utf8_placeholder_loop0.eq_def] at h
+    rw [ite_eq_right (show ¬ k < 19#usize by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [hout, List.take_of_length_le (by omega)]
+  | succ n ih =>
+    intro k out r hn hk hout h
+    rw [not_utf8_placeholder_loop0.eq_def] at h
+    by_cases hlt : k < 19#usize
+    · rw [ite_eq_left hlt] at h
+      have hk' : k.val < 19 := by scalar_tac
+      obtain ⟨x, hx, hxv⟩ := WP.spec_imp_exists
+        (Array.index_usize_spec not_utf8_placeholder.PRE k (by simp; exact hk'))
+      rw [hx, bind_ok] at h
+      peel h as out1, ho1
+      peel h as k1, hk1
+      have hk1v : k1.val = k.val + 1 := uscalar_add_eq hk1
+      refine ih k1 out1 r (by omega) (by omega) ?_ h
+      rw [ConRon.Refine.vec_push_val ho1, hout, hk1v, hxv, List.take_add_one,
+        List.getElem?_eq_getElem (by omega)]
+      rfl
+    · rw [ite_eq_right hlt] at h
+      cases Result.ok_injective h
+      rw [hout, List.take_of_length_le (by scalar_tac)]
+
+private theorem placeholder_loop1 {ds : alloc.vec.Vec Std.U32} :
+    ∀ (n : Nat) (j : Std.Usize) (out r : alloc.vec.Vec Std.U32), ds.val.length - j.val ≤ n →
+      not_utf8_placeholder_loop1 out ds j = ok r → r.val = out.val ++ ds.val.drop j.val := by
+  intro n
+  induction n with
+  | zero =>
+    intro j out r hn h
+    rw [not_utf8_placeholder_loop1.eq_def] at h; simp only [] at h
+    rw [ite_eq_right (show ¬ j < alloc.vec.Vec.len ds by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [List.drop_eq_nil_of_le (by scalar_tac), List.append_nil]
+  | succ n ih =>
+    intro j out r hn h
+    rw [not_utf8_placeholder_loop1.eq_def] at h; simp only [] at h
+    by_cases hlt : j < alloc.vec.Vec.len ds
+    · rw [ite_eq_left hlt] at h
+      have hj : j.val < ds.val.length := by scalar_tac
+      obtain ⟨x, hx, hxv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec ds j hj)
+      simp only [alloc.vec.Vec.index_slice_index, hx, bind_ok] at h
+      peel h as out1, ho1
+      peel h as j1, hj1
+      have hj1v : j1.val = j.val + 1 := uscalar_add_eq hj1
+      rw [ih j1 out1 r (by omega) h, ConRon.Refine.vec_push_val ho1, hj1v,
+        List.drop_eq_getElem_cons hj, hxv]
+      simp
+    · rw [ite_eq_right hlt] at h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac), List.append_nil]
+
+/-- **`not_utf8_placeholder` is the lossy read's placeholder string.** -/
+theorem not_utf8_placeholder_eq {c : Std.U64} {v : alloc.vec.Vec Std.U32}
+    (h : not_utf8_placeholder c = ok v) :
+    absStr v = s!"<not UTF-8: object {c.val}>" := by
+  rw [not_utf8_placeholder] at h
+  peel h as out, hout
+  peel h as ds, hds
+  peel h as out1, hout1
+  have e0 := placeholder_loop0 19 0#usize _ out (by simp) (by simp) (by simp [alloc.vec.Vec.new]) hout
+  have e1 := placeholder_loop1 ds.val.length 0#usize out out1 (by simp) hout1
+  have e2 := ConRon.Refine.vec_push_val h
+  obtain ⟨hd, -⟩ := ConRon.Refine.CoreK.nat_to_dec_refines hds
+  have hz : (0#usize : Std.Usize).val = 0 := by decide
+  rw [hz, List.drop_zero, e0] at e1
+  rw [absStr, ConRon.Refine.absString, e2, e1]
+  rw [ConRon.Refine.absCodes] at hd
+  simp only [List.map_append, String.ofList_append, hd]
+  have hp : String.ofList (not_utf8_placeholder.PRE.val.map fun c => Char.ofNat c.val) =
+      "<not UTF-8: object " := by
+    simp only [not_utf8_placeholder.PRE, Array.make]
+    decide
+  have hq : String.ofList ([62#u32].map fun c => Char.ofNat c.val) = ">" := by decide
+  rw [hp, hq]
+  rfl
+
+/-- The placeholder holds valid code points: ASCII and the decimal digits. -/
+theorem not_utf8_placeholder_wf {c : Std.U64} {v : alloc.vec.Vec Std.U32}
+    (h : not_utf8_placeholder c = ok v) : ConRon.Refine.StrWF v := by
+  rw [not_utf8_placeholder] at h
+  peel h as out, hout
+  peel h as ds, hds
+  peel h as out1, hout1
+  have e0 := placeholder_loop0 19 0#usize _ out (by simp) (by simp) (by simp [alloc.vec.Vec.new]) hout
+  have e1 := placeholder_loop1 ds.val.length 0#usize out out1 (by simp) hout1
+  have e2 := ConRon.Refine.vec_push_val h
+  obtain ⟨-, hwf⟩ := ConRon.Refine.CoreK.nat_to_dec_refines hds
+  have hz : (0#usize : Std.Usize).val = 0 := by decide
+  rw [hz, List.drop_zero, e0] at e1
+  intro x hx
+  rw [e2, e1] at hx
+  simp only [List.mem_append, List.mem_singleton] at hx
+  rcases hx with (hx | hx) | rfl
+  · have hpre : ∀ y ∈ not_utf8_placeholder.PRE.val, Nat.isValidChar y.val := by
+      unfold not_utf8_placeholder.PRE
+      decide
+    exact hpre x hx
+  · exact hwf x hx
+  · decide
+
 /-- **`region_str_at` is `Region.strAt`.** -/
 theorem region_str_at_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {c : Std.U64}
     {o : Option (alloc.vec.Vec Std.U32)} (hr : RegionFits bs r) (h : region_str_at bs r c = ok o) :
@@ -1288,10 +1403,22 @@ theorem region_str_at_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} 
           have v8 := uscalar_add_eq hi8
           have v9 := uscalar_sub_eq hi9
           rw [l1] at v9
-          have := utf8_decode_spec _ _ _ _ h
+          peel h as o0, ho0
+          have := utf8_decode_spec _ _ _ _ ho0
           rw [usize_of_le_len (bs := bs) (by omega), usize_of_le_len (bs := bs) (by omega), v9, v8, v2] at this
-          rw [ite_eq_left (by rw [h0]; rfl)]
-          exact this
+          rw [ite_eq_left (by rw [h0]; rfl), rdU8_toNat_abs, ← this]
+          cases o0 with
+          | some s => cases Result.ok_injective h; rfl
+          | none =>
+            dsimp only at h
+            split at h
+            · rename_i hl
+              peel h as v, hv
+              cases Result.ok_injective h
+              simp [absRegion, hl, not_utf8_placeholder_eq hv]
+            · rename_i hl
+              cases Result.ok_injective h
+              simp [absRegion, hl]
         · rename_i h0
           cases Result.ok_injective h
           have : absByte i6 ≠ 0 := by
@@ -1329,6 +1456,107 @@ theorem region_str_p_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {
   cases o1 with
   | none => cases Result.ok_injective h; rfl
   | some c => exact region_str_at_eq hr h
+
+/-- `to_vec` of a byte slice copies it. -/
+theorem to_vec_u8_val {s : Slice Std.U8} {v : alloc.vec.Vec Std.U8}
+    (h : alloc.slice.Slice.to_vec core.clone.CloneU8 s = ok v) : v.val = s.val := by
+  have hc : ∀ x ∈ s.val, core.clone.CloneU8.clone x = ok x := by intro x _; rfl
+  obtain ⟨y, hy, hyv⟩ :=
+    WP.spec_imp_exists (alloc.slice.Slice.to_vec_spec core.clone.CloneU8 s hc)
+  rw [h] at hy
+  have hvy : v = y := by simpa using hy
+  rw [hvy, hyv]
+  rfl
+
+/-- **`region_bytes_at` is `Region.bytesAt`** (a byte array literal's bytes). -/
+theorem region_bytes_at_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {c : Std.U64}
+    {o : Option (alloc.vec.Vec Std.U8)} (hr : RegionFits bs r) (h : region_bytes_at bs r c = ok o) :
+    o.map ConRon.Refine2.Frontend.absByteVec = (absRegion bs r).bytesAt c.val := by
+  rw [region_bytes_at] at h
+  peel h as t, ht
+  have et := region_tag_eq bs (r := r) ht
+  rw [ConLeche.Frontend.Olean.Region.bytesAt]
+  have tv : ConLeche.Frontend.Olean.tagScalarArray = 248 := rfl
+  have tv2 := tag_scalar_array_val
+  split at h
+  · rename_i hc
+    have hc' : (absRegion bs r).tag c.val = 248 := by rw [← et, hc, tv2]
+    peel h as n1, hn1
+    have en := region_nobjs_eq bs (r := r) hn1
+    split at h
+    · rename_i hn
+      have hn' : (absRegion bs r).nobjs c.val = 1 := by rw [← en, hn]; rfl
+      simp only [hc', tv, hn', beq_self_eq_true, Bool.and_self, ↓reduceIte]
+      peel h as i2, hi2
+      peel h as sz, hsz
+      peel h as i3, hi3
+      peel h as i4, hi4
+      peel h as fe, hfe
+      have v2 := uscalar_add_eq hi2
+      have es := rd_u64_eq hsz
+      have l8 := u64_val_lit8
+      rw [v2, l8] at es
+      have v3 := uscalar_add_eq hi3
+      have l24 : (24#u64 : Std.U64).val = 24 := by decide
+      rw [l24] at v3
+      have v4 := sat_add_spec hi4
+      rw [show rdU64 (absRegion bs r).bytes (c.val + 8) = absWord sz from es.symm, absWord_toNat,
+        ← region_file_end_eq bs hfe]
+      obtain ⟨ff1, ff2⟩ := file_end_fits hr hfe
+      split at h
+      · rename_i hle
+        have hle' : c.val + 24 + sz.val ≤ fe.val := by
+          have : i4.val ≤ fe.val := hle
+          omega
+        rw [ite_eq_left hle']
+        simp only [lift, bind_ok] at h
+        peel h as i7, hi7
+        have v7 := uscalar_add_eq hi7
+        peel h as sl, hsl
+        peel h as v, hv
+        cases Result.ok_injective h
+        rw [Slice.index_SliceIndexRangeUsizeSliceInst,
+          core.slice.index.SliceIndexRangeUsizeSlice.index] at hsl
+        have c1 := usize_of_le_len (bs := bs) (i := i3) (by omega)
+        have c2 := usize_of_le_len (bs := bs) (i := i7) (by omega)
+        split at hsl
+        · cases Result.ok_injective hsl
+          simp only [Option.map_some, Option.some.injEq]
+          rw [ConRon.Refine2.Frontend.absByteVec, to_vec_u8_val hv, Slice.from_val]
+          simp only [c1, c2]
+          apply ByteArray.ext
+          rw [ByteArray.data_extract]
+          apply Array.ext'
+          simp [absBytes, List.slice, v7, v3, List.map_drop, List.map_take]
+        · exact absurd hsl (by simp)
+      · rename_i hle
+        have hle' : ¬ c.val + 24 + sz.val ≤ fe.val := by
+          have : ¬ i4.val ≤ fe.val := hle
+          omega
+        cases Result.ok_injective h
+        rw [ite_eq_right hle']; rfl
+    · rename_i hn
+      cases Result.ok_injective h
+      have hn' : (absRegion bs r).nobjs c.val ≠ 1 := by
+        intro he; apply hn; apply UScalar.eq_of_val_eq; rw [en, he]; rfl
+      simp [hn']
+  · rename_i hc
+    cases Result.ok_injective h
+    have hc' : (absRegion bs r).tag c.val ≠ 248 := by
+      intro he; apply hc; apply UScalar.eq_of_val_eq; rw [et, he, tv2]
+    simp [tv, hc']
+
+/-- **`region_bytes_p` is `Region.bytesP`.** -/
+theorem region_bytes_p_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {g v : Std.U64}
+    {o : Option (alloc.vec.Vec Std.U8)} (hr : RegionFits bs r) (h : region_bytes_p bs r g v = ok o) :
+    o.map ConRon.Refine2.Frontend.absByteVec = (absRegion bs r).bytesP g.val (absWord v) := by
+  rw [region_bytes_p] at h
+  peel h as o1, ho1
+  have e := region_down_eq bs ho1
+  simp only [ConLeche.Frontend.Olean.Region.bytesP, ← e]
+  cases o1 with
+  | none => cases Result.ok_injective h; rfl
+  | some c => exact region_bytes_at_eq hr h
 
 /-- A list of locations, as upstream's. -/
 def absLocs (v : alloc.vec.Vec Std.U64) : Array Nat := (v.val.map (·.val)).toArray

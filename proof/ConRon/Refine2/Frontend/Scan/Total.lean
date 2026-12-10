@@ -410,6 +410,33 @@ decreasing_by scalar_decr_tac
   unfold scan_quoted_nat
   sstep
 
+@[step] theorem hex_digit_value_spec (c : Std.U32) :
+    hex_digit_value c ⦃ r => ∀ v, r = some v → v.val < 16 ⦄ := by
+  unfold hex_digit_value
+  step*
+
+@[step] theorem hex_pairs_loop_spec (cs : Slice Std.U32) (i : Std.Usize)
+    (r : alloc.vec.Vec Std.U8) (hc : cs.val.length + 1 ≤ Usize.max)
+    (hi : i.val ≤ cs.val.length) (hr : r.val.length ≤ i.val) :
+    hex_pairs_loop cs i r ⦃ _ => True ⦄ := by
+  unfold hex_pairs_loop
+  step*
+  tfin
+termination_by cs.val.length - i.val
+decreasing_by scalar_decr_tac
+
+@[step] theorem hex_value_spec (s : Slice Std.U32) (hs : s.val.length + 1 ≤ Usize.max) :
+    hex_value s ⦃ _ => True ⦄ := by
+  unfold hex_value hex_pairs
+  step*
+
+@[step] theorem scan_quoted_hex_spec (b : Slice Std.U8) (i : Std.Usize)
+    (hL : b.val.length + 2 ≤ Usize.max) :
+    scan_quoted_hex b i ⦃ r => ∀ x e, r = .Ok (x, e) →
+      i.val < e.val ∧ e.val ≤ b.val.length ⦄ := by
+  unfold scan_quoted_hex
+  sstep
+
 @[step] theorem scan_binder_info_spec (b : Slice Std.U8) (i : Std.Usize)
     (hL : b.val.length + 2 ≤ Usize.max) :
     scan_binder_info b i ⦃ r => ∀ x e, r = .Ok (x, e) →
