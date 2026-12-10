@@ -564,8 +564,39 @@ theorem check_opaque_reduce_pin_refines {pers st lst} {rf lf}
     (fun _ h => reduce_op_names_refines hrel hinv h)
     (fun _ hr hi h => check_reduce_pin_refines hr hi hfe hfinv hname h) hrun
 
+/-- `check_defn_of_list_gate` — the old string-literal rule's gate at a definition,
+then the push. -/
+theorem check_defn_of_list_gate_refines {pers st lst} {rf lf}
+    {mode : kernel.env.CheckMode}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+    {ci : arena.env.IConstantInfo} {n : arena.handle.NIdx} {o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRel pers rf lf) (hfinv : IFEnvInv rf)
+    (hname : absNIdx n = (absIConstantInfo ci).name)
+    (hrun : arena.check_decl.check_defn_of_list_gate pers st mode pins rf ci n = ok o) :
+    SimRel₀ (IFEnvRelI pers) pers lst o
+      (checkDefnOfListGateSpec (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf
+        (absIConstantInfo ci) (absNIdx n)) := by
+  rw [arena.check_decl.check_defn_of_list_gate] at hrun
+  unfold checkDefnOfListGateSpec
+  obtain ⟨⟨r1, st2, fe1⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hG := check_of_list_gate_refines hrel hinv hfe hfinv hname h2
+  simp only [SimEnv] at hG
+  simp only [SimRel₀]
+  cases r1 with
+  | Err e =>
+    obtain rfl := (Result.ok_injective hrun).symm
+    show AErrSim e _
+    rw [StateT.run_bind]; exact AErrSim.bind hG _
+  | Ok u =>
+    obtain ⟨lf', lst2, hx2, hfe2, hrel2, hinv2⟩ := hG
+    obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    obtain rfl := (Result.ok_injective hrun).symm
+    rw [Lockstep.run_bind_ok hx2]
+    exact ⟨_, lst2, rfl, ifenv_push_refines hfe2.rel hfe2.inv hi, hrel2, hinv2⟩
+
 /-- `check_defn_div_mod_pin` — the `Nat.div`/`Nat.mod` gate at a definition, then
-the push. -/
+the old string-literal rule's gate. -/
 theorem check_defn_div_mod_pin_refines {pers st lst} {rf lf}
     {mode : kernel.env.CheckMode}
     {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -579,13 +610,95 @@ theorem check_defn_div_mod_pin_refines {pers st lst} {rf lf}
         (absIConstantInfo ci) (absNIdx n)) := by
   rw [arena.check_decl.check_defn_div_mod_pin] at hrun
   unfold checkDefnDivModPinSpec
-  exact gate_push_refines (gate := fun s =>
-      arena.decl_check.check_div_mod_pin pers s mode pins rf ci n) ⟨hfe, hfinv⟩
-    (fun _ h => nat_div_mod_names_refines hrel hinv h)
-    (fun _ hr hi h => check_div_mod_pin_refines hr hi hfe hfinv hname h) hrun
+  obtain ⟨⟨r, st1⟩, h1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hN := nat_div_mod_names_refines hrel hinv h1
+  simp only [SimRel₀]
+  cases r with
+  | Err e =>
+    obtain rfl := (Result.ok_injective hrun).symm
+    show AErrSim e _
+    rw [StateT.run_bind]
+    exact AErrSim.bind hN _
+  | Ok ns =>
+    obtain ⟨lst1, hx1, hrel1, hinv1⟩ := hN.apply
+    obtain ⟨b, hb, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    have hbv := nidx_contains_from_refines hb
+    have hb' : b = (absNIdxL ns).contains (absNIdx n) := by
+      rw [hbv]; simp [absNIdxLFrom, absNIdxL]
+    rw [Lockstep.run_bind_ok hx1]
+    simp only [← hb']
+    cases b with
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte] at hrun ⊢
+      exact check_defn_of_list_gate_refines hrel1 hinv1 hfe hfinv hname hrun
+    | true =>
+      simp only [↓reduceIte] at hrun ⊢
+      obtain ⟨⟨r1, st2, fe1⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+      have hG := check_div_mod_pin_refines hrel1 hinv1 hfe hfinv hname h2
+      simp only [SimEnv] at hG
+      cases r1 with
+      | Err e =>
+        obtain rfl := (Result.ok_injective hrun).symm
+        show AErrSim e _
+        rw [StateT.run_bind]; exact AErrSim.bind hG _
+      | Ok u =>
+        obtain ⟨lf', lst2, hx2, hfe2, hrel2, hinv2⟩ := hG
+        rw [Lockstep.run_bind_ok hx2]
+        exact check_defn_of_list_gate_refines hrel2 hinv2 hfe2.rel hfe2.inv hname hrun
 
-/-- `check_defn_pins` — both pin gates, in the twin's order: the structural gate
-hands its environment to the `div`/`mod` gate. -/
+/-- `check_defn_byte_op` — the byte array operations' gate at a definition, then the
+`Nat.div`/`Nat.mod` gate. -/
+theorem check_defn_byte_op_refines {pers st lst} {rf lf}
+    {mode : kernel.env.CheckMode}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+    {ci : arena.env.IConstantInfo} {n : arena.handle.NIdx} {o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRel pers rf lf) (hfinv : IFEnvInv rf)
+    (hname : absNIdx n = (absIConstantInfo ci).name)
+    (hrun : arena.check_decl.check_defn_byte_op pers st mode pins rf ci n = ok o) :
+    SimRel₀ (IFEnvRelI pers) pers lst o
+      (checkDefnByteOpSpec (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf
+        (absIConstantInfo ci) (absNIdx n)) := by
+  rw [arena.check_decl.check_defn_byte_op] at hrun
+  unfold checkDefnByteOpSpec
+  obtain ⟨r, h1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hN := Lockstep.byte_op_names_ls hrel hinv r h1
+  simp only [SimRel₀]
+  cases r with
+  | Err e =>
+    obtain rfl := (Result.ok_injective hrun).symm
+    show AErrSim e _
+    rw [StateT.run_bind]
+    exact AErrSim.bind hN _
+  | Ok ns =>
+    obtain ⟨b0, lst1, hx1, hb0, hrel1, hinv1⟩ := hN
+    obtain ⟨b, hb, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    have hbv := nidx_contains_from_refines hb
+    have hb' : b = b0.contains (absNIdx n) := by
+      rw [hbv, hb0]; simp [absNIdxLFrom, absNIdxList]
+    rw [Lockstep.run_bind_ok hx1]
+    simp only [← hb']
+    cases b with
+    | false =>
+      simp only [Bool.false_eq_true, ↓reduceIte] at hrun ⊢
+      exact check_defn_div_mod_pin_refines hrel1 hinv1 hfe hfinv hname hrun
+    | true =>
+      simp only [↓reduceIte] at hrun ⊢
+      obtain ⟨⟨r1, st2, fe1⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+      have hG := check_byte_op_refines hrel1 hinv1 hfe hfinv hname h2
+      simp only [SimEnv] at hG
+      cases r1 with
+      | Err e =>
+        obtain rfl := (Result.ok_injective hrun).symm
+        show AErrSim e _
+        rw [StateT.run_bind]; exact AErrSim.bind hG _
+      | Ok u =>
+        obtain ⟨lf', lst2, hx2, hfe2, hrel2, hinv2⟩ := hG
+        rw [Lockstep.run_bind_ok hx2]
+        exact check_defn_div_mod_pin_refines hrel2 hinv2 hfe2.rel hfe2.inv hname hrun
+
+/-- `check_defn_pins` — the four definition gates, in the twin's order: the
+structural gate hands its environment to the byte array gate. -/
 theorem check_defn_pins_refines {pers st lst} {rf lf}
     {mode : kernel.env.CheckMode}
     {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -619,7 +732,7 @@ theorem check_defn_pins_refines {pers st lst} {rf lf}
     cases b with
     | false =>
       simp only [Bool.false_eq_true, ↓reduceIte] at hrun ⊢
-      exact check_defn_div_mod_pin_refines hrel1 hinv1 hfe hfinv hname hrun
+      exact check_defn_byte_op_refines hrel1 hinv1 hfe hfinv hname hrun
     | true =>
       simp only [↓reduceIte] at hrun ⊢
       obtain ⟨⟨r1, st2, fe1⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
@@ -633,7 +746,7 @@ theorem check_defn_pins_refines {pers st lst} {rf lf}
       | Ok u =>
         obtain ⟨lf', lst2, hx2, hfe2, hrel2, hinv2⟩ := hG
         rw [Lockstep.run_bind_ok hx2]
-        exact check_defn_div_mod_pin_refines hrel2 hinv2 hfe2.rel hfe2.inv hname hrun
+        exact check_defn_byte_op_refines hrel2 hinv2 hfe2.rel hfe2.inv hname hrun
 
 /-- **`check_opaque_decl` ⊑ `checkDecl`'s `.opaqueDecl` arm**: the constant, the
 value, the reduce-operation gate and the push. -/
@@ -775,6 +888,46 @@ open Lockstep in
       (checkDeclKind (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf
         (absIDeclaration d)) :=
   LS.ofSimRel₀ fun _ h => check_decl_kind_refines hrel hinv hfe.rel hfe.inv h
+
+open Lockstep in
+/-- `str_table_error` is a decline, as the twin's `strTableError` (Theorem 2 compares
+the kind, not the text). -/
+@[lockstep] theorem str_table_error_spec :
+    LSP arena.decl_check.str_table_error
+      (fun ce => absAErrKind ce = lAErrKind strTableError) := by
+  intro ce h
+  rw [arena.decl_check.str_table_error] at h
+  obtain ⟨s1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨v, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain rfl := (Result.ok_injective h).symm
+  rfl
+
+open Lockstep in
+/-- `str_gate_before` ⊑ `strGateBefore`: at the declaration storing `String`, its
+UTF-8 certificates. -/
+@[lockstep] theorem str_gate_before_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {d : arena.env.IDeclaration}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.check_decl.str_gate_before pers st mode pins rf d) lst
+      (strGateBefore (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf
+        (absIDeclaration d)) := by
+  rw [arena.check_decl.str_gate_before]
+  unfold strGateBefore
+  lockstep
+
+open Lockstep in
+/-- `str_gate_after` ⊑ `strGateAfter`: at the declaration storing `String`, `String`
+is the structure a string literal is a value of. -/
+@[lockstep] theorem str_gate_after_ls {pers st lst} {rf lf} {d : arena.env.IDeclaration}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.check_decl.str_gate_after pers st rf d) lst
+      (strGateAfter lf (absIDeclaration d)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.check_decl.str_gate_after]
+  unfold strGateAfter
+  lockstep
 
 /-- **`check_decl` ⊑ `checkDecl`** — check a single declaration: its own checks,
 the flush, then the reserved names' check. -/
