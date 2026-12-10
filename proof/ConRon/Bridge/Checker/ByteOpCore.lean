@@ -369,7 +369,7 @@ sort a stored type ends in. -/
 @[expose] def sortNotZero : Option Level → Bool
   | some s => !s.isAlwaysZero
   | none => false
-attribute [bridge_grind =] sortNotZero
+attribute [local bridge_grind =] sortNotZero
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued — the function as ONE
 equation over the lookup's projections. -/
@@ -573,7 +573,7 @@ theorem optCI_findI {s₀ s : AState} (hie : IFEnvOK env2 fe2 s₀) (hx : Ext s�
     obtain ⟨nm', c, hn', hci, hfind⟩ := hie'.hit n ci hf
     obtain rfl := Option.some.inj (hn'.symm.trans hn)
     exact ⟨c, hci, hfind⟩
-grind_pattern [bridge_grind] optCI_findI =>
+local grind_pattern [bridge_grind] optCI_findI =>
   IFEnvOK env2 fe2 s₀, OptCI s.store (fe2.find? n) (env2.find? nm)
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a lookup's presence at a denoted name, from
@@ -582,7 +582,7 @@ theorem isSome_findI {s₀ s : AState} (hie : IFEnvOK env2 fe2 s₀) (hx : Ext s
     (hst : StateOK s) {n : NIdx} {nm : ConLeche.Name} (hn : denoteN s.store.ns n = some nm) :
     (fe2.find? n).isSome = (env2.find? nm).isSome :=
   IFEnvOK.isSome_find hst (hie.mono hx) hn
-grind_pattern [bridge_grind] isSome_findI =>
+local grind_pattern [bridge_grind] isSome_findI =>
   IFEnvOK env2 fe2 s₀, (fe2.find? n).isSome, (env2.find? nm).isSome, denoteN s.store.ns n
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:225-233 natLitSupported — **THEOREM 1 for
@@ -709,5 +709,46 @@ theorem byteOpStoredOk_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
     (optCI_findI hie (Ext.refl _) hok.state hn) (by rw [ht]; rfl), ht, Option.getD_some]
 
 end Guards
+
+section Census
+
+#print axioms byteNat_spec
+#print axioms charCode_spec
+#print axioms byteListNil_spec
+#print axioms byteListCons_spec
+#print axioms byteArrayOfList_spec
+#print axioms byteOpEquations_eq
+#print axioms byteOpEquations_split
+#print axioms byteEqXL_spec
+#print axioms byteEqIZ_spec
+#print axioms byteEqCtx_spec
+#print axioms byteOpEquations_spec
+#print axioms appOfConst_eq
+#print axioms appOfConst_spec
+#print axioms structTypeValued_eq
+#print axioms structTypeValued_spec
+#print axioms fieldBodyOk_appOf_spec
+#print axioms fieldBodyOk_isConst_spec
+#print axioms byteFieldOk_eq
+#print axioms byteFieldOk_appOf_spec
+#print axioms byteFieldOk_isConst_spec
+#print axioms byteTowerOk_eq
+#print axioms charTowerOk_eq
+#print axioms bitVecFinOk_spec
+#print axioms byteTowerOk_spec
+#print axioms charTowerOk_spec
+#print axioms byteOpTowerOk_spec
+#print axioms optCI_findI
+#print axioms isSome_findI
+#print axioms natLitSupported_specI
+#print axioms byteArraySupported_spec
+#print axioms byteLitSupported_eq
+#print axioms byteLitSupported_spec
+#print axioms byteOpGuard_spec
+#print axioms byteOpTy_spec
+#print axioms byteOpStoredOk_eq
+#print axioms byteOpStoredOk_spec
+
+end Census
 
 end ConRon.Bridge.Core
