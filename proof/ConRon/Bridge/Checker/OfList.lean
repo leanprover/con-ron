@@ -25,6 +25,8 @@ import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.Core.Walks.StrLit
 public import ConRon.Bridge.Checker.OfListStmts
 import ConRon.Bridge.Checker.StrCertStmts
+import ConRon.Bridge.Checker.ByteOpCore
+import ConRon.Bridge.Core.Walks.ProjLit
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.GrindAttr
 public import ConRon.Bridge.Core.Walks.Nat
@@ -923,5 +925,147 @@ theorem checkOfListGateAt_bridge
       subst hsl
       simp only [hgs, ite_true, hE, hfind, hbS]
       exact hF
+
+/-! ## The statements and the environment -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:640-643 ofListCertStmtsAt — the
+statements at the definition of `c` (`Core.ofListCertStmts_spec`,
+`Core.charOfNatCertStmts_spec`), read as `StmtsDenote`. -/
+theorem ofListCertStmtsAt_run {env : Env} {fe : IFEnv} {cn : NIdx} {nm : ConLeche.Name}
+    {val : EIdx} {v : Expr} {st : List (List EIdx × EIdx)} {s s' : AState}
+    (hck : CheckOK false env fe s) (hn : denoteN s.store.ns cn = some nm)
+    (hv : denoteE s.store val = some v)
+    (hr : Arena.ofListCertStmtsAt cn val s = .ok (st, s')) :
+    CoreStep env fe s s' ∧ StmtsDenote s'.store st (ConLeche.ofListCertStmtsAt nm v) := by
+  simp only [Arena.ofListCertStmtsAt] at hr
+  obtain ⟨sl, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨hs1, dsl⟩ := pinAt_run (x := ConLeche.stringOfListName) hck.pins rfl g1
+  rw [hs1] at r1
+  have hb := beq_handle_iff hck.state.wf hn dsl
+  unfold ConLeche.ofListCertStmtsAt
+  rcases AM.ite_ok r1 with ⟨hy, r2⟩ | ⟨hno, r2⟩
+  · obtain ⟨hck2, hx2, hp2, hd⟩ := AM.of_run (P := fun t => t = s) rfl r2
+      (Core.ofListCertStmts_spec s val v hck hv)
+    rw [ite_eq_left (hb.mp hy)]
+    exact ⟨⟨hck2, hx2, hp2⟩, stmtsDenote_of_denoteTele _ _ hd⟩
+  · obtain ⟨hck2, hx2, hp2, hd⟩ := AM.of_run (P := fun t => t = s) rfl r2
+      (Core.charOfNatCertStmts_spec s val v hck hv)
+    rw [ite_eq_right (fun h => hno (hb.mpr h))]
+    exact ⟨⟨hck2, hx2, hp2⟩, stmtsDenote_of_denoteTele _ _ hd⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard — the
+`Nat` literal's support (`natLitSupported_specI`) and the four names stored
+(`charOfNatEnvNames_run`, `namesStored_eq`). -/
+theorem charOfNatEnvGuard_run {env : Env} {fe : IFEnv} {r : Bool} {s s' : AState}
+    (hck : CheckOK false env fe s) (hr : Arena.charOfNatEnvGuard fe s = .ok (r, s')) :
+    CoreStep env fe s s' ∧ r = ConLeche.charOfNatEnvGuard env := by
+  simp only [Arena.charOfNatEnvGuard] at hr
+  obtain ⟨a, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
+    (Core.natLitSupported_specI s hck hck.ienv)
+  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  unfold ConLeche.charOfNatEnvGuard
+  cases hN : ConLeche.natLitSupported env with
+  | false =>
+    rw [hN] at r1
+    simp only [Bool.not_false, ite_true] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨c1, rfl⟩
+  | true =>
+    rw [hN] at r1
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
+    obtain ⟨ns, s2, g2, r2⟩ := AM.bind_ok r1
+    obtain ⟨rfl, hns⟩ := Core.charOfNatEnvNames_run hck1.pins g2
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+    refine ⟨c1, ?_⟩
+    rw [Core.namesStored_eq hck1 ns _ hns, Core.namesStoredP_eq, Bool.true_and]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:728-737 ofListEnvOk — **what the
+certificates need**: `Char : Type` (`charTyOk_spec`), the code point's
+projections (`charTowerOk_spec`), the definition's own shape (`ok2`, read at
+`fe2`), and for `String.ofList` `String`'s structure and the UTF-8
+certificates' constants (`strTableOk_spec`, `strCertEnvGuard_spec`), for
+`Char.ofNat` its statements' (`charOfNatEnvGuard_run`). -/
+theorem ofListEnvOk_run {env env2 : Env} {fe : IFEnv} {nm : ConLeche.Name}
+    {isOfList ok2 r : Bool} {s s' : AState}
+    (hck : CheckOK false env fe s)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hok2 : ok2 = (if nm = ConLeche.stringOfListName then
+      ConLeche.stringOfListOk (env2.find? nm) else ConLeche.charOfNatOk (env2.find? nm)))
+    (hr : Arena.ofListEnvOk fe isOfList ok2 s = .ok (r, s')) :
+    CoreStep env fe s s' ∧ r = ConLeche.ofListEnvOk env env2 nm := by
+  simp only [Arena.ofListEnvOk] at hr
+  obtain ⟨ch, s0, g0, r0⟩ := AM.bind_ok hr
+  obtain ⟨hs0, dch⟩ := pinAt_run (x := ConLeche.charName) hck.pins rfl g0
+  rw [hs0] at r0
+  obtain ⟨a, s1, g1, r1⟩ := AM.bind_ok r0
+  obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
+    (Core.charTyOk_spec s _ _ hck (optCI_of_ienv hck.state hck.ienv dch))
+  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  unfold ConLeche.ofListEnvOk
+  cases hA : ConLeche.charTyOk (env.find? ConLeche.charName) with
+  | false =>
+    rw [hA] at r1
+    simp only [Bool.not_false, ite_true] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨c1, rfl⟩
+  | true =>
+  rw [hA] at r1
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r1 ⊢
+  obtain ⟨b, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨hck2, hx2, hp2, rfl⟩ := AM.of_run (P := fun t => t = s1) rfl g2
+    (Core.charTowerOk_spec s1 hck1)
+  have c2 := c1.trans ⟨hck2, hx2, hp2⟩
+  cases hB : ConLeche.charTowerOk env with
+  | false =>
+    rw [hB] at r2
+    simp only [Bool.not_false, ite_true] at r2
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+    exact ⟨c2, rfl⟩
+  | true =>
+  rw [hB] at r2
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r2 ⊢
+  subst hok2
+  cases isOfList with
+  | true =>
+    have hsl : nm = ConLeche.stringOfListName := hiso.mp rfl
+    rw [ite_eq_left hsl] at r2 ⊢
+    cases hC : ConLeche.stringOfListOk (env2.find? nm) with
+    | false =>
+      rw [hC] at r2
+      simp only [Bool.not_false, ite_true] at r2
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+      exact ⟨c2, rfl⟩
+    | true =>
+    rw [hC] at r2
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, ite_true, Bool.true_and] at r2 ⊢
+    obtain ⟨t, s3, g3, r3⟩ := AM.bind_ok r2
+    obtain ⟨rfl, rfl⟩ := AM.of_run (P := fun t => t = s2) rfl g3 (Core.strTableOk_spec s2 hck2)
+    cases hT : ConLeche.strTableOk env with
+    | false =>
+      rw [hT] at r3
+      simp only [Bool.not_false, ite_true] at r3
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r3
+      exact ⟨c2, rfl⟩
+    | true =>
+      rw [hT] at r3
+      simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r3
+      obtain ⟨hck4, hx4, hp4, rfl⟩ := AM.of_run (P := fun t => t = s3) rfl r3
+        (Core.strCertEnvGuard_spec s3 hck2)
+      exact ⟨c2.trans ⟨hck4, hx4, hp4⟩, rfl⟩
+  | false =>
+    have hsl : ¬ nm = ConLeche.stringOfListName := fun h => absurd (hiso.mpr h) (by simp)
+    rw [ite_eq_right hsl] at r2 ⊢
+    cases hC : ConLeche.charOfNatOk (env2.find? nm) with
+    | false =>
+      rw [hC] at r2
+      simp only [Bool.not_false, ite_true] at r2
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+      exact ⟨c2, rfl⟩
+    | true =>
+    rw [hC] at r2
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r2 ⊢
+    obtain ⟨c3, rfl⟩ := charOfNatEnvGuard_run c2.ok r2
+    exact ⟨c2.trans c3, rfl⟩
 
 end ConRon.Bridge
