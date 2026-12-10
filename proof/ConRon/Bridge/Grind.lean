@@ -74,7 +74,7 @@ a walk module adds only what is about its own walk.
      handles are equal iff the names are" is congruence closure in both
      directions (`nidx_eq_of_denote` the guarded rule, registered where a
      walk compares name handles);
-   * a literal's two readings (`litNat?`, `litStr?`);
+   * a literal's three readings (`litNat?`, `litStr?`, `litBytes?`);
    * a view's constructor follows from its tag through the view projections
      (`ENodeView.tagOf_app`, …), which is what refutes a match's
      fall-through arm after a tag test;
@@ -702,6 +702,14 @@ slot constant is what a pin read's answer is stated over). -/
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
 `PIN_AND` slot names `andName`. -/
 @[bridge_grind =] theorem pinNames_eq_andName : pinNames[PIN_AND]? = some ConLeche.andName := rfl
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:735 byteArraySizeName — the
+`PIN_BYTE_ARRAY_SIZE` slot names `byteArraySizeName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArraySizeName :
+    pinNames[PIN_BYTE_ARRAY_SIZE]? = some ConLeche.byteArraySizeName := rfl
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:738 byteArrayGetAsNatName — the
+`PIN_BYTE_ARRAY_GET_AS_NAT` slot names `byteArrayGetAsNatName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayGetAsNatName :
+    pinNames[PIN_BYTE_ARRAY_GET_AS_NAT]? = some ConLeche.byteArrayGetAsNatName := rfl
 
 /-! ## 5. The memo tables
 
@@ -821,7 +829,7 @@ def exprLetVal : Expr → Expr | .letE _ v _ => v | e => e
 /-- con-leche: none — the projected structure. -/
 def exprProjStruct : Expr → Expr | .proj _ _ s => s | e => e
 
-/-! A literal's two readings. -/
+/-! A literal's three readings. -/
 
 /-- con-leche: none — a literal's `Nat`, if it is one. -/
 @[expose] def litNat? : Literal → Option Nat
@@ -832,6 +840,11 @@ attribute [bridge_grind =] litNat?
 @[expose] def litStr? : Literal → Option String
   | .strVal s => some s | .natVal _ => none | .byteArrayVal _ => none
 attribute [bridge_grind =] litStr?
+
+/-- con-leche: none — a literal's bytes, if it is a byte array literal. -/
+@[expose] def litBytes? : Literal → Option ByteArray
+  | .byteArrayVal b => some b | .natVal _ => none | .strVal _ => none
+attribute [bridge_grind =] litBytes?
 
 /-! **A denotation's constructor from its tag**: an expression whose tag is
 KNOWN is its constructor applied to its projections.  Guarded — the lemma

@@ -303,6 +303,58 @@ theorem rawNatLit?_specA (s₀ : AState) (h : EIdx)
   rintro r s' ⟨h1, h2⟩
   exact ⟨h1, by rw [hx, h2]; rfl⟩
 
+/-! ### `rawByteLit?` -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1136-1138 rawByteLit? — the function as ONE
+equation over the tag and the literal. -/
+theorem rawByteLit?_eq (x : Expr) : ConLeche.rawByteLit? x =
+    if exprTag x = ETag.lit then litBytes? (exprLit x) else none := by
+  cases x with
+  | lit l => cases l <;> rfl
+  | _ => rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1136-1138 rawByteLit? — the twin with its
+literal match one constructor deep (`litBytes?` reads the literal). -/
+theorem rawByteLit?_split (h : EIdx) :
+    ConRon.Arena.rawByteLit? h =
+      (if h.tag == ETag.lit then do
+        match ← viewLit h with
+        | none => failDanglingE
+        | some l => pure (litBytes? l)
+      else pure none) := by
+  unfold ConRon.Arena.rawByteLit?
+  split
+  · congr 1; funext o
+    cases o with
+    | none => rfl
+    | some l => cases l <;> rfl
+  · rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1136-1138 rawByteLit? — **THEOREM 1 for
+`rawByteLit?`**: the byte array literal reading of a head normal form. -/
+theorem rawByteLit?_spec (s₀ : AState) (h : EIdx) (x : Expr)
+    (hok : CheckOK eager env fe s₀) (hden : denoteE s₀.store h = some x) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.rawByteLit? h
+    ⦃fun r s' => s' = s₀ ∧ r = ConLeche.rawByteLit? x; ⊤⦄ := by
+  sym only [bridge_grind, rawByteLit?_eq] =>
+    vcgen [rawByteLit?_split, ConRon.Arena.viewLit] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1136-1138 rawByteLit? — answer shape, as
+`rawNatLit?_specA`. -/
+theorem rawByteLit?_specA (s₀ : AState) (h : EIdx)
+    (hok : CheckOK eager env fe s₀) (hd : (denoteE s₀.store h).isSome = true) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.rawByteLit? h
+    ⦃fun r s' => s' = s₀ ∧ (denoteE s₀.store h).map ConLeche.rawByteLit? = some r; ⊤⦄ := by
+  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
+  refine triple_mono (rawByteLit?_spec s₀ h x hok hx) ?_
+  rintro r s' ⟨h1, h2⟩
+  exact ⟨h1, by rw [hx, h2]; rfl⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1142-1143 byteGetAsNat — the twin's is
+con-leche's. -/
+@[bridge_grind =] theorem byteGetAsNat_eq (b : ByteArray) (i : Nat) :
+    ConRon.Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
+
 /-! ## 3. The name test -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:168-209 reduceNat — the binary
@@ -570,9 +622,40 @@ theorem reduceNatP_succ {d : Nat} {c : ConLeche.Name} {a w : Expr}
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the unary guard
 declines. -/
 theorem reduceNatP_succ_no {d : Nat} {c : ConLeche.Name} {a : Expr}
-    (hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true)) :
+    (hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true))
+    (hs : c ≠ ConLeche.byteArraySizeName) :
     ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const c []) a) = .ok none := by
-  simp only [ConLeche.reduceNat, ite_eq_right hg]; rfl
+  simp only [ConLeche.reduceNat, ite_eq_right hg, ite_eq_right hs]; rfl
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.size`'s reduct at
+the argument's byte array literal reading (`none` unless it is one, or where the literal's
+support is not stored). -/
+@[expose] def sizeRes (env : Env) : Option ByteArray → Option Expr
+  | some b => if ConLeche.byteLitStored env then some (.lit (.natVal b.size)) else none
+  | none => none
+attribute [bridge_grind =] sizeRes
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.getAsNat!`'s
+reduct at the two literal readings. -/
+@[expose] def getRes (env : Env) : Option ByteArray → Option Nat → Option Expr
+  | some b, some i =>
+    if ConLeche.byteLitStored env then some (.lit (.natVal (ConLeche.byteGetAsNat b i)))
+    else none
+  | _, _ => none
+attribute [bridge_grind =] getRes
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.size`: the
+argument's head normal form, read as a byte array literal. -/
+theorem reduceNatP_size {d : Nat} {c : ConLeche.Name} {a w : Expr}
+    (hc : c = ConLeche.byteArraySizeName)
+    (hw : ConLeche.whnf mode eager env d a = .ok w) :
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const c []) a) =
+      .ok (sizeRes env (ConLeche.rawByteLit? w)) := by
+  have e1 : (ConLeche.pureFns mode eager env).whnf d a = .ok w := hw
+  have hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true) := by
+    subst hc; exact fun h => absurd h.1 (by decide)
+  simp only [ConLeche.reduceNat, ite_eq_right hg, ite_eq_left hc, e1, bind, Except.bind]
+  cases ConLeche.rawByteLit? w <;> rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the certified
 binary operation: the FIRST argument is head-normalised and read; only on a
@@ -596,11 +679,40 @@ theorem reduceNatP_bin {d : Nat} {c : ConLeche.Name} {a b w₁ : Expr}
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the binary
 guard declines. -/
 theorem reduceNatP_bin_no {d : Nat} {c : ConLeche.Name} {a b : Expr}
-    (hg : ¬ (IsNatBinOp c)) :
+    (hg : ¬ (IsNatBinOp c)) (hn : c ≠ ConLeche.byteArrayGetAsNatName) :
     ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.app (.const c []) a) b) =
       .ok none := by
   simp only [ConLeche.reduceNat, IsNatBinOp] at hg ⊢
-  rw [ite_eq_right hg]; rfl
+  rw [ite_eq_right hg, ite_eq_right hn]; rfl
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.getAsNat!`: the
+byte array argument is head-normalised and read first; only behind a byte array literal
+is the index. -/
+theorem reduceNatP_get {d : Nat} {c : ConLeche.Name} {a b w₁ : Expr}
+    (hc : c = ConLeche.byteArrayGetAsNatName)
+    (h1 : ConLeche.whnf mode eager env d a = .ok w₁) :
+    ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.app (.const c []) a) b) =
+      (match ConLeche.rawByteLit? w₁ with
+        | some ba => do
+          let w₂ ← ConLeche.whnf mode eager env d b
+          pure (getRes env (some ba) (ConLeche.rawNatLit? w₂))
+        | none => pure none) := by
+  have e1 : (ConLeche.pureFns mode eager env).whnf d a = .ok w₁ := h1
+  have hg : ¬ IsNatBinOp c := by
+    subst hc; simp only [IsNatBinOp]; decide
+  simp only [ConLeche.reduceNat, IsNatBinOp] at hg ⊢
+  rw [ite_eq_right hg, ite_eq_left hc]
+  simp only [e1, bind, Except.bind]
+  cases ConLeche.rawByteLit? w₁ with
+  | none => rfl
+  | some ba =>
+    have e2 : (ConLeche.pureFns mode eager env).whnf d b = ConLeche.whnf mode eager env d b := rfl
+    simp only [e2]
+    cases ConLeche.whnf mode eager env d b with
+    | error e => rfl
+    | ok w₂ =>
+      dsimp only
+      cases ConLeche.rawNatLit? w₂ <;> rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — a subject of
 neither shape declines. -/
@@ -712,18 +824,19 @@ theorem simOOp_binary_levels {d : Nat} {st : EStore} {nm : ConLeche.Name}
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the unary guard
 declines. -/
 theorem simOOp_succ_no {d : Nat} {st : EStore} {c : ConLeche.Name} {a : Expr}
-    (hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true)) :
+    (hg : ¬ (c = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true))
+    (hs : c ≠ ConLeche.byteArraySizeName) :
     SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d (.app (.const c []) a))
       d st none :=
-  reduceNat_decline (reduceNatP_succ_no hg)
+  reduceNat_decline (reduceNatP_succ_no hg hs)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the binary
 guard declines. -/
 theorem simOOp_bin_no {d : Nat} {st : EStore} {c : ConLeche.Name} {a b : Expr}
-    (hg : ¬ (IsNatBinOp c)) :
+    (hg : ¬ (IsNatBinOp c)) (hn : c ≠ ConLeche.byteArrayGetAsNatName) :
     SimOOp (ConLeche.reduceNat (ConLeche.pureFns mode eager env) env d
       (.app (.app (.const c []) a) b)) d st none :=
-  reduceNat_decline (reduceNatP_bin_no hg)
+  reduceNat_decline (reduceNatP_bin_no hg hn)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — a binary
 application whose head is not a constant. -/
@@ -862,11 +975,32 @@ declines. -/
 theorem natRed_succ_no {d : Nat} {x : Expr} {st : EStore}
     (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.const)
     (h3 : exprConstLevels (exprFn x) = [])
-    (hg : ¬ (exprConstName (exprFn x) = ConLeche.natSuccName ∧ ConLeche.natLitStored env = true)) :
+    (hg : ¬ ((exprConstName (exprFn x) = ConLeche.natSuccName ∧
+      ConLeche.natLitStored env = true) ∨ exprConstName (exprFn x) = ConLeche.byteArraySizeName)) :
     NatRed mode eager env d x st none := by
   rw [exprTag_app h1, exprTag_const h2, h3]
-  exact simOOp_succ_no hg
+  exact simOOp_succ_no (fun h => hg (.inl h)) (fun h => hg (.inr h))
 grind_pattern [bridge_grind] natRed_succ_no => NatRed mode eager env d x st none
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.size`: the
+argument's head normal form, read as a byte array literal (`sizeRes`). -/
+theorem natRed_size {d : Nat} {x w : Expr} {st : EStore} {r : Option EIdx}
+    (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.const)
+    (h3 : exprConstLevels (exprFn x) = [])
+    (hn : exprConstName (exprFn x) = ConLeche.byteArraySizeName)
+    (hw : ConLeche.whnf mode eager env d (exprArg x) = .ok w)
+    (hr : denoteEO st r = some (sizeRes env (ConLeche.rawByteLit? w))) :
+    NatRed mode eager env d x st r := by
+  refine ⟨_, hr, ?_, ?_⟩
+  · intro y hy
+    cases h : ConLeche.rawByteLit? w <;> rw [h] at hy <;> simp only [sizeRes] at hy
+    · cases hy
+    · split at hy <;> cases hy
+      simp [Expr.WScoped]
+  · rw [exprTag_app h1, exprTag_const h2, h3]
+    exact reduceNatP_size hn hw
+grind_pattern [bridge_grind] natRed_size =>
+  NatRed mode eager env d x st r, ConLeche.whnf mode eager env d (exprArg x), ConLeche.rawByteLit? w
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — `Nat.succ`: the
 argument's head normal form, read (`none` on a non-literal). -/
@@ -912,11 +1046,55 @@ theorem natRed_bin_no {d : Nat} {x : Expr} {st : EStore}
     (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.app)
     (h3 : exprTag (exprFn (exprFn x)) = ETag.const)
     (h4 : exprConstLevels (exprFn (exprFn x)) = [])
-    (hg : ConLeche.Cached.NatBinOp.ofName? (exprConstName (exprFn (exprFn x))) = none) :
+    (hg : ConLeche.Cached.NatBinOp.ofName? (exprConstName (exprFn (exprFn x))) = none ∧
+      exprConstName (exprFn (exprFn x)) ≠ ConLeche.byteArrayGetAsNatName) :
     NatRed mode eager env d x st none := by
   rw [exprTag_app h1, exprTag_app h2, exprTag_const h3, h4]
-  exact simOOp_bin_no (ConLeche.Cached.NatBinOp.ofName?_none hg)
+  exact simOOp_bin_no (ConLeche.Cached.NatBinOp.ofName?_none hg.1) hg.2
 grind_pattern [bridge_grind] natRed_bin_no => NatRed mode eager env d x st none
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.getAsNat!`, the
+first argument not a byte array literal. -/
+theorem natRed_get_fst {d : Nat} {x w : Expr} {st : EStore}
+    (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.app)
+    (h3 : exprTag (exprFn (exprFn x)) = ETag.const)
+    (h4 : exprConstLevels (exprFn (exprFn x)) = [])
+    (hn : exprConstName (exprFn (exprFn x)) = ConLeche.byteArrayGetAsNatName)
+    (hw : ConLeche.whnf mode eager env d (exprArg (exprFn x)) = .ok w)
+    (hr : ConLeche.rawByteLit? w = none) : NatRed mode eager env d x st none := by
+  refine natRed_decline ?_
+  rw [exprTag_app h1, exprTag_app h2, exprTag_const h3, h4, reduceNatP_get hn hw, hr]
+  rfl
+grind_pattern [bridge_grind] natRed_get_fst =>
+  NatRed mode eager env d x st none, ConLeche.whnf mode eager env d (exprArg (exprFn x)),
+  ConLeche.rawByteLit? w
+
+/-- con-leche: ConLeche/Kernel/Core.lean:174-226 reduceNat — `ByteArray.getAsNat!` on a
+byte array literal: the index's head normal form, read (`getRes`). -/
+theorem natRed_get {d : Nat} {x w₁ w₂ : Expr} {st : EStore} {r : Option EIdx}
+    (h1 : exprTag x = ETag.app) (h2 : exprTag (exprFn x) = ETag.app)
+    (h3 : exprTag (exprFn (exprFn x)) = ETag.const)
+    (h4 : exprConstLevels (exprFn (exprFn x)) = [])
+    (hn : exprConstName (exprFn (exprFn x)) = ConLeche.byteArrayGetAsNatName)
+    (hw₁ : ConLeche.whnf mode eager env d (exprArg (exprFn x)) = .ok w₁)
+    (hs : (ConLeche.rawByteLit? w₁).isSome = true)
+    (hw₂ : ConLeche.whnf mode eager env d (exprArg x) = .ok w₂)
+    (hr : denoteEO st r = some (getRes env (ConLeche.rawByteLit? w₁)
+      (ConLeche.rawNatLit? w₂))) : NatRed mode eager env d x st r := by
+  obtain ⟨ba, hba⟩ := Option.isSome_iff_exists.mp hs
+  rw [hba] at hr
+  refine ⟨_, hr, ?_, ?_⟩
+  · intro y hy
+    cases h : ConLeche.rawNatLit? w₂ <;> rw [h] at hy <;> simp only [getRes] at hy
+    · cases hy
+    · split at hy <;> cases hy
+      simp [Expr.WScoped]
+  · rw [exprTag_app h1, exprTag_app h2, exprTag_const h3, h4, reduceNatP_get hn hw₁, hba]
+    simp only [bind, Except.bind, hw₂]
+    cases ConLeche.rawNatLit? w₂ <;> rfl
+grind_pattern [bridge_grind] natRed_get =>
+  NatRed mode eager env d x st r, ConLeche.whnf mode eager env d (exprArg (exprFn x)),
+  ConLeche.whnf mode eager env d (exprArg x), ConLeche.rawByteLit? w₁, ConLeche.rawNatLit? w₂
 
 /-- con-leche: ConLeche/Kernel/Core.lean:156-208 reduceNat — the certified
 operation, the first argument not a literal. -/
@@ -978,9 +1156,13 @@ theorem reduceNat_specR {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         s'.pins = s₀.pins ∧ NatRed .verified eager env d x s'.store r; ⊤⦄ := by
   -- `gen := 16`, `ematch := 10`: the callees are stated at `exprFn (exprFn x)`, behind the
   -- application spine and the knot's `whnf`, past the default generation and e-matching limits
-  sym only [bridge_grind, hok.natLitEq] =>
+  sym only [bridge_grind, hok.natLitEq, hok.byteLitEq] =>
     vcgen [ConRon.Arena.reduceNat, ConRon.Arena.emptyLevels, ConRon.Arena.pinNatSucc,
+      ConRon.Arena.reduceNatByteSize, ConRon.Arena.reduceNatByteGet,
+      ConRon.Arena.byteArraySizeName, ConRon.Arena.pinByteArraySize,
+      ConRon.Arena.byteArrayGetAsNatName, ConRon.Arena.pinByteArrayGetAsNat,
       KnotSpec.whnfS hsim, rawNatLit?_specA (eager := eager) (env := env) (fe := fe),
+      rawByteLit?_specA (eager := eager) (env := env) (fe := fe),
       natBinOpOfName?_spec (eager := eager) (env := env) (fe := fe)
         (nm := exprConstName (exprFn (exprFn x))),
       natBinOpResult_spec (eager := eager) (env := env) (fe := fe)
