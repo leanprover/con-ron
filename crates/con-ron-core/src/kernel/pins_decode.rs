@@ -807,6 +807,8 @@ pub fn record_expr(t: &[u8], i: usize, tb: Tables) -> CheckM<(Tables, usize)> {
                     record_expr_nat_lit(t, i + 1, tb)
                 } else if k == 103 {
                     record_expr_str_lit(t, i + 1, tb)
+                } else if k == 121 {
+                    record_expr_bytes_lit(t, i + 1, tb)
                 } else if k == 112 {
                     record_expr_proj(t, i + 1, tb)
                 } else {
@@ -1049,6 +1051,74 @@ pub fn record_expr_str_lit(
                 Ok(i) => {
                     let mut tb = tb;
                     tb.exprs.push(expr::lit(expr::literal_str(s)));
+                    Ok((tb, i))
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: none — `Read.lean`'s hex digit of a byte array literal (lean4#16917)
+/// The value of a lowercase hexadecimal digit byte, `16` for any other byte.
+pub fn hex_nibble(b: u64) -> u64 {
+    if 48 <= b && b <= 57 {
+        b - 48
+    } else if 97 <= b && b <= 102 {
+        b - 87
+    } else {
+        16
+    }
+}
+
+/// con-leche: none — `Read.lean`'s byte array field: `<len> <hex>`, lowercase pairs
+/// A byte array literal's two fields: the byte count, then the bytes as pairs
+/// of lowercase hexadecimal digits (empty exactly when the count is `0`).  A
+/// loop, one iteration per byte; the token ends at the first space or newline.
+pub fn read_bytes(t: &[u8], i: usize) -> CheckM<(Vec<u8>, usize)> {
+    match read_index(t, i) {
+        Err(e) => Err(e),
+        Ok((n, j)) => match after_space(t, j) {
+            Err(e) => Err(e),
+            Ok(k) => {
+                let mut out: Vec<u8> = Vec::new();
+                let mut k: usize = k;
+                loop {
+                    let b = byte_at(t, k);
+                    if b == 32 || b == 10 {
+                        if out.len() == n {
+                            return Ok((out, k));
+                        } else {
+                            return Err(bad_text());
+                        }
+                    }
+                    let hi = hex_nibble(b);
+                    let lo = hex_nibble(byte_at(t, k + 1));
+                    if hi >= 16 || lo >= 16 {
+                        return Err(bad_text());
+                    }
+                    out.push((16 * hi + lo) as u8);
+                    k = k + 2;
+                }
+            }
+        },
+    }
+}
+
+/// con-leche: none — the `y` arm of `Read.lean`'s `E` record (lean4#16917)
+pub fn record_expr_bytes_lit(
+    t: &[u8],
+    i: usize,
+    tb: Tables,
+) -> CheckM<(Tables, usize)> {
+    match after_space(t, i) {
+        Err(e) => Err(e),
+        Ok(i) => match read_bytes(t, i) {
+            Err(e) => Err(e),
+            Ok((b, i)) => match after_newline(t, i) {
+                Err(e) => Err(e),
+                Ok(i) => {
+                    let mut tb = tb;
+                    tb.exprs.push(expr::lit(expr::literal_bytes(b)));
                     Ok((tb, i))
                 }
             },

@@ -219,6 +219,29 @@ impl<'s, 'l> Rec<'s, 'l> {
         Ok(s)
     }
 
+    /// A byte array literal's `<len> <hex>` (`write::bytes_field`).
+    fn bytes(&mut self) -> Result<Vec<u8>, String> {
+        let n = self.count()?;
+        let t = self.next_tok()?;
+        let tb = t.as_bytes();
+        if tb.len() != 2 * n {
+            return self.err(format!("byte array of {} hex digits, declared {} bytes", tb.len(), n));
+        }
+        let mut out = Vec::with_capacity(n);
+        for k in 0..n {
+            let nib = |c: u8| match c {
+                b'0'..=b'9' => Some(c - b'0'),
+                b'a'..=b'f' => Some(c - b'a' + 10),
+                _ => None,
+            };
+            match (nib(tb[2 * k]), nib(tb[2 * k + 1])) {
+                (Some(hi), Some(lo)) => out.push(16 * hi + lo),
+                _ => return self.err(format!("bad hex digits in {}", crate::shown(t))),
+            }
+        }
+        Ok(out)
+    }
+
     /// Check that a record's own id is the next one of its kind (FORMAT.md §2's
     /// invariant, the half a reader must verify).
     fn expect_id(&mut self, want: usize, what: &str) -> Result<(), String> {
@@ -387,6 +410,9 @@ impl<'s, 'l> Rec<'s, 'l> {
         } else if t == "g" {
             let s = self.string()?;
             expr::lit(expr::literal_str(s))
+        } else if t == "y" {
+            let b = self.bytes()?;
+            expr::lit(expr::literal_bytes(b))
         } else if t == "p" {
             let sn = self.name_ref()?;
             let i = self.nat()?;
