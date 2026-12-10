@@ -18,6 +18,7 @@ public import ConRon.Bridge.Compare.Needs
 public import ConLeche.Driver.Reach
 import ConRon.Bridge.Inductives.BlockShape
 import ConRon.Bridge.Checker.NatOpNames
+import ConRon.Bridge.Checker.ByteOp
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Canon
 import ConRon.Bridge.Checker.Pins

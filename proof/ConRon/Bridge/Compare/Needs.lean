@@ -23,6 +23,7 @@ public import ConRon.Arena.Justify
 public import ConLeche.Cached.Justify
 import ConRon.Bridge.Inductives.BlockShape
 import ConRon.Bridge.Checker.NatOpNames
+import ConRon.Bridge.Checker.ByteOp
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Canon
 import ConRon.Bridge.Checker.Pins
@@ -487,131 +488,6 @@ theorem denoteNL_append {st : EStore} {b : List NIdx} {y : List ConLeche.Name}
   | _ :: _, _ :: _, ⟨h1, h2⟩ => ⟨h1, denoteNL_append hb h2⟩
   | [], _ :: _, h => h.elim
   | _ :: _, [], h => h.elim
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:745 byteOpNames — off the pin table. -/
-theorem byteOpNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
-    (hr : Arena.byteOpNames s = .ok (ns, s')) :
-    s' = s ∧ denoteNL s.store ns ConLeche.byteOpNames := by
-  simp only [Arena.byteOpNames, Arena.pinByteArraySize, Arena.pinByteArrayGetAsNat, Arena.pinUInt8OfNat, Arena.byteArraySizeName, Arena.byteArrayGetAsNatName] at hr
-  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
-  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp (by rfl) g0
-  subst t0
-  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
-  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp (by rfl) g1
-  subst t1
-  obtain ⟨v2, t2, g2, k2⟩ := AM.bind_ok k1
-  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.uint8OfNatName) hp (by rfl) g2
-  subst t2
-  obtain ⟨hr0, hs0⟩ := AM.pure_ok k2
-  subst hr0 hs0
-  exact ⟨rfl, by simp [denoteNL, d0, d1, d2, ConLeche.byteOpNames]⟩
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:484 ofListGateNames — off the pin table. -/
-theorem ofListGateNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
-    (hr : Arena.ofListGateNames s = .ok (ns, s')) :
-    s' = s ∧ denoteNL s.store ns ConLeche.ofListGateNames := by
-  simp only [Arena.ofListGateNames, Arena.pinStringOfList, Arena.pinCharOfNat] at hr
-  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
-  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.stringOfListName) hp (by rfl) g0
-  subst t0
-  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
-  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.charOfNatName) hp (by rfl) g1
-  subst t1
-  obtain ⟨hr0, hs0⟩ := AM.pure_ok k1
-  subst hr0 hs0
-  exact ⟨rfl, by simp [denoteNL, d0, d1, ConLeche.ofListGateNames]⟩
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1070-1077 byteOpReads — **what a certified byte
-array operation's guard reads**, off the pin table, in the cited list's order. -/
-theorem byteOpReads_run {n : NIdx} {nm : ConLeche.Name} {r : List NIdx} {s s' : AState}
-    (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
-    (hr : Arena.byteOpReads n s = .ok (r, s')) :
-    s' = s ∧ denoteNL s.store r (ConLeche.byteOpReads nm) := by
-  simp only [Arena.byteOpReads, Arena.natLitNames, Arena.pinByteArraySize, Arena.pinByteArrayGetAsNat, Arena.pinNat, Arena.pinNatZero, Arena.pinNatSucc, Arena.pinByteArray, Arena.pinByteArrayMk, Arena.pinArray, Arena.pinArrayMk, Arena.pinUInt8, Arena.pinList, Arena.pinListNil, Arena.pinListCons, Arena.pinBitVec, Arena.pinFin, Arena.natModName, Arena.pinNatMod, bind_assoc, pure_bind] at hr
-  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
-  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp (by rfl) g0
-  subst t0
-  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
-  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp (by rfl) g1
-  subst t1
-  obtain ⟨v2, t2, g2, k2⟩ := AM.bind_ok k1
-  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.natName) hp (by rfl) g2
-  subst t2
-  obtain ⟨v3, t3, g3, k3⟩ := AM.bind_ok k2
-  obtain ⟨e3, d3⟩ := pinAt_run (x := ConLeche.natZeroName) hp (by rfl) g3
-  subst t3
-  obtain ⟨v4, t4, g4, k4⟩ := AM.bind_ok k3
-  obtain ⟨e4, d4⟩ := pinAt_run (x := ConLeche.natSuccName) hp (by rfl) g4
-  subst t4
-  have hsz := beq_handle_iff hok.wf hn d0
-  have hgt := beq_handle_iff hok.wf hn d1
-  have hne : ConLeche.byteArraySizeName ≠ ConLeche.byteArrayGetAsNatName := by decide
-  rcases AM.ite_ok k4 with ⟨hc, k⟩ | ⟨hc, k⟩
-  · obtain ⟨v5, t5, g5, k5⟩ := AM.bind_ok k
-    obtain ⟨e5, d5⟩ := pinAt_run (x := ConLeche.byteArrayName) hp (by rfl) g5
-    subst t5
-    obtain ⟨v6, t6, g6, k6⟩ := AM.bind_ok k5
-    obtain ⟨e6, d6⟩ := pinAt_run (x := ConLeche.byteArrayMkName) hp (by rfl) g6
-    subst t6
-    obtain ⟨v7, t7, g7, k7⟩ := AM.bind_ok k6
-    obtain ⟨e7, d7⟩ := pinAt_run (x := ConLeche.arrayName) hp (by rfl) g7
-    subst t7
-    obtain ⟨v8, t8, g8, k8⟩ := AM.bind_ok k7
-    obtain ⟨e8, d8⟩ := pinAt_run (x := ConLeche.arrayMkName) hp (by rfl) g8
-    subst t8
-    obtain ⟨v9, t9, g9, k9⟩ := AM.bind_ok k8
-    obtain ⟨e9, d9⟩ := pinAt_run (x := ConLeche.uint8Name) hp (by rfl) g9
-    subst t9
-    obtain ⟨v10, t10, g10, k10⟩ := AM.bind_ok k9
-    obtain ⟨e10, d10⟩ := pinAt_run (x := ConLeche.listName) hp (by rfl) g10
-    subst t10
-    obtain ⟨v11, t11, g11, k11⟩ := AM.bind_ok k10
-    obtain ⟨e11, d11⟩ := pinAt_run (x := ConLeche.listNilName) hp (by rfl) g11
-    subst t11
-    obtain ⟨v12, t12, g12, k12⟩ := AM.bind_ok k11
-    obtain ⟨e12, d12⟩ := pinAt_run (x := ConLeche.listConsName) hp (by rfl) g12
-    subst t12
-    rcases AM.ite_ok k12 with ⟨hc2, k⟩ | ⟨hc2, k⟩
-    · obtain ⟨v13, t13, g13, k13⟩ := AM.bind_ok k
-      obtain ⟨e13, d13⟩ := pinAt_run (x := ConLeche.bitVecName) hp (by rfl) g13
-      subst t13
-      obtain ⟨v14, t14, g14, k14⟩ := AM.bind_ok k13
-      obtain ⟨e14, d14⟩ := pinAt_run (x := ConLeche.finName) hp (by rfl) g14
-      subst t14
-      obtain ⟨hr0, hs0⟩ := AM.pure_ok k14
-      subst hr0 hs0
-      obtain rfl := hgt.mp hc2
-      refine ⟨rfl, ?_⟩
-      simp [denoteNL, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, ConLeche.byteOpReads, Ne.symm hne]
-    · obtain ⟨hr0, hs0⟩ := AM.pure_ok k
-      subst hr0 hs0
-      have hsz' : nm = ConLeche.byteArraySizeName := by
-        simp only [Bool.or_eq_true] at hc
-        rcases hc with hc | hc
-        · exact hsz.mp hc
-        · exact absurd hc hc2
-      subst hsz'
-      refine ⟨rfl, ?_⟩
-      simp [denoteNL, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, ConLeche.byteOpReads]
-  · obtain ⟨v15, t15, g15, k15⟩ := AM.bind_ok k
-    obtain ⟨e15, d15⟩ := pinAt_run (x := ConLeche.uint8Name) hp (by rfl) g15
-    subst t15
-    obtain ⟨v16, t16, g16, k16⟩ := AM.bind_ok k15
-    obtain ⟨e16, d16⟩ := pinAt_run (x := ConLeche.bitVecName) hp (by rfl) g16
-    subst t16
-    obtain ⟨v17, t17, g17, k17⟩ := AM.bind_ok k16
-    obtain ⟨e17, d17⟩ := pinAt_run (x := ConLeche.finName) hp (by rfl) g17
-    subst t17
-    obtain ⟨v18, t18, g18, k18⟩ := AM.bind_ok k17
-    obtain ⟨e18, d18⟩ := pinAt_run (x := ConLeche.natModName) hp (by rfl) g18
-    subst t18
-    obtain ⟨hr0, hs0⟩ := AM.pure_ok k18
-    subst hr0 hs0
-    simp only [Bool.or_eq_true, not_or] at hc
-    have h1 : nm ≠ ConLeche.byteArraySizeName := fun h => hc.1 (hsz.mpr h)
-    have h2 : nm ≠ ConLeche.byteArrayGetAsNatName := fun h => hc.2 (hgt.mpr h)
-    refine ⟨rfl, ?_⟩
-    simp [denoteNL, d2, d3, d4, d15, d16, d17, d18, ConLeche.byteOpReads, h1, h2]
 
 /-- con-leche: ConLeche/Kernel/Install.lean:108-111 strFootprint — **what a string literal's
 meaning reads**, pushed onto `xs`. -/
