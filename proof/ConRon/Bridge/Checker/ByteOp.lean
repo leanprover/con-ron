@@ -21,6 +21,7 @@ module
 public import ConRon.Bridge.Checker.DeclVal
 public import ConRon.Bridge.Checker.ByteOpCore
 import ConRon.Bridge.Checker.Basis
+import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
 
@@ -246,6 +247,86 @@ theorem checkByteOp_bridge {env env2 : Env} {fe fe' : IFEnv}
     hsv, ?_⟩
   exact checkByteOp_pure hgP hTP hfindP hcert
 
+/-! ## The install guard's reads -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1069-1077 byteOpReads — **THEOREM 1 for
+`byteOpReads`**: the names a byte array operation's install guard reads, in the cited order,
+off the pin table; the twin's dispatch is two handle comparisons where con-leche's is two
+name comparisons (`beq_handle_iff`). -/
+theorem byteOpReads_run {cn : NIdx} {nm : ConLeche.Name} {s s' : AState} {ns : List NIdx}
+    (hst : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns cn = some nm)
+    (hr : byteOpReads cn s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns (ConLeche.byteOpReads nm) := by
+  simp only [Arena.byteOpReads, Arena.natLitNames] at hr
+  obtain ⟨sz, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨rfl, dsz⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp rfl g1
+  obtain ⟨gt, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨rfl, dgt⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp rfl g2
+  obtain ⟨o, t3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨a0, u1, h1, k1⟩ := AM.bind_ok g3
+  obtain ⟨rfl, d0⟩ := pinAt_run (x := ConLeche.natName) hp rfl h1
+  obtain ⟨a1, u2, h2, k2⟩ := AM.bind_ok k1
+  obtain ⟨rfl, d1⟩ := pinAt_run (x := ConLeche.natZeroName) hp rfl h2
+  obtain ⟨a2, u3, h3, k3⟩ := AM.bind_ok k2
+  obtain ⟨rfl, d2⟩ := pinAt_run (x := ConLeche.natSuccName) hp rfl h3
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok k3
+  have esz := beq_handle_iff hst.wf hn dsz
+  have egt := beq_handle_iff hst.wf hn dgt
+  have hsg : ConLeche.byteArraySizeName ≠ ConLeche.byteArrayGetAsNatName := by decide
+  rcases AM.ite_ok r3 with ⟨hc, k4⟩ | ⟨hc, k4⟩
+  · obtain ⟨b0, v1, i1, j1⟩ := AM.bind_ok k4
+    obtain ⟨rfl, e0⟩ := pinAt_run (x := ConLeche.byteArrayName) hp rfl i1
+    obtain ⟨b1, v2, i2, j2⟩ := AM.bind_ok j1
+    obtain ⟨rfl, e1⟩ := pinAt_run (x := ConLeche.byteArrayMkName) hp rfl i2
+    obtain ⟨b2, v3, i3, j3⟩ := AM.bind_ok j2
+    obtain ⟨rfl, e2⟩ := pinAt_run (x := ConLeche.arrayName) hp rfl i3
+    obtain ⟨b3, v4, i4, j4⟩ := AM.bind_ok j3
+    obtain ⟨rfl, e3⟩ := pinAt_run (x := ConLeche.arrayMkName) hp rfl i4
+    obtain ⟨b4, v5, i5, j5⟩ := AM.bind_ok j4
+    obtain ⟨rfl, e4⟩ := pinAt_run (x := ConLeche.uint8Name) hp rfl i5
+    obtain ⟨b5, v6, i6, j6⟩ := AM.bind_ok j5
+    obtain ⟨rfl, e5⟩ := pinAt_run (x := ConLeche.listName) hp rfl i6
+    obtain ⟨b6, v7, i7, j7⟩ := AM.bind_ok j6
+    obtain ⟨rfl, e6⟩ := pinAt_run (x := ConLeche.listNilName) hp rfl i7
+    obtain ⟨b7, v8, i8, j8⟩ := AM.bind_ok j7
+    obtain ⟨rfl, e7⟩ := pinAt_run (x := ConLeche.listConsName) hp rfl i8
+    rcases AM.ite_ok j8 with ⟨hg, k5⟩ | ⟨hg, k5⟩
+    · obtain ⟨c0, w1, l1, m1⟩ := AM.bind_ok k5
+      obtain ⟨rfl, f0⟩ := pinAt_run (x := ConLeche.bitVecName) hp rfl l1
+      obtain ⟨c1, w2, l2, m2⟩ := AM.bind_ok m1
+      obtain ⟨rfl, f1⟩ := pinAt_run (x := ConLeche.finName) hp rfl l2
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok m2
+      have hgt : nm = ConLeche.byteArrayGetAsNatName := egt.mp hg
+      subst hgt
+      refine ⟨rfl, ?_⟩
+      simp only [ConLeche.byteOpReads, ite_eq_right hsg.symm, List.cons_append,
+        List.nil_append]
+      exact ⟨d0, d1, d2, e0, e1, e2, e3, e4, e5, e6, e7, f0, f1, trivial⟩
+    · obtain ⟨rfl, rfl⟩ := AM.pure_ok k5
+      have hsz : nm = ConLeche.byteArraySizeName := by
+        simp only [Bool.or_eq_true] at hc
+        rcases hc with h | h
+        · exact esz.mp h
+        · exact absurd h hg
+      subst hsz
+      refine ⟨rfl, ?_⟩
+      simp only [ConLeche.byteOpReads, List.cons_append, List.nil_append]
+      exact ⟨d0, d1, d2, e0, e1, e2, e3, e4, e5, e6, e7, trivial⟩
+  · obtain ⟨b0, v1, i1, j1⟩ := AM.bind_ok k4
+    obtain ⟨rfl, e0⟩ := pinAt_run (x := ConLeche.uint8Name) hp rfl i1
+    obtain ⟨b1, v2, i2, j2⟩ := AM.bind_ok j1
+    obtain ⟨rfl, e1⟩ := pinAt_run (x := ConLeche.bitVecName) hp rfl i2
+    obtain ⟨b2, v3, i3, j3⟩ := AM.bind_ok j2
+    obtain ⟨rfl, e2⟩ := pinAt_run (x := ConLeche.finName) hp rfl i3
+    obtain ⟨b3, v4, i4, j4⟩ := AM.bind_ok j3
+    obtain ⟨rfl, e3⟩ := pinAt_run (x := ConLeche.natModName) hp rfl i4
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok j4
+    simp only [Bool.or_eq_true, not_or] at hc
+    refine ⟨rfl, ?_⟩
+    simp only [ConLeche.byteOpReads, ite_eq_right (fun h => hc.1 (esz.mpr h)),
+      ite_eq_right (fun h => hc.2 (egt.mpr h)), List.cons_append, List.nil_append]
+    exact ⟨d0, d1, d2, e0, e1, e2, e3, trivial⟩
+
 section Census
 
 #print axioms byteOpEquations_wscoped
@@ -255,6 +336,7 @@ section Census
 #print axioms checkByteOpAtFe2_bridge
 #print axioms checkByteOpEqs_bridge
 #print axioms checkByteOp_bridge
+#print axioms byteOpReads_run
 
 end Census
 
