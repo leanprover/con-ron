@@ -28,7 +28,7 @@ raises `.internal` — a loud stop, never a quiet wrong answer.
 
 ## What is pinned
 
-The fifty-two names below and `reservedBasisNames`' sixteen, plus the three
+The sixty-six names below and `reservedBasisNames`' sixteen, plus the three
 interned values every `pin` site around them needs: the empty
 universe-argument list, the level `0` and the expression `Sort 1`
 (`Arena/Core.lean`'s `emptyLevels`, `zeroLevel` and `sortOne`, which now read
@@ -66,7 +66,7 @@ open ConLeche
 /-! ## The slots -/
 
 /-- con-leche: none — the arena's own pin table; the number of pinned names. -/
-def pinCount : Nat := 52
+def pinCount : Nat := 66
 
 /-- con-leche: none — the arena's own pin table; `eqName`'s slot. -/
 def PIN_EQ : Nat := 0
@@ -177,6 +177,48 @@ def PIN_EAGER_REDUCE : Nat := 50
 /-- con-leche: none — the arena's own pin table; `quotMkName`'s slot (a
 quotient record's slots stored before it, `quotPredsOk`). -/
 def PIN_QUOT_MK : Nat := 51
+/-- con-leche: none — the arena's own pin table; `stringOfByteArrayName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_STRING_OF_BYTE_ARRAY : Nat := 52
+/-- con-leche: none — the arena's own pin table; `listUtf8EncodeName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_LIST_UTF8_ENCODE : Nat := 53
+/-- con-leche: none — the arena's own pin table; `byteArrayName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_BYTE_ARRAY : Nat := 54
+/-- con-leche: none — the arena's own pin table; `byteArrayIsValidUTF8Name`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_BYTE_ARRAY_IS_VALID_UTF8 : Nat := 55
+/-- con-leche: none — the arena's own pin table; `byteArrayMkName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_BYTE_ARRAY_MK : Nat := 56
+/-- con-leche: none — the arena's own pin table; `arrayName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_ARRAY : Nat := 57
+/-- con-leche: none — the arena's own pin table; `arrayMkName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_ARRAY_MK : Nat := 58
+/-- con-leche: none — the arena's own pin table; `uint8Name`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_UINT8 : Nat := 59
+/-- con-leche: none — the arena's own pin table; `uint8OfNatName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_UINT8_OF_NAT : Nat := 60
+/-- con-leche: none — the arena's own pin table; `bitVecName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_BIT_VEC : Nat := 61
+/-- con-leche: none — the arena's own pin table; `finName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_FIN : Nat := 62
+/-- con-leche: none — the arena's own pin table; `uint32Name`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_UINT32 : Nat := 63
+/-- con-leche: none — the arena's own pin table; `byteArraySizeName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_BYTE_ARRAY_SIZE : Nat := 64
+/-- con-leche: none — the arena's own pin table; `byteArrayGetAsNatName`'s slot (task #210:
+lean4#16917's byte array and string literals). -/
+def PIN_BYTE_ARRAY_GET_AS_NAT : Nat := 65
 
 /-! ## Filling the table -/
 
@@ -207,7 +249,12 @@ def pinNames : List ConLeche.Name :=
     ConLeche.reduceNatName, ConLeche.reduceBoolName,
     ConLeche.ofReduceNatName, ConLeche.ofReduceBoolName, ConLeche.quotName,
     ConLeche.andIntroName, ConLeche.andRecName,
-    ConLeche.Name.anonymous.str "eagerReduce", ConLeche.quotMkName]
+    ConLeche.Name.anonymous.str "eagerReduce", ConLeche.quotMkName,
+    ConLeche.stringOfByteArrayName, ConLeche.listUtf8EncodeName, ConLeche.byteArrayName,
+    ConLeche.byteArrayIsValidUTF8Name, ConLeche.byteArrayMkName, ConLeche.arrayName,
+    ConLeche.arrayMkName, ConLeche.uint8Name, ConLeche.uint8OfNatName,
+    ConLeche.bitVecName, ConLeche.finName, ConLeche.uint32Name,
+    ConLeche.byteArrayName.str "size", ConLeche.byteArrayName.str "getAsNat!"]
 
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames —
 the sixteen names a stream may not declare, as con-leche's values.  Its own
@@ -294,7 +341,7 @@ maximum `Nat` size, read off the record, which it leaves as it is. -/
   let s ← get
   pure s.pins.maxNatSize
 
-/-! ## The fifty-two named readers, one per slot -/
+/-! ## The sixty-six named readers, one per slot -/
 
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:18 eqName — off the table. -/
 def pinEq : AM NIdx := pinAt PIN_EQ
@@ -405,5 +452,47 @@ def pinEagerReduce : AM NIdx := pinAt PIN_EAGER_REDUCE
 /-- con-leche: none — the arena's own pin table; `quotMkName`'s handle, off the
 table (`quotPredsOk`). -/
 def pinQuotMk : AM NIdx := pinAt PIN_QUOT_MK
+/-- con-leche: none — the arena's own pin table; `stringOfByteArrayName`'s handle, off the
+table (task #210). -/
+def pinStringOfByteArray : AM NIdx := pinAt PIN_STRING_OF_BYTE_ARRAY
+/-- con-leche: none — the arena's own pin table; `listUtf8EncodeName`'s handle, off the
+table (task #210). -/
+def pinListUtf8Encode : AM NIdx := pinAt PIN_LIST_UTF8_ENCODE
+/-- con-leche: none — the arena's own pin table; `byteArrayName`'s handle, off the
+table (task #210). -/
+def pinByteArray : AM NIdx := pinAt PIN_BYTE_ARRAY
+/-- con-leche: none — the arena's own pin table; `byteArrayIsValidUTF8Name`'s handle, off the
+table (task #210). -/
+def pinByteArrayIsValidUtf8 : AM NIdx := pinAt PIN_BYTE_ARRAY_IS_VALID_UTF8
+/-- con-leche: none — the arena's own pin table; `byteArrayMkName`'s handle, off the
+table (task #210). -/
+def pinByteArrayMk : AM NIdx := pinAt PIN_BYTE_ARRAY_MK
+/-- con-leche: none — the arena's own pin table; `arrayName`'s handle, off the
+table (task #210). -/
+def pinArray : AM NIdx := pinAt PIN_ARRAY
+/-- con-leche: none — the arena's own pin table; `arrayMkName`'s handle, off the
+table (task #210). -/
+def pinArrayMk : AM NIdx := pinAt PIN_ARRAY_MK
+/-- con-leche: none — the arena's own pin table; `uint8Name`'s handle, off the
+table (task #210). -/
+def pinUInt8 : AM NIdx := pinAt PIN_UINT8
+/-- con-leche: none — the arena's own pin table; `uint8OfNatName`'s handle, off the
+table (task #210). -/
+def pinUInt8OfNat : AM NIdx := pinAt PIN_UINT8_OF_NAT
+/-- con-leche: none — the arena's own pin table; `bitVecName`'s handle, off the
+table (task #210). -/
+def pinBitVec : AM NIdx := pinAt PIN_BIT_VEC
+/-- con-leche: none — the arena's own pin table; `finName`'s handle, off the
+table (task #210). -/
+def pinFin : AM NIdx := pinAt PIN_FIN
+/-- con-leche: none — the arena's own pin table; `uint32Name`'s handle, off the
+table (task #210). -/
+def pinUInt32 : AM NIdx := pinAt PIN_UINT32
+/-- con-leche: none — the arena's own pin table; `byteArraySizeName`'s handle, off the
+table (task #210). -/
+def pinByteArraySize : AM NIdx := pinAt PIN_BYTE_ARRAY_SIZE
+/-- con-leche: none — the arena's own pin table; `byteArrayGetAsNatName`'s handle, off the
+table (task #210). -/
+def pinByteArrayGetAsNat : AM NIdx := pinAt PIN_BYTE_ARRAY_GET_AS_NAT
 
 end ConRon.Arena

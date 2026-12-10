@@ -241,10 +241,14 @@ def IFBase.findTable? (b : IFBase) (T : NIdx) : Option IProjTable :=
 literal names a `Nat` literal's expansion needs: the first three. -/
 def NAT_LIT_COUNT : Nat := 3
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames — how many a string
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Env.STR_LIT_COUNT_bridge, then delete this line
-literal's expansion needs: all ten. -/
-def STR_LIT_COUNT : Nat := 10
+/-- con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames — how many of the
+literal names a string literal's meaning reads: all fourteen. -/
+def STR_LIT_COUNT : Nat := 14
+
+/-- con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy — how many of the
+literal names a byte array literal reads: the first twelve (the `Nat` trio and the
+byte array literal's nine, `strLitNames`' order). -/
+def BYTE_LIT_COUNT : Nat := 12
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:63-73 litFrom — **from which counter a
 view of the frozen layer holds all of `lits[i..stop]`**: one past the largest
@@ -269,8 +273,7 @@ def fromLe : Option Nat → Nat → Bool
   | none, _ => false
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:151-156 litName — is `n` one of the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Env.litNameAt_bridge, then delete this line
-literal names from `i` on: the ten names the two literal flags read. -/
+literal names from `i` on: the fourteen names the two literal flags read. -/
 def litNameAt (lits : List NIdx) (n : NIdx) (i : Nat) : Bool :=
   if h : i < lits.length then
     if lits[i] == n then true else litNameAt lits n (i + 1)
@@ -324,7 +327,6 @@ def IFEnv.find? (fe : IFEnv) (n : NIdx) : Option IConstantInfo :=
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
 con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy — are the base's
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Env.IFEnv.litsStored_bridge, then delete this line
 literal names `lits[i..stop]` all stored in `fe`, read through `find?`.  A list
 too short to hold them answers `false`. -/
 def IFEnv.litsStored (fe : IFEnv) (i stop : Nat) : Bool :=
@@ -341,15 +343,20 @@ literals expandable** in `fe`, by lookups: `Nat`, `Nat.zero` and `Nat.succ` are
 stored. -/
 def IFEnv.natLitStoredBy (fe : IFEnv) : Bool := fe.litsStored 0 NAT_LIT_COUNT
 
+/-- con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy — **are byte array
+literals readable** in `fe`, by lookups: the `Nat` constants and the byte array
+literal's nine are stored.  Not a flag of the layer, as upstream's: a byte array
+literal is rare, so its sites look the names up. -/
+def IFEnv.byteLitStoredBy (fe : IFEnv) : Bool :=
+  fe.natLitStoredBy && fe.litsStored NAT_LIT_COUNT BYTE_LIT_COUNT
+
 /-- con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy — **are string
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Env.IFEnv.strLitStoredBy_bridge, then delete this line
-literals expandable** in `fe`, by lookups: the `Nat` constants and the seven
-string-support constants are stored. -/
+literals readable** in `fe`, by lookups: the byte array literal's constants,
+`String` and `String.ofByteArray` are stored. -/
 def IFEnv.strLitStoredBy (fe : IFEnv) : Bool :=
-  fe.natLitStoredBy && fe.litsStored NAT_LIT_COUNT STR_LIT_COUNT
+  fe.byteLitStoredBy && fe.litsStored BYTE_LIT_COUNT STR_LIT_COUNT
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:230-243 FEnv.ofParts — **an index from
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Env.IFEnv.ofParts_bridge, then delete this line
 its components**, its literal flags computed by lookups. -/
 def IFEnv.ofParts (env : IEnv) (idx : Std.HashMap NIdx IConstantInfo) (base : IFBase)
     (tbls : Std.HashMap NIdx IProjTable) : IFEnv :=

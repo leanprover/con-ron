@@ -113,9 +113,7 @@ only callers; the memo is threaded explicitly — the census's own twin column
 — because the answer depends on `fe` and `Memos` is the per-CALL record. -/
 
 /-- con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove CheckerBase.constsResolveFGo_bridge, then delete this line
 con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove CheckerBase.constsResolveFGo_bridge, then delete this line
 The memoized walk.  The leaf clauses are `Arena/Core.lean`'s `constsResolve`
 at one node, exactly as con-leche's `…Go` calls the pure walk at its four
 non-recursive constructors.  The node is viewed ONCE and the miss arm

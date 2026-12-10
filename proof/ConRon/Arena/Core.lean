@@ -123,20 +123,26 @@ def natLitNames : AM (List NIdx) := do
   pure [a0, a1, a2]
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames — the names a string
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.strLitNames_bridge, then delete this line
-literal's expansion needs, as handles off the pin table: the `Nat` ones, then
-`String`, `String.ofList`, `List`, `List.nil`, `List.cons`, `Char` and
-`Char.ofNat`. -/
+literal's meaning reads, as handles off the pin table: the `Nat` ones, then the
+byte array literal's (`ByteArray`, `ByteArray.mk`, `Array`, `Array.mk`, `UInt8`,
+`UInt8.ofNat`, `List`, `List.nil`, `List.cons`), then `String` and
+`String.ofByteArray` (`strLitStoredBy`'s order: the first `BYTE_LIT_COUNT` are
+`byteLitStoredBy`'s).  The Rust splits the last five off (`str_lit_names_rest`)
+for its nesting only. -/
 def strLitNames : AM (List NIdx) := do
   let o ← natLitNames
-  let a3 ← pinString
-  let a4 ← pinStringOfList
-  let a5 ← pinList
-  let a6 ← pinListNil
-  let a7 ← pinListCons
-  let a8 ← pinChar
-  let a9 ← pinCharOfNat
-  pure (o ++ [a3, a4, a5, a6, a7, a8, a9])
+  let a3 ← pinByteArray
+  let a4 ← pinByteArrayMk
+  let a5 ← pinArray
+  let a6 ← pinArrayMk
+  let a7 ← pinUInt8
+  let a8 ← pinUInt8OfNat
+  let a9 ← pinList
+  let a10 ← pinListNil
+  let a11 ← pinListCons
+  let a12 ← pinString
+  let a13 ← pinStringOfByteArray
+  pure (o ++ [a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13])
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:264-266 mkFEnv — the indexes of `env` over a
 base that holds nothing but the literal names (`strLitNames`), so that its pushes keep
@@ -619,8 +625,8 @@ def natLitSupported (fe : IFEnv) : AM Bool := do
       let ns ← pinNatSucc
       natSuccOk (fe.find? ns)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:268-293 Expr.constsResolve — do all
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.constsResolve_bridge, then delete this line
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:268-293 Expr.constsResolve
+con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF — do all
 constants referenced in `e` (including inside `fvar` type annotations)
 resolve in `fe`?  A full walk over the term, hence fuel; unlike the
 checker's hot walks it is run once per declaration and carries no memo, as
@@ -636,22 +642,12 @@ def constsResolve (fe : IFEnv) : Nat → EIdx → AM Bool
       let ns ← pinNatSucc
       pure ((fe.find? nt).isSome && (fe.find? nz).isSome &&
         (fe.find? ns).isSome)
-    | .lit (.strVal _) => do
-      let nt ← pinNat
-      let nz ← pinNatZero
-      let ns ← pinNatSucc
-      let st ← pinString
-      let sl ← pinStringOfList
-      let li ← pinList
-      let ln ← pinListNil
-      let lc ← pinListCons
-      let ch ← pinChar
-      let co ← pinCharOfNat
-      pure ((fe.find? nt).isSome && (fe.find? nz).isSome &&
-        (fe.find? ns).isSome && (fe.find? st).isSome &&
-        (fe.find? sl).isSome && (fe.find? li).isSome &&
-        (fe.find? ln).isSome && (fe.find? lc).isSome &&
-        (fe.find? ch).isSome && (fe.find? co).isSome)
+    -- a string literal reads its meaning's constants: the byte array literal's,
+    -- `String` and `String.ofByteArray` (`strLitStored`, read through the
+    -- layer's lookups as `constsResolveF` does)
+    | .lit (.strVal _) => pure fe.strLitStoredBy
+    -- a byte array literal reads the `Nat` trio and its support constants
+    | .lit (.byteArrayVal _) => pure fe.byteLitStoredBy
     | .const n _ => pure (fe.find? n).isSome
     | .fvar _ ty => constsResolve fe fuel ty
     | .app f a => do
@@ -690,44 +686,13 @@ def rawNatLit? (h : EIdx) : AM (Option Nat) := do
     pure (if c == nz && us == e then some 0 else none)
   | _ => pure none
 
-/-! ## String literals -/
+/-! ## String and byte array literals (lean4#16917)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:322-327 strLitToConstructor — the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.strLitConsSpine_bridge, then delete this line
-`List.cons` spine of a string literal's constructor form.  con-leche writes
-`s.toList.foldr (init := nil) fun c e => …`; DESIGN §3.4 turns the closure
-into this explicit recursion over the character list (P2b's closure audit,
-same rule). -/
-def strLitConsSpine (cons ofNat nilE : EIdx) : List Char → AM EIdx
-  | [] => pure nilE
-  | c :: cs => do
-    let rest ← strLitConsSpine cons ofNat nilE cs
-    let lit ← internE (.lit (.natVal c.toNat))
-    let ch ← internE (.app ofNat lit)
-    let f ← internE (.app cons ch)
-    internE (.app f rest)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:322-327 strLitToConstructor — the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.strLitToConstructor_bridge, then delete this line
-constructor form of a `String` literal: `String.ofList (List.cons.{0} Char
-(Char.ofNat (lit c₁)) (… (List.nil.{0} Char)))`. -/
-def strLitToConstructor (s : String) : AM EIdx := do
-  let z ← zeroLevel
-  let zs ← internLsNode [z]
-  let chN ← pinChar
-  let chC ← constE chN
-  let lnN ← pinListNil
-  let ln ← internE (.const lnN zs)
-  let nilE ← internE (.app ln chC)
-  let lcN ← pinListCons
-  let lc ← internE (.const lcN zs)
-  let cons ← internE (.app lc chC)
-  let coN ← pinCharOfNat
-  let ofNat ← constE coN
-  let spine ← strLitConsSpine cons ofNat nilE s.toList
-  let slN ← pinStringOfList
-  let sl ← constE slN
-  internE (.app sl spine)
+A string literal means `String.ofByteArray b"…" pt` and a byte array literal
+`ByteArray.mk (Array.mk.{0} UInt8 [UInt8.ofNat (lit b₁), …])`; nothing builds
+either form.  Only a literal's projection reduces (`litProj?`); what makes the
+literal a value of its structure is checked once, at the declaration that stores
+`String` (`strGateOk`, `Arena/DeclCheck.lean`'s gates). -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:329-335 stringTyOk — the stored
 `String` declaration has the expected shape. -/
@@ -738,14 +703,6 @@ def stringTyOk : Option IConstantInfo → AM Bool
     pure (cv.levelParams.isEmpty && cv.type == s1)
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:442-447 charTyOk — the stored
-`Char` declaration has the expected shape. -/
-def charTyOk : Option IConstantInfo → AM Bool
-  | some ci => do
-    let cv := ci.toConstantVal
-    let s1 ← sortOne
-    pure (cv.levelParams.isEmpty && cv.type == s1)
-  | none => pure false
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:337-348 listTyOk — the stored
 `List` declaration has the expected (annotated) shape `List.{p} : Type p →
@@ -840,54 +797,412 @@ def listConsTyOk : Option IConstantInfo → AM Bool
     | _ => pure false
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:347-356 charOfNatTyOk — the stored
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.charOfNatTyOk_bridge, then delete this line
-`Char.ofNat` declaration has the expected (annotated) shape `Nat → Char`. -/
-def charOfNatTyOk : Option IConstantInfo → AM Bool
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
+The shape test of a level-free pinned name: `ci.levelParams.isEmpty && ci.type
+== t`, `t` interned by the caller (the arena compares terms by handle).
+`false` where nothing is stored. -/
+def lpFreeTyIs (ci : Option IConstantInfo) (t : EIdx) : Bool :=
+  match ci with
+  | some c =>
+    let cv := c.toConstantVal
+    cv.levelParams.isEmpty && cv.type == t
+  | none => false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
+`lpFreeTyIs` of a stored DEFINITION: `some (.defnInfo cv _ _)` with
+`cv.levelParams.isEmpty && cv.type == t`; any other kind is `false`. -/
+def defnLpFreeTyIs (ci : Option IConstantInfo) (t : EIdx) : Bool :=
+  match ci with
+  | some (.defnInfo cv _ _) => cv.levelParams.isEmpty && cv.type == t
+  | some _ => false
+  | none => false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy
+`.forallE (.const a []) (.const b [])`, interned: the pinned types `Nat →
+UInt8`, `Nat → Char`, `ByteArray → Nat`. -/
+def arrowConsts (a b : NIdx) : AM EIdx := do
+  let ac ← constE a
+  let bc ← constE b
+  internE (.forallE ac bc)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy
+con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData
+con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList
+`.const n [.zero]`, interned: the `List.{0}`, `List.nil.{0}`, `List.cons.{0}`
+and `Array.mk.{0}` heads. -/
+def constEZero (n : NIdx) : AM EIdx := do
+  let z ← zeroLevel
+  let zs ← internLsNode [z]
+  internE (.const n zs)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk — the stored
+`ByteArray.IsValidUTF8` declaration has the expected shape
+`ByteArray.IsValidUTF8 : ByteArray → Prop`. -/
+def isValidUTF8TyOk (ci : Option IConstantInfo) : AM Bool := do
+  let ba ← pinByteArray
+  let bc ← constE ba
+  let z ← zeroLevel
+  let p ← internE (.sort z)
+  let t ← internE (.forallE bc p)
+  pure (lpFreeTyIs ci t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk — the
+stored `String.ofByteArray` declaration has the expected shape
+`String.ofByteArray : (b : ByteArray) → ByteArray.IsValidUTF8 b → String`. -/
+def stringOfByteArrayTyOk (ci : Option IConstantInfo) : AM Bool := do
+  let ba ← pinByteArray
+  let bc ← constE ba
+  let vn ← pinByteArrayIsValidUtf8
+  let vc ← constE vn
+  let b0 ← internE (.bvar 0)
+  let valid ← internE (.app vc b0)
+  let sn ← pinString
+  let sc ← constE sn
+  let inner ← internE (.forallE valid sc)
+  let t ← internE (.forallE bc inner)
+  pure (lpFreeTyIs ci t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+con-leche: ConLeche/Kernel/FEnv.lean:444-449 strTableOkF
+con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
+con-leche: ConLeche/Kernel/FEnv.lean:465-470 byteTableOkF
+The projection table of `t` at field `i` names `ctor` as the level-free
+constructor of `np` parameters and `nf` fields: the cited `match env.findProj?
+t i with | some e => e.ctor == ctor && e.numParams == np && e.numFields == nf &&
+e.levelParams.isEmpty | none => false`. -/
+def projTableOk (fe : IFEnv) (t : NIdx) (i : Nat) (ctor : NIdx) (np nf : Nat) : Bool :=
+  match fe.findProj? t i with
+  | some e => e.ctor == ctor && e.numParams == np && e.numFields == nf &&
+      e.levelParams.isEmpty
+  | none => false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+con-leche: ConLeche/Kernel/FEnv.lean:444-449 strTableOkF
+**`String` is the structure a string literal is a value of**: the projection
+table of `String` at field 1 names `String.ofByteArray` as the level-free
+constructor of no parameters and two fields.  One twin of the two spellings. -/
+def strTableOk (fe : IFEnv) : AM Bool := do
+  let sn ← pinString
+  let ob ← pinStringOfByteArray
+  pure (projTableOk fe sn 1 ob 0 2)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:408-410 strGateOk
+con-leche: ConLeche/Kernel/FEnv.lean:462-463 strGateOkF
+**The check after the declaration storing `String`**: `String` is the structure
+a string literal is a value of (`strTableOk`), and the literal's constants are
+stored (the layer's `strLit` flag, `strGateOkF`'s `fe.strLit`). -/
+def strGateOk (fe : IFEnv) : AM Bool := do
+  let t ← strTableOk fe
+  pure (t && fe.strLit)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString —
+`block.any (·.name == n)`, as a named recursion over the block's records. -/
+def blockHasName : List IConstantInfo → NIdx → Bool
+  | [], _ => false
+  | c :: cs, n => if c.name == n then true else blockHasName cs n
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString — does the
+declaration store a constant named `String`?  (The installer stores a record
+under its own name; a quotient record stores a pinned quotient name.) -/
+def declStoresString (d : IDeclaration) : AM Bool := do
+  let sn ← pinString
+  match d with
+  | .indDecl block _ => pure (blockHasName block sn)
+  | .quotDecl _ _ => pure false
+  | .axiomDecl cv => pure (cv.name == sn)
+  | .defnDecl cv _ _ => pure (cv.name == sn)
+  | .thmDecl cv _ => pure (cv.name == sn)
+  | .opaqueDecl cv _ => pure (cv.name == sn)
+
+/-! ### The old string-literal rule (task #662)
+
+Official v4.36's `try_string_lit_expansion`, dropped by lean4#16917 and kept
+upstream as a bolt-on for the proofs older toolchains produce: a string literal
+against an application of the constant `String.ofList` is compared as
+`String.ofList [Char.ofNat c₁, …]` (`strLitOfList`). -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
+`List.cons` spine of a string literal's old constructor form.  con-leche writes
+`s.toList.foldr (init := nil) fun c e => …`; DESIGN §3.4 turns the closure
+into this explicit recursion over the character list (P2b's closure audit,
+same rule). -/
+def strLitConsSpine (cons ofNat nilE : EIdx) : List Char → AM EIdx
+  | [] => pure nilE
+  | c :: cs => do
+    let rest ← strLitConsSpine cons ofNat nilE cs
+    let lit ← internE (.lit (.natVal c.toNat))
+    let ch ← internE (.app ofNat lit)
+    let f ← internE (.app cons ch)
+    internE (.app f rest)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — **the
+literal's old constructor form** (task #662): `String.ofList (List.cons.{0} Char
+(Char.ofNat (lit c₁)) (… (List.nil.{0} Char)))`, official v4.36's
+`string_lit_to_constructor`, which the old rule (`strOfListExpand`) compares
+against.  The Rust splits the tail off (`str_lit_of_list_rest`) for its nesting
+only. -/
+def strLitOfList (s : String) : AM EIdx := do
+  let z ← zeroLevel
+  let zs ← internLsNode [z]
+  let chN ← pinChar
+  let chC ← constE chN
+  let lnN ← pinListNil
+  let ln ← internE (.const lnN zs)
+  let nilE ← internE (.app ln chC)
+  let lcN ← pinListCons
+  let lc ← internE (.const lcN zs)
+  let cons ← internE (.app lc chC)
+  let coN ← pinCharOfNat
+  let ofNat ← constE coN
+  let spine ← strLitConsSpine cons ofNat nilE s.toList
+  let slN ← pinStringOfList
+  let sl ← constE slN
+  internE (.app sl spine)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:442-447 charTyOk — the stored
+`Char` declaration has the expected shape (`Char : Type`, no level
+parameters): `stringTyOk`'s test. -/
+def charTyOk (ci : Option IConstantInfo) : AM Bool := stringTyOk ci
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy — `List.{0}
+Char`, interned. -/
+def listCharTy : AM EIdx := do
+  let ln ← pinList
+  let lc ← constEZero ln
+  let ch ← pinChar
+  let cc ← constE ch
+  internE (.app lc cc)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk — the stored
+`Char.ofNat` is a level-free definition `Char.ofNat : Nat → Char` (its value is
+the certificates' business). -/
+def charOfNatOk (ci : Option IConstantInfo) : AM Bool := do
+  let nt ← pinNat
+  let ch ← pinChar
+  let t ← arrowConsts nt ch
+  pure (defnLpFreeTyIs ci t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk — the stored
+`String.ofList` is a level-free definition `String.ofList : List.{0} Char →
+String` (its value is the certificates' business). -/
+def stringOfListOk (ci : Option IConstantInfo) : AM Bool := do
+  let lct ← listCharTy
+  let sn ← pinString
+  let sc ← constE sn
+  let t ← internE (.forallE lct sc)
+  pure (defnLpFreeTyIs ci t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:466-471 ofListOn
+con-leche: ConLeche/Kernel/FEnv.lean:451-454 ofListOnF
+**The old string-literal rule's guard**: `String` is the literal's structure,
+`String.ofList : List Char → String` and `Char.ofNat : Nat → Char` definitions,
+`Char : Type`.  The cited `&&` chain, short-circuiting. -/
+def ofListOn (fe : IFEnv) : AM Bool := do
+  if !(← strTableOk fe) then pure false else do
+    let sl ← pinStringOfList
+    if !(← stringOfListOk (fe.find? sl)) then pure false else do
+      let co ← pinCharOfNat
+      if !(← charOfNatOk (fe.find? co)) then pure false else do
+        let ch ← pinChar
+        charTyOk (fe.find? ch)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand
+con-leche: ConLeche/Kernel/FEnv.lean:456-460 strOfListExpandF
+**The old rule's expansion** (`lazyDeltaStep`): a string literal `a` against an
+application `b` of the level-free constant `String.ofList` expands to
+`strLitOfList`, where `ofListOn` holds; `none` otherwise. -/
+def strOfListExpand (fe : IFEnv) (a b : EIdx) : AM (Option EIdx) := do
+  if a.tag == ETag.lit && b.tag == ETag.app then
+    match ← viewLit a with
+    | none => failDanglingE
+    | some (.strVal s) =>
+      match ← viewApp b with
+      | none => failDanglingE
+      | some (f, _) =>
+        if f.tag == ETag.const then
+          match ← viewConst f with
+          | none => failDanglingE
+          | some (c, us) => do
+            let el ← emptyLevels
+            let sl ← pinStringOfList
+            if us == el && c == sl then
+              if (← ofListOn fe) then
+                let x ← strLitOfList s
+                pure (some x)
+              else pure none
+            else pure none
+        else pure none
+    | some _ => pure none
+  else pure none
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:482-484 ofListGateNames — **the
+names certified for the old string-literal rule**: `String.ofList` and
+`Char.ofNat`, off the pin table. -/
+def ofListGateNames : AM (List NIdx) := do
+  let a ← pinStringOfList
+  let b ← pinCharOfNat
+  pure [a, b]
+
+/-! ### Byte array literals -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the
+`List.cons` spine of a byte array literal's field: con-leche's
+`b.data.toList.foldr (init := nil) fun x e => …` as an explicit recursion over
+the byte list (DESIGN §3.4), the innermost cell first, as `strLitConsSpine`. -/
+def byteLitConsSpine (cons ofNat nilE : EIdx) : List UInt8 → AM EIdx
+  | [] => pure nilE
+  | x :: xs => do
+    let rest ← byteLitConsSpine cons ofNat nilE xs
+    let lit ← internE (.lit (.natVal x.toNat))
+    let byte ← internE (.app ofNat lit)
+    let f ← internE (.app cons byte)
+    internE (.app f rest)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the field of a
+byte array literal: `Array.mk.{0} UInt8 (List.cons.{0} UInt8 (UInt8.ofNat (lit
+b₁)) (… (List.nil.{0} UInt8)))`, official's `byte_array_lit_data`, the reduct
+of the literal's projection at `ByteArray`'s field 0.  The Rust splits the tail
+off (`byte_lit_data_rest`) for its nesting only. -/
+def byteLitData (b : ByteArray) : AM EIdx := do
+  let un ← pinUInt8
+  let uc ← constE un
+  let ln ← pinListNil
+  let lnc ← constEZero ln
+  let nilE ← internE (.app lnc uc)
+  let lcn ← pinListCons
+  let lcc ← constEZero lcn
+  let cons ← internE (.app lcc uc)
+  let on ← pinUInt8OfNat
+  let ofNat ← constE on
+  let spine ← byteLitConsSpine cons ofNat nilE b.data.toList
+  let amn ← pinArrayMk
+  let amc ← constEZero amn
+  let am ← internE (.app amc uc)
+  internE (.app am spine)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
+con-leche: ConLeche/Kernel/FEnv.lean:465-470 byteTableOkF
+**`ByteArray` is the structure a byte array literal's projection reads**: the
+projection table of `ByteArray` at field 0 names `ByteArray.mk` as the
+level-free constructor of no parameters and one field. -/
+def byteTableOk (fe : IFEnv) : AM Bool := do
+  let ba ← pinByteArray
+  let mk ← pinByteArrayMk
+  pure (projTableOk fe ba 0 mk 0 1)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj?
+con-leche: ConLeche/Kernel/FEnv.lean:472-482 litProjF?
+**The projection of a literal** (lean4#16917, official's `reduce_proj_core`):
+field 0 of `String` at a string literal is the byte array literal of its UTF-8
+bytes; field 0 of `ByteArray` at a byte array literal is `byteLitData`.  Each
+where the literal's constants are stored (the `strLit` flag;
+`byteLitStoredBy`) and its structure's table is the expected one.  `none`
+everywhere else.  The cached spelling (`litProjF?`). -/
+def litProj? (fe : IFEnv) (sn : NIdx) (i : Nat) (c : EIdx) : AM (Option EIdx) := do
+  if c.tag == ETag.lit then
+    match ← viewLit c with
+    | none => failDanglingE
+    | some (.strVal s) => do
+      let stn ← pinString
+      if sn == stn && i == 0 && fe.strLit then
+        if (← strTableOk fe) then
+          let x ← internE (.lit (.byteArrayVal s.toUTF8))
+          pure (some x)
+        else pure none
+      else pure none
+    | some (.byteArrayVal b) => do
+      let ban ← pinByteArray
+      if sn == ban && i == 0 && fe.byteLitStoredBy then
+        if (← byteTableOk fe) then
+          let x ← byteLitData b
+          pure (some x)
+        else pure none
+      else pure none
+    | some (.natVal _) => pure none
+  else pure none
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:539-544 byteArrayTyOk — the stored
+`ByteArray` declaration has the expected shape (`ByteArray : Type`):
+`stringTyOk`'s test. -/
+def byteArrayTyOk (ci : Option IConstantInfo) : AM Bool := stringTyOk ci
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:546-551 uint8TyOk — the stored
+`UInt8` declaration has the expected shape (`UInt8 : Type`): `stringTyOk`'s
+test. -/
+def uint8TyOk (ci : Option IConstantInfo) : AM Bool := stringTyOk ci
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:553-564 arrayTyOk — the stored
+`Array` declaration has the expected shape `Array.{p} : Type p → Type p`:
+`listTyOk`'s test. -/
+def arrayTyOk (ci : Option IConstantInfo) : AM Bool := listTyOk ci
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk — the stored
+`Array.mk` declaration has the expected shape `Array.mk.{p} : ∀ (α : Type p)
+(toList : List.{p} α), Array.{p} α`.  The cited pattern match is an equality
+with the one term it accepts, so the twin interns that term and compares
+handles.  The Rust splits the `[p]` arm off (`array_mk_ty_at`,
+`array_mk_ty_body`) for its nesting only. -/
+def arrayMkTyOk : Option IConstantInfo → AM Bool
   | some ci => do
     let cv := ci.toConstantVal
-    if !cv.levelParams.isEmpty then pure false else do
-      let nt ← pinNat
-      let nc ← constE nt
-      let ch ← pinChar
-      let cc ← constE ch
-      if cv.type.tag == ETag.forallE then
-        match ← view cv.type with
-        | .forallE d b => pure (d == nc && b == cc)
-        | _ => pure false
-      else pure false
+    match cv.levelParams with
+    | [p] => do
+      let pl ← internLNode (.param p)
+      let sp ← internLNode (.succ pl)
+      let sort ← internE (.sort sp)
+      let ps ← internLsNode [pl]
+      let li ← pinList
+      let lc ← internE (.const li ps)
+      let ai ← pinArray
+      let ac ← internE (.const ai ps)
+      let b0 ← internE (.bvar 0)
+      let b1 ← internE (.bvar 1)
+      let dom ← internE (.app lc b0)
+      let cod ← internE (.app ac b1)
+      let inner ← internE (.forallE dom cod)
+      let t ← internE (.forallE sort inner)
+      pure (cv.type == t)
+    | _ => pure false
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:358-368 stringOfListTyOk — the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.stringOfListTyOk_bridge, then delete this line
-stored `String.ofList` declaration has the expected (annotated) shape
-`List.{0} Char → String`. -/
-def stringOfListTyOk : Option IConstantInfo → AM Bool
-  | some ci => do
-    let cv := ci.toConstantVal
-    if !cv.levelParams.isEmpty then pure false else do
-      let z ← zeroLevel
-      let zs ← internLsNode [z]
-      let li ← pinList
-      let lc ← internE (.const li zs)
-      let ch ← pinChar
-      let cc ← constE ch
-      let dom ← internE (.app lc cc)
-      let st ← pinString
-      let sc ← constE st
-      if cv.type.tag == ETag.forallE then
-        match ← view cv.type with
-        | .forallE d b => pure (d == dom && b == sc)
-        | _ => pure false
-      else pure false
-  | none => pure false
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk — the stored
+`ByteArray.mk` declaration has the expected shape `ByteArray.mk : Array.{0}
+UInt8 → ByteArray`. -/
+def byteArrayMkTyOk (ci : Option IConstantInfo) : AM Bool := do
+  let an ← pinArray
+  let ac ← constEZero an
+  let un ← pinUInt8
+  let uc ← constE un
+  let dom ← internE (.app ac uc)
+  let bn ← pinByteArray
+  let bc ← constE bn
+  let t ← internE (.forallE dom bc)
+  pure (lpFreeTyIs ci t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk — the stored
+`UInt8.ofNat` declaration has the expected shape `UInt8.ofNat : Nat → UInt8`. -/
+def uint8OfNatTyOk (ci : Option IConstantInfo) : AM Bool := do
+  let nt ← pinNat
+  let un ← pinUInt8
+  let t ← arrowConsts nt un
+  pure (lpFreeTyIs ci t)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:626-646 litShapeOk — **the shape a
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.litShapeOk_bridge, then delete this line
 declaration at a literal's name must have**, its level parameters and type,
 checked at the declaration; any other name passes.  A declaration check cannot
 show a kind, so the three `Nat` names are read at the kinds their guards ask
-for.  The cited `if`-chain, each name pinned only when the chain reaches it. -/
+for.  The cited `if`-chain, each name pinned only when the chain reaches it
+(the Rust splits it into `lit_shape_ok`, `…_str`, `…_rest`, `…_bytes` for its
+nesting only). -/
 def litShapeOk (c : IConstantInfo) : AM Bool := do
   let n := c.name
   let a0 ← pinNat
@@ -895,12 +1210,16 @@ def litShapeOk (c : IConstantInfo) : AM Bool := do
   else if n == (← pinNatZero) then natZeroOk (some (.ctorInfo c.toConstantVal 0 0 a0))
   else if n == (← pinNatSucc) then natSuccOk (some (.ctorInfo c.toConstantVal 0 1 a0))
   else if n == (← pinString) then stringTyOk (some c)
-  else if n == (← pinStringOfList) then stringOfListTyOk (some c)
+  else if n == (← pinStringOfByteArray) then stringOfByteArrayTyOk (some c)
   else if n == (← pinList) then listTyOk (some c)
   else if n == (← pinListNil) then listNilTyOk (some c)
   else if n == (← pinListCons) then listConsTyOk (some c)
-  else if n == (← pinChar) then charTyOk (some c)
-  else if n == (← pinCharOfNat) then charOfNatTyOk (some c)
+  else if n == (← pinByteArray) then byteArrayTyOk (some c)
+  else if n == (← pinByteArrayMk) then byteArrayMkTyOk (some c)
+  else if n == (← pinArray) then arrayTyOk (some c)
+  else if n == (← pinArrayMk) then arrayMkTyOk (some c)
+  else if n == (← pinUInt8) then uint8TyOk (some c)
+  else if n == (← pinUInt8OfNat) then uint8OfNatTyOk (some c)
   else pure true
 
 /-! ## Structural-`Nat` literal acceleration
@@ -988,15 +1307,37 @@ def natDivModNames : AM (List NIdx) := do
   let g ← natShiftLeftName; let h ← natShiftRightName
   pure [a, b, c, d, e, f, g, h]
 
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:734-735 byteArraySizeName —
+`ByteArray.size`, off the pin table. -/
+def byteArraySizeName : AM NIdx := pinByteArraySize
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:737-738 byteArrayGetAsNatName —
+`ByteArray.getAsNat!`, off the pin table. -/
+def byteArrayGetAsNatName : AM NIdx := pinByteArrayGetAsNat
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:740-745 byteOpNames — **the
+certified byte array operations** (lean4#16917): `ByteArray.size`,
+`ByteArray.getAsNat!` and `UInt8.ofNat`. -/
+def byteOpNames : AM (List NIdx) := do
+  let a ← byteArraySizeName
+  let b ← byteArrayGetAsNatName
+  let c ← pinUInt8OfNat
+  pure [a, b, c]
+
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:747-752 natOpName — **the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.natOpName_bridge, then delete this line
 certified operations' names**: the fast path fires on them by name, so only a
-definition may take one (`checkConstantVal`, `reservedRecName`). -/
+definition may take one (`checkConstantVal`, `reservedRecName`): the structural
+`Nat` operations, the WF-recursive ones, the byte array operations and the old
+string-literal rule's two names. -/
 def natOpName (n : NIdx) : AM Bool := do
   let ops ← natOpNames
   if ops.contains n then pure true else do
     let dms ← natDivModNames
-    pure (dms.contains n)
+    if dms.contains n then pure true else do
+      let bs ← byteOpNames
+      if bs.contains n then pure true else do
+        let gs ← ofListGateNames
+        pure (gs.contains n)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:801-824 natOpDeps — the operations
 (transitively) involved in `c`'s recurrences. -/
@@ -1115,7 +1456,6 @@ def natSizeRefused (n : Nat) : AM Bool := do
 /-- con-leche: ConLeche/Cached/StateC.lean:257-266 natResultRefused
 con-leche: ConLeche/Cached/StateC.lean:168-171 natNumeralTooBig
 con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI — a computed numeral,
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.litNatSized_bridge, then delete this line
 refused above the run's maximum `Nat` size (the cited `natNumeralTooBig`),
 otherwise interned. -/
 def litNatSized (n : Nat) : AM (Option EIdx) := do
@@ -1257,9 +1597,9 @@ def natOpGuard (fe : IFEnv) (c : NIdx) : AM Bool := do
       else pure true
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:913-920 Expr.substConst0 —
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.substConst0_bridge, then delete this line
 substitute the level-monomorphic constant `n` by `r` through an application
-spine (the equation sides are binder-free, so only `app` recurses). -/
+spine and projections (the equation sides are binder-free, so only `app` and
+`proj` recurse). -/
 def substConst0 (n : NIdx) (r : EIdx) : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: substConst0")
   | fuel + 1, h => do
@@ -1271,6 +1611,9 @@ def substConst0 (n : NIdx) (r : EIdx) : Nat → EIdx → AM EIdx
       let f' ← substConst0 n r fuel f
       let a' ← substConst0 n r fuel a
       internE (.app f' a')
+    | .proj sn i e2 => do
+      let x ← substConst0 n r fuel e2
+      internE (.proj sn i x)
     | _ => pure h
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:922-938 Expr.substConstAll —
@@ -1362,6 +1705,364 @@ def natOpStoredOk (fe : IFEnv) (n : NIdx) : AM Bool := do
     if cv.levelParams.isEmpty then natOpTyPinned fe n cv.type else pure false
   | _ => pure false
 
+/-! ## The certified byte array operations (lean4#16917)
+
+`ByteArray.size`, `ByteArray.getAsNat!` and `UInt8.ofNat` are certified as the
+structural `Nat` operations are: at the definition's check, in the environment
+before it is stored, its recurrences hold by definitional equality, its
+self-references replaced by its value, and its type is pinned. -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:990-993 byteArrayOfList — the
+constructor form of a byte array over the byte list `l`: `ByteArray.mk
+(Array.mk.{0} UInt8 l)`. -/
+def byteArrayOfList (l : EIdx) : AM EIdx := do
+  let amn ← pinArrayMk
+  let amc ← constEZero amn
+  let un ← pinUInt8
+  let uc ← constE un
+  let am ← internE (.app amc uc)
+  let arr ← internE (.app am l)
+  let bmn ← pinByteArrayMk
+  let bmc ← constE bmn
+  internE (.app bmc arr)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:995-997 byteListCons — `List.cons.{0}
+UInt8 x l`. -/
+def byteListCons (x l : EIdx) : AM EIdx := do
+  let lcn ← pinListCons
+  let lcc ← constEZero lcn
+  let un ← pinUInt8
+  let uc ← constE un
+  let f1 ← internE (.app lcc uc)
+  let f2 ← internE (.app f1 x)
+  internE (.app f2 l)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:999-1000 byteListNil — `List.nil.{0}
+UInt8`. -/
+def byteListNil : AM EIdx := do
+  let lnn ← pinListNil
+  let lnc ← constEZero lnn
+  let un ← pinUInt8
+  let uc ← constE un
+  internE (.app lnc uc)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1002-1005 byteNat — a byte's number,
+`x.toBitVec.toFin.val`, as three projections (field 0 of `UInt8`, of `BitVec`,
+of `Fin`). -/
+def byteNat (x : EIdx) : AM EIdx := do
+  let un ← pinUInt8
+  let p1 ← internE (.proj un 0 x)
+  let bv ← pinBitVec
+  let p2 ← internE (.proj bv 0 p1)
+  let fi ← pinFin
+  internE (.proj fi 0 p2)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations — the
+defining recurrences of a certified byte array operation, over constructor
+forms with the free variables `x : UInt8` (`d`), `l : List UInt8` (`d + 1`)
+and `i : Nat` (`d + 2`) (binder-free).  The cited `let` prefix, then the
+three-way `if` chain.  The Rust interns the prefix into a record
+(`ByteEqCtx`, `byte_eq_ctx`, `byte_eq_ctx_rest`) and splits the arms off
+(`byte_op_equations_size`, `…_get`, `…_of_nat`): its nesting only. -/
+def byteOpEquations (d : Nat) (c : NIdx) : AM (List (EIdx × EIdx)) := do
+  let un ← pinUInt8
+  let uc ← constE un
+  let x ← internE (.fvar d uc)
+  let ln ← pinList
+  let lc ← constEZero ln
+  let lty ← internE (.app lc uc)
+  let l ← internE (.fvar (d + 1) lty)
+  let nn ← pinNat
+  let natTy ← constE nn
+  let i ← internE (.fvar (d + 2) natTy)
+  let zn ← pinNatZero
+  let z ← constE zn
+  let sN ← pinNatSucc
+  let nilE ← byteListNil
+  let baNil ← byteArrayOfList nilE
+  let consE ← byteListCons x l
+  let baCons ← byteArrayOfList consE
+  let baL ← byteArrayOfList l
+  let sz ← pinByteArraySize
+  let gt ← pinByteArrayGetAsNat
+  let on ← pinUInt8OfNat
+  if c == sz then do
+    let l1 ← natAp1 c baNil
+    let l2 ← natAp1 c baCons
+    let inner ← natAp1 c baL
+    let r2 ← natAp1 sN inner
+    pure [(l1, z), (l2, r2)]
+  else if c == gt then do
+    let l1 ← natAp2 c baNil i
+    let si ← natAp1 sN i
+    let l2 ← natAp2 c baCons si
+    let r2 ← natAp2 c baL i
+    let l3 ← natAp2 c baCons z
+    let r3 ← byteNat x
+    pure [(l1, z), (l2, r2), (l3, r3)]
+  else if c == on then do
+    let oi ← natAp1 c i
+    let l1 ← byteNat oi
+    let k ← internE (.lit (.natVal 256))
+    let mo ← natModName
+    let r1 ← natAp2 mo i k
+    pure [(l1, r1)]
+  else pure []
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy — the pinned type
+of a certified byte array operation: `ByteArray → Nat` for `size`, `ByteArray →
+Nat → Nat` for `getAsNat!`, `Nat → UInt8` for `UInt8.ofNat`. -/
+def byteOpTy (c : NIdx) : AM EIdx := do
+  let sz ← pinByteArraySize
+  let gt ← pinByteArrayGetAsNat
+  let ba ← pinByteArray
+  let nt ← pinNat
+  if c == sz then arrowConsts ba nt
+  else if c == gt then do
+    let bc ← constE ba
+    let nn ← arrowConsts nt nt
+    internE (.forallE bc nn)
+  else do
+    let un ← pinUInt8
+    arrowConsts nt un
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1040-1041 byteOpTyPinned — the stored
+type is the pinned one. -/
+def byteOpTyPinned (c : NIdx) (ty : EIdx) : AM Bool := do
+  let t ← byteOpTy c
+  pure (ty == t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
+con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
+`byteLitSupported` but for `UInt8.ofNat`: the support constants the array
+operations' recurrences read.  The cited `&&` chain, short-circuiting (the Rust
+splits the last five tests off, `byte_array_supported_rest`, for its nesting
+only). -/
+def byteArraySupported (fe : IFEnv) : AM Bool := do
+  if !(← natLitSupported fe) then pure false else do
+    let ba ← pinByteArray
+    if !(← byteArrayTyOk (fe.find? ba)) then pure false else do
+      let bm ← pinByteArrayMk
+      if !(← byteArrayMkTyOk (fe.find? bm)) then pure false else do
+        let an ← pinArray
+        if !(← arrayTyOk (fe.find? an)) then pure false else do
+          let am ← pinArrayMk
+          if !(← arrayMkTyOk (fe.find? am)) then pure false else do
+            let un ← pinUInt8
+            if !(← uint8TyOk (fe.find? un)) then pure false else do
+              let ln ← pinList
+              if !(← listTyOk (fe.find? ln)) then pure false else do
+                let nn ← pinListNil
+                if !(← listNilTyOk (fe.find? nn)) then pure false else do
+                  let cn ← pinListCons
+                  listConsTyOk (fe.find? cn)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported
+con-leche: ConLeche/Kernel/DeclCheck.lean:95-106 byteLitSupportedF
+`natLitSupported` plus `ByteArray`, `ByteArray.mk`, `Array`, `Array.mk`,
+`UInt8`, `UInt8.ofNat`, `List`, `List.nil` and `List.cons` stored with exactly
+the expected level parameters and types.  The Rust's deviation (order of pure
+conjuncts): `byteArraySupported`'s eight tests, then `UInt8.ofNat`'s, where the
+cited chain tests `UInt8.ofNat` sixth; every test is a pure lookup and
+comparison, so the answer is the same.  After `byteArraySupported` here (the
+Rust has it beside `litShapeOk`): a definition precedes its use. -/
+def byteLitSupported (fe : IFEnv) : AM Bool := do
+  if !(← byteArraySupported fe) then pure false else do
+    let un ← pinUInt8OfNat
+    uint8OfNatTyOk (fe.find? un)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard
+con-leche: ConLeche/Kernel/DeclCheck.lean:108-115 byteOpGuardF
+**A certified byte array operation's install guard**, read after it is stored:
+the byte array's support for `ByteArray.size`; that, `BitVec` and `Fin` for
+`ByteArray.getAsNat!`; the `Nat` literal's support, `UInt8`, `BitVec`, `Fin`
+and `Nat.mod` for `UInt8.ofNat`. -/
+def byteOpGuard (fe : IFEnv) (c : NIdx) : AM Bool := do
+  let sz ← pinByteArraySize
+  let gt ← pinByteArrayGetAsNat
+  let bv ← pinBitVec
+  let fi ← pinFin
+  if c == sz then byteArraySupported fe
+  else if c == gt then do
+    let b ← byteArraySupported fe
+    pure (b && (fe.find? bv).isSome && (fe.find? fi).isSome)
+  else do
+    if !(← natLitSupported fe) then pure false else do
+      let un ← pinUInt8
+      let u ← uint8TyOk (fe.find? un)
+      let mo ← natModName
+      pure (u && (fe.find? bv).isSome && (fe.find? fi).isSome && (fe.find? mo).isSome)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1069-1077 byteOpReads — the names a
+byte array operation's install guard reads (`byteOpGuard`), in the cited order.
+The Rust splits the array operations' common eight off
+(`byte_op_reads_array`) for its nesting only. -/
+def byteOpReads (c : NIdx) : AM (List NIdx) := do
+  let sz ← pinByteArraySize
+  let gt ← pinByteArrayGetAsNat
+  let out ← natLitNames
+  if c == sz || c == gt then do
+    let a ← pinByteArray
+    let b ← pinByteArrayMk
+    let c' ← pinArray
+    let d ← pinArrayMk
+    let f ← pinUInt8
+    let g ← pinList
+    let h ← pinListNil
+    let i ← pinListCons
+    let out := out ++ [a, b, c', d, f, g, h, i]
+    if c == gt then do
+      let bv ← pinBitVec
+      let fi ← pinFin
+      pure (out ++ [bv, fi])
+    else pure out
+  else do
+    let un ← pinUInt8
+    let bv ← pinBitVec
+    let fi ← pinFin
+    let mo ← natModName
+    pure (out ++ [un, bv, fi, mo])
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
+Byte operation `n` is stored as a level-monomorphic definition with the pinned
+type. -/
+def byteOpStoredOk (fe : IFEnv) (n : NIdx) : AM Bool := do
+  let t ← byteOpTy n
+  pure (defnLpFreeTyIs (fe.find? n) t)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1085-1088 appOfConst — an
+application of the level-free constant `n`, read off a projection's result
+type. -/
+def appOfConst (n : NIdx) (e : EIdx) : AM Bool := do
+  if e.tag == ETag.app then
+    match ← viewApp e with
+    | none => failDanglingE
+    | some (f, _) =>
+      if f.tag == ETag.const then
+        match ← viewConst f with
+        | none => failDanglingE
+        | some (h, us) => do
+          let el ← emptyLevels
+          pure (us == el && h == n)
+      else pure false
+  else pure false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued
+con-leche: ConLeche/Kernel/DeclCheck.lean:117-124 structTypeValuedF
+The stored structure `t` is a type, not a proposition: its stored type ends in
+a sort that is not zero at every valuation. -/
+def structTypeValued (fe : IFEnv) (t : NIdx) : AM Bool := do
+  match fe.find? t with
+  | some (.indInfo cvt _) =>
+    match ← formerResSort cvt.type with
+    | some s => do
+      let l ← readLevelM s
+      pure (!l.isAlwaysZero)
+    | none => pure false
+  | _ => pure false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
+The test `byteFieldOk` applies to the field's type: the cited `body : Expr →
+Bool` argument, which is always one of the two lambdas `appOfConst n` or
+`(· == .const n [])`.  Deviation (DESIGN §3.4, no closures): the two as a
+datatype, as the Rust's `FieldBody`. -/
+inductive FieldBody where
+  | appOf (n : NIdx)
+  | isConst (n : NIdx)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
+Apply a `FieldBody` to a field's type. -/
+def fieldBodyOk (body : FieldBody) (e : EIdx) : AM Bool := do
+  match body with
+  | .appOf n => appOfConst n e
+  | .isConst n => do
+    let c ← constE n
+    pure (e == c)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
+Field 0 of the structure `t`: a level-free table of `np` parameters, the
+field's type satisfying `body`, and `t` a type. -/
+def byteFieldOk (fe : IFEnv) (t : NIdx) (np : Nat) (body : FieldBody) : AM Bool := do
+  match fe.findProj? t 0 with
+  | some e =>
+    if e.numParams == np && e.levelParams.isEmpty then
+      if !(← fieldBodyOk body e.body) then pure false else structTypeValued fe t
+    else pure false
+  | none => pure false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
+The towers' common last two steps: field 0 of `BitVec` (one parameter) a
+`Fin`, field 0 of `Fin` (one parameter) the type `Nat`.  (The Rust's
+`bit_vec_fin_ok`; before `byteTowerOk` here, a definition preceding its use.) -/
+def bitVecFinOk (fe : IFEnv) : AM Bool := do
+  let bv ← pinBitVec
+  let fi ← pinFin
+  if !(← byteFieldOk fe bv 1 (.appOf fi)) then pure false else do
+    let nt ← pinNat
+    byteFieldOk fe fi 1 (.isConst nt)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk — **the
+projections `byteNat` reads** (`x.toBitVec.toFin.val`): field 0 of `UInt8` is a
+`BitVec`, field 0 of `BitVec w` (one parameter) a `Fin`, field 0 of `Fin n` (one
+parameter) a `Nat`; all three type-valued structures. -/
+def byteTowerOk (fe : IFEnv) : AM Bool := do
+  let un ← pinUInt8
+  let bv ← pinBitVec
+  if !(← byteFieldOk fe un 0 (.appOf bv)) then pure false else bitVecFinOk fe
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:419-424 charTowerOkF
+**The projections a character's code point is read through** (task #662,
+`c.val.toBitVec.toFin.val`): field 0 of `Char` is a `UInt32`, field 0 of
+`UInt32` a `BitVec`, then `byteTowerOk`'s two steps. -/
+def charTowerOk (fe : IFEnv) : AM Bool := do
+  let ch ← pinChar
+  let u32n ← pinUInt32
+  if !(← byteFieldOk fe ch 0 (.isConst u32n)) then pure false else do
+    let bv ← pinBitVec
+    if !(← byteFieldOk fe u32n 0 (.appOf bv)) then pure false else bitVecFinOk fe
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1127-1129 charCode — a character's
+code point, `c.val.toBitVec.toFin.val`, as four projections (task #662). -/
+def charCode (c : EIdx) : AM EIdx := do
+  let ch ← pinChar
+  let p1 ← internE (.proj ch 0 c)
+  let u32n ← pinUInt32
+  let p2 ← internE (.proj u32n 0 p1)
+  let bv ← pinBitVec
+  let p3 ← internE (.proj bv 0 p2)
+  let fi ← pinFin
+  internE (.proj fi 0 p3)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1131-1133 byteOpTowerOk
+con-leche: ConLeche/Kernel/DeclCheck.lean:133-138 byteOpTowerOkF
+The projections an operation's recurrences read: all but `ByteArray.size`'s. -/
+def byteOpTowerOk (fe : IFEnv) (c : NIdx) : AM Bool := do
+  let sz ← pinByteArraySize
+  if c == sz then pure true else byteTowerOk fe
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1135-1138 rawByteLit? — a byte array
+literal, as `reduceNat` reads its argument (official `is_byte_array_lit`): its
+bytes. -/
+def rawByteLit? (h : EIdx) : AM (Option ByteArray) := do
+  if h.tag == ETag.lit then
+    match ← viewLit h with
+    | none => failDanglingE
+    | some (.byteArrayVal b) => pure (some b)
+    | some _ => pure none
+  else pure none
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1140-1143 byteGetAsNat —
+`ByteArray.getAsNat!` on a literal: the byte at `i` as a number, `0` out of
+bounds (official `reduce_byte_array_get_as_nat`). -/
+def byteGetAsNat (b : ByteArray) (i : Nat) : Nat :=
+  if h : i < b.size then b[i].toNat else 0
+
 /-- con-leche: ConLeche/Cached/StateC.lean:202-218 NatBinOp.ofName?
 con-leche: ConLeche/Cached/StateC.lean:192-197 NatBinOp.name — the operation
 named `c`, if any: fourteen handle comparisons against the interned pins, in
@@ -1383,9 +2084,44 @@ def natBinOpOfName? (c : NIdx) : AM (Option NatBinOp) := do
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.reduceNat_bridge, then delete this line
+con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI
+`ByteArray.size` on a byte array literal (official `reduce_byte_array_size`):
+the argument head-normalised, then, at a byte array literal, its size where its
+support is stored (`byteLitStoredBy`, read after the literal test).  No size
+refusal, as upstream's (a literal's length is below any bound). -/
+def reduceNatByteSize (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (b : EIdx) :
+    AM (Option EIdx) := do
+  let w ← r.whnf depth b
+  match ← rawByteLit? w with
+  | some ba =>
+    if fe.byteLitStoredBy then do
+      let x ← internE (.lit (.natVal ba.size))
+      pure (some x)
+    else pure none
+  | none => pure none
+
+/-- con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI
+`ByteArray.getAsNat!` on a byte array literal and a `Nat` literal (official
+`reduce_byte_array_get_as_nat`): the byte array first, the index only behind a
+literal, the guard read after both literal tests. -/
+def reduceNatByteGet (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
+    AM (Option EIdx) := do
+  let wa ← r.whnf depth a
+  match ← rawByteLit? wa with
+  | none => pure none
+  | some ba => do
+    let wb ← r.whnf depth b
+    match ← rawNatLit? wb with
+    | none => pure none
+    | some i =>
+      if fe.byteLitStoredBy then do
+        let x ← internE (.lit (.natVal (byteGetAsNat ba i)))
+        pure (some x)
+      else pure none
+
+/-- con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
 con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI — literal
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.reduceNat_bridge, then delete this line
 acceleration (the official kernel's `reduceNat`, run in the `whnf` loop
 *before* delta-unfolding).  The divergence audit's D15 is preserved: the
 FIRST argument is head-normalised and, unless it is a literal, the step
@@ -1408,7 +2144,9 @@ def reduceNat (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) :
             match ← rawNatLit? (← r.whnf depth b) with
             | some n => litNatSized (n + 1)
             | none => pure none
-          else pure none
+          else do
+            let sz ← byteArraySizeName
+            if c == sz then reduceNatByteSize r fe depth b else pure none
       | .app g a => do
         -- con-leche's `.app (.app (.const c []) a) b`
         if g.tag == ETag.const then
@@ -1424,7 +2162,9 @@ def reduceNat (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) :
                   | some n₂ => natBinOpResult op n₁ n₂
                   | none => pure none
                 | none => pure none
-              | none => pure none
+              | none => do
+                let gt ← byteArrayGetAsNatName
+                if c == gt then reduceNatByteGet r fe depth a b else pure none
           | _ => pure none
         else pure none
       | _ => pure none
@@ -1594,10 +2334,11 @@ then handle equality, as everywhere else in this module. -/
 def reservedBasisNames : AM (List NIdx) :=
   pinReserved
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:777-782 litGuardNames — the ten
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.litGuardNames_bridge, then delete this line
-names the two literal guards look up: the `Nat` guard's three and the
-`String` guard's seven, off the pin table (every one is pinned).  Placed after
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:777-782 litGuardNames — the names
+whose declarations `litShapeOk` pins: the `Nat` guard's three, `String`,
+`String.ofByteArray`, the `List` trio and the byte array literal's six, off the
+pin table (every one is pinned; the Rust splits the last six off,
+`lit_guard_names_bytes`, for its nesting only).  Placed after
 `reservedBasisNames` (its one reader's other list) rather than beside
 `natOpName` as in the Rust: a module-order difference only. -/
 def litGuardNames : AM (List NIdx) := do
@@ -1605,16 +2346,19 @@ def litGuardNames : AM (List NIdx) := do
   let b ← pinNatZero
   let c ← pinNatSucc
   let d ← pinString
-  let f ← pinStringOfList
+  let f ← pinStringOfByteArray
   let g ← pinList
   let h ← pinListNil
   let i ← pinListCons
-  let j ← pinChar
-  let k ← pinCharOfNat
-  pure [a, b, c, d, f, g, h, i, j, k]
+  let j ← pinByteArray
+  let k ← pinByteArrayMk
+  let l ← pinArray
+  let m ← pinArrayMk
+  let o ← pinUInt8
+  let q ← pinUInt8OfNat
+  pure [a, b, c, d, f, g, h, i, j, k, l, m, o, q]
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName — the last
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.reservedRecBool_bridge, then delete this line
 three disjuncts: `n == boolName || n == boolTrueName || n == boolFalseName`. -/
 def reservedRecBool (n : NIdx) : AM Bool := do
   let b ← pinBool
@@ -1627,12 +2371,13 @@ def reservedRecBool (n : NIdx) : AM Bool := do
       pure (n == f)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName — **a
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.reservedRecName_bridge, then delete this line
 name no block RECURSOR may take**: one a literal guard looks up, one of the
-certified `Nat` operations, or `Bool` and its two constructors, whose stored
-entries the certified operations' guards read.  The basis names are
-`basisNamesOk`'s (a pinned block's own recursor carries one).  The cited `||`
-chain, each list read off the pin table (handle equality). -/
+certified `Nat` or byte array operations, one of the old string-literal rule's
+two names, or `Bool` and its two constructors, whose stored entries the
+certified operations' guards read.  The basis names are `basisNamesOk`'s (a
+pinned block's own recursor carries one).  The cited `||` chain, each list read
+off the pin table (handle equality); the Rust splits the tail off
+(`reserved_rec_rest`) for its nesting only. -/
 def reservedRecName (n : NIdx) : AM Bool := do
   let ls ← litGuardNames
   if ls.contains n then pure true
@@ -1642,7 +2387,13 @@ def reservedRecName (n : NIdx) : AM Bool := do
     else do
       let ds ← natDivModNames
       if ds.contains n then pure true
-      else reservedRecBool n
+      else do
+        let bs ← byteOpNames
+        if bs.contains n then pure true
+        else do
+          let gs ← ofListGateNames
+          if gs.contains n then pure true
+          else reservedRecBool n
 
 /-- con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
 con-leche: ConLeche/Cached/CoreC.lean:669-707 structEtaCertWithI — the
@@ -2384,66 +3135,20 @@ def majorToCtor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   let x ← majorToCtorRescue mode r fe depth recName isK rules major
   if x == major then pure (.stuck x) else ctorView fe x
 
-/-- con-leche: ConLeche/Kernel/Core.lean:765-777 litMajorToCtor — convert a
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.litMajorToCtor_bridge, then delete this line
-literal major premise to constructor form: a `Nat` literal one layer, a
-`String` literal to its *reduced* constructor form. -/
-def litMajorToCtor (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (h : EIdx) :
-    AM EIdx := do
-  if h.tag == ETag.lit then
-    match ← view h with
-    | .lit (.strVal s) => do
-      if fe.strLit then do
-        let c ← strLitToConstructor s
-        r.whnf depth c
-      else pure h
-    | _ => litToCtorIfNat fe h
-  else litToCtorIfNat fe h
-
-/-- con-leche: ConLeche/Kernel/Core.lean:779-793 projLitToCtor — convert a
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.projLitToCtor_bridge, then delete this line
-string-literal projection scrutinee to its *reduced* constructor form. -/
-def projLitToCtor (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (h : EIdx) :
-    AM EIdx := do
-  if h.tag == ETag.lit then
-    match ← view h with
-    | .lit (.strVal s) => do
-      if fe.strLit then do
-        let c ← strLitToConstructor s
-        r.whnf depth c
-      else pure h
-    | _ => pure h
-  else pure h
-
-/-- con-leche: ConLeche/Kernel/Core.lean:795-799 Expr.isStrLit — is the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.isStrLit_bridge, then delete this line
-expression a `String` literal?  The tag, then the literal. -/
-def isStrLit (h : EIdx) : AM Bool := do
-  if h.tag == ETag.lit then
-    match ← viewLit h with
-    | none => failDanglingE
-    | some (.strVal _) => pure true
-    | some _ => pure false
-  else pure false
-
 /-- con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.prepareMajorWhnf_bridge, then delete this line
--- con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the non-K path
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.prepareMajorWhnf_bridge, then delete this line
--- past a rescue that produced no constructor (or produced `Nat.succ x`):
-head-normalize the major, convert its literal, try the rescue once more on the
-reduct. -/
+con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the non-K path
+past a rescue that produced no constructor (or produced `Nat.succ x`):
+head-normalize the major, convert a `Nat` literal one layer (`litToCtorIfNat`),
+try the rescue once more on the reduct. -/
 def prepareMajorWhnf (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK : Bool) (rules : List IRecRule) (majorE : EIdx) :
     AM MajorView := do
   let major₀ ← r.whnf depth majorE
-  let major₁ ← litMajorToCtor r fe depth major₀
+  let major₁ ← litToCtorIfNat fe major₀
   majorToCtor mode r fe depth recName isK rules major₁
 
 /-- con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.prepareMajorProof_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the non-K path
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.prepareMajorProof_bridge, then delete this line
 past a rescue that produced no constructor (or `Nat.succ x`): a major that is
 a proof (`majorIsProof`, con-leche task #658) is left as found and the redex
 is stuck; any other is head-normalized (`prepareMajorWhnf`). -/
@@ -2454,27 +3159,24 @@ def prepareMajorProof (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
   else prepareMajorWhnf mode r fe depth recName isK rules vE.expr
 
 /-- con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.prepareMajor_bridge, then delete this line
--- con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the major
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.prepareMajor_bridge, then delete this line
--- premise's preparation before a rule fires, answering with the result
+con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the major
+premise's preparation before a rule fires, answering with the result
 classified (`MajorView`): at a K-flagged recursor (the record's `isK`) the K
 rescue runs on the **raw** major and its answer is final (con-leche task #334;
 the spec's literal conversion of a constructor application is the identity);
 elsewhere the structure rescues run on the major AS FOUND first (lean4#15351,
-con-leche's task #342 R2; a `String` literal skips that attempt), and only if
-they produce no constructor — or a `Nat.succ x` (`isNatSuccApp`), whose whnf
-folds it to a literal — is the major head-normalized, its literal converted
-and the rescue tried on the reduct, unless it is a proof (`prepareMajorProof`,
-con-leche task #658). -/
+con-leche's task #342 R2; a `String` or byte array literal too: lean4#16917
+sends it to `to_cnstr_when_structure` like any value of an η structure), and
+only if they produce no constructor — or a `Nat.succ x` (`isNatSuccApp`),
+whose whnf folds it to a literal — is the major head-normalized, a `Nat`
+literal converted one layer and the rescue tried on the reduct, unless it is a
+proof (`prepareMajorProof`, con-leche task #658). -/
 def prepareMajor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx) :
     AM MajorView := do
   if isK then majorToCtor mode r fe depth recName isK rules major
   else do
-    let vE ←
-      if ← isStrLit major then pure (.stuck major)
-      else majorToCtor mode r fe depth recName isK rules major
+    let vE ← majorToCtor mode r fe depth recName isK rules major
     if vE.isCtor then
       if ← isNatSuccApp vE.expr then prepareMajorProof mode r fe depth recName isK rules vE
       else pure vE
@@ -2671,7 +3373,6 @@ def headAndArgs (v : EIdx) : AM (EIdx × Array EIdx) := do
   else pure (v, #[])
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreStuckTag_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:302-310 whnfCoreEasy — **the head
 kinds `whnfCoreBody` returns unchanged, off the handle's TAG**: `sort`, `fvar`,
 `forallE`, `lam`, `const` and `lit` are the body's own first six clauses and
@@ -2973,19 +3674,19 @@ def projCertAt (fe : IFEnv) (verified : Bool) (c : NIdx) (args : List EIdx) :
   if verified then projCert fe c args else pure true
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1056-1084 reduceProjCore
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.reduceProjCore_bridge, then delete this line
-con-leche: ConLeche/Cached/CoreC.lean:1153-1176 reduceProjCoreI — **the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.reduceProjCore_bridge, then delete this line
+con-leche: ConLeche/Cached/CoreC.lean:253-274 reduceProjCoreF — **the
 projection rule on a reduced scrutinee** (the official kernel's
-`reduce_proj_core`): `proj_i (ctor p⃗ x⃗) ↦ x_i`, driven by the projection
-table; the rule fires unguarded.  A string-literal scrutinee first expands to
-its reduced constructor form; at the verified mode the fire is certified
-(`projCertAt`).  `none` when
-the rule does not fire.  Callers: `whnfCoreBody`'s `.proj` clause and
+`reduce_proj_core`): a literal scrutinee's own projection (`litProj?`,
+lean4#16917), else `proj_i (ctor p⃗ x⃗) ↦ x_i`, driven by the projection table;
+the rule fires unguarded; at the verified mode the fire is certified
+(`projCertAt`).  Outside the knot, as upstream's (no fuel, no depth).  `none`
+when the rule does not fire.  Callers: `whnfCoreBody`'s `.proj` clause and
 `lazyDeltaProjReduction`. -/
-def reduceProjCore (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
-    (sn : NIdx) (i : Nat) (c : EIdx) : AM (Option EIdx) := do
-  let e' ← projLitToCtor r fe depth c
+def reduceProjCore (mode : CheckMode) (fe : IFEnv)
+    (sn : NIdx) (i : Nat) (e' : EIdx) : AM (Option EIdx) := do
+  match ← litProj? fe sn i e' with
+  | some x => pure (some x)
+  | none =>
   match fe.findProj? sn i with
   | some entry => do
     let hh ← getAppFn coreWalkFuel e'
@@ -3010,9 +3711,7 @@ def reduceProjCore (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   | none => pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreStepProj_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI — the `.proj`
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreStepProj_bridge, then delete this line
 clause of the step: the scrutinee by `whnf`, or — in the CHEAP mode (official
 `cheap_proj`) — by the cheap `whnfCore`, then the projection rule: a fired
 field is the term the loop continues with, a stuck projection is its own
@@ -3020,12 +3719,11 @@ input. -/
 def whnfCoreStepProj (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool)
     (depth : Nat) (e : EIdx) (sn : NIdx) (i : Nat) (pe : EIdx) : AM WhnfStep := do
   let c ← if cheap then r.whnfCore true depth pe else r.whnf depth pe
-  match ← reduceProjCore mode r fe depth sn i c with
+  match ← reduceProjCore mode fe sn i c with
   | some m' => pure (.cont m')
   | none => pure (.done e)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI — the `.app`
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreStepApp_bridge, then delete this line
 clause of the step at a head that is NOT its own head normal form (a λ, a
 projection, a let-expression): **the batched β spine** (task #97-P6-9), the
 spine's head normalized once and the whole argument vector run through
@@ -3039,9 +3737,7 @@ def whnfCoreStepApp (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool
   whnfApp mode r fe depth v hv.1 hv.2 same sp.2.1 sp.2.2 0
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreStep_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI — **one
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreStep_bridge, then delete this line
 head-normalization step** (β, ι, projection, ζ — **no δ**), returning the head
 normal form or the term to continue with.  Only the spine head's
 normalization stays a knot call (genuine nesting, bounded by the term's
@@ -3205,7 +3901,6 @@ def whnfCoreLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool)
           whnfCoreLoop mode r fe cheap depth n e' pend1 pendC1
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.whnfCoreBody_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1345-1349 whnfCoreBodyI — the
 head-normalization body: the loop at its own step budget.  `cheap` is the
 official kernel's `cheap_proj`: a projection's scrutinee is reduced by
@@ -3594,7 +4289,6 @@ def checkProjGuard (r : CoreFnsA) (fe : IFEnv) (entry : IProjEntry) (us : LsIdx)
   | _ => fail (.invalid "projection from a propositional structure must be a proposition")
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody — the λ clause's
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferLamResult_bridge, then delete this line
 result, `.forallE ty (bt.abstract1 depth)`.  con-leche writes it once at
 the end of a clause with three exits; the arena names it, so the three exits
 share one spelling and no arm is duplicated (DESIGN §8.4's Rust shape). -/
@@ -3726,7 +4420,6 @@ def inferPis (r : CoreFnsA) (fe : IFEnv) (d : Nat) :
         else fail (.invalid "expected a sort")
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the `.lam`
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferLam_bridge, then delete this line
 clause: the binder's own domain is checked to be a type here (which is why the
 loop starts at `k = 1` with one free variable and a one-entry stack), and the
 rest of the λ-chain is peeled by `inferLams`. -/
@@ -3739,7 +4432,6 @@ def inferLam (r : CoreFnsA) (depth : Nat) (ty body : EIdx) : AM EIdx := do
   else fail (.invalid "expected a sort")
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferForall_bridge, then delete this line
 `.forallE` clause, `inferLam`'s twin. -/
 def inferForall (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -3807,7 +4499,6 @@ def inferSpine (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
 termination_by args.size - i
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the `.app`
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferApp_bridge, then delete this line
 clause: the head is inferred ONCE and the whole argument vector is run through
 `inferSpine`. -/
 def inferApp (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -3848,7 +4539,6 @@ def inferAppIOAt (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   inferSpineIO r fe depth tf #[] hv.2 0
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the `.proj`
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferProj_bridge, then delete this line
 clause, shared by `inferBody` and `inferBodyIO` (con-leche's `inferBodyIOI`
 dispatches its `.proj` to `inferBodyI`'s): the subject type's head must be the
 node's structure at the table's arity (official `infer_proj`; these guards are
@@ -3885,7 +4575,6 @@ def inferProj (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sn : NIdx) (i : Nat)
   else fail (.invalid "invalid projection: not a structure-like type, or no such field")
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody — the inference
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferBody_bridge, then delete this line
 body.  The `.const` clause reads the stored type through `constTyAt`, so a
 constant inferred twice at the same levels pays the level substitution
 once. -/
@@ -3921,12 +4610,25 @@ def inferBody (r : CoreFnsA) (fe : IFEnv) :
           let nn ← pinNat
           constE nn
       else fail (.invalid "Nat literal without the Nat basis declarations")
+    -- `String` where the literal's constants are stored and `String` is the
+    -- structure it is a value of (`strTableOk`), else a decline
     | .lit (.strVal _) => do
-      if fe.strLit then do
+      let ok ← if fe.strLit then strTableOk fe else pure false
+      if ok then do
         let sn ← pinString
         constE sn
       else fail (.notImplemented
         "string literals before the String support declarations")
+    -- (lean4#16917) `ByteArray` where the literal's constants are stored
+    -- (`byteLitStoredBy`) and `ByteArray` is the structure its projection
+    -- reads (`byteTableOk`), else a decline
+    | .lit (.byteArrayVal _) => do
+      let ok ← if fe.byteLitStoredBy then byteTableOk fe else pure false
+      if ok then do
+        let bn ← pinByteArray
+        constE bn
+      else fail (.notImplemented
+        "byte array literals before the ByteArray support declarations, or with a ByteArray that is not the structure ByteArray.mk (data : Array UInt8)")
     -- **The binder-telescope loops** (task #97-P6-12), con-leche's own
     -- `Cached/CoreC.lean` `inferBodyI`: the whole chain is peeled and
     -- opened in bulk rather than one binder at a time through the knot.
@@ -3951,7 +4653,6 @@ def inferBody (r : CoreFnsA) (fe : IFEnv) :
       fail (.notImplemented "inferType beyond the supported fragment")
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO — **the io
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.inferBodyIO_bridge, then delete this line
 inference body**, official's `infer_only`: `inferBody` with the application,
 ∀, λ and `let` clauses changed — no argument check (`inferSpineIO`), the
 binder clauses chained, no domain-sort run at the λ, and a `let` infers its
@@ -3989,12 +4690,25 @@ def inferBodyIO (r : CoreFnsA) (fe : IFEnv) :
           let nn ← pinNat
           constE nn
       else fail (.invalid "Nat literal without the Nat basis declarations")
+    -- `String` where the literal's constants are stored and `String` is the
+    -- structure it is a value of (`strTableOk`), else a decline
     | .lit (.strVal _) => do
-      if fe.strLit then do
+      let ok ← if fe.strLit then strTableOk fe else pure false
+      if ok then do
         let sn ← pinString
         constE sn
       else fail (.notImplemented
         "string literals before the String support declarations")
+    -- (lean4#16917) `ByteArray` where the literal's constants are stored
+    -- (`byteLitStoredBy`) and `ByteArray` is the structure its projection
+    -- reads (`byteTableOk`), else a decline
+    | .lit (.byteArrayVal _) => do
+      let ok ← if fe.byteLitStoredBy then byteTableOk fe else pure false
+      if ok then do
+        let bn ← pinByteArray
+        constE bn
+      else fail (.notImplemented
+        "byte array literals before the ByteArray support declarations, or with a ByteArray that is not the structure ByteArray.mk (data : Array UInt8)")
     | .forallE ty body => do
       let hh ← r.whnf depth (← r.infer depth ty)
       if hh.tag == ETag.sort then
@@ -4265,14 +4979,16 @@ def deltaQuick (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
   | none => pure (.cont a b)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.lazyDeltaStep_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1847-1901 lazyDeltaStepI — **one
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.lazyDeltaStep_bridge, then delete this line
 lazy-delta step** (the official kernel's `lazy_delta_reduction_step`): unfold
 the side with the greater height (both at equal hints, after the same-head
 spine shortcut at equal *regular* hints), put the unfolded side through the
 CHEAP `whnfCore`, and finish with `quickDefEq`; with one side unfoldable, a
-projection application on the other side is reduced instead. -/
+string literal on the other side against a `String.ofList` application
+expands to its old constructor form (`strOfListExpand`, task #662), else a
+projection application on the other side is reduced instead.  (The Rust's
+`lazy_delta_side` and `lazy_delta_side_proj` are the two one-sided arms'
+rungs.) -/
 def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (a b : EIdx) : AM DeltaStepA := do
   let ua ← unfoldableHead fe a
@@ -4280,6 +4996,9 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   match ua, ub with
   | false, false => pure .unknown
   | true, false =>
+    match ← strOfListExpand fe b a with
+    | some b₂ => deltaQuick mode r depth a b₂
+    | none =>
     match ← tryUnfoldProjApp r depth b with
     | some b₂ => deltaQuick mode r depth a b₂
     | none =>
@@ -4289,6 +5008,9 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
         deltaQuick mode r depth a₃ b
       | none => pure .unknown
   | false, true =>
+    match ← strOfListExpand fe a b with
+    | some a₂ => deltaQuick mode r depth a₂ b
+    | none =>
     match ← tryUnfoldProjApp r depth a with
     | some a₂ => deltaQuick mode r depth a₂ b
     | none =>
@@ -4367,9 +5089,7 @@ def lazyDeltaReduction (mode : CheckMode) (eager : Bool) (r : CoreFnsA) (fe : IF
     | .unknown => pure (.unknown a b)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1770-1788 lazyDeltaProjReduction
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.lazyDeltaProjReduction_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1930-1945 lazyDeltaProjReductionI —
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.lazyDeltaProjReduction_bridge, then delete this line
 **`a.i =?= b.i` by its scrutinees** (the official kernel's
 `lazy_delta_proj_reduction`): lazy-delta steps on the two scrutinees; when
 neither unfolds any more (or the step found them different), the projection
@@ -4383,9 +5103,9 @@ def lazyDeltaProjReduction (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv)
     | .cont a' b' => lazyDeltaProjReduction mode r fe depth sn i n a' b'
     | .eq => pure true
     | .diff | .unknown =>
-      match ← reduceProjCore mode r fe depth sn i a with
+      match ← reduceProjCore mode fe sn i a with
       | some x =>
-        match ← reduceProjCore mode r fe depth sn i b with
+        match ← reduceProjCore mode fe sn i b with
         | some y => r.defeq depth x y
         | none => r.defeq depth a b
       | none => r.defeq depth a b
@@ -4406,47 +5126,15 @@ def defeqProjPair (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1801-1847 defeqStuck
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1958-1990 defeqStuckI — **the stuck
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
-comparison** (the tail of the official kernel's `is_def_eq_core`): a string
-literal against `String.ofList`, the same free variable, the same constant at
-equivalent levels, the application spine, η on a one-sided λ; every failing
-arm ends in `stuckIrrel`. -/
+comparison** (the tail of the official kernel's `is_def_eq_core`): the same
+free variable, the same constant at equivalent levels, the application spine,
+η on a one-sided λ; every failing arm ends in `stuckIrrel`.  (lean4#16917
+dropped `try_string_lit_expansion`; its task-#662 bolt-on is in
+`lazyDeltaStep`.) -/
 def defeqStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (a b : EIdx) : AM Bool := do
   match ← view a, ← view b with
-  -- a string literal against a unary `String.ofList` application
-  | .lit l, .app fo _ => do
-    match l with
-    | .strVal st =>
-      if fo.tag == ETag.const then
-        match ← view fo with
-        | .const cO usO => do
-          let el ← emptyLevels
-          let sl ← pinStringOfList
-          if cO = sl ∧ usO = el ∧ fe.strLit = true then do
-            let c ← strLitToConstructor st
-            r.defeq depth c b
-          else stuckIrrel mode r fe depth a b
-        | _ => stuckIrrel mode r fe depth a b
-      else stuckIrrel mode r fe depth a b
-    | _ => stuckIrrel mode r fe depth a b
-  | .app fo _, .lit l => do
-    match l with
-    | .strVal st =>
-      if fo.tag == ETag.const then
-        match ← view fo with
-        | .const cO usO => do
-          let el ← emptyLevels
-          let sl ← pinStringOfList
-          if cO = sl ∧ usO = el ∧ fe.strLit = true then do
-            let c ← strLitToConstructor st
-            r.defeq depth a c
-          else stuckIrrel mode r fe depth a b
-        | _ => stuckIrrel mode r fe depth a b
-      else stuckIrrel mode r fe depth a b
-    | _ => stuckIrrel mode r fe depth a b
   | .fvar i _, .fvar j _ =>
     if i == j then pure true else stuckIrrel mode r fe depth a b
   | .const n us, .const n' us' => do
