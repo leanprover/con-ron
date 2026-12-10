@@ -383,16 +383,35 @@ theorem recBlocksOf_run {pk : OleanPins} {F : FS} {sp : Roots} (hsp : sp.bare = 
   rw [htg2] at h
   dsimp only at h
   obtain ⟨res, s₃, h3, h⟩ := AM.bind_ok h
+  obtain ⟨lz, s₃', hlz, h⟩ := AM.bind_ok h
   obtain ⟨cm, s₄, h4, h5⟩ := AM.bind_ok h
   obtain ⟨c₃, m⟩ := cm
   obtain ⟨hv, rfl⟩ := AM.pure_ok h5
   subst hv
+  obtain ⟨a0, rfl⟩ : ∃ a0, res = some a0 := by
+    cases res with
+    | none =>
+      unfold ConRon.Arena.Modular.putPart at h4
+      obtain ⟨_, _, _, g⟩ := AM.bind_ok h4
+      exact (AM.fail_ok g).elim
+    | some a0 => exact ⟨a0, rfl⟩
+  have hlz' : ConRon.Arena.Modular.lossyReads (st, some a0)
+      ((fun (r : Region) (st : SM) => (do
+        let res ← ConRon.Arena.Modular.recBlocksAt pk r {} t.consts.toList
+        pure (st, res) : AM (SM × Option (Std.HashMap NIdx (Array Nat))))) r.lossy {}) s₃ =
+      .ok (lz, s₃') := by
+    unfold ConRon.Arena.Modular.lossyReads at hlz ⊢; exact hlz
   have h' : (do
       let (c, r, st) ← ConRon.Arena.Modular.takePart (modelFs F) pk sp c₁ k
-      ConRon.Arena.Modular.putPart c k r (← (fun (r : Region) (st : SM) => (do
+      let res ← (fun (r : Region) (st : SM) => (do
         let res ← ConRon.Arena.Modular.recBlocksAt pk r {} t.consts.toList
-        pure (st, res) : AM (SM × Option (Std.HashMap NIdx (Array Nat))))) r st)) s₁ = .ok ((c₃, m), s') :=
-    AM.bind_of h2 (AM.bind_of (AM.bind_of h3 rfl) h4)
+        pure (st, res) : AM (SM × Option (Std.HashMap NIdx (Array Nat))))) r st
+      ConRon.Arena.Modular.putPart c k r res (← ConRon.Arena.Modular.lossyReads res
+        ((fun (r : Region) (st : SM) => (do
+          let res ← ConRon.Arena.Modular.recBlocksAt pk r {} t.consts.toList
+          pure (st, res) : AM (SM × Option (Std.HashMap NIdx (Array Nat))))) r.lossy {}))) s₁ =
+        .ok ((c₃, m), s') :=
+    AM.bind_of h2 (AM.bind_of (AM.bind_of h3 rfl) (AM.bind_of hlz' h4))
   obtain ⟨hst2, cC₂, mC, hg2, hc2, hmr⟩ := partRead_run
     (R := fun st (a : Std.HashMap NIdx (Array Nat)) (b : Std.HashMap ConLeche.Name (Array Nat)) =>
       HMRel (· = ·) st a b)
@@ -450,7 +469,7 @@ theorem takePart_keeps {pk : OleanPins} {F : FS} {sp : Roots} {c c' : ConRon.Are
 /-- `putPart` keeps the lookups and the recursor blocks. -/
 theorem putPart_keeps {α : Type} {c c' : ConRon.Arena.Modular.ReachCache}
     {k : ConRon.Arena.Modular.PartKey} {r : Region} {res : SM × Option α} {a : α} {s s' : AState}
-    (h : ConRon.Arena.Modular.putPart c k r res s = .ok ((c', a), s')) :
+    {lossy : Bool} (h : ConRon.Arena.Modular.putPart c k r res lossy s = .ok ((c', a), s')) :
     c'.looks = c.looks ∧ c'.recBlocks = c.recBlocks := by
   unfold ConRon.Arena.Modular.putPart at h
   obtain ⟨st, o⟩ := res
@@ -468,7 +487,8 @@ theorem partEntry_keeps {pk : OleanPins} {F : FS} {sp : Roots} {c c' : ConRon.Ar
     c'.looks = c.looks ∧ c'.recBlocks = c.recBlocks := by
   unfold ConRon.Arena.Modular.partEntry at h
   obtain ⟨⟨c₁, r, st⟩, s₁, h1, h⟩ := AM.bind_ok h
-  obtain ⟨res, s₂, h2, h3⟩ := AM.bind_ok h
+  obtain ⟨res, s₂, h2, h⟩ := AM.bind_ok h
+  obtain ⟨_, s₃, -, h3⟩ := AM.bind_ok h
   obtain ⟨e1, e2⟩ := takePart_keeps h1
   obtain ⟨e3, e4⟩ := putPart_keeps h3
   exact ⟨e3.trans e1, e4.trans e2⟩
@@ -479,7 +499,8 @@ theorem partEntries_keeps {pk : OleanPins} {F : FS} {sp : Roots} {c c' : ConRon.
     c'.looks = c.looks ∧ c'.recBlocks = c.recBlocks := by
   unfold ConRon.Arena.Modular.partEntries at h
   obtain ⟨⟨c₁, r, st⟩, s₁, h1, h⟩ := AM.bind_ok h
-  obtain ⟨res, s₂, h2, h3⟩ := AM.bind_ok h
+  obtain ⟨res, s₂, h2, h⟩ := AM.bind_ok h
+  obtain ⟨_, s₃, -, h3⟩ := AM.bind_ok h
   obtain ⟨e1, e2⟩ := takePart_keeps h1
   obtain ⟨e3, e4⟩ := putPart_keeps h3
   exact ⟨e3.trans e1, e4.trans e2⟩
