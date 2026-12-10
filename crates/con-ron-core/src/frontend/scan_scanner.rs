@@ -8,7 +8,7 @@
 //! integers only) whose value the format schema decodes into a record; the
 //! scanner does both at once, in one pass, schema-directed.  That this is
 //! exactly "standard JSON, then the schema" is con-leche's theorem about its
-//! own scanner (`scanLineFwd_ok_iff`, `ConLeche/Verify/Scan/Line.lean`); this
+//! own scanner (`scanLineFwd_ok_iff`, `ConLeche/Verify/Scan/Main.lean`); this
 //! port is proved against that scanner, step for step
 //! (`proof/ConRon/Refine2/Frontend/Scan/*`), so the theorem carries over.  A key
 //! or a fixed spelling written with escapes takes a slow path that decodes it
@@ -52,10 +52,12 @@
 //!    still its own function with its own `seen` bits and its own required
 //!    mask, so it lines up with its Lean twin key for key.
 //! 4. **Numbers are `u64`** and a `natVal` literal keeps its digits
-//!    (`scan_records`' module note): `readNat`/`readNat64`/`readNatAt` collapse
-//!    into one `read_nat_at` that fails with `ErrTag::IndexOverflow` rather
-//!    than growing into a bignum, and `scan_quoted_nat` returns the digit
-//!    BYTES.
+//!    (`scan_records`' module note): `readNat64`/`readNatDC`/`readNatAt`
+//!    collapse into one `read_nat_at` that fails with `ErrTag::IndexOverflow`
+//!    rather than growing into a bignum, and `scan_quoted_nat` returns the
+//!    digit BYTES.  A long literal's value is read in halves, as `readNatDC`
+//!    reads it, by `nat_decimal::from_decimal` when `export_c` builds the
+//!    node.
 //! 5. **The port carries its own UTF-8 decoder** (task #84).  con-leche's
 //!    `String.fromUTF8?` is a Lean `String` primitive; the core's `String` is
 //!    a `Vec<u32>` of code points (DESIGN.md §3.3) and `str::from_utf8` is
@@ -76,8 +78,8 @@
 //!    has the numbers).
 
 use crate::frontend::scan_records::{
-    key_beq, key_of_string, BinderInfoRec, CVRec, DeclRec, ErrTag, ExprRec, HintsRec, IndCtorRec,
-    IndRecRec, IndTypeRec, Key, LevelRec, LineRec, NameRec, RuleRec, ScanErr, ScanRes,
+    BinderInfoRec, CVRec, DeclRec, ErrTag, ExprRec, HintsRec, IndCtorRec,
+    IndRecRec, IndTypeRec, LevelRec, LineRec, NameRec, RuleRec, ScanErr, ScanRes,
 };
 
 /// con-leche: none — `ScanErr.mk` at a byte offset; con-leche writes the
@@ -164,6 +166,196 @@ pub fn str_close(b: &[u8], j: usize) -> usize {
         }
     }
     0
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:139-217 Key
+/// Every key of the dialect, as a no-argument enumeration.  A key outside this
+/// alphabet is an error — the recogniser knows the whole format, and a key it
+/// does not know is a stream it does not know.
+pub enum Key {
+    KUnknown,
+    KAll,
+    KApp,
+    KArg,
+    KAxiom,
+    KBinderInfo,
+    KBody,
+    KBvar,
+    KCidx,
+    KConst,
+    KCtor,
+    KCtors,
+    KDef,
+    KFn,
+    KForallE,
+    KHasEta,
+    KHasLargeElim,
+    KHasProjections,
+    KHints,
+    KI,
+    KIdx,
+    KIe,
+    KIl,
+    KImax,
+    KIn,
+    KInduct,
+    KInductive,
+    KIsImpredicative,
+    KIsK,
+    KIsRec,
+    KIsReflexive,
+    KIsUnsafe,
+    KK,
+    KKind,
+    KLam,
+    KLetE,
+    KLevelParams,
+    KMax,
+    KMeta,
+    KName,
+    KNatVal,
+    KNfields,
+    KNondep,
+    KNum,
+    KNumFields,
+    KNumIndices,
+    KNumMinors,
+    KNumMotives,
+    KNumNested,
+    KNumParams,
+    KOpaque,
+    KParam,
+    KPre,
+    KProj,
+    KQuot,
+    KRecs,
+    KRegular,
+    KRhs,
+    KRules,
+    KSafety,
+    KSort,
+    KStr,
+    KStrVal,
+    KStruct,
+    KSucc,
+    KThm,
+    KType,
+    KTypeName,
+    KTypes,
+    KUs,
+    KValue,
+}
+
+/// con-leche: none — `Key`'s ordinal, which `key_beq` compares (DESIGN.md
+/// §3.4 forbids `#[derive(PartialEq)]`)
+pub fn key_code(k: &Key) -> u64 {
+    match k {
+        Key::KUnknown => 0,
+        Key::KAll => 1,
+        Key::KApp => 2,
+        Key::KArg => 3,
+        Key::KAxiom => 4,
+        Key::KBinderInfo => 5,
+        Key::KBody => 6,
+        Key::KBvar => 7,
+        Key::KCidx => 8,
+        Key::KConst => 9,
+        Key::KCtor => 10,
+        Key::KCtors => 11,
+        Key::KDef => 12,
+        Key::KFn => 13,
+        Key::KForallE => 14,
+        Key::KHasEta => 15,
+        Key::KHasLargeElim => 16,
+        Key::KHasProjections => 17,
+        Key::KHints => 18,
+        Key::KI => 19,
+        Key::KIdx => 20,
+        Key::KIe => 21,
+        Key::KIl => 22,
+        Key::KImax => 23,
+        Key::KIn => 24,
+        Key::KInduct => 25,
+        Key::KInductive => 26,
+        Key::KIsImpredicative => 27,
+        Key::KIsK => 28,
+        Key::KIsRec => 29,
+        Key::KIsReflexive => 30,
+        Key::KIsUnsafe => 31,
+        Key::KK => 32,
+        Key::KKind => 33,
+        Key::KLam => 34,
+        Key::KLetE => 35,
+        Key::KLevelParams => 36,
+        Key::KMax => 37,
+        Key::KMeta => 38,
+        Key::KName => 39,
+        Key::KNatVal => 40,
+        Key::KNfields => 41,
+        Key::KNondep => 42,
+        Key::KNum => 43,
+        Key::KNumFields => 44,
+        Key::KNumIndices => 45,
+        Key::KNumMinors => 46,
+        Key::KNumMotives => 47,
+        Key::KNumNested => 48,
+        Key::KNumParams => 49,
+        Key::KOpaque => 50,
+        Key::KParam => 51,
+        Key::KPre => 52,
+        Key::KProj => 53,
+        Key::KQuot => 54,
+        Key::KRecs => 55,
+        Key::KRegular => 56,
+        Key::KRhs => 57,
+        Key::KRules => 58,
+        Key::KSafety => 59,
+        Key::KSort => 60,
+        Key::KStr => 61,
+        Key::KStrVal => 62,
+        Key::KStruct => 63,
+        Key::KSucc => 64,
+        Key::KThm => 65,
+        Key::KType => 66,
+        Key::KTypeName => 67,
+        Key::KTypes => 68,
+        Key::KUs => 69,
+        Key::KValue => 70,
+    }
+}
+
+/// con-leche: none — `Key`'s `DecidableEq`, as a `beq`
+pub fn key_beq(a: &Key, b: &Key) -> bool {
+    key_code(a) == key_code(b)
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:219-241 keyTable
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:243-247 Key.ofString
+/// The key with this spelling; `KUnknown` outside the dialect.  The spelling
+/// is a decoded key (`key_of_member`'s slow path: a key written
+/// with escapes).
+///
+/// Deviation: no table.  Every spelling of `keyTable` is ASCII, so a string
+/// with a code point above `0x7F` is none of them; any other string is its
+/// own bytes, and `key_at` — the classifier the scanner runs on
+/// a key in place — is the table lookup on those bytes (con-leche proves its
+/// own `keyAt` so, `Verify/Scan/Proof/KeyTable.lean`'s `keyAt_eq`).  So the bytes
+/// are laid out as a key in place, behind an opening quote at `0`, and
+/// classified there.
+pub fn key_of_string(s: &[u32]) -> Key {
+    let n = s.len();
+    let mut v: Vec<u8> = Vec::new();
+    v.push(34);
+    let mut k = 0usize;
+    while k < n {
+        let c = s[k];
+        if 0x80 <= c {
+            return Key::KUnknown;
+        }
+        v.push(c as u8);
+        k += 1;
+    }
+    key_at(&v, 0, n)
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:256-266 matchLit
@@ -851,16 +1043,14 @@ pub fn num_end(b: &[u8], i: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:696-703 readNatAt
-/// con-leche: CHANGED since 0cc8c865 — re-port, re-test, re-prove scan_scanner::read_nat_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:643-655 readNat64
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:114-123 readNat
-/// con-leche: CHANGED since 0cc8c865 — re-port, re-test, re-prove scan_scanner::read_nat_at_refines, then delete this line
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:657-665 readNatDC
 /// con-leche: ConLeche/Verify/Frontend/Digits.lean:33-35 digitsVal
 /// The value of the number `[i, e)` that `num_end` delimited: `0` for `-0`,
 /// otherwise the digit run's.  con-leche accumulates in a machine word while
-/// the run is at most 18 digits and in `Nat` otherwise; here the run is a
-/// `u64` and anything longer is `IndexOverflow` (deviation 4 of the module
-/// note).  Only a `natVal` literal is unbounded, and it does not come through
+/// the run is at most 18 digits and reads a longer one in halves joined by
+/// `Nat` arithmetic (`readNatDC`); here the run is a `u64` and anything longer
+/// is `IndexOverflow` (deviation 4 of the module note).  Only a `natVal` literal is unbounded, and it does not come through
 /// here — `scan_quoted_nat` keeps its digits.
 pub fn read_nat_at(b: &[u8], i: usize, e: usize) -> Result<u64, ScanErr> {
     // `-0` is the one number of two bytes that is not a digit run
@@ -4421,6 +4611,12 @@ mod tests {
     use super::*;
     use crate::frontend::scan_records::scan_err_render;
 
+    #[test]
+    fn key_eq_is_by_ordinal() {
+        assert!(key_beq(&Key::KValue, &Key::KValue));
+        assert!(!key_beq(&Key::KValue, &Key::KUs));
+    }
+
     fn s(v: &[u32]) -> String {
         v.iter().filter_map(|c| char::from_u32(*c)).collect()
     }
@@ -4564,7 +4760,7 @@ mod tests {
             let ke = key_end(b, 1);
             let k = key_at(b, 0, ke - 1);
             assert!(!key_beq(&k, &Key::KUnknown), "{} is unknown", sp);
-            let c = crate::frontend::scan_records::key_code(&k);
+            let c = key_code(&k);
             assert!(!codes.contains(&c), "{} collides", sp);
             codes.push(c);
             // one byte longer or shorter is not this key

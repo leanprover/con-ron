@@ -4,7 +4,7 @@
 //! consumes them.  A record keeps every field of its line, including those
 //! the checker does not read (a binder's name and binder info, a `letE`'s
 //! name and `nondep`): what a line MEANS is con-leche's format schema
-//! (`ConLeche/Verify/Scan/Schema.lean`), what the checker does with it is
+//! (`ConLeche/Verify/Scan/Spec/Schema.lean`), what the checker does with it is
 //! `export_c::apply_line`'s.
 //!
 //! **Three standing deviations**, all of them §3.3's machine-word split or
@@ -27,6 +27,9 @@
 //!
 //! The stream-index tables that lived here until con-leche task #641 are
 //! `frontend::id_table` now, as upstream's are `Frontend/IdTable.lean`.
+//! The key alphabet (`Key`, `key_of_string`) is `scan_scanner`'s since
+//! con-leche task #661, as upstream's `Key`, `keyTable` and `Key.ofString`
+//! are `Scan/Scanner.lean`'s.
 //!
 //! **Task #84's own deviation**: every Lean `String` of a record is a
 //! `Vec<u32>` of code points, and the two the dialect carries as *spelling* —
@@ -412,208 +415,12 @@ pub enum LineRec {
     Header,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:139-217 Key
-/// Every key of the dialect, as a no-argument enumeration.  A key outside this
-/// alphabet is an error — the recogniser knows the whole format, and a key it
-/// does not know is a stream it does not know.
-pub enum Key {
-    KUnknown,
-    KAll,
-    KApp,
-    KArg,
-    KAxiom,
-    KBinderInfo,
-    KBody,
-    KBvar,
-    KCidx,
-    KConst,
-    KCtor,
-    KCtors,
-    KDef,
-    KFn,
-    KForallE,
-    KHasEta,
-    KHasLargeElim,
-    KHasProjections,
-    KHints,
-    KI,
-    KIdx,
-    KIe,
-    KIl,
-    KImax,
-    KIn,
-    KInduct,
-    KInductive,
-    KIsImpredicative,
-    KIsK,
-    KIsRec,
-    KIsReflexive,
-    KIsUnsafe,
-    KK,
-    KKind,
-    KLam,
-    KLetE,
-    KLevelParams,
-    KMax,
-    KMeta,
-    KName,
-    KNatVal,
-    KNfields,
-    KNondep,
-    KNum,
-    KNumFields,
-    KNumIndices,
-    KNumMinors,
-    KNumMotives,
-    KNumNested,
-    KNumParams,
-    KOpaque,
-    KParam,
-    KPre,
-    KProj,
-    KQuot,
-    KRecs,
-    KRegular,
-    KRhs,
-    KRules,
-    KSafety,
-    KSort,
-    KStr,
-    KStrVal,
-    KStruct,
-    KSucc,
-    KThm,
-    KType,
-    KTypeName,
-    KTypes,
-    KUs,
-    KValue,
-}
-
-/// con-leche: none — `Key`'s ordinal, which `key_beq` compares (DESIGN.md
-/// §3.4 forbids `#[derive(PartialEq)]`)
-pub fn key_code(k: &Key) -> u64 {
-    match k {
-        Key::KUnknown => 0,
-        Key::KAll => 1,
-        Key::KApp => 2,
-        Key::KArg => 3,
-        Key::KAxiom => 4,
-        Key::KBinderInfo => 5,
-        Key::KBody => 6,
-        Key::KBvar => 7,
-        Key::KCidx => 8,
-        Key::KConst => 9,
-        Key::KCtor => 10,
-        Key::KCtors => 11,
-        Key::KDef => 12,
-        Key::KFn => 13,
-        Key::KForallE => 14,
-        Key::KHasEta => 15,
-        Key::KHasLargeElim => 16,
-        Key::KHasProjections => 17,
-        Key::KHints => 18,
-        Key::KI => 19,
-        Key::KIdx => 20,
-        Key::KIe => 21,
-        Key::KIl => 22,
-        Key::KImax => 23,
-        Key::KIn => 24,
-        Key::KInduct => 25,
-        Key::KInductive => 26,
-        Key::KIsImpredicative => 27,
-        Key::KIsK => 28,
-        Key::KIsRec => 29,
-        Key::KIsReflexive => 30,
-        Key::KIsUnsafe => 31,
-        Key::KK => 32,
-        Key::KKind => 33,
-        Key::KLam => 34,
-        Key::KLetE => 35,
-        Key::KLevelParams => 36,
-        Key::KMax => 37,
-        Key::KMeta => 38,
-        Key::KName => 39,
-        Key::KNatVal => 40,
-        Key::KNfields => 41,
-        Key::KNondep => 42,
-        Key::KNum => 43,
-        Key::KNumFields => 44,
-        Key::KNumIndices => 45,
-        Key::KNumMinors => 46,
-        Key::KNumMotives => 47,
-        Key::KNumNested => 48,
-        Key::KNumParams => 49,
-        Key::KOpaque => 50,
-        Key::KParam => 51,
-        Key::KPre => 52,
-        Key::KProj => 53,
-        Key::KQuot => 54,
-        Key::KRecs => 55,
-        Key::KRegular => 56,
-        Key::KRhs => 57,
-        Key::KRules => 58,
-        Key::KSafety => 59,
-        Key::KSort => 60,
-        Key::KStr => 61,
-        Key::KStrVal => 62,
-        Key::KStruct => 63,
-        Key::KSucc => 64,
-        Key::KThm => 65,
-        Key::KType => 66,
-        Key::KTypeName => 67,
-        Key::KTypes => 68,
-        Key::KUs => 69,
-        Key::KValue => 70,
-    }
-}
-
-/// con-leche: none — `Key`'s `DecidableEq`, as a `beq`
-pub fn key_beq(a: &Key, b: &Key) -> bool {
-    key_code(a) == key_code(b)
-}
-
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:219-241 keyTable
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:243-247 Key.ofString
-/// The key with this spelling; `KUnknown` outside the dialect.  The spelling
-/// is a decoded key (`scan_scanner::key_of_member`'s slow path: a key written
-/// with escapes).
-///
-/// Deviation: no table.  Every spelling of `keyTable` is ASCII, so a string
-/// with a code point above `0x7F` is none of them; any other string is its
-/// own bytes, and `scan_scanner::key_at` — the classifier the scanner runs on
-/// a key in place — is the table lookup on those bytes (con-leche proves its
-/// own `keyAt` so, `Verify/Scan/KeyTable.lean`'s `keyAt_eq`).  So the bytes
-/// are laid out as a key in place, behind an opening quote at `0`, and
-/// classified there.
-pub fn key_of_string(s: &[u32]) -> Key {
-    let n = s.len();
-    let mut v: Vec<u8> = Vec::new();
-    v.push(34);
-    let mut k = 0usize;
-    while k < n {
-        let c = s[k];
-        if 0x80 <= c {
-            return Key::KUnknown;
-        }
-        v.push(c as u8);
-        k += 1;
-    }
-    crate::frontend::scan_scanner::key_at(&v, 0, n)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn s(v: &[u32]) -> String {
         v.iter().filter_map(|c| char::from_u32(*c)).collect()
-    }
-
-    #[test]
-    fn key_eq_is_by_ordinal() {
-        assert!(key_beq(&Key::KValue, &Key::KValue));
-        assert!(!key_beq(&Key::KValue, &Key::KUs));
     }
 
     #[test]

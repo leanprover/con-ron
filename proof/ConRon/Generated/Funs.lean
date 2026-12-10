@@ -75286,7 +75286,7 @@ def kernel.expr.literal_str
   ok (kernel.expr.Literal.StrVal a)
 
 /-- [con_ron_core::frontend::scan_scanner::utf8_decode_onto]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 994:4-1051:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1186:4-1243:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.utf8_decode_onto_loop
@@ -75437,7 +75437,7 @@ def frontend.scan_scanner.utf8_decode_onto_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::utf8_decode_onto]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 990:0-1051:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1182:0-1243:1
     Visibility: public -/
 def frontend.scan_scanner.utf8_decode_onto
   (b : Slice Std.U8) (j : Std.Usize) (e : Std.Usize)
@@ -75451,7 +75451,7 @@ def frontend.scan_scanner.utf8_decode_onto
   frontend.scan_scanner.utf8_decode_onto_loop b n out j
 
 /-- [con_ron_core::frontend::scan_scanner::utf8_decode]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1055:0-1057:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1247:0-1249:1
     Visibility: public -/
 def frontend.scan_scanner.utf8_decode
   (b : Slice Std.U8) (j : Std.Usize) (e : Std.Usize) :
@@ -89264,7 +89264,7 @@ def frontend.prelude.builtin_prelude_text : Result (alloc.vec.Vec Std.U8) := do
   frontend.prelude_text.prelude_text
 
 /-- [con_ron_core::frontend::scan_scanner::line_payload_is_absent]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4093:0-4098:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4285:0-4290:1
     Visibility: public -/
 def frontend.scan_scanner.line_payload_is_absent
   (p : frontend.scan_scanner.LinePayload) : Result Bool := do
@@ -89277,14 +89277,14 @@ def frontend.scan_scanner.line_payload_is_absent
   | frontend.scan_scanner.LinePayload.Header => ok false
 
 /-- [con_ron_core::frontend::scan_scanner::prog]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1681:0-1683:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1873:0-1875:1
     Visibility: public -/
 def frontend.scan_scanner.prog
   (ks : Std.Usize) (e : Std.Usize) : Result Bool := do
   ok (ks < e)
 
 /-- [con_ron_core::frontend::scan_scanner::byte_at]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 94:0-100:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 96:0-102:1
     Visibility: public -/
 def frontend.scan_scanner.byte_at
   (b : Slice Std.U8) (i : Std.Usize) : Result Std.U8 := do
@@ -89294,7 +89294,7 @@ def frontend.scan_scanner.byte_at
   else ok 0#u8
 
 /-- [con_ron_core::frontend::scan_scanner::read_nat_at]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 870:4-892:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1062:4-1084:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.read_nat_at_loop0
@@ -89329,7 +89329,7 @@ def frontend.scan_scanner.read_nat_at_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::read_nat_at]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 870:4-892:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1062:4-1084:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.read_nat_at_loop1
@@ -89364,7 +89364,7 @@ def frontend.scan_scanner.read_nat_at_loop1
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::read_nat_at]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 863:0-892:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1055:0-1084:1
     Visibility: public -/
 def frontend.scan_scanner.read_nat_at
   (b : Slice Std.U8) (i : Std.Usize) (e : Std.Usize) :
@@ -89380,7 +89380,7 @@ def frontend.scan_scanner.read_nat_at
   else frontend.scan_scanner.read_nat_at_loop1 b i e 0#u64 i
 
 /-- [con_ron_core::frontend::scan_scanner::is_digit]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 110:0-112:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 112:0-114:1
     Visibility: public -/
 def frontend.scan_scanner.is_digit (c : Std.U8) : Result Bool := do
   if 48#u8 <= c
@@ -89388,7 +89388,7 @@ def frontend.scan_scanner.is_digit (c : Std.U8) : Result Bool := do
   else ok false
 
 /-- [con_ron_core::frontend::scan_scanner::skip_digits]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 129:4-131:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 131:4-133:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.skip_digits_loop
@@ -89406,7 +89406,7 @@ def frontend.scan_scanner.skip_digits_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::skip_digits]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 127:0-133:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 129:0-135:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.skip_digits
@@ -89414,7 +89414,7 @@ def frontend.scan_scanner.skip_digits
   frontend.scan_scanner.skip_digits_loop b i
 
 /-- [con_ron_core::frontend::scan_scanner::int_end]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 808:0-817:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1000:0-1009:1
     Visibility: public -/
 def frontend.scan_scanner.int_end
   (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
@@ -89431,7 +89431,7 @@ def frontend.scan_scanner.int_end
     else ok e
 
 /-- [con_ron_core::frontend::scan_scanner::num_end]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 841:0-851:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1033:0-1043:1
     Visibility: public -/
 def frontend.scan_scanner.num_end
   (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
@@ -89452,7 +89452,7 @@ def frontend.scan_scanner.num_end
   else frontend.scan_scanner.int_end b i
 
 /-- [con_ron_core::frontend::scan_scanner::err]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 86:0-88:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 88:0-90:1
     Visibility: public -/
 def frontend.scan_scanner.err
   (T : Type _) (offset : Std.Usize) (what : frontend.scan_records.ErrTag) :
@@ -89461,7 +89461,7 @@ def frontend.scan_scanner.err
   ok (core.result.Result.Err { offset, what })
 
 /-- [con_ron_core::frontend::scan_scanner::slot_nat]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1687:0-1699:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1879:0-1891:1
     Visibility: public -/
 def frontend.scan_scanner.slot_nat
   (b : Slice Std.U8) (ks : Std.Usize) (v : Std.Usize) :
@@ -89486,7 +89486,7 @@ def frontend.scan_scanner.slot_nat
         frontend.scan_records.ErrTag.NoProgress
 
 /-- [con_ron_core::frontend::scan_scanner::dup]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1673:0-1675:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1865:0-1867:1
     Visibility: public -/
 def frontend.scan_scanner.dup
   (seen : Std.U32) (bit : Std.U32) : Result Bool := do
@@ -89494,7 +89494,7 @@ def frontend.scan_scanner.dup
   ok (i != 0#u32)
 
 /-- [con_ron_core::frontend::scan_scanner::run_end]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 976:4-978:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1168:4-1170:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.run_end_loop
@@ -89511,7 +89511,7 @@ def frontend.scan_scanner.run_end_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::run_end]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 974:0-980:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1166:0-1172:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.run_end
@@ -89519,7 +89519,7 @@ def frontend.scan_scanner.run_end
   frontend.scan_scanner.run_end_loop b j
 
 /-- [con_ron_core::frontend::scan_scanner::hex_val]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 911:0-921:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1103:0-1113:1
     Visibility: public -/
 def frontend.scan_scanner.hex_val (c : Std.U8) : Result (Option Std.U32) := do
   if 48#u8 <= c
@@ -89586,7 +89586,7 @@ def frontend.scan_scanner.hex_val (c : Std.U8) : Result (Option Std.U32) := do
       else ok none
 
 /-- [con_ron_core::frontend::scan_scanner::hex4]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 951:0-969:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1143:0-1161:1
     Visibility: public -/
 def frontend.scan_scanner.hex4
   (b : Slice Std.U8) (j : Std.Usize) : Result (Option Std.U32) := do
@@ -89622,7 +89622,7 @@ def frontend.scan_scanner.hex4
           ok (some i12)
 
 /-- [con_ron_core::frontend::scan_scanner::esc_char]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 926:0-946:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1118:0-1138:1
     Visibility: public -/
 def frontend.scan_scanner.esc_char (c : Std.U8) : Result (Option Std.U32) := do
   if c = 34#u8
@@ -89650,7 +89650,7 @@ def frontend.scan_scanner.esc_char (c : Std.U8) : Result (Option Std.U32) := do
                    else ok none
 
 /-- [con_ron_core::frontend::scan_scanner::unescape_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1073:4-1120:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1265:4-1312:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.unescape_go_loop
@@ -89749,7 +89749,7 @@ def frontend.scan_scanner.unescape_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::unescape_go]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1070:0-1120:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1262:0-1312:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.unescape_go
@@ -89760,19 +89760,19 @@ def frontend.scan_scanner.unescape_go
   frontend.scan_scanner.unescape_go_loop b acc j
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_VALUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 762:16-762:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 954:16-954:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_VALUE : Array Std.U8 5#usize :=
   Array.make 5#usize [ 118#u8, 97#u8, 108#u8, 117#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_US]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 749:16-749:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 941:16-941:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_US : Array Std.U8 2#usize :=
   Array.make 2#usize [ 117#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_TYPENAME]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 736:16-736:57 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 928:16-928:57 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_TYPENAME : Array Std.U8 8#usize :=
   Array.make 8#usize [
@@ -89780,115 +89780,115 @@ def frontend.scan_scanner.key_at.S_TYPENAME : Array Std.U8 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_TYPES]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 729:16-729:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 921:16-921:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_TYPES : Array Std.U8 5#usize :=
   Array.make 5#usize [ 116#u8, 121#u8, 112#u8, 101#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_TYPE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 722:16-722:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 914:16-914:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_TYPE : Array Std.U8 4#usize :=
   Array.make 4#usize [ 116#u8, 121#u8, 112#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_THM]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 715:16-715:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 907:16-907:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_THM : Array Std.U8 3#usize :=
   Array.make 3#usize [ 116#u8, 104#u8, 109#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_STRUCT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 698:16-698:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 890:16-890:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_STRUCT : Array Std.U8 6#usize :=
   Array.make 6#usize [ 115#u8, 116#u8, 114#u8, 117#u8, 99#u8, 116#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_STRVAL]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 697:16-697:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 889:16-889:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_STRVAL : Array Std.U8 6#usize :=
   Array.make 6#usize [ 115#u8, 116#u8, 114#u8, 86#u8, 97#u8, 108#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_SAFETY]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 696:16-696:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 888:16-888:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_SAFETY : Array Std.U8 6#usize :=
   Array.make 6#usize [ 115#u8, 97#u8, 102#u8, 101#u8, 116#u8, 121#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_SUCC]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 687:16-687:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 879:16-879:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_SUCC : Array Std.U8 4#usize :=
   Array.make 4#usize [ 115#u8, 117#u8, 99#u8, 99#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_SORT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 686:16-686:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 878:16-878:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_SORT : Array Std.U8 4#usize :=
   Array.make 4#usize [ 115#u8, 111#u8, 114#u8, 116#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_STR]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 679:16-679:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 871:16-871:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_STR : Array Std.U8 3#usize :=
   Array.make 3#usize [ 115#u8, 116#u8, 114#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_REGULAR]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 666:16-666:55 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 858:16-858:55 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_REGULAR : Array Std.U8 7#usize :=
   Array.make 7#usize [ 114#u8, 101#u8, 103#u8, 117#u8, 108#u8, 97#u8, 114#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_RULES]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 659:16-659:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 851:16-851:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_RULES : Array Std.U8 5#usize :=
   Array.make 5#usize [ 114#u8, 117#u8, 108#u8, 101#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_RECS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 652:16-652:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 844:16-844:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_RECS : Array Std.U8 4#usize :=
   Array.make 4#usize [ 114#u8, 101#u8, 99#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_RHS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 645:16-645:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 837:16-837:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_RHS : Array Std.U8 3#usize :=
   Array.make 3#usize [ 114#u8, 104#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_QUOT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 632:16-632:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 824:16-824:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_QUOT : Array Std.U8 4#usize :=
   Array.make 4#usize [ 113#u8, 117#u8, 111#u8, 116#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_PARAM]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 619:16-619:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 811:16-811:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_PARAM : Array Std.U8 5#usize :=
   Array.make 5#usize [ 112#u8, 97#u8, 114#u8, 97#u8, 109#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_PROJ]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 612:16-612:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 804:16-804:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_PROJ : Array Std.U8 4#usize :=
   Array.make 4#usize [ 112#u8, 114#u8, 111#u8, 106#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_PRE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 605:16-605:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 797:16-797:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_PRE : Array Std.U8 3#usize :=
   Array.make 3#usize [ 112#u8, 114#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_OPAQUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 592:16-592:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 784:16-784:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_OPAQUE : Array Std.U8 6#usize :=
   Array.make 6#usize [ 111#u8, 112#u8, 97#u8, 113#u8, 117#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUMMOTIVES]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 577:16-577:62 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 769:16-769:62 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUMMOTIVES : Array Std.U8 10#usize :=
   Array.make 10#usize [
@@ -89897,7 +89897,7 @@ def frontend.scan_scanner.key_at.S_NUMMOTIVES : Array Std.U8 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUMINDICES]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 576:16-576:62 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 768:16-768:62 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUMINDICES : Array Std.U8 10#usize :=
   Array.make 10#usize [
@@ -89906,7 +89906,7 @@ def frontend.scan_scanner.key_at.S_NUMINDICES : Array Std.U8 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUMPARAMS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 563:16-563:59 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 755:16-755:59 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUMPARAMS : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -89914,7 +89914,7 @@ def frontend.scan_scanner.key_at.S_NUMPARAMS : Array Std.U8 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUMNESTED]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 562:16-562:59 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 754:16-754:59 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUMNESTED : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -89922,7 +89922,7 @@ def frontend.scan_scanner.key_at.S_NUMNESTED : Array Std.U8 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUMMINORS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 561:16-561:59 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 753:16-753:59 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUMMINORS : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -89930,7 +89930,7 @@ def frontend.scan_scanner.key_at.S_NUMMINORS : Array Std.U8 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUMFIELDS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 560:16-560:59 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 752:16-752:59 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUMFIELDS : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -89938,49 +89938,49 @@ def frontend.scan_scanner.key_at.S_NUMFIELDS : Array Std.U8 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NFIELDS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 553:16-553:55 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 745:16-745:55 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NFIELDS : Array Std.U8 7#usize :=
   Array.make 7#usize [ 110#u8, 102#u8, 105#u8, 101#u8, 108#u8, 100#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NONDEP]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 544:16-544:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 736:16-736:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NONDEP : Array Std.U8 6#usize :=
   Array.make 6#usize [ 110#u8, 111#u8, 110#u8, 100#u8, 101#u8, 112#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NATVAL]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 543:16-543:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 735:16-735:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NATVAL : Array Std.U8 6#usize :=
   Array.make 6#usize [ 110#u8, 97#u8, 116#u8, 86#u8, 97#u8, 108#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NAME]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 536:16-536:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 728:16-728:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NAME : Array Std.U8 4#usize :=
   Array.make 4#usize [ 110#u8, 97#u8, 109#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_NUM]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 529:16-529:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 721:16-721:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_NUM : Array Std.U8 3#usize :=
   Array.make 3#usize [ 110#u8, 117#u8, 109#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_META]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 516:16-516:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 708:16-708:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_META : Array Std.U8 4#usize :=
   Array.make 4#usize [ 109#u8, 101#u8, 116#u8, 97#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_MAX]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 509:16-509:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 701:16-701:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_MAX : Array Std.U8 3#usize :=
   Array.make 3#usize [ 109#u8, 97#u8, 120#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_LEVELPARAMS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 496:16-496:64 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 688:16-688:64 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_LEVELPARAMS : Array Std.U8 11#usize :=
   Array.make 11#usize [
@@ -89989,31 +89989,31 @@ def frontend.scan_scanner.key_at.S_LEVELPARAMS : Array Std.U8 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_LETE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 489:16-489:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 681:16-681:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_LETE : Array Std.U8 4#usize :=
   Array.make 4#usize [ 108#u8, 101#u8, 116#u8, 69#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_LAM]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 482:16-482:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 674:16-674:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_LAM : Array Std.U8 3#usize :=
   Array.make 3#usize [ 108#u8, 97#u8, 109#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_KIND]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 469:16-469:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 661:16-661:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_KIND : Array Std.U8 4#usize :=
   Array.make 4#usize [ 107#u8, 105#u8, 110#u8, 100#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_K]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 462:16-462:43 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 654:16-654:43 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_K : Array Std.U8 1#usize :=
   Array.make 1#usize [ 107#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ISIMPREDICATIVE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 449:16-449:72 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 641:16-641:72 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ISIMPREDICATIVE : Array Std.U8 15#usize :=
   Array.make 15#usize [
@@ -90022,7 +90022,7 @@ def frontend.scan_scanner.key_at.S_ISIMPREDICATIVE : Array Std.U8 15#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ISREFLEXIVE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 442:16-442:64 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 634:16-634:64 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ISREFLEXIVE : Array Std.U8 11#usize :=
   Array.make 11#usize [
@@ -90031,7 +90031,7 @@ def frontend.scan_scanner.key_at.S_ISREFLEXIVE : Array Std.U8 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_INDUCTIVE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 435:16-435:59 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 627:16-627:59 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_INDUCTIVE : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -90039,7 +90039,7 @@ def frontend.scan_scanner.key_at.S_INDUCTIVE : Array Std.U8 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ISUNSAFE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 428:16-428:57 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 620:16-620:57 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ISUNSAFE : Array Std.U8 8#usize :=
   Array.make 8#usize [
@@ -90047,61 +90047,61 @@ def frontend.scan_scanner.key_at.S_ISUNSAFE : Array Std.U8 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_INDUCT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 421:16-421:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 613:16-613:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_INDUCT : Array Std.U8 6#usize :=
   Array.make 6#usize [ 105#u8, 110#u8, 100#u8, 117#u8, 99#u8, 116#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ISREC]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 414:16-414:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 606:16-606:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ISREC : Array Std.U8 5#usize :=
   Array.make 5#usize [ 105#u8, 115#u8, 82#u8, 101#u8, 99#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_IMAX]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 407:16-407:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 599:16-599:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_IMAX : Array Std.U8 4#usize :=
   Array.make 4#usize [ 105#u8, 109#u8, 97#u8, 120#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ISK]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 398:16-398:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 590:16-590:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ISK : Array Std.U8 3#usize :=
   Array.make 3#usize [ 105#u8, 115#u8, 75#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_IDX]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 397:16-397:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 589:16-589:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_IDX : Array Std.U8 3#usize :=
   Array.make 3#usize [ 105#u8, 100#u8, 120#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_IN]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 386:16-386:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 578:16-578:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_IN : Array Std.U8 2#usize :=
   Array.make 2#usize [ 105#u8, 110#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_IL]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 385:16-385:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 577:16-577:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_IL : Array Std.U8 2#usize :=
   Array.make 2#usize [ 105#u8, 108#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_IE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 384:16-384:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 576:16-576:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_IE : Array Std.U8 2#usize :=
   Array.make 2#usize [ 105#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_I]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 377:16-377:43 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 569:16-569:43 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_I : Array Std.U8 1#usize :=
   Array.make 1#usize [ 105#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_HASPROJECTIONS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 364:16-364:70 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 556:16-556:70 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_HASPROJECTIONS : Array Std.U8 14#usize :=
   Array.make 14#usize [
@@ -90110,7 +90110,7 @@ def frontend.scan_scanner.key_at.S_HASPROJECTIONS : Array Std.U8 14#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_HASLARGEELIM]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 357:16-357:66 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 549:16-549:66 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_HASLARGEELIM : Array Std.U8 12#usize :=
   Array.make 12#usize [
@@ -90119,61 +90119,61 @@ def frontend.scan_scanner.key_at.S_HASLARGEELIM : Array Std.U8 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_HASETA]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 350:16-350:53 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 542:16-542:53 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_HASETA : Array Std.U8 6#usize :=
   Array.make 6#usize [ 104#u8, 97#u8, 115#u8, 69#u8, 116#u8, 97#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_HINTS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 343:16-343:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 535:16-535:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_HINTS : Array Std.U8 5#usize :=
   Array.make 5#usize [ 104#u8, 105#u8, 110#u8, 116#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_FORALLE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 330:16-330:55 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 522:16-522:55 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_FORALLE : Array Std.U8 7#usize :=
   Array.make 7#usize [ 102#u8, 111#u8, 114#u8, 97#u8, 108#u8, 108#u8, 69#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_FN]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 323:16-323:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 515:16-515:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_FN : Array Std.U8 2#usize :=
   Array.make 2#usize [ 102#u8, 110#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_DEF]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 310:16-310:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 502:16-502:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_DEF : Array Std.U8 3#usize :=
   Array.make 3#usize [ 100#u8, 101#u8, 102#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_CTORS]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 295:16-295:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 487:16-487:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_CTORS : Array Std.U8 5#usize :=
   Array.make 5#usize [ 99#u8, 116#u8, 111#u8, 114#u8, 115#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_CONST]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 294:16-294:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 486:16-486:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_CONST : Array Std.U8 5#usize :=
   Array.make 5#usize [ 99#u8, 111#u8, 110#u8, 115#u8, 116#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_CTOR]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 285:16-285:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 477:16-477:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_CTOR : Array Std.U8 4#usize :=
   Array.make 4#usize [ 99#u8, 116#u8, 111#u8, 114#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_CIDX]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 284:16-284:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 476:16-476:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_CIDX : Array Std.U8 4#usize :=
   Array.make 4#usize [ 99#u8, 105#u8, 100#u8, 120#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_BINDERINFO]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 271:16-271:62 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 463:16-463:62 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_BINDERINFO : Array Std.U8 10#usize :=
   Array.make 10#usize [
@@ -90182,43 +90182,43 @@ def frontend.scan_scanner.key_at.S_BINDERINFO : Array Std.U8 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_BVAR]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 262:16-262:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 454:16-454:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_BVAR : Array Std.U8 4#usize :=
   Array.make 4#usize [ 98#u8, 118#u8, 97#u8, 114#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_BODY]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 261:16-261:49 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 453:16-453:49 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_BODY : Array Std.U8 4#usize :=
   Array.make 4#usize [ 98#u8, 111#u8, 100#u8, 121#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_AXIOM]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 248:16-248:51 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 440:16-440:51 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_AXIOM : Array Std.U8 5#usize :=
   Array.make 5#usize [ 97#u8, 120#u8, 105#u8, 111#u8, 109#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ARG]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 237:16-237:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 429:16-429:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ARG : Array Std.U8 3#usize :=
   Array.make 3#usize [ 97#u8, 114#u8, 103#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_APP]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 236:16-236:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 428:16-428:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_APP : Array Std.U8 3#usize :=
   Array.make 3#usize [ 97#u8, 112#u8, 112#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::key_at::S_ALL]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 235:16-235:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 427:16-427:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.key_at.S_ALL : Array Std.U8 3#usize :=
   Array.make 3#usize [ 97#u8, 108#u8, 108#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::match_lit]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 177:4-184:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 369:4-376:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.match_lit_loop
@@ -90240,7 +90240,7 @@ def frontend.scan_scanner.match_lit_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::match_lit]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 174:0-184:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 366:0-376:1
     Visibility: public -/
 def frontend.scan_scanner.match_lit
   (b : Slice Std.U8) (i : Std.Usize) (lit : Slice Std.U8) : Result Bool := do
@@ -90248,11 +90248,11 @@ def frontend.scan_scanner.match_lit
   frontend.scan_scanner.match_lit_loop b i lit n 0#usize
 
 /-- [con_ron_core::frontend::scan_scanner::key_at]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 229:0-774:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 421:0-966:1
     Visibility: public -/
 def frontend.scan_scanner.key_at
   (b : Slice Std.U8) (i : Std.Usize) (kl : Std.Usize) :
-  Result frontend.scan_records.Key
+  Result frontend.scan_scanner.Key
   := do
   let j ← i + 1#usize
   let i1 ← frontend.scan_scanner.byte_at b j
@@ -90263,40 +90263,40 @@ def frontend.scan_scanner.key_at
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_ALL)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KAll
+      then ok frontend.scan_scanner.Key.KAll
       else
         let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_APP)
         let b2 ← frontend.scan_scanner.match_lit b j s1
         if b2
-        then ok frontend.scan_records.Key.KApp
+        then ok frontend.scan_scanner.Key.KApp
         else
           let s2 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_ARG)
           let b3 ← frontend.scan_scanner.match_lit b j s2
           if b3
-          then ok frontend.scan_records.Key.KArg
-          else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KArg
+          else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 5#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_AXIOM)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KAxiom
-        else ok frontend.scan_records.Key.KUnknown
-      else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KAxiom
+        else ok frontend.scan_scanner.Key.KUnknown
+      else ok frontend.scan_scanner.Key.KUnknown
   | 98#uscalar =>
     if kl = 4#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_BODY)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KBody
+      then ok frontend.scan_scanner.Key.KBody
       else
         let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_BVAR)
         let b2 ← frontend.scan_scanner.match_lit b j s1
         if b2
-        then ok frontend.scan_records.Key.KBvar
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KBvar
+        else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 10#usize
       then
@@ -90304,78 +90304,78 @@ def frontend.scan_scanner.key_at
           lift (Array.to_slice frontend.scan_scanner.key_at.S_BINDERINFO)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KBinderInfo
-        else ok frontend.scan_records.Key.KUnknown
-      else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KBinderInfo
+        else ok frontend.scan_scanner.Key.KUnknown
+      else ok frontend.scan_scanner.Key.KUnknown
   | 99#uscalar =>
     if kl = 4#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_CIDX)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KCidx
+      then ok frontend.scan_scanner.Key.KCidx
       else
         let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_CTOR)
         let b2 ← frontend.scan_scanner.match_lit b j s1
         if b2
-        then ok frontend.scan_records.Key.KCtor
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KCtor
+        else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 5#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_CONST)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KConst
+        then ok frontend.scan_scanner.Key.KConst
         else
           let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_CTORS)
           let b2 ← frontend.scan_scanner.match_lit b j s1
           if b2
-          then ok frontend.scan_records.Key.KCtors
-          else ok frontend.scan_records.Key.KUnknown
-      else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KCtors
+          else ok frontend.scan_scanner.Key.KUnknown
+      else ok frontend.scan_scanner.Key.KUnknown
   | 100#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_DEF)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KDef
-      else ok frontend.scan_records.Key.KUnknown
-    else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KDef
+      else ok frontend.scan_scanner.Key.KUnknown
+    else ok frontend.scan_scanner.Key.KUnknown
   | 102#uscalar =>
     if kl = 2#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_FN)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KFn
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KFn
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 7#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_FORALLE)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KForallE
-        else ok frontend.scan_records.Key.KUnknown
-      else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KForallE
+        else ok frontend.scan_scanner.Key.KUnknown
+      else ok frontend.scan_scanner.Key.KUnknown
   | 104#uscalar =>
     if kl = 5#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_HINTS)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KHints
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KHints
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 6#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_HASETA)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KHasEta
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KHasEta
+        else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 12#usize
         then
@@ -90383,8 +90383,8 @@ def frontend.scan_scanner.key_at
             lift (Array.to_slice frontend.scan_scanner.key_at.S_HASLARGEELIM)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KHasLargeElim
-          else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KHasLargeElim
+          else ok frontend.scan_scanner.Key.KUnknown
         else
           if kl = 14#usize
           then
@@ -90393,56 +90393,56 @@ def frontend.scan_scanner.key_at
                 frontend.scan_scanner.key_at.S_HASPROJECTIONS)
             let b1 ← frontend.scan_scanner.match_lit b j s
             if b1
-            then ok frontend.scan_records.Key.KHasProjections
-            else ok frontend.scan_records.Key.KUnknown
-          else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KHasProjections
+            else ok frontend.scan_scanner.Key.KUnknown
+          else ok frontend.scan_scanner.Key.KUnknown
   | 105#uscalar =>
     if kl = 1#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_I)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KI
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KI
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 2#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_IE)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KIe
+        then ok frontend.scan_scanner.Key.KIe
         else
           let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_IL)
           let b2 ← frontend.scan_scanner.match_lit b j s1
           if b2
-          then ok frontend.scan_records.Key.KIl
+          then ok frontend.scan_scanner.Key.KIl
           else
             let s2 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_IN)
             let b3 ← frontend.scan_scanner.match_lit b j s2
             if b3
-            then ok frontend.scan_records.Key.KIn
-            else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KIn
+            else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 3#usize
         then
           let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_IDX)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KIdx
+          then ok frontend.scan_scanner.Key.KIdx
           else
             let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_ISK)
             let b2 ← frontend.scan_scanner.match_lit b j s1
             if b2
-            then ok frontend.scan_records.Key.KIsK
-            else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KIsK
+            else ok frontend.scan_scanner.Key.KUnknown
         else
           if kl = 4#usize
           then
             let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_IMAX)
             let b1 ← frontend.scan_scanner.match_lit b j s
             if b1
-            then ok frontend.scan_records.Key.KImax
-            else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KImax
+            else ok frontend.scan_scanner.Key.KUnknown
           else
             if kl = 5#usize
             then
@@ -90450,8 +90450,8 @@ def frontend.scan_scanner.key_at
                 lift (Array.to_slice frontend.scan_scanner.key_at.S_ISREC)
               let b1 ← frontend.scan_scanner.match_lit b j s
               if b1
-              then ok frontend.scan_records.Key.KIsRec
-              else ok frontend.scan_records.Key.KUnknown
+              then ok frontend.scan_scanner.Key.KIsRec
+              else ok frontend.scan_scanner.Key.KUnknown
             else
               if kl = 6#usize
               then
@@ -90459,8 +90459,8 @@ def frontend.scan_scanner.key_at
                   lift (Array.to_slice frontend.scan_scanner.key_at.S_INDUCT)
                 let b1 ← frontend.scan_scanner.match_lit b j s
                 if b1
-                then ok frontend.scan_records.Key.KInduct
-                else ok frontend.scan_records.Key.KUnknown
+                then ok frontend.scan_scanner.Key.KInduct
+                else ok frontend.scan_scanner.Key.KUnknown
               else
                 if kl = 8#usize
                 then
@@ -90469,8 +90469,8 @@ def frontend.scan_scanner.key_at
                       frontend.scan_scanner.key_at.S_ISUNSAFE)
                   let b1 ← frontend.scan_scanner.match_lit b j s
                   if b1
-                  then ok frontend.scan_records.Key.KIsUnsafe
-                  else ok frontend.scan_records.Key.KUnknown
+                  then ok frontend.scan_scanner.Key.KIsUnsafe
+                  else ok frontend.scan_scanner.Key.KUnknown
                 else
                   if kl = 9#usize
                   then
@@ -90479,8 +90479,8 @@ def frontend.scan_scanner.key_at
                         frontend.scan_scanner.key_at.S_INDUCTIVE)
                     let b1 ← frontend.scan_scanner.match_lit b j s
                     if b1
-                    then ok frontend.scan_records.Key.KInductive
-                    else ok frontend.scan_records.Key.KUnknown
+                    then ok frontend.scan_scanner.Key.KInductive
+                    else ok frontend.scan_scanner.Key.KUnknown
                   else
                     if kl = 11#usize
                     then
@@ -90489,8 +90489,8 @@ def frontend.scan_scanner.key_at
                           frontend.scan_scanner.key_at.S_ISREFLEXIVE)
                       let b1 ← frontend.scan_scanner.match_lit b j s
                       if b1
-                      then ok frontend.scan_records.Key.KIsReflexive
-                      else ok frontend.scan_records.Key.KUnknown
+                      then ok frontend.scan_scanner.Key.KIsReflexive
+                      else ok frontend.scan_scanner.Key.KUnknown
                     else
                       if kl = 15#usize
                       then
@@ -90499,42 +90499,42 @@ def frontend.scan_scanner.key_at
                             frontend.scan_scanner.key_at.S_ISIMPREDICATIVE)
                         let b1 ← frontend.scan_scanner.match_lit b j s
                         if b1
-                        then ok frontend.scan_records.Key.KIsImpredicative
-                        else ok frontend.scan_records.Key.KUnknown
-                      else ok frontend.scan_records.Key.KUnknown
+                        then ok frontend.scan_scanner.Key.KIsImpredicative
+                        else ok frontend.scan_scanner.Key.KUnknown
+                      else ok frontend.scan_scanner.Key.KUnknown
   | 107#uscalar =>
     if kl = 1#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_K)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KK
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KK
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_KIND)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KKind
-        else ok frontend.scan_records.Key.KUnknown
-      else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KKind
+        else ok frontend.scan_scanner.Key.KUnknown
+      else ok frontend.scan_scanner.Key.KUnknown
   | 108#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_LAM)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KLam
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KLam
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_LETE)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KLetE
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KLetE
+        else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 11#usize
         then
@@ -90542,56 +90542,56 @@ def frontend.scan_scanner.key_at
             lift (Array.to_slice frontend.scan_scanner.key_at.S_LEVELPARAMS)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KLevelParams
-          else ok frontend.scan_records.Key.KUnknown
-        else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KLevelParams
+          else ok frontend.scan_scanner.Key.KUnknown
+        else ok frontend.scan_scanner.Key.KUnknown
   | 109#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_MAX)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KMax
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KMax
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_META)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KMeta
-        else ok frontend.scan_records.Key.KUnknown
-      else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KMeta
+        else ok frontend.scan_scanner.Key.KUnknown
+      else ok frontend.scan_scanner.Key.KUnknown
   | 110#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_NUM)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KNum
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KNum
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_NAME)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KName
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KName
+        else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 6#usize
         then
           let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_NATVAL)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KNatVal
+          then ok frontend.scan_scanner.Key.KNatVal
           else
             let s1 ←
               lift (Array.to_slice frontend.scan_scanner.key_at.S_NONDEP)
             let b2 ← frontend.scan_scanner.match_lit b j s1
             if b2
-            then ok frontend.scan_records.Key.KNondep
-            else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KNondep
+            else ok frontend.scan_scanner.Key.KUnknown
         else
           if kl = 7#usize
           then
@@ -90599,8 +90599,8 @@ def frontend.scan_scanner.key_at
               lift (Array.to_slice frontend.scan_scanner.key_at.S_NFIELDS)
             let b1 ← frontend.scan_scanner.match_lit b j s
             if b1
-            then ok frontend.scan_records.Key.KNfields
-            else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KNfields
+            else ok frontend.scan_scanner.Key.KUnknown
           else
             if kl = 9#usize
             then
@@ -90608,29 +90608,29 @@ def frontend.scan_scanner.key_at
                 lift (Array.to_slice frontend.scan_scanner.key_at.S_NUMFIELDS)
               let b1 ← frontend.scan_scanner.match_lit b j s
               if b1
-              then ok frontend.scan_records.Key.KNumFields
+              then ok frontend.scan_scanner.Key.KNumFields
               else
                 let s1 ←
                   lift (Array.to_slice
                     frontend.scan_scanner.key_at.S_NUMMINORS)
                 let b2 ← frontend.scan_scanner.match_lit b j s1
                 if b2
-                then ok frontend.scan_records.Key.KNumMinors
+                then ok frontend.scan_scanner.Key.KNumMinors
                 else
                   let s2 ←
                     lift (Array.to_slice
                       frontend.scan_scanner.key_at.S_NUMNESTED)
                   let b3 ← frontend.scan_scanner.match_lit b j s2
                   if b3
-                  then ok frontend.scan_records.Key.KNumNested
+                  then ok frontend.scan_scanner.Key.KNumNested
                   else
                     let s3 ←
                       lift (Array.to_slice
                         frontend.scan_scanner.key_at.S_NUMPARAMS)
                     let b4 ← frontend.scan_scanner.match_lit b j s3
                     if b4
-                    then ok frontend.scan_records.Key.KNumParams
-                    else ok frontend.scan_records.Key.KUnknown
+                    then ok frontend.scan_scanner.Key.KNumParams
+                    else ok frontend.scan_scanner.Key.KUnknown
             else
               if kl = 10#usize
               then
@@ -90639,83 +90639,83 @@ def frontend.scan_scanner.key_at
                     frontend.scan_scanner.key_at.S_NUMINDICES)
                 let b1 ← frontend.scan_scanner.match_lit b j s
                 if b1
-                then ok frontend.scan_records.Key.KNumIndices
+                then ok frontend.scan_scanner.Key.KNumIndices
                 else
                   let s1 ←
                     lift (Array.to_slice
                       frontend.scan_scanner.key_at.S_NUMMOTIVES)
                   let b2 ← frontend.scan_scanner.match_lit b j s1
                   if b2
-                  then ok frontend.scan_records.Key.KNumMotives
-                  else ok frontend.scan_records.Key.KUnknown
-              else ok frontend.scan_records.Key.KUnknown
+                  then ok frontend.scan_scanner.Key.KNumMotives
+                  else ok frontend.scan_scanner.Key.KUnknown
+              else ok frontend.scan_scanner.Key.KUnknown
   | 111#uscalar =>
     if kl = 6#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_OPAQUE)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KOpaque
-      else ok frontend.scan_records.Key.KUnknown
-    else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KOpaque
+      else ok frontend.scan_scanner.Key.KUnknown
+    else ok frontend.scan_scanner.Key.KUnknown
   | 112#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_PRE)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KPre
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KPre
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_PROJ)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KProj
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KProj
+        else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 5#usize
         then
           let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_PARAM)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KParam
-          else ok frontend.scan_records.Key.KUnknown
-        else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KParam
+          else ok frontend.scan_scanner.Key.KUnknown
+        else ok frontend.scan_scanner.Key.KUnknown
   | 113#uscalar =>
     if kl = 4#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_QUOT)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KQuot
-      else ok frontend.scan_records.Key.KUnknown
-    else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KQuot
+      else ok frontend.scan_scanner.Key.KUnknown
+    else ok frontend.scan_scanner.Key.KUnknown
   | 114#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_RHS)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KRhs
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KRhs
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_RECS)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KRecs
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KRecs
+        else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 5#usize
         then
           let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_RULES)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KRules
-          else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KRules
+          else ok frontend.scan_scanner.Key.KUnknown
         else
           if kl = 7#usize
           then
@@ -90723,75 +90723,75 @@ def frontend.scan_scanner.key_at
               lift (Array.to_slice frontend.scan_scanner.key_at.S_REGULAR)
             let b1 ← frontend.scan_scanner.match_lit b j s
             if b1
-            then ok frontend.scan_records.Key.KRegular
-            else ok frontend.scan_records.Key.KUnknown
-          else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KRegular
+            else ok frontend.scan_scanner.Key.KUnknown
+          else ok frontend.scan_scanner.Key.KUnknown
   | 115#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_STR)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KStr
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KStr
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_SORT)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KSort
+        then ok frontend.scan_scanner.Key.KSort
         else
           let s1 ← lift (Array.to_slice frontend.scan_scanner.key_at.S_SUCC)
           let b2 ← frontend.scan_scanner.match_lit b j s1
           if b2
-          then ok frontend.scan_records.Key.KSucc
-          else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KSucc
+          else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 6#usize
         then
           let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_SAFETY)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KSafety
+          then ok frontend.scan_scanner.Key.KSafety
           else
             let s1 ←
               lift (Array.to_slice frontend.scan_scanner.key_at.S_STRVAL)
             let b2 ← frontend.scan_scanner.match_lit b j s1
             if b2
-            then ok frontend.scan_records.Key.KStrVal
+            then ok frontend.scan_scanner.Key.KStrVal
             else
               let s2 ←
                 lift (Array.to_slice frontend.scan_scanner.key_at.S_STRUCT)
               let b3 ← frontend.scan_scanner.match_lit b j s2
               if b3
-              then ok frontend.scan_records.Key.KStruct
-              else ok frontend.scan_records.Key.KUnknown
-        else ok frontend.scan_records.Key.KUnknown
+              then ok frontend.scan_scanner.Key.KStruct
+              else ok frontend.scan_scanner.Key.KUnknown
+        else ok frontend.scan_scanner.Key.KUnknown
   | 116#uscalar =>
     if kl = 3#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_THM)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KThm
-      else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KThm
+      else ok frontend.scan_scanner.Key.KUnknown
     else
       if kl = 4#usize
       then
         let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_TYPE)
         let b1 ← frontend.scan_scanner.match_lit b j s
         if b1
-        then ok frontend.scan_records.Key.KType
-        else ok frontend.scan_records.Key.KUnknown
+        then ok frontend.scan_scanner.Key.KType
+        else ok frontend.scan_scanner.Key.KUnknown
       else
         if kl = 5#usize
         then
           let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_TYPES)
           let b1 ← frontend.scan_scanner.match_lit b j s
           if b1
-          then ok frontend.scan_records.Key.KTypes
-          else ok frontend.scan_records.Key.KUnknown
+          then ok frontend.scan_scanner.Key.KTypes
+          else ok frontend.scan_scanner.Key.KUnknown
         else
           if kl = 8#usize
           then
@@ -90799,162 +90799,162 @@ def frontend.scan_scanner.key_at
               lift (Array.to_slice frontend.scan_scanner.key_at.S_TYPENAME)
             let b1 ← frontend.scan_scanner.match_lit b j s
             if b1
-            then ok frontend.scan_records.Key.KTypeName
-            else ok frontend.scan_records.Key.KUnknown
-          else ok frontend.scan_records.Key.KUnknown
+            then ok frontend.scan_scanner.Key.KTypeName
+            else ok frontend.scan_scanner.Key.KUnknown
+          else ok frontend.scan_scanner.Key.KUnknown
   | 117#uscalar =>
     if kl = 2#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_US)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KUs
-      else ok frontend.scan_records.Key.KUnknown
-    else ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KUs
+      else ok frontend.scan_scanner.Key.KUnknown
+    else ok frontend.scan_scanner.Key.KUnknown
   | 118#uscalar =>
     if kl = 5#usize
     then
       let s ← lift (Array.to_slice frontend.scan_scanner.key_at.S_VALUE)
       let b1 ← frontend.scan_scanner.match_lit b j s
       if b1
-      then ok frontend.scan_records.Key.KValue
-      else ok frontend.scan_records.Key.KUnknown
-    else ok frontend.scan_records.Key.KUnknown
-  | _ => ok frontend.scan_records.Key.KUnknown
+      then ok frontend.scan_scanner.Key.KValue
+      else ok frontend.scan_scanner.Key.KUnknown
+    else ok frontend.scan_scanner.Key.KUnknown
+  | _ => ok frontend.scan_scanner.Key.KUnknown
 
-/-- [con_ron_core::frontend::scan_records::key_of_string]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 594:4-603:1
+/-- [con_ron_core::frontend::scan_scanner::key_of_string]: loop 0:
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 350:4-359:1
     Visibility: public -/
 @[rust_loop]
-def frontend.scan_records.key_of_string_loop
+def frontend.scan_scanner.key_of_string_loop
   (s : Slice Std.U32) (n : Std.Usize) (v : alloc.vec.Vec Std.U8)
   (k : Std.Usize) :
-  Result frontend.scan_records.Key
+  Result frontend.scan_scanner.Key
   := do
   if k < n
   then
     let c ← Slice.index_usize s k
     if 128#u32 <= c
-    then ok frontend.scan_records.Key.KUnknown
+    then ok frontend.scan_scanner.Key.KUnknown
     else
       let i ← lift (UScalar.cast .U8 c)
       let v1 ← alloc.vec.Vec.push v i
       let k1 ← k + 1#usize
-      frontend.scan_records.key_of_string_loop s n v1 k1
+      frontend.scan_scanner.key_of_string_loop s n v1 k1
   else
     let s1 := alloc.vec.Vec.deref v
     frontend.scan_scanner.key_at s1 0#usize n
 partial_fixpoint
 
-/-- [con_ron_core::frontend::scan_records::key_of_string]:
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 589:0-603:1
+/-- [con_ron_core::frontend::scan_scanner::key_of_string]:
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 345:0-359:1
     Visibility: public -/
-def frontend.scan_records.key_of_string
-  (s : Slice Std.U32) : Result frontend.scan_records.Key := do
+def frontend.scan_scanner.key_of_string
+  (s : Slice Std.U32) : Result frontend.scan_scanner.Key := do
   let n := Slice.len s
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) 34#u8
-  frontend.scan_records.key_of_string_loop s n v 0#usize
+  frontend.scan_scanner.key_of_string_loop s n v 0#usize
 
-/-- [con_ron_core::frontend::scan_records::key_code]:
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 495:0-569:1
+/-- [con_ron_core::frontend::scan_scanner::key_code]:
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 251:0-325:1
     Visibility: public -/
-def frontend.scan_records.key_code
-  (k : frontend.scan_records.Key) : Result Std.U64 := do
+def frontend.scan_scanner.key_code
+  (k : frontend.scan_scanner.Key) : Result Std.U64 := do
   match k with
-  | frontend.scan_records.Key.KUnknown => ok 0#u64
-  | frontend.scan_records.Key.KAll => ok 1#u64
-  | frontend.scan_records.Key.KApp => ok 2#u64
-  | frontend.scan_records.Key.KArg => ok 3#u64
-  | frontend.scan_records.Key.KAxiom => ok 4#u64
-  | frontend.scan_records.Key.KBinderInfo => ok 5#u64
-  | frontend.scan_records.Key.KBody => ok 6#u64
-  | frontend.scan_records.Key.KBvar => ok 7#u64
-  | frontend.scan_records.Key.KCidx => ok 8#u64
-  | frontend.scan_records.Key.KConst => ok 9#u64
-  | frontend.scan_records.Key.KCtor => ok 10#u64
-  | frontend.scan_records.Key.KCtors => ok 11#u64
-  | frontend.scan_records.Key.KDef => ok 12#u64
-  | frontend.scan_records.Key.KFn => ok 13#u64
-  | frontend.scan_records.Key.KForallE => ok 14#u64
-  | frontend.scan_records.Key.KHasEta => ok 15#u64
-  | frontend.scan_records.Key.KHasLargeElim => ok 16#u64
-  | frontend.scan_records.Key.KHasProjections => ok 17#u64
-  | frontend.scan_records.Key.KHints => ok 18#u64
-  | frontend.scan_records.Key.KI => ok 19#u64
-  | frontend.scan_records.Key.KIdx => ok 20#u64
-  | frontend.scan_records.Key.KIe => ok 21#u64
-  | frontend.scan_records.Key.KIl => ok 22#u64
-  | frontend.scan_records.Key.KImax => ok 23#u64
-  | frontend.scan_records.Key.KIn => ok 24#u64
-  | frontend.scan_records.Key.KInduct => ok 25#u64
-  | frontend.scan_records.Key.KInductive => ok 26#u64
-  | frontend.scan_records.Key.KIsImpredicative => ok 27#u64
-  | frontend.scan_records.Key.KIsK => ok 28#u64
-  | frontend.scan_records.Key.KIsRec => ok 29#u64
-  | frontend.scan_records.Key.KIsReflexive => ok 30#u64
-  | frontend.scan_records.Key.KIsUnsafe => ok 31#u64
-  | frontend.scan_records.Key.KK => ok 32#u64
-  | frontend.scan_records.Key.KKind => ok 33#u64
-  | frontend.scan_records.Key.KLam => ok 34#u64
-  | frontend.scan_records.Key.KLetE => ok 35#u64
-  | frontend.scan_records.Key.KLevelParams => ok 36#u64
-  | frontend.scan_records.Key.KMax => ok 37#u64
-  | frontend.scan_records.Key.KMeta => ok 38#u64
-  | frontend.scan_records.Key.KName => ok 39#u64
-  | frontend.scan_records.Key.KNatVal => ok 40#u64
-  | frontend.scan_records.Key.KNfields => ok 41#u64
-  | frontend.scan_records.Key.KNondep => ok 42#u64
-  | frontend.scan_records.Key.KNum => ok 43#u64
-  | frontend.scan_records.Key.KNumFields => ok 44#u64
-  | frontend.scan_records.Key.KNumIndices => ok 45#u64
-  | frontend.scan_records.Key.KNumMinors => ok 46#u64
-  | frontend.scan_records.Key.KNumMotives => ok 47#u64
-  | frontend.scan_records.Key.KNumNested => ok 48#u64
-  | frontend.scan_records.Key.KNumParams => ok 49#u64
-  | frontend.scan_records.Key.KOpaque => ok 50#u64
-  | frontend.scan_records.Key.KParam => ok 51#u64
-  | frontend.scan_records.Key.KPre => ok 52#u64
-  | frontend.scan_records.Key.KProj => ok 53#u64
-  | frontend.scan_records.Key.KQuot => ok 54#u64
-  | frontend.scan_records.Key.KRecs => ok 55#u64
-  | frontend.scan_records.Key.KRegular => ok 56#u64
-  | frontend.scan_records.Key.KRhs => ok 57#u64
-  | frontend.scan_records.Key.KRules => ok 58#u64
-  | frontend.scan_records.Key.KSafety => ok 59#u64
-  | frontend.scan_records.Key.KSort => ok 60#u64
-  | frontend.scan_records.Key.KStr => ok 61#u64
-  | frontend.scan_records.Key.KStrVal => ok 62#u64
-  | frontend.scan_records.Key.KStruct => ok 63#u64
-  | frontend.scan_records.Key.KSucc => ok 64#u64
-  | frontend.scan_records.Key.KThm => ok 65#u64
-  | frontend.scan_records.Key.KType => ok 66#u64
-  | frontend.scan_records.Key.KTypeName => ok 67#u64
-  | frontend.scan_records.Key.KTypes => ok 68#u64
-  | frontend.scan_records.Key.KUs => ok 69#u64
-  | frontend.scan_records.Key.KValue => ok 70#u64
+  | frontend.scan_scanner.Key.KUnknown => ok 0#u64
+  | frontend.scan_scanner.Key.KAll => ok 1#u64
+  | frontend.scan_scanner.Key.KApp => ok 2#u64
+  | frontend.scan_scanner.Key.KArg => ok 3#u64
+  | frontend.scan_scanner.Key.KAxiom => ok 4#u64
+  | frontend.scan_scanner.Key.KBinderInfo => ok 5#u64
+  | frontend.scan_scanner.Key.KBody => ok 6#u64
+  | frontend.scan_scanner.Key.KBvar => ok 7#u64
+  | frontend.scan_scanner.Key.KCidx => ok 8#u64
+  | frontend.scan_scanner.Key.KConst => ok 9#u64
+  | frontend.scan_scanner.Key.KCtor => ok 10#u64
+  | frontend.scan_scanner.Key.KCtors => ok 11#u64
+  | frontend.scan_scanner.Key.KDef => ok 12#u64
+  | frontend.scan_scanner.Key.KFn => ok 13#u64
+  | frontend.scan_scanner.Key.KForallE => ok 14#u64
+  | frontend.scan_scanner.Key.KHasEta => ok 15#u64
+  | frontend.scan_scanner.Key.KHasLargeElim => ok 16#u64
+  | frontend.scan_scanner.Key.KHasProjections => ok 17#u64
+  | frontend.scan_scanner.Key.KHints => ok 18#u64
+  | frontend.scan_scanner.Key.KI => ok 19#u64
+  | frontend.scan_scanner.Key.KIdx => ok 20#u64
+  | frontend.scan_scanner.Key.KIe => ok 21#u64
+  | frontend.scan_scanner.Key.KIl => ok 22#u64
+  | frontend.scan_scanner.Key.KImax => ok 23#u64
+  | frontend.scan_scanner.Key.KIn => ok 24#u64
+  | frontend.scan_scanner.Key.KInduct => ok 25#u64
+  | frontend.scan_scanner.Key.KInductive => ok 26#u64
+  | frontend.scan_scanner.Key.KIsImpredicative => ok 27#u64
+  | frontend.scan_scanner.Key.KIsK => ok 28#u64
+  | frontend.scan_scanner.Key.KIsRec => ok 29#u64
+  | frontend.scan_scanner.Key.KIsReflexive => ok 30#u64
+  | frontend.scan_scanner.Key.KIsUnsafe => ok 31#u64
+  | frontend.scan_scanner.Key.KK => ok 32#u64
+  | frontend.scan_scanner.Key.KKind => ok 33#u64
+  | frontend.scan_scanner.Key.KLam => ok 34#u64
+  | frontend.scan_scanner.Key.KLetE => ok 35#u64
+  | frontend.scan_scanner.Key.KLevelParams => ok 36#u64
+  | frontend.scan_scanner.Key.KMax => ok 37#u64
+  | frontend.scan_scanner.Key.KMeta => ok 38#u64
+  | frontend.scan_scanner.Key.KName => ok 39#u64
+  | frontend.scan_scanner.Key.KNatVal => ok 40#u64
+  | frontend.scan_scanner.Key.KNfields => ok 41#u64
+  | frontend.scan_scanner.Key.KNondep => ok 42#u64
+  | frontend.scan_scanner.Key.KNum => ok 43#u64
+  | frontend.scan_scanner.Key.KNumFields => ok 44#u64
+  | frontend.scan_scanner.Key.KNumIndices => ok 45#u64
+  | frontend.scan_scanner.Key.KNumMinors => ok 46#u64
+  | frontend.scan_scanner.Key.KNumMotives => ok 47#u64
+  | frontend.scan_scanner.Key.KNumNested => ok 48#u64
+  | frontend.scan_scanner.Key.KNumParams => ok 49#u64
+  | frontend.scan_scanner.Key.KOpaque => ok 50#u64
+  | frontend.scan_scanner.Key.KParam => ok 51#u64
+  | frontend.scan_scanner.Key.KPre => ok 52#u64
+  | frontend.scan_scanner.Key.KProj => ok 53#u64
+  | frontend.scan_scanner.Key.KQuot => ok 54#u64
+  | frontend.scan_scanner.Key.KRecs => ok 55#u64
+  | frontend.scan_scanner.Key.KRegular => ok 56#u64
+  | frontend.scan_scanner.Key.KRhs => ok 57#u64
+  | frontend.scan_scanner.Key.KRules => ok 58#u64
+  | frontend.scan_scanner.Key.KSafety => ok 59#u64
+  | frontend.scan_scanner.Key.KSort => ok 60#u64
+  | frontend.scan_scanner.Key.KStr => ok 61#u64
+  | frontend.scan_scanner.Key.KStrVal => ok 62#u64
+  | frontend.scan_scanner.Key.KStruct => ok 63#u64
+  | frontend.scan_scanner.Key.KSucc => ok 64#u64
+  | frontend.scan_scanner.Key.KThm => ok 65#u64
+  | frontend.scan_scanner.Key.KType => ok 66#u64
+  | frontend.scan_scanner.Key.KTypeName => ok 67#u64
+  | frontend.scan_scanner.Key.KTypes => ok 68#u64
+  | frontend.scan_scanner.Key.KUs => ok 69#u64
+  | frontend.scan_scanner.Key.KValue => ok 70#u64
 
-/-- [con_ron_core::frontend::scan_records::key_beq]:
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 572:0-574:1
+/-- [con_ron_core::frontend::scan_scanner::key_beq]:
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 328:0-330:1
     Visibility: public -/
-def frontend.scan_records.key_beq
-  (a : frontend.scan_records.Key) (b : frontend.scan_records.Key) :
+def frontend.scan_scanner.key_beq
+  (a : frontend.scan_scanner.Key) (b : frontend.scan_scanner.Key) :
   Result Bool
   := do
-  let i ← frontend.scan_records.key_code a
-  let i1 ← frontend.scan_records.key_code b
+  let i ← frontend.scan_scanner.key_code a
+  let i1 ← frontend.scan_scanner.key_code b
   ok (i = i1)
 
 /-- [con_ron_core::frontend::scan_scanner::key_of_member]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1280:0-1290:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1472:0-1482:1
     Visibility: public -/
 def frontend.scan_scanner.key_of_member
   (b : Slice Std.U8) (i : Std.Usize) (ke : Std.Usize) :
-  Result frontend.scan_records.Key
+  Result frontend.scan_scanner.Key
   := do
   let i1 ← i + 1#usize
   let i2 ← ke - i1
   let k ← frontend.scan_scanner.key_at b i i2
-  let b1 ← frontend.scan_records.key_beq k frontend.scan_records.Key.KUnknown
+  let b1 ← frontend.scan_scanner.key_beq k frontend.scan_scanner.Key.KUnknown
   if b1
   then
     let body ←
@@ -90966,12 +90966,12 @@ def frontend.scan_scanner.key_of_member
     match r with
     | core.result.Result.Ok s =>
       let s1 := alloc.vec.Vec.deref s
-      frontend.scan_records.key_of_string s1
-    | core.result.Result.Err _ => ok frontend.scan_records.Key.KUnknown
+      frontend.scan_scanner.key_of_string s1
+    | core.result.Result.Err _ => ok frontend.scan_scanner.Key.KUnknown
   else ok k
 
 /-- [con_ron_core::frontend::scan_scanner::is_ws]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 105:0-107:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 107:0-109:1
     Visibility: public -/
 def frontend.scan_scanner.is_ws (c : Std.U8) : Result Bool := do
   if c = 32#u8
@@ -90981,7 +90981,7 @@ def frontend.scan_scanner.is_ws (c : Std.U8) : Result Bool := do
        else ok (c = 13#u8)
 
 /-- [con_ron_core::frontend::scan_scanner::skip_ws]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 118:4-120:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 120:4-122:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.skip_ws_loop
@@ -90999,7 +90999,7 @@ def frontend.scan_scanner.skip_ws_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::skip_ws]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 116:0-122:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 118:0-124:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.skip_ws
@@ -91007,7 +91007,7 @@ def frontend.scan_scanner.skip_ws
   frontend.scan_scanner.skip_ws_loop b i
 
 /-- [con_ron_core::frontend::scan_scanner::value_at]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 780:0-787:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 972:0-979:1
     Visibility: public -/
 def frontend.scan_scanner.value_at
   (b : Slice Std.U8) (i : Std.Usize) (ke : Std.Usize) : Result Std.Usize := do
@@ -91020,7 +91020,7 @@ def frontend.scan_scanner.value_at
   else ok i
 
 /-- [con_ron_core::frontend::scan_scanner::str_close]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 147:4-167:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 149:4-169:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.str_close_loop
@@ -91053,7 +91053,7 @@ def frontend.scan_scanner.str_close_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::str_close]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 145:0-167:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 147:0-169:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.str_close
@@ -91061,7 +91061,7 @@ def frontend.scan_scanner.str_close
   frontend.scan_scanner.str_close_loop b j
 
 /-- [con_ron_core::frontend::scan_scanner::key_end]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 193:4-207:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 385:4-399:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.key_end_loop
@@ -91084,7 +91084,7 @@ def frontend.scan_scanner.key_end_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::key_end]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 191:0-207:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 383:0-399:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.key_end
@@ -91092,7 +91092,7 @@ def frontend.scan_scanner.key_end
   frontend.scan_scanner.key_end_loop b j
 
 /-- [con_ron_core::frontend::scan_scanner::next_member]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1614:4-1668:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1806:4-1860:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.next_member_loop
@@ -91167,7 +91167,7 @@ def frontend.scan_scanner.next_member_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::next_member]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1607:0-1668:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1799:0-1860:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.next_member
@@ -91178,7 +91178,7 @@ def frontend.scan_scanner.next_member
   frontend.scan_scanner.next_member_loop b i want_member
 
 /-- [con_ron_core::frontend::scan_scanner::scan_nat_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1299:4-1335:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1491:4-1527:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_nat_list_loop_loop
@@ -91271,7 +91271,7 @@ def frontend.scan_scanner.scan_nat_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_nat_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1295:0-1336:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1487:0-1528:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_nat_list_loop
@@ -91283,7 +91283,7 @@ def frontend.scan_scanner.scan_nat_list_loop
     true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_nat_list]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1339:0-1345:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1531:0-1537:1
     Visibility: public -/
 def frontend.scan_scanner.scan_nat_list
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -91299,19 +91299,19 @@ def frontend.scan_scanner.scan_nat_list
       frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_bool::S_FALSE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 793:4-793:39 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 985:4-985:39 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_bool.S_FALSE : Array Std.U8 5#usize :=
   Array.make 5#usize [ 102#u8, 97#u8, 108#u8, 115#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::scan_bool::S_TRUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 792:4-792:37 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 984:4-984:37 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_bool.S_TRUE : Array Std.U8 4#usize :=
   Array.make 4#usize [ 116#u8, 114#u8, 117#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::scan_bool]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 791:0-801:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 983:0-993:1
     Visibility: public -/
 def frontend.scan_scanner.scan_bool
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -91333,7 +91333,7 @@ def frontend.scan_scanner.scan_bool
         frontend.scan_records.ErrTag.ExpectedBool
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3094:4-3239:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3286:4-3431:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_ctor_loop_loop
@@ -91391,31 +91391,31 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
              }, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -91430,55 +91430,55 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
             frontend.scan_scanner.scan_ind_ctor_loop_loop false b e seen1
               is_uns lps nm n_f n_p ty (some x) ind
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -91493,22 +91493,22 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
             frontend.scan_scanner.scan_ind_ctor_loop_loop false b e seen1
               is_uns lps nm n_f n_p ty ci (some x)
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -91529,19 +91529,19 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -91562,13 +91562,13 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -91583,19 +91583,19 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
             frontend.scan_scanner.scan_ind_ctor_loop_loop false b e seen1
               is_uns lps x n_f n_p ty ci ind
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         let b1 ← frontend.scan_scanner.dup seen 32#u32
         if b1
         then
@@ -91610,19 +91610,19 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
             frontend.scan_scanner.scan_ind_ctor_loop_loop false b e seen1
               is_uns lps nm x n_p ty ci ind
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         let b1 ← frontend.scan_scanner.dup seen 64#u32
         if b1
         then
@@ -91637,55 +91637,55 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
             frontend.scan_scanner.scan_ind_ctor_loop_loop false b e seen1
               is_uns lps nm n_f x ty ci ind
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 128#u32
         if b1
         then
@@ -91700,23 +91700,23 @@ def frontend.scan_scanner.scan_ind_ctor_loop_loop
             frontend.scan_scanner.scan_ind_ctor_loop_loop false b e seen1
               is_uns lps nm n_f n_p x ci ind
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.IndCtorRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3082:0-3240:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3274:0-3432:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_ctor_loop
@@ -91728,7 +91728,7 @@ def frontend.scan_scanner.scan_ind_ctor_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64 0#u64 none none
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3245:0-3251:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3437:0-3443:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_ctor
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -91744,7 +91744,7 @@ def frontend.scan_scanner.scan_ind_ctor
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3259:4-3294:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3451:4-3486:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_ctor_list_loop_loop
@@ -91822,7 +91822,7 @@ def frontend.scan_scanner.scan_ind_ctor_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctor_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3255:0-3295:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3447:0-3487:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_ctor_list_loop
@@ -91834,7 +91834,7 @@ def frontend.scan_scanner.scan_ind_ctor_list_loop
     frontend.scan_records.IndCtorRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_ctors]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3299:0-3305:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3491:0-3497:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_ctors
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -91851,7 +91851,7 @@ def frontend.scan_scanner.scan_ind_ctors
       i frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2732:4-3014:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2924:4-3206:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_type_loop_loop
@@ -91926,10 +91926,10 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
              }, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -91951,34 +91951,34 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -91999,16 +91999,16 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         let b1 ← frontend.scan_scanner.dup seen 16384#u32
         if b1
         then
@@ -92030,7 +92030,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         let b1 ← frontend.scan_scanner.dup seen 32768#u32
         if b1
         then
@@ -92052,7 +92052,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         let b1 ← frontend.scan_scanner.dup seen 8192#u32
         if b1
         then
@@ -92074,34 +92074,34 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         let b1 ← frontend.scan_scanner.dup seen 2048#u32
         if b1
         then
@@ -92123,7 +92123,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         let b1 ← frontend.scan_scanner.dup seen 4096#u32
         if b1
         then
@@ -92145,7 +92145,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -92167,7 +92167,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -92189,7 +92189,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -92211,19 +92211,19 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 32#u32
         if b1
         then
@@ -92245,13 +92245,13 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 64#u32
         if b1
         then
@@ -92266,22 +92266,22 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
             frontend.scan_scanner.scan_ind_type_loop_loop false b e seen1 ctors
               is_rec is_uns lps x n_idx n_nest n_p ty al f_i f_k f_p f_e f_l
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         let b1 ← frontend.scan_scanner.dup seen 128#u32
         if b1
         then
@@ -92296,13 +92296,13 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
             frontend.scan_scanner.scan_ind_type_loop_loop false b e seen1 ctors
               is_rec is_uns lps nm x n_nest n_p ty al f_i f_k f_p f_e f_l
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         let b1 ← frontend.scan_scanner.dup seen 256#u32
         if b1
         then
@@ -92317,7 +92317,7 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
             frontend.scan_scanner.scan_ind_type_loop_loop false b e seen1 ctors
               is_rec is_uns lps nm n_idx x n_p ty al f_i f_k f_p f_e f_l
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         let b1 ← frontend.scan_scanner.dup seen 512#u32
         if b1
         then
@@ -92332,55 +92332,55 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
             frontend.scan_scanner.scan_ind_type_loop_loop false b e seen1 ctors
               is_rec is_uns lps nm n_idx n_nest x ty al f_i f_k f_p f_e f_l
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 1024#u32
         if b1
         then
@@ -92395,23 +92395,23 @@ def frontend.scan_scanner.scan_ind_type_loop_loop
             frontend.scan_scanner.scan_ind_type_loop_loop false b e seen1 ctors
               is_rec is_uns lps nm n_idx n_nest n_p x al f_i f_k f_p f_e f_l
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.IndTypeRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2713:0-3015:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2905:0-3207:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_type_loop
@@ -92425,7 +92425,7 @@ def frontend.scan_scanner.scan_ind_type_loop
     none
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3019:0-3025:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3211:0-3217:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_type
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92441,7 +92441,7 @@ def frontend.scan_scanner.scan_ind_type
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3033:4-3068:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3225:4-3260:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_type_list_loop_loop
@@ -92519,7 +92519,7 @@ def frontend.scan_scanner.scan_ind_type_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_type_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3029:0-3069:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3221:0-3261:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_type_list_loop
@@ -92531,7 +92531,7 @@ def frontend.scan_scanner.scan_ind_type_list_loop
     frontend.scan_records.IndTypeRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_types]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3073:0-3079:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3265:0-3271:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_types
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92548,7 +92548,7 @@ def frontend.scan_scanner.scan_ind_types
       i frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2295:4-2363:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2487:4-2555:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_rule_loop_loop
@@ -92589,37 +92589,37 @@ def frontend.scan_scanner.scan_rule_loop_loop
           ok (core.result.Result.Ok ({ ctor := ct, nfields := nf, rhs }, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -92633,97 +92633,97 @@ def frontend.scan_scanner.scan_rule_loop_loop
             let seen1 ← lift (seen ||| 1#u32)
             frontend.scan_scanner.scan_rule_loop_loop false b e seen1 x nf rhs
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -92737,52 +92737,52 @@ def frontend.scan_scanner.scan_rule_loop_loop
             let seen1 ← lift (seen ||| 2#u32)
             frontend.scan_scanner.scan_rule_loop_loop false b e seen1 ct x rhs
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -92796,50 +92796,50 @@ def frontend.scan_scanner.scan_rule_loop_loop
             let seen1 ← lift (seen ||| 4#u32)
             frontend.scan_scanner.scan_rule_loop_loop false b e seen1 ct nf x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.RuleRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2288:0-2363:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2480:0-2555:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_rule_loop
@@ -92850,7 +92850,7 @@ def frontend.scan_scanner.scan_rule_loop
   frontend.scan_scanner.scan_rule_loop_loop true b i 0#u32 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2367:0-2373:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2559:0-2565:1
     Visibility: public -/
 def frontend.scan_scanner.scan_rule
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92866,7 +92866,7 @@ def frontend.scan_scanner.scan_rule
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2385:4-2420:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2577:4-2612:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_rule_list_loop_loop
@@ -92943,7 +92943,7 @@ def frontend.scan_scanner.scan_rule_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rule_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2381:0-2421:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2573:0-2613:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_rule_list_loop
@@ -92955,7 +92955,7 @@ def frontend.scan_scanner.scan_rule_list_loop
     frontend.scan_records.RuleRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_rules]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2425:0-2431:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2617:0-2623:1
     Visibility: public -/
 def frontend.scan_scanner.scan_rules
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -92971,7 +92971,7 @@ def frontend.scan_scanner.scan_rules
       frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2449:4-2645:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2641:4-2837:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_rec_loop_loop
@@ -93037,10 +93037,10 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
              }, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -93061,94 +93061,94 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -93169,7 +93169,7 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -93190,16 +93190,16 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -93220,13 +93220,13 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -93241,22 +93241,22 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
             frontend.scan_scanner.scan_ind_rec_loop_loop false b e seen1 is_uns
               kf lps x n_idx n_min n_mot n_p rules ty al
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         let b1 ← frontend.scan_scanner.dup seen 32#u32
         if b1
         then
@@ -93271,7 +93271,7 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
             frontend.scan_scanner.scan_ind_rec_loop_loop false b e seen1 is_uns
               kf lps nm x n_min n_mot n_p rules ty al
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         let b1 ← frontend.scan_scanner.dup seen 64#u32
         if b1
         then
@@ -93286,7 +93286,7 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
             frontend.scan_scanner.scan_ind_rec_loop_loop false b e seen1 is_uns
               kf lps nm n_idx x n_mot n_p rules ty al
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         let b1 ← frontend.scan_scanner.dup seen 128#u32
         if b1
         then
@@ -93301,10 +93301,10 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
             frontend.scan_scanner.scan_ind_rec_loop_loop false b e seen1 is_uns
               kf lps nm n_idx n_min x n_p rules ty al
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         let b1 ← frontend.scan_scanner.dup seen 256#u32
         if b1
         then
@@ -93319,31 +93319,31 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
             frontend.scan_scanner.scan_ind_rec_loop_loop false b e seen1 is_uns
               kf lps nm n_idx n_min n_mot x rules ty al
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         let b1 ← frontend.scan_scanner.dup seen 512#u32
         if b1
         then
@@ -93364,28 +93364,28 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
               frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 1024#u32
         if b1
         then
@@ -93400,23 +93400,23 @@ def frontend.scan_scanner.scan_ind_rec_loop_loop
             frontend.scan_scanner.scan_ind_rec_loop_loop false b e seen1 is_uns
               kf lps nm n_idx n_min n_mot n_p rules x al
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.IndRecRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2434:0-2646:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2626:0-2838:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_rec_loop
@@ -93430,7 +93430,7 @@ def frontend.scan_scanner.scan_ind_rec_loop
     Std.U64)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2650:0-2656:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2842:0-2848:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_rec
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93446,7 +93446,7 @@ def frontend.scan_scanner.scan_ind_rec
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_list_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2664:4-2699:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2856:4-2891:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_rec_list_loop_loop
@@ -93524,7 +93524,7 @@ def frontend.scan_scanner.scan_ind_rec_list_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_rec_list_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2660:0-2700:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2852:0-2892:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_rec_list_loop
@@ -93536,7 +93536,7 @@ def frontend.scan_scanner.scan_ind_rec_list_loop
     frontend.scan_records.IndRecRec) true
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_recs]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2704:0-2710:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2896:0-2902:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_recs
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93552,7 +93552,7 @@ def frontend.scan_scanner.scan_ind_recs
       frontend.scan_records.ErrTag.ExpectedList
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3961:4-4060:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4153:4-4252:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_ind_decl_loop_loop
@@ -93597,10 +93597,10 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
             ctors recs, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -93621,34 +93621,34 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -93669,64 +93669,64 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -93747,76 +93747,76 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -93837,43 +93837,43 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -93894,17 +93894,17 @@ def frontend.scan_scanner.scan_ind_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3954:0-4061:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4146:0-4253:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_ind_decl_loop
@@ -93918,7 +93918,7 @@ def frontend.scan_scanner.scan_ind_decl_loop
     frontend.scan_records.IndTypeRec)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_ind_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4065:0-4071:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4257:0-4263:1
     Visibility: public -/
 def frontend.scan_scanner.scan_ind_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -93934,7 +93934,7 @@ def frontend.scan_scanner.scan_ind_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::has_escape]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 898:4-905:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1090:4-1097:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.has_escape_loop
@@ -93954,7 +93954,7 @@ def frontend.scan_scanner.has_escape_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::has_escape]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 896:0-905:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1088:0-1097:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.has_escape
@@ -93962,7 +93962,7 @@ def frontend.scan_scanner.has_escape
   frontend.scan_scanner.has_escape_loop b e j
 
 /-- [con_ron_core::frontend::scan_scanner::scan_string]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1132:0-1152:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1324:0-1344:1
     Visibility: public -/
 def frontend.scan_scanner.scan_string
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -94008,7 +94008,7 @@ def frontend.scan_scanner.scan_string
                     ok (core.result.Result.Ok (s, i3))
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quot_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3851:4-3940:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4043:4-4132:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_quot_decl_loop_loop
@@ -94052,106 +94052,106 @@ def frontend.scan_scanner.scan_quot_decl_loop_loop
             { «name» := nm, level_params := lps, ty } kind, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -94172,13 +94172,13 @@ def frontend.scan_scanner.scan_quot_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -94199,13 +94199,13 @@ def frontend.scan_scanner.scan_quot_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -94220,85 +94220,85 @@ def frontend.scan_scanner.scan_quot_decl_loop_loop
             frontend.scan_scanner.scan_quot_decl_loop_loop false b e seen1 kind
               lps x ty
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -94313,23 +94313,23 @@ def frontend.scan_scanner.scan_quot_decl_loop_loop
             frontend.scan_scanner.scan_quot_decl_loop_loop false b e seen1 kind
               lps nm x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quot_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3843:0-3941:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4035:0-4133:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_quot_decl_loop
@@ -94341,7 +94341,7 @@ def frontend.scan_scanner.scan_quot_decl_loop
     (alloc.vec.Vec.new Std.U32) (alloc.vec.Vec.new Std.U64) 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quot_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3945:0-3951:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4137:0-4143:1
     Visibility: public -/
 def frontend.scan_scanner.scan_quot_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -94357,7 +94357,7 @@ def frontend.scan_scanner.scan_quot_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_opaque_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3711:4-3829:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3903:4-4021:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_opaque_decl_loop_loop
@@ -94401,10 +94401,10 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
             { «name» := nm, level_params := lps, ty } vl is_uns, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -94425,94 +94425,94 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -94533,19 +94533,19 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -94566,13 +94566,13 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -94587,85 +94587,85 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
             frontend.scan_scanner.scan_opaque_decl_loop_loop false b e seen1
               is_uns lps x ty vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -94680,16 +94680,16 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
             frontend.scan_scanner.scan_opaque_decl_loop_loop false b e seen1
               is_uns lps nm x vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         let b1 ← frontend.scan_scanner.dup seen 32#u32
         if b1
         then
@@ -94708,7 +94708,7 @@ def frontend.scan_scanner.scan_opaque_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_opaque_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3702:0-3830:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3894:0-4022:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_opaque_decl_loop
@@ -94720,7 +94720,7 @@ def frontend.scan_scanner.scan_opaque_decl_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_opaque_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3834:0-3840:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4026:0-4032:1
     Visibility: public -/
 def frontend.scan_scanner.scan_opaque_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -94736,7 +94736,7 @@ def frontend.scan_scanner.scan_opaque_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_thm_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3587:4-3688:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3779:4-3880:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_thm_decl_loop_loop
@@ -94779,10 +94779,10 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
             { «name» := nm, level_params := lps, ty } vl, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -94803,109 +94803,109 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -94926,13 +94926,13 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -94947,85 +94947,85 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
             frontend.scan_scanner.scan_thm_decl_loop_loop false b e seen1 lps x
               ty vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -95040,16 +95040,16 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
             frontend.scan_scanner.scan_thm_decl_loop_loop false b e seen1 lps
               nm x vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -95068,7 +95068,7 @@ def frontend.scan_scanner.scan_thm_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_thm_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3579:0-3689:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3771:0-3881:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_thm_decl_loop
@@ -95080,7 +95080,7 @@ def frontend.scan_scanner.scan_thm_decl_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_thm_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3693:0-3699:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3885:0-3891:1
     Visibility: public -/
 def frontend.scan_scanner.scan_thm_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -95096,31 +95096,31 @@ def frontend.scan_scanner.scan_thm_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_hints::S_OPAQUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1371:4-1371:43 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1563:4-1563:43 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_hints.S_OPAQUE : Array Std.U8 7#usize :=
   Array.make 7#usize [ 111#u8, 112#u8, 97#u8, 113#u8, 117#u8, 101#u8, 34#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::scan_hints::S_ABBREV]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1370:4-1370:43 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1562:4-1562:43 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_hints.S_ABBREV : Array Std.U8 7#usize :=
   Array.make 7#usize [ 97#u8, 98#u8, 98#u8, 114#u8, 101#u8, 118#u8, 34#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::hints_of_string::S_OPAQUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1351:4-1351:41 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1543:4-1543:41 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.hints_of_string.S_OPAQUE : Array Std.U8 6#usize :=
   Array.make 6#usize [ 111#u8, 112#u8, 97#u8, 113#u8, 117#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::hints_of_string::S_ABBREV]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1350:4-1350:41 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1542:4-1542:41 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.hints_of_string.S_ABBREV : Array Std.U8 6#usize :=
   Array.make 6#usize [ 97#u8, 98#u8, 98#u8, 114#u8, 101#u8, 118#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::code_points_eq]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1231:4-1238:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1423:4-1430:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.code_points_eq_loop
@@ -95141,7 +95141,7 @@ def frontend.scan_scanner.code_points_eq_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::code_points_eq]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1225:0-1238:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1417:0-1430:1
     Visibility: public -/
 def frontend.scan_scanner.code_points_eq
   (s : Slice Std.U32) (lit : Slice Std.U8) : Result Bool := do
@@ -95152,7 +95152,7 @@ def frontend.scan_scanner.code_points_eq
   else frontend.scan_scanner.code_points_eq_loop s lit n 0#usize
 
 /-- [con_ron_core::frontend::scan_scanner::hints_of_string]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1349:0-1359:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1541:0-1551:1
     Visibility: public -/
 def frontend.scan_scanner.hints_of_string
   (s : Slice Std.U32) : Result (Option frontend.scan_records.HintsRec) := do
@@ -95170,7 +95170,7 @@ def frontend.scan_scanner.hints_of_string
     else ok none
 
 /-- [con_ron_core::frontend::scan_scanner::scan_hints]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1363:0-1421:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1555:0-1613:1
     Visibility: public -/
 def frontend.scan_scanner.scan_hints
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -95228,175 +95228,175 @@ def frontend.scan_scanner.scan_hints
         else
           let k ← frontend.scan_scanner.key_of_member b p ke
           match k with
-          | frontend.scan_records.Key.KUnknown =>
+          | frontend.scan_scanner.Key.KUnknown =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KAll =>
+          | frontend.scan_scanner.Key.KAll =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KApp =>
+          | frontend.scan_scanner.Key.KApp =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KArg =>
+          | frontend.scan_scanner.Key.KArg =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KAxiom =>
+          | frontend.scan_scanner.Key.KAxiom =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KBinderInfo =>
+          | frontend.scan_scanner.Key.KBinderInfo =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KBody =>
+          | frontend.scan_scanner.Key.KBody =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KBvar =>
+          | frontend.scan_scanner.Key.KBvar =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KCidx =>
+          | frontend.scan_scanner.Key.KCidx =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KConst =>
+          | frontend.scan_scanner.Key.KConst =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KCtor =>
+          | frontend.scan_scanner.Key.KCtor =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KCtors =>
+          | frontend.scan_scanner.Key.KCtors =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KDef =>
+          | frontend.scan_scanner.Key.KDef =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KFn =>
+          | frontend.scan_scanner.Key.KFn =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KForallE =>
+          | frontend.scan_scanner.Key.KForallE =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KHasEta =>
+          | frontend.scan_scanner.Key.KHasEta =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KHasLargeElim =>
+          | frontend.scan_scanner.Key.KHasLargeElim =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KHasProjections =>
+          | frontend.scan_scanner.Key.KHasProjections =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KHints =>
+          | frontend.scan_scanner.Key.KHints =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KI =>
+          | frontend.scan_scanner.Key.KI =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIdx =>
+          | frontend.scan_scanner.Key.KIdx =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIe =>
+          | frontend.scan_scanner.Key.KIe =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIl =>
+          | frontend.scan_scanner.Key.KIl =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KImax =>
+          | frontend.scan_scanner.Key.KImax =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIn =>
+          | frontend.scan_scanner.Key.KIn =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KInduct =>
+          | frontend.scan_scanner.Key.KInduct =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KInductive =>
+          | frontend.scan_scanner.Key.KInductive =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIsImpredicative =>
+          | frontend.scan_scanner.Key.KIsImpredicative =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIsK =>
+          | frontend.scan_scanner.Key.KIsK =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIsRec =>
+          | frontend.scan_scanner.Key.KIsRec =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIsReflexive =>
+          | frontend.scan_scanner.Key.KIsReflexive =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KIsUnsafe =>
+          | frontend.scan_scanner.Key.KIsUnsafe =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KK =>
+          | frontend.scan_scanner.Key.KK =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KKind =>
+          | frontend.scan_scanner.Key.KKind =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KLam =>
+          | frontend.scan_scanner.Key.KLam =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KLetE =>
+          | frontend.scan_scanner.Key.KLetE =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KLevelParams =>
+          | frontend.scan_scanner.Key.KLevelParams =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KMax =>
+          | frontend.scan_scanner.Key.KMax =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KMeta =>
+          | frontend.scan_scanner.Key.KMeta =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KName =>
+          | frontend.scan_scanner.Key.KName =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNatVal =>
+          | frontend.scan_scanner.Key.KNatVal =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNfields =>
+          | frontend.scan_scanner.Key.KNfields =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNondep =>
+          | frontend.scan_scanner.Key.KNondep =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNum =>
+          | frontend.scan_scanner.Key.KNum =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNumFields =>
+          | frontend.scan_scanner.Key.KNumFields =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNumIndices =>
+          | frontend.scan_scanner.Key.KNumIndices =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNumMinors =>
+          | frontend.scan_scanner.Key.KNumMinors =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNumMotives =>
+          | frontend.scan_scanner.Key.KNumMotives =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNumNested =>
+          | frontend.scan_scanner.Key.KNumNested =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KNumParams =>
+          | frontend.scan_scanner.Key.KNumParams =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KOpaque =>
+          | frontend.scan_scanner.Key.KOpaque =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KParam =>
+          | frontend.scan_scanner.Key.KParam =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KPre =>
+          | frontend.scan_scanner.Key.KPre =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KProj =>
+          | frontend.scan_scanner.Key.KProj =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KQuot =>
+          | frontend.scan_scanner.Key.KQuot =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KRecs =>
+          | frontend.scan_scanner.Key.KRecs =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KRegular =>
+          | frontend.scan_scanner.Key.KRegular =>
             let v ← frontend.scan_scanner.value_at b p ke
             if v = p
             then
@@ -95423,46 +95423,46 @@ def frontend.scan_scanner.scan_hints
                     frontend.scan_scanner.err frontend.scan_records.HintsRec q
                       frontend.scan_records.ErrTag.ExpectedComma
                 | core.result.Result.Err er => ok (core.result.Result.Err er)
-          | frontend.scan_records.Key.KRhs =>
+          | frontend.scan_scanner.Key.KRhs =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KRules =>
+          | frontend.scan_scanner.Key.KRules =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KSafety =>
+          | frontend.scan_scanner.Key.KSafety =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KSort =>
+          | frontend.scan_scanner.Key.KSort =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KStr =>
+          | frontend.scan_scanner.Key.KStr =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KStrVal =>
+          | frontend.scan_scanner.Key.KStrVal =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KStruct =>
+          | frontend.scan_scanner.Key.KStruct =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KSucc =>
+          | frontend.scan_scanner.Key.KSucc =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KThm =>
+          | frontend.scan_scanner.Key.KThm =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KType =>
+          | frontend.scan_scanner.Key.KType =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KTypeName =>
+          | frontend.scan_scanner.Key.KTypeName =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KTypes =>
+          | frontend.scan_scanner.Key.KTypes =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KUs =>
+          | frontend.scan_scanner.Key.KUs =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
-          | frontend.scan_records.Key.KValue =>
+          | frontend.scan_scanner.Key.KValue =>
             frontend.scan_scanner.err frontend.scan_records.HintsRec p
               frontend.scan_records.ErrTag.BadHints
     else
@@ -95470,7 +95470,7 @@ def frontend.scan_scanner.scan_hints
         frontend.scan_records.ErrTag.BadHints
 
 /-- [con_ron_core::frontend::scan_scanner::scan_def_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3429:4-3564:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3621:4-3756:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_def_decl_loop_loop
@@ -95515,10 +95515,10 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
             { «name» := nm, level_params := lps, ty } vl hints safety, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -95539,55 +95539,55 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -95608,58 +95608,58 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -95680,13 +95680,13 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -95701,64 +95701,64 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
             frontend.scan_scanner.scan_def_decl_loop_loop false b e seen1 hints
               lps x safety ty vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -95779,25 +95779,25 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 32#u32
         if b1
         then
@@ -95812,16 +95812,16 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
             frontend.scan_scanner.scan_def_decl_loop_loop false b e seen1 hints
               lps nm safety x vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         let b1 ← frontend.scan_scanner.dup seen 64#u32
         if b1
         then
@@ -95840,7 +95840,7 @@ def frontend.scan_scanner.scan_def_decl_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_def_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3419:0-3565:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3611:0-3757:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_def_decl_loop
@@ -95853,7 +95853,7 @@ def frontend.scan_scanner.scan_def_decl_loop
     0#u64 (alloc.vec.Vec.new Std.U32) 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_def_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3570:0-3576:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3762:0-3768:1
     Visibility: public -/
 def frontend.scan_scanner.scan_def_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -95869,7 +95869,7 @@ def frontend.scan_scanner.scan_def_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_axiom_decl_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3316:4-3405:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3508:4-3597:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_axiom_decl_loop_loop
@@ -95912,100 +95912,100 @@ def frontend.scan_scanner.scan_axiom_decl_loop_loop
             { «name» := nm, level_params := lps, ty } is_uns, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -96026,19 +96026,19 @@ def frontend.scan_scanner.scan_axiom_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -96059,13 +96059,13 @@ def frontend.scan_scanner.scan_axiom_decl_loop_loop
               frontend.scan_scanner.err frontend.scan_records.DeclRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -96080,85 +96080,85 @@ def frontend.scan_scanner.scan_axiom_decl_loop_loop
             frontend.scan_scanner.scan_axiom_decl_loop_loop false b e seen1
               is_uns lps x ty
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -96173,23 +96173,23 @@ def frontend.scan_scanner.scan_axiom_decl_loop_loop
             frontend.scan_scanner.scan_axiom_decl_loop_loop false b e seen1
               is_uns lps nm x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.DeclRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_axiom_decl_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3308:0-3406:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3500:0-3598:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_axiom_decl_loop
@@ -96201,7 +96201,7 @@ def frontend.scan_scanner.scan_axiom_decl_loop
     (alloc.vec.Vec.new Std.U64) 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_axiom_decl]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3410:0-3416:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 3602:0-3608:1
     Visibility: public -/
 def frontend.scan_scanner.scan_axiom_decl
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -96217,7 +96217,7 @@ def frontend.scan_scanner.scan_axiom_decl
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_proj_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2214:4-2275:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2406:4-2467:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_proj_expr_loop_loop
@@ -96260,67 +96260,67 @@ def frontend.scan_scanner.scan_proj_expr_loop_loop
             st, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -96335,133 +96335,133 @@ def frontend.scan_scanner.scan_proj_expr_loop_loop
             frontend.scan_scanner.scan_proj_expr_loop_loop false b e seen1 x st
               tn
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -96476,16 +96476,16 @@ def frontend.scan_scanner.scan_proj_expr_loop_loop
             frontend.scan_scanner.scan_proj_expr_loop_loop false b e seen1 ix x
               tn
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -96500,20 +96500,20 @@ def frontend.scan_scanner.scan_proj_expr_loop_loop
             frontend.scan_scanner.scan_proj_expr_loop_loop false b e seen1 ix
               st x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_proj_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2207:0-2275:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2399:0-2467:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_proj_expr_loop
@@ -96525,7 +96525,7 @@ def frontend.scan_scanner.scan_proj_expr_loop
     0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_proj_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2279:0-2285:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2471:0-2477:1
     Visibility: public -/
 def frontend.scan_scanner.scan_proj_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -96541,7 +96541,7 @@ def frontend.scan_scanner.scan_proj_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_const_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2143:4-2193:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2335:4-2385:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_const_expr_loop_loop
@@ -96584,124 +96584,124 @@ def frontend.scan_scanner.scan_const_expr_loop_loop
             i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -96716,94 +96716,94 @@ def frontend.scan_scanner.scan_const_expr_loop_loop
             frontend.scan_scanner.scan_const_expr_loop_loop false b e seen1 x
               us
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -96824,14 +96824,14 @@ def frontend.scan_scanner.scan_const_expr_loop_loop
               frontend.scan_scanner.err frontend.scan_records.ExprRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_const_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2137:0-2194:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2329:0-2386:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_const_expr_loop
@@ -96843,7 +96843,7 @@ def frontend.scan_scanner.scan_const_expr_loop
     (alloc.vec.Vec.new Std.U64)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_const_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2198:0-2204:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2390:0-2396:1
     Visibility: public -/
 def frontend.scan_scanner.scan_const_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -96859,7 +96859,7 @@ def frontend.scan_scanner.scan_const_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_let_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2034:4-2124:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2226:4-2316:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_let_expr_loop_loop
@@ -96902,25 +96902,25 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
             vl bd nd, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -96935,103 +96935,103 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
             frontend.scan_scanner.scan_let_expr_loop_loop false b e seen1 x nm
               nd ty vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -97046,13 +97046,13 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
             frontend.scan_scanner.scan_let_expr_loop_loop false b e seen1 bd x
               nd ty vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -97073,76 +97073,76 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
               frontend.scan_scanner.err frontend.scan_records.ExprRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -97157,16 +97157,16 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
             frontend.scan_scanner.scan_let_expr_loop_loop false b e seen1 bd nm
               nd x vl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         let b1 ← frontend.scan_scanner.dup seen 16#u32
         if b1
         then
@@ -97185,7 +97185,7 @@ def frontend.scan_scanner.scan_let_expr_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_let_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2025:0-2124:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2217:0-2316:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_let_expr_loop
@@ -97197,7 +97197,7 @@ def frontend.scan_scanner.scan_let_expr_loop
     false 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_let_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2128:0-2134:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2320:0-2326:1
     Visibility: public -/
 def frontend.scan_scanner.scan_let_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -97213,7 +97213,7 @@ def frontend.scan_scanner.scan_let_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_info::S_INST]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1253:4-1253:48 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1445:4-1445:48 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_binder_info.S_INST : Array Std.U8 13#usize :=
   Array.make 13#usize [
@@ -97222,7 +97222,7 @@ def frontend.scan_scanner.scan_binder_info.S_INST : Array Std.U8 13#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_info::S_STRICT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1252:4-1252:52 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1444:4-1444:52 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_binder_info.S_STRICT : Array Std.U8 15#usize :=
   Array.make 15#usize [
@@ -97231,7 +97231,7 @@ def frontend.scan_scanner.scan_binder_info.S_STRICT : Array Std.U8 15#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_info::S_IMPLICIT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1251:4-1251:47 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1443:4-1443:47 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_binder_info.S_IMPLICIT : Array Std.U8 9#usize :=
   Array.make 9#usize [
@@ -97239,7 +97239,7 @@ def frontend.scan_scanner.scan_binder_info.S_IMPLICIT : Array Std.U8 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_info::S_DEFAULT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1250:4-1250:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1442:4-1442:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.scan_binder_info.S_DEFAULT : Array Std.U8 8#usize :=
   Array.make 8#usize [
@@ -97247,7 +97247,7 @@ def frontend.scan_scanner.scan_binder_info.S_DEFAULT : Array Std.U8 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::binder_info_of_string::S_INST]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1207:4-1207:46 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1399:4-1399:46 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.binder_info_of_string.S_INST
   : Array Std.U8 12#usize :=
@@ -97257,7 +97257,7 @@ def frontend.scan_scanner.binder_info_of_string.S_INST
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::binder_info_of_string::S_STRICT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1206:4-1206:50 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1398:4-1398:50 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.binder_info_of_string.S_STRICT
   : Array Std.U8 14#usize :=
@@ -97267,7 +97267,7 @@ def frontend.scan_scanner.binder_info_of_string.S_STRICT
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::binder_info_of_string::S_IMPLICIT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1205:4-1205:45 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1397:4-1397:45 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.binder_info_of_string.S_IMPLICIT
   : Array Std.U8 8#usize :=
@@ -97276,14 +97276,14 @@ def frontend.scan_scanner.binder_info_of_string.S_IMPLICIT
     ]
 
 /-- [con_ron_core::frontend::scan_scanner::binder_info_of_string::S_DEFAULT]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1204:4-1204:43 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1396:4-1396:43 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.binder_info_of_string.S_DEFAULT
   : Array Std.U8 7#usize :=
   Array.make 7#usize [ 100#u8, 101#u8, 102#u8, 97#u8, 117#u8, 108#u8, 116#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::binder_info_of_string]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1203:0-1219:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1395:0-1411:1
     Visibility: public -/
 def frontend.scan_scanner.binder_info_of_string
   (s : Slice Std.U32) :
@@ -97318,7 +97318,7 @@ def frontend.scan_scanner.binder_info_of_string
         else ok none
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_info]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1243:0-1273:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1435:0-1465:1
     Visibility: public -/
 def frontend.scan_scanner.scan_binder_info
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -97382,7 +97382,7 @@ def frontend.scan_scanner.scan_binder_info
             | core.result.Result.Err er => ok (core.result.Result.Err er)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1918:4-2002:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2110:4-2194:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_binder_expr_loop_loop
@@ -97432,22 +97432,22 @@ def frontend.scan_scanner.scan_binder_expr_loop_loop
           ok (core.result.Result.Ok (er, i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -97468,7 +97468,7 @@ def frontend.scan_scanner.scan_binder_expr_loop_loop
               frontend.scan_scanner.err frontend.scan_records.ExprRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -97483,103 +97483,103 @@ def frontend.scan_scanner.scan_binder_expr_loop_loop
             frontend.scan_scanner.scan_binder_expr_loop_loop false b lam e
               seen1 bi x nm ty
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         let b1 ← frontend.scan_scanner.dup seen 4#u32
         if b1
         then
@@ -97594,85 +97594,85 @@ def frontend.scan_scanner.scan_binder_expr_loop_loop
             frontend.scan_scanner.scan_binder_expr_loop_loop false b lam e
               seen1 bi bd x ty
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         let b1 ← frontend.scan_scanner.dup seen 8#u32
         if b1
         then
@@ -97687,23 +97687,23 @@ def frontend.scan_scanner.scan_binder_expr_loop_loop
             frontend.scan_scanner.scan_binder_expr_loop_loop false b lam e
               seen1 bi bd nm x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_binder_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1910:0-2002:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2102:0-2194:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_binder_expr_loop
@@ -97715,7 +97715,7 @@ def frontend.scan_scanner.scan_binder_expr_loop
     frontend.scan_records.BinderInfoRec.Default 0#u64 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_forall_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2016:0-2022:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2208:0-2214:1
     Visibility: public -/
 def frontend.scan_scanner.scan_forall_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -97732,7 +97732,7 @@ def frontend.scan_scanner.scan_forall_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_lam_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2006:0-2012:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2198:0-2204:1
     Visibility: public -/
 def frontend.scan_scanner.scan_lam_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -97749,7 +97749,7 @@ def frontend.scan_scanner.scan_lam_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_app_expr_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1845:4-1893:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2037:4-2085:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_app_expr_loop_loop
@@ -97792,16 +97792,16 @@ def frontend.scan_scanner.scan_app_expr_loop_loop
             i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -97815,34 +97815,34 @@ def frontend.scan_scanner.scan_app_expr_loop_loop
             let seen1 ← lift (seen ||| 1#u32)
             frontend.scan_scanner.scan_app_expr_loop_loop false b e seen1 x fnx
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -97856,182 +97856,182 @@ def frontend.scan_scanner.scan_app_expr_loop_loop
             let seen1 ← lift (seen ||| 2#u32)
             frontend.scan_scanner.scan_app_expr_loop_loop false b e seen1 arg x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.ExprRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_app_expr_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1839:0-1893:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2031:0-2085:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_app_expr_loop
@@ -98042,7 +98042,7 @@ def frontend.scan_scanner.scan_app_expr_loop
   frontend.scan_scanner.scan_app_expr_loop_loop true b i 0#u32 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_app_expr]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1897:0-1903:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2089:0-2095:1
     Visibility: public -/
 def frontend.scan_scanner.scan_app_expr
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -98058,7 +98058,7 @@ def frontend.scan_scanner.scan_app_expr
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_num_name_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1778:4-1826:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1970:4-2018:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_num_name_loop_loop
@@ -98101,64 +98101,64 @@ def frontend.scan_scanner.scan_num_name_loop_loop
             i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -98172,103 +98172,103 @@ def frontend.scan_scanner.scan_num_name_loop_loop
             let seen1 ← lift (seen ||| 1#u32)
             frontend.scan_scanner.scan_num_name_loop_loop false b e seen1 x pre
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -98282,65 +98282,65 @@ def frontend.scan_scanner.scan_num_name_loop_loop
             let seen1 ← lift (seen ||| 2#u32)
             frontend.scan_scanner.scan_num_name_loop_loop false b e seen1 n x
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_num_name_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1772:0-1826:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1964:0-2018:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_num_name_loop
@@ -98351,7 +98351,7 @@ def frontend.scan_scanner.scan_num_name_loop
   frontend.scan_scanner.scan_num_name_loop_loop true b i 0#u32 0#u64 0#u64
 
 /-- [con_ron_core::frontend::scan_scanner::scan_num_name]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1830:0-1836:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 2022:0-2028:1
     Visibility: public -/
 def frontend.scan_scanner.scan_num_name
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -98367,7 +98367,7 @@ def frontend.scan_scanner.scan_num_name
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::scan_str_name_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1708:4-1758:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1900:4-1950:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_str_name_loop_loop
@@ -98410,163 +98410,163 @@ def frontend.scan_scanner.scan_str_name_loop_loop
             i2))
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         let b1 ← frontend.scan_scanner.dup seen 1#u32
         if b1
         then
@@ -98580,31 +98580,31 @@ def frontend.scan_scanner.scan_str_name_loop_loop
             let seen1 ← lift (seen ||| 1#u32)
             frontend.scan_scanner.scan_str_name_loop_loop false b e seen1 x s
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         let b1 ← frontend.scan_scanner.dup seen 2#u32
         if b1
         then
@@ -98625,38 +98625,38 @@ def frontend.scan_scanner.scan_str_name_loop_loop
               frontend.scan_scanner.err frontend.scan_records.NameRec ks
                 frontend.scan_records.ErrTag.NoProgress
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.NameRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_str_name_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1702:0-1759:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1894:0-1951:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_str_name_loop
@@ -98668,7 +98668,7 @@ def frontend.scan_scanner.scan_str_name_loop
     (alloc.vec.Vec.new Std.U32)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_str_name]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1763:0-1769:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1955:0-1961:1
     Visibility: public -/
 def frontend.scan_scanner.scan_str_name
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -98684,25 +98684,25 @@ def frontend.scan_scanner.scan_str_name
       frontend.scan_records.ErrTag.ExpectedObject
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value::S_ALSE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1465:4-1465:37 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1657:4-1657:37 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.skip_value.S_ALSE : Array Std.U8 4#usize :=
   Array.make 4#usize [ 97#u8, 108#u8, 115#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value::S_RUE]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1464:4-1464:35 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1656:4-1656:35 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.skip_value.S_RUE : Array Std.U8 3#usize :=
   Array.make 3#usize [ 114#u8, 117#u8, 101#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value::S_ULL]
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1463:4-1463:35 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1655:4-1655:35 -/
 @[global_simps, irreducible]
 def frontend.scan_scanner.skip_value.S_ULL : Array Std.U8 3#usize :=
   Array.make 3#usize [ 117#u8, 108#u8, 108#u8 ]
 
 /-- [con_ron_core::frontend::scan_scanner::number_end]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 823:0-834:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1015:0-1026:1
     Visibility: public -/
 def frontend.scan_scanner.number_end
   (b : Slice Std.U8) (i : Std.Usize) : Result Std.Usize := do
@@ -98717,7 +98717,7 @@ def frontend.scan_scanner.number_end
   else frontend.scan_scanner.int_end b i
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1469:4-1578:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1661:4-1770:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.skip_value_loop
@@ -98879,7 +98879,7 @@ def frontend.scan_scanner.skip_value_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::skip_value]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1462:0-1579:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1654:0-1771:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.skip_value
@@ -98887,7 +98887,7 @@ def frontend.scan_scanner.skip_value
   frontend.scan_scanner.skip_value_loop b (alloc.vec.Vec.new Bool) i 0#u8
 
 /-- [con_ron_core::frontend::scan_scanner::decimal_digits]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1162:4-1175:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1354:4-1367:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.decimal_digits_loop
@@ -98914,7 +98914,7 @@ def frontend.scan_scanner.decimal_digits_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::decimal_digits]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1158:0-1175:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1350:0-1367:1
     Visibility: public -/
 def frontend.scan_scanner.decimal_digits
   (s : Slice Std.U32) : Result (Option (alloc.vec.Vec Std.U8)) := do
@@ -98923,7 +98923,7 @@ def frontend.scan_scanner.decimal_digits
     0#usize
 
 /-- [con_ron_core::frontend::scan_scanner::scan_quoted_nat]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1183:0-1198:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 1375:0-1390:1
     Visibility: public -/
 def frontend.scan_scanner.scan_quoted_nat
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -98978,7 +98978,7 @@ def frontend.scan_scanner.scan_quoted_nat
       | core.result.Result.Err er => ok (core.result.Result.Err er)
 
 /-- [con_ron_core::frontend::scan_scanner::scan_line_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4113:4-4373:5
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4305:4-4565:5
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.scan_line_loop_loop
@@ -99107,13 +99107,13 @@ def frontend.scan_scanner.scan_line_loop_loop
               frontend.scan_records.ErrTag.MixedKeys
     | frontend.scan_scanner.Member.Key k ks v =>
       match k with
-      | frontend.scan_records.Key.KUnknown =>
+      | frontend.scan_scanner.Key.KUnknown =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAll =>
+      | frontend.scan_scanner.Key.KAll =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KApp =>
+      | frontend.scan_scanner.Key.KApp =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99133,10 +99133,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KArg =>
+      | frontend.scan_scanner.Key.KArg =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KAxiom =>
+      | frontend.scan_scanner.Key.KAxiom =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99156,13 +99156,13 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KBinderInfo =>
+      | frontend.scan_scanner.Key.KBinderInfo =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBody =>
+      | frontend.scan_scanner.Key.KBody =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KBvar =>
+      | frontend.scan_scanner.Key.KBvar =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99177,10 +99177,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KCidx =>
+      | frontend.scan_scanner.Key.KCidx =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KConst =>
+      | frontend.scan_scanner.Key.KConst =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99200,13 +99200,13 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KCtor =>
+      | frontend.scan_scanner.Key.KCtor =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KCtors =>
+      | frontend.scan_scanner.Key.KCtors =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KDef =>
+      | frontend.scan_scanner.Key.KDef =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99226,10 +99226,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KFn =>
+      | frontend.scan_scanner.Key.KFn =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KForallE =>
+      | frontend.scan_scanner.Key.KForallE =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99249,25 +99249,25 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KHasEta =>
+      | frontend.scan_scanner.Key.KHasEta =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasLargeElim =>
+      | frontend.scan_scanner.Key.KHasLargeElim =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHasProjections =>
+      | frontend.scan_scanner.Key.KHasProjections =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KHints =>
+      | frontend.scan_scanner.Key.KHints =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KI =>
+      | frontend.scan_scanner.Key.KI =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIdx =>
+      | frontend.scan_scanner.Key.KIdx =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIe =>
+      | frontend.scan_scanner.Key.KIe =>
         if idx_kind != 0#u8
         then
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
@@ -99279,7 +99279,7 @@ def frontend.scan_scanner.scan_line_loop_loop
             let (n, e) := p1
             frontend.scan_scanner.scan_line_loop_loop false b e 3#u8 n pl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KIl =>
+      | frontend.scan_scanner.Key.KIl =>
         if idx_kind != 0#u8
         then
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
@@ -99291,7 +99291,7 @@ def frontend.scan_scanner.scan_line_loop_loop
             let (n, e) := p1
             frontend.scan_scanner.scan_line_loop_loop false b e 2#u8 n pl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KImax =>
+      | frontend.scan_scanner.Key.KImax =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99309,8 +99309,8 @@ def frontend.scan_scanner.scan_line_loop_loop
               if b2
               then
                 let b3 ←
-                  frontend.scan_records.key_beq frontend.scan_records.Key.KImax
-                    frontend.scan_records.Key.KMax
+                  frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KImax
+                    frontend.scan_scanner.Key.KMax
                 if b3
                 then
                   let i2 ←
@@ -99339,7 +99339,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KIn =>
+      | frontend.scan_scanner.Key.KIn =>
         if idx_kind != 0#u8
         then
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
@@ -99351,10 +99351,10 @@ def frontend.scan_scanner.scan_line_loop_loop
             let (n, e) := p1
             frontend.scan_scanner.scan_line_loop_loop false b e 1#u8 n pl
           | core.result.Result.Err er => ok (core.result.Result.Err er)
-      | frontend.scan_records.Key.KInduct =>
+      | frontend.scan_scanner.Key.KInduct =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KInductive =>
+      | frontend.scan_scanner.Key.KInductive =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99374,28 +99374,28 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KIsImpredicative =>
+      | frontend.scan_scanner.Key.KIsImpredicative =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsK =>
+      | frontend.scan_scanner.Key.KIsK =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsRec =>
+      | frontend.scan_scanner.Key.KIsRec =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsReflexive =>
+      | frontend.scan_scanner.Key.KIsReflexive =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KIsUnsafe =>
+      | frontend.scan_scanner.Key.KIsUnsafe =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KK =>
+      | frontend.scan_scanner.Key.KK =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KKind =>
+      | frontend.scan_scanner.Key.KKind =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KLam =>
+      | frontend.scan_scanner.Key.KLam =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99415,7 +99415,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KLetE =>
+      | frontend.scan_scanner.Key.KLetE =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99435,10 +99435,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KLevelParams =>
+      | frontend.scan_scanner.Key.KLevelParams =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KMax =>
+      | frontend.scan_scanner.Key.KMax =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99456,8 +99456,8 @@ def frontend.scan_scanner.scan_line_loop_loop
               if b2
               then
                 let b3 ←
-                  frontend.scan_records.key_beq frontend.scan_records.Key.KMax
-                    frontend.scan_records.Key.KMax
+                  frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KMax
+                    frontend.scan_scanner.Key.KMax
                 if b3
                 then
                   let i2 ←
@@ -99486,7 +99486,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KMeta =>
+      | frontend.scan_scanner.Key.KMeta =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99513,10 +99513,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KName =>
+      | frontend.scan_scanner.Key.KName =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNatVal =>
+      | frontend.scan_scanner.Key.KNatVal =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99537,19 +99537,19 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KNfields =>
+      | frontend.scan_scanner.Key.KNfields =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNondep =>
+      | frontend.scan_scanner.Key.KNondep =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNum =>
+      | frontend.scan_scanner.Key.KNum =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
           let b2 ←
-            frontend.scan_records.key_beq frontend.scan_records.Key.KNum
-              frontend.scan_records.Key.KStr
+            frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KNum
+              frontend.scan_scanner.Key.KStr
           if b2
           then
             let r1 ← frontend.scan_scanner.scan_str_name b v
@@ -99582,25 +99582,25 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KNumFields =>
+      | frontend.scan_scanner.Key.KNumFields =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumIndices =>
+      | frontend.scan_scanner.Key.KNumIndices =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMinors =>
+      | frontend.scan_scanner.Key.KNumMinors =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumMotives =>
+      | frontend.scan_scanner.Key.KNumMotives =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumNested =>
+      | frontend.scan_scanner.Key.KNumNested =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KNumParams =>
+      | frontend.scan_scanner.Key.KNumParams =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KOpaque =>
+      | frontend.scan_scanner.Key.KOpaque =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99620,7 +99620,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KParam =>
+      | frontend.scan_scanner.Key.KParam =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99635,10 +99635,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KPre =>
+      | frontend.scan_scanner.Key.KPre =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KProj =>
+      | frontend.scan_scanner.Key.KProj =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99658,7 +99658,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KQuot =>
+      | frontend.scan_scanner.Key.KQuot =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99678,22 +99678,22 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KRecs =>
+      | frontend.scan_scanner.Key.KRecs =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRegular =>
+      | frontend.scan_scanner.Key.KRegular =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRhs =>
+      | frontend.scan_scanner.Key.KRhs =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KRules =>
+      | frontend.scan_scanner.Key.KRules =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSafety =>
+      | frontend.scan_scanner.Key.KSafety =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSort =>
+      | frontend.scan_scanner.Key.KSort =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99708,13 +99708,13 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KStr =>
+      | frontend.scan_scanner.Key.KStr =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
           let b2 ←
-            frontend.scan_records.key_beq frontend.scan_records.Key.KStr
-              frontend.scan_records.Key.KStr
+            frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KStr
+              frontend.scan_scanner.Key.KStr
           if b2
           then
             let r1 ← frontend.scan_scanner.scan_str_name b v
@@ -99747,7 +99747,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KStrVal =>
+      | frontend.scan_scanner.Key.KStrVal =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99768,10 +99768,10 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KStruct =>
+      | frontend.scan_scanner.Key.KStruct =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KSucc =>
+      | frontend.scan_scanner.Key.KSucc =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99786,7 +99786,7 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KThm =>
+      | frontend.scan_scanner.Key.KThm =>
         let b1 ← frontend.scan_scanner.line_payload_is_absent pl
         if b1
         then
@@ -99806,26 +99806,26 @@ def frontend.scan_scanner.scan_line_loop_loop
         else
           frontend.scan_scanner.err frontend.scan_records.LineRec ks
             frontend.scan_records.ErrTag.DuplicateKey
-      | frontend.scan_records.Key.KType =>
+      | frontend.scan_scanner.Key.KType =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypeName =>
+      | frontend.scan_scanner.Key.KTypeName =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KTypes =>
+      | frontend.scan_scanner.Key.KTypes =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KUs =>
+      | frontend.scan_scanner.Key.KUs =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
-      | frontend.scan_records.Key.KValue =>
+      | frontend.scan_scanner.Key.KValue =>
         frontend.scan_scanner.err frontend.scan_records.LineRec ks
           frontend.scan_records.ErrTag.UnknownKey
   | core.result.Result.Err er => ok (core.result.Result.Err er)
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::scan_line_loop]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4107:0-4374:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4299:0-4566:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.scan_line_loop
@@ -99837,7 +99837,7 @@ def frontend.scan_scanner.scan_line_loop
     frontend.scan_scanner.LinePayload.Absent
 
 /-- [con_ron_core::frontend::scan_scanner::scan_line_fwd]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4384:0-4401:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4576:0-4593:1
     Visibility: public -/
 def frontend.scan_scanner.scan_line_fwd
   (b : Slice Std.U8) (i : Std.Usize) :
@@ -102904,7 +102904,7 @@ def frontend.id_table.id_table_insert
       ok { t with sparse := hm }
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#20]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 232:12-237:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 235:12-240:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_20 : Array Std.U32 51#usize :=
   Array.make 51#usize [
@@ -102917,7 +102917,7 @@ def frontend.scan_records.err_tag_describe.M_20 : Array Std.U32 51#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#19]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 224:12-228:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 227:12-231:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_19 : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -102928,7 +102928,7 @@ def frontend.scan_records.err_tag_describe.M_19 : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#18]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 216:12-220:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 219:12-223:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_18 : Array Std.U32 31#usize :=
   Array.make 31#usize [
@@ -102939,7 +102939,7 @@ def frontend.scan_records.err_tag_describe.M_18 : Array Std.U32 31#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#17]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 209:12-212:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 212:12-215:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_17 : Array Std.U32 24#usize :=
   Array.make 24#usize [
@@ -102949,7 +102949,7 @@ def frontend.scan_records.err_tag_describe.M_17 : Array Std.U32 24#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#16]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 202:12-205:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 205:12-208:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_16 : Array Std.U32 21#usize :=
   Array.make 21#usize [
@@ -102959,7 +102959,7 @@ def frontend.scan_records.err_tag_describe.M_16 : Array Std.U32 21#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#15]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 195:12-198:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 198:12-201:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_15 : Array Std.U32 18#usize :=
   Array.make 18#usize [
@@ -102969,7 +102969,7 @@ def frontend.scan_records.err_tag_describe.M_15 : Array Std.U32 18#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#14]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 186:12-191:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 189:12-194:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_14 : Array Std.U32 43#usize :=
   Array.make 43#usize [
@@ -102982,7 +102982,7 @@ def frontend.scan_records.err_tag_describe.M_14 : Array Std.U32 43#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#13]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 179:12-182:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 182:12-185:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_13 : Array Std.U32 25#usize :=
   Array.make 25#usize [
@@ -102992,7 +102992,7 @@ def frontend.scan_records.err_tag_describe.M_13 : Array Std.U32 25#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#12]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 172:12-175:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 175:12-178:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_12 : Array Std.U32 21#usize :=
   Array.make 21#usize [
@@ -103002,7 +103002,7 @@ def frontend.scan_records.err_tag_describe.M_12 : Array Std.U32 21#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#11]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 165:12-168:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 168:12-171:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_11 : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -103012,7 +103012,7 @@ def frontend.scan_records.err_tag_describe.M_11 : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#10]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 158:12-161:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 161:12-164:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_10 : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -103022,7 +103022,7 @@ def frontend.scan_records.err_tag_describe.M_10 : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#9]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 150:12-154:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 153:12-157:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_9 : Array Std.U32 25#usize :=
   Array.make 25#usize [
@@ -103032,7 +103032,7 @@ def frontend.scan_records.err_tag_describe.M_9 : Array Std.U32 25#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#8]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 141:12-146:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 144:12-149:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_8 : Array Std.U32 46#usize :=
   Array.make 46#usize [
@@ -103045,7 +103045,7 @@ def frontend.scan_records.err_tag_describe.M_8 : Array Std.U32 46#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#7]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 135:12-137:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 138:12-140:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_7 : Array Std.U32 11#usize :=
   Array.make 11#usize [
@@ -103054,7 +103054,7 @@ def frontend.scan_records.err_tag_describe.M_7 : Array Std.U32 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#6]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 128:12-131:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 131:12-134:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_6 : Array Std.U32 13#usize :=
   Array.make 13#usize [
@@ -103063,7 +103063,7 @@ def frontend.scan_records.err_tag_describe.M_6 : Array Std.U32 13#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#5]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 122:12-124:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 125:12-127:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_5 : Array Std.U32 11#usize :=
   Array.make 11#usize [
@@ -103072,7 +103072,7 @@ def frontend.scan_records.err_tag_describe.M_5 : Array Std.U32 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#4]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 115:12-118:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 118:12-121:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_4 : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -103082,7 +103082,7 @@ def frontend.scan_records.err_tag_describe.M_4 : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#3]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 108:12-111:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 111:12-114:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_3 : Array Std.U32 19#usize :=
   Array.make 19#usize [
@@ -103092,7 +103092,7 @@ def frontend.scan_records.err_tag_describe.M_3 : Array Std.U32 19#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#2]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 101:12-104:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 104:12-107:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_2 : Array Std.U32 24#usize :=
   Array.make 24#usize [
@@ -103102,7 +103102,7 @@ def frontend.scan_records.err_tag_describe.M_2 : Array Std.U32 24#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M#1]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 94:12-97:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 97:12-100:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M_1 : Array Std.U32 14#usize :=
   Array.make 14#usize [
@@ -103111,7 +103111,7 @@ def frontend.scan_records.err_tag_describe.M_1 : Array Std.U32 14#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe::M]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 87:12-90:14 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 90:12-93:14 -/
 @[global_simps, irreducible]
 def frontend.scan_records.err_tag_describe.M : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -103121,7 +103121,7 @@ def frontend.scan_records.err_tag_describe.M : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::err_tag_describe]:
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 84:0-241:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 87:0-244:1
     Visibility: public -/
 def frontend.scan_records.err_tag_describe
   (t : frontend.scan_records.ErrTag) : Result (alloc.vec.Vec Std.U32) := do
@@ -103191,12 +103191,12 @@ def frontend.scan_records.err_tag_describe
     kernel.core_types.code_points s
 
 /-- [con_ron_core::frontend::nat_decimal::CHUNK_DIGITS]
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 38:0-38:31 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 37:0-37:31 -/
 @[global_simps, irreducible]
 def frontend.nat_decimal.CHUNK_DIGITS : Std.Usize := 19#usize
 
 /-- [con_ron_core::frontend::nat_decimal::split_level]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 165:4-168:5 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 164:4-167:5 -/
 @[rust_loop]
 def frontend.nat_decimal.split_level_loop
   (len : Std.Usize) (d : Std.Usize) (t : Std.Usize) :
@@ -103212,7 +103212,7 @@ def frontend.nat_decimal.split_level_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::split_level]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 162:0-170:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 161:0-169:1 -/
 @[reducible]
 def frontend.nat_decimal.split_level
   (len : Std.Usize) : Result (Std.Usize × Std.Usize) := do
@@ -103220,7 +103220,7 @@ def frontend.nat_decimal.split_level
     0#usize
 
 /-- [con_ron_core::frontend::nat_decimal::mul_add_small]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 55:4-61:5 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 54:4-60:5 -/
 @[rust_loop]
 def frontend.nat_decimal.mul_add_small_loop
   (limbs : alloc.vec.Vec Std.U64) (m : Std.U64) (n : Std.Usize)
@@ -103247,7 +103247,7 @@ def frontend.nat_decimal.mul_add_small_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::mul_add_small]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 50:0-66:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 49:0-65:1 -/
 def frontend.nat_decimal.mul_add_small
   (limbs : alloc.vec.Vec Std.U64) (m : Std.U64) (a : Std.U64) :
   Result (alloc.vec.Vec Std.U64)
@@ -103262,7 +103262,7 @@ def frontend.nat_decimal.mul_add_small
   else ok out1
 
 /-- [con_ron_core::frontend::nat_decimal::from_decimal_go]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 124:8-128:9 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 123:8-127:9 -/
 @[rust_loop]
 def frontend.nat_decimal.from_decimal_go_loop0_loop0
   (digits : Slice Std.U8) (i : Std.Usize) (k : Std.Usize) (chunk : Std.U64)
@@ -103284,7 +103284,7 @@ def frontend.nat_decimal.from_decimal_go_loop0_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::from_decimal_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 116:4-131:5 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 115:4-130:5 -/
 @[rust_loop]
 def frontend.nat_decimal.from_decimal_go_loop0
   (digits : Slice Std.U8) (n : Std.Usize) (limbs : alloc.vec.Vec Std.U64)
@@ -103308,7 +103308,7 @@ def frontend.nat_decimal.from_decimal_go_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::from_decimal_go]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 112:0-133:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 111:0-132:1 -/
 def frontend.nat_decimal.from_decimal_go
   (digits : Slice Std.U8) (start : Std.Usize) (acc : alloc.vec.Vec Std.U64) :
   Result (alloc.vec.Vec Std.U64)
@@ -103317,7 +103317,7 @@ def frontend.nat_decimal.from_decimal_go
   frontend.nat_decimal.from_decimal_go_loop0 digits n acc start
 
 /-- [con_ron_core::frontend::nat_decimal::read_chunks]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 137:0-139:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 136:0-138:1 -/
 def frontend.nat_decimal.read_chunks
   (digits : Slice Std.U8) : Result ron.nat.Nat := do
   let v ←
@@ -103326,12 +103326,12 @@ def frontend.nat_decimal.read_chunks
   ron.nat.norm v
 
 /-- [con_ron_core::frontend::nat_decimal::BASE_DIGITS]
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 43:0-43:32 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 42:0-42:32 -/
 @[global_simps, irreducible]
 def frontend.nat_decimal.BASE_DIGITS : Std.Usize := 4864#usize
 
 /-- [con_ron_core::frontend::nat_decimal::read_split]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 183:0-195:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 182:0-194:1 -/
 def frontend.nat_decimal.read_split
   (digits : Slice Std.U8) (pows : alloc.vec.Vec ron.nat.Nat) :
   Result ron.nat.Nat
@@ -103358,7 +103358,7 @@ def frontend.nat_decimal.read_split
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::power_table]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 150:4-155:5 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 149:4-154:5 -/
 @[rust_loop]
 def frontend.nat_decimal.power_table_loop
   (n : Std.Usize) (pows : alloc.vec.Vec ron.nat.Nat) (d : Std.Usize)
@@ -103381,7 +103381,7 @@ def frontend.nat_decimal.power_table_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::power_table]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 145:0-157:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 144:0-156:1 -/
 def frontend.nat_decimal.power_table
   (n : Std.Usize) : Result (alloc.vec.Vec ron.nat.Nat) := do
   let n1 ← ron.nat.from_u64 10000000000000000000#u64
@@ -103390,7 +103390,7 @@ def frontend.nat_decimal.power_table
     frontend.nat_decimal.CHUNK_DIGITS 0#usize
 
 /-- [con_ron_core::frontend::nat_decimal::all_digits]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 99:4-107:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 98:4-106:1 -/
 @[rust_loop]
 def frontend.nat_decimal.all_digits_loop
   (digits : Slice Std.U8) (n : Std.Usize) (i : Std.Usize) : Result Bool := do
@@ -103409,13 +103409,13 @@ def frontend.nat_decimal.all_digits_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::nat_decimal::all_digits]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 96:0-107:1 -/
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 95:0-106:1 -/
 def frontend.nat_decimal.all_digits (digits : Slice Std.U8) : Result Bool := do
   let n := Slice.len digits
   frontend.nat_decimal.all_digits_loop digits n 0#usize
 
 /-- [con_ron_core::frontend::nat_decimal::from_decimal]:
-    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 75:0-90:1
+    Source: 'crates/con-ron-core/src/frontend/nat_decimal.rs', lines 74:0-89:1
     Visibility: public -/
 def frontend.nat_decimal.from_decimal
   (digits : Slice Std.U8) : Result (Option ron.nat.Nat) := do
@@ -103957,13 +103957,13 @@ def frontend.export_c.apply_line
     ok (r1, ar, st)
 
 /-- [con_ron_core::frontend::scan_records::scan_err_render::CLOSE]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 253:4-253:33 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 256:4-256:33 -/
 @[global_simps, irreducible]
 def frontend.scan_records.scan_err_render.CLOSE : Array Std.U32 1#usize :=
   Array.make 1#usize [ 41#u32 ]
 
 /-- [con_ron_core::frontend::scan_records::scan_err_render::OPEN]
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 252:4-252:59 -/
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 255:4-255:59 -/
 @[global_simps, irreducible]
 def frontend.scan_records.scan_err_render.OPEN : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -103971,7 +103971,7 @@ def frontend.scan_records.scan_err_render.OPEN : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::scan_records::scan_err_render]:
-    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 251:0-260:1
+    Source: 'crates/con-ron-core/src/frontend/scan_records.rs', lines 254:0-263:1
     Visibility: public -/
 def frontend.scan_records.scan_err_render
   (e : frontend.scan_records.ScanErr) : Result (alloc.vec.Vec Std.U32) := do
@@ -104180,7 +104180,7 @@ def frontend.export_c.USIZE_SIZE : Result Std.U128 :=
   1#u128 <<< core.num.Usize.BITS
 
 /-- [con_ron_core::frontend::scan_scanner::newline_from]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4408:4-4415:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4600:4-4607:1
     Visibility: public -/
 @[rust_loop]
 def frontend.scan_scanner.newline_from_loop
@@ -104197,7 +104197,7 @@ def frontend.scan_scanner.newline_from_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::scan_scanner::newline_from]:
-    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4406:0-4415:1
+    Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 4598:0-4607:1
     Visibility: public -/
 @[reducible]
 def frontend.scan_scanner.newline_from
