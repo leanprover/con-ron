@@ -5,7 +5,8 @@ Task #97-P5-Core round 5, region D; task #119 (con-leche's task #342 R2, the
 `WhnfStep` loops).  The lockstep lemmas of `arena::core::beta_peel` and
 `whnf_app` (the batched β spine: each RETURNS its continuation, a
 `WhnfStep`), `reduce_proj_core` (`Arena.reduceProjCore`, the projection rule,
-shared with the defeq tier's `lazy_delta_proj_fields`; its fragments
+shared with the defeq tier's `lazy_delta_proj_fields`; outside the knot since
+task #210, a literal's projection `lit_proj` first; its fragments
 `reduce_proj_core_at`, `reduce_proj_core_fire` are inlined), the step
 `whnf_core_step` (with `whnf_core_step_proj`), and the loop
 `whnf_core_loop_loop` / `whnf_core_loop` / `whnf_core_body` (`BodyRel`'s
@@ -144,16 +145,15 @@ end spine
 
 /-! ## The projection rule: `reduce_proj_core` -/
 
-@[lockstep] theorem reduce_proj_core_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth sn i c lst}
-    (_hx : ExprOpsHyp pers)
+/-- `reduce_proj_core` ⊑ `reduceProjCore`: outside the knot since task #210 (a literal's
+own projection first, `lit_proj`, then the table-driven rule). -/
+@[lockstep] theorem reduce_proj_core_ls
+    {pers st mode fe lfe sn i c lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    (hctx : CoreCtx pers fe lfe) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.reduce_proj_core pers st mode eager lane fu fe depth sn i c) lst
-      (reduceProjCore (ConRon.Refine.absMode mode)
-        (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth) (absNIdx sn)
-        (absU i) (absEIdx c)) := by
+      (arena.core.reduce_proj_core pers st mode fe sn i c) lst
+      (reduceProjCore (ConRon.Refine.absMode mode) lfe (absNIdx sn) (absU i) (absEIdx c)) := by
   rw [arena.core.reduce_proj_core, reduceProjCore]
   lockstep_core
 
@@ -513,7 +513,6 @@ end policy
 
 @[lockstep] theorem whnf_core_step_proj_ls {f : Nat} (hk : KnotRel f)
     {pers st mode eager lane fu fe lfe cheap depth e sn i pe lst}
-    (hx : ExprOpsHyp pers)
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = absWhnfStep a)
