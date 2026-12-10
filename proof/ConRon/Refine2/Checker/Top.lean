@@ -29,7 +29,7 @@ them.
 The statements take `AStateRel₀` and `AStateInv` and nothing else: lockstep,
 with no precondition on the twin.
 -/
-import ConRon.Refine2.Checker.DeclCheck
+import ConRon.Refine2.Checker.LitCerts
 import ConRon.Refine2.Inductives.Abs
 import ConRon.Refine2.Checker.Basis
 import ConRon.Refine2.Inductives.Top

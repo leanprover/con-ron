@@ -787,22 +787,15 @@ theorem checkDeclKind_axiomDecl (mode : CheckMode) (pins : List INatOpPinSet)
   twin_reduce [checkDeclKind, checkAxiomDeclSpec, checkAxiomDeclStdSpec, checkAxiomDeclTrustSpec,
     checkAxiomDeclOfReduceSpec, checkAxiomDeclRestSpec]
 
-/-- The stored definition's value — the twin's `match fe2.find? c with |
-some (.defnInfo _ v _)`, under the name the Rust gives it (`defn_value`). -/
-def defnValueOf (fe : IFEnv) (c : NIdx) : Option EIdx :=
-  match fe.find? c with
-  | some (.defnInfo _ v _) => some v
-  | _ => none
-
 /-- `checkDivModPinAtFe2` at the stored value as the Rust reads it (`defn_value`). -/
 theorem checkDivModPinAtFe2_split (fe2 : IFEnv) (c : NIdx) :
     checkDivModPinAtFe2 fe2 c = (do
       if ← divModEnvGuard fe2 c then
-        match defnValueOf fe2 c with
+        match defnValue fe2 c with
         | some v => pure v
         | none => fail (.internal "Nat.div/mod operation not stored")
       else fail (.notImplemented "unsupported Nat.div/mod environment")) := by
-  unfold checkDivModPinAtFe2 defnValueOf
+  unfold checkDivModPinAtFe2 defnValue
   refine ConRon.Refine2.am_bind_congr _ fun g => ?_
   cases g
   · rfl
@@ -819,12 +812,12 @@ theorem checkStructuralNatPinAtFe2_split (fe2 : IFEnv) (n : NIdx) :
       let d ← natOpStoredOk fe2 n
       if g then
         if d then
-          match defnValueOf fe2 n with
+          match defnValue fe2 n with
           | some v => pure v
           | none => fail (.internal "structural Nat operation not stored")
         else fail (.notImplemented "nonstandard structural Nat operation environment")
       else fail (.notImplemented "nonstandard structural Nat operation environment")) := by
-  unfold checkStructuralNatPinAtFe2 defnValueOf
+  unfold checkStructuralNatPinAtFe2 defnValue
   refine ConRon.Refine2.am_bind_congr _ fun g => ConRon.Refine2.am_bind_congr _ fun d => ?_
   cases g <;> cases d <;> simp only [Bool.and_true, Bool.and_false, Bool.false_eq_true,
     ↓reduceIte, ConRon.Refine2.am_fail_bind]

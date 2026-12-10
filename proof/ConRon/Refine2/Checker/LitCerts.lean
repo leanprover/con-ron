@@ -52,6 +52,73 @@ def absOfListCtx (cx : arena.decl_check.OfListCtx) : OfListCtxA :=
   ⟨absEIdx cx.char_ty, absEIdx cx.list_char, absEIdx cx.list_u8, absEIdx cx.c,
     absEIdx cx.n, absEIdx cx.l, absEIdx cx.t, absEIdx cx.valid_t, absEIdx cx.heq⟩
 
+/-! ## The cursor append (`arena::needs::nidx_append`, read here first) -/
+
+/-- `nidx_append` ⊑ `nidxAppend`, by the distance to the end of `ns`. -/
+theorem nidx_append_val (ns : alloc.vec.Vec arena.handle.NIdx) :
+    ∀ (m : Nat) (acc : alloc.vec.Vec arena.handle.NIdx) (i stop : Std.Usize) {r},
+      ns.val.length - i.val = m → arena.needs.nidx_append acc ns i stop = ok r →
+      r.val.map absNIdx =
+        nidxAppend (acc.val.map absNIdx) (ns.val.map absNIdx) i.val stop.val := by
+  intro m
+  induction m with
+  | zero =>
+    intro acc i stop r hm h
+    rw [arena.needs.nidx_append.eq_def] at h
+    simp only [nidxAppend]
+    by_cases hs : i ≥ stop
+    · simp only [hs, ↓reduceIte] at h
+      cases Result.ok_injective h
+      have : stop.val - i.val = 0 := by scalar_tac
+      simp [this]
+    · simp only [hs, ↓reduceIte] at h
+      have hl : i ≥ alloc.vec.Vec.len ns := by scalar_tac
+      simp only [hl, ↓reduceIte] at h
+      cases Result.ok_injective h
+      have : ns.val.length ≤ i.val := by scalar_tac
+      simp [this]
+  | succ m ih =>
+    intro acc i stop r hm h
+    rw [arena.needs.nidx_append.eq_def] at h
+    simp only [nidxAppend]
+    by_cases hs : i ≥ stop
+    · simp only [hs, ↓reduceIte] at h
+      cases Result.ok_injective h
+      have : stop.val - i.val = 0 := by scalar_tac
+      simp [this]
+    · simp only [hs, ↓reduceIte] at h
+      have hl : ¬ i ≥ alloc.vec.Vec.len ns := by scalar_tac
+      simp only [hl, ↓reduceIte] at h
+      have hlt : i.val < ns.val.length := by scalar_tac
+      obtain ⟨n, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hnv : ns.val[i.val]? = some n := vec_index_some hn
+      obtain ⟨n1, hn1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hn1v : n1 = n := dupId_nidx _ _ hn1
+      obtain ⟨acc1, hacc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hacc1v : acc1.val = acc.val ++ [n1] := ConRon.Refine.vec_push_val hacc1
+      obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hi2v := ConRon.Refine.Nat.uadd_val hi2
+      have := ih acc1 i2 stop (by simp at hi2v; omega) h
+      rw [this, hacc1v, hn1v, hi2v]
+      simp only [nidxAppend, List.map_append, List.map_cons, List.map_nil, List.append_assoc]
+      congr 1
+      have hd : (ns.val.map absNIdx).drop i.val =
+          absNIdx n :: (ns.val.map absNIdx).drop (i.val + 1) := by
+        rw [List.drop_eq_getElem_cons (by simpa using hlt)]
+        simp [List.getElem?_eq_some_iff.mp hnv |>.2]
+      have hk : stop.val - i.val = (stop.val - (i.val + 1)) + 1 := by scalar_tac
+      rw [hd, hk, List.take_succ_cons]
+      rfl
+
+open Lockstep in
+/-- `nidx_append` in the lockstep shape: a Rust-only value step, its answer the twin's
+`nidxAppend`. -/
+@[lockstep] theorem nidx_append_spec (acc ns : alloc.vec.Vec arena.handle.NIdx)
+    (i stop : Std.Usize) :
+    LSP (arena.needs.nidx_append acc ns i stop)
+      (fun r => absNIdxList r = nidxAppend (absNIdxList acc) (absNIdxList ns) i.val stop.val) :=
+  fun _ h => nidx_append_val ns _ acc i stop rfl h
+
 namespace Lockstep
 
 /-- `pin_list_utf8_encode` ⊑ `pinListUtf8Encode`, at slot `PIN_LIST_UTF8_ENCODE` (the
@@ -580,6 +647,143 @@ theorem of_list_steps_loop_aux {ofl e e1 e2 e3 e4 e5 e6 e7 e8 : arena.handle.EId
   lockstep
   refine LS_of_twin_eq (of_list_steps_ls ‹_› ‹_›) ?_
   simp_all [absTeleStmts, absEIdxL, alloc.vec.Vec.new, absOfListCtx]
+
+/-! ## The certificates' environment -/
+
+@[lockstep] theorem char_of_nat_env_names_ls {pers st lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absNIdxList a) (arena.decl_check.char_of_nat_env_names st) lst
+      charOfNatEnvNames := by
+  rw [arena.decl_check.char_of_nat_env_names]
+  unfold charOfNatEnvNames
+  lockstep
+
+@[lockstep] theorem str_cert_env_names_ls {pers st lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absNIdxList a) (arena.decl_check.str_cert_env_names st) lst
+      strCertEnvNames := by
+  rw [arena.decl_check.str_cert_env_names]
+  unfold strCertEnvNames
+  lockstep
+  refine LS.pure ?_ ‹_› ‹_›
+  simp_all [absNIdxList, alloc.vec.Vec.new, nidxAppend]
+
+theorem names_stored_loop_val {pers} {fe : arena.env.IFEnv} {lfe : IFEnv}
+    (hctx : CoreCtx pers fe lfe) (ns : alloc.vec.Vec arena.handle.NIdx) :
+    ∀ (m : Nat) (i : Std.Usize) {b},
+      ns.val.length - i.val = m → arena.decl_check.names_stored_loop pers fe ns i = ok b →
+      b = namesStored lfe ((ns.val.drop i.val).map absNIdx) := by
+  intro m
+  induction m with
+  | zero =>
+    intro i b hm h
+    rw [arena.decl_check.names_stored_loop.eq_def] at h
+    dsimp only at h
+    rw [ite_eq_left (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+  | succ m ih =>
+    intro i b hm h
+    have hlt : i.val < ns.val.length := by omega
+    rw [arena.decl_check.names_stored_loop.eq_def] at h
+    dsimp only at h
+    rw [ite_eq_right (by scalar_tac)] at h
+    obtain ⟨n, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hnv := vec_index_some hn
+    rw [List.getElem?_eq_getElem hlt] at hnv
+    have hf := ifenv_find_abs hctx ho
+    obtain rfl := Option.some.inj hnv
+    rw [List.drop_eq_getElem_cons hlt, List.map_cons, namesStored, ← hf]
+    rcases o with _ | c
+    · simp only [core.option.Option.is_none] at h
+      cases Result.ok_injective h; rfl
+    · simp only [core.option.Option.is_none] at h
+      obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hi2v := ConRon.Refine.Nat.uadd_val hi2
+      rw [ih i2 (by simp at hi2v; omega) h, hi2v]
+      simp
+
+@[lockstep] theorem names_stored_spec {pers} {fe : arena.env.IFEnv} {lfe : IFEnv}
+    (hctx : CoreCtx pers fe lfe) (ns : alloc.vec.Vec arena.handle.NIdx) :
+    LSP (arena.decl_check.names_stored pers fe ns)
+      (fun b => TwinEq (namesStored lfe (absNIdxList ns)) b) := by
+  intro b h
+  rw [arena.decl_check.names_stored] at h
+  have := names_stored_loop_val hctx ns _ 0#usize rfl h
+  simp only [show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at this
+  show _ = _
+  simpa [absNIdxList] using this.symm
+
+@[lockstep] theorem defn_lp_free_spec (ci : Option arena.env.IConstantInfo) :
+    LSP (arena.decl_check.defn_lp_free ci)
+      (fun b => TwinEq (defnLpFree (ci.map absIConstantInfo)) b) := by
+  intro b h
+  rw [arena.decl_check.defn_lp_free.eq_def] at h
+  rcases ci with _ | c
+  · cases Result.ok_injective h; rfl
+  · cases c <;> simp only at h <;> cases Result.ok_injective h <;>
+      simp only [defnLpFree, absIConstantInfo, absIConstantVal, TwinEq, Option.map_some]
+    refine Bool.eq_iff_iff.mpr ?_
+    simp only [List.isEmpty_iff, decide_eq_true_eq, List.map_eq_nil_iff]
+    constructor <;> intro hh
+    · rename_i cv _ _
+      have : (alloc.vec.Vec.len cv.level_params : Std.Usize).val = 0 := by simp [hh]
+      scalar_tac
+    · have := congrArg Std.UScalar.val hh
+      simpa using this
+
+@[lockstep] theorem str_cert_env_guard_ls {pers st lst} {rf lf}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.str_cert_env_guard pers st rf) lst
+      (strCertEnvGuard lf) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.str_cert_env_guard]
+  unfold strCertEnvGuard
+  lockstep
+
+@[lockstep] theorem char_of_nat_env_guard_ls {pers st lst} {rf lf}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.char_of_nat_env_guard pers st rf) lst
+      (charOfNatEnvGuard lf) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.char_of_nat_env_guard]
+  unfold charOfNatEnvGuard
+  lockstep
+
+@[lockstep] theorem utf8_encode_stored_ls {pers st lst} {rf lf}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = absEIdx a) (arena.decl_check.utf8_encode_stored pers st rf) lst
+      (utf8EncodeStored lf) := by
+  rw [arena.decl_check.utf8_encode_stored]
+  unfold utf8EncodeStored
+  lockstep
+
+@[lockstep] theorem of_list_proofs_of_spec (ps : arena.nat_op_pin_set.INatOpPinSet) (b : Bool) :
+    LSP (arena.decl_check.of_list_proofs_of ps b)
+      (fun r => TwinEq (ofListProofsOf (absINatOpPinSet ps) b) (absEIdxL r)) := by
+  intro r h
+  rw [arena.decl_check.of_list_proofs_of] at h
+  cases b <;> cases Result.ok_injective h <;> rfl
+
+@[lockstep] theorem of_list_type_pins_of_spec (ps : arena.nat_op_pin_set.INatOpPinSet) (b : Bool) :
+    LSP (arena.decl_check.of_list_type_pins_of ps b)
+      (fun r => TwinEq (ofListTypePinsOf (absINatOpPinSet ps) b) (absTypePinsI r)) := by
+  intro r h
+  rw [arena.decl_check.of_list_type_pins_of] at h
+  cases b <;> cases Result.ok_injective h <;> rfl
+
+@[lockstep] theorem of_list_cert_stmts_at_ls {pers st lst} {c : arena.handle.NIdx}
+    {v : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absTeleStmts a) (arena.decl_check.of_list_cert_stmts_at pers st c v)
+      lst (ofListCertStmtsAt (absNIdx c) (absEIdx v)) := by
+  rw [arena.decl_check.of_list_cert_stmts_at]
+  unfold ofListCertStmtsAt
+  lockstep
 
 end Lockstep
 

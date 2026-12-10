@@ -1300,7 +1300,7 @@ open Lockstep in
     (hfe : IFEnvRelI pers rf lf)
     (c : arena.handle.NIdx) :
     LSP (arena.decl_check.defn_value pers rf c)
-      (fun o => TwinEq (defnValueOf lf (absNIdx c)) (o.map absEIdx)) :=
+      (fun o => TwinEq (defnValue lf (absNIdx c)) (o.map absEIdx)) :=
   fun _ h => (defn_value_refines hfe.rel hfe.inv h).symm
 
 theorem absEqPairsFrom_cons' (v : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx))
