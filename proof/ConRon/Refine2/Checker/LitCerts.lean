@@ -957,6 +957,91 @@ theorem check_str_certs_loop_aux {mode : kernel.env.CheckMode}
   have h := check_str_certs_loop_aux (mode := mode) stmts proofs _ 0#usize rfl hrel hinv hfe
   simpa [absStrStmtsFrom, absEIdxLFromN, absStrStmts, absEIdxL] using h
 
+/-! ## The variants' guards -/
+
+@[lockstep] theorem str_pin_guard_rest_ls {pers st lst} {rf lf}
+    {ps : arena.nat_op_pin_set.INatOpPinSet}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.str_pin_guard_rest pers st rf ps) lst
+      (do
+        if !(← typePinsGuard lf (absINatOpPinSet ps).stringTypePins) then pure false
+        else groundGuards lf (absINatOpPinSet ps).stringPin) := by
+  rw [arena.decl_check.str_pin_guard_rest]
+  have h := @type_pins_guard_ls pers st lst rf lf ps.string_type_pins 0#usize hrel hinv hfe
+  simp only [absTypePinsIFrom, show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at h
+  simp only [absINatOpPinSet]
+  lockstep
+
+theorem str_pin_guard_loop_aux
+    (stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (ps : arena.nat_op_pin_set.INatOpPinSet) (k : Nat) :
+    ∀ {pers st lst} {rf lf} (i : Std.Usize),
+      stmts.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      IFEnvRelI pers rf lf →
+      LS pers (fun a b => b = id a)
+        (arena.decl_check.str_pin_guard_loop pers st rf stmts ps i) lst
+        (do
+          if !(← strPinGuardGo lf (absStrStmtsFrom stmts i.val)
+              (absEIdxLFromN ps.string_proofs i.val)) then pure false
+          else do
+            if !(← typePinsGuard lf (absINatOpPinSet ps).stringTypePins) then pure false
+            else groundGuards lf (absINatOpPinSet ps).stringPin) := by
+  induction k with
+  | zero =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    rw [arena.decl_check.str_pin_guard_loop.eq_def]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac), absStrStmtsFrom, drop_map_nil (by omega)]
+    simp only [strPinGuardGo]
+    lockstep
+  | succ k ih =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    have hlt : i.val < stmts.val.length := by omega
+    rw [arena.decl_check.str_pin_guard_loop.eq_def]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac), absStrStmtsFrom, drop_map_cons hlt]
+    by_cases hp : i.val < ps.string_proofs.val.length
+    · rw [ite_eq_right (by scalar_tac), absEIdxLFromN, drop_map_cons hp]
+      simp only [strPinGuardGo]
+      refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hpq⟩ => ?_
+      subst hpq
+      generalize (↑stmts : List _)[↑i] = q
+      obtain ⟨vars, v, e⟩ := q
+      simp only [absStrStmtsFrom, absEIdxLFromN] at ih
+      lockstep
+    · rw [ite_eq_left (by scalar_tac), absEIdxLFromN,
+        drop_map_nil (l := ps.string_proofs.val) (by omega)]
+      simp only [strPinGuardGo]
+      lockstep
+
+@[lockstep] theorem str_pin_guard_ls {pers st lst} {rf lf}
+    {stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {ps : arena.nat_op_pin_set.INatOpPinSet}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.str_pin_guard pers st rf stmts ps) lst
+      (strPinGuard lf (absStrStmts stmts) (absINatOpPinSet ps)) := by
+  rw [arena.decl_check.str_pin_guard]
+  have h := str_pin_guard_loop_aux stmts ps _ 0#usize rfl hrel hinv hfe
+  simp only [absStrStmtsFrom, absEIdxLFromN, show ((0#usize : Std.Usize)).val = 0 from rfl,
+    List.drop_zero] at h
+  unfold strPinGuard
+  simpa [absStrStmts, absINatOpPinSet, absEIdxL] using h
+
+@[lockstep] theorem check_str_certs_at_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {ps : arena.nat_op_pin_set.INatOpPinSet}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.check_str_certs_at pers st mode rf stmts ps)
+      lst (checkStrCertsAt (ConRon.Refine.absMode mode) lf (absStrStmts stmts)
+        (absINatOpPinSet ps)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.check_str_certs_at]
+  unfold checkStrCertsAt
+  have h := fun {st lst} => @check_type_pins_ls pers st lst rf lf mode ps.string_type_pins 0#usize
+  simp only [absTypePinsIFrom, show ((0#usize : Std.Usize)).val = 0 from rfl, List.drop_zero] at h
+  simp only [absINatOpPinSet]
+  lockstep
+
 end Lockstep
 
 end ConRon.Refine2
