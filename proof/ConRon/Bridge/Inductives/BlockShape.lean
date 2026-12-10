@@ -1062,7 +1062,7 @@ theorem blockRecNameSetOk_spec (members : List Arena.MemberShape) (recs : List A
   rw [denoteNList_length _ _ hg, denoteNList_length _ _ hw, all_contains_eq p1.ok.wf hg hw,
     all_contains_eq p1.ok.wf hw hg]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-454 litGuardNames — the ten
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:779-782 litGuardNames — the fourteen
 literal-guard names, off the pin table. -/
 theorem litGuardNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
     (hr : Arena.litGuardNames s = .ok (ns, s')) :
@@ -1081,7 +1081,7 @@ theorem litGuardNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
   obtain ⟨e4, d4⟩ := pinAt_run (x := ConLeche.stringName) hp rfl g4
   rw [e4] at r4
   obtain ⟨n5, t5, g5, r5⟩ := AM.bind_ok r4
-  obtain ⟨e5, d5⟩ := pinAt_run (x := ConLeche.stringOfListName) hp rfl g5
+  obtain ⟨e5, d5⟩ := pinAt_run (x := ConLeche.stringOfByteArrayName) hp rfl g5
   rw [e5] at r5
   obtain ⟨n6, t6, g6, r6⟩ := AM.bind_ok r5
   obtain ⟨e6, d6⟩ := pinAt_run (x := ConLeche.listName) hp rfl g6
@@ -1093,13 +1093,58 @@ theorem litGuardNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
   obtain ⟨e8, d8⟩ := pinAt_run (x := ConLeche.listConsName) hp rfl g8
   rw [e8] at r8
   obtain ⟨n9, t9, g9, r9⟩ := AM.bind_ok r8
-  obtain ⟨e9, d9⟩ := pinAt_run (x := ConLeche.charName) hp rfl g9
+  obtain ⟨e9, d9⟩ := pinAt_run (x := ConLeche.byteArrayName) hp rfl g9
   rw [e9] at r9
   obtain ⟨n10, t10, g10, r10⟩ := AM.bind_ok r9
-  obtain ⟨e10, d10⟩ := pinAt_run (x := ConLeche.charOfNatName) hp rfl g10
+  obtain ⟨e10, d10⟩ := pinAt_run (x := ConLeche.byteArrayMkName) hp rfl g10
   rw [e10] at r10
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok r10
-  exact ⟨rfl, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, trivial⟩
+  obtain ⟨n11, t11, g11, r11⟩ := AM.bind_ok r10
+  obtain ⟨e11, d11⟩ := pinAt_run (x := ConLeche.arrayName) hp rfl g11
+  rw [e11] at r11
+  obtain ⟨n12, t12, g12, r12⟩ := AM.bind_ok r11
+  obtain ⟨e12, d12⟩ := pinAt_run (x := ConLeche.arrayMkName) hp rfl g12
+  rw [e12] at r12
+  obtain ⟨n13, t13, g13, r13⟩ := AM.bind_ok r12
+  obtain ⟨e13, d13⟩ := pinAt_run (x := ConLeche.uint8Name) hp rfl g13
+  rw [e13] at r13
+  obtain ⟨n14, t14, g14, r14⟩ := AM.bind_ok r13
+  obtain ⟨e14, d14⟩ := pinAt_run (x := ConLeche.uint8OfNatName) hp rfl g14
+  rw [e14] at r14
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r14
+  exact ⟨rfl, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, trivial⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:740-745 byteOpNames — the three byte array
+operations' names, off the pin table. -/
+theorem byteOpNames_runB {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : Arena.byteOpNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.byteOpNames := by
+  simp only [Arena.byteOpNames, Arena.byteArraySizeName, Arena.byteArrayGetAsNatName] at hr
+  obtain ⟨n1, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp rfl g1
+  rw [e1] at r1
+  obtain ⟨n2, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp rfl g2
+  rw [e2] at r2
+  obtain ⟨n3, t3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨e3, d3⟩ := pinAt_run (x := ConLeche.uint8OfNatName) hp rfl g3
+  rw [e3] at r3
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r3
+  exact ⟨rfl, d1, d2, d3, trivial⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:484 ofListGateNames — `String.ofList` and
+`Char.ofNat`, off the pin table. -/
+theorem ofListGateNames_runB {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : Arena.ofListGateNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.ofListGateNames := by
+  simp only [Arena.ofListGateNames] at hr
+  obtain ⟨n1, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.stringOfListName) hp rfl g1
+  rw [e1] at r1
+  obtain ⟨n2, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.charOfNatName) hp rfl g2
+  rw [e2] at r2
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+  exact ⟨rfl, d1, d2, trivial⟩
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:475-481 natOpNames —
 `Bridge/Checker/DeclVal.lean`'s `natOpNames_run`, restated (that module is
@@ -1232,8 +1277,28 @@ theorem reservedRecName_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {b :
         exact ⟨PStep.refl hok, by simp only [hc2, hc3, hc4, Bool.true_or, Bool.false_or]⟩
       · rename_i hc4
         simp only [Bool.not_eq_true] at hc4
-        obtain ⟨rfl, hb⟩ := reservedRecBool_run hok hp hn h8
-        exact ⟨PStep.refl hok, by rw [hb]; simp only [hc2, hc3, hc4, Bool.false_or, Bool.or_assoc]⟩
+        obtain ⟨bs, s₅, h9, h10⟩ := AM.bind_ok h8
+        obtain ⟨rfl, hbs⟩ := byteOpNames_runB hp h9
+        rw [denoteNList_contains hok.wf _ _ (denoteNL_toList _ _ hbs) _ _ hn] at h10
+        split at h10
+        · rename_i hc5
+          obtain ⟨rfl, rfl⟩ := AM.pure_ok h10
+          exact ⟨PStep.refl hok, by simp only [hc2, hc3, hc4, hc5, Bool.true_or, Bool.false_or]⟩
+        · rename_i hc5
+          simp only [Bool.not_eq_true] at hc5
+          obtain ⟨gs, s₆, h11, h12⟩ := AM.bind_ok h10
+          obtain ⟨rfl, hgs⟩ := ofListGateNames_runB hp h11
+          rw [denoteNList_contains hok.wf _ _ (denoteNL_toList _ _ hgs) _ _ hn] at h12
+          split at h12
+          · rename_i hc6
+            obtain ⟨rfl, rfl⟩ := AM.pure_ok h12
+            exact ⟨PStep.refl hok, by
+              simp only [hc2, hc3, hc4, hc5, hc6, Bool.true_or, Bool.false_or]⟩
+          · rename_i hc6
+            simp only [Bool.not_eq_true] at hc6
+            obtain ⟨rfl, hb⟩ := reservedRecBool_run hok hp hn h12
+            exact ⟨PStep.refl hok, by
+              rw [hb]; simp only [hc2, hc3, hc4, hc5, hc6, Bool.false_or, Bool.or_assoc]⟩
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:359-368 blockRecNamesUnreserved
 No recursor takes a reserved name: the twin stops at the first hit, the pure
