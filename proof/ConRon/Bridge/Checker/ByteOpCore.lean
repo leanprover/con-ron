@@ -21,6 +21,7 @@ module
 public import ConRon.Bridge.Checker.DeclVal
 public import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.ProjLit
+public import ConRon.Bridge.Core.Walks.PropRead
 import ConRon.Bridge.Core.Walks.IotaLeaves
 import ConRon.Bridge.Core.Walks.Former
 import ConRon.Bridge.Core.Walks.Spine
@@ -328,5 +329,222 @@ theorem byteOpEquations_spec (s₀ : AState) (d : Nat) (c : NIdx) (nm : ConLeche
     finish (gen := 16) (ematch := 10)
 
 end Equations
+
+/-! ## 2. The projection towers -/
+
+section Towers
+
+local grind_pattern [bridge_grind] nameIdx => denoteN st.ns n
+local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
+local grind_pattern [bridge_grind] lsIdxAt => denoteLs st.lss n
+local grind_pattern [bridge_grind] LsIdxAt.some => LsIdxAt st n (some ls)
+local grind_pattern [bridge_grind] eIdxAt => denoteE st n
+local grind_pattern [bridge_grind] EIdxAt.some => EIdxAt st n (some e)
+attribute [local bridge_grind =] ETag.bvar ETag.fvar ETag.sort ETag.const ETag.app ETag.lam
+  ETag.forallE ETag.letE ETag.lit ETag.proj exprTag
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1085-1088 appOfConst — the function as ONE
+equation over the tags and the projections. -/
+theorem appOfConst_eq (n : ConLeche.Name) (e : Expr) :
+    ConLeche.appOfConst n e = (exprTag e == ETag.app && exprTag (exprFn e) == ETag.const &&
+      exprConstLevels (exprFn e) == [] && exprConstName (exprFn e) == n) := by
+  cases e <;> try rfl
+  rename_i f a
+  cases f <;> try rfl
+  rename_i c us
+  cases us <;> simp [ConLeche.appOfConst, exprTag, exprFn, exprConstLevels, exprConstName]
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1085-1088 appOfConst — **THEOREM 1 for
+`appOfConst`**: an application of the level-free constant `n`. -/
+theorem appOfConst_spec (s₀ : AState) (n : NIdx) (e : EIdx) (nm : ConLeche.Name) (x : Expr)
+    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
+    (hx : denoteE s₀.store e = some x) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.appOfConst n e
+    ⦃fun r s' => s' = s₀ ∧ r = ConLeche.appOfConst nm x; ⊤⦄ := by
+  sym only [bridge_grind, appOfConst_eq] =>
+    vcgen [ConRon.Arena.appOfConst, ConRon.Arena.emptyLevels, pinAt_specE] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued — its verdict at the
+sort a stored type ends in. -/
+@[expose] def sortNotZero : Option Level → Bool
+  | some s => !s.isAlwaysZero
+  | none => false
+attribute [bridge_grind =] sortNotZero
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued — the function as ONE
+equation over the lookup's projections. -/
+theorem structTypeValued_eq (env : Env) (T : ConLeche.Name) :
+    ConLeche.structTypeValued env T =
+      (cInd? (env.find? T) && sortNotZero (ConLeche.formerResSort (cIndVal (env.find? T)).type)) := by
+  simp only [ConLeche.structTypeValued]
+  match env.find? T with
+  | some (.indInfo cv _) =>
+    simp only [cInd?, cIndVal, Bool.true_and]
+    cases ConLeche.formerResSort cv.type <;> rfl
+  | none | some (.axiomInfo _) | some (.defnInfo _ _ _) | some (.thmInfo _)
+  | some (.ctorInfo _ _ _ _) | some (.recInfo _ _ _ _ _) => rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued — **THEOREM 1 for
+`structTypeValued`**: the stored structure is an inductive whose type ends in a sort that is
+not zero at every valuation. -/
+theorem structTypeValued_spec (s₀ : AState) (t : NIdx) (T : ConLeche.Name)
+    (hok : CheckOK eager env fe s₀) (ht : denoteN s₀.store.ns t = some T) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.structTypeValued fe t
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.structTypeValued env T; ⊤⦄ := by
+  sym only [bridge_grind, structTypeValued_eq] =>
+    vcgen [ConRon.Arena.structTypeValued,
+      formerResSort_spec (eager := eager) (env := env) (fe := fe)
+        (tyP := (cIndVal (env.find? T)).type),
+      readLevelM_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — the `appOfConst n`
+body. -/
+theorem fieldBodyOk_appOf_spec (s₀ : AState) (n : NIdx) (e : EIdx) (nm : ConLeche.Name)
+    (x : Expr) (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
+    (hx : denoteE s₀.store e = some x) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.fieldBodyOk (.appOf n) e
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.appOfConst nm x; ⊤⦄ := by
+  sym only [bridge_grind] =>
+    vcgen [ConRon.Arena.fieldBodyOk,
+      appOfConst_spec (eager := eager) (env := env) (fe := fe) (nm := nm) (x := x)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — the
+`(· == .const n [])` body. -/
+theorem fieldBodyOk_isConst_spec (s₀ : AState) (n : NIdx) (e : EIdx) (nm : ConLeche.Name)
+    (x : Expr) (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm)
+    (hx : denoteE s₀.store e = some x) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.fieldBodyOk (.isConst n) e
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = (x == .const nm []); ⊤⦄ := by
+  sym only [bridge_grind] =>
+    vcgen [ConRon.Arena.fieldBodyOk,
+      constE_specA (eager := eager) (env := env) (fe := fe)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — the function as ONE
+equation over the table lookup's projections. -/
+theorem byteFieldOk_eq (env : Env) (T : ConLeche.Name) (nP : Nat) (body : Expr → Bool) :
+    ConLeche.byteFieldOk env T nP body =
+      ((env.findProj? T 0).isSome && (projOf (env.findProj? T 0)).numParams == nP &&
+        (projOf (env.findProj? T 0)).levelParams.isEmpty &&
+        body (projOf (env.findProj? T 0)).body && ConLeche.structTypeValued env T) := by
+  simp only [ConLeche.byteFieldOk]
+  cases env.findProj? T 0 <;> simp [projOf, Bool.and_assoc]
+
+local grind_pattern [bridge_grind] isEmpty_of_denoteNList =>
+  Frontend.denoteNList st hs, some xs, hs.isEmpty where
+  guard Frontend.denoteNList st hs = some xs
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — **THEOREM 1 for
+`byteFieldOk`** at the `appOfConst n` body. -/
+theorem byteFieldOk_appOf_spec (s₀ : AState) (t n : NIdx) (T N : ConLeche.Name) (nP : Nat)
+    (hok : CheckOK eager env fe s₀) (ht : denoteN s₀.store.ns t = some T)
+    (hn : denoteN s₀.store.ns n = some N) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteFieldOk fe t nP (.appOf n)
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteFieldOk env T nP (ConLeche.appOfConst N); ⊤⦄ := by
+  sym only [bridge_grind, byteFieldOk_eq] =>
+    vcgen [ConRon.Arena.byteFieldOk,
+      fieldBodyOk_appOf_spec (eager := eager) (env := env) (fe := fe) (nm := N)
+        (x := (projOf (env.findProj? T 0)).body),
+      structTypeValued_spec (eager := eager) (env := env) (fe := fe) (T := T)] <;>
+    -- `ematch := 10`: the table entry's level parameters reach their emptiness through the
+    -- entry's denotation, then its field list
+    finish (ematch := 10)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk — **THEOREM 1 for
+`byteFieldOk`** at the `(· == .const n [])` body. -/
+theorem byteFieldOk_isConst_spec (s₀ : AState) (t n : NIdx) (T N : ConLeche.Name) (nP : Nat)
+    (hok : CheckOK eager env fe s₀) (ht : denoteN s₀.store.ns t = some T)
+    (hn : denoteN s₀.store.ns n = some N) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteFieldOk fe t nP (.isConst n)
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteFieldOk env T nP (· == .const N []); ⊤⦄ := by
+  sym only [bridge_grind, byteFieldOk_eq] =>
+    vcgen [ConRon.Arena.byteFieldOk,
+      fieldBodyOk_isConst_spec (eager := eager) (env := env) (fe := fe) (nm := N)
+        (x := (projOf (env.findProj? T 0)).body),
+      structTypeValued_spec (eager := eager) (env := env) (fe := fe) (T := T)] <;>
+    -- `ematch := 10`: the table entry's level parameters reach their emptiness through the
+    -- entry's denotation, then its field list
+    finish (ematch := 10)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1125 byteTowerOk, charTowerOk — the towers'
+common last two steps (the twin's `bitVecFinOk`). -/
+@[expose] def bitVecFinOkP (env : Env) : Bool :=
+  ConLeche.byteFieldOk env ConLeche.bitVecName 1 (ConLeche.appOfConst ConLeche.finName) &&
+    ConLeche.byteFieldOk env ConLeche.finName 1 (· == .const ConLeche.natName [])
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk — as its first step and
+`bitVecFinOkP`. -/
+theorem byteTowerOk_eq (env : Env) :
+    ConLeche.byteTowerOk env =
+      (ConLeche.byteFieldOk env ConLeche.uint8Name 0 (ConLeche.appOfConst ConLeche.bitVecName) &&
+        bitVecFinOkP env) := by
+  simp only [ConLeche.byteTowerOk, bitVecFinOkP, Bool.and_assoc]
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk — as its first two steps
+and `bitVecFinOkP`. -/
+theorem charTowerOk_eq (env : Env) :
+    ConLeche.charTowerOk env =
+      (ConLeche.byteFieldOk env ConLeche.charName 0 (· == .const ConLeche.uint32Name []) &&
+        (ConLeche.byteFieldOk env ConLeche.uint32Name 0 (ConLeche.appOfConst ConLeche.bitVecName) &&
+          bitVecFinOkP env)) := by
+  simp only [ConLeche.charTowerOk, bitVecFinOkP, Bool.and_assoc]
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1125 byteTowerOk, charTowerOk — **THEOREM 1
+for the twin's `bitVecFinOk`**. -/
+theorem bitVecFinOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.bitVecFinOk fe
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = bitVecFinOkP env; ⊤⦄ := by
+  sym only [bridge_grind, bitVecFinOkP] =>
+    vcgen [ConRon.Arena.bitVecFinOk, ConRon.Arena.pinBitVec, ConRon.Arena.pinFin,
+      ConRon.Arena.pinNat, pinAt_specE,
+      byteFieldOk_appOf_spec (eager := eager) (env := env) (fe := fe)
+        (T := ConLeche.bitVecName) (N := ConLeche.finName),
+      byteFieldOk_isConst_spec (eager := eager) (env := env) (fe := fe)
+        (T := ConLeche.finName) (N := ConLeche.natName)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk — **THEOREM 1 for
+`byteTowerOk`**. -/
+theorem byteTowerOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteTowerOk fe
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteTowerOk env; ⊤⦄ := by
+  sym only [bridge_grind, byteTowerOk_eq] =>
+    vcgen [ConRon.Arena.byteTowerOk, ConRon.Arena.pinUInt8, ConRon.Arena.pinBitVec, pinAt_specE,
+      byteFieldOk_appOf_spec (eager := eager) (env := env) (fe := fe)
+        (T := ConLeche.uint8Name) (N := ConLeche.bitVecName),
+      bitVecFinOk_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk — **THEOREM 1 for
+`charTowerOk`**. -/
+theorem charTowerOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.charTowerOk fe
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.charTowerOk env; ⊤⦄ := by
+  sym only [bridge_grind, charTowerOk_eq] =>
+    vcgen [ConRon.Arena.charTowerOk, ConRon.Arena.pinChar, ConRon.Arena.pinUInt32,
+      ConRon.Arena.pinBitVec, pinAt_specE,
+      byteFieldOk_appOf_spec (eager := eager) (env := env) (fe := fe)
+        (T := ConLeche.uint32Name) (N := ConLeche.bitVecName),
+      byteFieldOk_isConst_spec (eager := eager) (env := env) (fe := fe)
+        (T := ConLeche.charName) (N := ConLeche.uint32Name),
+      bitVecFinOk_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1131-1133 byteOpTowerOk — **THEOREM 1 for
+`byteOpTowerOk`**: all but `ByteArray.size` read the byte tower. -/
+theorem byteOpTowerOk_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
+    (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteOpTowerOk fe c
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ r = ConLeche.byteOpTowerOk env nm; ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.byteOpTowerOk] =>
+    vcgen [ConRon.Arena.byteOpTowerOk, ConRon.Arena.pinByteArraySize, pinAt_specE,
+      byteTowerOk_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+
+end Towers
 
 end ConRon.Bridge.Core
