@@ -39,8 +39,8 @@ the tier above it.
 `scan_string_sim` is `scan_string_refines` with both `Prop`s below discharged,
 and `scan_string_err` says a failing `scan_string` fails with one of
 con-leche's tags, so a slow path's error is never a claim about nothing.
-`key_of_string_refines` (`scan_records::key_of_string` against `Key.ofString`)
-stands on con-leche's own `keyAt_eq` (`ConLeche/Verify/Scan/KeyTable.lean`):
+`key_of_string_refines` (`scan_scanner::key_of_string` against `Key.ofString`)
+stands on con-leche's own `keyAt_eq` (`ConLeche/Verify/Scan/Proof/KeyTable.lean`):
 `keyAt_local` moves the port's key buffer to one with the closing quote
 `keyAt_eq` asks for, and a non-ASCII text is no key because no spelling of the
 table has a byte outside `1 … 127`.  `scan_binder_info` itself is
@@ -81,8 +81,8 @@ decoder's statement at any accumulator.
 -/
 import ConRon.Refine2.Frontend.Scan.Kit
 import ConRon.Refine.ExprOps
-import ConLeche.Verify.Scan.KeyTable
-import ConLeche.Verify.Scan.LineLoop
+import ConLeche.Verify.Scan.Proof.KeyTable
+import ConLeche.Verify.Scan.Proof.LineLoop
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated ConRon.Generated.kernel
@@ -757,7 +757,7 @@ theorem scan_quoted_nat_digits {b : Slice Std.U8} {i : Std.Usize}
 /-! ## `nat_decimal`: the `natVal` literal's value
 
 `crates/con-ron-core/src/frontend/nat_decimal.rs` — no con-leche counterpart:
-con-leche's `readNat` produces a Lean `Nat` straight from the digits, and the
+con-leche's `readNatAt` produces a Lean `Nat` straight from the digits, and the
 port has to read them into its own bignum (`ron::nat`).  This section is what
 `export_c::parse_expr_rec_d` needs to close the `natVal` deviation:
 
@@ -2836,21 +2836,21 @@ theorem decimal_digits_refines {s : alloc.vec.Vec Std.U32} {o : Option (alloc.ve
 Deviation 2 of `scan_records.rs`'s module note again: the port returns the
 literal's decimal **bytes** where con-leche returns `readNatAt`'s `Nat`.  The
 bridge is `Abs.lean`'s `natOfDigits`, and the content is that con-leche's
-`readNat` walking the same run folds the same digits — `ScanKit.lean`'s
-`readNatAt_eq_readNat` reduces `readNatAt` to `readNat` once the run is known
-to be a `skipDigits` run, and `readNat_eq` is its one-step unfolding.  A
+`readNatAt` folds the same digits — `Scan/Kit.lean`'s `readNatAt_eq_natRun`
+reduces `readNatAt` to the fold `natRun` once the run is known to be a
+`skipDigits` run, and `natRun_eq` is its one-step unfolding.  A
 literal written with escapes takes the slow path, `scan_string` and then
 `decimal_digits` against `scanString` and `decimalValue?`. -/
 
-/-- **`readNat` over a digit run is the fold over its bytes.** -/
-private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
+/-- **`natRun` over a digit run is the fold over its bytes.** -/
+private theorem natRun_run (b : Slice Std.U8) (s e : Std.Usize)
     (hel : e.val ≤ b.val.length)
     (hdig : ∀ (m : Nat) (hm : m < b.val.length), s.val ≤ m → m < e.val →
       48 ≤ (b.val[m]).val ∧ (b.val[m]).val ≤ 57)
     (hstop : ¬ (isDigit (absByte (pByteAt b e.val)) = true)) :
     ∀ (d : Nat) (k : Std.Usize) (acc : Nat), e.val - k.val ≤ d → s.val ≤ k.val →
       k.val ≤ e.val →
-      readNat (absBytes b) (absPos k) acc
+      natRun (absBytes b) (absPos k) acc
         = ((b.val.drop k.val).take (e.val - k.val)).foldl
             (fun a c => a * 10 + (c.val - 48)) acc := by
   intro d
@@ -2858,7 +2858,7 @@ private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
   | zero =>
     intro k acc hd hsk hke
     have hke' : k.val = e.val := by omega
-    rw [readNat_eq, show e.val - k.val = 0 by omega]
+    rw [natRun_eq, show e.val - k.val = 0 by omega]
     simp only [List.take_zero, List.foldl_nil]
     split
     · rw [ite_eq_right (by rw [hke']; exact hstop)]
@@ -2871,7 +2871,7 @@ private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
       have hpb : pByteAt b k.val = b.val[k.val] := by rw [pByteAt, dite_eq_left hkb]
       obtain ⟨k1, hk1, hk1v⟩ := usize_add_ok (i := k) (by
         have := Slice.length_ineq b; omega)
-      rw [readNat_eq, ite_eq_left hkb,
+      rw [natRun_eq, ite_eq_left hkb,
         ite_eq_left (show isDigit (absByte (pByteAt b k.val)) = true by
           rw [hpb, isDigit]
           simp only [Bool.and_eq_true, le_absByte_iff, absByte_le_iff, decide_eq_true_eq,
@@ -2882,7 +2882,7 @@ private theorem readNat_run (b : Slice Std.U8) (s e : Std.Usize)
         show e.val - k.val = (e.val - k1.val) + 1 by omega,
         List.take_succ_cons, List.foldl_cons, hk1v, hpb, absByte_toNat]
     · have hke' : k.val = e.val := by omega
-      rw [readNat_eq, show e.val - k.val = 0 by omega]
+      rw [natRun_eq, show e.val - k.val = 0 by omega]
       simp only [List.take_zero, List.foldl_nil]
       split
       · rw [ite_eq_right (by rw [hke']; exact hstop)]
@@ -2958,8 +2958,8 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
         obtain ⟨-, h2, h3⟩ := range_index_val hbody
         have hdsv : ds.val = List.slice i2.val e.val b.val := by
           rw [to_vec_val hds, h3]
-        rw [readNatAt_eq_readNat hsd hle,
-          readNat_run b i2 e (by omega) hdig
+        rw [readNatAt_eq_natRun hsd,
+          natRun_run b i2 e (by omega) hdig
             (by
               rw [hebv, isDigit]
               simp only [Bool.and_eq_true, le_absByte_iff, absByte_le_iff, decide_eq_true_eq,
@@ -3230,11 +3230,11 @@ theorem hints_of_string_refines {sv : alloc.vec.Vec Std.U32}
 
 A key written with escapes is no key `keyAt` knows in place, so `keyOfMember`
 decodes it and looks the text up (`Key.ofString`, `Records.lean:357-361`).
-The port's `scan_records::key_of_string` has no table: every spelling of
+The port's `scan_scanner::key_of_string` has no table: every spelling of
 `keyTable` is ASCII, so a text with a code point at or above `0x80` is none of
 them, and any other text is laid out as a key behind an opening quote and
 classified by `key_at` in place.  The bridge is con-leche's own
-`keyAt_eq` (`ConLeche/Verify/Scan/KeyTable.lean`: on a key's bytes, `keyAt` is
+`keyAt_eq` (`ConLeche/Verify/Scan/Proof/KeyTable.lean`: on a key's bytes, `keyAt` is
 the table lookup `keyOf`), after `keyAt_local`: `keyAt` reads no byte past the
 key, so the closing quote `keyAt_eq` asks for may be added behind the port's
 buffer. -/
@@ -3466,7 +3466,7 @@ private theorem lit_absString_bad (sv : alloc.vec.Vec Std.U32) {c : Std.U32} (hc
 /-- **`key_of_string` refines `Key.ofString`** (`Records.lean:357-361`), at the
 end of its loop: an ASCII text, laid out behind a quote. -/
 private theorem key_of_string_stop (sv : alloc.vec.Vec Std.U32) {v : alloc.vec.Vec Std.U8}
-    {key : frontend.scan_records.Key}
+    {key : frontend.scan_scanner.Key}
     (hv : v.val.map (·.val) = 34 :: sv.val.map (·.val))
     (hall : ∀ c ∈ sv.val, c.val < 128)
     (h : frontend.scan_scanner.key_at (alloc.vec.Vec.deref v) 0#usize
@@ -3510,15 +3510,15 @@ private theorem key_of_string_stop (sv : alloc.vec.Vec Std.U32) {v : alloc.vec.V
     rw [hc] at this; omega
 
 private theorem key_of_string_loop_spec (sv : alloc.vec.Vec Std.U32) (f : Nat) :
-    ∀ (k : Std.Usize) (v : alloc.vec.Vec Std.U8) (key : frontend.scan_records.Key),
+    ∀ (k : Std.Usize) (v : alloc.vec.Vec Std.U8) (key : frontend.scan_scanner.Key),
       sv.val.length - k.val ≤ f → k.val ≤ sv.val.length →
       v.val.map (·.val) = 34 :: (sv.val.take k.val).map (·.val) →
       (∀ m (_ : m < k.val) (hm : m < sv.val.length), (sv.val[m]).val < 128) →
-      frontend.scan_records.key_of_string_loop (alloc.vec.Vec.deref sv)
+      frontend.scan_scanner.key_of_string_loop (alloc.vec.Vec.deref sv)
         (Slice.len (alloc.vec.Vec.deref sv)) v k = ok key →
       absKey key = Key.ofString (absString sv) := by
   have hlen : (alloc.vec.Vec.deref sv).val.length = sv.val.length := by rw [vec_deref_val]
-  have hstop : ∀ (k : Std.Usize) (v : alloc.vec.Vec Std.U8) (key : frontend.scan_records.Key),
+  have hstop : ∀ (k : Std.Usize) (v : alloc.vec.Vec Std.U8) (key : frontend.scan_scanner.Key),
       ¬ k < Slice.len (alloc.vec.Vec.deref sv) → k.val ≤ sv.val.length →
       v.val.map (·.val) = 34 :: (sv.val.take k.val).map (·.val) →
       (∀ m (_ : m < k.val) (hm : m < sv.val.length), (sv.val[m]).val < 128) →
@@ -3535,12 +3535,12 @@ private theorem key_of_string_loop_spec (sv : alloc.vec.Vec Std.U32) (f : Nat) :
   induction f with
   | zero =>
     intro k v key hf hk hv hdig h
-    rw [frontend.scan_records.key_of_string_loop.eq_def] at h
+    rw [frontend.scan_scanner.key_of_string_loop.eq_def] at h
     rw [ite_eq_right (show ¬ (k < Slice.len (alloc.vec.Vec.deref sv)) by scalar_tac)] at h
     exact hstop k v key (by scalar_tac) hk hv hdig h
   | succ f ih =>
     intro k v key hf hk hv hdig h
-    rw [frontend.scan_records.key_of_string_loop.eq_def] at h
+    rw [frontend.scan_scanner.key_of_string_loop.eq_def] at h
     by_cases hlt : k < Slice.len (alloc.vec.Vec.deref sv)
     · rw [ite_eq_left hlt] at h
       have hkl : k.val < sv.val.length := by scalar_tac
@@ -3580,12 +3580,12 @@ private theorem key_of_string_loop_spec (sv : alloc.vec.Vec Std.U32) (f : Nat) :
     · rw [ite_eq_right hlt] at h
       exact hstop k v key hlt hk hv hdig h
 
-/-- **`scan_records::key_of_string` refines `Key.ofString`**
+/-- **`scan_scanner::key_of_string` refines `Key.ofString`**
 (`Scan/Records.lean:357-361`). -/
-theorem key_of_string_refines {sv : alloc.vec.Vec Std.U32} {key : frontend.scan_records.Key}
-    (h : frontend.scan_records.key_of_string (alloc.vec.Vec.deref sv) = ok key) :
+theorem key_of_string_refines {sv : alloc.vec.Vec Std.U32} {key : frontend.scan_scanner.Key}
+    (h : frontend.scan_scanner.key_of_string (alloc.vec.Vec.deref sv) = ok key) :
     absKey key = Key.ofString (absString sv) := by
-  rw [frontend.scan_records.key_of_string] at h
+  rw [frontend.scan_scanner.key_of_string] at h
   obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
   have hvv := vec_push_val hv
   exact key_of_string_loop_spec sv sv.val.length 0#usize v key (by simp) (by simp)
@@ -3610,16 +3610,16 @@ theorem absPos_sub {x y z : Std.Usize} (h : x - y = ok z) :
   rw [hstep, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
 
 /-- `key_beq k KUnknown` tests for the unknown key. -/
-private theorem key_beq_unknown {k : frontend.scan_records.Key} {r : Bool}
-    (h : frontend.scan_records.key_beq k .KUnknown = ok r) :
+private theorem key_beq_unknown {k : frontend.scan_scanner.Key} {r : Bool}
+    (h : frontend.scan_scanner.key_beq k .KUnknown = ok r) :
     r = (absKey k == .kUnknown) := by
-  cases k <;> simp [frontend.scan_records.key_beq, frontend.scan_records.key_code] at h <;>
+  cases k <;> simp [frontend.scan_scanner.key_beq, frontend.scan_scanner.key_code] at h <;>
     subst h <;> decide
 
 /-- **`key_of_member` refines `keyOfMember`** (`Scan/Scanner.lean:725-735`):
 in place, or decoded and looked up. -/
 theorem key_of_member_refines {b : Slice Std.U8} {i ke : Std.Usize}
-    {k : frontend.scan_records.Key}
+    {k : frontend.scan_scanner.Key}
     (h : frontend.scan_scanner.key_of_member b i ke = ok k) :
     absKey k = keyOfMember (absBytes b) (absPos i) (absPos ke) := by
   rw [frontend.scan_scanner.key_of_member] at h

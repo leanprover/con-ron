@@ -2931,9 +2931,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
           rw [ite_eq_right (by simp [ha])]
           obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
           have hb2' : b2 = true := by
-            have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KStr
-                frontend.scan_records.Key.KStr = ok true := by
-              simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
+            have hkb : frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KStr
+                frontend.scan_scanner.Key.KStr = ok true := by
+              simp [frontend.scan_scanner.key_beq, frontend.scan_scanner.key_code]
             rw [hkb] at hb2
             exact (Result.ok_injective hb2).symm
           rw [ite_eq_left hb2'] at h
@@ -2974,9 +2974,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
           rw [ite_eq_right (by simp [ha])]
           obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
           have hb2' : b2 = false := by
-            have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KNum
-                frontend.scan_records.Key.KStr = ok false := by
-              simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
+            have hkb : frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KNum
+                frontend.scan_scanner.Key.KStr = ok false := by
+              simp [frontend.scan_scanner.key_beq, frontend.scan_scanner.key_code]
             rw [hkb] at hb2
             exact (Result.ok_injective hb2).symm
           rw [ite_eq_right (by simp [hb2'])] at h
@@ -3043,9 +3043,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               · rw [ite_eq_left hp] at h
                 obtain ⟨b3, hb3, h⟩ := bind_eq_ok_iff.mp h
                 have hb3' : b3 = true := by
-                  have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KMax
-                      frontend.scan_records.Key.KMax = ok true := by
-                    simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
+                  have hkb : frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KMax
+                      frontend.scan_scanner.Key.KMax = ok true := by
+                    simp [frontend.scan_scanner.key_beq, frontend.scan_scanner.key_code]
                   rw [hkb] at hb3
                   exact (Result.ok_injective hb3).symm
                 rw [ite_eq_left hb3'] at h
@@ -3124,9 +3124,9 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               · rw [ite_eq_left hp] at h
                 obtain ⟨b3, hb3, h⟩ := bind_eq_ok_iff.mp h
                 have hb3' : b3 = false := by
-                  have hkb : frontend.scan_records.key_beq frontend.scan_records.Key.KImax
-                      frontend.scan_records.Key.KMax = ok false := by
-                    simp [frontend.scan_records.key_beq, frontend.scan_records.key_code]
+                  have hkb : frontend.scan_scanner.key_beq frontend.scan_scanner.Key.KImax
+                      frontend.scan_scanner.Key.KMax = ok false := by
+                    simp [frontend.scan_scanner.key_beq, frontend.scan_scanner.key_code]
                   rw [hkb] at hb3
                   exact (Result.ok_injective hb3).symm
                 rw [ite_eq_right (by simp [hb3'])] at h

@@ -331,7 +331,7 @@ private theorem err_ne_ok {T : Type} {offset : Std.Usize}
 at or after the cursor it was given.  (`next_member` returns the key's own
 offset as both the `Member::Key` payload and the new cursor.) -/
 private theorem next_member_ge {b : Slice Std.U8} (f : Nat) :
-    ∀ (i : Std.Usize) (w : Bool) (k : frontend.scan_records.Key)
+    ∀ (i : Std.Usize) (w : Bool) (k : frontend.scan_scanner.Key)
       (ks v ni : Std.Usize) (nw : Bool),
       b.length - i.val ≤ f →
       frontend.scan_scanner.next_member b i w

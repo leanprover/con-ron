@@ -45,9 +45,9 @@ hypothesis, so nothing is claimed about an Aeneas `fail`/`div`.
     num_end_cases       : num_end b i = ok e → ¬ e = i →
                             `-0` (two bytes) ∨ (no minus ∧ skip_digits b i = ok e)
     num_end_gt          : num_end b i = ok e → ¬ e = i → i.val < e.val
-    readNat_eq          : `readNat` unfolded once at a port position
-    readNatAt_eq_readNat : skipDigits (absBytes b) (absPos i) = absPos e → i.val ≤ e.val →
-                            readNatAt (absBytes b) (absPos i) (absPos e) = readNat (absBytes b) (absPos i) 0
+    natRun_eq           : `natRun` (the fold over a digit run) unfolded once at a port position
+    readNatAt_eq_natRun : skipDigits (absBytes b) (absPos i) = absPos e →
+                            readNatAt (absBytes b) (absPos i) (absPos e) = natRun (absBytes b) (absPos i) 0
     read_nat_at_refines : num_end b i = ok e → ¬ e = i → read_nat_at b i e = ok (.Ok n) →
                             n.val = readNatAt (absBytes b) (absPos i) (absPos e)
     read_nat_at_err     : read_nat_at b i e = ok (.Err er) → ScanErrSim er x
@@ -83,7 +83,7 @@ statement each of con-leche's recursive readers, unfolded once at a port
 position, which is what every loop induction above them needs --
 
     skipWs_eq, skipDigits_eq, matchLit_eq, keyEnd_eq, hasEscape_eq,
-    strClose_eq, newlineFrom_eq, readNat_eq, readNat64_eq
+    strClose_eq, newlineFrom_eq, natRun_eq, readNat64_eq
 
 each of the shape `f (absBytes b) (absPos i) = if i.val < b.val.length then …
 else …`, with the byte read as `absByte (pByteAt b i.val)` and the step as
@@ -119,6 +119,7 @@ else …`, with the byte read as `absByte (pByteAt b i.val)` and the step as
 `ConRon.Refine2.Frontend`, the `#guard_msgs` strings re-spelled, nothing else).
 -/
 import ConRon.Refine2.Frontend.Abs
+import ConLeche.Verify.Scan.Proof.Scalars
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated ConRon.Generated.kernel
@@ -1118,7 +1119,7 @@ same length differ in some byte, which is what `key_close` sees.
 The proof is mechanical and long because the switch is: 19 first bytes, 48
 lengths, 71 literals.  Nothing in it is interesting; `key_lit` and `key_close`
 are the two moving parts. -/
-theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_records.Key}
+theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_scanner.Key}
     (h : frontend.scan_scanner.key_at b i kl = ok k) :
     absKey k = keyAt (absBytes b) (absPos i) (absPos kl) := by
   rw [frontend.scan_scanner.key_at] at h
@@ -1140,7 +1141,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q1 := key_lit (cs := [97, 108, 108]) hj hs1
         (by simp [frontend.scan_scanner.key_at.S_ALL]) (by decide) hv1
       split at w2
-      · have hk : k = frontend.scan_records.Key.KAll := by simpa using w2.symm
+      · have hk : k = frontend.scan_scanner.Key.KAll := by simpa using w2.symm
         subst hk
         key_close
       · obtain ⟨s2, hs2, w3⟩ := bind_eq_ok_iff.mp w2
@@ -1148,7 +1149,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q2 := key_lit (cs := [97, 112, 112]) hj hs2
           (by simp [frontend.scan_scanner.key_at.S_APP]) (by decide) hv2
         split at w4
-        · have hk : k = frontend.scan_records.Key.KApp := by simpa using w4.symm
+        · have hk : k = frontend.scan_scanner.Key.KApp := by simpa using w4.symm
           subst hk
           key_close
         · obtain ⟨s3, hs3, w5⟩ := bind_eq_ok_iff.mp w4
@@ -1156,10 +1157,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q3 := key_lit (cs := [97, 114, 103]) hj hs3
             (by simp [frontend.scan_scanner.key_at.S_ARG]) (by decide) hv3
           split at w6
-          · have hk : k = frontend.scan_records.Key.KArg := by simpa using w6.symm
+          · have hk : k = frontend.scan_scanner.Key.KArg := by simpa using w6.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w6.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w6.symm
             subst hk
             key_close
     · split at w00
@@ -1170,13 +1171,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q4 := key_lit (cs := [97, 120, 105, 111, 109]) hj hs4
           (by simp [frontend.scan_scanner.key_at.S_AXIOM]) (by decide) hv4
         split at w8
-        · have hk : k = frontend.scan_records.Key.KAxiom := by simpa using w8.symm
+        · have hk : k = frontend.scan_scanner.Key.KAxiom := by simpa using w8.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w8.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w8.symm
           subst hk
           key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
         subst hk
         have gk3 : ¬ kl.val = 3 := by scalar_tac
         have gk5 : ¬ kl.val = 5 := by scalar_tac
@@ -1192,7 +1193,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q5 := key_lit (cs := [98, 111, 100, 121]) hj hs5
         (by simp [frontend.scan_scanner.key_at.S_BODY]) (by decide) hv5
       split at w10
-      · have hk : k = frontend.scan_records.Key.KBody := by simpa using w10.symm
+      · have hk : k = frontend.scan_scanner.Key.KBody := by simpa using w10.symm
         subst hk
         key_close
       · obtain ⟨s6, hs6, w11⟩ := bind_eq_ok_iff.mp w10
@@ -1200,10 +1201,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q6 := key_lit (cs := [98, 118, 97, 114]) hj hs6
           (by simp [frontend.scan_scanner.key_at.S_BVAR]) (by decide) hv6
         split at w12
-        · have hk : k = frontend.scan_records.Key.KBvar := by simpa using w12.symm
+        · have hk : k = frontend.scan_scanner.Key.KBvar := by simpa using w12.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w12.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w12.symm
           subst hk
           key_close
     · split at w00
@@ -1214,13 +1215,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q7 := key_lit (cs := [98, 105, 110, 100, 101, 114, 73, 110, 102, 111]) hj hs7
           (by simp [frontend.scan_scanner.key_at.S_BINDERINFO]) (by decide) hv7
         split at w14
-        · have hk : k = frontend.scan_records.Key.KBinderInfo := by simpa using w14.symm
+        · have hk : k = frontend.scan_scanner.Key.KBinderInfo := by simpa using w14.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w14.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w14.symm
           subst hk
           key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
         subst hk
         have gk4 : ¬ kl.val = 4 := by scalar_tac
         have gk10 : ¬ kl.val = 10 := by scalar_tac
@@ -1236,7 +1237,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q8 := key_lit (cs := [99, 105, 100, 120]) hj hs8
         (by simp [frontend.scan_scanner.key_at.S_CIDX]) (by decide) hv8
       split at w16
-      · have hk : k = frontend.scan_records.Key.KCidx := by simpa using w16.symm
+      · have hk : k = frontend.scan_scanner.Key.KCidx := by simpa using w16.symm
         subst hk
         key_close
       · obtain ⟨s9, hs9, w17⟩ := bind_eq_ok_iff.mp w16
@@ -1244,10 +1245,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q9 := key_lit (cs := [99, 116, 111, 114]) hj hs9
           (by simp [frontend.scan_scanner.key_at.S_CTOR]) (by decide) hv9
         split at w18
-        · have hk : k = frontend.scan_records.Key.KCtor := by simpa using w18.symm
+        · have hk : k = frontend.scan_scanner.Key.KCtor := by simpa using w18.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w18.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w18.symm
           subst hk
           key_close
     · split at w00
@@ -1258,7 +1259,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q10 := key_lit (cs := [99, 111, 110, 115, 116]) hj hs10
           (by simp [frontend.scan_scanner.key_at.S_CONST]) (by decide) hv10
         split at w20
-        · have hk : k = frontend.scan_records.Key.KConst := by simpa using w20.symm
+        · have hk : k = frontend.scan_scanner.Key.KConst := by simpa using w20.symm
           subst hk
           key_close
         · obtain ⟨s11, hs11, w21⟩ := bind_eq_ok_iff.mp w20
@@ -1266,13 +1267,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q11 := key_lit (cs := [99, 116, 111, 114, 115]) hj hs11
             (by simp [frontend.scan_scanner.key_at.S_CTORS]) (by decide) hv11
           split at w22
-          · have hk : k = frontend.scan_records.Key.KCtors := by simpa using w22.symm
+          · have hk : k = frontend.scan_scanner.Key.KCtors := by simpa using w22.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w22.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w22.symm
             subst hk
             key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
         subst hk
         have gk4 : ¬ kl.val = 4 := by scalar_tac
         have gk5 : ¬ kl.val = 5 := by scalar_tac
@@ -1288,13 +1289,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q12 := key_lit (cs := [100, 101, 102]) hj hs12
         (by simp [frontend.scan_scanner.key_at.S_DEF]) (by decide) hv12
       split at w24
-      · have hk : k = frontend.scan_records.Key.KDef := by simpa using w24.symm
+      · have hk : k = frontend.scan_scanner.Key.KDef := by simpa using w24.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w24.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w24.symm
         subst hk
         key_close
-    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
       subst hk
       have gk3 : ¬ kl.val = 3 := by scalar_tac
       key_close
@@ -1309,10 +1310,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q13 := key_lit (cs := [102, 110]) hj hs13
         (by simp [frontend.scan_scanner.key_at.S_FN]) (by decide) hv13
       split at w26
-      · have hk : k = frontend.scan_records.Key.KFn := by simpa using w26.symm
+      · have hk : k = frontend.scan_scanner.Key.KFn := by simpa using w26.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w26.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w26.symm
         subst hk
         key_close
     · split at w00
@@ -1323,13 +1324,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q14 := key_lit (cs := [102, 111, 114, 97, 108, 108, 69]) hj hs14
           (by simp [frontend.scan_scanner.key_at.S_FORALLE]) (by decide) hv14
         split at w28
-        · have hk : k = frontend.scan_records.Key.KForallE := by simpa using w28.symm
+        · have hk : k = frontend.scan_scanner.Key.KForallE := by simpa using w28.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w28.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w28.symm
           subst hk
           key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
         subst hk
         have gk2 : ¬ kl.val = 2 := by scalar_tac
         have gk7 : ¬ kl.val = 7 := by scalar_tac
@@ -1345,10 +1346,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q100 := key_lit (cs := [104, 105, 110, 116, 115]) hj hs100
         (by simp [frontend.scan_scanner.key_at.S_HINTS]) (by decide) hv100
       split at y100
-      · have hk : k = frontend.scan_records.Key.KHints := by simpa using y100.symm
+      · have hk : k = frontend.scan_scanner.Key.KHints := by simpa using y100.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y100.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y100.symm
         subst hk
         key_close
     · split at w00
@@ -1359,10 +1360,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q101 := key_lit (cs := [104, 97, 115, 69, 116, 97]) hj hs101
           (by simp [frontend.scan_scanner.key_at.S_HASETA]) (by decide) hv101
         split at y101
-        · have hk : k = frontend.scan_records.Key.KHasEta := by simpa using y101.symm
+        · have hk : k = frontend.scan_scanner.Key.KHasEta := by simpa using y101.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y101.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y101.symm
           subst hk
           key_close
       · split at w00
@@ -1373,10 +1374,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q102 := key_lit (cs := [104, 97, 115, 76, 97, 114, 103, 101, 69, 108, 105, 109]) hj hs102
             (by simp [frontend.scan_scanner.key_at.S_HASLARGEELIM]) (by decide) hv102
           split at y102
-          · have hk : k = frontend.scan_records.Key.KHasLargeElim := by simpa using y102.symm
+          · have hk : k = frontend.scan_scanner.Key.KHasLargeElim := by simpa using y102.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y102.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y102.symm
             subst hk
             key_close
         · split at w00
@@ -1387,13 +1388,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q103 := key_lit (cs := [104, 97, 115, 80, 114, 111, 106, 101, 99, 116, 105, 111, 110, 115]) hj hs103
               (by simp [frontend.scan_scanner.key_at.S_HASPROJECTIONS]) (by decide) hv103
             split at y103
-            · have hk : k = frontend.scan_records.Key.KHasProjections := by simpa using y103.symm
+            · have hk : k = frontend.scan_scanner.Key.KHasProjections := by simpa using y103.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y103.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y103.symm
               subst hk
               key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
             subst hk
             have gk5 : ¬ kl.val = 5 := by scalar_tac
             have gk6 : ¬ kl.val = 6 := by scalar_tac
@@ -1411,10 +1412,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q104 := key_lit (cs := [105]) hj hs104
         (by simp [frontend.scan_scanner.key_at.S_I]) (by decide) hv104
       split at y104
-      · have hk : k = frontend.scan_records.Key.KI := by simpa using y104.symm
+      · have hk : k = frontend.scan_scanner.Key.KI := by simpa using y104.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y104.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y104.symm
         subst hk
         key_close
     · split at w00
@@ -1425,7 +1426,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q105 := key_lit (cs := [105, 101]) hj hs105
           (by simp [frontend.scan_scanner.key_at.S_IE]) (by decide) hv105
         split at y105
-        · have hk : k = frontend.scan_records.Key.KIe := by simpa using y105.symm
+        · have hk : k = frontend.scan_scanner.Key.KIe := by simpa using y105.symm
           subst hk
           key_close
         · obtain ⟨s106, hs106, x106⟩ := bind_eq_ok_iff.mp y105
@@ -1433,7 +1434,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q106 := key_lit (cs := [105, 108]) hj hs106
             (by simp [frontend.scan_scanner.key_at.S_IL]) (by decide) hv106
           split at y106
-          · have hk : k = frontend.scan_records.Key.KIl := by simpa using y106.symm
+          · have hk : k = frontend.scan_scanner.Key.KIl := by simpa using y106.symm
             subst hk
             key_close
           · obtain ⟨s107, hs107, x107⟩ := bind_eq_ok_iff.mp y106
@@ -1441,10 +1442,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q107 := key_lit (cs := [105, 110]) hj hs107
               (by simp [frontend.scan_scanner.key_at.S_IN]) (by decide) hv107
             split at y107
-            · have hk : k = frontend.scan_records.Key.KIn := by simpa using y107.symm
+            · have hk : k = frontend.scan_scanner.Key.KIn := by simpa using y107.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y107.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y107.symm
               subst hk
               key_close
       · split at w00
@@ -1455,7 +1456,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q108 := key_lit (cs := [105, 100, 120]) hj hs108
             (by simp [frontend.scan_scanner.key_at.S_IDX]) (by decide) hv108
           split at y108
-          · have hk : k = frontend.scan_records.Key.KIdx := by simpa using y108.symm
+          · have hk : k = frontend.scan_scanner.Key.KIdx := by simpa using y108.symm
             subst hk
             key_close
           · obtain ⟨s109, hs109, x109⟩ := bind_eq_ok_iff.mp y108
@@ -1463,10 +1464,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q109 := key_lit (cs := [105, 115, 75]) hj hs109
               (by simp [frontend.scan_scanner.key_at.S_ISK]) (by decide) hv109
             split at y109
-            · have hk : k = frontend.scan_records.Key.KIsK := by simpa using y109.symm
+            · have hk : k = frontend.scan_scanner.Key.KIsK := by simpa using y109.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y109.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y109.symm
               subst hk
               key_close
         · split at w00
@@ -1477,10 +1478,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q110 := key_lit (cs := [105, 109, 97, 120]) hj hs110
               (by simp [frontend.scan_scanner.key_at.S_IMAX]) (by decide) hv110
             split at y110
-            · have hk : k = frontend.scan_records.Key.KImax := by simpa using y110.symm
+            · have hk : k = frontend.scan_scanner.Key.KImax := by simpa using y110.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y110.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y110.symm
               subst hk
               key_close
           · split at w00
@@ -1491,10 +1492,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
               have q111 := key_lit (cs := [105, 115, 82, 101, 99]) hj hs111
                 (by simp [frontend.scan_scanner.key_at.S_ISREC]) (by decide) hv111
               split at y111
-              · have hk : k = frontend.scan_records.Key.KIsRec := by simpa using y111.symm
+              · have hk : k = frontend.scan_scanner.Key.KIsRec := by simpa using y111.symm
                 subst hk
                 key_close
-              · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y111.symm
+              · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y111.symm
                 subst hk
                 key_close
             · split at w00
@@ -1505,10 +1506,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                 have q112 := key_lit (cs := [105, 110, 100, 117, 99, 116]) hj hs112
                   (by simp [frontend.scan_scanner.key_at.S_INDUCT]) (by decide) hv112
                 split at y112
-                · have hk : k = frontend.scan_records.Key.KInduct := by simpa using y112.symm
+                · have hk : k = frontend.scan_scanner.Key.KInduct := by simpa using y112.symm
                   subst hk
                   key_close
-                · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y112.symm
+                · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y112.symm
                   subst hk
                   key_close
               · split at w00
@@ -1519,10 +1520,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                   have q113 := key_lit (cs := [105, 115, 85, 110, 115, 97, 102, 101]) hj hs113
                     (by simp [frontend.scan_scanner.key_at.S_ISUNSAFE]) (by decide) hv113
                   split at y113
-                  · have hk : k = frontend.scan_records.Key.KIsUnsafe := by simpa using y113.symm
+                  · have hk : k = frontend.scan_scanner.Key.KIsUnsafe := by simpa using y113.symm
                     subst hk
                     key_close
-                  · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y113.symm
+                  · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y113.symm
                     subst hk
                     key_close
                 · split at w00
@@ -1533,10 +1534,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                     have q114 := key_lit (cs := [105, 110, 100, 117, 99, 116, 105, 118, 101]) hj hs114
                       (by simp [frontend.scan_scanner.key_at.S_INDUCTIVE]) (by decide) hv114
                     split at y114
-                    · have hk : k = frontend.scan_records.Key.KInductive := by simpa using y114.symm
+                    · have hk : k = frontend.scan_scanner.Key.KInductive := by simpa using y114.symm
                       subst hk
                       key_close
-                    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y114.symm
+                    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y114.symm
                       subst hk
                       key_close
                   · split at w00
@@ -1547,10 +1548,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                       have q115 := key_lit (cs := [105, 115, 82, 101, 102, 108, 101, 120, 105, 118, 101]) hj hs115
                         (by simp [frontend.scan_scanner.key_at.S_ISREFLEXIVE]) (by decide) hv115
                       split at y115
-                      · have hk : k = frontend.scan_records.Key.KIsReflexive := by simpa using y115.symm
+                      · have hk : k = frontend.scan_scanner.Key.KIsReflexive := by simpa using y115.symm
                         subst hk
                         key_close
-                      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y115.symm
+                      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y115.symm
                         subst hk
                         key_close
                     · split at w00
@@ -1561,13 +1562,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                         have q116 := key_lit (cs := [105, 115, 73, 109, 112, 114, 101, 100, 105, 99, 97, 116, 105, 118, 101]) hj hs116
                           (by simp [frontend.scan_scanner.key_at.S_ISIMPREDICATIVE]) (by decide) hv116
                         split at y116
-                        · have hk : k = frontend.scan_records.Key.KIsImpredicative := by simpa using y116.symm
+                        · have hk : k = frontend.scan_scanner.Key.KIsImpredicative := by simpa using y116.symm
                           subst hk
                           key_close
-                        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using y116.symm
+                        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using y116.symm
                           subst hk
                           key_close
-                      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+                      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
                         subst hk
                         have gk1 : ¬ kl.val = 1 := by scalar_tac
                         have gk2 : ¬ kl.val = 2 := by scalar_tac
@@ -1591,10 +1592,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q27 := key_lit (cs := [107]) hj hs27
         (by simp [frontend.scan_scanner.key_at.S_K]) (by decide) hv27
       split at w54
-      · have hk : k = frontend.scan_records.Key.KK := by simpa using w54.symm
+      · have hk : k = frontend.scan_scanner.Key.KK := by simpa using w54.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w54.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w54.symm
         subst hk
         key_close
     · split at w00
@@ -1605,13 +1606,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q28 := key_lit (cs := [107, 105, 110, 100]) hj hs28
           (by simp [frontend.scan_scanner.key_at.S_KIND]) (by decide) hv28
         split at w56
-        · have hk : k = frontend.scan_records.Key.KKind := by simpa using w56.symm
+        · have hk : k = frontend.scan_scanner.Key.KKind := by simpa using w56.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w56.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w56.symm
           subst hk
           key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
         subst hk
         have gk1 : ¬ kl.val = 1 := by scalar_tac
         have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -1627,10 +1628,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q29 := key_lit (cs := [108, 97, 109]) hj hs29
         (by simp [frontend.scan_scanner.key_at.S_LAM]) (by decide) hv29
       split at w58
-      · have hk : k = frontend.scan_records.Key.KLam := by simpa using w58.symm
+      · have hk : k = frontend.scan_scanner.Key.KLam := by simpa using w58.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w58.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w58.symm
         subst hk
         key_close
     · split at w00
@@ -1641,10 +1642,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q30 := key_lit (cs := [108, 101, 116, 69]) hj hs30
           (by simp [frontend.scan_scanner.key_at.S_LETE]) (by decide) hv30
         split at w60
-        · have hk : k = frontend.scan_records.Key.KLetE := by simpa using w60.symm
+        · have hk : k = frontend.scan_scanner.Key.KLetE := by simpa using w60.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w60.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w60.symm
           subst hk
           key_close
       · split at w00
@@ -1655,13 +1656,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q31 := key_lit (cs := [108, 101, 118, 101, 108, 80, 97, 114, 97, 109, 115]) hj hs31
             (by simp [frontend.scan_scanner.key_at.S_LEVELPARAMS]) (by decide) hv31
           split at w62
-          · have hk : k = frontend.scan_records.Key.KLevelParams := by simpa using w62.symm
+          · have hk : k = frontend.scan_scanner.Key.KLevelParams := by simpa using w62.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w62.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w62.symm
             subst hk
             key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
           subst hk
           have gk3 : ¬ kl.val = 3 := by scalar_tac
           have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -1678,10 +1679,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q32 := key_lit (cs := [109, 97, 120]) hj hs32
         (by simp [frontend.scan_scanner.key_at.S_MAX]) (by decide) hv32
       split at w64
-      · have hk : k = frontend.scan_records.Key.KMax := by simpa using w64.symm
+      · have hk : k = frontend.scan_scanner.Key.KMax := by simpa using w64.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w64.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w64.symm
         subst hk
         key_close
     · split at w00
@@ -1692,13 +1693,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q33 := key_lit (cs := [109, 101, 116, 97]) hj hs33
           (by simp [frontend.scan_scanner.key_at.S_META]) (by decide) hv33
         split at w66
-        · have hk : k = frontend.scan_records.Key.KMeta := by simpa using w66.symm
+        · have hk : k = frontend.scan_scanner.Key.KMeta := by simpa using w66.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w66.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w66.symm
           subst hk
           key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
         subst hk
         have gk3 : ¬ kl.val = 3 := by scalar_tac
         have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -1714,10 +1715,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q34 := key_lit (cs := [110, 117, 109]) hj hs34
         (by simp [frontend.scan_scanner.key_at.S_NUM]) (by decide) hv34
       split at w68
-      · have hk : k = frontend.scan_records.Key.KNum := by simpa using w68.symm
+      · have hk : k = frontend.scan_scanner.Key.KNum := by simpa using w68.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w68.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w68.symm
         subst hk
         key_close
     · split at w00
@@ -1728,10 +1729,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q35 := key_lit (cs := [110, 97, 109, 101]) hj hs35
           (by simp [frontend.scan_scanner.key_at.S_NAME]) (by decide) hv35
         split at w70
-        · have hk : k = frontend.scan_records.Key.KName := by simpa using w70.symm
+        · have hk : k = frontend.scan_scanner.Key.KName := by simpa using w70.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w70.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w70.symm
           subst hk
           key_close
       · split at w00
@@ -1742,7 +1743,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q36 := key_lit (cs := [110, 97, 116, 86, 97, 108]) hj hs36
             (by simp [frontend.scan_scanner.key_at.S_NATVAL]) (by decide) hv36
           split at w72
-          · have hk : k = frontend.scan_records.Key.KNatVal := by simpa using w72.symm
+          · have hk : k = frontend.scan_scanner.Key.KNatVal := by simpa using w72.symm
             subst hk
             key_close
           · obtain ⟨s37, hs37, w73⟩ := bind_eq_ok_iff.mp w72
@@ -1750,10 +1751,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q37 := key_lit (cs := [110, 111, 110, 100, 101, 112]) hj hs37
               (by simp [frontend.scan_scanner.key_at.S_NONDEP]) (by decide) hv37
             split at w74
-            · have hk : k = frontend.scan_records.Key.KNondep := by simpa using w74.symm
+            · have hk : k = frontend.scan_scanner.Key.KNondep := by simpa using w74.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w74.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w74.symm
               subst hk
               key_close
         · split at w00
@@ -1764,10 +1765,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q38 := key_lit (cs := [110, 102, 105, 101, 108, 100, 115]) hj hs38
               (by simp [frontend.scan_scanner.key_at.S_NFIELDS]) (by decide) hv38
             split at w76
-            · have hk : k = frontend.scan_records.Key.KNfields := by simpa using w76.symm
+            · have hk : k = frontend.scan_scanner.Key.KNfields := by simpa using w76.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w76.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w76.symm
               subst hk
               key_close
           · split at w00
@@ -1778,7 +1779,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
               have q39 := key_lit (cs := [110, 117, 109, 70, 105, 101, 108, 100, 115]) hj hs39
                 (by simp [frontend.scan_scanner.key_at.S_NUMFIELDS]) (by decide) hv39
               split at w78
-              · have hk : k = frontend.scan_records.Key.KNumFields := by simpa using w78.symm
+              · have hk : k = frontend.scan_scanner.Key.KNumFields := by simpa using w78.symm
                 subst hk
                 key_close
               · obtain ⟨s40, hs40, w79⟩ := bind_eq_ok_iff.mp w78
@@ -1786,7 +1787,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                 have q40 := key_lit (cs := [110, 117, 109, 77, 105, 110, 111, 114, 115]) hj hs40
                   (by simp [frontend.scan_scanner.key_at.S_NUMMINORS]) (by decide) hv40
                 split at w80
-                · have hk : k = frontend.scan_records.Key.KNumMinors := by simpa using w80.symm
+                · have hk : k = frontend.scan_scanner.Key.KNumMinors := by simpa using w80.symm
                   subst hk
                   key_close
                 · obtain ⟨s41, hs41, w81⟩ := bind_eq_ok_iff.mp w80
@@ -1794,7 +1795,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                   have q41 := key_lit (cs := [110, 117, 109, 78, 101, 115, 116, 101, 100]) hj hs41
                     (by simp [frontend.scan_scanner.key_at.S_NUMNESTED]) (by decide) hv41
                   split at w82
-                  · have hk : k = frontend.scan_records.Key.KNumNested := by simpa using w82.symm
+                  · have hk : k = frontend.scan_scanner.Key.KNumNested := by simpa using w82.symm
                     subst hk
                     key_close
                   · obtain ⟨s42, hs42, w83⟩ := bind_eq_ok_iff.mp w82
@@ -1802,10 +1803,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                     have q42 := key_lit (cs := [110, 117, 109, 80, 97, 114, 97, 109, 115]) hj hs42
                       (by simp [frontend.scan_scanner.key_at.S_NUMPARAMS]) (by decide) hv42
                     split at w84
-                    · have hk : k = frontend.scan_records.Key.KNumParams := by simpa using w84.symm
+                    · have hk : k = frontend.scan_scanner.Key.KNumParams := by simpa using w84.symm
                       subst hk
                       key_close
-                    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w84.symm
+                    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w84.symm
                       subst hk
                       key_close
             · split at w00
@@ -1816,7 +1817,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                 have q43 := key_lit (cs := [110, 117, 109, 73, 110, 100, 105, 99, 101, 115]) hj hs43
                   (by simp [frontend.scan_scanner.key_at.S_NUMINDICES]) (by decide) hv43
                 split at w86
-                · have hk : k = frontend.scan_records.Key.KNumIndices := by simpa using w86.symm
+                · have hk : k = frontend.scan_scanner.Key.KNumIndices := by simpa using w86.symm
                   subst hk
                   key_close
                 · obtain ⟨s44, hs44, w87⟩ := bind_eq_ok_iff.mp w86
@@ -1824,13 +1825,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
                   have q44 := key_lit (cs := [110, 117, 109, 77, 111, 116, 105, 118, 101, 115]) hj hs44
                     (by simp [frontend.scan_scanner.key_at.S_NUMMOTIVES]) (by decide) hv44
                   split at w88
-                  · have hk : k = frontend.scan_records.Key.KNumMotives := by simpa using w88.symm
+                  · have hk : k = frontend.scan_scanner.Key.KNumMotives := by simpa using w88.symm
                     subst hk
                     key_close
-                  · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w88.symm
+                  · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w88.symm
                     subst hk
                     key_close
-              · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+              · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
                 subst hk
                 have gk3 : ¬ kl.val = 3 := by scalar_tac
                 have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -1850,13 +1851,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q45 := key_lit (cs := [111, 112, 97, 113, 117, 101]) hj hs45
         (by simp [frontend.scan_scanner.key_at.S_OPAQUE]) (by decide) hv45
       split at w90
-      · have hk : k = frontend.scan_records.Key.KOpaque := by simpa using w90.symm
+      · have hk : k = frontend.scan_scanner.Key.KOpaque := by simpa using w90.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w90.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w90.symm
         subst hk
         key_close
-    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
       subst hk
       have gk6 : ¬ kl.val = 6 := by scalar_tac
       key_close
@@ -1871,10 +1872,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q47 := key_lit (cs := [112, 114, 101]) hj hs47
         (by simp [frontend.scan_scanner.key_at.S_PRE]) (by decide) hv47
       split at w94
-      · have hk : k = frontend.scan_records.Key.KPre := by simpa using w94.symm
+      · have hk : k = frontend.scan_scanner.Key.KPre := by simpa using w94.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w94.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w94.symm
         subst hk
         key_close
     · split at w00
@@ -1885,10 +1886,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q48 := key_lit (cs := [112, 114, 111, 106]) hj hs48
           (by simp [frontend.scan_scanner.key_at.S_PROJ]) (by decide) hv48
         split at w96
-        · have hk : k = frontend.scan_records.Key.KProj := by simpa using w96.symm
+        · have hk : k = frontend.scan_scanner.Key.KProj := by simpa using w96.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w96.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w96.symm
           subst hk
           key_close
       · split at w00
@@ -1899,13 +1900,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q49 := key_lit (cs := [112, 97, 114, 97, 109]) hj hs49
             (by simp [frontend.scan_scanner.key_at.S_PARAM]) (by decide) hv49
           split at w98
-          · have hk : k = frontend.scan_records.Key.KParam := by simpa using w98.symm
+          · have hk : k = frontend.scan_scanner.Key.KParam := by simpa using w98.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w98.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w98.symm
             subst hk
             key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
           subst hk
           have gk3 : ¬ kl.val = 3 := by scalar_tac
           have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -1922,13 +1923,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q50 := key_lit (cs := [113, 117, 111, 116]) hj hs50
         (by simp [frontend.scan_scanner.key_at.S_QUOT]) (by decide) hv50
       split at w100
-      · have hk : k = frontend.scan_records.Key.KQuot := by simpa using w100.symm
+      · have hk : k = frontend.scan_scanner.Key.KQuot := by simpa using w100.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w100.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w100.symm
         subst hk
         key_close
-    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
       subst hk
       have gk4 : ¬ kl.val = 4 := by scalar_tac
       key_close
@@ -1943,10 +1944,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q51 := key_lit (cs := [114, 104, 115]) hj hs51
         (by simp [frontend.scan_scanner.key_at.S_RHS]) (by decide) hv51
       split at w102
-      · have hk : k = frontend.scan_records.Key.KRhs := by simpa using w102.symm
+      · have hk : k = frontend.scan_scanner.Key.KRhs := by simpa using w102.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w102.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w102.symm
         subst hk
         key_close
     · split at w00
@@ -1957,10 +1958,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q52 := key_lit (cs := [114, 101, 99, 115]) hj hs52
           (by simp [frontend.scan_scanner.key_at.S_RECS]) (by decide) hv52
         split at w104
-        · have hk : k = frontend.scan_records.Key.KRecs := by simpa using w104.symm
+        · have hk : k = frontend.scan_scanner.Key.KRecs := by simpa using w104.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w104.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w104.symm
           subst hk
           key_close
       · split at w00
@@ -1971,10 +1972,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q53 := key_lit (cs := [114, 117, 108, 101, 115]) hj hs53
             (by simp [frontend.scan_scanner.key_at.S_RULES]) (by decide) hv53
           split at w106
-          · have hk : k = frontend.scan_records.Key.KRules := by simpa using w106.symm
+          · have hk : k = frontend.scan_scanner.Key.KRules := by simpa using w106.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w106.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w106.symm
             subst hk
             key_close
         · split at w00
@@ -1985,13 +1986,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q54 := key_lit (cs := [114, 101, 103, 117, 108, 97, 114]) hj hs54
               (by simp [frontend.scan_scanner.key_at.S_REGULAR]) (by decide) hv54
             split at w108
-            · have hk : k = frontend.scan_records.Key.KRegular := by simpa using w108.symm
+            · have hk : k = frontend.scan_scanner.Key.KRegular := by simpa using w108.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w108.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w108.symm
               subst hk
               key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
             subst hk
             have gk3 : ¬ kl.val = 3 := by scalar_tac
             have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -2009,10 +2010,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q55 := key_lit (cs := [115, 116, 114]) hj hs55
         (by simp [frontend.scan_scanner.key_at.S_STR]) (by decide) hv55
       split at w110
-      · have hk : k = frontend.scan_records.Key.KStr := by simpa using w110.symm
+      · have hk : k = frontend.scan_scanner.Key.KStr := by simpa using w110.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w110.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w110.symm
         subst hk
         key_close
     · split at w00
@@ -2023,7 +2024,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q56 := key_lit (cs := [115, 111, 114, 116]) hj hs56
           (by simp [frontend.scan_scanner.key_at.S_SORT]) (by decide) hv56
         split at w112
-        · have hk : k = frontend.scan_records.Key.KSort := by simpa using w112.symm
+        · have hk : k = frontend.scan_scanner.Key.KSort := by simpa using w112.symm
           subst hk
           key_close
         · obtain ⟨s57, hs57, w113⟩ := bind_eq_ok_iff.mp w112
@@ -2031,10 +2032,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q57 := key_lit (cs := [115, 117, 99, 99]) hj hs57
             (by simp [frontend.scan_scanner.key_at.S_SUCC]) (by decide) hv57
           split at w114
-          · have hk : k = frontend.scan_records.Key.KSucc := by simpa using w114.symm
+          · have hk : k = frontend.scan_scanner.Key.KSucc := by simpa using w114.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w114.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w114.symm
             subst hk
             key_close
       · split at w00
@@ -2045,7 +2046,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q58 := key_lit (cs := [115, 97, 102, 101, 116, 121]) hj hs58
             (by simp [frontend.scan_scanner.key_at.S_SAFETY]) (by decide) hv58
           split at w116
-          · have hk : k = frontend.scan_records.Key.KSafety := by simpa using w116.symm
+          · have hk : k = frontend.scan_scanner.Key.KSafety := by simpa using w116.symm
             subst hk
             key_close
           · obtain ⟨s59, hs59, w117⟩ := bind_eq_ok_iff.mp w116
@@ -2053,7 +2054,7 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q59 := key_lit (cs := [115, 116, 114, 86, 97, 108]) hj hs59
               (by simp [frontend.scan_scanner.key_at.S_STRVAL]) (by decide) hv59
             split at w118
-            · have hk : k = frontend.scan_records.Key.KStrVal := by simpa using w118.symm
+            · have hk : k = frontend.scan_scanner.Key.KStrVal := by simpa using w118.symm
               subst hk
               key_close
             · obtain ⟨s60, hs60, w119⟩ := bind_eq_ok_iff.mp w118
@@ -2061,13 +2062,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
               have q60 := key_lit (cs := [115, 116, 114, 117, 99, 116]) hj hs60
                 (by simp [frontend.scan_scanner.key_at.S_STRUCT]) (by decide) hv60
               split at w120
-              · have hk : k = frontend.scan_records.Key.KStruct := by simpa using w120.symm
+              · have hk : k = frontend.scan_scanner.Key.KStruct := by simpa using w120.symm
                 subst hk
                 key_close
-              · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w120.symm
+              · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w120.symm
                 subst hk
                 key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
           subst hk
           have gk3 : ¬ kl.val = 3 := by scalar_tac
           have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -2084,10 +2085,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q61 := key_lit (cs := [116, 104, 109]) hj hs61
         (by simp [frontend.scan_scanner.key_at.S_THM]) (by decide) hv61
       split at w122
-      · have hk : k = frontend.scan_records.Key.KThm := by simpa using w122.symm
+      · have hk : k = frontend.scan_scanner.Key.KThm := by simpa using w122.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w122.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w122.symm
         subst hk
         key_close
     · split at w00
@@ -2098,10 +2099,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         have q62 := key_lit (cs := [116, 121, 112, 101]) hj hs62
           (by simp [frontend.scan_scanner.key_at.S_TYPE]) (by decide) hv62
         split at w124
-        · have hk : k = frontend.scan_records.Key.KType := by simpa using w124.symm
+        · have hk : k = frontend.scan_scanner.Key.KType := by simpa using w124.symm
           subst hk
           key_close
-        · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w124.symm
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w124.symm
           subst hk
           key_close
       · split at w00
@@ -2112,10 +2113,10 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
           have q63 := key_lit (cs := [116, 121, 112, 101, 115]) hj hs63
             (by simp [frontend.scan_scanner.key_at.S_TYPES]) (by decide) hv63
           split at w126
-          · have hk : k = frontend.scan_records.Key.KTypes := by simpa using w126.symm
+          · have hk : k = frontend.scan_scanner.Key.KTypes := by simpa using w126.symm
             subst hk
             key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w126.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w126.symm
             subst hk
             key_close
         · split at w00
@@ -2126,13 +2127,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
             have q64 := key_lit (cs := [116, 121, 112, 101, 78, 97, 109, 101]) hj hs64
               (by simp [frontend.scan_scanner.key_at.S_TYPENAME]) (by decide) hv64
             split at w128
-            · have hk : k = frontend.scan_records.Key.KTypeName := by simpa using w128.symm
+            · have hk : k = frontend.scan_scanner.Key.KTypeName := by simpa using w128.symm
               subst hk
               key_close
-            · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w128.symm
+            · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w128.symm
               subst hk
               key_close
-          · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
             subst hk
             have gk3 : ¬ kl.val = 3 := by scalar_tac
             have gk4 : ¬ kl.val = 4 := by scalar_tac
@@ -2150,13 +2151,13 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q65 := key_lit (cs := [117, 115]) hj hs65
         (by simp [frontend.scan_scanner.key_at.S_US]) (by decide) hv65
       split at w130
-      · have hk : k = frontend.scan_records.Key.KUs := by simpa using w130.symm
+      · have hk : k = frontend.scan_scanner.Key.KUs := by simpa using w130.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w130.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w130.symm
         subst hk
         key_close
-    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
       subst hk
       have gk2 : ¬ kl.val = 2 := by scalar_tac
       key_close
@@ -2171,17 +2172,17 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
       have q66 := key_lit (cs := [118, 97, 108, 117, 101]) hj hs66
         (by simp [frontend.scan_scanner.key_at.S_VALUE]) (by decide) hv66
       split at w132
-      · have hk : k = frontend.scan_records.Key.KValue := by simpa using w132.symm
+      · have hk : k = frontend.scan_scanner.Key.KValue := by simpa using w132.symm
         subst hk
         key_close
-      · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w132.symm
+      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w132.symm
         subst hk
         key_close
-    · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+    · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
       subst hk
       have gk5 : ¬ kl.val = 5 := by scalar_tac
       key_close
-  · have hk : k = frontend.scan_records.Key.KUnknown := by simpa using w00.symm
+  · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
     subst hk
     have d97 : ¬ c.val = 97 := by
       have d : ¬ c = 97#u8 := by assumption
@@ -2668,96 +2669,31 @@ theorem readNat64_eq (b : Slice Std.U8) (k e : Std.Usize) (accL : UInt64) :
     · rw [ite_eq_right (fun hc => h2 (absPos_lt.mp hc)), ite_eq_right h2]
   · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
 
-/-- **`readNat`, unfolded once at a port position** (`Scan/Scanner.lean:114-123`). -/
-theorem readNat_eq (b : Slice Std.U8) (k : Std.Usize) (acc : Nat) :
-    readNat (absBytes b) (absPos k) acc =
+/-- **The value of the digit run at `i`, folded onto `acc`**: what con-leche's
+`readNatAt` reads off a run (`readNatAt_digits`, `Verify/Scan/Proof/Scalars.lean`:
+`readNat64` for at most 18 digits, `readNatDC` in halves beyond), as a fold over
+the run's bytes.  The proofs' one-step reading of a run, since upstream retired
+its digit-by-digit `readNat` (con-leche task #661, lean4 #17104). -/
+def natRun (B : ByteArray) (i : USize) (acc : Nat) : Nat :=
+  ((tailAt B i).takeWhile isDigit).foldl (fun a d => a * 10 + (d.toNat - 48)) acc
+
+/-- **`natRun`, unfolded once at a port position.** -/
+theorem natRun_eq (b : Slice Std.U8) (k : Std.Usize) (acc : Nat) :
+    natRun (absBytes b) (absPos k) acc =
       (if k.val < b.val.length then
         (if isDigit (absByte (pByteAt b k.val)) then
-          readNat (absBytes b) (absPos k + 1)
+          natRun (absBytes b) (absPos k + 1)
             (acc * 10 + ((absByte (pByteAt b k.val)).toNat - 48))
          else acc)
        else acc) := by
-  rw [readNat]
+  unfold natRun
   by_cases h : k.val < b.val.length
-  · rw [dite_eq_left (absPos_lt_usize.mpr h), ite_eq_left h, uget_absPos]
-  · rw [dite_eq_right (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
-
-/-- **The machine-word accumulation is the `Nat` one while the run fits.**
-`readNat64` wraps; it does not, on a run short enough that the value stays
-below `2 ^ 64`, and the bound travels as `acc * 10 ^ d + 10 ^ d ≤ 2 ^ 64`. -/
-private theorem readNat64_eq_readNat (b : Slice Std.U8) (f : Nat) :
-    ∀ (k e : Std.Usize) (accL : UInt64) (accN : Nat),
-      e.val - k.val ≤ f →
-      skipDigits (absBytes b) (absPos k) = absPos e →
-      k.val ≤ e.val →
-      accL.toNat = accN →
-      accN * 10 ^ (e.val - k.val) + 10 ^ (e.val - k.val) ≤ 2 ^ 64 →
-      (readNat64 (absBytes b) (absPos k) (absPos e) accL).toNat
-        = readNat (absBytes b) (absPos k) accN := by
-  induction f with
-  | zero =>
-    intro k e accL accN hf hrun hle hacc hbd
-    have hke : k.val = e.val := by omega
-    rw [readNat64_eq, readNat_eq]
-    by_cases hk : k.val < b.val.length
-    · rw [ite_eq_left hk, ite_eq_left hk, ite_eq_right (show ¬ k.val < e.val by omega),
-        ite_eq_right (skipDigits_stop hk (by omega) hrun), hacc]
-    · rw [ite_eq_right hk, ite_eq_right hk, hacc]
-  | succ f ih =>
-    intro k e accL accN hf hrun hle hacc hbd
-    by_cases hlt : k.val < e.val
-    · have hk : k.val < b.val.length := by
-        by_contra hc
-        rw [skipDigits_eq, ite_eq_right hc] at hrun
-        have := absPos_inj hrun; omega
-      obtain ⟨k1, hk1, hk1v⟩ := usize_add_ok (i := k)
-        (by have := Slice.length_ineq b; omega)
-      obtain ⟨hd, hrun1⟩ := skipDigits_step hk hlt hk1v hrun
-      have hdig : 48 ≤ (absByte (pByteAt b k.val)).toNat ∧
-          (absByte (pByteAt b k.val)).toNat ≤ 57 := by
-        rw [isDigit] at hd
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hd
-        constructor
-        · exact (UInt8.le_iff_toNat_le.mp hd.1)
-        · exact (UInt8.le_iff_toNat_le.mp hd.2)
-      -- the run has at least one digit, so `10 ^ d = 10 * 10 ^ (d - 1)`
-      have hpow : (10:Nat) ^ (e.val - k.val) = 10 * 10 ^ (e.val - k1.val) := by
-        have : e.val - k.val = (e.val - k1.val) + 1 := by omega
-        rw [this, Nat.pow_succ]; ring
-      have hb10 : accN * 10 + 10 ≤ 2 ^ 64 := by
-        have hp : (1:Nat) ≤ 10 ^ (e.val - k1.val) := Nat.one_le_pow _ _ (by norm_num)
-        rw [hpow] at hbd
-        have h2 : (10:Nat) ≤ 10 * 10 ^ (e.val - k1.val) := by nlinarith
-        have h1 : accN * 10 ≤ accN * (10 * 10 ^ (e.val - k1.val)) :=
-          Nat.mul_le_mul_left _ h2
-        omega
-      have haccL : (accL * 10 + (absByte (pByteAt b k.val) - 48).toUInt64).toNat
-          = accN * 10 + ((absByte (pByteAt b k.val)).toNat - 48) := by
-        have hsub : ((absByte (pByteAt b k.val) - 48).toUInt64).toNat
-            = (absByte (pByteAt b k.val)).toNat - 48 := by
-          rw [UInt8.toNat_toUInt64, UInt8.toNat_sub]
-          have : ((48:UInt8)).toNat = 48 := rfl
-          rw [this]
-          omega
-        rw [UInt64.toNat_add, UInt64.toNat_mul, hacc, hsub]
-        have h10 : ((10:UInt64)).toNat = 10 := rfl
-        rw [h10]
-        omega
-      rw [readNat64_eq, ite_eq_left hk, ite_eq_left hlt, readNat_eq, ite_eq_left hk, ite_eq_left hd,
-        ← absPos_add_one hk1]
-      refine ih k1 e _ _ (by omega) hrun1 (by omega) haccL ?_
-      rw [hpow] at hbd
-      refine le_trans ?_ hbd
-      have hc : (absByte (pByteAt b k.val)).toNat - 48 ≤ 9 := by omega
-      have hq : ((absByte (pByteAt b k.val)).toNat - 48) * 10 ^ (e.val - k1.val)
-          ≤ 9 * 10 ^ (e.val - k1.val) := Nat.mul_le_mul_right _ hc
-      nlinarith [hq]
-    · have hke : k.val = e.val := by omega
-      rw [readNat64_eq, readNat_eq]
-      by_cases hk : k.val < b.val.length
-      · rw [ite_eq_left hk, ite_eq_left hk, ite_eq_right (show ¬ k.val < e.val by omega),
-          ite_eq_right (skipDigits_stop hk (by omega) hrun), hacc]
-      · rw [ite_eq_right hk, ite_eq_right hk, hacc]
+  · rw [tailAt_of_lt (absPos_lt_usize.mpr h), uget_absPos, ite_eq_left h]
+    by_cases hd : isDigit (absByte (pByteAt b k.val)) = true
+    · rw [List.takeWhile_cons_of_pos hd, List.foldl_cons, ite_eq_left hd]
+    · rw [List.takeWhile_cons_of_neg hd, List.foldl_nil, ite_eq_right hd]
+  · rw [tailAt_of_not_lt (fun hc => h (absPos_lt_usize.mp hc)), ite_eq_right h]
+    rfl
 
 /-- A digit run that moved starts inside the buffer, on a digit. -/
 private theorem skipDigits_first {b : Slice Std.U8} {i e : Std.Usize}
@@ -2770,37 +2706,32 @@ private theorem skipDigits_first {b : Slice Std.U8} {i e : Std.Usize}
   obtain ⟨k1, -, hk1v⟩ := usize_add_ok (i := i) (by have := Slice.length_ineq b; omega)
   exact ⟨hk, (skipDigits_step hk hlt hk1v hrun).1⟩
 
-/-- **`readNatAt` is `readNat` on a digit run** (`Scan/Scanner.lean:546-554`):
-the two branches agree, because a run of at most 18 digits cannot leave the
-machine word, and a run is no `-0`.  This is the characterisation
-`scan_quoted_nat` needs. -/
-theorem readNatAt_eq_readNat {b : Slice Std.U8} {i e : Std.Usize}
-    (hrun : skipDigits (absBytes b) (absPos i) = absPos e) (hle : i.val ≤ e.val) :
-    readNatAt (absBytes b) (absPos i) (absPos e) = readNat (absBytes b) (absPos i) 0 := by
-  rw [readNatAt]
-  split
-  · rename_i h18
-    have hsub : (absPos e - absPos i).toNat = e.val - i.val := by
-      rw [USize.toNat_sub_of_le _ _ (by rw [USize.le_iff_toNat_le, absPos_toNat, absPos_toNat]; omega)]
-      rw [absPos_toNat, absPos_toNat]
-    have hd : e.val - i.val ≤ 18 := by
-      have := USize.le_iff_toNat_le.mp h18
-      rw [hsub, uT18] at this; exact this
-    have hbd : 0 * 10 ^ (e.val - i.val) + 10 ^ (e.val - i.val) ≤ 2 ^ 64 := by
-      have : (10:Nat) ^ (e.val - i.val) ≤ 10 ^ 18 := Nat.pow_le_pow_right (by norm_num) hd
-      omega
-    rw [ite_eq_right]
-    · exact readNat64_eq_readNat b (e.val - i.val) i e 0 0 (le_refl _) hrun hle rfl hbd
-    · intro hm
-      simp only [Bool.and_eq_true, beq_iff_eq] at hm
-      obtain ⟨h2, h45⟩ := hm
-      have h2' : e.val - i.val = 2 := by
-        have := congrArg USize.toNat h2; rw [hsub] at this; simpa using this
-      obtain ⟨-, hd⟩ := skipDigits_first hrun (by omega)
-      rw [byteAt_pos, absPos_toNat, h45] at *
-      revert hd; decide
-  · rfl
-
+/-- **`readNatAt` is `natRun` on a digit run** (`Scan/Scanner.lean:696-703`):
+con-leche's own `readNatAt_digits` where the run does not start with a minus,
+and an empty run (`0`) where it does.  This is the characterisation
+`read_nat_at` and `scan_quoted_nat` need. -/
+theorem readNatAt_eq_natRun {b : Slice Std.U8} {i e : Std.Usize}
+    (hrun : skipDigits (absBytes b) (absPos i) = absPos e) :
+    readNatAt (absBytes b) (absPos i) (absPos e) = natRun (absBytes b) (absPos i) 0 := by
+  by_cases h45 : byteAt (absBytes b) (absPos i) = 45
+  · -- a minus is no digit: the run is empty, and both sides are `0`
+    have hnd : ¬ isDigit (absByte (pByteAt b i.val)) = true := by
+      rw [byteAt_pos, absPos_toNat] at h45; rw [h45]; decide
+    have hie : absPos e = absPos i := by
+      rw [← hrun, skipDigits_eq]
+      split <;> rfl
+    have hz : natRun (absBytes b) (absPos i) 0 = 0 := by
+      rw [natRun_eq]
+      split <;> rfl
+    rw [hie, hz, readNatAt, USize.sub_self, ite_eq_left (by decide)]
+    split
+    · rfl
+    · rw [readNat64_eq]
+      split
+      · rw [ite_eq_right (lt_irrefl _)]; rfl
+      · rfl
+  · rw [← hrun, readNatAt_digits _ _ h45, digitsValue_eq]
+    rfl
 
 /-- `skip_digits` never goes backwards, on the port's side of the fence. -/
 theorem skip_digits_ge {b : Slice Std.U8} {i e : Std.Usize}
@@ -2910,12 +2841,12 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
       skipDigits (absBytes b) (absPos k) = absPos e →
       k.val ≤ e.val →
       frontend.scan_scanner.read_nat_at_loop1 b i e acc k = ok (.Ok n) →
-      readNat (absBytes b) (absPos k) acc.val = n.val := by
+      natRun (absBytes b) (absPos k) acc.val = n.val := by
   induction f with
   | zero =>
     intro k acc n hf hrun hle h
     rw [frontend.scan_scanner.read_nat_at_loop1.eq_def] at h
-    rw [readNat_eq, ite_eq_right (show ¬ k.val < b.val.length by omega)]
+    rw [natRun_eq, ite_eq_right (show ¬ k.val < b.val.length by omega)]
     by_cases hke : k < e
     · rw [ite_eq_left hke, ite_eq_right (show ¬ k < Slice.len b by scalar_tac)] at h
       have : acc = n := by simpa using h
@@ -2935,7 +2866,7 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
         obtain ⟨k1, hk1, hk1v⟩ := usize_add_ok (i := k)
           (by have := Slice.length_ineq b; omega)
         obtain ⟨hd, hrun1⟩ := skipDigits_step hk hlt hk1v hrun
-        rw [readNat_eq, ite_eq_left hk, ite_eq_left hd, ← absPos_add_one hk1]
+        rw [natRun_eq, ite_eq_left hk, ite_eq_left hd, ← absPos_add_one hk1]
         obtain ⟨o, ho, h⟩ := bind_eq_ok_iff.mp h
         have hoe : Std.U64.checked_mul acc 10#u64 = o := by simpa using ho
         cases o with
@@ -2978,12 +2909,12 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
             rw [← hx1]
             exact ih k1 x1 n (by omega) hrun1 (by omega) h
       · rw [ite_eq_right hkl] at h
-        rw [readNat_eq, ite_eq_right (show ¬ k.val < b.val.length by scalar_tac)]
+        rw [natRun_eq, ite_eq_right (show ¬ k.val < b.val.length by scalar_tac)]
         have : acc = n := by simpa using h
         rw [this]
     · rw [ite_eq_right hke] at h
       have hke' : e.val ≤ k.val := by scalar_tac
-      rw [readNat_eq]
+      rw [natRun_eq]
       by_cases hk : k.val < b.val.length
       · rw [ite_eq_left hk, ite_eq_right (skipDigits_stop hk hke' hrun)]
         have : acc = n := by simpa using h
@@ -2993,10 +2924,10 @@ private theorem read_nat_at_loop_nat {b : Slice Std.U8} {i e : Std.Usize} (f : N
         rw [this]
 
 
-/-- **`read_nat_at`'s value is `readNatAt`** (`Scan/Scanner.lean:546-554`), at
+/-- **`read_nat_at`'s value is `readNatAt`** (`Scan/Scanner.lean:696-703`), at
 the end of a number `num_end` delimited.  The side condition matters:
-con-leche's `readNatAt` falls back to `readNat`, which runs to the end of the
-digit run rather than to `e`. -/
+`readNatAt_eq_natRun` reads the whole digit run, which ends at `e` only when
+`e` is where `skipDigits` stops. -/
 theorem read_nat_at_refines {b : Slice Std.U8} {i e : Std.Usize} {n : Std.U64}
     (hne : frontend.scan_scanner.num_end b i = ok e) (hmv : ¬ e = i)
     (h : frontend.scan_scanner.read_nat_at b i e = ok (.Ok n)) :
@@ -3027,7 +2958,7 @@ theorem read_nat_at_refines {b : Slice Std.U8} {i e : Std.Usize} {n : Std.U64}
         rw [ite_eq_right h45] at h
         rwa [read_nat_at_loop0_eq (b.val.length - i.val) i 0#u64 (le_refl _)] at h
       · rwa [ite_eq_right hei] at h
-    rw [readNatAt_eq_readNat hsd hle]
+    rw [readNatAt_eq_natRun hsd]
     have hz := read_nat_at_loop_nat (b.val.length - i.val) i 0#u64 n (le_refl _) hsd hle hloop
     rw [← hz]
     norm_num

@@ -427,29 +427,29 @@ decreasing_by scalar_decr_tac
   -- `match` on `U8` literals does not finish
   split <;> (step* by nzt)
 
-@[step] theorem key_code_spec (k : frontend.scan_records.Key) :
-    frontend.scan_records.key_code k ⦃ _ => True ⦄ := by
-  unfold frontend.scan_records.key_code
+@[step] theorem key_code_spec (k : frontend.scan_scanner.Key) :
+    frontend.scan_scanner.key_code k ⦃ _ => True ⦄ := by
+  unfold frontend.scan_scanner.key_code
   cases k <;> step*
 
-@[step] theorem key_beq_spec (a c : frontend.scan_records.Key) :
-    frontend.scan_records.key_beq a c ⦃ _ => True ⦄ := by
-  unfold frontend.scan_records.key_beq
+@[step] theorem key_beq_spec (a c : frontend.scan_scanner.Key) :
+    frontend.scan_scanner.key_beq a c ⦃ _ => True ⦄ := by
+  unfold frontend.scan_scanner.key_beq
   step*
 
 @[step] theorem key_of_string_loop_spec (s : Slice Std.U32) (n : Std.Usize)
     (v : alloc.vec.Vec Std.U8) (k : Std.Usize) (hn : n.val = s.val.length)
     (hs : s.val.length + 2 ≤ Usize.max) (hv : v.val.length = k.val + 1) :
-    frontend.scan_records.key_of_string_loop s n v k ⦃ _ => True ⦄ := by
-  unfold frontend.scan_records.key_of_string_loop
+    frontend.scan_scanner.key_of_string_loop s n v k ⦃ _ => True ⦄ := by
+  unfold frontend.scan_scanner.key_of_string_loop
   step*
   ltac
 termination_by n.val - k.val
 decreasing_by scalar_decr_tac
 
 @[step] theorem key_of_string_spec (s : Slice Std.U32) (hs : s.val.length + 2 ≤ Usize.max) :
-    frontend.scan_records.key_of_string s ⦃ _ => True ⦄ := by
-  unfold frontend.scan_records.key_of_string
+    frontend.scan_scanner.key_of_string s ⦃ _ => True ⦄ := by
+  unfold frontend.scan_scanner.key_of_string
   step*
 
 @[step] theorem key_of_member_spec (b : Slice Std.U8) (i ke : Std.Usize)
