@@ -377,12 +377,13 @@ def absPropWhen : prop_when.PropWhen → ConLeche.PropWhen
   | .Never => .never
   | .IfAllZero ps => .ifAllZero (absNames ps)
 
-/-- `ConLeche/Kernel/Expr.lean:108-112` -- the two literals.  `natVal`'s `Nat`
+/-- `ConLeche/Kernel/Expr.lean:108-112` -- the three literals; `byteArrayVal`'s bytes a `Vec<u8>`.  `natVal`'s `Nat`
 is the crate's own bignum (`ConRon/Refine/Nat.lean`'s `toNat`) and `strVal`'s
 `String` a `Vec<u32>` of code points (DESIGN.md §3.3). -/
 def absLiteral : expr.Literal → ConLeche.Literal
   | .NatVal n => .natVal (Nat.toNat n)
   | .StrVal s => .strVal (absString s)
+  | .ByteArrayVal b => .byteArrayVal ⟨⟨b.val.map fun x => UInt8.ofNat x.val⟩⟩
 
 /- `ConLeche/Kernel/Expr.lean:285-403` -- the Rust `Expr` tree as a
 `ConLeche.Expr`.  The `@[computed_field] data` word is *dropped*: it is a
@@ -518,6 +519,7 @@ def LevelsWF (us : alloc.vec.Vec level.Level) : Prop := ∀ u ∈ us.val, LevelW
 def LiteralWF : expr.Literal → Prop
   | .NatVal n => Nat.NatWF n
   | .StrVal s => StrWF s
+  | .ByteArrayVal _ => True
 
 /-- `ConLeche/Kernel/Expr.lean:285-403` -- the hereditary invariant of the
 packed `data` word, in the task-#5 shape: an **inductive** predicate whose
