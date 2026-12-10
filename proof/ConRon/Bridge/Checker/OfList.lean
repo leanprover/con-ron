@@ -571,4 +571,90 @@ theorem checkOfListCertsAt_bridge {env : Env} {fe : IFEnv}
     simp only [ConLeche.checkOfListCertsAt, hF1, bind, Except.bind, ite_true, hF3]
     exact hF
 
+/-! ## The variant loop -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:705-720 checkOfListLoop — **the
+variant loop**: an accepting arena loop is an accepting pure loop, whatever the
+two sides' decline messages.  Per variant the proofs are substituted once
+(`ofListProofsAt_run`, the cached tier's `sps`), the guard is exact
+(`ofListPinGuard_run`), the attempt's answer is con-leche's
+(`checkOfListCertsAt_bridge`), and a declined variant moves both sides on. -/
+theorem checkOfListLoop_bridge {env : Env} {fe : IFEnv}
+    {cn : NIdx} {nm : ConLeche.Name} {val : EIdx} {v : Expr} {isOfList : Bool}
+    {stmts : List (List EIdx × EIdx)}
+    (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (hvf : v.hasFvar = false)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hue : ∀ {u : EIdx} {t t' : AState}, CheckOK false env fe t →
+      Arena.utf8EncodeStored fe t = .ok (u, t') →
+      CoreStep env fe t t' ∧ denoteE t'.store u = some (ConLeche.utf8EncodeStored env)) :
+    ∀ (ps : List INatOpPinSet) (psP : List NatOpPinSet) (triedP : List String)
+      (s s' : AState),
+      CheckOK false env fe s → PinsDenote s.store ps psP →
+      denoteN s.store.ns cn = some nm → denoteE s.store val = some v →
+      StmtsDenote s.store stmts (ConLeche.ofListCertStmtsAt nm v) →
+      Arena.checkOfListLoop .verified fe cn val isOfList stmts ps s = .ok ((), s') →
+      CoreStep env fe s s' ∧
+        ConLeche.checkOfListLoop (ConLeche.pureOps .verified) env nm v psP triedP = .ok () := by
+  intro ps
+  induction ps with
+  | nil =>
+    intro psP triedP s s' _ _ _ _ _ hrun
+    simp only [Arena.checkOfListLoop] at hrun
+    split at hrun <;> exact absurd hrun (AM.Never.fail _ s () s')
+  | cons p rest ih =>
+    intro psP triedP s s' hck hps hn hv hsd hrun
+    cases psP with
+    | nil => exact hps.elim
+    | cons q restP =>
+    obtain ⟨hq, hrestP⟩ := hps
+    -- the rest of the loop, from a state the step left, at a declined variant
+    have recurse : ∀ (t : AState) (trP : List String), CoreStep env fe s t →
+        Arena.checkOfListLoop .verified fe cn val isOfList stmts rest t = .ok ((), s') →
+        CoreStep env fe s s' ∧
+          ConLeche.checkOfListLoop (ConLeche.pureOps .verified) env nm v restP trP
+            = .ok () := by
+      intro t trP ct hrt
+      obtain ⟨c', hF⟩ := ih restP trP t s' ct.ok (PinsDenote.mono ct.ext _ _ hrestP)
+        (denoteN_ext hn ct.ext) (denote_ext hv ct.ext) (StmtsDenote.mono ct.ext _ _ hsd) hrt
+      exact ⟨ct.trans c', hF⟩
+    simp only [Arena.checkOfListLoop] at hrun
+    obtain ⟨sps, s1, g1, r1⟩ := AM.bind_ok hrun
+    obtain ⟨hs1, hsp⟩ := ofListProofsAt_run _ _ hck.state hck.pins hn hv
+      (ofListProofsOf_denote hq hiso) g1
+    have c1 := CoreStep.of_istep hck hs1
+    obtain ⟨g, s2, g2, r2⟩ := AM.bind_ok r1
+    obtain ⟨c2, rfl⟩ := ofListPinGuard_run c1.ok
+      ((PinsDenote.mono c1.ext [p] [q] ⟨hq, trivial⟩).1) hiso
+      (StmtsDenote.mono c1.ext _ _ hsd) hsp g2
+    have c02 := c1.trans c2
+    cases hg : ConLeche.ofListPinGuard env nm v q with
+    | false =>
+      rw [hg] at r2
+      simp only [Bool.false_eq_true, ite_false] at r2
+      obtain ⟨c', hF⟩ := recurse s2 _ c02 r2
+      refine ⟨c', ?_⟩
+      simp only [ConLeche.checkOfListLoop, hg, Bool.false_eq_true, ite_false]
+      exact hF
+    | true =>
+    rw [hg] at r2
+    simp only [ite_true] at r2
+    obtain ⟨b, s3, g3, r3⟩ := AM.bind_ok r2
+    obtain ⟨c3, hF1⟩ := checkOfListCertsAt_bridge hk henv c02.ok
+      ((PinsDenote.mono c02.ext [p] [q] ⟨hq, trivial⟩).1) hiso hvf
+      (StmtsDenote.mono c02.ext _ _ hsd) (denoteEList_ext c2.ext _ _ hsp) hg hue g3
+    cases b with
+    | true =>
+      simp only [ite_true] at r3
+      obtain ⟨-, rfl⟩ := AM.pure_ok r3
+      refine ⟨c02.trans c3, ?_⟩
+      simp only [ConLeche.checkOfListLoop, hg, ite_true, hF1, bind, Except.bind]
+      rfl
+    | false =>
+      simp only [Bool.false_eq_true, ite_false] at r3
+      obtain ⟨c', hF⟩ := recurse s3 _ (c02.trans c3) r3
+      refine ⟨c', ?_⟩
+      simp only [ConLeche.checkOfListLoop, hg, ite_true, hF1, bind, Except.bind,
+        Bool.false_eq_true, ite_false]
+      exact hF
+
 end ConRon.Bridge
