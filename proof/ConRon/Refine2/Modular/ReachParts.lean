@@ -1044,7 +1044,7 @@ theorem look_of_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fronten
 
 /-- **`put_part` accepts only the read's accept.** -/
 theorem put_part_inv {T : Type} {pers st c k p} {r : core.result.Result T frontend.olean.spec.RdErr}
-    {b : T} {c'} (h : put_part pers st c k p r = ok (.Ok b, c')) : r = .Ok b := by
+    {lossy : Bool} {b : T} {c'} (h : put_part pers st c k p r lossy = ok (.Ok b, c')) : r = .Ok b := by
   unfold put_part at h
   cases r with
   | Ok a =>
@@ -1066,7 +1066,8 @@ theorem put_part_inv {T : Type} {pers st c k p} {r : core.result.Result T fronte
 /-- **`put_part` of an accept puts the part back.** -/
 theorem put_part_rel {T : Type} {pers st} {c : frontend.modular.reach.ReachCache}
     {C : ConRon.Arena.Modular.ReachCache} (hc : ReachCacheRel c C) {k : frontend.modular.reach.PartKey}
-    {p q} (hp : PartReadRel p q) {a b : T} {c'} (h : put_part pers st c k p (.Ok a) = ok (.Ok b, c')) :
+    {p q} (hp : PartReadRel p q) {a b : T} {lossy : Bool} {c'}
+    (h : put_part pers st c k p (.Ok a) lossy = ok (.Ok b, c')) :
     b = a ∧ ReachCacheRel c' { C with parts := C.parts.insert (absPartKey k) q } := by
   unfold put_part at h
   peel h as pk1, hpk1
@@ -1177,12 +1178,31 @@ theorem part_entry_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fron
   peel h as q2, hq2
   obtain ⟨r1, e, s1⟩ := q2
   have hM := entry_with_refines (pk := pk) (c := l) hfit hp.memo hrel1 hinv1 r1 e s1 hq2
+  peel h as q5, hq5
+  obtain ⟨e5, c5, s5, r5, lossy⟩ := q5
   peel h as q3, hq3
   obtain ⟨r2, c2⟩ := q3
   have e3 := Result.ok_injective h
   simp only [Prod.mk.injEq] at e3
   obtain ⟨rfl, rfl, rfl⟩ := e3
-  cases put_part_inv hq3
+  have hr5 := put_part_inv hq3
+  have hl : e = e5 ∧ c1 = c5 ∧ s1 = s5 ∧ r5 = r1 := by
+    cases r1 with
+    | Ok x =>
+      dsimp only at hq5
+      simp only [Result.ok.injEq, Prod.mk.injEq] at hq5
+      obtain ⟨h1, h2, h3, h4, -⟩ := hq5
+      exact ⟨h1, h2, h3, h4.symm⟩
+    | Err re =>
+      exfalso
+      dsimp only at hq5
+      peel hq5 as ⟨_, _, _, _⟩, -
+      have hq6 := Result.ok_injective hq5
+      simp only [Prod.mk.injEq] at hq6
+      rw [← hq6.2.2.2.1] at hr5
+      cases hr5
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hl
+  cases hr5
   obtain ⟨t, b, lst2, hx2, hR, hd, hrel2, hinv2⟩ := hM
   obtain ⟨-, hc2⟩ := put_part_rel hc1
     (show PartReadRel { p with memo := s1 } (r', t) from ⟨hp.region, hd⟩) hq3
@@ -1213,12 +1233,31 @@ theorem stmt_at_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fronten
   peel h as q2, hq2
   obtain ⟨r1, e, s1⟩ := q2
   have hM := stmt_with_refines (pk := pk) (c := s.pos.loc) hfit hp.memo hrel1 hinv1 r1 e s1 hq2
+  peel h as q5, hq5
+  obtain ⟨e5, c5, s5, r5, lossy⟩ := q5
   peel h as q3, hq3
   obtain ⟨r2, c2⟩ := q3
   have e3 := Result.ok_injective h
   simp only [Prod.mk.injEq] at e3
   obtain ⟨rfl, rfl, rfl⟩ := e3
-  cases put_part_inv hq3
+  have hr5 := put_part_inv hq3
+  have hl : e = e5 ∧ c1 = c5 ∧ s1 = s5 ∧ r5 = r1 := by
+    cases r1 with
+    | Ok x =>
+      dsimp only at hq5
+      simp only [Result.ok.injEq, Prod.mk.injEq] at hq5
+      obtain ⟨h1, h2, h3, h4, -⟩ := hq5
+      exact ⟨h1, h2, h3, h4.symm⟩
+    | Err re =>
+      exfalso
+      dsimp only at hq5
+      peel hq5 as ⟨_, _, _, _⟩, -
+      have hq6 := Result.ok_injective hq5
+      simp only [Prod.mk.injEq] at hq6
+      rw [← hq6.2.2.2.1] at hr5
+      cases hr5
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hl
+  cases hr5
   obtain ⟨t, b, lst2, hx2, hR, hd, hrel2, hinv2⟩ := hM
   obtain ⟨-, hc2⟩ := put_part_rel hc1
     (show PartReadRel { p with memo := s1 } (r', t) from ⟨hp.region, hd⟩) hq3
@@ -1576,12 +1615,31 @@ theorem part_entries_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : fr
   obtain ⟨er, hfit⟩ := hp.region bs hbs
   peel h as q2, hq2
   obtain ⟨r1, st2, s1⟩ := q2
+  peel h as q5, hq5
+  obtain ⟨e5, c5, s5, r5, lossy⟩ := q5
   peel h as q3, hq3
   obtain ⟨r2, c2⟩ := q3
   have e3 := Result.ok_injective h
   simp only [Prod.mk.injEq] at e3
   obtain ⟨rfl, rfl, rfl⟩ := e3
-  cases put_part_inv hq3
+  have hr5 := put_part_inv hq3
+  have hl : st2 = e5 ∧ c1 = c5 ∧ s1 = s5 ∧ r5 = r1 := by
+    cases r1 with
+    | Ok x =>
+      dsimp only at hq5
+      simp only [Result.ok.injEq, Prod.mk.injEq] at hq5
+      obtain ⟨h1, h2, h3, h4, -⟩ := hq5
+      exact ⟨h1, h2, h3, h4.symm⟩
+    | Err re =>
+      exfalso
+      dsimp only at hq5
+      peel hq5 as ⟨_, _, _, _⟩, -
+      have hq6 := Result.ok_injective hq5
+      simp only [Prod.mk.injEq] at hq6
+      rw [← hq6.2.2.2.1] at hr5
+      cases hr5
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := hl
+  cases hr5
   obtain ⟨t, es, lst2, hx2, hR, hd, hrel2, hinv2⟩ := entries_with_ok hfit hp.memo hrel1 hinv1 hq2
   obtain ⟨-, hc2⟩ := put_part_rel hc1
     (show PartReadRel { p with memo := s1 } (r', t) from ⟨hp.region, hd⟩) hq3
@@ -1703,12 +1761,29 @@ theorem rec_blocks_of_refines (hfs : FsRel inst fsv fs) {pk pers st lst} {sp : f
       take_part_refines hfs hc1 hrel1 hinv1 p st2 c2 hq2
     peel h as q3, hq3
     obtain ⟨r2, st3⟩ := q3
+    peel h as q6, hq6
+    obtain ⟨st4, r6, lossy⟩ := q6
     peel h as q4, hq4
     obtain ⟨r3, c3⟩ := q4
     cases r3 with
     | Err e => simp at h
     | Ok m =>
-    cases put_part_inv hq4
+    have hr5 := put_part_inv hq4
+    have hl : st3 = st4 ∧ r6 = r2 := by
+      cases r2 with
+      | Ok x =>
+        have hq7 := Result.ok_injective hq6
+        simp only [Prod.mk.injEq] at hq7
+        exact ⟨hq7.1, hq7.2.1.symm⟩
+      | Err re =>
+        exfalso
+        peel hq6 as ⟨_, _⟩, -
+        have hq7 := Result.ok_injective hq6
+        simp only [Prod.mk.injEq] at hq7
+        rw [← hq7.2.1] at hr5
+        cases hr5
+    obtain ⟨rfl, rfl⟩ := hl
+    cases hr5
     obtain ⟨-, hc3⟩ := put_part_rel hc2 hp hq4
     -- the read of the blocks
     rw [rec_blocks_read] at hq3

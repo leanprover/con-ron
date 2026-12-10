@@ -102,28 +102,91 @@ theorem NeedsInvT.insert {st : EStore} {seen : Std.HashMap EIdx Bool} {acc : Lis
   · next he => rw [← eq_of_beq he]; exact ⟨t, ht, hc⟩
   · exact h j b hj
 
-/-- con-leche: ConLeche/Cached/Needs.lean:24-29 litNeeds — the names a literal reads, off the pin
+/-- con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames — the literal names off the pin
+table, as a denoted list (`Checker/Index.lean`'s `strLitNames_run` without the persistence). -/
+theorem strLitNames_den {s s' : AState} {L : List NIdx} (hp : PinsOK s)
+    (h : Arena.strLitNames s = .ok (L, s')) :
+    s' = s ∧ denoteNL s.store L ConLeche.strLitNames := by
+  unfold Arena.strLitNames at h
+  obtain ⟨o, s1, hA, hB⟩ := AM.bind_ok h
+  unfold Arena.natLitNames at hA
+  obtain ⟨b0, t0, g0, k0⟩ := AM.bind_ok hA
+  obtain ⟨e0, d0⟩ := pinAt_run (i := PIN_NAT) hp pinNames_eq_natName g0
+  subst e0
+  obtain ⟨b1, t1, g1, k1⟩ := AM.bind_ok k0
+  obtain ⟨e1, d1⟩ := pinAt_run (i := PIN_NAT_ZERO) hp pinNames_eq_natZeroName g1
+  subst e1
+  obtain ⟨b2, t2, g2, k2⟩ := AM.bind_ok k1
+  obtain ⟨e2, d2⟩ := pinAt_run (i := PIN_NAT_SUCC) hp pinNames_eq_natSuccName g2
+  subst e2
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
+  obtain ⟨b3, t3, g3, k3⟩ := AM.bind_ok hB
+  obtain ⟨e3, d3⟩ := pinAt_run (i := PIN_BYTE_ARRAY) hp pinNames_eq_byteArrayName g3
+  subst e3
+  obtain ⟨b4, t4, g4, k4⟩ := AM.bind_ok k3
+  obtain ⟨e4, d4⟩ := pinAt_run (i := PIN_BYTE_ARRAY_MK) hp pinNames_eq_byteArrayMkName g4
+  subst e4
+  obtain ⟨b5, t5, g5, k5⟩ := AM.bind_ok k4
+  obtain ⟨e5, d5⟩ := pinAt_run (i := PIN_ARRAY) hp pinNames_eq_arrayName g5
+  subst e5
+  obtain ⟨b6, t6, g6, k6⟩ := AM.bind_ok k5
+  obtain ⟨e6, d6⟩ := pinAt_run (i := PIN_ARRAY_MK) hp pinNames_eq_arrayMkName g6
+  subst e6
+  obtain ⟨b7, t7, g7, k7⟩ := AM.bind_ok k6
+  obtain ⟨e7, d7⟩ := pinAt_run (i := PIN_UINT8) hp pinNames_eq_uint8Name g7
+  subst e7
+  obtain ⟨b8, t8, g8, k8⟩ := AM.bind_ok k7
+  obtain ⟨e8, d8⟩ := pinAt_run (i := PIN_UINT8_OF_NAT) hp pinNames_eq_uint8OfNatName g8
+  subst e8
+  obtain ⟨b9, t9, g9, k9⟩ := AM.bind_ok k8
+  obtain ⟨e9, d9⟩ := pinAt_run (i := PIN_LIST) hp pinNames_eq_listName g9
+  subst e9
+  obtain ⟨b10, t10, g10, k10⟩ := AM.bind_ok k9
+  obtain ⟨e10, d10⟩ := pinAt_run (i := PIN_LIST_NIL) hp pinNames_eq_listNilName g10
+  subst e10
+  obtain ⟨b11, t11, g11, k11⟩ := AM.bind_ok k10
+  obtain ⟨e11, d11⟩ := pinAt_run (i := PIN_LIST_CONS) hp pinNames_eq_listConsName g11
+  subst e11
+  obtain ⟨b12, t12, g12, k12⟩ := AM.bind_ok k11
+  obtain ⟨e12, d12⟩ := pinAt_run (i := PIN_STRING) hp pinNames_eq_stringName g12
+  subst e12
+  obtain ⟨b13, t13, g13, k13⟩ := AM.bind_ok k12
+  obtain ⟨e13, d13⟩ := pinAt_run (i := PIN_STRING_OF_BYTE_ARRAY) hp pinNames_eq_stringOfByteArrayName g13
+  subst e13
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok k13
+  refine ⟨rfl, ?_⟩
+  simp [denoteNL, d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, ConLeche.strLitNames, ConLeche.natLitNames]
+
+/-- con-leche: ConLeche/Cached/Needs.lean:24-31 litNeeds — the names a literal reads, off the pin
 table. -/
 theorem litNeeds_run {s s' : AState} {l : Literal} {acc r : List NIdx} (hp : PinsOK s)
     (hrun : Arena.litNeeds l acc s = .ok (r, s')) :
     s' = s ∧ (∀ k ∈ acc, k ∈ r) ∧ NamesCover s.store r (ConLeche.Cached.litNeeds l) := by
   simp only [Arena.litNeeds] at hrun
   obtain ⟨ns, s1, h1, h2⟩ := AM.bind_ok hrun
-  obtain ⟨hs1, hns⟩ := Inductives.litGuardNames_run hp h1
+  obtain ⟨hs1, hns⟩ := strLitNames_den hp h1
   subst hs1
-  have hsub : ∀ k ∈ acc, k ∈ acc ++ ns.take 3 := fun k hk => List.mem_append_left _ hk
+  have hsub : ∀ (m : Nat), ∀ k ∈ acc, k ∈ nidxAppend acc ns 0 m := fun m k hk => by
+    simp [nidxAppend, hk]
   cases l with
   | natVal n =>
     obtain ⟨hr, hs⟩ := AM.pure_ok h2
     subst hr hs
-    refine ⟨rfl, by simpa [nidxAppend] using hsub, ?_⟩
-    have := NamesCover.of_denoteNL (denoteNL_take 3 hns)
+    refine ⟨rfl, hsub _, ?_⟩
+    have := NamesCover.of_denoteNL (denoteNL_take NAT_LIT_COUNT hns)
+    simp only [nidxAppend, List.drop_zero, Nat.sub_zero]
+    exact this.sub fun k hk => List.mem_append_right _ hk
+  | byteArrayVal b =>
+    obtain ⟨hr, hs⟩ := AM.pure_ok h2
+    subst hr hs
+    refine ⟨rfl, hsub _, ?_⟩
+    have := NamesCover.of_denoteNL (denoteNL_take BYTE_LIT_COUNT hns)
     simp only [nidxAppend, List.drop_zero, Nat.sub_zero]
     exact this.sub fun k hk => List.mem_append_right _ hk
   | strVal str =>
     obtain ⟨hr, hs⟩ := AM.pure_ok h2
     subst hr hs
-    refine ⟨rfl, fun k hk => by simp [nidxAppend, hk], ?_⟩
+    refine ⟨rfl, hsub _, ?_⟩
     have := NamesCover.of_denoteNL hns
     simp only [nidxAppend, List.drop_zero, Nat.sub_zero, List.take_length]
     exact this.sub fun k hk => List.mem_append_right _ hk
@@ -414,6 +477,353 @@ theorem pinFootprintNat_run {n : NIdx} {nm : ConLeche.Name} {dms r : List NIdx}
     rw [ite_eq_right (fun h => hb (hcond.mpr h)), List.append_nil]
     exact ⟨rfl, hbase⟩
 
+/-! ### The literal summands of `pinFootprint` (task #210) -/
+
+/-- con-leche: none — a denoted list of handles extends by a denoted list. -/
+theorem denoteNL_append {st : EStore} {b : List NIdx} {y : List ConLeche.Name}
+    (hb : denoteNL st b y) :
+    ∀ {a : List NIdx} {x : List ConLeche.Name}, denoteNL st a x → denoteNL st (a ++ b) (x ++ y)
+  | [], [], _ => hb
+  | _ :: _, _ :: _, ⟨h1, h2⟩ => ⟨h1, denoteNL_append hb h2⟩
+  | [], _ :: _, h => h.elim
+  | _ :: _, [], h => h.elim
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:745 byteOpNames — off the pin table. -/
+theorem byteOpNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : Arena.byteOpNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.byteOpNames := by
+  simp only [Arena.byteOpNames, Arena.pinByteArraySize, Arena.pinByteArrayGetAsNat, Arena.pinUInt8OfNat, Arena.byteArraySizeName, Arena.byteArrayGetAsNatName] at hr
+  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
+  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp (by rfl) g0
+  subst t0
+  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp (by rfl) g1
+  subst t1
+  obtain ⟨v2, t2, g2, k2⟩ := AM.bind_ok k1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.uint8OfNatName) hp (by rfl) g2
+  subst t2
+  obtain ⟨hr0, hs0⟩ := AM.pure_ok k2
+  subst hr0 hs0
+  exact ⟨rfl, by simp [denoteNL, d0, d1, d2, ConLeche.byteOpNames]⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:484 ofListGateNames — off the pin table. -/
+theorem ofListGateNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : Arena.ofListGateNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.ofListGateNames := by
+  simp only [Arena.ofListGateNames, Arena.pinStringOfList, Arena.pinCharOfNat] at hr
+  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
+  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.stringOfListName) hp (by rfl) g0
+  subst t0
+  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.charOfNatName) hp (by rfl) g1
+  subst t1
+  obtain ⟨hr0, hs0⟩ := AM.pure_ok k1
+  subst hr0 hs0
+  exact ⟨rfl, by simp [denoteNL, d0, d1, ConLeche.ofListGateNames]⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1070-1077 byteOpReads — **what a certified byte
+array operation's guard reads**, off the pin table, in the cited list's order. -/
+theorem byteOpReads_run {n : NIdx} {nm : ConLeche.Name} {r : List NIdx} {s s' : AState}
+    (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
+    (hr : Arena.byteOpReads n s = .ok (r, s')) :
+    s' = s ∧ denoteNL s.store r (ConLeche.byteOpReads nm) := by
+  simp only [Arena.byteOpReads, Arena.natLitNames, Arena.pinByteArraySize, Arena.pinByteArrayGetAsNat, Arena.pinNat, Arena.pinNatZero, Arena.pinNatSucc, Arena.pinByteArray, Arena.pinByteArrayMk, Arena.pinArray, Arena.pinArrayMk, Arena.pinUInt8, Arena.pinList, Arena.pinListNil, Arena.pinListCons, Arena.pinBitVec, Arena.pinFin, Arena.natModName, Arena.pinNatMod, bind_assoc, pure_bind] at hr
+  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
+  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp (by rfl) g0
+  subst t0
+  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp (by rfl) g1
+  subst t1
+  obtain ⟨v2, t2, g2, k2⟩ := AM.bind_ok k1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.natName) hp (by rfl) g2
+  subst t2
+  obtain ⟨v3, t3, g3, k3⟩ := AM.bind_ok k2
+  obtain ⟨e3, d3⟩ := pinAt_run (x := ConLeche.natZeroName) hp (by rfl) g3
+  subst t3
+  obtain ⟨v4, t4, g4, k4⟩ := AM.bind_ok k3
+  obtain ⟨e4, d4⟩ := pinAt_run (x := ConLeche.natSuccName) hp (by rfl) g4
+  subst t4
+  have hsz := beq_handle_iff hok.wf hn d0
+  have hgt := beq_handle_iff hok.wf hn d1
+  have hne : ConLeche.byteArraySizeName ≠ ConLeche.byteArrayGetAsNatName := by decide
+  rcases AM.ite_ok k4 with ⟨hc, k⟩ | ⟨hc, k⟩
+  · obtain ⟨v5, t5, g5, k5⟩ := AM.bind_ok k
+    obtain ⟨e5, d5⟩ := pinAt_run (x := ConLeche.byteArrayName) hp (by rfl) g5
+    subst t5
+    obtain ⟨v6, t6, g6, k6⟩ := AM.bind_ok k5
+    obtain ⟨e6, d6⟩ := pinAt_run (x := ConLeche.byteArrayMkName) hp (by rfl) g6
+    subst t6
+    obtain ⟨v7, t7, g7, k7⟩ := AM.bind_ok k6
+    obtain ⟨e7, d7⟩ := pinAt_run (x := ConLeche.arrayName) hp (by rfl) g7
+    subst t7
+    obtain ⟨v8, t8, g8, k8⟩ := AM.bind_ok k7
+    obtain ⟨e8, d8⟩ := pinAt_run (x := ConLeche.arrayMkName) hp (by rfl) g8
+    subst t8
+    obtain ⟨v9, t9, g9, k9⟩ := AM.bind_ok k8
+    obtain ⟨e9, d9⟩ := pinAt_run (x := ConLeche.uint8Name) hp (by rfl) g9
+    subst t9
+    obtain ⟨v10, t10, g10, k10⟩ := AM.bind_ok k9
+    obtain ⟨e10, d10⟩ := pinAt_run (x := ConLeche.listName) hp (by rfl) g10
+    subst t10
+    obtain ⟨v11, t11, g11, k11⟩ := AM.bind_ok k10
+    obtain ⟨e11, d11⟩ := pinAt_run (x := ConLeche.listNilName) hp (by rfl) g11
+    subst t11
+    obtain ⟨v12, t12, g12, k12⟩ := AM.bind_ok k11
+    obtain ⟨e12, d12⟩ := pinAt_run (x := ConLeche.listConsName) hp (by rfl) g12
+    subst t12
+    rcases AM.ite_ok k12 with ⟨hc2, k⟩ | ⟨hc2, k⟩
+    · obtain ⟨v13, t13, g13, k13⟩ := AM.bind_ok k
+      obtain ⟨e13, d13⟩ := pinAt_run (x := ConLeche.bitVecName) hp (by rfl) g13
+      subst t13
+      obtain ⟨v14, t14, g14, k14⟩ := AM.bind_ok k13
+      obtain ⟨e14, d14⟩ := pinAt_run (x := ConLeche.finName) hp (by rfl) g14
+      subst t14
+      obtain ⟨hr0, hs0⟩ := AM.pure_ok k14
+      subst hr0 hs0
+      obtain rfl := hgt.mp hc2
+      refine ⟨rfl, ?_⟩
+      simp [denoteNL, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, ConLeche.byteOpReads, Ne.symm hne]
+    · obtain ⟨hr0, hs0⟩ := AM.pure_ok k
+      subst hr0 hs0
+      have hsz' : nm = ConLeche.byteArraySizeName := by
+        simp only [Bool.or_eq_true] at hc
+        rcases hc with hc | hc
+        · exact hsz.mp hc
+        · exact absurd hc hc2
+      subst hsz'
+      refine ⟨rfl, ?_⟩
+      simp [denoteNL, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, ConLeche.byteOpReads]
+  · obtain ⟨v15, t15, g15, k15⟩ := AM.bind_ok k
+    obtain ⟨e15, d15⟩ := pinAt_run (x := ConLeche.uint8Name) hp (by rfl) g15
+    subst t15
+    obtain ⟨v16, t16, g16, k16⟩ := AM.bind_ok k15
+    obtain ⟨e16, d16⟩ := pinAt_run (x := ConLeche.bitVecName) hp (by rfl) g16
+    subst t16
+    obtain ⟨v17, t17, g17, k17⟩ := AM.bind_ok k16
+    obtain ⟨e17, d17⟩ := pinAt_run (x := ConLeche.finName) hp (by rfl) g17
+    subst t17
+    obtain ⟨v18, t18, g18, k18⟩ := AM.bind_ok k17
+    obtain ⟨e18, d18⟩ := pinAt_run (x := ConLeche.natModName) hp (by rfl) g18
+    subst t18
+    obtain ⟨hr0, hs0⟩ := AM.pure_ok k18
+    subst hr0 hs0
+    simp only [Bool.or_eq_true, not_or] at hc
+    have h1 : nm ≠ ConLeche.byteArraySizeName := fun h => hc.1 (hsz.mpr h)
+    have h2 : nm ≠ ConLeche.byteArrayGetAsNatName := fun h => hc.2 (hgt.mpr h)
+    refine ⟨rfl, ?_⟩
+    simp [denoteNL, d2, d3, d4, d15, d16, d17, d18, ConLeche.byteOpReads, h1, h2]
+
+/-- con-leche: ConLeche/Kernel/Install.lean:108-111 strFootprint — **what a string literal's
+meaning reads**, pushed onto `xs`. -/
+theorem strFootprint_run {xs r : List NIdx} {s s' : AState} (hp : PinsOK s)
+    (hr : Arena.strFootprint xs s = .ok (r, s')) :
+    s' = s ∧ ∃ R, r = xs ++ R ∧ denoteNL s.store R ConLeche.strFootprint := by
+  simp only [Arena.strFootprint, Arena.pinStringOfByteArray, Arena.pinByteArrayIsValidUtf8] at hr
+  obtain ⟨ns, t, g, k0'⟩ := AM.bind_ok hr
+  obtain ⟨e, hns⟩ := strLitNames_den hp g
+  subst t
+  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok k0'
+  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.stringOfByteArrayName) hp (by rfl) g0
+  subst t0
+  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArrayIsValidUTF8Name) hp (by rfl) g1
+  subst t1
+  obtain ⟨hr0, hs0⟩ := AM.pure_ok k1
+  subst hr0 hs0
+  refine ⟨rfl, _, by simp only [nidxAppend, List.drop_zero, Nat.sub_zero, List.append_assoc]; exact rfl, ?_⟩
+  have h12 := denoteNL_take BYTE_LIT_COUNT hns
+  have := denoteNL_append (b := [v0, v1]) (y := [ConLeche.stringOfByteArrayName,
+    ConLeche.byteArrayIsValidUTF8Name]) (by simp [denoteNL, d0, d1]) h12
+  simpa [ConLeche.strFootprint, ConLeche.strLitNames, ConLeche.natLitNames, BYTE_LIT_COUNT] using this
+
+/-- con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint — **what a certificate of the
+old string-literal rule reads**, pushed onto `xs`. -/
+theorem ofListFootprint_run {n : NIdx} {nm : ConLeche.Name} {xs r : List NIdx} {s s' : AState}
+    (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
+    (hr : Arena.ofListFootprint n xs s = .ok (r, s')) :
+    s' = s ∧ ∃ R, r = xs ++ R ∧ denoteNL s.store R (ConLeche.ofListFootprint nm) := by
+  simp only [Arena.ofListFootprint, Arena.pinBitVec, Arena.pinFin, Arena.natModName, Arena.pinNatMod, Arena.pinChar, Arena.pinUInt32, Arena.natBleName, Arena.pinNatBle, Arena.pinEq, Arena.boolName, Arena.pinBool, Arena.boolTrueName, Arena.pinBoolTrue, Arena.pinStringOfList, Arena.pinString, Arena.natAddName, Arena.pinNatAdd, Arena.natDivName, Arena.pinNatDiv, Arena.pinListUtf8Encode] at hr
+  obtain ⟨v0, t0, g0, k0⟩ := AM.bind_ok hr
+  obtain ⟨e0, d0⟩ := pinAt_run (x := ConLeche.charName) hp (by rfl) g0
+  subst t0
+  obtain ⟨v1, t1, g1, k1⟩ := AM.bind_ok k0
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.uint32Name) hp (by rfl) g1
+  subst t1
+  obtain ⟨v2, t2, g2, k2⟩ := AM.bind_ok k1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.bitVecName) hp (by rfl) g2
+  subst t2
+  obtain ⟨v3, t3, g3, k3⟩ := AM.bind_ok k2
+  obtain ⟨e3, d3⟩ := pinAt_run (x := ConLeche.finName) hp (by rfl) g3
+  subst t3
+  obtain ⟨lits, t, g, k'⟩ := AM.bind_ok k3
+  obtain ⟨e, hlits⟩ := Inductives.litGuardNames_run hp g
+  subst t
+  obtain ⟨v4, t4, g4, k4⟩ := AM.bind_ok k'
+  obtain ⟨e4, d4⟩ := pinAt_run (x := ConLeche.natBleName) hp (by rfl) g4
+  subst t4
+  obtain ⟨v5, t5, g5, k5⟩ := AM.bind_ok k4
+  obtain ⟨e5, d5⟩ := pinAt_run (x := ConLeche.eqName) hp (by rfl) g5
+  subst t5
+  obtain ⟨v6, t6, g6, k6⟩ := AM.bind_ok k5
+  obtain ⟨e6, d6⟩ := pinAt_run (x := ConLeche.boolName) hp (by rfl) g6
+  subst t6
+  obtain ⟨v7, t7, g7, k7⟩ := AM.bind_ok k6
+  obtain ⟨e7, d7⟩ := pinAt_run (x := ConLeche.boolTrueName) hp (by rfl) g7
+  subst t7
+  obtain ⟨v8, t8, g8, k8⟩ := AM.bind_ok k7
+  obtain ⟨e8, d8⟩ := pinAt_run (x := ConLeche.stringOfListName) hp (by rfl) g8
+  subst t8
+  have hsl := beq_handle_iff hok.wf hn d8
+  have hA : denoteNL s.store ([v0, v1, v2, v3] ++ lits.take NAT_LIT_COUNT ++ [v4, v5, v6, v7])
+      [ConLeche.charName, ConLeche.uint32Name, ConLeche.bitVecName, ConLeche.finName,
+        ConLeche.natName, ConLeche.natZeroName, ConLeche.natSuccName, ConLeche.natBleName,
+        ConLeche.eqName, ConLeche.boolName, ConLeche.boolTrueName] := by
+    have h3 := denoteNL_take NAT_LIT_COUNT hlits
+    have := denoteNL_append (b := [v4, v5, v6, v7])
+      (y := [ConLeche.natBleName, ConLeche.eqName, ConLeche.boolName, ConLeche.boolTrueName])
+      (by simp [denoteNL, d4, d5, d6, d7])
+      (denoteNL_append h3 (a := [v0, v1, v2, v3])
+        (x := [ConLeche.charName, ConLeche.uint32Name, ConLeche.bitVecName, ConLeche.finName])
+        (by simp [denoteNL, d0, d1, d2, d3]))
+    simpa [ConLeche.litGuardNames, NAT_LIT_COUNT] using this
+  rcases AM.ite_ok k8 with ⟨hc, k⟩ | ⟨hc, k⟩
+  · obtain ⟨v9, t9, g9, k9⟩ := AM.bind_ok k
+    obtain ⟨e9, d9⟩ := pinAt_run (x := ConLeche.stringName) hp (by rfl) g9
+    subst t9
+    obtain ⟨xs', t', g', k''⟩ := AM.bind_ok k9
+    obtain ⟨e', R, rfl, hR⟩ := strFootprint_run hp g'
+    subst t'
+    obtain ⟨v10, t10, g10, k10⟩ := AM.bind_ok k''
+    obtain ⟨e10, d10⟩ := pinAt_run (x := ConLeche.natAddName) hp (by rfl) g10
+    subst t10
+    obtain ⟨v11, t11, g11, k11⟩ := AM.bind_ok k10
+    obtain ⟨e11, d11⟩ := pinAt_run (x := ConLeche.natDivName) hp (by rfl) g11
+    subst t11
+    obtain ⟨v12, t12, g12, k12⟩ := AM.bind_ok k11
+    obtain ⟨e12, d12⟩ := pinAt_run (x := ConLeche.natModName) hp (by rfl) g12
+    subst t12
+    obtain ⟨v13, t13, g13, k13⟩ := AM.bind_ok k12
+    obtain ⟨e13, d13⟩ := pinAt_run (x := ConLeche.listUtf8EncodeName) hp (by rfl) g13
+    subst t13
+    obtain ⟨hr0, hs0⟩ := AM.pure_ok k13
+    subst hr0 hs0
+    obtain rfl := hsl.mp hc
+    refine ⟨rfl, _, by simp only [nidxAppend, List.drop_zero, Nat.sub_zero, List.append_assoc]; exact rfl, ?_⟩
+    have hS := denoteNL_append (b := [v10, v11, v12, v13])
+      (y := [ConLeche.natAddName, ConLeche.natDivName, ConLeche.natModName,
+        ConLeche.listUtf8EncodeName]) (by simp [denoteNL, d10, d11, d12, d13])
+      (denoteNL_append hR (a := [v9]) (x := [ConLeche.stringName])
+        (by simp [denoteNL, d9]))
+    have := denoteNL_append hS hA
+    simpa [ConLeche.ofListFootprint, NAT_LIT_COUNT, nidxAppend, List.append_assoc] using this
+  · obtain ⟨hr0, hs0⟩ := AM.pure_ok k
+    subst hr0 hs0
+    have hne : nm ≠ ConLeche.stringOfListName := fun h => hc (hsl.mpr h)
+    refine ⟨rfl, _, by simp only [nidxAppend, List.drop_zero, Nat.sub_zero, List.append_assoc]; exact rfl, ?_⟩
+    simpa [ConLeche.ofListFootprint, hne, NAT_LIT_COUNT, nidxAppend, List.append_assoc] using hA
+
+/-- `pinFootprintLits` with its join points spelled as binds. -/
+theorem pinFootprintLits_eq (n : NIdx) (xs : List NIdx) :
+    Arena.pinFootprintLits n xs =
+      (Arena.byteOpNames >>= fun bs =>
+        (if bs.contains n then Arena.byteOpReads n >>= fun rs => pure (nidxAppend xs rs 0 rs.length)
+          else pure xs) >>= fun xs =>
+        pinString >>= fun sn =>
+        (if n == sn then Arena.strFootprint xs else pure xs) >>= fun xs =>
+        Arena.ofListGateNames >>= fun gs =>
+        if gs.contains n then Arena.ofListFootprint n xs else pure xs) := by
+  unfold Arena.pinFootprintLits
+  congr 1; funext bs
+  split
+  · simp only [bind_assoc, pure_bind]
+    congr 1; funext rs; congr 1; funext sn
+    split <;> simp only [pure_bind]
+  · simp only [pure_bind]
+    congr 1; funext sn
+    split <;> simp only [pure_bind]
+
+/-- con-leche: ConLeche/Kernel/Install.lean:131-140 pinFootprint — the literal summands, pushed
+onto `xs`: a byte array operation's guard reads, `String`'s `strFootprint`, `String.ofList`'s and
+`Char.ofNat`'s `ofListFootprint`. -/
+theorem pinFootprintLits_run {n : NIdx} {nm : ConLeche.Name} {xs r : List NIdx}
+    {s s' : AState} (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
+    (hrun : Arena.pinFootprintLits n xs s = .ok (r, s')) :
+    s' = s ∧ (∀ k ∈ xs, k ∈ r) ∧
+      NamesCover s.store r
+        ((if ConLeche.byteOpNames.contains nm then ConLeche.byteOpReads nm else []) ++
+          (if nm = ConLeche.stringName then ConLeche.strFootprint else []) ++
+          (if ConLeche.ofListGateNames.contains nm then ConLeche.ofListFootprint nm else [])) := by
+  rw [pinFootprintLits_eq] at hrun
+  obtain ⟨bs, s0, g0, r0⟩ := AM.bind_ok hrun
+  obtain ⟨e0, d0⟩ := byteOpNames_run hp g0
+  subst s0
+  have hc0 := denoteNL_contains hok.wf d0 hn
+  -- the byte array summand
+  obtain ⟨x1, s1, g1, r1⟩ := AM.bind_ok r0
+  have h1 : s1 = s ∧ (∀ k ∈ xs, k ∈ x1) ∧ NamesCover s.store x1
+      (if ConLeche.byteOpNames.contains nm then ConLeche.byteOpReads nm else []) := by
+    rcases AM.ite_ok g1 with ⟨hb, k⟩ | ⟨hb, k⟩
+    · obtain ⟨rs, t, g, k'⟩ := AM.bind_ok k
+      obtain ⟨e, hrs⟩ := byteOpReads_run hok hp hn g
+      subst t
+      obtain ⟨hr0, hs0⟩ := AM.pure_ok k'
+      subst hr0 hs0
+      rw [hc0] at hb
+      rw [ite_eq_left hb]
+      refine ⟨rfl, fun k hk => by simp [nidxAppend, hk], ?_⟩
+      simp only [nidxAppend, List.drop_zero, Nat.sub_zero, List.take_length]
+      exact (NamesCover.of_denoteNL hrs).sub fun k hk => List.mem_append_right _ hk
+    · obtain ⟨hr0, hs0⟩ := AM.pure_ok k
+      subst hr0 hs0
+      rw [hc0] at hb
+      rw [ite_eq_right hb]
+      exact ⟨rfl, fun k hk => hk, NamesCover.nil _ _⟩
+  obtain ⟨e1, hs1, c1⟩ := h1
+  subst s1
+  -- the string summand
+  obtain ⟨sn, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨e2, d2⟩ := pinAt_run (i := PIN_STRING) (x := ConLeche.stringName) hp (by rfl) g2
+  subst s2
+  have hsn := beq_handle_iff hok.wf hn d2
+  obtain ⟨x3, s3, g3, r3⟩ := AM.bind_ok r2
+  have h3 : s3 = s ∧ (∀ k ∈ x1, k ∈ x3) ∧ NamesCover s.store x3
+      (if nm = ConLeche.stringName then ConLeche.strFootprint else []) := by
+    rcases AM.ite_ok g3 with ⟨hb, k⟩ | ⟨hb, k⟩
+    · obtain ⟨e, R, rfl, hR⟩ := strFootprint_run hp k
+      subst s3
+      rw [ite_eq_left (hsn.mp hb)]
+      exact ⟨rfl, fun k hk => List.mem_append_left _ hk,
+        (NamesCover.of_denoteNL hR).sub fun k hk => List.mem_append_right _ hk⟩
+    · obtain ⟨hr0, hs0⟩ := AM.pure_ok k
+      subst hr0 hs0
+      rw [ite_eq_right (fun h => hb (hsn.mpr h))]
+      exact ⟨rfl, fun k hk => hk, NamesCover.nil _ _⟩
+  obtain ⟨e3, hs3, c3⟩ := h3
+  subst s3
+  -- the `String.ofList` / `Char.ofNat` summand
+  obtain ⟨gs, s4, g4, r4⟩ := AM.bind_ok r3
+  obtain ⟨e4, d4⟩ := ofListGateNames_run hp g4
+  subst s4
+  have hc4 := denoteNL_contains hok.wf d4 hn
+  have h5 : s' = s ∧ (∀ k ∈ x3, k ∈ r) ∧ NamesCover s.store r
+      (if ConLeche.ofListGateNames.contains nm then ConLeche.ofListFootprint nm else []) := by
+    rcases AM.ite_ok r4 with ⟨hb, k⟩ | ⟨hb, k⟩
+    · obtain ⟨e, R, rfl, hR⟩ := ofListFootprint_run hok hp hn k
+      subst s'
+      rw [hc4] at hb
+      rw [ite_eq_left hb]
+      exact ⟨rfl, fun k hk => List.mem_append_left _ hk,
+        (NamesCover.of_denoteNL hR).sub fun k hk => List.mem_append_right _ hk⟩
+    · obtain ⟨hr0, hs0⟩ := AM.pure_ok k
+      subst hr0 hs0
+      rw [hc4] at hb
+      rw [ite_eq_right hb]
+      exact ⟨rfl, fun k hk => hk, NamesCover.nil _ _⟩
+  obtain ⟨e5, hs5, c5⟩ := h5
+  subst s'
+  refine ⟨rfl, fun k hk => hs5 k (hs3 k (hs1 k hk)), ?_⟩
+  exact ((c1.sub fun k hk => hs5 k (hs3 k hk)).append (c3.sub hs5)).append c5
+
 /-- con-leche: ConLeche/Kernel/Install.lean:106-115 pinFootprint — **the names a pinned constant's
 fast path reads, covered**. -/
 theorem pinFootprint_run {n : NIdx} {nm : ConLeche.Name} {r : List NIdx}
@@ -435,14 +845,20 @@ theorem pinFootprint_run {n : NIdx} {nm : ConLeche.Name} {r : List NIdx}
   · obtain ⟨xs, s2, g2, r2⟩ := AM.bind_ok k
     obtain ⟨p2, c2⟩ := pinFootprintNat_run hok hp hn d1 g2
     subst s2
-    obtain ⟨p3, hsub, c3⟩ := pinFootprintReduce_run hok hp hn r2
-    subst s'
+    obtain ⟨ys, s3, g3, r3⟩ := AM.bind_ok r2
+    obtain ⟨rfl, hsub, c3⟩ := pinFootprintReduce_run hok hp hn g3
+    obtain ⟨rfl, hsub4, c4⟩ := pinFootprintLits_run hok hp hn r3
     rw [ite_eq_left (hcond.mp hb)]
-    exact ⟨rfl, (c2.sub hsub).append c3⟩
-  · obtain ⟨p3, -, c3⟩ := pinFootprintReduce_run hok hp hn k
-    subst s'
+    refine ⟨rfl, ?_⟩
+    have := (((c2.sub hsub).sub hsub4).append (c3.sub hsub4)).append c4
+    simpa only [List.append_assoc] using this
+  · obtain ⟨ys, s3, g3, r3⟩ := AM.bind_ok k
+    obtain ⟨rfl, -, c3⟩ := pinFootprintReduce_run hok hp hn g3
+    obtain ⟨rfl, hsub4, c4⟩ := pinFootprintLits_run hok hp hn r3
     rw [ite_eq_right (fun h => hb (hcond.mpr h)), List.nil_append]
-    exact ⟨rfl, c3⟩
+    refine ⟨rfl, ?_⟩
+    have := (c3.sub hsub4).append c4
+    simpa only [List.append_assoc] using this
 
 /-! ## upstream -/
 

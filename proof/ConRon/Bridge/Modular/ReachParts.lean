@@ -62,7 +62,9 @@ theorem partRead_run {α β : Type} {R : EStore → α → β → Prop}
     (hk : PKRel s.store k kC) (hx₀ : Ext st₀ s.store)
     (h : (do
         let (c, r, st) ← ConRon.Arena.Modular.takePart (modelFs F) pk sp c k
-        ConRon.Arena.Modular.putPart c k r (← g r st)) s = .ok ((c', a), s')) :
+        let res ← g r st
+        ConRon.Arena.Modular.putPart c k r res
+          (← ConRon.Arena.Modular.lossyReads res (g r.lossy {}))) s = .ok ((c', a), s')) :
     DStep s s' ∧ ∃ cC' b, ModelIO.Gives (ConLeche.Driver.withPart envC cC kC f) F (cC', .ok b) ∧
       CacheRel s'.store c' cC' ∧ R s'.store a b := by
   have hw := hctx.wf
@@ -136,30 +138,21 @@ theorem partRead_run {α β : Type} {R : EStore → α → β → Prop}
             split at hx
             · cases hx
             · exact hc.parts.bwd xC b hx
-  rw [hs1] at h2
-  obtain ⟨hst2, hg2, hf⟩ := hg r st m' a s s₂ hx₀ hctx.ctx hst (by
-    -- the read's answer is `some`: `putPart` accepted
-    cases o with
-    | none =>
-      unfold ConRon.Arena.Modular.putPart at h3
-      obtain ⟨_, _, _, g⟩ := AM.bind_ok h3
-      exact (AM.fail_ok g).elim
-    | some a' =>
-      unfold ConRon.Arena.Modular.putPart at h3
-      obtain ⟨hv, rfl⟩ := AM.pure_ok h3
-      simp only [Prod.mk.injEq] at hv
-      obtain ⟨-, rfl⟩ := hv
-      exact h2)
+  obtain ⟨lz, s₃, hlz, h3⟩ := AM.bind_ok h3
   cases o with
   | none =>
     unfold ConRon.Arena.Modular.putPart at h3
     obtain ⟨_, _, _, g⟩ := AM.bind_ok h3
     exact (AM.fail_ok g).elim
   | some a' =>
+  unfold ConRon.Arena.Modular.lossyReads at hlz
+  obtain ⟨-, rfl⟩ := AM.pure_ok hlz
   unfold ConRon.Arena.Modular.putPart at h3
   obtain ⟨hv, rfl⟩ := AM.pure_ok h3
   simp only [Prod.mk.injEq] at hv
   obtain ⟨rfl, rfl⟩ := hv
+  rw [hs1] at h2
+  obtain ⟨hst2, hg2, hf⟩ := hg r st m' a s _ hx₀ hctx.ctx hst h2
   obtain ⟨mC', b, hfb, hgC', hR⟩ := hf stC hgC
   have hds := DStep.of_parse hctx.ok hctx.off hst2
   have hw2 := nsWF_of_StateOK hst2.ok
