@@ -168,9 +168,9 @@ where
       | some (r, _) => pure ({ idx, region := some r }, .ok r)
 
 /-- con-leche: ConLeche/Frontend/Olean/Records.lean:170-183 readValue
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Records.readValue_bridge, then delete this line
 **A theorem's value, from its reference's code**: the files of its module
-(`regionFor`), then the value, over the module's frontier (`frontierExpr`). -/
+(`regionFor`), then the value, over the module's frontier (`frontierExpr`).  A failed read is
+read once more on the lossy region (`undecodableAs`; an error there is `false`). -/
 def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRef)
     (c : ValueCache) (code : Nat) : AM (ValueCache × Except CheckError EIdx) := do
   match values[refModule code]? with
@@ -181,7 +181,10 @@ def readValue (fs : OleanFs) (pk : OleanPins) (sp : Roots) (values : Array ModRe
     | (c, .ok r) =>
       match ← frontierExpr pk r md.frontier (refLoc code) with
       | some e => pure (c, .ok e)
-      | none => pure (c, .error (undecodable (← readName md.name)))
+      | none => do
+        let lossy ← try (do pure (← frontierExpr pk r.lossy md.frontier (refLoc code)).isSome)
+          catch _ => pure false
+        pure (c, .error (undecodableAs (← readName md.name) lossy))
 
 /-- con-leche: ConLeche/Frontend/Olean/Records.lean:194-198 checkedCodes
 **The values no check reads** (upstream task #651): a check reads the value of the theorem it

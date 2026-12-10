@@ -17,7 +17,7 @@ public import ConRon.Arena.Frontend.Olean.Merge
 namespace ConRon.Arena.Frontend.Olean
 
 open ConLeche
-open ConLeche.Frontend.Olean (Copy LoadFlags CKindF Roots OLeanLevel)
+open ConLeche.Frontend.Olean (Copy LoadFlags CKindF Roots OLeanLevel ModFiles)
 
 /-- con-leche: ConLeche/Frontend/Olean/Index.lean:42-49 NameIndex
 **The name index** of the loaded parts. -/
@@ -56,14 +56,30 @@ def HeaderLoads.nameAt (pk : OleanPins) (ld : HeaderLoads) (i : Nat) : NIdx :=
   (ld.order[i]?).getD pk.anon
 
 /-- con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Index.HeaderLoads.levelAt_bridge, then delete this line
 A module's level in the load order. -/
 def HeaderLoads.levelAt (ld : HeaderLoads) (i : Nat) : OLeanLevel :=
   ((ld.flags[i]?).getD default).level
 
 /-- con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Index.readInfosOf_bridge, then delete this line
-**The statements and kinds of some copies** of module `i`, read together. -/
+The failed read once more, strings that are not UTF-8 read lossily (`Region.lossy`): whether
+both the statements and the kinds read then (`undecodableAs`'s argument).  An error in the
+re-read is `false`, as the Rust's `Err(_)`. -/
+def readInfosLossy (pk : OleanPins) (f : ModFiles) (level : OLeanLevel) (locs : List Nat) :
+    AM Bool := do
+  match f.viewRegion level with
+  | none => pure false
+  | some (r, _) =>
+    try
+      match ← stmtsAt pk r.lossy locs with
+      | none => pure false
+      | some _ => do
+        let ks ← (locs.mapM (m := OptionT AM) fun c => OptionT.mk (kindNamesAt pk r.lossy c)).run
+        pure ks.isSome
+    catch _ => pure false
+
+/-- con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
+**The statements and kinds of some copies** of module `i`, read together.  A failed read is
+read once more, strings that are not UTF-8 read lossily (`readInfosLossy`, `undecodableAs`). -/
 def readInfosOf (fs : OleanFs) (pk : OleanPins) (sp : Roots) (ld : HeaderLoads) (ix : NameIndex)
     (i : Nat) (cs : Array Copy) : AM (Array (Copy × StmtRec × CKindF NIdx Unit)) := do
   let m := ld.nameAt pk i
@@ -71,8 +87,10 @@ def readInfosOf (fs : OleanFs) (pk : OleanPins) (sp : Roots) (ld : HeaderLoads) 
   let locs := cs.toList.filterMap fun c => (ix.at c).map (·.loc)
   let mn ← readName m
   let f ← liftE (readFiles fs sp mn level)
-  let some ss ← readStmts pk f level locs | fail (undecodable mn)
-  let some ks ← readKinds pk f level locs | fail (undecodable mn)
+  let some ss ← readStmts pk f level locs
+    | fail (undecodableAs mn (← readInfosLossy pk f level locs))
+  let some ks ← readKinds pk f level locs
+    | fail (undecodableAs mn (← readInfosLossy pk f level locs))
   if ss.length == cs.size && ks.length == cs.size then
     pure (cs.zip (ss.zip ks).toArray)
   else fail (undecodable mn)

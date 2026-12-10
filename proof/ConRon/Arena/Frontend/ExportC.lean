@@ -221,6 +221,7 @@ def parseExprEntryD (st : StateD) (i : Nat) (r : ExprRec) : AM StateD := do
       internE (.proj (← st.name tn) ix (← st.expr s))
     | .natVal n => internE (.lit (.natVal n))
     | .strVal s => internE (.lit (.strVal s))
+    | .byteArrayVal b => internE (.lit (.byteArrayVal b))
   pure { st with exprs := st.exprs.insert i e }
 
 /-! ## Declaration records -/

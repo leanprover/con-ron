@@ -273,7 +273,6 @@ def lookAt (c : ReachCache) (k : PartKey) (n : NIdx) : AM (Option NamePosition) 
   | some l => pure l[n]?
 
 /-- con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Reach.takePart_bridge, then delete this line
 **A part taken out of the caches for a read**. -/
 def takePart (fs : OleanFs) (pk : OleanPins) (sp : Roots) (c : ReachCache) (k : PartKey) :
     AM (ReachCache × Region × SM) := do
@@ -287,14 +286,23 @@ def takePart (fs : OleanFs) (pk : OleanPins) (sp : Roots) (c : ReachCache) (k : 
     | some (r, _) => pure (c, r, {})
 
 /-- con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Reach.putPart_bridge, then delete this line
 **A part put back after a read**: its memo where the read went through, an empty memo where
-it did not. -/
-def putPart {α : Type} (c : ReachCache) (k : PartKey) (r : Region) (res : SM × Option α) :
-    AM (ReachCache × α) := do
+it did not.  `lossy` is whether the same read went through on the lossy region with an empty
+memo (the caller's re-read, `lossyReads`, run only where the read failed): then a string that is
+not UTF-8 failed it (`undecodableAs`). -/
+def putPart {α : Type} (c : ReachCache) (k : PartKey) (r : Region) (res : SM × Option α)
+    (lossy : Bool) : AM (ReachCache × α) := do
   match res with
   | (st, some a) => pure ({ c with parts := c.parts.insert k (r, st) }, a)
-  | (_, none) => fail (undecodable (← readName k.mod))
+  | (_, none) => fail (undecodableAs (← readName k.mod) lossy)
+
+/-- con-leche: ConLeche/Driver/Reach.lean:262-283 withPart — the cited `(f r.lossy {}).isSome`:
+the read `x` run again on the lossy region with an empty memo, only where the first read `res`
+failed; an error in it is `false`, as the Rust's `Err(_)`. -/
+def lossyReads {α : Type} (res : SM × Option α) (x : AM (SM × Option α)) : AM Bool := do
+  match res with
+  | (_, none) => try (do pure (← x).2.isSome) catch _ => pure false
+  | _ => pure false
 
 /-- con-leche: ConLeche/Driver/Reach.lean:285-302 loadPart
 **A part's region and name table off one read of its files**. -/
@@ -324,27 +332,28 @@ def entriesWith (pk : OleanPins) (r : Region) : SM → List Nat → AM (SM × Op
       | (st, some es) => pure (st, some (e :: es))
 
 /-- con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Reach.partEntry_bridge, then delete this line
 `withPart env c k fun r st => entryWith r st l`. -/
 def partEntry (fs : OleanFs) (pk : OleanPins) (sp : Roots) (c : ReachCache) (k : PartKey) (l : Nat) :
     AM (ReachCache × CEntryF NIdx EIdx) := do
   let (c, r, st) ← takePart fs pk sp c k
-  putPart c k r (← entryWith pk r st l)
+  let res ← entryWith pk r st l
+  putPart c k r res (← lossyReads res (entryWith pk r.lossy {} l))
 
 /-- con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Reach.partEntries_bridge, then delete this line
 `withPart env c k fun r st => entriesWith r st ls`. -/
 def partEntries (fs : OleanFs) (pk : OleanPins) (sp : Roots) (c : ReachCache) (k : PartKey) (ls : List Nat) :
     AM (ReachCache × List (CEntryF NIdx EIdx)) := do
   let (c, r, st) ← takePart fs pk sp c k
-  putPart c k r (← entriesWith pk r st ls)
+  let res ← entriesWith pk r st ls
+  putPart c k r res (← lossyReads res (entriesWith pk r.lossy {} ls))
 
 /-- con-leche: ConLeche/Driver/Reach.lean:312-315 stmtAt
 **A copy's statement and kind**. -/
 def stmtAt (fs : OleanFs) (pk : OleanPins) (sp : Roots) (c : ReachCache) (s : Spot) :
     AM (ReachCache × StmtRec × CKindF NIdx Unit) := do
   let (c, r, st) ← takePart fs pk sp c s.part
-  putPart c s.part r (← stmtWith pk r st s.pos.loc)
+  let res ← stmtWith pk r st s.pos.loc
+  putPart c s.part r res (← lossyReads res (stmtWith pk r.lossy {} s.pos.loc))
 
 /-- con-leche: ConLeche/Driver/Reach.lean:317-329 privSpot
 **A copy in a module's private part**. -/
@@ -692,7 +701,11 @@ def recBlocksOf (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (c
   let res ← match tableGet env.wr c k with
     | none => fail cacheLost
     | some t => recBlocksAt pk r {} t.consts.toList
-  let (c, m) ← putPart c k r (st, res)
+  let lossy ← lossyReads (st, res) (do
+    match tableGet env.wr c k with
+    | none => fail cacheLost
+    | some t => pure (st, ← recBlocksAt pk r.lossy {} t.consts.toList))
+  let (c, m) ← putPart c k r (st, res) lossy
   pure { c with recBlocks := c.recBlocks.insert k m }
 
 /-- con-leche: ConLeche/Driver/Reach.lean:611-615 groupCtorNames

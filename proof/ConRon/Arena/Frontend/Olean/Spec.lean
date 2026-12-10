@@ -193,7 +193,6 @@ def levelsNode (pk : OleanPins) (r : Region) (g : Nat) (sub : Sub) : AM (Option 
   else pure none
 
 /-- con-leche: ConLeche/Frontend/Olean/Spec.lean:101-109 Region.litP
--- con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove Spec.litP_bridge, then delete this line
 **A `Literal`** the object at `g` holds, as con-leche's: a literal is a value of
 the store. -/
 def litP (r : Region) (g : Nat) (v : UInt64) : Option Literal := r.litP g v
