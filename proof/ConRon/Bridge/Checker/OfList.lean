@@ -23,11 +23,41 @@ public import ConLeche.Verify.BridgeWfImp
 import ConRon.Bridge.Specs
 import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.Core.Walks.StrLit
+import ConRon.Bridge.SpecsL
+import ConRon.Bridge.GrindAttr
 public import ConRon.Bridge.Core.Walks.Nat
 
 public section
 
 open ConLeche ConRon.Arena
+
+namespace ConRon.Bridge.Core
+
+set_option autoImplicit false
+set_option experimental.vcgen true
+
+open Std.WP
+open scoped Lean.Order
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy — **THEOREM 1 for
+`listCharTy`**. -/
+theorem listCharTy_spec {eager : Bool} {env : Env} {fe : IFEnv} (s₀ : AState)
+    (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.listCharTy
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteE s'.store r = some ConLeche.listCharTy; ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.listCharTy, Option.getD_some, denoteLsView_eq,
+      ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
+    vcgen [ConRon.Arena.listCharTy, ConRon.Arena.pinChar, ConRon.Arena.pinList,
+      ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
+      constE_specA (eager := eager) (env := env) (fe := fe),
+      internLsNode_okS (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+    -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
+    -- extension chain to the last store
+    finish (gen := 16) (ematch := 10)
+
+end ConRon.Bridge.Core
 
 namespace ConRon.Bridge
 
@@ -750,5 +780,54 @@ theorem checkOfListGateAtFe2_bridge {env env2 : Env} {fe fe2 : IFEnv} {cn : NIdx
       (Core.charOfNatOk_spec s _ _ hck hrel)
     exact ⟨⟨hck1, hx1, hp1⟩,
       by rw [ite_eq_right (fun h => absurd (hiso.mpr h) (by simp))], hval _ hx1⟩
+
+/-! ## `String.ofList`'s bytes -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:739-744 ofListBytesEq — the two
+sides of the bytes' comparison, interned at the value `v`. -/
+theorem ofListBytesEq_run {env : Env} {fe : IFEnv} {val : EIdx} {v : Expr}
+    {lhs rhs : EIdx} {s s' : AState}
+    (hck : CheckOK false env fe s) (hv : denoteE s.store val = some v)
+    (hr : Arena.ofListBytesEq val s = .ok ((lhs, rhs), s')) :
+    CoreStep env fe s s' ∧ denoteE s'.store lhs = some (ConLeche.ofListBytesEq v).1 ∧
+      denoteE s'.store rhs = some (ConLeche.ofListBytesEq v).2 := by
+  simp only [Arena.ofListBytesEq] at hr
+  obtain ⟨lct, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨hck1, hx1, hp1, hlct⟩ := AM.of_run (P := fun t => t = s) rfl g1
+    (Core.listCharTy_spec s hck)
+  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  obtain ⟨l, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨hs2, hl⟩ := internFvar_run hck1.state hlct g2
+  have c2 := CoreStep.of_istep hck1 hs2
+  have hv2 := denote_ext hv (c1.trans c2).ext
+  obtain ⟨vl, s3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨hs3, hvl⟩ := Frontend.internE_sstep hs2.ok
+    (viewOK_app (by rw [hv2]; rfl) (by rw [hl]; rfl)) g3
+  have hvl' : denoteE s3.store vl = some (.app v (.fvar 0 ConLeche.listCharTy)) := by
+    rw [hvl]; simp only [denoteEView, denote_ext hv2 hs3.ext, denote_ext hl hs3.ext, opt2]
+  have c3 := CoreStep.of_istep c2.ok hs3
+  obtain ⟨sn, s4, g4, r4⟩ := AM.bind_ok r3
+  obtain ⟨rfl, dsn⟩ := pinAt_run (x := ConLeche.stringName) c3.ok.pins rfl g4
+  obtain ⟨lh, s5, g5, r5⟩ := AM.bind_ok r4
+  obtain ⟨hs5, hlh⟩ := Frontend.internE_sstep hs3.ok
+    (viewOK_proj (nview_isSome_of_denote dsn) (by rw [hvl']; rfl)) g5
+  have hlh' : denoteE s5.store lh =
+      some (.proj ConLeche.stringName 0 (.app v (.fvar 0 ConLeche.listCharTy))) := by
+    rw [hlh]
+    simp only [denoteEView, denoteN_ext dsn hs5.ext, denote_ext hvl' hs5.ext]
+    rfl
+  have c5 := CoreStep.of_istep c3.ok hs5
+  obtain ⟨ue, s6, g6, r6⟩ := AM.bind_ok r5
+  obtain ⟨rfl, due⟩ := pinAt_run (x := ConLeche.listUtf8EncodeName) c5.ok.pins rfl g6
+  obtain ⟨rh, s7, g7, r7⟩ := AM.bind_ok r6
+  obtain ⟨hs7, hrh⟩ := natAp1_run c5.ok.state c5.ok.pins due
+    (denote_ext hl (hs3.trans hs5).ext) g7
+  obtain ⟨hpr, rfl⟩ := AM.pure_ok r7
+  simp only [Prod.mk.injEq] at hpr
+  obtain ⟨rfl, rfl⟩ := hpr
+  refine ⟨(((c1.trans c2).trans c3).trans c5).trans (CoreStep.of_istep c5.ok hs7),
+    denote_ext hlh' hs7.ext, ?_⟩
+  rw [hrh]
+  rfl
 
 end ConRon.Bridge
