@@ -23,6 +23,8 @@ public import ConLeche.Verify.BridgeWfImp
 import ConRon.Bridge.Specs
 import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.Core.Walks.StrLit
+public import ConRon.Bridge.Checker.OfListStmts
+import ConRon.Bridge.Checker.StrCertStmts
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.GrindAttr
 public import ConRon.Bridge.Core.Walks.Nat
@@ -30,34 +32,6 @@ public import ConRon.Bridge.Core.Walks.Nat
 public section
 
 open ConLeche ConRon.Arena
-
-namespace ConRon.Bridge.Core
-
-set_option autoImplicit false
-set_option experimental.vcgen true
-
-open Std.WP
-open scoped Lean.Order
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy — **THEOREM 1 for
-`listCharTy`**. -/
-theorem listCharTy_spec {eager : Bool} {env : Env} {fe : IFEnv} (s₀ : AState)
-    (hok : CheckOK eager env fe s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.listCharTy
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ denoteE s'.store r = some ConLeche.listCharTy; ⊤⦄ := by
-  sym only [bridge_grind, ConLeche.listCharTy, Option.getD_some, denoteLsView_eq,
-      ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
-    vcgen [ConRon.Arena.listCharTy, ConRon.Arena.pinChar, ConRon.Arena.pinList,
-      ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
-    -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
-    -- extension chain to the last store
-    finish (gen := 16) (ematch := 10)
-
-end ConRon.Bridge.Core
 
 namespace ConRon.Bridge
 
