@@ -22,6 +22,9 @@ import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
+import ConRon.Bridge.Checker.DeclVal
+import ConRon.Bridge.Checker.Names
+import ConRon.Bridge.Checker.Canon
 public import ConRon.Arena.DeclCheck
 public import ConLeche.Kernel.Checker
 
@@ -740,5 +743,299 @@ theorem strCertStmts_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
         s'.pins = s₀.pins ∧ denoteStmts s'.store r = some ConLeche.strCertStmts; ⊤⦄ := by
   rw [strCertStmts_eq]
   exact strCertStmts_specF s₀ hok
+
+/-! ## The certificates' environment -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:225-233 natLitSupported — **THEOREM 1 for
+`natLitSupported`** at the tier's invariant (`natLitSupported_run`, `Bridge/Checker/
+DeclVal.lean`, as a triple). -/
+theorem natLitSupported_specC (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.natLitSupported fe
+    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ b = ConLeche.natLitSupported env; ⊤⦄ :=
+  AM.triple_of_run fun s b s' hs hr => by
+    subst hs
+    obtain ⟨st, rfl⟩ := natLitSupported_run hok.state hok.pins hok.ienv _ _ hr
+    exact ⟨hok.mono st.ok st.ext st.caches st.pins, st.ext, st.pins, rfl⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported — **THEOREM 1
+for `byteArraySupported`**: the `&&` chain, short-circuiting. -/
+theorem byteArraySupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteArraySupported fe
+    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ b = ConLeche.byteArraySupported env; ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.byteArraySupported] =>
+    vcgen [ConRon.Arena.byteArraySupported, ConRon.Arena.pinByteArray,
+      ConRon.Arena.pinByteArrayMk, ConRon.Arena.pinArray, ConRon.Arena.pinArrayMk,
+      ConRon.Arena.pinUInt8, ConRon.Arena.pinList, ConRon.Arena.pinListNil,
+      ConRon.Arena.pinListCons, pinAt_specE,
+      natLitSupported_specC (eager := eager) (env := env) (fe := fe),
+      byteArrayTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.byteArrayName),
+      byteArrayMkTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.byteArrayMkName),
+      arrayTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.arrayName),
+      arrayMkTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.arrayMkName),
+      uint8TyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.uint8Name),
+      listTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.listName),
+      listNilTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.listNilName),
+      listConsTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.listConsName)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — the chain in
+the twin's order: `byteArraySupported`'s tests, then `UInt8.ofNat`'s. -/
+theorem byteLitSupported_eq (env : Env) :
+    ConLeche.byteLitSupported env =
+      (ConLeche.byteArraySupported env &&
+        ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName)) := by
+  simp only [ConLeche.byteLitSupported, ConLeche.byteArraySupported]
+  cases ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName) <;> simp
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — **THEOREM 1 for
+`byteLitSupported`**. -/
+theorem byteLitSupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitSupported fe
+    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ b = ConLeche.byteLitSupported env; ⊤⦄ := by
+  sym only [bridge_grind, byteLitSupported_eq] =>
+    vcgen [ConRon.Arena.byteLitSupported, ConRon.Arena.pinUInt8OfNat, pinAt_specE,
+      byteArraySupported_spec (eager := eager) (env := env) (fe := fe),
+      uint8OfNatTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.uint8OfNatName)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — `ns.all (fun n =>
+(env.find? n).isSome)`, named (its closure never reaches `grind`). -/
+@[expose] def namesStoredP (env : Env) : List ConLeche.Name → Bool
+  | [] => true
+  | n :: ns => (env.find? n).isSome && namesStoredP env ns
+
+theorem namesStoredP_eq (env : Env) (ns : List ConLeche.Name) :
+    namesStoredP env ns = ns.all (fun n => (env.find? n).isSome) := by
+  induction ns with
+  | nil => rfl
+  | cons n ns ih => simp only [namesStoredP, List.all_cons, ih]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — **the twin's
+`namesStored` is con-leche's `all`** at denoted names. -/
+theorem namesStored_eq {s : AState} (hok : CheckOK eager env fe s) :
+    ∀ (ns : List NIdx) (xs : List ConLeche.Name), denoteNL s.store ns xs →
+      ConRon.Arena.namesStored fe ns = namesStoredP env xs := by
+  intro ns
+  induction ns with
+  | nil => intro xs h; cases xs with
+    | nil => rfl
+    | cons _ _ => exact h.elim
+  | cons n ns ih =>
+    intro xs h
+    cases xs with
+    | nil => exact h.elim
+    | cons x xs =>
+      obtain ⟨h1, h2⟩ := h
+      simp only [ConRon.Arena.namesStored, namesStoredP]
+      rcases hok.ienv.findRel hok.state h1 with ⟨e1, e2⟩ | ⟨ci, c, e1, e2, -⟩
+      · rw [e1, e2]; rfl
+      · rw [e1, e2]; simp only [Option.isNone_some, Bool.false_eq_true, ite_false,
+          Option.isSome_some, Bool.true_and]; exact ih xs h2
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:722-726 charOfNatEnvGuard — the cited names,
+off the pin table. -/
+theorem charOfNatEnvNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : ConRon.Arena.charOfNatEnvNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns [ConLeche.natBleName, ConLeche.eqName, ConLeche.boolName,
+      ConLeche.boolTrueName] := by
+  simp only [ConRon.Arena.charOfNatEnvNames] at hr
+  obtain ⟨a, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨rfl, d1⟩ := pinAt_run (x := ConLeche.natBleName) hp rfl g1
+  obtain ⟨b, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨rfl, d2⟩ := pinAt_run (x := ConLeche.eqName) hp rfl g2
+  obtain ⟨c, t3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨rfl, d3⟩ := pinAt_run (x := ConLeche.boolName) hp rfl g3
+  obtain ⟨d, t4, g4, r4⟩ := AM.bind_ok r3
+  obtain ⟨rfl, d4⟩ := pinAt_run (x := ConLeche.boolTrueName) hp rfl g4
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
+  exact ⟨rfl, d1, d2, d3, d4, trivial⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — the cited names,
+off the pin table. -/
+theorem strCertEnvNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : ConRon.Arena.strCertEnvNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns [ConLeche.natAddName, ConLeche.natDivName,
+      ConLeche.natModName, ConLeche.natBleName, ConLeche.eqName, ConLeche.boolName,
+      ConLeche.boolTrueName] := by
+  simp only [ConRon.Arena.strCertEnvNames] at hr
+  obtain ⟨a, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨rfl, d1⟩ := pinAt_run (x := ConLeche.natAddName) hp rfl g1
+  obtain ⟨b, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨rfl, d2⟩ := pinAt_run (x := ConLeche.natDivName) hp rfl g2
+  obtain ⟨c, t3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨rfl, d3⟩ := pinAt_run (x := ConLeche.natModName) hp rfl g3
+  obtain ⟨rest, t4, g4, r4⟩ := AM.bind_ok r3
+  obtain ⟨rfl, d4⟩ := charOfNatEnvNames_run hp g4
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
+  exact ⟨rfl, d1, d2, d3, d4⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — `match … with |
+some (.defnInfo cv _ _) => cv.levelParams.isEmpty | _ => false`, named. -/
+@[expose] def defnLpFreeP : Option ConstantInfo → Bool
+  | some (.defnInfo cv _ _) => cv.levelParams.isEmpty
+  | _ => false
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — **the twin's
+`defnLpFree` is con-leche's match** at a related lookup. -/
+theorem defnLpFree_eq {st : EStore} {oc : Option IConstantInfo} {oc' : Option ConstantInfo}
+    (hrel : OptCI st oc oc') : ConRon.Arena.defnLpFree oc = defnLpFreeP oc' := by
+  cases oc with
+  | none => cases hrel; rfl
+  | some ci =>
+    obtain ⟨c, hci, rfl⟩ := hrel
+    cases ci with
+    | defnInfo v e h =>
+      obtain ⟨cv, x, rfl, hcv, -⟩ := denoteCI_defn_inv hci
+      simp only [ConRon.Arena.defnLpFree, defnLpFreeP]
+      exact isEmpty_of_denoteNList (denoteCV_lps hcv)
+    | _ =>
+      simp only [Frontend.denoteCI, Option.map_eq_some_iff] at hci
+      first
+        | (obtain ⟨_, _, rfl⟩ := hci; rfl)
+        | (split at hci
+           · cases hci; rfl
+           · cases hci)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — con-leche's guard
+in the twin's spelling. -/
+theorem strCertEnvGuard_eq (env : Env) :
+    ConLeche.strCertEnvGuard env =
+      (ConLeche.byteLitSupported env &&
+        (namesStoredP env [ConLeche.natAddName, ConLeche.natDivName, ConLeche.natModName,
+          ConLeche.natBleName, ConLeche.eqName, ConLeche.boolName, ConLeche.boolTrueName] &&
+        (defnLpFreeP (env.find? ConLeche.listUtf8EncodeName) &&
+          ConLeche.isValidUTF8TyOk (env.find? ConLeche.byteArrayIsValidUTF8Name)))) := by
+  simp only [ConLeche.strCertEnvGuard, namesStoredP_eq, Bool.and_assoc]
+  congr 3
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:498-509 strCertEnvGuard — **THEOREM 1 for
+`strCertEnvGuard`**. -/
+theorem strCertEnvGuard_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.strCertEnvGuard fe
+    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ b = ConLeche.strCertEnvGuard env; ⊤⦄ := by
+  refine AM.triple_of_run fun s b s' hs hr => ?_
+  subst hs
+  rw [strCertEnvGuard_eq]
+  simp only [ConRon.Arena.strCertEnvGuard] at hr
+  obtain ⟨g1, s1, h1, r1⟩ := AM.bind_ok hr
+  obtain ⟨hok1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl h1
+    (byteLitSupported_spec (eager := eager) (env := env) (fe := fe) s hok)
+  cases hb : ConLeche.byteLitSupported env with
+  | false =>
+    rw [hb] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨hok1, hx1, hp1, rfl⟩
+  | true =>
+  rw [hb] at r1
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r1 ⊢
+  obtain ⟨ns, s2, h2, r2⟩ := AM.bind_ok r1
+  obtain ⟨rfl, hns⟩ := strCertEnvNames_run hok1.pins h2
+  rw [namesStored_eq hok1 ns _ hns] at r2
+  cases hn : namesStoredP env [ConLeche.natAddName, ConLeche.natDivName, ConLeche.natModName,
+    ConLeche.natBleName, ConLeche.eqName, ConLeche.boolName, ConLeche.boolTrueName] with
+  | false =>
+    rw [hn] at r2
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+    exact ⟨hok1, hx1, hp1, rfl⟩
+  | true =>
+  rw [hn] at r2
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r2 ⊢
+  obtain ⟨ue, s3, h3, r3⟩ := AM.bind_ok r2
+  obtain ⟨rfl, hue⟩ := pinAt_run (x := ConLeche.listUtf8EncodeName) hok1.pins rfl h3
+  rw [defnLpFree_eq (optCI_find hok1 hue)] at r3
+  cases hd : defnLpFreeP (env.find? ConLeche.listUtf8EncodeName) with
+  | false =>
+    rw [hd] at r3
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r3
+    exact ⟨hok1, hx1, hp1, rfl⟩
+  | true =>
+  rw [hd] at r3
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r3 ⊢
+  obtain ⟨iv, s4, h4, r4⟩ := AM.bind_ok r3
+  obtain ⟨rfl, hiv⟩ := pinAt_run (x := ConLeche.byteArrayIsValidUTF8Name) hok1.pins rfl h4
+  obtain ⟨hok5, hx5, hp5, rfl⟩ := AM.of_run (P := fun t => t = _) rfl r4
+    (isValidUTF8TyOk_spec (eager := eager) (env := env) (fe := fe) _ _ _ hok1
+      (optCI_find hok1 hiv))
+  exact ⟨hok5, hx1.trans hx5, hp5.trans hp1, rfl⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin — `match env.find? c
+with | some (.defnInfo _ v _) => some v | _ => none`, named. -/
+@[expose] def defnValueP : Option ConstantInfo → Option Expr
+  | some (.defnInfo _ v _) => some v
+  | _ => none
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin — **the twin's
+`defnValue` denotes con-leche's match** at a related lookup. -/
+theorem defnValue_rel {st : EStore} {c : NIdx} {oc' : Option ConstantInfo} {fe : IFEnv}
+    (hrel : OptCI st (fe.find? c) oc') :
+    denoteEO st (ConRon.Arena.defnValue fe c) = some (defnValueP oc') := by
+  unfold ConRon.Arena.defnValue
+  cases hf : fe.find? c with
+  | none => rw [hf] at hrel; cases hrel; rfl
+  | some ci =>
+    rw [hf] at hrel
+    obtain ⟨c', hci, rfl⟩ := hrel
+    cases ci with
+    | defnInfo v e h =>
+      obtain ⟨cv, x, rfl, -, hx⟩ := denoteCI_defn_inv hci
+      simp only [denoteEO, hx, Option.map_some, defnValueP]
+    | _ =>
+      simp only [Frontend.denoteCI, Option.map_eq_some_iff] at hci
+      first
+        | (obtain ⟨_, _, rfl⟩ := hci; rfl)
+        | (split at hci
+           · cases hci; rfl
+           · cases hci)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:511-516 utf8EncodeStored — **THEOREM 1 for
+`utf8EncodeStored`**. -/
+theorem utf8EncodeStored_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.utf8EncodeStored fe
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteE s'.store r = some (ConLeche.utf8EncodeStored env); ⊤⦄ := by
+  refine AM.triple_of_run fun s r s' hs hr => ?_
+  subst hs
+  simp only [ConRon.Arena.utf8EncodeStored] at hr
+  obtain ⟨ue, s1, h1, r1⟩ := AM.bind_ok hr
+  obtain ⟨rfl, hue⟩ := pinAt_run (x := ConLeche.listUtf8EncodeName) hok.pins rfl h1
+  have hv := defnValue_rel (optCI_find hok hue)
+  have hU : ConLeche.utf8EncodeStored env =
+      (defnValueP (env.find? ConLeche.listUtf8EncodeName)).getD (.sort .zero) := by
+    simp only [ConLeche.utf8EncodeStored, defnValueP]
+    split <;> simp_all
+  rw [hU]
+  cases hd : ConRon.Arena.defnValue fe ue with
+  | some v =>
+    rw [hd] at r1 hv
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    simp only [denoteEO, Option.map_eq_some_iff] at hv
+    obtain ⟨x, hx, hxe⟩ := hv
+    rw [← hxe]
+    exact ⟨hok, Ext.refl _, rfl, hx⟩
+  | none =>
+    rw [hd] at r1 hv
+    simp only [denoteEO, Option.some.injEq] at hv
+    rw [← hv]
+    obtain ⟨z, s2, h2, r2⟩ := AM.bind_ok r1
+    obtain ⟨rfl, hz⟩ := AM.of_run (P := fun t => t = s1)
+      (Q := fun r t => t = s1 ∧ denoteL s1.store.ls r = some .zero) rfl h2
+      (pinZeroLevel_spec s1 hok.pins)
+    obtain ⟨hok3, hx3, hp3, hd3⟩ := AM.of_run (P := fun t => t = s2) rfl r2
+      (internE_specC (eager := eager) (env := env) (fe := fe) s2 (.sort z) hok
+        (viewOK_sort (lview_isSome_of_denote hz)))
+    refine ⟨hok3, hx3, hp3, ?_⟩
+    rw [hd3]
+    simp only [denoteEView, denoteL_ext hz hx3, Option.map_some, Option.getD_none]
 
 end ConRon.Bridge.Core
