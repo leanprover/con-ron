@@ -1328,4 +1328,119 @@ theorem check_of_list_loop_loop_aux {mode : kernel.env.CheckMode} {c : arena.han
 
 end Lockstep
 
+/-! ## The two gates that hand the environment back -/
+
+/-- A `Unit` step's lockstep judgement, then the environment handed back: the
+gates' last two lines (`…; pure fe`). -/
+theorem simEnv_of_ls {pers : arena.store.PersTier} {lst : AState}
+    {m : Result (core.result.Result Unit kernel.core_types.CheckError × arena.monad.AState)}
+    {x : AM Unit} {rf3 : arena.env.IFEnv} {lf3 : IFEnv}
+    (h : Lockstep.LS pers (fun a b => b = (fun _ : Unit => ()) a) m lst x)
+    (hfe : IFEnvRelI pers rf3 lf3) {r st'} (hm : m = ok (r, st')) :
+    SimEnv pers lst (r, st', rf3) (do x; pure lf3) := by
+  have := h r st' hm
+  cases r with
+  | Ok u =>
+    obtain ⟨b, lst', hx, -, hrel, hinv⟩ := this
+    exact ⟨lf3, lst', by rw [StateT.run_bind, hx]; rfl, hfe, hrel, hinv⟩
+  | Err e =>
+    show AErrSim e _
+    rw [StateT.run_bind]; exact AErrSim.bind this _
+
+/-- A twin step that ran, then the rest: `SimEnv` past a bind. -/
+theorem simEnv_bind_ok {pers : arena.store.PersTier} {lst lst' : AState} {β : Type}
+    {x : AM β} {g : β → AM IFEnv} {b : β}
+    {o : core.result.Result Unit kernel.core_types.CheckError × arena.monad.AState ×
+      arena.env.IFEnv}
+    (hx : x.run lst = .ok (b, lst')) (h : SimEnv pers lst' o (g b)) :
+    SimEnv pers lst o (x >>= g) := by
+  unfold SimEnv at *
+  rw [Lockstep.run_bind_ok hx]
+  exact h
+
+/-- `simEnv_of_ls` for a Rust read that keeps the state (`byte_op_env_fail`). -/
+theorem simEnv_of_lsr {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+    {m : Result (core.result.Result Unit kernel.core_types.CheckError)}
+    {x : AM Unit} {rf3 : arena.env.IFEnv} {lf3 : IFEnv}
+    (h : Lockstep.LSR pers (fun a b => b = (fun _ : Unit => ()) a) m st lst x)
+    (hfe : IFEnvRelI pers rf3 lf3) {r} (hm : m = ok r) :
+    SimEnv pers lst (r, st, rf3) (do x; pure lf3) := by
+  have := h r hm
+  cases r with
+  | Ok u =>
+    obtain ⟨b, lst', hx, -, hrel, hinv⟩ := this
+    exact ⟨lf3, lst', by rw [StateT.run_bind, hx]; rfl, hfe, hrel, hinv⟩
+  | Err e =>
+    show AErrSim e _
+    rw [StateT.run_bind]; exact AErrSim.bind this _
+
+/-- **`check_byte_op` ⊑ `checkByteOp`**: the reads at the environment with the
+definition pushed, then the tower and the recurrences at the environment without
+it.  `hname`: the caller passes the definition's own name. -/
+theorem check_byte_op_refines {pers st lst} {rf lf}
+    {mode : kernel.env.CheckMode} {ci : arena.env.IConstantInfo} {c : arena.handle.NIdx} {o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRel pers rf lf) (hfinv : IFEnvInv rf)
+    (hname : absNIdx c = (absIConstantInfo ci).name)
+    (hrun : arena.decl_check.check_byte_op pers st mode rf ci c = ok o) :
+    SimEnv pers lst o
+      (checkByteOp (ConRon.Refine.absMode mode) lf (absIConstantInfo ci) (absNIdx c)) := by
+  rw [arena.decl_check.check_byte_op] at hrun
+  obtain ⟨ii, hii, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hdup := i_constant_info_dup_abs hii
+  obtain ⟨⟨prev, fe1⟩, h1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hfeI : IFEnvRelI pers rf lf := ⟨hfe, hfinv⟩
+  have hfe1 := (ifenv_push_temp_refines hfeI h1).1
+  rw [hdup] at hfe1
+  obtain ⟨⟨at2, st1⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hS := Lockstep.LS.toSim₀ (Lockstep.check_byte_op_at_fe2_ls hrel hinv hfe1) h2
+  obtain ⟨fe2, h3, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hfe2p := ifenv_pop_temp_refines hfeI (by rw [hdup]; exact hname) h1 h3
+  rw [hdup] at hfe2p
+  obtain ⟨fe3, h3f, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hfe2 := ifenv_set_flags_refines hfe2p hfe h3f
+  have hctx2 := IFEnvInv.coreCtx hfe2.rel hfe2.inv
+  unfold checkByteOp
+  cases at2 with
+  | Err e =>
+    obtain rfl := (Result.ok_injective hrun).symm
+    simp only [SimEnv]
+    rw [StateT.run_bind]; exact AErrSim.bind hS _
+  | Ok a =>
+    obtain ⟨lst1, hx1, hrel1, hinv1⟩ := hS.apply
+    refine simEnv_bind_ok hx1 ?_
+    cases a with
+    | none =>
+      simp only [Option.map_none] at hrun ⊢
+      obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+      obtain rfl := (Result.ok_injective hrun).symm
+      exact simEnv_of_lsr (Lockstep.byte_op_env_fail_ls hrel1 hinv1) hfe2 hr
+    | some v =>
+      simp only [Option.map_some] at hrun ⊢
+      obtain ⟨⟨r, st2⟩, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+      have hT := Lockstep.LS.toSim₀ (A := id)
+        (Lockstep.byte_op_tower_ok_ls (c := c) hrel1 hinv1 hctx2) hr
+      cases r with
+      | Err e =>
+        obtain rfl := (Result.ok_injective hrun).symm
+        simp only [SimEnv]
+        rw [StateT.run_bind]; exact AErrSim.bind hT _
+      | Ok b =>
+        obtain ⟨lst2, hx2, hrel2, hinv2⟩ := hT.apply
+        refine simEnv_bind_ok hx2 ?_
+        cases b with
+        | true =>
+          change (if true = true then _ else _) = _ at hrun
+          rw [ite_eq_left rfl] at hrun
+          obtain ⟨⟨r1, st3⟩, hr1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+          obtain rfl := (Result.ok_injective hrun).symm
+          simpa using simEnv_of_ls (Lockstep.check_byte_op_eqs_ls (mode := mode) (c := c)
+            (value2 := v) hrel2 hinv2 hfe2) hfe2 hr1
+        | false =>
+          change (if false = true then _ else _) = _ at hrun
+          rw [ite_eq_right Bool.false_ne_true] at hrun
+          obtain ⟨r1, hr1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+          obtain rfl := (Result.ok_injective hrun).symm
+          simpa using simEnv_of_lsr (Lockstep.byte_op_env_fail_ls (c := c) hrel2 hinv2) hfe2 hr1
+
 end ConRon.Refine2
