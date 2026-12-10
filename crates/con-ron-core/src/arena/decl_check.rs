@@ -4227,7 +4227,7 @@ pub fn str_table_error() -> CheckError {
 
 /// con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:538-548 checkDivModPinF
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:728-745 checkDivModPin` — the
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1454-1471 checkDivModPin` — the
 /// pin-certified operations' gate: the environment guards and the stored value
 /// at `fe2`, the environment with the definition, then the variant loop at
 /// `fe`, the one without it.  The variant list is its parameter (con-leche's
@@ -4260,7 +4260,7 @@ pub fn check_div_mod_pin(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:538-548 checkDivModPinF
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:728-745 checkDivModPin` — the two reads
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1454-1471 checkDivModPin` — the two reads
 /// at `fe2`: `divModEnvGuardF fe2 c`, then the stored definition's value.
 pub fn check_div_mod_pin_at_fe2(
     pers: &PersTier,
@@ -4284,7 +4284,7 @@ pub fn check_div_mod_pin_at_fe2(
 }
 
 /// con-leche: ConLeche/Kernel/Checker.lean:770-796 checkDivModPin
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:728-745 checkDivModPin` — the
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1454-1471 checkDivModPin` — the
 /// twin's `match fe2.find? c with | some (.defnInfo _ value' _)`: the stored
 /// definition's value, COPIED before the state is taken mutably (task #14's
 /// rule).
@@ -4298,7 +4298,7 @@ pub fn defn_value(pers: &PersTier, fe: &IFEnv, c: &NIdx) -> Option<EIdx> {
 /// con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:550-569 checkReducePinF
 /// con-leche: ConLeche/Cached/ParsedC.lean:369-387 checkReducePinC
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:774-794 checkReducePin` — the
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1500-1520 checkReducePin` — the
 /// `Lean.reduceNat`/`Lean.reduceBool` gate, after the ordinary opaque check:
 /// the stored constant carries the pinned type (at `fe2`, the environment with
 /// it), the witness value is definitionally equal to the build-time pin, and
@@ -4335,7 +4335,7 @@ pub fn check_reduce_pin(
 }
 
 /// con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:774-794 checkReducePin` — the
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1500-1520 checkReducePin` — the
 /// body at `fe`, the environment without the opaque: the element guard, the pin's own syntactic
 /// guards, the definitional comparison of the witness against the pin, and the
 /// identity certificate.
@@ -4371,7 +4371,7 @@ pub fn check_reduce_pin_pre(
 }
 
 /// con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:774-794 checkReducePin` — the
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1500-1520 checkReducePin` — the
 /// witness and the pin, compared.
 pub fn check_reduce_pin_value(
     pers: &PersTier,
@@ -4397,7 +4397,7 @@ pub fn check_reduce_pin_value(
 }
 
 /// con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:774-794 checkReducePin` — the
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1500-1520 checkReducePin` — the
 /// identity certificate: `valA x ≡ x` at depth 1 over `reduceCertVar`.
 pub fn check_reduce_identity(
     pers: &PersTier,
@@ -4430,7 +4430,7 @@ pub fn check_reduce_identity(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Checker.lean:103-112 certifyEqs
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:798-807 certifyNatEqs` —
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1524-1534 certifyEqs` —
 /// certify a list of recurrence equations by definitional equality at depth
 /// `d` (the equations' variables are `fvar 0` … `fvar (d - 1)`: two for the
 /// structural `Nat` operations, three for the byte array operations).
@@ -4460,7 +4460,7 @@ pub fn certify_eqs(
 }
 
 /// con-leche: none — `(natOpEquations 0 c).map fun eq => (substConst0 …, substConst0 …)`
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:809-817 substConst0Pairs` — an
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1536-1544 substConst0Pairs` — an
 /// explicit list recursion.
 pub fn subst_const0_pairs(
     pers: &PersTier,
@@ -4688,7 +4688,7 @@ pub const M_QUOT_FORM: [u32; 72] = [
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:821-837 valueGuards` — the value's
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1622-1638 valueGuards` — the value's
 /// syntactic guards the three value checks spell alike (no loose bound
 /// variable, no free variable, declared universe parameters, resolving
 /// constants), spelled once here.
@@ -4723,7 +4723,7 @@ pub fn value_guards(
 /// con-leche: ConLeche/Kernel/Checker.lean:30-47 checkDefnVal
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:821-837 valueGuards` — the two guards
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1622-1638 valueGuards` — the two guards
 /// past the scope tests: the level-parameter and the resolution guard (else
 /// `unresolvedConstsErrorL`'s verdict).
 pub fn value_guards_tail(
@@ -4765,7 +4765,7 @@ pub fn value_guards_tail(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:30-47 checkDefnVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:839-852 checkDefnVal` — check a `def`
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1640-1653 checkDefnVal` — check a `def`
 /// declaration's value against its checked constant, returning the record to
 /// install, unpushed (the cached twin's shape: the caller certifies the pinned
 /// operations against the environment with and without it, then pushes).  The
@@ -4804,7 +4804,7 @@ pub fn check_defn_val(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:56-76 checkThmValCI
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:854-872 checkThmVal` — check a
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1655-1673 checkThmVal` — check a
 /// `theorem` declaration's value against its checked constant (whose type must
 /// additionally be a proposition), returning the record to install, unpushed.
 /// **A theorem is stored by its statement only** (`thmInfo` carries no value):
@@ -4843,7 +4843,7 @@ pub fn check_thm_val(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:56-76 checkThmValCI
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:854-872 checkThmVal` — the witness
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1655-1673 checkThmVal` — the witness
 /// half: the value's guards, its inferred type against the statement, and the
 /// record `.thmInfo cv` — the statement only.
 pub fn check_thm_val_witness(
@@ -4874,7 +4874,7 @@ pub fn check_thm_val_witness(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:78-94 checkOpaqueValCI
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:874-886 checkOpaqueVal` — check an
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1675-1687 checkOpaqueVal` — check an
 /// `opaque` declaration's value against its checked constant: exactly the
 /// theorem check without the is-a-proposition requirement, returning the record
 /// to install, unpushed.  It is an `axiomInfo` — the checked value is a
@@ -4911,7 +4911,7 @@ pub fn check_opaque_val(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:24-28 installBasisDecl
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:304-308 installBasisDeclF
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:890-897 installBasisDecl` — install one
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1691-1698 installBasisDecl` — install one
 /// pinned basis declaration (duplicate-checked), returning the pushed index.
 pub fn install_basis_decl(
     pers: &PersTier,
@@ -4927,7 +4927,7 @@ pub fn install_basis_decl(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:835-850 checkQuotRecord
 /// con-leche: ConLeche/Cached/ParsedC.lean:96-106 checkQuotRecordC
-/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:899-916 checkQuotRecord` — **a quotient
+/// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1700-1717 checkQuotRecord` — **a quotient
 /// record's check and install**: compared with its slot's pin in either form,
 /// the slots it needs stored, `Quot.sound` in the stored `Quot`'s form, and
 /// installed at its own names in the form it declares.  A `quot` record that

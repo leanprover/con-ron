@@ -627,7 +627,7 @@ pub fn nat_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:125-138 strLitNames` — the names a string
+/// Lean twin: `proof/ConRon/Arena/Core.lean:125-145 strLitNames` — the names a string
 /// literal's meaning reads, as handles off the pin table: the `Nat` ones
 /// (`nat_lit_names`), then the byte array literal's (`ByteArray`, `ByteArray.mk`,
 /// `Array`, `Array.mk`, `UInt8`, `UInt8.ofNat`, `List`, `List.nil`,
@@ -707,7 +707,7 @@ pub fn str_lit_names_rest(
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:63-73 litFrom
-/// Lean twin: `proof/ConRon/Arena/Env.lean:248-262 litFrom` — **from which counter a
+/// Lean twin: `proof/ConRon/Arena/Env.lean:253-267 litFrom` — **from which counter a
 /// view of the frozen index holds all of `lits[i..stop]`**: one past the largest
 /// counter of their entries, `None` if one has no entry (or the list is short).
 /// Computed once per literal flag when the stream's index is frozen, so that a
@@ -736,7 +736,7 @@ pub fn lit_from(idx: &HashMap<NIdx, u64>, lits: &Vec<NIdx>, i: usize, stop: usiz
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:74-77 fromLe
-/// Lean twin: `proof/ConRon/Arena/Env.lean:264-268 fromLe` — is a counter threshold
+/// Lean twin: `proof/ConRon/Arena/Env.lean:269-273 fromLe` — is a counter threshold
 /// (`lit_from`) reached at `c`.
 pub fn from_le(k: Option<u64>, c: u64) -> bool {
     match k {
@@ -748,7 +748,7 @@ pub fn from_le(k: Option<u64>, c: u64) -> bool {
 /// con-leche: ConLeche/Kernel/FEnv.lean:124-127 natLitStoredBy
 /// con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy
 /// con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy
-/// Lean twin: `proof/ConRon/Arena/Env.lean:323-334 IFEnv.litsStored` — are the
+/// Lean twin: `proof/ConRon/Arena/Env.lean:328-339 IFEnv.litsStored` — are the
 /// frozen index's literal names `lits[i..stop]` all stored in `fe`, read through
 /// `ifenv_find`.  A list too short to hold them answers `false`.
 pub fn lits_stored(pers: &PersTier, fe: &IFEnv, i: usize, stop: usize) -> bool {
@@ -765,7 +765,7 @@ pub fn lits_stored(pers: &PersTier, fe: &IFEnv, i: usize, stop: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:124-127 natLitStoredBy
-/// Lean twin: `proof/ConRon/Arena/Env.lean:336-339 IFEnv.natLitStoredBy` — **are `Nat`
+/// Lean twin: `proof/ConRon/Arena/Env.lean:341-344 IFEnv.natLitStoredBy` — **are `Nat`
 /// literals expandable** in `fe`, by lookups: `Nat`, `Nat.zero` and `Nat.succ`
 /// are stored.
 pub fn nat_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
@@ -773,7 +773,7 @@ pub fn nat_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy
-/// Lean twin: `proof/ConRon/Arena/Env.lean:341-345 IFEnv.strLitStoredBy` — **are
+/// Lean twin: `proof/ConRon/Arena/Env.lean:353-357 IFEnv.strLitStoredBy` — **are
 /// string literals readable** in `fe`, by lookups: the byte array literal's
 /// constants, `String` and `String.ofByteArray` are stored.
 pub fn str_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
@@ -792,7 +792,7 @@ pub fn byte_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:151-156 litName
-/// Lean twin: `proof/ConRon/Arena/Env.lean:270-276 litNameAt` — is `n` one of the
+/// Lean twin: `proof/ConRon/Arena/Env.lean:275-281 litNameAt` — is `n` one of the
 /// frozen index's literal names from `i` on: the fourteen names the two literal flags
 /// read, so that a push of any other name leaves them as they are.
 pub fn lit_name_at(lits: &Vec<NIdx>, n: &NIdx, i: usize) -> bool {
@@ -806,7 +806,7 @@ pub fn lit_name_at(lits: &Vec<NIdx>, n: &NIdx, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv
-/// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — the environment
+/// Lean twin: `proof/ConRon/Arena/Env.lean:283-295 IFEnv` — the environment
 /// with its `O(1)` index (DESIGN.md §8.3 lesson 13), over the frozen base of a
 /// stream's index, and the two literal flags of its lookups.  con-leche's `ovl`
 /// field is not ported (see `ifenv_find`).
@@ -846,7 +846,7 @@ pub struct IFEnv {
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv
 /// con-leche: ConLeche/Kernel/FEnv.lean:230-243 FEnv.ofParts
-/// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — **an empty layer
+/// Lean twin: `proof/ConRon/Arena/Env.lean:283-295 IFEnv` — **an empty layer
 /// over the frozen base**, the base visible below counter `below` and record
 /// position `below_rec`, with its literal flags: con-leche's `⟨⟨[], []⟩, ∅, {
 /// base with below, belowRec }, [], ∅, nat, str, …⟩`, the base itself being the
@@ -868,7 +868,7 @@ pub fn ifenv_layer(below: u64, below_rec: u64, nat_lit: bool, str_lit: bool) -> 
 /// con-leche: ConLeche/Kernel/FEnv.lean:291-296 FEnv.find?
 /// con-leche: ConLeche/Kernel/FEnv.lean:103-111 lookupIn
 /// con-leche: ConLeche/Kernel/FEnv.lean:113-121 findIn
-/// Lean twin: `proof/ConRon/Arena/Env.lean:317-321 IFEnv.find?` — indexed
+/// Lean twin: `proof/ConRon/Arena/Env.lean:322-326 IFEnv.find?` — indexed
 /// lookup: the own layer, and on a miss the frozen base (`ifenv_find_base`).
 /// con-leche's `FEnv` also carries an overlay (the inductive block's rule-less
 /// recursors as a view sharing the index), which the port has not: its block
@@ -894,7 +894,7 @@ pub fn ifenv_find<'a>(pers: &'a PersTier, fe: &'a IFEnv, n: &NIdx) -> Option<&'a
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:42-46 FBase.find?
-/// Lean twin: `proof/ConRon/Arena/Env.lean:317-321 IFEnv.find?` — **the base
+/// Lean twin: `proof/ConRon/Arena/Env.lean:322-326 IFEnv.find?` — **the base
 /// layer's lookup**: the stream index's first entry of `n`, visible below the
 /// layer's counter.  The base's slot is the entry's counter
 /// (`arena::stream_index`'s note).
@@ -912,7 +912,7 @@ pub fn ifenv_find_base<'a>(pers: &'a PersTier, below: u64, n: &NIdx) -> Option<&
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push
-/// Lean twin: `proof/ConRon/Arena/Env.lean:354-366 IFEnv.push` — the index of
+/// Lean twin: `proof/ConRon/Arena/Env.lean:366-378 IFEnv.push` — the index of
 /// the cons-extended environment: the new entry's slot indexed under its
 /// name; the tables are untouched.  The literal flags are recomputed only
 /// while string literals are not yet expandable and only when the pushed name
@@ -935,7 +935,7 @@ pub fn ifenv_push(pers: &PersTier, fe: IFEnv, ci: IConstantInfo) -> IFEnv {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:386-392 FEnv.pushTable
-/// Lean twin: `proof/ConRon/Arena/Env.lean:368-373 IFEnv.pushTable` — **install a
+/// Lean twin: `proof/ConRon/Arena/Env.lean:380-385 IFEnv.pushTable` — **install a
 /// projection table**: the table component extended and the table map's row
 /// under the structure's name pointed at it; the constant index and the
 /// literal flags untouched.
@@ -948,7 +948,7 @@ pub fn ifenv_push_table(fe: IFEnv, t: IProjTable) -> IFEnv {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:419-424 FEnv.rawTable?
-/// Lean twin: `proof/ConRon/Arena/Env.lean:393-398 IFEnv.rawTable?` — the table
+/// Lean twin: `proof/ConRon/Arena/Env.lean:405-410 IFEnv.rawTable?` — the table
 /// map's lookup, ungated: the own layer, and on a miss the frozen base
 /// (`ifenv_table_base`).
 pub fn ifenv_raw_table<'a>(pers: &'a PersTier, fe: &'a IFEnv, t: &NIdx) -> Option<&'a IProjTable> {
@@ -965,7 +965,7 @@ pub fn ifenv_raw_table<'a>(pers: &'a PersTier, fe: &'a IFEnv, t: &NIdx) -> Optio
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:48-52 FBase.findTable?
-/// Lean twin: `proof/ConRon/Arena/Env.lean:393-398 IFEnv.rawTable?` — **the base
+/// Lean twin: `proof/ConRon/Arena/Env.lean:405-410 IFEnv.rawTable?` — **the base
 /// layer's table lookup**: the stream index's first table of `t`, visible below
 /// the layer's record position.
 pub fn ifenv_table_base<'a>(pers: &'a PersTier, below_rec: u64, t: &NIdx) -> Option<&'a IProjTable> {
@@ -982,7 +982,7 @@ pub fn ifenv_table_base<'a>(pers: &'a PersTier, below_rec: u64, t: &NIdx) -> Opt
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:426-430 FEnv.findTable?
-/// Lean twin: `proof/ConRon/Arena/Env.lean:400-403 IFEnv.findTable?` — **the table
+/// Lean twin: `proof/ConRon/Arena/Env.lean:412-415 IFEnv.findTable?` — **the table
 /// lookup**: `t`'s table, visible exactly where the constant `t` is.
 pub fn ifenv_find_table<'a>(pers: &'a PersTier, fe: &'a IFEnv, t: &NIdx) -> Option<&'a IProjTable> {
     if ifenv_find(pers, fe, t).is_some() {
@@ -1028,7 +1028,7 @@ impl core::clone::Clone for IConstantInfo {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push
-/// Lean twin: `proof/ConRon/Arena/Env.lean:354-366 IFEnv.push` — **the push of
+/// Lean twin: `proof/ConRon/Arena/Env.lean:366-378 IFEnv.push` — **the push of
 /// a TEMPORARY extension, with what it displaced** (task #97-P6-5, lever 4).
 ///
 /// The twin writes `fe_r := fe.push stored` and goes on using `fe`, which in
@@ -1058,7 +1058,7 @@ pub fn ifenv_push_temp(pers: &PersTier, fe: &mut IFEnv, ci: IConstantInfo) -> Op
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push
-/// Lean twin: `proof/ConRon/Arena/Env.lean:375-385 IFEnv.popTemp` — the inverse
+/// Lean twin: `proof/ConRon/Arena/Env.lean:387-397 IFEnv.popTemp` — the inverse
 /// of `ifenv_push_temp`: the constant popped, the displaced index row put
 /// back.  See that function's note.  The literal flags are left as the push
 /// left them: the caller restores the ones it saved before its pushes
@@ -1086,7 +1086,7 @@ pub fn ifenv_pop_temp(fe: &mut IFEnv, n: &NIdx, prev: Option<u64>) {
 }
 
 /// con-leche: none — the end of the port's in-place overlay (`ifenv_push_temp`)
-/// Lean twin: `proof/ConRon/Arena/Env.lean:387-391 IFEnv.setFlags` — **the end of a
+/// Lean twin: `proof/ConRon/Arena/Env.lean:399-403 IFEnv.setFlags` — **the end of a
 /// temporary extension**: the literal flags of the layer the pushes started
 /// from, saved before them, set back once the pops have restored its rows.
 /// con-leche's overlay is a second index and leaves the first one's flags
@@ -1097,7 +1097,7 @@ pub fn ifenv_set_flags(fe: &mut IFEnv, nat_lit: bool, str_lit: bool) {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:432-436 FEnv.findProj?
-/// Lean twin: `proof/ConRon/Arena/Env.lean:405-410 IFEnv.findProj?` — indexed
+/// Lean twin: `proof/ConRon/Arena/Env.lean:417-422 IFEnv.findProj?` — indexed
 /// projection-table lookup: the structure's table, viewed at field `i`.
 pub fn ifenv_find_proj(pers: &PersTier, fe: &IFEnv, t: &NIdx, i: u64) -> Option<IProjEntry> {
     match ifenv_find_table(pers, fe, t) {
@@ -1208,7 +1208,7 @@ pub fn read_name_at(pers: &PersTier, ar: &EStore, fuel: u64, h: &NIdx) -> Result
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Env.lean:389-403 Expr.piSortTeleLen?
-/// Lean twin: `proof/ConRon/Arena/Env.lean:414-424 piSortTeleLen?` — the
+/// Lean twin: `proof/ConRon/Arena/Env.lean:426-436 piSortTeleLen?` — the
 /// length of a syntactic Π-telescope ending in a SORT.  A spine walk, so the
 /// fuel is the store's node count; con-leche's structural recursion is the
 /// same walk with the node read through `view`.

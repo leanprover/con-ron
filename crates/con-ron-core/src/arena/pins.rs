@@ -330,7 +330,7 @@ impl Pins {
 /// Spelled as pushes rather than a `vec![…]` literal because the extraction
 /// takes the pushes as they are; the order is the `PIN_*` constants', which
 /// `pins_table_is_in_slot_order` in this module's tests checks name by name.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:183-210 pinNames` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:225-257 pinNames` — the same
 /// sixty-six names, in `PIN_*` order.
 pub fn pin_names() -> Vec<Name> {
     let mut out: Vec<Name> = Vec::new();
@@ -409,7 +409,7 @@ pub fn pin_names() -> Vec<Name> {
 /// the prelude, so the scratch tier is closed and every handle below is
 /// persistent (the module note says why that matters).
 ///
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:235-249 internReservedPins` —
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:282-296 internReservedPins` —
 /// `internAllPins : AM Unit`, the same sequence.
 pub fn intern_reserved_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
     match intern_name_list(pers, st, &pin_names()) {
@@ -451,7 +451,7 @@ pub fn intern_reserved_pins(pers: &PersTier, st: &mut AState) -> Result<(), Chec
 /// Has `intern_reserved_pins` run?  The three value pins (`empty_levels`,
 /// `zero_level`, `sort_one`) have no bound of their own, so their readers
 /// test this.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:253-255 pinsReady` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:300-302 pinsReady` — the same
 /// table-filled test.
 pub fn pins_ready(st: &AState) -> bool {
     st.pins.names.len() == PIN_COUNT
@@ -462,7 +462,7 @@ pub fn pins_ready(st: &AState) -> bool {
 /// `reserved_basis_names` used to build and intern all sixteen on every
 /// call, which task #97-P6-4a's profile put at 1.1 % of `Init`'s cycles in
 /// the `Name` construction alone; its readers copy the vector.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:266-271 pinReserved` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:313-318 pinReserved` — the
 /// sixteen reserved basis handles, off the table.
 pub fn pin_reserved(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     if pins_ready(st) {
@@ -477,7 +477,7 @@ pub fn pin_reserved(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 /// into a stop: an unfilled table is empty, so a pin read before the driver's
 /// `intern_reserved_pins` raises `Internal` rather than answering with a word that
 /// happens to parse as a handle.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:257-264 pinAt` — one pinned name
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:304-311 pinAt` — one pinned name
 /// handle, with the same bounds stop.
 pub fn pin_at(st: &AState, i: usize) -> Result<NIdx, CheckError> {
     if i >= st.pins.names.len() {
@@ -495,7 +495,7 @@ pub fn max_nat_size_default() -> Nat {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:329-333 maxNatSizeM
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:291-295 maxNatSizeM` — the run's maximum
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:338-342 maxNatSizeM` — the run's maximum
 /// `Nat` size, read off the record, which it leaves as it is.
 pub fn max_nat_size(st: &AState) -> &Nat {
     &st.pins.max_nat_size
@@ -503,7 +503,7 @@ pub fn max_nat_size(st: &AState) -> &Nat {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3, task #97c)
 /// The empty universe-argument list, off the table.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:273-277 pinEmptyLevels` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:320-324 pinEmptyLevels` — the same
 /// value pin.
 pub fn pin_empty_levels(st: &AState) -> Result<LsIdx, CheckError> {
     if pins_ready(st) {
@@ -515,7 +515,7 @@ pub fn pin_empty_levels(st: &AState) -> Result<LsIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3, task #97c)
 /// The level `0`, off the table.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:279-283 pinZeroLevel` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:326-330 pinZeroLevel` — the same
 /// value pin.
 pub fn pin_zero_level(st: &AState) -> Result<LIdx, CheckError> {
     if pins_ready(st) {
@@ -527,7 +527,7 @@ pub fn pin_zero_level(st: &AState) -> Result<LIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3, task #97c)
 /// The expression `Sort 1`, off the table.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:285-289 pinSortOne` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:332-336 pinSortOne` — the same
 /// value pin.
 pub fn pin_sort_one(st: &AState) -> Result<EIdx, CheckError> {
     if pins_ready(st) {
@@ -543,7 +543,7 @@ pub fn pin_sort_one(st: &AState) -> Result<EIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::eq_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:299-300 pinEq` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:346-347 pinEq` — the same slot,
 /// read through `pinAt`.
 pub fn pin_eq(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_EQ)
@@ -551,7 +551,7 @@ pub fn pin_eq(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::nat_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:301-302 pinNat` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:348-349 pinNat` — the same slot,
 /// read through `pinAt`.
 pub fn pin_nat(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT)
@@ -559,7 +559,7 @@ pub fn pin_nat(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::nat_zero_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:303-304 pinNatZero` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:350-351 pinNatZero` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_zero(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_ZERO)
@@ -567,7 +567,7 @@ pub fn pin_nat_zero(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::nat_succ_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:305-306 pinNatSucc` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:352-353 pinNatSucc` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_succ(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_SUCC)
@@ -575,7 +575,7 @@ pub fn pin_nat_succ(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::quot_sound_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:307-308 pinQuotSound` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:354-355 pinQuotSound` — the same
 /// slot, read through `pinAt`.
 pub fn pin_quot_sound(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_QUOT_SOUND)
@@ -583,7 +583,7 @@ pub fn pin_quot_sound(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::string_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:309-310 pinString` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:356-357 pinString` — the same
 /// slot, read through `pinAt`.
 pub fn pin_string(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_STRING)
@@ -591,7 +591,7 @@ pub fn pin_string(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::string_of_list_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:311-312 pinStringOfList` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:358-359 pinStringOfList` — the
 /// same slot, read through `pinAt`.
 pub fn pin_string_of_list(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_STRING_OF_LIST)
@@ -599,7 +599,7 @@ pub fn pin_string_of_list(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::list_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:313-314 pinList` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:360-361 pinList` — the same slot,
 /// read through `pinAt`.
 pub fn pin_list(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_LIST)
@@ -607,7 +607,7 @@ pub fn pin_list(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::list_nil_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:315-316 pinListNil` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:362-363 pinListNil` — the same
 /// slot, read through `pinAt`.
 pub fn pin_list_nil(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_LIST_NIL)
@@ -615,7 +615,7 @@ pub fn pin_list_nil(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::list_cons_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:317-318 pinListCons` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:364-365 pinListCons` — the same
 /// slot, read through `pinAt`.
 pub fn pin_list_cons(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_LIST_CONS)
@@ -623,7 +623,7 @@ pub fn pin_list_cons(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::char_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:319-320 pinChar` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:366-367 pinChar` — the same slot,
 /// read through `pinAt`.
 pub fn pin_char(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_CHAR)
@@ -631,7 +631,7 @@ pub fn pin_char(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::and_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:321-322 pinAnd` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:368-369 pinAnd` — the same slot,
 /// read through `pinAt`.
 pub fn pin_and(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_AND)
@@ -639,7 +639,7 @@ pub fn pin_and(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::char_of_nat_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:323-324 pinCharOfNat` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:370-371 pinCharOfNat` — the same
 /// slot, read through `pinAt`.
 pub fn pin_char_of_nat(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_CHAR_OF_NAT)
@@ -647,7 +647,7 @@ pub fn pin_char_of_nat(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::sorry_ax_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:325-326 pinSorryAx` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:372-373 pinSorryAx` — the same
 /// slot, read through `pinAt`.
 pub fn pin_sorry_ax(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_SORRY_AX)
@@ -655,7 +655,7 @@ pub fn pin_sorry_ax(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_pred_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:327-328 pinNatPred` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:374-375 pinNatPred` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_pred(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_PRED)
@@ -663,7 +663,7 @@ pub fn pin_nat_pred(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_add_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:329-330 pinNatAdd` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:376-377 pinNatAdd` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_add(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_ADD)
@@ -671,7 +671,7 @@ pub fn pin_nat_add(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_sub_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:331-332 pinNatSub` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:378-379 pinNatSub` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_sub(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_SUB)
@@ -679,7 +679,7 @@ pub fn pin_nat_sub(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_mul_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:333-334 pinNatMul` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:380-381 pinNatMul` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_mul(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_MUL)
@@ -687,7 +687,7 @@ pub fn pin_nat_mul(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_pow_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:335-336 pinNatPow` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:382-383 pinNatPow` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_pow(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_POW)
@@ -695,7 +695,7 @@ pub fn pin_nat_pow(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_beq_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:337-338 pinNatBeq` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:384-385 pinNatBeq` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_beq(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_BEQ)
@@ -703,7 +703,7 @@ pub fn pin_nat_beq(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_ble_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:339-340 pinNatBle` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:386-387 pinNatBle` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_ble(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_BLE)
@@ -711,7 +711,7 @@ pub fn pin_nat_ble(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_div_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:341-342 pinNatDiv` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:388-389 pinNatDiv` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_div(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_DIV)
@@ -719,7 +719,7 @@ pub fn pin_nat_div(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_mod_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:343-344 pinNatMod` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:390-391 pinNatMod` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_mod(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_MOD)
@@ -727,7 +727,7 @@ pub fn pin_nat_mod(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_gcd_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:345-346 pinNatGcd` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:392-393 pinNatGcd` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_gcd(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_GCD)
@@ -735,7 +735,7 @@ pub fn pin_nat_gcd(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_land_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:347-348 pinNatLand` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:394-395 pinNatLand` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_land(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_LAND)
@@ -743,7 +743,7 @@ pub fn pin_nat_land(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_lor_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:349-350 pinNatLor` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:396-397 pinNatLor` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_lor(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_LOR)
@@ -751,7 +751,7 @@ pub fn pin_nat_lor(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_xor_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:351-352 pinNatXor` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:398-399 pinNatXor` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nat_xor(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_XOR)
@@ -759,7 +759,7 @@ pub fn pin_nat_xor(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_shift_left_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:353-354 pinNatShiftLeft` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:400-401 pinNatShiftLeft` — the
 /// same slot, read through `pinAt`.
 pub fn pin_nat_shift_left(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_SHIFT_LEFT)
@@ -767,7 +767,7 @@ pub fn pin_nat_shift_left(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::nat_shift_right_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:355-356 pinNatShiftRight` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:402-403 pinNatShiftRight` — the
 /// same slot, read through `pinAt`.
 pub fn pin_nat_shift_right(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NAT_SHIFT_RIGHT)
@@ -775,7 +775,7 @@ pub fn pin_nat_shift_right(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::bool_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:357-358 pinBool` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:404-405 pinBool` — the same slot,
 /// read through `pinAt`.
 pub fn pin_bool(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_BOOL)
@@ -783,7 +783,7 @@ pub fn pin_bool(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::bool_true_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:359-360 pinBoolTrue` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:406-407 pinBoolTrue` — the same
 /// slot, read through `pinAt`.
 pub fn pin_bool_true(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_BOOL_TRUE)
@@ -791,7 +791,7 @@ pub fn pin_bool_true(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::bool_false_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:361-362 pinBoolFalse` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:408-409 pinBoolFalse` — the same
 /// slot, read through `pinAt`.
 pub fn pin_bool_false(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_BOOL_FALSE)
@@ -799,7 +799,7 @@ pub fn pin_bool_false(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::propext_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:363-364 pinPropext` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:410-411 pinPropext` — the same
 /// slot, read through `pinAt`.
 pub fn pin_propext(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_PROPEXT)
@@ -807,7 +807,7 @@ pub fn pin_propext(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::choice_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:365-366 pinChoice` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:412-413 pinChoice` — the same
 /// slot, read through `pinAt`.
 pub fn pin_choice(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_CHOICE)
@@ -815,7 +815,7 @@ pub fn pin_choice(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::iff_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:367-368 pinIff` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:414-415 pinIff` — the same slot,
 /// read through `pinAt`.
 pub fn pin_iff(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_IFF)
@@ -823,7 +823,7 @@ pub fn pin_iff(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::iff_intro_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:369-370 pinIffIntro` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:416-417 pinIffIntro` — the same
 /// slot, read through `pinAt`.
 pub fn pin_iff_intro(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_IFF_INTRO)
@@ -831,7 +831,7 @@ pub fn pin_iff_intro(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::iff_rec_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:371-372 pinIffRec` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:418-419 pinIffRec` — the same
 /// slot, read through `pinAt`.
 pub fn pin_iff_rec(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_IFF_REC)
@@ -839,7 +839,7 @@ pub fn pin_iff_rec(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::nonempty_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:373-374 pinNonempty` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:420-421 pinNonempty` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nonempty(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NONEMPTY)
@@ -847,7 +847,7 @@ pub fn pin_nonempty(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::nonempty_intro_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:375-376 pinNonemptyIntro` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:422-423 pinNonemptyIntro` — the
 /// same slot, read through `pinAt`.
 pub fn pin_nonempty_intro(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NONEMPTY_INTRO)
@@ -855,7 +855,7 @@ pub fn pin_nonempty_intro(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `cstd::nonempty_rec_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:377-378 pinNonemptyRec` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:424-425 pinNonemptyRec` — the same
 /// slot, read through `pinAt`.
 pub fn pin_nonempty_rec(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_NONEMPTY_REC)
@@ -863,7 +863,7 @@ pub fn pin_nonempty_rec(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::true_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:379-380 pinTrue` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:426-427 pinTrue` — the same slot,
 /// read through `pinAt`.
 pub fn pin_true(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_TRUE)
@@ -871,7 +871,7 @@ pub fn pin_true(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::true_intro_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:381-382 pinTrueIntro` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:428-429 pinTrueIntro` — the same
 /// slot, read through `pinAt`.
 pub fn pin_true_intro(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_TRUE_INTRO)
@@ -879,7 +879,7 @@ pub fn pin_true_intro(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::trust_compiler_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:383-384 pinTrustCompiler` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:430-431 pinTrustCompiler` — the
 /// same slot, read through `pinAt`.
 pub fn pin_trust_compiler(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_TRUST_COMPILER)
@@ -887,7 +887,7 @@ pub fn pin_trust_compiler(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::reduce_nat_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:385-386 pinReduceNat` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:432-433 pinReduceNat` — the same
 /// slot, read through `pinAt`.
 pub fn pin_reduce_nat(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_REDUCE_NAT)
@@ -895,7 +895,7 @@ pub fn pin_reduce_nat(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::reduce_bool_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:387-388 pinReduceBool` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:434-435 pinReduceBool` — the same
 /// slot, read through `pinAt`.
 pub fn pin_reduce_bool(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_REDUCE_BOOL)
@@ -903,7 +903,7 @@ pub fn pin_reduce_bool(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::of_reduce_nat_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:389-390 pinOfReduceNat` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:436-437 pinOfReduceNat` — the same
 /// slot, read through `pinAt`.
 pub fn pin_of_reduce_nat(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_OF_REDUCE_NAT)
@@ -911,7 +911,7 @@ pub fn pin_of_reduce_nat(st: &AState) -> Result<NIdx, CheckError> {
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `ctrust::of_reduce_bool_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:391-392 pinOfReduceBool` — the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:438-439 pinOfReduceBool` — the
 /// same slot, read through `pinAt`.
 pub fn pin_of_reduce_bool(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_OF_REDUCE_BOOL)
@@ -920,7 +920,7 @@ pub fn pin_of_reduce_bool(st: &AState) -> Result<NIdx, CheckError> {
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::quot_name()`'s handle, off the record `intern_reserved_pins`
 /// filled (task #105: the positivity check's `n == quotName`).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:393-395 pinQuot` — the same slot, read
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:440-442 pinQuot` — the same slot, read
 /// through `pinAt`.
 pub fn pin_quot(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_QUOT)
@@ -929,7 +929,7 @@ pub fn pin_quot(st: &AState) -> Result<NIdx, CheckError> {
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_raw::and_intro_name()`'s handle, off the record `intern_reserved_pins`
 /// filled (task #106: the fold's `And` pin).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:396-398 pinAndIntro` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:443-445 pinAndIntro` — the same slot,
 /// read through `pinAt`.
 pub fn pin_and_intro(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_AND_INTRO)
@@ -938,7 +938,7 @@ pub fn pin_and_intro(st: &AState) -> Result<NIdx, CheckError> {
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_raw::and_rec_name()`'s handle, off the record `intern_reserved_pins`
 /// filled (task #106: the fold's `And` pin).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:399-401 pinAndRec` — the same slot,
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:446-448 pinAndRec` — the same slot,
 /// read through `pinAt`.
 pub fn pin_and_rec(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_AND_REC)
@@ -947,7 +947,7 @@ pub fn pin_and_rec(st: &AState) -> Result<NIdx, CheckError> {
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `core_k::eager_reduce_name()`'s handle, off the record `intern_reserved_pins`
 /// filled (the argument check's `eagerReduce` test).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:402-404 pinEagerReduce` — the same
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:449-451 pinEagerReduce` — the same
 /// slot, read through `pinAt`.
 pub fn pin_eager_reduce(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_EAGER_REDUCE)
@@ -956,7 +956,7 @@ pub fn pin_eager_reduce(st: &AState) -> Result<NIdx, CheckError> {
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
 /// `basis_names::quot_mk_name()`'s handle, off the record `intern_reserved_pins`
 /// filled (a quotient record's slots stored before it, `quotPredsOk`).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:405-407 pinQuotMk` (to be added with the
+/// Lean twin: `proof/ConRon/Arena/Pins.lean:452-454 pinQuotMk` (to be added with the
 /// twin) — the same slot, read through `pinAt`.
 pub fn pin_quot_mk(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_QUOT_MK)

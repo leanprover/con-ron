@@ -108,7 +108,7 @@ pub const M_STD_AXIOM_SHAPE: [u32; 29] = [
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — **a
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — **a
 /// declaration's own checks**, by its kind, extending the environment on
 /// success.  A block under a pinned basis block's names takes the same route as
 /// every other block.  The twin's one `match d with` is one dispatch and six
@@ -136,7 +136,7 @@ pub fn check_decl_kind(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:192-205 checkDecl
 /// con-leche: ConLeche/Cached/ParsedC.lean:473-483 checkDeclC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:160-173 checkDecl` — **check a single
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:182-199 checkDecl` — **check a single
 /// declaration**: at the declaration storing `String`, its UTF-8 certificates
 /// first (`str_gate_before`); its own checks (`check_decl_kind`); at the
 /// declaration storing `String`, the structure's table (`str_gate_after`); then
@@ -221,7 +221,7 @@ pub fn str_gate_after(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.defnDecl`
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the `.defnDecl`
 /// arm: the common constant check (a definition may take a certified
 /// operation's name), the value check returning the record unpushed, then the
 /// two pinned-`Nat` gates, then the push.
@@ -246,7 +246,7 @@ pub fn check_defn_decl(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.defnDecl`
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the `.defnDecl`
 /// arm's structural-`Nat` gate (`natOpNames.contains`), then the next.
 pub fn check_defn_pins(
     pers: &PersTier,
@@ -275,7 +275,7 @@ pub fn check_defn_pins(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the
 /// `natDivModNames.contains` gate of the `.defnDecl` arm, then the next.
 pub fn check_defn_div_mod_pin(
     pers: &PersTier,
@@ -354,7 +354,7 @@ pub fn check_defn_of_list_gate(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the
 /// structural-`Nat` gate: the environment guards and the stored value at `fe2`,
 /// the environment with the definition, then `certifyNatEqs` at `fe`, the one
 /// without it, over the equations with the operation's self-references
@@ -386,7 +386,7 @@ pub fn check_structural_nat_pin(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the reads at
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the reads at
 /// `fe2`: `natOpGuard` and the operation's own pinned type (`natOpStoredOk`),
 /// then the stored value.
 pub fn check_structural_nat_pin_at_fe2(
@@ -415,7 +415,7 @@ pub fn check_structural_nat_pin_at_fe2(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the equations,
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the equations,
 /// substituted with the stored value, certified at `fe`.
 pub fn check_structural_nat_pin_eqs(
     pers: &PersTier,
@@ -445,7 +445,7 @@ pub fn check_structural_nat_pin_eqs(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.thmDecl`
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the `.thmDecl`
 /// arm: the common constant check, the value check (`checkThmValCI`), the push
 /// of the statement.
 pub fn check_thm_decl(
@@ -467,7 +467,7 @@ pub fn check_thm_decl(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.opaqueDecl`
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the `.opaqueDecl`
 /// arm: the opaque check returning the record unpushed, the compiler-trust gate
 /// for `Lean.reduceNat`/`Lean.reduceBool`, the push last.
 pub fn check_opaque_decl(
@@ -489,7 +489,7 @@ pub fn check_opaque_decl(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the
 /// `reduceOpNames.contains` gate of the `.opaqueDecl` arm, and the push.
 pub fn check_opaque_reduce_pin(
     pers: &PersTier,
@@ -518,7 +518,7 @@ pub fn check_opaque_reduce_pin(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.axiomDecl`
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the `.axiomDecl`
 /// arm.  **`Quot.sound` is the pinned quotient package's own record**: the
 /// export writes it as an ordinary axiom record beside the four `#QUOT` ones.
 /// The name is a reserved basis name: this record IS the package's, not a
@@ -544,7 +544,7 @@ pub fn check_axiom_decl(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the rest of
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the rest of
 /// the `.axiomDecl` arm: the two standard axioms and the `Init` compiler-trust
 /// family are INSTALLED, `sorryAx` is tolerated and installs nothing, and
 /// anything else — including a pinned NAME with a non-pinned shape — is a
@@ -575,7 +575,7 @@ pub fn check_axiom_decl_std(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the
 /// `Lean.trustCompiler` branch: `True` is trivially realizable, so the axiom is
 /// installed exactly like a checked `opaque` with witness `True.intro` over the
 /// pinned `True` family.
@@ -612,7 +612,7 @@ pub fn check_axiom_decl_trust(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the pinned
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the pinned
 /// `ofReduce*` axioms: over the pinned `Eq` basis, the element inductive and
 /// the identity-certified reduce opaque, `∀ a b, reduce a = b → a = b`
 /// interprets to an inhabited proposition.
@@ -652,7 +652,7 @@ pub fn check_axiom_decl_of_reduce(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the last
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the last
 /// three tests: a pinned standard-axiom NAME whose shape did not match
 /// declines under its own message, `sorryAx` is tolerated as a DECLARATION and
 /// installs nothing (a USE of it declines at the record that uses it), and
@@ -696,7 +696,7 @@ pub fn check_axiom_decl_rest(
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
 /// con-leche: ConLeche/Cached/ParsedC.lean:108-128 checkIndDeclC
-/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-158 checkDeclKind` — the `.indDecl`
+/// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:74-164 checkDeclKind` — the `.indDecl`
 /// arm: the DECLARED parameter count first (con-leche's task #228: `indParamsOk`
 /// is official's own check, one-sided, so a `false` is official's reject), then
 /// ONE ROUTE: the uniform route takes every block `readBlock` reads, at any

@@ -429,7 +429,7 @@ pub fn check_block_tail_ctors(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-138 declinedAtDefinition
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:197-201 declinedAtDefinition` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:197-203 declinedAtDefinition` — **the
 /// families declined at a definition**: the names a literal's meaning applies
 /// (`String.ofByteArray`, `List.nil`, `List.cons`, `ByteArray.mk`, `Array.mk`,
 /// `UInt8.ofNat`), and `Bool`, in the cited order.
@@ -470,7 +470,7 @@ pub fn declined_at_definition(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
 /// con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:203-220 reduceMember` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:205-222 reduceMember` — **a
 /// member's former at its telescope**, official's `whnf` loop where the
 /// declared type does not show it: the declared type checked, reduced, and
 /// the two compared; a member already at its telescope as it is.
@@ -500,7 +500,7 @@ pub fn reduce_member(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
 /// con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:203-220 reduceMember` — the inner
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:205-222 reduceMember` — the inner
 /// `do` block: the constant check, the reduct (`reducedFormer`) and the
 /// definitional comparison of the two types.
 pub fn reduce_member_checked(
@@ -531,7 +531,7 @@ pub fn reduce_member_checked(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:154-161 reduceMembers
 /// con-leche: ConLeche/Cached/CheckerC.lean:270-277 reduceMembersS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:222-232 reduceMembers` — the members
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:224-234 reduceMembers` — the members
 /// from `i` on, each at its telescope, a flush before each (the cached
 /// twin's).
 pub fn reduce_members(
@@ -561,7 +561,7 @@ pub fn reduce_members(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:163-179 checkBlock
 /// con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:234-264 checkBlock` — **check
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:236-266 checkBlock` — **check
 /// an inductive block and install it**: the distinct names, no member at a
 /// `Bool` constructor's name, each former reduced to its telescope once
 /// (official's `check_inductive_types`), the flush, the pass at official's
@@ -601,7 +601,7 @@ pub fn check_block(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:163-179 checkBlock
 /// con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
-/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:234-264 checkBlock` — after the
+/// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:236-266 checkBlock` — after the
 /// name checks: the members reduced, the flush, the pass, the projection
 /// tables read off the block's `proj_members` once (an internal error where a constructor is
 /// too short for them), the tail, which checks those tables, and the install,
