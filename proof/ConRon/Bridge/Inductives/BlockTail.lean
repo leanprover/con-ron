@@ -729,8 +729,9 @@ the families declined at a definition, read off the pins. -/
 theorem declinedAtDefinition_run {s s' : AState} {r : List NIdx} (hp : PinsOK s)
     (hrun : Arena.declinedAtDefinition s = .ok (r, s')) :
     s' = s ∧ Frontend.denoteNList s.store.ns r = some ConLeche.declinedAtDefinition := by
-  simp only [Arena.declinedAtDefinition, Arena.pinStringOfList, Arena.pinListNil,
-    Arena.pinListCons, Arena.pinCharOfNat, Arena.pinBool] at hrun
+  simp only [Arena.declinedAtDefinition, Arena.pinStringOfByteArray, Arena.pinListNil,
+    Arena.pinListCons, Arena.pinBool, Arena.pinByteArrayMk, Arena.pinArrayMk,
+    Arena.pinUInt8OfNat] at hrun
   obtain ⟨a, s1, k1, z1⟩ := AM.bind_ok hrun
   obtain ⟨rfl, ha⟩ := pinAt_run hp (by rfl) k1
   obtain ⟨b, s2, k2, z2⟩ := AM.bind_ok z1
@@ -741,9 +742,13 @@ theorem declinedAtDefinition_run {s s' : AState} {r : List NIdx} (hp : PinsOK s)
   obtain ⟨rfl, hd⟩ := pinAt_run hp (by rfl) k4
   obtain ⟨e, s5, k5, z5⟩ := AM.bind_ok z4
   obtain ⟨rfl, he⟩ := pinAt_run hp (by rfl) k5
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok z5
+  obtain ⟨f, s6, k6, z6⟩ := AM.bind_ok z5
+  obtain ⟨rfl, hf⟩ := pinAt_run hp (by rfl) k6
+  obtain ⟨g, s7, k7, z7⟩ := AM.bind_ok z6
+  obtain ⟨rfl, hg⟩ := pinAt_run hp (by rfl) k7
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok z7
   refine ⟨rfl, ?_⟩
-  simp only [Frontend.denoteNList, ha, hb, hc, hd, he, ConLeche.declinedAtDefinition,
+  simp only [Frontend.denoteNList, ha, hb, hc, hd, he, hf, hg, ConLeche.declinedAtDefinition,
     ConLeche.boolName]
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:127-139 reduceMember
