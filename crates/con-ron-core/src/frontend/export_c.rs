@@ -656,6 +656,13 @@ pub fn parse_expr_rec_d(
                 Ok(h) => Ok(h),
             }
         }
+        ExprRec::ByteArrayVal(bs) => {
+            let l = expr::literal_bytes(expr::bytes_copy(bs));
+            match ar.intern(pers, ENodeView::Lit(l)) {
+                Err(e) => fail(e),
+                Ok(h) => Ok(h),
+            }
+        }
     }
 }
 
