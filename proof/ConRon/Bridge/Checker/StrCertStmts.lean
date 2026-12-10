@@ -1038,4 +1038,27 @@ theorem utf8EncodeStored_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) 
     rw [hd3]
     simp only [denoteEView, denoteL_ext hz hx3, Option.map_some, Option.getD_none]
 
+section Census
+
+#print axioms byteListNil_spec
+#print axioms byteListCons_spec
+#print axioms byteArrayOfList_spec
+#print axioms bleTrue_spec
+#print axioms utf8Geq_spec
+#print axioms utf8Leq_spec
+#print axioms utf8Byte_spec
+#print axioms utf8RangeHyps_spec
+#print axioms utf8RangeBytes_spec
+#print axioms utf8Ranges_spec
+#print axioms bytesOnto_spec
+#print axioms utf8Valid_spec
+#print axioms listU8Ty_spec
+#print axioms strCertSteps_spec
+#print axioms strCertStmts_spec
+#print axioms byteLitSupported_spec
+#print axioms strCertEnvGuard_spec
+#print axioms utf8EncodeStored_spec
+
+end Census
+
 end ConRon.Bridge.Core

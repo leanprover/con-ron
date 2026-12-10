@@ -568,4 +568,209 @@ theorem checkStrCertPin_bridge
   simp only [ConLeche.checkStrCertPin, hg]
   exact hF
 
+/-! ## The two gates of `checkDecl` -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString — `block.any
+(·.name == stringName)` over a denoted block: the twin's recursion over the records. -/
+theorem blockHasName_eq {st : EStore} (hwf : StoreWF st) {sn : NIdx}
+    (hsn : denoteN st.ns sn = some ConLeche.stringName) :
+    ∀ (block : List IConstantInfo) (bs : List ConstantInfo),
+      Frontend.denoteCIList st block = some bs →
+      Arena.blockHasName block sn = bs.any (·.name == ConLeche.stringName) := by
+  intro block
+  induction block with
+  | nil =>
+    intro bs h
+    simp only [Frontend.denoteCIList, Option.some.injEq] at h
+    subst h; rfl
+  | cons c cs ih =>
+    intro bs h
+    simp only [Frontend.denoteCIList] at h
+    cases hc : Frontend.denoteCI st c with
+    | none => rw [hc] at h; simp at h
+    | some x =>
+      cases hcs : Frontend.denoteCIList st cs with
+      | none => rw [hc, hcs] at h; simp at h
+      | some xs =>
+        rw [hc, hcs] at h
+        simp only [Option.some.injEq] at h
+        subst h
+        simp only [Arena.blockHasName, List.any_cons,
+          beq_handle_eq hwf (denoteCI_name hc) hsn, ih xs hcs]
+        cases x.name == ConLeche.stringName <;> rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString — **does the
+declaration store `String`**: the twin's answer is con-leche's at the denoted
+declaration; the state is untouched. -/
+theorem declStoresString_run {pd : IDeclaration} {d : Declaration} {b : Bool}
+    {s s' : AState} (hst : StateOK s) (hp : PinsOK s)
+    (hd : Frontend.denoteDecl s.store pd = some d)
+    (hr : Arena.declStoresString pd s = .ok (b, s')) :
+    s' = s ∧ b = ConLeche.declStoresString d := by
+  simp only [Arena.declStoresString] at hr
+  obtain ⟨sn, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨rfl, hsn⟩ := pinAt_run (x := ConLeche.stringName) hp rfl g1
+  cases pd with
+  | indDecl block nP =>
+    simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
+    obtain ⟨bs, hbs, rfl⟩ := hd
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨rfl, blockHasName_eq hst.wf hsn block bs hbs⟩
+  | quotDecl k v =>
+    simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
+    obtain ⟨cv, -, rfl⟩ := hd
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨rfl, rfl⟩
+  | axiomDecl v =>
+    simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
+    obtain ⟨cv, hcv, rfl⟩ := hd
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨rfl, beq_handle_eq hst.wf (denoteCV_name hcv) hsn⟩
+  | defnDecl v e h =>
+    simp only [Frontend.denoteDecl] at hd
+    split at hd
+    · next cv x hcv _ =>
+      simp only [Option.some.injEq] at hd
+      subst hd
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+      exact ⟨rfl, beq_handle_eq hst.wf (denoteCV_name hcv) hsn⟩
+    · cases hd
+  | thmDecl v e =>
+    simp only [Frontend.denoteDecl] at hd
+    split at hd
+    · next cv x hcv _ =>
+      simp only [Option.some.injEq] at hd
+      subst hd
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+      exact ⟨rfl, beq_handle_eq hst.wf (denoteCV_name hcv) hsn⟩
+    · cases hd
+  | opaqueDecl v e =>
+    simp only [Frontend.denoteDecl] at hd
+    split at hd
+    · next cv x hcv _ =>
+      simp only [Option.some.injEq] at hd
+      subst hd
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+      exact ⟨rfl, beq_handle_eq hst.wf (denoteCV_name hcv) hsn⟩
+    · cases hd
+
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:181-185 strGateBefore — **THEOREM 1 of the
+gate before the declaration that stores `String`**: at that declaration the UTF-8
+certificates' gate (`checkStrCertPin_bridge`), in the environment before it; at any
+other, nothing.  An accepting arena gate is an accepting pure gate. -/
+theorem strGateBefore_bridge
+    {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env} {fe : IFEnv}
+    {pd : IDeclaration} {d : Declaration} {s s' : AState}
+    (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
+    (hck : CheckOK false env fe s) (hpins : PinsDenote s.store pins pinsP)
+    (hd : Frontend.denoteDecl s.store pd = some d)
+    (hrun : Arena.strGateBefore .verified pins fe pd s = .ok ((), s')) :
+    CoreStep env fe s s' ∧
+      ConLeche.strGateBefore (ConLeche.pureOps .verified) pinsP env d = .ok () := by
+  simp only [Arena.strGateBefore] at hrun
+  obtain ⟨b, s1, g1, r1⟩ := AM.bind_ok hrun
+  obtain ⟨rfl, rfl⟩ := declStoresString_run hck.state hck.pins hd g1
+  cases hb : ConLeche.declStoresString d with
+  | false =>
+    rw [hb] at r1
+    simp only [Bool.false_eq_true, ite_false] at r1
+    obtain ⟨-, rfl⟩ := AM.pure_ok r1
+    refine ⟨CoreStep.refl hck, ?_⟩
+    simp only [ConLeche.strGateBefore, hb, Bool.false_eq_true, ite_false]
+    rfl
+  | true =>
+    rw [hb] at r1
+    simp only [ite_true] at r1
+    obtain ⟨c, hF⟩ := checkStrCertPin_bridge hk henv hck hpins r1
+    refine ⟨c, ?_⟩
+    simp only [ConLeche.strGateBefore, hb, ite_true]
+    exact hF
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:408-410 strGateOk — **THEOREM 1 for
+`strGateOk`** at an index that answers its environment (`IFEnvOK`; the caches play no
+part: the test reads two pins, the index's projection table and its flag).  The
+state is untouched. -/
+theorem strGateOk_run {env₂ : Env} {fe₂ : IFEnv} {b : Bool} {s s' : AState}
+    (hst : StateOK s) (hp : PinsOK s) (hie : IFEnvOK env₂ fe₂ s)
+    (hr : Arena.strGateOk fe₂ s = .ok (b, s')) :
+    s' = s ∧ b = ConLeche.strGateOk env₂ := by
+  -- the same store at empty caches is a checking state at `env₂`
+  have hck : CheckOK false env₂ fe₂ { s with caches := Caches.empty } :=
+    ⟨⟨hst.wf⟩, CacheOK.of_empty rfl, hp.mono (Ext.refl _) rfl, hie.mono (Ext.refl _)⟩
+  simp only [Arena.strGateOk, Arena.strTableOk] at hr
+  obtain ⟨t, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨sn, s2, g2, r2⟩ := AM.bind_ok g1
+  obtain ⟨hs2, hsn⟩ := pinAt_run (x := ConLeche.stringName) hp rfl g2
+  subst hs2
+  obtain ⟨ob, s3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨hs3, hob⟩ := pinAt_run (x := ConLeche.stringOfByteArrayName) hp rfl g3
+  subst hs3
+  obtain ⟨rfl, hs1⟩ := AM.pure_ok r3
+  subst hs1
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+  refine ⟨rfl, ?_⟩
+  have ht := projTableOk_rel (t := sn) (ctor := ob) (i := 1) (np := 0) (nf := 2) hck
+    (Option.isSome_iff_exists.mpr ⟨_, hsn⟩) (Option.isSome_iff_exists.mpr ⟨_, hob⟩)
+  dsimp only at ht
+  rw [hsn, hob, Option.getD_some, Option.getD_some] at ht
+  rw [ht, hie.strLit_eq hst, ConLeche.strGateOk, strTableOk_eq]
+
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:187-190 strGateAfter — **THEOREM 1 of the
+gate after the declaration that stores `String`**: at that declaration `String` is the
+structure the literal is a value of and the literal's constants are stored
+(`strGateOk_run`, at the index the declaration's own checks produced, which answers
+`env₂`); at any other, nothing.  An accepting arena gate is an accepting pure gate:
+the `strTableError` branch is discharged by `AM.Never.fail`.  The state is
+untouched. -/
+theorem strGateAfter_bridge {env₂ : Env} {fe₂ : IFEnv} {pd : IDeclaration}
+    {d : Declaration} {s s' : AState} (hst : StateOK s) (hp : PinsOK s)
+    (hie : IFEnvOK env₂ fe₂ s) (hd : Frontend.denoteDecl s.store pd = some d)
+    (hrun : Arena.strGateAfter fe₂ pd s = .ok ((), s')) :
+    s' = s ∧ ConLeche.strGateAfter (m := CheckM) env₂ d = .ok () := by
+  simp only [Arena.strGateAfter] at hrun
+  obtain ⟨b, s1, g1, r1⟩ := AM.bind_ok hrun
+  obtain ⟨rfl, rfl⟩ := declStoresString_run hst hp hd g1
+  cases hb : ConLeche.declStoresString d with
+  | false =>
+    rw [hb] at r1
+    simp only [Bool.false_eq_true, ite_false] at r1
+    obtain ⟨-, rfl⟩ := AM.pure_ok r1
+    refine ⟨rfl, ?_⟩
+    simp only [ConLeche.strGateAfter, hb, Bool.false_and, Bool.false_eq_true, ite_false]
+    rfl
+  | true =>
+    rw [hb] at r1
+    simp only [ite_true] at r1
+    obtain ⟨g, s2, g2, r2⟩ := AM.bind_ok r1
+    obtain ⟨rfl, rfl⟩ := strGateOk_run hst hp hie g2
+    cases hg : ConLeche.strGateOk env₂ with
+    | false =>
+      rw [hg] at r2
+      simp only [Bool.false_eq_true, ite_false] at r2
+      exact absurd r2 (AM.Never.fail _ _ () s')
+    | true =>
+      rw [hg] at r2
+      simp only [ite_true] at r2
+      obtain ⟨-, rfl⟩ := AM.pure_ok r2
+      refine ⟨rfl, ?_⟩
+      simp only [ConLeche.strGateAfter, hb, hg, Bool.not_true, Bool.and_false,
+        Bool.false_eq_true, ite_false]
+      rfl
+
+section Census
+
+#print axioms strCertApplied_spec
+#print axioms litCertGuard_runsC
+#print axioms strPinGuard_runsC
+#print axioms checkStrCerts_bridge_aux
+#print axioms checkStrCertsAt_bridge
+#print axioms checkStrCertLoop_bridge
+#print axioms checkStrCertPin_bridge
+#print axioms declStoresString_run
+#print axioms strGateBefore_bridge
+#print axioms strGateOk_run
+#print axioms strGateAfter_bridge
+
+end Census
+
 end ConRon.Bridge
