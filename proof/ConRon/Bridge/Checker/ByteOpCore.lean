@@ -598,7 +598,7 @@ theorem natLitSupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported — **THEOREM 1 for
 `byteArraySupported`**: the cited `&&` chain, short-circuiting. -/
-theorem byteArraySupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem byteArraySupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
     (hie : IFEnvOK env2 fe2 s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteArraySupported fe2
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
@@ -638,14 +638,14 @@ theorem byteLitSupported_eq (env : Env) :
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — **THEOREM 1 for
 `byteLitSupported`**. -/
-theorem byteLitSupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem byteLitSupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
     (hie : IFEnvOK env2 fe2 s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitSupported fe2
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.byteLitSupported env2; ⊤⦄ := by
   sym only [bridge_grind, byteLitSupported_eq] =>
     vcgen [ConRon.Arena.byteLitSupported, ConRon.Arena.pinUInt8OfNat, pinAt_specE,
-      byteArraySupported_spec (eager := eager) (env := env) (fe := fe) (hie := hie),
+      byteArraySupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
       uint8OfNatTyOk_spec (eager := eager) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.uint8OfNatName)] <;> finish
 
@@ -661,7 +661,7 @@ theorem byteOpGuard_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
     vcgen [ConRon.Arena.byteOpGuard, ConRon.Arena.pinByteArraySize,
       ConRon.Arena.pinByteArrayGetAsNat, ConRon.Arena.pinBitVec, ConRon.Arena.pinFin,
       ConRon.Arena.pinUInt8, ConRon.Arena.natModName, ConRon.Arena.pinNatMod, pinAt_specE,
-      byteArraySupported_spec (eager := eager) (env := env) (fe := fe) (hie := hie),
+      byteArraySupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
       natLitSupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
       uint8TyOk_spec (eager := eager) (env := env) (fe := fe)
         (oc' := env2.find? ConLeche.uint8Name)] <;> finish
