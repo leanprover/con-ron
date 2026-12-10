@@ -1270,6 +1270,62 @@ theorem check_of_list_loop_loop_aux {mode : kernel.env.CheckMode} {c : arena.han
   unfold ofListEnvOk
   cases isOfList <;> cases ok2 <;> lockstep
 
+/-! ## The gates' pieces -/
+
+@[lockstep] theorem check_byte_op_at_fe2_ls {pers st lst} {rf2 lf2} {c : arena.handle.NIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf2 lf2) :
+    LS pers (fun a b => b = a.map absEIdx) (arena.decl_check.check_byte_op_at_fe2 pers st rf2 c)
+      lst (checkByteOpAtFe2 lf2 (absNIdx c)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.check_byte_op_at_fe2]
+  unfold checkByteOpAtFe2
+  lockstep
+
+@[lockstep] theorem byte_op_env_fail_ls {pers st lst} {c : arena.handle.NIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LSR pers (fun a b => b = (fun _ : Unit => ()) a) (arena.decl_check.byte_op_env_fail st c)
+      st lst (byteOpEnvFail (absNIdx c)) := by
+  apply LSR.of_LS
+  rw [arena.decl_check.byte_op_env_fail]
+  unfold byteOpEnvFail
+  lockstep_core
+
+@[lockstep] theorem check_byte_op_eqs_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {c : arena.handle.NIdx} {value2 : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.decl_check.check_byte_op_eqs pers st mode rf c value2) lst
+      (checkByteOpEqs (ConRon.Refine.absMode mode) lf (absNIdx c) (absEIdx value2)) := by
+  rw [arena.decl_check.check_byte_op_eqs]
+  unfold checkByteOpEqs
+  have h := fun {st lst} (eqs : alloc.vec.Vec _) =>
+    @subst_const0_pairs_nil_ls pers st lst c value2 eqs
+  lockstep
+
+@[lockstep] theorem check_of_list_gate_at_fe2_ls {pers st lst} {rf2 lf2} {c : arena.handle.NIdx}
+    {isOfList : Bool}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf2 lf2) :
+    LS pers (fun a b => b = (a.1, a.2.map absEIdx))
+      (arena.decl_check.check_of_list_gate_at_fe2 pers st rf2 c isOfList) lst
+      (checkOfListGateAtFe2 lf2 (absNIdx c) isOfList) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.check_of_list_gate_at_fe2]
+  unfold checkOfListGateAtFe2
+  cases isOfList <;> lockstep
+
+@[lockstep] theorem check_of_list_gate_at_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {c : arena.handle.NIdx}
+    {isOfList ok2 : Bool} {value2 : Option arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.decl_check.check_of_list_gate_at pers st mode pins rf c isOfList ok2 value2) lst
+      (checkOfListGateAt (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf (absNIdx c)
+        isOfList ok2 (value2.map absEIdx)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.check_of_list_gate_at]
+  unfold checkOfListGateAt
+  cases isOfList <;> cases value2 <;> simp only [Option.map_none, Option.map_some] <;> lockstep
+
 end Lockstep
 
 end ConRon.Refine2
