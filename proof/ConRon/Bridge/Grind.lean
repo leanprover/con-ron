@@ -74,8 +74,7 @@ a walk module adds only what is about its own walk.
      handles are equal iff the names are" is congruence closure in both
      directions (`nidx_eq_of_denote` the guarded rule, registered where a
      walk compares name handles);
-   * a literal's two readings (`litNat?`, `litStr?`) and `Expr.isStrLit`
-     over them;
+   * a literal's two readings (`litNat?`, `litStr?`);
    * a view's constructor follows from its tag through the view projections
      (`ENodeView.tagOf_app`, …), which is what refutes a match's
      fall-through arm after a tag test;
@@ -822,22 +821,17 @@ def exprLetVal : Expr → Expr | .letE _ v _ => v | e => e
 /-- con-leche: none — the projected structure. -/
 def exprProjStruct : Expr → Expr | .proj _ _ s => s | e => e
 
-/-! A literal's two readings, and `Expr.isStrLit` over them. -/
+/-! A literal's two readings. -/
 
 /-- con-leche: none — a literal's `Nat`, if it is one. -/
-@[expose] def litNat? : Literal → Option Nat | .natVal n => some n | .strVal _ => none
+@[expose] def litNat? : Literal → Option Nat
+  | .natVal n => some n | .strVal _ => none | .byteArrayVal _ => none
 attribute [bridge_grind =] litNat?
 
 /-- con-leche: none — a literal's string, if it is one. -/
-@[expose] def litStr? : Literal → Option String | .strVal s => some s | .natVal _ => none
+@[expose] def litStr? : Literal → Option String
+  | .strVal s => some s | .natVal _ => none | .byteArrayVal _ => none
 attribute [bridge_grind =] litStr?
-
-/-- con-leche: ConLeche/Kernel/Core.lean:687-691 Expr.isStrLit — as one equation over
-the tag and the literal. -/
-theorem isStrLit_eq (e : Expr) :
-    e.isStrLit = (exprTag e == ETag.lit && (litStr? (exprLit e)).isSome) := by
-  cases e <;> try rfl
-  rename_i l; cases l <;> rfl
 
 /-! **A denotation's constructor from its tag**: an expression whose tag is
 KNOWN is its constructor applied to its projections.  Guarded — the lemma
