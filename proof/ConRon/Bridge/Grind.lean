@@ -74,8 +74,7 @@ a walk module adds only what is about its own walk.
      handles are equal iff the names are" is congruence closure in both
      directions (`nidx_eq_of_denote` the guarded rule, registered where a
      walk compares name handles);
-   * a literal's two readings (`litNat?`, `litStr?`) and `Expr.isStrLit`
-     over them;
+   * a literal's three readings (`litNat?`, `litStr?`, `litBytes?`);
    * a view's constructor follows from its tag through the view projections
      (`ENodeView.tagOf_app`, …), which is what refutes a match's
      fall-through arm after a tag test;
@@ -703,6 +702,46 @@ slot constant is what a pin read's answer is stated over). -/
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
 `PIN_AND` slot names `andName`. -/
 @[bridge_grind =] theorem pinNames_eq_andName : pinNames[PIN_AND]? = some ConLeche.andName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:67 stringOfByteArrayName — the
+`PIN_STRING_OF_BYTE_ARRAY` slot names `stringOfByteArrayName`. -/
+@[bridge_grind =] theorem pinNames_eq_stringOfByteArrayName :
+    pinNames[PIN_STRING_OF_BYTE_ARRAY]? = some ConLeche.stringOfByteArrayName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:115 byteArrayName — the
+`PIN_BYTE_ARRAY` slot names `byteArrayName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayName :
+    pinNames[PIN_BYTE_ARRAY]? = some ConLeche.byteArrayName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:119 byteArrayIsValidUTF8Name — the
+`PIN_BYTE_ARRAY_IS_VALID_UTF8` slot names `byteArrayIsValidUTF8Name`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayIsValidUTF8Name :
+    pinNames[PIN_BYTE_ARRAY_IS_VALID_UTF8]? = some ConLeche.byteArrayIsValidUTF8Name := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:122 byteArrayMkName — the
+`PIN_BYTE_ARRAY_MK` slot names `byteArrayMkName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayMkName :
+    pinNames[PIN_BYTE_ARRAY_MK]? = some ConLeche.byteArrayMkName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:125 arrayName — the
+`PIN_ARRAY` slot names `arrayName`. -/
+@[bridge_grind =] theorem pinNames_eq_arrayName :
+    pinNames[PIN_ARRAY]? = some ConLeche.arrayName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:128 arrayMkName — the
+`PIN_ARRAY_MK` slot names `arrayMkName`. -/
+@[bridge_grind =] theorem pinNames_eq_arrayMkName :
+    pinNames[PIN_ARRAY_MK]? = some ConLeche.arrayMkName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:131 uint8Name — the
+`PIN_UINT8` slot names `uint8Name`. -/
+@[bridge_grind =] theorem pinNames_eq_uint8Name :
+    pinNames[PIN_UINT8]? = some ConLeche.uint8Name := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:134 uint8OfNatName — the
+`PIN_UINT8_OF_NAT` slot names `uint8OfNatName`. -/
+@[bridge_grind =] theorem pinNames_eq_uint8OfNatName :
+    pinNames[PIN_UINT8_OF_NAT]? = some ConLeche.uint8OfNatName := rfl
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:735 byteArraySizeName — the
+`PIN_BYTE_ARRAY_SIZE` slot names `byteArraySizeName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArraySizeName :
+    pinNames[PIN_BYTE_ARRAY_SIZE]? = some ConLeche.byteArraySizeName := rfl
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:738 byteArrayGetAsNatName — the
+`PIN_BYTE_ARRAY_GET_AS_NAT` slot names `byteArrayGetAsNatName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayGetAsNatName :
+    pinNames[PIN_BYTE_ARRAY_GET_AS_NAT]? = some ConLeche.byteArrayGetAsNatName := rfl
 
 /-! ## 5. The memo tables
 
@@ -822,22 +861,22 @@ def exprLetVal : Expr → Expr | .letE _ v _ => v | e => e
 /-- con-leche: none — the projected structure. -/
 def exprProjStruct : Expr → Expr | .proj _ _ s => s | e => e
 
-/-! A literal's two readings, and `Expr.isStrLit` over them. -/
+/-! A literal's three readings. -/
 
 /-- con-leche: none — a literal's `Nat`, if it is one. -/
-@[expose] def litNat? : Literal → Option Nat | .natVal n => some n | .strVal _ => none
+@[expose] def litNat? : Literal → Option Nat
+  | .natVal n => some n | .strVal _ => none | .byteArrayVal _ => none
 attribute [bridge_grind =] litNat?
 
 /-- con-leche: none — a literal's string, if it is one. -/
-@[expose] def litStr? : Literal → Option String | .strVal s => some s | .natVal _ => none
+@[expose] def litStr? : Literal → Option String
+  | .strVal s => some s | .natVal _ => none | .byteArrayVal _ => none
 attribute [bridge_grind =] litStr?
 
-/-- con-leche: ConLeche/Kernel/Core.lean:687-691 Expr.isStrLit — as one equation over
-the tag and the literal. -/
-theorem isStrLit_eq (e : Expr) :
-    e.isStrLit = (exprTag e == ETag.lit && (litStr? (exprLit e)).isSome) := by
-  cases e <;> try rfl
-  rename_i l; cases l <;> rfl
+/-- con-leche: none — a literal's bytes, if it is a byte array literal. -/
+@[expose] def litBytes? : Literal → Option ByteArray
+  | .byteArrayVal b => some b | .natVal _ => none | .strVal _ => none
+attribute [bridge_grind =] litBytes?
 
 /-! **A denotation's constructor from its tag**: an expression whose tag is
 KNOWN is its constructor applied to its projections.  Guarded — the lemma
@@ -1317,6 +1356,8 @@ grind_pattern [bridge_grind] view_of_viewConstName_eq => st.viewConstName i, som
   guard st.viewConstName i = some n
 grind_pattern [bridge_grind] view_of_viewApp => st.viewApp i, some (f, a) where
   guard st.viewApp i = some (f, a)
+grind_pattern [bridge_grind] view_of_viewConst => st.viewConst i, some (n, us) where
+  guard st.viewConst i = some (n, us)
 grind_pattern [bridge_grind] view_of_viewBind => st.viewBind i, some (ty, b) where
   guard st.viewBind i = some (ty, b)
 grind_pattern [bridge_grind] view_of_viewLet => st.viewLet i, some (ty, val, b) where
@@ -1507,6 +1548,9 @@ with a `fun` (`grind`'s `funext` would split on it). -/
 /-- con-leche: none — `denoteEView` at a `bvar` view. -/
 @[bridge_grind =] theorem denoteEView_bvar_eq (st : EStore) (k : Nat) :
     denoteEView st (.bvar k) = some (.bvar k) := rfl
+/-- con-leche: none — `denoteEView` at a `sort` view. -/
+@[bridge_grind =] theorem denoteEView_sort_eq (st : EStore) (u : LIdx) :
+    denoteEView st (.sort u) = (denoteL st.ls u).map Expr.sort := rfl
 /-- con-leche: none — `denoteEView` at a `const` view. -/
 @[bridge_grind =] theorem denoteEView_const_eq (st : EStore) (n : NIdx) (us : LsIdx) :
     denoteEView st (.const n us) = opt2 Expr.const (denoteN st.ns n) (denoteLs st.lss us) := rfl

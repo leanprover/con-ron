@@ -11,7 +11,6 @@ are proved here, arm by arm:
 
 | arm | lemma |
 |---|---|
-| a string literal against `String.ofList` (either side) | `dqArm_strL`, `dqArm_strR` |
 | two free variables | `dqArm_fvar` |
 | two constants | `dqArm_const` |
 | two stuck applications (spine-wise) | `dqArm_app` |
@@ -26,8 +25,6 @@ from con-leche's `defeqStuck` at the arm's pair (`DqPost`,
 module
 
 public import ConRon.Bridge.Core.Arms.DefeqBase
-import ConRon.Bridge.Core.Walks.StrLit
-import ConRon.Bridge.Core.Walks.StrCtor
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.Owed
@@ -248,145 +245,6 @@ theorem dqArm_const
         ((ite_eq_right (fun h' => h (hiff.mpr h'))).trans hr)))
 
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1722-1789 defeqStuck — **a `String`
-literal against a unary `String.ofList` application, literal on the left**:
-the literal's constructor form against the application. -/
-theorem dqArm_strL
-    (henv : ConLeche.EnvWF env) (hsim : KnotSpec eager env fe fuel) (a' b' fo : EIdx)
-    (st : String) (ef ex : Expr)
-    (hok : CheckOK eager env fe s₁)
-    (hx₁ : Ext s₀.store s₁.store) (hp₁ : s₁.pins = s₀.pins)
-    (hx : denoteE s₁.store a' = some (.lit (.strVal st)))
-    (hy : denoteE s₁.store b' = some (.app ef ex))
-    (hf : denoteE s₁.store fo = some ef)
-    (hwy : Expr.WScoped d (.app ef ex))
-    (hG : (∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
-      (.lit (.strVal st)) (.app ef ex) = .ok r → G r)) :
-    ⦃fun s => s = s₁⦄
-      (do
-        if fo.tag == ETag.const then
-          match ← view fo with
-          | .const cO usO => do
-            let el ← emptyLevels
-            let sl ← pinStringOfList
-            if cO = sl ∧ usO = el ∧ fe.strLit = true then do
-              let c ← ConRon.Arena.strLitToConstructor st
-              (coreKnot .verified eager fe id fuel).defeq d c b'
-            else ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b'
-          | _ => ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b'
-        else ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b')
-    ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
-  have hwf := hok.state.wf
-  have hwx : Expr.WScoped d (.lit (.strVal st)) := by simp [Expr.WScoped]
-  obtain ⟨vf, hvf⟩ := denoteE_view hf
-  refine tag_view_bind_triple hvf ?_
-    (fun hne => by cases vf <;> first | rfl | exact absurd rfl hne)
-  rcases VD.of_view hwf hvf hf with _ | _ | _ | ⟨c, us, nm, ls, hc, hus⟩ | _ |
-    _ | _ | _ | _ | _
-  case const =>
-    refine triple_seq (pinEmptyLevels_spec s₁ hok.pins) ?_
-    rintro el s2 ⟨hs2, hel⟩
-    subst s2
-    refine triple_seq (pinAt_spec s₁ PIN_STRING_OF_LIST hok.pins) ?_
-    rintro sl s3 ⟨hs3, hsl⟩
-    subst s3
-    have hiff : (c = sl ∧ us = el) ↔ (nm = ConLeche.stringOfListName ∧ ls = []) := by
-      rw [n_eq_iff_pin hwf hc (hsl _ rfl), ls_eq_iff_nil hwf hus hel]
-    have hslq := hok.strLitEq
-    have hok4 := hok
-    have hx4 : Ext s₁.store s₁.store := Ext.refl _
-    have hp4 : s₁.pins = s₁.pins := rfl
-    have hx04 := hx₁.trans hx4
-    have hp04 : s₁.pins = s₀.pins := hp4.trans hp₁
-    split
-    · rename_i h
-      obtain ⟨rfl, rfl⟩ := hiff.mp ⟨h.1, h.2.1⟩
-      have hsup : ConLeche.strLitStored env = true := hslq ▸ h.2.2
-      refine triple_seq (strLitToConstructor_spec s₁ st hok4) ?_
-      rintro cc s5 ⟨hok5, hx5, hp5, hd5⟩
-      exact dq_defeq_exit hsim cc b' _ _ hok5 (hx04.trans hx5) (hp5.trans hp04)
-        hd5 (denote_ext hy (hx4.trans hx5)) (strLitToConstructor_WScoped st d)
-        hwy (fun r hr => (hG r ((ite_eq_left (show ConLeche.stringOfListName = ConLeche.stringOfListName ∧
-          ([] : List ConLeche.Level) = [] ∧ ConLeche.strLitStored env = true
-          from ⟨rfl, rfl, hsup⟩)).trans hr)))
-    · rename_i h
-      exact dq_stuck_exit henv hsim a' b' _ _ hok4 hx04 hp04 (denote_ext hx hx4)
-        (denote_ext hy hx4) hwx hwy (fun r hr => (hG r
-          ((ite_eq_right (fun h' => h ⟨(hiff.mpr ⟨h'.1, h'.2.1⟩).1,
-            (hiff.mpr ⟨h'.1, h'.2.1⟩).2, (hslq ▸ h'.2.2)⟩)).trans hr)))
-  all_goals
-    exact dq_stuck_exit henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy
-      (fun r hr => (hG r hr))
-
-/-- con-leche: ConLeche/Kernel/Core.lean:1722-1789 defeqStuck — the same,
-literal on the right. -/
-theorem dqArm_strR
-    (henv : ConLeche.EnvWF env) (hsim : KnotSpec eager env fe fuel) (a' b' fo : EIdx)
-    (st : String) (ef ex : Expr)
-    (hok : CheckOK eager env fe s₁)
-    (hx₁ : Ext s₀.store s₁.store) (hp₁ : s₁.pins = s₀.pins)
-    (hx : denoteE s₁.store a' = some (.app ef ex))
-    (hy : denoteE s₁.store b' = some (.lit (.strVal st)))
-    (hf : denoteE s₁.store fo = some ef)
-    (hwx : Expr.WScoped d (.app ef ex))
-    (hG : (∀ r, ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
-      (.app ef ex) (.lit (.strVal st)) = .ok r → G r)) :
-    ⦃fun s => s = s₁⦄
-      (do
-        if fo.tag == ETag.const then
-          match ← view fo with
-          | .const cO usO => do
-            let el ← emptyLevels
-            let sl ← pinStringOfList
-            if cO = sl ∧ usO = el ∧ fe.strLit = true then do
-              let c ← ConRon.Arena.strLitToConstructor st
-              (coreKnot .verified eager fe id fuel).defeq d a' c
-            else ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b'
-          | _ => ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b'
-        else ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b')
-    ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
-  have hwf := hok.state.wf
-  have hwy : Expr.WScoped d (.lit (.strVal st)) := by simp [Expr.WScoped]
-  obtain ⟨vf, hvf⟩ := denoteE_view hf
-  refine tag_view_bind_triple hvf ?_
-    (fun hne => by cases vf <;> first | rfl | exact absurd rfl hne)
-  rcases VD.of_view hwf hvf hf with _ | _ | _ | ⟨c, us, nm, ls, hc, hus⟩ | _ |
-    _ | _ | _ | _ | _
-  case const =>
-    refine triple_seq (pinEmptyLevels_spec s₁ hok.pins) ?_
-    rintro el s2 ⟨hs2, hel⟩
-    subst s2
-    refine triple_seq (pinAt_spec s₁ PIN_STRING_OF_LIST hok.pins) ?_
-    rintro sl s3 ⟨hs3, hsl⟩
-    subst s3
-    have hiff : (c = sl ∧ us = el) ↔ (nm = ConLeche.stringOfListName ∧ ls = []) := by
-      rw [n_eq_iff_pin hwf hc (hsl _ rfl), ls_eq_iff_nil hwf hus hel]
-    have hslq := hok.strLitEq
-    have hok4 := hok
-    have hx4 : Ext s₁.store s₁.store := Ext.refl _
-    have hp4 : s₁.pins = s₁.pins := rfl
-    have hx04 := hx₁.trans hx4
-    have hp04 : s₁.pins = s₀.pins := hp4.trans hp₁
-    split
-    · rename_i h
-      obtain ⟨rfl, rfl⟩ := hiff.mp ⟨h.1, h.2.1⟩
-      have hsup : ConLeche.strLitStored env = true := hslq ▸ h.2.2
-      refine triple_seq (strLitToConstructor_spec s₁ st hok4) ?_
-      rintro cc s5 ⟨hok5, hx5, hp5, hd5⟩
-      exact dq_defeq_exit hsim a' cc _ _ hok5 (hx04.trans hx5) (hp5.trans hp04)
-        (denote_ext hx (hx4.trans hx5)) hd5 hwx (strLitToConstructor_WScoped st d)
-        (fun r hr => (hG r ((ite_eq_left (show ConLeche.stringOfListName = ConLeche.stringOfListName ∧
-          ([] : List ConLeche.Level) = [] ∧ ConLeche.strLitStored env = true
-          from ⟨rfl, rfl, hsup⟩)).trans hr)))
-    · rename_i h
-      exact dq_stuck_exit henv hsim a' b' _ _ hok4 hx04 hp04 (denote_ext hx hx4)
-        (denote_ext hy hx4) hwx hwy (fun r hr => (hG r
-          ((ite_eq_right (fun h' => h ⟨(hiff.mpr ⟨h'.1, h'.2.1⟩).1,
-            (hiff.mpr ⟨h'.1, h'.2.1⟩).2, (hslq ▸ h'.2.2)⟩)).trans hr)))
-  all_goals
-    exact dq_stuck_exit henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy
-      (fun r hr => (hG r hr))
-
 /-- con-leche: ConLeche/Kernel/Core.lean:1722-1789 defeqStuck — **two stuck
 applications**: spine-wise congruence (equal lengths, the heads, the
 argument lists), else stuck. -/
@@ -538,9 +396,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: fvar
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -552,9 +408,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: sort
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -566,9 +420,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: const
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -580,9 +432,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: app
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -594,9 +444,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy (by cases ef1 <;> rfl) hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy (by cases ef1 <;> rfl) hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy (by cases ef1 <;> rfl) hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy (by cases ef1 <;> rfl) hG
-      · exact dqArm_strR henv hsim a' b' f1 sv2 ef1 ea1 hok hx₁ hp₁ hx hy hf1 hwx hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy (by cases ef1 <;> rfl) hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy (by cases ef1 <;> rfl) hG
   · -- left: lam
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -608,9 +456,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
     · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
     · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
-      · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
+    · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
     · exact dqArm_etaL henv hsim a' b' ty1 bd1 et1 eb1 _ hok hx₁ hp₁ hx hty1 hbd1 hy hwx hwy rfl hG
   · -- left: forallE
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -622,9 +468,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: letE
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
@@ -636,40 +480,20 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: lit
-    rcases lit1 with nv1 | sv1
-    · -- Nat literal
-      rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · rcases lit2 with nv2 | sv2
-        · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-        · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · -- String literal
-      rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_strL henv hsim a' b' f2 sv1 ef2 ea2 hok hx₁ hp₁ hx hy hf2 hwy hG
-      · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · rcases lit2 with nv2 | sv2
-        · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-        · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
   · -- left: proj
     rcases hB with ⟨i2⟩ | ⟨k2, t2, et2, ht2⟩ | ⟨u2, l2, hl2⟩ | ⟨n2, us2, nm2, ls2, hn2, hls2⟩ | ⟨f2, a2, ef2, ea2, hf2, ha2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, bd2, et2, eb2, hty2, hbd2⟩ | ⟨ty2, w2, bd2, et2, ew2, eb2, hty2, hw2, hbd2⟩ | ⟨lit2⟩ | ⟨pn2, pi2, ps2, pnm2, pes2, hpn2, hps2⟩
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
@@ -680,9 +504,7 @@ theorem defeqStuck_spec {fe : IFEnv} {fuel : Nat}
     · exact dqArm_etaR henv hsim a' b' ty2 bd2 _ et2 eb2 hok hx₁ hp₁ hx hy hty2 hbd2 hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-    · rcases lit2 with nv2 | sv2
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
-      · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
+    · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
     · exact dqArm_stuck henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy rfl hG
 
 end ConRon.Bridge.Core
