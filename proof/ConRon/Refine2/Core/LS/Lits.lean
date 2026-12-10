@@ -752,6 +752,12 @@ theorem proj_table_ok_abs {pers : arena.store.PersTier} {fe : arena.env.IFEnv} {
     LSP (arena.env.byte_lit_stored_by pers fe) (fun b => TwinEq lfe.byteLitStoredBy b) :=
   fun _ h => (byte_lit_stored_by_abs hctx h).symm
 
+/-- `str_lit_stored_by` ⊑ `IFEnv.strLitStoredBy`: a pure read on both sides. -/
+@[lockstep] theorem str_lit_stored_by_spec {fe : arena.env.IFEnv} {lfe : IFEnv}
+    (hctx : CoreCtx pers fe lfe) :
+    LSP (arena.env.str_lit_stored_by pers fe) (fun b => TwinEq lfe.strLitStoredBy b) :=
+  fun _ h => (str_lit_stored_by_abs hctx h).symm
+
 @[lockstep] theorem str_table_ok_ls {pers st fe lfe lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
     LS pers (fun a b => b = a) (arena.core.str_table_ok pers st fe) lst (strTableOk lfe) := by
