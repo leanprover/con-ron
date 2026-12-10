@@ -1162,6 +1162,114 @@ theorem of_list_pin_guard_loop_aux {isOfList : Bool}
     List.drop_zero] at h
   cases isOfList <;> simp only [absINatOpPinSet] <;> lockstep
 
+/-! ## The variant loops and the gates -/
+
+theorem check_str_cert_loop_loop_aux {mode : kernel.env.CheckMode}
+    (stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet) (k : Nat) :
+    ∀ {pers st lst} {rf lf} (i : Std.Usize),
+      pins.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      IFEnvRelI pers rf lf →
+      LS pers (fun a b => b = (fun _ : Unit => ()) a)
+        (arena.decl_check.check_str_cert_loop_loop pers st mode rf stmts pins i) lst
+        (checkStrCertLoop (ConRon.Refine.absMode mode) lf (absStrStmts stmts)
+          (absINatOpPinSetLFrom pins i)) := by
+  induction k with
+  | zero =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    rw [arena.decl_check.check_str_cert_loop_loop.eq_def, pinSetFrom_nil pins i (by omega)]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac)]
+    simp only [checkStrCertLoop]
+    lockstep
+  | succ k ih =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    have hlt : i.val < pins.val.length := by omega
+    rw [arena.decl_check.check_str_cert_loop_loop.eq_def, pinSetFrom_cons pins i hlt]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac)]
+    simp only [checkStrCertLoop]
+    refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hp⟩ => ?_
+    subst hp
+    simp only [absINatOpPinSetLFrom] at ih
+    lockstep
+
+@[lockstep] theorem check_str_cert_loop_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {stmts : alloc.vec.Vec (Std.U64 × alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.decl_check.check_str_cert_loop pers st mode rf stmts pins) lst
+      (checkStrCertLoop (ConRon.Refine.absMode mode) lf (absStrStmts stmts)
+        (absINatOpPinSetL pins)) := by
+  rw [arena.decl_check.check_str_cert_loop]
+  have h := check_str_cert_loop_loop_aux (mode := mode) stmts pins _ 0#usize rfl hrel hinv hfe
+  simpa [absINatOpPinSetLFrom, absINatOpPinSetL] using h
+
+@[lockstep] theorem check_str_cert_pin_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.decl_check.check_str_cert_pin pers st mode pins rf) lst
+      (checkStrCertPin (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf) := by
+  rw [arena.decl_check.check_str_cert_pin]
+  unfold checkStrCertPin
+  lockstep
+
+theorem check_of_list_loop_loop_aux {mode : kernel.env.CheckMode} {c : arena.handle.NIdx}
+    {v : arena.handle.EIdx} {isOfList : Bool}
+    (stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
+    (pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet) (k : Nat) :
+    ∀ {pers st lst} {rf lf} (i : Std.Usize),
+      pins.val.length - i.val = k → AStateRel₀ pers st lst → AStateInv pers st →
+      IFEnvRelI pers rf lf →
+      LS pers (fun a b => b = (fun _ : Unit => ()) a)
+        (arena.decl_check.check_of_list_loop_loop pers st mode rf c v isOfList stmts pins i) lst
+        (checkOfListLoop (ConRon.Refine.absMode mode) lf (absNIdx c) (absEIdx v) isOfList
+          (absTeleStmts stmts) (absINatOpPinSetLFrom pins i)) := by
+  induction k with
+  | zero =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    rw [arena.decl_check.check_of_list_loop_loop.eq_def, pinSetFrom_nil pins i (by omega)]
+    dsimp only
+    rw [ite_eq_left (by scalar_tac)]
+    simp only [checkOfListLoop]
+    cases isOfList <;> lockstep
+  | succ k ih =>
+    intro pers st lst rf lf i hk hrel hinv hfe
+    have hlt : i.val < pins.val.length := by omega
+    rw [arena.decl_check.check_of_list_loop_loop.eq_def, pinSetFrom_cons pins i hlt]
+    dsimp only
+    rw [ite_eq_right (by scalar_tac)]
+    simp only [checkOfListLoop]
+    refine LSP.bind (vec_index_spec _ _) fun p ⟨_, hp⟩ => ?_
+    subst hp
+    simp only [absINatOpPinSetLFrom] at ih
+    lockstep
+
+@[lockstep] theorem check_of_list_loop_ls {pers st lst} {rf lf} {mode : kernel.env.CheckMode}
+    {c : arena.handle.NIdx} {v : arena.handle.EIdx} {isOfList : Bool}
+    {stmts : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx)}
+    {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = (fun _ : Unit => ()) a)
+      (arena.decl_check.check_of_list_loop pers st mode rf c v isOfList stmts pins) lst
+      (checkOfListLoop (ConRon.Refine.absMode mode) lf (absNIdx c) (absEIdx v) isOfList
+        (absTeleStmts stmts) (absINatOpPinSetL pins)) := by
+  rw [arena.decl_check.check_of_list_loop]
+  have h := check_of_list_loop_loop_aux (mode := mode) (c := c) (v := v) (isOfList := isOfList)
+    stmts pins _ 0#usize rfl hrel hinv hfe
+  simpa [absINatOpPinSetLFrom, absINatOpPinSetL] using h
+
+@[lockstep] theorem of_list_env_ok_ls {pers st lst} {rf lf} {isOfList ok2 : Bool}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hfe : IFEnvRelI pers rf lf) :
+    LS pers (fun a b => b = id a) (arena.decl_check.of_list_env_ok pers st rf isOfList ok2) lst
+      (ofListEnvOk lf isOfList ok2) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
+  rw [arena.decl_check.of_list_env_ok]
+  unfold ofListEnvOk
+  cases isOfList <;> cases ok2 <;> lockstep
+
 end Lockstep
 
 end ConRon.Refine2
