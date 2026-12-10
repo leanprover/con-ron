@@ -1310,7 +1310,6 @@ section Census
 #print axioms fabScopeOk_spec
 #print axioms etaFabArgsE_spec
 #print axioms andRescueSlots_spec
-#print axioms litMajorToCtor_spec
 #print axioms majorK_spec
 #print axioms majorEta_spec
 #print axioms majorAnd_spec
