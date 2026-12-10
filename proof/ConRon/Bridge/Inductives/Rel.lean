@@ -471,9 +471,9 @@ structure InstRel (P : Env → Prop) (st : EStore) (fe' : IFEnv) : Prop where
 /-- con-leche: ConLeche/Verify/Cached/BridgeC.lean:609 checkDeclStepC_run —
 **what the inductive route leaves behind**: `IndSpec.run`'s conclusion, the
 state's frame and the pure side's run (`run`, instantiated by
-`Bridge/Inductives/Decl.lean` at `ConLeche.checkDecl … (.indDecl b nP)`).
-Nothing about the route's environment: the job's index is dropped with its
-scratch tier. -/
+`Bridge/Inductives/Decl.lean` at `ConLeche.checkDecl … (.indDecl b nP)`, with the
+route's index answering the environment it built, which the string literal's
+gate after the declaration reads). -/
 structure IndOut (s s' : AState) (run : Prop) : Prop where
   state : StateOK s'
   ext : Ext s.store s'.store
