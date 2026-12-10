@@ -937,6 +937,12 @@ theorem CheckOK.strLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
     (h : CheckOK eager env fe s) : fe.strLit = ConLeche.strLitStored env :=
   h.ienv.strLit_eq h.state
 
+/-- con-leche: ConLeche/Verify/EnvBound.lean:114 mkFEnv_byteLit — the index's byte array
+literal lookups, at a checking state: `byteLitStored` of the environment. -/
+theorem CheckOK.byteLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
+    (h : CheckOK eager env fe s) : fe.byteLitStoredBy = ConLeche.byteLitStored env :=
+  h.ienv.byteLit_eq h.state
+
 /-! ### Transport
 
 `CheckOK.mono` is what the `ExprOps` tier's frame conditions buy: a call that

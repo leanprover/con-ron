@@ -87,6 +87,10 @@ it: what `internLevels` needs. -/
     denoteLs st'.lss h = some us := by
   rw [h2]; exact denoteLsView_of (denoteLListE_ext hx v us h1)
 
+/-- con-leche: none — a level-list node's denotation is its list's. -/
+theorem denoteLsView_eq (st : EStore) (v : LsNodeView) :
+    denoteLsView st.lss v = denoteLList st.ls v := rfl
+
 /-- con-leche: none — `internLsNode`'s `ViewOK`, from the list's denotation:
 every element of a denoting level-handle list has a view. -/
 @[grind ->] theorem lsViewOK_of_denoteLList {st : EStore} :
@@ -108,6 +112,12 @@ every element of a denoting level-handle list has a view. -/
         rcases hc with rfl | hc
         · exact lview_isSome_of_denote ha
         · exact ih xs has c hc
+
+/-- con-leche: none — `internLsNode [u]`'s `ViewOK`, from the one level's denotation. -/
+theorem lsViewOK_single {st : EStore} {u : LIdx} (h : (denoteL st.ls u).isSome = true) :
+    st.lss.ViewOK [u] := by
+  obtain ⟨l, hl⟩ := Option.isSome_iff_exists.mp h
+  exact lsViewOK_of_denoteLList [u] [l] (by simp [denoteLList, hl, opt2])
 
 /-- con-leche: ConLeche/Kernel/Expr.lean:41-54 Level — intern a transient
 level tree, by induction on `Level` (the recursion `internLevel` itself

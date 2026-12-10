@@ -296,17 +296,17 @@ variable {fe : IFEnv} {fuel : Nat}
 the loop's tail once the step found the scrutinees different or stuck: the
 projection on both, and the fields, or else the scrutinees, compared. -/
 def ldprTail (r : CoreFns) (env : Env) (d : Nat)
-    (sn : Name) (i : Nat) (a b : Expr) : CheckM Bool := do
-  match ← ConLeche.reduceProjCore .verified r env d sn i a with
+    (sn : Name) (i : Nat) (a b : Expr) : CheckM Bool :=
+  match ConLeche.reduceProjCore .verified env sn i a with
   | some x =>
-    match ← ConLeche.reduceProjCore .verified r env d sn i b with
+    match ConLeche.reduceProjCore .verified env sn i b with
     | some y => r.defeq d x y
     | none => r.defeq d a b
   | none => r.defeq d a b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1691-1709 lazyDeltaProjReduction —
 **the tail on the twin side**, against `ldprTail`. -/
-theorem ldprTail_spec (henv : ConLeche.EnvWF env)
+theorem ldprTail_spec
     (hsim : KnotSpec eager env fe fuel) (d : Nat) (sn : NIdx) (nm : Name)
     (i : Nat) {s₀ s₁ : AState} (a b : EIdx) (x y : Expr)
     (hok : CheckOK eager env fe s₁) (hx₁ : Ext s₀.store s₁.store)
@@ -318,18 +318,16 @@ theorem ldprTail_spec (henv : ConLeche.EnvWF env)
       x y = .ok r → G r)) :
     ⦃fun s => s = s₁⦄
       (do
-        match ← ConRon.Arena.reduceProjCore .verified (coreKnot .verified eager fe id fuel) fe d sn i a with
+        match ← ConRon.Arena.reduceProjCore .verified fe sn i a with
         | some p =>
-          match ← ConRon.Arena.reduceProjCore .verified (coreKnot .verified eager fe id fuel) fe d sn i b with
+          match ← ConRon.Arena.reduceProjCore .verified fe sn i b with
           | some q => (coreKnot .verified eager fe id fuel).defeq d p q
           | none => (coreKnot .verified eager fe id fuel).defeq d a b
         | none => (coreKnot .verified eager fe id fuel).defeq d a b)
     ⦃fun r s' => DqPost eager env fe s₀ G r s'; ⊤⦄ := by
-  refine triple_seq (reduceProjCore_spec henv hsim s₁ d sn i a nm x hok hsn hx hwx) ?_
+  refine triple_seq (reduceProjCore_spec s₁ d sn i a nm x hok hsn hx hwx) ?_
   rintro o1 s2 ⟨hok2, hx2, hp2, v1, hv1, hwv1, hF1⟩
-  have hR1 : (ConLeche.reduceProjCore .verified (ConLeche.pureFns .verified eager env)
-      env d nm i x = .ok v1) :=
-    (hF1)
+  have hR1 : ConLeche.reduceProjCore .verified env nm i x = v1 := Except.ok.inj hF1
   have hx12 := hx₁.trans hx2
   have hp12 : s2.pins = s₀.pins := hp2.trans hp₁
   cases o1 with
@@ -337,16 +335,14 @@ theorem ldprTail_spec (henv : ConLeche.EnvWF env)
     obtain rfl := denoteEO_none_inv hv1
     exact dq_defeq_exit hsim a b x y hok2 hx12 hp12 (denote_ext hx hx2)
       (denote_ext hy hx2) hwx hwy (fun r hr => (hG r (by
-        unfold ldprTail; simp only [hR1, bind, Except.bind]; exact hr)))
+        unfold ldprTail; simp only [hR1]; exact hr)))
   | some p =>
     obtain ⟨px, rfl, hdp⟩ := denoteEO_some_inv hv1
     dsimp only
-    refine triple_seq (reduceProjCore_spec henv hsim s2 d sn i b nm y hok2
+    refine triple_seq (reduceProjCore_spec s2 d sn i b nm y hok2
       (denoteN_ext hsn hx2) (denote_ext hy hx2) hwy) ?_
     rintro o2 s3 ⟨hok3, hx3, hp3, v2, hv2, hwv2, hF2⟩
-    have hR2 : (ConLeche.reduceProjCore .verified (ConLeche.pureFns .verified eager env)
-        env d nm i y = .ok v2) :=
-      (hF2)
+    have hR2 : ConLeche.reduceProjCore .verified env nm i y = v2 := Except.ok.inj hF2
     have hx13 := hx12.trans hx3
     have hp13 : s3.pins = s₀.pins := hp3.trans hp12
     cases o2 with
@@ -355,13 +351,13 @@ theorem ldprTail_spec (henv : ConLeche.EnvWF env)
       exact dq_defeq_exit hsim a b x y hok3 hx13 hp13 (denote_ext hx (hx2.trans hx3))
         (denote_ext hy (hx2.trans hx3)) hwx hwy
         (fun r hr => (hG r (by
-          unfold ldprTail; simp only [hR1, hR2, bind, Except.bind]; exact hr)))
+          unfold ldprTail; simp only [hR1, hR2]; exact hr)))
     | some q =>
       obtain ⟨qy, rfl, hdq⟩ := denoteEO_some_inv hv2
       exact dq_defeq_exit hsim p q px qy hok3 hx13 hp13 (denote_ext hdp hx3) hdq
         (hwv1 px rfl) (hwv2 qy rfl)
         (fun r hr => (hG r (by
-          unfold ldprTail; simp only [hR1, hR2, bind, Except.bind]; exact hr)))
+          unfold ldprTail; simp only [hR1, hR2]; exact hr)))
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1691-1709 lazyDeltaProjReduction —
 **THEOREM 1 for the projection loop**, at every budget, by induction on it:
@@ -418,11 +414,11 @@ theorem lazyDeltaProjReduction_spec (henv : ConLeche.EnvWF env)
     · -- `eq`
       exact triple_pure_post ⟨hok1, hx1, hp1, ((hP))⟩
     · -- `diff`
-      exact ldprTail_spec henv hsim d sn nm i a b x y hok1 hx1 hp1 hsn1
+      exact ldprTail_spec hsim d sn nm i a b x y hok1 hx1 hp1 hsn1
         (denote_ext hx hx1) (denote_ext hy hx1) hwx hwy _
         (fun r hr => (hP.trans hr))
     · -- `unknown`
-      exact ldprTail_spec henv hsim d sn nm i a b x y hok1 hx1 hp1 hsn1
+      exact ldprTail_spec hsim d sn nm i a b x y hok1 hx1 hp1 hsn1
         (denote_ext hx hx1) (denote_ext hy hx1) hwx hwy _
         (fun r hr => (hP.trans hr))
 
