@@ -22,6 +22,8 @@ import ConRon.Bridge.Checker.Names
 public import ConLeche.Verify.BridgeWfImp
 import ConRon.Bridge.Specs
 import ConRon.Bridge.ExprOps.Subst
+import ConRon.Bridge.Core.Walks.StrLit
+public import ConRon.Bridge.Core.Walks.Nat
 
 public section
 
@@ -656,5 +658,97 @@ theorem checkOfListLoop_bridge {env : Env} {fe : IFEnv}
       simp only [ConLeche.checkOfListLoop, hg, ite_true, hF1, bind, Except.bind,
         Bool.false_eq_true, ite_false]
       exact hF
+
+/-! ## The reads at `fe2` -/
+
+/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — `OptCI` at one handle, from
+the index's invariant alone (`Core.optCI_find` asks the whole `CheckOK`). -/
+theorem optCI_of_ienv {env2 : Env} {fe2 : IFEnv} {s : AState} (hst : StateOK s)
+    (hie : IFEnvOK env2 fe2 s) {n : NIdx} {nm : ConLeche.Name}
+    (hn : denoteN s.store.ns n = some nm) :
+    Core.OptCI s.store (fe2.find? n) (env2.find? nm) := by
+  cases hf : fe2.find? n with
+  | none => exact IFEnvOK.miss hst hie hn hf
+  | some ci =>
+    obtain ⟨nm', c, hn', hci, hfind⟩ := hie.hit n ci hf
+    obtain rfl := Option.some.inj (hn'.symm.trans hn)
+    exact ⟨c, hci, hfind⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate — the
+stored definition's value at `fe2` (`Arena.defnValue`) denotes con-leche's
+`match env2.find? c with | some (.defnInfo _ value' _)`, and is closed
+(`EnvWF env2`). -/
+theorem defnValue_rel {env2 : Env} {fe2 : IFEnv} {s : AState}
+    (hok2 : StepOK env2 fe2 s) {cn : NIdx} {nm : ConLeche.Name}
+    (hn : denoteN s.store.ns cn = some nm) {val : EIdx}
+    (hv : Arena.defnValue fe2 cn = some val) :
+    ∃ cv' v' hint', env2.find? nm = some (.defnInfo cv' v' hint') ∧
+      denoteE s.store val = some v' ∧ v'.hasFvar = false := by
+  unfold Arena.defnValue at hv
+  split at hv
+  · rename_i cvI value' hint' hfind
+    obtain rfl := Option.some.inj hv
+    obtain ⟨nm0, c, hn0, hci, hfindP⟩ := hok2.ienv.hit cn _ hfind
+    rw [hn] at hn0
+    obtain rfl := Option.some.inj hn0
+    simp only [Frontend.denoteCI] at hci
+    cases hcv : Frontend.denoteCV s.store cvI with
+    | none => rw [hcv] at hci; simp at hci
+    | some cv' =>
+    cases hvv : denoteE s.store value' with
+    | none => rw [hcv, hvv] at hci; simp at hci
+    | some v' =>
+    rw [hcv, hvv] at hci
+    simp only [Option.some.injEq] at hci
+    subst hci
+    have hwc := hok2.envWF.consts _ (List.mem_of_find?_eq_some hfindP)
+    obtain ⟨hf1, -, -, -⟩ := hwc.2.2.2.2.1 cv' v' hint' rfl
+    exact ⟨cv', v', hint', hfindP, rfl, hf1⟩
+  · exact absurd hv (by simp)
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:728-737 ofListEnvOk — the reads
+at `fe2` (`Arena.checkOfListGateAtFe2`): the definition's own shape
+(`stringOfListOk_spec`, `charOfNatOk_spec`) and its stored value. -/
+theorem checkOfListGateAtFe2_bridge {env env2 : Env} {fe fe2 : IFEnv} {cn : NIdx}
+    {nm : ConLeche.Name} {isOfList ok2 : Bool} {value2 : Option EIdx} {s s' : AState}
+    (hck : CheckOK false env fe s) (hok2 : StepOK env2 fe2 s)
+    (hn : denoteN s.store.ns cn = some nm)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hrun : checkOfListGateAtFe2 fe2 cn isOfList s = .ok ((ok2, value2), s')) :
+    CoreStep env fe s s' ∧
+      ok2 = (if nm = ConLeche.stringOfListName then ConLeche.stringOfListOk (env2.find? nm)
+        else ConLeche.charOfNatOk (env2.find? nm)) ∧
+      ∀ val, value2 = some val → ∃ cv' v' hint',
+        env2.find? nm = some (.defnInfo cv' v' hint') ∧
+        denoteE s'.store val = some v' ∧ v'.hasFvar = false := by
+  have hrel := optCI_of_ienv hck.state hok2.ienv hn
+  have hval : ∀ (t : AState), Ext s.store t.store → ∀ val,
+      Arena.defnValue fe2 cn = some val → ∃ cv' v' hint',
+        env2.find? nm = some (.defnInfo cv' v' hint') ∧
+        denoteE t.store val = some v' ∧ v'.hasFvar = false := by
+    intro t hx val hv
+    obtain ⟨cv', v', hint', h1, h2, h3⟩ := defnValue_rel hok2 hn hv
+    exact ⟨cv', v', hint', h1, denote_ext h2 hx, h3⟩
+  simp only [Arena.checkOfListGateAtFe2] at hrun
+  cases isOfList with
+  | true =>
+    simp only [ite_true] at hrun
+    obtain ⟨o, s1, g1, r1⟩ := AM.bind_ok hrun
+    obtain ⟨hpr, rfl⟩ := AM.pure_ok r1
+    simp only [Prod.mk.injEq] at hpr
+    obtain ⟨rfl, rfl⟩ := hpr
+    obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
+      (Core.stringOfListOk_spec s _ _ hck hrel)
+    exact ⟨⟨hck1, hx1, hp1⟩, by rw [ite_eq_left (hiso.mp rfl)], hval _ hx1⟩
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at hrun
+    obtain ⟨o, s1, g1, r1⟩ := AM.bind_ok hrun
+    obtain ⟨hpr, rfl⟩ := AM.pure_ok r1
+    simp only [Prod.mk.injEq] at hpr
+    obtain ⟨rfl, rfl⟩ := hpr
+    obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
+      (Core.charOfNatOk_spec s _ _ hck hrel)
+    exact ⟨⟨hck1, hx1, hp1⟩,
+      by rw [ite_eq_right (fun h => absurd (hiso.mpr h) (by simp))], hval _ hx1⟩
 
 end ConRon.Bridge
