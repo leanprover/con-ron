@@ -645,81 +645,103 @@ theorem literal_dup_eq {l c : expr.Literal} (h : expr.literal_dup l = ok c) : c 
 
 /-! ## The derived equalities on the leaf data -/
 
-/-- A byte array literal's abstraction is injective: a `u8` is below `256`, so
-`UInt8.ofNat` loses nothing. -/
-theorem absBytes_inj {a b : alloc.vec.Vec Std.U8}
-    (h : a.val.map (fun x => UInt8.ofNat x.val) = b.val.map (fun x => UInt8.ofNat x.val)) :
-    a = b := by
-  have hinj : Function.Injective (fun x : Std.U8 => UInt8.ofNat x.val) := by
-    intro x y hxy
-    have hx : x.val < 256 := by scalar_tac
-    have hy : y.val < 256 := by scalar_tac
-    have := congrArg UInt8.toNat hxy
-    simp only [UInt8.toNat_ofNat', Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] at this
-    scalar_tac
-  exact alloc.vec.Vec.ext _ _ ((List.map_injective_iff.mpr hinj) h)
-
-/-- `bytes_eq`'s loop compares the suffixes from `i` (the lengths are equal). -/
-theorem bytes_eq_loop_refines {a b : alloc.vec.Vec Std.U8}
-    (hlen : a.val.length = b.val.length) :
-    ∀ k : Nat, ∀ (i : Std.Usize) (c : Bool), a.val.length - i.val ≤ k →
-      expr.bytes_eq_loop a b i = ok c → (c = true ↔ a.val.drop i.val = b.val.drop i.val) := by
-  intro k
-  induction k with
+/-- `expr::bytes_eq`'s loop: `true` only on equal tails (task #210, the byte
+array literal's payload, `str_eq_from_eq`'s shape). -/
+theorem bytes_eq_loop_eq {a b : alloc.vec.Vec Std.U8} (hlen : a.length = b.length) :
+    ∀ n (i : Std.Usize), a.length - i.val ≤ n → expr.bytes_eq_loop a b i = ok true →
+      a.val.drop i.val = b.val.drop i.val := by
+  intro n
+  induction n with
   | zero =>
-    intro i c hk h
-    rw [expr.bytes_eq_loop.eq_def] at h
-    dsimp only at h
-    rw [ite_eq_left (by scalar_tac), Result.ok.injEq] at h
-    subst h
-    simp only [true_iff]
+    intro i h _
     rw [List.drop_eq_nil_of_le (by scalar_tac), List.drop_eq_nil_of_le (by scalar_tac)]
-  | succ k ih =>
-    intro i c hk h
-    rw [expr.bytes_eq_loop.eq_def] at h
-    dsimp only at h
-    split at h
-    · simp only [Result.ok.injEq] at h
-      subst h
-      simp only [true_iff]
-      rw [List.drop_eq_nil_of_le (by scalar_tac), List.drop_eq_nil_of_le (by scalar_tac)]
-    · rename_i hi
-      have hia : i.val < a.val.length := by scalar_tac
-      have hib : i.val < b.val.length := by omega
-      obtain ⟨x, hx, hxv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec a i hia)
-      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec b i hib)
-      simp only [alloc.vec.Vec.index_slice_index, hx, hy, bind_ok] at h
-      rw [List.drop_eq_getElem_cons hia, List.drop_eq_getElem_cons hib, ← hxv, ← hyv]
-      split at h
+  | succ n ih =>
+    intro i h he
+    rw [expr.bytes_eq_loop.eq_def] at he; simp only [] at he
+    split at he
+    · rw [List.drop_eq_nil_of_le (by scalar_tac), List.drop_eq_nil_of_le (by scalar_tac)]
+    · rename_i hlt
+      have hb : i.val < a.length := by scalar_tac
+      have hb' : i.val < b.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := a.slice.property; scalar_tac
+      obtain ⟨w, hw, hwv⟩ := usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec a i hb)
+      obtain ⟨z, hz, hzv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec b i hb')
+      simp only [alloc.vec.Vec.index_slice_index, bind_eq_ok_iff, hw, hy, hz] at he
+      obtain ⟨y', hy', z', hz', he⟩ := he
+      simp only [Result.ok.injEq] at hy' hz'
+      subst hy'; subst hz'
+      split at he
+      · simp at he
       · rename_i hne
-        simp only [Result.ok.injEq] at h
-        subst h
-        simp only [Bool.false_eq_true, false_iff, List.cons.injEq, not_and]
-        intro hxy; exact absurd hxy (by simpa using hne)
-      · rename_i heq
-        have hxy : x = y := by simp at heq; scalar_tac
-        obtain ⟨w, hw, hwv⟩ := usize_add_ok (i := i) (by scalar_tac)
-        rw [hw, bind_ok] at h
-        rw [ih w c (by scalar_tac) h, hwv, hxy]
-        simp
+        simp only [bind_ok] at he
+        rw [List.drop_eq_getElem_cons hb, List.drop_eq_getElem_cons hb']
+        have : a.val[i.val] = b.val[i.val] := by
+          rw [← hyv, ← hzv]
+          simp at hne
+          exact Std.UScalar.val_eq_imp_iff.mpr (by simpa using hne)
+        rw [this, ← hwv]
+        exact congrArg _ (ih w (by scalar_tac) he)
 
-/-- `expr::bytes_eq` decides equality of the two byte vectors. -/
+/-- `expr::bytes_eq`'s loop on equal vectors is `true`. -/
+theorem bytes_eq_loop_refl (s : alloc.vec.Vec Std.U8) :
+    ∀ n (i : Std.Usize), s.length - i.val ≤ n → expr.bytes_eq_loop s s i = ok true := by
+  intro n
+  induction n with
+  | zero =>
+    intro i h
+    rw [expr.bytes_eq_loop.eq_def]; simp only []
+    rw [ite_eq_left (by scalar_tac)]
+  | succ n ih =>
+    intro i h
+    rw [expr.bytes_eq_loop.eq_def]; simp only []
+    split
+    · rfl
+    · rename_i hlt
+      have hb : i.val < s.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := s.slice.property; scalar_tac
+      obtain ⟨w, hw, hwv⟩ := usize_add_ok hmax
+      simp [hw]
+      obtain ⟨y, hy, _⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec s i hb)
+      exact ⟨y, hy, y, hy, by simp [ih w (by scalar_tac)]⟩
+
+/-- The byte array literal's payload as con-leche's `ByteArray`: the map is
+injective (a `u8` is its value below 256). -/
+theorem absBytes_inj {a b : alloc.vec.Vec Std.U8}
+    (h : (⟨⟨a.val.map fun x => UInt8.ofNat x.val⟩⟩ : ByteArray) =
+      ⟨⟨b.val.map fun x => UInt8.ofNat x.val⟩⟩) : a = b := by
+  simp only [ByteArray.mk.injEq, Array.mk.injEq] at h
+  apply alloc.vec.Vec.ext
+  apply List.map_injective_iff.mpr _ h
+  intro x y hxy
+  apply Std.UScalar.eq_of_val_eq
+  have hx := x.hBounds
+  have hy := y.hBounds
+  have := congrArg UInt8.toNat hxy
+  simp only [Std.UScalarTy.U8_numBits_eq] at hx hy
+  simp only [UInt8.toNat_ofNat', Nat.reducePow, Nat.mod_eq_of_lt (show x.val < 256 by simpa using hx),
+    Nat.mod_eq_of_lt (show y.val < 256 by simpa using hy)] at this
+  exact this
+
+/-- `expr::bytes_eq` decides equality of the two payloads, exactly. -/
 theorem bytes_eq_refines {a b : alloc.vec.Vec Std.U8} {c : Bool}
     (h : expr.bytes_eq a b = ok c) : c = decide (a = b) := by
   rw [expr.bytes_eq] at h
   split at h
-  · rename_i hne
+  · rename_i hlen
     simp only [Result.ok.injEq] at h
-    subst h
-    symm; simp only [decide_eq_false_iff_not]
-    rintro rfl; simp at hne
-  · rename_i heq
-    have hlen : a.val.length = b.val.length := by scalar_tac
-    have := bytes_eq_loop_refines hlen a.val.length 0#usize c (by scalar_tac) h
-    simp only [show (0#usize : Std.Usize).val = 0 from rfl, List.drop_zero] at this
+    rw [← h]; symm; simp only [decide_eq_false_iff_not]
+    intro hab; subst hab; simp at hlen
+  · rename_i hlen
+    have hlen' : a.length = b.length := by scalar_tac
     cases c
-    · symm; simp only [decide_eq_false_iff_not]; intro hab; subst hab; simp at this
-    · symm; simp only [decide_eq_true_eq]; exact alloc.vec.Vec.ext _ _ (this.mp rfl)
+    · symm; simp only [decide_eq_false_iff_not]
+      intro hab; subst hab
+      rw [bytes_eq_loop_refl a a.length 0#usize (by scalar_tac)] at h
+      simp at h
+    · symm; simp only [decide_eq_true_eq]
+      apply alloc.vec.Vec.ext
+      simpa using bytes_eq_loop_eq hlen' a.length 0#usize (by scalar_tac) h
 
 /-- `expr::literal_beq` refines `Literal`'s `DecidableEq`, exactly. -/
 theorem literal_beq_refines {a b : expr.Literal} {c : Bool}
@@ -761,9 +783,8 @@ theorem literal_beq_refines {a b : expr.Literal} {c : Bool}
     | ByteArrayVal t =>
       simp only [expr.literal_beq, arc_deref_eq, bind_ok] at h
       rw [bytes_eq_refines h]
-      simp only [absLiteral, ConLeche.Literal.byteArrayVal.injEq, ByteArray.mk.injEq,
-        Array.mk.injEq]
-      exact decide_eq_decide.mpr ⟨fun e => e ▸ rfl, absBytes_inj⟩
+      simp only [absLiteral, ConLeche.Literal.byteArrayVal.injEq, decide_eq_decide]
+      exact ⟨fun hst => hst ▸ rfl, absBytes_inj⟩
 
 /-! ## `List Level` equality
 
@@ -904,8 +925,7 @@ theorem absLiteral_inj {a b : expr.Literal} (ha : LiteralWF a) (hb : LiteralWF b
     | NatVal n => simp only [absLiteral] at h; exact absurd h (by simp)
     | StrVal t => simp only [absLiteral] at h; exact absurd h (by simp)
     | ByteArrayVal t =>
-      simp only [absLiteral, ConLeche.Literal.byteArrayVal.injEq, ByteArray.mk.injEq,
-        Array.mk.injEq] at h
+      simp only [absLiteral, ConLeche.Literal.byteArrayVal.injEq] at h
       rw [absBytes_inj h]
 
 theorem absExpr_injective {a b : expr.Expr} (ha : ExprWF a) (hb : ExprWF b) :
