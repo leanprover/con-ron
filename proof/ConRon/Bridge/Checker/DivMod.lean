@@ -1193,7 +1193,7 @@ tier's `CoreStep` rather than `IStepS`: `RunsC` is `RunsB` at that frame. -/
 
 /-- con-leche: none — every success of `m` at `s` is a `CoreStep` answering
 `b`. -/
-def RunsC (env : Env) (fe : IFEnv) (m : AM Bool) (s : AState) (b : Bool) :
+@[expose] def RunsC (env : Env) (fe : IFEnv) (m : AM Bool) (s : AState) (b : Bool) :
     Prop :=
   ∀ (r : Bool) (s' : AState), m s = .ok (r, s') → CoreStep env fe s s' ∧ r = b
 
