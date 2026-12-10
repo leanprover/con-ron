@@ -1443,4 +1443,88 @@ theorem check_byte_op_refines {pers st lst} {rf lf}
           obtain rfl := (Result.ok_injective hrun).symm
           simpa using simEnv_of_lsr (Lockstep.byte_op_env_fail_ls (c := c) hrel2 hinv2) hfe2 hr1
 
+/-- **`check_of_list_gate` ⊑ `checkOfListGate`**: at `String.ofList` or `Char.ofNat`,
+the reads at the environment with the definition pushed, then the gate at the
+environment without it; any other name passes.  `hname`: the caller passes the
+definition's own name. -/
+theorem check_of_list_gate_refines {pers st lst} {rf lf}
+    {mode : kernel.env.CheckMode} {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+    {ci : arena.env.IConstantInfo} {c : arena.handle.NIdx} {o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hfe : IFEnvRel pers rf lf) (hfinv : IFEnvInv rf)
+    (hname : absNIdx c = (absIConstantInfo ci).name)
+    (hrun : arena.decl_check.check_of_list_gate pers st mode pins rf ci c = ok o) :
+    SimEnv pers lst o
+      (checkOfListGate (ConRon.Refine.absMode mode) (absINatOpPinSetL pins) lf
+        (absIConstantInfo ci) (absNIdx c)) := by
+  have hfeI : IFEnvRelI pers rf lf := ⟨hfe, hfinv⟩
+  rw [arena.decl_check.check_of_list_gate] at hrun
+  unfold checkOfListGate
+  obtain ⟨r, hr, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hG := Lockstep.of_list_gate_names_ls hrel hinv r hr
+  cases r with
+  | Err e =>
+    obtain rfl := (Result.ok_injective hrun).symm
+    simp only [SimEnv]
+    rw [StateT.run_bind]; exact AErrSim.bind hG _
+  | Ok gs =>
+    obtain ⟨b0, lst1, hx1, hb0, hrel1, hinv1⟩ := hG
+    refine simEnv_bind_ok hx1 ?_
+    obtain ⟨bc, hbc, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+    have hbcv := Lockstep.nidx_vec_contains_spec gs c bc hbc
+    subst hb0
+    cases bc with
+    | false =>
+      rw [ite_eq_right Bool.false_ne_true] at hrun
+      obtain rfl := (Result.ok_injective hrun).symm
+      rw [← hbcv]
+      exact ⟨lf, lst1, rfl, hfeI, hrel1, hinv1⟩
+    | true =>
+      rw [ite_eq_left rfl] at hrun
+      rw [← hbcv]
+      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      obtain ⟨r1, hr1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+      have hP := Lockstep.PB.pin_string_of_list_ls hrel1 hinv1 r1 hr1
+      cases r1 with
+      | Err e =>
+        obtain rfl := (Result.ok_injective hrun).symm
+        simp only [SimEnv]
+        rw [StateT.run_bind]; exact AErrSim.bind hP _
+      | Ok sl =>
+        obtain ⟨sl', lst2, hx2, hsl, hrel2, hinv2⟩ := hP
+        refine simEnv_bind_ok hx2 ?_
+        subst hsl
+        obtain ⟨bo, hbo, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hbov := nidx_eq2_abs_decide hbo
+        obtain ⟨ii, hii, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hdup := i_constant_info_dup_abs hii
+        obtain ⟨⟨prev, fe1⟩, h1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hfe1 := (ifenv_push_temp_refines hfeI h1).1
+        rw [hdup] at hfe1
+        obtain ⟨⟨at2, st1⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hS := Lockstep.LS.toSim₀ (Lockstep.check_of_list_gate_at_fe2_ls (c := c)
+          (isOfList := bo) hrel2 hinv2 hfe1) h2
+        obtain ⟨fe2, h3, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hfe2p := ifenv_pop_temp_refines hfeI (by rw [hdup]; exact hname) h1 h3
+        rw [hdup] at hfe2p
+        obtain ⟨fe3, h3f, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+        have hfe2 := ifenv_set_flags_refines hfe2p hfe h3f
+        have hbo' : (absNIdx c == absNIdx sl) = bo := by
+          rw [hbov]; exact beq_eq_decide _ _
+        rw [hbo']
+        cases at2 with
+        | Err e =>
+          obtain rfl := (Result.ok_injective hrun).symm
+          simp only [SimEnv]
+          rw [StateT.run_bind]; exact AErrSim.bind hS _
+        | Ok p =>
+          obtain ⟨ok2, value2⟩ := p
+          obtain ⟨lst3, hx3, hrel3, hinv3⟩ := hS.apply
+          refine simEnv_bind_ok hx3 ?_
+          obtain ⟨⟨r2, st2⟩, h4, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+          obtain rfl := (Result.ok_injective hrun).symm
+          simpa using simEnv_of_ls (Lockstep.check_of_list_gate_at_ls (mode := mode)
+            (pins := pins) (c := c) (isOfList := bo) (ok2 := ok2) (value2 := value2)
+            hrel3 hinv3 hfe2) hfe2 h4
+
 end ConRon.Refine2
