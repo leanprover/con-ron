@@ -88,8 +88,9 @@ use crate::ron::hashmap2::HashMap2 as HashMap;
 use crate::arena::store::PersTier;
 use crate::arena::monad::AState;
 use crate::arena::pins::{
-    pin_char, pin_char_of_nat, pin_list, pin_list_cons, pin_list_nil, pin_nat, pin_nat_succ, pin_nat_zero,
-    pin_string, pin_string_of_list,
+    pin_array, pin_array_mk, pin_byte_array, pin_byte_array_mk, pin_list, pin_list_cons,
+    pin_list_nil, pin_nat, pin_nat_succ, pin_nat_zero, pin_string, pin_string_of_byte_array,
+    pin_uint8, pin_uint8_of_nat,
 };
 
 // ---------------------------------------------------------------------------
@@ -593,10 +594,14 @@ pub fn i_env_empty() -> IEnv {
 pub const NAT_LIT_COUNT: usize = 3;
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::STR_LIT_COUNT_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:244-246 STR_LIT_COUNT` — how many a string
-/// literal's expansion needs: all ten.
-pub const STR_LIT_COUNT: usize = 10;
+/// literal's meaning reads: all fourteen.
+pub const STR_LIT_COUNT: usize = 14;
+
+/// con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy
+/// How many of the literal names a byte array literal reads: the first twelve
+/// (the `Nat` trio and the byte array literal's nine, `strLitNames`' order).
+pub const BYTE_LIT_COUNT: usize = 12;
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:54-55 natLitNames
 /// Lean twin: `proof/ConRon/Arena/Core.lean:116-123 natLitNames` — the names a `Nat`
@@ -622,44 +627,78 @@ pub fn nat_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::str_lit_names_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:125-138 strLitNames` — the names a string
-/// literal's expansion needs, as handles off the pin table: the `Nat` ones
-/// (`nat_lit_names`), then `String`, `String.ofList`, `List`, `List.nil`,
-/// `List.cons`, `Char` and `Char.ofNat`.  The stream's index holds them once it
-/// is frozen (`stream_index::stream_index_freeze`), so a push can tell whether
-/// it touched one without the pin table.
+/// literal's meaning reads, as handles off the pin table: the `Nat` ones
+/// (`nat_lit_names`), then the byte array literal's (`ByteArray`, `ByteArray.mk`,
+/// `Array`, `Array.mk`, `UInt8`, `UInt8.ofNat`, `List`, `List.nil`,
+/// `List.cons`), then `String` and `String.ofByteArray` (`strLitStoredBy`'s
+/// order: the first `BYTE_LIT_COUNT` are `byteLitStoredBy`'s).  The stream's
+/// index holds them once it is frozen (`stream_index::stream_index_freeze`), so a
+/// push can tell whether it touched one without the pin table.
 pub fn str_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     match nat_lit_names(st) {
         Err(e) => Err(e),
-        Ok(o) => match pin_string(st) {
+        Ok(o) => match pin_byte_array(st) {
             Err(e) => Err(e),
-            Ok(a3) => match pin_string_of_list(st) {
+            Ok(a3) => match pin_byte_array_mk(st) {
                 Err(e) => Err(e),
-                Ok(a4) => match pin_list(st) {
+                Ok(a4) => match pin_array(st) {
                     Err(e) => Err(e),
-                    Ok(a5) => match pin_list_nil(st) {
+                    Ok(a5) => match pin_array_mk(st) {
                         Err(e) => Err(e),
-                        Ok(a6) => match pin_list_cons(st) {
+                        Ok(a6) => match pin_uint8(st) {
                             Err(e) => Err(e),
-                            Ok(a7) => match pin_char(st) {
+                            Ok(a7) => match pin_uint8_of_nat(st) {
                                 Err(e) => Err(e),
-                                Ok(a8) => match pin_char_of_nat(st) {
-                                    Err(e) => Err(e),
-                                    Ok(a9) => {
-                                        let mut o2: Vec<NIdx> = o;
-                                        o2.push(a3);
-                                        o2.push(a4);
-                                        o2.push(a5);
-                                        o2.push(a6);
-                                        o2.push(a7);
-                                        o2.push(a8);
-                                        o2.push(a9);
-                                        Ok(o2)
-                                    }
-                                },
+                                Ok(a8) => str_lit_names_rest(st, o, a3, a4, a5, a6, a7, a8),
                             },
                         },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
+/// The list's last five names (`List`, `List.nil`, `List.cons`, `String`,
+/// `String.ofByteArray`), split off so the nesting stays readable; the six
+/// before them come in as arguments.
+pub fn str_lit_names_rest(
+    st: &AState,
+    o: Vec<NIdx>,
+    a3: NIdx,
+    a4: NIdx,
+    a5: NIdx,
+    a6: NIdx,
+    a7: NIdx,
+    a8: NIdx,
+) -> Result<Vec<NIdx>, CheckError> {
+    match pin_list(st) {
+        Err(e) => Err(e),
+        Ok(a9) => match pin_list_nil(st) {
+            Err(e) => Err(e),
+            Ok(a10) => match pin_list_cons(st) {
+                Err(e) => Err(e),
+                Ok(a11) => match pin_string(st) {
+                    Err(e) => Err(e),
+                    Ok(a12) => match pin_string_of_byte_array(st) {
+                        Err(e) => Err(e),
+                        Ok(a13) => {
+                            let mut o2: Vec<NIdx> = o;
+                            o2.push(a3);
+                            o2.push(a4);
+                            o2.push(a5);
+                            o2.push(a6);
+                            o2.push(a7);
+                            o2.push(a8);
+                            o2.push(a9);
+                            o2.push(a10);
+                            o2.push(a11);
+                            o2.push(a12);
+                            o2.push(a13);
+                            Ok(o2)
+                        }
                     },
                 },
             },
@@ -706,9 +745,9 @@ pub fn from_le(k: Option<u64>, c: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:124-127 natLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy
 /// con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::lits_stored_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:323-334 IFEnv.litsStored` — are the
 /// frozen index's literal names `lits[i..stop]` all stored in `fe`, read through
 /// `ifenv_find`.  A list too short to hold them answers `false`.
@@ -725,7 +764,7 @@ pub fn lits_stored(pers: &PersTier, fe: &IFEnv, i: usize, stop: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
+/// con-leche: ConLeche/Kernel/FEnv.lean:124-127 natLitStoredBy
 /// Lean twin: `proof/ConRon/Arena/Env.lean:336-339 IFEnv.natLitStoredBy` — **are `Nat`
 /// literals expandable** in `fe`, by lookups: `Nat`, `Nat.zero` and `Nat.succ`
 /// are stored.
@@ -734,18 +773,27 @@ pub fn nat_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::str_lit_stored_by_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:341-345 IFEnv.strLitStoredBy` — **are
-/// string literals expandable** in `fe`, by lookups: the `Nat` constants and the
-/// seven string-support constants are stored.
+/// string literals readable** in `fe`, by lookups: the byte array literal's
+/// constants, `String` and `String.ofByteArray` are stored.
 pub fn str_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
-    nat_lit_stored_by(pers, fe) && lits_stored(pers, fe, NAT_LIT_COUNT, STR_LIT_COUNT)
+    byte_lit_stored_by(pers, fe) && lits_stored(pers, fe, BYTE_LIT_COUNT, STR_LIT_COUNT)
+}
+
+/// con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:220-226 byteLitStored
+/// **Are byte array literals readable** in `fe`, by lookups: the `Nat` constants
+/// and the byte array literal's nine are stored.  Not a flag of the layer, as
+/// upstream's: a byte array literal is rare, so its sites look the names up.
+/// One port of the two spellings (the plain `byteLitStored` reads the same
+/// names through `Env.find?`).
+pub fn byte_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
+    nat_lit_stored_by(pers, fe) && lits_stored(pers, fe, NAT_LIT_COUNT, BYTE_LIT_COUNT)
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:151-156 litName
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::lit_name_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:270-276 litNameAt` — is `n` one of the
-/// frozen index's literal names from `i` on: the ten names the two literal flags
+/// frozen index's literal names from `i` on: the fourteen names the two literal flags
 /// read, so that a push of any other name leaves them as they are.
 pub fn lit_name_at(lits: &Vec<NIdx>, n: &NIdx, i: usize) -> bool {
     if i >= lits.len() {
@@ -791,14 +839,13 @@ pub struct IFEnv {
     /// reads it at every literal it meets, so it is set where the layer is made
     /// and kept by every push.
     pub nat_lit: bool,
-    /// **Are string literals expandable** here (`str_lit_stored_by`), as
+    /// **Are string literals readable** here (`str_lit_stored_by`), as
     /// `nat_lit`.
     pub str_lit: bool,
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv
 /// con-leche: ConLeche/Kernel/FEnv.lean:230-243 FEnv.ofParts
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove env::ifenv_layer_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Env.lean:278-290 IFEnv` — **an empty layer
 /// over the frozen base**, the base visible below counter `below` and record
 /// position `below_rec`, with its literal flags: con-leche's `⟨⟨[], []⟩, ∅, {

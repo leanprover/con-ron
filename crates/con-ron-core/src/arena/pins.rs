@@ -37,7 +37,7 @@
 //!
 //! ## What is pinned
 //!
-//! The fifty-two names below and `basis_names::reserved_basis_names()`'s
+//! The sixty-six names below and `basis_names::reserved_basis_names()`'s
 //! sixteen, plus the three interned values every `pin` site around them
 //! needs: the empty universe-argument list, the level `0` and the expression
 //! `Sort 1` (`arena::core`'s `empty_levels`, `zero_level` and `sort_one`,
@@ -100,7 +100,7 @@ const M_PINS_UNSET: [u32; 38] = [
 
 /// con-leche: none — the arena's own pin table; the number of pinned names
 /// The length `intern_reserved_pins` fills and `pin_at` bounds-checks against.
-pub const PIN_COUNT: usize = 52;
+pub const PIN_COUNT: usize = 66;
 
 // `basis_names`
 /// con-leche: none — the arena's own pin table; `basis_names::eq_name()`'s slot
@@ -218,6 +218,48 @@ pub const PIN_EAGER_REDUCE: usize = 50;
 /// con-leche: none — the arena's own pin table; `basis_names::quot_mk_name()`'s slot
 /// (a quotient record's slots stored before it, `quotPredsOk`'s `quotMkName`)
 pub const PIN_QUOT_MK: usize = 51;
+/// con-leche: none — the arena's own pin table; `basis_names::string_of_byte_array_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_STRING_OF_BYTE_ARRAY: usize = 52;
+/// con-leche: none — the arena's own pin table; `basis_names::list_utf8_encode_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_LIST_UTF8_ENCODE: usize = 53;
+/// con-leche: none — the arena's own pin table; `basis_names::byte_array_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_BYTE_ARRAY: usize = 54;
+/// con-leche: none — the arena's own pin table; `basis_names::byte_array_is_valid_utf8_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_BYTE_ARRAY_IS_VALID_UTF8: usize = 55;
+/// con-leche: none — the arena's own pin table; `basis_names::byte_array_mk_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_BYTE_ARRAY_MK: usize = 56;
+/// con-leche: none — the arena's own pin table; `basis_names::array_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_ARRAY: usize = 57;
+/// con-leche: none — the arena's own pin table; `basis_names::array_mk_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_ARRAY_MK: usize = 58;
+/// con-leche: none — the arena's own pin table; `basis_names::uint8_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_UINT8: usize = 59;
+/// con-leche: none — the arena's own pin table; `basis_names::uint8_of_nat_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_UINT8_OF_NAT: usize = 60;
+/// con-leche: none — the arena's own pin table; `basis_names::bit_vec_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_BIT_VEC: usize = 61;
+/// con-leche: none — the arena's own pin table; `basis_names::fin_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_FIN: usize = 62;
+/// con-leche: none — the arena's own pin table; `basis_names::uint32_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_UINT32: usize = 63;
+/// con-leche: none — the arena's own pin table; `core_k::byte_array_size_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_BYTE_ARRAY_SIZE: usize = 64;
+/// con-leche: none — the arena's own pin table; `core_k::byte_array_get_as_nat_name()`'s slot
+/// (task #210: lean4#16917's byte array and string literals)
+pub const PIN_BYTE_ARRAY_GET_AS_NAT: usize = 65;
 
 // ---------------------------------------------------------------------------
 // The record
@@ -282,14 +324,14 @@ impl Pins {
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3, task #97c)
-/// The fifty-two reserved names as VALUES, in `PIN_*` order.  This is the
+/// The sixty-six reserved names as VALUES, in `PIN_*` order.  This is the
 /// one place they are built, and it runs once per process.
 ///
 /// Spelled as pushes rather than a `vec![…]` literal because the extraction
 /// takes the pushes as they are; the order is the `PIN_*` constants', which
 /// `pins_table_is_in_slot_order` in this module's tests checks name by name.
 /// Lean twin: `proof/ConRon/Arena/Pins.lean:183-210 pinNames` — the same
-/// fifty-two names, in `PIN_*` order.
+/// sixty-six names, in `PIN_*` order.
 pub fn pin_names() -> Vec<Name> {
     let mut out: Vec<Name> = Vec::new();
     out.push(basis_names::eq_name());
@@ -344,6 +386,20 @@ pub fn pin_names() -> Vec<Name> {
     out.push(basis_raw::and_rec_name());
     out.push(core_k::eager_reduce_name());
     out.push(basis_names::quot_mk_name());
+    out.push(basis_names::string_of_byte_array_name());
+    out.push(basis_names::list_utf8_encode_name());
+    out.push(basis_names::byte_array_name());
+    out.push(basis_names::byte_array_is_valid_utf8_name());
+    out.push(basis_names::byte_array_mk_name());
+    out.push(basis_names::array_name());
+    out.push(basis_names::array_mk_name());
+    out.push(basis_names::uint8_name());
+    out.push(basis_names::uint8_of_nat_name());
+    out.push(basis_names::bit_vec_name());
+    out.push(basis_names::fin_name());
+    out.push(basis_names::uint32_name());
+    out.push(core_k::byte_array_size_name());
+    out.push(core_k::byte_array_get_as_nat_name());
     out
 }
 
@@ -482,7 +538,7 @@ pub fn pin_sort_one(st: &AState) -> Result<EIdx, CheckError> {
 }
 
 // ---------------------------------------------------------------------------
-// The fifty-two named readers: one per `PIN_*` slot
+// The sixty-six named readers: one per `PIN_*` slot
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
@@ -904,6 +960,104 @@ pub fn pin_eager_reduce(st: &AState) -> Result<NIdx, CheckError> {
 /// twin) — the same slot, read through `pinAt`.
 pub fn pin_quot_mk(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_QUOT_MK)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::string_of_byte_array_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_string_of_byte_array(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_STRING_OF_BYTE_ARRAY)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::list_utf8_encode_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_list_utf8_encode(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_LIST_UTF8_ENCODE)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::byte_array_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_byte_array(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_BYTE_ARRAY)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::byte_array_is_valid_utf8_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_byte_array_is_valid_utf8(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_BYTE_ARRAY_IS_VALID_UTF8)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::byte_array_mk_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_byte_array_mk(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_BYTE_ARRAY_MK)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::array_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_array(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_ARRAY)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::array_mk_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_array_mk(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_ARRAY_MK)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::uint8_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_uint8(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_UINT8)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::uint8_of_nat_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_uint8_of_nat(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_UINT8_OF_NAT)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::bit_vec_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_bit_vec(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_BIT_VEC)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::fin_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_fin(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_FIN)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `basis_names::uint32_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_uint32(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_UINT32)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `core_k::byte_array_size_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_byte_array_size(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_BYTE_ARRAY_SIZE)
+}
+
+/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
+/// `core_k::byte_array_get_as_nat_name()`'s handle, off the record `intern_reserved_pins` filled
+/// (task #210).
+pub fn pin_byte_array_get_as_nat(st: &AState) -> Result<NIdx, CheckError> {
+    pin_at(st, PIN_BYTE_ARRAY_GET_AS_NAT)
 }
 
 
