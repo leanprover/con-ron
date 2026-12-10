@@ -169,6 +169,7 @@ def absErrTag : frontend.scan_records.ErrTag → Option ConLeche.Frontend.ErrTag
   | .BadBinderInfo => some .badBinderInfo
   | .BadHints => some .badHints
   | .BadNatVal => some .badNatVal
+  | .BadByteArrayVal => some .badByteArrayVal
   | .Trailing => some .trailing
   | .NoProgress => some .noProgress
   | .IndexOverflow => none
@@ -239,6 +240,7 @@ def absKey : frontend.scan_scanner.Key → ConLeche.Frontend.Key
   | .KBinderInfo => .kBinderInfo
   | .KBody => .kBody
   | .KBvar => .kBvar
+  | .KByteArrayVal => .kByteArrayVal
   | .KCidx => .kCidx
   | .KConst => .kConst
   | .KCtor => .kCtor
@@ -328,6 +330,9 @@ def absBinderInfoRec : frontend.scan_records.BinderInfoRec → ConLeche.Frontend
   | .StrictImplicit => .strictImplicit
   | .InstImplicit => .instImplicit
 
+/-- A byte array literal's bytes (`byteArrayVal`), as `ConRon.Refine.absLiteral` reads them. -/
+def absByteVec (bs : alloc.vec.Vec Std.U8) : ByteArray := ⟨⟨bs.val.map absByte⟩⟩
+
 /-- `ExprRec` (`Records.lean:156-171`).  The `NatVal` arm is deviation 2: the
 port keeps the literal's decimal digits and `natOfDigits` is their value. -/
 def absExprRec : frontend.scan_records.ExprRec → ConLeche.Frontend.ExprRec
@@ -341,6 +346,7 @@ def absExprRec : frontend.scan_records.ExprRec → ConLeche.Frontend.ExprRec
   | .Proj tn i s => .proj (absU64 tn) (absU64 i) (absU64 s)
   | .NatVal ds => .natVal (natOfDigits ds)
   | .StrVal s => .strVal (ConRon.Refine.absString s)
+  | .ByteArrayVal bs => .byteArrayVal (absByteVec bs)
 
 /-- `CVRec` (`Records.lean:174-178`). -/
 def absCVRec (cv : frontend.scan_records.CVRec) : ConLeche.Frontend.CVRec :=
