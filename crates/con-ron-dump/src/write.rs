@@ -73,6 +73,17 @@ pub fn str_field(s: &[u32]) -> String {
     format!("{} {}", s.len(), escape_string(s))
 }
 
+/// A byte array literal as the two fields the format uses: the byte count,
+/// then the bytes as pairs of lowercase hexadecimal digits (empty exactly when
+/// the count is `0`, as `str_field`'s text).
+pub fn bytes_field(b: &[u8]) -> String {
+    let mut hex = String::new();
+    for x in b {
+        hex.push_str(&format!("{:02x}", x));
+    }
+    format!("{} {}", b.len(), hex)
+}
+
 /// A counted id-pair list: the number of pairs, then each pair's two ids.
 fn pair_list(ps: &[(usize, usize)]) -> String {
     let mut out = ps.len().to_string();
@@ -253,6 +264,7 @@ impl Writer {
             }
             ExprView::Lit(Literal::NatVal(n)) => format!("n {}", natdec::to_decimal(n)),
             ExprView::Lit(Literal::StrVal(s)) => format!("g {}", str_field(s)),
+            ExprView::Lit(Literal::ByteArrayVal(b)) => format!("y {}", bytes_field(b)),
             ExprView::Proj(sn, i, s) => {
                 let ni = self.w_name(sn);
                 let si = self.eid(s);

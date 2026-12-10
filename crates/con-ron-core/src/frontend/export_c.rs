@@ -552,7 +552,7 @@ pub fn parse_expr_entry_d(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:127-154 exprOfF
+/// con-leche: ConLeche/Frontend/ExportC.lean:127-155 exprOfF
 /// The value half of `parse_expr_entry_d` (see `parse_level_rec_d`), which
 /// here INTERNS rather than returning a view: a `const` node's universe
 /// arguments are one `LsIdx` of their own (`intern_levels`), which is what
@@ -651,6 +651,13 @@ pub fn parse_expr_rec_d(
         },
         ExprRec::StrVal(s) => {
             let l = expr::literal_str(core_types::code_points(s));
+            match ar.intern(pers, ENodeView::Lit(l)) {
+                Err(e) => fail(e),
+                Ok(h) => Ok(h),
+            }
+        }
+        ExprRec::ByteArrayVal(bs) => {
+            let l = expr::literal_bytes(expr::bytes_copy(bs));
             match ar.intern(pers, ENodeView::Lit(l)) {
                 Err(e) => fail(e),
                 Ok(h) => Ok(h),

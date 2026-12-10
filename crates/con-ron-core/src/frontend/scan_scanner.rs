@@ -169,7 +169,6 @@ pub fn str_close(b: &[u8], j: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:139-218 Key
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::Key_refines, then delete this line
 /// Every key of the dialect, as a no-argument enumeration.  A key outside this
 /// alphabet is an error — the recogniser knows the whole format, and a key it
 /// does not know is a stream it does not know.
@@ -182,6 +181,7 @@ pub enum Key {
     KBinderInfo,
     KBody,
     KBvar,
+    KByteArrayVal,
     KCidx,
     KConst,
     KCtor,
@@ -259,69 +259,70 @@ pub fn key_code(k: &Key) -> u64 {
         Key::KBinderInfo => 5,
         Key::KBody => 6,
         Key::KBvar => 7,
-        Key::KCidx => 8,
-        Key::KConst => 9,
-        Key::KCtor => 10,
-        Key::KCtors => 11,
-        Key::KDef => 12,
-        Key::KFn => 13,
-        Key::KForallE => 14,
-        Key::KHasEta => 15,
-        Key::KHasLargeElim => 16,
-        Key::KHasProjections => 17,
-        Key::KHints => 18,
-        Key::KI => 19,
-        Key::KIdx => 20,
-        Key::KIe => 21,
-        Key::KIl => 22,
-        Key::KImax => 23,
-        Key::KIn => 24,
-        Key::KInduct => 25,
-        Key::KInductive => 26,
-        Key::KIsImpredicative => 27,
-        Key::KIsK => 28,
-        Key::KIsRec => 29,
-        Key::KIsReflexive => 30,
-        Key::KIsUnsafe => 31,
-        Key::KK => 32,
-        Key::KKind => 33,
-        Key::KLam => 34,
-        Key::KLetE => 35,
-        Key::KLevelParams => 36,
-        Key::KMax => 37,
-        Key::KMeta => 38,
-        Key::KName => 39,
-        Key::KNatVal => 40,
-        Key::KNfields => 41,
-        Key::KNondep => 42,
-        Key::KNum => 43,
-        Key::KNumFields => 44,
-        Key::KNumIndices => 45,
-        Key::KNumMinors => 46,
-        Key::KNumMotives => 47,
-        Key::KNumNested => 48,
-        Key::KNumParams => 49,
-        Key::KOpaque => 50,
-        Key::KParam => 51,
-        Key::KPre => 52,
-        Key::KProj => 53,
-        Key::KQuot => 54,
-        Key::KRecs => 55,
-        Key::KRegular => 56,
-        Key::KRhs => 57,
-        Key::KRules => 58,
-        Key::KSafety => 59,
-        Key::KSort => 60,
-        Key::KStr => 61,
-        Key::KStrVal => 62,
-        Key::KStruct => 63,
-        Key::KSucc => 64,
-        Key::KThm => 65,
-        Key::KType => 66,
-        Key::KTypeName => 67,
-        Key::KTypes => 68,
-        Key::KUs => 69,
-        Key::KValue => 70,
+        Key::KByteArrayVal => 8,
+        Key::KCidx => 9,
+        Key::KConst => 10,
+        Key::KCtor => 11,
+        Key::KCtors => 12,
+        Key::KDef => 13,
+        Key::KFn => 14,
+        Key::KForallE => 15,
+        Key::KHasEta => 16,
+        Key::KHasLargeElim => 17,
+        Key::KHasProjections => 18,
+        Key::KHints => 19,
+        Key::KI => 20,
+        Key::KIdx => 21,
+        Key::KIe => 22,
+        Key::KIl => 23,
+        Key::KImax => 24,
+        Key::KIn => 25,
+        Key::KInduct => 26,
+        Key::KInductive => 27,
+        Key::KIsImpredicative => 28,
+        Key::KIsK => 29,
+        Key::KIsRec => 30,
+        Key::KIsReflexive => 31,
+        Key::KIsUnsafe => 32,
+        Key::KK => 33,
+        Key::KKind => 34,
+        Key::KLam => 35,
+        Key::KLetE => 36,
+        Key::KLevelParams => 37,
+        Key::KMax => 38,
+        Key::KMeta => 39,
+        Key::KName => 40,
+        Key::KNatVal => 41,
+        Key::KNfields => 42,
+        Key::KNondep => 43,
+        Key::KNum => 44,
+        Key::KNumFields => 45,
+        Key::KNumIndices => 46,
+        Key::KNumMinors => 47,
+        Key::KNumMotives => 48,
+        Key::KNumNested => 49,
+        Key::KNumParams => 50,
+        Key::KOpaque => 51,
+        Key::KParam => 52,
+        Key::KPre => 53,
+        Key::KProj => 54,
+        Key::KQuot => 55,
+        Key::KRecs => 56,
+        Key::KRegular => 57,
+        Key::KRhs => 58,
+        Key::KRules => 59,
+        Key::KSafety => 60,
+        Key::KSort => 61,
+        Key::KStr => 62,
+        Key::KStrVal => 63,
+        Key::KStruct => 64,
+        Key::KSucc => 65,
+        Key::KThm => 66,
+        Key::KType => 67,
+        Key::KTypeName => 68,
+        Key::KTypes => 69,
+        Key::KUs => 70,
+        Key::KValue => 71,
     }
 }
 
@@ -331,7 +332,6 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:220-242 keyTable
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::key_of_string_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:244-248 Key.ofString
 /// The key with this spelling; `KUnknown` outside the dialect.  The spelling
 /// is a decoded key (`key_of_member`'s slow path: a key written
@@ -401,7 +401,6 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:386-625 keyAt
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::key_at_refines, then delete this line
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:299-301 lit1
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:303-305 lit2
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:307-310 lit3
@@ -466,6 +465,13 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
                 const S_BINDERINFO: [u8; 10] = *b"binderInfo";
                 if match_lit(b, j, &S_BINDERINFO) {
                     Key::KBinderInfo
+                } else {
+                    Key::KUnknown
+                }
+            } else if kl == 12 {
+                const S_BYTEARRAYVAL: [u8; 12] = *b"byteArrayVal";
+                if match_lit(b, j, &S_BYTEARRAYVAL) {
+                    Key::KByteArrayVal
                 } else {
                     Key::KUnknown
                 }
@@ -1388,6 +1394,71 @@ pub fn scan_quoted_nat(b: &[u8], i: usize) -> ScanRes<Vec<u8>> {
         Ok((s, e2)) => match decimal_digits(&s) {
             Some(ds) => Ok((ds, e2)),
             None => err(i, ErrTag::BadNatVal),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:855-859 hexDigitValue?
+/// The value of a lowercase hexadecimal digit.  Deviation: the digit is a code
+/// point of the decoded string (DESIGN.md §3.3; `hex_value`'s note).
+pub fn hex_digit_value(c: u32) -> Option<u8> {
+    if 48 <= c && c <= 57 {
+        Some((c - 48) as u8)
+    } else if 97 <= c && c <= 102 {
+        Some((c - 87) as u8)
+    } else {
+        None
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:861-869 hexPairs?
+/// The bytes that the pairs of lowercase hexadecimal digits from `i` on
+/// denote, appended to `r`; `None` at a non-digit or an odd number of digits.
+/// Deviation 1 of the module note: a loop where the cited function is a tail
+/// recursion, one iteration per byte of the literal.
+pub fn hex_pairs(cs: &[u32], i: usize, r: Vec<u8>) -> Option<Vec<u8>> {
+    let mut i = i;
+    let mut r = r;
+    loop {
+        if i + 1 < cs.len() {
+            match hex_digit_value(cs[i]) {
+                None => return None,
+                Some(hi) => match hex_digit_value(cs[i + 1]) {
+                    None => return None,
+                    Some(lo) => {
+                        r.push(16 * hi + lo);
+                        i += 2;
+                    }
+                },
+            }
+        } else if i < cs.len() {
+            return None;
+        } else {
+            return Some(r);
+        }
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:871-874 hexValue?
+/// The bytes that a string of pairs of lowercase hexadecimal digits denotes.
+/// Deviation (DESIGN.md §3.3: a string is its code points): the code points
+/// are read directly where the cited function reads `s.toUTF8`.  The answers agree: a
+/// code point that is a digit is one ASCII byte, and one that is not makes
+/// both `None` (the cited function's bytes of it are no digits either, and an
+/// odd count is `None` in both).
+pub fn hex_value(s: &[u32]) -> Option<Vec<u8>> {
+    hex_pairs(s, 0, Vec::new())
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:876-884 scanQuotedHex
+/// A byte array literal (`"byteArrayVal":"00ff"`, lean4#16917): a string of
+/// pairs of lowercase hexadecimal digits.
+pub fn scan_quoted_hex(b: &[u8], i: usize) -> ScanRes<Vec<u8>> {
+    match scan_string(b, i) {
+        Err(er) => Err(er),
+        Ok((s, e)) => match hex_value(&s) {
+            Some(v) => Ok((v, e)),
+            None => err(i, ErrTag::BadByteArrayVal),
         },
     }
 }
@@ -4293,7 +4364,6 @@ pub fn line_payload_is_absent(p: &LinePayload) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2835-2991 scanLineLoop
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_scanner::scan_line_loop_refines, then delete this line
 /// con-leche: ConLeche/Verify/Scan/Proof/LineFold.lean:24-28 IdxKey
 /// The members of one line.  `idx_kind` is `0` for none, `1` for `in`, `2` for
 /// `il`, `3` for `ie` (`Naive.lean` spells the same thing as an `IdxKey`
@@ -4500,6 +4570,21 @@ pub fn scan_line_loop(b: &[u8], i: usize) -> ScanRes<LineRec> {
                         return err(ks, ErrTag::NoProgress);
                     }
                     pl = LinePayload::Expr(ExprRec::StrVal(s));
+                    i = e;
+                    want_member = false;
+                }
+                Key::KByteArrayVal => {
+                    if !line_payload_is_absent(&pl) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (bytes, e) = match scan_quoted_hex(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    pl = LinePayload::Expr(ExprRec::ByteArrayVal(bytes));
                     i = e;
                     want_member = false;
                 }
@@ -4884,6 +4969,24 @@ mod tests {
             "{\"ie\":99999999999999999999,\"sort\":1}\n",
             ErrTag::IndexOverflow,
         );
+    }
+
+    /// lean4#16917's byte array literal: lowercase hex pairs, in any key
+    /// order, possibly empty; an odd count, an uppercase digit or a non-digit
+    /// is `BadByteArrayVal`.
+    #[test]
+    fn byte_array_val() {
+        match one("{\"ie\":3,\"byteArrayVal\":\"00ff7a\"}\n") {
+            LineRec::Expr(3, ExprRec::ByteArrayVal(v)) => assert_eq!(v, vec![0, 255, 122]),
+            _ => panic!("not a byteArrayVal"),
+        }
+        match one("{\"byteArrayVal\":\"\",\"ie\":4}\n") {
+            LineRec::Expr(4, ExprRec::ByteArrayVal(v)) => assert!(v.is_empty()),
+            _ => panic!("not a byteArrayVal"),
+        }
+        is_tag("{\"ie\":1,\"byteArrayVal\":\"abc\"}\n", ErrTag::BadByteArrayVal);
+        is_tag("{\"ie\":1,\"byteArrayVal\":\"AB\"}\n", ErrTag::BadByteArrayVal);
+        is_tag("{\"ie\":1,\"byteArrayVal\":\"0g\"}\n", ErrTag::BadByteArrayVal);
     }
 
     /// The string codec: the escapes the dialect has, the surrogate pair rule,

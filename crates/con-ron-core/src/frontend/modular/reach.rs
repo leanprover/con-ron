@@ -73,6 +73,7 @@ use crate::frontend::olean::merge::Merged;
 use crate::frontend::olean::present;
 use crate::frontend::olean::reads;
 use crate::frontend::olean::reads::{NamePosition, NamePositions};
+use crate::frontend::olean::region;
 use crate::frontend::olean::region::Region;
 use crate::frontend::olean::sparse;
 use crate::frontend::olean::sparse::SM;
@@ -667,7 +668,6 @@ pub fn look_at(c: &ReachCache, k: &PartKey, n: &NIdx) -> Result<Option<NamePosit
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::take_part_refines, then delete this line
 /// **A part taken out of the caches for a read** (upstream's `withPart` up to
 /// the read): its files read once, its region cut, an empty memo.
 pub fn take_part<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, k: &PartKey) -> Result<PartRead, CheckError> {
@@ -687,10 +687,12 @@ pub fn take_part<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::put_part_refines, then delete this line
 /// **A part put back after a read**: with its memo where the read went
-/// through; with an empty memo, and the failure, where it did not.
-pub fn put_part<T>(pers: &PersTier, st: &AState, c: &mut ReachCache, k: &PartKey, p: PartRead, r: Result<T, RdErr>) -> Result<T, CheckError> {
+/// through; with an empty memo, and the failure, where it did not.  `lossy`
+/// is whether the same read went through on the lossy region with an empty
+/// memo (the caller's re-read, run only where the read failed): then a
+/// string that is not UTF-8 failed it (`view::undecodable_as`).
+pub fn put_part<T>(pers: &PersTier, st: &AState, c: &mut ReachCache, k: &PartKey, p: PartRead, r: Result<T, RdErr>, lossy: bool) -> Result<T, CheckError> {
     match r {
         Ok(a) => {
             c.parts.insert(k.dup2(), p);
@@ -701,7 +703,7 @@ pub fn put_part<T>(pers: &PersTier, st: &AState, c: &mut ReachCache, k: &PartKey
             let mut p = p;
             p.memo = sparse::sm_empty();
             c.parts.insert(k.dup2(), p);
-            Err(view::undecodable(pers, &st.store, &k.module))
+            Err(view::undecodable_as(pers, &st.store, &k.module, lossy))
         }
     }
 }
@@ -755,7 +757,6 @@ pub fn entries_with(pk: &OleanPins, pers: &PersTier, st: &mut AState, bs: &[u8],
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::part_entry_refines, then delete this line
 /// `withPart env c k fun r st => entryWith r st l`.
 pub fn part_entry<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, k: &PartKey, l: u64) -> Result<CEntryF<NIdx, EIdx>, CheckError> {
     let mut p = match take_part(fs, pk, pers, st, sp, c, k) {
@@ -763,11 +764,20 @@ pub fn part_entry<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mu
         Ok(p) => p,
     };
     let r = present::entry_with(pk, pers, &mut st.store, view::view_bytes(&p.files, &p.vb), &p.region, &mut p.memo, l);
-    put_part(pers, st, c, k, p, r)
+    let lossy = match &r {
+        Err(RdErr::Bad) => {
+            let mut m0 = sparse::sm_empty();
+            match present::entry_with(pk, pers, &mut st.store, view::view_bytes(&p.files, &p.vb), &region::region_lossy(&p.region), &mut m0, l) {
+                Ok(_) => true,
+                Err(_) => false,
+            }
+        }
+        _ => false,
+    };
+    put_part(pers, st, c, k, p, r, lossy)
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:262-283 withPart
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove reach::part_entries_refines, then delete this line
 /// `withPart env c k fun r st => entriesWith r st ls`.
 pub fn part_entries<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, c: &mut ReachCache, k: &PartKey, ls: &Vec<u64>) -> Result<Vec<CEntryF<NIdx, EIdx>>, CheckError> {
     let mut p = match take_part(fs, pk, pers, st, sp, c, k) {
@@ -775,7 +785,17 @@ pub fn part_entries<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &
         Ok(p) => p,
     };
     let r = entries_with(pk, pers, st, view::view_bytes(&p.files, &p.vb), &p.region, &mut p.memo, ls);
-    put_part(pers, st, c, k, p, r)
+    let lossy = match &r {
+        Err(RdErr::Bad) => {
+            let mut m0 = sparse::sm_empty();
+            match entries_with(pk, pers, st, view::view_bytes(&p.files, &p.vb), &region::region_lossy(&p.region), &mut m0, ls) {
+                Ok(_) => true,
+                Err(_) => false,
+            }
+        }
+        _ => false,
+    };
+    put_part(pers, st, c, k, p, r, lossy)
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:312-315 stmtAt
@@ -786,7 +806,17 @@ pub fn stmt_at<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut A
         Ok(p) => p,
     };
     let r = present::stmt_with(pk, pers, &mut st.store, view::view_bytes(&p.files, &p.vb), &p.region, &mut p.memo, s.pos.loc);
-    put_part(pers, st, c, &s.part, p, r)
+    let lossy = match &r {
+        Err(RdErr::Bad) => {
+            let mut m0 = sparse::sm_empty();
+            match present::stmt_with(pk, pers, &mut st.store, view::view_bytes(&p.files, &p.vb), &region::region_lossy(&p.region), &mut m0, s.pos.loc) {
+                Ok(_) => true,
+                Err(_) => false,
+            }
+        }
+        _ => false,
+    };
+    put_part(pers, st, c, &s.part, p, r, lossy)
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:317-329 privSpot
@@ -1470,10 +1500,10 @@ pub fn rec_blocks_at(pk: &OleanPins, pers: &PersTier, st: &mut AState, bs: &[u8]
 
 /// con-leche: ConLeche/Driver/Reach.lean:598-609 recBlocksOf
 /// `recBlocksAt` at a part taken out, its table where it is.
-pub fn rec_blocks_read(pk: &OleanPins, pers: &PersTier, st: &mut AState, wr: &WorkerReads, c: &ReachCache, k: &PartKey, p: &PartRead) -> Result<HashMap2<NIdx, Vec<u64>>, RdErr> {
+pub fn rec_blocks_read(pk: &OleanPins, pers: &PersTier, st: &mut AState, wr: &WorkerReads, c: &ReachCache, k: &PartKey, p: &PartRead, r: &Region) -> Result<HashMap2<NIdx, Vec<u64>>, RdErr> {
     match table_get(wr, c, k) {
         None => Err(RdErr::Err(cache_lost())),
-        Some(t) => rec_blocks_at(pk, pers, st, view::view_bytes(&p.files, &p.vb), &p.region, t),
+        Some(t) => rec_blocks_at(pk, pers, st, view::view_bytes(&p.files, &p.vb), r, t),
     }
 }
 
@@ -1492,8 +1522,15 @@ pub fn rec_blocks_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: 
         Err(e) => return Err(e),
         Ok(p) => p,
     };
-    let r = rec_blocks_read(pk, pers, st, wr, c, k, &p);
-    match put_part(pers, st, c, k, p, r) {
+    let r = rec_blocks_read(pk, pers, st, wr, c, k, &p, &p.region);
+    let lossy = match &r {
+        Err(RdErr::Bad) => match rec_blocks_read(pk, pers, st, wr, c, k, &p, &region::region_lossy(&p.region)) {
+            Ok(_) => true,
+            Err(_) => false,
+        },
+        _ => false,
+    };
+    match put_part(pers, st, c, k, p, r, lossy) {
         Err(e) => Err(e),
         Ok(m) => {
             c.rec_blocks.insert(k.dup2(), m);

@@ -543,15 +543,17 @@ pub struct Seg {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:271-278 Region
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::Region_refines, then delete this line
 /// **The address space of one module**: where each file is.  Deviation: the
 /// bytes are not in the record; every reader takes them beside it (module note).
+/// `lossy_strings` is off in every read; a failed read is read once more with
+/// it on (`region_lossy`), to say whether a string that is not UTF-8 is what
+/// failed it (`view::undecodable_as`).
 pub struct Region {
     pub segs: Vec<Seg>,
+    pub lossy_strings: bool,
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::RegionBuf_refines, then delete this line
 /// What `Region.ofParts` builds: the files' bytes laid end to end and where
 /// each one is.
 pub struct RegionBuf {
@@ -572,12 +574,25 @@ pub fn part_seg(p: &Part, off: u64) -> Seg {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:284-285 Region.single
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::region_single_refines, then delete this line
 /// The region of one file.
 pub fn region_single(p: &Part) -> Region {
     let mut segs: Vec<Seg> = Vec::with_capacity(1);
     segs.push(part_seg(p, 0));
-    Region { segs }
+    Region { segs, lossy_strings: false }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:287-289 Region.lossy
+/// The same region, a string object whose bytes are not UTF-8 read as a
+/// placeholder string (`region_str_at`): the diagnosis of a failed read, never
+/// a read whose result is used.  The record is copied (`Seg` is a value).
+pub fn region_lossy(r: &Region) -> Region {
+    let mut segs: Vec<Seg> = Vec::with_capacity(r.segs.len());
+    let mut i = 0usize;
+    while i < r.segs.len() {
+        segs.push(Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, v4: r.segs[i].v4, flags: r.segs[i].flags });
+        i += 1;
+    }
+    Region { segs, lossy_strings: true }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:291-294 partsOrdered
@@ -589,7 +604,6 @@ pub fn parts_ordered(a: &Part, b: &Part) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::region_push_refines, then delete this line
 /// One file onto a region under construction.
 pub fn region_push(bytes: Vec<u8>, segs: Vec<Seg>, p: &Part) -> (Vec<u8>, Vec<Seg>) {
     let mut bytes = bytes;
@@ -601,7 +615,6 @@ pub fn region_push(bytes: Vec<u8>, segs: Vec<Seg>, p: &Part) -> (Vec<u8>, Vec<Se
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::region_of_parts2_refines, then delete this line
 /// The region of two files of a module, in increasing address order.  Deviation:
 /// upstream's array is the two spellings `region_of_parts2`, `region_of_parts3`; a
 /// list of borrows is outside the extraction's nested-borrow rule (F4).
@@ -611,11 +624,10 @@ pub fn region_of_parts2(a: &Part, b: &Part) -> Result<RegionBuf, CheckError> {
     }
     let (bytes, segs) = region_push(Vec::with_capacity(a.bytes.len() + b.bytes.len()), Vec::with_capacity(2), a);
     let (bytes, segs) = region_push(bytes, segs, b);
-    Ok(RegionBuf { bytes, region: Region { segs } })
+    Ok(RegionBuf { bytes, region: Region { segs, lossy_strings: false } })
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::region_of_parts3_refines, then delete this line
 /// The region of all three files of a module, in increasing address order.
 pub fn region_of_parts3(a: &Part, b: &Part, c: &Part) -> Result<RegionBuf, CheckError> {
     if !(parts_ordered(a, b) && parts_ordered(b, c)) {
@@ -624,7 +636,7 @@ pub fn region_of_parts3(a: &Part, b: &Part, c: &Part) -> Result<RegionBuf, Check
     let (bytes, segs) = region_push(Vec::with_capacity(a.bytes.len() + b.bytes.len() + c.bytes.len()), Vec::with_capacity(3), a);
     let (bytes, segs) = region_push(bytes, segs, b);
     let (bytes, segs) = region_push(bytes, segs, c);
-    Ok(RegionBuf { bytes, region: Region { segs } })
+    Ok(RegionBuf { bytes, region: Region { segs, lossy_strings: false } })
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:308-310 isScalar
@@ -855,6 +867,8 @@ pub fn region_is_ctor(bs: &[u8], r: &Region, g: u64, t: u64, n: u64) -> bool {
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:450 tagArray
 pub const TAG_ARRAY: u64 = 246;
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:451 tagScalarArray
+pub const TAG_SCALAR_ARRAY: u64 = 248;
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:452 tagString
 pub const TAG_STRING: u64 = 249;
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:453 tagMPZ
@@ -948,19 +962,76 @@ pub fn nat_saturate(n: &Nat) -> u64 {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:498-512 Region.strAt
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove region::region_str_at_refines, then delete this line
-/// **A string object** at location `c`, which must be valid UTF-8.
+/// **A string object** at location `c`, which must be valid UTF-8 (no overlong
+/// form, no surrogate, nothing above U+10FFFF, no truncated sequence).  In a
+/// lossy region (`region_lossy`, the diagnosis of a failed read) bytes that are
+/// not UTF-8 read as a placeholder naming the object.
 pub fn region_str_at(bs: &[u8], r: &Region, c: u64) -> Option<Vec<u32>> {
     if region_tag(bs, c) == TAG_STRING {
         let sz = rd_u64(bs, c + 8);
         let fe = region_file_end(r, c);
         if 1 <= sz && sat_add(c + 32, sz) <= fe && rd_u8(bs, c + 32 + sz - 1) == 0 {
-            scan_scanner::utf8_decode(bs, (c + 32) as usize, (c + 32 + sz - 1) as usize)
+            match scan_scanner::utf8_decode(bs, (c + 32) as usize, (c + 32 + sz - 1) as usize) {
+                Some(s) => Some(s),
+                None => {
+                    if r.lossy_strings {
+                        Some(not_utf8_placeholder(c))
+                    } else {
+                        None
+                    }
+                }
+            }
         } else {
             None
         }
     } else {
         None
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:498-512 Region.strAt
+/// The lossy read's placeholder, `<not UTF-8: object {c}>`, as code points.
+pub fn not_utf8_placeholder(c: u64) -> Vec<u32> {
+    const PRE: [u32; 19] = [60, 110, 111, 116, 32, 85, 84, 70, 45, 56, 58, 32, 111, 98, 106, 101, 99, 116, 32];
+    let mut out: Vec<u32> = Vec::new();
+    let mut k = 0usize;
+    while k < 19 {
+        out.push(PRE[k]);
+        k += 1;
+    }
+    let ds = crate::kernel::core_k::nat_to_dec(c);
+    let mut j = 0usize;
+    while j < ds.len() {
+        out.push(ds[j]);
+        j += 1;
+    }
+    out.push(62);
+    out
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:514-521 Region.bytesAt
+/// **A byte array object** at location `c` (`lean_sarray_object` of one-byte
+/// elements: the header, whose `m_other` byte is the element size 1, `m_size`,
+/// `m_capacity`, the bytes).
+pub fn region_bytes_at(bs: &[u8], r: &Region, c: u64) -> Option<Vec<u8>> {
+    if region_tag(bs, c) == TAG_SCALAR_ARRAY && region_nobjs(bs, c) == 1 {
+        let sz = rd_u64(bs, c + 8);
+        if sat_add(c + 24, sz) <= region_file_end(r, c) {
+            Some(bs[(c + 24) as usize..(c + 24 + sz) as usize].to_vec())
+        } else {
+            None
+        }
+    } else {
+        None
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:523-527 Region.bytesP
+/// **A `ByteArray` the object at `g` holds.**
+pub fn region_bytes_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u8>> {
+    match region_down(r, g, v) {
+        Some(c) => region_bytes_at(bs, r, c),
+        None => None,
     }
 }
 

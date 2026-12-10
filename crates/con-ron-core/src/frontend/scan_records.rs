@@ -41,7 +41,6 @@
 use crate::kernel::core_types;
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:38-88 ErrTag
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_records::ErrTag_refines, then delete this line
 /// What went wrong, as a static tag: the recogniser reports a position and one
 /// of these, and the driver renders the sentence.  No formatting runs while a
 /// stream is being read.
@@ -68,6 +67,7 @@ pub enum ErrTag {
     BadBinderInfo,
     BadHints,
     BadNatVal,
+    BadByteArrayVal,
     Trailing,
     NoProgress,
     IndexOverflow,
@@ -84,7 +84,6 @@ pub struct ScanErr {
 
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:96-118 ErrTag.describe
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove scan_records::err_tag_describe_refines, then delete this line
 /// The sentence the driver prints for a syntactic failure.
 pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
     match t {
@@ -217,6 +216,10 @@ pub fn err_tag_describe(t: &ErrTag) -> Vec<u32> {
             ];
             core_types::code_points(&M)
         }
+        ErrTag::BadByteArrayVal => {
+            const M: [u32; 30] = [109, 97, 108, 102, 111, 114, 109, 101, 100, 32, 98, 121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108, 32, 108, 105, 116, 101, 114, 97, 108];
+            core_types::code_points(&M)
+        }
         ErrTag::Trailing => {
             const M: [u32; 31] = [
                 116, 114, 97, 105, 108, 105, 110, 103, 32, 98, 121, 116,
@@ -290,7 +293,7 @@ pub enum BinderInfoRec {
     InstImplicit,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Records.lean:155-170 ExprRec
+/// con-leche: ConLeche/Frontend/Scan/Records.lean:155-171 ExprRec
 /// An expression-table entry.  A binder keeps its `name` index and its
 /// `binderInfo`, and a `letE` its `name` and `nondep`, as the line has them;
 /// `export_c` does not read them (parsed binders are anonymous, con-leche task
@@ -312,6 +315,7 @@ pub enum ExprRec {
     Proj(u64, u64, u64),
     NatVal(Vec<u8>),
     StrVal(Vec<u32>),
+    ByteArrayVal(Vec<u8>),
 }
 
 /// con-leche: ConLeche/Frontend/Scan/Records.lean:173-177 CVRec
@@ -461,6 +465,7 @@ mod tests {
             ErrTag::BadBinderInfo,
             ErrTag::BadHints,
             ErrTag::BadNatVal,
+            ErrTag::BadByteArrayVal,
             ErrTag::Trailing,
             ErrTag::NoProgress,
             ErrTag::IndexOverflow,
@@ -472,6 +477,6 @@ mod tests {
             assert!(!seen.contains(&d), "duplicate description {}", d);
             seen.push(d);
         }
-        assert_eq!(seen.len(), 21);
+        assert_eq!(seen.len(), 22);
     }
 }

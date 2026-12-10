@@ -400,7 +400,11 @@ mod tests {
             lor_proofs: vec![p(12)],
             xor_proofs: vec![p(13)],
             shift_left_proofs: vec![p(14)],
-            shift_right_proofs: vec![expr::dup(&shared)],
+            shift_right_proofs: vec![
+                expr::dup(&shared),
+                expr::lit(expr::literal_bytes(vec![0, 255, 16, 10])),
+                expr::lit(expr::literal_bytes(Vec::new())),
+            ],
             div_type_pins: vec![(nm("Decidable.rec"), p(15))],
             mod_type_pins: vec![(nm("Decidable.rec"), p(15)), (nm("Decidable.casesOn"), p(16))],
             gcd_type_pins: Vec::new(),
@@ -433,6 +437,15 @@ mod tests {
         assert_eq!(back[0].div_proofs.len(), 2);
         assert_eq!(back[0].mod_type_pins.len(), 2);
         assert_eq!(back[0].gcd_type_pins.len(), 0);
+        // byte array literals (lean4#16917): the `y` record, empty included
+        assert!(text.contains(" y 4 00ff100a\n"), "{}", text);
+        assert!(text.contains(" y 0 \n"), "{}", text);
+        // and the verified decoder reads them to the same pins
+        let core = match con_ron_core::kernel::pins_decode::decode(text.as_bytes()) {
+            Ok(v) => v,
+            Err(_) => panic!("the verified decoder rejects the dump"),
+        };
+        assert_eq!(dump_pins(&core), text);
     }
 
     /// The **embedded** pin text (task #43) decoded by the *verified* decoder
