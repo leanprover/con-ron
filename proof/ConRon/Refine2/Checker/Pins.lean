@@ -241,7 +241,35 @@ theorem pin_names_refines {o} (hrun : arena.pins.pin_names = ok o) :
   obtain ⟨o49, ho49, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨n50, h50, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨o50, ho50, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨n51, h51, hlast⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n51, h51, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o51, ho51, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n52, h52, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o52, ho52, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n53, h53, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o53, ho53, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n54, h54, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o54, ho54, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n55, h55, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o55, ho55, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n56, h56, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o56, ho56, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n57, h57, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o57, ho57, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n58, h58, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o58, ho58, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n59, h59, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o59, ho59, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n60, h60, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o60, ho60, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n61, h61, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o61, ho61, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n62, h62, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o62, ho62, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n63, h63, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o63, ho63, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n64, h64, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨o64, ho64, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n65, h65, hlast⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨e0, f0⟩ := ConRon.Refine.BasisNames.eq_name_refines h0
   obtain ⟨e1, f1⟩ := ConRon.Refine.BasisNames.nat_name_refines h1
   obtain ⟨e2, f2⟩ := ConRon.Refine.BasisNames.nat_zero_name_refines h2
@@ -294,19 +322,33 @@ theorem pin_names_refines {o} (hrun : arena.pins.pin_names = ok o) :
   obtain ⟨e49, f49⟩ := ConRon.Refine.BasisRaw.and_rec_name_refines h49
   obtain ⟨e50, f50⟩ := ConRon.Refine.CoreK.eager_reduce_name_refines h50
   obtain ⟨e51, f51⟩ := ConRon.Refine.BasisNames.quot_mk_name_refines h51
-  have hval : o.val = [n0, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51] := by
-    rw [ConRon.Refine.vec_push_val hlast, ConRon.Refine.vec_push_val ho50, ConRon.Refine.vec_push_val ho49, ConRon.Refine.vec_push_val ho48, ConRon.Refine.vec_push_val ho47, ConRon.Refine.vec_push_val ho46, ConRon.Refine.vec_push_val ho45, ConRon.Refine.vec_push_val ho44, ConRon.Refine.vec_push_val ho43, ConRon.Refine.vec_push_val ho42, ConRon.Refine.vec_push_val ho41, ConRon.Refine.vec_push_val ho40, ConRon.Refine.vec_push_val ho39, ConRon.Refine.vec_push_val ho38, ConRon.Refine.vec_push_val ho37, ConRon.Refine.vec_push_val ho36, ConRon.Refine.vec_push_val ho35, ConRon.Refine.vec_push_val ho34, ConRon.Refine.vec_push_val ho33, ConRon.Refine.vec_push_val ho32, ConRon.Refine.vec_push_val ho31, ConRon.Refine.vec_push_val ho30, ConRon.Refine.vec_push_val ho29, ConRon.Refine.vec_push_val ho28, ConRon.Refine.vec_push_val ho27, ConRon.Refine.vec_push_val ho26, ConRon.Refine.vec_push_val ho25, ConRon.Refine.vec_push_val ho24, ConRon.Refine.vec_push_val ho23, ConRon.Refine.vec_push_val ho22, ConRon.Refine.vec_push_val ho21, ConRon.Refine.vec_push_val ho20, ConRon.Refine.vec_push_val ho19, ConRon.Refine.vec_push_val ho18, ConRon.Refine.vec_push_val ho17, ConRon.Refine.vec_push_val ho16, ConRon.Refine.vec_push_val ho15, ConRon.Refine.vec_push_val ho14, ConRon.Refine.vec_push_val ho13, ConRon.Refine.vec_push_val ho12, ConRon.Refine.vec_push_val ho11, ConRon.Refine.vec_push_val ho10, ConRon.Refine.vec_push_val ho9, ConRon.Refine.vec_push_val ho8, ConRon.Refine.vec_push_val ho7, ConRon.Refine.vec_push_val ho6, ConRon.Refine.vec_push_val ho5, ConRon.Refine.vec_push_val ho4, ConRon.Refine.vec_push_val ho3, ConRon.Refine.vec_push_val ho2, ConRon.Refine.vec_push_val ho1, ConRon.Refine.vec_push_val ho0]
+  obtain ⟨e52, f52⟩ := ConRon.Refine.BasisNames.string_of_byte_array_name_refines h52
+  obtain ⟨e53, f53⟩ := ConRon.Refine.BasisNames.list_utf8_encode_name_refines h53
+  obtain ⟨e54, f54⟩ := ConRon.Refine.BasisNames.byte_array_name_refines h54
+  obtain ⟨e55, f55⟩ := ConRon.Refine.BasisNames.byte_array_is_valid_utf8_name_refines h55
+  obtain ⟨e56, f56⟩ := ConRon.Refine.BasisNames.byte_array_mk_name_refines h56
+  obtain ⟨e57, f57⟩ := ConRon.Refine.BasisNames.array_name_refines h57
+  obtain ⟨e58, f58⟩ := ConRon.Refine.BasisNames.array_mk_name_refines h58
+  obtain ⟨e59, f59⟩ := ConRon.Refine.BasisNames.uint8_name_refines h59
+  obtain ⟨e60, f60⟩ := ConRon.Refine.BasisNames.uint8_of_nat_name_refines h60
+  obtain ⟨e61, f61⟩ := ConRon.Refine.BasisNames.bit_vec_name_refines h61
+  obtain ⟨e62, f62⟩ := ConRon.Refine.BasisNames.fin_name_refines h62
+  obtain ⟨e63, f63⟩ := ConRon.Refine.BasisNames.uint32_name_refines h63
+  obtain ⟨e64, f64⟩ := ConRon.Refine.CoreK.byte_array_size_name_refines h64
+  obtain ⟨e65, f65⟩ := ConRon.Refine.CoreK.byte_array_get_as_nat_name_refines h65
+  have hval : o.val = [n0, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65] := by
+    rw [ConRon.Refine.vec_push_val hlast, ConRon.Refine.vec_push_val ho64, ConRon.Refine.vec_push_val ho63, ConRon.Refine.vec_push_val ho62, ConRon.Refine.vec_push_val ho61, ConRon.Refine.vec_push_val ho60, ConRon.Refine.vec_push_val ho59, ConRon.Refine.vec_push_val ho58, ConRon.Refine.vec_push_val ho57, ConRon.Refine.vec_push_val ho56, ConRon.Refine.vec_push_val ho55, ConRon.Refine.vec_push_val ho54, ConRon.Refine.vec_push_val ho53, ConRon.Refine.vec_push_val ho52, ConRon.Refine.vec_push_val ho51, ConRon.Refine.vec_push_val ho50, ConRon.Refine.vec_push_val ho49, ConRon.Refine.vec_push_val ho48, ConRon.Refine.vec_push_val ho47, ConRon.Refine.vec_push_val ho46, ConRon.Refine.vec_push_val ho45, ConRon.Refine.vec_push_val ho44, ConRon.Refine.vec_push_val ho43, ConRon.Refine.vec_push_val ho42, ConRon.Refine.vec_push_val ho41, ConRon.Refine.vec_push_val ho40, ConRon.Refine.vec_push_val ho39, ConRon.Refine.vec_push_val ho38, ConRon.Refine.vec_push_val ho37, ConRon.Refine.vec_push_val ho36, ConRon.Refine.vec_push_val ho35, ConRon.Refine.vec_push_val ho34, ConRon.Refine.vec_push_val ho33, ConRon.Refine.vec_push_val ho32, ConRon.Refine.vec_push_val ho31, ConRon.Refine.vec_push_val ho30, ConRon.Refine.vec_push_val ho29, ConRon.Refine.vec_push_val ho28, ConRon.Refine.vec_push_val ho27, ConRon.Refine.vec_push_val ho26, ConRon.Refine.vec_push_val ho25, ConRon.Refine.vec_push_val ho24, ConRon.Refine.vec_push_val ho23, ConRon.Refine.vec_push_val ho22, ConRon.Refine.vec_push_val ho21, ConRon.Refine.vec_push_val ho20, ConRon.Refine.vec_push_val ho19, ConRon.Refine.vec_push_val ho18, ConRon.Refine.vec_push_val ho17, ConRon.Refine.vec_push_val ho16, ConRon.Refine.vec_push_val ho15, ConRon.Refine.vec_push_val ho14, ConRon.Refine.vec_push_val ho13, ConRon.Refine.vec_push_val ho12, ConRon.Refine.vec_push_val ho11, ConRon.Refine.vec_push_val ho10, ConRon.Refine.vec_push_val ho9, ConRon.Refine.vec_push_val ho8, ConRon.Refine.vec_push_val ho7, ConRon.Refine.vec_push_val ho6, ConRon.Refine.vec_push_val ho5, ConRon.Refine.vec_push_val ho4, ConRon.Refine.vec_push_val ho3, ConRon.Refine.vec_push_val ho2, ConRon.Refine.vec_push_val ho1, ConRon.Refine.vec_push_val ho0]
     simp
   refine ⟨?_, ?_⟩
   · rw [ConRon.Refine.absNames, hval]
-    simp only [List.map_cons, List.map_nil, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18, e19, e20, e21, e22, e23, e24, e25, e26, e27, e28, e29, e30, e31, e32, e33, e34, e35, e36, e37, e38, e39, e40, e41, e42, e43, e44, e45, e46, e47, e48, e49, e50, e51]
+    simp only [List.map_cons, List.map_nil, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18, e19, e20, e21, e22, e23, e24, e25, e26, e27, e28, e29, e30, e31, e32, e33, e34, e35, e36, e37, e38, e39, e40, e41, e42, e43, e44, e45, e46, e47, e48, e49, e50, e51, e52, e53, e54, e55, e56, e57, e58, e59, e60, e61, e62, e63, e64, e65]
     rfl
   · intro x hx
     rw [hval] at hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with
-      rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    exacts [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51]
+      rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    exacts [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51, f52, f53, f54, f55, f56, f57, f58, f59, f60, f61, f62, f63, f64, f65]
 
 /-! ### The startup walk's glue (task #97-P5-Top) -/
 
@@ -1611,8 +1653,63 @@ theorem intern_type_pins_refines {pers st lst}
   rw [e1, e2] at h
   simpa using h
 
+/-- `intern_pin_set_lit_type_pins` ⊑ `internPinSetLitTypePins` — the literal
+certificates' three type-pin lists, written into the record. -/
+theorem intern_pin_set_lit_type_pins_refines {pers st lst}
+    {ps : kernel.nat_op_pins.NatOpPinSet} {p0 : arena.nat_op_pin_set.INatOpPinSet}
+    {q : INatOpPinSet} {o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hwf : NatOpPinSetWF ps) (hq : absINatOpPinSet p0 = q)
+    (hrun : arena.nat_op_pin_set.intern_pin_set_lit_type_pins pers st ps p0 = ok o) :
+    Sim₀ absINatOpPinSet pers lst o
+      (internPinSetLitTypePins (ConRon.Refine.absNatOpPinSet ps) q) := by
+  subst hq
+  rw [arena.nat_op_pin_set.intern_pin_set_lit_type_pins] at hrun
+  unfold Sim₀
+  simp only [internPinSetLitTypePins, ConRon.Refine.absNatOpPinSet]
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hstp, hotp, hctp⟩ := hwf
+  have hrel0 := hrel
+  have hinv0 := hinv
+  obtain ⟨q1, hq1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r1, st1⟩ := q1
+  have hS1 := intern_type_pins_refines hrel0 hinv0 hstp hq1
+  cases r1 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS1
+  | Ok u1 =>
+  obtain ⟨lst1, hx1, hrel1, hinv1⟩ := Sim₀.apply hS1
+  rw [run_bind_ok hx1]
+  obtain ⟨q2, hq2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r2, st2⟩ := q2
+  have hS2 := intern_type_pins_refines hrel1 hinv1 hotp hq2
+  cases r2 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS2
+  | Ok u2 =>
+  obtain ⟨lst2, hx2, hrel2, hinv2⟩ := Sim₀.apply hS2
+  rw [run_bind_ok hx2]
+  obtain ⟨q3, hq3, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r3, st3⟩ := q3
+  have hS3 := intern_type_pins_refines hrel2 hinv2 hctp hq3
+  cases r3 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS3
+  | Ok u3 =>
+  obtain ⟨lst3, hx3, hrel3, hinv3⟩ := Sim₀.apply hS3
+  rw [run_bind_ok hx3]
+  have ho := Result.ok_injective hrun
+  subst ho
+  exact AOut₀.ok rfl hrel3 hinv3
+
 /-- `intern_pin_set_type_pins` ⊑ `internPinSetTypePins` — the eight
-type-pin lists, written into the record. -/
+type-pin lists, written into the record, then the literal certificates'
+three. -/
 theorem intern_pin_set_type_pins_refines {pers st lst}
     {ps : kernel.nat_op_pins.NatOpPinSet} {p0 : arena.nat_op_pin_set.INatOpPinSet}
     {q : INatOpPinSet} {o}
@@ -1625,11 +1722,12 @@ theorem intern_pin_set_type_pins_refines {pers st lst}
   rw [arena.nat_op_pin_set.intern_pin_set_type_pins] at hrun
   unfold Sim₀
   simp only [internPinSetTypePins, ConRon.Refine.absNatOpPinSet]
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    hdt, hmt, hgt, hlat, hlot, hxt, hslt, hsrt⟩ := hwf
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdt, hmt, hgt, hlat, hlot, hxt, hslt, hsrt, -, -, -⟩ := id hwf
+  have hrel0 := hrel
+  have hinv0 := hinv
   obtain ⟨q1, hq1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨r1, st1⟩ := q1
-  have hS1 := intern_type_pins_refines hrel hinv hdt hq1
+  have hS1 := intern_type_pins_refines hrel0 hinv0 hdt hq1
   cases r1 with
   | Err e =>
     have ho := Result.ok_injective hrun
@@ -1715,14 +1813,89 @@ theorem intern_pin_set_type_pins_refines {pers st lst}
   | Ok u8 =>
   obtain ⟨lst8, hx8, hrel8, hinv8⟩ := Sim₀.apply hS8
   rw [run_bind_ok hx8]
-  have ho := Result.ok_injective hrun
-  subst ho
-  exact AOut₀.ok rfl hrel8 hinv8
+  exact intern_pin_set_lit_type_pins_refines hrel8 hinv8 hwf rfl hrun
+
+/-- `intern_pin_set_lits` ⊑ `internPinSetLits` — `String`'s and
+`String.ofList`'s value pins and the three literal certificate lists, written
+into the record, then the type-pin lists. -/
+theorem intern_pin_set_lits_refines {pers st lst}
+    {ps : kernel.nat_op_pins.NatOpPinSet} {p0 : arena.nat_op_pin_set.INatOpPinSet}
+    {q : INatOpPinSet} {o}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hwf : NatOpPinSetWF ps) (hq : absINatOpPinSet p0 = q)
+    (hrun : arena.nat_op_pin_set.intern_pin_set_lits pers st ps p0 = ok o) :
+    Sim₀ absINatOpPinSet pers lst o
+      (internPinSetLits (ConRon.Refine.absNatOpPinSet ps) q) := by
+  subst hq
+  rw [arena.nat_op_pin_set.intern_pin_set_lits] at hrun
+  unfold Sim₀
+  simp only [internPinSetLits, ConRon.Refine.absNatOpPinSet]
+  obtain ⟨-, -, -, -, -, -, -, -, -, hsp, hop, -, -, -, -, -, -, -, -, hsc, hoc, hcc, -, -, -, -, -, -, -, -, -, -, -⟩ := id hwf
+  have hrel0 := hrel
+  have hinv0 := hinv
+  obtain ⟨q1, hq1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r1, st1⟩ := q1
+  have hS1 := intern_expr_refines hrel0 hinv0 hsp hq1
+  cases r1 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS1
+  | Ok u1 =>
+  obtain ⟨lst1, hx1, hrel1, hinv1⟩ := Sim₀.apply hS1
+  rw [run_bind_ok hx1]
+  obtain ⟨q2, hq2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r2, st2⟩ := q2
+  have hS2 := intern_expr_refines hrel1 hinv1 hop hq2
+  cases r2 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS2
+  | Ok u2 =>
+  obtain ⟨lst2, hx2, hrel2, hinv2⟩ := Sim₀.apply hS2
+  rw [run_bind_ok hx2]
+  obtain ⟨q3, hq3, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r3, st3⟩ := q3
+  have hS3 := intern_expr_list_refines hrel2 hinv2 hsc hq3
+  cases r3 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS3
+  | Ok u3 =>
+  obtain ⟨lst3, hx3, hrel3, hinv3⟩ := Sim₀.apply hS3
+  rw [run_bind_ok hx3]
+  obtain ⟨q4, hq4, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r4, st4⟩ := q4
+  have hS4 := intern_expr_list_refines hrel3 hinv3 hoc hq4
+  cases r4 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS4
+  | Ok u4 =>
+  obtain ⟨lst4, hx4, hrel4, hinv4⟩ := Sim₀.apply hS4
+  rw [run_bind_ok hx4]
+  obtain ⟨q5, hq5, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨r5, st5⟩ := q5
+  have hS5 := intern_expr_list_refines hrel4 hinv4 hcc hq5
+  cases r5 with
+  | Err e =>
+    have ho := Result.ok_injective hrun
+    subst ho
+    exact AOut₀.errBind hS5
+  | Ok u5 =>
+  obtain ⟨lst5, hx5, hrel5, hinv5⟩ := Sim₀.apply hS5
+  rw [run_bind_ok hx5]
+  exact intern_pin_set_type_pins_refines hrel5 hinv5 hwf rfl hrun
 
 /-- `intern_pin_set_proofs` is the Rust-only tail of `intern_pin_set` past its
 eight pinned defining expressions (extraction rule 5 again — eight live
 handles is more than the loan checker will carry across a second walk), so it
-is stated against the same twin with those eight in hand. -/
+is stated against the same twin with those eight in hand.  The two literal pin
+slots hold `mod_pin`'s handle until `intern_pin_set_lits` writes them, on both
+sides. -/
 theorem intern_pin_set_proofs_refines {pers st lst}
     {ps : kernel.nat_op_pins.NatOpPinSet}
     {dp mp gp lap lop xp slp srp : arena.handle.EIdx} {o}
@@ -1740,13 +1913,14 @@ theorem intern_pin_set_proofs_refines {pers st lst}
         let xc ← internExprList (ConRon.Refine.absExprs ps.xor_proofs)
         let slc ← internExprList (ConRon.Refine.absExprs ps.shift_left_proofs)
         let src ← internExprList (ConRon.Refine.absExprs ps.shift_right_proofs)
-        internPinSetTypePins (ConRon.Refine.absNatOpPinSet ps)
+        internPinSetLits (ConRon.Refine.absNatOpPinSet ps)
           ⟨ConRon.Refine.absString ps.toolchain, absEIdx dp, absEIdx mp,
           absEIdx gp, absEIdx lap, absEIdx lop, absEIdx xp, absEIdx slp,
-          absEIdx srp, dc, mc, gc, lac, loc, xc, slc, src, [], [], [], [], [], [], [], []⟩) := by
+          absEIdx srp, absEIdx mp, absEIdx mp, dc, mc, gc, lac, loc, xc, slc, src, [], [], [],
+          [], [], [], [], [], [], [], [], [], [], []⟩) := by
   rw [arena.nat_op_pin_set.intern_pin_set_proofs] at hrun
   unfold Sim₀
-  obtain ⟨htc, -, -, -, -, -, -, -, -, hdc, hmc, hgc, hlac, hloc, hxc, hslc, hsrc, -⟩ := id hwf
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hdc, hmc, hgc, hlac, hloc, hxc, hslc, hsrc, -, -, -, -, -, -, -, -, -, -, -, -, -, -⟩ := id hwf
   have hrel0 := hrel
   have hinv0 := hinv
   obtain ⟨q1, hq1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
@@ -1840,10 +2014,12 @@ theorem intern_pin_set_proofs_refines {pers st lst}
   obtain ⟨v, hv, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   have hv' := ConRon.Refine.Expr.str_copy_eq hv
   subst hv'
-  exact intern_pin_set_type_pins_refines hrel8 hinv8 hwf
+  rw [show arena.handle.EIdx.Insts.Con_ron_coreRonHashmapDup.dup2 mp = ok mp from rfl,
+    bind_ok] at hrun
+  exact intern_pin_set_lits_refines hrel8 hinv8 hwf
     (by simp only [absINatOpPinSet, absTypePinsI, alloc.vec.Vec.new]; rfl) hrun
 
-/-- `intern_pin_set` ⊑ `internPinSet` — one variant, twenty-four fields. -/
+/-- `intern_pin_set` ⊑ `internPinSet` — one variant, thirty-two fields. -/
 theorem intern_pin_set_refines {pers st lst}
     {ps : kernel.nat_op_pins.NatOpPinSet} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
