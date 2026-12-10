@@ -108,7 +108,7 @@ theorem litCertGuard_run {env : Env} {fe : IFEnv} {tys : List EIdx} {Tys : List 
     obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
     exact ⟨c1.trans c2, by rw [Bool.false_and]⟩
   | true =>
-  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r2
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r2
   obtain ⟨c3, rfl⟩ := (crF_runsC c2.ok (denote_ext hc (c1.trans c2).ext)).run r2
   exact ⟨(c1.trans c2).trans c3, rfl⟩
 
@@ -252,5 +252,195 @@ theorem checkTeleCerts_bridge {env : Env} {fe : IFEnv}
       (StmtsDenote.mono c08.ext _ _ h3)
       (denoteEList_ext c08.ext _ _ hpxs) (fun q hq => hwq q (List.mem_cons_of_mem _ hq)) r10
     exact ⟨c08.trans c9, checkTeleCerts_cons_pure hg hF6 hF8 hF9⟩
+
+/-! ## One variant's proofs and guards -/
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:645-647 ofListProofsOf — the twin's
+flag `isOfList` is con-leche's name test. -/
+theorem ofListProofsOf_denote {st : EStore} {ps : INatOpPinSet} {psP : NatOpPinSet}
+    {isOfList : Bool} {nm : ConLeche.Name} (hps : PinSetDenote st ps psP)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName) :
+    Frontend.denoteEList st (Arena.ofListProofsOf ps isOfList)
+      = some (ConLeche.ofListProofsOf psP nm) := by
+  unfold Arena.ofListProofsOf ConLeche.ofListProofsOf
+  cases isOfList with
+  | true => rw [ite_eq_left (hiso.mp rfl)]; exact hps.ofListProofs
+  | false =>
+    rw [ite_eq_right (fun h => absurd (hiso.mpr h) (by simp))]
+    exact hps.charOfNatProofs
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:649-651 ofListTypePinsOf — the same
+for the type pins. -/
+theorem ofListTypePinsOf_denote {st : EStore} {ps : INatOpPinSet} {psP : NatOpPinSet}
+    {isOfList : Bool} {nm : ConLeche.Name} (hps : PinSetDenote st ps psP)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName) :
+    TypePinsDenote st (Arena.ofListTypePinsOf ps isOfList)
+      (ConLeche.ofListTypePinsOf psP nm) := by
+  unfold Arena.ofListTypePinsOf ConLeche.ofListTypePinsOf
+  cases isOfList with
+  | true => rw [ite_eq_left (hiso.mp rfl)]; exact hps.ofListTypePins
+  | false =>
+    rw [ite_eq_right (fun h => absurd (hiso.mpr h) (by simp))]
+    exact hps.charOfNatTypePins
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:677-679 ofListProofsAt — the
+proofs, each with `c` replaced by its value (`substConstAll_run`). -/
+theorem ofListProofsAt_run {cn : NIdx} {nm : ConLeche.Name} {val : EIdx} {v : Expr} :
+    ∀ (ps : List EIdx) (Ps : List Expr) {out : List EIdx} {s s' : AState}, StateOK s →
+      PinsOK s → denoteN s.store.ns cn = some nm → denoteE s.store val = some v →
+      Frontend.denoteEList s.store ps = some Ps →
+      Arena.ofListProofsAt cn val ps s = .ok (out, s') →
+      Frontend.IStepS s s' ∧
+        Frontend.denoteEList s'.store out = some (Ps.map (Expr.substConstAll nm v)) := by
+  intro ps
+  induction ps with
+  | nil =>
+    intro Ps out s s' hst _ _ _ hd hr
+    simp only [Frontend.denoteEList, Option.some.injEq] at hd
+    subst hd
+    simp only [Arena.ofListProofsAt] at hr
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok hr
+    exact ⟨Frontend.IStepS.refl hst, rfl⟩
+  | cons p ps ih =>
+    intro Ps out s s' hst hp hn hv hd hr
+    obtain ⟨P, Ps', hP, hPs, rfl⟩ := denoteEList_cons hd
+    simp only [Arena.ofListProofsAt] at hr
+    obtain ⟨p', s1, g1, r1⟩ := AM.bind_ok hr
+    obtain ⟨hs1, hp1⟩ := substConstAll_run coreWalkFuel hst hp hn hv hP g1
+    obtain ⟨ps', s2, g2, r2⟩ := AM.bind_ok r1
+    obtain ⟨hs2, hps2⟩ := ih Ps' hs1.ok (hp.mono hs1.ext hs1.pins) (denoteN_ext hn hs1.ext)
+      (denote_ext hv hs1.ext) (denoteEList_ext hs1.ext _ _ hPs) g2
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+    refine ⟨hs1.trans hs2, ?_⟩
+    simp only [Frontend.denoteEList, denote_ext hp1 hs2.ext, hps2, List.map_cons]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard — the
+certificates' guards over the `zip` of the statements and the substituted
+proofs. -/
+theorem ofListPinGuardGo_run {env : Env} {fe : IFEnv} :
+    ∀ (stmts : List (List EIdx × EIdx)) (xs : List (List Expr × Expr))
+      (sps : List EIdx) (Ps : List Expr) {r : Bool} {s s' : AState},
+      CheckOK false env fe s → StmtsDenote s.store stmts xs →
+      Frontend.denoteEList s.store sps = some Ps →
+      Arena.ofListPinGuardGo fe stmts sps s = .ok (r, s') →
+      CoreStep env fe s s' ∧
+        r = (xs.zip Ps).all (fun p => ConLeche.teleCertGuard env p.1.1 p.1.2 p.2) := by
+  intro stmts
+  induction stmts with
+  | nil =>
+    intro xs sps Ps r s s' hck hsd _ hr
+    cases xs with
+    | cons _ _ => exact hsd.elim
+    | nil =>
+      simp only [Arena.ofListPinGuardGo] at hr
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok hr
+      exact ⟨CoreStep.refl hck, rfl⟩
+  | cons st srest ih =>
+    intro xs sps Ps r s s' hck hsd hsp hr
+    cases xs with
+    | nil => exact hsd.elim
+    | cons x xrest =>
+    obtain ⟨tys, concl⟩ := st
+    obtain ⟨Tys, C⟩ := x
+    obtain ⟨h1, h2, h3⟩ := hsd
+    cases sps with
+    | nil =>
+      simp only [Frontend.denoteEList, Option.some.injEq] at hsp
+      subst hsp
+      simp only [Arena.ofListPinGuardGo] at hr
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok hr
+      exact ⟨CoreStep.refl hck, by simp⟩
+    | cons sp sprest =>
+    obtain ⟨P, Ps', hP, hPs, rfl⟩ := denoteEList_cons hsp
+    simp only [Arena.ofListPinGuardGo] at hr
+    obtain ⟨g, s1, g1, r1⟩ := AM.bind_ok hr
+    obtain ⟨c1, rfl⟩ := litCertGuard_run hck h1 h2 hP g1
+    simp only [List.zip_cons_cons, List.all_cons]
+    cases hg : ConLeche.teleCertGuard env Tys C P with
+    | false =>
+      rw [hg] at r1
+      simp only [Bool.false_eq_true, ite_false] at r1
+      obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+      exact ⟨c1, by rw [Bool.false_and]⟩
+    | true =>
+      rw [hg] at r1
+      simp only [ite_true] at r1
+      obtain ⟨c2, hr2⟩ := ih xrest sprest Ps' c1.ok (StmtsDenote.mono c1.ext _ _ h3)
+        (denoteEList_ext c1.ext _ _ hPs) r1
+      exact ⟨c1.trans c2, by rw [hr2, Bool.true_and]⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard — the type
+pins' clause and the pin's, at a guard that has passed the certificates'. -/
+theorem ofListPinGuardTail_run {env : Env} {fe : IFEnv} {ps : INatOpPinSet}
+    {psP : NatOpPinSet} {isOfList : Bool} {nm : ConLeche.Name} {r : Bool} {s s' : AState}
+    (hck : CheckOK false env fe s) (hps : PinSetDenote s.store ps psP)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hr : (do
+        if !(← typePinsGuard fe (Arena.ofListTypePinsOf ps isOfList)) then pure false
+        else if isOfList then groundGuards fe ps.ofListPin
+        else pure true : AM Bool) s = .ok (r, s')) :
+    CoreStep env fe s s' ∧
+      r = ((ConLeche.ofListTypePinsOf psP nm).all (fun p => (env.find? p.1).isSome &&
+          !(ConLeche.typePinStored env p.1).hasFvar && p.2.looseBVarsBounded 0 &&
+          !p.2.hasFvar && p.2.constsResolve env) &&
+        (if nm = ConLeche.stringOfListName then
+          psP.ofListPin.looseBVarsBounded 0 && !psP.ofListPin.hasFvar &&
+            psP.ofListPin.allLevelParamsDefined [] && psP.ofListPin.constsResolve env
+         else true)) := by
+  obtain ⟨t, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨hck1, hx1, hp1, rfl⟩ := AM.of_run (P := fun t => t = s) rfl g1
+    (typePinsGuard_spec _ _ s hck (ofListTypePinsOf_denote hps hiso))
+  have c1 : CoreStep env fe s s1 := ⟨hck1, hx1, hp1⟩
+  rw [← typePinsGuardP_eq]
+  cases hT : typePinsGuardP env (ConLeche.ofListTypePinsOf psP nm) with
+  | false =>
+    rw [hT] at r1
+    simp only [Bool.not_false, ite_true] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨c1, by rw [Bool.false_and]⟩
+  | true =>
+  rw [hT] at r1
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false, Bool.true_and] at r1 ⊢
+  cases isOfList with
+  | true =>
+    simp only [ite_true, Arena.groundGuards] at r1
+    obtain ⟨hck2, hx2, hp2, hg⟩ := pinGuardWalk_run hck1 (Ext.refl _) rfl
+      (denote_ext hps.ofListPin hx1) r1
+    refine ⟨⟨hck2, hx1.trans hx2, by rw [hp2, hp1]⟩, ?_⟩
+    rw [ite_eq_left (hiso.mp rfl), hg, Bool.and_assoc, Bool.and_assoc]
+  | false =>
+    simp only [Bool.false_eq_true, ite_false] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨c1, by rw [ite_eq_right (fun h => absurd (hiso.mpr h) (by simp))]⟩
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:693-703 ofListPinGuard — **one
+variant's ground guard**, at the substituted proofs: the answer is con-leche's
+`ofListPinGuard`. -/
+theorem ofListPinGuard_run {env : Env} {fe : IFEnv} {ps : INatOpPinSet}
+    {psP : NatOpPinSet} {isOfList : Bool} {nm : ConLeche.Name} {v : Expr}
+    {stmts : List (List EIdx × EIdx)} {sps : List EIdx} {r : Bool} {s s' : AState}
+    (hck : CheckOK false env fe s) (hps : PinSetDenote s.store ps psP)
+    (hiso : isOfList = true ↔ nm = ConLeche.stringOfListName)
+    (hsd : StmtsDenote s.store stmts (ConLeche.ofListCertStmtsAt nm v))
+    (hsp : Frontend.denoteEList s.store sps = some (ConLeche.ofListProofsAt psP nm v))
+    (hr : Arena.ofListPinGuard fe isOfList stmts ps sps s = .ok (r, s')) :
+    CoreStep env fe s s' ∧ r = ConLeche.ofListPinGuard env nm v psP := by
+  simp only [Arena.ofListPinGuard] at hr
+  obtain ⟨g, s1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨c1, rfl⟩ := ofListPinGuardGo_run stmts _ sps _ hck hsd hsp g1
+  unfold ConLeche.ofListPinGuard
+  cases hg : ((ConLeche.ofListCertStmtsAt nm v).zip (ConLeche.ofListProofsAt psP nm v)).all
+      (fun p => ConLeche.teleCertGuard env p.1.1 p.1.2 p.2) with
+  | false =>
+    rw [hg] at r1
+    simp only [Bool.not_false, ite_true] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    exact ⟨c1, by rw [Bool.false_and, Bool.false_and]⟩
+  | true =>
+    rw [hg] at r1
+    simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
+    obtain ⟨c2, rfl⟩ := ofListPinGuardTail_run c1.ok
+      ((PinsDenote.mono c1.ext [ps] [psP] ⟨hps, trivial⟩).1) hiso r1
+    exact ⟨c1.trans c2, by rw [Bool.true_and]⟩
 
 end ConRon.Bridge
