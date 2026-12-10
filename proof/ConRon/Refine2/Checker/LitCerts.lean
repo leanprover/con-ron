@@ -299,6 +299,115 @@ theorem utf8_range_hyps_loop_aux {n : arena.handle.EIdx} (k : Nat) :
   have h := utf8_range_hyps_loop_aux (n := n) 5 0 rfl (alloc.vec.Vec.new _) 0#usize rfl hrel hinv
   simpa [absEIdxLL, alloc.vec.Vec.new] using h
 
+/-! ## The ranges, zipped -/
+
+theorem utf8_ranges_loop_val (hs bs : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx)) :
+    ∀ (m : Nat) (out : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx ×
+        alloc.vec.Vec arena.handle.EIdx)) (i : Std.Usize) {r},
+      hs.val.length - i.val = m → arena.decl_check.utf8_ranges_loop hs bs out i = ok r →
+      r.val = out.val ++ (hs.val.drop i.val).zip (bs.val.drop i.val) := by
+  intro m
+  induction m with
+  | zero =>
+    intro out i r hm h
+    rw [arena.decl_check.utf8_ranges_loop.eq_def, ite_eq_left (by scalar_tac)] at h
+    cases Result.ok_injective h
+    rw [List.drop_eq_nil_of_le (by scalar_tac)]; simp
+  | succ m ih =>
+    intro out i r hm h
+    rw [arena.decl_check.utf8_ranges_loop.eq_def, ite_eq_right (by scalar_tac)] at h
+    dsimp only at h
+    by_cases hb : i.val ≥ bs.val.length
+    · rw [ite_eq_left (by scalar_tac)] at h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (show bs.val.length ≤ i.val from hb)]; simp
+    · rw [ite_eq_right (by scalar_tac)] at h
+      have hlt : i.val < hs.val.length := by omega
+      have hlb : i.val < bs.val.length := by omega
+      obtain ⟨v, hv, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨v1, hv1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨v2, hv2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨v3, hv3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨out1, hout1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨i3, hi3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have e1 : v1 = v := alloc.vec.Vec.ext _ _ (eidx_vec_dup_val hv1)
+      have e3 : v3 = v2 := alloc.vec.Vec.ext _ _ (eidx_vec_dup_val hv3)
+      have hvv := vec_index_some hv
+      have hv2v := vec_index_some hv2
+      have hi3v := ConRon.Refine.Nat.uadd_val hi3
+      have := ih out1 i3 (by simp at hi3v; omega) h
+      rw [this, ConRon.Refine.vec_push_val hout1, e1, e3, hi3v]
+      rw [List.drop_eq_getElem_cons hlt, List.drop_eq_getElem_cons hlb]
+      rw [List.getElem?_eq_getElem hlt] at hvv
+      rw [List.getElem?_eq_getElem hlb] at hv2v
+      simp only [Option.some.injEq] at hvv hv2v
+      simp [hvv, hv2v]
+
+@[lockstep] theorem utf8_ranges_loop_spec (hs bs : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx)) :
+    LSP (arena.decl_check.utf8_ranges_loop hs bs (alloc.vec.Vec.new _) 0#usize)
+      (fun r => absRanges r = (absEIdxLL hs).zip (absEIdxLL bs)) := by
+  intro r h
+  have := utf8_ranges_loop_val hs bs _ _ _ rfl h
+  simp [absRanges, this, absEIdxLL, alloc.vec.Vec.new, List.zip_map]
+
+@[lockstep] theorem utf8_ranges_ls {pers st lst} {n : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absRanges a) (arena.decl_check.utf8_ranges pers st n) lst
+      (utf8Ranges (absEIdx n)) := by
+  rw [arena.decl_check.utf8_ranges, utf8Ranges]
+  lockstep
+
+/-! ## Bytes onto a list: the Rust's backward loop -/
+
+/-- `bytesOnto` at a list with one more byte at its end: that byte goes on first. -/
+theorem bytesOnto_append_single (x t : EIdx) :
+    ∀ l : List EIdx, bytesOnto (l ++ [x]) t = (do
+      let c ← byteListCons x t
+      bytesOnto l c) := by
+  intro l
+  induction l with
+  | nil => simp [bytesOnto]
+  | cons b l ih => simp [bytesOnto, ih]
+
+theorem bytes_onto_loop_aux (bs : alloc.vec.Vec arena.handle.EIdx) (k : Nat) :
+    ∀ {pers st lst} (kk : Std.Usize) (acc : arena.handle.EIdx),
+      kk.val = k → k ≤ bs.val.length → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun a b => b = absEIdx a)
+        (arena.decl_check.bytes_onto_loop pers st bs kk acc) lst
+        (bytesOnto ((bs.val.take k).map absEIdx) (absEIdx acc)) := by
+  induction k with
+  | zero =>
+    intro pers st lst kk acc hk hle hrel hinv
+    rw [arena.decl_check.bytes_onto_loop.eq_def, ite_eq_left (by scalar_tac)]
+    simp only [List.take_zero, List.map_nil, bytesOnto]
+    exact LS.pure rfl hrel hinv
+  | succ k ih =>
+    intro pers st lst kk acc hk hle hrel hinv
+    rw [arena.decl_check.bytes_onto_loop.eq_def, ite_eq_right (by scalar_tac)]
+    have hlt : k < bs.val.length := by omega
+    have htake : bs.val.take (k + 1) = bs.val.take k ++ [bs.val[k]] := by
+      rw [List.take_add_one, List.getElem?_eq_getElem hlt]; rfl
+    simp only [htake, List.map_append, List.map_cons, List.map_nil, bytesOnto_append_single]
+    lockstep
+    all_goals
+      refine LS_of_twin_eq (ih _ _ ?_ (by omega) ?_ ?_) ?_
+      · simp_all; omega
+      · assumption
+      · assumption
+      · simp_all
+
+@[lockstep] theorem bytes_onto_ls {pers st lst} {bs : alloc.vec.Vec arena.handle.EIdx}
+    {t : arena.handle.EIdx}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
+    LS pers (fun a b => b = absEIdx a) (arena.decl_check.bytes_onto pers st bs t) lst
+      (bytesOnto (absEIdxL bs) (absEIdx t)) := by
+  rw [arena.decl_check.bytes_onto]
+  have h := fun acc => bytes_onto_loop_aux bs bs.val.length (pers := pers) (st := st) (lst := lst)
+    (alloc.vec.Vec.len bs) acc (by simp) (le_refl _) hrel hinv
+  simp only [List.take_length] at h
+  simp only [absEIdxL]
+  lockstep
+
 end Lockstep
 
 end ConRon.Refine2
