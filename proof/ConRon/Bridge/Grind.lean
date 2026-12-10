@@ -702,6 +702,38 @@ slot constant is what a pin read's answer is stated over). -/
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
 `PIN_AND` slot names `andName`. -/
 @[bridge_grind =] theorem pinNames_eq_andName : pinNames[PIN_AND]? = some ConLeche.andName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:67 stringOfByteArrayName — the
+`PIN_STRING_OF_BYTE_ARRAY` slot names `stringOfByteArrayName`. -/
+@[bridge_grind =] theorem pinNames_eq_stringOfByteArrayName :
+    pinNames[PIN_STRING_OF_BYTE_ARRAY]? = some ConLeche.stringOfByteArrayName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:115 byteArrayName — the
+`PIN_BYTE_ARRAY` slot names `byteArrayName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayName :
+    pinNames[PIN_BYTE_ARRAY]? = some ConLeche.byteArrayName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:119 byteArrayIsValidUTF8Name — the
+`PIN_BYTE_ARRAY_IS_VALID_UTF8` slot names `byteArrayIsValidUTF8Name`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayIsValidUTF8Name :
+    pinNames[PIN_BYTE_ARRAY_IS_VALID_UTF8]? = some ConLeche.byteArrayIsValidUTF8Name := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:122 byteArrayMkName — the
+`PIN_BYTE_ARRAY_MK` slot names `byteArrayMkName`. -/
+@[bridge_grind =] theorem pinNames_eq_byteArrayMkName :
+    pinNames[PIN_BYTE_ARRAY_MK]? = some ConLeche.byteArrayMkName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:125 arrayName — the
+`PIN_ARRAY` slot names `arrayName`. -/
+@[bridge_grind =] theorem pinNames_eq_arrayName :
+    pinNames[PIN_ARRAY]? = some ConLeche.arrayName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:128 arrayMkName — the
+`PIN_ARRAY_MK` slot names `arrayMkName`. -/
+@[bridge_grind =] theorem pinNames_eq_arrayMkName :
+    pinNames[PIN_ARRAY_MK]? = some ConLeche.arrayMkName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:131 uint8Name — the
+`PIN_UINT8` slot names `uint8Name`. -/
+@[bridge_grind =] theorem pinNames_eq_uint8Name :
+    pinNames[PIN_UINT8]? = some ConLeche.uint8Name := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:134 uint8OfNatName — the
+`PIN_UINT8_OF_NAT` slot names `uint8OfNatName`. -/
+@[bridge_grind =] theorem pinNames_eq_uint8OfNatName :
+    pinNames[PIN_UINT8_OF_NAT]? = some ConLeche.uint8OfNatName := rfl
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:735 byteArraySizeName — the
 `PIN_BYTE_ARRAY_SIZE` slot names `byteArraySizeName`. -/
 @[bridge_grind =] theorem pinNames_eq_byteArraySizeName :
@@ -1514,6 +1546,9 @@ with a `fun` (`grind`'s `funext` would split on it). -/
 /-- con-leche: none — `denoteEView` at a `bvar` view. -/
 @[bridge_grind =] theorem denoteEView_bvar_eq (st : EStore) (k : Nat) :
     denoteEView st (.bvar k) = some (.bvar k) := rfl
+/-- con-leche: none — `denoteEView` at a `sort` view. -/
+@[bridge_grind =] theorem denoteEView_sort_eq (st : EStore) (u : LIdx) :
+    denoteEView st (.sort u) = (denoteL st.ls u).map Expr.sort := rfl
 /-- con-leche: none — `denoteEView` at a `const` view. -/
 @[bridge_grind =] theorem denoteEView_const_eq (st : EStore) (n : NIdx) (us : LsIdx) :
     denoteEView st (.const n us) = opt2 Expr.const (denoteN st.ns n) (denoteLs st.lss us) := rfl

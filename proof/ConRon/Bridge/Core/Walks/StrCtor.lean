@@ -1,13 +1,11 @@
 /-
-# `ConRon.Bridge.Core.Walks.StrCtor` — a string literal's constructor form
+# `ConRon.Bridge.Core.Walks.StrCtor` — a string literal's old constructor form
 
-`strLitToConstructor` (`Arena/Core.lean:598`) builds
-the `String.ofList (List.cons … (List.nil Char))` spine of a string literal in
-the store; con-leche's `strLitToConstructor` (`Kernel/CoreDefs.lean:288-299`)
-is the same term as a `foldr`.  Two of the tier's walks read it: the `.proj`
-clause's `projLitToCtor` (and `litMajorToCtor`, the ι major's), and the
-`defeq` step's two string-literal congruence exits.  It is the first rule of
-this tier whose postcondition is a genuine `Ext` built by a RECURSION of
+`strLitOfList` (`Arena/Core.lean`) builds the `String.ofList (List.cons … (List.nil
+Char))` spine of a string literal in the store; con-leche's `strLitOfList`
+(`Kernel/CoreDefs.lean:432-440`, official v4.36's `string_lit_to_constructor`) is the
+same term as a `foldr`.  One walk reads it: `lazyDeltaStep`'s old string-literal rule
+(`strOfListExpand`, con-leche task #662).  It is a postcondition built by a RECURSION of
 interns (`strLitConsSpine`), which is why it is a module of its own.
 
 The recursion is `sym only [bridge_grind, …] => vcgen [strLitConsSpine, ih,
@@ -48,23 +46,23 @@ theorem internE_ok_spec (s₀ : AState) (w : ENodeView)
     (fun _ _ ⟨hwf', hx', _, _, _, hc', hp', _, hd⟩ =>
       ⟨hok.mono ⟨hwf'⟩ hx' hc' hp', hx', hp', hd⟩)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
 `List.cons` spine, as the `foldr` con-leche writes: each character becomes
 `List.cons Char (Char.ofNat (lit c))` in front of the rest. -/
 @[expose] def strSpineE (cx ox nx : Expr) (cs : List Char) : Expr :=
   cs.foldr (fun c e => .app (.app cx (.app ox (.lit (.natVal c.toNat)))) e) nx
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
 empty spine. -/
 theorem strSpineE_nil (cx ox nx : Expr) : strSpineE cx ox nx [] = nx := rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — one
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — one
 character in front of the rest. -/
 theorem strSpineE_cons (cx ox nx : Expr) (c : Char) (cs : List Char) :
     strSpineE cx ox nx (c :: cs) =
       .app (.app cx (.app ox (.lit (.natVal c.toNat)))) (strSpineE cx ox nx cs) := rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList —
 **THEOREM 1 for the spine recursion** `strLitConsSpine`: one character per
 level, four interns each. -/
 theorem strLitConsSpine_spec (cons ofNat nilE : EIdx) (cx ox nx : Expr) :
@@ -87,17 +85,17 @@ theorem strLitConsSpine_spec (cons ofNat nilE : EIdx) (cx ox nx : Expr) :
       vcgen [ConRon.Arena.strLitConsSpine, ih,
         internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor —
-**THEOREM 1 for `strLitToConstructor`**: the handle the twin builds denotes
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList —
+**THEOREM 1 for `strLitOfList`**: the handle the twin builds denotes
 con-leche's constructor form, staged over the five pins, three `constE`s,
 five interns and the spine. -/
-theorem strLitToConstructor_spec (s₀ : AState) (str : String)
+theorem strLitOfList_spec (s₀ : AState) (str : String)
     (hok : CheckOK eager env fe s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.strLitToConstructor str
+    ⦃fun s => s = s₀⦄ ConRon.Arena.strLitOfList str
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        denoteE s'.store r = some (ConLeche.strLitToConstructor str); ⊤⦄ := by
-  unfold ConRon.Arena.strLitToConstructor
+        denoteE s'.store r = some (ConLeche.strLitOfList str); ⊤⦄ := by
+  unfold ConRon.Arena.strLitOfList
   -- the universe list `[0]`
   refine triple_seq (pinZeroLevel_spec s₀ hok.pins) ?_
   rintro z s1 ⟨hs1, hz⟩
@@ -196,15 +194,15 @@ theorem strLitToConstructor_spec (s₀ : AState) (str : String)
       (hp7.trans (hp6.trans (hp4.trans hp2)))))))), ?_⟩
   rw [hr]
   simp only [denoteEView, denote_ext hsl hx16, denote_ext hspine15 hx16, opt2,
-    ConLeche.strLitToConstructor, strSpineE]
+    ConLeche.strLitOfList, strSpineE]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
 constructor form mentions no free variable, so it is well-scoped at every
 depth. -/
-theorem strLitToConstructor_WScoped (str : String) (d : Nat) :
-    Expr.WScoped d (ConLeche.strLitToConstructor str) := by
+theorem strLitOfList_WScoped (str : String) (d : Nat) :
+    Expr.WScoped d (ConLeche.strLitOfList str) := by
   apply Expr.WScoped.of_not_hasFvar
-  simp only [ConLeche.strLitToConstructor]
+  simp only [ConLeche.strLitOfList]
   induction str.toList with
   | nil => simp [Expr.hasFvar]
   | cons c cs ih => simp_all [Expr.hasFvar]
@@ -213,8 +211,8 @@ section Census
 
 #print axioms internE_ok_spec
 #print axioms strLitConsSpine_spec
-#print axioms strLitToConstructor_spec
-#print axioms strLitToConstructor_WScoped
+#print axioms strLitOfList_spec
+#print axioms strLitOfList_WScoped
 
 end Census
 
