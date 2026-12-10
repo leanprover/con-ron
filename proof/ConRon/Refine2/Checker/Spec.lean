@@ -659,23 +659,38 @@ definition (`check_structural_nat_pin_eqs`). -/
 def checkStructuralNatPinEqsSpec (mode : CheckMode) (fe : IFEnv) (n : NIdx)
     (value' : EIdx) : AM Unit := do
   let eqs ← natOpEquations 0 n
-  unless ← certifyNatEqs mode fe (← substConst0Pairs n value' eqs) do
+  unless ← certifyEqs mode fe 2 (← substConst0Pairs n value' eqs) do
     fail (.notImplemented "nonstandard structural Nat operation")
 
-/-- The `Nat.div`/`Nat.mod` gate at a definition, then the push
+/-- The certificates of the old string-literal rule at a definition, then the
+push (`check_defn_of_list_gate`). -/
+def checkDefnOfListGateSpec (mode : CheckMode) (pins : List INatOpPinSet)
+    (fe : IFEnv) (ci : IConstantInfo) (n : NIdx) : AM IFEnv := do
+  let fe ← checkOfListGate mode pins fe ci n
+  pure (fe.push ci)
+
+/-- The `Nat.div`/`Nat.mod` gate at a definition, then the rest
 (`check_defn_div_mod_pin`). -/
 def checkDefnDivModPinSpec (mode : CheckMode) (pins : List INatOpPinSet)
     (fe : IFEnv) (ci : IConstantInfo) (n : NIdx) : AM IFEnv := do
   let fe ← if (← natDivModNames).contains n then checkDivModPin mode pins fe ci n
     else pure fe
-  pure (fe.push ci)
+  checkDefnOfListGateSpec mode pins fe ci n
 
-/-- Both pin gates, in the twin's order (`check_defn_pins`). -/
+/-- The byte array operations' gate at a definition, then the rest
+(`check_defn_byte_op`). -/
+def checkDefnByteOpSpec (mode : CheckMode) (pins : List INatOpPinSet)
+    (fe : IFEnv) (ci : IConstantInfo) (n : NIdx) : AM IFEnv := do
+  let fe ← if (← byteOpNames).contains n then checkByteOp mode fe ci n
+    else pure fe
+  checkDefnDivModPinSpec mode pins fe ci n
+
+/-- The four definition gates, in the twin's order (`check_defn_pins`). -/
 def checkDefnPinsSpec (mode : CheckMode) (pins : List INatOpPinSet)
     (fe : IFEnv) (ci : IConstantInfo) (n : NIdx) : AM IFEnv := do
   let fe ← if (← natOpNames).contains n then checkStructuralNatPin mode fe ci n
     else pure fe
-  checkDefnDivModPinSpec mode pins fe ci n
+  checkDefnByteOpSpec mode pins fe ci n
 
 /-- `checkDecl`'s `.defnDecl` arm, whole (`check_defn_decl`). -/
 def checkDefnDeclSpec (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
@@ -832,7 +847,8 @@ theorem checkDeclKind_defnDecl (mode : CheckMode) (pins : List INatOpPinSet)
     (fe : IFEnv) (cv : IConstantVal) (value : EIdx) (hint : ReducibilityHint) :
     checkDeclKind mode pins fe (.defnDecl cv value hint) =
       checkDefnDeclSpec mode pins fe cv value hint := by
-  twin_reduce [checkDeclKind, checkDefnDeclSpec, checkDefnPinsSpec, checkDefnDivModPinSpec]
+  twin_reduce [checkDeclKind, checkDefnDeclSpec, checkDefnPinsSpec, checkDefnByteOpSpec,
+    checkDefnDivModPinSpec, checkDefnOfListGateSpec]
 
 theorem checkDeclKind_thmDecl (mode : CheckMode) (pins : List INatOpPinSet)
     (fe : IFEnv) (cv : IConstantVal) (value : EIdx) :
@@ -855,20 +871,20 @@ theorem checkDeclKind_quotDecl (mode : CheckMode) (pins : List INatOpPinSet)
     checkDeclKind mode pins fe (.quotDecl k cv) = checkQuotRecord fe k cv := by
   rw [checkDeclKind]
 
+/-- info: 'ConRon.Arena.checkConstantVal_unfold' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms checkConstantVal_unfold
 /-! ## The axiom census
 
 **Task #97-P5-Checker-2**: the seven `_unfold`s that closed.  They are the
 only obligations of this file about the TWIN rather than the port, and rule
 11 (`Refine2/Checker/Shape.lean`'s `twin_reduce`) is what closes them. -/
 
-/-- info: 'ConRon.Arena.checkConstantVal_unfold' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms checkConstantVal_unfold
-
-
 /-- info: 'ConRon.Arena.checkDeclKind_axiomDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms checkDeclKind_axiomDecl
 
 /-- info: 'ConRon.Arena.checkDeclKind_quotDecl' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms checkDeclKind_quotDecl
+
+
 
 end ConRon.Arena
