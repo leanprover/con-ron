@@ -1068,4 +1068,87 @@ theorem ofListEnvOk_run {env env2 : Env} {fe : IFEnv} {nm : ConLeche.Name}
     obtain ⟨c3, rfl⟩ := charOfNatEnvGuard_run c2.ok r2
     exact ⟨c2.trans c3, rfl⟩
 
+/-! ## The gate -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:482-484 ofListGateNames — the twin's
+name list, run, and its `contains` at a denoted handle is con-leche's. -/
+theorem ofListGateNames_contains {cn : NIdx} {nm : ConLeche.Name} {gs : List NIdx}
+    {s s' : AState} (hst : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns cn = some nm)
+    (hr : Arena.ofListGateNames s = .ok (gs, s')) :
+    s' = s ∧ gs.contains cn = ConLeche.ofListGateNames.contains nm := by
+  simp only [Arena.ofListGateNames] at hr
+  obtain ⟨a, sa, ga, ra⟩ := AM.bind_ok hr
+  obtain ⟨hsa, da⟩ := pinAt_run (x := ConLeche.stringOfListName) hp rfl ga
+  rw [hsa] at ra
+  obtain ⟨b, sb, gb, rb⟩ := AM.bind_ok ra
+  obtain ⟨hsb, db⟩ := pinAt_run (x := ConLeche.charOfNatName) hp rfl gb
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok rb
+  refine ⟨hsb, ?_⟩
+  refine denoteNList_contains hst.wf [a, b] _ ?_ cn nm hn
+  simp [Frontend.denoteNList, da, db, ConLeche.ofListGateNames]
+
+/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate — **the old
+string-literal rule's gate at a definition** (task #662): at `String.ofList` or
+`Char.ofNat` its certificates at its stored value, in the environment before it;
+at any other name a no-op (`fe' = fe`, `s' = s`).  On an accepting run
+con-leche's gate accepts.
+
+**Proof:** the name test (`ofListGateNames_contains`); past it the reads at
+`fe.push ci` (`checkOfListGateAtFe2_bridge`), then the rest at the popped index,
+which answers as `fe` (`IFEnv.sameView_popTemp`): `checkOfListGateAt_bridge`
+over `ofListEnvOk_run`, `ofListCertStmtsAt_run` and `utf8EncodeStored_spec`. -/
+theorem checkOfListGate_bridge
+    {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env env2 : Env}
+    {fe fe' : IFEnv} {ci : IConstantInfo} {cn : NIdx} {nm : ConLeche.Name} {s s' : AState}
+    (hk : CoreSpec Arena.checkFuel)
+    (hck : CheckOK false env fe s) (henv : EnvWF env)
+    (hok2 : StepOK env2 (fe.push ci) s) (hcn : ci.name = cn)
+    (hpins : PinsDenote s.store pins pinsP)
+    (hn : denoteN s.store.ns cn = some nm)
+    (hrun : checkOfListGate .verified pins fe ci cn s = .ok (fe', s')) :
+    CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
+      ConLeche.checkOfListGate (ConLeche.pureOps .verified) pinsP env env2 nm = .ok () := by
+  subst hcn
+  simp only [Arena.checkOfListGate] at hrun
+  obtain ⟨gs, s1, g1, r1⟩ := AM.bind_ok hrun
+  obtain ⟨hs1, hcont⟩ := ofListGateNames_contains hck.state hck.pins hn g1
+  rw [hs1] at r1
+  cases hG : ConLeche.ofListGateNames.contains nm with
+  | false =>
+    rw [hcont, hG] at r1
+    simp only [Bool.not_false, ite_true] at r1
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok r1
+    refine ⟨CoreStep.refl hck, ⟨fun _ => rfl, fun _ => rfl, rfl, rfl, rfl, id⟩, ?_⟩
+    simp only [ConLeche.checkOfListGate, hG, Bool.false_eq_true, ite_false]
+    rfl
+  | true =>
+  rw [hcont, hG] at r1
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false] at r1
+  obtain ⟨sl, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨hs2, dsl⟩ := pinAt_run (x := ConLeche.stringOfListName) hck.pins rfl g2
+  rw [hs2] at r2
+  have hiso : (ci.name == sl) = true ↔ nm = ConLeche.stringOfListName :=
+    beq_handle_iff hck.state.wf hn dsl
+  have hsv := IFEnv.sameView_popTemp fe ci
+  obtain ⟨pr, s3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨ok2, value2⟩ := pr
+  obtain ⟨c3, hok2eq, hval⟩ := checkOfListGateAtFe2_bridge hck hok2 hn hiso g3
+  simp only at r3
+  obtain ⟨u, s4, g4, r4⟩ := AM.bind_ok r3
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r4
+  -- the rest runs at the popped index, which answers as `fe`
+  have hck3 := c3.ok.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)
+  obtain ⟨c4, hF⟩ := checkOfListGateAt_bridge hk hck3 henv (PinsDenote.mono c3.ext _ _ hpins)
+    (denoteN_ext hn c3.ext) hiso hG hval
+    (fun hckt hr => ofListEnvOk_run hckt hiso hok2eq hr)
+    (fun hckt hnt hvt hr => ofListCertStmtsAt_run hckt hnt hvt hr)
+    (fun hckt hr => by
+      obtain ⟨h1, h2, h3, h4⟩ := AM.of_run (P := fun t => t = _) rfl hr
+        (Core.utf8EncodeStored_spec _ hckt)
+      exact ⟨⟨h1, h2, h3⟩, h4⟩)
+    g4
+  have hck4 := c4.ok.congr_find (fun n => (hsv.find n).symm) hsv.tbls.symm hsv.base.symm
+    hck.ienv.flags
+  exact ⟨c3.trans ⟨hck4, c4.ext, c4.pins⟩, hsv, hF⟩
+
 end ConRon.Bridge
