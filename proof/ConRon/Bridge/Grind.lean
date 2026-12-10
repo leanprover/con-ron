@@ -734,6 +734,16 @@ slot constant is what a pin read's answer is stated over). -/
 `PIN_UINT8_OF_NAT` slot names `uint8OfNatName`. -/
 @[bridge_grind =] theorem pinNames_eq_uint8OfNatName :
     pinNames[PIN_UINT8_OF_NAT]? = some ConLeche.uint8OfNatName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:74 listUtf8EncodeName — the
+`PIN_LIST_UTF8_ENCODE` slot names `listUtf8EncodeName`. -/
+@[bridge_grind =] theorem pinNames_eq_listUtf8EncodeName :
+    pinNames[PIN_LIST_UTF8_ENCODE]? = some ConLeche.listUtf8EncodeName := rfl
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:18 eqName — the `PIN_EQ` slot
+names `eqName`. -/
+@[bridge_grind =] theorem pinNames_eq_eqName : pinNames[PIN_EQ]? = some ConLeche.eqName := rfl
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:693 boolName — the `PIN_BOOL` slot
+names `boolName`. -/
+@[bridge_grind =] theorem pinNames_eq_boolName : pinNames[PIN_BOOL]? = some ConLeche.boolName := rfl
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:735 byteArraySizeName — the
 `PIN_BYTE_ARRAY_SIZE` slot names `byteArraySizeName`. -/
 @[bridge_grind =] theorem pinNames_eq_byteArraySizeName :
