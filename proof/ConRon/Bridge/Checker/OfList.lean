@@ -680,38 +680,6 @@ theorem optCI_of_ienv {env2 : Env} {fe2 : IFEnv} {s : AState} (hst : StateOK s)
     obtain rfl := Option.some.inj (hn'.symm.trans hn)
     exact ⟨c, hci, hfind⟩
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate — the
-stored definition's value at `fe2` (`Arena.defnValue`) denotes con-leche's
-`match env2.find? c with | some (.defnInfo _ value' _)`, and is closed
-(`EnvWF env2`). -/
-theorem defnValue_rel {env2 : Env} {fe2 : IFEnv} {s : AState}
-    (hok2 : StepOK env2 fe2 s) {cn : NIdx} {nm : ConLeche.Name}
-    (hn : denoteN s.store.ns cn = some nm) {val : EIdx}
-    (hv : Arena.defnValue fe2 cn = some val) :
-    ∃ cv' v' hint', env2.find? nm = some (.defnInfo cv' v' hint') ∧
-      denoteE s.store val = some v' ∧ v'.hasFvar = false := by
-  unfold Arena.defnValue at hv
-  split at hv
-  · rename_i cvI value' hint' hfind
-    obtain rfl := Option.some.inj hv
-    obtain ⟨nm0, c, hn0, hci, hfindP⟩ := hok2.ienv.hit cn _ hfind
-    rw [hn] at hn0
-    obtain rfl := Option.some.inj hn0
-    simp only [Frontend.denoteCI] at hci
-    cases hcv : Frontend.denoteCV s.store cvI with
-    | none => rw [hcv] at hci; simp at hci
-    | some cv' =>
-    cases hvv : denoteE s.store value' with
-    | none => rw [hcv, hvv] at hci; simp at hci
-    | some v' =>
-    rw [hcv, hvv] at hci
-    simp only [Option.some.injEq] at hci
-    subst hci
-    have hwc := hok2.envWF.consts _ (List.mem_of_find?_eq_some hfindP)
-    obtain ⟨hf1, -, -, -⟩ := hwc.2.2.2.2.1 cv' v' hint' rfl
-    exact ⟨cv', v', hint', hfindP, rfl, hf1⟩
-  · exact absurd hv (by simp)
-
 /-- con-leche: ConLeche/Kernel/Checker.lean:728-737 ofListEnvOk — the reads
 at `fe2` (`Arena.checkOfListGateAtFe2`): the definition's own shape
 (`stringOfListOk_spec`, `charOfNatOk_spec`) and its stored value. -/
@@ -733,8 +701,22 @@ theorem checkOfListGateAtFe2_bridge {env env2 : Env} {fe fe2 : IFEnv} {cn : NIdx
         env2.find? nm = some (.defnInfo cv' v' hint') ∧
         denoteE t.store val = some v' ∧ v'.hasFvar = false := by
     intro t hx val hv
-    obtain ⟨cv', v', hint', h1, h2, h3⟩ := defnValue_rel hok2 hn hv
-    exact ⟨cv', v', hint', h1, denote_ext h2 hx, h3⟩
+    -- the stored value (`Core.defnValue_rel`), closed by `EnvWF env2`
+    have hd := Core.defnValue_rel hrel
+    rw [hv] at hd
+    simp only [denoteEO, Option.map_eq_some_iff] at hd
+    obtain ⟨v', hv', hve⟩ := hd
+    cases hf : env2.find? nm with
+    | none => rw [hf] at hve; simp [Core.defnValueP] at hve
+    | some c =>
+    rw [hf] at hve
+    cases c with
+    | defnInfo cv' v'' hint' =>
+      obtain rfl : v' = v'' := Option.some.inj hve
+      have hwc := hok2.envWF.consts _ (List.mem_of_find?_eq_some hf)
+      obtain ⟨hf1, -, -, -⟩ := hwc.2.2.2.2.1 cv' v' hint' rfl
+      exact ⟨cv', v', hint', rfl, denote_ext hv' hx, hf1⟩
+    | _ => simp [Core.defnValueP] at hve
   simp only [Arena.checkOfListGateAtFe2] at hrun
   cases isOfList with
   | true =>

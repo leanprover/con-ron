@@ -66,7 +66,7 @@ theorem mixedRun_basisNamesOk {pinsP : List NatOpPinSet} {JS : Solution} {ds : L
     intro d hd
     rcases List.mem_cons.mp hd with rfl | hd
     · rcases hs with ⟨-, hF⟩ | ⟨cv, -, -, -, hb, -⟩
-      · exact (ConLeche.checkDecl_inv hF).2
+      · exact (ConLeche.checkDecl_inv hF).2.1
       · exact hb
     · exact ih d hd
 

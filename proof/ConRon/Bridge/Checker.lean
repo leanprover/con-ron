@@ -50,6 +50,8 @@ public import ConRon.Bridge.Checker.ByteOpCore
 public import ConRon.Bridge.Checker.ByteOp
 public import ConRon.Bridge.Checker.StrCertStmts
 public import ConRon.Bridge.Checker.StrCert
+public import ConRon.Bridge.Checker.OfListStmts
+public import ConRon.Bridge.Checker.OfList
 public import ConRon.Bridge.Checker.StreamIndex
 public import ConRon.Bridge.Checker.Index
 public import ConRon.Bridge.Checker.Install
