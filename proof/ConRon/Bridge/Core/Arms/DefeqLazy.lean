@@ -30,6 +30,8 @@ import ConRon.Bridge.Core.Arms.DefeqBinders
 public import ConLeche.Verify.Knot
 import ConRon.Bridge.ExprOps.Walks
 import ConRon.Bridge.Core.Walks.Nat
+import ConRon.Bridge.Core.Walks.ProjLit
+import ConRon.Bridge.Core.Walks.StrCtor
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Memo
@@ -391,6 +393,7 @@ theorem isNatZero_eq (x : Expr) : x.isNatZero =
   | lit l => cases l with
     | natVal n => cases n <;> rfl
     | strVal _ => rfl
+    | byteArrayVal _ => rfl
   | const n ls => cases ls <;> rfl
   | _ => rfl
 
@@ -446,6 +449,7 @@ literal's predecessor literal, if it is a nonzero `Nat`. -/
 def litPred? : Literal → Option Expr
   | .natVal n => if n = 0 then none else some (.lit (.natVal (n - 1)))
   | .strVal _ => none
+  | .byteArrayVal _ => none
 attribute [local bridge_grind =] litPred?
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1528-1533 Expr.natPred? — the
@@ -460,6 +464,7 @@ theorem natPred?_eq (x : Expr) : x.natPred? =
   | lit l => cases l with
     | natVal n => cases n <;> rfl
     | strVal _ => rfl
+    | byteArrayVal _ => rfl
   | app f a =>
     cases f with
     | const c ls =>
@@ -484,6 +489,7 @@ theorem natPred?_split (e : EIdx) : ConRon.Arena.natPred? e =
             let r ← internE (.lit (.natVal (n - 1)))
             pure (some r)
         | .strVal _ => pure none
+        | .byteArrayVal _ => pure none
       | _ => pure none
     else if e.tag == ETag.app then do
       match ← viewApp e with
@@ -505,6 +511,7 @@ theorem natPred?_split (e : EIdx) : ConRon.Arena.natPred? e =
     | lit l => cases l with
       | natVal n => cases n <;> rfl
       | strVal _ => rfl
+      | byteArrayVal _ => rfl
     | _ => rfl
   · rfl
 
@@ -864,11 +871,50 @@ theorem ds_try_seq (hsim : KnotSpec eager env fe fuel) (e : EIdx) (u : Expr)
     obtain rfl := denoteEO_none_inv hv
     exact hnone s1 hok1 hx1 hp1 hE
 
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand — the old rule's
+expansion is the literal's old constructor form, closed. -/
+theorem strOfListExpand_WScoped {x y u : Expr}
+    (h : ConLeche.strOfListExpand env x y = some u) : Expr.WScoped d u := by
+  unfold ConLeche.strOfListExpand at h
+  split at h
+  · split at h
+    · cases h; exact strLitOfList_WScoped _ d
+    · cases h
+  · cases h
+
+/-- con-leche: ConLeche/Kernel/Core.lean:1667-1688 lazyDeltaStep — **the old string-literal
+rule's expansion and what follows it** (con-leche task #662). -/
+theorem ds_expand_seq (p q : EIdx) (x y : Expr)
+    (f : Option EIdx → AM DeltaStepA)
+    (hok : CheckOK eager env fe s) (hp : denoteE s.store p = some x)
+    (hq : denoteE s.store q = some y)
+    (hsome : ∀ (s' : AState) (e₂ : EIdx) (u₂ : Expr),
+      CheckOK eager env fe s' → Ext s.store s'.store → s'.pins = s.pins →
+      denoteE s'.store e₂ = some u₂ →
+      ConLeche.strOfListExpand env x y = some u₂ →
+      ⦃fun t => t = s'⦄ f (some e₂) ⦃fun r t => DSPost eager env fe s₀ d P r t; ⊤⦄)
+    (hnone : ∀ (s' : AState), CheckOK eager env fe s' →
+      Ext s.store s'.store → s'.pins = s.pins →
+      ConLeche.strOfListExpand env x y = none →
+      ⦃fun t => t = s'⦄ f none ⦃fun r t => DSPost eager env fe s₀ d P r t; ⊤⦄) :
+    ⦃fun t => t = s⦄ (ConRon.Arena.strOfListExpand fe p q >>= f)
+    ⦃fun r t => DSPost eager env fe s₀ d P r t; ⊤⦄ := by
+  refine triple_seq (strOfListExpand_spec s p q x y hok hp hq) ?_
+  rintro o s1 ⟨hok1, hx1, hp1, hv⟩
+  cases o with
+  | some e₂ =>
+    obtain ⟨u₂, hu, hd₂⟩ := denoteEO_some_inv hv
+    exact hsome s1 e₂ u₂ hok1 hx1 hp1 hd₂ hu
+  | none =>
+    simp only [denoteEO, Option.some.injEq] at hv
+    exact hnone s1 hok1 hx1 hp1 hv.symm
+
 end StepExits
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1581-1642 lazyDeltaStep — **THEOREM 1
 for one lazy-delta step**: the two unfoldability reads, the one-sided arms
-(the projection-application probe on the other side first), and the
+(the old string-literal rule, then the projection-application probe on the
+other side), and the
 two-sided arm (hints, the same-head spine shortcut, both unfoldings); every
 unfolded side goes through the CHEAP `whnfCore` and the step ends in
 `deltaQuick`. -/
@@ -897,48 +943,74 @@ theorem lazyDeltaStep_spec {fe : IFEnv} {fuel : Nat} (henv : ConLeche.EnvWF env)
   · -- neither unfolds
     exact ds_pure_exit (v := .unknown) hok3 hx03 hp03 trivial (by
       unfold ConLeche.lazyDeltaStep; rw [hua, hub]; rfl)
-  · -- only the right unfolds: the left's projection application first
-    refine ds_try_seq hsim a x _ hok3 hx3 hwx ?_ ?_
-    · intro s' a₂ u₂ hok' hx' hp' hd₂ hw₂ hT
-      exact ds_quick_exit hsim a₂ b u₂ y hok' (hx03.trans hx') (hp'.trans hp03) hd₂
-        (denote_ext hy3 hx') hw₂ hwy (by
+  · -- only the right unfolds: the old string-literal rule, then the left's projection
+    -- application
+    refine ds_expand_seq a b x y _ hok3 hx3 hy3 ?_ ?_
+    · intro s₄ a₂ u₂ hok₄ hx₄ hp₄ hd₂ hE
+      exact ds_quick_exit hsim a₂ b u₂ y hok₄ (hx03.trans hx₄) (hp₄.trans hp03) hd₂
+        (denote_ext hy3 hx₄) (strOfListExpand_WScoped hE) hwy (by
           unfold ConLeche.lazyDeltaStep
-          simp only [hua, hub, hT, bind, Except.bind])
-    · intro s' hok' hx' hp' hT
-      refine ds_unfold_seq henv b y _ hok' (denote_ext hy3 hx') hwy ?_ ?_
-      · intro s'' b₂ w₂ hok'' hx'' hp'' hd₂ hw₂ hu
-        exact ds_whnf_quick_exit_r hsim a b₂ x w₂ hok'' ((hx03.trans hx').trans hx'')
-          (hp''.trans (hp'.trans hp03)) (denote_ext (denote_ext hx3 hx') hx'') hd₂
-          hwx hw₂ (fun w₃ hw => by
+          simp only [hua, hub, hE])
+    · intro s₄ hok₄ hx₄ hp₄ hE
+      have hx3 := denote_ext hx3 hx₄
+      have hy3 := denote_ext hy3 hx₄
+      have hx03 := hx03.trans hx₄
+      have hp03 := hp₄.trans hp03
+      have hok3 := hok₄
+      refine ds_try_seq hsim a x _ hok3 hx3 hwx ?_ ?_
+      · intro s' a₂ u₂ hok' hx' hp' hd₂ hw₂ hT
+        exact ds_quick_exit hsim a₂ b u₂ y hok' (hx03.trans hx') (hp'.trans hp03) hd₂
+          (denote_ext hy3 hx') hw₂ hwy (by
             unfold ConLeche.lazyDeltaStep
-            simp only [hua, hub, hT, hu, ConLeche.whnfCore_def, hw, bind,
-              Except.bind])
-      · intro s'' hok'' hx'' hp'' hu
-        exact ds_pure_exit (v := .unknown) hok'' ((hx03.trans hx').trans hx'')
-          (hp''.trans (hp'.trans hp03)) trivial (by
-            unfold ConLeche.lazyDeltaStep
-            simp only [hua, hub, hT, hu, bind, Except.bind, pure, Except.pure])
-  · -- only the left unfolds: the right's projection application first
-    refine ds_try_seq hsim b y _ hok3 hy3 hwy ?_ ?_
-    · intro s' b₂ w₂ hok' hx' hp' hd₂ hw₂ hT
-      exact ds_quick_exit hsim a b₂ x w₂ hok' (hx03.trans hx') (hp'.trans hp03)
-        (denote_ext hx3 hx') hd₂ hwx hw₂ (by
+            simp only [hua, hub, hE, hT, bind, Except.bind])
+      · intro s' hok' hx' hp' hT
+        refine ds_unfold_seq henv b y _ hok' (denote_ext hy3 hx') hwy ?_ ?_
+        · intro s'' b₂ w₂ hok'' hx'' hp'' hd₂ hw₂ hu
+          exact ds_whnf_quick_exit_r hsim a b₂ x w₂ hok'' ((hx03.trans hx').trans hx'')
+            (hp''.trans (hp'.trans hp03)) (denote_ext (denote_ext hx3 hx') hx'') hd₂
+            hwx hw₂ (fun w₃ hw => by
+              unfold ConLeche.lazyDeltaStep
+              simp only [hua, hub, hE, hT, hu, ConLeche.whnfCore_def, hw, bind,
+                Except.bind])
+        · intro s'' hok'' hx'' hp'' hu
+          exact ds_pure_exit (v := .unknown) hok'' ((hx03.trans hx').trans hx'')
+            (hp''.trans (hp'.trans hp03)) trivial (by
+              unfold ConLeche.lazyDeltaStep
+              simp only [hua, hub, hE, hT, hu, bind, Except.bind, pure, Except.pure])
+  · -- only the left unfolds: the old string-literal rule, then the right's projection
+    -- application
+    refine ds_expand_seq b a y x _ hok3 hy3 hx3 ?_ ?_
+    · intro s₄ b₂ w₂ hok₄ hx₄ hp₄ hd₂ hE
+      exact ds_quick_exit hsim a b₂ x w₂ hok₄ (hx03.trans hx₄) (hp₄.trans hp03)
+        (denote_ext hx3 hx₄) hd₂ hwx (strOfListExpand_WScoped hE) (by
           unfold ConLeche.lazyDeltaStep
-          simp only [hua, hub, hT, bind, Except.bind])
-    · intro s' hok' hx' hp' hT
-      refine ds_unfold_seq henv a x _ hok' (denote_ext hx3 hx') hwx ?_ ?_
-      · intro s'' a₂ u₂ hok'' hx'' hp'' hd₂ hw₂ hu
-        exact ds_whnf_quick_exit_l hsim a₂ b u₂ y hok'' ((hx03.trans hx').trans hx'')
-          (hp''.trans (hp'.trans hp03)) hd₂ (denote_ext (denote_ext hy3 hx') hx'')
-          hw₂ hwy (fun u₃ hw => by
+          simp only [hua, hub, hE])
+    · intro s₄ hok₄ hx₄ hp₄ hE
+      have hx3 := denote_ext hx3 hx₄
+      have hy3 := denote_ext hy3 hx₄
+      have hx03 := hx03.trans hx₄
+      have hp03 := hp₄.trans hp03
+      have hok3 := hok₄
+      refine ds_try_seq hsim b y _ hok3 hy3 hwy ?_ ?_
+      · intro s' b₂ w₂ hok' hx' hp' hd₂ hw₂ hT
+        exact ds_quick_exit hsim a b₂ x w₂ hok' (hx03.trans hx') (hp'.trans hp03)
+          (denote_ext hx3 hx') hd₂ hwx hw₂ (by
             unfold ConLeche.lazyDeltaStep
-            simp only [hua, hub, hT, hu, ConLeche.whnfCore_def, hw, bind,
-              Except.bind])
-      · intro s'' hok'' hx'' hp'' hu
-        exact ds_pure_exit (v := .unknown) hok'' ((hx03.trans hx').trans hx'')
-          (hp''.trans (hp'.trans hp03)) trivial (by
-            unfold ConLeche.lazyDeltaStep
-            simp only [hua, hub, hT, hu, bind, Except.bind, pure, Except.pure])
+            simp only [hua, hub, hE, hT, bind, Except.bind])
+      · intro s' hok' hx' hp' hT
+        refine ds_unfold_seq henv a x _ hok' (denote_ext hx3 hx') hwx ?_ ?_
+        · intro s'' a₂ u₂ hok'' hx'' hp'' hd₂ hw₂ hu
+          exact ds_whnf_quick_exit_l hsim a₂ b u₂ y hok'' ((hx03.trans hx').trans hx'')
+            (hp''.trans (hp'.trans hp03)) hd₂ (denote_ext (denote_ext hy3 hx') hx'')
+            hw₂ hwy (fun u₃ hw => by
+              unfold ConLeche.lazyDeltaStep
+              simp only [hua, hub, hE, hT, hu, ConLeche.whnfCore_def, hw, bind,
+                Except.bind])
+        · intro s'' hok'' hx'' hp'' hu
+          exact ds_pure_exit (v := .unknown) hok'' ((hx03.trans hx').trans hx'')
+            (hp''.trans (hp'.trans hp03)) trivial (by
+              unfold ConLeche.lazyDeltaStep
+              simp only [hua, hub, hE, hT, hu, bind, Except.bind, pure, Except.pure])
   · -- both unfold: the hints decide
     refine triple_seq (headHint_spec s3 a x hok3 hx3) ?_
     rintro ha s4 ⟨hok4, hst4, hp4, rfl⟩

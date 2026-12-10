@@ -40,6 +40,7 @@ import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.InferLemmas
 import ConRon.Bridge.Core.Walks.Proj
 import ConRon.Bridge.Core.Walks.StrLit
+import ConRon.Bridge.Core.Walks.ProjLit
 public import ConRon.Bridge.Core.Walks.ProjGuard
 import ConRon.Bridge.Core.Walks.InferSpine
 import ConRon.Bridge.Core.Walks.BinderLoop
@@ -107,9 +108,18 @@ theorem infer_natLit {d n : Nat} (h : ConLeche.natLitStored env = true) :
 /-- con-leche: ConLeche/Kernel/Core.lean:1141-1147 inferBody — a string
 literal types as `String`. -/
 theorem infer_strLit {d : Nat} {s : String}
-    (h : ConLeche.strLitStored env = true) :
+    (h : (ConLeche.strLitStored env && ConLeche.strTableOk env) = true) :
     ConLeche.inferTypeCore mode eager env d (.lit (.strVal s)) =
       .ok (.const ConLeche.stringName []) := by
+  rw [ConLeche.inferTypeCore_unfold]
+  simp only [ConLeche.inferBody, h, ite_true, pure, Except.pure]
+
+/-- con-leche: ConLeche/Kernel/Core.lean:1316-1325 inferBody — a byte array literal types
+as `ByteArray` (lean4#16917). -/
+theorem infer_byteLit {d : Nat} {b : ByteArray}
+    (h : (ConLeche.byteLitStored env && ConLeche.byteTableOk env) = true) :
+    ConLeche.inferTypeCore mode eager env d (.lit (.byteArrayVal b)) =
+      .ok (.const ConLeche.byteArrayName []) := by
   rw [ConLeche.inferTypeCore_unfold]
   simp only [ConLeche.inferBody, h, ite_true, pure, Except.pure]
 
@@ -126,9 +136,17 @@ pattern). -/
 literal clause as an answer. -/
 @[bridge_grind ←] theorem SimE.of_strLit {st : EStore} {r : EIdx} {d : Nat} {str : String}
     (hd : denoteE st r = some (.const ConLeche.stringName []))
-    (h : ConLeche.strLitStored env = true) :
+    (h : (ConLeche.strLitStored env && ConLeche.strTableOk env) = true) :
     SimE (ConLeche.inferTypeCore mode eager env) d (.lit (.strVal str)) st r :=
   ⟨_, hd, by unfold Expr.WScoped; trivial, infer_strLit h⟩
+
+/-- con-leche: ConLeche/Kernel/Core.lean:1316-1325 inferBody — the byte array literal clause
+as an answer. -/
+@[bridge_grind ←] theorem SimE.of_byteLit {st : EStore} {r : EIdx} {d : Nat} {b : ByteArray}
+    (hd : denoteE st r = some (.const ConLeche.byteArrayName []))
+    (h : (ConLeche.byteLitStored env && ConLeche.byteTableOk env) = true) :
+    SimE (ConLeche.inferTypeCore mode eager env) d (.lit (.byteArrayVal b)) st r :=
+  ⟨_, hd, by unfold Expr.WScoped; trivial, infer_byteLit h⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1126-1137 inferBody — the constant
 clause as an answer, at the denoted level list's length (the
@@ -341,10 +359,11 @@ theorem inferBody_const {fe : IFEnv} {fuel : Nat}
           ls c hok hname hus hfind hcv] <;> finish
   all_goals (rw [htg] at htag; exact absurd htag (by simp [ENodeView.tagOf]; decide))
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1138-1147 inferBody — **the two
-literal clauses**: the index's literal flags (`CheckOK.natLitEq`,
-`CheckOK.strLitEq`), then `constE_spec`; pure side
-`infer_natLit`/`infer_strLit`. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:1304-1325 inferBody — **the three
+literal clauses**: the index's literal flags and lookups (`CheckOK.natLitEq`,
+`CheckOK.strLitEq`, `CheckOK.byteLitEq`), the literal's structure's table
+(`strTableOk_spec`, `byteTableOk_spec`), then `constE_spec`; pure side
+`infer_natLit`/`infer_strLit`/`infer_byteLit`. -/
 theorem inferBody_lit {fe : IFEnv} {fuel : Nat}
     (_henv : ConLeche.EnvWF env)
     (_hsim : KnotSpec eager env fe fuel)
@@ -373,8 +392,13 @@ theorem inferBody_lit {fe : IFEnv} {fuel : Nat}
           finish
     | strVal str =>
       sym only [bridge_grind, hok.strLitEq] =>
-        vcgen [ConRon.Arena.pinString,
+        vcgen [ConRon.Arena.pinString, strTableOk_spec (eager := eager) (env := env) (fe := fe),
           constE_spec (eager := eager) (env := env) (fe := fe) (nm := ConLeche.stringName)] <;>
+          finish
+    | byteArrayVal b =>
+      sym only [bridge_grind, hok.byteLitEq] =>
+        vcgen [ConRon.Arena.pinByteArray, byteTableOk_spec (eager := eager) (env := env) (fe := fe),
+          constE_spec (eager := eager) (env := env) (fe := fe) (nm := ConLeche.byteArrayName)] <;>
           finish
   all_goals (rw [htg] at htag; exact absurd htag (by simp [ENodeView.tagOf]; decide))
 

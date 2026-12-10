@@ -1,15 +1,16 @@
 /-
-# `ConRon.Bridge.Core.Walks.ProjLit` — the projection scrutinee's literal expansion
+# `ConRon.Bridge.Core.Walks.ProjLit` — the literals' tables, projections and old rule
 
-`projLitToCtor` is the `.proj` clause's second step: a string-literal
-scrutinee expands to its constructor form (`Walks/StrCtor.lean`) and is
-head-normalised before the projection table is consulted, when the stored
-declarations support it (`strLitStored`, `Walks/StrLit.lean`).
+lean4#16917: only a literal's projection reduces (`litProj?`), field 0 of `String` at a
+string literal and field 0 of `ByteArray` at a byte array literal, each where the
+literal's constants are stored and its structure's projection table is the expected one
+(`strTableOk`, `byteTableOk`).  The old string-literal rule (con-leche task #662) expands
+a string literal against a `String.ofList` application (`strOfListExpand`) under its
+guard (`ofListOn`).
 
-The proof is `sym only [bridge_grind] => vcgen […] <;> finish`: the answer
-is a named predicate (`ProjLitAns`) with one `grind` lemma per exit
-(`ProjLitAns.pass`, `ProjLitAns.whnf`), the twin's literal arm one
-constructor deep (`projLitToCtor_split`).
+The proofs are `sym only [bridge_grind] => vcgen […] <;> finish`; each con-leche
+function is restated once as an equation over tags and projections (`litProj?_eq`,
+`strOfListExpand_eq`) or over a table lookup (`tableOkAt`).
 -/
 module
 
@@ -103,103 +104,268 @@ grind_pattern [bridge_grind] projAnsAt =>
   CheckOK eager env fe s, fe.findProj? T i, env.findProj? Tn i where
   guard denoteN s.store.ns T = some Tn
 
-/-- con-leche: ConLeche/Kernel/Core.lean:680-685 projLitToCtor — does the
-expansion fire: a string literal, and the stored declarations support it. -/
-def projLitFires (env : Env) (x : Expr) : Bool :=
-  exprTag x == ETag.lit && (litStr? (exprLit x)).isSome && ConLeche.strLitStored env
-attribute [bridge_grind =] projLitFires
+/-! ## The literals' structures: `strTableOk`, `byteTableOk`
 
-/-- con-leche: ConLeche/Kernel/Core.lean:680-685 projLitToCtor — **the
-answer** of the walk at the subject `x` (a named predicate: `SimEOp` at the
-pure call, its `fun` hidden from `grind`). -/
-@[expose] def ProjLitAns (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) (st : EStore)
-    (r : EIdx) : Prop :=
-  SimEOp (ConLeche.projLitToCtor (ConLeche.pureFns mode eager env) env d x) d st r
+A literal's structure is the one its constructor form names when its projection
+table says so (con-leche's `strTableOk`/`byteTableOk`): one table lookup, read as
+`tableOkAt` on both sides. -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:680-685 projLitToCtor — the
-pass-through exit: the subject is its own answer. -/
-@[bridge_grind ←] theorem ProjLitAns.pass {d : Nat} {x : Expr} {st : EStore} {r : EIdx}
-    (hd : denoteE st r = some x) (hw : Expr.WScoped d x)
-    (hp : projLitFires env x = false) : ProjLitAns mode eager env d x st r := by
-  refine ⟨x, hd, hw, ?_⟩
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk — the table entry names `C`
+as the level-free constructor of `np` parameters and `nf` fields. -/
+@[expose] def tableOkAt : Option ProjEntry → ConLeche.Name → Nat → Nat → Bool
+  | some e, C, np, nf =>
+    e.ctor == C && e.numParams == np && e.numFields == nf && e.levelParams.isEmpty
+  | none, _, _, _ => false
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk — as `tableOkAt`. -/
+theorem strTableOk_eq (env : Env) :
+    ConLeche.strTableOk env =
+      tableOkAt (env.findProj? ConLeche.stringName 1) ConLeche.stringOfByteArrayName 0 2 := by
+  cases h : env.findProj? ConLeche.stringName 1 <;> simp [ConLeche.strTableOk, h, tableOkAt]
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk — as `tableOkAt`. -/
+theorem byteTableOk_eq (env : Env) :
+    ConLeche.byteTableOk env =
+      tableOkAt (env.findProj? ConLeche.byteArrayName 0) ConLeche.byteArrayMkName 0 1 := by
+  cases h : env.findProj? ConLeche.byteArrayName 0 <;> simp [ConLeche.byteTableOk, h, tableOkAt]
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk — **the twin's table test is
+`tableOkAt`** at whatever the two name handles denote. -/
+theorem projTableOk_rel {s : AState} (hok : CheckOK eager env fe s) {t ctor : NIdx}
+    {i np nf : Nat} (ht : (denoteN s.store.ns t).isSome = true)
+    (hc : (denoteN s.store.ns ctor).isSome = true) :
+    ConRon.Arena.projTableOk fe t i ctor np nf =
+      tableOkAt (env.findProj? ((denoteN s.store.ns t).getD default) i)
+        ((denoteN s.store.ns ctor).getD default) np nf := by
+  obtain ⟨T, hT⟩ := Option.isSome_iff_exists.mp ht
+  obtain ⟨C, hC⟩ := Option.isSome_iff_exists.mp hc
+  rw [hT, hC, Option.getD_some, Option.getD_some]
+  have hA := projAnsAt (i := i) hok hT
+  simp only [ConRon.Arena.projTableOk]
+  cases r : fe.findProj? t i with
+  | none =>
+    rw [r] at hA
+    simp only [ProjAns] at hA
+    rw [hA]; rfl
+  | some en =>
+    rw [r] at hA
+    obtain ⟨hden, hsome⟩ := hA
+    obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp hsome
+    rw [hp] at hden
+    have hF := entryFields s.store en
+    rw [hden] at hF
+    obtain ⟨hctor, hlps, hnp, hnf⟩ := hF
+    rw [hp]
+    simp only [tableOkAt]
+    rw [beq_handle_eq hok.state.wf hctor hC, isEmpty_of_denoteNList hlps, hnp, hnf]
+grind_pattern [bridge_grind] projTableOk_rel =>
+  ConRon.Arena.projTableOk fe t i ctor np nf, CheckOK eager env fe s
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk — **THEOREM 1 for
+`strTableOk`**. -/
+theorem strTableOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.strTableOk fe
+    ⦃fun b s' => s' = s₀ ∧ b = ConLeche.strTableOk env; ⊤⦄ := by
+  sym only [bridge_grind, strTableOk_eq, Option.getD_some] =>
+    vcgen [ConRon.Arena.strTableOk, ConRon.Arena.pinString,
+      ConRon.Arena.pinStringOfByteArray, pinAt_specE] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk — **THEOREM 1 for
+`byteTableOk`**. -/
+theorem byteTableOk_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteTableOk fe
+    ⦃fun b s' => s' = s₀ ∧ b = ConLeche.byteTableOk env; ⊤⦄ := by
+  sym only [bridge_grind, byteTableOk_eq, Option.getD_some] =>
+    vcgen [ConRon.Arena.byteTableOk, ConRon.Arena.pinByteArray,
+      ConRon.Arena.pinByteArrayMk, pinAt_specE] <;> finish
+
+/-! ## The old string-literal rule's guard and expansion (con-leche task #662) -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:466-471 ofListOn — **THEOREM 1 for
+`ofListOn`**: the table, then the three stored declarations, short-circuiting as the
+cited `&&` chain. -/
+theorem ofListOn_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.ofListOn fe
+    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ b = ConLeche.ofListOn env; ⊤⦄ := by
+  sym only [bridge_grind, ConLeche.ofListOn] =>
+    vcgen [ConRon.Arena.ofListOn, ConRon.Arena.pinStringOfList, ConRon.Arena.pinCharOfNat,
+      ConRon.Arena.pinChar, pinAt_specE, strTableOk_spec (eager := eager) (env := env) (fe := fe),
+      stringOfListOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.stringOfListName),
+      charOfNatOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.charOfNatName),
+      charTyOk_spec (eager := eager) (env := env) (fe := fe)
+        (oc' := env.find? ConLeche.charName)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand — the function as ONE
+equation over the tags and the projections. -/
+theorem strOfListExpand_eq (x y : Expr) :
+    ConLeche.strOfListExpand env x y =
+      if exprTag x = ETag.lit ∧ (litStr? (exprLit x)).isSome ∧ exprTag y = ETag.app ∧
+          exprTag (exprFn y) = ETag.const ∧ exprConstLevels (exprFn y) = [] ∧
+          exprConstName (exprFn y) = ConLeche.stringOfListName ∧ ConLeche.ofListOn env = true
+      then some (ConLeche.strLitOfList ((litStr? (exprLit x)).getD ""))
+      else none := by
   cases x with
   | lit l =>
     cases l with
-    | natVal n => rfl
-    | strVal str =>
-      simp only [projLitFires, exprTag, exprLit, litStr?, ETag.lit, beq_self_eq_true,
-        Option.isSome_some, Bool.true_and] at hp
-      simp only [ConLeche.projLitToCtor, hp,
-        Bool.false_eq_true, ite_false]; rfl
-  | _ => rfl
+    | strVal s =>
+      cases y with
+      | app f a =>
+        cases f with
+        | const c us =>
+          cases us with
+          | nil =>
+            simp only [ConLeche.strOfListExpand, exprTag, exprLit, exprFn, exprConstLevels,
+              exprConstName, litStr?, Option.isSome_some, Option.getD_some, true_and]
+            by_cases hc : c = ConLeche.stringOfListName <;> simp [hc]
+          | cons u us => simp [ConLeche.strOfListExpand, exprTag, exprFn, exprConstLevels]
+        | _ => simp [ConLeche.strOfListExpand, exprTag, exprFn, ETag.const, ETag.bvar,
+            ETag.fvar, ETag.sort, ETag.app, ETag.lam, ETag.forallE, ETag.letE, ETag.lit, ETag.proj]
+      | _ => simp [ConLeche.strOfListExpand, exprTag, ETag.app, ETag.bvar, ETag.fvar,
+          ETag.sort, ETag.const, ETag.lam, ETag.forallE, ETag.letE, ETag.lit, ETag.proj]
+    | _ => simp [ConLeche.strOfListExpand, exprLit, litStr?]
+  | _ => simp [ConLeche.strOfListExpand, exprTag, ETag.lit, ETag.bvar, ETag.fvar, ETag.sort,
+      ETag.const, ETag.app, ETag.lam, ETag.forallE, ETag.letE, ETag.proj]
 
-/-- con-leche: ConLeche/Kernel/Core.lean:680-685 projLitToCtor — the
-expansion exit: the `whnf` slot's answer at the constructor form. -/
-theorem ProjLitAns.whnf {d : Nat} {x : Expr} {st : EStore} {r : EIdx} {str : String}
-    (ht : exprTag x = ETag.lit) (hs : litStr? (exprLit x) = some str)
-    (hsup : ConLeche.strLitStored env = true)
-    (hr : SimE (ConLeche.whnf mode eager env) d (ConLeche.strLitToConstructor str) st r) :
-    ProjLitAns mode eager env d x st r := by
-  obtain ⟨w, hw, hww, hF⟩ := hr
-  refine ⟨w, hw, hww, ?_⟩
-  rw [exprTag_lit ht]
-  cases hl : exprLit x with
-  | natVal n => rw [hl] at hs; cases hs
-  | strVal s =>
-    rw [hl] at hs; cases hs
-    simp only [ConLeche.projLitToCtor, hsup, ite_true]
-    exact hF
-grind_pattern [bridge_grind] ProjLitAns.whnf =>
-  ProjLitAns mode eager env d x st r, SimE (ConLeche.whnf mode eager env) d (ConLeche.strLitToConstructor str) st r
-
-grind_pattern [bridge_grind] strLitToConstructor_WScoped =>
-  Expr.WScoped d (ConLeche.strLitToConstructor str)
-
-/-- con-leche: ConLeche/Kernel/Core.lean:742-756 projLitToCtor — the twin
-with its literal arm one constructor deep (`litStr?` reads the literal), so
-that `vcgen`'s fall-through conditions are flat
-(`_tmp/corpus/vcgen-grind/nested-ctor-fallthrough-hyp.lean`). -/
-theorem projLitToCtor_split (r : CoreFnsA) (d : Nat) (h : EIdx) :
-    ConRon.Arena.projLitToCtor r fe d h =
-    (if h.tag == ETag.lit then do
-      match ← view h with
-      | .lit l =>
-        match litStr? l with
-        | some s => do
-          if fe.strLit then do
-            let c ← ConRon.Arena.strLitToConstructor s
-            r.whnf d c
-          else pure h
-        | none => pure h
-      | _ => pure h
-    else pure h) := by
-  simp only [ConRon.Arena.projLitToCtor]
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand — the twin with its
+literal arm one constructor deep (`litStr?` reads the literal). -/
+theorem strOfListExpand_split (a b : EIdx) :
+    ConRon.Arena.strOfListExpand fe a b =
+      (if a.tag == ETag.lit && b.tag == ETag.app then do
+        match ← viewLit a with
+        | none => failDanglingE
+        | some l =>
+          match litStr? l with
+          | some s =>
+            match ← viewApp b with
+            | none => failDanglingE
+            | some (f, _) =>
+              if f.tag == ETag.const then
+                match ← viewConst f with
+                | none => failDanglingE
+                | some (c, us) => do
+                  let el ← emptyLevels
+                  let sl ← pinStringOfList
+                  if us == el && c == sl then
+                    if (← ConRon.Arena.ofListOn fe) then
+                      let x ← ConRon.Arena.strLitOfList s
+                      pure (some x)
+                    else pure none
+                  else pure none
+              else pure none
+          | none => pure none
+      else pure none) := by
+  unfold ConRon.Arena.strOfListExpand
   split
-  · congr; funext v
-    cases v with
-    | lit l => cases l <;> rfl
-    | _ => rfl
+  · congr 1; funext o
+    cases o with
+    | none => rfl
+    | some l => cases l <;> rfl
   · rfl
 
-/-- con-leche: ConLeche/Kernel/Core.lean:742-756 projLitToCtor — **THEOREM 1
-for `projLitToCtor`**: a string-literal scrutinee expands to its reduced
-constructor form before the projection table is consulted (answer
-`ProjLitAns`, `SimEOp` at the pure call). -/
-theorem projLitToCtor_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (d : Nat) (h : EIdx) (x : Expr)
-    (hok : CheckOK eager env fe s₀) (hden : denoteE s₀.store h = some x)
-    (hw : Expr.WScoped d x) :
-    ⦃fun s => s = s₀⦄
-      ConRon.Arena.projLitToCtor (coreKnot .verified eager fe id fuel) fe d h
+section StrOfList
+
+/-! The head is compared against a pin and its levels against the empty list: the
+handles as their names' and lists' (`Bridge/Grind.lean` §6), for this walk only. -/
+
+local grind_pattern [bridge_grind] nameIdx => denoteN st.ns n
+local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
+local grind_pattern [bridge_grind] lsIdxAt => denoteLs st.lss n
+local grind_pattern [bridge_grind] LsIdxAt.some => LsIdxAt st n (some ls)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand — **THEOREM 1 for
+`strOfListExpand`**: the old rule's expansion of a string literal against a
+`String.ofList` application. -/
+theorem strOfListExpand_spec (s₀ : AState) (a b : EIdx) (x y : Expr)
+    (hok : CheckOK eager env fe s₀) (hx : denoteE s₀.store a = some x)
+    (hy : denoteE s₀.store b = some y) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.strOfListExpand fe a b
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ ProjLitAns .verified eager env d x s'.store r; ⊤⦄ := by
-  sym only [bridge_grind, hok.strLitEq] =>
-    vcgen [projLitToCtor_split, strLitToConstructor_spec (eager := eager) (env := env) (fe := fe),
-      KnotSpec.whnfS hsim] <;> finish
+        s'.pins = s₀.pins ∧ denoteEO s'.store r = some (ConLeche.strOfListExpand env x y); ⊤⦄ := by
+  sym only [bridge_grind, strOfListExpand_eq, Option.getD_some] =>
+    vcgen [strOfListExpand_split, ConRon.Arena.viewLit, ConRon.Arena.emptyLevels,
+      ConRon.Arena.pinStringOfList, pinAt_specE,
+      ofListOn_spec (eager := eager) (env := env) (fe := fe),
+      strLitOfList_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+
+end StrOfList
+
+/-! ## The projection of a literal -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj? — at a literal. -/
+@[expose] def litProjL (env : Env) (sn : ConLeche.Name) (i : Nat) : Literal → Option Expr
+  | .strVal s =>
+    if sn == ConLeche.stringName && i == 0 && ConLeche.strLitStored env &&
+        ConLeche.strTableOk env then some (.lit (.byteArrayVal s.toUTF8)) else none
+  | .byteArrayVal b =>
+    if sn == ConLeche.byteArrayName && i == 0 && ConLeche.byteLitStored env &&
+        ConLeche.byteTableOk env then some (ConLeche.byteLitData b) else none
+  | .natVal _ => none
+attribute [bridge_grind =] litProjL
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj? — the function as ONE
+equation over the tag and the literal. -/
+theorem litProj?_eq (sn : ConLeche.Name) (i : Nat) (x : Expr) :
+    ConLeche.litProj? env sn i x =
+      if exprTag x = ETag.lit then litProjL env sn i (exprLit x) else none := by
+  cases x with
+  | lit l => cases l <;> rfl
+  | _ => rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj? — a literal's projection
+mentions no free variable. -/
+theorem litProj?_WScoped {sn : ConLeche.Name} {i d : Nat} {x y : Expr}
+    (h : ConLeche.litProj? env sn i x = some y) : Expr.WScoped d y := by
+  unfold ConLeche.litProj? at h
+  split at h
+  · split at h
+    · cases h; simp [Expr.WScoped]
+    · cases h
+  · split at h
+    · cases h; exact byteLitData_WScoped _ d
+    · cases h
+  · cases h
+
+section LitProj
+
+/-! The structure name is compared against a pin: the name handles as `idxOfName`
+(`Bridge/Grind.lean` §6), for this walk only. -/
+
+local grind_pattern [bridge_grind] nameIdx => denoteN st.ns n
+local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj? — **THEOREM 1 for
+`litProj?`**: field 0 of `String` at a string literal, field 0 of `ByteArray` at a byte
+array literal, each under its guard; `none` elsewhere. -/
+theorem litProj?_spec (s₀ : AState) (sn : NIdx) (i : Nat) (c : EIdx) (nm : ConLeche.Name)
+    (x : Expr) (hok : CheckOK eager env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
+    (hx : denoteE s₀.store c = some x) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.litProj? fe sn i c
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteEO s'.store r = some (ConLeche.litProj? env nm i x); ⊤⦄ := by
+  sym only [bridge_grind, litProj?_eq, hok.strLitEq, hok.byteLitEq] =>
+    vcgen [ConRon.Arena.litProj?, ConRon.Arena.viewLit, ConRon.Arena.pinString,
+      ConRon.Arena.pinByteArray, pinAt_specE,
+      strTableOk_spec (eager := eager) (env := env) (fe := fe),
+      byteTableOk_spec (eager := eager) (env := env) (fe := fe),
+      byteLitData_spec (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+
+end LitProj
 
 section Census
 
-#print axioms projLitToCtor_spec
+#print axioms projTableOk_rel
+#print axioms strTableOk_spec
+#print axioms byteTableOk_spec
+#print axioms ofListOn_spec
+#print axioms strOfListExpand_spec
+#print axioms litProj?_WScoped
+#print axioms litProj?_spec
 
 end Census
 
