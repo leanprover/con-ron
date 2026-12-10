@@ -97,6 +97,7 @@ def parseExprRecD (st : StateD) : ConLeche.Frontend.ExprRec → AM EIdx
   | .proj tn ix s => do internE (.proj (← st.name tn) ix (← st.expr s))
   | .natVal n => internE (.lit (.natVal n))
   | .strVal s => internE (.lit (.strVal s))
+  | .byteArrayVal b => internE (.lit (.byteArrayVal b))
 
 theorem parseExprEntryD_unfold (st : StateD) (i : Nat) (r : ConLeche.Frontend.ExprRec) :
     parseExprEntryD st i r = (do
