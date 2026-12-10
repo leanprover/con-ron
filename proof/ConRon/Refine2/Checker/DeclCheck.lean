@@ -1066,16 +1066,6 @@ theorem map_absNIdx_isEmpty (l : alloc.vec.Vec arena.handle.NIdx) :
 attribute [local lockstep_simp] map_absNIdx_isEmpty
 
 open Lockstep in
-/-- `arena::core::nat_lit_supported` ⊑ `natLitSupported`. -/
-@[lockstep] theorem nat_lit_supported_ls {pers st lst} {rf lf}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hfe : IFEnvRelI pers rf lf) :
-    LS pers (fun a b => b = id a) (arena.core.nat_lit_supported pers st rf) lst
-      (natLitSupported lf) := by
-  rw [arena.core.nat_lit_supported, natLitSupported]
-  lockstep
-
-open Lockstep in
 /-- `arena::core::nat_op_cod` ⊑ `natOpCod` (the Rust's `bool_ty_ok` is the
 twin's inline `match`). -/
 @[lockstep] theorem nat_op_cod_ls {pers st lst} {rf lf}
@@ -1245,6 +1235,7 @@ theorem nat_op_guard_aux {pers st lst} {rf lf}
     LS pers (fun a b => b = id a)
       (arena.core.nat_op_guard pers st rf c) lst
       (natOpGuard lf (absNIdx c)) := by
+  have hctx := IFEnvInv.coreCtx hfe.rel hfe.inv
   rw [arena.core.nat_op_guard, natOpGuard]
   simp only [ite_bor]
   lockstep

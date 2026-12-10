@@ -31,6 +31,9 @@ open Lockstep in
   apply LSR.of_LS
   rw [arena.needs.lit_needs, litNeeds]
   lockstep_core
+  all_goals
+    refine LS.pure ?_ ‹_› ‹_›
+    simp_all [absNIdxList, nat_lit_count_val, byte_lit_count_val]
 
 /-! ## The walk -/
 
@@ -236,6 +239,8 @@ open Lockstep in
       (strFootprint (absNIdxList xs)) := by
   rw [arena.needs.str_footprint, strFootprint]
   lockstep
+  refine LS.pure ?_ ‹_› ‹_›
+  simp_all [absNIdxList, byte_lit_count_val]
 
 open Lockstep in
 /-- `of_list_footprint_string` is `ofListFootprint`'s `String.ofList` tail. -/
@@ -253,28 +258,44 @@ open Lockstep in
   rw [arena.needs.of_list_footprint_string]
   lockstep
 
+/-- `ofListFootprint` past the code point's names: the Rust's `of_list_footprint_rest`
+as a twin of its own, so that the two sides' calls line up. -/
+def ofListFootprintRest (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
+  let bl ← natBleName
+  let eq ← pinEq
+  let b ← boolName
+  let bt ← boolTrueName
+  let sl ← pinStringOfList
+  let xs := xs ++ [bl] ++ [eq] ++ [b] ++ [bt]
+  if n == sl then do
+    let sn ← pinString
+    let xs ← strFootprint (xs ++ [sn])
+    let ad ← natAddName
+    let di ← natDivName
+    let mo ← natModName
+    let ue ← pinListUtf8Encode
+    pure (xs ++ [ad] ++ [di] ++ [mo] ++ [ue])
+  else pure xs
+
+theorem ofListFootprint_split (n : NIdx) (xs : List NIdx) :
+    ofListFootprint n xs = (do
+      let ch ← pinChar
+      let u32n ← pinUInt32
+      let bv ← pinBitVec
+      let fi ← pinFin
+      let lits ← litGuardNames
+      ofListFootprintRest n
+        (nidxAppend (xs ++ [ch] ++ [u32n] ++ [bv] ++ [fi]) lits 0 NAT_LIT_COUNT)) := rfl
+
+-- the side goals of the `if` on the name, past eleven reads and four pushes
+set_option maxHeartbeats 1000000 in
 open Lockstep in
-/-- `of_list_footprint_rest` is `ofListFootprint` past the code point's names. -/
+/-- `of_list_footprint_rest` ⊑ `ofListFootprintRest`. -/
 @[lockstep] theorem of_list_footprint_rest_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (n : arena.handle.NIdx) (xs : alloc.vec.Vec arena.handle.NIdx) :
     LS pers (fun a b => b = absNIdxList a) (arena.needs.of_list_footprint_rest st n xs) lst
-      (do
-        let bl ← natBleName
-        let eq ← pinEq
-        let b ← boolName
-        let bt ← boolTrueName
-        let sl ← pinStringOfList
-        let xs := absNIdxList xs ++ [bl] ++ [eq] ++ [b] ++ [bt]
-        if absNIdx n == sl then do
-          let sn ← pinString
-          let xs ← strFootprint (xs ++ [sn])
-          let ad ← natAddName
-          let di ← natDivName
-          let mo ← natModName
-          let ue ← pinListUtf8Encode
-          pure (xs ++ [ad] ++ [di] ++ [mo] ++ [ue])
-        else pure xs) := by
-  rw [arena.needs.of_list_footprint_rest]
+      (ofListFootprintRest (absNIdx n) (absNIdxList xs)) := by
+  rw [arena.needs.of_list_footprint_rest, ofListFootprintRest]
   lockstep
 
 open Lockstep in
@@ -283,8 +304,10 @@ open Lockstep in
     (hinv : AStateInv pers st) (n : arena.handle.NIdx) (xs : alloc.vec.Vec arena.handle.NIdx) :
     LS pers (fun a b => b = absNIdxList a) (arena.needs.of_list_footprint st n xs) lst
       (ofListFootprint (absNIdx n) (absNIdxList xs)) := by
-  rw [arena.needs.of_list_footprint, ofListFootprint]
+  rw [arena.needs.of_list_footprint, ofListFootprint_split]
   lockstep
+  refine LS_of_twin_eq (of_list_footprint_rest_ls ‹_› ‹_› _ _) ?_
+  simp_all [absNIdxList, nat_lit_count_val]
 
 open Lockstep in
 /-- `pin_footprint_lits` ⊑ `pinFootprintLits`. -/
