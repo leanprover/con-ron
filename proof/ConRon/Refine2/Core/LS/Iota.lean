@@ -6,7 +6,7 @@ Task #97-P5-Core round 5, region C2.  The Theorem-2 lockstep lemmas of
 * `majorToCtor` (Rust `major_to_ctor` and its fragments
   `major_to_ctor_{certs,k,eta,eta_sort,eta_build,and,and_build,at}`),
   `etaFabArgsE`;
-* `litMajorToCtor`, `projLitToCtor`, `prepareMajor` (`prepare_major_whnf`);
+* `prepareMajor` (`prepare_major_whnf`);
 * `iotaRecAt` (Rust `iota_rec_at` and the fragments
   `iota_rec_{major,fire,cert,case3,fam,reduct}`, `get_d_eidx`), the case
   split's `iotaCase3` / `iotaCtorNeverProp`;
@@ -279,32 +279,6 @@ count) against `teleArityOk`. -/
       (arena.core.proj_cert_at pers st fe verified c args) lst
       (projCertAt lfe verified (absNIdx c) (absEIdxList args)) := by
   rw [arena.core.proj_cert_at, projCertAt]
-  lockstep_c2
-
-/-! ## The literal conversions -/
-
-attribute [local lockstep_simp] ConRon.Refine.absLiteral
-
-@[lockstep] theorem lit_major_to_ctor_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth h lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
-    LS pers (fun a b => b = absEIdx a)
-      (arena.core.lit_major_to_ctor pers st mode eager lane fu fe depth h) lst
-      (litMajorToCtor (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth)
-        (absEIdx h)) := by
-  rw [arena.core.lit_major_to_ctor, litMajorToCtor, hctx.strLit]
-  lockstep_c2
-
-@[lockstep] theorem proj_lit_to_ctor_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth h lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
-    LS pers (fun a b => b = absEIdx a)
-      (arena.core.proj_lit_to_ctor pers st mode eager lane fu fe depth h) lst
-      (projLitToCtor (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth)
-        (absEIdx h)) := by
-  rw [arena.core.proj_lit_to_ctor, projLitToCtor, hctx.strLit]
   lockstep_c2
 
 /-! ## `etaFabArgsE` -/
@@ -686,16 +660,6 @@ set_option maxHeartbeats 0 in
 end majorToCtor
 
 /-! ## `prepareMajor` (fragment `prepare_major_whnf`) -/
-
-/-- `is_str_lit` (the rescue order's string-literal skip) against
-`isStrLit`. -/
-@[lockstep] theorem is_str_lit_ls {pers st e lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = a) (arena.core.is_str_lit pers st e) st lst
-      (isStrLit (absEIdx e)) := by
-  apply LSR.of_LS
-  rw [arena.core.is_str_lit, isStrLit]
-  lockstep_c2
 
 attribute [lockstep_inline] arena.core.prepare_major_whnf
 

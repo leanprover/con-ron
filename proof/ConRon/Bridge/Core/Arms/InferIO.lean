@@ -37,6 +37,7 @@ public import ConRon.Bridge.Grind
 import ConRon.Bridge.Core.Walks.BinderLoop
 import ConRon.Bridge.Core.Walks.InferSpine
 import ConRon.Bridge.Core.Walks.StrLit
+import ConRon.Bridge.Core.Walks.ProjLit
 import ConRon.Bridge.Core.Walks.ProjGuard
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
@@ -153,12 +154,20 @@ theorem inferIO_natLit {d n : Nat}
 /-- con-leche: ConLeche/Kernel/Core.lean:1314-1317 inferBodyIO — a string
 literal types as `String`, at the io grade. -/
 theorem inferIO_strLit {d : Nat} {s : String}
-    (h : ConLeche.strLitStored env = true) :
+    (h : (ConLeche.strLitStored env && ConLeche.strTableOk env) = true) :
     ConLeche.inferTypeIO mode eager env d (.lit (.strVal s)) =
       .ok (.const ConLeche.stringName []) := by
   rw [ConLeche.inferTypeIO_unfold]
-  simp only [ConLeche.inferBodyIO, h, ite_true,
-    pure, Except.pure]
+  simp only [ConLeche.inferBodyIO, h, ite_true, pure, Except.pure]
+
+/-- con-leche: ConLeche/Kernel/Core.lean:1316-1325 inferBodyIO — a byte array literal types
+as `ByteArray` (lean4#16917). -/
+theorem inferIO_byteLit {d : Nat} {b : ByteArray}
+    (h : (ConLeche.byteLitStored env && ConLeche.byteTableOk env) = true) :
+    ConLeche.inferTypeIO mode eager env d (.lit (.byteArrayVal b)) =
+      .ok (.const ConLeche.byteArrayName []) := by
+  rw [ConLeche.inferTypeIO_unfold]
+  simp only [ConLeche.inferBodyIO, h, ite_true, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1311-1313 inferBodyIO — the `Nat`
 literal clause as an answer, at the io grade (a `grind` lemma). -/
@@ -172,9 +181,17 @@ literal clause as an answer, at the io grade (a `grind` lemma). -/
 literal clause as an answer, at the io grade. -/
 @[bridge_grind ←] theorem SimE.of_strLitIO {st : EStore} {r : EIdx} {d : Nat} {str : String}
     (hd : denoteE st r = some (.const ConLeche.stringName []))
-    (h : ConLeche.strLitStored env = true) :
+    (h : (ConLeche.strLitStored env && ConLeche.strTableOk env) = true) :
     SimE (ConLeche.inferTypeIO mode eager env) d (.lit (.strVal str)) st r :=
   ⟨_, hd, by unfold Expr.WScoped; trivial, inferIO_strLit h⟩
+
+/-- con-leche: ConLeche/Kernel/Core.lean:1316-1325 inferBodyIO — the byte array literal clause
+as an answer. -/
+@[bridge_grind ←] theorem SimE.of_byteLitIO {st : EStore} {r : EIdx} {d : Nat} {b : ByteArray}
+    (hd : denoteE st r = some (.const ConLeche.byteArrayName []))
+    (h : (ConLeche.byteLitStored env && ConLeche.byteTableOk env) = true) :
+    SimE (ConLeche.inferTypeIO mode eager env) d (.lit (.byteArrayVal b)) st r :=
+  ⟨_, hd, by unfold Expr.WScoped; trivial, inferIO_byteLit h⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1299-1310 inferBodyIO — the constant
 clause as an answer, at the io grade, at the denoted level list's length
@@ -537,7 +554,7 @@ theorem inferBodyIO_const {fe : IFEnv} {fuel : Nat}
           ls c hok hname hus hfind hcv] <;> finish
   all_goals (rw [htg] at htag; exact absurd htag (by simp [ENodeView.tagOf]; decide))
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1311-1317 inferBodyIO — **the two
+/-- con-leche: ConLeche/Kernel/Core.lean:1421-1435 inferBodyIO — **the three
 literal clauses**, `inferBody`'s verbatim at the io grade. -/
 theorem inferBodyIO_lit {fe : IFEnv} {fuel : Nat}
     (_henv : ConLeche.EnvWF env)
@@ -567,8 +584,13 @@ theorem inferBodyIO_lit {fe : IFEnv} {fuel : Nat}
           finish
     | strVal str =>
       sym only [bridge_grind, hok.strLitEq] =>
-        vcgen [ConRon.Arena.pinString,
+        vcgen [ConRon.Arena.pinString, strTableOk_spec (eager := eager) (env := env) (fe := fe),
           constE_spec (eager := eager) (env := env) (fe := fe) (nm := ConLeche.stringName)] <;>
+          finish
+    | byteArrayVal b =>
+      sym only [bridge_grind, hok.byteLitEq] =>
+        vcgen [ConRon.Arena.pinByteArray, byteTableOk_spec (eager := eager) (env := env) (fe := fe),
+          constE_spec (eager := eager) (env := env) (fe := fe) (nm := ConLeche.byteArrayName)] <;>
           finish
   all_goals (rw [htg] at htag; exact absurd htag (by simp [ENodeView.tagOf]; decide))
 
@@ -754,6 +776,7 @@ section Census
 #print axioms inferIO_const
 #print axioms inferIO_natLit
 #print axioms inferIO_strLit
+#print axioms inferIO_byteLit
 #print axioms inferBodyIO_const
 #print axioms inferBodyIO_lit
 #print axioms inferBodyIO_leaf

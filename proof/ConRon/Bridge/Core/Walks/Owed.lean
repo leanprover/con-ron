@@ -22,7 +22,8 @@ The others live in the module whose imports they need:
 | `unfoldableHead`, `unfoldDefinition`, `headHint`, `sameConstHeads`, `defeqSpine`, `etaCert` | `Walks/Spine.lean` |
 | `reduceNat` | `Walks/Nat.lean` |
 | `projCertAt` | `Walks/Proj.lean` |
-| `projLitToCtor` | `Walks/ProjLit.lean` |
+| `litProj?`, `strOfListExpand`, `strTableOk`, `byteTableOk`, `ofListOn` | `Walks/ProjLit.lean` |
+| `reduceProjCore` | `Walks/ProjCore.lean` |
 | `propIrrel`, `annotPwPi`, `annotPwLam` | `Walks/PropRead.lean` |
 | `stuckIrrel` | `Walks/RecEta.lean` |
 | `iotaRec` | `Walks/Iota.lean` |
@@ -50,8 +51,7 @@ abstracted:
 
 | shape | walks |
 |---|---|
-| `SimOOp` — an `Option EIdx` answer | `reduceNat`, `iotaRec` |
-| `SimEOp` — an `EIdx` answer | `projLitToCtor` |
+| `SimOOp` — an `Option EIdx` answer | `reduceNat`, `iotaRec`, `reduceProjCore` |
 | `SimBOp` — a `Bool` answer | `projCertAt`, `propIrrel`, `stuckIrrel`, `etaCert`, `defeqSpine`, `defEqList` |
 | an EQUATION — the pure side takes no fuel | `unfoldDefinition`, `unfoldableHead`, `sameConstHeads`, `headHint`, `ctorHeadAgainst` |
 

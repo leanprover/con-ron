@@ -33,8 +33,8 @@ def absTypePins (ps : alloc.vec.Vec (name.Name × expr.Expr)) :
 
 /-- A pin variant of the model as `ConLeche.NatOpPinSet`
 (`ConLeche/Kernel/NatOpPinSet.lean:35-68`): the toolchain string, the eight
-pinned defining expressions, the eight certificate lists and the eight
-type-pin lists, field for field, through the abstractions of
+pinned defining expressions and the literal certificates' two pins (task
+#210), the certificate lists and the type-pin lists, field for field, through the abstractions of
 `ConRon/Refine/Abs.lean`. -/
 def absNatOpPinSet (s : nat_op_pins.NatOpPinSet) : ConLeche.NatOpPinSet :=
   { toolchain := absString s.toolchain
@@ -46,6 +46,8 @@ def absNatOpPinSet (s : nat_op_pins.NatOpPinSet) : ConLeche.NatOpPinSet :=
     xorPin := absExpr s.xor_pin
     shiftLeftPin := absExpr s.shift_left_pin
     shiftRightPin := absExpr s.shift_right_pin
+    stringPin := absExpr s.string_pin
+    ofListPin := absExpr s.of_list_pin
     divProofs := absExprs s.div_proofs
     modProofs := absExprs s.mod_proofs
     gcdProofs := absExprs s.gcd_proofs
@@ -54,6 +56,9 @@ def absNatOpPinSet (s : nat_op_pins.NatOpPinSet) : ConLeche.NatOpPinSet :=
     xorProofs := absExprs s.xor_proofs
     shiftLeftProofs := absExprs s.shift_left_proofs
     shiftRightProofs := absExprs s.shift_right_proofs
+    stringProofs := absExprs s.string_proofs
+    ofListProofs := absExprs s.of_list_proofs
+    charOfNatProofs := absExprs s.char_of_nat_proofs
     divTypePins := absTypePins s.div_type_pins
     modTypePins := absTypePins s.mod_type_pins
     gcdTypePins := absTypePins s.gcd_type_pins
@@ -61,7 +66,10 @@ def absNatOpPinSet (s : nat_op_pins.NatOpPinSet) : ConLeche.NatOpPinSet :=
     lorTypePins := absTypePins s.lor_type_pins
     xorTypePins := absTypePins s.xor_type_pins
     shiftLeftTypePins := absTypePins s.shift_left_type_pins
-    shiftRightTypePins := absTypePins s.shift_right_type_pins }
+    shiftRightTypePins := absTypePins s.shift_right_type_pins
+    stringTypePins := absTypePins s.string_type_pins
+    ofListTypePins := absTypePins s.of_list_type_pins
+    charOfNatTypePins := absTypePins s.char_of_nat_type_pins }
 
 /-- The pin list: a `Vec<NatOpPinSet>` as `List ConLeche.NatOpPinSet`, in file
 order — which is the order `checkDivModPinLoop` tries the variants in, so the

@@ -1,9 +1,10 @@
 /-
 # `ConRon.Bridge.Core.Walks.IotaMajor` — the ι major's preparation
 
-`litMajorToCtor`, the stuck-major rescue `majorToCtor` (K, η, the pinned
-`And`) and `prepareMajor`, which runs them in the official kernel's order
-(lean4#15351): the η rescue is uncertified, K and `And` check the fabricated
+The stuck-major rescue `majorToCtor` (K, η, the pinned `And`) and
+`prepareMajor`, which runs them in the official kernel's order (lean4#15351; a
+literal major is rescued like any value of an η structure, lean4#16917): the η
+rescue is uncertified, K and `And` check the fabricated
 constructor's type and, at the verified mode, proof irrelevance.
 
 Every walk is `sym only [bridge_grind, …] => vcgen [f, callee specs…] <;>
@@ -14,11 +15,10 @@ comes out as a named predicate on the denotation terms (`SlotAns`, which is
 `SlotRes` at the answer's denotation, `PairAns`, `ScopeAns`, …), the pure
 run inside a `RunE`/`Runs` atom (an equation), never an `∃` in a post.  The
 pure side is con-leche's text at its exits: one `Runs` lemma per exit of a
-named pure op (`mtcKOp`, `mtcEtaOp`, `mtcAndOp`, `majorToCtorOp`,
-`litMajorOp`, `prepOp`), which chains the callees' answers by rewriting.  The twin's three rescue blocks are named programs
-(`majorKA`, `majorEtaA`, `majorAndA`, `majorToCtor_one` by `rfl`), and the
-two literal matches run on equations one constructor deep
-(`litMajorToCtor_split`, `isStrLit_split`).
+named pure op (`mtcKOp`, `mtcEtaOp`, `mtcAndOp`, `majorToCtorOp`, `prepOp`),
+which chains the callees' answers by rewriting.  The twin's three rescue blocks
+are named programs (`majorKA`, `majorEtaA`, `majorAndA`, `majorToCtor_one` by
+`rfl`).
 -/
 module
 
@@ -28,14 +28,13 @@ public import ConRon.Bridge.Core.Walks.Stuck
 import ConRon.Bridge.Core.Walks.Eta
 import ConRon.Bridge.Core.Walks.Proj
 import ConRon.Bridge.Core.Walks.StrLit
-import ConRon.Bridge.Core.Walks.StrCtor
+import ConRon.Bridge.Core.Walks.PropRead
 import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.InferLemmas
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
-import ConRon.Bridge.Core.Walks.ProjLit -- shake: keep (its `grind_pattern [bridge_grind] strLitToConstructor_WScoped`; shake records the lemma, not the pattern)
 
 public section
 
@@ -164,19 +163,6 @@ grind_pattern [bridge_grind] denoteEList_drop_rel => Frontend.denoteEList st (hs
 
 /-! ## The pure side: con-leche's text at its exits -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:728-740 litMajorToCtor — every
-major but a string literal takes the `Nat` conversion. -/
-theorem litMajorToCtorP_nstr {d : Nat} {x : Expr}
-    (hx : ∀ str, x ≠ .lit (.strVal str)) :
-    ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d x =
-      .ok (ConLeche.litToCtorIfNat env x) := by
-  cases x with
-  | lit l =>
-    cases l with
-    | strVal str => exact absurd rfl (hx str)
-    | natVal n => rfl
-  | _ => rfl
-
 /-! ### `majorToCtor`'s pure side, one function per rescue branch
 
 con-leche's `majorToCtor` at `pureFns mode eager env`, past the shared prefix
@@ -285,125 +271,72 @@ theorem majorToCtorP_ctor {d : Nat} {cn : ConLeche.Name} {isK : Bool}
     ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules x = .ok x := by
   simp only [ConLeche.majorToCtor, h, ite_true]; rfl
 
-/-- con-leche: ConLeche/Kernel/Core.lean:782-834 prepareMajor — at a
-K-flagged recursor whose rescue produced a constructor application: the
-literal conversion of the rescued major. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — at a K-flagged recursor:
+the K rescue's answer is final (con-leche task #334). -/
 theorem prepareMajorP_k {d : Nat} {cn : ConLeche.Name}
-    {isK : Bool} {rules' : List RecRule} {x m1 m3 : Expr}
-    (hk : isK = true)
-    (h1 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok m1)
-    (hc : ConLeche.isCtorApp env m1 = true)
-    (h3 : ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d m1 = .ok m3) :
-    ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok m3 := by
+    {isK : Bool} {rules' : List RecRule} {x : Expr} (hk : isK = true) :
+    ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x =
+      ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x := by
   subst hk
-  have e1 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
-      true rules' x = .ok m1 := h1
-  have e3 : ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d m1 =
-      .ok m3 := h3
-  simp only [ConLeche.prepareMajor, ite_true,
-    e1, hc, e3, bind, Except.bind]
+  simp only [ConLeche.prepareMajor, ite_true]
 
-/-- con-leche: ConLeche/Kernel/Core.lean:782-834 prepareMajor — at a
-K-flagged recursor whose rescue did not produce a constructor application:
-the major as the rescue left it (con-leche task #334). -/
-theorem prepareMajorP_kStuck {d : Nat} {cn : ConLeche.Name}
-    {isK : Bool} {rules' : List RecRule} {x m1 : Expr}
-    (hk : isK = true)
-    (h1 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok m1)
-    (hc : ConLeche.isCtorApp env m1 = false) :
-    ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok m1 := by
-  subst hk
-  have e1 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
-      true rules' x = .ok m1 := h1
-  simp only [ConLeche.prepareMajor, ite_true,
-    e1, hc, Bool.false_eq_true, ite_false, bind, Except.bind]
-  rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:751-769 prepareMajor — elsewhere,
-the structure rescues on the major AS FOUND (lean4#15351; a `String` literal
-skips them) produced a constructor application: that is the major. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — elsewhere, the
+structure rescues on the major AS FOUND (lean4#15351; a literal too, lean4#16917)
+produced a constructor application: that is the major. -/
 theorem prepareMajorP_nkCtor {d : Nat} {cn : ConLeche.Name}
     {isK : Bool} {rules' : List RecRule} {x mE : Expr}
     (hk : isK = false)
-    (h0 : (if x.isStrLit then .ok x
-      else ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x : CheckM Expr)
-        = .ok mE)
+    (h0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x
+      = .ok mE)
     (hc : ConLeche.isCtorApp env mE = true) (hn : mE.isNatSuccApp = false) :
     ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok mE := by
   subst hk
-  simp only [ConLeche.prepareMajor,
-    Bool.false_eq_true, ite_false]
-  cases hs : x.isStrLit
-  · simp only [hs, Bool.false_eq_true, ite_false] at h0
-    have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
-        false rules' x = .ok mE := h0
-    simp only [Bool.false_eq_true, ite_false, e0, hc, hn, Bool.not_false, Bool.and_self,
-      ite_true, bind, Except.bind]
-    rfl
-  · simp only [hs, ite_true] at h0
-    cases h0
-    simp only [ite_true, hc, hn, Bool.not_false, Bool.and_self, bind, Except.bind, pure,
-      Except.pure]
+  have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
+      false rules' x = .ok mE := h0
+  simp only [ConLeche.prepareMajor, Bool.false_eq_true, ite_false, e0, hc, hn, Bool.not_false,
+    Bool.and_self, ite_true, bind, Except.bind]
+  rfl
 
-/-- con-leche: ConLeche/Kernel/Core.lean:751-769 prepareMajor — elsewhere,
-no constructor yet: `whnf`, the literal conversion, then the rescues once
-more on the reduct. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — elsewhere,
+no constructor yet: `whnf`, a `Nat` literal converted one layer, then the rescues
+once more on the reduct. -/
 theorem prepareMajorP_nk {d : Nat} {cn : ConLeche.Name}
-    {isK : Bool} {rules' : List RecRule} {x mE m1 m2 m3 : Expr}
+    {isK : Bool} {rules' : List RecRule} {x mE m1 m3 : Expr}
     (hk : isK = false)
-    (h0 : (if x.isStrLit then .ok x
-      else ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x : CheckM Expr)
-        = .ok mE)
+    (h0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x
+      = .ok mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
     (hp : ConLeche.majorIsProof (ConLeche.pureFns mode eager env) env d rules' mE = .ok false)
     (h1 : ConLeche.whnf mode eager env d mE = .ok m1)
-    (h2 : ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d m1 = .ok m2)
-    (h3 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' m2 = .ok m3) :
+    (h3 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules'
+      (ConLeche.litToCtorIfNat env m1) = .ok m3) :
     ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok m3 := by
   subst hk
+  have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
+      false rules' x = .ok mE := h0
   have e1 : (ConLeche.pureFns mode eager env).whnf d mE = .ok m1 := h1
-  have e2 : ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d m1 =
-      .ok m2 := h2
   have e3 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
-      false rules' m2 = .ok m3 := h3
-  simp only [ConLeche.prepareMajor,
-    Bool.false_eq_true, ite_false]
-  cases hs : x.isStrLit
-  · simp only [hs, Bool.false_eq_true, ite_false] at h0
-    have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
-        false rules' x = .ok mE := h0
-    simp only [Bool.false_eq_true, ite_false, e0, hc, hp, e1, e2, e3, bind,
-      Except.bind]
-  · simp only [hs, ite_true] at h0
-    cases h0
-    simp only [ite_true, hc, hp, Bool.false_eq_true, ite_false, e1, e2, e3, bind,
-      Except.bind, pure, Except.pure]
+      false rules' (ConLeche.litToCtorIfNat env m1) = .ok m3 := h3
+  simp only [ConLeche.prepareMajor, Bool.false_eq_true, ite_false, e0, hc, hp, e1, e3, bind,
+    Except.bind]
 
-/-- con-leche: ConLeche/Kernel/Core.lean:880-890 prepareMajor — elsewhere, no
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — elsewhere, no
 constructor yet (or `Nat.succ x`), and the major is a proof (`majorIsProof`,
 con-leche task #658): the major as the first attempt left it, the redex stuck. -/
 theorem prepareMajorP_nkProof {d : Nat} {cn : ConLeche.Name}
     {isK : Bool} {rules' : List RecRule} {x mE : Expr}
     (hk : isK = false)
-    (h0 : (if x.isStrLit then .ok x
-      else ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x : CheckM Expr)
-        = .ok mE)
+    (h0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x
+      = .ok mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
     (hp : ConLeche.majorIsProof (ConLeche.pureFns mode eager env) env d rules' mE = .ok true) :
     ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules' x = .ok mE := by
   subst hk
-  simp only [ConLeche.prepareMajor,
-    Bool.false_eq_true, ite_false]
-  cases hs : x.isStrLit
-  · simp only [hs, Bool.false_eq_true, ite_false] at h0
-    have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
-        false rules' x = .ok mE := h0
-    simp only [Bool.false_eq_true, ite_false, e0, hc, hp, bind, Except.bind, ite_true]
-    rfl
-  · simp only [hs, ite_true] at h0
-    cases h0
-    simp only [ite_true, hc, hp, Bool.false_eq_true, ite_false, bind,
-      Except.bind, pure, Except.pure]
+  have e0 : ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn
+      false rules' x = .ok mE := h0
+  simp only [ConLeche.prepareMajor, Bool.false_eq_true, ite_false, e0, hc, hp, bind,
+    Except.bind, ite_true]
+  rfl
 
 /-! ## `majorToCtor`: the arena's three rescue blocks as named programs -/
 
@@ -1236,83 +1169,6 @@ theorem majorAnd_spec {fuel : Nat}
       fabScopeOk_specS (eager := eager) (env := env) (fe := fe), hsim.defeqS,
       proofIrrel_specA hsim] <;> finish
 
-/-! ## `litMajorToCtor` -/
-
-/-- the twin's `litMajorToCtor` with its literal match one constructor deep -/
-theorem litMajorToCtor_split (r : CoreFnsA) (d : Nat) (h : EIdx) :
-    ConRon.Arena.litMajorToCtor r fe d h =
-      (if h.tag == ETag.lit then do
-        let v ← view h
-        if (litStr? (nodeLit v)).isSome && v.tagOf == ETag.lit then do
-          if fe.strLit then do
-            let c ← strLitToConstructor ((litStr? (nodeLit v)).getD "")
-            r.whnf d c
-          else pure h
-        else litToCtorIfNat fe h
-      else litToCtorIfNat fe h) := by
-  unfold ConRon.Arena.litMajorToCtor
-  split
-  · congr 1; funext v
-    cases v <;> try rfl
-    rename_i l; cases l <;> rfl
-  · rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:728-740 litMajorToCtor — as a pure run. -/
-def litMajorOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (x : Expr) : CheckM Expr :=
-  ConLeche.litMajorToCtor (ConLeche.pureFns mode eager env) env d x
-
-/-- con-leche: ConLeche/Kernel/Core.lean:728-740 litMajorToCtor — every major but a
-string literal takes the `Nat` conversion. -/
-theorem litMajor_nstr {d : Nat} {x : Expr} (h : x.isStrLit = false) :
-    Runs (litMajorOp mode eager env d x) (ConLeche.litToCtorIfNat env x) :=
-  (litMajorToCtorP_nstr (fun s hs => by subst hs; cases h))
-grind_pattern [bridge_grind] litMajor_nstr => litMajorOp mode eager env d x
-
-/-- con-leche: ConLeche/Kernel/Core.lean:728-740 litMajorToCtor — an unsupported string
-literal stays. -/
-theorem litMajor_unsup {d : Nat} {x : Expr} (h : x.isStrLit = true)
-    (hs : ConLeche.strLitStored env = false) : Runs (litMajorOp mode eager env d x) x := by
-  cases x with
-  | lit l => cases l with
-    | strVal s => simp [litMajorOp, ConLeche.litMajorToCtor, hs]; rfl
-    | natVal => cases h
-  | _ => cases h
-grind_pattern [bridge_grind] litMajor_unsup => litMajorOp mode eager env d x
-
-/-- con-leche: ConLeche/Kernel/Core.lean:728-740 litMajorToCtor — a supported string
-literal, reduced. -/
-theorem litMajor_str {d : Nat} {x v : Expr} (h : x.isStrLit = true)
-    (hs : ConLeche.strLitStored env = true)
-    (hw : RunE (ConLeche.whnf mode eager env) d
-      (ConLeche.strLitToConstructor ((litStr? (exprLit x)).getD "")) v) :
-    Runs (litMajorOp mode eager env d x) v := by
-  have hF := hw
-  cases x with
-  | lit l => cases l with
-    | strVal s =>
-      simp only [litMajorOp, ConLeche.litMajorToCtor, hs, ite_true]
-      exact hF
-    | natVal => cases h
-  | _ => cases h
-grind_pattern [bridge_grind] litMajor_str =>
-  litMajorOp mode eager env d x,
-  RunE (ConLeche.whnf mode eager env) d (ConLeche.strLitToConstructor ((litStr? (exprLit x)).getD "")) v
-
-/-- con-leche: ConLeche/Kernel/Core.lean:728-740 litMajorToCtor — **THEOREM 1 for
-`litMajorToCtor`**: a `Nat` literal one layer, a supported `String` literal to its
-reduced constructor form. -/
-theorem litMajorToCtor_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (d : Nat) (h : EIdx) (x : Expr)
-    (hok : CheckOK eager env fe s₀) (hden : denoteE s₀.store h = some x)
-    (hw : Expr.WScoped d x) :
-    ⦃fun s => s = s₀⦄
-      ConRon.Arena.litMajorToCtor (coreKnot .verified eager fe id fuel) fe d h
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ SimEOp (litMajorOp .verified eager env d x) d s'.store r; ⊤⦄ := by
-  sym only [bridge_grind, isStrLit_eq, Option.getD_some, ConLeche.litToCtorIfNat_WScoped, hok.strLitEq] =>
-    vcgen [litMajorToCtor_split, strLitToConstructor_spec (eager := eager) (env := env) (fe := fe), hsim.whnfS,
-      litToCtorIfNat_spec (x := x)] <;> finish
-
 /-! ## `majorToCtor`'s pure side -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — as a pure run. -/
@@ -1585,33 +1441,6 @@ theorem majorToCtor_spec {fuel : Nat}
   · simp only [ite_true]
     exact triple_pureS ⟨hok, Ext.refl _, rfl, x, hrel, hw, mtc_isCtor (by rw [hrel.isCtor, hc])⟩
 
-/-! ## `isStrLit` -/
-
-/-- the twin's `isStrLit` with its literal match one constructor deep -/
-theorem isStrLit_split (h : EIdx) :
-    ConRon.Arena.isStrLit h =
-      (if h.tag == ETag.lit then do
-        match ← viewLit h with
-        | none => failDanglingE
-        | some l => pure (litStr? l).isSome
-      else pure false) := by
-  unfold ConRon.Arena.isStrLit
-  split
-  · congr 1; funext o
-    cases o with
-    | none => rfl
-    | some l => cases l <;> rfl
-  · rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:687-691 Expr.isStrLit — **THEOREM 1 for the
-twin's `isStrLit`**: a read-only test that agrees with the denotation's. -/
-theorem isStrLit_spec (s₀ : AState) (h : EIdx) (x : Expr)
-    (hok : CheckOK eager env fe s₀) (hden : denoteE s₀.store h = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.isStrLit h
-    ⦃fun b s' => s' = s₀ ∧ b = x.isStrLit; ⊤⦄ := by
-  sym only [bridge_grind, isStrLit_eq] =>
-    vcgen [isStrLit_split, ConRon.Arena.viewLit] <;> finish
-
 /-! ## `majorIsProof` -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:106-118 rulesNeverZero — **THEOREM 1
@@ -1780,130 +1609,57 @@ theorem majorIsProof_spec {fuel : Nat}
 
 /-! ## `prepareMajor` -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — as a pure run. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — as a pure run. -/
 @[expose] def prepOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cn : ConLeche.Name)
     (isK : Bool) (rules : List RecRule)
     (x : Expr) : CheckM Expr :=
   ConLeche.prepareMajor mode (ConLeche.pureFns mode eager env) env d cn isK rules x
 
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — K: the rescue produced a
-constructor application, its literal converted. -/
-theorem prep_k {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x m1 m3 : Expr}
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — K: the rescue's answer. -/
+theorem prep_k {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x m1 : Expr}
     (hk : isK = true)
-    (h1 : Runs (majorToCtorOp mode eager env d cn isK rules x) m1)
-    (hc : ConLeche.isCtorApp env m1 = true) (h3 : Runs (litMajorOp mode eager env d m1) m3) :
-    Runs (prepOp mode eager env d cn isK rules x) m3 :=
-  let hF1 := h1
-  let hF3 := h3
-  (prepareMajorP_k hk (hF1) hc
-    (hF3))
-grind_pattern [bridge_grind] prep_k => prepOp mode eager env d cn isK rules x,
-  Runs (majorToCtorOp mode eager env d cn isK rules x) m1, Runs (litMajorOp mode eager env d m1) m3
+    (h1 : Runs (majorToCtorOp mode eager env d cn isK rules x) m1) :
+    Runs (prepOp mode eager env d cn isK rules x) m1 := by
+  have hF1 := h1
+  unfold Runs prepOp
+  rw [prepareMajorP_k hk]
+  exact hF1
 
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — K: the rescue produced
-no constructor application. -/
-theorem prep_kStuck {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x m1 : Expr}
-    (hk : isK = true)
-    (h1 : Runs (majorToCtorOp mode eager env d cn isK rules x) m1)
-    (hc : ConLeche.isCtorApp env m1 = false) :
-    Runs (prepOp mode eager env d cn isK rules x) m1 :=
-  let hF1 := h1
-  (prepareMajorP_kStuck hk hF1 hc)
-grind_pattern [bridge_grind] prep_kStuck => prepOp mode eager env d cn isK rules x,
-  Runs (majorToCtorOp mode eager env d cn isK rules x) m1
-
-/-- the major as the structure rescues on it as found leave it (a `String`
-literal skips them) -/
-def PrepE (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cn : ConLeche.Name)
-    (isK : Bool) (rules : List RecRule)
-    (x mE : Expr) : Prop :=
-  (if x.isStrLit then .ok x
-    else ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK rules x : CheckM Expr) = .ok mE
-
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — a `String` literal skips
-the first rescue attempt. -/
-theorem prepE_str {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x : Expr}
-    (h : x.isStrLit = true) : PrepE mode eager env d cn isK rules x x := (by simp [PrepE, h])
-grind_pattern [bridge_grind] prepE_str => prepOp mode eager env d cn isK rules x
-
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — elsewhere the first
-rescue attempt runs on the major as found. -/
-theorem prepE_mtc {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x mE : Expr}
-    (h : x.isStrLit = false) (h1 : Runs (majorToCtorOp mode eager env d cn isK rules x) mE) :
-    PrepE mode eager env d cn isK rules x mE :=
-  let hF := h1
-  (by simp only [PrepE, h, Bool.false_eq_true, ite_false]; exact hF)
-grind_pattern [bridge_grind] prepE_mtc => prepOp mode eager env d cn isK rules x,
-  Runs (majorToCtorOp mode eager env d cn isK rules x) mE
-
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — elsewhere: the first
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — elsewhere: the first
 attempt produced a constructor application. -/
 theorem prep_nkCtor {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x mE : Expr}
-    (hk : isK = false) (hE : PrepE mode eager env d cn isK rules x mE)
+    (hk : isK = false) (hE : Runs (majorToCtorOp mode eager env d cn isK rules x) mE)
     (hc : ConLeche.isCtorApp env mE = true) (hn : mE.isNatSuccApp = false) :
     Runs (prepOp mode eager env d cn isK rules x) mE :=
   let hF := hE
   (prepareMajorP_nkCtor hk hF hc hn)
-grind_pattern [bridge_grind] prep_nkCtor => prepOp mode eager env d cn isK rules x, PrepE mode eager env d cn isK rules x mE
 
-/-- con-leche: ConLeche/Kernel/Core.lean:751-834 prepareMajor — elsewhere: `whnf`, the
-literal conversion and the rescues once more. -/
-theorem prep_nk {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule} {x mE m1 m2 m3 : Expr}
-    (hk : isK = false) (hE : PrepE mode eager env d cn isK rules x mE)
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — elsewhere: `whnf`, a `Nat`
+literal converted one layer and the rescues once more. -/
+theorem prep_nk {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule}
+    {x mE m1 m3 : Expr}
+    (hk : isK = false) (hE : Runs (majorToCtorOp mode eager env d cn isK rules x) mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
     (hp : SimBOp (mipOp mode eager env d rules mE) false)
     (h1 : RunE (ConLeche.whnf mode eager env) d mE m1)
-    (h2 : Runs (litMajorOp mode eager env d m1) m2)
-    (h3 : Runs (majorToCtorOp mode eager env d cn isK rules m2) m3) :
-    Runs (prepOp mode eager env d cn isK rules x) m3 := by
-  have hF0 := hE
-  unfold PrepE at hF0
-  have hF1 := h1
-  have hF2 := h2
-  have hF3 := h3
-  refine prepareMajorP_nk hk ?_ hc hp hF1 hF2 hF3
-  cases hs : x.isStrLit
-  · simp only [hs, Bool.false_eq_true, ite_false] at hF0 ⊢
-    exact hF0
-  · simp only [hs, ite_true] at hF0 ⊢
-    exact hF0
-grind_pattern [bridge_grind] prep_nk => prepOp mode eager env d cn isK rules x, PrepE mode eager env d cn isK rules x mE,
-  SimBOp (mipOp mode eager env d rules mE) false,
-  RunE (ConLeche.whnf mode eager env) d mE m1, Runs (litMajorOp mode eager env d m1) m2,
-  Runs (majorToCtorOp mode eager env d cn isK rules m2) m3
+    (h3 : Runs (majorToCtorOp mode eager env d cn isK rules (ConLeche.litToCtorIfNat env m1)) m3) :
+    Runs (prepOp mode eager env d cn isK rules x) m3 :=
+  prepareMajorP_nk hk hE hc hp h1 h3
 
-/-- con-leche: ConLeche/Kernel/Core.lean:880-890 prepareMajor — elsewhere: the
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor — elsewhere: the
 major is a proof (con-leche task #658), left as the first attempt found it. -/
 theorem prep_nkProof {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rules : List RecRule}
     {x mE : Expr}
-    (hk : isK = false) (hE : PrepE mode eager env d cn isK rules x mE)
+    (hk : isK = false) (hE : Runs (majorToCtorOp mode eager env d cn isK rules x) mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false)
     (hp : SimBOp (mipOp mode eager env d rules mE) true) :
     Runs (prepOp mode eager env d cn isK rules x) mE :=
   prepareMajorP_nkProof hk hE hc hp
-grind_pattern [bridge_grind] prep_nkProof => prepOp mode eager env d cn isK rules x,
-  PrepE mode eager env d cn isK rules x mE, SimBOp (mipOp mode eager env d rules mE) true
 
-/-- con-leche: ConLeche/Kernel/Core.lean:759-771 litMajorToCtor — the literal
-conversion of a constructor application is the identity. -/
-theorem litMajor_ctor {d : Nat} {m : Expr} (h : ConLeche.isCtorApp env m = true) :
-    Runs (litMajorOp mode eager env d m) m := by
-  cases m with
-  | lit l => exact absurd h (by simp [ConLeche.isCtorApp, Expr.getAppFn])
-  | _ => rfl
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:58-65 isCtorApp — a `String`
-literal is no constructor application. -/
-theorem isCtorApp_of_isStrLit {e : Expr} (h : e.isStrLit = true) :
-    ConLeche.isCtorApp env e = false := by
-  cases e with
-  | lit _ => rfl
-  | _ => simp [Expr.isStrLit] at h
-
-/-- con-leche: ConLeche/Kernel/Core.lean:795-874 prepareMajor
-con-leche: ConLeche/Cached/CoreC.lean:979-1000 prepareMajorI — **THEOREM 1 for
-`prepareMajorWhnf`**: `whnf`, the literal conversion, the rescues once more on
-the reduct, the answer classified. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — **THEOREM 1 for
+`prepareMajorWhnf`**: `whnf`, a `Nat` literal converted one layer, the rescues once
+more on the reduct, the answer classified. -/
 theorem prepareMajorWhnf_spec {fuel : Nat}
     (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
     (s₀ : AState) (d : Nat) (c : NIdx) (isK : Bool) (rules : List IRecRule) (majorE : EIdx)
@@ -1915,25 +1671,25 @@ theorem prepareMajorWhnf_spec {fuel : Nat}
       ConRon.Arena.prepareMajorWhnf .verified (coreKnot .verified eager fe id fuel) fe d c isK
         rules majorE
     ⦃fun v s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-        ∃ m1 m2 m3, RunE (ConLeche.whnf .verified eager env) d mE m1 ∧
-          Runs (litMajorOp .verified eager env d m1) m2 ∧
+        ∃ m1 m3, RunE (ConLeche.whnf .verified eager env) d mE m1 ∧
           MajorViewRel env fe s'.store v m3 ∧ Expr.WScoped d m3 ∧
-          Runs (majorToCtorOp .verified eager env d cn isK rules' m2) m3; ⊤⦄ := by
+          Runs (majorToCtorOp .verified eager env d cn isK rules'
+            (ConLeche.litToCtorIfNat env m1)) m3; ⊤⦄ := by
   unfold ConRon.Arena.prepareMajorWhnf
   refine triple_seq (hsim.whnf s₀ d majorE mE hok hden hw) ?_
   rintro w s1 ⟨hok1, hx1, hp1, m1, hm1, hwm1, hF1⟩
-  refine triple_seq (litMajorToCtor_spec hsim s1 d w m1 hok1 hm1 hwm1) ?_
-  rintro l s2 ⟨hok2, hx2, hp2, m2, hm2, hwm2, hR2⟩
+  refine triple_seq (litToCtorIfNat_spec s1 w m1 hok1 hm1) ?_
+  rintro l s2 ⟨hok2, hx2, hp2, hm2⟩
   have hr2 : Frontend.denoteRules s2.store rules = some rules' :=
     denoteRules_ext (hx1.trans hx2) _ _ hr
-  refine triple_mono (majorToCtor_spec hsim henv s2 d c isK rules l cn rules' m2 hok2 hr2 hm2
-    hwm2) ?_
+  refine triple_mono (majorToCtor_spec hsim henv s2 d c isK rules l cn rules' _ hok2 hr2 hm2
+    (ConLeche.litToCtorIfNat_WScoped hwm1)) ?_
   rintro v s3 ⟨hok3, hx3, hp3, m3, hrel, hwm3, hR3⟩
-  exact ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), m1, m2, m3, (hF1),
-    hR2, hrel, hwm3, hR3⟩
+  exact ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), m1, m3, (hF1),
+    hrel, hwm3, hR3⟩
 
-/-- con-leche: ConLeche/Kernel/Core.lean:880-890 prepareMajor
-con-leche: ConLeche/Cached/CoreC.lean:979-1000 prepareMajorI — **THEOREM 1 for
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — **THEOREM 1 for
 `prepareMajorProof`**: a major that is a proof stays as the first attempt left it
 (the redex stuck); any other is head-normalized (`prepareMajorWhnf_spec`). -/
 theorem prepareMajorProof_spec {fuel : Nat}
@@ -1943,7 +1699,7 @@ theorem prepareMajorProof_spec {fuel : Nat}
     (hok : CheckOK eager env fe s₀)
     (hr : Frontend.denoteRules s₀.store rules = some rules')
     (hrel : MajorViewRel env fe s₀.store vE mE) (hw : Expr.WScoped d mE)
-    (hE : PrepE .verified eager env d cn false rules' x mE)
+    (hE : Runs (majorToCtorOp .verified eager env d cn false rules' x) mE)
     (hc : (ConLeche.isCtorApp env mE && !mE.isNatSuccApp) = false) :
     ⦃fun s => s = s₀⦄
       ConRon.Arena.prepareMajorProof .verified (coreKnot .verified eager fe id fuel) fe d c false
@@ -1960,20 +1716,18 @@ theorem prepareMajorProof_spec {fuel : Nat}
     have hr1 : Frontend.denoteRules s1.store rules = some rules' := denoteRules_ext hx1 _ _ hr
     refine triple_mono (prepareMajorWhnf_spec hsim henv s1 d c false rules vE.expr cn rules'
       mE hok1 hr1 (denote_ext hve hx1) hw) ?_
-    rintro v s3 ⟨hok3, hx3, hp3, m1, m2, m3, h1, h2, hrel3, hw3, h3⟩
+    rintro v s3 ⟨hok3, hx3, hp3, m1, m3, h1, hrel3, hw3, h3⟩
     exact ⟨hok3, hx1.trans hx3, hp3.trans hp1, m3, hrel3, hw3,
-      prep_nk rfl hE hc hb h1 h2 h3⟩
+      prep_nk rfl hE hc hb h1 h3⟩
   · simp only [ite_true]
     exact triple_pureS ⟨hok1, hx1, hp1, mE, (hrel.ext hx1), hw,
       prep_nkProof rfl hE hc hb⟩
 
-/-- con-leche: ConLeche/Kernel/Core.lean:795-874 prepareMajor
-con-leche: ConLeche/Cached/CoreC.lean:979-1000 prepareMajorI — **THEOREM 1 for
+/-- con-leche: ConLeche/Kernel/Core.lean:857-869 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — **THEOREM 1 for
 `prepareMajor`**, the answer classified (`SimVOp`).  K: the rescue's answer is
-final, con-leche's literal conversion of a constructor application being the
-identity (`litMajor_ctor`).  Elsewhere: the rescue on the major as found (a
-`String` literal skips it, `.stuck`), then by the classification's flag either
-that answer or `prepareMajorWhnf`. -/
+final.  Elsewhere: the rescue on the major as found (a literal too, lean4#16917),
+then by the classification's flag either that answer or `prepareMajorProof`. -/
 theorem prepareMajor_spec {fuel : Nat}
     (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
     (s₀ : AState) (d : Nat) (c : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx)
@@ -1989,60 +1743,32 @@ theorem prepareMajor_spec {fuel : Nat}
   unfold ConRon.Arena.prepareMajor
   cases isK
   · simp only [Bool.false_eq_true, ite_false]
-    refine triple_seq (isStrLit_spec s₀ major x hok hden) ?_
-    rintro b s1 ⟨rfl, rfl⟩
-    have hcont : ∀ vE s2, (CheckOK eager env fe s2 ∧ Ext s1.store s2.store ∧
-        s2.pins = s1.pins ∧ ∃ mE, MajorViewRel env fe s2.store vE mE ∧ Expr.WScoped d mE ∧
-          PrepE .verified eager env d cn false rules' x mE) →
-        ⦃fun s => s = s2⦄
-          (if vE.isCtor = true then do
-              let n ← ConRon.Arena.isNatSuccApp vE.expr
-              if n = true then
-                ConRon.Arena.prepareMajorProof .verified (coreKnot .verified eager fe id fuel) fe d c
-                  false rules vE
-              else pure vE
-            else
-              ConRon.Arena.prepareMajorProof .verified (coreKnot .verified eager fe id fuel) fe d c
-                false rules vE)
-        ⦃fun v s' => CheckOK eager env fe s' ∧ Ext s1.store s'.store ∧
-            s'.pins = s1.pins ∧ SimVOp (prepOp .verified eager env d cn false rules' x) d env fe
-              s'.store v; ⊤⦄ := by
-      rintro vE s2 ⟨hok2, hx2, hp2, mE, hrel, hwm, hE⟩
-      have hve := hrel.expr
-      have hr2 : Frontend.denoteRules s2.store rules = some rules' := denoteRules_ext hx2 _ _ hr
-      cases hc : vE.isCtor
-      · simp only [Bool.false_eq_true, ite_false]
-        exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
-          hr2 hrel hwm hE (by rw [hrel.isCtor, hc]; rfl))
-          fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
-      · simp only [ite_true]
-        refine triple_seq (isNatSuccApp_spec s2 vE.expr mE hok2 hve) ?_
-        rintro n s3 ⟨hs3, rfl⟩
-        rw [hs3]
-        cases hn : mE.isNatSuccApp
-        · simp only [Bool.false_eq_true, ite_false]
-          exact triple_pureS ⟨hok2, hx2, hp2, mE, hrel, hwm,
-            prep_nkCtor rfl hE (by rw [hrel.isCtor, hc]) hn⟩
-        · simp only [ite_true]
-          exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
-            hr2 hrel hwm hE (by rw [hrel.isCtor, hc, hn]; rfl))
-            fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
-    cases hs : x.isStrLit
+    refine triple_seq (majorToCtor_spec hsim henv s₀ d c false rules major cn rules' x hok
+      hr hden hw) ?_
+    rintro vE s2 ⟨hok2, hx2, hp2, mE, hrel, hwm, hE⟩
+    have hve := hrel.expr
+    have hr2 : Frontend.denoteRules s2.store rules = some rules' := denoteRules_ext hx2 _ _ hr
+    cases hc : vE.isCtor
     · simp only [Bool.false_eq_true, ite_false]
-      refine triple_seq (majorToCtor_spec hsim henv s1 d c false rules major cn rules' x hok
-        hr hden hw) ?_
-      rintro v s2 ⟨h1, h2, h3, mE, hrel, hwm, hR⟩
-      exact hcont v s2 ⟨h1, h2, h3, mE, hrel, hwm, prepE_mtc hs hR⟩
-    · simp only [ite_true, pure_bind]
-      exact hcont _ s1 ⟨hok, Ext.refl _, rfl, x, ⟨hden, isCtorApp_of_isStrLit hs⟩, hw,
-        prepE_str hs⟩
+      exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
+        hr2 hrel hwm hE (by rw [hrel.isCtor, hc]; rfl))
+        fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
+    · simp only [ite_true]
+      refine triple_seq (isNatSuccApp_spec s2 vE.expr mE hok2 hve) ?_
+      rintro n s3 ⟨hs3, rfl⟩
+      rw [hs3]
+      cases hn : mE.isNatSuccApp
+      · simp only [Bool.false_eq_true, ite_false]
+        exact triple_pureS ⟨hok2, hx2, hp2, mE, hrel, hwm,
+          prep_nkCtor rfl hE (by rw [hrel.isCtor, hc]) hn⟩
+      · simp only [ite_true]
+        exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
+          hr2 hrel hwm hE (by rw [hrel.isCtor, hc, hn]; rfl))
+          fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
   · simp only [ite_true]
     refine triple_mono (majorToCtor_spec hsim henv s₀ d c true rules major cn rules' x hok hr
       hden hw) ?_
     rintro v s' ⟨h1, h2, h3, m1, hrel, hwm, hR⟩
-    refine ⟨h1, h2, h3, m1, hrel, hwm, ?_⟩
-    cases hc : ConLeche.isCtorApp env m1
-    · exact prep_kStuck rfl hR hc
-    · exact prep_k rfl hR hc (litMajor_ctor hc)
+    exact ⟨h1, h2, h3, m1, hrel, hwm, prep_k rfl hR⟩
 
 end ConRon.Bridge.Core
