@@ -127,17 +127,26 @@ theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declar
       have h3 : c.name ∈ ConLeche.reduceOpNames := by
         have := hcont ▸ hy3; simpa using this
       simp [ConLeche.Cached.justifiable, h3]
-    · obtain ⟨rfl, rfl⟩ := AM.pure_ok k3
+    obtain ⟨sn, s₄, h4, k4⟩ := AM.bind_ok k3
+    obtain ⟨rfl, hsn⟩ := pinAt_run hck.pins pinNames_eq_stringName h4
+    have hbs := denoteN_beqS hck.state.wf hn hsn
+    have hr3 : c.name ∉ ConLeche.reduceOpNames := by
+      have : ConLeche.reduceOpNames.contains c.name = false := by rw [← hcont]; simpa using hn3
+      simpa using this
+    rcases AM.ite_ok k4 with ⟨hy4, k4⟩ | ⟨hn4, k4⟩
+    · obtain ⟨rfl, rfl⟩ := AM.pure_ok k4
+      refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
+      rw [hbs] at hy4
+      simp [ConLeche.Cached.justifiable, hy4]
+    · obtain ⟨rfl, rfl⟩ := AM.pure_ok k4
       refine ⟨rfl, ?_, ?_⟩
       · intro h; exact nomatch h
       intro cv' h
       obtain rfl := Option.some.inj h
       refine ⟨rfl, c, hc, rfl, ?_⟩
-      have h3 : c.name ∉ ConLeche.reduceOpNames := by
-        have : ConLeche.reduceOpNames.contains c.name = false := by rw [← hcont]; simpa using hn3
-        simpa using this
-      simp only [Bool.not_eq_true] at hn1 hn2
-      simp [ConLeche.Cached.justifiable, ← hb1, ← hb2, h3, hn1, hn2]
+      rw [hbs] at hn4
+      simp only [Bool.not_eq_true] at hn1 hn2 hn4
+      simp [ConLeche.Cached.justifiable, ← hb1, ← hb2, hr3, hn1, hn2, hn4]
   | defnDecl v e h | thmDecl v e | opaqueDecl v e =>
     simp only [Arena.justifiable] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
