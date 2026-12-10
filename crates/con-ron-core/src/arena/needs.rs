@@ -15,12 +15,17 @@
 //! out is an internal error, never a verdict.
 
 use crate::arena::core::{
-    bool_false_name, bool_name, bool_true_name, lit_guard_names, nat_beq_name, nat_ble_name,
-    nat_div_mod_names, nat_op_deps, nat_op_names, CORE_WALK_FUEL,
+    bool_false_name, bool_name, bool_true_name, byte_op_names, byte_op_reads, lit_guard_names,
+    nat_add_name, nat_beq_name, nat_ble_name, nat_div_mod_names, nat_div_name, nat_mod_name,
+    nat_op_deps, nat_op_names, of_list_gate_names, CORE_WALK_FUEL,
 };
 use crate::arena::env::{
-    i_constant_info_name, i_constant_info_to_constant_val, nidx_vec_contains, IConstantInfo,
-    IProjTable, IRecRule, IRecRuleFire,
+    i_constant_info_name, i_constant_info_to_constant_val, nidx_vec_contains, str_lit_names,
+    IConstantInfo, IProjTable, IRecRule, IRecRuleFire, BYTE_LIT_COUNT, NAT_LIT_COUNT,
+};
+use crate::arena::pins::{
+    pin_bit_vec, pin_byte_array_is_valid_utf8, pin_char, pin_eq, pin_fin, pin_list_utf8_encode,
+    pin_string, pin_string_of_byte_array, pin_string_of_list, pin_uint32,
 };
 use crate::arena::handle::{EIdx, NIdx};
 use crate::arena::inductives::struct_parts::mc_probe;
@@ -71,17 +76,19 @@ pub fn nidx_append(acc: Vec<NIdx>, ns: &Vec<NIdx>, i: usize, stop: usize) -> Vec
 }
 
 /// con-leche: ConLeche/Cached/Needs.lean:24-32 litNeeds
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::lit_needs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:39-46 litNeeds` — **the names a literal
-/// reads**, pushed onto `acc`: the `Nat` basis, and for a string the
-/// string-support constants.  They are the literal guards' ten names, in the
-/// cited order (`core::lit_guard_names`): a numeral's are the first three.
+/// reads**, pushed onto `acc`: the `Nat` basis, for a byte array the
+/// byte-array-support constants, for a string those and `String`,
+/// `String.ofByteArray`.  They are the literal names in `strLitNames`' order
+/// (`env::str_lit_names`, which is the cited lists' order): a numeral's are the
+/// first `NAT_LIT_COUNT`, a byte array's the first `BYTE_LIT_COUNT`, a string's
+/// all.
 pub fn lit_needs(st: &AState, l: &Literal, acc: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
-    match lit_guard_names(st) {
+    match str_lit_names(st) {
         Err(e) => Err(e),
         Ok(ns) => match l {
-            Literal::NatVal(_) => Ok(nidx_append(acc, &ns, 0, 3)),
-            Literal::ByteArrayVal(_) => Ok(nidx_append(acc, &ns, 0, 3)), // TEMP-210
+            Literal::NatVal(_) => Ok(nidx_append(acc, &ns, 0, NAT_LIT_COUNT)),
+            Literal::ByteArrayVal(_) => Ok(nidx_append(acc, &ns, 0, BYTE_LIT_COUNT)),
             Literal::StrVal(_) => {
                 let k: usize = ns.len();
                 Ok(nidx_append(acc, &ns, 0, k))
@@ -263,25 +270,156 @@ pub fn needs_rules(
     }
 }
 
+/// con-leche: ConLeche/Kernel/Install.lean:106-111 strFootprint
+/// **What a string literal's meaning reads**, beyond `String` (task #657),
+/// pushed onto `xs`: the byte array literal's constants (`str_lit_names`' first
+/// `BYTE_LIT_COUNT`), `String.ofByteArray` and `ByteArray.IsValidUTF8`.
+pub fn str_footprint(st: &mut AState, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match str_lit_names(st) {
+        Err(e) => Err(e),
+        Ok(ns) => match pin_string_of_byte_array(st) {
+            Err(e) => Err(e),
+            Ok(ob) => match pin_byte_array_is_valid_utf8(st) {
+                Err(e) => Err(e),
+                Ok(iv) => {
+                    let mut xs = nidx_append(xs, &ns, 0, BYTE_LIT_COUNT);
+                    xs.push(ob);
+                    xs.push(iv);
+                    Ok(xs)
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint
+/// **What a certificate of the old string-literal rule reads** (task #662), at
+/// `String.ofList` or `Char.ofNat`, pushed onto `xs`: `Char` and the projections
+/// of its code point (`Char`, `UInt32`, `BitVec`, `Fin`), the `Nat` basis,
+/// `Nat.ble`, `Eq` and `Bool`, `Bool.true`; at `String.ofList` also `String`,
+/// `str_footprint`, `Nat.add`, `Nat.div`, `Nat.mod` and `List.utf8Encode`.
+pub fn of_list_footprint(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match pin_char(st) {
+        Err(e) => Err(e),
+        Ok(ch) => match pin_uint32(st) {
+            Err(e) => Err(e),
+            Ok(u32n) => match pin_bit_vec(st) {
+                Err(e) => Err(e),
+                Ok(bv) => match pin_fin(st) {
+                    Err(e) => Err(e),
+                    Ok(fi) => match lit_guard_names(st) {
+                        Err(e) => Err(e),
+                        Ok(lits) => {
+                            let mut xs = xs;
+                            xs.push(ch);
+                            xs.push(u32n);
+                            xs.push(bv);
+                            xs.push(fi);
+                            let xs = nidx_append(xs, &lits, 0, NAT_LIT_COUNT);
+                            of_list_footprint_rest(st, n, xs)
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint
+/// The footprint's `Nat.ble`, `Eq`, `Bool`, `Bool.true`, then the
+/// `String.ofList` part.
+pub fn of_list_footprint_rest(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match nat_ble_name(st) {
+        Err(e) => Err(e),
+        Ok(bl) => match pin_eq(st) {
+            Err(e) => Err(e),
+            Ok(eq) => match bool_name(st) {
+                Err(e) => Err(e),
+                Ok(b) => match bool_true_name(st) {
+                    Err(e) => Err(e),
+                    Ok(bt) => match pin_string_of_list(st) {
+                        Err(e) => Err(e),
+                        Ok(sl) => {
+                            let mut xs = xs;
+                            xs.push(bl);
+                            xs.push(eq);
+                            xs.push(b);
+                            xs.push(bt);
+                            if n.eq2(&sl) {
+                                of_list_footprint_string(st, xs)
+                            } else {
+                                Ok(xs)
+                            }
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint
+/// The `String.ofList` part: `String`, `str_footprint`, `Nat.add`, `Nat.div`,
+/// `Nat.mod`, `List.utf8Encode`.
+pub fn of_list_footprint_string(st: &mut AState, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match pin_string(st) {
+        Err(e) => Err(e),
+        Ok(sn) => {
+            let mut xs = xs;
+            xs.push(sn);
+            match str_footprint(st, xs) {
+                Err(e) => Err(e),
+                Ok(xs) => match nat_add_name(st) {
+                    Err(e) => Err(e),
+                    Ok(ad) => match nat_div_name(st) {
+                        Err(e) => Err(e),
+                        Ok(di) => match nat_mod_name(st) {
+                            Err(e) => Err(e),
+                            Ok(mo) => match pin_list_utf8_encode(st) {
+                                Err(e) => Err(e),
+                                Ok(ue) => {
+                                    let mut xs = xs;
+                                    xs.push(ad);
+                                    xs.push(di);
+                                    xs.push(mo);
+                                    xs.push(ue);
+                                    Ok(xs)
+                                }
+                            },
+                        },
+                    },
+                },
+            }
+        }
+    }
+}
+
 /// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::pin_footprint_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:147-156 pinFootprint` — **the names a
 /// pinned constant's fast path reads**: a certified `Nat` operation's
 /// dependencies and the `Nat` basis (and `Bool` for the comparisons and the
-/// division), a compiler-trust operation's element type.
+/// division), a compiler-trust operation's element type, a certified byte
+/// array operation's guard reads (`byte_op_reads`), `String`'s
+/// (`str_footprint`), `String.ofList`'s and `Char.ofNat`'s
+/// (`of_list_footprint`), in the cited summands' order.
 pub fn pin_footprint(st: &mut AState, n: &NIdx) -> Result<Vec<NIdx>, CheckError> {
     match nat_op_names(st) {
         Err(e) => Err(e),
         Ok(ops) => match nat_div_mod_names(st) {
             Err(e) => Err(e),
             Ok(dms) => {
-                if nidx_vec_contains(&ops, n) || nidx_vec_contains(&dms, n) {
-                    match pin_footprint_nat(st, n, &dms) {
-                        Err(e) => Err(e),
-                        Ok(xs) => pin_footprint_reduce(st, n, xs),
-                    }
-                } else {
-                    pin_footprint_reduce(st, n, Vec::new())
+                let r: Result<Vec<NIdx>, CheckError> =
+                    if nidx_vec_contains(&ops, n) || nidx_vec_contains(&dms, n) {
+                        match pin_footprint_nat(st, n, &dms) {
+                            Err(e) => Err(e),
+                            Ok(xs) => pin_footprint_reduce(st, n, xs),
+                        }
+                    } else {
+                        pin_footprint_reduce(st, n, Vec::new())
+                    };
+                match r {
+                    Err(e) => Err(e),
+                    Ok(xs) => pin_footprint_lits(st, n, xs),
                 }
             }
         },
@@ -289,7 +427,54 @@ pub fn pin_footprint(st: &mut AState, n: &NIdx) -> Result<Vec<NIdx>, CheckError>
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::pin_footprint_nat_refines, then delete this line
+/// The last three summands, pushed onto `xs`: a byte array operation's reads,
+/// `String`'s footprint, the old string-literal rule's names' footprints.
+pub fn pin_footprint_lits(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match byte_op_names(st) {
+        Err(e) => Err(e),
+        Ok(bs) => {
+            let r1: Result<Vec<NIdx>, CheckError> = if nidx_vec_contains(&bs, n) {
+                match byte_op_reads(st, n) {
+                    Err(e) => Err(e),
+                    Ok(rs) => {
+                        let k: usize = rs.len();
+                        Ok(nidx_append(xs, &rs, 0, k))
+                    }
+                }
+            } else {
+                Ok(xs)
+            };
+            match r1 {
+                Err(e) => Err(e),
+                Ok(xs) => match pin_string(st) {
+                    Err(e) => Err(e),
+                    Ok(sn) => {
+                        let r2: Result<Vec<NIdx>, CheckError> = if n.eq2(&sn) {
+                            str_footprint(st, xs)
+                        } else {
+                            Ok(xs)
+                        };
+                        match r2 {
+                            Err(e) => Err(e),
+                            Ok(xs) => match of_list_gate_names(st) {
+                                Err(e) => Err(e),
+                                Ok(gs) => {
+                                    if nidx_vec_contains(&gs, n) {
+                                        of_list_footprint(st, n, xs)
+                                    } else {
+                                        Ok(xs)
+                                    }
+                                }
+                            },
+                        }
+                    }
+                },
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:147-156 pinFootprint` — the first
 /// summand: the operation's dependencies, the `Nat` basis, and `Bool` for
 /// `Nat.beq`, `Nat.ble` and the division (`dms`, the cited
@@ -335,7 +520,6 @@ pub fn pin_footprint_nat(st: &mut AState, n: &NIdx, dms: &Vec<NIdx>) -> Result<V
 }
 
 /// con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove needs::pin_footprint_reduce_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:147-156 pinFootprint` — the second
 /// summand, pushed onto `xs`: a compiler-trust operation's element type.
 pub fn pin_footprint_reduce(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {

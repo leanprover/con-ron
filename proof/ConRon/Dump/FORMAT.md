@@ -142,6 +142,7 @@ E <id> f <expr> <expr>            -- forallE type body
 E <id> t <expr> <expr> <expr>     -- letE type value body
 E <id> n <nat>                    -- lit (.natVal n)
 E <id> g <len> <text>             -- lit (.strVal s)
+E <id> y <len> <hex>              -- lit (.byteArrayVal b)
 E <id> p <name> <nat> <expr>      -- proj structName idx e
 ```
 
@@ -155,25 +156,31 @@ except for the hash bits, which the port computes with its own `mixHash`
 (DESIGN.md task #3, note 6), so the two hash *values* differ by design and
 nothing may compare them.
 
+A byte array literal (lean4#16917) is its byte count, then its bytes as pairs of
+lowercase hexadecimal digits, `<hex>` being the empty token when the count is `0`
+(as a string's `<text>`).
+
 `fvar` does not occur in a pin blob, but it is a constructor of the type and
 is representable here.
 
-### Pin variants — `ConLeche/Kernel/NatOpPinSet.lean:35-68`
+### Pin variants — `ConLeche/Kernel/NatOpPinSet.lean:35-88`
 
 ```
-S <len> <text> <expr> <expr> <expr> <expr> <expr> <expr> <expr> <expr>
-        toolchain  div    mod    gcd   land   lor    xor    shl    shr
-  <k> <expr>* <k> <expr>* <k> <expr>* <k> <expr>* <k> <expr>* <k> <expr>* <k> <expr>* <k> <expr>*
-  divProofs   modProofs   gcdProofs   landProofs  lorProofs   xorProofs   shlProofs   shrProofs
-  <k> (<name> <expr>)* <k> (<name> <expr>)* … (eight lists)
-  divTypePins          modTypePins          …  shiftRightTypePins
+S <len> <text> <expr> <expr> <expr> <expr> <expr> <expr> <expr> <expr> <expr> <expr>
+        toolchain  div    mod    gcd   land   lor    xor    shl    shr   string ofList
+  <k> <expr>* <k> <expr>* … (eleven lists)
+  divProofs … shrProofs stringProofs ofListProofs charOfNatProofs
+  <k> (<name> <expr>)* <k> (<name> <expr>)* … (eleven lists)
+  divTypePins … shrTypePins stringTypePins ofListTypePins charOfNatTypePins
 ```
 
 (one line, the wrap above is presentation).  `S` records carry **no id**: the
 record *is* the payload, and its position in the file is its position in
 `natOpPinSets`, which is the order `checkDivModPinLoop` tries the variants in.
-The eight pins come first, the eight counted proof lists follow, then the
-eight counted type-pin lists, in the field order of the structure; a type pin
+The ten pins come first (the eight operations', then `String`'s and `String.ofList`'s
+`List.utf8Encode` value, tasks #657 and #662), the eleven counted proof lists follow (the
+eight operations', then the UTF-8, `String.ofList` and `Char.ofNat` certificates), then the
+eleven counted type-pin lists, in the field order of the structure; a type pin
 is the pinned constant's name and its type in the generating toolchain, and
 the count `<k>` counts pairs.  `<len> <text>` is the toolchain string (§3),
 which the decline message names and nothing else reads.

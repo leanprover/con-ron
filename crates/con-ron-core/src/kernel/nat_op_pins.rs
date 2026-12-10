@@ -44,10 +44,12 @@ use crate::kernel::name::Name;
 use std::vec::Vec;
 
 /// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove nat_op_pins::NatOpPinSet_refines, then delete this line
 /// The pins of one toolchain: eight pinned defining expressions, eight
 /// certificate-proof lists and eight type-pin lists, in the order of
-/// `natDivModNames`' family, plus the toolchain string for diagnostics.  A
+/// `natDivModNames`' family; `String`'s and `String.ofList`'s
+/// `List.utf8Encode` value pins (tasks #657, #662); the UTF-8, `String.ofList`
+/// and `Char.ofNat` certificates and their type pins; plus the toolchain
+/// string for diagnostics.  A
 /// type pin `(n, ty)` says that the constant `n`, which the operation's
 /// certificates use, has type `ty` in this toolchain.  Deviation: `toolchain : String` is
 /// a `Vec<u32>` of code points (DESIGN.md §3.3).
@@ -61,6 +63,8 @@ pub struct NatOpPinSet {
     pub xor_pin: Expr,
     pub shift_left_pin: Expr,
     pub shift_right_pin: Expr,
+    pub string_pin: Expr,
+    pub of_list_pin: Expr,
     pub div_proofs: Vec<Expr>,
     pub mod_proofs: Vec<Expr>,
     pub gcd_proofs: Vec<Expr>,
@@ -69,6 +73,9 @@ pub struct NatOpPinSet {
     pub xor_proofs: Vec<Expr>,
     pub shift_left_proofs: Vec<Expr>,
     pub shift_right_proofs: Vec<Expr>,
+    pub string_proofs: Vec<Expr>,
+    pub of_list_proofs: Vec<Expr>,
+    pub char_of_nat_proofs: Vec<Expr>,
     pub div_type_pins: Vec<(Name, Expr)>,
     pub mod_type_pins: Vec<(Name, Expr)>,
     pub gcd_type_pins: Vec<(Name, Expr)>,
@@ -77,4 +84,7 @@ pub struct NatOpPinSet {
     pub xor_type_pins: Vec<(Name, Expr)>,
     pub shift_left_type_pins: Vec<(Name, Expr)>,
     pub shift_right_type_pins: Vec<(Name, Expr)>,
+    pub string_type_pins: Vec<(Name, Expr)>,
+    pub of_list_type_pins: Vec<(Name, Expr)>,
+    pub char_of_nat_type_pins: Vec<(Name, Expr)>,
 }

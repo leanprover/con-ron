@@ -381,9 +381,7 @@ pub fn all_level_params_defined(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove checker_base::consts_resolve_f_go_refines, then delete this line
 /// con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove checker_base::consts_resolve_f_go_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:115-153 constsResolveFGo` —
 /// the memoized walk.  The four LEAF clauses are `arena::core`'s
 /// `consts_resolve` at one node, exactly as con-leche's `…Go` calls the pure
@@ -425,7 +423,6 @@ pub fn consts_resolve_f_go(
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove checker_base::consts_resolve_f_node_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:115-153 constsResolveFGo` —
 /// the six memoized arms, past the probe.  The `.proj` arm's `fe.find? s` is
 /// the structure's own resolution, as the twin has it.
@@ -460,7 +457,6 @@ pub fn consts_resolve_f_node(
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove checker_base::consts_resolve_f_two_refines, then delete this line
 /// The twin's `(b₁ && b₂, memo)` of the two-child arms.  **Both children are
 /// walked**, as the twin walks them: the conjunction is not short-circuited,
 /// because the memo the second walk fills is part of the state.

@@ -439,6 +439,8 @@ impl<'s, 'l> Rec<'s, 'l> {
         let xor_pin = self.expr_ref()?;
         let shift_left_pin = self.expr_ref()?;
         let shift_right_pin = self.expr_ref()?;
+        let string_pin = self.expr_ref()?;
+        let of_list_pin = self.expr_ref()?;
         let div_proofs = self.expr_list()?;
         let mod_proofs = self.expr_list()?;
         let gcd_proofs = self.expr_list()?;
@@ -447,6 +449,9 @@ impl<'s, 'l> Rec<'s, 'l> {
         let xor_proofs = self.expr_list()?;
         let shift_left_proofs = self.expr_list()?;
         let shift_right_proofs = self.expr_list()?;
+        let string_proofs = self.expr_list()?;
+        let of_list_proofs = self.expr_list()?;
+        let char_of_nat_proofs = self.expr_list()?;
         let div_type_pins = self.type_pin_list()?;
         let mod_type_pins = self.type_pin_list()?;
         let gcd_type_pins = self.type_pin_list()?;
@@ -455,6 +460,9 @@ impl<'s, 'l> Rec<'s, 'l> {
         let xor_type_pins = self.type_pin_list()?;
         let shift_left_type_pins = self.type_pin_list()?;
         let shift_right_type_pins = self.type_pin_list()?;
+        let string_type_pins = self.type_pin_list()?;
+        let of_list_type_pins = self.type_pin_list()?;
+        let char_of_nat_type_pins = self.type_pin_list()?;
         self.st.pin_sets.push(NatOpPinSet {
             toolchain,
             div_pin,
@@ -465,6 +473,8 @@ impl<'s, 'l> Rec<'s, 'l> {
             xor_pin,
             shift_left_pin,
             shift_right_pin,
+            string_pin,
+            of_list_pin,
             div_proofs,
             mod_proofs,
             gcd_proofs,
@@ -473,6 +483,9 @@ impl<'s, 'l> Rec<'s, 'l> {
             xor_proofs,
             shift_left_proofs,
             shift_right_proofs,
+            string_proofs,
+            of_list_proofs,
+            char_of_nat_proofs,
             div_type_pins,
             mod_type_pins,
             gcd_type_pins,
@@ -481,6 +494,9 @@ impl<'s, 'l> Rec<'s, 'l> {
             xor_type_pins,
             shift_left_type_pins,
             shift_right_type_pins,
+            string_type_pins,
+            of_list_type_pins,
+            char_of_nat_type_pins,
         });
         Ok(())
     }

@@ -195,7 +195,6 @@ pub fn check_block_rec(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove block_tail::cons_block_recs_temp_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:96-107 consBlockRecsTemp` —
 /// **constants consed TEMPORARILY**: `infos` from `i` on, pushed in place
 /// (`iota_read::block_reads_at`: the block's install, against which every
@@ -430,30 +429,38 @@ pub fn check_block_tail_ctors(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:129-138 declinedAtDefinition
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove block_tail::declined_at_definition_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:197-201 declinedAtDefinition` — **the
-/// families declined at a definition**: the names a literal's constructor
-/// form applies, and `Bool`.
+/// families declined at a definition**: the names a literal's meaning applies
+/// (`String.ofByteArray`, `List.nil`, `List.cons`, `ByteArray.mk`, `Array.mk`,
+/// `UInt8.ofNat`), and `Bool`, in the cited order.
 pub fn declined_at_definition(st: &AState) -> Result<Vec<NIdx>, CheckError> {
-    match pins::pin_string_of_list(st) {
+    match pins::pin_string_of_byte_array(st) {
         Err(e) => Err(e),
         Ok(a) => match pins::pin_list_nil(st) {
             Err(e) => Err(e),
             Ok(b) => match pins::pin_list_cons(st) {
                 Err(e) => Err(e),
-                Ok(c) => match pins::pin_char_of_nat(st) {
+                Ok(c) => match pins::pin_bool(st) {
                     Err(e) => Err(e),
-                    Ok(d) => match pins::pin_bool(st) {
+                    Ok(d) => match pins::pin_byte_array_mk(st) {
                         Err(e) => Err(e),
-                        Ok(f) => {
-                            let mut ns: Vec<NIdx> = Vec::new();
-                            ns.push(a);
-                            ns.push(b);
-                            ns.push(c);
-                            ns.push(d);
-                            ns.push(f);
-                            Ok(ns)
-                        }
+                        Ok(f) => match pins::pin_array_mk(st) {
+                            Err(e) => Err(e),
+                            Ok(g) => match pins::pin_uint8_of_nat(st) {
+                                Err(e) => Err(e),
+                                Ok(h) => {
+                                    let mut ns: Vec<NIdx> = Vec::new();
+                                    ns.push(a);
+                                    ns.push(b);
+                                    ns.push(c);
+                                    ns.push(d);
+                                    ns.push(f);
+                                    ns.push(g);
+                                    ns.push(h);
+                                    Ok(ns)
+                                }
+                            },
+                        },
                     },
                 },
             },

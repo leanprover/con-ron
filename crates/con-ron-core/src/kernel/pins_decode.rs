@@ -1165,20 +1165,20 @@ pub fn record_expr_proj(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove pins_decode::record_pin_set_refines, then delete this line
 /// con-leche: none — `Read.lean`'s `S` arm of `parseRecord`
-/// `S <string> <expr>×8 (<k> <expr>*)×8 (<k> (<name> <expr>)*)×8`: one
-/// toolchain's pins.  An `S` record carries no id — the record *is* the
+/// `S <string> <expr>×10 (<k> <expr>*)×11 (<k> (<name> <expr>)*)×11`: one
+/// toolchain's pins (the ten value pins, then the eleven proof lists, then the
+/// eleven type-pin lists, in the record's field order).  An `S` record carries no id — the record *is* the
 /// payload and its position in the text is its position in the list
 /// `arena::decl_check::check_div_mod_pin_loop` walks.
 pub fn record_pin_set(t: &[u8], i: usize, tb: Tables) -> CheckM<(Tables, usize)> {
     match read_string(t, i) {
         Err(e) => Err(e),
-        Ok((toolchain, i)) => match pins_eight(t, i, &tb) {
+        Ok((toolchain, i)) => match pins_ten(t, i, &tb) {
             Err(e) => Err(e),
-            Ok((pins, i)) => match proofs_eight(t, i, &tb) {
+            Ok((pins, i)) => match proofs_eleven(t, i, &tb) {
                 Err(e) => Err(e),
-                Ok((proofs, i)) => match type_pins_eight(t, i, &tb) {
+                Ok((proofs, i)) => match type_pins_eleven(t, i, &tb) {
                     Err(e) => Err(e),
                     Ok((tps, i)) => match after_newline(t, i) {
                         Err(e) => Err(e),
@@ -1191,9 +1191,8 @@ pub fn record_pin_set(t: &[u8], i: usize, tb: Tables) -> CheckM<(Tables, usize)>
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove pins_decode::record_pin_set_push_refines, then delete this line
 /// con-leche: none — `Read.lean`'s `S` arm of `parseRecord`, its last line
-/// The record out of its three eight-column reads, pushed onto the tables.
+/// The record out of its three column reads, pushed onto the tables.
 pub fn record_pin_set_push(
     tb: Tables,
     toolchain: Vec<u32>,
@@ -1202,9 +1201,9 @@ pub fn record_pin_set_push(
     tps: &Vec<Vec<(Name, Expr)>>,
     i: usize,
 ) -> CheckM<(Tables, usize)> {
-    if pins.len() != 8 || proofs.len() != 8 || tps.len() != 8 {
+    if pins.len() != 10 || proofs.len() != 11 || tps.len() != 11 {
         // Unreachable: the three readers are counted loops of exactly
-        // eight steps.  Spelled out because the model's indexing below is a
+        // ten, eleven and eleven steps.  Spelled out because the model's indexing below is a
         // `Result` too.
         Err(bad_text())
     } else {
@@ -1218,6 +1217,8 @@ pub fn record_pin_set_push(
             xor_pin: expr::dup(&pins[5]),
             shift_left_pin: expr::dup(&pins[6]),
             shift_right_pin: expr::dup(&pins[7]),
+            string_pin: expr::dup(&pins[8]),
+            of_list_pin: expr::dup(&pins[9]),
             div_proofs: env::exprs_copy(&proofs[0]),
             mod_proofs: env::exprs_copy(&proofs[1]),
             gcd_proofs: env::exprs_copy(&proofs[2]),
@@ -1226,6 +1227,9 @@ pub fn record_pin_set_push(
             xor_proofs: env::exprs_copy(&proofs[5]),
             shift_left_proofs: env::exprs_copy(&proofs[6]),
             shift_right_proofs: env::exprs_copy(&proofs[7]),
+            string_proofs: env::exprs_copy(&proofs[8]),
+            of_list_proofs: env::exprs_copy(&proofs[9]),
+            char_of_nat_proofs: env::exprs_copy(&proofs[10]),
             div_type_pins: type_pins_copy(&tps[0]),
             mod_type_pins: type_pins_copy(&tps[1]),
             gcd_type_pins: type_pins_copy(&tps[2]),
@@ -1234,6 +1238,9 @@ pub fn record_pin_set_push(
             xor_type_pins: type_pins_copy(&tps[5]),
             shift_left_type_pins: type_pins_copy(&tps[6]),
             shift_right_type_pins: type_pins_copy(&tps[7]),
+            string_type_pins: type_pins_copy(&tps[8]),
+            of_list_type_pins: type_pins_copy(&tps[9]),
+            char_of_nat_type_pins: type_pins_copy(&tps[10]),
         };
         let mut tb = tb;
         tb.sets.push(s);
@@ -1241,14 +1248,15 @@ pub fn record_pin_set_push(
     }
 }
 
-/// con-leche: none — the eight `<expr>` fields of `Read.lean`'s `S` arm
-/// The eight pinned defining expressions, each preceded by its space.
-pub fn pins_eight(t: &[u8], i: usize, tb: &Tables) -> CheckM<(Vec<Expr>, usize)> {
-    pins_eight_from(t, i, tb, 8, Vec::new())
+/// con-leche: none — the ten `<expr>` fields of `Read.lean`'s `S` arm
+/// The ten pinned values (the eight operations', `String`'s and
+/// `String.ofList`'s), each preceded by its space.
+pub fn pins_ten(t: &[u8], i: usize, tb: &Tables) -> CheckM<(Vec<Expr>, usize)> {
+    pins_from(t, i, tb, 10, Vec::new())
 }
 
-/// con-leche: none — the index recursion behind `pins_eight`
-pub fn pins_eight_from(
+/// con-leche: none — the index recursion behind `pins_ten`
+pub fn pins_from(
     t: &[u8],
     i: usize,
     tb: &Tables,
@@ -1265,24 +1273,24 @@ pub fn pins_eight_from(
                 Ok((e, m)) => {
                     let mut out = out;
                     out.push(e);
-                    pins_eight_from(t, m, tb, k - 1, out)
+                    pins_from(t, m, tb, k - 1, out)
                 }
             },
         }
     }
 }
 
-/// con-leche: none — the eight counted proof lists of `Read.lean`'s `S` arm
-pub fn proofs_eight(
+/// con-leche: none — the eleven counted proof lists of `Read.lean`'s `S` arm
+pub fn proofs_eleven(
     t: &[u8],
     i: usize,
     tb: &Tables,
 ) -> CheckM<(Vec<Vec<Expr>>, usize)> {
-    proofs_eight_from(t, i, tb, 8, Vec::new())
+    proofs_from(t, i, tb, 11, Vec::new())
 }
 
-/// con-leche: none — the index recursion behind `proofs_eight`
-pub fn proofs_eight_from(
+/// con-leche: none — the index recursion behind `proofs_eleven`
+pub fn proofs_from(
     t: &[u8],
     i: usize,
     tb: &Tables,
@@ -1299,24 +1307,24 @@ pub fn proofs_eight_from(
                 Ok((es, m)) => {
                     let mut out = out;
                     out.push(es);
-                    proofs_eight_from(t, m, tb, k - 1, out)
+                    proofs_from(t, m, tb, k - 1, out)
                 }
             },
         }
     }
 }
 
-/// con-leche: none — the eight counted type-pin lists of `Read.lean`'s `S` arm
-pub fn type_pins_eight(
+/// con-leche: none — the eleven counted type-pin lists of `Read.lean`'s `S` arm
+pub fn type_pins_eleven(
     t: &[u8],
     i: usize,
     tb: &Tables,
 ) -> CheckM<(Vec<Vec<(Name, Expr)>>, usize)> {
-    type_pins_eight_from(t, i, tb, 8, Vec::new())
+    type_pins_from(t, i, tb, 11, Vec::new())
 }
 
-/// con-leche: none — the index recursion behind `type_pins_eight`
-pub fn type_pins_eight_from(
+/// con-leche: none — the index recursion behind `type_pins_eleven`
+pub fn type_pins_from(
     t: &[u8],
     i: usize,
     tb: &Tables,
@@ -1333,7 +1341,7 @@ pub fn type_pins_eight_from(
                 Ok((ps, m)) => {
                     let mut out = out;
                     out.push(ps);
-                    type_pins_eight_from(t, m, tb, k - 1, out)
+                    type_pins_from(t, m, tb, k - 1, out)
                 }
             },
         }

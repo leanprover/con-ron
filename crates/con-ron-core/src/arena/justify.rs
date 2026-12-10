@@ -39,7 +39,7 @@ use crate::arena::nat_op_pin_set::INatOpPinSet;
 use crate::arena::needs::{
     needs_const, needs_go, needs_names, needs_st_empty, needs_table, nidx_append, NeedsSt,
 };
-use crate::arena::pins::{pin_quot_sound, pin_sorry_ax};
+use crate::arena::pins::{pin_quot_sound, pin_sorry_ax, pin_string};
 use crate::arena::std_axioms::{choice_name, propext_name};
 use crate::arena::store::{NNodeView, PersTier};
 use crate::arena::stream_index::IStreamIndex;
@@ -212,10 +212,10 @@ pub fn side_records(
 }
 
 /// con-leche: ConLeche/Cached/Justify.lean:69-78 justifiable
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove justify::justifiable_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:72-82 justifiable` — **the statement a
 /// record offers to a solution**: an axiom's, other than a built-in one's, and
-/// not at a certified `Nat` operation's or a compiler-trust operation's name.
+/// not at a certified operation's, a compiler-trust operation's or `String`'s
+/// name (those are installed only by their own checks).
 pub fn justifiable(st: &mut AState, pd: &IDeclaration) -> Result<Option<IConstantVal>, CheckError> {
     match pd {
         IDeclaration::AxiomDecl(cv) => match builtin_axiom_name(st, &cv.name) {
@@ -230,7 +230,16 @@ pub fn justifiable(st: &mut AState, pd: &IDeclaration) -> Result<Option<IConstan
                         if nidx_vec_contains(&rs, &cv.name) {
                             Ok(None)
                         } else {
-                            Ok(Some(i_constant_val_dup(cv)))
+                            match pin_string(st) {
+                                Err(e) => Err(e),
+                                Ok(sn) => {
+                                    if cv.name.eq2(&sn) {
+                                        Ok(None)
+                                    } else {
+                                        Ok(Some(i_constant_val_dup(cv)))
+                                    }
+                                }
+                            }
                         }
                     }
                 },

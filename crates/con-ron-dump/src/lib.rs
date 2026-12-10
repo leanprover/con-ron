@@ -393,6 +393,8 @@ mod tests {
             xor_pin: p(5),
             shift_left_pin: p(6),
             shift_right_pin: p(7),
+            string_pin: p(17),
+            of_list_pin: p(17),
             div_proofs: vec![p(8), p(9)],
             mod_proofs: vec![p(10)],
             gcd_proofs: Vec::new(),
@@ -405,6 +407,9 @@ mod tests {
                 expr::lit(expr::literal_bytes(vec![0, 255, 16, 10])),
                 expr::lit(expr::literal_bytes(Vec::new())),
             ],
+            string_proofs: vec![p(18)],
+            of_list_proofs: Vec::new(),
+            char_of_nat_proofs: vec![p(19), p(20)],
             div_type_pins: vec![(nm("Decidable.rec"), p(15))],
             mod_type_pins: vec![(nm("Decidable.rec"), p(15)), (nm("Decidable.casesOn"), p(16))],
             gcd_type_pins: Vec::new(),
@@ -413,6 +418,9 @@ mod tests {
             xor_type_pins: Vec::new(),
             shift_left_type_pins: Vec::new(),
             shift_right_type_pins: Vec::new(),
+            string_type_pins: vec![(nm("Decidable.casesOn"), p(16))],
+            of_list_type_pins: Vec::new(),
+            char_of_nat_type_pins: vec![(nm("Decidable.rec"), p(15))],
         }
     }
 

@@ -17,6 +17,7 @@
 //! called by `arena::checker`'s `intern_all_pins`.
 
 use crate::arena::handle::{EIdx, NIdx};
+use crate::ron::hashmap::Dup;
 use crate::arena::intern::{intern_expr, intern_expr_list};
 use crate::arena::monad::{intern_name, AState};
 use crate::kernel::core_types::CheckError;
@@ -27,12 +28,13 @@ use crate::kernel::nat_op_pins::NatOpPinSet;
 use crate::arena::store::PersTier;
 
 /// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
-/// con-leche: CHANGED since a13d9937 — re-port, re-test, re-prove nat_op_pin_set::INatOpPinSet_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:29-63 INatOpPinSet` — the
 /// pins of one toolchain: eight pinned defining expressions, eight
 /// certificate-proof lists and eight type-pin lists, in the order of
 /// `natDivModNames`' family (`div`, `mod`, `gcd`, `land`, `lor`, `xor`,
-/// `shiftLeft`, `shiftRight`), plus the toolchain string for diagnostics.  A
+/// `shiftLeft`, `shiftRight`), then `String`'s and `String.ofList`'s value
+/// pins, the UTF-8, `String.ofList` and `Char.ofNat` certificates and their
+/// type pins (tasks #657, #662), plus the toolchain string for diagnostics.  A
 /// type pin `(n, ty)` says that the constant `n`, which the operation's
 /// certificates use, has type `ty` in that toolchain.  Deviation: `toolchain : String` is a
 /// `Vec<u32>` of code points (DESIGN.md §3.3), as con-ron-core's own record's
@@ -49,6 +51,8 @@ pub struct INatOpPinSet {
     pub xor_pin: EIdx,
     pub shift_left_pin: EIdx,
     pub shift_right_pin: EIdx,
+    pub string_pin: EIdx,
+    pub of_list_pin: EIdx,
     pub div_proofs: Vec<EIdx>,
     pub mod_proofs: Vec<EIdx>,
     pub gcd_proofs: Vec<EIdx>,
@@ -57,6 +61,9 @@ pub struct INatOpPinSet {
     pub xor_proofs: Vec<EIdx>,
     pub shift_left_proofs: Vec<EIdx>,
     pub shift_right_proofs: Vec<EIdx>,
+    pub string_proofs: Vec<EIdx>,
+    pub of_list_proofs: Vec<EIdx>,
+    pub char_of_nat_proofs: Vec<EIdx>,
     pub div_type_pins: Vec<(NIdx, EIdx)>,
     pub mod_type_pins: Vec<(NIdx, EIdx)>,
     pub gcd_type_pins: Vec<(NIdx, EIdx)>,
@@ -65,6 +72,9 @@ pub struct INatOpPinSet {
     pub xor_type_pins: Vec<(NIdx, EIdx)>,
     pub shift_left_type_pins: Vec<(NIdx, EIdx)>,
     pub shift_right_type_pins: Vec<(NIdx, EIdx)>,
+    pub string_type_pins: Vec<(NIdx, EIdx)>,
+    pub of_list_type_pins: Vec<(NIdx, EIdx)>,
+    pub char_of_nat_type_pins: Vec<(NIdx, EIdx)>,
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
@@ -141,16 +151,18 @@ pub fn intern_pin_set_proofs(
                                 Ok(slc) => {
                                     match intern_expr_list(pers, st, &ps.shift_right_proofs) {
                                         Err(e) => Err(e),
-                                        Ok(src) => intern_pin_set_type_pins(pers, st, ps, INatOpPinSet {
+                                        Ok(src) => intern_pin_set_lits(pers, st, ps, INatOpPinSet {
                                             toolchain: expr::str_copy(&ps.toolchain),
                                             div_pin: dp,
-                                            mod_pin: mp,
+                                            mod_pin: mp.dup2(),
                                             gcd_pin: gp,
                                             land_pin: lap,
                                             lor_pin: lop,
                                             xor_pin: xp,
                                             shift_left_pin: slp,
                                             shift_right_pin: srp,
+                                            string_pin: mp.dup2(),
+                                            of_list_pin: mp.dup2(),
                                             div_proofs: dc,
                                             mod_proofs: mc,
                                             gcd_proofs: gc,
@@ -159,6 +171,9 @@ pub fn intern_pin_set_proofs(
                                             xor_proofs: xc,
                                             shift_left_proofs: slc,
                                             shift_right_proofs: src,
+                                            string_proofs: Vec::new(),
+                                            of_list_proofs: Vec::new(),
+                                            char_of_nat_proofs: Vec::new(),
                                             div_type_pins: Vec::new(),
                                             mod_type_pins: Vec::new(),
                                             gcd_type_pins: Vec::new(),
@@ -167,6 +182,9 @@ pub fn intern_pin_set_proofs(
                                             xor_type_pins: Vec::new(),
                                             shift_left_type_pins: Vec::new(),
                                             shift_right_type_pins: Vec::new(),
+                                            string_type_pins: Vec::new(),
+                                            of_list_type_pins: Vec::new(),
+                                            char_of_nat_type_pins: Vec::new(),
                                         }),
                                     }
                                 }
@@ -216,7 +234,7 @@ pub fn intern_pin_set_type_pins(
                                             s2.xor_type_pins = xt;
                                             s2.shift_left_type_pins = slt;
                                             s2.shift_right_type_pins = srt;
-                                            Ok(s2)
+                                            intern_pin_set_lit_type_pins(pers, st, ps, s2)
                                         }
                                     }
                                 }
@@ -224,6 +242,70 @@ pub fn intern_pin_set_type_pins(
                         },
                     },
                 },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
+/// The literal certificates' fields (tasks #657, #662): `String`'s and
+/// `String.ofList`'s value pins and the three proof lists, written into the
+/// record the halves above built (their slots a placeholder until here), then
+/// the eight type-pin lists.
+pub fn intern_pin_set_lits(
+    pers: &PersTier,
+    st: &mut AState,
+    ps: &NatOpPinSet,
+    s: INatOpPinSet,
+) -> Result<INatOpPinSet, CheckError> {
+    match intern_expr(pers, st, &ps.string_pin) {
+        Err(e) => Err(e),
+        Ok(sp) => match intern_expr(pers, st, &ps.of_list_pin) {
+            Err(e) => Err(e),
+            Ok(op) => match intern_expr_list(pers, st, &ps.string_proofs) {
+                Err(e) => Err(e),
+                Ok(sc) => match intern_expr_list(pers, st, &ps.of_list_proofs) {
+                    Err(e) => Err(e),
+                    Ok(oc) => match intern_expr_list(pers, st, &ps.char_of_nat_proofs) {
+                        Err(e) => Err(e),
+                        Ok(cc) => {
+                            let mut s2 = s;
+                            s2.string_pin = sp;
+                            s2.of_list_pin = op;
+                            s2.string_proofs = sc;
+                            s2.of_list_proofs = oc;
+                            s2.char_of_nat_proofs = cc;
+                            intern_pin_set_type_pins(pers, st, ps, s2)
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
+/// The literal certificates' three type-pin lists (tasks #657, #662), written
+/// into the record last.
+pub fn intern_pin_set_lit_type_pins(
+    pers: &PersTier,
+    st: &mut AState,
+    ps: &NatOpPinSet,
+    s: INatOpPinSet,
+) -> Result<INatOpPinSet, CheckError> {
+    match intern_type_pins(pers, st, &ps.string_type_pins) {
+        Err(e) => Err(e),
+        Ok(stp) => match intern_type_pins(pers, st, &ps.of_list_type_pins) {
+            Err(e) => Err(e),
+            Ok(otp) => match intern_type_pins(pers, st, &ps.char_of_nat_type_pins) {
+                Err(e) => Err(e),
+                Ok(ctp) => {
+                    let mut s2 = s;
+                    s2.string_type_pins = stp;
+                    s2.of_list_type_pins = otp;
+                    s2.char_of_nat_type_pins = ctp;
+                    Ok(s2)
+                }
             },
         },
     }

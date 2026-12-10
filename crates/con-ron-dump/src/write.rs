@@ -322,8 +322,8 @@ impl Writer {
     // --- the records above expressions ------------------------------------
 
     /// An `S` record (FORMAT.md §4) has no id: the record *is* the payload.
-    /// The eight
-    /// pins are emitted first, the eight proof lists after and the eight
+    /// The ten
+    /// pins are emitted first, the eleven proof lists after and the eleven
     /// type-pin lists last, in the field order of `NatOpPinSet`, which is what
     /// `Pins.lean`'s `wPinSet` does.
     fn w_pin_set(&mut self, s: &NatOpPinSet) {
@@ -335,6 +335,8 @@ impl Writer {
         let xo = self.w_expr(&s.xor_pin);
         let sl = self.w_expr(&s.shift_left_pin);
         let sr = self.w_expr(&s.shift_right_pin);
+        let sg = self.w_expr(&s.string_pin);
+        let ol = self.w_expr(&s.of_list_pin);
         let dvp = self.w_expr_list(&s.div_proofs);
         let mdp = self.w_expr_list(&s.mod_proofs);
         let gcp = self.w_expr_list(&s.gcd_proofs);
@@ -343,6 +345,9 @@ impl Writer {
         let xop = self.w_expr_list(&s.xor_proofs);
         let slp = self.w_expr_list(&s.shift_left_proofs);
         let srp = self.w_expr_list(&s.shift_right_proofs);
+        let sgp = self.w_expr_list(&s.string_proofs);
+        let olp = self.w_expr_list(&s.of_list_proofs);
+        let cop = self.w_expr_list(&s.char_of_nat_proofs);
         let dvt = self.w_type_pins(&s.div_type_pins);
         let mdt = self.w_type_pins(&s.mod_type_pins);
         let gct = self.w_type_pins(&s.gcd_type_pins);
@@ -351,8 +356,11 @@ impl Writer {
         let xot = self.w_type_pins(&s.xor_type_pins);
         let slt = self.w_type_pins(&s.shift_left_type_pins);
         let srt = self.w_type_pins(&s.shift_right_type_pins);
+        let sgt = self.w_type_pins(&s.string_type_pins);
+        let olt = self.w_type_pins(&s.of_list_type_pins);
+        let cot = self.w_type_pins(&s.char_of_nat_type_pins);
         let line = format!(
-            "S {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+            "S {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
             str_field(&s.toolchain),
             dv,
             md,
@@ -362,6 +370,8 @@ impl Writer {
             xo,
             sl,
             sr,
+            sg,
+            ol,
             id_list(&dvp),
             id_list(&mdp),
             id_list(&gcp),
@@ -370,6 +380,9 @@ impl Writer {
             id_list(&xop),
             id_list(&slp),
             id_list(&srp),
+            id_list(&sgp),
+            id_list(&olp),
+            id_list(&cop),
             pair_list(&dvt),
             pair_list(&mdt),
             pair_list(&gct),
@@ -377,7 +390,10 @@ impl Writer {
             pair_list(&lot),
             pair_list(&xot),
             pair_list(&slt),
-            pair_list(&srt)
+            pair_list(&srt),
+            pair_list(&sgt),
+            pair_list(&olt),
+            pair_list(&cot)
         );
         self.emit(&line);
         self.n_s += 1;
