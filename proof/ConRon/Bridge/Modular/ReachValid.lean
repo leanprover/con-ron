@@ -111,9 +111,9 @@ theorem XFree.litShapeOk' (c : IConstantInfo) : XFree (Arena.litShapeOk c) := by
   have h1 := XFree.pinAt'; have h2 := XFree.pinSortOne'; have h3 := XFree.constE'
   have h4 := XFree.internE; have h5 := XFree.internLNode; have h6 := XFree.view'
   have h7 := XFree.internLsNode; have h8 := XFree.pinZeroLevel'
-  unfold Arena.litShapeOk Arena.natIndOk Arena.natZeroOk Arena.natSuccOk Arena.stringTyOk
-    Arena.stringOfByteArrayTyOk Arena.listTyOk Arena.listNilTyOk Arena.listConsTyOk
-    Arena.byteArrayTyOk Arena.byteArrayMkTyOk Arena.arrayTyOk Arena.arrayMkTyOk Arena.uint8TyOk
+  unfold Arena.litShapeOk Arena.byteArrayTyOk Arena.arrayTyOk Arena.uint8TyOk Arena.natIndOk
+    Arena.natZeroOk Arena.natSuccOk Arena.stringTyOk Arena.stringOfByteArrayTyOk Arena.listTyOk
+    Arena.listNilTyOk Arena.listConsTyOk Arena.byteArrayMkTyOk Arena.arrayMkTyOk
     Arena.uint8OfNatTyOk Arena.arrowConsts Arena.constEZero Arena.zeroLevel Arena.sortOne
     Arena.pinNat Arena.pinNatZero Arena.pinNatSucc Arena.pinString Arena.pinStringOfByteArray
     Arena.pinByteArrayIsValidUtf8 Arena.pinList Arena.pinListNil Arena.pinListCons
