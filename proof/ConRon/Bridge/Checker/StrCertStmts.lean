@@ -17,6 +17,7 @@ The environment reads the two gates share are here too: `namesStored`,
 module
 
 public import ConRon.Bridge.Core.Walks.StrCtor
+public import ConRon.Bridge.Checker.ByteOpCore
 public import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.SpecsL
@@ -105,68 +106,12 @@ attribute [local bridge_grind →] denoteN_some_of_isSome
 
 /-- con-leche: none — `denoteEView` at an `fvar` view (the open statements' variables;
 registered locally, as `Bridge/Grind.lean` has no `fvar` view: a module that interns one
-adds `attribute [local bridge_grind =] denoteEView_fvar_eq` and
+adds `attribute [local bridge_grind =] denoteEView_fvar_map` and
 `attribute [local bridge_grind ←] viewOK_fvar`). -/
-theorem denoteEView_fvar_eq (st : EStore) (k : Nat) (ty : EIdx) :
+theorem denoteEView_fvar_map (st : EStore) (k : Nat) (ty : EIdx) :
     denoteEView st (.fvar k ty) = (denoteE st ty).map (Expr.fvar k) := rfl
-attribute [local bridge_grind =] denoteEView_fvar_eq
+attribute [local bridge_grind =] denoteEView_fvar_map
 attribute [local bridge_grind ←] viewOK_fvar
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:999-1000 byteListNil — **THEOREM 1 for
-`byteListNil`**. -/
-theorem byteListNil_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.byteListNil
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ denoteE s'.store r = some ConLeche.byteListNil; ⊤⦄ := by
-  sym only [bridge_grind, ConLeche.byteListNil, Option.getD_some, denoteLsView_eq,
-      ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
-    vcgen [ConRon.Arena.byteListNil, ConRon.Arena.pinUInt8, ConRon.Arena.pinListNil,
-      ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
-    -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
-    -- extension chain to the last store
-    finish (gen := 16) (ematch := 10)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:995-997 byteListCons — **THEOREM 1 for
-`byteListCons`**. -/
-theorem byteListCons_spec (s₀ : AState) (x l : EIdx) (hok : CheckOK eager env fe s₀)
-    (hx : (denoteE s₀.store x).isSome = true) (hl : (denoteE s₀.store l).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.byteListCons x l
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r = opt2 ConLeche.byteListCons (denoteE s₀.store x)
-          (denoteE s₀.store l); ⊤⦄ := by
-  sym only [bridge_grind, ConLeche.byteListCons, Option.getD_some, denoteLsView_eq,
-      ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
-    vcgen [ConRon.Arena.byteListCons, ConRon.Arena.pinUInt8, ConRon.Arena.pinListCons,
-      ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
-    -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
-    -- extension chain to the last store
-    finish (gen := 16) (ematch := 10)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:990-993 byteArrayOfList — **THEOREM 1 for
-`byteArrayOfList`**. -/
-theorem byteArrayOfList_spec (s₀ : AState) (l : EIdx) (hok : CheckOK eager env fe s₀)
-    (hl : (denoteE s₀.store l).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.byteArrayOfList l
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r = (denoteE s₀.store l).map ConLeche.byteArrayOfList; ⊤⦄ := by
-  sym only [bridge_grind, ConLeche.byteArrayOfList, Option.getD_some, denoteLsView_eq,
-      ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
-    vcgen [ConRon.Arena.byteArrayOfList, ConRon.Arena.pinUInt8, ConRon.Arena.pinArrayMk,
-      ConRon.Arena.pinByteArrayMk, ConRon.Arena.constEZero, ConRon.Arena.zeroLevel,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
-    -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
-    -- extension chain to the last store
-    finish (gen := 16) (ematch := 10)
 
 /-! ## The statements' atoms -/
 
@@ -787,15 +732,6 @@ theorem byteArraySupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀
       listConsTyOk_spec (eager := eager) (env := env) (fe := fe)
         (oc' := env.find? ConLeche.listConsName)] <;> finish
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — the chain in
-the twin's order: `byteArraySupported`'s tests, then `UInt8.ofNat`'s. -/
-theorem byteLitSupported_eq (env : Env) :
-    ConLeche.byteLitSupported env =
-      (ConLeche.byteArraySupported env &&
-        ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName)) := by
-  simp only [ConLeche.byteLitSupported, ConLeche.byteArraySupported]
-  cases ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName) <;> simp
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — **THEOREM 1 for
 `byteLitSupported`**. -/
 theorem byteLitSupported_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) :
@@ -1040,9 +976,6 @@ theorem utf8EncodeStored_spec (s₀ : AState) (hok : CheckOK eager env fe s₀) 
 
 section Census
 
-#print axioms byteListNil_spec
-#print axioms byteListCons_spec
-#print axioms byteArrayOfList_spec
 #print axioms bleTrue_spec
 #print axioms utf8Geq_spec
 #print axioms utf8Leq_spec

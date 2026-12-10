@@ -48,7 +48,7 @@ set_option experimental.vcgen true
 open scoped Lean.Order
 open ConRon.Bridge.Core
 
-attribute [local bridge_grind =] Core.denoteEView_fvar_eq
+attribute [local bridge_grind =] Core.denoteEView_fvar_map
 attribute [local bridge_grind ←] viewOK_fvar
 
 /-! ## The applied certificate -/
