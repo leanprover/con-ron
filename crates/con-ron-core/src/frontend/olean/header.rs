@@ -268,7 +268,7 @@ pub fn imports_pre(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -
             let pre: &[u8] = &b[0..(e as usize)];
             let mut segs: Vec<region::Seg> = Vec::with_capacity(1);
             segs.push(region::bytes_seg(region::rd_u64(pre, 80), pre, 0, false));
-            imports_in(pk, pers, ar, pre, &Region { segs }, c)
+            imports_in(pk, pers, ar, pre, &Region { segs, lossy_strings: false }, c)
         }
         _ => Err(RdErr::Bad),
     }
@@ -315,16 +315,18 @@ pub fn imports_problem(pers: &PersTier, ar: &EStore, imps: &Vec<ImportRec>) -> O
     None
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:151-159 importsDiag
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:151-160 importsDiag
 /// **Why the start of a file gives no imports, where an import's module name is
-/// the reason** (`mod_name_problem`); `None` for every other reason.
+/// the reason** (`mod_name_problem`; a name that is not UTF-8 is read lossily,
+/// `region::region_lossy`, and is no allowed component); `None` for every other
+/// reason.
 pub fn imports_diag(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, b: &[u8]) -> Option<Vec<u32>> {
     match hdr_walk(b, region::data_start(b)) {
         HdrWalk::Found(c, e) => {
             let pre: &[u8] = &b[0..(e as usize)];
             let mut segs: Vec<region::Seg> = Vec::with_capacity(1);
             segs.push(region::bytes_seg(region::rd_u64(pre, 80), pre, 0, false));
-            match imports_raw(pk, pers, ar, pre, &Region { segs }, c) {
+            match imports_raw(pk, pers, ar, pre, &Region { segs, lossy_strings: true }, c) {
                 Err(_) => None,
                 Ok(imps) => imports_problem(pers, ar, &imps),
             }

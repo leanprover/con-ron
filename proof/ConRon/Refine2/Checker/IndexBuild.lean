@@ -96,24 +96,6 @@ theorem stream_index_add_refines {pers st lst} {ix ix' : arena.stream_index.IStr
 
 /-! ## The freeze -/
 
-open Lockstep in
-/-- `nat_lit_names` ⊑ `natLitNames`: three pin reads, the handles in order. -/
-@[lockstep] theorem nat_lit_names_ls {pers st lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = absNIdxList a) (arena.env.nat_lit_names st) st lst natLitNames := by
-  apply LSR.of_LS
-  rw [arena.env.nat_lit_names, natLitNames]
-  lockstep
-
-open Lockstep in
-/-- `str_lit_names` ⊑ `strLitNames`: the `Nat` names, then seven pin reads. -/
-@[lockstep] theorem str_lit_names_ls {pers st lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = absNIdxList a) (arena.env.str_lit_names st) st lst strLitNames := by
-  apply LSR.of_LS
-  rw [arena.env.str_lit_names, strLitNames]
-  lockstep
-
 /-- **`lit_from` ⊑ `litFrom`**: the frozen index's counters of the literal names from cursor
 `i` to `stop`; the counter is in range of the constant list, so `c + 1` does not overflow. -/
 theorem lit_from_abs {ix : arena.stream_index.IStreamIndex}
@@ -199,7 +181,7 @@ theorem stream_index_freeze_refines {pers st lst} {ix ix' : arena.stream_index.I
       StreamIndexRel ix' F ∧ FrozenRel ix' F := by
   rw [arena.stream_index.stream_index_freeze] at h
   obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have hls := str_lit_names_ls hrel hinv r hr
+  have hls := Lockstep.str_lit_names_ls hrel hinv r hr
   cases r with
   | Err e => simp at h
   | Ok lits =>

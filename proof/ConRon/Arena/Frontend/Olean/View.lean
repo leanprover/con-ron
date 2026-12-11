@@ -127,7 +127,17 @@ def undecodable (m : Name) : CheckError :=
   .internal s!"module {m}: malformed .olean data (an object of the wrong shape, or a \
     pointer that does not point below its object)"
 
-/-- con-leche: ConLeche/Frontend/Olean/View.lean:184-203 viewError
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:184-189 undecodableAs
+**A failed read, and why**: `readsLossy` says whether the same read succeeds
+where a string's bytes that are not UTF-8 are read as some string
+(`Region.lossy`).  Then a string the read needs is not UTF-8: invalid input, as
+such a string in an export is.  Else malformed.  (The lossy re-reads are the
+callers'; an error in one counts as `false`, as the Rust's `Err(_)`.) -/
+def undecodableAs (m : Name) (readsLossy : Bool) : CheckError :=
+  if readsLossy then .invalid s!"module {m}: a string in its .olean is not UTF-8"
+  else undecodable m
+
+/-- con-leche: ConLeche/Frontend/Olean/View.lean:191-211 viewError
 Why a view does not read. -/
 def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : AM CheckError := do
   match f.viewRegion level with
@@ -146,7 +156,12 @@ def viewError (pk : OleanPins) (m : Name) (f : ModFiles) (level : OLeanLevel) : 
             pure (.notImplemented s!"module {m}: its {m}.olean is not laid out as Lean writes \
               it: the imports its root names are not the file's first array, where con-leche \
               reads them")
-      | none => pure (undecodable m)
+      | none => do
+        -- read again, strings that are not UTF-8 read lossily (`undecodableAs`)
+        let lossy ← try (do pure (← parseAt pk r.lossy a).isSome) catch _ => pure false
+        pure (undecodableAs m lossy)
+    else if ← (try constNamesOk pk r.lossy a catch _ => pure false) then
+      pure (undecodableAs m true)
     else
       pure (.internal s!"module {m}: the {repr level} part's name table (constNames) does not list \
         its constants' names, each once")

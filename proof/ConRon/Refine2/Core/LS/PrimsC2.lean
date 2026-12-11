@@ -154,14 +154,6 @@ theorem i_rec_rules_dup_from_id {rs : alloc.vec.Vec arena.env.IRecRule} :
   simpa [alloc.vec.Vec.with_capacity,
     show ((0#usize : Std.Usize)).val = 0 by scalar_tac] using h2
 
-@[lockstep] theorem arc_deref_ls {T : Type} (A : Type) (x : T) :
-    LSP (alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref A x) (fun y => y = x) := by
-  intro y h; cases Result.ok_injective h; rfl
-
-@[lockstep] theorem str_copy_ls (s : alloc.vec.Vec Std.U32) :
-    LSP (kernel.expr.str_copy s) (fun r => r = s) :=
-  fun _ h => ConRon.Refine.Expr.str_copy_eq h
-
 /-- `usize as u64`: a widening, so the value is kept. -/
 @[lockstep] theorem cast_u64_usize_ls (i : Std.Usize) :
     LSP (lift (UScalar.cast .U64 i)) (fun r : Std.U64 => r.val = i.val) := by

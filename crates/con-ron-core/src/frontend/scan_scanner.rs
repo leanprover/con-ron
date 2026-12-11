@@ -168,7 +168,7 @@ pub fn str_close(b: &[u8], j: usize) -> usize {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:139-217 Key
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:139-218 Key
 /// Every key of the dialect, as a no-argument enumeration.  A key outside this
 /// alphabet is an error — the recogniser knows the whole format, and a key it
 /// does not know is a stream it does not know.
@@ -181,6 +181,7 @@ pub enum Key {
     KBinderInfo,
     KBody,
     KBvar,
+    KByteArrayVal,
     KCidx,
     KConst,
     KCtor,
@@ -258,69 +259,70 @@ pub fn key_code(k: &Key) -> u64 {
         Key::KBinderInfo => 5,
         Key::KBody => 6,
         Key::KBvar => 7,
-        Key::KCidx => 8,
-        Key::KConst => 9,
-        Key::KCtor => 10,
-        Key::KCtors => 11,
-        Key::KDef => 12,
-        Key::KFn => 13,
-        Key::KForallE => 14,
-        Key::KHasEta => 15,
-        Key::KHasLargeElim => 16,
-        Key::KHasProjections => 17,
-        Key::KHints => 18,
-        Key::KI => 19,
-        Key::KIdx => 20,
-        Key::KIe => 21,
-        Key::KIl => 22,
-        Key::KImax => 23,
-        Key::KIn => 24,
-        Key::KInduct => 25,
-        Key::KInductive => 26,
-        Key::KIsImpredicative => 27,
-        Key::KIsK => 28,
-        Key::KIsRec => 29,
-        Key::KIsReflexive => 30,
-        Key::KIsUnsafe => 31,
-        Key::KK => 32,
-        Key::KKind => 33,
-        Key::KLam => 34,
-        Key::KLetE => 35,
-        Key::KLevelParams => 36,
-        Key::KMax => 37,
-        Key::KMeta => 38,
-        Key::KName => 39,
-        Key::KNatVal => 40,
-        Key::KNfields => 41,
-        Key::KNondep => 42,
-        Key::KNum => 43,
-        Key::KNumFields => 44,
-        Key::KNumIndices => 45,
-        Key::KNumMinors => 46,
-        Key::KNumMotives => 47,
-        Key::KNumNested => 48,
-        Key::KNumParams => 49,
-        Key::KOpaque => 50,
-        Key::KParam => 51,
-        Key::KPre => 52,
-        Key::KProj => 53,
-        Key::KQuot => 54,
-        Key::KRecs => 55,
-        Key::KRegular => 56,
-        Key::KRhs => 57,
-        Key::KRules => 58,
-        Key::KSafety => 59,
-        Key::KSort => 60,
-        Key::KStr => 61,
-        Key::KStrVal => 62,
-        Key::KStruct => 63,
-        Key::KSucc => 64,
-        Key::KThm => 65,
-        Key::KType => 66,
-        Key::KTypeName => 67,
-        Key::KTypes => 68,
-        Key::KUs => 69,
-        Key::KValue => 70,
+        Key::KByteArrayVal => 8,
+        Key::KCidx => 9,
+        Key::KConst => 10,
+        Key::KCtor => 11,
+        Key::KCtors => 12,
+        Key::KDef => 13,
+        Key::KFn => 14,
+        Key::KForallE => 15,
+        Key::KHasEta => 16,
+        Key::KHasLargeElim => 17,
+        Key::KHasProjections => 18,
+        Key::KHints => 19,
+        Key::KI => 20,
+        Key::KIdx => 21,
+        Key::KIe => 22,
+        Key::KIl => 23,
+        Key::KImax => 24,
+        Key::KIn => 25,
+        Key::KInduct => 26,
+        Key::KInductive => 27,
+        Key::KIsImpredicative => 28,
+        Key::KIsK => 29,
+        Key::KIsRec => 30,
+        Key::KIsReflexive => 31,
+        Key::KIsUnsafe => 32,
+        Key::KK => 33,
+        Key::KKind => 34,
+        Key::KLam => 35,
+        Key::KLetE => 36,
+        Key::KLevelParams => 37,
+        Key::KMax => 38,
+        Key::KMeta => 39,
+        Key::KName => 40,
+        Key::KNatVal => 41,
+        Key::KNfields => 42,
+        Key::KNondep => 43,
+        Key::KNum => 44,
+        Key::KNumFields => 45,
+        Key::KNumIndices => 46,
+        Key::KNumMinors => 47,
+        Key::KNumMotives => 48,
+        Key::KNumNested => 49,
+        Key::KNumParams => 50,
+        Key::KOpaque => 51,
+        Key::KParam => 52,
+        Key::KPre => 53,
+        Key::KProj => 54,
+        Key::KQuot => 55,
+        Key::KRecs => 56,
+        Key::KRegular => 57,
+        Key::KRhs => 58,
+        Key::KRules => 59,
+        Key::KSafety => 60,
+        Key::KSort => 61,
+        Key::KStr => 62,
+        Key::KStrVal => 63,
+        Key::KStruct => 64,
+        Key::KSucc => 65,
+        Key::KThm => 66,
+        Key::KType => 67,
+        Key::KTypeName => 68,
+        Key::KTypes => 69,
+        Key::KUs => 70,
+        Key::KValue => 71,
     }
 }
 
@@ -329,8 +331,8 @@ pub fn key_beq(a: &Key, b: &Key) -> bool {
     key_code(a) == key_code(b)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:219-241 keyTable
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:243-247 Key.ofString
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:220-242 keyTable
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:244-248 Key.ofString
 /// The key with this spelling; `KUnknown` outside the dialect.  The spelling
 /// is a decoded key (`key_of_member`'s slow path: a key written
 /// with escapes).
@@ -358,7 +360,7 @@ pub fn key_of_string(s: &[u32]) -> Key {
     key_at(&v, 0, n)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:256-266 matchLit
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:257-267 matchLit
 /// con-leche: ConLeche/Verify/Scan/Proof/Kit.lean:98-99 lit
 /// The bytes of `lit` match `b` from `i` on.  `byte_at` reads `0` past the
 /// end and no literal of the dialect holds a `0`, so a compare that runs off
@@ -375,7 +377,7 @@ pub fn match_lit(b: &[u8], i: usize, lit: &[u8]) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:268-284 keyEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:269-285 keyEnd
 /// The position of the closing quote of the key whose *contents* start at `j`;
 /// `0` when there is none within the line.  A key of the dialect is plain
 /// ASCII, and the scan to its quote is the loop here; a backslash hands over
@@ -398,20 +400,20 @@ pub fn key_end(b: &[u8], j: usize) -> usize {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:385-620 keyAt
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:298-300 lit1
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:302-304 lit2
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:306-309 lit3
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:311-315 lit4
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:317-321 lit5
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:323-328 lit6
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:330-335 lit7
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:337-343 lit8
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:345-351 lit9
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:353-360 lit10
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:362-367 lit11
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:369-375 lit13
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:377-383 lit14
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:386-625 keyAt
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:299-301 lit1
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:303-305 lit2
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:307-310 lit3
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:312-316 lit4
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:318-322 lit5
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:324-329 lit6
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:331-336 lit7
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:338-344 lit8
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:346-352 lit9
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:354-361 lit10
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:363-368 lit11
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:370-376 lit13
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:378-384 lit14
 /// Classify the key whose opening quote is at `i` and whose contents are `kl`
 /// bytes: a switch on the first byte, then on the length — which leaves at
 /// most four candidates — and one `match_lit` of the whole key.  A key outside
@@ -463,6 +465,13 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
                 const S_BINDERINFO: [u8; 10] = *b"binderInfo";
                 if match_lit(b, j, &S_BINDERINFO) {
                     Key::KBinderInfo
+                } else {
+                    Key::KUnknown
+                }
+            } else if kl == 12 {
+                const S_BYTEARRAYVAL: [u8; 12] = *b"byteArrayVal";
+                if match_lit(b, j, &S_BYTEARRAYVAL) {
+                    Key::KByteArrayVal
                 } else {
                     Key::KUnknown
                 }
@@ -965,7 +974,7 @@ pub fn key_at(b: &[u8], i: usize, kl: usize) -> Key {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:622-627 valueAt
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:627-632 valueAt
 /// The position of a key's value, given the key's closing quote at `ke`: past
 /// the colon, whitespace skipped on both sides.  `i` when the colon is
 /// missing, which every caller rejects.
@@ -978,7 +987,7 @@ pub fn value_at(b: &[u8], i: usize, ke: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:637-641 scanBool
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:642-646 scanBool
 /// `true` or `false`.
 pub fn scan_bool(b: &[u8], i: usize) -> ScanRes<bool> {
     const S_TRUE: [u8; 4] = *b"true";
@@ -992,7 +1001,7 @@ pub fn scan_bool(b: &[u8], i: usize) -> ScanRes<bool> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:667-676 intEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:672-681 intEnd
 /// The position after a JSON `int` at `i` — a digit run, `0` alone or not
 /// starting with `0` — or `i` when there is none.  The run is taken whole, so
 /// a digit after a leading `0` makes it no `int` at all (without the rule
@@ -1008,7 +1017,7 @@ pub fn int_end(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:678-685 numberEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:683-690 numberEnd
 /// The position after a JSON number at `i` (an optional minus and an `int`;
 /// the format has no fractions and no exponents), or `i` when there is none.
 /// Only the header's value is read as an arbitrary number (`skip_value`).
@@ -1025,7 +1034,7 @@ pub fn number_end(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:687-694 numEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:692-699 numEnd
 /// The position after a JSON number at `i` that denotes a natural number, or
 /// `i` when there is none: a number with no minus, or `-0`.  A `natVal`
 /// literal is a quoted decimal STRING and not a JSON number, so it does not
@@ -1042,9 +1051,9 @@ pub fn num_end(b: &[u8], i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:696-703 readNatAt
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:643-655 readNat64
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:657-665 readNatDC
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:701-708 readNatAt
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:648-660 readNat64
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:662-670 readNatDC
 /// con-leche: ConLeche/Verify/Frontend/Digits.lean:33-35 digitsVal
 /// The value of the number `[i, e)` that `num_end` delimited: `0` for `-0`,
 /// otherwise the digit run's.  con-leche accumulates in a machine word while
@@ -1083,7 +1092,7 @@ pub fn read_nat_at(b: &[u8], i: usize, e: usize) -> Result<u64, ScanErr> {
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:705-714 hasEscape
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:710-719 hasEscape
 /// Does the string body `[j, e)` contain a backslash?
 pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
     let mut j = j;
@@ -1096,7 +1105,7 @@ pub fn has_escape(b: &[u8], j: usize, e: usize) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:716-722 hexVal
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:721-727 hexVal
 /// The value of a hexadecimal digit (shared with the specification: a
 /// character class, like `isDigit`).  con-leche's value is a `Nat`; every
 /// value here is below sixteen, so a `u32` holds it.
@@ -1112,7 +1121,7 @@ pub fn hex_val(c: u8) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:724-735 escChar
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:729-740 escChar
 /// The code point a short escape `\c` stands for (RFC 8259 §7), shared with
 /// the specification as `hexVal` is.
 pub fn esc_char(c: u8) -> Option<u32> {
@@ -1137,7 +1146,7 @@ pub fn esc_char(c: u8) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:737-743 hex4
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:742-748 hex4
 /// The value of the four hexadecimal digits at `j`, by arithmetic as
 /// con-leche computes it (below `0x10000`, so a `u32` holds it).
 pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
@@ -1160,7 +1169,7 @@ pub fn hex4(b: &[u8], j: usize) -> Option<u32> {
     Some(((a * 16 + c) * 16 + d) * 16 + e)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:745-753 runEnd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:750-758 runEnd
 /// Where the run of raw bytes at `j` ends: the next backslash, or the end of
 /// the array.
 pub fn run_end(b: &[u8], j: usize) -> usize {
@@ -1248,7 +1257,7 @@ pub fn utf8_decode(b: &[u8], j: usize, e: usize) -> Option<Vec<u32>> {
     utf8_decode_onto(b, j, e, Vec::new())
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:755-804 unescapeGo
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:760-809 unescapeGo
 /// Decode the string body `b` from `j` onto `acc`, the specification
 /// `naiveUnescape` on the array: a raw run is validated as UTF-8 when the walk
 /// reaches it, an escape adds its character, and a surrogate escape must be
@@ -1311,7 +1320,7 @@ pub fn unescape_go(b: &[u8], j: usize, acc: Vec<u32>) -> Result<Vec<u32>, ErrTag
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:806-826 scanString
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:811-831 scanString
 /// A JSON string at `i`: the no-escape body is sliced out of the chunk and
 /// UTF-8-validated; a backslash diverts to `unescape_go`, whose failure tag is
 /// the string's.  The value is the port's string, a code-point vector (§3.3).
@@ -1343,7 +1352,7 @@ pub fn scan_string(b: &[u8], i: usize) -> ScanRes<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:828-833 decimalValue?
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:833-838 decimalValue?
 /// The digits of a decimal digit string, `None` when it is empty or holds
 /// anything but digits (the slow path of `scan_quoted_nat`).  Deviation 4 of
 /// the module note: the digits, as bytes, not their value.
@@ -1366,7 +1375,7 @@ pub fn decimal_digits(s: &[u32]) -> Option<Vec<u8>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:835-848 scanQuotedNat
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:840-853 scanQuotedNat
 /// A quoted decimal (`"natVal":"12"`): digits between the quotes, read
 /// without decoding; a string with escapes is decoded first.  Deviation 4 of
 /// the module note: the digits, not their value — this is the dialect's one
@@ -1389,7 +1398,72 @@ pub fn scan_quoted_nat(b: &[u8], i: usize) -> ScanRes<Vec<u8>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:850-856 BinderInfoRec.ofString?
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:855-859 hexDigitValue?
+/// The value of a lowercase hexadecimal digit.  Deviation: the digit is a code
+/// point of the decoded string (DESIGN.md §3.3; `hex_value`'s note).
+pub fn hex_digit_value(c: u32) -> Option<u8> {
+    if 48 <= c && c <= 57 {
+        Some((c - 48) as u8)
+    } else if 97 <= c && c <= 102 {
+        Some((c - 87) as u8)
+    } else {
+        None
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:861-869 hexPairs?
+/// The bytes that the pairs of lowercase hexadecimal digits from `i` on
+/// denote, appended to `r`; `None` at a non-digit or an odd number of digits.
+/// Deviation 1 of the module note: a loop where the cited function is a tail
+/// recursion, one iteration per byte of the literal.
+pub fn hex_pairs(cs: &[u32], i: usize, r: Vec<u8>) -> Option<Vec<u8>> {
+    let mut i = i;
+    let mut r = r;
+    loop {
+        if i + 1 < cs.len() {
+            match hex_digit_value(cs[i]) {
+                None => return None,
+                Some(hi) => match hex_digit_value(cs[i + 1]) {
+                    None => return None,
+                    Some(lo) => {
+                        r.push(16 * hi + lo);
+                        i += 2;
+                    }
+                },
+            }
+        } else if i < cs.len() {
+            return None;
+        } else {
+            return Some(r);
+        }
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:871-874 hexValue?
+/// The bytes that a string of pairs of lowercase hexadecimal digits denotes.
+/// Deviation (DESIGN.md §3.3: a string is its code points): the code points
+/// are read directly where the cited function reads `s.toUTF8`.  The answers agree: a
+/// code point that is a digit is one ASCII byte, and one that is not makes
+/// both `None` (the cited function's bytes of it are no digits either, and an
+/// odd count is `None` in both).
+pub fn hex_value(s: &[u32]) -> Option<Vec<u8>> {
+    hex_pairs(s, 0, Vec::new())
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:876-884 scanQuotedHex
+/// A byte array literal (`"byteArrayVal":"00ff"`, lean4#16917): a string of
+/// pairs of lowercase hexadecimal digits.
+pub fn scan_quoted_hex(b: &[u8], i: usize) -> ScanRes<Vec<u8>> {
+    match scan_string(b, i) {
+        Err(er) => Err(er),
+        Ok((s, e)) => match hex_value(&s) {
+            Some(v) => Ok((v, e)),
+            None => err(i, ErrTag::BadByteArrayVal),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:886-892 BinderInfoRec.ofString?
 /// The binder info a spelling names.  The spelling is a decoded string (the
 /// slow path of `scan_binder_info`), compared as code points.
 pub fn binder_info_of_string(s: &[u32]) -> Option<BinderInfoRec> {
@@ -1429,7 +1503,7 @@ pub fn code_points_eq(s: &[u32], lit: &[u8]) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:858-872 scanBinderInfo
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:894-908 scanBinderInfo
 /// The four `binderInfo` spellings: compared in place, or decoded first when
 /// written with escapes.
 pub fn scan_binder_info(b: &[u8], i: usize) -> ScanRes<BinderInfoRec> {
@@ -1464,7 +1538,7 @@ pub fn scan_binder_info(b: &[u8], i: usize) -> ScanRes<BinderInfoRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:874-884 keyOfMember
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:910-920 keyOfMember
 /// The key of the member whose key's opening quote is at `i` and closing quote
 /// at `ke`: classified in place (`key_at`), or — when that does not know it,
 /// which a key written with escapes never is — decoded and looked up by its
@@ -1481,7 +1555,7 @@ pub fn key_of_member(b: &[u8], i: usize, ke: usize) -> Key {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:888-916 scanNatListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:924-952 scanNatListLoop
 /// `[n, …]`, the shape every index list of the format has.  `want_item` is
 /// JSON's own alternation: no empty member, no trailing comma.
 pub fn scan_nat_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
@@ -1527,7 +1601,7 @@ pub fn scan_nat_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:918-920 scanNatList
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:954-956 scanNatList
 pub fn scan_nat_list(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     if byte_at(b, i) == 91 {
         scan_nat_list_loop(b, i + 1)
@@ -1536,7 +1610,7 @@ pub fn scan_nat_list(b: &[u8], i: usize) -> ScanRes<Vec<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:924-928 HintsRec.ofString?
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:960-964 HintsRec.ofString?
 /// The reducibility hint a spelling names (the slow path of `scan_hints`).
 pub fn hints_of_string(s: &[u32]) -> Option<HintsRec> {
     const S_ABBREV: [u8; 6] = *b"abbrev";
@@ -1550,7 +1624,7 @@ pub fn hints_of_string(s: &[u32]) -> Option<HintsRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:930-961 scanHints
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:966-997 scanHints
 /// A definition's `hints`: `"abbrev"`, `"opaque"` or `{"regular":n}`.
 pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
     // The literals below end in the JSON string's own closing quote, so they
@@ -1612,13 +1686,13 @@ pub fn scan_hints(b: &[u8], i: usize) -> ScanRes<HintsRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:983-1004 skipValue
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1006-1013 skipArrayRest
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1015-1023 skipElements
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1025-1035 skipAfterElement
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1037-1044 skipObjectRest
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1046-1065 skipMembers
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1067-1077 skipAfterMember
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1019-1040 skipValue
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1042-1049 skipArrayRest
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1051-1059 skipElements
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1061-1071 skipAfterElement
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1073-1080 skipObjectRest
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1082-1101 skipMembers
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1103-1113 skipAfterMember
 /// Skip a JSON value at `i`: the position after it, `0` when it is not
 /// there.  The `meta` header's value is checked to be a JSON value — strings
 /// strictly, as everywhere, integers only, arrays and objects balanced, all
@@ -1890,7 +1964,7 @@ pub fn slot_nat(b: &[u8], ks: usize, v: usize) -> ScanRes<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1098-1146 scanStrNameLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1134-1182 scanStrNameLoop
 pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -1950,7 +2024,7 @@ pub fn scan_str_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1148-1152 scanStrName
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1184-1188 scanStrName
 /// `{"pre":p,"str":s}` — a name-table entry's string payload.
 pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     if byte_at(b, i) == 123 {
@@ -1960,7 +2034,7 @@ pub fn scan_str_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1154-1201 scanNumNameLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1190-1237 scanNumNameLoop
 pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2017,7 +2091,7 @@ pub fn scan_num_name_loop(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1203-1207 scanNumName
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1239-1243 scanNumName
 /// `{"i":n,"pre":p}` — a name-table entry's numeric payload.
 pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     if byte_at(b, i) == 123 {
@@ -2027,7 +2101,7 @@ pub fn scan_num_name(b: &[u8], i: usize) -> ScanRes<NameRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1209-1256 scanAppExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1245-1292 scanAppExprLoop
 pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2084,7 +2158,7 @@ pub fn scan_app_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1258-1262 scanAppExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1294-1298 scanAppExpr
 /// `{"arg":A,"fn":F}` — 80 % of every stream's lines.
 pub fn scan_app_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -2094,8 +2168,8 @@ pub fn scan_app_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1264-1330 scanLamExprLoop
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1338-1404 scanForallExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1300-1366 scanLamExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1374-1440 scanForallExprLoop
 /// The two binder loops are one function here: `Scanner.lean`'s two copies
 /// differ only in the constructor they return (con-leche's schema shares them
 /// too, one field table for both).  `lam` selects the constructor.
@@ -2193,7 +2267,7 @@ pub fn scan_binder_expr_loop(b: &[u8], i: usize, lam: bool) -> ScanRes<ExprRec> 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1332-1336 scanLamExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1368-1372 scanLamExpr
 /// A `lam` binder.
 pub fn scan_lam_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -2203,7 +2277,7 @@ pub fn scan_lam_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1406-1410 scanForallExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1442-1446 scanForallExpr
 /// A `forallE` binder.
 pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -2213,7 +2287,7 @@ pub fn scan_forall_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1412-1487 scanLetExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1448-1523 scanLetExprLoop
 pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2315,7 +2389,7 @@ pub fn scan_let_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1489-1493 scanLetExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1525-1529 scanLetExpr
 /// A `letE` binder.
 pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -2325,7 +2399,7 @@ pub fn scan_let_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1495-1543 scanConstExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1531-1579 scanConstExprLoop
 pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2385,7 +2459,7 @@ pub fn scan_const_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1545-1549 scanConstExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1581-1585 scanConstExpr
 /// `{"name":N,"us":[…]}`.
 pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -2395,7 +2469,7 @@ pub fn scan_const_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1551-1607 scanProjExprLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1587-1643 scanProjExprLoop
 pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2466,7 +2540,7 @@ pub fn scan_proj_expr_loop(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1609-1613 scanProjExpr
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1645-1649 scanProjExpr
 /// `{"idx":i,"struct":S,"typeName":T}`.
 pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     if byte_at(b, i) == 123 {
@@ -2476,7 +2550,7 @@ pub fn scan_proj_expr(b: &[u8], i: usize) -> ScanRes<ExprRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1615-1671 scanRuleLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1651-1707 scanRuleLoop
 pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2554,7 +2628,7 @@ pub fn scan_rule_loop(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1673-1677 scanRule
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1709-1713 scanRule
 /// One recursor rule of an inductive record.
 pub fn scan_rule(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     if byte_at(b, i) == 123 {
@@ -2564,7 +2638,7 @@ pub fn scan_rule(b: &[u8], i: usize) -> ScanRes<RuleRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1679-1705 scanRuleListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1715-1741 scanRuleListLoop
 /// The `[{…}, …]` loop of Rule records.  Task #84 un-merges the four object
 /// list loops the unverified twin shares through a closure: a higher-order
 /// argument is outside the Aeneas subset (DESIGN.md §3.4), and `Fast.lean`
@@ -2612,7 +2686,7 @@ pub fn scan_rule_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1707-1711 scanRules
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1743-1747 scanRules
 /// The `[…]` of Rule records.
 pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     if byte_at(b, i) == 91 {
@@ -2622,7 +2696,7 @@ pub fn scan_rules(b: &[u8], i: usize) -> ScanRes<Vec<RuleRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1713-1846 scanIndRecLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1749-1882 scanIndRecLoop
 pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     let mut i = i;
     let mut want_member = true;
@@ -2837,7 +2911,7 @@ pub fn scan_ind_rec_loop(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1848-1852 scanIndRec
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1884-1888 scanIndRec
 /// One member of an inductive record's `recs`.
 pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     if byte_at(b, i) == 123 {
@@ -2847,7 +2921,7 @@ pub fn scan_ind_rec(b: &[u8], i: usize) -> ScanRes<IndRecRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1854-1880 scanIndRecListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1890-1916 scanIndRecListLoop
 /// The `[{…}, …]` loop of IndRec records.
 pub fn scan_ind_rec_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     let mut i = i;
@@ -2891,7 +2965,7 @@ pub fn scan_ind_rec_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1882-1886 scanIndRecs
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1918-1922 scanIndRecs
 /// The `[…]` of IndRec records.
 pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     if byte_at(b, i) == 91 {
@@ -2901,7 +2975,7 @@ pub fn scan_ind_recs(b: &[u8], i: usize) -> ScanRes<Vec<IndRecRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1888-2067 scanIndTypeLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:1924-2103 scanIndTypeLoop
 pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3206,7 +3280,7 @@ pub fn scan_ind_type_loop(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2069-2074 scanIndType
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2105-2110 scanIndType
 /// One member of an inductive record's `types`.
 pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     if byte_at(b, i) == 123 {
@@ -3216,7 +3290,7 @@ pub fn scan_ind_type(b: &[u8], i: usize) -> ScanRes<IndTypeRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2076-2102 scanIndTypeListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2112-2138 scanIndTypeListLoop
 /// The `[{…}, …]` loop of IndType records.
 pub fn scan_ind_type_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     let mut i = i;
@@ -3260,7 +3334,7 @@ pub fn scan_ind_type_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2104-2108 scanIndTypes
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2140-2144 scanIndTypes
 /// The `[…]` of IndType records.
 pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     if byte_at(b, i) == 91 {
@@ -3270,7 +3344,7 @@ pub fn scan_ind_types(b: &[u8], i: usize) -> ScanRes<Vec<IndTypeRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2110-2215 scanIndCtorLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2146-2251 scanIndCtorLoop
 pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3431,7 +3505,7 @@ pub fn scan_ind_ctor_loop(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2217-2223 scanIndCtor
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2253-2259 scanIndCtor
 /// One member of an inductive record's `ctors`.  `cidx` and `induct` are the
 /// format's redundant fields and are optional in the dialect.
 pub fn scan_ind_ctor(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
@@ -3442,7 +3516,7 @@ pub fn scan_ind_ctor(b: &[u8], i: usize) -> ScanRes<IndCtorRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2225-2251 scanIndCtorListLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2261-2287 scanIndCtorListLoop
 /// The `[{…}, …]` loop of IndCtor records.
 pub fn scan_ind_ctor_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     let mut i = i;
@@ -3486,7 +3560,7 @@ pub fn scan_ind_ctor_list_loop(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2253-2257 scanIndCtors
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2289-2293 scanIndCtors
 /// The `[…]` of IndCtor records.
 pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     if byte_at(b, i) == 91 {
@@ -3496,7 +3570,7 @@ pub fn scan_ind_ctors(b: &[u8], i: usize) -> ScanRes<Vec<IndCtorRec>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2259-2326 scanAxiomDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2295-2362 scanAxiomDeclLoop
 pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3597,7 +3671,7 @@ pub fn scan_axiom_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2328-2332 scanAxiomDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2364-2368 scanAxiomDecl
 /// An `axiom` record.
 pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3607,7 +3681,7 @@ pub fn scan_axiom_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2334-2429 scanDefDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2370-2465 scanDefDeclLoop
 pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3756,7 +3830,7 @@ pub fn scan_def_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2431-2437 scanDefDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2467-2473 scanDefDecl
 /// A `def` record.  A missing `hints` field is `regular 0` — hints steer only
 /// the unfolding order of lazy delta, so any default is behaviourally safe.
 pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
@@ -3767,7 +3841,7 @@ pub fn scan_def_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2439-2514 scanThmDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2475-2550 scanThmDeclLoop
 pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -3880,7 +3954,7 @@ pub fn scan_thm_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2516-2520 scanThmDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2552-2556 scanThmDecl
 /// A `thm` record.
 pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -3890,7 +3964,7 @@ pub fn scan_thm_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2522-2607 scanOpaqueDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2558-2643 scanOpaqueDeclLoop
 pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -4021,7 +4095,7 @@ pub fn scan_opaque_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2609-2613 scanOpaqueDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2645-2649 scanOpaqueDecl
 /// An `opaque` record.
 pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -4031,7 +4105,7 @@ pub fn scan_opaque_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2615-2682 scanQuotDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2651-2718 scanQuotDeclLoop
 pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -4132,7 +4206,7 @@ pub fn scan_quot_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2684-2688 scanQuotDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2720-2724 scanQuotDecl
 /// A `quot` record.
 pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -4142,7 +4216,7 @@ pub fn scan_quot_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2690-2767 scanIndDeclLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2726-2803 scanIndDeclLoop
 pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     let mut i = i;
     let mut want_member = true;
@@ -4252,7 +4326,7 @@ pub fn scan_ind_decl_loop(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2769-2773 scanIndDecl
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2805-2809 scanIndDecl
 /// An `inductive` record: three arrays of member records.
 pub fn scan_ind_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
     if byte_at(b, i) == 123 {
@@ -4266,7 +4340,7 @@ pub fn scan_ind_decl(b: &[u8], i: usize) -> ScanRes<DeclRec> {
 // The line
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2786-2793 LinePayload
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2822-2829 LinePayload
 /// A line's payload, before it is matched with its index key.  A line carries
 /// at most one index key (`in`/`il`/`ie`) and exactly one payload key; the
 /// payload keys of the three table kinds are disjoint, so the payload is read
@@ -4281,7 +4355,7 @@ pub enum LinePayload {
     Header,
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2795-2797 LinePayload.isAbsent
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2831-2833 LinePayload.isAbsent
 pub fn line_payload_is_absent(p: &LinePayload) -> bool {
     match p {
         LinePayload::Absent => true,
@@ -4289,7 +4363,7 @@ pub fn line_payload_is_absent(p: &LinePayload) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2799-2946 scanLineLoop
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2835-2991 scanLineLoop
 /// con-leche: ConLeche/Verify/Scan/Proof/LineFold.lean:24-28 IdxKey
 /// The members of one line.  `idx_kind` is `0` for none, `1` for `in`, `2` for
 /// `il`, `3` for `ie` (`Naive.lean` spells the same thing as an `IdxKey`
@@ -4499,6 +4573,21 @@ pub fn scan_line_loop(b: &[u8], i: usize) -> ScanRes<LineRec> {
                     i = e;
                     want_member = false;
                 }
+                Key::KByteArrayVal => {
+                    if !line_payload_is_absent(&pl) {
+                        return err(ks, ErrTag::DuplicateKey);
+                    }
+                    let (bytes, e) = match scan_quoted_hex(b, v) {
+                        Err(er) => return Err(er),
+                        Ok(p) => p,
+                    };
+                    if !prog(ks, e) {
+                        return err(ks, ErrTag::NoProgress);
+                    }
+                    pl = LinePayload::Expr(ExprRec::ByteArrayVal(bytes));
+                    i = e;
+                    want_member = false;
+                }
                 Key::KAxiom
                 | Key::KDef
                 | Key::KThm
@@ -4565,7 +4654,7 @@ pub fn scan_line_loop(b: &[u8], i: usize) -> ScanRes<LineRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2948-2969 scanLineFwd
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2993-3014 scanLineFwd
 /// One line of the stream from `i`: the record, and **the position after its
 /// newline** — or `0` when the buffer ran out before a newline did, which
 /// tells the driver that these bytes are an incomplete tail to carry into the
@@ -4592,7 +4681,7 @@ pub fn scan_line_fwd(b: &[u8], i: usize) -> ScanRes<LineRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:2971-2980 newlineFrom
+/// con-leche: ConLeche/Frontend/Scan/Scanner.lean:3016-3025 newlineFrom
 /// Is there a newline at or after `i`?  Asked only when a line failed to
 /// scan, to tell a malformed record from one a chunk boundary cut in half.
 pub fn newline_from(b: &[u8], i: usize) -> bool {
@@ -4880,6 +4969,24 @@ mod tests {
             "{\"ie\":99999999999999999999,\"sort\":1}\n",
             ErrTag::IndexOverflow,
         );
+    }
+
+    /// lean4#16917's byte array literal: lowercase hex pairs, in any key
+    /// order, possibly empty; an odd count, an uppercase digit or a non-digit
+    /// is `BadByteArrayVal`.
+    #[test]
+    fn byte_array_val() {
+        match one("{\"ie\":3,\"byteArrayVal\":\"00ff7a\"}\n") {
+            LineRec::Expr(3, ExprRec::ByteArrayVal(v)) => assert_eq!(v, vec![0, 255, 122]),
+            _ => panic!("not a byteArrayVal"),
+        }
+        match one("{\"byteArrayVal\":\"\",\"ie\":4}\n") {
+            LineRec::Expr(4, ExprRec::ByteArrayVal(v)) => assert!(v.is_empty()),
+            _ => panic!("not a byteArrayVal"),
+        }
+        is_tag("{\"ie\":1,\"byteArrayVal\":\"abc\"}\n", ErrTag::BadByteArrayVal);
+        is_tag("{\"ie\":1,\"byteArrayVal\":\"AB\"}\n", ErrTag::BadByteArrayVal);
+        is_tag("{\"ie\":1,\"byteArrayVal\":\"0g\"}\n", ErrTag::BadByteArrayVal);
     }
 
     /// The string codec: the escapes the dialect has, the surrogate pair rule,

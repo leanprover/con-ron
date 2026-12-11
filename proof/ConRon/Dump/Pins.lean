@@ -83,6 +83,16 @@ escaped text (empty exactly when the count is `0`). -/
 def strField (s : String) : String :=
   toString s.length ++ " " ++ escapeString s
 
+/-- Two lowercase hexadecimal digits of a byte. -/
+def hexByte (x : UInt8) : String :=
+  let d : Nat → Char := fun k => if k < 10 then Char.ofNat (48 + k) else Char.ofNat (87 + k)
+  String.singleton (d (x.toNat / 16)) ++ String.singleton (d (x.toNat % 16))
+
+/-- A byte array literal's two fields: the byte count, then the bytes as pairs of lowercase
+hexadecimal digits (empty exactly when the count is `0`, as `strField`'s text). -/
+def bytesField (b : ByteArray) : String :=
+  toString b.size ++ " " ++ b.data.foldl (fun acc x => acc ++ hexByte x) ""
+
 /-- A counted id list: the length, then the ids. -/
 def idList (ids : List Nat) : String :=
   ids.foldl (fun acc i => acc ++ " " ++ toString i) (toString ids.length)
@@ -184,6 +194,7 @@ def emitExprNode (e : Expr) : W Unit := do
       pure ("t " ++ toString t ++ " " ++ toString vi ++ " " ++ toString bi)
     | .lit (.natVal n) => pure ("n " ++ toString n)
     | .lit (.strVal s) => pure ("g " ++ strField s)
+    | .lit (.byteArrayVal b) => pure ("y " ++ bytesField b)
     | .proj sn i s => do
       let ni ← wName sn; let si ← eid s
       pure ("p " ++ toString ni ++ " " ++ toString i ++ " " ++ toString si)
@@ -238,7 +249,7 @@ def pairList (ps : List (Nat × Nat)) : String :=
 /-- `NatOpPinSet` (`ConLeche/Kernel/NatOpPinSet.lean:35-68`).  No id: the
 record *is* the payload and its position in the file is the position in
 `natOpPinSets`, which is the order the install gate tries the variants in.
-The eight pins come first, then the eight counted proof lists, then the eight
+The ten pins come first, then the eleven counted proof lists, then the eleven
 counted type-pin lists, in the field order of the structure. -/
 def wPinSet (s : NatOpPinSet) : W Unit := do
   let dv ← wExpr s.divPin
@@ -249,6 +260,8 @@ def wPinSet (s : NatOpPinSet) : W Unit := do
   let xo ← wExpr s.xorPin
   let sl ← wExpr s.shiftLeftPin
   let sr ← wExpr s.shiftRightPin
+  let sg ← wExpr s.stringPin
+  let ol ← wExpr s.ofListPin
   let dvp ← s.divProofs.mapM wExpr
   let mdp ← s.modProofs.mapM wExpr
   let gcp ← s.gcdProofs.mapM wExpr
@@ -257,6 +270,9 @@ def wPinSet (s : NatOpPinSet) : W Unit := do
   let xop ← s.xorProofs.mapM wExpr
   let slp ← s.shiftLeftProofs.mapM wExpr
   let srp ← s.shiftRightProofs.mapM wExpr
+  let sgp ← s.stringProofs.mapM wExpr
+  let olp ← s.ofListProofs.mapM wExpr
+  let cop ← s.charOfNatProofs.mapM wExpr
   let dvt ← s.divTypePins.mapM wTypePin
   let mdt ← s.modTypePins.mapM wTypePin
   let gct ← s.gcdTypePins.mapM wTypePin
@@ -265,16 +281,22 @@ def wPinSet (s : NatOpPinSet) : W Unit := do
   let xot ← s.xorTypePins.mapM wTypePin
   let slt ← s.shiftLeftTypePins.mapM wTypePin
   let srt ← s.shiftRightTypePins.mapM wTypePin
+  let sgt ← s.stringTypePins.mapM wTypePin
+  let olt ← s.ofListTypePins.mapM wTypePin
+  let cot ← s.charOfNatTypePins.mapM wTypePin
   emit ("S " ++ strField s.toolchain
     ++ " " ++ toString dv ++ " " ++ toString md ++ " " ++ toString gc
     ++ " " ++ toString la ++ " " ++ toString lo ++ " " ++ toString xo
     ++ " " ++ toString sl ++ " " ++ toString sr
+    ++ " " ++ toString sg ++ " " ++ toString ol
     ++ " " ++ idList dvp ++ " " ++ idList mdp ++ " " ++ idList gcp
     ++ " " ++ idList lap ++ " " ++ idList lop ++ " " ++ idList xop
     ++ " " ++ idList slp ++ " " ++ idList srp
+    ++ " " ++ idList sgp ++ " " ++ idList olp ++ " " ++ idList cop
     ++ " " ++ pairList dvt ++ " " ++ pairList mdt ++ " " ++ pairList gct
     ++ " " ++ pairList lat ++ " " ++ pairList lot ++ " " ++ pairList xot
-    ++ " " ++ pairList slt ++ " " ++ pairList srt)
+    ++ " " ++ pairList slt ++ " " ++ pairList srt
+    ++ " " ++ pairList sgt ++ " " ++ pairList olt ++ " " ++ pairList cot)
   modify fun st => { st with nS := st.nS + 1 }
 
 /-! ## The writer's entry points -/
@@ -415,6 +437,24 @@ private def codecRT (s : String) : Bool :=
 #guard (unescapeGo "\\d800;".toList 0 false "").isOk == false
 #guard (unescapeGo "\\20".toList 0 false "").isOk == false
 
+/-- A byte array field: the byte count, then pairs of lowercase hexadecimal digits (an empty
+token for no bytes). -/
+def bytesTok : R ByteArray := do
+  let n ← natTok
+  let t ← nextTok
+  let cs := t.toList.toArray
+  if cs.size != 2 * n then rerr ("byte array length " ++ toString (cs.size / 2) ++ " ≠ the declared "
+    ++ toString n)
+  else
+    let rec go (i : Nat) (acc : ByteArray) : R ByteArray :=
+      if i < n then
+        match hexDigit? (cs.getD (2 * i) ' '), hexDigit? (cs.getD (2 * i + 1) ' ') with
+        | some hi, some lo => go (i + 1) (acc.push (UInt8.ofNat (16 * hi + lo)))
+        | _, _ => rerr "bad character in a byte array field"
+      else pure acc
+    termination_by n - i
+    go 0 ByteArray.empty
+
 /-! ## References -/
 
 def nameRef : R Name := do
@@ -491,6 +531,7 @@ def parseRecord (kind : String) : R Unit := do
         pure (Expr.mkLetE ty val b)
       else if t == "n" then do pure (Expr.mkLit (.natVal (← natTok)))
       else if t == "g" then do pure (Expr.mkLit (.strVal (← strTok)))
+      else if t == "y" then do pure (Expr.mkLit (.byteArrayVal (← bytesTok)))
       else if t == "p" then do
         let sn ← nameRef; let i ← natTok; let s ← exprRef
         pure (Expr.mkProj sn i s)
@@ -506,6 +547,8 @@ def parseRecord (kind : String) : R Unit := do
     let xorPin ← exprRef
     let shiftLeftPin ← exprRef
     let shiftRightPin ← exprRef
+    let stringPin ← exprRef
+    let ofListPin ← exprRef
     let divProofs ← listTok exprRef
     let modProofs ← listTok exprRef
     let gcdProofs ← listTok exprRef
@@ -514,6 +557,9 @@ def parseRecord (kind : String) : R Unit := do
     let xorProofs ← listTok exprRef
     let shiftLeftProofs ← listTok exprRef
     let shiftRightProofs ← listTok exprRef
+    let stringProofs ← listTok exprRef
+    let ofListProofs ← listTok exprRef
+    let charOfNatProofs ← listTok exprRef
     let divTypePins ← listTok typePinRef
     let modTypePins ← listTok typePinRef
     let gcdTypePins ← listTok typePinRef
@@ -522,12 +568,17 @@ def parseRecord (kind : String) : R Unit := do
     let xorTypePins ← listTok typePinRef
     let shiftLeftTypePins ← listTok typePinRef
     let shiftRightTypePins ← listTok typePinRef
+    let stringTypePins ← listTok typePinRef
+    let ofListTypePins ← listTok typePinRef
+    let charOfNatTypePins ← listTok typePinRef
     let v : NatOpPinSet :=
       { toolchain, divPin, modPin, gcdPin, landPin, lorPin, xorPin,
-        shiftLeftPin, shiftRightPin, divProofs, modProofs, gcdProofs,
+        shiftLeftPin, shiftRightPin, stringPin, ofListPin, divProofs, modProofs, gcdProofs,
         landProofs, lorProofs, xorProofs, shiftLeftProofs, shiftRightProofs,
+        stringProofs, ofListProofs, charOfNatProofs,
         divTypePins, modTypePins, gcdTypePins, landTypePins, lorTypePins,
-        xorTypePins, shiftLeftTypePins, shiftRightTypePins }
+        xorTypePins, shiftLeftTypePins, shiftRightTypePins,
+        stringTypePins, ofListTypePins, charOfNatTypePins }
     modify fun st => { st with pinSets := st.pinSets.push v }
   else
     rerr ("unknown record kind " ++ ConLeche.Display.str kind)
@@ -593,16 +644,21 @@ def pinSetEq (a b : NatOpPinSet) : Bool :=
     && a.gcdPin == b.gcdPin && a.landPin == b.landPin
     && a.lorPin == b.lorPin && a.xorPin == b.xorPin
     && a.shiftLeftPin == b.shiftLeftPin && a.shiftRightPin == b.shiftRightPin
+    && a.stringPin == b.stringPin && a.ofListPin == b.ofListPin
     && a.divProofs == b.divProofs && a.modProofs == b.modProofs
     && a.gcdProofs == b.gcdProofs && a.landProofs == b.landProofs
     && a.lorProofs == b.lorProofs && a.xorProofs == b.xorProofs
     && a.shiftLeftProofs == b.shiftLeftProofs
     && a.shiftRightProofs == b.shiftRightProofs
+    && a.stringProofs == b.stringProofs && a.ofListProofs == b.ofListProofs
+    && a.charOfNatProofs == b.charOfNatProofs
     && a.divTypePins == b.divTypePins && a.modTypePins == b.modTypePins
     && a.gcdTypePins == b.gcdTypePins && a.landTypePins == b.landTypePins
     && a.lorTypePins == b.lorTypePins && a.xorTypePins == b.xorTypePins
     && a.shiftLeftTypePins == b.shiftLeftTypePins
     && a.shiftRightTypePins == b.shiftRightTypePins
+    && a.stringTypePins == b.stringTypePins && a.ofListTypePins == b.ofListTypePins
+    && a.charOfNatTypePins == b.charOfNatTypePins
 
 /-- The index of the first differing variant, if any. -/
 def firstPinDiff (xs ys : List NatOpPinSet) : Option Nat :=
@@ -617,7 +673,8 @@ the census `--no-roundtrip` prints. -/
 def proofCounts (s : NatOpPinSet) : List Nat :=
   [s.divProofs.length, s.modProofs.length, s.gcdProofs.length,
    s.landProofs.length, s.lorProofs.length, s.xorProofs.length,
-   s.shiftLeftProofs.length, s.shiftRightProofs.length]
+   s.shiftLeftProofs.length, s.shiftRightProofs.length,
+   s.stringProofs.length, s.ofListProofs.length, s.charOfNatProofs.length]
 
 end ConRon.Dump
 

@@ -12,7 +12,7 @@ import ConRon.Arena.Frontend.Olean.View
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
-open frontend.olean.region (region_single part_module_data_addr region_of_parts2 region_of_parts3
+open frontend.olean.region (region_lossy region_lossy_loop region_single part_module_data_addr region_of_parts2 region_of_parts3
   region_loc)
 open frontend.olean.spec (module_skel)
 open frontend.olean.view (mod_files_is_module view_bytes view_region_of region_dup region_dup_loop

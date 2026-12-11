@@ -26,11 +26,14 @@ use crate::frontend::checker_io::CheckerFs;
 use crate::frontend::olean::levels;
 use crate::frontend::olean::levels::HeaderLoads;
 use crate::frontend::olean::merge;
+use crate::frontend::olean::reads;
 use crate::frontend::olean::reads::{ModHeader, NamePosition, NamePositions};
+use crate::frontend::olean::region;
+use crate::frontend::olean::region::Region;
 use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::{CKindF, ImportRec, OleanPins, RdErr, StmtRec};
 use crate::frontend::olean::view;
-use crate::frontend::olean::view::OLeanLevel;
+use crate::frontend::olean::view::{ModFiles, OLeanLevel};
 use crate::frontend::text;
 use crate::kernel::core_types;
 use crate::kernel::core_types::CheckError;
@@ -177,7 +180,7 @@ pub fn c_kind_names_dup(k: &CKindF<NIdx, ()>) -> CKindF<NIdx, ()> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:110-111 HeaderLoads.nameAt
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:115-116 HeaderLoads.nameAt
 /// A module's name for messages.
 pub fn header_loads_name_at(pk: &OleanPins, ld: &HeaderLoads, i: u64) -> NIdx {
     let k = i as usize;
@@ -188,7 +191,7 @@ pub fn header_loads_name_at(pk: &OleanPins, ld: &HeaderLoads, i: u64) -> NIdx {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:76-91 readInfosOf
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
 /// A module's level in the load order (its flags' `level`, the default flags'
 /// past the end).
 pub fn header_loads_level_at(ld: &HeaderLoads, i: u64) -> OLeanLevel {
@@ -200,7 +203,28 @@ pub fn header_loads_level_at(ld: &HeaderLoads, i: u64) -> OLeanLevel {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:76-91 readInfosOf
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
+/// The failed read once more, strings that are not UTF-8 read lossily
+/// (`region::region_lossy`): whether both the statements and the kinds read
+/// then (`view::undecodable_as`'s argument).
+pub fn read_infos_lossy(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, f: &ModFiles, level: &OLeanLevel, locs: &Vec<u64>) -> bool {
+    match view::mod_files_view_region(f, level) {
+        None => false,
+        Some((vb, _)) => {
+            let bs = view::view_bytes(f, &vb);
+            let r: Region = region::region_lossy(&view::view_region_of(f, &vb));
+            match reads::stmts_at(pk, pers, ar, bs, &r, locs) {
+                Ok(_) => match reads::kinds_at(pk, pers, ar, bs, &r, locs) {
+                    Ok(_) => true,
+                    Err(_) => false,
+                },
+                Err(_) => false,
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:76-96 readInfosOf
 /// **The statements and kinds of some copies** of module `i`, read together.
 pub fn read_infos_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, ld: &HeaderLoads, ix: &NameIndex, i: u64, cs: &Vec<Copy>) -> Result<Vec<(Copy, StmtRec, CKindF<NIdx, ()>)>, CheckError> {
     let m = header_loads_name_at(pk, ld, i);
@@ -220,12 +244,18 @@ pub fn read_infos_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: 
     };
     let ss = match view::read_stmts(pk, pers, ar, &f, &level, &locs) {
         Err(RdErr::Err(e)) => return Err(e),
-        Err(RdErr::Bad) => return Err(view::undecodable(pers, ar, &m)),
+        Err(RdErr::Bad) => {
+            let lossy = read_infos_lossy(pk, pers, ar, &f, &level, &locs);
+            return Err(view::undecodable_as(pers, ar, &m, lossy));
+        }
         Ok(ss) => ss,
     };
     let ks = match view::read_kinds(pk, pers, ar, &f, &level, &locs) {
         Err(RdErr::Err(e)) => return Err(e),
-        Err(RdErr::Bad) => return Err(view::undecodable(pers, ar, &m)),
+        Err(RdErr::Bad) => {
+            let lossy = read_infos_lossy(pk, pers, ar, &f, &level, &locs);
+            return Err(view::undecodable_as(pers, ar, &m, lossy));
+        }
         Ok(ks) => ks,
     };
     if ss.len() != cs.len() || ks.len() != cs.len() {
@@ -240,7 +270,7 @@ pub fn read_infos_of<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: 
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:93-97 byModule
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:98-102 byModule
 /// **Copies grouped by module**, the modules ascending, each module's copies in
 /// their order.
 pub fn by_module(cs: &Vec<Copy>) -> Vec<(u64, Vec<Copy>)> {
@@ -274,7 +304,7 @@ pub fn by_module(cs: &Vec<Copy>) -> Vec<(u64, Vec<Copy>)> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:99-106 readInfos
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:104-111 readInfos
 /// **The statements and kinds of some copies**, module by module (in order:
 /// the module note).
 pub fn read_infos<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, ld: &HeaderLoads, ix: &NameIndex, cs: &Vec<Copy>) -> Result<HashMap2<Copy, (StmtRec, CKindF<NIdx, ()>)>, CheckError> {
@@ -297,16 +327,16 @@ pub fn read_infos<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mu
     Ok(m)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// **`isPropCheap`'s `headTy` at the clash rule**: by name, the type of its
 /// first copy, among the statements read of the heads (`head_tys_of`).
 pub struct HeadTys {
     pub m: HashMap2<NIdx, EIdx>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 impl merge::HeadTy for HeadTys {
-    /// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+    /// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
     fn head_ty(&self, n: &NIdx) -> Option<EIdx> {
         match self.m.get(n) {
             None => None,
@@ -315,7 +345,7 @@ impl merge::HeadTy for HeadTys {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// One head's type, by its name: `headTy n = (ix.first[n]?).bind fun c =>
 /// (hinfos[c]?).map (·.1.type)`, at the name of a head `c`, which is a first
 /// copy.
@@ -334,7 +364,7 @@ pub fn head_ty_step(ix: &NameIndex, infos: &HashMap2<Copy, (StmtRec, CKindF<NIdx
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// `headTy` as a table over the heads' names.
 pub fn head_tys_of(ix: &NameIndex, infos: &HashMap2<Copy, (StmtRec, CKindF<NIdx, ()>)>, heads: &Vec<Copy>) -> HeadTys {
     let mut m: HashMap2<NIdx, EIdx> = HashMap2::with_capacity(heads.len());
@@ -346,7 +376,7 @@ pub fn head_tys_of(ix: &NameIndex, infos: &HashMap2<Copy, (StmtRec, CKindF<NIdx,
     HeadTys { m }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:113-127 clashOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:118-132 clashOk
 /// The clash rule's reject.
 pub fn clash_reject(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoads, a: u64, b: u64, n: &NIdx) -> CheckError {
     let t = text::cat({ const M: [u32; 8] = [109, 111, 100, 117, 108, 101, 115, 32]; crate::kernel::core_types::code_points(&M) }, &view::name_text(pers, ar, &header_loads_name_at(pk, ld, a)));
@@ -355,7 +385,7 @@ pub fn clash_reject(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoa
     core_types::invalid(text::cat(t, &{ const M: [u32; 21] = [44, 32, 97, 110, 100, 32, 98, 111, 116, 104, 32, 97, 114, 101, 32, 108, 111, 97, 100, 101, 100]; crate::kernel::core_types::code_points(&M) }))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:113-127 clashOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:118-132 clashOk
 /// **Lean's clash rule over one name's copies**, in the load order: the copy
 /// kept so far and the next one, the next kept where it subsumes the kept one,
 /// the kept one staying where it subsumes the next, a reject otherwise.
@@ -372,7 +402,7 @@ pub fn clash_ok(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoads, 
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:113-127 clashOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:118-132 clashOk
 /// One step of the rule: the copy kept after copy `i`, the kept one so far
 /// being copy `kept`.
 pub fn clash_step(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoads, h: &HeadTys, c: &Clash, kept: usize, i: usize) -> Result<usize, CheckError> {
@@ -389,7 +419,7 @@ pub fn clash_step(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoads
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:129-135 freshOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:134-140 freshOk
 /// **Freshness**: no constant of the module's own part bears a loaded name.
 pub fn fresh_ok(pk: &OleanPins, pers: &PersTier, ar: &EStore, m: &NIdx, ld: &HeaderLoads, ix: &NameIndex, own: &NamePositions) -> Result<(), CheckError> {
     match first_loaded(ix, own) {
@@ -408,7 +438,7 @@ pub fn fresh_ok(pk: &OleanPins, pers: &PersTier, ar: &EStore, m: &NIdx, ld: &Hea
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:129-135 freshOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:134-140 freshOk
 /// `own.consts.find? (ix.first.contains ·.name)`, as a position.
 pub fn first_loaded(ix: &NameIndex, own: &NamePositions) -> Option<usize> {
     let mut i = 0usize;
@@ -421,7 +451,7 @@ pub fn first_loaded(ix: &NameIndex, own: &NamePositions) -> Option<usize> {
     None
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:137-146 importsModulesOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:142-151 importsModulesOk
 /// Is the part at position `k` of the module system (a part the index lacks is
 /// not).
 pub fn part_is_module(ix: &NameIndex, k: u64) -> bool {
@@ -433,7 +463,7 @@ pub fn part_is_module(ix: &NameIndex, k: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:137-146 importsModulesOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:142-151 importsModulesOk
 /// **Lean's refusal of a classic import from a module**: every import of a root
 /// of the module system is of the module system.
 pub fn imports_modules_ok(pers: &PersTier, ar: &EStore, m: &NIdx, is_module: bool, ld: &HeaderLoads, ix: &NameIndex, imports: &Vec<ImportRec>) -> Result<(), CheckError> {
@@ -450,7 +480,7 @@ pub fn imports_modules_ok(pers: &PersTier, ar: &EStore, m: &NIdx, is_module: boo
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:137-146 importsModulesOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:142-151 importsModulesOk
 /// An import of a loaded module outside the module system.
 pub fn classic_import(ld: &HeaderLoads, ix: &NameIndex, i: &ImportRec) -> bool {
     match ld.index.get(&i.module) {
@@ -459,7 +489,7 @@ pub fn classic_import(ld: &HeaderLoads, ix: &NameIndex, i: &ImportRec) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:137-146 importsModulesOk
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:142-151 importsModulesOk
 /// The first `classic_import`, as a position.
 pub fn first_classic(ld: &HeaderLoads, ix: &NameIndex, imports: &Vec<ImportRec>) -> Option<usize> {
     let mut i = 0usize;
@@ -472,7 +502,7 @@ pub fn first_classic(ld: &HeaderLoads, ix: &NameIndex, imports: &Vec<ImportRec>)
     None
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:150-161 WorkerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:155-166 WorkerReads
 /// **What a worker reads before its own records.**
 pub struct WorkerReads {
     /// the module's own private part's name positions and header
@@ -487,7 +517,7 @@ pub struct WorkerReads {
     pub clashes: Vec<Clash>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:179-185 clashCopies
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:184-190 clashCopies
 /// **The doubly held names, each with all its copies, in the load order**: the
 /// names in the order of their second copies, each with its first copy and then
 /// its later ones.
@@ -502,7 +532,7 @@ pub fn clash_copies(ix: &NameIndex) -> Vec<(NIdx, Vec<Copy>)> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:172-177 ccOrderStep
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:177-182 ccOrderStep
 /// One later copy `c` of `n`: onto its name's entry, or a new entry with the
 /// first copy and it.
 pub fn clash_copies_step(ix: &NameIndex, at: &mut HashMap2<NIdx, u64>, out: &mut Vec<(NIdx, Vec<Copy>)>, n: &NIdx, c: &Copy) {
@@ -518,7 +548,7 @@ pub fn clash_copies_step(ix: &NameIndex, at: &mut HashMap2<NIdx, u64>, out: &mut
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:172-177 ccOrderStep
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:177-182 ccOrderStep
 /// A name's entry in the list so far (`acc.1.contains x.1`).
 pub fn at_of(at: &HashMap2<NIdx, u64>, n: &NIdx) -> Option<u64> {
     match at.get(n) {
@@ -527,7 +557,7 @@ pub fn at_of(at: &HashMap2<NIdx, u64>, n: &NIdx) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:163-170 ccStep
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:168-175 ccStep
 /// `(first[n]?).getD c`.
 pub fn first_or(ix: &NameIndex, n: &NIdx, c: &Copy) -> Copy {
     match ix.first.get(n) {
@@ -536,7 +566,7 @@ pub fn first_or(ix: &NameIndex, n: &NIdx, c: &Copy) -> Copy {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:187-192 NamePositions.withImports
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:192-197 NamePositions.withImports
 /// **A worker's own part with imports added** (a compared challenge's): the
 /// header's imports followed by `x`, and no constant of its own.  Without
 /// imports to add, the part itself.
@@ -554,7 +584,7 @@ pub fn name_positions_with_imports(own: NamePositions, x: &Vec<ImportRec>) -> Na
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// The loaded parts' name tables, in the load order.
 pub fn loaded_parts<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, sp: &files::Roots, ld: &HeaderLoads) -> Result<Vec<NamePositions>, CheckError> {
     let mut parts: Vec<NamePositions> = Vec::with_capacity(ld.order.len());
@@ -569,7 +599,7 @@ pub fn loaded_parts<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, ar: &
     Ok(parts)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// `(infos[c]?).map fun (s, k) => (c, s, k)`.
 pub fn info_of(infos: &HashMap2<Copy, (StmtRec, CKindF<NIdx, ()>)>, c: &Copy) -> Option<(Copy, StmtRec, CKindF<NIdx, ()>)> {
     match infos.get(c) {
@@ -578,7 +608,7 @@ pub fn info_of(infos: &HashMap2<Copy, (StmtRec, CKindF<NIdx, ()>)>, c: &Copy) ->
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// Every name's copies, read: each with its statement and kind.
 pub fn clashes_of(cc: Vec<(NIdx, Vec<Copy>)>, infos: &HashMap2<Copy, (StmtRec, CKindF<NIdx, ()>)>) -> Vec<Clash> {
     let mut out: Vec<Clash> = Vec::with_capacity(cc.len());
@@ -600,7 +630,7 @@ pub fn clashes_of(cc: Vec<(NIdx, Vec<Copy>)>, infos: &HashMap2<Copy, (StmtRec, C
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// The heads `isPropCheap` asks the type of, at the axiom/axiom pairs: of each
 /// clash whose first copy is an axiom, its type's head's first copy.
 pub fn clash_heads(pers: &PersTier, ar: &EStore, ix: &NameIndex, clashes: &Vec<Clash>) -> Result<Vec<Copy>, CheckError> {
@@ -617,7 +647,7 @@ pub fn clash_heads(pers: &PersTier, ar: &EStore, ix: &NameIndex, clashes: &Vec<C
     Ok(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// The head of one clash: of a clash whose first copy is an axiom, its type's
 /// head's first copy.
 pub fn clash_head(pers: &PersTier, ar: &EStore, ix: &NameIndex, cl: &Clash) -> Result<Option<Copy>, CheckError> {
@@ -637,7 +667,7 @@ pub fn clash_head(pers: &PersTier, ar: &EStore, ix: &NameIndex, cl: &Clash) -> R
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// The clash rule over every clash, in order.
 pub fn clashes_ok(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoads, h: &HeadTys, clashes: &Vec<Clash>) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -651,7 +681,7 @@ pub fn clashes_ok(pk: &OleanPins, pers: &PersTier, ar: &EStore, ld: &HeaderLoads
     Ok(())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// `cc.flatMap (·.2)`.
 pub fn all_copies(cc: &Vec<(NIdx, Vec<Copy>)>) -> Vec<Copy> {
     let mut out: Vec<Copy> = Vec::new();
@@ -667,7 +697,7 @@ pub fn all_copies(cc: &Vec<(NIdx, Vec<Copy>)>) -> Vec<Copy> {
     out
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Index.lean:194-242 workerReads
+/// con-leche: ConLeche/Frontend/Olean/Index.lean:199-247 workerReads
 /// **Phases 1 and 2 of a worker at module `m`**: its own part's header and
 /// names; the header fixpoint; each loaded module's public-import closure; the
 /// name index of the loaded parts; Lean's refusal of a classic import from a

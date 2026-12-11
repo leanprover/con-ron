@@ -11,7 +11,7 @@ so that the three can build in parallel:
 | postcondition | `DqPost`, the frame-and-verdict postcondition |
 | stage rules | `triple_ite_bind`, `CheckOK.of_store_eq` (`triple_pure_post` is `Memo.lean`'s) |
 | guarded calls | `defeqNoFvars_spec`, `reduceNatIf_spec` |
-| denotations | `VD` / `VD.of_view`, `ls_eq_iff_nil`, `n_eq_iff_pin` |
+| denotations | `VD` / `VD.of_view`, `n_eq_iff_pin` |
 | exits | `dq_pure_exit`, `dq_defeq_exit`, `dq_stuck_exit` |
 -/
 module
@@ -255,16 +255,6 @@ theorem VD.of_view {st : EStore} (hwf : StoreWF st) {h : EIdx}
     obtain ⟨nm, es, rfl, hn, hs⟩ := denote_proj_inv hwf hv hd
     exact .proj n i sub nm es hn hs
 
-
-/-- con-leche: none — the empty-levels pin against a denoted level list:
-handle equality is list equality. -/
-theorem ls_eq_iff_nil {st : EStore} (hwf : StoreWF st) {us el : LsIdx}
-    {ls : List ConLeche.Level} (hus : denoteLs st.lss us = some ls)
-    (hel : denoteLs st.lss el = some []) : us = el ↔ ls = [] := by
-  obtain ⟨rk, hrk⟩ := hwf
-  constructor
-  · rintro rfl; rw [hus] at hel; exact Option.some.inj hel
-  · rintro rfl; exact denoteLs_inj hrk.lss hus hel
 
 /-- con-leche: none — a pinned name against a denoted name. -/
 theorem n_eq_iff_pin {st : EStore} (hwf : StoreWF st) {c nz : NIdx}

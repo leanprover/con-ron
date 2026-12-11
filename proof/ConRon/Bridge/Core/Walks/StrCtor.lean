@@ -1,14 +1,14 @@
 /-
-# `ConRon.Bridge.Core.Walks.StrCtor` — a string literal's constructor form
+# `ConRon.Bridge.Core.Walks.StrCtor` — the literals' built forms
 
-`strLitToConstructor` (`Arena/Core.lean:598`) builds
-the `String.ofList (List.cons … (List.nil Char))` spine of a string literal in
-the store; con-leche's `strLitToConstructor` (`Kernel/CoreDefs.lean:288-299`)
-is the same term as a `foldr`.  Two of the tier's walks read it: the `.proj`
-clause's `projLitToCtor` (and `litMajorToCtor`, the ι major's), and the
-`defeq` step's two string-literal congruence exits.  It is the first rule of
-this tier whose postcondition is a genuine `Ext` built by a RECURSION of
-interns (`strLitConsSpine`), which is why it is a module of its own.
+`strLitOfList` (`Arena/Core.lean`) builds the `String.ofList (List.cons … (List.nil
+Char))` spine of a string literal in the store; con-leche's `strLitOfList`
+(`Kernel/CoreDefs.lean:432-440`, official v4.36's `string_lit_to_constructor`) is the
+same term as a `foldr`.  One walk reads it: `lazyDeltaStep`'s old string-literal rule
+(`strOfListExpand`, con-leche task #662).  `byteLitData` builds a byte array literal's
+field the same way (`byteLitConsSpine`), the reduct of its projection (`litProj?`).  Each
+is a postcondition built by a RECURSION of interns, which is why they are a module of
+their own.
 
 The recursion is `sym only [bridge_grind, …] => vcgen [strLitConsSpine, ih,
 internE_specC] <;> finish` per list cell (`strSpineE_nil`/`_cons`); the
@@ -17,6 +17,8 @@ walk itself is staged over its sixteen calls.
 module
 
 import ConRon.Bridge.Core.Walks.Nat
+import ConRon.Bridge.Core.Walks.StrLit
+import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Core.Memo
 public import ConLeche.Verify.Shift
 import ConRon.Bridge.Specs
@@ -48,23 +50,23 @@ theorem internE_ok_spec (s₀ : AState) (w : ENodeView)
     (fun _ _ ⟨hwf', hx', _, _, _, hc', hp', _, hd⟩ =>
       ⟨hok.mono ⟨hwf'⟩ hx' hc' hp', hx', hp', hd⟩)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
 `List.cons` spine, as the `foldr` con-leche writes: each character becomes
 `List.cons Char (Char.ofNat (lit c))` in front of the rest. -/
 @[expose] def strSpineE (cx ox nx : Expr) (cs : List Char) : Expr :=
   cs.foldr (fun c e => .app (.app cx (.app ox (.lit (.natVal c.toNat)))) e) nx
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
 empty spine. -/
 theorem strSpineE_nil (cx ox nx : Expr) : strSpineE cx ox nx [] = nx := rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — one
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — one
 character in front of the rest. -/
 theorem strSpineE_cons (cx ox nx : Expr) (c : Char) (cs : List Char) :
     strSpineE cx ox nx (c :: cs) =
       .app (.app cx (.app ox (.lit (.natVal c.toNat)))) (strSpineE cx ox nx cs) := rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList —
 **THEOREM 1 for the spine recursion** `strLitConsSpine`: one character per
 level, four interns each. -/
 theorem strLitConsSpine_spec (cons ofNat nilE : EIdx) (cx ox nx : Expr) :
@@ -87,17 +89,17 @@ theorem strLitConsSpine_spec (cons ofNat nilE : EIdx) (cx ox nx : Expr) :
       vcgen [ConRon.Arena.strLitConsSpine, ih,
         internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor —
-**THEOREM 1 for `strLitToConstructor`**: the handle the twin builds denotes
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList —
+**THEOREM 1 for `strLitOfList`**: the handle the twin builds denotes
 con-leche's constructor form, staged over the five pins, three `constE`s,
 five interns and the spine. -/
-theorem strLitToConstructor_spec (s₀ : AState) (str : String)
+theorem strLitOfList_spec (s₀ : AState) (str : String)
     (hok : CheckOK eager env fe s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.strLitToConstructor str
+    ⦃fun s => s = s₀⦄ ConRon.Arena.strLitOfList str
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        denoteE s'.store r = some (ConLeche.strLitToConstructor str); ⊤⦄ := by
-  unfold ConRon.Arena.strLitToConstructor
+        denoteE s'.store r = some (ConLeche.strLitOfList str); ⊤⦄ := by
+  unfold ConRon.Arena.strLitOfList
   -- the universe list `[0]`
   refine triple_seq (pinZeroLevel_spec s₀ hok.pins) ?_
   rintro z s1 ⟨hs1, hz⟩
@@ -196,16 +198,114 @@ theorem strLitToConstructor_spec (s₀ : AState) (str : String)
       (hp7.trans (hp6.trans (hp4.trans hp2)))))))), ?_⟩
   rw [hr]
   simp only [denoteEView, denote_ext hsl hx16, denote_ext hspine15 hx16, opt2,
-    ConLeche.strLitToConstructor, strSpineE]
+    ConLeche.strLitOfList, strSpineE]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:288-299 strLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
 constructor form mentions no free variable, so it is well-scoped at every
 depth. -/
-theorem strLitToConstructor_WScoped (str : String) (d : Nat) :
-    Expr.WScoped d (ConLeche.strLitToConstructor str) := by
+theorem strLitOfList_WScoped (str : String) (d : Nat) :
+    Expr.WScoped d (ConLeche.strLitOfList str) := by
   apply Expr.WScoped.of_not_hasFvar
-  simp only [ConLeche.strLitToConstructor]
+  simp only [ConLeche.strLitOfList]
   induction str.toList with
+  | nil => simp [Expr.hasFvar]
+  | cons c cs ih => simp_all [Expr.hasFvar]
+
+/-! ## A byte array literal's field
+
+`byteLitData` (official's `byte_array_lit_data`) is the reduct of a byte array literal's
+projection at `ByteArray`'s field 0: `Array.mk.{0} UInt8 [UInt8.ofNat (lit b₁), …]`, the
+same `List.cons` recursion as the string literal's old form. -/
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the `List.cons` spine,
+as the `foldr` con-leche writes. -/
+@[expose] def byteSpineE (cx ox nx : Expr) (bs : List UInt8) : Expr :=
+  bs.foldr (fun x e => .app (.app cx (.app ox (.lit (.natVal x.toNat)))) e) nx
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the empty spine. -/
+theorem byteSpineE_nil (cx ox nx : Expr) : byteSpineE cx ox nx [] = nx := rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — one byte in front of the
+rest. -/
+theorem byteSpineE_cons (cx ox nx : Expr) (x : UInt8) (bs : List UInt8) :
+    byteSpineE cx ox nx (x :: bs) =
+      .app (.app cx (.app ox (.lit (.natVal x.toNat)))) (byteSpineE cx ox nx bs) := rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — **THEOREM 1 for the
+spine recursion** `byteLitConsSpine`: one byte per level, four interns each. -/
+theorem byteLitConsSpine_spec (cons ofNat nilE : EIdx) (cx ox nx : Expr) :
+    ∀ (bs : List UInt8) (s₀ : AState), CheckOK eager env fe s₀ →
+      denoteE s₀.store cons = some cx → denoteE s₀.store ofNat = some ox →
+      denoteE s₀.store nilE = some nx →
+      ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitConsSpine cons ofNat nilE bs
+      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+          s'.pins = s₀.pins ∧
+          denoteE s'.store r = some (byteSpineE cx ox nx bs); ⊤⦄ := by
+  intro bs
+  induction bs with
+  | nil =>
+    intro s₀ hok _ _ hn
+    sym only [bridge_grind, byteSpineE_nil] =>
+      vcgen [ConRon.Arena.byteLitConsSpine] <;> finish
+  | cons x bs ih =>
+    intro s₀ hok hc ho hn
+    sym only [bridge_grind, byteSpineE_cons] =>
+      vcgen [ConRon.Arena.byteLitConsSpine, ih,
+        internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — `byteLitConsSpine_spec`
+in answer shape: the spine over whatever the three handles denote. -/
+theorem byteLitConsSpine_specA (cons ofNat nilE : EIdx) (bs : List UInt8) (s₀ : AState)
+    (hok : CheckOK eager env fe s₀) (hc : (denoteE s₀.store cons).isSome = true)
+    (ho : (denoteE s₀.store ofNat).isSome = true) (hn : (denoteE s₀.store nilE).isSome = true) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitConsSpine cons ofNat nilE bs
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧
+        denoteE s'.store r = some (byteSpineE ((denoteE s₀.store cons).getD default)
+          ((denoteE s₀.store ofNat).getD default) ((denoteE s₀.store nilE).getD default) bs);
+      ⊤⦄ := by
+  obtain ⟨cx, hcx⟩ := Option.isSome_iff_exists.mp hc
+  obtain ⟨ox, hox⟩ := Option.isSome_iff_exists.mp ho
+  obtain ⟨nx, hnx⟩ := Option.isSome_iff_exists.mp hn
+  rw [hcx, hox, hnx]
+  exact byteLitConsSpine_spec cons ofNat nilE cx ox nx bs s₀ hok hcx hox hnx
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — con-leche's field as
+`byteSpineE` under `Array.mk.{0} UInt8`. -/
+theorem byteLitData_eq (b : ByteArray) :
+    ConLeche.byteLitData b =
+      .app (.app (.const ConLeche.arrayMkName [.zero]) (.const ConLeche.uint8Name []))
+        (byteSpineE (.app (.const ConLeche.listConsName [.zero]) (.const ConLeche.uint8Name []))
+          (.const ConLeche.uint8OfNatName [])
+          (.app (.const ConLeche.listNilName [.zero]) (.const ConLeche.uint8Name []))
+          b.data.toList) := rfl
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — **THEOREM 1 for
+`byteLitData`**: the handle the twin builds denotes con-leche's field. -/
+theorem byteLitData_spec (s₀ : AState) (b : ByteArray) (hok : CheckOK eager env fe s₀) :
+    ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitData b
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧ denoteE s'.store r = some (ConLeche.byteLitData b); ⊤⦄ := by
+  sym only [bridge_grind, byteLitData_eq, Option.getD_some, denoteLsView_eq,
+      ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
+    vcgen [ConRon.Arena.byteLitData, ConRon.Arena.pinUInt8, ConRon.Arena.pinListNil,
+      ConRon.Arena.pinListCons, ConRon.Arena.pinUInt8OfNat, ConRon.Arena.pinArrayMk,
+      ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
+      constE_specA (eager := eager) (env := env) (fe := fe),
+      byteLitConsSpine_specA (eager := eager) (env := env) (fe := fe),
+      internLsNode_okS (eager := eager) (env := env) (fe := fe),
+      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+    -- `gen := 16`, `ematch := 10`: the field's nodes' denotations carried along the interns'
+    -- extension chain to the last store
+    finish (gen := 16) (ematch := 10)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the field mentions no
+free variable, so it is well-scoped at every depth. -/
+theorem byteLitData_WScoped (b : ByteArray) (d : Nat) :
+    Expr.WScoped d (ConLeche.byteLitData b) := by
+  apply Expr.WScoped.of_not_hasFvar
+  simp only [ConLeche.byteLitData]
+  induction b.data.toList with
   | nil => simp [Expr.hasFvar]
   | cons c cs ih => simp_all [Expr.hasFvar]
 
@@ -213,8 +313,11 @@ section Census
 
 #print axioms internE_ok_spec
 #print axioms strLitConsSpine_spec
-#print axioms strLitToConstructor_spec
-#print axioms strLitToConstructor_WScoped
+#print axioms strLitOfList_spec
+#print axioms strLitOfList_WScoped
+#print axioms byteLitConsSpine_spec
+#print axioms byteLitData_spec
+#print axioms byteLitData_WScoped
 
 end Census
 

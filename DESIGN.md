@@ -76654,3 +76654,144 @@ key_of_string,key_of_string_loop}` are `frontend.scan_scanner.*`; con-ron's
 (`Verify/Scan/Main.lean`, `decodeLine v = some r`) are not restated for the port; con-ron's
 `scan_line_fwd_agrees` is stated against con-leche's `scanLineFwd` and so carries them over as
 before.
+
+### Task #210 — con-leche sync a13d9937 → 1b8e4fc3: byte array literals and UTF-8 string literals (lean4 PR 16917; con-leche tasks 656, 657, 663, 664, 662) (2026-12-10/11, Opus)
+
+Upstream (`git log --first-parent a13d9937..1b8e4fc3`, one merge of con-leche's `bytearraylits`
+branch, 84 commits; 1b8e4fc3 was fetched from the local checkout at `start` and has since been
+pushed to GitHub, so the pin resolves from `origin`): con-leche tasks 656, 657, 663, 664 and
+662 (con-leche's DESIGN records; its numbers, written without `#` here).  All of it is executed checker code:
+* **Byte array literals** (task 656): `Literal.byteArrayVal`, the export key `byteArrayVal` (lowercase
+  hex pairs, malformed = exit 3), the `.olean` reader's `Literal` constructor 2 (a one-byte scalar
+  array).  A byte array literal means `ByteArray.mk (Array.mk [UInt8.ofNat b, …])`; its support
+  names are pinned by type (`litShapeOk`) and declined at a definition.
+* **String literals** (task 657) mean `String.ofByteArray ⟦bytes⟧ pt`: `strLitStored` is now the byte
+  array literal's twelve names plus `String`, `String.ofByteArray`; the literal's inference also
+  asks `strTableOk`; at the declaration that stores `String`, `strGateBefore` checks the six UTF-8
+  certificates (pin variants, `NatOpPinSet.stringProofs`, chosen by `List.utf8Encode`'s value) and
+  `strGateAfter` asks `strGateOk`.  `String.ofList`, `Char`, `Char.ofNat` stop being literal names;
+  `defeqStuck`'s string-literal arms go.
+* **Only literal projections reduce** (task 663): `litProj?` (field 0 of `String` at a string literal is
+  its UTF-8 byte array literal; field 0 of `ByteArray` at a byte array literal is `byteLitData`);
+  `reduceProjCore` becomes a pure function (literal projection, else the table rule);
+  `litMajorToCtor`, `projLitToCtor`, `isStrLit` deleted; `prepareMajor` sends a literal major
+  through the structure rescue (η) like any value.  A `.olean` string that is not UTF-8 is invalid
+  input (exit 1): a failed read is re-read with `Region.lossy`, and `undecodableAs` reports.
+* **Certified byte operations** (tasks 656, 664): `ByteArray.size`, `ByteArray.getAsNat!`,
+  `UInt8.ofNat` are reserved to definitions (`byteOpNames` in `natOpName`) and certified at their
+  install (`checkByteOp`: guard, pinned type, the projection tower `byteTowerOk`, `byteOpEquations`
+  at depth 3 by `certifyEqs`, which replaces `certifyNatEqs`); `reduceNat` computes `size`/`getAsNat!`
+  on a literal.
+* **The old string rule as a bolt-on** (task 662): inside lazy delta's one-sided arms, before
+  `tryUnfoldProjApp`, a string literal against `String.ofList x` becomes `strLitOfList`
+  (`strOfListExpand`, under `ofListOn`); `String.ofList` and `Char.ofNat` are reserved to
+  definitions and certified at their own installs (`checkOfListGate`: six telescope certificates
+  resp. two, pin variants, `ofListBytesEq` first).
+* `NatOpPinSet` gains eight fields (two pins, three proof lists, three type-pin lists); the pin
+  dumps gain the `String`, `String.ofList`, `Char.ofNat` entries.  `pinFootprint` gains
+  `byteOpReads`, `strFootprint`, `ofListFootprint`; `justifiable` refuses an axiom named `String`;
+  `declinedAtDefinition` has seven names.
+con-leche task 658 (a proof major is not head-normalized) was already ported (our task #208).
+
+`start 1b8e4fc3` (`update --auto`: 279 findings, 264 `CHANGED`, 15 `GONE`; 21 doc-only deleted
+mechanically, 258 left: 177 Rust core, 81 twin).  **258 → 0.**  Coverage 1234/1282 → 1363/1410
+(the 128 new declarations covered; `strLitToConstructor` and `byteLitToConstructor`, proof-only
+upstream, and the display instance `reprByteArrayLit` skipped with their reasons).
+`provenance.py check`, `twin-lines.py check` clean.
+
+**The route** (§7 step 2, with lanes): the Rust in one pass and the extraction on the bump branch
+(one agent, a forked helper for the frontend), then the whole twin in one pass (one agent), then
+four proof lanes off the same `Generated/Funs.lean` — core Theorem 1, core Theorem 2, the
+declaration checks and pins (both theorems), the frontend and the top (both theorems) — then the
+declaration gates' Theorem 1 split three ways (byte operations, UTF-8 certificates with the two
+`String` gates, `String.ofList`/`Char.ofNat`), then one integration step (`Bridge/Checker/Arms`,
+`Fold`, the tiers above).  Lane overlaps (the `Literal` abstraction, `absINatOpPinSet`, a few spec
+lemmas proved twice, two name clashes) were resolved at the merges, each lemma kept once.
+
+**The Rust** (`crates/con-ron-core`, 43 files, +8 389/−3 804 without the regenerated
+`pins_text.rs`).  `Literal::ByteArrayVal(P<Vec<u8>>)` and a UTF-8 encoder of code points
+(`str_to_utf8`); 14 new pin slots (66); the literal flags over 14 names (`BYTE_LIT_COUNT` 12);
+CoreDefs' guards, `litProj?`, `byteLitData`, `strLitOfList` (the old `str_lit_to_constructor`
+code, renamed), `strOfListExpand`, the byte-operation family and the projection towers in
+`arena::core`; the core changes above; the gates in `arena::decl_check`/`check_decl`; the pin set's
+fields through `nat_op_pins`, `nat_op_pin_set`, `pins_decode` (10/11/11 columns), con-ron-dump,
+the Lean dump exe and `Dump/FORMAT.md` (a `y` record for a byte array literal);
+the scanner's `byteArrayVal` and hex reading, `ExportC`'s arm, the `.olean` reader's byte arrays,
+`litP` constructor 2 and the lossy re-read with `undecodable_as`.  Deviations, shape only and each
+in its doc comment: `byteFieldOk`'s `body` closure is a `FieldBody` enum; `byte_lit_supported`
+tests `UInt8.ofNat` last (pure tests, same answer); the `fe2` reads use the push-temp/pop overlay;
+the variant loops leave out the "tried" list, as the `Nat.div`/`Nat.mod` loop already did, and the
+messages spell the operation per case where upstream interpolates it; `hex_value` reads code
+points, not `toUTF8` (a code point below 128 is its own byte, any other puts a non-digit byte into
+the encoding: both sides answer `none`); `withPart`'s lossy re-read sits in each caller;
+`byteOpTyPinned`'s comparison is inlined at its one caller.  No semantic deviation.
+
+**The twin** (`Arena/**`, 25 files, +2 777/−955): the same functions, with three twin-only
+differences: Lean's definition order puts four helpers elsewhere; the Rust's nesting-only splits
+stay one function, as before; a throw in the twin's lossy re-read discards that re-read's store
+writes, which the Rust keeps (an error path only, no verdict changes).
+
+**The proofs** (`Bridge/**` 61 files +7 367/−1 579, `Refine*/**` 45 files +4 824/−673; no `sorry`,
+no new axiom, no Lockstep/Prims edit, no main theorem statement changed).
+* Theorem 2: `Refine2/Core/LS/Lits.lean` (the literal guards, `lit_proj_ls`, `reduce_nat_byte_*_ls`,
+  `str_to_utf8_bytes`: the Rust encoder is `String.toUTF8`), the new `Core/LS/ByteOps.lean`, the
+  new `Refine2/Checker/LitCerts.lean` (every certificate function and the two gates), the pin
+  decoder (`PinsDec*`: `pinsTen`/`proofsEleven`/`typePinsEleven`, the `y` record), the scanner's
+  hex reading (`hex_value_refines`, `scan_quoted_hex_refines`) and the `.olean` reader's byte arrays
+  and lossy re-read.
+* Theorem 1: StateOK's literal flags over the fourteen names; the core walks (`litProj?_spec`,
+  `reduceProjCore_spec` without its knot hypotheses, `prepareMajor`, the byte arms of `reduceNat`,
+  the literal inference, `strOfListExpand_spec`); the gates in four new files
+  `Bridge/Checker/{ByteOpCore,ByteOp,StrCertStmts,StrCert,OfListStmts,OfList}.lean`, with
+  `checkByteOp_bridge`, `checkStrCertPin_bridge`, `strGateBefore_bridge`, `strGateAfter_bridge`,
+  `checkOfListGate_bridge` in `checkDivModPin_bridge`'s shape; `checkDeclKind_bridge_defn` runs the
+  four definition gates in upstream's order and `checkDecl_bridge` the two `String` gates around
+  the arm.  `strGateAfter` needs the index the arm returns to answer con-leche's new environment:
+  `DeclKindOut` carries it (`IFEnvOK` where the declaration stores `String`), from the push in the
+  value arms and through `IndSpec.run`/`checkBlockTail_of`/`checkBlock_bridge` in the inductive
+  arm (new `IFEnvOK.pushTable`/`pushTables`/`pushAll`).
+* Raised limits, each with its comment: `finish` in five shape-guard specs and `byteLitData_spec`
+  (long intern chains), `reduceProjCore_specA`, `natOpName_run` (twenty pin reads),
+  `litShapeOk`'s fourteen-way chain; `maxHeartbeats 1000000` on `of_list_footprint_rest_ls`.
+* Left as found: three lemmas stating the same `OptCI` lookup (`optCI_find`, `optCI_findI`,
+  `optCI_of_ienv`), all used.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60`: 855/855 with the branch's binary (all new fixtures:
+`byte_lits`, the three malformed-hex ones, `byte_size/get_nonstandard`, `byte_get_wrong`,
+`byte_get_before_ofnat`, `uint8_ofnat_nonstandard`, `get_cone`, `byte_table_other`, `str_lits`,
+`str_lit_bad_utf8`, `proj_lits`, `oflist_lits`, `oflist_nonstandard`, `charofnat_nonstandard`, and
+`ind_lit_shape_char`/`ind_defhead_lit_char` now 0 as upstream), and 855/855 with the twin's
+binary.  `diff-olean.sh` 689/698 (the 9 `--schedule` cases, not ported, as before; the new `SlU`
+cases agree).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `823dfc9b` | 165 873 308 904 | 66 135 612 176 |
+| this branch `bcbc9943` | **166 273 720 909** (+0.241 %) | 64 282 545 147 |
+
+Upstream measured +0.01 % to +0.08 % per lane on its own v4.36.0 `Init` export; ours is larger.
+Where it comes from (the certificates run once at `String`, `String.ofList`, `Char.ofNat`; the
+literal inference's extra table lookup; the lazy-delta bolt-on's test in every one-sided step) is
+not profiled here: a sync owes only the regression check (§7.x).
+
+**Links.**  OVERVIEW §2.2: exit 1 also for a `.olean` string that is not UTF-8; §6.2: the lossy
+re-read.
+
+**For con-agua.**  Renamed: `str_lit_to_constructor_ls` → `str_lit_of_list_ls`, Bridge
+`strLitToConstructor_spec` → `strLitOfList_spec`, `nat_lit_supported_core_ls` →
+`nat_lit_supported_ls` (now global, in `Core/LS/ByteOps`, with `nat_lit_names_ls` and
+`str_lit_names_ls`), `defnValueOf` → the twin's `defnValue`, the pin decoder's
+`pinsEight`/`proofsEight`/`typePinsEight` → `pinsTen`/`proofsEleven`/`typePinsEleven`.  Signatures:
+`reduce_proj_core_ls` and `reduceProjCore_spec` lost their knot hypotheses; `whnf_core_step_proj_ls`
+lost `hx`; `certifyEqs_bridge` takes a depth; `DeclKindOut` and `IndSpec.run` carry the returned
+index's `IFEnvOK`.  Moved: `lits_stored_abs`, `nat/str/byte_lit_stored_by_abs` to
+`Core/Arms/Delta`; `byteOpNames_run`, `ofListGateNames_run` to `Checker/NatOpNames`.  Deleted:
+`lit_major_to_ctor_ls`, `proj_lit_to_ctor_ls`, `is_str_lit_ls`, `char_of_nat_ty_ok_ls`,
+`string_of_list_ty_ok_ls`, `strSupportStoredSpec`, `charOfNatTyOk_spec`, `stringOfListTyOk_spec`,
+`projLitToCtor_spec`, `dqArm_strL/R`.
+
+**Left.**  Nothing of the range.  The duplicate `OptCI` lookups above could be merged; the
+measured cost is not profiled.

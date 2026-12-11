@@ -219,6 +219,29 @@ impl<'s, 'l> Rec<'s, 'l> {
         Ok(s)
     }
 
+    /// A byte array literal's `<len> <hex>` (`write::bytes_field`).
+    fn bytes(&mut self) -> Result<Vec<u8>, String> {
+        let n = self.count()?;
+        let t = self.next_tok()?;
+        let tb = t.as_bytes();
+        if tb.len() != 2 * n {
+            return self.err(format!("byte array of {} hex digits, declared {} bytes", tb.len(), n));
+        }
+        let mut out = Vec::with_capacity(n);
+        for k in 0..n {
+            let nib = |c: u8| match c {
+                b'0'..=b'9' => Some(c - b'0'),
+                b'a'..=b'f' => Some(c - b'a' + 10),
+                _ => None,
+            };
+            match (nib(tb[2 * k]), nib(tb[2 * k + 1])) {
+                (Some(hi), Some(lo)) => out.push(16 * hi + lo),
+                _ => return self.err(format!("bad hex digits in {}", crate::shown(t))),
+            }
+        }
+        Ok(out)
+    }
+
     /// Check that a record's own id is the next one of its kind (FORMAT.md §2's
     /// invariant, the half a reader must verify).
     fn expect_id(&mut self, want: usize, what: &str) -> Result<(), String> {
@@ -387,6 +410,9 @@ impl<'s, 'l> Rec<'s, 'l> {
         } else if t == "g" {
             let s = self.string()?;
             expr::lit(expr::literal_str(s))
+        } else if t == "y" {
+            let b = self.bytes()?;
+            expr::lit(expr::literal_bytes(b))
         } else if t == "p" {
             let sn = self.name_ref()?;
             let i = self.nat()?;
@@ -413,6 +439,8 @@ impl<'s, 'l> Rec<'s, 'l> {
         let xor_pin = self.expr_ref()?;
         let shift_left_pin = self.expr_ref()?;
         let shift_right_pin = self.expr_ref()?;
+        let string_pin = self.expr_ref()?;
+        let of_list_pin = self.expr_ref()?;
         let div_proofs = self.expr_list()?;
         let mod_proofs = self.expr_list()?;
         let gcd_proofs = self.expr_list()?;
@@ -421,6 +449,9 @@ impl<'s, 'l> Rec<'s, 'l> {
         let xor_proofs = self.expr_list()?;
         let shift_left_proofs = self.expr_list()?;
         let shift_right_proofs = self.expr_list()?;
+        let string_proofs = self.expr_list()?;
+        let of_list_proofs = self.expr_list()?;
+        let char_of_nat_proofs = self.expr_list()?;
         let div_type_pins = self.type_pin_list()?;
         let mod_type_pins = self.type_pin_list()?;
         let gcd_type_pins = self.type_pin_list()?;
@@ -429,6 +460,9 @@ impl<'s, 'l> Rec<'s, 'l> {
         let xor_type_pins = self.type_pin_list()?;
         let shift_left_type_pins = self.type_pin_list()?;
         let shift_right_type_pins = self.type_pin_list()?;
+        let string_type_pins = self.type_pin_list()?;
+        let of_list_type_pins = self.type_pin_list()?;
+        let char_of_nat_type_pins = self.type_pin_list()?;
         self.st.pin_sets.push(NatOpPinSet {
             toolchain,
             div_pin,
@@ -439,6 +473,8 @@ impl<'s, 'l> Rec<'s, 'l> {
             xor_pin,
             shift_left_pin,
             shift_right_pin,
+            string_pin,
+            of_list_pin,
             div_proofs,
             mod_proofs,
             gcd_proofs,
@@ -447,6 +483,9 @@ impl<'s, 'l> Rec<'s, 'l> {
             xor_proofs,
             shift_left_proofs,
             shift_right_proofs,
+            string_proofs,
+            of_list_proofs,
+            char_of_nat_proofs,
             div_type_pins,
             mod_type_pins,
             gcd_type_pins,
@@ -455,6 +494,9 @@ impl<'s, 'l> Rec<'s, 'l> {
             xor_type_pins,
             shift_left_type_pins,
             shift_right_type_pins,
+            string_type_pins,
+            of_list_type_pins,
+            char_of_nat_type_pins,
         });
         Ok(())
     }

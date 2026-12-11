@@ -86,6 +86,8 @@ theorem PinsDenote.pmono {st st' : EStore} (hx : PExt st st') :
         xorPin := denoteE_pext hx (hpp _ (by simp)) h1.xorPin
         shiftLeftPin := denoteE_pext hx (hpp _ (by simp)) h1.shiftLeftPin
         shiftRightPin := denoteE_pext hx (hpp _ (by simp)) h1.shiftRightPin
+        stringPin := denoteE_pext hx (hpp _ (by simp)) h1.stringPin
+        ofListPin := denoteE_pext hx (hpp _ (by simp)) h1.ofListPin
         divProofs := denoteEList_pext hx _ _ (fun c hc => hpr c (by simp [hc])) h1.divProofs
         modProofs := denoteEList_pext hx _ _ (fun c hc => hpr c (by simp [hc])) h1.modProofs
         gcdProofs := denoteEList_pext hx _ _ (fun c hc => hpr c (by simp [hc])) h1.gcdProofs
@@ -96,6 +98,12 @@ theorem PinsDenote.pmono {st st' : EStore} (hx : PExt st st') :
           (fun c hc => hpr c (by simp [hc])) h1.shiftLeftProofs
         shiftRightProofs := denoteEList_pext hx _ _
           (fun c hc => hpr c (by simp [hc])) h1.shiftRightProofs
+        stringProofs := denoteEList_pext hx _ _
+          (fun c hc => hpr c (by simp [hc])) h1.stringProofs
+        ofListProofs := denoteEList_pext hx _ _
+          (fun c hc => hpr c (by simp [hc])) h1.ofListProofs
+        charOfNatProofs := denoteEList_pext hx _ _
+          (fun c hc => hpr c (by simp [hc])) h1.charOfNatProofs
         divTypePins := TypePinsDenote.pmono hx _ _
           (fun c hc => hpa.typePins c (by simp [hc])) h1.divTypePins
         modTypePins := TypePinsDenote.pmono hx _ _
@@ -111,7 +119,13 @@ theorem PinsDenote.pmono {st st' : EStore} (hx : PExt st st') :
         shiftLeftTypePins := TypePinsDenote.pmono hx _ _
           (fun c hc => hpa.typePins c (by simp [hc])) h1.shiftLeftTypePins
         shiftRightTypePins := TypePinsDenote.pmono hx _ _
-          (fun c hc => hpa.typePins c (by simp [hc])) h1.shiftRightTypePins }
+          (fun c hc => hpa.typePins c (by simp [hc])) h1.shiftRightTypePins
+        stringTypePins := TypePinsDenote.pmono hx _ _
+          (fun c hc => hpa.typePins c (by simp [hc])) h1.stringTypePins
+        ofListTypePins := TypePinsDenote.pmono hx _ _
+          (fun c hc => hpa.typePins c (by simp [hc])) h1.ofListTypePins
+        charOfNatTypePins := TypePinsDenote.pmono hx _ _
+          (fun c hc => hpa.typePins c (by simp [hc])) h1.charOfNatTypePins }
 
 /-! ## The per-record facts this module takes -/
 

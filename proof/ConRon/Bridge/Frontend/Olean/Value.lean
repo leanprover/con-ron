@@ -492,7 +492,8 @@ theorem readValue_run {F : FS} {pk : OleanPins} {sp : ConLeche.Frontend.Olean.Ro
   cases o with
   | none =>
     obtain ⟨_, s₃, -, h5⟩ := AM.bind_ok h4
-    cases (AM.pure_ok h5).1
+    obtain ⟨_, s₄, -, h6⟩ := AM.bind_ok h5
+    cases (AM.pure_ok h6).1
   | some e' =>
   obtain ⟨hv', rfl⟩ := AM.pure_ok h4
   simp only [Prod.mk.injEq, Except.ok.injEq] at hv'

@@ -516,8 +516,8 @@ structure FlagsOK (fe : IFEnv) : Prop where
   nat : fe.natLit = fe.natLitStoredBy
   str : fe.strLit = fe.strLitStoredBy
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:57-60 strLitNames — **the base's
-literal names denote con-leche's ten**, in order: what the flags' lookups at
+/-- con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames — **the base's
+literal names denote con-leche's fourteen**, in order: what the flags' lookups at
 handles (`FlagsOK`) mean at names. -/
 @[expose] def LitsOK (b : IFBase) (st : EStore) : Prop :=
   b.lits.map (denoteN st.ns) = ConLeche.strLitNames.map some
@@ -624,7 +624,8 @@ the lookups of two indices that differ in their flags or their constant list. -/
 theorem FlagsOK.recompute (fe1 : IFEnv) :
     FlagsOK { ({ fe1 with natLit := fe1.natLitStoredBy } : IFEnv) with
       strLit := ({ fe1 with natLit := fe1.natLitStoredBy } : IFEnv).strLitStoredBy } :=
-  ⟨by simp [IFEnv.natLitStoredBy], by simp [IFEnv.strLitStoredBy, IFEnv.natLitStoredBy]⟩
+  ⟨by simp [IFEnv.natLitStoredBy],
+    by simp [IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy]⟩
 
 /-- con-leche: none — `litNameAt` from `i` on is a membership test of the rest of the list. -/
 theorem litNameAt_false {lits : List NIdx} {n : NIdx} :
@@ -650,8 +651,8 @@ theorem litNameAt_false_mem {lits : List NIdx} {n : NIdx} (h : litNameAt lits n 
 /-- con-leche: none — `strLitStoredBy` holding, `natLitStoredBy` holds. -/
 theorem IFEnv.natLitStoredBy_of_str {fe : IFEnv} (h : fe.strLitStoredBy = true) :
     fe.natLitStoredBy = true := by
-  rw [IFEnv.strLitStoredBy] at h
-  exact (Bool.and_eq_true _ _ ▸ h).1
+  rw [IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, Bool.and_eq_true, Bool.and_eq_true] at h
+  exact h.1.1
 
 /-- con-leche: none — **The flags are a push's lookups'**: recomputed at a literal name before string literals
 are expandable; otherwise no lookup they read changed (`litNameAt`), or both hold and a push only
@@ -678,7 +679,8 @@ theorem FlagsOK.push {fe : IFEnv} (h : FlagsOK fe) (ci : IConstantInfo) : FlagsO
         rw [hf1, ite_eq_right (by simpa using (litNameAt_false_mem hn n hm).symm)]
       have hl := IFEnv.litsStored_congr (fe := fe) (fe' := fe1) rfl hc
       exact ⟨by rw [IFEnv.natLitStoredBy, hl]; exact h.nat,
-        by rw [IFEnv.strLitStoredBy, IFEnv.natLitStoredBy, hl, hl]; exact hs ▸ h.str⟩
+        by rw [IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy, hl, hl, hl]
+           exact hs ▸ h.str⟩
     · -- string literals expandable: both hold, and a push only adds answers
       have hstr : fe.strLitStoredBy = true := h.str ▸ hs
       have hnat : fe.natLitStoredBy = true := IFEnv.natLitStoredBy_of_str hstr
@@ -690,9 +692,10 @@ theorem FlagsOK.push {fe : IFEnv} (h : FlagsOK fe) (ci : IConstantInfo) : FlagsO
       have hn1 : fe1.natLitStoredBy = true :=
         IFEnv.litsStored_mono (fe := fe) (fe' := fe1) rfl hm 0 NAT_LIT_COUNT hnat
       have hs1 : fe1.strLitStoredBy = true := by
-        rw [IFEnv.strLitStoredBy] at hstr ⊢
-        rw [Bool.and_eq_true] at hstr ⊢
-        exact ⟨hn1, IFEnv.litsStored_mono (fe := fe) (fe' := fe1) rfl hm _ _ hstr.2⟩
+        rw [IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy] at hstr ⊢
+        simp only [Bool.and_eq_true] at hstr ⊢
+        exact ⟨⟨hn1, IFEnv.litsStored_mono (fe := fe) (fe' := fe1) rfl hm _ _ hstr.1.2⟩,
+          IFEnv.litsStored_mono (fe := fe) (fe' := fe1) rfl hm _ _ hstr.2⟩
       exact ⟨by show fe.natLit = _; rw [h.nat, hnat, hn1], by show fe.strLit = _; rw [hs, hs1]⟩
 
 /-- con-leche: none — **flags carried to an index answering alike**: the same literal names,
@@ -702,13 +705,14 @@ theorem FlagsOK.of_same {fe fe0 : IFEnv} (h : FlagsOK fe0) (hb : fe.base.lits = 
     (hs : fe.strLit = fe0.strLit) : FlagsOK fe := by
   have hl := IFEnv.litsStored_congr (fe := fe0) (fe' := fe) hb (fun n _ => hf n)
   exact ⟨by rw [IFEnv.natLitStoredBy, hl, hn]; exact h.nat,
-    by rw [IFEnv.strLitStoredBy, IFEnv.natLitStoredBy, hl, hl, hs]; exact h.str⟩
+    by rw [IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy, hl, hl, hl, hs]
+       exact h.str⟩
 
 /-- con-leche: none — An index from its components carries its lookups' flags. -/
 theorem FlagsOK.ofParts (env : IEnv) (idx : Std.HashMap NIdx IConstantInfo) (base : IFBase)
     (tbls : Std.HashMap NIdx IProjTable) : FlagsOK (IFEnv.ofParts env idx base tbls) :=
   ⟨by simp [IFEnv.ofParts, IFEnv.natLitStoredBy], by
-    simp [IFEnv.ofParts, IFEnv.strLitStoredBy, IFEnv.natLitStoredBy]⟩
+    simp [IFEnv.ofParts, IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy]⟩
 
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:78-100 FBase.fromLe_litFrom — **a view of the frozen
@@ -851,63 +855,58 @@ theorem IFEnv.litsStored_step (fe : IFEnv) {i stop : Nat} {h : NIdx} (hi : i < s
   rw [dite_eq_left hlt, he]
   cases fe.find? h <;> rfl
 
-/-- con-leche: none — `litsStored` over no names. -/
-theorem IFEnv.litsStored_self (fe : IFEnv) (i : Nat) : fe.litsStored i i = true := by
-  rw [IFEnv.litsStored.eq_1, ite_eq_left (Nat.le_refl i)]
-
-/-- con-leche: ConLeche/Kernel/FEnv.lean:57-60 strLitNames — **the ten literal
-handles**, one per name, read off `LitsOK`. -/
-theorem LitsOK.ten {b : IFBase} {st : EStore} (h : LitsOK b st) :
-    ∃ h0 h1 h2 h3 h4 h5 h6 h7 h8 h9, b.lits = [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9] ∧
-      denoteN st.ns h0 = some natName ∧ denoteN st.ns h1 = some natZeroName ∧
-      denoteN st.ns h2 = some natSuccName ∧ denoteN st.ns h3 = some stringName ∧
-      denoteN st.ns h4 = some stringOfListName ∧ denoteN st.ns h5 = some listName ∧
-      denoteN st.ns h6 = some listNilName ∧ denoteN st.ns h7 = some listConsName ∧
-      denoteN st.ns h8 = some charName ∧ denoteN st.ns h9 = some charOfNatName := by
-  unfold LitsOK at h
-  generalize b.lits = l at h ⊢
-  rcases l with _ | ⟨a0, _ | ⟨a1, _ | ⟨a2, _ | ⟨a3, _ | ⟨a4, _ | ⟨a5, _ | ⟨a6, _ | ⟨a7,
-    _ | ⟨a8, _ | ⟨a9, _ | ⟨a10, l⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;>
-    simp [ConLeche.strLitNames, ConLeche.natLitNames] at h
-  obtain ⟨d0, d1, d2, d3, d4, d5, d6, d7, d8, d9⟩ := h
-  exact ⟨a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, rfl, d0, d1, d2, d3, d4, d5, d6, d7, d8, d9⟩
+/-- con-leche: ConLeche/Kernel/FEnv.lean:146-149 strLitStoredBy_all — **the lookups of the
+literal handles `[i, stop)` are the environment's at the literal names `[i, stop)`**, read off
+`LitsOK`: the one fact behind the three flags' equations below. -/
+theorem IFEnvOK.litsStored_eq {env : Env} {fe : IFEnv} {s : AState}
+    (hok : StateOK s) (h : IFEnvOK env fe s) (i stop : Nat)
+    (hs : stop ≤ ConLeche.strLitNames.length) :
+    fe.litsStored i stop =
+      ((ConLeche.strLitNames.drop i).take (stop - i)).all (fun nm => (env.find? nm).isSome) := by
+  by_cases hi : i < stop
+  · have hl := h.lits
+    unfold LitsOK at hl
+    have hlen : fe.base.lits.length = ConLeche.strLitNames.length := by
+      simpa using congrArg List.length hl
+    have hlt : i < fe.base.lits.length := by omega
+    have hd : denoteN s.store.ns fe.base.lits[i] = some ConLeche.strLitNames[i] := by
+      have := congrArg (·[i]?) hl
+      simpa [List.getElem?_map, List.getElem?_eq_getElem hlt,
+        List.getElem?_eq_getElem (show i < ConLeche.strLitNames.length by omega)] using this
+    rw [IFEnv.litsStored_step fe hi (List.getElem?_eq_getElem hlt), IFEnvOK.isSome_find hok h hd,
+      IFEnvOK.litsStored_eq hok h (i + 1) stop hs,
+      List.drop_eq_getElem_cons (show i < ConLeche.strLitNames.length by omega),
+      show stop - i = (stop - (i + 1)) + 1 by omega, List.take_succ_cons, List.all_cons]
+  · rw [IFEnv.litsStored.eq_1, ite_eq_left (by omega), show stop - i = 0 by omega]
+    rfl
+termination_by stop - i
 
 /-- con-leche: ConLeche/Verify/EnvBound.lean:96 mkFEnv_natLit — **the index's
 `Nat`-literal flag is `natLitStored` of its environment**. -/
 theorem IFEnvOK.natLit_eq {env : Env} {fe : IFEnv} {s : AState}
     (hok : StateOK s) (h : IFEnvOK env fe s) : fe.natLit = ConLeche.natLitStored env := by
-  obtain ⟨h0, h1, h2, _, _, _, _, _, _, _, hb, d0, d1, d2, _⟩ := h.lits.ten
-  rw [h.flags.nat, IFEnv.natLitStoredBy, NAT_LIT_COUNT, ConLeche.natLitStored,
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl), IFEnv.litsStored_self,
-    IFEnvOK.isSome_find hok h d0, IFEnvOK.isSome_find hok h d1,
-    IFEnvOK.isSome_find hok h d2, Bool.and_true, Bool.and_assoc]
+  rw [h.flags.nat, IFEnv.natLitStoredBy, IFEnvOK.litsStored_eq hok h _ _ (by decide)]
+  simp [NAT_LIT_COUNT, ConLeche.strLitNames, ConLeche.natLitNames, ConLeche.natLitStored,
+    Bool.and_assoc]
+
+/-- con-leche: ConLeche/Verify/EnvBound.lean:114 mkFEnv_byteLit — **the index's byte array
+literal lookups are `byteLitStored` of its environment**. -/
+theorem IFEnvOK.byteLit_eq {env : Env} {fe : IFEnv} {s : AState}
+    (hok : StateOK s) (h : IFEnvOK env fe s) :
+    fe.byteLitStoredBy = ConLeche.byteLitStored env := by
+  rw [IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy, IFEnvOK.litsStored_eq hok h _ _ (by decide),
+    IFEnvOK.litsStored_eq hok h _ _ (by decide)]
+  simp [NAT_LIT_COUNT, BYTE_LIT_COUNT, ConLeche.strLitNames, ConLeche.natLitNames,
+    ConLeche.byteLitStored, ConLeche.natLitStored, Bool.and_assoc]
 
 /-- con-leche: ConLeche/Verify/EnvBound.lean:102 mkFEnv_strLit — **the index's
 string-literal flag is `strLitStored` of its environment**. -/
 theorem IFEnvOK.strLit_eq {env : Env} {fe : IFEnv} {s : AState}
     (hok : StateOK s) (h : IFEnvOK env fe s) : fe.strLit = ConLeche.strLitStored env := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, hb, d0, d1, d2, d3, d4, d5, d6, d7, d8, d9⟩ :=
-    h.lits.ten
-  rw [h.flags.str, IFEnv.strLitStoredBy, IFEnv.natLitStoredBy, NAT_LIT_COUNT, STR_LIT_COUNT,
-    ConLeche.strLitStored, ConLeche.natLitStored,
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl), IFEnv.litsStored_self,
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl),
-    IFEnv.litsStored_step fe (by decide) (by rw [hb]; rfl), IFEnv.litsStored_self,
-    IFEnvOK.isSome_find hok h d0, IFEnvOK.isSome_find hok h d1,
-    IFEnvOK.isSome_find hok h d2, IFEnvOK.isSome_find hok h d3,
-    IFEnvOK.isSome_find hok h d4, IFEnvOK.isSome_find hok h d5,
-    IFEnvOK.isSome_find hok h d6, IFEnvOK.isSome_find hok h d7,
-    IFEnvOK.isSome_find hok h d8, IFEnvOK.isSome_find hok h d9]
-  simp only [Bool.and_true, Bool.and_assoc]
+  rw [h.flags.str, IFEnv.strLitStoredBy, IFEnvOK.byteLit_eq hok h,
+    IFEnvOK.litsStored_eq hok h _ _ (by decide)]
+  simp [BYTE_LIT_COUNT, STR_LIT_COUNT, ConLeche.strLitNames, ConLeche.natLitNames,
+    ConLeche.strLitStored, Bool.and_assoc]
 
 /-! ## The whole invariant, and what carries it -/
 
@@ -933,6 +932,12 @@ string-literal flag, at a checking state: `strLitStored` of the environment. -/
 theorem CheckOK.strLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
     (h : CheckOK eager env fe s) : fe.strLit = ConLeche.strLitStored env :=
   h.ienv.strLit_eq h.state
+
+/-- con-leche: ConLeche/Verify/EnvBound.lean:114 mkFEnv_byteLit — the index's byte array
+literal lookups, at a checking state: `byteLitStored` of the environment. -/
+theorem CheckOK.byteLitEq {eager : Bool} {env : Env} {fe : IFEnv} {s : AState}
+    (h : CheckOK eager env fe s) : fe.byteLitStoredBy = ConLeche.byteLitStored env :=
+  h.ienv.byteLit_eq h.state
 
 /-! ### Transport
 

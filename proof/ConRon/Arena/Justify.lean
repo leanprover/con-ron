@@ -69,26 +69,27 @@ def sideRecordsGo (out : List IDeclaration) : List IDeclaration → AM (List IDe
     let d' ← sideRecord d
     sideRecordsGo (out ++ [d']) ds
 
-/-- con-leche: ConLeche/Cached/Justify.lean:69-77 justifiable — **the statement a record offers to
-a solution**: an axiom's, other than a built-in one's, and not at a certified `Nat` operation's or
-a compiler-trust operation's name. -/
+/-- con-leche: ConLeche/Cached/Justify.lean:69-78 justifiable — **the statement a record offers to
+a solution**: an axiom's, other than a built-in one's, and not at a certified operation's, a
+compiler-trust operation's or `String`'s name (those are installed only by their own checks). -/
 def justifiable (pd : IDeclaration) : AM (Option IConstantVal) := do
   match pd with
   | .axiomDecl cv =>
     if ← builtinAxiomName cv.name then pure none
     else if ← natOpName cv.name then pure none
     else if (← reduceOpNames).contains cv.name then pure none
+    else if cv.name == (← pinString) then pure none
     else pure (some cv)
   | _ => pure none
 
 /-! ## The comparison -/
 
-/-- con-leche: ConLeche/Cached/Justify.lean:81-83 levelsRenaming — two lists of level-parameter
+/-- con-leche: ConLeche/Cached/Justify.lean:82-84 levelsRenaming — two lists of level-parameter
 names a renaming relates: as many, neither with a repeat. -/
 def levelsRenaming (ps ps' : List NIdx) : Bool :=
   ps.length == ps'.length && nameNodup ps && nameNodup ps'
 
-/-- con-leche: ConLeche/Cached/Justify.lean:85-91 sameCvUpToLevels
+/-- con-leche: ConLeche/Cached/Justify.lean:86-92 sameCvUpToLevels
 con-leche: ConLeche/Cached/CheckerC.lean:123-126 _root_.ConLeche.ConstantVal.atLpsC — **the
 input's statement, the solution's up to the names of its level parameters**: the same, or a
 renaming apart and the solution's (`cv'`) at the input's names the input's.  `IConstantVal.atLps`
@@ -100,7 +101,7 @@ def sameCvUpToLevels (cv cv' : IConstantVal) : AM Bool := do
     pure (r == cv)
   else pure false
 
-/-- con-leche: ConLeche/Cached/Justify.lean:99-103 tableBeqP — two lookups' tables. -/
+/-- con-leche: ConLeche/Cached/Justify.lean:100-104 tableBeqP — two lookups' tables. -/
 def tableBeqP : Option IProjTable → Option IProjTable → Bool
   | none, none => true
   | some a, some b => a == b
@@ -112,7 +113,7 @@ def IConstantInfo.isStmtKind : IConstantInfo → Bool
   | .defnInfo .. | .thmInfo .. | .axiomInfo .. => true
   | _ => false
 
-/-- con-leche: ConLeche/Cached/Justify.lean:105-115 copyB
+/-- con-leche: ConLeche/Cached/Justify.lean:106-116 copyB
 con-leche: ConLeche/Cached/CheckerC.lean:128-142 _root_.ConLeche.ConstantInfo.atLpsC — **the
 input's constant `ci` is a copy of the solution's `ci'`**: the same, or, for a definition, theorem
 or axiom at a name no pin reserves, the solution's at the input's level-parameter names, a
@@ -129,7 +130,7 @@ def copyB (ci' ci : IConstantInfo) : AM Bool := do
     else pure false
   else pure false
 
-/-- con-leche: ConLeche/Cached/Justify.lean:117-126 refinesB — **the input's copy is the
+/-- con-leche: ConLeche/Cached/Justify.lean:118-127 refinesB — **the input's copy is the
 solution's**: a copy of it, or an axiom that copies the statement of a solution definition,
 theorem or axiom other than a compiler-trust operation. -/
 def refinesB (ci ci' : IConstantInfo) : AM Bool := do
@@ -146,14 +147,14 @@ def refinesB (ci ci' : IConstantInfo) : AM Bool := do
 
 /-! ## The solution -/
 
-/-- con-leche: ConLeche/Cached/Justify.lean:128-133 Solution — **the solution, as the
+/-- con-leche: ConLeche/Cached/Justify.lean:129-134 Solution — **the solution, as the
 justification reads it**: the solution stream's frozen index (every constant visible: con-leche's
 `mkFEnv envS`), and the input's record mates. -/
 structure ISolution where
   idx : IStreamIndex
   mates : Std.HashMap NIdx (List NIdx)
 
-/-- con-leche: ConLeche/Cached/Justify.lean:135-142 recordMates — one block's members, each mapped
+/-- con-leche: ConLeche/Cached/Justify.lean:136-143 recordMates — one block's members, each mapped
 to what it had and the block's names `ns`. -/
 def matesInsert (m : Std.HashMap NIdx (List NIdx)) (ns : List NIdx) :
     List IConstantInfo → Std.HashMap NIdx (List NIdx)
@@ -162,7 +163,7 @@ def matesInsert (m : Std.HashMap NIdx (List NIdx)) (ns : List NIdx) :
     let prev := m.getD b.name []
     matesInsert (m.insert b.name (nidxAppend prev ns 0 ns.length)) ns bs
 
-/-- con-leche: ConLeche/Cached/Justify.lean:135-142 recordMates — **the input's record mates**:
+/-- con-leche: ConLeche/Cached/Justify.lean:136-143 recordMates — **the input's record mates**:
 each name an inductive block declares, mapped to the names of every block that declares it. -/
 def recordMatesGo (m : Std.HashMap NIdx (List NIdx)) :
     List IDeclaration → Std.HashMap NIdx (List NIdx)
@@ -170,21 +171,21 @@ def recordMatesGo (m : Std.HashMap NIdx (List NIdx)) :
   | .indDecl block _ :: ds => recordMatesGo (matesInsert m (block.map (·.name)) block) ds
   | _ :: ds => recordMatesGo m ds
 
-/-- con-leche: ConLeche/Cached/Justify.lean:144-146 solutionOf
+/-- con-leche: ConLeche/Cached/Justify.lean:145-147 solutionOf
 con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build — **the solution a fold over `ds`
 reads**: the solution stream's frozen index `I` (the cited `mkFEnv e`), with the record mates of
 `ds`, the challenge's records as the fold checks them. -/
 def solutionOf (I : IStreamIndex) (ds : List IDeclaration) : ISolution :=
   ⟨I, recordMatesGo ∅ ds⟩
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:278-283 FEnv.find? — **the solution's lookup**: its
+/-- con-leche: ConLeche/Kernel/FEnv.lean:291-296 FEnv.find? — **the solution's lookup**: its
 index's first entry of `n`, every counter visible. -/
 def ISolution.find? (J : ISolution) (n : NIdx) : Option IConstantInfo :=
   match J.idx.base.idx[n]? with
   | some (c, ci) => if c < J.idx.next then some ci else none
   | none => none
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:413-417 FEnv.findTable? — the solution's table lookup:
+/-- con-leche: ConLeche/Kernel/FEnv.lean:426-430 FEnv.findTable? — the solution's table lookup:
 `n`'s first table, visible where the constant `n` is (every record position). -/
 def ISolution.findTable? (J : ISolution) (n : NIdx) : Option IProjTable :=
   if (J.find? n).isSome then
@@ -195,7 +196,7 @@ def ISolution.findTable? (J : ISolution) (n : NIdx) : Option IProjTable :=
 
 /-! ## The cone -/
 
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — `caps.all.map (·.str "rec")`,
+/-- con-leche: ConLeche/Cached/Justify.lean:149-162 entryNeeds — `caps.all.map (·.str "rec")`,
 interned, onto `out`. -/
 def recNames (out : List NIdx) : List NIdx → AM (List NIdx)
   | [] => pure out
@@ -203,7 +204,7 @@ def recNames (out : List NIdx) : List NIdx → AM (List NIdx)
     let n ← internNNode (.str m "rec")
     recNames (out ++ [n]) ms
 
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — **what the justification follows
+/-- con-leche: ConLeche/Cached/Justify.lean:149-162 entryNeeds — **what the justification follows
 from a constant**: its laws' names, a type former's constructors and its block's recursors, its
 record's mates, and the names of its projection table in the input's index `fe`. -/
 def entryNeeds (mates : Std.HashMap NIdx (List NIdx)) (fe : IFEnv) (ci : IConstantInfo) :
@@ -224,7 +225,7 @@ def entryNeeds (mates : Std.HashMap NIdx (List NIdx)) (fe : IFEnv) (ci : IConsta
     pure x4.acc
   | none => pure x3.acc
 
-/-- con-leche: ConLeche/Cached/Justify.lean:163-183 coneGo — **one name of the cone, compared**:
+/-- con-leche: ConLeche/Cached/Justify.lean:164-184 coneGo — **one name of the cone, compared**:
 `some` of what it reads when the input's constant is the solution's (`refinesB`) with the same
 table, `none` when it is not (or either index lacks it). -/
 def coneEntry (J : ISolution) (fe : IFEnv) (n : NIdx) : AM (Option (List NIdx)) := do
@@ -241,7 +242,7 @@ def coneEntry (J : ISolution) (fe : IFEnv) (n : NIdx) : AM (Option (List NIdx)) 
         else pure none
       else pure none
 
-/-- con-leche: ConLeche/Cached/Justify.lean:163-183 coneGo — **the cone walk**: every name of
+/-- con-leche: ConLeche/Cached/Justify.lean:164-184 coneGo — **the cone walk**: every name of
 `work`, and everything it reads, is the same constant in the input's index `fe` and the
 solution's; the first name that is not, or `none`.  Each name is compared once (`seen`); `fuel`
 bounds the names compared.  The answer carries the fuel and `seen` on.  The cited work list,
@@ -259,7 +260,7 @@ def coneGo (J : ISolution) (fe : IFEnv) :
         | some ns => coneGo J fe fuel (seen.insert n true) (ns ++ work)
 termination_by fuel _ work => (fuel, work.length)
 
-/-- con-leche: ConLeche/Cached/Justify.lean:185-196 justifyWhy — **is the statement `cv`
+/-- con-leche: ConLeche/Cached/Justify.lean:186-197 justifyWhy — **is the statement `cv`
 justified by the solution `J`**, at the input's index `fe`: `none`, or why not.  The cone's
 fuel is the solution's constant count and one, the cited name count and one bounded by it: the
 walk compares each name once, every one a solution constant, so neither bound is reached. -/
@@ -279,7 +280,7 @@ def justifyWhy (J : ISolution) (fe : IFEnv) (cv : IConstantVal) : AM (Option Str
 
 /-! ## The check of one record, with a solution -/
 
-/-- con-leche: ConLeche/Cached/ParsedC.lean:336-345 declCLabel — a record's kind and name, for a
+/-- con-leche: ConLeche/Cached/ParsedC.lean:491-500 declCLabel — a record's kind and name, for a
 message. -/
 def declLabel (d : IDeclaration) : AM String := do
   match d with
@@ -292,7 +293,7 @@ def declLabel (d : IDeclaration) : AM String := do
     if h : block.length > 0 then pure s!"inductive {← readNameM (block[0]'h).name}"
     else pure s!"inductive {ConLeche.Name.anonymous}"
 
-/-- con-leche: ConLeche/Cached/Justify.lean:200-216 checkRecordC — **the justification route**:
+/-- con-leche: ConLeche/Cached/Justify.lean:201-217 checkRecordC — **the justification route**:
 the statement `cv` justified by the solution (`justifyWhy`), its type checked (`checkConstantVal`,
 no reserved name allowed), the reserved names' check, and its axiom pushed.  The cited `flushC`
 is the job's bracket's (`recordJob`'s fresh caches). -/
@@ -305,7 +306,7 @@ def checkJustified (mode : CheckMode) (J : ISolution) (fe : IFEnv) (pd : IDeclar
     if ← basisNamesOk pd then pure (fe.push (.axiomInfo cv))
     else fail (← basisNamesError pd)
 
-/-- con-leche: ConLeche/Cached/Justify.lean:200-216 checkRecordC — **the check of one record**,
+/-- con-leche: ConLeche/Cached/Justify.lean:201-217 checkRecordC — **the check of one record**,
 with a solution or none.  A record that offers a statement (`justifiable`) takes the
 justification route where there is a solution; every other record, and every record without
 one, its own check (`checkDecl`, the cited `checkDeclStepC` past the bracket's flush). -/

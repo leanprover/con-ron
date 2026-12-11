@@ -829,6 +829,144 @@ theorem IFEnvOK.pushStored {env : Env} {fe : IFEnv} {s : AState}
       obtain rfl := denoteN_inj hrk.nsWF hd' hnm
       exact ⟨t, gA ▸ hf, hp'⟩
 
+/-! ## The index spec across an install
+
+A block's check hands back its constructors' index with the recursors and the projection
+tables pushed (`IFEnv.pushDelta`, `Arena/Inductives/BlockTail.lean`'s `checkBlock`); the two
+lemmas below carry `IFEnvOK` across those pushes, con-leche's side being `Env.pushDelta`'s
+lists. -/
+
+/-- con-leche: none — a table push moves no constant lookup. -/
+theorem IFEnv.find?_pushTable (fe : IFEnv) (t : IProjTable) (n : NIdx) :
+    (fe.pushTable t).find? n = fe.find? n := rfl
+
+/-- con-leche: none — a table push answers at its structure and passes every other raw
+lookup through. -/
+theorem IFEnv.rawTable?_pushTable (fe : IFEnv) (t : IProjTable) (n : NIdx) :
+    (fe.pushTable t).rawTable? n =
+      if (t.structName == n) = true then some t else fe.rawTable? n := by
+  simp only [IFEnv.rawTable?, IFEnv.pushTable, Std.HashMap.getElem?_insert]
+  by_cases hb : (t.structName == n) = true <;> simp [hb]
+
+/-- con-leche: ConLeche/Kernel/FEnv.lean:386-392 FEnv.pushTable — **the index spec survives a
+table push**: the constant lookups stand still on both sides, and the table lookups answer the
+new table at its structure (whose name the table's key denotes) and the old ones elsewhere
+(`denoteN_inj` keeps the two apart). -/
+theorem IFEnvOK.pushTable {env : Env} {fe : IFEnv} {s : AState} {t : IProjTable}
+    {pt : ProjTable} (h : IFEnvOK env fe s) (hst : StateOK s)
+    (ht : Frontend.denoteProjTable s.store t = some pt) (hk : IProjTableOK t) :
+    IFEnvOK ⟨env.consts, pt :: env.tables⟩ (fe.pushTable t) s := by
+  obtain ⟨rk, hrk⟩ := hst.wf
+  have hsn := denoteProjTable_structName ht
+  have hF := IFEnv.find?_pushTable fe t
+  have hEF : ∀ nm, (⟨env.consts, pt :: env.tables⟩ : Env).find? nm = env.find? nm :=
+    fun _ => rfl
+  have keyT : ∀ n, (fe.pushTable t).findTable? n =
+      if (t.structName == n) = true then (if (fe.find? n).isSome then some t else none)
+      else fe.findTable? n := by
+    intro n
+    simp only [IFEnv.findTable?, hF, IFEnv.rawTable?_pushTable]
+    by_cases hb : (t.structName == n) = true <;> simp [hb]
+  have keyE : ∀ nm, (⟨env.consts, pt :: env.tables⟩ : Env).findTable? nm =
+      if pt.structName = nm then (if (env.find? nm).isSome then some pt else none)
+      else env.findTable? nm := by
+    intro nm
+    simp only [Env.findTable?, hEF, List.find?_cons]
+    by_cases hq : pt.structName = nm
+    · simp [hq]
+    · have : (pt.structName == nm) = false := by simpa using hq
+      simp [hq, this]
+  refine ⟨fun n ci hf => h.hit n ci (by rw [← hF]; exact hf),
+    fun nm c he => ?_, fun n t' hf => ?_, fun nm pt' he => ?_,
+    FlagsOK.of_same h.flags rfl hF rfl rfl, h.lits⟩
+  · obtain ⟨n, ci, hd, hfn, hc⟩ := h.cover nm c (by rw [← hEF]; exact he)
+    exact ⟨n, ci, hd, by rw [hF]; exact hfn, hc⟩
+  · rw [keyT] at hf
+    by_cases hb : (t.structName == n) = true
+    · obtain rfl : t.structName = n := by simpa using hb
+      rw [ite_eq_left hb] at hf
+      by_cases hs : (fe.find? t.structName).isSome = true
+      · rw [ite_eq_left hs] at hf
+        obtain rfl := (Option.some.inj hf).symm
+        refine ⟨pt.structName, pt, hsn, ht, ?_, hk⟩
+        rw [keyE, ite_eq_left rfl, ← IFEnvOK.isSome_find hst h hsn, ite_eq_left hs]
+      · rw [ite_eq_right hs] at hf; cases hf
+    · rw [ite_eq_right hb] at hf
+      obtain ⟨nm, pt'', hd, hp, he, hk'⟩ := h.tblHit n t' hf
+      refine ⟨nm, pt'', hd, hp, ?_, hk'⟩
+      rw [keyE, ite_eq_right, he]
+      intro hq
+      obtain rfl := denoteN_inj hrk.nsWF (hq ▸ hsn) hd
+      exact hb (by simp)
+  · rw [keyE] at he
+    by_cases hq : pt.structName = nm
+    · subst hq
+      rw [ite_eq_left rfl] at he
+      by_cases hs : (env.find? pt.structName).isSome = true
+      · rw [ite_eq_left hs] at he
+        obtain rfl := (Option.some.inj he).symm
+        refine ⟨t.structName, t, hsn, ?_, ht⟩
+        rw [keyT, ite_eq_left (by simp), IFEnvOK.isSome_find hst h hsn, ite_eq_left hs]
+      · rw [ite_eq_right hs] at he; cases he
+    · rw [ite_eq_right hq] at he
+      obtain ⟨n, t', hd, hfn, hp⟩ := h.tblCover nm pt' he
+      refine ⟨n, t', hd, ?_, hp⟩
+      rw [keyT, ite_eq_right, hfn]
+      intro hb
+      obtain rfl : t.structName = n := by simpa using hb
+      rw [hsn] at hd
+      exact hq (Option.some.inj hd)
+
+/-- con-leche: ConLeche/Kernel/FEnv.lean:394-399 FEnv.pushTables — `IFEnvOK.pushTable`,
+table by table: con-leche's side holds them newest first (`Env.pushDelta`). -/
+theorem IFEnvOK.pushTables {s : AState} (hst : StateOK s) :
+    ∀ (Q : List IProjTable) (QP : List ProjTable) {env : Env} {fe : IFEnv},
+      IFEnvOK env fe s → Frontend.denoteProjTableList s.store Q = some QP →
+      (∀ t ∈ Q, IProjTableOK t) →
+      IFEnvOK ⟨env.consts, QP.reverse ++ env.tables⟩ (IFEnv.pushTables Q fe) s
+  | [], QP, env, fe, h, hQ, _ => by
+    simp only [Frontend.denoteProjTableList, Option.some.injEq] at hQ
+    subst hQ
+    exact h
+  | t :: Q, QP, env, fe, h, hQ, hk => by
+    simp only [Frontend.denoteProjTableList] at hQ
+    cases ht : Frontend.denoteProjTable s.store t with
+    | none => rw [ht] at hQ; cases hQ
+    | some pt =>
+    cases hQs : Frontend.denoteProjTableList s.store Q with
+    | none => rw [ht, hQs] at hQ; cases hQ
+    | some QP' =>
+    rw [ht, hQs] at hQ
+    obtain rfl := (Option.some.inj hQ).symm
+    have := IFEnvOK.pushTables hst Q QP' (h.pushTable hst ht (hk t List.mem_cons_self)) hQs
+      (fun t' h' => hk t' (List.mem_cons_of_mem _ h'))
+    simpa [IFEnv.pushTables, List.reverse_cons, List.append_assoc] using this
+
+/-- con-leche: ConLeche/Kernel/FEnv.lean:401-404 FEnv.pushAll — `IFEnvOK.pushStored`,
+record by record (the gate and `TablesStored` carried along): con-leche's side holds them
+newest first (`Env.pushDelta`). -/
+theorem IFEnvOK.pushAll {s : AState} (hst : StateOK s) :
+    ∀ (L : List IConstantInfo) (Lp : List ConstantInfo) {env : Env} {fe : IFEnv},
+      IFEnvOK env fe s → TblGate fe → TablesStored env →
+      Frontend.denoteCIList s.store L = some Lp →
+      IFEnvOK ⟨Lp.reverse ++ env.consts, env.tables⟩ (IFEnv.pushAll L fe) s
+  | [], Lp, env, fe, h, _, _, hL => by
+    simp only [Frontend.denoteCIList, Option.some.injEq] at hL
+    subst hL
+    exact h
+  | ci :: L, Lp, env, fe, h, hg, hs, hL => by
+    simp only [Frontend.denoteCIList] at hL
+    cases hc : Frontend.denoteCI s.store ci with
+    | none => rw [hc] at hL; cases hL
+    | some c =>
+    cases hLs : Frontend.denoteCIList s.store L with
+    | none => rw [hc, hLs] at hL; cases hL
+    | some cs =>
+    rw [hc, hLs] at hL
+    obtain rfl := (Option.some.inj hL).symm
+    have := IFEnvOK.pushAll hst L cs (h.pushStored hst hg hs hc) (hg.push ci) hs.cons hLs
+    simpa [IFEnv.pushAll, List.reverse_cons, List.append_assoc] using this
+
 /-- con-leche: ConLeche/Verify/EnvWF.lean:406 EnvWF.cons — **`StepOK` survives
 a push**, which is what each of the three value checks
 concludes.  Three of the four clauses are push lemmas (above, and in

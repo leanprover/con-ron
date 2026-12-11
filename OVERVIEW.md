@@ -257,7 +257,7 @@ The codes are con-leche's
 | exit | verdict line | meaning |
 |---|---|---|
 | 0 | `accepted N declarations` | every declaration checked; `N` counts the file's own declaration records (`--compare`: `accepted N declarations, K axioms justified by the solution S (M declarations accepted)`, then one line per justified record; `--module`: the module's own records; `--modular`: `accepted N modules`; `--schedule`: `accepted N modules, one worker each`; `--check-graph`: `graph: acyclic: N modules, E import edges`) |
-| 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair; the line says which file and line) |
+| 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair; the line says which file and line), or a string a `.olean` read needs is not UTF-8 (the line names the module) |
 | 2 | `declined` | the input uses something the checker does not support, and says what |
 | 3 | error | bad usage (con-leche's scheduler log and memory settings included, §2.1), malformed input, or an internal failure |
 
@@ -474,8 +474,8 @@ never accepts where con-leche rejects.
 One part is proved total: the line scanner returns on every line, from any
 position, on any buffer at least two bytes short of the address space (which
 every Rust slice is), so on every line its answer is con-leche's
-([`scan_line_fwd_total`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1093-L1097)
-and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1102-L1108)).
+([`scan_line_fwd_total`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1120-L1124)
+and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1129-L1135)).
 
 **The staged lemma of a lean4export file**
 ([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L643-L669)),
@@ -861,7 +861,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L12362-L12381)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13922-L13941)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -889,7 +889,7 @@ shared tier, by construction, not by a guard.  After the check phase,
 `ReaderT PersTier` layer on the checker monad.
 
 The environment has two tiers in the same way
-([`IFEnv`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/env.rs#L755-L792)).
+([`IFEnv`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/env.rs#L813-L850)).
 A job's environment is an empty layer of its own over the frozen index: a
 lookup reads the layer first (skipped while it is empty), then the index below
 the record's position.  No job copies the environment.
@@ -956,7 +956,7 @@ as in con-leche: a table grows for the length of its declaration and goes
 whole at the bracket.
 
 The type checker runs in two **lanes**
-([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L422-L438)),
+([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L436-L452)),
 one per grade of con-leche's knot (its io slot is the leaf lane): the full lane uses the caches above, and the IO lane runs `infer` and `inferIO` unmemoised and uses the
 full lane for everything else.
 
@@ -982,8 +982,8 @@ They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and 
 
 1. **`intern_reserved_pins`**
    ([`arena::pins`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/pins.rs#L1-L60)):
-   about seventy names the checker compares by handle (`Nat`, `Nat.succ`,
-   the `Nat` operations, `Bool`, the axiom names) are interned into the
+   about eighty names the checker compares by handle (`Nat`, `Nat.succ`,
+   the `Nat` operations, `Bool`, the literals' support names, the axiom names) are interned into the
    persistent tier once.  Afterwards each is one table read.
 2. **`builtin_prelude_e`**: the built-in prelude (§1) is parsed into the
    store.
@@ -1006,7 +1006,7 @@ They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and 
    ([`PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L46-L50),
    generated from con-leche by `scripts/gen-pins.sh`) and read by a verified
    decoder
-   ([`decode`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_decode.rs#L1336-L1356)).
+   ([`decode`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_decode.rs#L1416-L1436)).
 6. **The check**: the stream's index, then every record's job (§6.3, §6.4).
 
 ### 6.2 Parsing
@@ -1040,7 +1040,10 @@ as the stream's are, so a node two modules share is one node.  The closure is ta
 at the private level, merged as Lean's own import merges it and emitted in
 lean4export's order, through the stream parser's own record builder, so that
 everything after the parse is the stream path's.  The read is sequential: the store
-has one writer, and con-leche's parallel load is not ported.
+has one writer, and con-leche's parallel load is not ported.  A string the read needs
+whose bytes are not UTF-8 is invalid input (exit 1), as in an export: a read that fails
+is read once more with such strings read as a placeholder, and if that read succeeds,
+a string is what failed it; any other failed read is malformed input (exit 3).
 
 The reader reads `.olean` format versions 2 and 4 and declines another (exit 2).  It
 takes a module's constants from the `constants` array of its module data, as
@@ -1211,7 +1214,7 @@ Two definitions connect it to con-leche:
 proves that every twin function computes, on denotations, what the
 corresponding con-leche function computes.  The per-declaration statement
 is
-[`Arena.checkDecl_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Fold.lean#L114-L121),
+[`Arena.checkDecl_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Fold.lean#L119-L126),
 and
 [`Arena.pooledAccepts_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Pool.lean#L94-L109)
 lifts it to the check phase the driver runs: the index built from the records
@@ -1355,12 +1358,12 @@ subtypes.  A con-leche name component is a `String`, whose characters carry
 a proof that they are valid code points; the Rust stores it as a `Vec<u32>`,
 which admits values the twin's type cannot represent.  Where a lemma needs
 the erased fact, it takes it as a premise:
-[`NameWF`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine/Abs.lean#L488-L493)
+[`NameWF`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine/Abs.lean#L489-L494)
 holds of exactly the names the port's smart constructors can build from valid
 code points, and `LevelWF` and `PropWhenWF` lift it to levels and to the
 zero-ness datum.  The store invariant carries the same fact for every stored
 string.  An example of a lemma with such a premise
-([`Refine2/Core/LS/PrimsA1.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1238-L1242)):
+([`Refine2/Core/LS/PrimsA1.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1219-L1223)):
 
 ```lean
 @[lockstep] theorem level_param_ls (n : kernel.name.Name) (hn : ConRon.Refine.NameWF n) :

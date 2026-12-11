@@ -249,7 +249,7 @@ def absStmtsFrom
     (i : Std.Usize) : List (List EIdx × EIdx) :=
   (v.val.drop i.val).map fun p => (p.1.val.map absEIdx, absEIdx p.2)
 
-/-- `Vec<(EIdx, EIdx)>` as the twin's `List (EIdx × EIdx)` — `certifyNatEqs`'
+/-- `Vec<(EIdx, EIdx)>` as the twin's `List (EIdx × EIdx)` — `certifyEqs`'
 equation list. -/
 def absEqPairs (v : alloc.vec.Vec (arena.handle.EIdx × arena.handle.EIdx)) :
     List (EIdx × EIdx) := v.val.map fun p => (absEIdx p.1, absEIdx p.2)
@@ -564,14 +564,17 @@ def absINatOpPinSet (p : arena.nat_op_pin_set.INatOpPinSet) : INatOpPinSet :=
   ⟨ConRon.Refine.absString p.toolchain,
     absEIdx p.div_pin, absEIdx p.mod_pin, absEIdx p.gcd_pin, absEIdx p.land_pin,
     absEIdx p.lor_pin, absEIdx p.xor_pin, absEIdx p.shift_left_pin,
-    absEIdx p.shift_right_pin,
+    absEIdx p.shift_right_pin, absEIdx p.string_pin, absEIdx p.of_list_pin,
     absEIdxL p.div_proofs, absEIdxL p.mod_proofs, absEIdxL p.gcd_proofs,
     absEIdxL p.land_proofs, absEIdxL p.lor_proofs, absEIdxL p.xor_proofs,
     absEIdxL p.shift_left_proofs, absEIdxL p.shift_right_proofs,
+    absEIdxL p.string_proofs, absEIdxL p.of_list_proofs, absEIdxL p.char_of_nat_proofs,
     absTypePinsI p.div_type_pins, absTypePinsI p.mod_type_pins,
     absTypePinsI p.gcd_type_pins, absTypePinsI p.land_type_pins,
     absTypePinsI p.lor_type_pins, absTypePinsI p.xor_type_pins,
-    absTypePinsI p.shift_left_type_pins, absTypePinsI p.shift_right_type_pins⟩
+    absTypePinsI p.shift_left_type_pins, absTypePinsI p.shift_right_type_pins,
+    absTypePinsI p.string_type_pins, absTypePinsI p.of_list_type_pins,
+    absTypePinsI p.char_of_nat_type_pins⟩
 
 def absINatOpPinSetL (v : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet) :
     List INatOpPinSet := v.val.map absINatOpPinSet
@@ -594,15 +597,20 @@ def NatOpPinSetWF (p : kernel.nat_op_pins.NatOpPinSet) : Prop :=
     ConRon.Refine.ExprWF p.lor_pin ∧ ConRon.Refine.ExprWF p.xor_pin ∧
     ConRon.Refine.ExprWF p.shift_left_pin ∧
     ConRon.Refine.ExprWF p.shift_right_pin ∧
+    ConRon.Refine.ExprWF p.string_pin ∧ ConRon.Refine.ExprWF p.of_list_pin ∧
     ConRon.Refine.ExprsWF p.div_proofs ∧ ConRon.Refine.ExprsWF p.mod_proofs ∧
     ConRon.Refine.ExprsWF p.gcd_proofs ∧ ConRon.Refine.ExprsWF p.land_proofs ∧
     ConRon.Refine.ExprsWF p.lor_proofs ∧ ConRon.Refine.ExprsWF p.xor_proofs ∧
     ConRon.Refine.ExprsWF p.shift_left_proofs ∧
     ConRon.Refine.ExprsWF p.shift_right_proofs ∧
+    ConRon.Refine.ExprsWF p.string_proofs ∧ ConRon.Refine.ExprsWF p.of_list_proofs ∧
+    ConRon.Refine.ExprsWF p.char_of_nat_proofs ∧
     TypePinsWF p.div_type_pins ∧ TypePinsWF p.mod_type_pins ∧
     TypePinsWF p.gcd_type_pins ∧ TypePinsWF p.land_type_pins ∧
     TypePinsWF p.lor_type_pins ∧ TypePinsWF p.xor_type_pins ∧
-    TypePinsWF p.shift_left_type_pins ∧ TypePinsWF p.shift_right_type_pins
+    TypePinsWF p.shift_left_type_pins ∧ TypePinsWF p.shift_right_type_pins ∧
+    TypePinsWF p.string_type_pins ∧ TypePinsWF p.of_list_type_pins ∧
+    TypePinsWF p.char_of_nat_type_pins
 attribute [simp] absTypePinsI absINatOpPinSet absINatOpPinSetL
   absINatOpPinSetLFrom
 

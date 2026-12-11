@@ -16,7 +16,9 @@ In dependency order:
 * `Bridge/Checker/Decl.lean` — what an arm concludes (`DeclOut`) and what relates the two pin
   lists (`PinsDenote`);
 * `Bridge/Checker/Base.lean`, `Canon.lean`, `Basis.lean`, `Pins.lean`, `TypePins.lean`,
-  `DeclVal.lean`, `DivMod.lean` — the specs of the declaration checker's stages;
+  `DeclVal.lean`, `DivMod.lean`, `ByteOpCore.lean`, `ByteOp.lean`, `StrCertStmts.lean`,
+  `StrCert.lean` — the specs of the
+  declaration checker's stages;
 * `Bridge/Checker/Arms.lean` — **`checkDecl`'s six arms**; `Bridge/Checker/Fold.lean` —
   **`Arena.checkDecl_bridge`**;
 * `Bridge/Checker/StreamIndex.lean`, `Index.lean`, `Install.lean` — the stream's index denotes
@@ -44,6 +46,12 @@ public import ConRon.Bridge.Checker.Pins
 public import ConRon.Bridge.Checker.TypePins
 public import ConRon.Bridge.Checker.DeclVal
 public import ConRon.Bridge.Checker.DivMod
+public import ConRon.Bridge.Checker.ByteOpCore
+public import ConRon.Bridge.Checker.ByteOp
+public import ConRon.Bridge.Checker.StrCertStmts
+public import ConRon.Bridge.Checker.StrCert
+public import ConRon.Bridge.Checker.OfListStmts
+public import ConRon.Bridge.Checker.OfList
 public import ConRon.Bridge.Checker.StreamIndex
 public import ConRon.Bridge.Checker.Index
 public import ConRon.Bridge.Checker.Install

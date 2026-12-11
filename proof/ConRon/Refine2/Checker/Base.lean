@@ -22,6 +22,7 @@ import ConRon.Refine2.Checker.Axioms
 import ConRon.Refine2.Checker.Spec
 import ConRon.Refine2.Checker.Leaves
 import ConRon.Refine2.Checker.LitFlags
+import ConRon.Refine2.Core.LS.ByteOps
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -378,10 +379,12 @@ theorem name_nodup_refines {ns : alloc.vec.Vec arena.handle.NIdx} {o : Bool}
 
 No tier had stated `arena::core::consts_resolve` (the Core knot does not call
 it; the checker's guard walk hands its leaf arms to it).  The Rust splits the
-two literal arms into `nat_trio_stored`/`str_support_stored`, the twin writes
-their pin reads inline: the SAME reads in the same order, so the twin side is
-two transcriptions (`natTrioStoredSpec`, `strSupportStoredSpec`) and one
-equation (`constsResolve_succ`) — a factoring difference, not a divergence. -/
+`Nat` literal arm into `nat_trio_stored`, the twin writes its pin reads inline:
+the SAME reads in the same order, so the twin side is one transcription
+(`natTrioStoredSpec`) and one equation (`constsResolve_succ`) — a factoring
+difference, not a divergence.  The string and byte array literal arms are the
+layer's lookups on both sides (`str_lit_stored_by`, `byte_lit_stored_by`; task
+#210). -/
 
 /-- The `Nat` literal arm's three pin reads and probes. -/
 def natTrioStoredSpec (fe : IFEnv) : AM Bool := do
@@ -390,29 +393,14 @@ def natTrioStoredSpec (fe : IFEnv) : AM Bool := do
   let ns ← pinNatSucc
   pure ((fe.find? nt).isSome && (fe.find? nz).isSome && (fe.find? ns).isSome)
 
-/-- The `String` literal arm's seven further pin reads and probes. -/
-def strSupportStoredSpec (fe : IFEnv) : AM Bool := do
-  let st ← pinString
-  let sl ← pinStringOfList
-  let li ← pinList
-  let ln ← pinListNil
-  let lc ← pinListCons
-  let ch ← pinChar
-  let co ← pinCharOfNat
-  pure ((fe.find? st).isSome && (fe.find? sl).isSome && (fe.find? li).isSome &&
-    (fe.find? ln).isSome && (fe.find? lc).isSome && (fe.find? ch).isSome &&
-    (fe.find? co).isSome)
-
-/-- `constsResolve` one step in, with the literal arms as the two transcriptions. -/
+/-- `constsResolve` one step in, with the `Nat` literal arm as the transcription. -/
 theorem constsResolve_succ (fe : IFEnv) (fuel : Nat) (h : EIdx) :
     constsResolve fe (fuel + 1) h = (do
       match ← view h with
       | .bvar _ | .sort _ => pure true
       | .lit (.natVal _) => natTrioStoredSpec fe
-      | .lit (.strVal _) => do
-        let x ← natTrioStoredSpec fe
-        let y ← strSupportStoredSpec fe
-        pure (x && y)
+      | .lit (.strVal _) => pure fe.strLitStoredBy
+      | .lit (.byteArrayVal _) => pure fe.byteLitStoredBy
       | .const n _ => pure (fe.find? n).isSome
       | .fvar _ ty => constsResolve fe fuel ty
       | .app f a => do
@@ -432,12 +420,7 @@ theorem constsResolve_succ (fe : IFEnv) (fuel : Nat) (h : EIdx) :
   refine ConRon.Refine2.am_bind_congr _ ?_
   intro v
   cases v with
-  | lit l =>
-    cases l with
-    | natVal _ => rfl
-    | strVal _ =>
-      simp only [natTrioStoredSpec, strSupportStoredSpec, bind_assoc, pure_bind,
-        Bool.and_assoc]
+  | lit l => cases l <;> rfl
   | _ => rfl
 
 namespace Lockstep
@@ -466,7 +449,7 @@ theorem consts_resolve_aux (n : Nat) :
     lockstep
   | succ m ih =>
     intro pers st lst rf lf fuel h hn hctx hrel hinv
-    rw [arena.core.consts_resolve, constsResolve_succ, strSupportStoredSpec]
+    rw [arena.core.consts_resolve, constsResolve_succ]
     lockstep
 
 /-- **`arena::core::consts_resolve` ⊑ `constsResolve`**. -/

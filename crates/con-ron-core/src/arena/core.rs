@@ -87,7 +87,7 @@ use crate::arena::core_state::{
 };
 use crate::arena::env;
 use crate::arena::env::{
-    IConstantInfo, IConstantVal, IFEnv, IIndCaps, IProjEntry, IProjTable, IRecRule, IRecRuleFire,
+    IConstantInfo, IConstantVal, IDeclaration, IFEnv, IIndCaps, IProjEntry, IProjTable, IRecRule, IRecRuleFire,
 };
 use crate::arena::expr_ops::{
     abstract1_fast, abstract_range_fast, cons_eidx, get_app_args, get_app_fn,
@@ -106,7 +106,7 @@ use crate::arena::monad::{
 };
 use crate::arena::prop_read::{is_proof_fast, not_proof_fast, num_args, peel_pis};
 use crate::arena::store::{ENodeView, LNodeView};
-use crate::arena::pins::{pin_and, pin_and_intro, pin_reserved, pin_bool, pin_bool_false, pin_bool_true, pin_char, pin_eager_reduce, pin_char_of_nat, pin_empty_levels, pin_list, pin_list_cons, pin_list_nil, pin_nat, pin_nat_add, pin_nat_beq, pin_nat_ble, pin_nat_div, pin_nat_gcd, pin_nat_land, pin_nat_lor, pin_nat_mod, pin_nat_mul, pin_nat_pow, pin_nat_pred, pin_nat_shift_left, pin_nat_shift_right, pin_nat_sub, pin_nat_succ, pin_nat_xor, pin_nat_zero, pin_sorry_ax, pin_sort_one, pin_string, pin_string_of_list, pin_zero_level, max_nat_size};
+use crate::arena::pins::{pin_and, pin_and_intro, pin_reserved, pin_bool, pin_bool_false, pin_bool_true, pin_char, pin_eager_reduce, pin_char_of_nat, pin_empty_levels, pin_list, pin_list_cons, pin_list_nil, pin_nat, pin_nat_add, pin_nat_beq, pin_nat_ble, pin_nat_div, pin_nat_gcd, pin_nat_land, pin_nat_lor, pin_nat_mod, pin_nat_mul, pin_nat_pow, pin_nat_pred, pin_nat_shift_left, pin_nat_shift_right, pin_nat_sub, pin_nat_succ, pin_nat_xor, pin_nat_zero, pin_sorry_ax, pin_sort_one, pin_string, pin_string_of_list, pin_string_of_byte_array, pin_byte_array, pin_byte_array_is_valid_utf8, pin_byte_array_mk, pin_array, pin_array_mk, pin_uint8, pin_uint8_of_nat, pin_bit_vec, pin_fin, pin_uint32, pin_byte_array_size, pin_byte_array_get_as_nat, pin_zero_level, max_nat_size};
 use crate::kernel::core_types::{code_points, CheckError};
 use crate::kernel::env::{verified_checks, CheckMode, ReducibilityHint};
 use crate::kernel::expr;
@@ -123,6 +123,7 @@ use crate::ron::hashmap2::HashMap2 as HashMap;
 use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::nat;
 use crate::ron::nat::Nat;
+use crate::ron::ptr::P;
 use std::vec::Vec;
 use crate::arena::store::PersTier;
 
@@ -294,6 +295,19 @@ pub const M_STR: [u32; 54] = [
     112, 112, 111, 114, 116, 32, 100, 101, 99, 108, 97, 114, 97, 116, 105, 111, 110, 115
 ];
 
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"byte array literals before the ByteArray support declarations, or with a ByteArray that is not the structure ByteArray.mk (data : Array UInt8)"`, as code points.
+pub const M_BYTES: [u32; 142] = [
+    98, 121, 116, 101, 32, 97, 114, 114, 97, 121, 32, 108, 105, 116, 101, 114, 97, 108, 115,
+    32, 98, 101, 102, 111, 114, 101, 32, 116, 104, 101, 32, 66, 121, 116, 101, 65, 114, 114,
+    97, 121, 32, 115, 117, 112, 112, 111, 114, 116, 32, 100, 101, 99, 108, 97, 114, 97, 116,
+    105, 111, 110, 115, 44, 32, 111, 114, 32, 119, 105, 116, 104, 32, 97, 32, 66, 121, 116,
+    101, 65, 114, 114, 97, 121, 32, 116, 104, 97, 116, 32, 105, 115, 32, 110, 111, 116, 32,
+    116, 104, 101, 32, 115, 116, 114, 117, 99, 116, 117, 114, 101, 32, 66, 121, 116, 101,
+    65, 114, 114, 97, 121, 46, 109, 107, 32, 40, 100, 97, 116, 97, 32, 58, 32, 65, 114, 114,
+    97, 121, 32, 85, 73, 110, 116, 56, 41,
+];
+
 /// con-leche: ConLeche/Cached/StateC.lean:168-171 natNumeralTooBig
 /// The port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3):
 /// `"the kernel refused a `Nat` numeral because its size exceeds the maximum; raise it with --max-nat-size"`, as code points.
@@ -425,7 +439,7 @@ pub const M_FUEL_DEFEQ: [u32; 21] = [
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — **the
 /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
 /// mutual block `whnfCore` … `isDefEqCore` heads).
 pub const LANE_FULL: u32 = 0;
@@ -468,14 +482,14 @@ pub fn empty_levels(st: &AState) -> Result<LsIdx, CheckError> {
 }
 
 /// con-leche: none — the level `0`, interned
-/// Lean twin: `proof/ConRon/Arena/Core.lean:148-150 zeroLevel` — the comparand of
+/// Lean twin: `proof/ConRon/Arena/Core.lean:155-157 zeroLevel` — the comparand of
 /// every `Level.isEquiv u .zero` in this module.  Task #97-P6-4a: the pin.
 pub fn zero_level(st: &AState) -> Result<LIdx, CheckError> {
     pin_zero_level(st)
 }
 
 /// con-leche: none — the expression `Sort 1`, interned
-/// Lean twin: `proof/ConRon/Arena/Core.lean:152-154 sortOne` — the pinned type
+/// Lean twin: `proof/ConRon/Arena/Core.lean:159-161 sortOne` — the pinned type
 /// of `Nat`, `String`, `Char` and `Bool`.  Task #97-P6-4a: the pin, which
 /// saves three interns (the level `0`, its successor and the `sort` node) on
 /// every call.
@@ -484,7 +498,7 @@ pub fn sort_one(st: &AState) -> Result<EIdx, CheckError> {
 }
 
 /// con-leche: none — a level-monomorphic constant `.const n []`, interned
-/// Lean twin: `proof/ConRon/Arena/Core.lean:156-160 constE`.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:163-167 constE`.
 pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, CheckError> {
     match empty_levels(st) {
         Err(e) => Err(e),
@@ -497,7 +511,7 @@ pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, Check
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Level.lean:164-169 isEquiv
-/// Lean twin: `proof/ConRon/Arena/Core.lean:168-185 lvlEq?` — the verdict probe, as
+/// Lean twin: `proof/ConRon/Arena/Core.lean:175-192 lvlEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
 /// borrow ends with the lookup, so the miss branch can take the state mutably
@@ -511,7 +525,7 @@ pub fn lvl_eq_probe(st: &AState, k: &LIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:164-169 isEquiv
-/// Lean twin: `proof/ConRon/Arena/Core.lean:168-185 lvlEq?` — `Level.isEquiv`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:175-192 lvlEq?` — `Level.isEquiv`
 /// at two level HANDLES, with the verdict cached on the pair.  `None` is
 /// con-leche's fuel exhaustion and is never cached.  The twin's
 /// detach-before-update (lesson 14) has no Rust counterpart: `&mut` IS the
@@ -542,7 +556,7 @@ pub fn lvl_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:164-169 isEquiv
-/// Lean twin: `proof/ConRon/Arena/Core.lean:168-185 lvlEq?` — the record half
+/// Lean twin: `proof/ConRon/Arena/Core.lean:175-192 lvlEq?` — the record half
 /// of the probe.  No cap: con-leche's tables have none, and task #115
 /// removed the port's (`arena::core_state`'s module note).
 pub fn lvl_eq_set(st: &mut AState, k: LIdxPair, r: bool) {
@@ -550,7 +564,7 @@ pub fn lvl_eq_set(st: &mut AState, k: LIdxPair, r: bool) {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:169-175 isEquivList
-/// Lean twin: `proof/ConRon/Arena/Core.lean:187-204 lvlsEq?` — the verdict probe, as
+/// Lean twin: `proof/ConRon/Arena/Core.lean:194-211 lvlsEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
 /// borrow ends with the lookup, so the miss branch can take the state mutably
@@ -564,7 +578,7 @@ pub fn lvls_eq_probe(st: &AState, k: &LsIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:169-175 isEquivList
-/// Lean twin: `proof/ConRon/Arena/Core.lean:187-204 lvlsEq?` — pairwise
+/// Lean twin: `proof/ConRon/Arena/Core.lean:194-211 lvlsEq?` — pairwise
 /// `Level.isEquiv` at two universe-argument LIST handles, cached on the pair.
 pub fn lvls_eq(
     pers: &PersTier,
@@ -592,7 +606,7 @@ pub fn lvls_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:169-175 isEquivList
-/// Lean twin: `proof/ConRon/Arena/Core.lean:187-204 lvlsEq?` — the record half.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:194-211 lvlsEq?` — the record half.
 pub fn lvls_eq_set(st: &mut AState, k: LsIdxPair, r: bool) {
     let _ = st.caches.lvls_eq_c.insert(k, r);
 }
@@ -602,7 +616,7 @@ pub fn lvls_eq_set(st: &mut AState, k: LsIdxPair, r: bool) {
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — DESIGN.md §8.3's instantiated-constant cache
-/// Lean twin: `proof/ConRon/Arena/Core.lean:214-227 constTyAt` — the probe, as its own
+/// Lean twin: `proof/ConRon/Arena/Core.lean:221-234 constTyAt` — the probe, as its own
 /// function over a *shared* state borrow (see `lvl_eq_probe`).
 pub fn const_ty_probe(st: &AState, k: &NLsKey) -> Option<EIdx> {
     match st.caches.const_ty_c.get(k) {
@@ -612,7 +626,7 @@ pub fn const_ty_probe(st: &AState, k: &NLsKey) -> Option<EIdx> {
 }
 
 /// con-leche: none — DESIGN.md §8.3's instantiated-constant cache, `constTyAt`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:214-227 constTyAt` — a stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:221-234 constTyAt` — a stored
 /// constant's TYPE at a universe instantiation, memoized on `(name, levels)`.
 /// The key is never the instantiated term, which is the point: the
 /// instantiation is what the cache avoids computing.
@@ -636,13 +650,13 @@ pub fn const_ty_at(
 }
 
 /// con-leche: none — DESIGN.md §8.3's instantiated-constant cache
-/// Lean twin: `proof/ConRon/Arena/Core.lean:214-227 constTyAt` — the record half.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:221-234 constTyAt` — the record half.
 pub fn const_ty_set(st: &mut AState, k: NLsKey, r: &EIdx) {
     let _ = st.caches.const_ty_c.insert(k, r.dup2());
 }
 
 /// con-leche: none — DESIGN.md §8.3's instantiated-constant cache
-/// Lean twin: `proof/ConRon/Arena/Core.lean:229-243 constValAt` — the probe, as its own
+/// Lean twin: `proof/ConRon/Arena/Core.lean:236-250 constValAt` — the probe, as its own
 /// function over a *shared* state borrow (see `lvl_eq_probe`).
 pub fn const_val_probe(st: &AState, k: &NLsKey) -> Option<EIdx> {
     match st.caches.const_val_c.get(k) {
@@ -652,7 +666,7 @@ pub fn const_val_probe(st: &AState, k: &NLsKey) -> Option<EIdx> {
 }
 
 /// con-leche: none — DESIGN.md §8.3's `constValAt`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:229-243 constValAt` — a stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:236-250 constValAt` — a stored
 /// definition's VALUE at a universe instantiation, memoized on `(name,
 /// levels)`.  The delta step's only expensive half.
 pub fn const_val_at(
@@ -677,13 +691,13 @@ pub fn const_val_at(
 }
 
 /// con-leche: none — DESIGN.md §8.3's `constValAt`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:229-243 constValAt` — the record half.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:236-250 constValAt` — the record half.
 pub fn const_val_set(st: &mut AState, k: NLsKey, r: &EIdx) {
     let _ = st.caches.const_val_c.insert(k, r.dup2());
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:481-502 ruleBodyAtM
-/// Lean twin: `proof/ConRon/Arena/Core.lean:245-264 ruleBodyAt` — the probe, as its own
+/// Lean twin: `proof/ConRon/Arena/Core.lean:252-271 ruleBodyAt` — the probe, as its own
 /// function over a *shared* state borrow (see `lvl_eq_probe`).
 pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
     match st.caches.rule_body_c.get(k) {
@@ -693,7 +707,7 @@ pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:481-502 ruleBodyAtM
-/// Lean twin: `proof/ConRon/Arena/Core.lean:245-264 ruleBodyAt` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:252-271 ruleBodyAt` — **the
 /// rule read for its ι step**: the right-hand side's body under its `k =
 /// rulePrefix + nfields` λs (`lam_body`; the install checks it has them),
 /// at the recursor's universe instantiation, memoized on `(recursor, rule
@@ -728,7 +742,7 @@ pub fn rule_body_at(
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:481-502 ruleBodyAtM
-/// Lean twin: `proof/ConRon/Arena/Core.lean:245-264 ruleBodyAt` — the record half.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:252-271 ruleBodyAt` — the record half.
 pub fn rule_body_set(st: &mut AState, k: NNLsKey, r: &EIdx) {
     let _ = st.caches.rule_body_c.insert(k, r.dup2());
 }
@@ -738,7 +752,7 @@ pub fn rule_body_set(st: &mut AState, k: NNLsKey, r: &EIdx) {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Core.lean:50-68 unknownConstError
-/// Lean twin: `proof/ConRon/Arena/Core.lean:268-282 unknownConstError` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:275-289 unknownConstError` — **the
 /// verdict at a constant the environment does not know**: `sorryAx` is a
 /// positively detected unsupported feature and DECLINES, every other
 /// unresolved name is a malformed stream and REJECTS.  The twin reads the
@@ -759,7 +773,7 @@ pub fn unknown_const_error(st: &mut AState, n: &NIdx) -> Result<CheckError, Chec
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:70-95 projIndexedStructLike
-/// Lean twin: `proof/ConRon/Arena/Core.lean:315-334 projIndexedStructLike` — **could
+/// Lean twin: `proof/ConRon/Arena/Core.lean:322-341 projIndexedStructLike` — **could
 /// official's `infer_proj` type `.proj sn i _` at a subject of type `T a⃗`
 /// where we store no projection table for `T`?**  Only at a
 /// single-constructor inductive `T` named by the node, applied to MORE
@@ -795,7 +809,7 @@ pub fn proj_indexed_struct_like(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:97-110 projMissError
-/// Lean twin: `proof/ConRon/Arena/Core.lean:336-347 projMissError` — **the verdict at a
+/// Lean twin: `proof/ConRon/Arena/Core.lean:343-354 projMissError` — **the verdict at a
 /// `.proj sn i _` whose subject type is headed by `T` (applied to `n_args`
 /// arguments) with no table entry at field `i`**: an out-of-range index at a
 /// table; a positively detected indexed structure-like type DECLINES
@@ -824,7 +838,7 @@ pub fn proj_miss_error(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Core.lean:154-166 liftFueled
-/// Lean twin: `proof/ConRon/Arena/Core.lean:349-354 liftFueled` — lift a
+/// Lean twin: `proof/ConRon/Arena/Core.lean:356-361 liftFueled` — lift a
 /// fuel-style partial result; `none` is the level comparison's fuel running
 /// out, OUR resource limit, so a DECLINE (con-leche's charter item 9, lane
 /// SMALLFIX), never a verdict.  Monomorphic at
@@ -839,7 +853,7 @@ pub fn lift_fueled(o: Option<bool>) -> Result<bool, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:37-45 Expr.ioNeutral
-/// Lean twin: `proof/ConRon/Arena/Core.lean:356-365 ioNeutral` — is the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:363-372 ioNeutral` — is the
 /// spine's head neither a λ nor a `let` (nor a loose bound variable)?  The io
 /// grade's claim of such a term is a membership of its io-inferred type
 /// (con-leche task #342 L18); `etaCert` asks it of the stuck side.
@@ -854,7 +868,7 @@ pub fn io_neutral(pers: &PersTier, st: &AState, e: &EIdx) -> Result<bool, CheckE
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:48-56 Expr.isNatSuccApp
-/// Lean twin: `proof/ConRon/Arena/Core.lean:367-385 isNatSuccApp` — is `e`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:374-392 isNatSuccApp` — is `e`
 /// `Nat.succ x`, an application of the level-free constant `Nat.succ`?  The
 /// one constructor application whose whnf is not itself: the whnf folds it to
 /// a literal when `x` reduces to one, so the ι step's major takes that whnf
@@ -884,7 +898,7 @@ pub fn is_nat_succ_app(pers: &PersTier, st: &AState, e: &EIdx) -> Result<bool, C
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:214-221 MajorView
-/// Lean twin: `proof/ConRon/Arena/Core.lean:387-396 MajorView` — **a major premise
+/// Lean twin: `proof/ConRon/Arena/Core.lean:394-403 MajorView` — **a major premise
 /// as the ι step reads it**: a spine headed by a stored constructor, with the
 /// constructor's name, levels and record (its value, parameter and field
 /// counts and family), found once where the major is classified and handed
@@ -895,7 +909,7 @@ pub enum MajorView {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:223-226 MajorView.expr
-/// Lean twin: `proof/ConRon/Arena/Core.lean:398-402 MajorView.expr` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:405-409 MajorView.expr` — the
 /// classified term.
 pub fn major_view_expr(v: &MajorView) -> EIdx {
     match v {
@@ -905,7 +919,7 @@ pub fn major_view_expr(v: &MajorView) -> EIdx {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:228-231 MajorView.isCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:404-408 MajorView.isCtor` — is the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:411-415 MajorView.isCtor` — is the
 /// term headed by a stored constructor?
 pub fn major_view_is_ctor(v: &MajorView) -> bool {
     match v {
@@ -916,7 +930,7 @@ pub fn major_view_is_ctor(v: &MajorView) -> bool {
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:58-65 isCtorApp
 /// con-leche: ConLeche/Cached/CoreC.lean:233-240 ctorViewC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:410-422 ctorView` — `isCtorApp` through
+/// Lean twin: `proof/ConRon/Arena/Core.lean:417-429 ctorView` — `isCtorApp` through
 /// the index, keeping what the lookup found: the head's stored constructor
 /// record, copied into the view.
 pub fn ctor_view(
@@ -951,7 +965,7 @@ pub fn ctor_view(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:67-73 formerResSort
-/// Lean twin: `proof/ConRon/Arena/Core.lean:424-433 formerResSort` — **a stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:431-440 formerResSort` — **a stored
 /// inductive's result sort, read where it is needed**: the sort its stored
 /// type ends in, `none` where the type does not end in one.
 pub fn former_res_sort(pers: &PersTier, st: &AState, ty: &EIdx) -> Result<Option<LIdx>, CheckError> {
@@ -969,7 +983,7 @@ pub fn former_res_sort(pers: &PersTier, st: &AState, ty: &EIdx) -> Result<Option
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:75-77 formerDefHeaded
-/// Lean twin: `proof/ConRon/Arena/Core.lean:435-440 formerDefHeaded` — a stored former
+/// Lean twin: `proof/ConRon/Arena/Core.lean:442-447 formerDefHeaded` — a stored former
 /// that does not show its telescope.
 pub fn former_def_headed(pers: &PersTier, st: &AState, cv: &IConstantVal) -> Result<bool, CheckError> {
     match former_res_sort(pers, st, &cv.ty) {
@@ -980,7 +994,7 @@ pub fn former_def_headed(pers: &PersTier, st: &AState, cv: &IConstantVal) -> Res
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:79-85 formerZ
-/// Lean twin: `proof/ConRon/Arena/Core.lean:442-450 formerZ` — **the family's
+/// Lean twin: `proof/ConRon/Arena/Core.lean:449-457 formerZ` — **the family's
 /// result-sort zero-ness datum**, read off its type (the level read back,
 /// deviation 4); where the sort is not read, `ifAllZero []`.
 pub fn former_z(pers: &PersTier, st: &mut AState, cvt: &IConstantVal) -> Result<PropWhen, CheckError> {
@@ -995,7 +1009,7 @@ pub fn former_z(pers: &PersTier, st: &mut AState, cvt: &IConstantVal) -> Result<
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:87-95 formerNeverZero
-/// Lean twin: `proof/ConRon/Arena/Core.lean:452-460 formerNeverZero` — is a stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:459-467 formerNeverZero` — is a stored
 /// inductive's result sort, at the level instantiation `us`, provably nonzero
 /// (official `is_never_zero`)?  The instantiated zero-ness datum is
 /// unsatisfiable exactly where the instantiated sort is never zero.
@@ -1018,7 +1032,7 @@ pub fn former_never_zero(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:97-104 ctorFamily
-/// Lean twin: `proof/ConRon/Arena/Core.lean:462-469 ctorFamily` — **a
+/// Lean twin: `proof/ConRon/Arena/Core.lean:469-476 ctorFamily` — **a
 /// constructor's family**: the former and the capabilities stored at the
 /// constructor's `induct`, `none` where no inductive is stored there.  One
 /// lookup, no walk.  Read out of the environment and copied out, as every
@@ -1034,7 +1048,7 @@ pub fn ctor_family(pers: &PersTier, fe: &IFEnv, induct: &NIdx) -> Option<(IConst
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:106-118 rulesNeverZero
-/// Lean twin: `proof/ConRon/Arena/Core.lean:471-483 rulesNeverZero` — **a recursor's
+/// Lean twin: `proof/ConRon/Arena/Core.lean:478-490 rulesNeverZero` — **a recursor's
 /// majors are never proofs**: the family of its first rule's constructor
 /// records a sort that is never zero (`IIndCaps.never_zero`).  `false` claims
 /// nothing.
@@ -1053,7 +1067,7 @@ pub fn rules_never_zero(pers: &PersTier, fe: &IFEnv, rules: &Vec<IRecRule>) -> b
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:120-139 unfoldDefinition
-/// Lean twin: `proof/ConRon/Arena/Core.lean:485-505 unfoldDefinition` — unfold
+/// Lean twin: `proof/ConRon/Arena/Core.lean:492-512 unfoldDefinition` — unfold
 /// the (application of a) definition at the head, one step.  The stored value
 /// is instantiated through `const_val_at`, so a constant unfolded twice at the
 /// same levels pays the substitution once.
@@ -1103,7 +1117,7 @@ pub fn unfold_definition(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:141-154 unfoldableHead
-/// Lean twin: `proof/ConRon/Arena/Core.lean:507-523 unfoldableHead` — may the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:514-530 unfoldableHead` — may the
 /// delta step unfold `e`'s head (the official kernel's `is_delta`)?  The
 /// DECISION, taken before the unfolding is materialized.
 pub fn unfoldable_head(
@@ -1136,7 +1150,7 @@ pub fn unfoldable_head(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:156-165 headHint
-/// Lean twin: `proof/ConRon/Arena/Core.lean:525-536 headHint` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:532-543 headHint` — the
 /// reducibility hint of the constant at the head of `e`.
 pub fn head_hint(
     pers: &PersTier,
@@ -1164,7 +1178,7 @@ pub fn head_hint(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:167-176 sameConstHeads
-/// Lean twin: `proof/ConRon/Arena/Core.lean:538-563 sameConstHeads` — are `a`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:545-570 sameConstHeads` — are `a`
 /// and `b` applications of the *same* constant (the lazy delta same-head
 /// short-circuit)?  Both sides must actually be applications.
 pub fn same_const_heads(
@@ -1217,7 +1231,7 @@ pub fn same_const_heads(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:178-184 natLitToConstructor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:565-576 natLitToConstructor` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:572-583 natLitToConstructor` — the
 /// constructor form of a `Nat` literal, one layer.  The cited `match n with |
 /// 0 | k + 1` is `nat::is_zero` plus `nat::pred` on the bignum (§3.3), as
 /// `con_ron_core::kernel::core_k::nat_lit_to_constructor` spells it.
@@ -1248,7 +1262,7 @@ pub fn nat_lit_to_constructor(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:186-190 natIndOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:578-584 natIndOk` — the stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:585-591 natIndOk` — the stored
 /// `Nat` declaration has the expected shape.
 pub fn nat_ind_ok(
     st: &mut AState,
@@ -1275,7 +1289,7 @@ pub fn nat_ind_ok(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:192-196 natZeroOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:586-593 natZeroOk` — the stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:593-600 natZeroOk` — the stored
 /// `Nat.zero` declaration has the expected shape.
 pub fn nat_zero_ok(
     pers: &PersTier,
@@ -1306,7 +1320,7 @@ pub fn nat_zero_ok(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:198-206 natSuccOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:595-607 natSuccOk` — the stored
+/// Lean twin: `proof/ConRon/Arena/Core.lean:602-614 natSuccOk` — the stored
 /// `Nat.succ` declaration has the expected shape.
 pub fn nat_succ_ok(
     pers: &PersTier,
@@ -1347,8 +1361,8 @@ pub fn nat_succ_ok(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:208-213 natLitSupported
-/// con-leche: ConLeche/Kernel/FEnv.lean:433-436 natLitSupportedF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:609-619 natLitSupported` — whether
+/// con-leche: ConLeche/Kernel/FEnv.lean:486-489 natLitSupportedF
+/// Lean twin: `proof/ConRon/Arena/Core.lean:616-626 natLitSupported` — whether
 /// the environment supports `Nat` literals.  One twin for con-leche's two
 /// spellings (deviation 1).
 pub fn nat_lit_supported(
@@ -1376,8 +1390,8 @@ pub fn nat_lit_supported(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:220-245 Expr.constsResolve
-/// Lean twin: `proof/ConRon/Arena/Core.lean:621-667 constsResolve` — `(fe.find?
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:268-293 Expr.constsResolve
+/// Lean twin: `proof/ConRon/Arena/Core.lean:628-665 constsResolve` — `(fe.find?
 /// n).isSome`, as its own function so the two literal arms below read as the
 /// twin's conjunctions do.
 pub fn stored(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
@@ -1387,12 +1401,10 @@ pub fn stored(pers: &PersTier, fe: &IFEnv, n: &NIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:220-245 Expr.constsResolve
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:268-293 Expr.constsResolve
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:215-218 natLitStored
-/// Lean twin: `proof/ConRon/Arena/Core.lean:621-667 constsResolve` — the
-/// `.lit (.natVal _)` arm's three `find?`s, `natLitStored`'s conjunction, as its own function
-/// (`con_ron_core::kernel::core_k::nat_trio_stored`'s reason: the `String`
-/// arm repeats them).
+/// Lean twin: `proof/ConRon/Arena/Core.lean:628-665 constsResolve` — the
+/// `.lit (.natVal _)` arm's three `find?`s, `natLitStored`'s conjunction, as its own function.
 pub fn nat_trio_stored(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
     match pin_nat(st) {
         Err(e) => Err(e),
@@ -1406,43 +1418,9 @@ pub fn nat_trio_stored(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<b
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:386-391 strLitStored
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:220-245 Expr.constsResolve
-/// Lean twin: `proof/ConRon/Arena/Core.lean:621-667 constsResolve` — the
-/// `.lit (.strVal _)` arm's seven further `find?`s.
-pub fn str_support_stored(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
-    match pin_string(st) {
-        Err(e) => Err(e),
-        Ok(a1) => match pin_string_of_list(st) {
-            Err(e) => Err(e),
-            Ok(a2) => match pin_list(st) {
-                Err(e) => Err(e),
-                Ok(a3) => match pin_list_nil(st) {
-                    Err(e) => Err(e),
-                    Ok(a4) => match pin_list_cons(st) {
-                        Err(e) => Err(e),
-                        Ok(a5) => match pin_char(st) {
-                            Err(e) => Err(e),
-                            Ok(a6) => match pin_char_of_nat(st) {
-                                Err(e) => Err(e),
-                                Ok(a7) => Ok(stored(pers, fe, &a1)
-                                    && stored(pers, fe, &a2)
-                                    && stored(pers, fe, &a3)
-                                    && stored(pers, fe, &a4)
-                                    && stored(pers, fe, &a5)
-                                    && stored(pers, fe, &a6)
-                                    && stored(pers, fe, &a7)),
-                            },
-                        },
-                    },
-                },
-            },
-        },
-    }
-}
-
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:220-245 Expr.constsResolve
-/// Lean twin: `proof/ConRon/Arena/Core.lean:621-667 constsResolve` — do all
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:268-293 Expr.constsResolve
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:30-51 Expr.constsResolveF
+/// Lean twin: `proof/ConRon/Arena/Core.lean:628-665 constsResolve` — do all
 /// constants referenced in `e` (including inside `fvar` type annotations)
 /// resolve in `fe`?  A full walk over the term, hence fuel; unlike the
 /// checker's hot walks it is run once per declaration and carries no memo, as
@@ -1462,18 +1440,12 @@ pub fn consts_resolve(
             Ok(ENodeView::BVar(_)) => Ok(true),
             Ok(ENodeView::Sort(_)) => Ok(true),
             Ok(ENodeView::Lit(Literal::NatVal(_))) => nat_trio_stored(pers, st, fe),
-            // **Both halves run**: the twin's `.strVal` arm `pin`s all ten
-            // names and *then* takes one conjunction, so short-circuiting the
-            // string half would leave seven names uninterned and the store
-            // behind the twin's (see the evaluation-order note in DESIGN.md's
-            // task #97-P4c section).
-            Ok(ENodeView::Lit(Literal::StrVal(_))) => match nat_trio_stored(pers, st, fe) {
-                Err(e) => Err(e),
-                Ok(nats) => match str_support_stored(pers, st, fe) {
-                    Err(e) => Err(e),
-                    Ok(strs) => Ok(nats && strs),
-                },
-            },
+            // a string literal reads its meaning's constants: the byte array
+            // literal's, `String` and `String.ofByteArray` (`strLitStored`,
+            // read through the layer's lookups as `constsResolveF` does)
+            Ok(ENodeView::Lit(Literal::StrVal(_))) => Ok(env::str_lit_stored_by(pers, fe)),
+            // a byte array literal reads the `Nat` trio and its support constants
+            Ok(ENodeView::Lit(Literal::ByteArrayVal(_))) => Ok(env::byte_lit_stored_by(pers, fe)),
             Ok(ENodeView::Const(n, _)) => Ok(stored(pers, fe, &n)),
             Ok(ENodeView::FVar(_, ty)) => consts_resolve(pers, st, fe, fuel - 1, &ty),
             Ok(ENodeView::App(f, a)) => match consts_resolve(pers, st, fe, fuel - 1, &f) {
@@ -1515,8 +1487,8 @@ pub fn consts_resolve(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:247-252 litToCtorIfNat
-/// Lean twin: `proof/ConRon/Arena/Core.lean:669-677 litToCtorIfNat` — convert a
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:295-300 litToCtorIfNat
+/// Lean twin: `proof/ConRon/Arena/Core.lean:667-675 litToCtorIfNat` — convert a
 /// `Nat`-literal major premise to constructor form, one layer.
 pub fn lit_to_ctor_if_nat(
     pers: &PersTier,
@@ -1542,8 +1514,8 @@ pub fn lit_to_ctor_if_nat(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:254-259 rawNatLit?
-/// Lean twin: `proof/ConRon/Arena/Core.lean:679-689 rawNatLit?` — a `Nat`
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:302-307 rawNatLit?
+/// Lean twin: `proof/ConRon/Arena/Core.lean:677-687 rawNatLit?` — a `Nat`
 /// literal reading of a whnf'd expression (the official kernel's
 /// `rawNatLitExt?`).
 pub fn raw_nat_lit(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<Option<Nat>, CheckError> {
@@ -1568,144 +1540,11 @@ pub fn raw_nat_lit(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<Option<
 }
 
 // ---------------------------------------------------------------------------
-// String literals (`Core.lean:536-723`)
+// String and byte array literals (lean4#16917)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:274-285 strLitToConstructor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:693-705 strLitConsSpine` — the
-/// `List.cons` spine of a string literal's constructor form, from cursor `i`.
-/// con-leche writes `s.toList.foldr (init := nil) fun c e => …`; DESIGN.md §3.4
-/// turns the closure into the twin's explicit recursion over the character
-/// list.  Here the fold is a loop from the last code point down to `i`, one
-/// iteration per character (a recursion would be one frame per character of
-/// the literal): it interns what the twin's recursion does, in its order, the
-/// innermost cell first.
-pub fn str_lit_cons_spine(
-    pers: &PersTier,
-    st: &mut AState,
-    cons: &EIdx,
-    of_nat: &EIdx,
-    nil_e: &EIdx,
-    s: &Vec<u32>,
-    i: usize,
-) -> Result<EIdx, CheckError> {
-    let mut k: usize = s.len();
-    let mut acc: EIdx = nil_e.dup2();
-    loop {
-        if k <= i {
-            return Ok(acc);
-        }
-        k = k - 1;
-        let c: u64 = s[k] as u64;
-        match intern_e_lit(pers, st, expr::literal_nat(nat::from_u64(c))) {
-            Err(e) => return Err(e),
-            Ok(lit) => match intern_e_app(pers, st, of_nat.dup2(), lit) {
-                Err(e) => return Err(e),
-                Ok(ch) => match intern_e_app(pers, st, cons.dup2(), ch) {
-                    Err(e) => return Err(e),
-                    Ok(f) => match intern_e_app(pers, st, f, acc) {
-                        Err(e) => return Err(e),
-                        Ok(cell) => acc = cell,
-                    },
-                },
-            },
-        }
-    }
-}
-
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:274-285 strLitToConstructor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:707-726 strLitToConstructor` — the
-/// tail of the cited `do` block, from `let lcN ← pin listConsName` on.  Split
-/// off so that the `let` chain does not nest fifteen `match`es deep; the
-/// statements are the twin's, in the twin's order.
-pub fn str_lit_to_constructor_rest(
-    pers: &PersTier,
-    st: &mut AState,
-    s: &Vec<u32>,
-    zs: &LsIdx,
-    ch_c: &EIdx,
-    nil_e: &EIdx,
-) -> Result<EIdx, CheckError> {
-    match pin_list_cons(st) {
-        Err(e) => Err(e),
-        Ok(lc_n) => match intern_e_const(pers, st, lc_n, zs.dup2()) {
-            Err(e) => Err(e),
-            Ok(lc) => match intern_e_app(pers, st, lc, ch_c.dup2()) {
-                Err(e) => Err(e),
-                Ok(cons) => match pin_char_of_nat(st) {
-                    Err(e) => Err(e),
-                    Ok(co_n) => match const_e(pers, st, &co_n) {
-                        Err(e) => Err(e),
-                        Ok(of_nat) => {
-                            match str_lit_cons_spine(pers, st, &cons, &of_nat, nil_e, s, 0) {
-                                Err(e) => Err(e),
-                                Ok(spine) => {
-                                    match pin_string_of_list(st) {
-                                        Err(e) => Err(e),
-                                        Ok(sl_n) => match const_e(pers, st, &sl_n) {
-                                            Err(e) => Err(e),
-                                            Ok(sl) => {
-                                                intern_e_app(pers, st, sl, spine)
-                                            }
-                                        },
-                                    }
-                                }
-                            }
-                        }
-                    },
-                },
-            },
-        },
-    }
-}
-
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:274-285 strLitToConstructor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:707-726 strLitToConstructor` — the
-/// constructor form of a `String` literal: `String.ofList (List.cons.{0} Char
-/// (Char.ofNat (lit c₁)) (… (List.nil.{0} Char)))`.
-pub fn str_lit_to_constructor(
-    pers: &PersTier,
-    st: &mut AState,
-    s: &Vec<u32>,
-) -> Result<EIdx, CheckError>  {
-    match zero_level(st) {
-        Err(e) => Err(e),
-        Ok(z) => {
-            let mut zl: Vec<LIdx> = Vec::new();
-            zl.push(z);
-            match intern_ls_node(pers, st, zl) {
-                Err(e) => Err(e),
-                Ok(zs) => match pin_char(st) {
-                    Err(e) => Err(e),
-                    Ok(ch_n) => match const_e(pers, st, &ch_n) {
-                        Err(e) => Err(e),
-                        Ok(ch_c) => match pin_list_nil(st) {
-                            Err(e) => Err(e),
-                            Ok(ln_n) => {
-                                match intern_e_const(pers, st, ln_n, zs.dup2()) {
-                                    Err(e) => Err(e),
-                                    Ok(ln) => {
-                                        match intern_e_app(pers, st, ln, ch_c.dup2())
-                                        {
-                                            Err(e) => Err(e),
-                                            Ok(nil_e) => str_lit_to_constructor_rest(
-                                                pers,
-                                                st, s, &zs, &ch_c, &nil_e,
-                                            ),
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                    },
-                },
-            }
-        }
-    }
-}
-
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:287-293 stringTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:728-735 stringTyOk` — the stored
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:329-335 stringTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:697-704 stringTyOk` — the stored
 /// `String` declaration has the expected shape.
 pub fn string_ty_ok(
     st: &mut AState,
@@ -1729,33 +1568,8 @@ pub fn string_ty_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:295-301 charTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:737-744 charTyOk` — the stored
-/// `Char` declaration has the expected shape.
-pub fn char_ty_ok(
-    st: &mut AState,
-    ci: Option<&IConstantInfo>,
-) -> Result<bool, CheckError> {
-    match ci {
-        Some(c) => {
-            let cv: IConstantVal = env::i_constant_info_to_constant_val(c);
-            match sort_one(st) {
-                Err(e) => Err(e),
-                Ok(s1) => {
-                    if cv.level_params.len() == 0 {
-                        Ok(cv.ty.eq2(&s1))
-                    } else {
-                        Ok(false)
-                    }
-                }
-            }
-        },
-        None => Ok(false),
-    }
-}
-
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:303-314 listTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:746-763 listTyOk` — the stored
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:337-348 listTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:707-724 listTyOk` — the stored
 /// `List` declaration has the expected shape `List.{p} : Type p →
 /// Type p`.
 pub fn list_ty_ok(
@@ -1799,8 +1613,8 @@ pub fn list_ty_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:316-327 listNilTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:765-799 listNilTyOk` — the cited
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:350-361 listNilTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:726-760 listNilTyOk` — the cited
 /// `match ← view cv.type with | .forallE d b _mb => …` tail, split off so that
 /// the `let` chain above does not nest six deep.
 pub fn list_nil_ty_body(
@@ -1855,8 +1669,8 @@ pub fn list_nil_ty_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:316-327 listNilTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:765-799 listNilTyOk` — the stored
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:350-361 listNilTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:726-760 listNilTyOk` — the stored
 /// `List.nil` declaration has the expected shape.
 pub fn list_nil_ty_ok(
     pers: &PersTier,
@@ -1901,8 +1715,8 @@ pub fn list_nil_ty_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:329-345 listConsTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:801-837 listConsTyOk` — the three
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:363-379 listConsTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:762-798 listConsTyOk` — the three
 /// nested ∀ tests, once the comparands are interned.
 pub fn list_cons_ty_body(
     pers: &PersTier,
@@ -1962,8 +1776,8 @@ pub fn list_cons_ty_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:329-345 listConsTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:801-837 listConsTyOk` — the cited
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:363-379 listConsTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:762-798 listConsTyOk` — the cited
 /// `[p]` arm: the eight comparands, then the three-deep ∀ match.
 pub fn list_cons_ty_at(
     pers: &PersTier,
@@ -2010,8 +1824,8 @@ pub fn list_cons_ty_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:329-345 listConsTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:801-837 listConsTyOk` — the stored
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:363-379 listConsTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:762-798 listConsTyOk` — the stored
 /// `List.cons` declaration has the expected shape.
 pub fn list_cons_ty_ok(
     pers: &PersTier,
@@ -2032,101 +1846,344 @@ pub fn list_cons_ty_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:347-356 charOfNatTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:839-854 charOfNatTyOk` — the stored
-/// `Char.ofNat` declaration has the expected shape `Nat → Char`.
-pub fn char_of_nat_ty_ok(
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
+/// The shape test of a level-free pinned name: `ci.levelParams.isEmpty &&
+/// ci.type == t`, `t` interned by the caller (the arena compares terms by
+/// handle).  `false` where nothing is stored.
+pub fn lp_free_ty_is(ci: Option<&IConstantInfo>, t: &EIdx) -> bool {
+    match ci {
+        Some(c) => {
+            let cv: IConstantVal = env::i_constant_info_to_constant_val(c);
+            cv.level_params.len() == 0 && cv.ty.eq2(t)
+        }
+        None => false,
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
+/// `lp_free_ty_is` of a stored DEFINITION: `some (.defnInfo cv _ _)` with
+/// `cv.levelParams.isEmpty && cv.type == t`; any other kind is `false`.
+pub fn defn_lp_free_ty_is(ci: Option<&IConstantInfo>, t: &EIdx) -> bool {
+    match ci {
+        Some(IConstantInfo::DefnInfo(cv, _, _)) => cv.level_params.len() == 0 && cv.ty.eq2(t),
+        Some(_) => false,
+        None => false,
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy
+/// `.forallE (.const a []) (.const b [])`, interned: the pinned types `Nat →
+/// UInt8`, `Nat → Char`, `ByteArray → Nat`.
+pub fn arrow_consts(pers: &PersTier, st: &mut AState, a: &NIdx, b: &NIdx) -> Result<EIdx, CheckError> {
+    match const_e(pers, st, a) {
+        Err(e) => Err(e),
+        Ok(ac) => match const_e(pers, st, b) {
+            Err(e) => Err(e),
+            Ok(bc) => intern_e_forall_e(pers, st, ac, bc),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList
+/// `.const n [.zero]`, interned: the `List.{0}`, `List.nil.{0}`,
+/// `List.cons.{0}` and `Array.mk.{0}` heads.
+pub fn const_e_zero(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, CheckError> {
+    match zero_level(st) {
+        Err(e) => Err(e),
+        Ok(z) => {
+            let mut zl: Vec<LIdx> = Vec::new();
+            zl.push(z);
+            match intern_ls_node(pers, st, zl) {
+                Err(e) => Err(e),
+                Ok(zs) => intern_e_const(pers, st, n.dup2(), zs),
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk
+/// The stored `ByteArray.IsValidUTF8` declaration has the expected shape
+/// `ByteArray.IsValidUTF8 : ByteArray → Prop`.
+pub fn is_valid_utf8_ty_ok(
     pers: &PersTier,
     st: &mut AState,
     ci: Option<&IConstantInfo>,
 ) -> Result<bool, CheckError> {
-    match ci {
-        Some(c) => {
-            let cv: IConstantVal = env::i_constant_info_to_constant_val(c);
-            if cv.level_params.len() != 0 {
-                Ok(false)
-            } else {
-                match pin_nat(st) {
+    match pin_byte_array(st) {
+        Err(e) => Err(e),
+        Ok(ba) => match const_e(pers, st, &ba) {
+            Err(e) => Err(e),
+            Ok(bc) => match zero_level(st) {
+                Err(e) => Err(e),
+                Ok(z) => match intern_e_sort(pers, st, z) {
                     Err(e) => Err(e),
-                    Ok(nt) => match const_e(pers, st, &nt) {
+                    Ok(p) => match intern_e_forall_e(pers, st, bc, p) {
                         Err(e) => Err(e),
-                        Ok(nc) => match pin_char(st) {
+                        Ok(t) => Ok(lp_free_ty_is(ci, &t)),
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk
+/// The stored `String.ofByteArray` declaration has the expected shape
+/// `String.ofByteArray : (b : ByteArray) → ByteArray.IsValidUTF8 b → String`.
+pub fn string_of_byte_array_ty_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    match pin_byte_array(st) {
+        Err(e) => Err(e),
+        Ok(ba) => match const_e(pers, st, &ba) {
+            Err(e) => Err(e),
+            Ok(bc) => match pin_byte_array_is_valid_utf8(st) {
+                Err(e) => Err(e),
+                Ok(vn) => match const_e(pers, st, &vn) {
+                    Err(e) => Err(e),
+                    Ok(vc) => match intern_e_bvar(pers, st, 0) {
+                        Err(e) => Err(e),
+                        Ok(b0) => match intern_e_app(pers, st, vc, b0) {
                             Err(e) => Err(e),
-                            Ok(ch) => match const_e(pers, st, &ch) {
+                            Ok(valid) => match pin_string(st) {
                                 Err(e) => Err(e),
-                                Ok(cc) => if cv.ty.tag() == ETAG_FORALL_E {
-                                    match view_bind(pers, st, &cv.ty) {
-                                        None => fail_dangling_e(),
-                                        Some((d, b)) => {
-                                            if d.eq2(&nc) {
-                                                Ok(b.eq2(&cc))
-                                            } else {
-                                                Ok(false)
-                                            }
+                                Ok(sn) => match const_e(pers, st, &sn) {
+                                    Err(e) => Err(e),
+                                    Ok(sc) => match intern_e_forall_e(pers, st, valid, sc) {
+                                        Err(e) => Err(e),
+                                        Ok(inner) => match intern_e_forall_e(pers, st, bc, inner) {
+                                            Err(e) => Err(e),
+                                            Ok(t) => Ok(lp_free_ty_is(ci, &t)),
                                         },
-                                    }
-                                } else {
-                                    Ok(false)
+                                    },
                                 },
                             },
                         },
                     },
-                }
-            }
+                },
+            },
         },
-        None => Ok(false),
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:358-368 stringOfListTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:856-877 stringOfListTyOk` — the
-/// cited `do` block's body, once the level-parameter test has passed.
-pub fn string_of_list_ty_body(
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+/// con-leche: ConLeche/Kernel/FEnv.lean:444-449 strTableOkF
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
+/// con-leche: ConLeche/Kernel/FEnv.lean:465-470 byteTableOkF
+/// The projection table of `t` at field `i` names `ctor` as the level-free
+/// constructor of `np` parameters and `nf` fields: the cited `match
+/// env.findProj? t i with | some e => e.ctor == ctor && e.numParams == np &&
+/// e.numFields == nf && e.levelParams.isEmpty | none => false`.
+pub fn proj_table_ok(pers: &PersTier, fe: &IFEnv, t: &NIdx, i: u64, ctor: &NIdx, np: u64, nf: u64) -> bool {
+    match env::ifenv_find_proj(pers, fe, t, i) {
+        Some(e) => e.ctor.eq2(ctor) && e.num_params == np && e.num_fields == nf && e.level_params.len() == 0,
+        None => false,
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+/// con-leche: ConLeche/Kernel/FEnv.lean:444-449 strTableOkF
+/// **`String` is the structure a string literal is a value of**: the
+/// projection table of `String` at field 1 names `String.ofByteArray` as the
+/// level-free constructor of no parameters and two fields.  One port of the
+/// two spellings.
+pub fn str_table_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match pin_string(st) {
+        Err(e) => Err(e),
+        Ok(sn) => match pin_string_of_byte_array(st) {
+            Err(e) => Err(e),
+            Ok(ob) => Ok(proj_table_ok(pers, fe, &sn, 1, &ob, 0, 2)),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:408-410 strGateOk
+/// con-leche: ConLeche/Kernel/FEnv.lean:462-463 strGateOkF
+/// **The check after the declaration storing `String`**: `String` is the
+/// structure a string literal is a value of (`str_table_ok`), and the literal's
+/// constants are stored (the layer's `str_lit` flag, `strGateOkF`'s `fe.strLit`).
+pub fn str_gate_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match str_table_ok(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(t) => Ok(t && fe.str_lit),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString
+/// `block.any (·.name == n)`, a loop over the block's records.
+pub fn block_has_name(block: &Vec<IConstantInfo>, n: &NIdx) -> bool {
+    let mut i: usize = 0;
+    loop {
+        if i >= block.len() {
+            return false;
+        }
+        if env::i_constant_info_name(&block[i]).eq2(n) {
+            return true;
+        }
+        i = i + 1;
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString
+/// Does the declaration store a constant named `String`?  (The installer
+/// stores a record under its own name; a quotient record stores a pinned
+/// quotient name.)
+pub fn decl_stores_string(st: &AState, d: &IDeclaration) -> Result<bool, CheckError> {
+    match pin_string(st) {
+        Err(e) => Err(e),
+        Ok(sn) => match d {
+            IDeclaration::IndDecl(block, _) => Ok(block_has_name(block, &sn)),
+            IDeclaration::QuotDecl(_, _) => Ok(false),
+            IDeclaration::AxiomDecl(cv) => Ok(cv.name.eq2(&sn)),
+            IDeclaration::DefnDecl(cv, _, _) => Ok(cv.name.eq2(&sn)),
+            IDeclaration::ThmDecl(cv, _) => Ok(cv.name.eq2(&sn)),
+            IDeclaration::OpaqueDecl(cv, _) => Ok(cv.name.eq2(&sn)),
+        },
+    }
+}
+
+// The old string-literal rule (task #662)
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList
+/// Lean twin: `proof/ConRon/Arena/Core.lean:933-945 strLitConsSpine` — the
+/// `List.cons` spine of a string literal's old constructor form, from cursor `i`.
+/// con-leche writes `s.toList.foldr (init := nil) fun c e => …`; DESIGN.md §3.4
+/// turns the closure into the twin's explicit recursion over the character
+/// list.  Here the fold is a loop from the last code point down to `i`, one
+/// iteration per character (a recursion would be one frame per character of
+/// the literal): it interns what the twin's recursion does, in its order, the
+/// innermost cell first.
+pub fn str_lit_cons_spine(
     pers: &PersTier,
     st: &mut AState,
-    ty: &EIdx,
-) -> Result<bool, CheckError>  {
+    cons: &EIdx,
+    of_nat: &EIdx,
+    nil_e: &EIdx,
+    s: &Vec<u32>,
+    i: usize,
+) -> Result<EIdx, CheckError> {
+    let mut k: usize = s.len();
+    let mut acc: EIdx = nil_e.dup2();
+    loop {
+        if k <= i {
+            return Ok(acc);
+        }
+        k = k - 1;
+        let c: u64 = s[k] as u64;
+        match intern_e_lit(pers, st, expr::literal_nat(nat::from_u64(c))) {
+            Err(e) => return Err(e),
+            Ok(lit) => match intern_e_app(pers, st, of_nat.dup2(), lit) {
+                Err(e) => return Err(e),
+                Ok(ch) => match intern_e_app(pers, st, cons.dup2(), ch) {
+                    Err(e) => return Err(e),
+                    Ok(f) => match intern_e_app(pers, st, f, acc) {
+                        Err(e) => return Err(e),
+                        Ok(cell) => acc = cell,
+                    },
+                },
+            },
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList
+/// Lean twin: `proof/ConRon/Arena/Core.lean:947-969 strLitOfList` — the
+/// tail of the cited `do` block, from `let lcN ← pin listConsName` on.  Split
+/// off so that the `let` chain does not nest fifteen `match`es deep; the
+/// statements are the twin's, in the twin's order.
+pub fn str_lit_of_list_rest(
+    pers: &PersTier,
+    st: &mut AState,
+    s: &Vec<u32>,
+    zs: &LsIdx,
+    ch_c: &EIdx,
+    nil_e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    match pin_list_cons(st) {
+        Err(e) => Err(e),
+        Ok(lc_n) => match intern_e_const(pers, st, lc_n, zs.dup2()) {
+            Err(e) => Err(e),
+            Ok(lc) => match intern_e_app(pers, st, lc, ch_c.dup2()) {
+                Err(e) => Err(e),
+                Ok(cons) => match pin_char_of_nat(st) {
+                    Err(e) => Err(e),
+                    Ok(co_n) => match const_e(pers, st, &co_n) {
+                        Err(e) => Err(e),
+                        Ok(of_nat) => {
+                            match str_lit_cons_spine(pers, st, &cons, &of_nat, nil_e, s, 0) {
+                                Err(e) => Err(e),
+                                Ok(spine) => {
+                                    match pin_string_of_list(st) {
+                                        Err(e) => Err(e),
+                                        Ok(sl_n) => match const_e(pers, st, &sl_n) {
+                                            Err(e) => Err(e),
+                                            Ok(sl) => {
+                                                intern_e_app(pers, st, sl, spine)
+                                            }
+                                        },
+                                    }
+                                }
+                            }
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList
+/// Lean twin: `proof/ConRon/Arena/Core.lean:947-969 strLitOfList` — **the
+/// literal's old constructor form** (task #662): `String.ofList (List.cons.{0}
+/// Char (Char.ofNat (lit c₁)) (… (List.nil.{0} Char)))` — official v4.36's
+/// `string_lit_to_constructor`, which the old string-literal rule
+/// (`str_of_list_expand`) compares against.  (upstream's `strLitToConstructor`
+/// is now the meaning's form, which nothing executed builds.)
+pub fn str_lit_of_list(
+    pers: &PersTier,
+    st: &mut AState,
+    s: &Vec<u32>,
+) -> Result<EIdx, CheckError>  {
     match zero_level(st) {
         Err(e) => Err(e),
         Ok(z) => {
-            let mut zv: Vec<LIdx> = Vec::new();
-            zv.push(z);
-            match intern_ls_node(pers, st, zv) {
+            let mut zl: Vec<LIdx> = Vec::new();
+            zl.push(z);
+            match intern_ls_node(pers, st, zl) {
                 Err(e) => Err(e),
-                Ok(zs) => match pin_list(st) {
+                Ok(zs) => match pin_char(st) {
                     Err(e) => Err(e),
-                    Ok(li) => match intern_e_const(pers, st, li, zs) {
+                    Ok(ch_n) => match const_e(pers, st, &ch_n) {
                         Err(e) => Err(e),
-                        Ok(lc) => match pin_char(st) {
+                        Ok(ch_c) => match pin_list_nil(st) {
                             Err(e) => Err(e),
-                            Ok(ch) => match const_e(pers, st, &ch) {
-                                Err(e) => Err(e),
-                                Ok(cc) => match intern_e_app(pers, st, lc, cc) {
+                            Ok(ln_n) => {
+                                match intern_e_const(pers, st, ln_n, zs.dup2()) {
                                     Err(e) => Err(e),
-                                    Ok(dom) => {
-                                        match pin_string(st) {
+                                    Ok(ln) => {
+                                        match intern_e_app(pers, st, ln, ch_c.dup2())
+                                        {
                                             Err(e) => Err(e),
-                                            Ok(stn) => match const_e(pers, st, &stn) {
-                                                Err(e) => Err(e),
-                                                Ok(sc) => if ty.tag() == ETAG_FORALL_E {
-                                                    match view_bind(pers, st, ty) {
-                                                        None => fail_dangling_e(),
-                                                        Some((d, b)) => {
-                                                            if d.eq2(&dom) {
-                                                                Ok(b.eq2(&sc))
-                                                            } else {
-                                                                Ok(false)
-                                                            }
-                                                        },
-                                                    }
-                                                } else {
-                                                    Ok(false)
-                                                },
-                                            },
+                                            Ok(nil_e) => str_lit_of_list_rest(
+                                                pers,
+                                                st, s, &zs, &ch_c, &nil_e,
+                                            ),
                                         }
                                     }
-                                },
-                            },
+                                }
+                            }
                         },
                     },
                 },
@@ -2135,11 +2192,462 @@ pub fn string_of_list_ty_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:358-368 stringOfListTyOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:856-877 stringOfListTyOk` — the
-/// stored `String.ofList` declaration has the expected shape
-/// `List.{0} Char → String`.
-pub fn string_of_list_ty_ok(
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:442-447 charTyOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:971-974 charTyOk` — the stored
+/// `Char` declaration has the expected shape (`Char : Type`, no level
+/// parameters): `string_ty_ok`'s test.
+pub fn char_ty_ok(
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    string_ty_ok(st, ci)
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy
+/// `List.{0} Char`, interned.
+pub fn list_char_ty(pers: &PersTier, st: &mut AState) -> Result<EIdx, CheckError> {
+    match pin_list(st) {
+        Err(e) => Err(e),
+        Ok(ln) => match const_e_zero(pers, st, &ln) {
+            Err(e) => Err(e),
+            Ok(lc) => match pin_char(st) {
+                Err(e) => Err(e),
+                Ok(ch) => match const_e(pers, st, &ch) {
+                    Err(e) => Err(e),
+                    Ok(cc) => intern_e_app(pers, st, lc, cc),
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
+/// The stored `Char.ofNat` is a level-free definition `Char.ofNat : Nat →
+/// Char` (its value is the certificates' business).
+pub fn char_of_nat_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    match pin_nat(st) {
+        Err(e) => Err(e),
+        Ok(nt) => match pin_char(st) {
+            Err(e) => Err(e),
+            Ok(ch) => match arrow_consts(pers, st, &nt, &ch) {
+                Err(e) => Err(e),
+                Ok(t) => Ok(defn_lp_free_ty_is(ci, &t)),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk
+/// The stored `String.ofList` is a level-free definition `String.ofList :
+/// List.{0} Char → String` (its value is the certificates' business).
+pub fn string_of_list_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    match list_char_ty(pers, st) {
+        Err(e) => Err(e),
+        Ok(lct) => match pin_string(st) {
+            Err(e) => Err(e),
+            Ok(sn) => match const_e(pers, st, &sn) {
+                Err(e) => Err(e),
+                Ok(sc) => match intern_e_forall_e(pers, st, lct, sc) {
+                    Err(e) => Err(e),
+                    Ok(t) => Ok(defn_lp_free_ty_is(ci, &t)),
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:466-471 ofListOn
+/// con-leche: ConLeche/Kernel/FEnv.lean:451-454 ofListOnF
+/// **The old string-literal rule's guard**: `String` is the literal's
+/// structure, `String.ofList : List Char → String` and `Char.ofNat : Nat →
+/// Char` definitions, `Char : Type`.  The cited `&&` chain, short-circuiting.
+pub fn of_list_on(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match str_table_ok(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match pin_string_of_list(st) {
+            Err(e) => Err(e),
+            Ok(sl) => match string_of_list_ok(pers, st, env::ifenv_find(pers, fe, &sl)) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => match pin_char_of_nat(st) {
+                    Err(e) => Err(e),
+                    Ok(co) => match char_of_nat_ok(pers, st, env::ifenv_find(pers, fe, &co)) {
+                        Err(e) => Err(e),
+                        Ok(false) => Ok(false),
+                        Ok(true) => match pin_char(st) {
+                            Err(e) => Err(e),
+                            Ok(ch) => char_ty_ok(st, env::ifenv_find(pers, fe, &ch)),
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand
+/// con-leche: ConLeche/Kernel/FEnv.lean:456-460 strOfListExpandF
+/// **The old rule's expansion** (`lazyDeltaStep`): a string literal `a`
+/// against an application `b` of the level-free constant `String.ofList`
+/// expands to `str_lit_of_list`, where `of_list_on` holds; `None` otherwise.
+pub fn str_of_list_expand(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    a: &EIdx,
+    b: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    if a.tag() == ETAG_LIT && b.tag() == ETAG_APP {
+        match view_lit(pers, st, a) {
+            None => fail_dangling_e(),
+            Some(Literal::StrVal(s)) => match view_app(pers, st, b) {
+                None => fail_dangling_e(),
+                Some((f, _)) => {
+                    if f.tag() == ETAG_CONST {
+                        match view_const(pers, st, &f) {
+                            None => fail_dangling_e(),
+                            Some((c, us)) => match empty_levels(st) {
+                                Err(e) => Err(e),
+                                Ok(el) => match pin_string_of_list(st) {
+                                    Err(e) => Err(e),
+                                    Ok(sl) => {
+                                        if us.eq2(&el) && c.eq2(&sl) {
+                                            match of_list_on(pers, st, fe) {
+                                                Err(e) => Err(e),
+                                                Ok(true) => {
+                                                    let cs: Vec<u32> = expr::str_copy(&s);
+                                                    match str_lit_of_list(pers, st, &cs) {
+                                                        Err(e) => Err(e),
+                                                        Ok(x) => Ok(Some(x)),
+                                                    }
+                                                }
+                                                Ok(false) => Ok(None),
+                                            }
+                                        } else {
+                                            Ok(None)
+                                        }
+                                    }
+                                },
+                            },
+                        }
+                    } else {
+                        Ok(None)
+                    }
+                }
+            },
+            Some(_) => Ok(None),
+        }
+    } else {
+        Ok(None)
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:482-484 ofListGateNames
+/// **The names certified for the old string-literal rule**: `String.ofList`
+/// and `Char.ofNat`, off the pin table.
+pub fn of_list_gate_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
+    match pin_string_of_list(st) {
+        Err(e) => Err(e),
+        Ok(a) => match pin_char_of_nat(st) {
+            Err(e) => Err(e),
+            Ok(b) => {
+                let out: Vec<NIdx> = Vec::new();
+                let out = push_nidx(out, &a);
+                Ok(push_nidx(out, &b))
+            }
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData
+/// The `List.cons` spine of a byte array literal's field, from the last byte
+/// down: con-leche's `b.data.toList.foldr (init := nil) fun x e => …`, a loop
+/// one iteration per byte (DESIGN.md §3.4), the innermost cell first, as
+/// `str_lit_cons_spine`.
+pub fn byte_lit_cons_spine(
+    pers: &PersTier,
+    st: &mut AState,
+    cons: &EIdx,
+    of_nat: &EIdx,
+    nil_e: &EIdx,
+    b: &Vec<u8>,
+) -> Result<EIdx, CheckError> {
+    let mut k: usize = b.len();
+    let mut acc: EIdx = nil_e.dup2();
+    loop {
+        if k == 0 {
+            return Ok(acc);
+        }
+        k = k - 1;
+        let x: u64 = b[k] as u64;
+        match intern_e_lit(pers, st, expr::literal_nat(nat::from_u64(x))) {
+            Err(e) => return Err(e),
+            Ok(lit) => match intern_e_app(pers, st, of_nat.dup2(), lit) {
+                Err(e) => return Err(e),
+                Ok(byte) => match intern_e_app(pers, st, cons.dup2(), byte) {
+                    Err(e) => return Err(e),
+                    Ok(f) => match intern_e_app(pers, st, f, acc) {
+                        Err(e) => return Err(e),
+                        Ok(cell) => acc = cell,
+                    },
+                },
+            },
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData
+/// The field of a byte array literal: `Array.mk.{0} UInt8 (List.cons.{0} UInt8
+/// (UInt8.ofNat (lit b₁)) (… (List.nil.{0} UInt8)))` — official's
+/// `byte_array_lit_data`, the reduct of the literal's projection at
+/// `ByteArray`'s field 0.
+pub fn byte_lit_data(pers: &PersTier, st: &mut AState, b: &Vec<u8>) -> Result<EIdx, CheckError> {
+    match pin_uint8(st) {
+        Err(e) => Err(e),
+        Ok(un) => match const_e(pers, st, &un) {
+            Err(e) => Err(e),
+            Ok(uc) => match pin_list_nil(st) {
+                Err(e) => Err(e),
+                Ok(ln) => match const_e_zero(pers, st, &ln) {
+                    Err(e) => Err(e),
+                    Ok(lnc) => match intern_e_app(pers, st, lnc, uc.dup2()) {
+                        Err(e) => Err(e),
+                        Ok(nil_e) => match pin_list_cons(st) {
+                            Err(e) => Err(e),
+                            Ok(lcn) => match const_e_zero(pers, st, &lcn) {
+                                Err(e) => Err(e),
+                                Ok(lcc) => match intern_e_app(pers, st, lcc, uc.dup2()) {
+                                    Err(e) => Err(e),
+                                    Ok(cons) => byte_lit_data_rest(pers, st, &uc, &cons, &nil_e, b),
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData
+/// The tail of `byte_lit_data`, once `UInt8`, `List.nil.{0} UInt8` and
+/// `List.cons.{0} UInt8` are interned: `UInt8.ofNat`, the spine, the
+/// `Array.mk.{0} UInt8` head.
+pub fn byte_lit_data_rest(
+    pers: &PersTier,
+    st: &mut AState,
+    uc: &EIdx,
+    cons: &EIdx,
+    nil_e: &EIdx,
+    b: &Vec<u8>,
+) -> Result<EIdx, CheckError> {
+    match pin_uint8_of_nat(st) {
+        Err(e) => Err(e),
+        Ok(on) => match const_e(pers, st, &on) {
+            Err(e) => Err(e),
+            Ok(of_nat) => match byte_lit_cons_spine(pers, st, cons, &of_nat, nil_e, b) {
+                Err(e) => Err(e),
+                Ok(spine) => match pin_array_mk(st) {
+                    Err(e) => Err(e),
+                    Ok(amn) => match const_e_zero(pers, st, &amn) {
+                        Err(e) => Err(e),
+                        Ok(amc) => match intern_e_app(pers, st, amc, uc.dup2()) {
+                            Err(e) => Err(e),
+                            Ok(am) => intern_e_app(pers, st, am, spine),
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
+/// con-leche: ConLeche/Kernel/FEnv.lean:465-470 byteTableOkF
+/// **`ByteArray` is the structure a byte array literal's projection reads**:
+/// the projection table of `ByteArray` at field 0 names `ByteArray.mk` as the
+/// level-free constructor of no parameters and one field.
+pub fn byte_table_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match pin_byte_array(st) {
+        Err(e) => Err(e),
+        Ok(ba) => match pin_byte_array_mk(st) {
+            Err(e) => Err(e),
+            Ok(mk) => Ok(proj_table_ok(pers, fe, &ba, 0, &mk, 0, 1)),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj?
+/// con-leche: ConLeche/Kernel/FEnv.lean:472-482 litProjF?
+/// **The projection of a literal** (lean4#16917, official's
+/// `reduce_proj_core`): field 0 of `String` at a string literal is the byte
+/// array literal of its UTF-8 bytes; field 0 of `ByteArray` at a byte array
+/// literal is `byte_lit_data`.  Each where the literal's constants are stored
+/// (the `str_lit` flag; `byte_lit_stored_by`) and its structure's table is the
+/// expected one.  `None` everywhere else.  The cached spelling (`litProjF?`):
+/// the flag and `byteLitStoredBy fe.find?`.
+pub fn lit_proj(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    sn: &NIdx,
+    i: u64,
+    c: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    if c.tag() == ETAG_LIT {
+        match view_lit(pers, st, c) {
+            None => fail_dangling_e(),
+            Some(Literal::StrVal(s)) => match pin_string(st) {
+                Err(e) => Err(e),
+                Ok(stn) => {
+                    if sn.eq2(&stn) && i == 0 && fe.str_lit {
+                        match str_table_ok(pers, st, fe) {
+                            Err(e) => Err(e),
+                            Ok(true) => {
+                                let bs: Vec<u8> = expr::str_to_utf8(&s);
+                                match intern_e_lit(pers, st, expr::literal_bytes(bs)) {
+                                    Err(e) => Err(e),
+                                    Ok(x) => Ok(Some(x)),
+                                }
+                            }
+                            Ok(false) => Ok(None),
+                        }
+                    } else {
+                        Ok(None)
+                    }
+                }
+            },
+            Some(Literal::ByteArrayVal(b)) => match pin_byte_array(st) {
+                Err(e) => Err(e),
+                Ok(ban) => {
+                    if sn.eq2(&ban) && i == 0 && env::byte_lit_stored_by(pers, fe) {
+                        match byte_table_ok(pers, st, fe) {
+                            Err(e) => Err(e),
+                            Ok(true) => match byte_lit_data(pers, st, &b) {
+                                Err(e) => Err(e),
+                                Ok(x) => Ok(Some(x)),
+                            },
+                            Ok(false) => Ok(None),
+                        }
+                    } else {
+                        Ok(None)
+                    }
+                }
+            },
+            Some(Literal::NatVal(_)) => Ok(None),
+        }
+    } else {
+        Ok(None)
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:539-544 byteArrayTyOk
+/// The stored `ByteArray` declaration has the expected shape (`ByteArray :
+/// Type`): `string_ty_ok`'s test.
+pub fn byte_array_ty_ok(st: &mut AState, ci: Option<&IConstantInfo>) -> Result<bool, CheckError> {
+    string_ty_ok(st, ci)
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:546-551 uint8TyOk
+/// The stored `UInt8` declaration has the expected shape (`UInt8 : Type`):
+/// `string_ty_ok`'s test.
+pub fn uint8_ty_ok(st: &mut AState, ci: Option<&IConstantInfo>) -> Result<bool, CheckError> {
+    string_ty_ok(st, ci)
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:553-564 arrayTyOk
+/// The stored `Array` declaration has the expected shape `Array.{p} : Type p →
+/// Type p`: `list_ty_ok`'s test.
+pub fn array_ty_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    list_ty_ok(pers, st, ci)
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk
+/// The `[p]` arm of `array_mk_ty_ok`: the expected type `∀ (α : Type p)
+/// (toList : List.{p} α), Array.{p} α`, interned, against `ty`.
+pub fn array_mk_ty_at(pers: &PersTier, st: &mut AState, ty: &EIdx, p: &NIdx) -> Result<bool, CheckError> {
+    match intern_l_node(pers, st, LNodeView::Param(p.dup2())) {
+        Err(e) => Err(e),
+        Ok(pl) => match intern_l_node(pers, st, LNodeView::Succ(pl.dup2())) {
+            Err(e) => Err(e),
+            Ok(sp) => match intern_e_sort(pers, st, sp) {
+                Err(e) => Err(e),
+                Ok(sort) => {
+                    let mut pv: Vec<LIdx> = Vec::new();
+                    pv.push(pl);
+                    match intern_ls_node(pers, st, pv) {
+                        Err(e) => Err(e),
+                        Ok(ps) => match pin_list(st) {
+                            Err(e) => Err(e),
+                            Ok(li) => match intern_e_const(pers, st, li, ps.dup2()) {
+                                Err(e) => Err(e),
+                                Ok(lc) => match pin_array(st) {
+                                    Err(e) => Err(e),
+                                    Ok(ai) => match intern_e_const(pers, st, ai, ps) {
+                                        Err(e) => Err(e),
+                                        Ok(ac) => array_mk_ty_body(pers, st, ty, sort, lc, ac),
+                                    },
+                                },
+                            },
+                        },
+                    }
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk
+/// The expected type's three nodes over the interned heads, then the one
+/// comparison.
+pub fn array_mk_ty_body(
+    pers: &PersTier,
+    st: &mut AState,
+    ty: &EIdx,
+    sort: EIdx,
+    lc: EIdx,
+    ac: EIdx,
+) -> Result<bool, CheckError> {
+    match intern_e_bvar(pers, st, 0) {
+        Err(e) => Err(e),
+        Ok(b0) => match intern_e_bvar(pers, st, 1) {
+            Err(e) => Err(e),
+            Ok(b1) => match intern_e_app(pers, st, lc, b0) {
+                Err(e) => Err(e),
+                Ok(dom) => match intern_e_app(pers, st, ac, b1) {
+                    Err(e) => Err(e),
+                    Ok(cod) => match intern_e_forall_e(pers, st, dom, cod) {
+                        Err(e) => Err(e),
+                        Ok(inner) => match intern_e_forall_e(pers, st, sort, inner) {
+                            Err(e) => Err(e),
+                            Ok(t) => Ok(ty.eq2(&t)),
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk
+/// The stored `Array.mk` declaration has the expected shape `Array.mk.{p} : ∀
+/// (α : Type p) (toList : List.{p} α), Array.{p} α`.  The cited pattern match
+/// is an equality with the one term it accepts, so the port interns that term
+/// and compares handles (as `list_cons_ty_ok`).
+pub fn array_mk_ty_ok(
     pers: &PersTier,
     st: &mut AState,
     ci: Option<&IConstantInfo>,
@@ -2147,18 +2655,93 @@ pub fn string_of_list_ty_ok(
     match ci {
         Some(c) => {
             let cv: IConstantVal = env::i_constant_info_to_constant_val(c);
-            if cv.level_params.len() != 0 {
+            if cv.level_params.len() != 1 {
                 Ok(false)
             } else {
-                string_of_list_ty_body(pers, st, &cv.ty)
+                let p: NIdx = cv.level_params[0].dup2();
+                array_mk_ty_at(pers, st, &cv.ty, &p)
             }
-        },
+        }
         None => Ok(false),
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:393-409 litShapeOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:879-897 litShapeOk` — **the shape a
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk
+/// The stored `ByteArray.mk` declaration has the expected shape `ByteArray.mk
+/// : Array.{0} UInt8 → ByteArray`.
+pub fn byte_array_mk_ty_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    match pin_array(st) {
+        Err(e) => Err(e),
+        Ok(an) => match const_e_zero(pers, st, &an) {
+            Err(e) => Err(e),
+            Ok(ac) => match pin_uint8(st) {
+                Err(e) => Err(e),
+                Ok(un) => match const_e(pers, st, &un) {
+                    Err(e) => Err(e),
+                    Ok(uc) => match intern_e_app(pers, st, ac, uc) {
+                        Err(e) => Err(e),
+                        Ok(dom) => match pin_byte_array(st) {
+                            Err(e) => Err(e),
+                            Ok(bn) => match const_e(pers, st, &bn) {
+                                Err(e) => Err(e),
+                                Ok(bc) => match intern_e_forall_e(pers, st, dom, bc) {
+                                    Err(e) => Err(e),
+                                    Ok(t) => Ok(lp_free_ty_is(ci, &t)),
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
+/// The stored `UInt8.ofNat` declaration has the expected shape `UInt8.ofNat :
+/// Nat → UInt8`.
+pub fn uint8_of_nat_ty_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    ci: Option<&IConstantInfo>,
+) -> Result<bool, CheckError> {
+    match pin_nat(st) {
+        Err(e) => Err(e),
+        Ok(nt) => match pin_uint8(st) {
+            Err(e) => Err(e),
+            Ok(un) => match arrow_consts(pers, st, &nt, &un) {
+                Err(e) => Err(e),
+                Ok(t) => Ok(lp_free_ty_is(ci, &t)),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:95-106 byteLitSupportedF
+/// `nat_lit_supported` plus `ByteArray`, `ByteArray.mk`, `Array`, `Array.mk`,
+/// `UInt8`, `UInt8.ofNat`, `List`, `List.nil` and `List.cons` stored with exactly
+/// the expected level parameters and types.  Deviation (order of pure
+/// conjuncts): `byte_array_supported`'s eight tests, then `UInt8.ofNat`'s,
+/// where the cited chain tests `UInt8.ofNat` sixth; every test is a pure
+/// lookup and comparison, so the answer is the same.
+pub fn byte_lit_supported(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match byte_array_supported(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match pin_uint8_of_nat(st) {
+            Err(e) => Err(e),
+            Ok(un) => uint8_of_nat_ty_ok(pers, st, env::ifenv_find(pers, fe, &un)),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:626-646 litShapeOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1199-1223 litShapeOk` — **the shape a
 /// declaration at a literal's name must have**, its level parameters and type,
 /// checked at the declaration; any other name passes.  A declaration check
 /// cannot show a kind, so the three `Nat` names are read at the kinds their
@@ -2200,10 +2783,10 @@ pub fn lit_shape_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:393-409 litShapeOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:879-897 litShapeOk` — the chain's
-/// `String`, `String.ofList` and `List` rungs, split off so the nesting stays
-/// readable.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:626-646 litShapeOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1199-1223 litShapeOk` — the chain's
+/// `String`, `String.ofByteArray` and `List` rungs, split off so the nesting
+/// stays readable.
 pub fn lit_shape_ok_str(
     pers: &PersTier,
     st: &mut AState,
@@ -2215,10 +2798,10 @@ pub fn lit_shape_ok_str(
         Ok(a3) => if n.eq2(&a3) {
             string_ty_ok(st, Some(c))
         } else {
-            match pin_string_of_list(st) {
+            match pin_string_of_byte_array(st) {
                 Err(e) => Err(e),
                 Ok(a4) => if n.eq2(&a4) {
-                    string_of_list_ty_ok(pers, st, Some(c))
+                    string_of_byte_array_ty_ok(pers, st, Some(c))
                 } else {
                     match pin_list(st) {
                         Err(e) => Err(e),
@@ -2234,9 +2817,9 @@ pub fn lit_shape_ok_str(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:393-409 litShapeOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:879-897 litShapeOk` — the chain's last
-/// four rungs (`List.nil`, `List.cons`, `Char`, `Char.ofNat`) and its `true`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:626-646 litShapeOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1199-1223 litShapeOk` — the chain's
+/// `List.nil`, `List.cons` and `ByteArray` rungs.
 pub fn lit_shape_ok_rest(
     pers: &PersTier,
     st: &mut AState,
@@ -2253,17 +2836,57 @@ pub fn lit_shape_ok_rest(
                 Ok(a7) => if n.eq2(&a7) {
                     list_cons_ty_ok(pers, st, Some(c))
                 } else {
-                    match pin_char(st) {
+                    match pin_byte_array(st) {
                         Err(e) => Err(e),
                         Ok(a8) => if n.eq2(&a8) {
-                            char_ty_ok(st, Some(c))
+                            byte_array_ty_ok(st, Some(c))
                         } else {
-                            match pin_char_of_nat(st) {
+                            lit_shape_ok_bytes(pers, st, n, c)
+                        },
+                    }
+                },
+            }
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:626-646 litShapeOk
+/// The chain's last five rungs (`ByteArray.mk`, `Array`, `Array.mk`, `UInt8`,
+/// `UInt8.ofNat`) and its `true`.
+pub fn lit_shape_ok_bytes(
+    pers: &PersTier,
+    st: &mut AState,
+    n: &NIdx,
+    c: &IConstantInfo,
+) -> Result<bool, CheckError> {
+    match pin_byte_array_mk(st) {
+        Err(e) => Err(e),
+        Ok(a9) => if n.eq2(&a9) {
+            byte_array_mk_ty_ok(pers, st, Some(c))
+        } else {
+            match pin_array(st) {
+                Err(e) => Err(e),
+                Ok(a10) => if n.eq2(&a10) {
+                    array_ty_ok(pers, st, Some(c))
+                } else {
+                    match pin_array_mk(st) {
+                        Err(e) => Err(e),
+                        Ok(a11) => if n.eq2(&a11) {
+                            array_mk_ty_ok(pers, st, Some(c))
+                        } else {
+                            match pin_uint8(st) {
                                 Err(e) => Err(e),
-                                Ok(a9) => if n.eq2(&a9) {
-                                    char_of_nat_ty_ok(pers, st, Some(c))
+                                Ok(a12) => if n.eq2(&a12) {
+                                    uint8_ty_ok(st, Some(c))
                                 } else {
-                                    Ok(true)
+                                    match pin_uint8_of_nat(st) {
+                                        Err(e) => Err(e),
+                                        Ok(a13) => if n.eq2(&a13) {
+                                            uint8_of_nat_ty_ok(pers, st, Some(c))
+                                        } else {
+                                            Ok(true)
+                                        },
+                                    }
                                 },
                             }
                         },
@@ -2285,122 +2908,122 @@ pub fn lit_shape_ok_rest(
 // crates cannot spell a reserved name differently.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:441 natPredName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:907-908 natPredName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:678 natPredName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1233-1234 natPredName`.
 pub fn nat_pred_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_pred(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:442 natAddName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:909-910 natAddName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:679 natAddName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1235-1236 natAddName`.
 pub fn nat_add_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_add(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:443 natSubName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:911-912 natSubName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:680 natSubName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1237-1238 natSubName`.
 pub fn nat_sub_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_sub(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:444 natMulName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:913-914 natMulName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:681 natMulName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1239-1240 natMulName`.
 pub fn nat_mul_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_mul(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:445 natPowName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:915-916 natPowName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:682 natPowName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1241-1242 natPowName`.
 pub fn nat_pow_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_pow(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:446 natBeqName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:917-918 natBeqName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:683 natBeqName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1243-1244 natBeqName`.
 pub fn nat_beq_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_beq(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:447 natBleName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:919-920 natBleName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:684 natBleName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1245-1246 natBleName`.
 pub fn nat_ble_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_ble(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:448 natDivName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:921-922 natDivName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:685 natDivName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1247-1248 natDivName`.
 pub fn nat_div_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_div(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:449 natModName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:923-924 natModName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:686 natModName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1249-1250 natModName`.
 pub fn nat_mod_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_mod(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:450 natGcdName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:925-926 natGcdName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:687 natGcdName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1251-1252 natGcdName`.
 pub fn nat_gcd_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_gcd(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:451 natLandName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:927-928 natLandName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:688 natLandName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1253-1254 natLandName`.
 pub fn nat_land_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_land(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:452 natLorName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:929-930 natLorName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:689 natLorName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1255-1256 natLorName`.
 pub fn nat_lor_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_lor(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:453 natXorName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:931-932 natXorName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:690 natXorName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1257-1258 natXorName`.
 pub fn nat_xor_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_xor(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:454 natShiftLeftName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:933-934 natShiftLeftName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:691 natShiftLeftName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1259-1260 natShiftLeftName`.
 pub fn nat_shift_left_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_shift_left(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:455 natShiftRightName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:935-936 natShiftRightName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:692 natShiftRightName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1261-1262 natShiftRightName`.
 pub fn nat_shift_right_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_nat_shift_right(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:456 boolName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:937-938 boolName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:693 boolName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1263-1264 boolName`.
 pub fn bool_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_bool(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:468 boolTrueName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:939-940 boolTrueName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:705 boolTrueName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1265-1266 boolTrueName`.
 pub fn bool_true_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_bool_true(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:469 boolFalseName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:941-942 boolFalseName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:706 boolFalseName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1267-1268 boolFalseName`.
 pub fn bool_false_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_bool_false(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:458-460 eagerReduceName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:943-944 eagerReduceName`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1269-1270 eagerReduceName`.
 pub fn eager_reduce_name(st: &mut AState) -> Result<NIdx, CheckError> {
     pin_eager_reduce(st)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:462-467 Expr.isEagerReduce
-/// Lean twin: `proof/ConRon/Arena/Core.lean:946-966 isEagerReduce` — is `e` of the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:699-704 Expr.isEagerReduce
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1272-1292 isEagerReduce` — is `e` of the
 /// form `eagerReduce _ _` (official `is_eager_reduce`): the head constant
 /// `eagerReduce`, exactly two arguments, any universe levels.
 pub fn is_eager_reduce(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<bool, CheckError> {
@@ -2432,7 +3055,7 @@ pub fn is_eager_reduce(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<boo
 }
 
 /// con-leche: none — the `List NIdx` accumulator Lean's list literal hides
-/// Lean twin: `proof/ConRon/Arena/Core.lean:968-974 natOpNames` — push one
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1294-1300 natOpNames` — push one
 /// interned name onto a `Vec`, so the name lists below read as the twin's
 /// bracket literals do.
 pub fn push_nidx(out: Vec<NIdx>, n: &NIdx) -> Vec<NIdx> {
@@ -2441,8 +3064,8 @@ pub fn push_nidx(out: Vec<NIdx>, n: &NIdx) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:472-480 natOpNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:968-974 natOpNames` — the certified
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:709-717 natOpNames
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1294-1300 natOpNames` — the certified
 /// structural-`Nat` operations.
 pub fn nat_op_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     match nat_pred_name(st) {
@@ -2478,9 +3101,9 @@ pub fn nat_op_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:482-495 natDivModNames
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:526-540 reservedRecName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1603-1613 reservedRecBool` — the last three
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:719-732 natDivModNames
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2366 reservedRecBool` — the last three
 /// disjuncts: `n == boolName || n == boolTrueName || n == boolFalseName`.
 pub fn reserved_rec_bool(st: &AState, n: &NIdx) -> Result<bool, CheckError> {
     match pin_bool(st) {
@@ -2507,8 +3130,8 @@ pub fn reserved_rec_bool(st: &AState, n: &NIdx) -> Result<bool, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:482-495 natDivModNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:976-982 natDivModNames` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:719-732 natDivModNames
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1302-1308 natDivModNames` — the
 /// WF-recursive operations with a *pinned-declaration* certified fast path.
 pub fn nat_div_mod_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     match nat_div_name(st) {
@@ -2548,10 +3171,45 @@ pub fn nat_div_mod_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:497-501 natOpName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:984-991 natOpName` — **the certified
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:734-735 byteArraySizeName
+/// `ByteArray.size`, off the pin table.
+pub fn byte_array_size_name(st: &AState) -> Result<NIdx, CheckError> {
+    pin_byte_array_size(st)
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:737-738 byteArrayGetAsNatName
+/// `ByteArray.getAsNat!`, off the pin table.
+pub fn byte_array_get_as_nat_name(st: &AState) -> Result<NIdx, CheckError> {
+    pin_byte_array_get_as_nat(st)
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:740-745 byteOpNames
+/// **The certified byte array operations** (lean4#16917): `ByteArray.size`,
+/// `ByteArray.getAsNat!` and `UInt8.ofNat`.
+pub fn byte_op_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
+    match byte_array_size_name(st) {
+        Err(e) => Err(e),
+        Ok(a) => match byte_array_get_as_nat_name(st) {
+            Err(e) => Err(e),
+            Ok(b) => match pin_uint8_of_nat(st) {
+                Err(e) => Err(e),
+                Ok(c) => {
+                    let out: Vec<NIdx> = Vec::new();
+                    let out = push_nidx(out, &a);
+                    let out = push_nidx(out, &b);
+                    Ok(push_nidx(out, &c))
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:747-752 natOpName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1327-1340 natOpName` — **the certified
 /// operations' names**: the fast path fires on them by name, so only a
-/// definition may take one (`checkConstantVal`, `reservedRecName`).
+/// definition may take one (`checkConstantVal`, `reservedRecName`): the
+/// structural `Nat` operations, the WF-recursive ones, the byte array
+/// operations and the old string-literal rule's two names.
 pub fn nat_op_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> {
     match nat_op_names(st) {
         Err(e) => Err(e),
@@ -2560,16 +3218,31 @@ pub fn nat_op_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> {
         } else {
             match nat_div_mod_names(st) {
                 Err(e) => Err(e),
-                Ok(dms) => Ok(env::nidx_vec_contains(&dms, n)),
+                Ok(dms) => if env::nidx_vec_contains(&dms, n) {
+                    Ok(true)
+                } else {
+                    match byte_op_names(st) {
+                        Err(e) => Err(e),
+                        Ok(bs) => if env::nidx_vec_contains(&bs, n) {
+                            Ok(true)
+                        } else {
+                            match of_list_gate_names(st) {
+                                Err(e) => Err(e),
+                                Ok(gs) => Ok(env::nidx_vec_contains(&gs, n)),
+                            }
+                        },
+                    }
+                },
             }
         },
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:519-524 litGuardNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1585-1601 litGuardNames` — the ten names the
-/// two literal guards look up: the `Nat` guard's three and the `String`
-/// guard's seven, off the pin table (every one is pinned).
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:777-782 litGuardNames
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2332-2354 litGuardNames` — the names
+/// whose declarations `litShapeOk` pins: the `Nat` guard's three, `String`,
+/// `String.ofByteArray`, the `List` trio and the byte array literal's six, off
+/// the pin table (every one is pinned).
 pub fn lit_guard_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     match pin_nat(st) {
         Err(e) => Err(e),
@@ -2579,7 +3252,7 @@ pub fn lit_guard_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
                 Err(e) => Err(e),
                 Ok(c) => match pin_string(st) {
                     Err(e) => Err(e),
-                    Ok(d) => match pin_string_of_list(st) {
+                    Ok(d) => match pin_string_of_byte_array(st) {
                         Err(e) => Err(e),
                         Ok(f) => match pin_list(st) {
                             Err(e) => Err(e),
@@ -2587,25 +3260,17 @@ pub fn lit_guard_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
                                 Err(e) => Err(e),
                                 Ok(h) => match pin_list_cons(st) {
                                     Err(e) => Err(e),
-                                    Ok(i) => match pin_char(st) {
-                                        Err(e) => Err(e),
-                                        Ok(j) => match pin_char_of_nat(st) {
-                                            Err(e) => Err(e),
-                                            Ok(k) => {
-                                                let out: Vec<NIdx> = Vec::new();
-                                                let out = push_nidx(out, &a);
-                                                let out = push_nidx(out, &b);
-                                                let out = push_nidx(out, &c);
-                                                let out = push_nidx(out, &d);
-                                                let out = push_nidx(out, &f);
-                                                let out = push_nidx(out, &g);
-                                                let out = push_nidx(out, &h);
-                                                let out = push_nidx(out, &i);
-                                                let out = push_nidx(out, &j);
-                                                Ok(push_nidx(out, &k))
-                                            }
-                                        },
-                                    },
+                                    Ok(i) => {
+                                        let out: Vec<NIdx> = Vec::new();
+                                        let out = push_nidx(out, &a);
+                                        let out = push_nidx(out, &b);
+                                        let out = push_nidx(out, &c);
+                                        let out = push_nidx(out, &d);
+                                        let out = push_nidx(out, &f);
+                                        let out = push_nidx(out, &g);
+                                        let out = push_nidx(out, &h);
+                                        lit_guard_names_bytes(st, push_nidx(out, &i))
+                                    }
                                 },
                             },
                         },
@@ -2616,11 +3281,44 @@ pub fn lit_guard_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:526-540 reservedRecName
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1615-1630 reservedRecName` — **a name no
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:777-782 litGuardNames
+/// The list's last six: the byte array literal's `ByteArray`, `ByteArray.mk`,
+/// `Array`, `Array.mk`, `UInt8`, `UInt8.ofNat`.
+pub fn lit_guard_names_bytes(st: &AState, out: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match pin_byte_array(st) {
+        Err(e) => Err(e),
+        Ok(a) => match pin_byte_array_mk(st) {
+            Err(e) => Err(e),
+            Ok(b) => match pin_array(st) {
+                Err(e) => Err(e),
+                Ok(c) => match pin_array_mk(st) {
+                    Err(e) => Err(e),
+                    Ok(d) => match pin_uint8(st) {
+                        Err(e) => Err(e),
+                        Ok(f) => match pin_uint8_of_nat(st) {
+                            Err(e) => Err(e),
+                            Ok(g) => {
+                                let out = push_nidx(out, &a);
+                                let out = push_nidx(out, &b);
+                                let out = push_nidx(out, &c);
+                                let out = push_nidx(out, &d);
+                                let out = push_nidx(out, &f);
+                                Ok(push_nidx(out, &g))
+                            }
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2368-2391 reservedRecName` — **a name no
 /// block RECURSOR may take**: one a literal guard looks up, one of the
-/// certified `Nat` operations, or `Bool` and its two constructors, whose stored
-/// entries the certified operations' guards read.  The basis names are
+/// certified `Nat` or byte array operations, one of the old string-literal
+/// rule's two names, or `Bool` and its two constructors, whose stored entries
+/// the certified operations' guards read.  The basis names are
 /// `basisNamesOk`'s (a pinned block's own recursor carries one).  The cited
 /// `||` chain, each list read off the pin table (handle equality).
 pub fn reserved_rec_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> {
@@ -2642,7 +3340,7 @@ pub fn reserved_rec_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> 
                                     if env::nidx_vec_contains(&ds, n) {
                                         Ok(true)
                                     } else {
-                                        reserved_rec_bool(st, n)
+                                        reserved_rec_rest(st, n)
                                     }
                                 }
                             }
@@ -2654,8 +3352,33 @@ pub fn reserved_rec_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> 
     }
 }
 
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName
+/// The chain's tail: `byteOpNames.contains n || ofListGateNames.contains n`,
+/// then the `Bool` trio (`reserved_rec_bool`).
+pub fn reserved_rec_rest(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> {
+    match byte_op_names(st) {
+        Err(e) => Err(e),
+        Ok(bs) => {
+            if env::nidx_vec_contains(&bs, n) {
+                Ok(true)
+            } else {
+                match of_list_gate_names(st) {
+                    Err(e) => Err(e),
+                    Ok(gs) => {
+                        if env::nidx_vec_contains(&gs, n) {
+                            Ok(true)
+                        } else {
+                            reserved_rec_bool(st, n)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// con-leche: none — the fifteen reserved `Nat`-operation handles, interned once
-/// Lean twin: `proof/ConRon/Arena/Core.lean:993-1016 natOpDeps` — the twin
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1342-1365 natOpDeps` — the twin
 /// opens `natOpDeps`, `natOpEquations` and `natBinOpOfName?` with the same
 /// `let`s (the last without `pred`); the port interns them once into a record
 /// so the functions read as the twin's `if` chains do and the pin cost is paid
@@ -2679,7 +3402,7 @@ pub struct NatOpPins {
 }
 
 /// con-leche: none — the fifteen reserved `Nat`-operation handles, interned once
-/// Lean twin: `proof/ConRon/Arena/Core.lean:993-1016 natOpDeps` — the `let`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1342-1365 natOpDeps` — the `let`
 /// prefix, once.
 pub fn nat_op_pins(st: &mut AState) -> Result<NatOpPins, CheckError> {
     match nat_pred_name(st) {
@@ -2707,7 +3430,7 @@ pub fn nat_op_pins(st: &mut AState) -> Result<NatOpPins, CheckError> {
 }
 
 /// con-leche: none — the fifteen reserved `Nat`-operation handles, interned once
-/// Lean twin: `proof/ConRon/Arena/Core.lean:993-1016 natOpDeps` — the last eight
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1342-1365 natOpDeps` — the last eight
 /// of the `let` prefix.
 pub fn nat_op_pins_rest(
     st: &mut AState,
@@ -2762,8 +3485,8 @@ pub fn nat_op_pins_rest(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:542-565 natOpDeps
-/// Lean twin: `proof/ConRon/Arena/Core.lean:993-1016 natOpDeps` — the operations
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:801-824 natOpDeps
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1342-1365 natOpDeps` — the operations
 /// (transitively) involved in `c`'s recurrences.  The cited `if … else if …`
 /// chain, arm for arm; the empty tail is `[]`.
 pub fn nat_op_deps(st: &mut AState, c: &NIdx) -> Result<Vec<NIdx>, CheckError> {
@@ -2842,8 +3565,8 @@ pub fn nat_op_deps(st: &mut AState, c: &NIdx) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1018-1023 natAp1` — `ap1 n a`, one of
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1367-1372 natAp1` — `ap1 n a`, one of
 /// the equation builder's three local lambdas.  DESIGN.md §3.4 forbids the
 /// closure, so each is a named function.
 pub fn nat_ap1(pers: &PersTier, st: &mut AState, n: &NIdx, a: &EIdx) -> Result<EIdx, CheckError> {
@@ -2853,8 +3576,8 @@ pub fn nat_ap1(pers: &PersTier, st: &mut AState, n: &NIdx, a: &EIdx) -> Result<E
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1025-1028 natAp2` — `ap2 n a b`.
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1374-1377 natAp2` — `ap2 n a b`.
 pub fn nat_ap2(
     pers: &PersTier,
     st: &mut AState,
@@ -2869,7 +3592,7 @@ pub fn nat_ap2(
 }
 
 /// con-leche: none — the `List (Expr × Expr)` accumulator Lean's list literal hides
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — push one
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — push one
 /// equation onto the result `Vec`.
 pub fn push_eq(out: Vec<(EIdx, EIdx)>, l: &EIdx, r: &EIdx) -> Vec<(EIdx, EIdx)> {
     let mut out = out;
@@ -2877,8 +3600,8 @@ pub fn push_eq(out: Vec<(EIdx, EIdx)>, l: &EIdx, r: &EIdx) -> Vec<(EIdx, EIdx)> 
     out
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the
 /// comparands the cited `let` block opens with: the two free variables, `0`,
 /// the two successors and the two `Bool` constructors.
 pub struct NatEqCtx {
@@ -2892,8 +3615,8 @@ pub struct NatEqCtx {
     pub b_f: EIdx,
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the `let`
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the `let`
 /// prefix, as its own function.
 pub fn nat_eq_ctx(pers: &PersTier, st: &mut AState, d: u64) -> Result<NatEqCtx, CheckError> {
     match pin_nat(st) {
@@ -2920,8 +3643,8 @@ pub fn nat_eq_ctx(pers: &PersTier, st: &mut AState, d: u64) -> Result<NatEqCtx, 
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the last
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the last
 /// four `let`s of the prefix.
 pub fn nat_eq_ctx_rest(
     pers: &PersTier,
@@ -2961,8 +3684,8 @@ pub fn nat_eq_ctx_rest(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the
 /// defining recurrence equations of a structural-`Nat` operation, over
 /// constructor forms with free variables `d`, `d + 1` (binder-free, so the
 /// equation sides carry no annotations).  Run by the install, never by
@@ -2982,8 +3705,8 @@ pub fn nat_op_equations(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the cited
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the cited
 /// seven-way `if` chain, once the comparands are interned.
 pub fn nat_op_equations_at(
     pers: &PersTier,
@@ -3066,8 +3789,8 @@ pub fn nat_op_equations_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the `pow`
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the `pow`
 /// arm, whose first right-hand side is `Nat.succ Nat.zero`.
 pub fn nat_op_equations_pow(
     pers: &PersTier,
@@ -3098,8 +3821,8 @@ pub fn nat_op_equations_pow(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the `beq`
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the `beq`
 /// arm's four equations.
 pub fn nat_op_equations_beq(
     pers: &PersTier,
@@ -3131,8 +3854,8 @@ pub fn nat_op_equations_beq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:567-596 natOpEquations
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1030-1093 natOpEquations` — the `ble`
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1379-1442 natOpEquations` — the `ble`
 /// arm's three equations.
 pub fn nat_op_equations_ble(
     pers: &PersTier,
@@ -3161,7 +3884,7 @@ pub fn nat_op_equations_ble(
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:186-190 NatBinOp
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1158-1164 NatBinOp` — the fourteen
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1507-1513 NatBinOp` — the fourteen
 /// binary `Nat` operations the kernel computes on literals, in the order of
 /// `reduceNat`'s name test.  `reduce_nat_bin` finds the operation once
 /// (`nat_bin_op_of_name`) and dispatches on it (`nat_bin_op_result`).
@@ -3185,7 +3908,7 @@ pub enum NatBinOp {
 /// con-leche: ConLeche/Cached/StateC.lean:220-235 NatBinOp.result
 /// con-leche: ConLeche/Cached/StateC.lean:237-255 natOpRefusal
 /// con-leche: ConLeche/Cached/StateC.lean:257-266 natResultRefused
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1166-1199 natBinOpResult` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1515-1548 natBinOpResult` — the
 /// reduct of `op` on literal arguments.  `ron::Nat` is con-leche's `Nat` here,
 /// and a literal is a `Literal` value in a `lit` node.  The refusals are by
 /// operation, in the operation's arm: `pow` and `shiftLeft` are refused before
@@ -3225,8 +3948,8 @@ pub fn nat_bin_op_result(
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:257-266 natResultRefused
-/// con-leche: ConLeche/Cached/CoreC.lean:446-500 reduceNatI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1107-1117 litNatSized` — a computed
+/// con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1456-1466 litNatSized` — a computed
 /// numeral, refused above the run's maximum `Nat` size (the cited
 /// `natNumeralTooBig`), otherwise interned like `lit_nat`.
 pub fn lit_nat_sized(pers: &PersTier, st: &mut AState, n: Nat) -> Result<Option<EIdx>, CheckError> {
@@ -3239,7 +3962,7 @@ pub fn lit_nat_sized(pers: &PersTier, st: &mut AState, n: Nat) -> Result<Option<
 
 /// con-leche: ConLeche/Cached/StateC.lean:159-162 natSizeBytes
 /// con-leche: ConLeche/Cached/StateC.lean:329-333 maxNatSizeM
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1100-1105 natSizeRefused` — whether the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1449-1454 natSizeRefused` — whether the
 /// numeral `n` is above the run's maximum `Nat` size,
 /// `natSizeBytes n > maxNatSize`.
 pub fn nat_size_refused(st: &AState, n: &Nat) -> bool {
@@ -3248,7 +3971,7 @@ pub fn nat_size_refused(st: &AState, n: &Nat) -> bool {
 
 /// con-leche: ConLeche/Cached/StateC.lean:164-166 natCountMax
 /// con-leche: ConLeche/Cached/StateC.lean:237-255 natOpRefusal
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1128-1138 powGuard` — the cited `Nat.pow`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1477-1487 powGuard` — the cited `Nat.pow`
 /// clause: an exponent above `natCountMax` is refused whatever the base, and
 /// `a > 1`, `b ≠ 0`, `natSizeBytes a > maxNatSize / b` (`pow_refused`) is.
 pub fn pow_guard(st: &AState, a: &Nat, b: &Nat) -> Result<(), CheckError> {
@@ -3262,7 +3985,7 @@ pub fn pow_guard(st: &AState, a: &Nat, b: &Nat) -> Result<(), CheckError> {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:237-255 natOpRefusal
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1119-1126 powRefused` — `a ^ b` has at most
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1468-1475 powRefused` — `a ^ b` has at most
 /// `natSizeBytes a * b` bytes, and a base `≤ 1` gives `0` or `1`.
 pub fn pow_refused(st: &AState, a: &Nat, b: &Nat) -> bool {
     if nat::ble(a, &nat::one()) {
@@ -3275,7 +3998,7 @@ pub fn pow_refused(st: &AState, a: &Nat, b: &Nat) -> bool {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:237-255 natOpRefusal
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1146-1156 shiftLeftGuard` — the cited
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1495-1505 shiftLeftGuard` — the cited
 /// `Nat.shiftLeft` clause: `0 <<< b = 0` computes; otherwise an amount above
 /// `natCountMax` is refused, and so is a result of about
 /// `natSizeBytes a + b / 8` bytes above the maximum (`shift_left_refused`).
@@ -3292,15 +4015,15 @@ pub fn shift_left_guard(st: &AState, a: &Nat, b: &Nat) -> Result<(), CheckError>
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:237-255 natOpRefusal
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1140-1144 shiftLeftRefused` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1489-1493 shiftLeftRefused` —
 /// `natSizeBytes a + b / 8 + 1 > maxNatSize`.
 pub fn shift_left_refused(st: &AState, a: &Nat, b: &Nat) -> bool {
     let s = nat::add(&nat::add(&nat::size_bytes(a), &nat::shift_right(b, 3)), &nat::one());
     nat::blt(max_nat_size(st), &s)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:598-623 natOpResult
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1166-1199 natBinOpResult` — `internE (.lit
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:857-882 natOpResult
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1515-1548 natBinOpResult` — `internE (.lit
 /// (.natVal …))` wrapped in `some`, which every arithmetic arm above ends in.
 pub fn lit_nat(pers: &PersTier, st: &mut AState, n: Nat) -> Result<Option<EIdx>, CheckError> {
     match intern_e_lit(pers, st, expr::literal_nat(n)) {
@@ -3309,8 +4032,8 @@ pub fn lit_nat(pers: &PersTier, st: &mut AState, n: Nat) -> Result<Option<EIdx>,
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:598-623 natOpResult
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1166-1199 natBinOpResult` — the two
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:857-882 natOpResult
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1515-1548 natBinOpResult` — the two
 /// comparison arms' `Bool` constructor, interned.
 pub fn bool_const(pers: &PersTier, st: &mut AState, b: bool) -> Result<Option<EIdx>, CheckError> {
     let r = if b {
@@ -3327,8 +4050,8 @@ pub fn bool_const(pers: &PersTier, st: &mut AState, b: bool) -> Result<Option<EI
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:625-652 natOpGuard
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1201-1210 natOpDepsStored` — every
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1550-1559 natOpDepsStored` — every
 /// dependency stored, of any kind.  con-leche writes `(natOpDeps c).all (fun n =>
 /// (env.find? n).isSome)`; DESIGN.md §3.4's rule for
 /// a `List` walk is a named helper, and the `Vec` turns the twin's cons
@@ -3350,8 +4073,8 @@ pub fn nat_op_deps_stored(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:625-652 natOpGuard
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1224-1248 natOpGuard` — the two
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1573-1597 natOpGuard` — the two
 /// `Bool` constructors stored level-free at the type `Bool` itself, the
 /// guard's tail.  (Task #119, con-leche task #342: was
 /// `bool_ctors_lp_empty`, which checked the level parameters only.)
@@ -3373,8 +4096,8 @@ pub fn bool_ctors_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:625-652 natOpGuard
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1212-1222 boolCtorOk` — `match
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1561-1571 boolCtorOk` — `match
 /// fe.find? n with | some ci => ci.levelParams.isEmpty && ci.type == .const
 /// boolName [] | none => false`, at one name.  (Task #119: was `lp_empty`.)
 pub fn bool_ctor_ok(
@@ -3402,9 +4125,9 @@ pub fn bool_ctor_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:625-652 natOpGuard
-/// con-leche: ConLeche/Kernel/FEnv.lean:438-451 natOpGuardF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1224-1248 natOpGuard` —
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard
+/// con-leche: ConLeche/Kernel/FEnv.lean:491-504 natOpGuardF
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1573-1597 natOpGuard` —
 /// stored-constant guards for op `c`: the `Nat` basis, every dependency stored,
 /// and (for the `Bool`-valued ops and the `ble`-guarded
 /// `div`/`mod`) the `Bool` constructors stored, level-free, at the type `Bool`
@@ -3445,10 +4168,11 @@ pub fn nat_op_guard(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:654-660 Expr.substConst0
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1250-1264 substConst0` — substitute
-/// the level-monomorphic constant `n` by `r` through an application spine (the
-/// equation sides are binder-free, so only `app` recurses).
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:913-920 Expr.substConst0
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1599-1617 substConst0` — substitute
+/// the level-monomorphic constant `n` by `r` through an application spine and
+/// projections (the equation sides are binder-free, so only `app` and `proj`
+/// recurse).
 pub fn subst_const0(
     pers: &PersTier,
     st: &mut AState,
@@ -3479,13 +4203,17 @@ pub fn subst_const0(
                     Ok(a2) => intern_e_app(pers, st, f2, a2),
                 },
             },
+            Ok(ENodeView::Proj(sn, i, e2)) => match subst_const0(pers, st, n, r, fuel - 1, &e2) {
+                Err(er) => Err(er),
+                Ok(x) => intern_e_proj(pers, st, sn, i, x),
+            },
             Ok(_) => Ok(h.dup2()),
         }
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:662-678 Expr.substConstAll
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1266-1296 substConstAll` —
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:922-938 Expr.substConstAll
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1619-1649 substConstAll` —
 /// substitute the level-monomorphic constant `n` by the *closed* term `r`
 /// everywhere, including under binders.  `fvar` annotations are not entered.
 pub fn subst_const_all(
@@ -3553,8 +4281,8 @@ pub fn subst_const_all(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:680-690 natOpCod
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1298-1317 natOpCod` — the pinned
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:940-950 natOpCod
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1651-1670 natOpCod` — the pinned
 /// codomain of a structural-`Nat` operation: `Bool` for the comparisons, `Nat`
 /// otherwise.
 pub fn nat_op_cod(
@@ -3597,8 +4325,8 @@ pub fn nat_op_cod(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:680-690 natOpCod
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1298-1317 natOpCod` — the stored
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:940-950 natOpCod
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1651-1670 natOpCod` — the stored
 /// `Bool` declaration at no level parameters and type `Sort 1`.
 pub fn bool_ty_ok(
     pers: &PersTier,
@@ -3624,8 +4352,8 @@ pub fn bool_ty_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:692-707 natOpTyPinned
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1319-1345 natOpTyPinned` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:952-967 natOpTyPinned
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1672-1698 natOpTyPinned` — the
 /// pinned type of a certified `Nat` operation: `Nat → Nat` for the unary
 /// `pred`, `Nat → Nat → Nat` for the arithmetic operations, `Nat → Nat → Bool`
 /// for the comparisons.
@@ -3687,8 +4415,8 @@ pub fn nat_op_ty_pinned(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:709-715 natOpStoredOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1347-1353 natOpStoredOk` — op `n`
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:969-975 natOpStoredOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1700-1706 natOpStoredOk` — op `n`
 /// is stored as a level-monomorphic definition with the pinned type.
 pub fn nat_op_stored_ok(
     pers: &PersTier,
@@ -3710,9 +4438,838 @@ pub fn nat_op_stored_ok(
     }
 }
 
+// ---------------------------------------------------------------------------
+// The certified byte array operations (lean4#16917)
+//
+// `ByteArray.size`, `ByteArray.getAsNat!` and `UInt8.ofNat` are certified as
+// the structural `Nat` operations are: at the definition's check, in the
+// environment before it is stored, its recurrences hold by definitional
+// equality, its self-references replaced by its value, and its type is pinned.
+// ---------------------------------------------------------------------------
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:990-993 byteArrayOfList
+/// The constructor form of a byte array over the byte list `l`:
+/// `ByteArray.mk (Array.mk.{0} UInt8 l)`.
+pub fn byte_array_of_list(pers: &PersTier, st: &mut AState, l: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_array_mk(st) {
+        Err(e) => Err(e),
+        Ok(amn) => match const_e_zero(pers, st, &amn) {
+            Err(e) => Err(e),
+            Ok(amc) => match pin_uint8(st) {
+                Err(e) => Err(e),
+                Ok(un) => match const_e(pers, st, &un) {
+                    Err(e) => Err(e),
+                    Ok(uc) => match intern_e_app(pers, st, amc, uc) {
+                        Err(e) => Err(e),
+                        Ok(am) => match intern_e_app(pers, st, am, l.dup2()) {
+                            Err(e) => Err(e),
+                            Ok(arr) => match pin_byte_array_mk(st) {
+                                Err(e) => Err(e),
+                                Ok(bmn) => match const_e(pers, st, &bmn) {
+                                    Err(e) => Err(e),
+                                    Ok(bmc) => intern_e_app(pers, st, bmc, arr),
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:995-997 byteListCons
+/// `List.cons.{0} UInt8 x l`.
+pub fn byte_list_cons(pers: &PersTier, st: &mut AState, x: &EIdx, l: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_list_cons(st) {
+        Err(e) => Err(e),
+        Ok(lcn) => match const_e_zero(pers, st, &lcn) {
+            Err(e) => Err(e),
+            Ok(lcc) => match pin_uint8(st) {
+                Err(e) => Err(e),
+                Ok(un) => match const_e(pers, st, &un) {
+                    Err(e) => Err(e),
+                    Ok(uc) => match intern_e_app(pers, st, lcc, uc) {
+                        Err(e) => Err(e),
+                        Ok(f1) => match intern_e_app(pers, st, f1, x.dup2()) {
+                            Err(e) => Err(e),
+                            Ok(f2) => intern_e_app(pers, st, f2, l.dup2()),
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:999-1000 byteListNil
+/// `List.nil.{0} UInt8`.
+pub fn byte_list_nil(pers: &PersTier, st: &mut AState) -> Result<EIdx, CheckError> {
+    match pin_list_nil(st) {
+        Err(e) => Err(e),
+        Ok(lnn) => match const_e_zero(pers, st, &lnn) {
+            Err(e) => Err(e),
+            Ok(lnc) => match pin_uint8(st) {
+                Err(e) => Err(e),
+                Ok(un) => match const_e(pers, st, &un) {
+                    Err(e) => Err(e),
+                    Ok(uc) => intern_e_app(pers, st, lnc, uc),
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1002-1005 byteNat
+/// A byte's number, `x.toBitVec.toFin.val`, as three projections (field 0 of
+/// `UInt8`, of `BitVec`, of `Fin`).
+pub fn byte_nat(pers: &PersTier, st: &mut AState, x: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_uint8(st) {
+        Err(e) => Err(e),
+        Ok(un) => match intern_e_proj(pers, st, un, 0, x.dup2()) {
+            Err(e) => Err(e),
+            Ok(p1) => match pin_bit_vec(st) {
+                Err(e) => Err(e),
+                Ok(bv) => match intern_e_proj(pers, st, bv, 0, p1) {
+                    Err(e) => Err(e),
+                    Ok(p2) => match pin_fin(st) {
+                        Err(e) => Err(e),
+                        Ok(fi) => intern_e_proj(pers, st, fi, 0, p2),
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The comparands the cited `let` block opens with: the free variables `x :
+/// UInt8` (`d`), `l : List UInt8` (`d + 1`), `i : Nat` (`d + 2`), `Nat.zero`,
+/// and the two byte lists `[]` and `x :: l` under `ByteArray.mk (Array.mk …)`
+/// with `⟨⟨l⟩⟩`.
+pub struct ByteEqCtx {
+    pub x: EIdx,
+    pub i: EIdx,
+    pub z: EIdx,
+    pub s_n: NIdx,
+    pub ba_nil: EIdx,
+    pub ba_cons: EIdx,
+    pub ba_l: EIdx,
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The `let` prefix of `byte_op_equations`, as its own function.
+pub fn byte_eq_ctx(pers: &PersTier, st: &mut AState, d: u64) -> Result<ByteEqCtx, CheckError> {
+    match pin_uint8(st) {
+        Err(e) => Err(e),
+        Ok(un) => match const_e(pers, st, &un) {
+            Err(e) => Err(e),
+            Ok(uc) => match intern_e_fvar(pers, st, d, uc.dup2()) {
+                Err(e) => Err(e),
+                Ok(x) => match pin_list(st) {
+                    Err(e) => Err(e),
+                    Ok(ln) => match const_e_zero(pers, st, &ln) {
+                        Err(e) => Err(e),
+                        Ok(lc) => match intern_e_app(pers, st, lc, uc) {
+                            Err(e) => Err(e),
+                            Ok(lty) => match intern_e_fvar(pers, st, d + 1, lty) {
+                                Err(e) => Err(e),
+                                Ok(l) => byte_eq_ctx_rest(pers, st, d, x, l),
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The prefix's rest: `i`, `0`, `Nat.succ` and the three byte arrays.
+pub fn byte_eq_ctx_rest(
+    pers: &PersTier,
+    st: &mut AState,
+    d: u64,
+    x: EIdx,
+    l: EIdx,
+) -> Result<ByteEqCtx, CheckError> {
+    match pin_nat(st) {
+        Err(e) => Err(e),
+        Ok(nn) => match const_e(pers, st, &nn) {
+            Err(e) => Err(e),
+            Ok(nat_ty) => match intern_e_fvar(pers, st, d + 2, nat_ty) {
+                Err(e) => Err(e),
+                Ok(i) => match pin_nat_zero(st) {
+                    Err(e) => Err(e),
+                    Ok(zn) => match const_e(pers, st, &zn) {
+                        Err(e) => Err(e),
+                        Ok(z) => match pin_nat_succ(st) {
+                            Err(e) => Err(e),
+                            Ok(s_n) => match byte_list_nil(pers, st) {
+                                Err(e) => Err(e),
+                                Ok(nil_e) => match byte_array_of_list(pers, st, &nil_e) {
+                                    Err(e) => Err(e),
+                                    Ok(ba_nil) => match byte_list_cons(pers, st, &x, &l) {
+                                        Err(e) => Err(e),
+                                        Ok(cons_e) => match byte_array_of_list(pers, st, &cons_e) {
+                                            Err(e) => Err(e),
+                                            Ok(ba_cons) => match byte_array_of_list(pers, st, &l) {
+                                                Err(e) => Err(e),
+                                                Ok(ba_l) => Ok(ByteEqCtx { x, i, z, s_n, ba_nil, ba_cons, ba_l }),
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The defining recurrences of a certified byte array operation, over
+/// constructor forms with the free variables `x : UInt8` (`d`), `l : List
+/// UInt8` (`d + 1`) and `i : Nat` (`d + 2`) (binder-free).  The cited
+/// three-way `if` chain, once the comparands are interned.
+pub fn byte_op_equations(
+    pers: &PersTier,
+    st: &mut AState,
+    d: u64,
+    c: &NIdx,
+) -> Result<Vec<(EIdx, EIdx)>, CheckError> {
+    match byte_eq_ctx(pers, st, d) {
+        Err(e) => Err(e),
+        Ok(cx) => match pin_byte_array_size(st) {
+            Err(e) => Err(e),
+            Ok(sz) => match pin_byte_array_get_as_nat(st) {
+                Err(e) => Err(e),
+                Ok(gt) => match pin_uint8_of_nat(st) {
+                    Err(e) => Err(e),
+                    Ok(on) => {
+                        if c.eq2(&sz) {
+                            byte_op_equations_size(pers, st, &cx, c)
+                        } else if c.eq2(&gt) {
+                            byte_op_equations_get(pers, st, &cx, c)
+                        } else if c.eq2(&on) {
+                            byte_op_equations_of_nat(pers, st, &cx, c)
+                        } else {
+                            Ok(Vec::new())
+                        }
+                    }
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The `ByteArray.size` arm: `size ⟨⟨[]⟩⟩ ≡ 0`, `size ⟨⟨x :: l⟩⟩ ≡ succ (size
+/// ⟨⟨l⟩⟩)`.
+pub fn byte_op_equations_size(
+    pers: &PersTier,
+    st: &mut AState,
+    cx: &ByteEqCtx,
+    c: &NIdx,
+) -> Result<Vec<(EIdx, EIdx)>, CheckError> {
+    match nat_ap1(pers, st, c, &cx.ba_nil) {
+        Err(e) => Err(e),
+        Ok(l1) => match nat_ap1(pers, st, c, &cx.ba_cons) {
+            Err(e) => Err(e),
+            Ok(l2) => match nat_ap1(pers, st, c, &cx.ba_l) {
+                Err(e) => Err(e),
+                Ok(inner) => match nat_ap1(pers, st, &cx.s_n, &inner) {
+                    Err(e) => Err(e),
+                    Ok(r2) => {
+                        let out: Vec<(EIdx, EIdx)> = Vec::new();
+                        let out = push_eq(out, &l1, &cx.z);
+                        Ok(push_eq(out, &l2, &r2))
+                    }
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The `ByteArray.getAsNat!` arm: `get ⟨⟨[]⟩⟩ i ≡ 0`, `get ⟨⟨x :: l⟩⟩ (succ i)
+/// ≡ get ⟨⟨l⟩⟩ i`, `get ⟨⟨x :: l⟩⟩ 0 ≡ byteNat x`.
+pub fn byte_op_equations_get(
+    pers: &PersTier,
+    st: &mut AState,
+    cx: &ByteEqCtx,
+    c: &NIdx,
+) -> Result<Vec<(EIdx, EIdx)>, CheckError> {
+    match nat_ap2(pers, st, c, &cx.ba_nil, &cx.i) {
+        Err(e) => Err(e),
+        Ok(l1) => match nat_ap1(pers, st, &cx.s_n, &cx.i) {
+            Err(e) => Err(e),
+            Ok(si) => match nat_ap2(pers, st, c, &cx.ba_cons, &si) {
+                Err(e) => Err(e),
+                Ok(l2) => match nat_ap2(pers, st, c, &cx.ba_l, &cx.i) {
+                    Err(e) => Err(e),
+                    Ok(r2) => match nat_ap2(pers, st, c, &cx.ba_cons, &cx.z) {
+                        Err(e) => Err(e),
+                        Ok(l3) => match byte_nat(pers, st, &cx.x) {
+                            Err(e) => Err(e),
+                            Ok(r3) => {
+                                let out: Vec<(EIdx, EIdx)> = Vec::new();
+                                let out = push_eq(out, &l1, &cx.z);
+                                let out = push_eq(out, &l2, &r2);
+                                Ok(push_eq(out, &l3, &r3))
+                            }
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations
+/// The `UInt8.ofNat` arm: `byteNat (UInt8.ofNat i) ≡ Nat.mod i 256`.
+pub fn byte_op_equations_of_nat(
+    pers: &PersTier,
+    st: &mut AState,
+    cx: &ByteEqCtx,
+    c: &NIdx,
+) -> Result<Vec<(EIdx, EIdx)>, CheckError> {
+    match nat_ap1(pers, st, c, &cx.i) {
+        Err(e) => Err(e),
+        Ok(oi) => match byte_nat(pers, st, &oi) {
+            Err(e) => Err(e),
+            Ok(l1) => match intern_e_lit(pers, st, expr::literal_nat(nat::from_u64(256))) {
+                Err(e) => Err(e),
+                Ok(k) => match nat_mod_name(st) {
+                    Err(e) => Err(e),
+                    Ok(mo) => match nat_ap2(pers, st, &mo, &cx.i, &k) {
+                        Err(e) => Err(e),
+                        Ok(r1) => {
+                            let out: Vec<(EIdx, EIdx)> = Vec::new();
+                            Ok(push_eq(out, &l1, &r1))
+                        }
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy
+/// The pinned type of a certified byte array operation: `ByteArray → Nat` for
+/// `size`, `ByteArray → Nat → Nat` for `getAsNat!`, `Nat → UInt8` for
+/// `UInt8.ofNat`.
+pub fn byte_op_ty(pers: &PersTier, st: &mut AState, c: &NIdx) -> Result<EIdx, CheckError> {
+    match pin_byte_array_size(st) {
+        Err(e) => Err(e),
+        Ok(sz) => match pin_byte_array_get_as_nat(st) {
+            Err(e) => Err(e),
+            Ok(gt) => match pin_byte_array(st) {
+                Err(e) => Err(e),
+                Ok(ba) => match pin_nat(st) {
+                    Err(e) => Err(e),
+                    Ok(nt) => {
+                        if c.eq2(&sz) {
+                            arrow_consts(pers, st, &ba, &nt)
+                        } else if c.eq2(&gt) {
+                            match const_e(pers, st, &ba) {
+                                Err(e) => Err(e),
+                                Ok(bc) => match arrow_consts(pers, st, &nt, &nt) {
+                                    Err(e) => Err(e),
+                                    Ok(nn) => intern_e_forall_e(pers, st, bc, nn),
+                                },
+                            }
+                        } else {
+                            match pin_uint8(st) {
+                                Err(e) => Err(e),
+                                Ok(un) => arrow_consts(pers, st, &nt, &un),
+                            }
+                        }
+                    }
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
+/// `byte_lit_supported` but for `UInt8.ofNat`: the support constants the array
+/// operations' recurrences read.  The cited `&&` chain, short-circuiting.
+pub fn byte_array_supported(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match nat_lit_supported(pers, st, fe) {
+        Err(e) => Err(e),
+        Ok(false) => Ok(false),
+        Ok(true) => match pin_byte_array(st) {
+            Err(e) => Err(e),
+            Ok(ba) => match byte_array_ty_ok(st, env::ifenv_find(pers, fe, &ba)) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => match pin_byte_array_mk(st) {
+                    Err(e) => Err(e),
+                    Ok(bm) => match byte_array_mk_ty_ok(pers, st, env::ifenv_find(pers, fe, &bm)) {
+                        Err(e) => Err(e),
+                        Ok(false) => Ok(false),
+                        Ok(true) => match pin_array(st) {
+                            Err(e) => Err(e),
+                            Ok(an) => match array_ty_ok(pers, st, env::ifenv_find(pers, fe, &an)) {
+                                Err(e) => Err(e),
+                                Ok(false) => Ok(false),
+                                Ok(true) => byte_array_supported_rest(pers, st, fe),
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
+/// The chain's last five tests: `Array.mk`, `UInt8`, `List`, `List.nil`,
+/// `List.cons`.
+pub fn byte_array_supported_rest(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match pin_array_mk(st) {
+        Err(e) => Err(e),
+        Ok(am) => match array_mk_ty_ok(pers, st, env::ifenv_find(pers, fe, &am)) {
+            Err(e) => Err(e),
+            Ok(false) => Ok(false),
+            Ok(true) => match pin_uint8(st) {
+                Err(e) => Err(e),
+                Ok(un) => match uint8_ty_ok(st, env::ifenv_find(pers, fe, &un)) {
+                    Err(e) => Err(e),
+                    Ok(false) => Ok(false),
+                    Ok(true) => match pin_list(st) {
+                        Err(e) => Err(e),
+                        Ok(ln) => match list_ty_ok(pers, st, env::ifenv_find(pers, fe, &ln)) {
+                            Err(e) => Err(e),
+                            Ok(false) => Ok(false),
+                            Ok(true) => match pin_list_nil(st) {
+                                Err(e) => Err(e),
+                                Ok(nn) => match list_nil_ty_ok(pers, st, env::ifenv_find(pers, fe, &nn)) {
+                                    Err(e) => Err(e),
+                                    Ok(false) => Ok(false),
+                                    Ok(true) => match pin_list_cons(st) {
+                                        Err(e) => Err(e),
+                                        Ok(cn) => list_cons_ty_ok(pers, st, env::ifenv_find(pers, fe, &cn)),
+                                    },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:108-115 byteOpGuardF
+/// **A certified byte array operation's install guard**, read after it is
+/// stored: the byte array's support for `ByteArray.size`; that, `BitVec` and
+/// `Fin` for `ByteArray.getAsNat!`; the `Nat` literal's support, `UInt8`,
+/// `BitVec`, `Fin` and `Nat.mod` for `UInt8.ofNat`.
+pub fn byte_op_guard(pers: &PersTier, st: &mut AState, fe: &IFEnv, c: &NIdx) -> Result<bool, CheckError> {
+    match pin_byte_array_size(st) {
+        Err(e) => Err(e),
+        Ok(sz) => match pin_byte_array_get_as_nat(st) {
+            Err(e) => Err(e),
+            Ok(gt) => match pin_bit_vec(st) {
+                Err(e) => Err(e),
+                Ok(bv) => match pin_fin(st) {
+                    Err(e) => Err(e),
+                    Ok(fi) => {
+                        if c.eq2(&sz) {
+                            byte_array_supported(pers, st, fe)
+                        } else if c.eq2(&gt) {
+                            match byte_array_supported(pers, st, fe) {
+                                Err(e) => Err(e),
+                                Ok(b) => Ok(b && stored(pers, fe, &bv) && stored(pers, fe, &fi)),
+                            }
+                        } else {
+                            match nat_lit_supported(pers, st, fe) {
+                                Err(e) => Err(e),
+                                Ok(false) => Ok(false),
+                                Ok(true) => match pin_uint8(st) {
+                                    Err(e) => Err(e),
+                                    Ok(un) => match uint8_ty_ok(st, env::ifenv_find(pers, fe, &un)) {
+                                        Err(e) => Err(e),
+                                        Ok(u) => match nat_mod_name(st) {
+                                            Err(e) => Err(e),
+                                            Ok(mo) => Ok(u
+                                                && stored(pers, fe, &bv)
+                                                && stored(pers, fe, &fi)
+                                                && stored(pers, fe, &mo)),
+                                        },
+                                    },
+                                },
+                            }
+                        }
+                    }
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1069-1077 byteOpReads
+/// The names a byte array operation's install guard reads (`byte_op_guard`),
+/// in the cited order.
+pub fn byte_op_reads(st: &mut AState, c: &NIdx) -> Result<Vec<NIdx>, CheckError> {
+    match pin_byte_array_size(st) {
+        Err(e) => Err(e),
+        Ok(sz) => match pin_byte_array_get_as_nat(st) {
+            Err(e) => Err(e),
+            Ok(gt) => match env::nat_lit_names(st) {
+                Err(e) => Err(e),
+                Ok(out) => {
+                    if c.eq2(&sz) || c.eq2(&gt) {
+                        match byte_op_reads_array(st, out) {
+                            Err(e) => Err(e),
+                            Ok(out) => {
+                                if c.eq2(&gt) {
+                                    match pin_bit_vec(st) {
+                                        Err(e) => Err(e),
+                                        Ok(bv) => match pin_fin(st) {
+                                            Err(e) => Err(e),
+                                            Ok(fi) => {
+                                                let out = push_nidx(out, &bv);
+                                                Ok(push_nidx(out, &fi))
+                                            }
+                                        },
+                                    }
+                                } else {
+                                    Ok(out)
+                                }
+                            }
+                        }
+                    } else {
+                        match pin_uint8(st) {
+                            Err(e) => Err(e),
+                            Ok(un) => match pin_bit_vec(st) {
+                                Err(e) => Err(e),
+                                Ok(bv) => match pin_fin(st) {
+                                    Err(e) => Err(e),
+                                    Ok(fi) => match nat_mod_name(st) {
+                                        Err(e) => Err(e),
+                                        Ok(mo) => {
+                                            let out = push_nidx(out, &un);
+                                            let out = push_nidx(out, &bv);
+                                            let out = push_nidx(out, &fi);
+                                            Ok(push_nidx(out, &mo))
+                                        }
+                                    },
+                                },
+                            },
+                        }
+                    }
+                }
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1069-1077 byteOpReads
+/// The array operations' common eight after the `Nat` trio: `ByteArray`,
+/// `ByteArray.mk`, `Array`, `Array.mk`, `UInt8`, `List`, `List.nil`,
+/// `List.cons`.
+pub fn byte_op_reads_array(st: &mut AState, out: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
+    match pin_byte_array(st) {
+        Err(e) => Err(e),
+        Ok(a) => match pin_byte_array_mk(st) {
+            Err(e) => Err(e),
+            Ok(b) => match pin_array(st) {
+                Err(e) => Err(e),
+                Ok(c) => match pin_array_mk(st) {
+                    Err(e) => Err(e),
+                    Ok(d) => match pin_uint8(st) {
+                        Err(e) => Err(e),
+                        Ok(f) => match pin_list(st) {
+                            Err(e) => Err(e),
+                            Ok(g) => match pin_list_nil(st) {
+                                Err(e) => Err(e),
+                                Ok(h) => match pin_list_cons(st) {
+                                    Err(e) => Err(e),
+                                    Ok(i) => {
+                                        let out = push_nidx(out, &a);
+                                        let out = push_nidx(out, &b);
+                                        let out = push_nidx(out, &c);
+                                        let out = push_nidx(out, &d);
+                                        let out = push_nidx(out, &f);
+                                        let out = push_nidx(out, &g);
+                                        let out = push_nidx(out, &h);
+                                        Ok(push_nidx(out, &i))
+                                    }
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1040-1041 byteOpTyPinned
+/// Byte operation `n` is stored as a level-monomorphic definition with the
+/// pinned type (`byteOpTyPinned`'s comparison inlined here, its one caller).
+pub fn byte_op_stored_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv, n: &NIdx) -> Result<bool, CheckError> {
+    match byte_op_ty(pers, st, n) {
+        Err(e) => Err(e),
+        Ok(t) => Ok(defn_lp_free_ty_is(env::ifenv_find(pers, fe, n), &t)),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1085-1088 appOfConst
+/// An application of the level-free constant `n`, read off a projection's
+/// result type.
+pub fn app_of_const(pers: &PersTier, st: &mut AState, n: &NIdx, e: &EIdx) -> Result<bool, CheckError> {
+    if e.tag() == ETAG_APP {
+        match view_app(pers, st, e) {
+            None => fail_dangling_e(),
+            Some((f, _)) => {
+                if f.tag() == ETAG_CONST {
+                    match view_const(pers, st, &f) {
+                        None => fail_dangling_e(),
+                        Some((h, us)) => match empty_levels(st) {
+                            Err(er) => Err(er),
+                            Ok(el) => Ok(us.eq2(&el) && h.eq2(n)),
+                        },
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
+        }
+    } else {
+        Ok(false)
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:117-124 structTypeValuedF
+/// The stored structure `t` is a type, not a proposition: its stored type ends
+/// in a sort that is not zero at every valuation.
+pub fn struct_type_valued(pers: &PersTier, st: &mut AState, fe: &IFEnv, t: &NIdx) -> Result<bool, CheckError> {
+    match env::ifenv_find(pers, fe, t) {
+        Some(IConstantInfo::IndInfo(cvt, _)) => {
+            let ty: EIdx = cvt.ty.dup2();
+            match former_res_sort(pers, st, &ty) {
+                Err(e) => Err(e),
+                Ok(Some(s)) => match read_level_m(pers, st, &s) {
+                    Err(e) => Err(e),
+                    Ok(l) => Ok(!level::is_always_zero(&l)),
+                },
+                Ok(None) => Ok(false),
+            }
+        }
+        Some(_) => Ok(false),
+        None => Ok(false),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
+/// The test `byte_field_ok` applies to the field's type: the cited `body : Expr
+/// → Bool` argument, which is always one of the two lambdas `appOfConst n` or
+/// `(· == .const n [])`.  Deviation (DESIGN.md §3.4, no closures): an enum of
+/// the two.
+pub enum FieldBody {
+    AppOf(NIdx),
+    IsConst(NIdx),
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
+/// Apply a `FieldBody` to a field's type.
+pub fn field_body_ok(pers: &PersTier, st: &mut AState, body: &FieldBody, e: &EIdx) -> Result<bool, CheckError> {
+    match body {
+        FieldBody::AppOf(n) => app_of_const(pers, st, n, e),
+        FieldBody::IsConst(n) => match const_e(pers, st, n) {
+            Err(er) => Err(er),
+            Ok(c) => Ok(e.eq2(&c)),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
+/// Field 0 of the structure `t`: a level-free table of `np` parameters, the
+/// field's type satisfying `body`, and `t` a type.
+pub fn byte_field_ok(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    t: &NIdx,
+    np: u64,
+    body: &FieldBody,
+) -> Result<bool, CheckError> {
+    match env::ifenv_find_proj(pers, fe, t, 0) {
+        Some(e) => {
+            if e.num_params == np && e.level_params.len() == 0 {
+                match field_body_ok(pers, st, body, &e.body) {
+                    Err(er) => Err(er),
+                    Ok(false) => Ok(false),
+                    Ok(true) => struct_type_valued(pers, st, fe, t),
+                }
+            } else {
+                Ok(false)
+            }
+        }
+        None => Ok(false),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk
+/// **The projections `byteNat` reads** (`x.toBitVec.toFin.val`): field 0 of
+/// `UInt8` is a `BitVec`, field 0 of `BitVec w` (one parameter) a `Fin`, field 0
+/// of `Fin n` (one parameter) a `Nat`; all three type-valued structures.
+pub fn byte_tower_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match pin_uint8(st) {
+        Err(e) => Err(e),
+        Ok(un) => match pin_bit_vec(st) {
+            Err(e) => Err(e),
+            Ok(bv) => match byte_field_ok(pers, st, fe, &un, 0, &FieldBody::AppOf(bv.dup2())) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => bit_vec_fin_ok(pers, st, fe),
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
+/// The towers' common last two steps: field 0 of `BitVec` (one parameter) a
+/// `Fin`, field 0 of `Fin` (one parameter) the type `Nat`.
+pub fn bit_vec_fin_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match pin_bit_vec(st) {
+        Err(e) => Err(e),
+        Ok(bv) => match pin_fin(st) {
+            Err(e) => Err(e),
+            Ok(fi) => match byte_field_ok(pers, st, fe, &bv, 1, &FieldBody::AppOf(fi.dup2())) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => match pin_nat(st) {
+                    Err(e) => Err(e),
+                    Ok(nt) => byte_field_ok(pers, st, fe, &fi, 1, &FieldBody::IsConst(nt)),
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:419-424 charTowerOkF
+/// **The projections a character's code point is read through** (task #662,
+/// `c.val.toBitVec.toFin.val`): field 0 of `Char` is a `UInt32`, field 0 of
+/// `UInt32` a `BitVec`, then `byte_tower_ok`'s two steps.
+pub fn char_tower_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    match pin_char(st) {
+        Err(e) => Err(e),
+        Ok(ch) => match pin_uint32(st) {
+            Err(e) => Err(e),
+            Ok(u32n) => match byte_field_ok(pers, st, fe, &ch, 0, &FieldBody::IsConst(u32n.dup2())) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => match pin_bit_vec(st) {
+                    Err(e) => Err(e),
+                    Ok(bv) => match byte_field_ok(pers, st, fe, &u32n, 0, &FieldBody::AppOf(bv)) {
+                        Err(e) => Err(e),
+                        Ok(false) => Ok(false),
+                        Ok(true) => bit_vec_fin_ok(pers, st, fe),
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1127-1129 charCode
+/// A character's code point, `c.val.toBitVec.toFin.val`, as four projections
+/// (task #662).
+pub fn char_code(pers: &PersTier, st: &mut AState, c: &EIdx) -> Result<EIdx, CheckError> {
+    match pin_char(st) {
+        Err(e) => Err(e),
+        Ok(ch) => match intern_e_proj(pers, st, ch, 0, c.dup2()) {
+            Err(e) => Err(e),
+            Ok(p1) => match pin_uint32(st) {
+                Err(e) => Err(e),
+                Ok(u32n) => match intern_e_proj(pers, st, u32n, 0, p1) {
+                    Err(e) => Err(e),
+                    Ok(p2) => match pin_bit_vec(st) {
+                        Err(e) => Err(e),
+                        Ok(bv) => match intern_e_proj(pers, st, bv, 0, p2) {
+                            Err(e) => Err(e),
+                            Ok(p3) => match pin_fin(st) {
+                                Err(e) => Err(e),
+                                Ok(fi) => intern_e_proj(pers, st, fi, 0, p3),
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1131-1133 byteOpTowerOk
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:133-138 byteOpTowerOkF
+/// The projections an operation's recurrences read: all but `ByteArray.size`'s.
+pub fn byte_op_tower_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv, c: &NIdx) -> Result<bool, CheckError> {
+    match pin_byte_array_size(st) {
+        Err(e) => Err(e),
+        Ok(sz) => {
+            if c.eq2(&sz) {
+                Ok(true)
+            } else {
+                byte_tower_ok(pers, st, fe)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1135-1138 rawByteLit?
+/// A byte array literal, as `reduceNat` reads its argument (official
+/// `is_byte_array_lit`): its bytes, behind their handle.
+pub fn raw_byte_lit(pers: &PersTier, st: &mut AState, h: &EIdx) -> Result<Option<P<Vec<u8>>>, CheckError> {
+    if h.tag() == ETAG_LIT {
+        match view_lit(pers, st, h) {
+            None => fail_dangling_e(),
+            Some(Literal::ByteArrayVal(b)) => Ok(Some(b)),
+            Some(_) => Ok(None),
+        }
+    } else {
+        Ok(None)
+    }
+}
+
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1140-1143 byteGetAsNat
+/// `ByteArray.getAsNat!` on a literal: the byte at `i` as a number, `0` out of
+/// bounds (official `reduce_byte_array_get_as_nat`).  An index past `u64` is
+/// out of bounds.
+pub fn byte_get_as_nat(b: &Vec<u8>, i: &Nat) -> Nat {
+    match nat::to_u64(i) {
+        Some(k) => {
+            if k < (b.len() as u64) {
+                nat::from_u64(b[k as usize] as u64)
+            } else {
+                nat::zero()
+            }
+        }
+        None => nat::zero(),
+    }
+}
+
+
 /// con-leche: ConLeche/Cached/StateC.lean:202-218 NatBinOp.ofName?
 /// con-leche: ConLeche/Cached/StateC.lean:192-197 NatBinOp.name
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1355-1373 natBinOpOfName?` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2061-2079 natBinOpOfName?` — the
 /// operation named `c`, if any: fourteen handle comparisons against the
 /// interned pins, in `reduceNat`'s order.  con-leche compares the cached hashes
 /// first (`nameIsC`); a name here is an interned handle, so each comparison is
@@ -3763,14 +5320,14 @@ pub fn nat_bin_op_of_name(st: &mut AState, c: &NIdx) -> Result<Option<NatBinOp>,
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — `List.drop` on a `Vec`; Lean's list tail is shared
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1491-1501 iotaIndexOk` — `args.drop k`,
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2238-2248 iotaIndexOk` — `args.drop k`,
 /// as a fresh `Vec` of handle words.
 pub fn drop_eidx(xs: &Vec<EIdx>, k: usize) -> Vec<EIdx> {
     drop_eidx_from(xs, k, Vec::new())
 }
 
 /// con-leche: none — `List.drop` on a `Vec`; Lean's list tail is shared
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1491-1501 iotaIndexOk` — the cursor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2238-2248 iotaIndexOk` — the cursor
 /// recursion behind `drop_eidx`.
 pub fn drop_eidx_from(xs: &Vec<EIdx>, k: usize, out: Vec<EIdx>) -> Vec<EIdx> {
     if k >= xs.len() {
@@ -3789,7 +5346,7 @@ pub fn drop_eidx_from(xs: &Vec<EIdx>, k: usize, out: Vec<EIdx>) -> Vec<EIdx> {
 /// Aeneas, so on a 32-bit target a count past `u32::MAX` would keep entries
 /// the twin's `List.drop` drops.  The count is consumed by the recursion
 /// instead: `i` walks the `Vec` and `n` counts down.
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1491-1501 iotaIndexOk` — `args.drop k`.
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2238-2248 iotaIndexOk` — `args.drop k`.
 pub fn drop_eidx_n(xs: &Vec<EIdx>, n: u64) -> Vec<EIdx> {
     drop_eidx_n_from(xs, n, 0)
 }
@@ -3797,7 +5354,7 @@ pub fn drop_eidx_n(xs: &Vec<EIdx>, n: u64) -> Vec<EIdx> {
 /// con-leche: none — `List.drop` on a `Vec` at a `u64` count
 /// The index recursion behind `drop_eidx_n`: it walks the prefix without
 /// copying and hands the rest to `drop_eidx_from`.
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1491-1501 iotaIndexOk` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2238-2248 iotaIndexOk` — the
 /// cursor recursion behind `drop_eidx_n`.
 pub fn drop_eidx_n_from(xs: &Vec<EIdx>, n: u64, i: usize) -> Vec<EIdx> {
     if n == 0 {
@@ -3810,14 +5367,14 @@ pub fn drop_eidx_n_from(xs: &Vec<EIdx>, n: u64, i: usize) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `List.append` on a `Vec`; Lean's `++` shares the tail
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — `xs ++
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — `xs ++
 /// ys`, consuming `xs` and copying `ys`' spine.
 pub fn append_eidx(xs: Vec<EIdx>, ys: &Vec<EIdx>) -> Vec<EIdx> {
     append_eidx_from(xs, ys, 0)
 }
 
 /// con-leche: none — `List.append` on a `Vec`; Lean's `++` shares the tail
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// cursor recursion behind `append_eidx`.
 pub fn append_eidx_from(xs: Vec<EIdx>, ys: &Vec<EIdx>, i: usize) -> Vec<EIdx> {
     if i >= ys.len() {
@@ -3830,7 +5387,7 @@ pub fn append_eidx_from(xs: Vec<EIdx>, ys: &Vec<EIdx>, i: usize) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `xs ++ [y] ++ [z]` on a `Vec`, sized once
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// two-element case of `snoc_eidx_of` (task #97-P6-13); nested `snoc_eidx`
 /// was three allocations.
 pub fn snoc2_eidx_of(xs: &Vec<EIdx>, y: &EIdx, z: &EIdx) -> Vec<EIdx> {
@@ -3842,7 +5399,7 @@ pub fn snoc2_eidx_of(xs: &Vec<EIdx>, y: &EIdx, z: &EIdx) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `xs ++ ys` on a `Vec`, at a borrowed `xs`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// same `++` sized once (task #97-P6-13); see `snoc_eidx_of`.
 pub fn append_eidx_of(xs: &Vec<EIdx>, ys: &Vec<EIdx>) -> Vec<EIdx> {
     let out: Vec<EIdx> = Vec::with_capacity(xs.len() + ys.len());
@@ -3851,7 +5408,7 @@ pub fn append_eidx_of(xs: &Vec<EIdx>, ys: &Vec<EIdx>) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `List.reverse` on a `Vec`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3993-4019 defeqSpine` — `aa.reverse`: pushes
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4742-4768 defeqSpine` — `aa.reverse`: pushes
 /// `xs[i-1], …, xs[0]` onto `out` (`rec_check::nfs_reverse`'s pattern).
 pub fn eidx_rev(xs: &Vec<EIdx>, i: usize, out: Vec<EIdx>) -> Vec<EIdx> {
     if i == 0 {
@@ -3866,7 +5423,7 @@ pub fn eidx_rev(xs: &Vec<EIdx>, i: usize, out: Vec<EIdx>) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `List.getD` on a `Vec`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — `args.getD i b0`,
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — `args.getD i b0`,
 /// the out-of-range guard the cited `.bvar 0` default stands for.
 pub fn get_d_eidx(xs: &Vec<EIdx>, i: u64, dflt: &EIdx) -> EIdx {
     if i < xs.len() as u64 {
@@ -3880,8 +5437,8 @@ pub fn get_d_eidx(xs: &Vec<EIdx>, i: u64, dflt: &EIdx) -> EIdx {
 // `reduceNat` (`Core.lean:1122-1172`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-209 reduceNat
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1375-1420 reduceNat` — literal
+/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2118-2167 reduceNat` — literal
 /// acceleration (the official kernel's `reduceNat`, run in the `whnf` loop
 /// *before* delta-unfolding).  The divergence audit's D15 is preserved: the
 /// FIRST argument is head-normalised and, unless it is a literal, the step
@@ -3923,9 +5480,11 @@ pub fn reduce_nat(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-209 reduceNat
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1375-1420 reduceNat` — the cited
-/// `.app (.const c []) a` arm: `Nat.succ` at a literal argument.
+/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2118-2167 reduceNat` — the cited
+/// `.app (.const c []) a` arm: `Nat.succ` at a literal argument, and
+/// `ByteArray.size` at a byte array literal (lean4#16917,
+/// `reduce_nat_byte_size`).
 pub fn reduce_nat_succ(
     pers: &PersTier,
     st: &mut AState,
@@ -3960,7 +5519,16 @@ pub fn reduce_nat_succ(
                                 },
                             }
                         } else {
-                            Ok(None)
+                            match byte_array_size_name(st) {
+                                Err(er) => Err(er),
+                                Ok(sz) => {
+                                    if c.eq2(&sz) {
+                                        reduce_nat_byte_size(pers, st, mode, eager, lane, fuel, fe, depth, b)
+                                    } else {
+                                        Ok(None)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -3969,14 +5537,15 @@ pub fn reduce_nat_succ(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-209 reduceNat
-/// con-leche: ConLeche/Cached/CoreC.lean:446-500 reduceNatI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1375-1420 reduceNat` — the cited
+/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2118-2167 reduceNat` — the cited
 /// `.app (.app (.const c []) a) b` arm: a certified binary operation at two
 /// literal arguments.  The operation is found once (`nat_bin_op_of_name`, the
 /// cached `reduceNatI`'s `NatBinOp.ofName?`) and the result and its refusals
 /// are by operation (`nat_bin_op_result`); the specification's name test is
-/// the same fourteen names in the same order.
+/// the same fourteen names in the same order.  Else `ByteArray.getAsNat!`
+/// (`reduce_nat_byte_get`).
 pub fn reduce_nat_bin(
     pers: &PersTier,
     st: &mut AState,
@@ -3999,7 +5568,16 @@ pub fn reduce_nat_bin(
             } else {
                 match nat_bin_op_of_name(st, c) {
                     Err(er) => Err(er),
-                    Ok(None) => Ok(None),
+                    Ok(None) => match byte_array_get_as_nat_name(st) {
+                        Err(er) => Err(er),
+                        Ok(gt) => {
+                            if c.eq2(&gt) {
+                                reduce_nat_byte_get(pers, st, mode, eager, lane, fuel, fe, depth, a, b)
+                            } else {
+                                Ok(None)
+                            }
+                        }
+                    },
                     Ok(Some(op)) => {
                         match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, a) {
                             Err(er) => Err(er),
@@ -4025,6 +5603,80 @@ pub fn reduce_nat_bin(
     }
 }
 
+/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI
+/// `ByteArray.size` on a byte array literal (official
+/// `reduce_byte_array_size`): the argument head-normalised, then, at a byte
+/// array literal, its size where its support is stored (`byteLitStoredBy`,
+/// read after the literal test).  No size refusal, as upstream's (a literal's
+/// length is below any bound).
+pub fn reduce_nat_byte_size(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    b: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+        Err(er) => Err(er),
+        Ok(w) => match raw_byte_lit(pers, st, &w) {
+            Err(er) => Err(er),
+            Ok(Some(ba)) => {
+                if env::byte_lit_stored_by(pers, fe) {
+                    lit_nat(pers, st, nat::from_u64(ba.len() as u64))
+                } else {
+                    Ok(None)
+                }
+            }
+            Ok(None) => Ok(None),
+        },
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Cached/CoreC.lean:469-541 reduceNatI
+/// `ByteArray.getAsNat!` on a byte array literal and a `Nat` literal (official
+/// `reduce_byte_array_get_as_nat`): the byte array first, the index only behind
+/// a literal, the guard read after both literal tests.
+pub fn reduce_nat_byte_get(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    a: &EIdx,
+    b: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, a) {
+        Err(er) => Err(er),
+        Ok(wa) => match raw_byte_lit(pers, st, &wa) {
+            Err(er) => Err(er),
+            Ok(None) => Ok(None),
+            Ok(Some(ba)) => match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+                Err(er) => Err(er),
+                Ok(wb) => match raw_nat_lit(pers, st, &wb) {
+                    Err(er) => Err(er),
+                    Ok(None) => Ok(None),
+                    Ok(Some(i)) => {
+                        if env::byte_lit_stored_by(pers, fe) {
+                            lit_nat(pers, st, byte_get_as_nat(&ba, &i))
+                        } else {
+                            Ok(None)
+                        }
+                    }
+                },
+            },
+        },
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The certification helpers (`Core.lean:1175-1581`)
 //
@@ -4033,9 +5685,9 @@ pub fn reduce_nat_bin(
 // fuel; what they call into the store does.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:212-227 iotaCertsFull
-/// con-leche: ConLeche/Cached/CoreC.lean:528-532 iotaCertsFullI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1462-1467 iotaCertsFull` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:229-244 iotaCertsFull
+/// con-leche: ConLeche/Cached/CoreC.lean:569-573 iotaCertsFullI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2209-2214 iotaCertsFull` — **the
 /// full-grade telescope certificate** (ι's case 3): every argument is inferred
 /// at the FULL grade and its type compared with its (instantiated) domain; no
 /// slot is skipped.  The cached tier's bulk form at the empty accumulator.
@@ -4057,8 +5709,8 @@ pub fn iota_certs_full(
     iota_certs_full_aux(pers, st, mode, eager, lane, fuel, fe, depth, h, acc, args, i)
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:502-526 iotaCertsFullIAux
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1428-1460 iotaCertsFullAux` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:543-567 iotaCertsFullIAux
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2175-2207 iotaCertsFullAux` — the
 /// cached tier's bulk form of `iotaCertsFull`.
 ///
 /// **The batched instantiation lever** (task #97-P6-9): peel the RAW telescope
@@ -4128,8 +5780,8 @@ pub fn iota_certs_full_aux(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:717-722 piResidual
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1469-1480 piResidual` — peel a
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1145-1150 piResidual
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2216-2227 piResidual` — peel a
 /// ∀-telescope along an argument list.
 pub fn pi_residual(
     pers: &PersTier,
@@ -4158,9 +5810,9 @@ pub fn pi_residual(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:229-238 defEqList
-/// con-leche: ConLeche/Cached/CoreC.lean:534-543 defEqListI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1482-1489 defEqList` — pairwise
+/// con-leche: ConLeche/Kernel/Core.lean:246-255 defEqList
+/// con-leche: ConLeche/Cached/CoreC.lean:575-584 defEqListI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2229-2236 defEqList` — pairwise
 /// definitional equality of two spines.  The twin's `| _, _ => false`
 /// catch-all is the length test.
 pub fn def_eq_list(
@@ -4195,8 +5847,8 @@ pub fn def_eq_list(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:240-254 iotaIndexOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1491-1501 iotaIndexOk` — the
+/// con-leche: ConLeche/Kernel/Core.lean:257-271 iotaIndexOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2238-2248 iotaIndexOk` — the
 /// canonical-index comparison of a firing ι redex.
 pub fn iota_index_ok(
     pers: &PersTier,
@@ -4231,8 +5883,8 @@ pub fn iota_index_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:256-278 proofIrrel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1503-1528 proofIrrel` — proof
+/// con-leche: ConLeche/Kernel/Core.lean:273-295 proofIrrel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2250-2275 proofIrrel` — proof
 /// irrelevance certification: both sides' types' *sorts* are `Prop`.
 /// con-leche's task #172 B4: every inference here is at the io grade.  The
 /// unit-type branch went with the pinned `PUnit` (con-leche's lane PUNIT).
@@ -4256,10 +5908,10 @@ pub fn proof_irrel(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:256-278 proofIrrel
-/// con-leche: ConLeche/Kernel/Core.lean:280-322 propIrrel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1503-1528 proofIrrel`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1530-1561 propIrrel`
+/// con-leche: ConLeche/Kernel/Core.lean:273-295 proofIrrel
+/// con-leche: ConLeche/Kernel/Core.lean:297-339 propIrrel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2250-2275 proofIrrel`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2277-2308 propIrrel`
 /// The `Prop` branch both certifications end in: the *sort* of the type of `a`
 /// and the sort of the type of `b` are both `Prop`.  `proofIrrel` reaches it
 /// with `ta` already inferred, `propIrrel` with `ta` inferred after its two
@@ -4310,8 +5962,8 @@ pub fn prop_sorts_zero(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:256-278 proofIrrel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1503-1528 proofIrrel` — the right
+/// con-leche: ConLeche/Kernel/Core.lean:273-295 proofIrrel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2250-2275 proofIrrel` — the right
 /// side of `prop_sorts_zero`.
 pub fn prop_sorts_zero_right(
     pers: &PersTier,
@@ -4350,8 +6002,8 @@ pub fn prop_sorts_zero_right(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:280-322 propIrrel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1530-1561 propIrrel` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:297-339 propIrrel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2277-2308 propIrrel` — **the
 /// hoisted proof-irrelevance test** (con-leche's task #168, Option U): the
 /// `Prop` branch of `proofIrrel` alone, with the head-symbol readers deciding
 /// both fast arms before any inference.
@@ -4409,7 +6061,7 @@ pub fn prop_irrel(
 }
 
 /// con-leche: none — `List NIdx` equality; Lean's `deriving DecidableEq` on the level-parameter list
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — a
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — a
 /// level-parameter list comparison (`structEtaCertWith`'s `cvc.levelParams =
 /// cvT.levelParams`, `recRuleEtaOf`'s), over the `Vec` the port stores it in.
 pub fn nidx_vec_beq(a: &Vec<NIdx>, b: &Vec<NIdx>) -> bool {
@@ -4421,7 +6073,7 @@ pub fn nidx_vec_beq(a: &Vec<NIdx>, b: &Vec<NIdx>) -> bool {
 }
 
 /// con-leche: none — `List NIdx` equality; Lean's `deriving DecidableEq` on the level-parameter list
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// cursor recursion behind `nidx_vec_beq`.
 pub fn nidx_vec_beq_from(a: &Vec<NIdx>, b: &Vec<NIdx>, i: usize) -> bool {
     if i >= a.len() {
@@ -4433,9 +6085,9 @@ pub fn nidx_vec_beq_from(a: &Vec<NIdx>, b: &Vec<NIdx>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:724-728 etaProjs
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1152-1156 etaProjs
 /// con-leche: ConLeche/Cached/CoreC.lean:94-101 projNodesI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1563-1570 projNodesGo` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2310-2317 projNodesGo` — the
 /// `.proj T j b` spine, as a counted recursion over `List.range nF`.
 pub fn proj_nodes_go(
     pers: &PersTier,
@@ -4458,8 +6110,8 @@ pub fn proj_nodes_go(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:724-728 etaProjs
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1572-1577 etaProjs` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1152-1156 etaProjs
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2319-2324 etaProjs` — the
 /// fabricated projections of a structure-eta spine: the `.proj T j b` nodes
 /// (one per field of the family's projection table: the node is what the
 /// table types and reduces).
@@ -4473,8 +6125,8 @@ pub fn eta_projs(
     proj_nodes_go(pers, st, t, b, n_f, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:95-102 reservedBasisNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1579-1583 reservedBasisNames` — the
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2326-2330 reservedBasisNames` — the
 /// names reserved for the pinned basis blocks, interned.  `contains` is then
 /// handle equality, as everywhere else in this module.  The nineteen
 /// `ConLeche.Name` values are `con_ron_core::kernel::basis_names`' own list, in
@@ -4492,9 +6144,9 @@ pub fn reserved_basis_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     pin_reserved(st)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:324-364 structEtaCertWith
-/// con-leche: ConLeche/Cached/CoreC.lean:628-666 structEtaCertWithI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
+/// con-leche: ConLeche/Cached/CoreC.lean:669-707 structEtaCertWithI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// certificate's tail, from the level comparison on: the constructor's levels
 /// against the type's, `defEqList (aargs.take tbl.numParams) targs` and the
 /// field comparison against the `.proj` nodes.  No type-application
@@ -4541,9 +6193,9 @@ pub fn struct_eta_cert_tail(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:324-364 structEtaCertWith
-/// con-leche: ConLeche/Cached/CoreC.lean:628-666 structEtaCertWithI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
+/// con-leche: ConLeche/Cached/CoreC.lean:669-707 structEtaCertWithI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// certificate's head: the stuck side's whnf'd type must be a stored,
 /// eta-capable inductive whose projection table's constructor is the
 /// candidate's own, at the table's parameter count and the former's level
@@ -4617,9 +6269,9 @@ pub fn struct_eta_cert_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:324-364 structEtaCertWith
-/// con-leche: ConLeche/Cached/CoreC.lean:628-666 structEtaCertWithI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1632-1681 structEtaCertWith` — the
+/// con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
+/// con-leche: ConLeche/Cached/CoreC.lean:669-707 structEtaCertWithI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// structure-eta certificate against the weak-head-normal type `wtb` of the
 /// stuck side `b`.
 pub fn struct_eta_cert_with(
@@ -4669,8 +6321,8 @@ pub fn struct_eta_cert_with(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:730-741 etaCtorShape
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1683-1698 etaCtorShape` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1158-1169 etaCtorShape
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2444-2459 etaCtorShape` — the
 /// constructor shape official's `try_eta_struct_core` tests before inferring
 /// anything: the candidate's head is a stored constructor applied to exactly
 /// its parameters and fields.
@@ -4703,9 +6355,9 @@ pub fn eta_ctor_shape(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:743-766 etaCtorPartial
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1171-1194 etaCtorPartial
 /// con-leche: ConLeche/Cached/StateC.lean:88-106 etaCtorPartialC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1700-1711 etaCtorPartialFam` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2461-2472 etaCtorPartialFam` — the
 /// family half of `etaCtorPartial`: the constructor's family (its record's
 /// `induct`, `t`) is a stored η family whose projection table's constructor
 /// is `c`.  One lookup, no walk.
@@ -4723,9 +6375,9 @@ pub fn eta_ctor_partial_fam(pers: &PersTier, fe: &IFEnv, c: &NIdx, t: &NIdx) -> 
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:743-766 etaCtorPartial
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1171-1194 etaCtorPartial
 /// con-leche: ConLeche/Cached/StateC.lean:88-106 etaCtorPartialC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1713-1734 etaCtorPartial` — **a
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2474-2495 etaCtorPartial` — **a
 /// partially applied η constructor** (official's `try_eta_struct_core` since
 /// lean4#15373): the candidate's head is a stored constructor applied to fewer
 /// than its parameters and fields, of a stored η family whose projection
@@ -4772,8 +6424,8 @@ pub fn eta_ctor_partial(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:768-782 recMajorEta
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1736-1749 recMajorEta` — **does a
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1196-1210 recMajorEta
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2497-2510 recMajorEta` — **does a
 /// recursor's major premise range over an η family?**  The single rule's
 /// constructor's family carries the η flag (`IIndCaps.eta`).  Official reads
 /// the recursor's major inductive; an η family has exactly one constructor, so
@@ -4795,9 +6447,9 @@ pub fn rec_major_eta(pers: &PersTier, fe: &IFEnv, rules: &Vec<IRecRule>) -> bool
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:784-800 recEtaPartial
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1212-1228 recEtaPartial
 /// con-leche: ConLeche/Cached/StateC.lean:108-118 recEtaPartialC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1751-1774 recEtaPartial` — **a
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2512-2535 recEtaPartial` — **a
 /// partially applied recursor that η-expands** (official's
 /// `eta_expand_iota_reduce_recursor` gate since lean4#15374): the candidate's
 /// head is a stored recursor applied to at most `m_i` arguments, whose
@@ -4841,9 +6493,9 @@ pub fn rec_eta_partial(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:802-820 ctorTarget
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1230-1248 ctorTarget
 /// con-leche: ConLeche/Cached/CoreC.lean:144-157 ctorTargetC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1776-1802 ctorTarget` — **the constructor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2537-2563 ctorTarget` — **the constructor
 /// shortcut's target** (`defeq_body`): `Some(c)` when `e` is a closed
 /// application of the stored constructor `c` to exactly its parameters and
 /// fields, whose family is never a proposition (`IIndCaps.never_zero`), has
@@ -4904,9 +6556,9 @@ pub fn ctor_target(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:822-827 ctorTargetFor
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1250-1255 ctorTargetFor
 /// con-leche: ConLeche/Cached/CoreC.lean:159-161 ctorTargetForC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1804-1812 ctorTargetFor` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2565-2573 ctorTargetFor` — **the
 /// constructor shortcut's gate**: the target `e` (`ctor_target`) when the
 /// other side `o`, the one to be head-normalised, is fvar-free or the eager
 /// flag is set (official's `!has_fvar(t) || m_eager_reduce`).
@@ -4929,9 +6581,9 @@ pub fn ctor_target_for(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:829-839 ctorHeadAgainst
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1257-1267 ctorHeadAgainst
 /// con-leche: ConLeche/Cached/CoreC.lean:163-171 ctorHeadAgainstC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1814-1828 ctorHeadAgainst` — **a head
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2575-2589 ctorHeadAgainst` — **a head
 /// normal form against the constructor `c`**: `Some(true)` when its head is
 /// `c`, `Some(false)` when it is another stored constructor, `None`
 /// otherwise.
@@ -4965,9 +6617,9 @@ pub fn ctor_head_against(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:366-387 structEtaFull
-/// con-leche: ConLeche/Cached/CoreC.lean:668-678 structEtaFullI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1830-1839 structEtaFullAt` — the body
+/// con-leche: ConLeche/Kernel/Core.lean:383-404 structEtaFull
+/// con-leche: ConLeche/Cached/CoreC.lean:709-719 structEtaFullI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2591-2600 structEtaFullAt` — the body
 /// of **structure η at a fully applied constructor**, past the
 /// constructor-shape gate: `b`'s io-inferred type, head-normalised, and the
 /// certificate against it.
@@ -4994,9 +6646,9 @@ pub fn struct_eta_full_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:366-387 structEtaFull
-/// con-leche: ConLeche/Cached/CoreC.lean:668-678 structEtaFullI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1841-1848 structEtaFull` — **structure
+/// con-leche: ConLeche/Kernel/Core.lean:383-404 structEtaFull
+/// con-leche: ConLeche/Cached/CoreC.lean:709-719 structEtaFullI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2602-2609 structEtaFull` — **structure
 /// η at a fully applied constructor**.  The constructor-shape test comes FIRST
 /// (the divergence audit's D13).
 pub fn struct_eta_full(
@@ -5018,9 +6670,9 @@ pub fn struct_eta_full(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:389-401 structEtaExpand
-/// con-leche: ConLeche/Cached/CoreC.lean:680-689 structEtaExpandI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1850-1868 structEtaExpand` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:406-418 structEtaExpand
+/// con-leche: ConLeche/Cached/CoreC.lean:721-730 structEtaExpandI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2611-2629 structEtaExpand` — **the
 /// η-expansion of a partially applied constructor**: both sides applied to
 /// fresh variables along the constructor side's type `ta`, one binder per
 /// missing argument, read syntactically; at the full application,
@@ -5066,9 +6718,9 @@ pub fn struct_eta_expand(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:403-421 structEtaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:691-704 structEtaCertI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1870-1882 structEtaCertPartial` — the
+/// con-leche: ConLeche/Kernel/Core.lean:420-438 structEtaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:732-745 structEtaCertI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2631-2643 structEtaCertPartial` — the
 /// partial-constructor arm of `structEtaCert`, at `k` missing arguments: the
 /// other side neutral, the two io-inferred types compared (official's
 /// `is_def_eq(t_type, s_type)`), then both sides η-expanded.
@@ -5104,9 +6756,9 @@ pub fn struct_eta_cert_partial(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:403-421 structEtaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:691-704 structEtaCertI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1884-1895 structEtaCert` — structural
+/// con-leche: ConLeche/Kernel/Core.lean:420-438 structEtaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:732-745 structEtaCertI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2645-2656 structEtaCert` — structural
 /// eta certification (official's `try_eta_struct_core`): `a` is a constructor
 /// application of a stored η family, fully applied (`struct_eta_full`'s body;
 /// the shape gate is read once) or partially (`eta_ctor_partial`).
@@ -5135,9 +6787,9 @@ pub fn struct_eta_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:423-428 isPropType
-/// con-leche: ConLeche/Cached/CoreC.lean:706-715 isPropTypeI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1897-1910 isPropType` — **is a
+/// con-leche: ConLeche/Kernel/Core.lean:440-445 isPropType
+/// con-leche: ConLeche/Cached/CoreC.lean:747-756 isPropTypeI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2658-2671 isPropType` — **is a
 /// proposition** (official's `is_prop`): `t`'s io-inferred type head-normalises
 /// to a sort equivalent to `Prop`.
 pub fn is_prop_type(
@@ -5173,9 +6825,9 @@ pub fn is_prop_type(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:430-443 majorIsProof
-/// con-leche: ConLeche/Cached/CoreC.lean:717-726 majorIsProofI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1912-1922 majorIsProof` — **is a recursor's
+/// con-leche: ConLeche/Kernel/Core.lean:447-460 majorIsProof
+/// con-leche: ConLeche/Cached/CoreC.lean:758-767 majorIsProofI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2673-2683 majorIsProof` — **is a recursor's
 /// major premise a proof?** (official's `is_prop(infer_type(major))` in
 /// `inductive_reduce_rec`, lean4#15371): the rules' family first
 /// (`rules_never_zero`), then the head-symbol readers (`not_proof_fast`,
@@ -5208,9 +6860,9 @@ pub fn major_is_proof(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:445-460 unitLikeFields
-/// con-leche: ConLeche/Cached/CoreC.lean:728-742 unitLikeFieldsI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1924-1947 unitLikeFields` — one field
+/// con-leche: ConLeche/Kernel/Core.lean:462-477 unitLikeFields
+/// con-leche: ConLeche/Cached/CoreC.lean:769-783 unitLikeFieldsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2685-2708 unitLikeFields` — one field
 /// accepted: the field opened at a fresh variable, then the rest of the loop.
 /// Both arms of the cited loop call it.
 pub fn unit_like_fields_next(
@@ -5238,9 +6890,9 @@ pub fn unit_like_fields_next(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:445-460 unitLikeFields
-/// con-leche: ConLeche/Cached/CoreC.lean:728-742 unitLikeFieldsI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1924-1947 unitLikeFields` — **the field
+/// con-leche: ConLeche/Kernel/Core.lean:462-477 unitLikeFields
+/// con-leche: ConLeche/Cached/CoreC.lean:769-783 unitLikeFieldsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2685-2708 unitLikeFields` — **the field
 /// loop of official's `is_unit_like`**: each of the `n` field binders of an η
 /// family's instance telescope has a proposition or a unit-like type
 /// (`unit_like_loop` at `ul_fuel`, the cited loop's `ul`), the field opened at
@@ -5282,16 +6934,16 @@ pub fn unit_like_fields(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:462-465 unitLikeFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1949-1952 unitLikeFuel` — recursion
+/// con-leche: ConLeche/Kernel/Core.lean:479-482 unitLikeFuel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2710-2713 unitLikeFuel` — recursion
 /// budget of the unit-like test (`unit_like_loop`).  Exhaustion is "not
 /// unit-like", which is always sound.
 pub const UNIT_LIKE_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:849-876 unitLikeShape
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:841-847 unitFieldTele
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1277-1304 unitLikeShape
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1269-1275 unitFieldTele
 /// con-leche: ConLeche/Cached/CoreC.lean:103-124 unitLikeShapeF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1954-1970 unitLikeShapeAt` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2715-2731 unitLikeShapeAt` — the
 /// field telescope of an instance at its family's table: the table's
 /// constructor, stored, its type at the instance's levels `us`, the table's
 /// `n_p` parameter binders dropped and instantiated with the instance's
@@ -5328,9 +6980,9 @@ pub fn unit_like_shape_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:849-876 unitLikeShape
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1277-1304 unitLikeShape
 /// con-leche: ConLeche/Cached/CoreC.lean:103-124 unitLikeShapeF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:1972-1999 unitLikeShape` — **the shape
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2733-2760 unitLikeShape` — **the shape
 /// of an instance in official's `is_unit_like`**, read off the stored records:
 /// `w` is an instance of a stored η family at its parameters (the table's
 /// count), whose constructor's field telescope at the instance's parameters is
@@ -5391,9 +7043,9 @@ pub fn unit_like_shape(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:467-477 unitLikeStruct
-/// con-leche: ConLeche/Cached/CoreC.lean:744-750 unitLikeStructI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2001-2010 unitLikeStruct` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:484-494 unitLikeStruct
+/// con-leche: ConLeche/Cached/CoreC.lean:785-791 unitLikeStructI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2762-2771 unitLikeStruct` — **the
 /// structure arm of official's `is_unit_like`**: `w`, a head normal form that
 /// is no ∀, is an instance of a stored η family every field of whose
 /// constructor, at the instance's parameters, has a proposition or a unit-like
@@ -5419,9 +7071,9 @@ pub fn unit_like_struct(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:479-491 unitLikeLoop
-/// con-leche: ConLeche/Cached/CoreC.lean:752-762 unitLikeLoopI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2012-2029 unitLikeLoop` — **is a type
+/// con-leche: ConLeche/Kernel/Core.lean:496-508 unitLikeLoop
+/// con-leche: ConLeche/Cached/CoreC.lean:793-803 unitLikeLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2773-2790 unitLikeLoop` — **is a type
 /// unit-like** (official's `is_unit_like`, lean4#15372): its head normal form
 /// is a ∀ whose codomain, opened at a fresh variable, is unit-like, or an
 /// instance of a stored η family every field of whose constructor is a
@@ -5463,10 +7115,10 @@ pub fn unit_like_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:493-510 structUnitCert
-/// con-leche: ConLeche/Cached/CoreC.lean:764-776 structUnitCertI
+/// con-leche: ConLeche/Kernel/Core.lean:510-527 structUnitCert
+/// con-leche: ConLeche/Cached/CoreC.lean:805-817 structUnitCertI
 /// con-leche: ConLeche/Kernel/ExprOps.lean:836-839 isForallE
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2031-2049 structUnitCert` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2792-2810 structUnitCert` — the
 /// certificate's tail, once `a`'s type is unit-like: `b`'s whnf'd type, which
 /// must not be a `∀` unless `b` is neutral (con-leche task #342 L18), is
 /// defeq to `a`'s.  No type-application certificate (task #342 L11b), as
@@ -5503,9 +7155,9 @@ pub fn struct_unit_cert_tail(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:493-510 structUnitCert
-/// con-leche: ConLeche/Cached/CoreC.lean:764-776 structUnitCertI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2031-2049 structUnitCert` —
+/// con-leche: ConLeche/Kernel/Core.lean:510-527 structUnitCert
+/// con-leche: ConLeche/Cached/CoreC.lean:805-817 structUnitCertI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2792-2810 structUnitCert` —
 /// **unit-likeness** (official's `is_def_eq_unit_like`): `a`'s io-inferred
 /// type, head-normalised, is unit-like (`unit_like_loop`), and `b`'s type is
 /// definitionally equal to it.  A side whose type is a ∀ must be neutral.
@@ -5549,9 +7201,9 @@ pub fn struct_unit_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:512-538 etaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:778-802 etaCertI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2051-2077 etaCert` — eta
+/// con-leche: ConLeche/Kernel/Core.lean:529-555 etaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:819-843 etaCertI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2812-2838 etaCert` — eta
 /// certification for a one-sided λ against a stuck term `b`: `b`'s head is no
 /// λ and no `let` (`Expr.ioNeutral`, con-leche task #342 L18), its whnf'd
 /// type is a `∀` whose domain is defeq to the λ's, and (`eta_cert_body`) the
@@ -5597,9 +7249,9 @@ pub fn eta_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:512-538 etaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:778-802 etaCertI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2051-2077 etaCert` — the cited
+/// con-leche: ConLeche/Kernel/Core.lean:529-555 etaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:819-843 etaCertI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2812-2838 etaCert` — the cited
 /// certificate's body, once the domains agree: open the λ at a fresh free
 /// variable and compare against `b` applied to it; then, at the verified mode
 /// only, **the η check** (con-leche task #342, T2): the λ body's FULL-grade
@@ -5650,9 +7302,9 @@ pub fn eta_cert_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:540-551 formerSortLoop
-/// con-leche: ConLeche/Cached/CoreC.lean:804-818 formerSortLoopI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2079-2103 formerSortLoop` — **official's
+/// con-leche: ConLeche/Kernel/Core.lean:557-568 formerSortLoop
+/// con-leche: ConLeche/Cached/CoreC.lean:845-859 formerSortLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2840-2864 formerSortLoop` — **official's
 /// walk to a family's sort** (the loop of `check_inductive_types` at the use):
 /// `n` binders down, each reached by head normalization (the knot's `whnf`),
 /// then a sort; `none` where the type does not get there.  Structural on `n`;
@@ -5698,9 +7350,9 @@ pub fn former_sort_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:553-566 formerNeverZeroAt
-/// con-leche: ConLeche/Cached/CoreC.lean:820-831 formerNeverZeroI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2105-2122 formerNeverZeroAt` — **is a
+/// con-leche: ConLeche/Kernel/Core.lean:570-583 formerNeverZeroAt
+/// con-leche: ConLeche/Cached/CoreC.lean:861-872 formerNeverZeroI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2866-2883 formerNeverZeroAt` — **is a
 /// family's sort never zero at the levels `us`** (official `is_never_zero`),
 /// computed where it is asked.  A stored type that ends in a sort is read off
 /// directly (`former_never_zero`); any other is walked by `former_sort_loop` at
@@ -5737,9 +7389,9 @@ pub fn former_never_zero_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:568-589 iotaCase3At
-/// con-leche: ConLeche/Cached/CoreC.lean:839-850 iotaCase3I
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2124-2143 iotaCase3At` — **case 3 of the ι
+/// con-leche: ConLeche/Kernel/Core.lean:585-606 iotaCase3At
+/// con-leche: ConLeche/Cached/CoreC.lean:880-891 iotaCase3I
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2885-2904 iotaCase3At` — **case 3 of the ι
 /// case split** (con-leche task #342 L10, S5c): a rule that is not K (the
 /// record's `isK`) whose constructor's family (stored at its `induct`) may be
 /// `Prop` at the comparand levels `us`.  The family is not read at a K
@@ -5778,8 +7430,8 @@ pub fn iota_case3_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1101 iotaNoCert
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2145-2156 iotaNoCert` — **a rule fires with
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1518-1529 iotaNoCert
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2906-2917 iotaNoCert` — **a rule fires with
 /// no certificate, by the stored facts** (the ι case split's case 2 read off
 /// the records): at a K recursor, or where the constructor's family (stored
 /// at its `induct`) records a sort that is never zero (`IIndCaps::never_zero`)
@@ -5797,8 +7449,8 @@ pub fn iota_no_cert(pers: &PersTier, fe: &IFEnv, is_k: bool, induct: &NIdx, n: u
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1077-1083 recFireLevelCount
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2158-2165 recFireLevelCount` — **how many
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1505-1511 recFireLevelCount
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2919-2926 recFireLevelCount` — **how many
 /// comparand levels a rule has** (`rec_fire_levels`' length, read without
 /// substituting).
 pub fn rec_fire_level_count(rl: &IRecRule, cvj_lps: &Vec<NIdx>) -> u64 {
@@ -5809,9 +7461,9 @@ pub fn rec_fire_level_count(rl: &IRecRule, cvj_lps: &Vec<NIdx>) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:600-605 familyNeverZeroAt
-/// con-leche: ConLeche/Cached/CoreC.lean:833-837 familyNeverZeroI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2167-2173 familyNeverZeroAt` — **is a family's
+/// con-leche: ConLeche/Kernel/Core.lean:617-622 familyNeverZeroAt
+/// con-leche: ConLeche/Cached/CoreC.lean:874-878 familyNeverZeroI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2928-2934 familyNeverZeroAt` — **is a family's
 /// sort never zero at the levels `us`**, at its recorded fact first
 /// (`IIndCaps::never_zero`), else where it is asked (`former_never_zero_at`).
 pub fn family_never_zero_at(
@@ -5833,8 +7485,8 @@ pub fn family_never_zero_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:878-882 etaFabArgsE
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2175-2181 etaFabArgsE` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1306-1310 etaFabArgsE
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2936-2942 etaFabArgsE` — the
 /// eta-rescue fabrication's argument spine: the major's type's arguments, then
 /// the major's projections (`etaProjs`).
 pub fn eta_fab_args_e(
@@ -5851,8 +7503,8 @@ pub fn eta_fab_args_e(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:990-1000 andRescueSlotsOf
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2183-2195 andRescueSlotsGo` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2944-2956 andRescueSlotsGo` — the
 /// two-slot walk, as a counted recursion (con-leche's `(List.range 2).all`):
 /// each slot stored, naming the rule's constructor at the major's parameter
 /// count, with two fields.
@@ -5881,10 +7533,10 @@ pub fn and_rescue_slots_go(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:990-1000 andRescueSlotsOf
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1002-1004 andRescueSlots
-/// con-leche: ConLeche/Kernel/FEnv.lean:425-427 FEnv.andRescueSlotsF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2197-2204 andRescueSlots` — **the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1430-1432 andRescueSlots
+/// con-leche: ConLeche/Kernel/FEnv.lean:438-440 FEnv.andRescueSlotsF
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2958-2965 andRescueSlots` — **the
 /// pinned `And`'s projection slots, ready to fire.**  One twin for con-leche's
 /// three spellings (deviation 1).
 pub fn and_rescue_slots(
@@ -5900,8 +7552,8 @@ pub fn and_rescue_slots(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1006-1023 etaRescueTable?
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2206-2221 etaRescueTable?` — **the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1434-1451 etaRescueTable?
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2967-2982 etaRescueTable?` — **the
 /// structure-η rescue's standing condition, at use**: the single rule's
 /// constructor `ctor` (stored as `cvj`) is the constructor of its family's
 /// projection table `tbl` (the family `cvt` structure-like, `IIndCaps.eta`),
@@ -5942,9 +7594,9 @@ pub fn eta_rescue_table<'a>(
 // The stuck-major rescue and the ι step (`Core.lean:1584-1936`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2227-2244 fabScopeOk` — the scope
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2988-3005 fabScopeOk` — the scope
 /// guard the three rescue branches share: the fabricated major is well-scoped,
 /// closed under loose bvars, and mentions no free variable the stuck major
 /// does not.
@@ -5976,9 +7628,9 @@ pub fn fab_scope_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// K and `And` rescues' checks, once the fabricated major is built: the scope
 /// guard, the official `to_cnstr_when_K` type check (both modes) and proof
 /// irrelevance, a certificate family off at the trusted mode
@@ -6023,8 +7675,8 @@ pub fn major_to_ctor_certs(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// K-flagged branch (`to_cnstr_when_K`): the major's whnf'd type is the rule's
 /// own inductive, and the fabricated major is its constructor at the type's
 /// leading parameters.
@@ -6093,9 +7745,9 @@ pub fn major_to_ctor_k(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// η-capable branch: the fabricated major is the table's constructor at the
 /// type's parameters and the `.proj` nodes of the stuck major, the counts the
 /// family's projection table's, at every field count.
@@ -6151,9 +7803,9 @@ pub fn major_to_ctor_eta(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the η
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the η
 /// branch's sort test: the family's sort, never zero at the major type's
 /// levels (`familyNeverZeroAt`: the stored fact, else computed here), then
 /// the fabrication.
@@ -6181,9 +7833,9 @@ pub fn major_to_ctor_eta_sort(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the η
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the η
 /// branch's fabrication: the argument spine, the table's constructor `ctor`
 /// at `n_f` projections, and the scope guard.  No certificate on the
 /// fabricated spine (con-leche task #342 L11b): the major is the fabrication
@@ -6215,8 +7867,8 @@ pub fn major_to_ctor_eta_build(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — **THE
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — **THE
 /// `And`-ONLY η RESCUE** (the user ruling: `And` and nothing else): the
 /// fabricated major is `And.intro` at the two `.proj` nodes of the stuck one.
 pub fn major_to_ctor_and(
@@ -6277,8 +7929,8 @@ pub fn major_to_ctor_and(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the `And`
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the `And`
 /// branch's fabrication and its certificate chain.
 pub fn major_to_ctor_and_build(
     pers: &PersTier,
@@ -6317,8 +7969,8 @@ pub fn major_to_ctor_and_build(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// three-way branch, once the rule's constructor and its inductive have been
 /// found: the record's K flag, the η family (`etaRescueTable?` at the
 /// family's projection table, decided here), or the pinned `And`.
@@ -6365,9 +8017,9 @@ pub fn major_to_ctor_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2246-2354 majorToCtorRescue` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3007-3115 majorToCtorRescue` — **the
 /// stuck-major rescue** (`to_cnstr_when_K` and `to_cnstr_when_structure`) at a
 /// major that is no constructor application: it may still be *replaced* by
 /// one — K-flagged (the record's `isK`), η-capable, or the pinned `And`.  The
@@ -6416,9 +8068,9 @@ pub fn major_to_ctor_rescue(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:607-763 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:852-955 majorToCtorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2356-2370 majorToCtor` — the
+/// con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// rescue, answering with the result classified (`MajorView`): the major's
 /// own classification where it is a constructor application; otherwise
 /// `major_to_ctor_rescue`, whose answer is the stuck major itself where no
@@ -6462,105 +8114,19 @@ pub fn major_to_ctor(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:765-777 litMajorToCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2372-2385 litMajorToCtor` — convert
-/// a literal major premise to constructor form: a `Nat` literal one layer, a
-/// `String` literal to its *reduced* constructor form.
-pub fn lit_major_to_ctor(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    depth: u64,
-    h: &EIdx,
-) -> Result<EIdx, CheckError> {
-    if h.tag() == ETAG_LIT {
-        match view_lit(pers, st, h) {
-            None => fail_dangling_e(),
-            Some(Literal::StrVal(s)) => {
-                let cs: Vec<u32> = expr::str_copy(&s);
-                if fe.str_lit {
-                    match str_lit_to_constructor(pers, st, &cs) {
-                        Err(e) => Err(e),
-                        Ok(c) => knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &c),
-                    }
-                } else {
-                    Ok(h.dup2())
-                }
-            }
-            Some(_) => lit_to_ctor_if_nat(pers, st, fe, h),
-        }
-    } else {
-        lit_to_ctor_if_nat(pers, st, fe, h)
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:779-793 projLitToCtor
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2387-2399 projLitToCtor` — convert
-/// a string-literal projection scrutinee to its *reduced* constructor form.
-pub fn proj_lit_to_ctor(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    depth: u64,
-    h: &EIdx,
-) -> Result<EIdx, CheckError> {
-    if h.tag() == ETAG_LIT {
-        match view_lit(pers, st, h) {
-            None => fail_dangling_e(),
-            Some(Literal::StrVal(s)) => {
-                let cs: Vec<u32> = expr::str_copy(&s);
-                if fe.str_lit {
-                    match str_lit_to_constructor(pers, st, &cs) {
-                        Err(e) => Err(e),
-                        Ok(c) => knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &c),
-                    }
-                } else {
-                    Ok(h.dup2())
-                }
-            }
-            Some(_) => Ok(h.dup2()),
-        }
-    } else {
-        Ok(h.dup2())
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:795-799 Expr.isStrLit
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2401-2409 isStrLit` — is `e` a
-/// `String` literal?  (The structure rescue leaves one to the literal
-/// conversion, as lean4#15351's `to_cnstr_when_structure` does.)
-pub fn is_str_lit(pers: &PersTier, st: &AState, e: &EIdx) -> Result<bool, CheckError> {
-    if e.tag() == ETAG_LIT {
-        match view_lit(pers, st, e) {
-            None => fail_dangling_e(),
-            Some(Literal::StrVal(_)) => Ok(true),
-            Some(_) => Ok(false),
-        }
-    } else {
-        Ok(false)
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:801-892 prepareMajor
-/// con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2434-2457 prepareMajor` — the major
+/// con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
+/// con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3156-3178 prepareMajor` — the major
 /// premise's preparation before a rule fires, answering with the result
 /// classified (`MajorView`).  At a K-flagged recursor (the record's `isK`) the
 /// K rescue runs on the **raw** major and its answer is final (con-leche task
 /// #334; the spec's literal conversion of a constructor application is the
 /// identity).  Elsewhere the order of lean4#15351 (con-leche task #342 R2): the
-/// structure rescues run on the major **as found** (a `String` literal skips
-/// them), and only if they produce no constructor is the major
-/// head-normalized, its literal converted and the rescue tried once more on
-/// the reduct — so a structure major whose head normalization does not
+/// structure rescues run on the major **as found** (a `String` or byte array
+/// literal too: lean4#16917 sends it to `to_cnstr_when_structure` like any
+/// value of an η structure), and only if they produce no constructor is the
+/// major head-normalized, a `Nat` literal converted one layer
+/// (`lit_to_ctor_if_nat`) and the rescue tried once more on the reduct — so a structure major whose head normalization does not
 /// terminate is rescued off its type — unless it is a proof
 /// (`prepare_major_proof`, con-leche task #658, lean4#15371): a proof major
 /// is never head-normalized, and the redex is stuck.  A `Nat.succ x` major
@@ -6584,14 +8150,7 @@ pub fn prepare_major(
     if is_k {
         major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major)
     } else {
-        let v_e: Result<MajorView, CheckError> = match is_str_lit(pers, st, major) {
-            Err(e) => Err(e),
-            Ok(true) => Ok(MajorView::Stuck(major.dup2())),
-            Ok(false) => {
-                major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major)
-            }
-        };
-        match v_e {
+        match major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major) {
             Err(e) => Err(e),
             Ok(v_e) => {
                 if major_view_is_ctor(&v_e) {
@@ -6612,9 +8171,9 @@ pub fn prepare_major(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:801-892 prepareMajor
-/// con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2423-2432 prepareMajorProof` — the non-K
+/// con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
+/// con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3145-3154 prepareMajorProof` — the non-K
 /// path past a rescue that produced no constructor (or `Nat.succ x`): a major
 /// that is a proof (`major_is_proof`, con-leche task #658) is left as found and
 /// the redex is stuck; any other is head-normalized (`prepare_major_whnf`).
@@ -6642,11 +8201,12 @@ pub fn prepare_major_proof(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:801-892 prepareMajor
-/// con-leche: ConLeche/Cached/CoreC.lean:981-1004 prepareMajorI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2411-2421 prepareMajorWhnf` — the
+/// con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
+/// con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3133-3143 prepareMajorWhnf` — the
 /// non-K path past a rescue that produced no constructor: head-normalize the
-/// major, convert its literal, try the rescue once more on the reduct.
+/// major, convert a `Nat` literal one layer (`lit_to_ctor_if_nat`), try the
+/// rescue once more on the reduct.
 pub fn prepare_major_whnf(
     pers: &PersTier,
     st: &mut AState,
@@ -6663,7 +8223,7 @@ pub fn prepare_major_whnf(
 ) -> Result<MajorView, CheckError> {
     match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, major) {
         Err(e) => Err(e),
-        Ok(major0) => match lit_major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, &major0) {
+        Ok(major0) => match lit_to_ctor_if_nat(pers, st, fe, &major0) {
             Err(e) => Err(e),
             Ok(major1) => {
                 major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, &major1)
@@ -6672,8 +8232,8 @@ pub fn prepare_major_whnf(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1041-1063 recFireComparands
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2459-2469 substLevelsAt` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3180-3190 substLevelsAt` — the
 /// nested rule's stored level comparands, substituted and re-interned
 /// (`lvls.map (Level.subst lps us)` as a named recursion).
 pub fn subst_levels_at(
@@ -6705,8 +8265,8 @@ pub fn subst_levels_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1041-1063 recFireComparands
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2471-2481 substParamLevels` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3192-3202 substParamLevels` — the
 /// canonical rule's level comparands, `cvjLps.map fun p => Level.subst lps us
 /// (.param p)`, as a named recursion.
 pub fn subst_param_levels(
@@ -6738,8 +8298,8 @@ pub fn subst_param_levels(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1041-1063 recFireComparands
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2483-2493 instSpinePins` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3204-3214 instSpinePins` — the
 /// nested rule's stored parameter pins, level-instantiated and instantiated at
 /// the recursor's leading-argument spine, as a named recursion.  `rP - 1` is
 /// Lean's truncating subtraction, hence `sub_nat`.
@@ -6775,9 +8335,9 @@ pub fn inst_spine_pins(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1041-1063 recFireComparands
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2495-2518 recFireLevels` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3216-3239 recFireLevels` — the
 /// LEVEL comparands of a firing rule (`(recFireComparands …).1`): the
 /// recursor's own instantiation of the constructor's level parameters at a
 /// `.plain` rule, the stored instantiation at a `.nested` or `.levels` one.  The
@@ -6818,9 +8378,9 @@ pub fn rec_fire_levels(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1041-1063 recFireComparands
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2520-2530 recFireArgs` — the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3241-3251 recFireArgs` — the
 /// PARAMETER comparands of a firing rule (`(recFireComparands …).2`): the
 /// recursor's leading `cn_p` arguments (the stored constructor's parameter
 /// count) at a `.plain` or `.levels` rule, the stored pins at the recursor's
@@ -6845,8 +8405,8 @@ pub fn rec_fire_args(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2532-2537 findRule` — the rule
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3253-3258 findRule` — the rule
 /// lookup `rules.find? (fun r' => r'.ctor == cj)`, as a named recursion
 /// (DESIGN.md §3.4).  The index is returned rather than the rule, so that the
 /// caller reads the record out of the `Vec` it is stored in.
@@ -6860,9 +8420,9 @@ pub fn find_rule(rules: &Vec<IRecRule>, c: &NIdx, i: usize) -> Option<usize> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — a matched
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — a matched
 /// rule fires: **the ι case split** (con-leche task #342 L10, S5c) decides
 /// whether the constructor application is checked at all (`iota_rec_cert`, ONE
 /// certificate family, off at the trusted mode), then the reduct.
@@ -6899,11 +8459,11 @@ pub fn iota_rec_fire(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
 /// con-leche: ConLeche/Cached/CoreC.lean:84-87 certAtI
-/// con-leche: ConLeche/Kernel/Core.lean:591-598 iotaCaseAt
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:608-615 iotaCaseAt
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — **the
 /// whole case-3 decision, one certificate family** (`certAtI mode (…)`):
 /// at the trusted mode `true` without running; at the verified mode the
 /// stored facts are read first (`iota_no_cert`: a K recursor, or a family that
@@ -6958,9 +8518,9 @@ pub fn iota_rec_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — a case-3
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — a case-3
 /// redex's checks: the constructor's levels against the comparand levels,
 /// its parameters against the parameter comparands, then the telescope and
 /// index certificates (`iota_rec_fam`).
@@ -7008,9 +8568,9 @@ pub fn iota_rec_case3(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — the
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — the
 /// constructor telescope at the FULL grade (`iotaCertsFull`) and the
 /// canonical-index comparison (`iotaIndexOk`).  The constructor's type is
 /// looked up only here, where the certificates consume it.  (Task #119: the
@@ -7050,7 +8610,7 @@ pub fn iota_rec_fam(
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:199-206 iotaVals
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2539-2545 iotaVals` — **the values
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3260-3266 iotaVals` — **the values
 /// an ι reduct substitutes for the rule's binders**: the recursor's leading
 /// arguments `args[0:p]`, then the constructor's fields `margs[q:]`, in one
 /// vector of exactly that capacity, in push order (`instantiate_list_fast`'s
@@ -7062,10 +8622,10 @@ pub fn iota_vals(args: &Vec<EIdx>, p: usize, margs: &Vec<EIdx>, q: usize) -> Vec
     crate::arena::expr_ops::eidx_copy_upto(margs, margs.len(), q, acc)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1065-1075 RecRule.iotaReduct
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — the ι
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1493-1503 RecRule.iotaReduct
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — the ι
 /// reduct, lean4 PR #10565's peel: the rule's body under its `r_p + nfields`
 /// λs at the recursor's levels (`rule_body_at`, the per-declaration memo), the
 /// recursor's leading arguments and the constructor's fields substituted at
@@ -7098,9 +8658,9 @@ pub fn iota_rec_reduct(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — the
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — the
 /// major's side of the step, read off its classification (`MajorView`): a
 /// fully applied constructor with a matching rule.  The constructor's record
 /// is the view's, found where the major was classified; the parameter count
@@ -7148,9 +8708,9 @@ pub fn iota_rec_major(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1006-1084 iotaRecI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2547-2606 iotaRecAt` — **the ι
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3268-3327 iotaRecAt` — **the ι
 /// step at the stored recursor `c`**, its record (`cv`, `m_i`, `r_p`, `is_k`,
 /// `rules`) found by the caller, at the levels `us`, which the caller has
 /// checked against the record, on the redex's arguments `args`, exactly
@@ -7201,8 +8761,8 @@ pub fn iota_rec_at(
 // The projection certificate and the reduction bodies (`Core.lean:1939-2087`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1103-1112 ProjEntry.typeAt
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2913-2924 IProjEntry.typeAt` —
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1531-1540 ProjEntry.typeAt
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3634-3645 IProjEntry.typeAt` —
 /// **the type of a `.proj` node at a tower-backed entry**: the stored body,
 /// level-instantiated at the subject type's levels, with the subject type's
 /// arguments and the subject substituted for its `numParams + 1` loose
@@ -7228,8 +8788,8 @@ pub fn proj_entry_type_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:884-892 teleArityOk
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2926-2931 teleArityOk` — **the
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1312-1320 teleArityOk
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3647-3652 teleArityOk` — **the
 /// telescope check of a spine** (con-leche task #342 L18): the telescope's
 /// syntactic arity, nothing else.
 pub fn tele_arity_ok(pers: &PersTier, st: &AState, ty: &EIdx, args: &Vec<EIdx>) -> Result<bool, CheckError> {
@@ -7239,9 +8799,9 @@ pub fn tele_arity_ok(pers: &PersTier, st: &AState, ty: &EIdx, args: &Vec<EIdx>) 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1057-1069 projCert
+/// con-leche: ConLeche/Kernel/Core.lean:1033-1045 projCert
 /// con-leche: ConLeche/Cached/CoreC.lean:242-246 projCertF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2933-2940 projCert` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3654-3661 projCert` — **the
 /// structural projection's check** (con-leche task #175 W6, #342 L18): the
 /// redex `proj_i (C p⃗ x⃗)` fires only where `C`'s stored type has the spine's
 /// arity (`teleArityOk`; level instantiation keeps the arity, so the stored
@@ -7263,9 +8823,9 @@ pub fn proj_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1071-1078 projCertAt
+/// con-leche: ConLeche/Kernel/Core.lean:1047-1054 projCertAt
 /// con-leche: ConLeche/Cached/CoreC.lean:248-251 projCertAtF
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2942-2948 projCertAt` — **the fire
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3663-3669 projCertAt` — **the fire
 /// check as the mode runs it**: the verified core checks the constructor
 /// telescope's arity; the trusted core is the official kernel's, which checks
 /// nothing.
@@ -7284,37 +8844,36 @@ pub fn proj_cert_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1080-1108 reduceProjCore
-/// con-leche: ConLeche/Cached/CoreC.lean:1153-1176 reduceProjCoreI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2950-2983 reduceProjCore` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:1056-1084 reduceProjCore
+/// con-leche: ConLeche/Cached/CoreC.lean:253-274 reduceProjCoreF
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3671-3706 reduceProjCore` — **the
 /// projection rule on a reduced scrutinee** (the official kernel's
-/// `reduce_proj_core`): the scrutinee's string-literal expansion, then the
-/// table entry.  `None` when the rule does not fire.  Callers: the `.proj`
-/// clause of `whnfCoreBody` (`whnf_core_proj`) and `lazy_delta_proj_reduction`.
+/// `reduce_proj_core`): a literal scrutinee's own projection (`lit_proj`,
+/// lean4#16917), else the table entry.  Outside the knot, as upstream's (no
+/// fuel, no depth; the cached tier's `reduceProjCoreF`).  `None` when the rule
+/// does not fire.  Callers: the `.proj` clause of `whnfCoreBody`
+/// (`whnf_core_step_proj`) and `lazy_delta_proj_reduction`.
 pub fn reduce_proj_core(
     pers: &PersTier,
     st: &mut AState,
     mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
     fe: &IFEnv,
-    depth: u64,
     sn: &NIdx,
     i: u64,
     c: &EIdx,
 ) -> Result<Option<EIdx>, CheckError> {
-    match proj_lit_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, c) {
+    match lit_proj(pers, st, fe, sn, i, c) {
         Err(e) => Err(e),
-        Ok(ep) => match env::ifenv_find_proj(pers, fe, sn, i) {
-            Some(entry) => reduce_proj_core_at(pers, st, mode, fe, i, &ep, &entry),
+        Ok(Some(x)) => Ok(Some(x)),
+        Ok(None) => match env::ifenv_find_proj(pers, fe, sn, i) {
+            Some(entry) => reduce_proj_core_at(pers, st, mode, fe, i, c, &entry),
             None => Ok(None),
         },
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1080-1108 reduceProjCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2950-2983 reduceProjCore` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1056-1084 reduceProjCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3671-3706 reduceProjCore` — the
 /// projection rule at a tower entry: the scrutinee's head must be the entry's
 /// constructor at the right arities; the rule fires unguarded.
 pub fn reduce_proj_core_at(
@@ -7355,8 +8914,8 @@ pub fn reduce_proj_core_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1080-1108 reduceProjCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2950-2983 reduceProjCore` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1056-1084 reduceProjCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3671-3706 reduceProjCore` — the
 /// fire itself: the selected field, behind the mode's certificate.
 pub fn reduce_proj_core_fire(
     pers: &PersTier,
@@ -7382,8 +8941,8 @@ pub fn reduce_proj_core_fire(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1179-1188 WhnfStep
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2684-2692 WhnfStep` — the outcome
+/// con-leche: ConLeche/Kernel/Core.lean:1155-1164 WhnfStep
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3405-3413 WhnfStep` — the outcome
 /// of one step of the head-normalization loop: the head normal form, or the
 /// term the loop continues with (con-leche task #342 R2).  A step RETURNS its
 /// continuation instead of calling it, so every reduction step is the loop's
@@ -7394,16 +8953,16 @@ pub enum WhnfStep {
     Cont(EIdx),
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1161-1177 whnfCoreLoopFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2694-2699 whnfCoreLoopFuel` — step
+/// con-leche: ConLeche/Kernel/Core.lean:1137-1153 whnfCoreLoopFuel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3415-3420 whnfCoreLoopFuel` — step
 /// budget of the head-normalization loop: `2^62`, con-leche's value (task
 /// #330); exhaustion is an internal error, never a verdict, and a runaway
 /// input is left to the external timeout.
 pub const WHNF_CORE_LOOP_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1110-1159 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1263-1304 whnfCoreStepI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2985-2996 whnfCoreStepProj`
+/// con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3708-3719 whnfCoreStepProj`
 /// The `.proj` clause of the step: the scrutinee by `whnf`, or — in the CHEAP
 /// mode (official `cheap_proj`) — by the cheap `whnfCore`, then the
 /// projection rule (`reduce_proj_core`): a fired field is the term the loop
@@ -7435,7 +8994,7 @@ pub fn whnf_core_step_proj(
     };
     match rc {
         Err(er) => Err(er),
-        Ok(c) => match reduce_proj_core(pers, st, mode, eager, lane, fuel, fe, depth, sn, i, &c) {
+        Ok(c) => match reduce_proj_core(pers, st, mode, fe, sn, i, &c) {
             Err(er) => Err(er),
             Ok(Some(m)) => Ok(WhnfStep::Cont(m)),
             Ok(None) => Ok(WhnfStep::Done(e.dup2())),
@@ -7445,7 +9004,7 @@ pub fn whnf_core_step_proj(
 
 /// con-leche: none — `getAppFn` and `getAppArgsC` in one descent, plus the
 /// spine's own application NODES (the arena's upward cutoff needs them)
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2634-2637 getAppSpine` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3355-3358 getAppSpine` —
 /// `Expr.getAppFn e`, `Expr.getAppArgsC e` and the list of prefixes `e` is
 /// built from.
 ///
@@ -7466,7 +9025,7 @@ pub fn get_app_spine(
 
 /// con-leche: none — `getAppFn`/`getAppArgsC` in one descent (see
 /// `get_app_spine`)
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2618-2632 getAppSpineGo` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3339-3353 getAppSpineGo` — the
 /// cursor recursion behind `get_app_spine`.
 ///
 /// `k` counts the arguments seen on the way DOWN and is spent at the head, as
@@ -7508,7 +9067,7 @@ pub fn get_app_spine_go(
 }
 
 /// con-leche: none — `getAppFn e` and `getAppArgsC e` in one place
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2639-2647 headAndArgs` — the head
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3360-3368 headAndArgs` — the head
 /// and the argument vector of a term, as `whnf_app` needs them for its ι step.
 ///
 /// `whnf_app` carries the head and the arguments of the application it has
@@ -7534,8 +9093,8 @@ pub fn head_and_args(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1204-1238 whnfAppI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2737-2758 whnfAppIota` — the ι step of
+/// con-leche: ConLeche/Cached/CoreC.lean:1195-1229 whnfAppI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3458-3479 whnfAppIota` — the ι step of
 /// `whnf_app`'s loop at the application `hd vargs` it has accumulated (`n`
 /// arguments), tried only where it can fire: a stored recursor at its own
 /// number of levels, applied to exactly `m_i + 1` arguments.  The recursor's
@@ -7590,9 +9149,9 @@ pub fn whnf_app_iota(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:894-992 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1086-1100 iotaRecAtI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2760-2767 iotaRecSpine` — **the ι
+/// con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
+/// con-leche: ConLeche/Cached/CoreC.lean:1102-1116 iotaRecAtI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3481-3488 iotaRecSpine` — **the ι
 /// step at a spine `e`** (the dispatch of `iotaRec`): the head and the
 /// arguments read off the term (`head_and_args`), then `whnf_app_iota`'s gate
 /// (a stored recursor at its own number of levels, applied to exactly `m_i + 1`
@@ -7617,9 +9176,9 @@ pub fn iota_rec_spine(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:994-1023 recEtaTele
-/// con-leche: ConLeche/Cached/CoreC.lean:1102-1127 recEtaTeleI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2769-2803 recEtaTele` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:970-999 recEtaTele
+/// con-leche: ConLeche/Cached/CoreC.lean:1118-1143 recEtaTeleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3490-3524 recEtaTele` — **the
 /// η-expansion of a partially applied recursor, ι-reduced** (official's
 /// `eta_expand_iota_reduce_recursor`, lean4#15374): `f`, of type `t`, is
 /// applied to `k` fresh variables along `t`'s binders, each reached by head
@@ -7697,9 +9256,9 @@ pub fn rec_eta_tele(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1025-1042 recEtaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:1129-1140 recEtaCertI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2805-2821 recEtaCert` — **recursor
+/// con-leche: ConLeche/Kernel/Core.lean:1001-1018 recEtaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:1145-1156 recEtaCertI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3526-3542 recEtaCert` — **recursor
 /// η** (official's `try_eta_expansion_core` arm since lean4#15374): `b` is a
 /// partially applied recursor whose recursor is K or whose major ranges over an
 /// η family (`rec_eta_partial`), expanded and ι-reduced to `λ x⃗. r`
@@ -7736,9 +9295,9 @@ pub fn rec_eta_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1044-1055 stuckIrrel
-/// con-leche: ConLeche/Cached/CoreC.lean:1142-1151 stuckIrrelI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2823-2834 stuckIrrel` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1020-1031 stuckIrrel
+/// con-leche: ConLeche/Cached/CoreC.lean:1158-1167 stuckIrrelI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3544-3555 stuckIrrel` — the
 /// fallback for structurally distinct stuck terms: recursor η in either
 /// direction (official's `try_eta_expansion`, whose function-η half is
 /// `eta_cert`), structural eta in either direction, unit-likeness, else proof
@@ -7778,8 +9337,8 @@ pub fn stuck_irrel(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1204-1238 whnfAppI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2836-2861 whnfApp` — the cached
+/// con-leche: ConLeche/Cached/CoreC.lean:1195-1229 whnfAppI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3557-3582 whnfApp` — the cached
 /// tier's bulk-β argument loop, the EXECUTED checker's own `.app` step.
 ///
 /// **The batched instantiation lever** (task #97-P6-9).  The loop consumes
@@ -7850,8 +9409,8 @@ pub fn whnf_app(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1178-1202 betaPeelI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2715-2735 betaPeel` — the peel loop
+/// con-leche: ConLeche/Cached/CoreC.lean:1169-1193 betaPeelI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3436-3456 betaPeel` — the peel loop
 /// of `whnf_app`.
 ///
 /// `t` is the RAW (unsubstituted) λ body after the binders consumed so far,
@@ -7893,7 +9452,7 @@ pub fn beta_peel(
 }
 
 /// con-leche: none — `internE (.app f' a)`, the twin's one-line rebuild
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3175-3183 whnfCoreBody` — the stuck
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3898-3906 whnfCoreBody` — the stuck
 /// application, re-interned.  Its own function because both the plain and the
 /// gated β arm end in it.
 pub fn intern_app(
@@ -7906,7 +9465,7 @@ pub fn intern_app(
 }
 
 /// con-leche: none — `internE (.app f' a)`, the twin's one-line rebuild
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2612-2616 internAppRebuilt` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3333-3337 internAppRebuilt` — **the
 /// UPWARD cutoff at the stuck application**, `expr_ops::intern_rebuilt`'s
 /// clause where task #97-P6-5's lever 2 could not reach.
 ///
@@ -7937,7 +9496,7 @@ pub fn intern_app_rebuilt(
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:208-212 isStuckHeadC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2865-2875 isStuckHead` — **a spine head that
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3586-3596 isStuckHead` — **a spine head that
 /// is its own head normal form and not a λ**, off the handle's tag: a sort, a
 /// free variable, a Π-type, a constant or a literal (`whnf_core_stuck_tag`'s
 /// kinds but `lam`).
@@ -7958,8 +9517,8 @@ pub fn is_stuck_head(h: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1240-1261 whnfStuckI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2877-2907 whnfStuck` — **a spine `e` whose
+/// con-leche: ConLeche/Cached/CoreC.lean:1231-1252 whnfStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3598-3628 whnfStuck` — **a spine `e` whose
 /// head `h` is its own head normal form and not a λ** (official `whnf_core`'s
 /// `f == f0` arm, `src/kernel/type_checker.cpp:525-536`): the ι step, tried
 /// once, at the one prefix where it can fire (a stored recursor at its own
@@ -8034,8 +9593,8 @@ pub fn whnf_stuck(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1263-1304 whnfCoreStepI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2998-3009 whnfCoreStepApp` — the `.app`
+/// con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3721-3732 whnfCoreStepApp` — the `.app`
 /// clause of the step at a head that is NOT its own head normal form (a λ, a
 /// projection, a let-expression): **the batched β spine** (task #97-P6-9),
 /// the spine's head normalized once and the whole argument vector run through
@@ -8075,9 +9634,9 @@ pub fn whnf_core_step_app(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1110-1159 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1263-1304 whnfCoreStepI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3011-3036 whnfCoreStep` — one
+/// con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3734-3759 whnfCoreStep` — one
 /// head-normalization step (β, ι, projection, ζ — **no δ**), returning the head
 /// normal form or the term to continue with.  Only the spine head's
 /// normalization stays a knot call (genuine nesting, bounded by the term's
@@ -8130,8 +9689,8 @@ pub fn whnf_core_step(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:289-300 whnfCoreKeyC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3040-3048 whnfCoreKey` — **a `whnfCore` memo
+/// con-leche: ConLeche/Cached/CoreC.lean:312-323 whnfCoreKeyC
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3763-3771 whnfCoreKey` — **a `whnfCore` memo
 /// key**: a term of an arm official `whnf_core` stores (`Proj`, `Let`, and an
 /// application whose head is not its own head normal form).  An application
 /// with a stuck head is official's `f == f0` arm, which returns before the
@@ -8149,8 +9708,8 @@ pub fn whnf_core_key(h: &EIdx, e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:302-310 whnfCoreStoresDone
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3050-3054 whnfCoreStoresDone` — a key whose
+/// con-leche: ConLeche/Cached/CoreC.lean:325-333 whnfCoreStoresDone
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3773-3777 whnfCoreStoresDone` — a key whose
 /// step ended the chain with `v` is stored, but for an application answered by
 /// itself (official's `f == f0` arm again).  A stuck projection is stored
 /// (official's `Proj` case stores `r = e`).
@@ -8166,8 +9725,8 @@ pub fn whnf_core_stores_done(key: bool, e: &EIdx, v: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:312-324 whnfCoreCheapSafeC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3056-3063 whnfCoreCheapSafe` — **a step the
+/// con-leche: ConLeche/Cached/CoreC.lean:335-347 whnfCoreCheapSafeC
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3779-3786 whnfCoreCheapSafe` — **a step the
 /// two modes take alike**: a let-expression, or an application whose head is a
 /// λ or stuck.  A chain of such steps answers the same in the cheap mode as in
 /// the full one, so the full mode also stores its keys in the cheap memo.
@@ -8186,8 +9745,8 @@ pub fn whnf_core_cheap_safe(h: &EIdx, e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:338-341 pushKey
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3065-3068 pushKey` — the pending keys past a
+/// con-leche: ConLeche/Cached/CoreC.lean:361-364 pushKey
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3788-3791 pushKey` — the pending keys past a
 /// step on `e`: `e` joins them where it is stored (`b`).
 pub fn push_key(b: bool, e: &EIdx, pend: Vec<EIdx>) -> Vec<EIdx> {
     let mut out: Vec<EIdx> = pend;
@@ -8197,8 +9756,8 @@ pub fn push_key(b: bool, e: &EIdx, pend: Vec<EIdx>) -> Vec<EIdx> {
     out
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:343-347 pushCheapKey
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3070-3075 pushCheapKey` — the cheap mode's
+/// con-leche: ConLeche/Cached/CoreC.lean:366-370 pushCheapKey
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3793-3798 pushCheapKey` — the cheap mode's
 /// pending keys past a step on `e`: kept, and joined by `e` where it is stored,
 /// past a step the two modes take alike (`safe`); dropped past any other.
 pub fn push_cheap_key(safe: bool, b: bool, e: &EIdx, pend_c: Vec<EIdx>) -> Vec<EIdx> {
@@ -8209,8 +9768,8 @@ pub fn push_cheap_key(safe: bool, b: bool, e: &EIdx, pend_c: Vec<EIdx>) -> Vec<E
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:326-336 storeChain
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3095-3102 whnfCoreStoreKeys` — the keys
+/// con-leche: ConLeche/Cached/CoreC.lean:349-359 storeChain
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3818-3825 whnfCoreStoreKeys` — the keys
 /// `pend[i..]` map to `v` in the full mode's memo.  **A real loop**, for
 /// `whnf_core_loop`'s reason: a chain's keys are as many as its steps.
 pub fn whnf_core_store_keys(st: &mut AState, pend: &Vec<EIdx>, i: usize, v: &EIdx) {
@@ -8224,8 +9783,8 @@ pub fn whnf_core_store_keys(st: &mut AState, pend: &Vec<EIdx>, i: usize, v: &EId
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:326-336 storeChain
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3104-3111 whnfCoreStoreCheapKeys` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:349-359 storeChain
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3827-3834 whnfCoreStoreCheapKeys` — the
 /// cheap keys `pend_c[i..]` map to `v` in the cheap mode's memo.
 pub fn whnf_core_store_cheap_keys(st: &mut AState, pend_c: &Vec<EIdx>, i: usize, v: &EIdx) {
     let mut j: usize = i;
@@ -8238,9 +9797,9 @@ pub fn whnf_core_store_cheap_keys(st: &mut AState, pend_c: &Vec<EIdx>, i: usize,
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:349-353 storeChainI
-/// con-leche: ConLeche/Cached/CoreC.lean:326-336 storeChain
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3113-3122 whnfCoreStoreChain` — **store a
+/// con-leche: ConLeche/Cached/CoreC.lean:372-376 storeChainI
+/// con-leche: ConLeche/Cached/CoreC.lean:349-359 storeChain
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3836-3845 whnfCoreStoreChain` — **store a
 /// finished chain**: its keys `pend` map to the answer `v` in the full mode's
 /// memo, and those of them whose chain the cheap mode takes alike (`pend_c`)
 /// in the cheap mode's.  The cheap mode stores nothing (official stores only
@@ -8260,8 +9819,8 @@ pub fn whnf_core_store_chain(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:355-359 whnfCoreLookupI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3124-3128 whnfCoreLookup` — the `whnfCore`
+/// con-leche: ConLeche/Cached/CoreC.lean:378-382 whnfCoreLookupI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3847-3851 whnfCoreLookup` — the `whnfCore`
 /// memo of a mode: the full mode reads `whnf_core_c`, the cheap mode
 /// `whnf_core_cheap_c`.
 pub fn whnf_core_lookup(st: &AState, cheap: bool, e: &EIdx) -> Option<EIdx> {
@@ -8272,8 +9831,8 @@ pub fn whnf_core_lookup(st: &AState, cheap: bool, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1306-1352 whnfCoreLoopI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3130-3134 whnfCoreLookupAt` — the loop's
+/// con-leche: ConLeche/Cached/CoreC.lean:1297-1343 whnfCoreLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3853-3857 whnfCoreLookupAt` — the loop's
 /// lookup: the mode's memo at a key (`whnf_core_key`), nothing at a term no
 /// arm stores.
 pub fn whnf_core_lookup_at(st: &AState, key: bool, cheap: bool, e: &EIdx) -> Option<EIdx> {
@@ -8284,8 +9843,8 @@ pub fn whnf_core_lookup_at(st: &AState, key: bool, cheap: bool, e: &EIdx) -> Opt
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1306-1352 whnfCoreLoopI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3136-3173 whnfCoreLoop` — iterate
+/// con-leche: ConLeche/Cached/CoreC.lean:1297-1343 whnfCoreLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3859-3896 whnfCoreLoop` — iterate
 /// `whnf_core_step` on its own step budget, with official `whnf_core`'s memo
 /// policy (`src/kernel/type_checker.cpp`, `whnf_core`).  Official recurses:
 /// every call on a term that is not easy looks the term up, and after the
@@ -8379,9 +9938,9 @@ pub fn whnf_core_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1110-1159 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1354-1358 whnfCoreBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3175-3183 whnfCoreBody` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1345-1349 whnfCoreBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3898-3906 whnfCoreBody` — the
 /// head-normalization body: the loop at its own step budget.
 pub fn whnf_core_body(
     pers: &PersTier,
@@ -8398,17 +9957,17 @@ pub fn whnf_core_body(
     whnf_core_loop(pers, st, mode, eager, lane, fuel, fe, cheap, depth, WHNF_CORE_LOOP_FUEL, e)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1190-1201 whnfLoopFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3185-3191 whnfLoopFuel` — step budget of
+/// con-leche: ConLeche/Kernel/Core.lean:1166-1177 whnfLoopFuel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3908-3914 whnfLoopFuel` — step budget of
 /// the `whnf` reduction loop.  Literal-acceleration and delta steps are
 /// *iteration*, not recursion.  Effectively unbounded since con-leche task
 /// #330: `2^62`, con-leche's value (exhaustion is an internal error, never an
 /// accept; a runaway input is left to an external timeout).
 pub const WHNF_LOOP_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1208-1228 whnfStep
-/// con-leche: ConLeche/Cached/CoreC.lean:1420-1439 whnfLoopI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3193-3211 whnfStep` — one iteration
+/// con-leche: ConLeche/Kernel/Core.lean:1184-1204 whnfStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1411-1430 whnfLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3916-3934 whnfStep` — one iteration
 /// of the reduction loop: head-normalize, try literal acceleration, unfold one
 /// definition.  A literal the acceleration computed is the answer at once
 /// (`Done`), as the official kernel's `whnf` returns `reduce_nat`'s value; any
@@ -8448,9 +10007,9 @@ pub fn whnf_step(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1230-1235 whnfLoop
-/// con-leche: ConLeche/Cached/CoreC.lean:1420-1439 whnfLoopI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3213-3222 whnfLoop` — the reduction
+/// con-leche: ConLeche/Kernel/Core.lean:1206-1211 whnfLoop
+/// con-leche: ConLeche/Cached/CoreC.lean:1411-1430 whnfLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3936-3945 whnfLoop` — the reduction
 /// loop: iterate `whnf_step` on its own step budget, so the whole chain costs
 /// one knot level however many steps it takes.  **A real loop** (task #119),
 /// for `whnf_core_loop`'s reason: a δ chain of any length runs in constant
@@ -8484,8 +10043,8 @@ pub fn whnf_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1237-1239 whnfBody
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3224-3227 whnfBody` — the reduction
+/// con-leche: ConLeche/Kernel/Core.lean:1213-1215 whnfBody
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3947-3950 whnfBody` — the reduction
 /// loop's body: run `whnfLoop` at its own step budget.
 pub fn whnf_body(
     pers: &PersTier,
@@ -8501,8 +10060,8 @@ pub fn whnf_body(
     whnf_loop(pers, st, mode, eager, lane, fuel, fe, depth, WHNF_LOOP_FUEL, e)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1241-1247 ensureSort
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3229-3238 ensureSort` — ensure `e`
+/// con-leche: ConLeche/Kernel/Core.lean:1217-1223 ensureSort
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3952-3961 ensureSort` — ensure `e`
 /// (the type of some expression) is a sort, returning its level.
 pub fn ensure_sort(
     pers: &PersTier,
@@ -8528,9 +10087,9 @@ pub fn ensure_sort(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1249-1263 checkGuardRows
-/// con-leche: ConLeche/Cached/CoreC.lean:1454-1467 checkGuardRowsI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3240-3262 checkGuardRows` — **the rows of a
+/// con-leche: ConLeche/Kernel/Core.lean:1225-1239 checkGuardRows
+/// con-leche: ConLeche/Cached/CoreC.lean:1445-1458 checkGuardRowsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3963-3985 checkGuardRows` — **the rows of a
 /// projection's guard** (official `infer_proj`'s `is_prop` tests): each row's
 /// term, inferred at the io grade at its own depth and head-normalized, has a
 /// sort that is zero wherever `guard_sort` is (`Level.zeroWhereZero`, on the
@@ -8578,9 +10137,9 @@ pub fn check_guard_rows(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1265-1281 projGuardSort
-/// con-leche: ConLeche/Cached/CoreC.lean:1469-1480 projGuardSortI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3264-3284 projGuardSort` — **the sort a
+/// con-leche: ConLeche/Kernel/Core.lean:1241-1257 projGuardSort
+/// con-leche: ConLeche/Cached/CoreC.lean:1460-1471 projGuardSortI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3987-4007 projGuardSort` — **the sort a
 /// projection's rows answer to**, at this use: `none` where the guard has
 /// nothing to ask.  A stored type that ends in a sort answers at once (`Prop`
 /// asks for propositions, any other sort nothing); otherwise the sort is
@@ -8633,8 +10192,8 @@ pub fn proj_guard_sort(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:894-904 openPisAtFvars
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3286-3302 openPisAtFvars` —
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1322-1332 openPisAtFvars
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4009-4025 openPisAtFvars` —
 /// open the first `n` `∀`-binders at fresh free variables `0..n-1` (each
 /// fvar's type is the binder domain, instantiated with the earlier fvars).
 /// Structural on `n`, so no fuel of its own.
@@ -8670,7 +10229,7 @@ pub fn open_pis_at_fvars(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2167-2182 openPisRawGoC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3304-3323 openPisRawGo` — the one-pass
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4027-4046 openPisRawGo` — the one-pass
 /// opening loop, the residual left raw: `acc` holds the already-created fvars
 /// — the list `instantiate_list` takes at cursor 0, in PUSH order on an OWNED
 /// vector — and each domain is instantiated by them in one `instantiateList`
@@ -8720,7 +10279,7 @@ pub fn open_pis_raw_go(
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2184-2191 openPisAtFvarsGoC
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2193-2201 openPisAtFvarsC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3325-3335 openPisAtFvarsF` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4048-4058 openPisAtFvarsF` — the
 /// one-pass `openPisAtFvars`: the raw opening, then the residual in one
 /// `instantiateList` pass.  No fallback: instantiating at free variables never
 /// makes a binder appear, so where the one pass finds no `∀` the sequential
@@ -8752,7 +10311,7 @@ pub const M_FUEL_HLB: [u32; 29] = [
 ];
 
 /// con-leche: none — extraction rule 5 (DESIGN.md's task #97-P4c): a `HashMap::get` match is its own function
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3344-3390 hasLooseBVarBGo`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4067-4113 hasLooseBVarBGo`
 /// — the `memo[(h, i)]?` probe of the `hasLooseBVarB` walk.  Inline, Aeneas
 /// reports *"Could not match the contexts"* on the joined arms.
 pub fn hlb_probe(memo: &HashMap<EIdxNat, bool>, k: &EIdxNat) -> Option<bool> {
@@ -8763,7 +10322,7 @@ pub fn hlb_probe(memo: &HashMap<EIdxNat, bool>, k: &EIdxNat) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1518-1585 hasLooseBVarBXP
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3337-3342 hasLooseBVarBIns`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4060-4065 hasLooseBVarBIns`
 /// — record one answer for `(e, i)` in the memo the walk hands back.
 pub fn has_loose_bvar_b_ins(
     e: &EIdx,
@@ -8775,10 +10334,10 @@ pub fn has_loose_bvar_b_ins(
     (r.0, memo)
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:906-919 Expr.hasLooseBVar
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:921-939 Expr.hasLooseBVarB
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1334-1347 Expr.hasLooseBVar
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1349-1367 Expr.hasLooseBVarB
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1518-1585 hasLooseBVarBXP
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3344-3390 hasLooseBVarBGo`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4067-4113 hasLooseBVarBGo`
 /// — does `bvar i` occur loose in `e`?  The packed-bound cutoff (`bvarB ≤ i`)
 /// and a per-call memo, as the cached walk has them: the cutoff stops the walk
 /// where the variable CANNOT occur, the memo shares a shared node's answer
@@ -8826,7 +10385,7 @@ pub fn has_loose_bvar_b_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1518-1585 hasLooseBVarBXP
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3344-3390 hasLooseBVarBGo`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4067-4113 hasLooseBVarBGo`
 /// — the walk's compound arms, split off so that the `view`'s loans are dead
 /// at the memo's join (task #97-P4c's extraction rule 5, and P4a's second).
 pub fn has_loose_bvar_b_node(
@@ -8868,7 +10427,7 @@ pub fn has_loose_bvar_b_node(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1587-1591 hasLooseBVarBC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3392-3395 hasLooseBVarBFast`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4115-4118 hasLooseBVarBFast`
 /// — the executed `hasLooseBVarB` (one memoized DAG walk).
 pub fn has_loose_bvar_b_fast(
     pers: &PersTier,
@@ -8891,7 +10450,7 @@ pub const M_FUEL_HLBI: [u32; 30] = [
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1602-1615 hasLooseBVarInP
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1631-1684 hasLooseBVarInXP
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3397-3442 hasLooseBVarInGo` — does a loose
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4120-4165 hasLooseBVarInGo` — does a loose
 /// bound variable of index `d ..< d + w` occur in `e`?  Read only: no node is
 /// built.  The packed-bound cutoff (`bvarB ≤ d`: no loose variable at or above
 /// `d`) at every node; under a binder the window moves up by one.  The memo is
@@ -8940,7 +10499,7 @@ pub fn has_loose_bvar_in_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1631-1684 hasLooseBVarInXP
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3397-3442 hasLooseBVarInGo` — the walk's
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4120-4165 hasLooseBVarInGo` — the walk's
 /// compound arms, split off so that the `view`'s loans are dead at the memo's
 /// join (extraction rule 5).
 pub fn has_loose_bvar_in_node(
@@ -8983,7 +10542,7 @@ pub fn has_loose_bvar_in_node(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1686-1690 hasLooseBVarInC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3444-3448 hasLooseBVarIn` — the window
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4167-4171 hasLooseBVarIn` — the window
 /// query (one memoized DAG walk); an empty window asks nothing.
 pub fn has_loose_bvar_in(
     pers: &PersTier,
@@ -9006,9 +10565,9 @@ pub fn has_loose_bvar_in(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:941-948 structUsedLater
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1369-1376 structUsedLater
 /// con-leche: ConLeche/Cached/IndPositivity.lean:281-288 structUsedLaterC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3450-3456 structUsedLater`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4173-4179 structUsedLater`
 /// — **field `j` is used by a later field**, the official `infer_proj`'s
 /// `has_loose_bvars(binding_body(r))` at step `j`.
 pub fn struct_used_later(
@@ -9025,9 +10584,9 @@ pub fn struct_used_later(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:950-968 projGuardRowsGo
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1378-1396 projGuardRowsGo
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2252-2263 projGuardRowsGoC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3459-3483 projGuardRowsGo` — **the rows of
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4182-4206 projGuardRowsGo` — **the rows of
 /// a projection's guard: the field loop of the official `infer_proj`.**  `h`
 /// is the constructor telescope with its parameters and every field before
 /// the current one opened, the current field's variable at depth `d`; `k`
@@ -9077,7 +10636,7 @@ pub fn proj_guard_rows_go(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2265-2277 projGuardFastC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3485-3504 projGuardFast` — **the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4208-4227 projGuardFast` — **the
 /// projection guard's fast case**, on the RAW field telescope (the parameters
 /// not substituted): `Some` the projected field's raw domain where no field's
 /// type up to the projected one, and nothing after it, mentions a field before
@@ -9116,10 +10675,10 @@ pub fn proj_guard_fast(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:970-988 projGuardRows
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:1398-1416 projGuardRows
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2279-2294 projGuardRowsC
-/// con-leche: ConLeche/Cached/CoreC.lean:1482-1494 checkProjRowsI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3519-3542 projGuardRows` — **what a `.proj`
+/// con-leche: ConLeche/Cached/CoreC.lean:1473-1485 checkProjRowsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4242-4265 projGuardRows` — **what a `.proj`
 /// use on a structure that may be a proposition must show**: the domains, at
 /// the use's level instantiation and at the constructor telescope's own
 /// variables, that must be propositions.  `None` where the stored constructor
@@ -9155,7 +10714,7 @@ pub fn proj_guard_rows(
 }
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2279-2294 projGuardRowsC
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3506-3517 projGuardRowsAt` — the rows past
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4229-4240 projGuardRowsAt` — the rows past
 /// the parameters' raw opening: the fast case, else the substituted residual
 /// stepped.
 pub fn proj_guard_rows_at(
@@ -9182,10 +10741,10 @@ pub fn proj_guard_rows_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1283-1296 checkProjGuard
-/// con-leche: ConLeche/Cached/CoreC.lean:1496-1526 checkProjGuardI
-/// con-leche: ConLeche/Cached/CoreC.lean:1482-1494 checkProjRowsI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3544-3561 checkProjGuard` — **the official
+/// con-leche: ConLeche/Kernel/Core.lean:1259-1272 checkProjGuard
+/// con-leche: ConLeche/Cached/CoreC.lean:1487-1517 checkProjGuardI
+/// con-leche: ConLeche/Cached/CoreC.lean:1473-1485 checkProjRowsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4267-4284 checkProjGuard` — **the official
 /// `infer_proj` restriction** at this use (con-leche task #480), computed
 /// here from the stored structure and constructor types; nothing about it is
 /// stored.  The rows are inferred at the io grade in every body, as official's
@@ -9235,9 +10794,9 @@ pub fn check_proj_guard(
 // view.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3563-3569 inferLamResult` — the λ
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4286-4292 inferLamResult` — the λ
 /// clause's result, `.forallE ty (bt.abstract1 depth)`.
 pub fn infer_lam_result(
     pers: &PersTier,
@@ -9252,10 +10811,10 @@ pub fn infer_lam_result(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO`
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO`
 /// The `.sort` clause, which both bodies write identically.
 pub fn infer_sort(pers: &PersTier, st: &mut AState, u: &LIdx) -> Result<EIdx, CheckError> {
     match intern_l_node(pers, st, LNodeView::Succ(u.dup2())) {
@@ -9264,10 +10823,10 @@ pub fn infer_sort(pers: &PersTier, st: &mut AState, u: &LIdx) -> Result<EIdx, Ch
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO`
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO`
 /// The `.fvar` clause — the scope check at the leaf of a traversal that
 /// happens anyway — which both bodies write identically.
 pub fn infer_fvar(idx: u64, ty: &EIdx, depth: u64) -> Result<EIdx, CheckError> {
@@ -9278,10 +10837,10 @@ pub fn infer_fvar(idx: u64, ty: &EIdx, depth: u64) -> Result<EIdx, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO`
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO`
 /// The `.const` clause, which both bodies write identically: the stored type
 /// read through `constTyAt`, so a constant inferred twice at the same levels
 /// pays the level substitution once.
@@ -9313,11 +10872,11 @@ pub fn infer_const(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO`
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO`
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
 /// The `.lit (.natVal n)` clause, which both bodies write identically: a
 /// numeral entering the checker is bounded by the run's maximum `Nat` size
 /// (the cited cached clause, official `infer_lit`).
@@ -9341,29 +10900,64 @@ pub fn infer_lit_nat(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO`
-/// The `.lit (.strVal _)` clause, which both bodies write identically.
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO`
+/// The `.lit (.strVal _)` clause, which both bodies write identically: `String`
+/// where the literal's constants are stored and `String` is the structure it is
+/// a value of (`str_table_ok`), else a decline.
 pub fn infer_lit_str(
     pers: &PersTier,
     st: &mut AState,
     fe: &IFEnv,
 ) -> Result<EIdx, CheckError>  {
-    if fe.str_lit {
-        match pin_string(st) {
+    let ok: Result<bool, CheckError> = if fe.str_lit {
+        str_table_ok(pers, st, fe)
+    } else {
+        Ok(false)
+    };
+    match ok {
+        Err(e) => Err(e),
+        Ok(true) => match pin_string(st) {
             Err(e) => Err(e),
             Ok(sn) => const_e(pers, st, &sn),
-        }
-    } else {
-        fail(CheckError::NotImplemented(code_points(&M_STR)))
+        },
+        Ok(false) => fail(CheckError::NotImplemented(code_points(&M_STR))),
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody` — the full
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// The `.lit (.byteArrayVal _)` clause (lean4#16917), which both bodies write
+/// identically: `ByteArray` where the literal's constants are stored
+/// (`byte_lit_stored_by`) and `ByteArray` is the structure its projection reads
+/// (`byte_table_ok`), else a decline.
+pub fn infer_lit_bytes(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+) -> Result<EIdx, CheckError>  {
+    let ok: Result<bool, CheckError> = if env::byte_lit_stored_by(pers, fe) {
+        byte_table_ok(pers, st, fe)
+    } else {
+        Ok(false)
+    };
+    match ok {
+        Err(e) => Err(e),
+        Ok(true) => match pin_byte_array(st) {
+            Err(e) => Err(e),
+            Ok(bn) => const_e(pers, st, &bn),
+        },
+        Ok(false) => fail(CheckError::NotImplemented(code_points(&M_BYTES))),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody` — the full
 /// body's `.forallE` clause: the domain's sort, then the binder-telescope loop
 /// (`infer_pis`), which infers the codomain sort and folds `imax` outward.
 pub fn infer_forall(
@@ -9410,9 +11004,9 @@ pub fn infer_forall(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3813-3847 inferProj` — the `.proj`
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4536-4570 inferProj` — the `.proj`
 /// clause, shared by both bodies (`inferBodyIOI` dispatches it to
 /// `inferBodyI` at `io := true`, which is the `io` flag here): the subject's
 /// type head-normalized, its head a constant with a projection-table entry at
@@ -9459,9 +11053,9 @@ pub fn infer_proj(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3813-3847 inferProj` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4536-4570 inferProj` — the
 /// `.proj` clause with no table entry at field `i`: `projMissError` at the
 /// table's presence and the subject type's argument count.
 pub fn infer_proj_miss(
@@ -9480,9 +11074,9 @@ pub fn infer_proj_miss(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody` — the `.proj`
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody` — the `.proj`
 /// clause's body, once the entry has been found: the node must name the
 /// subject type's head (official `infer_proj`, con-leche's TASK #271) at the
 /// entry's parameter count — two rejects that the annotate pass used to make
@@ -9530,9 +11124,9 @@ pub fn infer_proj_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody` — the full
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody` — the full
 /// body's λ clause: the domain's sort is run (unlike the io grade's), then the
 /// binder-telescope loop (`infer_lams`).
 pub fn infer_lam(
@@ -9577,9 +11171,9 @@ pub fn infer_lam(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1713-1763 inferBodyIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO` — the io
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO` — the io
 /// body's λ clause, chained: no domain-sort run (official's `infer_lambda` at
 /// `infer_only`), the binder opened at a fresh free variable, the body's type
 /// inferred through this lane (`io`, the knot's `ioView`), and the result.
@@ -9608,9 +11202,9 @@ pub fn infer_lam_open(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody` — the full
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody` — the full
 /// body's `let` clause, official's `infer_let` (con-leche task #342 S0): the
 /// `let`'s type is a type, the value's type matches it, then the body with the
 /// value substituted — the ζ reduct, as Lean's kernel infers it.
@@ -9646,9 +11240,9 @@ pub fn infer_let(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1713-1763 inferBodyIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO` — the io
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO` — the io
 /// body's `let` clause, official's `infer_let` at `infer_only` (con-leche task
 /// #342 R-C): the body at its value, no check of the type or the value.
 pub fn infer_let_io(
@@ -9670,9 +11264,9 @@ pub fn infer_let_io(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1298-1304 defeqArg
-/// con-leche: ConLeche/Cached/CoreC.lean:1360-1364 defeqArgI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3734-3740 defeqArg` — **the argument check
+/// con-leche: ConLeche/Kernel/Core.lean:1274-1280 defeqArg
+/// con-leche: ConLeche/Cached/CoreC.lean:1351-1355 defeqArgI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4457-4463 defeqArg` — **the argument check
 /// of a full-grade application** (official `infer_app`): the type of an
 /// `eagerReduce _ _` argument is compared with the domain in the eager tower
 /// (`knot_defeq_e`), every other argument's in the knot's own.
@@ -9696,8 +11290,8 @@ pub fn defeq_arg(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1366-1396 inferSpineI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3742-3771 inferSpine` — the cached
+/// con-leche: ConLeche/Cached/CoreC.lean:1357-1387 inferSpineI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4465-4494 inferSpine` — the cached
 /// tier's application-inference spine loop, the EXECUTED checker's own `.app`
 /// clause.
 ///
@@ -9799,8 +11393,8 @@ pub fn infer_spine(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3773-3780 inferApp` — the `.app`
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4496-4503 inferApp` — the `.app`
 /// clause of the cached inference body: the spine's head is inferred once and
 /// its Π-telescope is walked against the whole spine.
 pub fn infer_app(
@@ -9851,8 +11445,8 @@ pub fn infer_app(
 // no binder datum and the leaf runs no codomain check.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/CoreC.lean:253-264 inferLamsOutI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3595-3606 inferLamsOut` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:276-287 inferLamsOutI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4318-4329 inferLamsOut` — the
 /// outward rebuild of the λ telescope loop: fold the stack innermost binder
 /// first, rebuilding one `∀` node per entry.  `stk[j]` is the binder at level
 /// `d + j` and its opened domain may mention the `j` free variables below it,
@@ -9880,8 +11474,8 @@ pub fn infer_lams_out(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1528-1542 inferLamsLeafI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3608-3617 inferLamsLeaf` — the leaf
+/// con-leche: ConLeche/Cached/CoreC.lean:1519-1533 inferLamsLeafI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4331-4340 inferLamsLeaf` — the leaf
 /// phase of the λ telescope loop: bulk-open the residual body against the whole
 /// accumulated free-variable vector, infer it ONCE, close the leaf with ONE
 /// `abstract_range`, then rebuild outward.
@@ -9916,8 +11510,8 @@ pub fn infer_lams_leaf(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1544-1565 inferLamsI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3619-3644 inferLams` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:1535-1556 inferLamsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4342-4367 inferLams` — the
 /// λ-telescope inference loop: peel the raw λ-chain, checking each opened
 /// domain to be a type on the way in. `k >= 1` counts the opened binders (the
 /// first is peeled by `infer_lam`'s own clause) and `fvs` holds their free
@@ -9976,8 +11570,8 @@ pub fn infer_lams(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:266-277 inferPisOutI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3646-3655 inferPisOut` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:289-300 inferPisOutI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4369-4378 inferPisOut` — the
 /// outward fold of the ∀ telescope loop: fold the accumulated domain sorts by
 /// `imax`, innermost binder first, which is exactly the chained `∀`-rule's
 /// result value.  It reads no per-node datum (con-leche task #272: a walk of
@@ -10000,8 +11594,8 @@ pub fn infer_pis_out(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1567-1579 inferPisLeafI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3657-3668 inferPisLeaf` — the leaf
+/// con-leche: ConLeche/Cached/CoreC.lean:1558-1570 inferPisLeafI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4380-4391 inferPisLeaf` — the leaf
 /// phase of the ∀ telescope loop: bulk-open the residual body against the whole
 /// accumulated free-variable vector, infer its sort ONCE, then fold the domain
 /// sorts outward.
@@ -10039,8 +11633,8 @@ pub fn infer_pis_leaf(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1581-1603 inferPisI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3670-3692 inferPis` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:1572-1594 inferPisI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4393-4415 inferPis` — the
 /// ∀-telescope inference loop: peel the raw ∀-chain, checking each opened
 /// domain to be a type on the way in and accumulating its sort, infer the
 /// bulk-opened leaf's sort once, and fold `imax` outward.  The stack carries
@@ -10102,9 +11696,9 @@ pub fn infer_pis(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1306-1406 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1605-1711 inferBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3849-3912 inferBody` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4572-4648 inferBody` — the
 /// full-grade inference body (official's `infer_type_core` with
 /// `infer_only = false`).  It is the cited `inferBodyI` at `io := false`; the
 /// clauses `inferBodyI` runs at `io := true` (`inferBodyIOI`'s fall-through)
@@ -10127,6 +11721,7 @@ pub fn infer_body(
         Ok(ENodeView::Const(n, us)) => infer_const(pers, st, fe, &n, &us),
         Ok(ENodeView::Lit(Literal::NatVal(n))) => infer_lit_nat(pers, st, fe, &n),
         Ok(ENodeView::Lit(Literal::StrVal(_))) => infer_lit_str(pers, st, fe),
+        Ok(ENodeView::Lit(Literal::ByteArrayVal(_))) => infer_lit_bytes(pers, st, fe),
         Ok(ENodeView::ForallE(ty, body)) => {
             infer_forall(pers, st, mode, eager, lane, fuel, fe, depth, &ty, &body)
         }
@@ -10146,9 +11741,9 @@ pub fn infer_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1713-1763 inferBodyIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO` — **the io
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO` — **the io
 /// inference body**, official's `infer_type_core` with `infer_only = true`
 /// (con-leche tasks #161, #170, #346): the application's arguments are not
 /// checked against their domains, the λ's domain is not checked to be a type,
@@ -10178,6 +11773,7 @@ pub fn infer_body_io(
         Ok(ENodeView::Const(n, us)) => infer_const(pers, st, fe, &n, &us),
         Ok(ENodeView::Lit(Literal::NatVal(n))) => infer_lit_nat(pers, st, fe, &n),
         Ok(ENodeView::Lit(Literal::StrVal(_))) => infer_lit_str(pers, st, fe),
+        Ok(ENodeView::Lit(Literal::ByteArrayVal(_))) => infer_lit_bytes(pers, st, fe),
         Ok(ENodeView::ForallE(ty, body)) => {
             infer_forall_io(pers, st, mode, eager, lane, io, fuel, fe, depth, &ty, &body)
         }
@@ -10199,9 +11795,9 @@ pub fn infer_body_io(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1713-1763 inferBodyIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO` — the io
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO` — the io
 /// body's ∀ clause, chained: the domain's sort through this lane, then
 /// `infer_forall_io_at`.
 pub fn infer_forall_io(
@@ -10235,9 +11831,9 @@ pub fn infer_forall_io(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1713-1763 inferBodyIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO` — the io
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO` — the io
 /// body's ∀ clause, once the domain's sort is known: the opened codomain's
 /// sort and `imax`.
 pub fn infer_forall_io_at(
@@ -10272,9 +11868,9 @@ pub fn infer_forall_io_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1408-1494 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1713-1763 inferBodyIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3914-3987 inferBodyIO` — the io
+/// con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4650-4736 inferBodyIO` — the io
 /// body's `.app` clause, with `r.infer` resolved through this lane.
 pub fn infer_app_io_at(
     pers: &PersTier,
@@ -10302,8 +11898,8 @@ pub fn infer_app_io_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1398-1418 inferSpineIOI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3782-3803 inferSpineIO` — **the
+/// con-leche: ConLeche/Cached/CoreC.lean:1389-1409 inferSpineIOI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4505-4526 inferSpineIO` — **the
 /// io-grade spine walk**, official's `infer_only` (con-leche task #342, #346):
 /// the function's type is walked through the arguments with no argument
 /// inference and no domain comparison.  A syntactic `.forallE` is its own
@@ -10367,8 +11963,8 @@ pub fn infer_spine_io(
 // Definitional equality (`Core.lean:2342-2593`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1496-1525 defeqSpine
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3993-4019 defeqSpine` —
+/// con-leche: ConLeche/Kernel/Core.lean:1488-1517 defeqSpine
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4742-4768 defeqSpine` —
 /// levels-and-spine congruence for two applications of the *same* stored
 /// constant (the lazy delta same-head short-circuit, official's
 /// `try_eq_const_app`).  The arguments are compared **last to first**, as
@@ -10435,7 +12031,7 @@ pub fn defeq_spine(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4021-4029 defeqNoFvars` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4770-4778 defeqNoFvars` — the
 /// literal-acceleration guard: *both* sides free of free variables, mirroring
 /// the official kernel's `lazy_delta_reduction`.  The arena reads the `O(1)`
 /// eager per-node fvar range where the specification walks.
@@ -10456,7 +12052,7 @@ pub fn defeq_no_fvars(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4031-4037 lazyFoldOk` — **the literal
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4780-4786 lazyFoldOk` — **the literal
 /// fold's guard**: the eager flag (official `m_eager_reduce`)
 /// or both sides free of free variables — official's
 /// `(!has_fvar(t_n) && !has_fvar(s_n)) || m_eager_reduce`.  Under the flag the
@@ -10475,16 +12071,16 @@ pub fn lazy_fold_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1527-1530 bindersFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4041-4045 bindersFuel` — descent
+/// con-leche: ConLeche/Kernel/Core.lean:1519-1522 bindersFuel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4790-4794 bindersFuel` — descent
 /// budget of the binder-telescope comparison (`defeq_binders`): `2^62`.
 /// Exhaustion is not an error: the level reached is compared as the innermost
 /// one, which is always sound.
 pub const BINDERS_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1532-1539 defeqBindersInner
-/// con-leche: ConLeche/Cached/CoreC.lean:1765-1774 defeqBindersInnerI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4047-4058 defeqBindersInner` — the
+/// con-leche: ConLeche/Kernel/Core.lean:1524-1531 defeqBindersInner
+/// con-leche: ConLeche/Cached/CoreC.lean:1763-1772 defeqBindersInnerI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4796-4807 defeqBindersInner` — the
 /// innermost level of `defeq_binders`: the opened bodies, and for two
 /// λ-telescopes (`lam`) at the verified mode their FULL-grade types (the λ
 /// check).
@@ -10520,9 +12116,9 @@ pub fn defeq_binders_inner(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1541-1545 defeqDomain
-/// con-leche: ConLeche/Cached/CoreC.lean:1776-1782 defeqDomainI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4060-4070 defeqDomain` — one
+/// con-leche: ConLeche/Kernel/Core.lean:1533-1537 defeqDomain
+/// con-leche: ConLeche/Cached/CoreC.lean:1774-1780 defeqDomainI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4809-4819 defeqDomain` — one
 /// level's domains in `defeq_binders`: the same RAW domain handle is `true`;
 /// otherwise the left domain, opened over the variables so far in one
 /// `instantiate_list` (`fvs`, push order), against the opened right one `dom2`.
@@ -10550,9 +12146,9 @@ pub fn defeq_domain(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1547-1570 defeqBinders
-/// con-leche: ConLeche/Cached/CoreC.lean:1784-1800 defeqBindersI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4072-4102 defeqBinders` —
+/// con-leche: ConLeche/Kernel/Core.lean:1539-1562 defeqBinders
+/// con-leche: ConLeche/Cached/CoreC.lean:1782-1798 defeqBindersI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4821-4851 defeqBinders` —
 /// **binder-telescope congruence** (the official kernel's
 /// `is_def_eq_binding`): two ∀-telescopes (`!lam`) or two λ-telescopes (`lam`)
 /// are peeled together while both bodies are binders of that kind
@@ -10616,9 +12212,9 @@ pub fn defeq_binders(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1572-1594 quickDefEq
-/// con-leche: ConLeche/Cached/CoreC.lean:1802-1818 quickDefEqI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4104-4130 quickDefEq` — **the easy
+/// con-leche: ConLeche/Kernel/Core.lean:1564-1586 quickDefEq
+/// con-leche: ConLeche/Cached/CoreC.lean:1800-1816 quickDefEqI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4853-4879 quickDefEq` — **the easy
 /// cases** (the official kernel's `quick_is_def_eq`): the syntactic fast path,
 /// and the pairs decided on the spot — two sorts, two literals, two `∀`s and
 /// two `λ`s (binder-telescope congruence, `defeq_binders`).
@@ -10688,8 +12284,8 @@ pub fn quick_defeq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1596-1600 Expr.isNatZero
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4132-4146 isNatZero` — `Nat.zero` or the
+/// con-leche: ConLeche/Kernel/Core.lean:1588-1592 Expr.isNatZero
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4881-4895 isNatZero` — `Nat.zero` or the
 /// literal `0` (official `is_nat_zero`).
 pub fn is_nat_zero(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, CheckError> {
     if e.tag() == ETAG_LIT {
@@ -10714,8 +12310,8 @@ pub fn is_nat_zero(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, C
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1602-1607 Expr.natPred?
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4148-4170 natPred?` — the predecessor of a
+/// con-leche: ConLeche/Kernel/Core.lean:1594-1599 Expr.natPred?
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4897-4919 natPred?` — the predecessor of a
 /// successor form (official `is_nat_succ`): a nonzero literal (its predecessor
 /// literal interned), or `Nat.succ x`.
 pub fn nat_pred(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<Option<EIdx>, CheckError> {
@@ -10766,9 +12362,9 @@ pub fn nat_pred(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<Option<EId
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1609-1621 defeqOffset
-/// con-leche: ConLeche/Cached/CoreC.lean:1820-1830 defeqOffsetI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4172-4190 defeqOffset` — **offsets** (the
+/// con-leche: ConLeche/Kernel/Core.lean:1601-1613 defeqOffset
+/// con-leche: ConLeche/Cached/CoreC.lean:1818-1828 defeqOffsetI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4921-4939 defeqOffset` — **offsets** (the
 /// official kernel's `is_def_eq_offset`): two zeros are equal, two successor
 /// forms compare their predecessors; two literals are left to `quick_defeq`.
 pub fn defeq_offset(
@@ -10813,8 +12409,8 @@ pub fn defeq_offset(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1623-1627 Expr.headIsProj
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4192-4196 headIsProj` — is the head of
+/// con-leche: ConLeche/Kernel/Core.lean:1615-1619 Expr.headIsProj
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4941-4945 headIsProj` — is the head of
 /// the application spine a projection?
 pub fn head_is_proj(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, CheckError> {
     match get_app_fn(pers, st, CORE_WALK_FUEL, e) {
@@ -10823,9 +12419,9 @@ pub fn head_is_proj(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1629-1637 tryUnfoldProjApp
-/// con-leche: ConLeche/Cached/CoreC.lean:1832-1839 tryUnfoldProjAppI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4198-4207 tryUnfoldProjApp` — official
+/// con-leche: ConLeche/Kernel/Core.lean:1621-1629 tryUnfoldProjApp
+/// con-leche: ConLeche/Cached/CoreC.lean:1830-1837 tryUnfoldProjAppI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4947-4956 tryUnfoldProjApp` — official
 /// `try_unfold_proj_app`: a projection-headed term through the FULL `whnfCore`;
 /// `Some` whenever that changed it.
 pub fn try_unfold_proj_app(
@@ -10855,27 +12451,27 @@ pub fn try_unfold_proj_app(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1639-1646 DeltaStep
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4209-4215 DeltaStepA` — the outcome of one
+/// con-leche: ConLeche/Kernel/Core.lean:1631-1638 DeltaStep
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4958-4964 DeltaStepA` — the outcome of one
 /// lazy-delta step (official `reduction_status`), over handles.
 pub enum DeltaStepA {
-    /// con-leche: ConLeche/Kernel/Core.lean:1639-1646 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1631-1638 DeltaStep
     /// Continue with the reduced pair.
     Cont(EIdx, EIdx),
-    /// con-leche: ConLeche/Kernel/Core.lean:1639-1646 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1631-1638 DeltaStep
     /// Definitionally equal.
     Eq,
-    /// con-leche: ConLeche/Kernel/Core.lean:1639-1646 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1631-1638 DeltaStep
     /// Not definitionally equal.
     Diff,
-    /// con-leche: ConLeche/Kernel/Core.lean:1639-1646 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1631-1638 DeltaStep
     /// Neither side unfolds.
     Unknown,
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1648-1653 deltaQuick
-/// con-leche: ConLeche/Cached/CoreC.lean:1841-1847 deltaQuickI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4217-4225 deltaQuick` — the end of a
+/// con-leche: ConLeche/Kernel/Core.lean:1640-1645 deltaQuick
+/// con-leche: ConLeche/Cached/CoreC.lean:1839-1845 deltaQuickI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4966-4974 deltaQuick` — the end of a
 /// lazy-delta step: `quick_defeq` on the new pair.
 pub fn delta_quick(
     pers: &PersTier,
@@ -10897,8 +12493,8 @@ pub fn delta_quick(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1655-1716 lazyDeltaStep
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4227-4284 lazyDeltaStep` — one side
+/// con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4976-5043 lazyDeltaStep` — one side
 /// unfolded: the CHEAP `whnfCore` of the unfolding, then `delta_quick` with the
 /// sides in their places (`flipped`: the unfolded side is `b`).
 pub fn lazy_delta_one(
@@ -10930,12 +12526,46 @@ pub fn lazy_delta_one(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1655-1716 lazyDeltaStep
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4227-4284 lazyDeltaStep` — one side
-/// unfoldable: a projection application on the OTHER side is reduced first
-/// (official `try_unfold_proj_app`), else the unfoldable side unfolds.
-/// `flipped`: the unfoldable side is `b`.
+/// con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1847-1901 lazyDeltaStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4976-5043 lazyDeltaStep` — one side
+/// unfoldable: a string literal on the OTHER side against a `String.ofList`
+/// application expands to its old constructor form (`str_of_list_expand`, task
+/// #662), else the next rung (`lazy_delta_side_proj`).  `flipped`: the
+/// unfoldable side is `b`.
 pub fn lazy_delta_side(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    u: &EIdx,
+    other: &EIdx,
+    flipped: bool,
+) -> Result<DeltaStepA, CheckError> {
+    match str_of_list_expand(pers, st, fe, other, u) {
+        Err(e) => Err(e),
+        Ok(Some(o2)) => {
+            if flipped {
+                delta_quick(pers, st, mode, eager, lane, fuel, fe, depth, &o2, u)
+            } else {
+                delta_quick(pers, st, mode, eager, lane, fuel, fe, depth, u, &o2)
+            }
+        }
+        Ok(None) => lazy_delta_side_proj(pers, st, mode, eager, lane, fuel, fe, depth, u, other, flipped),
+    }
+}
+
+/// con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1847-1901 lazyDeltaStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4976-5043 lazyDeltaStep` — one side
+/// unfoldable, no string literal expanded: a projection application on the
+/// OTHER side is reduced first (official `try_unfold_proj_app`), else the
+/// unfoldable side unfolds.  `flipped`: the unfoldable side is `b`.
+pub fn lazy_delta_side_proj(
     pers: &PersTier,
     st: &mut AState,
     mode: &CheckMode,
@@ -10961,8 +12591,8 @@ pub fn lazy_delta_side(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1655-1716 lazyDeltaStep
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4227-4284 lazyDeltaStep` — both sides
+/// con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4976-5043 lazyDeltaStep` — both sides
 /// unfold: the CHEAP `whnfCore` of each unfolding, then `delta_quick`.
 pub fn lazy_delta_unfold_both(
     pers: &PersTier,
@@ -11001,8 +12631,8 @@ pub fn lazy_delta_unfold_both(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1655-1716 lazyDeltaStep
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4227-4284 lazyDeltaStep` — both sides
+/// con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4976-5043 lazyDeltaStep` — both sides
 /// unfoldable: the hint comparison decides which side unfolds; at equal hints
 /// the same-head spine shortcut (equal *regular* hints only), then both.
 pub fn lazy_delta_both(
@@ -11052,9 +12682,9 @@ pub fn lazy_delta_both(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1655-1716 lazyDeltaStep
-/// con-leche: ConLeche/Cached/CoreC.lean:1849-1897 lazyDeltaStepI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4227-4284 lazyDeltaStep` — **one
+/// con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1847-1901 lazyDeltaStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4976-5043 lazyDeltaStep` — **one
 /// lazy-delta step** (the official kernel's `lazy_delta_reduction_step`):
 /// `unfoldableHead` decides, and only the chosen side is unfolded.
 pub fn lazy_delta_step(
@@ -11089,7 +12719,7 @@ pub fn lazy_delta_step(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1718-1723 LazyRes
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4286-4290 LazyResA` — the outcome of the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5045-5049 LazyResA` — the outcome of the
 /// lazy-delta loop, over handles: a verdict, or the pair it got stuck on.
 pub enum LazyResA {
     /// con-leche: ConLeche/Kernel/Core.lean:1718-1723 LazyRes
@@ -11101,13 +12731,13 @@ pub enum LazyResA {
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1725-1731 defeqLoopFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4292-4295 defeqLoopFuel` — step budget of
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5051-5054 defeqLoopFuel` — step budget of
 /// the two lazy-delta loops.  Exhaustion is an internal error, never a
 /// verdict.  Effectively unbounded since con-leche task #330: `2^62`.
 pub const DEFEQ_LOOP_FUEL: u64 = 4611686018427387904; // 2^62
 
 /// con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4297-4325 lazyDeltaReduction` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5056-5084 lazyDeltaReduction` — the
 /// loop's literal acceleration, guarded on both sides being fvar-free; its
 /// reduct restarts the comparison (`defeq`).  `None`: neither side folds.
 pub fn lazy_delta_nat(
@@ -11159,8 +12789,8 @@ pub fn lazy_delta_nat(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction
-/// con-leche: ConLeche/Cached/CoreC.lean:1899-1924 lazyDeltaReductionI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4297-4325 lazyDeltaReduction` — **the
+/// con-leche: ConLeche/Cached/CoreC.lean:1903-1928 lazyDeltaReductionI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5056-5084 lazyDeltaReduction` — **the
 /// lazy-delta loop** (the official kernel's `lazy_delta_reduction`): per
 /// iteration the offset check, the literal acceleration, then one
 /// `lazy_delta_step`, each unfolding one iteration on the loop's own budget
@@ -11202,7 +12832,7 @@ pub fn lazy_delta_reduction(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1770-1788 lazyDeltaProjReduction
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4327-4347 lazyDeltaProjReduction` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5086-5106 lazyDeltaProjReduction` — the
 /// projection loop's exit: the projection tried on both scrutinees and the
 /// projected fields compared; failing that, the scrutinees themselves.
 pub fn lazy_delta_proj_fields(
@@ -11219,9 +12849,9 @@ pub fn lazy_delta_proj_fields(
     a: &EIdx,
     b: &EIdx,
 ) -> Result<bool, CheckError> {
-    match reduce_proj_core(pers, st, mode, eager, lane, fuel, fe, depth, sn, i, a) {
+    match reduce_proj_core(pers, st, mode, fe, sn, i, a) {
         Err(e) => Err(e),
-        Ok(Some(x)) => match reduce_proj_core(pers, st, mode, eager, lane, fuel, fe, depth, sn, i, b) {
+        Ok(Some(x)) => match reduce_proj_core(pers, st, mode, fe, sn, i, b) {
             Err(e) => Err(e),
             Ok(Some(y)) => knot_defeq(pers, st, mode, eager, lane, fuel, fe, depth, &x, &y),
             Ok(None) => knot_defeq(pers, st, mode, eager, lane, fuel, fe, depth, a, b),
@@ -11231,8 +12861,8 @@ pub fn lazy_delta_proj_fields(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1770-1788 lazyDeltaProjReduction
-/// con-leche: ConLeche/Cached/CoreC.lean:1926-1941 lazyDeltaProjReductionI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4327-4347 lazyDeltaProjReduction` —
+/// con-leche: ConLeche/Cached/CoreC.lean:1930-1945 lazyDeltaProjReductionI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5086-5106 lazyDeltaProjReduction` —
 /// **`a.i =?= b.i` by its scrutinees** (the official kernel's
 /// `lazy_delta_proj_reduction`): lazy-delta steps on the two scrutinees, on
 /// the loop's own budget `n`.
@@ -11271,8 +12901,8 @@ pub fn lazy_delta_proj_reduction(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1790-1799 defeqProjPair
-/// con-leche: ConLeche/Cached/CoreC.lean:1943-1952 defeqProjPairI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4349-4362 defeqProjPair` — the proj/proj
+/// con-leche: ConLeche/Cached/CoreC.lean:1947-1956 defeqProjPairI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5108-5121 defeqProjPair` — the proj/proj
 /// check of `is_def_eq_core`: two projections at the same slot go through
 /// `lazy_delta_proj_reduction` on their scrutinees.
 pub fn defeq_proj_pair(
@@ -11312,72 +12942,8 @@ pub fn defeq_proj_pair(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1801-1868 defeqStuck
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4364-4433 defeqStuck` — the string arms,
-/// merged with their mirror image: a string literal `s` against a unary
-/// `String.ofList` application whose function part is `fo`, compared
-/// shape-directed (`flipped`: the literal is on the right).  Any other literal
-/// falls to `stuck_irrel`, which is the twin's inner match.
-pub fn defeq_str_app(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    depth: u64,
-    l: &Literal,
-    fo: &EIdx,
-    a2: &EIdx,
-    b2: &EIdx,
-    flipped: bool,
-) -> Result<bool, CheckError> {
-    match l {
-        Literal::NatVal(_) => stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2),
-        Literal::StrVal(s) => {
-            let cs: Vec<u32> = expr::str_copy(s);
-            if fo.tag() == ETAG_CONST {
-                match view_const(pers, st, fo) {
-                    None => fail_dangling_e(),
-                    Some((c_o, us_o)) => match empty_levels(st) {
-                        Err(e) => Err(e),
-                        Ok(el) => match pin_string_of_list(st) {
-                            Err(e) => Err(e),
-                            Ok(sl) => {
-                                if c_o.eq2(&sl) && us_o.eq2(&el) && fe.str_lit {
-                                    match str_lit_to_constructor(pers, st, &cs) {
-                                        Err(e) => Err(e),
-                                        Ok(ce) => {
-                                            if flipped {
-                                                knot_defeq(
-                                                    pers, st, mode, eager, lane, fuel, fe, depth,
-                                                    a2, &ce,
-                                                )
-                                            } else {
-                                                knot_defeq(
-                                                    pers, st, mode, eager, lane, fuel, fe, depth,
-                                                    &ce, b2,
-                                                )
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2)
-                                }
-                            }
-                        },
-                    },
-                }
-            } else {
-                stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2)
-            }
-        }
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:1801-1868 defeqStuck
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4364-4433 defeqStuck` — stuck
+/// con-leche: ConLeche/Kernel/Core.lean:1801-1847 defeqStuck
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5123-5162 defeqStuck` — stuck
 /// applications: **spine-wise** congruence (official's `is_def_eq_app`), never
 /// a recursion on the partial applications.
 pub fn defeq_apps(
@@ -11432,14 +12998,14 @@ pub fn defeq_apps(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1801-1868 defeqStuck
-/// con-leche: ConLeche/Cached/CoreC.lean:1954-2002 defeqStuckI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4364-4433 defeqStuck` — **the stuck
-/// comparison** (the tail of the official kernel's `is_def_eq_core`): a string
-/// literal against `String.ofList`, the same free variable, the same constant
-/// at equivalent levels, the application spine, η on a one-sided λ; every
-/// failing arm ends in `stuck_irrel`.  The twin's two string arms are merged
-/// (`defeq_str_app`).
+/// con-leche: ConLeche/Kernel/Core.lean:1801-1847 defeqStuck
+/// con-leche: ConLeche/Cached/CoreC.lean:1958-1990 defeqStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5123-5162 defeqStuck` — **the stuck
+/// comparison** (the tail of the official kernel's `is_def_eq_core`): the same
+/// free variable, the same constant at equivalent levels, the application
+/// spine, η on a one-sided λ; every failing arm ends in `stuck_irrel`.
+/// (lean4#16917 dropped `try_string_lit_expansion`; its task-#662 bolt-on is in
+/// `lazy_delta_side`.)
 pub fn defeq_stuck(
     pers: &PersTier,
     st: &mut AState,
@@ -11457,12 +13023,6 @@ pub fn defeq_stuck(
         Ok(va) => match view(pers, st, b2) {
             Err(e) => Err(e),
             Ok(vb) => match (va, vb) {
-                (ENodeView::Lit(l), ENodeView::App(fo, _)) => {
-                    defeq_str_app(pers, st, mode, eager, lane, fuel, fe, depth, &l, &fo, a2, b2, false)
-                }
-                (ENodeView::App(fo, _), ENodeView::Lit(l)) => {
-                    defeq_str_app(pers, st, mode, eager, lane, fuel, fe, depth, &l, &fo, a2, b2, true)
-                }
                 (ENodeView::FVar(i, _), ENodeView::FVar(j, _)) => {
                     if i == j {
                         Ok(true)
@@ -11511,8 +13071,8 @@ pub fn defeq_stuck(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1870-1921 defeqLazy
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4435-4466 defeqLazy` — the tail of the
+/// con-leche: ConLeche/Kernel/Core.lean:1849-1900 defeqLazy
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5164-5195 defeqLazy` — the tail of the
 /// body after the lazy-delta loop came back undecided: the proj/proj check,
 /// then the FULL `whnfCore` of both sides (only when one is projection-headed)
 /// and, if either changed, a restart; else the stuck comparison.
@@ -11562,8 +13122,8 @@ pub fn defeq_after_lazy(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1870-1921 defeqLazy
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4435-4466 defeqLazy` — the lazy
+/// con-leche: ConLeche/Kernel/Core.lean:1849-1900 defeqLazy
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5164-5195 defeqLazy` — the lazy
 /// comparison after the CHEAP head normalization of both sides: `quick_defeq`
 /// on the reducts, the lazy-delta loop, and `defeq_after_lazy`.  (Proof
 /// irrelevance runs on the UNREDUCED pair, in `defeq_lazy`.)
@@ -11596,9 +13156,9 @@ pub fn defeq_after_whnf(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1870-1921 defeqLazy
-/// con-leche: ConLeche/Cached/CoreC.lean:2004-2026 defeqLazyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4435-4466 defeqLazy` — **the lazy
+/// con-leche: ConLeche/Kernel/Core.lean:1849-1900 defeqLazy
+/// con-leche: ConLeche/Cached/CoreC.lean:1992-2014 defeqLazyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5164-5195 defeqLazy` — **the lazy
 /// comparison**, the official kernel's `is_def_eq_core` past its syntactic
 /// fast path and its eq-true clause: `quick_defeq` and proof irrelevance on
 /// the UNREDUCED pair (con-leche task #333), so that a proof is never
@@ -11639,9 +13199,9 @@ pub fn defeq_lazy(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1923-1965 defeqBody
-/// con-leche: ConLeche/Cached/CoreC.lean:2028-2048 defeqBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4468-4499 defeqBody` — the constructor
+/// con-leche: ConLeche/Kernel/Core.lean:1902-1944 defeqBody
+/// con-leche: ConLeche/Cached/CoreC.lean:2016-2036 defeqBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5197-5228 defeqBody` — the constructor
 /// shortcut at a target `c` on the RIGHT (`b`): the left side head-normalised
 /// (`whnf`) and its head read against `c` (`ctor_head_against`) — head `c`
 /// continues with the lazy comparison of the normal form, another
@@ -11671,9 +13231,9 @@ pub fn defeq_ctor_right(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1923-1965 defeqBody
-/// con-leche: ConLeche/Cached/CoreC.lean:2028-2048 defeqBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4468-4499 defeqBody` — the constructor
+/// con-leche: ConLeche/Kernel/Core.lean:1902-1944 defeqBody
+/// con-leche: ConLeche/Cached/CoreC.lean:2016-2036 defeqBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5197-5228 defeqBody` — the constructor
 /// shortcut at a target `c` on the LEFT (`a`): `defeq_ctor_right` with the
 /// sides' roles swapped, the pair kept in its order.
 pub fn defeq_ctor_left(
@@ -11700,9 +13260,9 @@ pub fn defeq_ctor_left(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1923-1965 defeqBody
-/// con-leche: ConLeche/Cached/CoreC.lean:2028-2048 defeqBodyI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4468-4499 defeqBody` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:1902-1944 defeqBody
+/// con-leche: ConLeche/Cached/CoreC.lean:2016-2036 defeqBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5197-5228 defeqBody` — **the
 /// definitional-equality body** (the official kernel's `is_def_eq_core`): the
 /// syntactic fast path, the constructor shortcut — a closed, fully applied
 /// constructor application of a family that is never a proposition, has no η
@@ -11736,7 +13296,7 @@ pub fn defeq_body(
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:321-325 peelFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3589-3593 peelFuel` — the fuel of
+/// Lean twin: `proof/ConRon/Arena/Core.lean:4312-4316 peelFuel` — the fuel of
 /// the two telescope peels, con-leche's number verbatim. Exhaustion is not an
 /// error: the loop falls through to its leaf phase with the binders peeled so
 /// far, which is con-leche's own `| 0, t, k, fvs, stk => …LeafI` clause.
@@ -11761,9 +13321,9 @@ pub const PEEL_FUEL: u64 = 16777216;
 // note).
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1110-1159 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:279-287 whnfCoreEasy
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2649-2663 whnfCoreStuckTag` — **the
+/// con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:302-310 whnfCoreEasy
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3370-3384 whnfCoreStuckTag` — **the
 /// head kinds `whnfCoreBody` answers with its own argument**, read off the
 /// handle's constructor tag without decoding the node.
 ///
@@ -11795,9 +13355,9 @@ pub fn whnf_core_stuck_tag(e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1208-1228 whnfStep
-/// con-leche: ConLeche/Cached/CoreC.lean:361-367 whnfEasy
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3224-3227 whnfBody` — **the head
+/// con-leche: ConLeche/Kernel/Core.lean:1184-1204 whnfStep
+/// con-leche: ConLeche/Cached/CoreC.lean:384-390 whnfEasy
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3947-3950 whnfBody` — **the head
 /// kinds `whnfBody` answers with its own argument**, again off the tag alone.
 /// `whnfEasy`'s kinds plus `lam` (deviation below).
 ///
@@ -11835,44 +13395,44 @@ pub fn whnf_stuck_tag(e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3077-3084 whnfCoreSet` — record a
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3800-3807 whnfCoreSet` — record a
 /// `whnfCore` answer.
 pub fn whnf_core_set(st: &mut AState, e: &EIdx, r: &EIdx) {
     let _ = st.caches.whnf_core_c.insert(e.dup2(), r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3086-3093 whnfCoreCheapSet` — record
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:3809-3816 whnfCoreCheapSet` — record
 /// a CHEAP-mode `whnfCore` answer, in the cheap mode's own table.
 pub fn whnf_core_cheap_set(st: &mut AState, e: &EIdx, r: &EIdx) {
     let _ = st.caches.whnf_core_cheap_c.insert(e.dup2(), r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4509-4515 whnfSet` — record a
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5238-5244 whnfSet` — record a
 /// `whnf` answer.
 pub fn whnf_set(st: &mut AState, e: &EIdx, r: &EIdx) {
     let _ = st.caches.whnf_c.insert(e.dup2(), r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4517-4523 inferSet` — record a
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5246-5252 inferSet` — record a
 /// full-grade `infer` answer.
 pub fn infer_set(st: &mut AState, e: &EIdx, r: &EIdx) {
     let _ = st.caches.infer_c.insert(e.dup2(), r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4525-4532 inferIOSet` — record an
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5254-5261 inferIOSet` — record an
 /// io-grade `infer` answer, in the io grade's OWN table (con-leche's task #170
 /// memo ruling).
 pub fn infer_io_set(st: &mut AState, e: &EIdx, r: &EIdx) {
     let _ = st.caches.infer_io_c.insert(e.dup2(), r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:389-402 memoBI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4534-4541 defeqSet` — record a
+/// con-leche: ConLeche/Cached/CoreC.lean:412-425 memoBI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5270 defeqSet` — record a
 /// `defeq` verdict at the ORDERED pair, both signs (con-leche's `defeqC` stores
 /// the `Bool` result `r`, which is what makes a negative memo sound).
 pub fn defeq_set(st: &mut AState, a: &EIdx, b: &EIdx, r: bool) {
@@ -11880,8 +13440,8 @@ pub fn defeq_set(st: &mut AState, a: &EIdx, b: &EIdx, r: bool) {
     let _ = st.caches.defeq_c.insert(k, r);
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — the `whnfCoreC`
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — the `whnfCoreC`
 /// probe, over a *shared* state borrow so the map's borrow ends before the
 /// miss branch writes (`con_ron_core::cached::core_c::whnf_core_probe`'s
 /// reason, task #14's rule).
@@ -11892,8 +13452,8 @@ pub fn whnf_core_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — the
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — the
 /// `whnfCoreCheapC` probe (the cheap mode's own table).
 pub fn whnf_core_cheap_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.whnf_core_cheap_c.get(e) {
@@ -11902,8 +13462,8 @@ pub fn whnf_core_cheap_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — the `whnfC` probe.
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — the `whnfC` probe.
 pub fn whnf_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.whnf_c.get(e) {
         Some(r) => Some(r.dup2()),
@@ -11911,8 +13471,8 @@ pub fn whnf_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — the `inferC` probe.
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — the `inferC` probe.
 pub fn infer_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.infer_c.get(e) {
         Some(r) => Some(r.dup2()),
@@ -11920,8 +13480,8 @@ pub fn infer_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:369-387 memoEI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — the `inferIOC`
+/// con-leche: ConLeche/Cached/CoreC.lean:392-410 memoEI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — the `inferIOC`
 /// probe.
 pub fn infer_io_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     match st.caches.infer_io_c.get(e) {
@@ -11930,8 +13490,8 @@ pub fn infer_io_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:389-402 memoBI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — the `defeqC` probe
+/// con-leche: ConLeche/Cached/CoreC.lean:412-425 memoBI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — the `defeqC` probe
 /// at the ORDERED pair.
 pub fn defeq_probe(st: &AState, k: &EIdxPair) -> Option<bool> {
     match st.caches.defeq_c.get(k) {
@@ -11941,8 +13501,8 @@ pub fn defeq_probe(st: &AState, k: &EIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2050-2055 whnfCoreI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot`
+/// con-leche: ConLeche/Cached/CoreC.lean:2038-2043 whnfCoreI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the
 /// `whnfCore` slot**: the loop itself (`whnf_core_body`), which answers an easy
 /// case off the tag and looks its terms up in the mode's memo.  At `LANE_FULL`
@@ -11968,8 +13528,8 @@ pub fn knot_whnf_core(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
-/// con-leche: ConLeche/Cached/CoreC.lean:2057-2066 whnfI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot`
+/// con-leche: ConLeche/Cached/CoreC.lean:2045-2054 whnfI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the `whnf` slot.
 pub fn knot_whnf(
     pers: &PersTier,
@@ -12001,9 +13561,9 @@ pub fn knot_whnf(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2068-2081 inferI
+/// con-leche: ConLeche/Cached/CoreC.lean:2056-2069 inferI
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the `infer`
 /// slot.**  At `LANE_FULL` it is `inferBody` under `inferC`; at `LANE_IO` it is
 /// `inferBodyIO` tied to the io knot, unmemoized (the leaf lane).
@@ -12038,9 +13598,9 @@ pub fn knot_infer(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
-/// con-leche: ConLeche/Cached/CoreC.lean:2068-2081 inferI
+/// con-leche: ConLeche/Cached/CoreC.lean:2056-2069 inferI
 /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the `inferIO`
 /// slot.**  At `LANE_FULL` it is the io body at every mode (con-leche task
 /// #346: official's `infer_only`) under its own table (`inferIOC`): a hit in
@@ -12079,8 +13639,8 @@ pub fn knot_infer_io(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
-/// con-leche: ConLeche/Cached/CoreC.lean:2068-2081 inferI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:306-311 CoreFnsA.ioView` — the knot
+/// con-leche: ConLeche/Cached/CoreC.lean:2056-2069 inferI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:313-318 CoreFnsA.ioView` — the knot
 /// slot a body's `r.infer` call resolves to: the `infer` slot under the plain
 /// record, the `inferIO` slot under its io view.  **This function IS the
 /// `ioView` substitution in the port**: the knot is plain functions, so there
@@ -12107,8 +13667,8 @@ pub fn knot_infer_at(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2083-2087 defeqI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot`
+/// con-leche: ConLeche/Cached/CoreC.lean:2071-2075 defeqI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the `defeq`
 /// slot, memoized at the ORDERED pair.
 pub fn knot_defeq(
@@ -12142,7 +13702,7 @@ pub fn knot_defeq(
 
 /// con-leche: ConLeche/Cached/StateC.lean:519-531 CState.enterEager
 /// con-leche: ConLeche/Cached/StateC.lean:515-517 CState.modeMemos
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4543-4558 enterEager` — **enter the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5272-5287 enterEager` — **enter the
 /// eager tower.**  With the flag clear (`eager` false) the plain memos move out
 /// (returned), the stored eager ones move into the six fields, and the eager
 /// slot is left empty (`ModeMemos::empty` allocates nothing).  Every table
@@ -12170,7 +13730,7 @@ pub fn enter_eager(st: &mut AState, eager: bool) -> Option<ModeMemos> {
 
 /// con-leche: ConLeche/Cached/StateC.lean:533-543 CState.leaveEager
 /// con-leche: ConLeche/Cached/StateC.lean:515-517 CState.modeMemos
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4560-4574 leaveEager` — **leave the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5289-5303 leaveEager` — **leave the
 /// eager tower**: the six fields (now the eager tower's, with what the
 /// comparison added) are stored back as the eager set, and the plain memos
 /// `saved` return to the six fields; nothing moves when `enter_eager` moved
@@ -12196,9 +13756,9 @@ pub fn leave_eager(st: &mut AState, saved: Option<ModeMemos>) {
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2089-2097 defeqEI
+/// con-leche: ConLeche/Cached/CoreC.lean:2077-2085 defeqEI
 /// con-leche: ConLeche/Cached/StateC.lean:545-563 withEagerMemos
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4576-4663 coreKnot` — **the eager slot**:
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — **the eager slot**:
 /// definitional equality in the eager tower, `defeq_body` at `eager` true
 /// one level down (the flag holds for the comparison and everything it calls,
 /// as official's `flet` scope does), memoized at the ordered pair in the
@@ -12247,8 +13807,8 @@ pub fn knot_defeq_e(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1969-1988 checkFuel
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4665-4671 checkFuel` — the shared fuel
+/// con-leche: ConLeche/Kernel/Core.lean:1948-1967 checkFuel
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5394-5400 checkFuel` — the shared fuel
 /// for the checker core, counted in knot levels.  **Effectively unbounded**
 /// (`2^62`, as `WHNF_CORE_LOOP_FUEL`): the fuel exists so that the knot is a
 /// structural recursion the proofs can induct over, and running out of it is
@@ -12278,7 +13838,7 @@ pub const CHECK_FUEL: u64 = 4611686018427387904; // 2^62
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
 /// con-leche: ConLeche/Cached/CheckerC.lean:160-162 opW
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4689-4694 whnf` — the full
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5418-5423 whnf` — the full
 /// reduction loop (fueled; the cited `opW` is this at `checkFuel`, which the
 /// callers pass as `CHECK_FUEL`).
 pub fn whnf(
@@ -12295,7 +13855,7 @@ pub fn whnf(
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
 /// con-leche: ConLeche/Cached/CheckerC.lean:155-158 opI
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4696-4702 inferTypeCore` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5425-5431 inferTypeCore` —
 /// full-grade type inference (fueled): the declaration front door's entry
 /// (the cited `opI` is this at `checkFuel`, which the callers pass as
 /// `CHECK_FUEL`).
@@ -12312,7 +13872,7 @@ pub fn infer_type_core(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4704-4708 isDefEqCore` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5433-5437 isDefEqCore` —
 /// definitional equality (fueled).
 pub fn is_def_eq_core(
     pers: &PersTier,
@@ -12328,7 +13888,7 @@ pub fn is_def_eq_core(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:107-109 ensureSortCore
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4710-4714 ensureSortCore` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5439-5443 ensureSortCore` —
 /// `ensureSort` over the knot (fueled).
 pub fn ensure_sort_core(
     pers: &PersTier,
@@ -12347,7 +13907,7 @@ pub fn ensure_sort_core(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/StateC.lean:504-511 CState.flushed
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4722-4728 flushCaches` — **what
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5451-5457 flushCaches` — **what
 /// the per-declaration bracket does to the caches**: it drops them whole,
 /// which is con-leche's own `flushC`, the operation its driver runs at exactly
 /// this point.
@@ -12365,7 +13925,7 @@ pub fn flush_caches(st: &mut AState) {
 }
 
 /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4730-4738 dropScratch` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5459-5467 dropScratch` —
 /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
 /// caches flushed and the scratch tiers emptied, the flag untouched.  A
 /// worker's store is frozen for its whole life, so between two jobs it is
@@ -12377,7 +13937,7 @@ pub fn leave_record(st: &mut AState) {
 }
 
 /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
-/// Lean twin: `proof/ConRon/Arena/Core.lean:4740-4747 enterScratch` —
+/// Lean twin: `proof/ConRon/Arena/Core.lean:5469-5476 enterScratch` —
 /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 /// memos cleared and the scratch tiers emptied, the flag untouched.
 pub fn enter_record(st: &mut AState) {

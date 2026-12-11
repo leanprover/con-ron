@@ -564,34 +564,15 @@ theorem constsResolve_run {env : Env} {fe : IFEnv} :
           simp only [Expr.constsResolve, hie.find_isSome hok d1,
             hie.find_isSome hok d2, hie.find_isSome hok d3]⟩
       | strVal q =>
-        obtain ⟨p1, u1, q1, w1⟩ := AM.bind_ok (α := NIdx) k1
-        obtain ⟨rfl, d1⟩ := pinAt_run (x := ConLeche.natName) hp rfl q1
-        obtain ⟨p2, u2, q2, w2⟩ := AM.bind_ok (α := NIdx) w1
-        obtain ⟨rfl, d2⟩ := pinAt_run (x := ConLeche.natZeroName) hp rfl q2
-        obtain ⟨p3, u3, q3, w3⟩ := AM.bind_ok (α := NIdx) w2
-        obtain ⟨rfl, d3⟩ := pinAt_run (x := ConLeche.natSuccName) hp rfl q3
-        obtain ⟨p4, u4, q4, w4⟩ := AM.bind_ok (α := NIdx) w3
-        obtain ⟨rfl, d4⟩ := pinAt_run (x := ConLeche.stringName) hp rfl q4
-        obtain ⟨p5, u5, q5, w5⟩ := AM.bind_ok (α := NIdx) w4
-        obtain ⟨rfl, d5⟩ := pinAt_run (x := ConLeche.stringOfListName) hp rfl q5
-        obtain ⟨p6, u6, q6, w6⟩ := AM.bind_ok (α := NIdx) w5
-        obtain ⟨rfl, d6⟩ := pinAt_run (x := ConLeche.listName) hp rfl q6
-        obtain ⟨p7, u7, q7, w7⟩ := AM.bind_ok (α := NIdx) w6
-        obtain ⟨rfl, d7⟩ := pinAt_run (x := ConLeche.listNilName) hp rfl q7
-        obtain ⟨p8, u8, q8, w8⟩ := AM.bind_ok (α := NIdx) w7
-        obtain ⟨rfl, d8⟩ := pinAt_run (x := ConLeche.listConsName) hp rfl q8
-        obtain ⟨p9, u9, q9, w9⟩ := AM.bind_ok (α := NIdx) w8
-        obtain ⟨rfl, d9⟩ := pinAt_run (x := ConLeche.charName) hp rfl q9
-        obtain ⟨p10, u10, q10, w10⟩ := AM.bind_ok (α := NIdx) w9
-        obtain ⟨rfl, d10⟩ := pinAt_run (x := ConLeche.charOfNatName) hp rfl q10
-        obtain ⟨rfl, rfl⟩ := AM.pure_ok w10
-        exact ⟨rfl, by
-          simp only [Expr.constsResolve, hie.find_isSome hok d1,
-            hie.find_isSome hok d2, hie.find_isSome hok d3,
-            hie.find_isSome hok d4, hie.find_isSome hok d5,
-            hie.find_isSome hok d6, hie.find_isSome hok d7,
-            hie.find_isSome hok d8, hie.find_isSome hok d9,
-            hie.find_isSome hok d10]⟩
+        obtain ⟨rfl, rfl⟩ := AM.pure_ok k1
+        refine ⟨rfl, ?_⟩
+        rw [Expr.constsResolve, IFEnv.strLitStoredBy, IFEnvOK.byteLit_eq hok hie,
+          IFEnvOK.litsStored_eq hok hie _ _ (by decide)]
+        simp [BYTE_LIT_COUNT, STR_LIT_COUNT, ConLeche.strLitNames, ConLeche.natLitNames,
+          ConLeche.strLitStored, Bool.and_assoc]
+      | byteArrayVal q =>
+        obtain ⟨rfl, rfl⟩ := AM.pure_ok k1
+        exact ⟨rfl, by rw [Expr.constsResolve, IFEnvOK.byteLit_eq hok hie]⟩
 
 /-! ### `constsResolveF` — the memoised walk
 

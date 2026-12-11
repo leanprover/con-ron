@@ -139,6 +139,8 @@ pub fn census_pins(ss: &[NatOpPinSet]) -> Census {
         w.expr(&s.xor_pin);
         w.expr(&s.shift_left_pin);
         w.expr(&s.shift_right_pin);
+        w.expr(&s.string_pin);
+        w.expr(&s.of_list_pin);
         w.exprs_of(&s.div_proofs);
         w.exprs_of(&s.mod_proofs);
         w.exprs_of(&s.gcd_proofs);
@@ -147,6 +149,9 @@ pub fn census_pins(ss: &[NatOpPinSet]) -> Census {
         w.exprs_of(&s.xor_proofs);
         w.exprs_of(&s.shift_left_proofs);
         w.exprs_of(&s.shift_right_proofs);
+        w.exprs_of(&s.string_proofs);
+        w.exprs_of(&s.of_list_proofs);
+        w.exprs_of(&s.char_of_nat_proofs);
         for tps in [
             &s.div_type_pins,
             &s.mod_type_pins,
@@ -156,6 +161,9 @@ pub fn census_pins(ss: &[NatOpPinSet]) -> Census {
             &s.xor_type_pins,
             &s.shift_left_type_pins,
             &s.shift_right_type_pins,
+            &s.string_type_pins,
+            &s.of_list_type_pins,
+            &s.char_of_nat_type_pins,
         ] {
             for (n, t) in tps {
                 w.name(n);

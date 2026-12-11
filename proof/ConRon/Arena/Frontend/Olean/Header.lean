@@ -75,14 +75,15 @@ from its handle; a name that does not read back has nothing to say (the Rust's
 def importsProblem (imps : Array ImportRec) : AM (Option String) := fun s =>
   .ok (imps.findSome? fun i => (denoteN s.store.ns i.module).bind modNameProblem, s)
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:151-159 importsDiag
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:151-160 importsDiag
 **Why the start of a file gives no imports, where an import's module name is the reason**
-(`modNameProblem`); `none` for every other reason. -/
+(`modNameProblem`; a name that is not UTF-8 is read lossily, `Region.lossy`, and is no allowed
+component); `none` for every other reason. -/
 def importsDiag (pk : OleanPins) (b : ByteArray) : AM (Option String) :=
   match hdrWalk b (dataStart b) with
   | .found c e =>
     let pre := b.extract 0 e
-    fun s => match importsRaw pk (Region.single ⟨rdU64 pre 80, pre, false⟩) c s with
+    fun s => match importsRaw pk (Region.single ⟨rdU64 pre 80, pre, false⟩).lossy c s with
       | .ok (some imps, s') => importsProblem imps s'
       | _ => .ok (none, s)
   | _ => pure none

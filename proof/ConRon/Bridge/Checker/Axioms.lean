@@ -31,6 +31,9 @@ public import ConRon.Bridge.Checker.Base
 public import ConRon.Bridge.Checker.Basis
 public import ConRon.Bridge.Checker.Pins
 public import ConRon.Bridge.Checker.DivMod
+public import ConRon.Bridge.Checker.ByteOp
+public import ConRon.Bridge.Checker.OfList
+public import ConRon.Bridge.Checker.StrCert
 public import ConRon.Bridge.Checker.Arms
 import ConRon.Bridge.Stages
 import ConRon.Bridge.Checker.Names
@@ -235,9 +238,9 @@ namespace ConRon.Bridge
 
 -- the recurrence certifier
 #print axioms EqPairsDenote.mono
-#print axioms certifyNatEqs_cons_pure
-#print axioms certifyNatEqs_bridge_aux
-#print axioms certifyNatEqs_bridge
+#print axioms certifyEqs_cons_pure
+#print axioms certifyEqs_bridge_aux
+#print axioms certifyEqs_bridge
 
 -- `EnvWF` at a push, and the three value checks that stand on it.
 
@@ -403,6 +406,18 @@ hypotheses of the statement. -/
 #print axioms divModCertsGuard_run
 #print axioms checkDivModCerts_bridge_aux
 #print axioms checkDivModPinAt_bridge
+-- the byte array gate, the `String.ofList`/`Char.ofNat` gate and the string literal's gates
+-- around a declaration (`Bridge/Checker/ByteOp.lean`, `OfList.lean`, `StrCert.lean`)
+#print axioms checkByteOp_bridge
+#print axioms checkOfListGate_bridge
+#print axioms checkStrCertPin_bridge
+#print axioms strGateBefore_bridge
+#print axioms strGateAfter_bridge
+-- the index an arm hands back (`Bridge/Checker/Inv.lean`, `Arms.lean`)
+#print axioms IFEnvOK.pushTable
+#print axioms IFEnvOK.pushTables
+#print axioms IFEnvOK.pushAll
+#print axioms FoldOK.push_ienv
 -- the type pins (`Bridge/Checker/TypePins.lean`)
 #print axioms typePinStored_spec
 #print axioms typePinsGuard_spec

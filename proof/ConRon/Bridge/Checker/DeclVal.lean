@@ -16,7 +16,7 @@ module is its bridge tier.  Four groups, and they are exactly the four things
    state frame is `CoreStep`: each CALLS the core at `fe`;
 2. **the structural-`Nat` gate** — `checkStructuralNatPin`: `natOpGuard` /
    `natOpStoredOk` and the stored value at `fe.push ci`, then
-   `certifyNatEqs` at `fe` with the operation's self-references replaced by
+   `certifyEqs` at `fe` with the operation's self-references replaced by
    its stored value;
 3. **the `Nat.div`/`Nat.mod` variant gate** — `checkDivModPin`
    (`Bridge/Checker/DivMod.lean`), a loop of boolean decisions over the pin
@@ -583,7 +583,7 @@ environment index and intern pinned literals — so each has `PinStep`'s frame
 and an answer relation, and the certifier alone is a `CoreStep`. -/
 
 /-- con-leche: none — a list of equation PAIRS denotes, pointwise.  The
-`certifyNatEqs` chain is stated with it rather than with a membership shape,
+`certifyEqs` chain is stated with it rather than with a membership shape,
 because the recursion is positional: the arena certifies the `i`-th pair
 against con-leche's `i`-th. -/
 def EqPairsDenote (st : EStore) :
@@ -593,6 +593,15 @@ def EqPairsDenote (st : EStore) :
     denoteE st p.1 = some q.1 ∧ denoteE st p.2 = some q.2 ∧
       EqPairsDenote st ps qs
   | _, _ => False
+
+/-- con-leche: none — `EqPairsDenote` at two empty lists (for `grind`). -/
+theorem eqPairsDenote_nil (st : EStore) : EqPairsDenote st [] [] = True := by rfl
+
+/-- con-leche: none — `EqPairsDenote` at two conses, as one equation (for `grind`). -/
+theorem eqPairsDenote_cons (st : EStore) (p : EIdx × EIdx) (ps : List (EIdx × EIdx))
+    (q : Expr × Expr) (qs : List (Expr × Expr)) :
+    EqPairsDenote st (p :: ps) (q :: qs) =
+      (denoteE st p.1 = some q.1 ∧ denoteE st p.2 = some q.2 ∧ EqPairsDenote st ps qs) := by rfl
 
 /-- con-leche: none — the pairing survives an arena extension; `denote_ext`
 at each of the two components. -/
@@ -614,15 +623,15 @@ theorem EqPairsDenote.mono {st st' : EStore} (hx : Ext st st') :
       obtain ⟨h1, h2, h3⟩ := h
       exact ⟨denote_ext h1 hx, denote_ext h2 hx, ih h3⟩
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — the cons
+/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyEqs — the cons
 step, on the pure side: an accepted head and an accepted tail are an accepted
 list. -/
-theorem certifyNatEqs_cons_pure {μ : CheckMode} {env : Env}
+theorem certifyEqs_cons_pure {μ : CheckMode} {env : Env} {d : Nat}
     {q : Expr × Expr} {qs : List (Expr × Expr)}
-    (h1 : (ConLeche.pureOps μ).isDefEq env 2 q.1 q.2 = .ok true)
-    (h2 : ConLeche.certifyNatEqs ((ConLeche.pureOps μ).isDefEq env) qs = .ok true) :
-    ConLeche.certifyNatEqs ((ConLeche.pureOps μ).isDefEq env) (q :: qs) = .ok true := by
-  simp only [ConLeche.certifyNatEqs, h1, h2, ite_true, bind, Except.bind]
+    (h1 : (ConLeche.pureOps μ).isDefEq env d q.1 q.2 = .ok true)
+    (h2 : ConLeche.certifyEqs ((ConLeche.pureOps μ).isDefEq env) d qs = .ok true) :
+    ConLeche.certifyEqs ((ConLeche.pureOps μ).isDefEq env) d (q :: qs) = .ok true := by
+  simp only [ConLeche.certifyEqs, h1, h2, ite_true, bind, Except.bind]
 
 /-! ## The structural-`Nat` guard, link by link
 
@@ -1415,6 +1424,18 @@ theorem substConst0_run {cn : NIdx} {nm : ConLeche.Name} {rh : EIdx} {x : Expr} 
       rw [hd]
       simp only [denoteEView, denote_ext hf3 hs4.ext, denote_ext ha' hs4.ext, opt2,
         Expr.substConst0]
+    case proj sn i sub =>
+      obtain ⟨snm, es, rfl, hsn, hsub⟩ := denote_proj_inv hwf hv he
+      obtain ⟨sub', s2, g2, k2⟩ := AM.bind_ok k1
+      obtain ⟨hs2, hsub'⟩ := ih hst hp hn hx hsub g2
+      have hsn2 := denoteN_ext hsn hs2.ext
+      obtain ⟨hs3, hd⟩ := Frontend.internE_sstep hs2.ok
+        (viewOK_proj (nview_isSome_of_denote hsn2) (by rw [hsub']; rfl)) k2
+      refine ⟨hs2.trans hs3, ?_⟩
+      rw [hd]
+      simp only [denoteEView, denoteN_ext hsn2 hs3.ext, denote_ext hsub' hs3.ext,
+        Expr.substConst0]
+      rfl
     all_goals first
       | (obtain rfl := denote_bvar_inv hwf hv he
          obtain ⟨rfl, rfl⟩ := AM.pure_ok k1; exact ⟨Frontend.IStepS.refl hst, he⟩)
@@ -1430,8 +1451,7 @@ theorem substConst0_run {cn : NIdx} {nm : ConLeche.Name} {rh : EIdx} {x : Expr} 
          obtain ⟨rfl, rfl⟩ := AM.pure_ok k1; exact ⟨Frontend.IStepS.refl hst, he⟩)
       | (obtain rfl := denote_lit_inv hwf hv he
          obtain ⟨rfl, rfl⟩ := AM.pure_ok k1; exact ⟨Frontend.IStepS.refl hst, he⟩)
-      | (obtain ⟨_, _, rfl, _⟩ := denote_proj_inv hwf hv he
-         obtain ⟨rfl, rfl⟩ := AM.pure_ok k1; exact ⟨Frontend.IStepS.refl hst, he⟩)
+
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean (Expr.substConst0) — the
 self-reference substitution, pair by pair.
@@ -1495,7 +1515,7 @@ theorem substConst0Pairs_run {cn : NIdx} {nm : ConLeche.Name} {rh : EIdx}
       exact ⟨denote_ext (denote_ext ha hs2.ext) hs3.ext, denote_ext hb hs3.ext, hrest⟩
 
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyEqs — the
 recurrence equations, certified by definitional equality in the pre-insertion
 environment.
 
@@ -1503,14 +1523,14 @@ The proof: a list induction over `KnotSpec.defeq`.  The equations' own exactness
 (`natOpEquations_run`, `substConst0Pairs_run`) is NOT part of it: this theorem
 takes the pairing as `hden` and the well-scopedness as `hws`, so it is
 independent of how the pinned terms were built. -/
-theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
-    (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) :
+theorem certifyEqs_bridge_aux {env : Env} {fe : IFEnv}
+    (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (d : Nat) :
     ∀ (eqs : List (EIdx × EIdx)) (xs : List (Expr × Expr)) (r : Bool)
       (s s' : AState), CheckOK false env fe s → EqPairsDenote s.store eqs xs →
-      (∀ q ∈ xs, Expr.WScoped 2 q.1 ∧ Expr.WScoped 2 q.2) →
-      certifyNatEqs .verified fe eqs s = .ok (r, s') →
+      (∀ q ∈ xs, Expr.WScoped d q.1 ∧ Expr.WScoped d q.2) →
+      certifyEqs .verified fe d eqs s = .ok (r, s') →
       CoreStep env fe s s' ∧
-        (r = true → ConLeche.certifyNatEqs ((ConLeche.pureOps .verified).isDefEq env) xs
+        (r = true → ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) d xs
           = .ok true) := by
   have hknot := hk.knot env fe henv
   intro eqs
@@ -1520,7 +1540,7 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
     cases xs with
     | cons q qs => exact absurd hden (by simp [EqPairsDenote])
     | nil =>
-      simp only [Arena.certifyNatEqs] at hrun
+      simp only [Arena.certifyEqs] at hrun
       obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
       exact ⟨CoreStep.refl hok, fun _ => rfl⟩
   | cons e es ih =>
@@ -1530,13 +1550,13 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
     | cons q qs =>
       obtain ⟨hd1, hd2, hdt⟩ := hden
       obtain ⟨hw1, hw2⟩ := hws q (by simp)
-      simp only [Arena.certifyNatEqs] at hrun
+      simp only [Arena.certifyEqs] at hrun
       obtain ⟨b1, s1, g1, r1⟩ := AM.bind_ok hrun
       obtain ⟨hok1, hx1, hp1, hsim1⟩ := AM.of_run (P := fun u => u = s)
         (Q := fun x u => CheckOK false env fe u ∧ Ext s.store u.store ∧
           u.pins = s.pins ∧
-          Core.SimV (ConLeche.isDefEqCore .verified false env) 2 q.1 q.2 x)
-        rfl g1 (hknot.defeq s 2 e.1 e.2 q.1 q.2 hok hd1 hd2 hw1 hw2)
+          Core.SimV (ConLeche.isDefEqCore .verified false env) d q.1 q.2 x)
+        rfl g1 (hknot.defeq s d e.1 e.2 q.1 q.2 hok hd1 hd2 hw1 hw2)
       have hF1 := hsim1
       rcases AM.ite_ok r1 with ⟨hb, r2⟩ | ⟨hb, r2⟩
       · subst hb
@@ -1545,21 +1565,21 @@ theorem certifyNatEqs_bridge_aux {env : Env} {fe : IFEnv}
           (fun z hz => hws z (by simp [hz])) r2
         refine ⟨⟨hstep2.ok, hx1.trans hstep2.ext, by rw [hstep2.pins, hp1]⟩,
           fun hr => ?_⟩
-        exact certifyNatEqs_cons_pure hF1 (hpure2 hr)
+        exact certifyEqs_cons_pure hF1 (hpure2 hr)
       · obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
         exact ⟨⟨hok1, hx1, hp1⟩, fun hr => absurd hr (by simp)⟩
 
-theorem certifyNatEqs_bridge {env : Env}
+theorem certifyEqs_bridge {env : Env} {d : Nat}
     {fe : IFEnv} {eqs : List (EIdx × EIdx)} {xs : List (Expr × Expr)}
     {r : Bool} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s)
     (henv : EnvWF env)
     (hden : EqPairsDenote s.store eqs xs)
-    (hws : ∀ q ∈ xs, Expr.WScoped 2 q.1 ∧ Expr.WScoped 2 q.2)
-    (hrun : certifyNatEqs .verified fe eqs s = .ok (r, s')) :
+    (hws : ∀ q ∈ xs, Expr.WScoped d q.1 ∧ Expr.WScoped d q.2)
+    (hrun : certifyEqs .verified fe d eqs s = .ok (r, s')) :
     CoreStep env fe s s' ∧
-      (r = true → ConLeche.certifyNatEqs ((ConLeche.pureOps .verified).isDefEq env) xs
+      (r = true → ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) d xs
         = .ok true) :=
-  certifyNatEqs_bridge_aux hk henv eqs xs r s s' hck hden hws hrun
+  certifyEqs_bridge_aux hk henv d eqs xs r s s' hck hden hws hrun
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:614-620 Expr.substConst0 — the
 spine substitution preserves scoping at a scoped replacement. -/
@@ -1579,6 +1599,11 @@ theorem substConst0_wscoped {n : ConLeche.Name} {r : Expr} {d : Nat}
     simp only [Expr.substConst0]
     unfold Expr.WScoped at h ⊢
     exact ⟨ihf h.1, iha h.2⟩
+  case proj sn i x ihx =>
+    intro h
+    simp only [Expr.substConst0]
+    unfold Expr.WScoped at h ⊢
+    exact ihx h
   all_goals (intro h; exact h)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:525-554 natOpEquations — every
@@ -1597,11 +1622,11 @@ theorem natOpEquations_wscoped (nm : ConLeche.Name) :
     | simp [Expr.WScoped]
     | exact absurd hq (by simp)
 
-/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyNatEqs — the
+/-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyEqs — the
 substituted recurrence equations are well scoped at the depth the certifier
 runs them at (`isDefEq … 2`: the equations' variables are `fvar 0` and
 `fvar 1`).  A pure fact about con-leche's own pinned construction, which
-`certifyNatEqs_bridge`'s `KnotSpec.defeq` calls need as their precondition.
+`certifyEqs_bridge`'s `KnotSpec.defeq` calls need as their precondition.
 
 The proof: `natOpEquations_wscoped` (the
 literal shapes, by cases) and `substConst0_wscoped` at the stored value,
@@ -1682,7 +1707,7 @@ theorem checkStructuralNatPinAtFe2_bridge {env2 : Env} {fe2 : IFEnv} {cn : NIdx}
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:60-73 checkDecl — **the
 structural-`Nat` gate** (`Arena.checkStructuralNatPin`): the reads at
-`fe.push ci` (con-leche's `env2`), then `certifyNatEqs` at the popped index,
+`fe.push ci` (con-leche's `env2`), then `certifyEqs` at the popped index,
 which answers as `fe`, over the equations with the operation's
 self-references replaced by its stored value.
 
@@ -1697,7 +1722,7 @@ theorem checkStructuralNatPin_bridge {env env2 : Env} {fe fe' : IFEnv}
     CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
       (ConLeche.natOpGuard env2 nm && ConLeche.natOpStoredOk env2 nm) = true ∧
       ∃ cv' v' hint', env2.find? nm = some (.defnInfo cv' v' hint') ∧
-        ConLeche.certifyNatEqs ((ConLeche.pureOps .verified).isDefEq env)
+        ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
           ((ConLeche.natOpEquations 0 nm).map fun eq =>
             (Expr.substConst0 nm v' eq.1, Expr.substConst0 nm v' eq.2)) = .ok true := by
   subst hcn
@@ -1719,7 +1744,7 @@ theorem checkStructuralNatPin_bridge {env env2 : Env} {fe fe' : IFEnv}
   have hck3 : CheckOK false env fe s3 := hck2.mono hst3 hx3 hc3 hp3
   obtain ⟨okb, s4, g4, r4⟩ := AM.bind_ok r3
   obtain ⟨hstepC, hcertOf⟩ :=
-    certifyNatEqs_bridge hk (hck3.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)) henv
+    certifyEqs_bridge hk (hck3.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)) henv
       hdps (natOpEqs_wscoped hok2.envWF hfindP) g4
   replace hstepC := hstepC.congr_find (fun n => (hsv.find n).symm) hsv.tbls.symm
     hsv.base.symm hck.ienv.flags

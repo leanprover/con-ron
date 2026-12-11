@@ -214,7 +214,8 @@ parameter count (`indParamsOk_spec`), the reader (`readBlock_spec`, two-sided
 over the answers as `Option`s, so the twin rejects exactly where con-leche
 does), then the uniform route (`checkBlock_bridge`, its members at their
 declared formers by `readBlock_declared`) or the reader's reject, which never
-returns; `checkDecl_ind_route` is the pure side's step. -/
+returns; `checkDecl_ind_route` is the pure side's step.  The index handed back
+answers the environment the arm built (`checkBlock_bridge`'s `IFEnvOK`). -/
 theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
     {s s' : AState} {block : List IConstantInfo} {b : List ConstantInfo}
     {nP : Nat} {pinsP : List NatOpPinSet}
@@ -224,7 +225,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
     (hrun : checkIndRoute fe block nP s = .ok (fe', s')) :
     IndOut s s' (∃ env',
       ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
-        = .ok env') := by
+        = .ok env' ∧ IFEnvOK env' fe' s') := by
   simp only [checkIndRoute] at hrun
   -- the parameter-count gate
   obtain ⟨okb, s₁, h1, h2⟩ := AM.bind_ok hrun
@@ -258,7 +259,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
   have out := checkBlock_bridge hk c3 hok.envWF hrel3
     (denoteCIList_mono (c2.ext.trans x3) _ _ hb₁) (dShape_ext x3 _ _ hrel)
     (ConLeche.readBlock_declared hq') h7
-  obtain ⟨env', hF, Q, rfl⟩ := out.run
+  obtain ⟨env', hF, hie, Q, rfl⟩ := out.run
   cases reads with
   | false => exact absurd h8 (fun h => AM.fail_ok h)
   | true =>
@@ -270,7 +271,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
       pins := by rw [out.pins, pn3, hpins12]
       run := ⟨_, FOk.checkDeclKind (pins := pinsP) (by
         rw [checkDecl_ind_route hparams, hq']
-        exact FOk.bind hF (by simp only [hR]; exact FOk.pure _))⟩ }
+        exact FOk.bind hF (by simp only [hR]; exact FOk.pure _)), hie⟩ }
 
 /-! ## `IndSpec` -/
 

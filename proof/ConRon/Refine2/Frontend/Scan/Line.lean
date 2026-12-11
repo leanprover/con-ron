@@ -750,6 +750,14 @@ private theorem scanLineLoop_body (b : ByteArray) (idxKind : UInt8) (idx : Nat)
                 | .ok str e =>
                   if ks < e then scanLineLoop b e false idxKind idx (.expr (.strVal str))
                   else .err ⟨ks.toNat, .noProgress⟩
+            | .kByteArrayVal =>
+              if !pl.isAbsent then .err ⟨ks.toNat, .duplicateKey⟩
+              else
+                match scanQuotedHex b v with
+                | .err e => .err e
+                | .ok bytes e =>
+                  if ks < e then scanLineLoop b e false idxKind idx (.expr (.byteArrayVal bytes))
+                  else .err ⟨ks.toNat, .noProgress⟩
             | .kAxiom | .kDef | .kThm | .kOpaque | .kQuot | .kInductive =>
               if !pl.isAbsent then .err ⟨ks.toNat, .duplicateKey⟩
               else
@@ -2671,6 +2679,41 @@ private theorem scan_line_loop_loop_refines {b : Slice Std.U8}
               have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
               exact ih (b.length - e.val) (by omega) false e idx_kind idx
                 (frontend.scan_scanner.LinePayload.Expr (frontend.scan_records.ExprRec.NatVal x)) o (le_refl _) h
+            · rw [ite_eq_right hp] at h
+              rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
+              exact ScanSim.err (ScanErrSim.mk rfl (by simp))
+        · rw [ite_eq_right ha] at h
+          rw [ite_eq_left (by simp only [Bool.not_eq_true] at ha; simp [ha]), err_val h]
+          exact ScanSim.err (ScanErrSim.mk rfl (by simp))
+      case KByteArrayVal =>
+        obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+        have hb1' := line_payload_is_absent_refines hb1
+        rw [← hb1']
+        by_cases ha : b1 = true
+        · rw [ite_eq_left ha] at h
+          rw [ite_eq_right (by simp [ha])]
+          obtain ⟨r1, hr1, h⟩ := bind_eq_ok_iff.mp h
+          have hsb := scan_quoted_hex_refines hr1
+          cases r1 with
+          | Err er =>
+            simp only [Result.ok.injEq] at h
+            rw [← h]
+            refine ScanSim.err ?_
+            intro le hle
+            have hse : ScanErrSim er (scanQuotedHex (absBytes b) (absPos v)) := hsb
+            rw [hse le hle]
+          | Ok p1 =>
+            obtain ⟨x, e⟩ := p1
+            have hsb' : scanQuotedHex (absBytes b) (absPos v) = .ok (absByteVec x) (absPos e) := hsb
+            simp only [uncurry_apply_pair] at h
+            simp only [hsb']
+            obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
+            by_cases hp : b2 = true
+            · rw [ite_eq_left hp] at h
+              rw [ite_eq_left ((prog_iff hb2).mp hp)]
+              have hlt : ks.val < e.val := absPos_lt.mp ((prog_iff hb2).mp hp)
+              exact ih (b.length - e.val) (by omega) false e idx_kind idx
+                (frontend.scan_scanner.LinePayload.Expr (frontend.scan_records.ExprRec.ByteArrayVal x)) o (le_refl _) h
             · rw [ite_eq_right hp] at h
               rw [ite_eq_right (fun hc => hp ((prog_iff hb2).mpr hc)), err_val h]
               exact ScanSim.err (ScanErrSim.mk rfl (by simp))

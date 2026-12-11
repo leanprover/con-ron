@@ -80,7 +80,7 @@ exit, the rule does not fire: the node itself, done (con-leche's task #323:
 its scrutinee as it was). -/
 theorem mStep_proj_none {c : Bool} {d i : Nat} {sn : Name} {pe c' : Expr}
     (hs : projScrut mode eager env c d pe = .ok c')
-    (hr : ConLeche.reduceProjCore mode (ConLeche.pureFns mode eager env) env d sn i c' = .ok none) :
+    (hr : ConLeche.reduceProjCore mode env sn i c' = none) :
     mStep mode eager env c d (.proj sn i pe) = .ok (.done (.proj sn i pe)) := by
   cases c <;>
     simp only [projScrut, ite_true, Bool.false_eq_true, ite_false] at hs <;>
@@ -92,7 +92,7 @@ theorem mStep_proj_none {c : Bool} {d i : Nat} {sn : Name} {pe c' : Expr}
 exit, the rule fires: the selected field is the term to continue with. -/
 theorem mStep_proj_some {c : Bool} {d i : Nat} {sn : Name} {pe c' m : Expr}
     (hs : projScrut mode eager env c d pe = .ok c')
-    (hr : ConLeche.reduceProjCore mode (ConLeche.pureFns mode eager env) env d sn i c' = .ok (some m)) :
+    (hr : ConLeche.reduceProjCore mode env sn i c' = some m) :
     mStep mode eager env c d (.proj sn i pe) = .ok (.cont m) := by
   cases c <;>
     simp only [projScrut, ite_true, Bool.false_eq_true, ite_false] at hs <;>
@@ -414,13 +414,13 @@ theorem whnfCoreStep_spec {fe : IFEnv} {fuel : Nat}
     rw [ite_bind_fold]
     refine triple_seq h1 ?_
     rintro e0 s1 ⟨hok1, hx1, hp1, v0, hv0, hwv0, hF1⟩
-    refine triple_seq (reduceProjCore_spec henv hsim s1 d sn k e0 nm v0 hok1
+    refine triple_seq (reduceProjCore_spec s1 d sn k e0 nm v0 hok1
       (denoteN_ext hsn hx1) hv0 hwv0) ?_
     rintro o s2 ⟨hok2, hx2, hp2, ov, hov, hwov, hF2⟩
     have hx02 : Ext s₀.store s2.store := hx1.trans hx2
     have hp02 : s2.pins = s₀.pins := hp2.trans hp1
     have hs' := hF1
-    have hr' := hF2
+    have hr' := Except.ok.inj hF2
     cases o with
     | none =>
       simp only [denoteEO, Option.some.injEq] at hov

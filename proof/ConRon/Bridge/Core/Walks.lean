@@ -46,8 +46,8 @@
   con-leche's reader at `find? := env.find?`, in published and answer
   shape, the binder readers of con-leche task #342 (`binderDom`, `lamProj?`,
   `unwrapIdDefs`, `peelPisW`, `substPWAt`), then `propIrrel_spec`.
-* `Walks/StrLit.lean` — **the `String`-literal guard**:
-  the seven stored-shape tests.
+* `Walks/StrLit.lean` — **the literal names' shape guards**: the stored-shape
+  tests `litShapeOk` and `ofListOn` read.
 * `Walks/Former.lean` — **the walk to a family's sort, at use** (con-leche
   task #480): `formerSortLoop_spec`, `formerNeverZeroAt_spec`,
   `iotaCase3At_spec`, `projGuardSort_spec`, over the knot's `whnf`.
@@ -55,14 +55,17 @@
   form, the readers under the projection guard.
 * `Walks/ProjGuard.lean` — **the projection guard, at use**:
   `projGuardRows_run`, `checkGuardRows_run`, `checkProjGuard_spec`.
-* `Walks/StrCtor.lean` — **a string literal's constructor form**:
-  `strLitToConstructor_spec` over the `strLitConsSpine` recursion, and
-  `strLitToConstructor_WScoped`.
-* `Walks/ProjLit.lean` — `projLitToCtor_spec` (answer `ProjLitAns`), and the
-  projection-table vocabulary (`ProjAns`, `EntryFields`).
+* `Walks/StrCtor.lean` — **the literals' built forms**: `strLitOfList_spec`
+  over the `strLitConsSpine` recursion, `byteLitData_spec` over
+  `byteLitConsSpine`, and their well-scopedness.
+* `Walks/ProjLit.lean` — **the literals' tables and projections**:
+  `strTableOk_spec`, `byteTableOk_spec`, `litProj?_spec`, the old rule's
+  `ofListOn_spec` and `strOfListExpand_spec`, and the projection-table
+  vocabulary (`ProjAns`, `EntryFields`).
 * `Walks/ProjCore.lean` — **the projection rule on a reduced scrutinee**
-  (con-leche's `reduceProjCore`): `reduceProjCore_spec` in `SimOOp` form,
-  the function as one equation (`reduceProjCore_eq`); shared by `whnfCoreBody`'s `.proj` clause and
+  (con-leche's `reduceProjCore`, outside the knot): `reduceProjCore_spec` in
+  `SimOOp` form, the function as the literal projection, else one equation
+  (`reduceProjCore_eq`); shared by `whnfCoreBody`'s `.proj` clause and
   `lazyDeltaProjReduction`.
 * `Walks/Stuck.lean` — **the stuck fallback's certificates**:
   `structEtaCert_specA` (over `etaCtorShape_spec`, `etaCtorPartial_spec`,

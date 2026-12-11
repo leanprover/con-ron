@@ -300,19 +300,85 @@ theorem internTypePins_sstep : ∀ (ps : List (ConLeche.Name × Expr))
     exact ⟨(t1.trans t2).trans t3, denoteN_ext d1 (t2.ext.trans t3.ext),
       denote_ext d2 t3.ext, d3⟩
 
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal certificates'
+three type-pin lists, written into the record. -/
+theorem internPinSetLitTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
+    {s s' : AState} (hok : StateOK s)
+    (hrun : ConRon.Arena.internPinSetLitTypePins ps p0 s = .ok (p, s')) :
+    Frontend.IStepS s s' ∧
+      p.toolchain = p0.toolchain ∧
+      p.divPin = p0.divPin ∧
+      p.modPin = p0.modPin ∧
+      p.gcdPin = p0.gcdPin ∧
+      p.landPin = p0.landPin ∧
+      p.lorPin = p0.lorPin ∧
+      p.xorPin = p0.xorPin ∧
+      p.shiftLeftPin = p0.shiftLeftPin ∧
+      p.shiftRightPin = p0.shiftRightPin ∧
+      p.stringPin = p0.stringPin ∧
+      p.ofListPin = p0.ofListPin ∧
+      p.divProofs = p0.divProofs ∧
+      p.modProofs = p0.modProofs ∧
+      p.gcdProofs = p0.gcdProofs ∧
+      p.landProofs = p0.landProofs ∧
+      p.lorProofs = p0.lorProofs ∧
+      p.xorProofs = p0.xorProofs ∧
+      p.shiftLeftProofs = p0.shiftLeftProofs ∧
+      p.shiftRightProofs = p0.shiftRightProofs ∧
+      p.stringProofs = p0.stringProofs ∧
+      p.ofListProofs = p0.ofListProofs ∧
+      p.charOfNatProofs = p0.charOfNatProofs ∧
+      p.divTypePins = p0.divTypePins ∧
+      p.modTypePins = p0.modTypePins ∧
+      p.gcdTypePins = p0.gcdTypePins ∧
+      p.landTypePins = p0.landTypePins ∧
+      p.lorTypePins = p0.lorTypePins ∧
+      p.xorTypePins = p0.xorTypePins ∧
+      p.shiftLeftTypePins = p0.shiftLeftTypePins ∧
+      p.shiftRightTypePins = p0.shiftRightTypePins ∧
+      TypePinsDenote s'.store p.stringTypePins ps.stringTypePins ∧
+      TypePinsDenote s'.store p.ofListTypePins ps.ofListTypePins ∧
+      TypePinsDenote s'.store p.charOfNatTypePins ps.charOfNatTypePins := by
+  simp only [ConRon.Arena.internPinSetLitTypePins] at hrun
+  obtain ⟨x1, s1, g1, r1⟩ := AM.bind_ok hrun
+  obtain ⟨t1, d1⟩ := internTypePins_sstep _ hok g1
+  obtain ⟨x2, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨t2, d2⟩ := internTypePins_sstep _ t1.ok g2
+  obtain ⟨x3, s3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨t3, d3⟩ := internTypePins_sstep _ t2.ok g3
+  obtain ⟨hv, hst⟩ := AM.pure_ok r3
+  subst hst; subst hv
+  exact ⟨(t1.trans t2).trans t3, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    TypePinsDenote.mono (t2.ext.trans t3.ext) _ _ d1, TypePinsDenote.mono t3.ext _ _ d2, d3⟩
+
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the eight type-pin
-lists, written into the record. -/
+lists, written into the record, then the literal certificates' three. -/
 theorem internPinSetTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
     {s s' : AState} (hok : StateOK s)
     (hrun : ConRon.Arena.internPinSetTypePins ps p0 s = .ok (p, s')) :
-    Frontend.IStepS s s' ∧ p.toolchain = p0.toolchain ∧
-      p.divPin = p0.divPin ∧ p.modPin = p0.modPin ∧ p.gcdPin = p0.gcdPin ∧
-      p.landPin = p0.landPin ∧ p.lorPin = p0.lorPin ∧ p.xorPin = p0.xorPin ∧
-      p.shiftLeftPin = p0.shiftLeftPin ∧ p.shiftRightPin = p0.shiftRightPin ∧
-      p.divProofs = p0.divProofs ∧ p.modProofs = p0.modProofs ∧
-      p.gcdProofs = p0.gcdProofs ∧ p.landProofs = p0.landProofs ∧
-      p.lorProofs = p0.lorProofs ∧ p.xorProofs = p0.xorProofs ∧
-      p.shiftLeftProofs = p0.shiftLeftProofs ∧ p.shiftRightProofs = p0.shiftRightProofs ∧
+    Frontend.IStepS s s' ∧
+      p.toolchain = p0.toolchain ∧
+      p.divPin = p0.divPin ∧
+      p.modPin = p0.modPin ∧
+      p.gcdPin = p0.gcdPin ∧
+      p.landPin = p0.landPin ∧
+      p.lorPin = p0.lorPin ∧
+      p.xorPin = p0.xorPin ∧
+      p.shiftLeftPin = p0.shiftLeftPin ∧
+      p.shiftRightPin = p0.shiftRightPin ∧
+      p.stringPin = p0.stringPin ∧
+      p.ofListPin = p0.ofListPin ∧
+      p.divProofs = p0.divProofs ∧
+      p.modProofs = p0.modProofs ∧
+      p.gcdProofs = p0.gcdProofs ∧
+      p.landProofs = p0.landProofs ∧
+      p.lorProofs = p0.lorProofs ∧
+      p.xorProofs = p0.xorProofs ∧
+      p.shiftLeftProofs = p0.shiftLeftProofs ∧
+      p.shiftRightProofs = p0.shiftRightProofs ∧
+      p.stringProofs = p0.stringProofs ∧
+      p.ofListProofs = p0.ofListProofs ∧
+      p.charOfNatProofs = p0.charOfNatProofs ∧
       TypePinsDenote s'.store p.divTypePins ps.divTypePins ∧
       TypePinsDenote s'.store p.modTypePins ps.modTypePins ∧
       TypePinsDenote s'.store p.gcdTypePins ps.gcdTypePins ∧
@@ -320,7 +386,10 @@ theorem internPinSetTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
       TypePinsDenote s'.store p.lorTypePins ps.lorTypePins ∧
       TypePinsDenote s'.store p.xorTypePins ps.xorTypePins ∧
       TypePinsDenote s'.store p.shiftLeftTypePins ps.shiftLeftTypePins ∧
-      TypePinsDenote s'.store p.shiftRightTypePins ps.shiftRightTypePins := by
+      TypePinsDenote s'.store p.shiftRightTypePins ps.shiftRightTypePins ∧
+      TypePinsDenote s'.store p.stringTypePins ps.stringTypePins ∧
+      TypePinsDenote s'.store p.ofListTypePins ps.ofListTypePins ∧
+      TypePinsDenote s'.store p.charOfNatTypePins ps.charOfNatTypePins := by
   simp only [ConRon.Arena.internPinSetTypePins] at hrun
   obtain ⟨x1, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨t1, d1⟩ := internTypePins_sstep _ hok g1
@@ -338,27 +407,107 @@ theorem internPinSetTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
   obtain ⟨t7, d7⟩ := internTypePins_sstep _ t6.ok g7
   obtain ⟨x8, s8, g8, r8⟩ := AM.bind_ok r7
   obtain ⟨t8, d8⟩ := internTypePins_sstep _ t7.ok g8
-  obtain ⟨hv, hst⟩ := AM.pure_ok r8
-  subst hst; subst hv
-  have e7 : Ext s7.store s'.store := t8.ext
+  obtain ⟨t9, q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21, q22, q23, q24, q25, q26, q27, q28, q29, l1, l2, l3⟩ :=
+    internPinSetLitTypePins_sstep t8.ok r8
+  have e8 : Ext s8.store s'.store := t9.ext
+  have e7 : Ext s7.store s'.store := t8.ext.trans e8
   have e6 : Ext s6.store s'.store := t7.ext.trans e7
   have e5 : Ext s5.store s'.store := t6.ext.trans e6
   have e4 : Ext s4.store s'.store := t5.ext.trans e5
   have e3 : Ext s3.store s'.store := t4.ext.trans e4
   have e2 : Ext s2.store s'.store := t3.ext.trans e3
   have e1 : Ext s1.store s'.store := t2.ext.trans e2
-  exact ⟨((((((t1.trans t2).trans t3).trans t4).trans t5).trans t6).trans t7).trans t8,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    TypePinsDenote.mono e1 _ _ d1, TypePinsDenote.mono e2 _ _ d2,
-    TypePinsDenote.mono e3 _ _ d3, TypePinsDenote.mono e4 _ _ d4,
-    TypePinsDenote.mono e5 _ _ d5, TypePinsDenote.mono e6 _ _ d6,
-    TypePinsDenote.mono e7 _ _ d7, d8⟩
+  refine ⟨((((((((t1).trans t2).trans t3).trans t4).trans t5).trans t6).trans t7).trans t8).trans t9, q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, l1, l2, l3⟩
+  · rw [q22]; exact TypePinsDenote.mono e1 _ _ d1
+  · rw [q23]; exact TypePinsDenote.mono e2 _ _ d2
+  · rw [q24]; exact TypePinsDenote.mono e3 _ _ d3
+  · rw [q25]; exact TypePinsDenote.mono e4 _ _ d4
+  · rw [q26]; exact TypePinsDenote.mono e5 _ _ d5
+  · rw [q27]; exact TypePinsDenote.mono e6 _ _ d6
+  · rw [q28]; exact TypePinsDenote.mono e7 _ _ d7
+  · rw [q29]; exact TypePinsDenote.mono e8 _ _ d8
+
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal certificates'
+fields: `String`'s and `String.ofList`'s value pins and the three proof lists, written into
+the record, then the type-pin lists. -/
+theorem internPinSetLits_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
+    {s s' : AState} (hok : StateOK s)
+    (hrun : ConRon.Arena.internPinSetLits ps p0 s = .ok (p, s')) :
+    Frontend.IStepS s s' ∧
+      p.toolchain = p0.toolchain ∧
+      p.divPin = p0.divPin ∧
+      p.modPin = p0.modPin ∧
+      p.gcdPin = p0.gcdPin ∧
+      p.landPin = p0.landPin ∧
+      p.lorPin = p0.lorPin ∧
+      p.xorPin = p0.xorPin ∧
+      p.shiftLeftPin = p0.shiftLeftPin ∧
+      p.shiftRightPin = p0.shiftRightPin ∧
+      p.divProofs = p0.divProofs ∧
+      p.modProofs = p0.modProofs ∧
+      p.gcdProofs = p0.gcdProofs ∧
+      p.landProofs = p0.landProofs ∧
+      p.lorProofs = p0.lorProofs ∧
+      p.xorProofs = p0.xorProofs ∧
+      p.shiftLeftProofs = p0.shiftLeftProofs ∧
+      p.shiftRightProofs = p0.shiftRightProofs ∧
+      denoteE s'.store p.stringPin = some ps.stringPin ∧
+      denoteE s'.store p.ofListPin = some ps.ofListPin ∧
+      Frontend.denoteEList s'.store p.stringProofs = some ps.stringProofs ∧
+      Frontend.denoteEList s'.store p.ofListProofs = some ps.ofListProofs ∧
+      Frontend.denoteEList s'.store p.charOfNatProofs = some ps.charOfNatProofs ∧
+      TypePinsDenote s'.store p.divTypePins ps.divTypePins ∧
+      TypePinsDenote s'.store p.modTypePins ps.modTypePins ∧
+      TypePinsDenote s'.store p.gcdTypePins ps.gcdTypePins ∧
+      TypePinsDenote s'.store p.landTypePins ps.landTypePins ∧
+      TypePinsDenote s'.store p.lorTypePins ps.lorTypePins ∧
+      TypePinsDenote s'.store p.xorTypePins ps.xorTypePins ∧
+      TypePinsDenote s'.store p.shiftLeftTypePins ps.shiftLeftTypePins ∧
+      TypePinsDenote s'.store p.shiftRightTypePins ps.shiftRightTypePins ∧
+      TypePinsDenote s'.store p.stringTypePins ps.stringTypePins ∧
+      TypePinsDenote s'.store p.ofListTypePins ps.ofListTypePins ∧
+      TypePinsDenote s'.store p.charOfNatTypePins ps.charOfNatTypePins := by
+  have iL : ∀ {a b : AState} {es : List Expr} {hs : List EIdx}, StateOK a →
+      ConRon.Arena.internExprList es a = .ok (hs, b) →
+      Frontend.IStepS a b ∧ Frontend.denoteEList b.store hs = some es := by
+    intro a b es hs hok hr
+    simp only [ConRon.Arena.internExprList] at hr
+    obtain ⟨q, a1, hg, hr2⟩ := AM.bind_ok hr
+    obtain ⟨hv, hst⟩ := AM.pure_ok hr2
+    subst hst; subst hv
+    obtain ⟨hs1, hd, -⟩ :=
+      Frontend.internExprList_sstep es hok (Frontend.EMemoOK.empty a.store) hg
+    exact ⟨hs1, hd⟩
+  simp only [ConRon.Arena.internPinSetLits] at hrun
+  obtain ⟨x1, s1, g1, r1⟩ := AM.bind_ok hrun
+  obtain ⟨t1, d1⟩ := Frontend.internExpr_sstep hok g1
+  obtain ⟨x2, s2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨t2, d2⟩ := Frontend.internExpr_sstep t1.ok g2
+  obtain ⟨x3, s3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨t3, d3⟩ := iL t2.ok g3
+  obtain ⟨x4, s4, g4, r4⟩ := AM.bind_ok r3
+  obtain ⟨t4, d4⟩ := iL t3.ok g4
+  obtain ⟨x5, s5, g5, r5⟩ := AM.bind_ok r4
+  obtain ⟨t5, d5⟩ := iL t4.ok g5
+  obtain ⟨t6, q0, q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15, q16, q17, q18, q19, q20, q21, k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10⟩ :=
+    internPinSetTypePins_sstep t5.ok r5
+  have e5 : Ext s5.store s'.store := t6.ext
+  have e4 : Ext s4.store s'.store := t5.ext.trans e5
+  have e3 : Ext s3.store s'.store := t4.ext.trans e4
+  have e2 : Ext s2.store s'.store := t3.ext.trans e3
+  have e1 : Ext s1.store s'.store := t2.ext.trans e2
+  refine ⟨(((((t1).trans t2).trans t3).trans t4).trans t5).trans t6, q0, q1, q2, q3, q4, q5, q6, q7, q8, q11, q12, q13, q14, q15, q16, q17, q18, ?_, ?_, ?_, ?_, ?_, k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10⟩
+  · rw [q9]; exact e1.expr _ _ d1
+  · rw [q10]; exact e2.expr _ _ d2
+  · rw [q19]; exact denoteEList_ext e3 _ _ d3
+  · rw [q20]; exact denoteEList_ext e4 _ _ d4
+  · rw [q21]; exact denoteEList_ext e5 _ _ d5
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — ONE pin variant,
 interned: sixteen `internExpr`/`internExprList` calls, each an `IStepS` link
 (`Frontend.internExpr_sstep`, `Frontend.internExprList_sstep` at a fresh
-memo), then the type pins (`internPinSetTypePins_sstep`), every denotation
-transported to the final store. -/
+memo), then the literal certificates' fields and the type pins
+(`internPinSetLits_sstep`), every denotation transported to the final store. -/
 theorem internPinSet_sstep {ps : NatOpPinSet} {p : INatOpPinSet} {s s' : AState}
     (hok : StateOK s) (hrun : ConRon.Arena.internPinSet ps s = .ok (p, s')) :
     Frontend.IStepS s s' ∧ PinSetDenote s'.store p ps := by
@@ -410,8 +559,8 @@ theorem internPinSet_sstep {ps : NatOpPinSet} {p : INatOpPinSet} {s s' : AState}
   obtain ⟨t15, d15⟩ := iL t14.ok g15
   obtain ⟨x16, s16, g16, r16⟩ := AM.bind_ok r15
   obtain ⟨t16, d16⟩ := iL t15.ok g16
-  obtain ⟨t17, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16,
-    k1, k2, k3, k4, k5, k6, k7, k8⟩ := internPinSetTypePins_sstep t16.ok r16
+  obtain ⟨t17, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, m1, m2, m3, m4, m5, k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10⟩ :=
+    internPinSetLits_sstep t16.ok r16
   have e16 : Ext s16.store s'.store := t17.ext
   have e15 : Ext s15.store s'.store := t16.ext.trans e16
   have e14 : Ext s14.store s'.store := t15.ext.trans e15
@@ -439,6 +588,8 @@ theorem internPinSet_sstep {ps : NatOpPinSet} {p : INatOpPinSet} {s s' : AState}
       xorPin := h6 ▸ e6.expr _ _ d6
       shiftLeftPin := h7 ▸ e7.expr _ _ d7
       shiftRightPin := h8 ▸ e8.expr _ _ d8
+      stringPin := m1
+      ofListPin := m2
       divProofs := h9 ▸ denoteEList_ext e9 _ _ d9
       modProofs := h10 ▸ denoteEList_ext e10 _ _ d10
       gcdProofs := h11 ▸ denoteEList_ext e11 _ _ d11
@@ -447,14 +598,20 @@ theorem internPinSet_sstep {ps : NatOpPinSet} {p : INatOpPinSet} {s s' : AState}
       xorProofs := h14 ▸ denoteEList_ext e14 _ _ d14
       shiftLeftProofs := h15 ▸ denoteEList_ext e15 _ _ d15
       shiftRightProofs := h16 ▸ denoteEList_ext e16 _ _ d16
-      divTypePins := k1
-      modTypePins := k2
-      gcdTypePins := k3
-      landTypePins := k4
-      lorTypePins := k5
-      xorTypePins := k6
-      shiftLeftTypePins := k7
-      shiftRightTypePins := k8 }
+      stringProofs := m3
+      ofListProofs := m4
+      charOfNatProofs := m5
+      divTypePins := k0
+      modTypePins := k1
+      gcdTypePins := k2
+      landTypePins := k3
+      lorTypePins := k4
+      xorTypePins := k5
+      shiftLeftTypePins := k6
+      shiftRightTypePins := k7
+      stringTypePins := k8
+      ofListTypePins := k9
+      charOfNatTypePins := k10 }
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the variant list,
 interned: the list recursion over `internPinSet_sstep`. -/
@@ -508,7 +665,7 @@ theorem PersPinSet_of_denote {st : EStore} (hwf : StoreWF st)
   refine ⟨?_, ?_, ?_⟩
   · intro e he
     simp only [List.mem_cons, List.not_mem_nil, or_false] at he
-    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact hE h.divPin
     · exact hE h.modPin
     · exact hE h.gcdPin
@@ -517,9 +674,11 @@ theorem PersPinSet_of_denote {st : EStore} (hwf : StoreWF st)
     · exact hE h.xorPin
     · exact hE h.shiftLeftPin
     · exact hE h.shiftRightPin
+    · exact hE h.stringPin
+    · exact hE h.ofListPin
   · intro e he
     simp only [List.mem_append] at he
-    rcases he with ((((((he | he) | he) | he) | he) | he) | he) | he
+    rcases he with (((((((((he | he) | he) | he) | he) | he) | he) | he) | he) | he) | he
     · exact hL h.divProofs e he
     · exact hL h.modProofs e he
     · exact hL h.gcdProofs e he
@@ -528,9 +687,12 @@ theorem PersPinSet_of_denote {st : EStore} (hwf : StoreWF st)
     · exact hL h.xorProofs e he
     · exact hL h.shiftLeftProofs e he
     · exact hL h.shiftRightProofs e he
+    · exact hL h.stringProofs e he
+    · exact hL h.ofListProofs e he
+    · exact hL h.charOfNatProofs e he
   · intro e he
     simp only [List.mem_append] at he
-    rcases he with ((((((he | he) | he) | he) | he) | he) | he) | he
+    rcases he with (((((((((he | he) | he) | he) | he) | he) | he) | he) | he) | he) | he
     · exact hT h.divTypePins e he
     · exact hT h.modTypePins e he
     · exact hT h.gcdTypePins e he
@@ -539,6 +701,9 @@ theorem PersPinSet_of_denote {st : EStore} (hwf : StoreWF st)
     · exact hT h.xorTypePins e he
     · exact hT h.shiftLeftTypePins e he
     · exact hT h.shiftRightTypePins e he
+    · exact hT h.stringTypePins e he
+    · exact hT h.ofListTypePins e he
+    · exact hT h.charOfNatTypePins e he
 
 /-- con-leche: none — the same, list-wise. -/
 theorem PersPinSets_of_denote {st : EStore} (hwf : StoreWF st)

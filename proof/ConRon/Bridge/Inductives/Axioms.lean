@@ -56,6 +56,7 @@ namespace ConRon.Bridge.Inductives
 #print axioms checkBlockPass_of
 #print axioms checkBlockTail_of
 -- the route, and the tier's theorem
+#print axioms map_pair_congr
 #print axioms checkBlock_bridge
 #print axioms checkIndRoute_bridge
 #print axioms indSpec_of_bridge

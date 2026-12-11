@@ -260,7 +260,7 @@ theorem infer_pis_aux {f : Nat} (hk : KnotRel f) (n : Nat) :
 -- unfolding (three copies of the definition exist; the coordinator merges them)
 
 attribute [lockstep_inline] arena.core.infer_sort arena.core.infer_fvar arena.core.infer_const
-  arena.core.infer_lit_nat arena.core.infer_lit_str arena.core.infer_proj
+  arena.core.infer_lit_nat arena.core.infer_lit_str arena.core.infer_lit_bytes arena.core.infer_proj
   arena.core.infer_proj_at arena.core.infer_proj_miss
   arena.core.infer_let
 

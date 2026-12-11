@@ -542,14 +542,18 @@ pub struct Seg {
     pub flags: bool,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:271-275 Region
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:271-278 Region
 /// **The address space of one module**: where each file is.  Deviation: the
 /// bytes are not in the record; every reader takes them beside it (module note).
+/// `lossy_strings` is off in every read; a failed read is read once more with
+/// it on (`region_lossy`), to say whether a string that is not UTF-8 is what
+/// failed it (`view::undecodable_as`).
 pub struct Region {
     pub segs: Vec<Seg>,
+    pub lossy_strings: bool,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:289-299 Region.ofParts
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
 /// What `Region.ofParts` builds: the files' bytes laid end to end and where
 /// each one is.
 pub struct RegionBuf {
@@ -557,27 +561,41 @@ pub struct RegionBuf {
     pub region: Region,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:277-279 Part.seg
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:280-282 Part.seg
 /// A file inside the region, at location `off`, of its base, bytes and layout.
 pub fn bytes_seg(base: u64, b: &[u8], off: u64, flags: bool) -> Seg {
     Seg { base, off, lo: data_start(b), size: data_end(b), v4: rd_u8(b, 5) == 4, flags }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:277-279 Part.seg
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:280-282 Part.seg
 /// A file inside the region, at location `off`.
 pub fn part_seg(p: &Part, off: u64) -> Seg {
     bytes_seg(p.base, &p.bytes, off, p.flags)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:281-282 Region.single
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:284-285 Region.single
 /// The region of one file.
 pub fn region_single(p: &Part) -> Region {
     let mut segs: Vec<Seg> = Vec::with_capacity(1);
     segs.push(part_seg(p, 0));
-    Region { segs }
+    Region { segs, lossy_strings: false }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:284-287 partsOrdered
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:287-289 Region.lossy
+/// The same region, a string object whose bytes are not UTF-8 read as a
+/// placeholder string (`region_str_at`): the diagnosis of a failed read, never
+/// a read whose result is used.  The record is copied (`Seg` is a value).
+pub fn region_lossy(r: &Region) -> Region {
+    let mut segs: Vec<Seg> = Vec::with_capacity(r.segs.len());
+    let mut i = 0usize;
+    while i < r.segs.len() {
+        segs.push(Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, v4: r.segs[i].v4, flags: r.segs[i].flags });
+        i += 1;
+    }
+    Region { segs, lossy_strings: true }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:291-294 partsOrdered
 /// One step of the walk: the two files do not overlap, in increasing address
 /// order.  `part_of_bytes` keeps a file's base plus its size below 2^64, so that the
 /// sum does not saturate.
@@ -585,7 +603,7 @@ pub fn parts_ordered(a: &Part, b: &Part) -> bool {
     sat_add(a.base, a.bytes.len() as u64) <= b.base
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:289-299 Region.ofParts
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
 /// One file onto a region under construction.
 pub fn region_push(bytes: Vec<u8>, segs: Vec<Seg>, p: &Part) -> (Vec<u8>, Vec<Seg>) {
     let mut bytes = bytes;
@@ -596,7 +614,7 @@ pub fn region_push(bytes: Vec<u8>, segs: Vec<Seg>, p: &Part) -> (Vec<u8>, Vec<Se
     (bytes, segs)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:289-299 Region.ofParts
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
 /// The region of two files of a module, in increasing address order.  Deviation:
 /// upstream's array is the two spellings `region_of_parts2`, `region_of_parts3`; a
 /// list of borrows is outside the extraction's nested-borrow rule (F4).
@@ -606,10 +624,10 @@ pub fn region_of_parts2(a: &Part, b: &Part) -> Result<RegionBuf, CheckError> {
     }
     let (bytes, segs) = region_push(Vec::with_capacity(a.bytes.len() + b.bytes.len()), Vec::with_capacity(2), a);
     let (bytes, segs) = region_push(bytes, segs, b);
-    Ok(RegionBuf { bytes, region: Region { segs } })
+    Ok(RegionBuf { bytes, region: Region { segs, lossy_strings: false } })
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:289-299 Region.ofParts
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:296-306 Region.ofParts
 /// The region of all three files of a module, in increasing address order.
 pub fn region_of_parts3(a: &Part, b: &Part, c: &Part) -> Result<RegionBuf, CheckError> {
     if !(parts_ordered(a, b) && parts_ordered(b, c)) {
@@ -618,24 +636,24 @@ pub fn region_of_parts3(a: &Part, b: &Part, c: &Part) -> Result<RegionBuf, Check
     let (bytes, segs) = region_push(Vec::with_capacity(a.bytes.len() + b.bytes.len() + c.bytes.len()), Vec::with_capacity(3), a);
     let (bytes, segs) = region_push(bytes, segs, b);
     let (bytes, segs) = region_push(bytes, segs, c);
-    Ok(RegionBuf { bytes, region: Region { segs } })
+    Ok(RegionBuf { bytes, region: Region { segs, lossy_strings: false } })
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:301-303 isScalar
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:308-310 isScalar
 /// **The scalar test**: a value that is not a pointer is `(n <<< 1) ||| 1`.
 #[inline(always)]
 pub fn is_scalar(v: u64) -> bool {
     v & 1 == 1
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:305-306 unbox
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:312-313 unbox
 /// The value of a boxed scalar.
 #[inline(always)]
 pub fn unbox(v: u64) -> u64 {
     v >> 1
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:308-321 Region.locGo
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:315-328 Region.locGo
 /// `Region.loc`'s search, from the last file; `0` when no file holds an object
 /// at the address.
 pub fn region_loc_go(r: &Region, a: u64, i: usize) -> u64 {
@@ -657,7 +675,7 @@ pub fn region_loc_go(r: &Region, a: u64, i: usize) -> u64 {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:323-331 Region.loc
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:330-338 Region.loc
 /// **The location of the object at an address.**  A scalar is no address.
 #[inline(always)]
 pub fn region_loc(r: &Region, a: u64) -> Option<u64> {
@@ -673,7 +691,7 @@ pub fn region_loc(r: &Region, a: u64) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:333-340 Region.endGo
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:340-347 Region.endGo
 /// `Region.fileEnd`'s search.
 pub fn region_end_go(r: &Region, g: u64, i: usize) -> u64 {
     let mut i = i;
@@ -688,14 +706,14 @@ pub fn region_end_go(r: &Region, g: u64, i: usize) -> u64 {
     0
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:342-344 Region.fileEnd
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:349-351 Region.fileEnd
 /// **The end of the file a location is in.**
 #[inline(always)]
 pub fn region_file_end(r: &Region, g: u64) -> u64 {
     region_end_go(r, g, r.segs.len())
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:346-353 Region.segGo
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:353-360 Region.segGo
 /// `Region.segAt`'s search, from the last file: the index of the file whose
 /// objects hold a location.  Deviation: the index, not a copy of the `Seg`.
 pub fn region_seg_go(r: &Region, g: u64, i: usize) -> Option<usize> {
@@ -710,7 +728,7 @@ pub fn region_seg_go(r: &Region, g: u64, i: usize) -> Option<usize> {
     None
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:358-363 Region.flagsAt
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:365-370 Region.flagsAt
 /// **Whether the `InductiveVal` at a location carries the feature flags**: its
 /// file's layout.
 pub fn region_flags_at(r: &Region, g: u64) -> bool {
@@ -720,7 +738,7 @@ pub fn region_flags_at(r: &Region, g: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:365-375 Region.rootFields
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:372-382 Region.rootFields
 /// **The pointer fields of a `ModuleData` at a location**: five in format 2,
 /// seven in format 4 (the prefix trees `constTrie?`, `extraConstTrie?`, which
 /// the reader does not read: con-leche task #655's ruling).
@@ -737,7 +755,7 @@ pub fn region_root_fields(r: &Region, g: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:377-382 Region.down
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:384-389 Region.down
 /// **A pointer the object at `g` holds**, followed: the location of the object
 /// it points to, which must lie below `g`.
 #[inline(always)]
@@ -754,7 +772,7 @@ pub fn region_down(r: &Region, g: u64, v: u64) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:393-396 Region.okPtr
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:400-403 Region.okPtr
 /// A pointer field not followed yet: a scalar, or a pointer below `g`.
 #[inline(always)]
 pub fn region_ok_ptr(r: &Region, g: u64, v: u64) -> bool {
@@ -768,35 +786,35 @@ pub fn region_ok_ptr(r: &Region, g: u64, v: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:400-401 Region.tag
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:407-408 Region.tag
 /// The header's tag byte.
 #[inline(always)]
 pub fn region_tag(bs: &[u8], g: u64) -> u64 {
     rd_u8(bs, g + 7) as u64
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:403-404 Region.nobjs
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:410-411 Region.nobjs
 /// The header's `m_other` byte.
 #[inline(always)]
 pub fn region_nobjs(bs: &[u8], g: u64) -> u64 {
     rd_u8(bs, g + 6) as u64
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:406-408 Region.fits
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:413-415 Region.fits
 /// A constructor object's pointer fields lie inside its file.
 #[inline(always)]
 pub fn region_fits(bs: &[u8], r: &Region, g: u64) -> bool {
     g + 8 + 8 * region_nobjs(bs, g) <= region_file_end(r, g)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:410-411 Region.fld
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:417-418 Region.fld
 /// **A constructor's pointer field** `i`.
 #[inline(always)]
 pub fn region_fld(bs: &[u8], g: u64, i: u64) -> u64 {
     rd_u64(bs, g + 8 + 8 * i)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:413-416 Region.ptrFld
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:420-423 Region.ptrFld
 /// A pointer field, checked and returned as it is.
 #[inline(always)]
 pub fn region_ptr_fld(bs: &[u8], r: &Region, g: u64, i: u64) -> Option<u64> {
@@ -808,7 +826,7 @@ pub fn region_ptr_fld(bs: &[u8], r: &Region, g: u64, i: u64) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:418-423 Region.u8
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:425-430 Region.u8
 /// A one-byte scalar field: byte `k` of the scalar area.
 pub fn region_u8(bs: &[u8], r: &Region, g: u64, k: u64) -> Option<u8> {
     let i = g + 8 + 8 * region_nobjs(bs, g) + k;
@@ -819,7 +837,7 @@ pub fn region_u8(bs: &[u8], r: &Region, g: u64, k: u64) -> Option<u8> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:425-428 Region.u32
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:432-435 Region.u32
 /// A four-byte scalar field at byte `k` of the scalar area.
 pub fn region_u32(bs: &[u8], r: &Region, g: u64, k: u64) -> Option<u32> {
     let i = g + 8 + 8 * region_nobjs(bs, g) + k;
@@ -830,7 +848,7 @@ pub fn region_u32(bs: &[u8], r: &Region, g: u64, k: u64) -> Option<u32> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:430-435 Region.bool
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:437-442 Region.bool
 /// A one-byte `Bool` scalar.
 pub fn region_bool(bs: &[u8], r: &Region, g: u64, k: u64) -> Option<bool> {
     match region_u8(bs, r, g, k) {
@@ -840,21 +858,23 @@ pub fn region_bool(bs: &[u8], r: &Region, g: u64, k: u64) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:437-439 Region.isCtor
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:444-446 Region.isCtor
 /// A constructor of tag `t` with `n` pointer fields, inside its file.
 #[inline(always)]
 pub fn region_is_ctor(bs: &[u8], r: &Region, g: u64, t: u64, n: u64) -> bool {
     region_tag(bs, g) == t && region_nobjs(bs, g) == n && region_fits(bs, r, g)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:443 tagArray
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:450 tagArray
 pub const TAG_ARRAY: u64 = 246;
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:444 tagString
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:451 tagScalarArray
+pub const TAG_SCALAR_ARRAY: u64 = 248;
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:452 tagString
 pub const TAG_STRING: u64 = 249;
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:445 tagMPZ
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:453 tagMPZ
 pub const TAG_MPZ: u64 = 250;
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:447-452 limbsFold
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:455-460 limbsFold
 /// A few limbs of a bignum, most significant first into the accumulator.
 pub fn limbs_fold(b: &[u8], lo: u64, i: u64, acc: Nat) -> Nat {
     let mut i = i;
@@ -867,7 +887,7 @@ pub fn limbs_fold(b: &[u8], lo: u64, i: u64, acc: Nat) -> Nat {
     acc
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:454-467 limbs
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:462-475 limbs
 /// **The value of the `n` limbs at `lo`**, by halves: linear per level of the
 /// halving, where the fold alone is quadratic in the literal's length.
 pub fn limbs(b: &[u8], lo: u64, n: u64) -> Nat {
@@ -881,7 +901,7 @@ pub fn limbs(b: &[u8], lo: u64, n: u64) -> Nat {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:469-480 Region.mpzAt
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:477-488 Region.mpzAt
 /// **A bignum object** at location `c`, the address `v` pointing at it.  The
 /// address sum wraps, as `UInt64`'s does.
 pub fn region_mpz_at(bs: &[u8], r: &Region, c: u64, v: u64) -> Option<Nat> {
@@ -901,7 +921,7 @@ pub fn region_mpz_at(bs: &[u8], r: &Region, c: u64, v: u64) -> Option<Nat> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:482-488 Region.natP
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:490-496 Region.natP
 /// **A `Nat` the object at `g` holds**: a boxed scalar, or a bignum below `g`.
 pub fn region_nat_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Nat> {
     if is_scalar(v) {
@@ -914,7 +934,7 @@ pub fn region_nat_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Nat> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:482-488 Region.natP
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:490-496 Region.natP
 /// `Region.natP` where the value will be a machine word: the boxed scalar needs
 /// no `Nat`, and a value that does not fit comes back as `u64::MAX` (module
 /// note).
@@ -941,14 +961,26 @@ pub fn nat_saturate(n: &Nat) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:490-499 Region.strAt
-/// **A string object** at location `c`, which must be valid UTF-8.
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:498-512 Region.strAt
+/// **A string object** at location `c`, which must be valid UTF-8 (no overlong
+/// form, no surrogate, nothing above U+10FFFF, no truncated sequence).  In a
+/// lossy region (`region_lossy`, the diagnosis of a failed read) bytes that are
+/// not UTF-8 read as a placeholder naming the object.
 pub fn region_str_at(bs: &[u8], r: &Region, c: u64) -> Option<Vec<u32>> {
     if region_tag(bs, c) == TAG_STRING {
         let sz = rd_u64(bs, c + 8);
         let fe = region_file_end(r, c);
         if 1 <= sz && sat_add(c + 32, sz) <= fe && rd_u8(bs, c + 32 + sz - 1) == 0 {
-            scan_scanner::utf8_decode(bs, (c + 32) as usize, (c + 32 + sz - 1) as usize)
+            match scan_scanner::utf8_decode(bs, (c + 32) as usize, (c + 32 + sz - 1) as usize) {
+                Some(s) => Some(s),
+                None => {
+                    if r.lossy_strings {
+                        Some(not_utf8_placeholder(c))
+                    } else {
+                        None
+                    }
+                }
+            }
         } else {
             None
         }
@@ -957,7 +989,53 @@ pub fn region_str_at(bs: &[u8], r: &Region, c: u64) -> Option<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:501-505 Region.strP
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:498-512 Region.strAt
+/// The lossy read's placeholder, `<not UTF-8: object {c}>`, as code points.
+pub fn not_utf8_placeholder(c: u64) -> Vec<u32> {
+    const PRE: [u32; 19] = [60, 110, 111, 116, 32, 85, 84, 70, 45, 56, 58, 32, 111, 98, 106, 101, 99, 116, 32];
+    let mut out: Vec<u32> = Vec::new();
+    let mut k = 0usize;
+    while k < 19 {
+        out.push(PRE[k]);
+        k += 1;
+    }
+    let ds = crate::kernel::core_k::nat_to_dec(c);
+    let mut j = 0usize;
+    while j < ds.len() {
+        out.push(ds[j]);
+        j += 1;
+    }
+    out.push(62);
+    out
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:514-521 Region.bytesAt
+/// **A byte array object** at location `c` (`lean_sarray_object` of one-byte
+/// elements: the header, whose `m_other` byte is the element size 1, `m_size`,
+/// `m_capacity`, the bytes).
+pub fn region_bytes_at(bs: &[u8], r: &Region, c: u64) -> Option<Vec<u8>> {
+    if region_tag(bs, c) == TAG_SCALAR_ARRAY && region_nobjs(bs, c) == 1 {
+        let sz = rd_u64(bs, c + 8);
+        if sat_add(c + 24, sz) <= region_file_end(r, c) {
+            Some(bs[(c + 24) as usize..(c + 24 + sz) as usize].to_vec())
+        } else {
+            None
+        }
+    } else {
+        None
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:523-527 Region.bytesP
+/// **A `ByteArray` the object at `g` holds.**
+pub fn region_bytes_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u8>> {
+    match region_down(r, g, v) {
+        Some(c) => region_bytes_at(bs, r, c),
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:529-533 Region.strP
 /// **A `String` the object at `g` holds.**
 pub fn region_str_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u32>> {
     match region_down(r, g, v) {
@@ -966,7 +1044,7 @@ pub fn region_str_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:507-515 Region.objArrayGo
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:535-543 Region.objArrayGo
 /// `Region.objArray`'s loop over the elements.
 pub fn region_obj_array_go(bs: &[u8], r: &Region, c: u64, lo: u64, n: u64, acc: Vec<u64>) -> Option<Vec<u64>> {
     let mut acc = acc;
@@ -981,7 +1059,7 @@ pub fn region_obj_array_go(bs: &[u8], r: &Region, c: u64, lo: u64, n: u64, acc: 
     Some(acc)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:517-528 Region.objArray
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:545-556 Region.objArray
 /// **An `Array` of objects the object at `g` holds**: the elements' locations,
 /// each below the array.
 pub fn region_obj_array(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u64>> {
@@ -1002,7 +1080,7 @@ pub fn region_obj_array(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u64
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:530-544 Region.listGo
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:558-572 Region.listGo
 /// `Region.list`'s walk over the cells: `[]` is the scalar `0`, `a :: as` the
 /// constructor `1` with two fields.
 pub fn region_list_go(bs: &[u8], r: &Region, c: u64, acc: Vec<u64>) -> Option<Vec<u64>> {
@@ -1029,7 +1107,7 @@ pub fn region_list_go(bs: &[u8], r: &Region, c: u64, acc: Vec<u64>) -> Option<Ve
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Region.lean:546-552 Region.list
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:574-580 Region.list
 /// **A `List` the object at `g` holds**: its elements, each a scalar or a
 /// pointer below its cell.
 pub fn region_list(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Vec<u64>> {

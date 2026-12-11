@@ -90,6 +90,39 @@ theorem natDivModNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
   obtain ⟨rfl, rfl⟩ := AM.pure_ok r8
   exact ⟨rfl, d1, d2, d3, d4, d5, d6, d7, d8, trivial⟩
 
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:740-745 byteOpNames — the three byte array
+operations' names, off the pin table. -/
+theorem byteOpNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : Arena.byteOpNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.byteOpNames := by
+  simp only [Arena.byteOpNames, Arena.byteArraySizeName, Arena.byteArrayGetAsNatName] at hr
+  obtain ⟨n1, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.byteArraySizeName) hp rfl g1
+  rw [e1] at r1
+  obtain ⟨n2, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.byteArrayGetAsNatName) hp rfl g2
+  rw [e2] at r2
+  obtain ⟨n3, t3, g3, r3⟩ := AM.bind_ok r2
+  obtain ⟨e3, d3⟩ := pinAt_run (x := ConLeche.uint8OfNatName) hp rfl g3
+  rw [e3] at r3
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r3
+  exact ⟨rfl, d1, d2, d3, trivial⟩
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:484 ofListGateNames — `String.ofList` and
+`Char.ofNat`, off the pin table. -/
+theorem ofListGateNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
+    (hr : Arena.ofListGateNames s = .ok (ns, s')) :
+    s' = s ∧ denoteNL s.store ns ConLeche.ofListGateNames := by
+  simp only [Arena.ofListGateNames] at hr
+  obtain ⟨n1, t1, g1, r1⟩ := AM.bind_ok hr
+  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.stringOfListName) hp rfl g1
+  rw [e1] at r1
+  obtain ⟨n2, t2, g2, r2⟩ := AM.bind_ok r1
+  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.charOfNatName) hp rfl g2
+  rw [e2] at r2
+  obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
+  exact ⟨rfl, d1, d2, trivial⟩
+
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:500-523 natOpDeps — the
 operations (transitively) involved in `c`'s recurrences.  The twin's dispatch
 is a chain of HANDLE comparisons where con-leche's is a chain of name

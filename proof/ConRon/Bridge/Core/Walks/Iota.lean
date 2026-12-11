@@ -384,10 +384,6 @@ theorem substParamLevels_specA (ks : List ConLeche.Name) (vs : List Level)
   rw [hcs]
   exact substParamLevels_spec ks vs ps s₀ cs hok hcs
 
-/-- con-leche: none — a level-list node's denotation is its list's. -/
-theorem denoteLsView_eq (st : EStore) (v : LsNodeView) :
-    denoteLsView st.lss v = denoteLList st.ls v := rfl
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:906-920 recFireComparands — **THEOREM 1 for
 `recFireLevels`**: the LEVEL comparands, substituted and interned. -/
 theorem recFireLevels_spec (s₀ : AState) (rl : IRecRule) (rl' : RecRule)
@@ -1314,7 +1310,6 @@ section Census
 #print axioms fabScopeOk_spec
 #print axioms etaFabArgsE_spec
 #print axioms andRescueSlots_spec
-#print axioms litMajorToCtor_spec
 #print axioms majorK_spec
 #print axioms majorEta_spec
 #print axioms majorAnd_spec

@@ -1221,11 +1221,26 @@ theorem key_at_refines {b : Slice Std.U8} {i kl : Std.Usize} {k : frontend.scan_
         · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w14.symm
           subst hk
           key_close
-      · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
-        subst hk
-        have gk4 : ¬ kl.val = 4 := by scalar_tac
-        have gk10 : ¬ kl.val = 10 := by scalar_tac
-        key_close
+      · split at w00
+        · rename_i hkl
+          subst hkl
+          obtain ⟨s7b, hs7b, w13b⟩ := bind_eq_ok_iff.mp w00
+          obtain ⟨v7b, hv7b, w14b⟩ := bind_eq_ok_iff.mp w13b
+          have q7b := key_lit (cs := [98, 121, 116, 101, 65, 114, 114, 97, 121, 86, 97, 108]) hj hs7b
+            (by simp [frontend.scan_scanner.key_at.S_BYTEARRAYVAL]) (by decide) hv7b
+          split at w14b
+          · have hk : k = frontend.scan_scanner.Key.KByteArrayVal := by simpa using w14b.symm
+            subst hk
+            key_close
+          · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w14b.symm
+            subst hk
+            key_close
+        · have hk : k = frontend.scan_scanner.Key.KUnknown := by simpa using w00.symm
+          subst hk
+          have gk4 : ¬ kl.val = 4 := by scalar_tac
+          have gk10 : ¬ kl.val = 10 := by scalar_tac
+          have gk12 : ¬ kl.val = 12 := by scalar_tac
+          key_close
   · have hcb' : byteAt (absBytes b) (absPos i + 1) = 99 := by rw [hcb]; rfl
     rw [hcb']
     simp only []

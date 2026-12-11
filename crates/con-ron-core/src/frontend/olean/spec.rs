@@ -159,20 +159,20 @@ pub fn nat_word(k: u64) -> Result<u64, RdErr> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:128-149 levelNode
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:151-161 levelsNode
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:129-150 levelNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:152-162 levelsNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// **The `sub` arguments of the node functions**: a value of a recursive type at
 /// a location below the object being read (`fast::DS`'s memo, `sparse::SM`'s).
 pub trait Sub {
-    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
     fn sub_name(&self, c: u64) -> Option<NIdx>;
-    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:128-149 levelNode
+    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:129-150 levelNode
     fn sub_level(&self, c: u64) -> Option<LIdx>;
-    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:151-161 levelsNode
+    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:152-162 levelsNode
     fn sub_levels(&self, c: u64) -> Option<LsIdx>;
-    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
     fn sub_expr(&self, c: u64) -> Option<EIdx>;
 }
 
@@ -240,7 +240,7 @@ pub fn expr_in<S: Sub>(r: &Region, g: u64, v: u64, sub: &S) -> Result<EIdx, RdEr
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:101-108 Region.litP
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:101-109 Region.litP
 /// **A `Literal`** the object at `g` holds.
 pub fn lit_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Literal> {
     match region::region_down(r, g, v) {
@@ -253,6 +253,11 @@ pub fn lit_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Literal> {
             } else if region::region_is_ctor(bs, r, c, 1, 1) {
                 match region::region_str_p(bs, r, c, region::region_fld(bs, c, 0)) {
                     Some(s) => Some(expr::literal_str(s)),
+                    None => None,
+                }
+            } else if region::region_is_ctor(bs, r, c, 2, 1) {
+                match region::region_bytes_p(bs, r, c, region::region_fld(bs, c, 0)) {
+                    Some(b) => Some(expr::literal_bytes(b)),
                     None => None,
                 }
             } else {
@@ -272,14 +277,14 @@ pub fn rd_of<T>(x: Result<T, CheckError>) -> Result<T, RdErr> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 /// `| 1, 2 | 2, 2`: the shapes of a `Name` object.
 #[inline(always)]
 pub fn name_shape(t: u64, n: u64) -> bool {
     (t == 1 || t == 2) && n == 2
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 /// **A `Name` object** at `g`, interned.
 pub fn name_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<NIdx, RdErr> {
     if !region::region_fits(bs, r, g) {
@@ -297,7 +302,7 @@ pub fn name_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 /// The two arms of a `Name` node after its parent: the component, and the intern.
 pub fn name_tail(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, t: u64, p: NIdx) -> Result<NIdx, RdErr> {
     if t == 1 {
@@ -316,7 +321,7 @@ pub fn name_tail(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:128-149 levelNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:129-150 levelNode
 /// **A `Level` object** at `g`, interned (`mvar` is malformed input).
 pub fn level_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<LIdx, RdErr> {
     if !region::region_fits(bs, r, g) {
@@ -357,7 +362,7 @@ pub fn level_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:128-149 levelNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:129-150 levelNode
 /// The `max` and `imax` arms.
 pub fn level_bin<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, n: u64, imax: bool, sub: &S) -> Result<LIdx, RdErr> {
     if n != 2 {
@@ -378,7 +383,7 @@ pub fn level_bin<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:151-161 levelsNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:152-162 levelsNode
 /// **A `List Level` cell** at `g`: `u :: us` as one interned list.  Deviation:
 /// every suffix of a list that the file holds as a cell is interned too; the
 /// store's level lists are short and hash-consed, so this is a few nodes.
@@ -399,7 +404,7 @@ pub fn levels_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs:
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:151-161 levelsNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:152-162 levelsNode
 /// `u :: us` over handles.
 pub fn levels_cons(pers: &PersTier, ar: &mut EStore, u: LIdx, us: &LsIdx) -> Result<LsIdx, RdErr> {
     match ar.ls_s().view(pers, us) {
@@ -417,7 +422,7 @@ pub fn levels_cons(pers: &PersTier, ar: &mut EStore, u: LIdx, us: &LsIdx) -> Res
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// **An `Expr` object** at `g`, interned.  Metadata is transparent: an `mdata`
 /// node IS its body.
 pub fn expr_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<EIdx, RdErr> {
@@ -506,7 +511,7 @@ pub fn expr_node<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// The `app` arm.
 #[inline(always)]
 pub fn expr_app<S: Sub>(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<EIdx, RdErr> {
@@ -519,7 +524,7 @@ pub fn expr_app<S: Sub>(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region,
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// The `bvar` arm.
 pub fn expr_bvar(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64) -> Result<EIdx, RdErr> {
     match region::region_nat_sat(bs, r, g, region::region_fld(bs, g, 0)) {
@@ -531,7 +536,7 @@ pub fn expr_bvar(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// The `const` arm.
 pub fn expr_const<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<EIdx, RdErr> {
     match name_in(pk, r, g, region::region_fld(bs, g, 0), sub) {
@@ -543,7 +548,7 @@ pub fn expr_const<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// The `lam` and `forallE` arms.
 pub fn expr_bind<S: Sub>(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, pi: bool, sub: &S) -> Result<EIdx, RdErr> {
     match expr_in(r, g, region::region_fld(bs, g, 1), sub) {
@@ -561,7 +566,7 @@ pub fn expr_bind<S: Sub>(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// The `letE` arm.
 pub fn expr_let<S: Sub>(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<EIdx, RdErr> {
     match expr_in(r, g, region::region_fld(bs, g, 1), sub) {
@@ -576,7 +581,7 @@ pub fn expr_let<S: Sub>(pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region,
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:163-207 exprNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:164-208 exprNode
 /// The `proj` arm.
 pub fn expr_proj<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64, sub: &S) -> Result<EIdx, RdErr> {
     match name_in(pk, r, g, region::region_fld(bs, g, 0), sub) {
@@ -594,8 +599,8 @@ pub fn expr_proj<S: Sub>(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:211-214 nameAt
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:112-126 nameNode
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:212-215 nameAt
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:113-127 nameNode
 /// **The `Name` stored at location `g`**, interned: a `Name` is a chain, so this
 /// is linear, and it is the one read of the specification that executes.
 pub fn name_at(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, g: u64) -> Result<NIdx, RdErr> {
@@ -622,7 +627,7 @@ pub fn name_at(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:232-237 nameP
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:233-238 nameP
 /// The `Name` a pointer stands for.
 pub fn name_p(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, v: u64) -> Result<NIdx, RdErr> {
     if v == 1 {
@@ -635,7 +640,7 @@ pub fn name_p(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &R
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:251-261 CKindF
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:252-262 CKindF
 /// A constant's kind, generic in what stands for a name and an expression:
 /// pointers in the skeleton, handles once read.
 pub enum CKindF<N, E> {
@@ -649,8 +654,8 @@ pub enum CKindF<N, E> {
     Recur(Vec<N>, u64, u64, u64, u64, Vec<(N, u64, E)>, bool, bool),
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:279-280 CKind
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:263-267 CEntryF
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:280-281 CKind
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:264-268 CEntryF
 /// One stored constant, generic in what stands for a name and an expression.
 pub struct CEntryF<N, E> {
     pub name: N,
@@ -659,17 +664,17 @@ pub struct CEntryF<N, E> {
     pub kind: CKindF<N, E>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:282-304 CKindF.mapM
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:306-313 CEntryF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:283-305 CKindF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:307-314 CEntryF.mapM
 /// The `fn` and `fe` of `CEntryF.mapM`: what a pointer of a skeleton stands for.
 pub trait PtrRead {
-    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:306-313 CEntryF.mapM
+    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:307-314 CEntryF.mapM
     fn rd_name(&self, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, v: u64) -> Result<NIdx, RdErr>;
-    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:306-313 CEntryF.mapM
+    /// con-leche: ConLeche/Frontend/Olean/Spec.lean:307-314 CEntryF.mapM
     fn rd_expr(&self, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, v: u64) -> Result<EIdx, RdErr>;
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:282-304 CKindF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:283-305 CKindF.mapM
 /// `all.mapM fn`.
 pub fn names_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, ns: &Vec<u64>) -> Result<Vec<NIdx>, RdErr> {
     let mut out: Vec<NIdx> = Vec::with_capacity(ns.len());
@@ -684,7 +689,7 @@ pub fn names_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut E
     Ok(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:282-304 CKindF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:283-305 CKindF.mapM
 /// `rules.mapM`.
 pub fn rules_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, rs: &Vec<(u64, u64, u64)>) -> Result<Vec<(NIdx, u64, EIdx)>, RdErr> {
     let mut out: Vec<(NIdx, u64, EIdx)> = Vec::with_capacity(rs.len());
@@ -711,7 +716,7 @@ pub fn hints_dup(h: &HintsRec) -> HintsRec {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:282-304 CKindF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:283-305 CKindF.mapM
 /// Read every name and expression of a kind.
 pub fn c_kind_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, k: &CKindF<u64, u64>) -> Result<CKindF<NIdx, EIdx>, RdErr> {
     match k {
@@ -753,7 +758,7 @@ pub fn c_kind_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:306-313 CEntryF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:307-314 CEntryF.mapM
 /// Read every name and expression of a constant.
 pub fn c_entry_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, c: &CEntryF<u64, u64>) -> Result<CEntryF<NIdx, EIdx>, RdErr> {
     let name = match rd.rd_name(pk, pers, ar, bs, r, c.name) {
@@ -774,20 +779,20 @@ pub fn c_entry_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:315-316 Region.natF
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:316-317 Region.natF
 /// A `Nat` field, as a saturating word (module note).
 #[inline(always)]
 pub fn nat_f(bs: &[u8], r: &Region, g: u64, i: u64) -> Option<u64> {
     region::region_nat_sat(bs, r, g, region::region_fld(bs, g, i))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:318-320 Region.nameList
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:319-321 Region.nameList
 /// A `List Name` field: its elements' pointers.
 pub fn name_list(bs: &[u8], r: &Region, g: u64, i: u64) -> Option<Vec<u64>> {
     region::region_list(bs, r, g, region::region_fld(bs, g, i))
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:322-329 hintsSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:323-330 hintsSkel
 /// A definition's reducibility hints, the field `hv` of the object at `x`.
 pub fn hints_skel(bs: &[u8], r: &Region, x: u64, hv: u64) -> Option<HintsRec> {
     if hv == 1 {
@@ -810,7 +815,7 @@ pub fn hints_skel(bs: &[u8], r: &Region, x: u64, hv: u64) -> Option<HintsRec> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:331-335 ruleSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:332-336 ruleSkel
 /// A recursor rule `v`, a cell of the recursor object at `x`.
 pub fn rule_skel(bs: &[u8], r: &Region, x: u64, v: u64) -> Option<(u64, u64, u64)> {
     match region::region_down(r, x, v) {
@@ -833,7 +838,7 @@ pub fn rule_skel(bs: &[u8], r: &Region, x: u64, v: u64) -> Option<(u64, u64, u64
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:348-388 kindSkel
 /// `cells.toList.mapM (ruleSkel r x)`.
 pub fn rules_skel(bs: &[u8], r: &Region, x: u64, cells: &Vec<u64>) -> Option<Vec<(u64, u64, u64)>> {
     let mut out: Vec<(u64, u64, u64)> = Vec::with_capacity(cells.len());
@@ -848,7 +853,7 @@ pub fn rules_skel(bs: &[u8], r: &Region, x: u64, cells: &Vec<u64>) -> Option<Vec
     Some(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:348-388 kindSkel
 /// A definition's arm of `kindSkel`.
 pub fn kind_skel_defn(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>> {
     if !region::region_is_ctor(bs, r, x, 0, 4) {
@@ -868,7 +873,7 @@ pub fn kind_skel_defn(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>>
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:337-345 indFlagsSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:338-346 indFlagsSkel
 /// **An `InductiveVal`'s feature flags**, at `x`: in its file's layout
 /// (`region_flags_at`), the five bytes after `isRec isUnsafe`; in the old
 /// layout none, its third byte (`isReflexive`) a `Bool` that is not used.
@@ -904,7 +909,7 @@ pub fn ind_flags_skel(bs: &[u8], r: &Region, x: u64) -> Option<Option<IndFlags>>
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:348-388 kindSkel
 /// An inductive type's arm of `kindSkel`.
 pub fn kind_skel_induct(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>> {
     if !region::region_is_ctor(bs, r, x, 0, 6) {
@@ -937,7 +942,7 @@ pub fn kind_skel_induct(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:348-388 kindSkel
 /// A recursor's arm of `kindSkel`.
 pub fn kind_skel_recur(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>> {
     if !region::region_is_ctor(bs, r, x, 0, 7) {
@@ -973,7 +978,7 @@ pub fn kind_skel_recur(bs: &[u8], r: &Region, x: u64) -> Option<CKindF<u64, u64>
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:347-387 kindSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:348-388 kindSkel
 /// The kind of the `ConstantInfo` of tag `t`, its value object at `x`.
 pub fn kind_skel(bs: &[u8], r: &Region, t: u64, x: u64) -> Option<CKindF<u64, u64>> {
     if t == 0 {
@@ -1046,7 +1051,7 @@ pub fn kind_skel(bs: &[u8], r: &Region, t: u64, x: u64) -> Option<CKindF<u64, u6
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:389-401 constSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:390-402 constSkel
 /// **The skeleton of the `ConstantInfo` at location `c`**: everything but its
 /// names and expressions, which stay pointers.
 pub fn const_skel(bs: &[u8], r: &Region, c: u64) -> Option<CEntryF<u64, u64>> {
@@ -1119,7 +1124,7 @@ pub fn rules_too_big<N, E>(rules: &Vec<(N, u64, E)>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:405-415 ImportF
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:406-416 ImportF
 /// One `import` of a module, with Lean's flags, generic in its name.
 pub struct ImportF<N> {
     pub module: N,
@@ -1128,11 +1133,11 @@ pub struct ImportF<N> {
     pub is_meta: bool,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:421-422 ImportRec
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:422-423 ImportRec
 /// An `import`, its name read.
 pub type ImportRec = ImportF<NIdx>;
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:405-415 ImportF
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:406-416 ImportF
 /// The cited `BEq`, on two `import`s whose names are handles.
 pub fn import_rec_beq(a: &ImportRec, b: &ImportRec) -> bool {
     a.module.eq2(&b.module)
@@ -1141,7 +1146,7 @@ pub fn import_rec_beq(a: &ImportRec, b: &ImportRec) -> bool {
         && a.is_meta == b.is_meta
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:405-415 ImportF
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:406-416 ImportF
 /// `Array ImportRec`'s `BEq`.
 pub fn imports_beq(a: &Vec<ImportRec>, b: &Vec<ImportRec>) -> bool {
     if a.len() != b.len() {
@@ -1157,7 +1162,7 @@ pub fn imports_beq(a: &Vec<ImportRec>, b: &Vec<ImportRec>) -> bool {
     true
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:424-427 ImportF.mapM
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:425-428 ImportF.mapM
 /// Read an `import`'s name.
 pub fn import_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, i: &ImportF<u64>) -> Result<ImportRec, RdErr> {
     match rd.rd_name(pk, pers, ar, bs, r, i.module) {
@@ -1166,7 +1171,7 @@ pub fn import_map<R: PtrRead>(rd: &R, pk: &OleanPins, pers: &PersTier, ar: &mut 
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:429-434 importSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:430-435 importSkel
 /// The `Import` object at location `i`: the module's name, then three one-byte
 /// scalars in declaration order.
 pub fn import_skel(bs: &[u8], r: &Region, i: u64) -> Option<ImportF<u64>> {
@@ -1188,7 +1193,7 @@ pub fn import_skel(bs: &[u8], r: &Region, i: u64) -> Option<ImportF<u64>> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:436-442 ModSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:437-443 ModSkel
 /// **The skeleton of the root `ModuleData`.**
 pub struct ModSkel {
     pub is_module: bool,
@@ -1196,7 +1201,7 @@ pub struct ModSkel {
     pub consts: Vec<u64>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:444-451 moduleSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:445-452 moduleSkel
 /// `imps.toList.mapM (importSkel r)`.
 pub fn imports_skel(bs: &[u8], r: &Region, imps: &Vec<u64>) -> Option<Vec<ImportF<u64>>> {
     let mut out: Vec<ImportF<u64>> = Vec::with_capacity(imps.len());
@@ -1211,7 +1216,7 @@ pub fn imports_skel(bs: &[u8], r: &Region, imps: &Vec<u64>) -> Option<Vec<Import
     Some(out)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:444-451 moduleSkel
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:445-452 moduleSkel
 /// The skeleton of the `ModuleData` at address `root`.
 pub fn module_skel(bs: &[u8], r: &Region, root: u64) -> Option<ModSkel> {
     let g = match region::region_loc(r, root) {
@@ -1239,7 +1244,7 @@ pub fn module_skel(bs: &[u8], r: &Region, root: u64) -> Option<ModSkel> {
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:453-458 ModDecoded
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:454-459 ModDecoded
 /// What the reader takes of a module: the flag, the imports and the constants.
 pub struct ModDecoded {
     pub is_module: bool,
@@ -1247,7 +1252,7 @@ pub struct ModDecoded {
     pub constants: Vec<CEntryF<NIdx, EIdx>>,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:465-475 constNamesGo
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:466-476 constNamesGo
 /// `r.loc sk.name == some n || nameP r sk.name == some a`.
 pub fn name_entry_agrees(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, n: u64, v: u64, a: &NIdx) -> Result<bool, CheckError> {
     let same_object: bool = match region::region_loc(r, v) {
@@ -1265,7 +1270,7 @@ pub fn name_entry_agrees(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:465-475 constNamesGo
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:466-476 constNamesGo
 /// One entry of the walk: entry `i` names constant `i`, a name not seen before.
 pub fn const_name_step(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, n: u64, c: u64, seen: &mut HashMap2<NIdx, bool>) -> Result<bool, CheckError> {
     match const_skel(bs, r, c) {
@@ -1289,7 +1294,7 @@ pub fn const_name_step(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u
     }
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:465-475 constNamesGo
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:466-476 constNamesGo
 /// `constNamesOk`'s walk over the two arrays: `seen` the names before.  Whether
 /// the walk passes is the `bool`; only the store's capacity is an `Err`.
 pub fn const_names_go(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, ns: &Vec<u64>, cs: &Vec<u64>, seen: &mut HashMap2<NIdx, bool>) -> Result<bool, CheckError> {
@@ -1305,7 +1310,7 @@ pub fn const_names_go(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8
     Ok(true)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:477-497 constNamesOk
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:478-498 constNamesOk
 /// **A part's name table agrees with its constants**: as many entries, entry `i`
 /// the name of constant `i`, no name twice.
 pub fn const_names_ok(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8], r: &Region, root: u64) -> Result<bool, CheckError> {
@@ -1331,7 +1336,7 @@ pub fn const_names_ok(pk: &OleanPins, pers: &PersTier, ar: &mut EStore, bs: &[u8
     const_names_go(pk, pers, ar, bs, r, &ns, &cs, &mut seen)
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:510-511 CEntryF.stmt
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:511-512 CEntryF.stmt
 /// A stored constant's statement over handles.
 pub struct StmtRec {
     pub name: NIdx,
@@ -1339,7 +1344,7 @@ pub struct StmtRec {
     pub ty: EIdx,
 }
 
-/// con-leche: ConLeche/Frontend/Olean/Spec.lean:510-511 CEntryF.stmt
+/// con-leche: ConLeche/Frontend/Olean/Spec.lean:511-512 CEntryF.stmt
 /// A stored constant's statement.
 pub fn c_entry_stmt(c: &CEntryF<NIdx, EIdx>) -> StmtRec {
     StmtRec {

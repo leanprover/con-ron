@@ -38,8 +38,8 @@ open ConLeche
 
 /-! ## One declaration -/
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
-con-leche: ConLeche/Cached/ParsedC.lean:249-320 checkDeclKindC
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
 The `.defnDecl` arm's structural-`Nat` gate, its reads at `fe2` (the
 environment with the definition): `natOpGuard` and the operation's own pinned
 type (`natOpStoredOk`), then the stored value. -/
@@ -52,9 +52,9 @@ def checkStructuralNatPinAtFe2 (fe2 : IFEnv) (n : NIdx) : AM EIdx := do
   | some (.defnInfo _ value' _) => pure value'
   | _ => fail (.internal "structural Nat operation not stored")
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
-con-leche: ConLeche/Cached/ParsedC.lean:249-320 checkDeclKindC
-**The structural-`Nat` gate**: the reads at `fe2`, then `certifyNatEqs` at `fe`,
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
+**The structural-`Nat` gate**: the reads at `fe2`, then `certifyEqs` (at depth 2) at `fe`,
 the environment without the definition, over the equations with the
 operation's self-references substituted.  Certifying with the definition
 stored would let the operation's own fast path discharge its all-literal
@@ -67,12 +67,12 @@ def checkStructuralNatPin (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo)
   let value' ← checkStructuralNatPinAtFe2 fe2 n
   let fe := (fe2.popTemp n prev).setFlags fe.natLit fe.strLit
   let eqs ← natOpEquations 0 n
-  unless ← certifyNatEqs mode fe (← substConst0Pairs n value' eqs) do
+  unless ← certifyEqs mode fe 2 (← substConst0Pairs n value' eqs) do
     fail (.notImplemented "nonstandard structural Nat operation")
   pure fe
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-170 checkDeclKind
-con-leche: ConLeche/Cached/ParsedC.lean:249-320 checkDeclKindC
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
 **A declaration's own checks**, by its kind, extending the environment on
 success.  A value arm checks the value returning the record unpushed, runs its
 pinned gates, and pushes last.  A block under a pinned basis block's names
@@ -85,8 +85,14 @@ def checkDeclKind (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
     let ci ← checkDefnVal mode fe cv value hint
     let fe ← if (← natOpNames).contains cv.name then checkStructuralNatPin mode fe ci cv.name
       else pure fe
+    -- the byte array operations (lean4#16917), certified alike
+    let fe ← if (← byteOpNames).contains cv.name then checkByteOp mode fe ci cv.name
+      else pure fe
     let fe ← if (← natDivModNames).contains cv.name then checkDivModPin mode pins fe ci cv.name
       else pure fe
+    -- the certificates of the old string-literal rule (task #662), at the
+    -- definition of `String.ofList` or `Char.ofNat`
+    let fe ← checkOfListGate mode pins fe ci cv.name
     pure (fe.push ci)
   | .thmDecl cv value => do
     checkConstantVal mode fe cv false false false
@@ -157,17 +163,37 @@ def checkDeclKind (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
       | .error e => fail e
   | .quotDecl k cv => checkQuotRecord fe k cv
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:172-180 checkDecl
-con-leche: ConLeche/Cached/ParsedC.lean:322-328 checkDeclC
-**Check a single declaration**: its own checks (`checkDeclKind`), then the
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:181-185 strGateBefore — the string
+literal's gate before the declaration that stores `String`: its UTF-8
+certificates, in the environment before it (task #657). -/
+def strGateBefore (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
+    (d : IDeclaration) : AM Unit := do
+  if ← declStoresString d then checkStrCertPin mode pins fe else pure ()
+
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:187-190 strGateAfter — the string
+literal's gate after the declaration that stores `String`: `String` is the
+structure the literal is a value of, whose constants are stored (`strGateOk`,
+task #657). -/
+def strGateAfter (fe₂ : IFEnv) (d : IDeclaration) : AM Unit := do
+  if ← declStoresString d then
+    if ← strGateOk fe₂ then pure () else fail strTableError
+  else pure ()
+
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:192-205 checkDecl
+con-leche: ConLeche/Cached/ParsedC.lean:473-483 checkDeclC
+**Check a single declaration**: at the declaration storing `String`, its UTF-8
+certificates first (`strGateBefore`); its own checks (`checkDeclKind`); at the
+declaration storing `String`, the structure's table (`strGateAfter`); then the
 reserved names' (`basisNamesOk`), which justify the model's fixed meanings of
-the basis names.  The per-declaration caches are flushed between the two (the
+the basis names.  The per-declaration caches are flushed before the last (the
 port's deviation, the Rust's too: the next record flushes first anyway), so the
 reserved names' check starts from an empty readback memo; a cache only
 memoises, so no verdict moves. -/
 def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
     (d : IDeclaration) : AM IFEnv := do
+  strGateBefore mode pins fe d
   let fe₂ ← checkDeclKind mode pins fe d
+  strGateAfter fe₂ d
   flushCaches
   if ← basisNamesOk d then pure fe₂
   else fail (← basisNamesError d)
@@ -176,7 +202,7 @@ def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 
 /-- con-leche: ConLeche/Cached/Decls.lean:44-58 declStep
 The cited solution `J` is absent: `none` on this path (`checkRecordC … none` = `checkDeclStepC`).
-con-leche: ConLeche/Kernel/CheckDecl.lean:182-186 checkDeclsPure
+con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
 **One record of the fold**: the `And` pin, then the record's check from a
 fresh memo state (`flushCaches`, an empty `Memos`: the cited `checkDeclStepC`'s
 `{}`).  The scratch tier stays OFF, so what the record pushes is persistent and
@@ -196,7 +222,7 @@ def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 
 /-- con-leche: ConLeche/Cached/Decls.lean:105-108 checkDecls
 con-leche: ConLeche/Cached/Decls.lean:86-103 checkDeclsWith
-con-leche: ConLeche/Kernel/CheckDecl.lean:182-186 checkDeclsPure
+con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
 The fold over a list of records, one `checkDeclStep` each: `checkDeclsWith … none`
 (no solution, so `sideRecords none ds = ds`).  con-leche's
 `ds.foldlM (declStep mode pins)` takes a closure, which DESIGN §3.4 forbids, so the fold
@@ -208,7 +234,7 @@ def checkDeclsPureGo (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv) 
 
 /-- con-leche: ConLeche/Cached/Decls.lean:105-108 checkDecls
 con-leche: ConLeche/Cached/Decls.lean:86-103 checkDeclsWith
-con-leche: ConLeche/Kernel/CheckDecl.lean:182-186 checkDeclsPure
+con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
 **The spec fold**: from the empty environment, without a solution (`checkDecls`). -/
 def checkDeclsPure (mode : CheckMode) (pins : List INatOpPinSet)
     (ds : List IDeclaration) : AM IFEnv := do

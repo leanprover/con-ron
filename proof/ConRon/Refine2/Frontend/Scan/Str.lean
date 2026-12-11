@@ -3025,6 +3025,254 @@ theorem scan_quoted_nat_refines {b : Slice Std.U8} {i : Std.Usize}
         obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.mp (scan_string_err hr).2
         exact ScanSim.err (ScanErrSim.mk ht (by rw [(scan_string_err hr).1, ht]; rfl))
 
+/-! ## `scan_quoted_hex`, exact (`Scan/Scanner.lean` `hexDigitValue?`, `hexPairs?`, `hexValue?`,
+`scanQuotedHex`): the byte array literal
+
+The port reads the decoded string's code points where con-leche reads `s.toUTF8` (the
+deviation in `scan_scanner.rs`' `hex_value` note).  `hexProxy` is the bridge: a code point
+below 128 is its own UTF-8 byte, and any other code point (or the `'\0'` an invalid one
+reads as) is no digit and puts a byte into the encoding that is no digit either, so both
+sides are `none`.  Both sides are compared through con-leche's specification
+`Spec.hexBytes?` (its `hexValue_spec`). -/
+
+/-- A code point as the byte the digit test sees: itself below 128, otherwise a byte that
+is no hexadecimal digit. -/
+def hexProxy (c : Nat) : UInt8 := if c < 128 then UInt8.ofNat c else 255
+
+private theorem hexProxy_toNat (c : Nat) :
+    (hexProxy c).toNat = if c < 128 then c else 255 := by
+  unfold hexProxy
+  split
+  · rename_i h; simp only [UInt8.toNat_ofNat', Nat.mod_eq_of_lt (show c < 2 ^ 8 by omega)]
+  · rfl
+
+/-- **`scan_scanner::hex_digit_value` is `Spec.hexDigit?`** on the code point's proxy. -/
+private theorem hex_digit_value_ok {c : Std.U32} {o : Option Std.U8}
+    (h : frontend.scan_scanner.hex_digit_value c = ok o) :
+    o.map (·.val) = Spec.hexDigit? (hexProxy c.val) := by
+  rw [frontend.scan_scanner.hex_digit_value] at h
+  rw [Spec.hexDigit?, hexProxy_toNat]
+  split_ifs at h ⊢ <;>
+    (try (exfalso; scalar_tac)) <;>
+    (try (obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
+          obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+          simp only [Result.ok.injEq] at h
+          subst h
+          simp only [Option.map_some, Option.some.injEq]
+          have := uscalar_sub_add hi
+          rw [cast8_lift_val (by scalar_tac) hv]
+          scalar_tac)) <;>
+    (simp only [Result.ok.injEq] at h; subst h; rfl)
+
+/-- A list with a byte that is no digit denotes no bytes. -/
+private theorem hexBytes_none_of_mem :
+    ∀ (l : List UInt8) (x : UInt8), x ∈ l → Spec.hexDigit? x = none → Spec.hexBytes? l = none
+  | [], _, hx, _ => absurd hx (List.not_mem_nil)
+  | [_], _, _, _ => rfl
+  | a :: b :: cs, x, hx, hn => by
+    simp only [List.mem_cons] at hx
+    rcases hx with rfl | rfl | hx
+    · simp [Spec.hexBytes?, hn]
+    · cases ha : Spec.hexDigit? a <;> simp [Spec.hexBytes?, ha, hn]
+    · have := hexBytes_none_of_mem cs x hx hn
+      cases ha : Spec.hexDigit? a <;> cases hb : Spec.hexDigit? b <;>
+        simp [Spec.hexBytes?, ha, hb, this]
+
+/-- The first byte of a character that is no ASCII character is no digit. -/
+private theorem enc_head_not_digit {c : Nat} (hc : 128 ≤ c) :
+    ∃ x ∈ String.utf8EncodeChar (Char.ofNat c), Spec.hexDigit? x = none := by
+  have hdig : ∀ n : Nat, (n = 0 ∨ (0xc0 ≤ n ∧ n < 256)) → Spec.hexDigit? (UInt8.ofNat n) = none := by
+    intro n hn
+    rw [Spec.hexDigit?]
+    simp only [UInt8.toNat_ofNat']
+    split_ifs <;> first | rfl | omega
+  rcases enc_cases (Char.ofNat c) with ⟨he, h1⟩ | ⟨he, h1, h2⟩ | ⟨he, h1, h2, -⟩ | ⟨he, h1, h2⟩ <;>
+    rw [he] <;> refine ⟨_, List.mem_cons_self .., hdig _ ?_⟩
+  · left
+    by_cases hv : Nat.isValidChar c
+    · rw [char_ofNat_toNat hv] at h1; omega
+    · rw [Char.ofNat, dite_eq_right hv]; rfl
+  all_goals right; omega
+
+/-- **The UTF-8 bytes of a decoded string, under the digit-pair reading**, are its code
+points' proxies. -/
+private theorem hexBytes_enc (l : List Nat) :
+    Spec.hexBytes? ((l.map Char.ofNat).flatMap String.utf8EncodeChar) =
+      Spec.hexBytes? (l.map hexProxy) := by
+  by_cases hall : ∀ c ∈ l, c < 128
+  · congr 1
+    induction l with
+    | nil => rfl
+    | cons c l ih =>
+      have hc := hall c (List.mem_cons_self ..)
+      simp only [List.map_cons, List.flatMap_cons]
+      rw [enc_mk1 (Or.inl (by omega)) (by omega), ih (fun d hd => hall d (List.mem_cons_of_mem _ hd))]
+      simp [hexProxy, hc]
+  · simp only [Classical.not_forall, not_lt] at hall
+    obtain ⟨c, hcl, hc⟩ := hall
+    obtain ⟨x, hx, hxn⟩ := enc_head_not_digit hc
+    rw [hexBytes_none_of_mem _ x
+        (List.mem_flatMap.mpr ⟨_, List.mem_map_of_mem hcl, hx⟩) hxn,
+      hexBytes_none_of_mem _ (hexProxy c) (List.mem_map_of_mem hcl)
+        (by rw [hexProxy, ite_eq_right (show ¬ c < 128 by omega)]; rfl)]
+
+/-- `u8` arithmetic that returned `ok` did not wrap. -/
+private theorem u8_mul_ok {x y z : Std.U8} (h : x * y = ok z) : z.val = x.val * y.val := by
+  have := Std.UScalar.mul_equiv x y
+  rw [show Std.UScalar.mul x y = ok z from h] at this; simpa using this.2.1
+
+private theorem u8_add_ok {x y z : Std.U8} (h : x + y = ok z) : z.val = x.val + y.val := by
+  have := Std.UScalar.add_equiv x y
+  rw [h] at this; simp at this; omega
+
+private theorem usize_add_two_inv {i j : Std.Usize} (h : i + 2#usize = ok j) :
+    j.val = i.val + 2 := by
+  have := Std.UScalar.add_equiv i (2#usize)
+  rw [h] at this; simp at this; omega
+
+/-- The loop's end: fewer than two code points left. -/
+private theorem hex_pairs_loop_stop (cs : Slice Std.U32) {i : Std.Usize}
+    {r : alloc.vec.Vec Std.U8} {o : Option (alloc.vec.Vec Std.U8)}
+    (hlt : ¬ i.val + 1 < cs.val.length)
+    (h : (if i < Slice.len cs then ok none else ok (some r)) = ok o) :
+    o.map (fun v => v.val.map absByte) =
+      (Spec.hexBytes? ((cs.val.drop i.val).map (hexProxy ·.val))).map
+        (r.val.map absByte ++ ·) := by
+  by_cases hi : i < Slice.len cs
+  · rw [ite_eq_left hi] at h
+    simp only [Result.ok.injEq] at h; subst h
+    have hil : i.val < cs.val.length := by scalar_tac
+    rw [List.drop_eq_getElem_cons hil, List.drop_eq_nil_of_le (by omega)]
+    rfl
+  · rw [ite_eq_right hi] at h
+    simp only [Result.ok.injEq] at h; subst h
+    rw [List.drop_eq_nil_of_le (by scalar_tac)]
+    simp [Spec.hexBytes?]
+
+/-- **`scan_scanner::hex_pairs` is `Spec.hexBytes?`** on the code points' proxies from `i`
+on, appended to `r`. -/
+private theorem hex_pairs_loop_ok (cs : Slice Std.U32) (f : Nat) :
+    ∀ (i : Std.Usize) (r : alloc.vec.Vec Std.U8) (o : Option (alloc.vec.Vec Std.U8)),
+      cs.val.length - i.val ≤ f →
+      frontend.scan_scanner.hex_pairs_loop cs i r = ok o →
+      o.map (fun v => v.val.map absByte) =
+        (Spec.hexBytes? ((cs.val.drop i.val).map (hexProxy ·.val))).map
+          (r.val.map absByte ++ ·) := by
+  induction f with
+  | zero =>
+    intro i r o hf h
+    rw [frontend.scan_scanner.hex_pairs_loop.eq_def] at h
+    obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
+    have hi1v := usize_add_one_inv hi1
+    rw [ite_eq_right (show ¬ (i1 < Slice.len cs) by scalar_tac)] at h
+    exact hex_pairs_loop_stop cs (by omega) h
+  | succ f ih =>
+    intro i r o hf h
+    rw [frontend.scan_scanner.hex_pairs_loop.eq_def] at h
+    obtain ⟨i1, hi1, h⟩ := bind_eq_ok_iff.mp h
+    have hi1v := usize_add_one_inv hi1
+    by_cases hlt : i1 < Slice.len cs
+    · rw [ite_eq_left hlt] at h
+      have hil : i.val + 1 < cs.val.length := by scalar_tac
+      obtain ⟨c0, hc0, h⟩ := bind_eq_ok_iff.mp h
+      have hc0v : c0 = cs.val[i.val] := sindex_ok (by omega) hc0
+      obtain ⟨o0, ho0, h⟩ := bind_eq_ok_iff.mp h
+      have hd0 := hex_digit_value_ok ho0
+      rw [List.drop_eq_getElem_cons (show i.val < cs.val.length by omega),
+        List.drop_eq_getElem_cons hil]
+      simp only [List.map_cons]
+      rw [← hc0v]
+      cases o0 with
+      | none =>
+        simp only [Result.ok.injEq] at h; subst h
+        simp [Spec.hexBytes?, ← hd0]
+      | some hi =>
+        obtain ⟨c1, hc1, h⟩ := bind_eq_ok_iff.mp h
+        have hc1v : c1 = cs.val[i.val + 1] := by
+          have := sindex_ok (show i1.val < cs.val.length by omega) hc1
+          simp only [hi1v] at this; exact this
+        obtain ⟨o1, ho1, h⟩ := bind_eq_ok_iff.mp h
+        have hd1 := hex_digit_value_ok ho1
+        rw [← hc1v]
+        cases o1 with
+        | none =>
+          simp only [Result.ok.injEq] at h; subst h
+          cases hh : Spec.hexDigit? (hexProxy c0.val) <;> simp [Spec.hexBytes?, ← hd1, hh]
+        | some lo =>
+          obtain ⟨i5, hi5, h⟩ := bind_eq_ok_iff.mp h
+          obtain ⟨i6, hi6, h⟩ := bind_eq_ok_iff.mp h
+          obtain ⟨r1, hr1, h⟩ := bind_eq_ok_iff.mp h
+          obtain ⟨i7, hi7, h⟩ := bind_eq_ok_iff.mp h
+          have hi7v := usize_add_two_inv hi7
+          have h5 := u8_mul_ok hi5
+          have h6 := u8_add_ok hi6
+          rw [ih i7 r1 o (by omega) h, vec_push_val hr1, hi7v]
+          simp only [Option.map_some] at hd0 hd1
+          simp only [Spec.hexBytes?, ← hd0, ← hd1, Option.bind_eq_bind, Option.bind_some,
+            Option.pure_def]
+          cases Spec.hexBytes? ((cs.val.drop (i.val + 2)).map (hexProxy ·.val)) with
+          | none => rfl
+          | some bs =>
+            simp only [Option.map_some, Option.bind_some, List.map_append, List.map_cons,
+              List.map_nil, List.append_assoc, List.singleton_append, Option.some.injEq]
+            congr 2
+            rw [absByte, h6, h5]
+            rfl
+    · rw [ite_eq_right hlt] at h
+      exact hex_pairs_loop_stop cs (by scalar_tac) h
+
+/-- **`scan_scanner::hex_value` is `hexValue?`** (`Scan/Scanner.lean` `hexValue?`), on the
+decoded string's code points. -/
+theorem hex_value_refines {s : alloc.vec.Vec Std.U32} {o : Option (alloc.vec.Vec Std.U8)}
+    (h : frontend.scan_scanner.hex_value (alloc.vec.Vec.deref s) = ok o) :
+    o.map absByteVec = hexValue? (absString s) := by
+  rw [frontend.scan_scanner.hex_value, frontend.scan_scanner.hex_pairs] at h
+  have hl := hex_pairs_loop_ok _ (alloc.vec.Vec.deref s).val.length 0#usize _ o (by simp) h
+  rw [← hexValue_spec, Spec.hexValue?, absString, String.toUTF8_eq_toByteArray,
+    String.toByteArray_ofList, utf8Encode_toByteArray, List.data_toByteArray,
+    List.toList_toArray]
+  have he := hexBytes_enc (s.val.map (·.val))
+  simp only [List.map_map, Function.comp_def] at he
+  rw [he]
+  have h0 : (alloc.vec.Vec.new Std.U8).val = [] := rfl
+  have hz : (0#usize).val = 0 := by simp
+  rw [h0, hz, vec_deref_val, List.drop_zero] at hl
+  simp only [List.map_nil, List.nil_append, Option.map_id'] at hl
+  rw [← hl, Option.map_map]
+  rfl
+
+/-- **`scan_scanner::scan_quoted_hex` refines `scanQuotedHex`** (`Scan/Scanner.lean`
+`scanQuotedHex`): a string, then its digit pairs. -/
+theorem scan_quoted_hex_refines {b : Slice Std.U8} {i : Std.Usize}
+    {o : core.result.Result ((alloc.vec.Vec Std.U8) × Std.Usize)
+      frontend.scan_records.ScanErr}
+    (h : frontend.scan_scanner.scan_quoted_hex b i = ok o) :
+    ScanSim absByteVec o (scanQuotedHex (absBytes b) (absPos i)) := by
+  rw [frontend.scan_scanner.scan_quoted_hex] at h
+  rw [scanQuotedHex]
+  obtain ⟨r, hr, h⟩ := bind_eq_ok_iff.mp h
+  have hs := scan_string_sim hr
+  rcases r with ⟨s, e2⟩ | er
+  · rw [show scanString (absBytes b) (absPos i) = .ok (absString s) (absPos e2) from hs]
+    simp only [] at h ⊢
+    obtain ⟨o', ho, h⟩ := bind_eq_ok_iff.mp h
+    have hdv := hex_value_refines ho
+    rcases o' with _ | ds
+    · rw [← hdv]
+      simp only [Option.map_none]
+      rw [frontend.scan_scanner.err] at h
+      simp only [Result.ok.injEq] at h
+      rw [← h]
+      exact ScanSim.err (ScanErrSim.mk rfl (by rw [absPos_toNat]))
+    · rw [← hdv]
+      simp only [Option.map_some, Result.ok.injEq] at h ⊢
+      rw [← h]
+      exact ScanSim.ok rfl
+  · simp only [Result.ok.injEq] at h
+    rw [← h]
+    obtain ⟨t, ht⟩ := Option.ne_none_iff_exists'.mp (scan_string_err hr).2
+    exact ScanSim.err (ScanErrSim.mk ht (by rw [(scan_string_err hr).1, ht]; rfl))
+
 /-! ### Fixed spellings, decoded (`Scan/Scanner.lean:701-707`, `775-779`)
 
 `BinderInfoRec.ofString?` and `HintsRec.ofString?` are `match`es on string
@@ -3389,7 +3637,7 @@ private theorem keyTable_lits : ∀ e ∈ keyTable,
     (lit e.1).length ≤ 15 ∧ ∀ x ∈ lit e.1, 0 < x.toNat ∧ x.toNat < 128 := by
   simp only [keyTable, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
     and_true,
-    lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body, lit_bvar, lit_cidx,
+    lit_all, lit_app, lit_arg, lit_axiom, lit_binderInfo, lit_body, lit_bvar, lit_byteArrayVal, lit_cidx,
     lit_const, lit_ctor, lit_ctors, lit_def, lit_fn, lit_forallE, lit_hasEta,
     lit_hasLargeElim, lit_hasProjections, lit_hints, lit_i,
     lit_idx, lit_ie, lit_il, lit_imax, lit_in, lit_induct, lit_inductive, lit_isImpredicative,

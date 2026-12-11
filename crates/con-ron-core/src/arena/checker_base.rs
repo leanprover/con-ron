@@ -380,8 +380,8 @@ pub fn all_level_params_defined(
 // `constsResolve`, memoized (`CheckerBase.lean:234-286`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:30-51 Expr.constsResolveF
-/// con-leche: ConLeche/Cached/StateC.lean:619-676 constsResolveFXP
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
+/// con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:115-153 constsResolveFGo` —
 /// the memoized walk.  The four LEAF clauses are `arena::core`'s
 /// `consts_resolve` at one node, exactly as con-leche's `…Go` calls the pure
@@ -422,7 +422,7 @@ pub fn consts_resolve_f_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:619-676 constsResolveFXP
+/// con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:115-153 constsResolveFGo` —
 /// the six memoized arms, past the probe.  The `.proj` arm's `fe.find? s` is
 /// the structure's own resolution, as the twin has it.
@@ -456,7 +456,7 @@ pub fn consts_resolve_f_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:619-676 constsResolveFXP
+/// con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
 /// The twin's `(b₁ && b₂, memo)` of the two-child arms.  **Both children are
 /// walked**, as the twin walks them: the conjunction is not short-circuited,
 /// because the memo the second walk fills is part of the state.
@@ -478,7 +478,7 @@ pub fn consts_resolve_f_two(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:678-680 constsResolveFC
+/// con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:155-159 constsResolveFFast`
 /// — the executed `constsResolve` (one memoized DAG walk), which is what every
 /// front door below calls.
@@ -660,7 +660,7 @@ pub fn unresolved_consts_error_l(
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:88-94 unresolvedConstsErrorL
 /// con-leche: ConLeche/Cached/IndPass.lean:23-30 unresolvedConstsErrorLC
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:225-238 unresolvedConstsErrorL`
 /// — the failing arm every front door spells: `throw (unresolvedConstsErrorL
 /// (fe.strLit) where_ e)`.
@@ -682,7 +682,7 @@ pub fn unresolved_consts_fail<T>(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 /// con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — checks
 /// common to all declarations: fresh name, a certified operation's name only at
@@ -722,7 +722,7 @@ pub fn check_constant_val(
 }
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
 /// guards on the declaration's NAME, in the twin's order: fresh, not a
 /// certified operation's name unless `allow_op`, then the reserved names
@@ -764,8 +764,8 @@ pub fn check_constant_val_guards(
 }
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:120-122 sorryAxNameAt
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:170-172 sorryAxNameAt
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
 /// reserved names: a compiler-trust name (`reduceOpNames`) only at an opaque
 /// constant (`allow_reduce`), `sorryAx`'s (`sorryAxNameAt`, a handle comparison
@@ -822,7 +822,7 @@ pub fn check_constant_val_reserved(
 }
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
 /// four guards past the name tests: a literal's name only at its shape
 /// (`litShapeOk (.axiomInfo cv)`), distinct universe parameters, no loose bound
@@ -864,7 +864,7 @@ pub fn check_constant_val_guards_rest(
 }
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
-/// con-leche: ConLeche/Kernel/DeclCheck.lean:218-243 checkConstantValF
+/// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the two
 /// guards on the declared type: its universe parameters are declared, and its
 /// constants resolve (else `unresolvedConstsErrorL`'s verdict).

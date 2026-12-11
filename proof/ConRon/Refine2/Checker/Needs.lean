@@ -19,73 +19,6 @@ namespace ConRon.Refine2
 
 open ConRon.Arena
 
-/-! ## The cursor append -/
-
-/-- `nidx_append` ⊑ `nidxAppend`, by the distance to the end of `ns`. -/
-theorem nidx_append_val (ns : alloc.vec.Vec arena.handle.NIdx) :
-    ∀ (m : Nat) (acc : alloc.vec.Vec arena.handle.NIdx) (i stop : Std.Usize) {r},
-      ns.val.length - i.val = m → arena.needs.nidx_append acc ns i stop = ok r →
-      r.val.map absNIdx =
-        nidxAppend (acc.val.map absNIdx) (ns.val.map absNIdx) i.val stop.val := by
-  intro m
-  induction m with
-  | zero =>
-    intro acc i stop r hm h
-    rw [arena.needs.nidx_append.eq_def] at h
-    simp only [nidxAppend]
-    by_cases hs : i ≥ stop
-    · simp only [hs, ↓reduceIte] at h
-      cases Result.ok_injective h
-      have : stop.val - i.val = 0 := by scalar_tac
-      simp [this]
-    · simp only [hs, ↓reduceIte] at h
-      have hl : i ≥ alloc.vec.Vec.len ns := by scalar_tac
-      simp only [hl, ↓reduceIte] at h
-      cases Result.ok_injective h
-      have : ns.val.length ≤ i.val := by scalar_tac
-      simp [this]
-  | succ m ih =>
-    intro acc i stop r hm h
-    rw [arena.needs.nidx_append.eq_def] at h
-    simp only [nidxAppend]
-    by_cases hs : i ≥ stop
-    · simp only [hs, ↓reduceIte] at h
-      cases Result.ok_injective h
-      have : stop.val - i.val = 0 := by scalar_tac
-      simp [this]
-    · simp only [hs, ↓reduceIte] at h
-      have hl : ¬ i ≥ alloc.vec.Vec.len ns := by scalar_tac
-      simp only [hl, ↓reduceIte] at h
-      have hlt : i.val < ns.val.length := by scalar_tac
-      obtain ⟨n, hn, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hnv : ns.val[i.val]? = some n := vec_index_some hn
-      obtain ⟨n1, hn1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hn1v : n1 = n := dupId_nidx _ _ hn1
-      obtain ⟨acc1, hacc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hacc1v : acc1.val = acc.val ++ [n1] := ConRon.Refine.vec_push_val hacc1
-      obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hi2v := ConRon.Refine.Nat.uadd_val hi2
-      have := ih acc1 i2 stop (by simp at hi2v; omega) h
-      rw [this, hacc1v, hn1v, hi2v]
-      simp only [nidxAppend, List.map_append, List.map_cons, List.map_nil, List.append_assoc]
-      congr 1
-      have hd : (ns.val.map absNIdx).drop i.val =
-          absNIdx n :: (ns.val.map absNIdx).drop (i.val + 1) := by
-        rw [List.drop_eq_getElem_cons (by simpa using hlt)]
-        simp [List.getElem?_eq_some_iff.mp hnv |>.2]
-      have hk : stop.val - i.val = (stop.val - (i.val + 1)) + 1 := by scalar_tac
-      rw [hd, hk, List.take_succ_cons]
-      rfl
-
-open Lockstep in
-/-- `nidx_append` in the lockstep shape: a Rust-only value step, its answer the twin's
-`nidxAppend`. -/
-@[lockstep] theorem nidx_append_spec (acc ns : alloc.vec.Vec arena.handle.NIdx)
-    (i stop : Std.Usize) :
-    LSP (arena.needs.nidx_append acc ns i stop)
-      (fun r => absNIdxList r = nidxAppend (absNIdxList acc) (absNIdxList ns) i.val stop.val) :=
-  fun _ h => nidx_append_val ns _ acc i stop rfl h
-
 /-! ## A literal's names -/
 
 open Lockstep in
@@ -98,6 +31,9 @@ open Lockstep in
   apply LSR.of_LS
   rw [arena.needs.lit_needs, litNeeds]
   lockstep_core
+  all_goals
+    refine LS.pure ?_ ‹_› ‹_›
+    simp_all [absNIdxList, nat_lit_count_val, byte_lit_count_val]
 
 /-! ## The walk -/
 
@@ -293,6 +229,93 @@ open Lockstep in
     LS pers (fun a b => b = absNIdxList a) (arena.needs.pin_footprint_nat st n dms) lst
       (pinFootprintNat (absNIdx n) (absNIdxList dms)) := by
   rw [arena.needs.pin_footprint_nat, pinFootprintNat]
+  lockstep
+
+open Lockstep in
+/-- `str_footprint` ⊑ `strFootprint`. -/
+@[lockstep] theorem str_footprint_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (xs : alloc.vec.Vec arena.handle.NIdx) :
+    LS pers (fun a b => b = absNIdxList a) (arena.needs.str_footprint st xs) lst
+      (strFootprint (absNIdxList xs)) := by
+  rw [arena.needs.str_footprint, strFootprint]
+  lockstep
+  refine LS.pure ?_ ‹_› ‹_›
+  simp_all [absNIdxList, byte_lit_count_val]
+
+open Lockstep in
+/-- `of_list_footprint_string` is `ofListFootprint`'s `String.ofList` tail. -/
+@[lockstep] theorem of_list_footprint_string_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (xs : alloc.vec.Vec arena.handle.NIdx) :
+    LS pers (fun a b => b = absNIdxList a) (arena.needs.of_list_footprint_string st xs) lst
+      (do
+        let sn ← pinString
+        let xs ← strFootprint (absNIdxList xs ++ [sn])
+        let ad ← natAddName
+        let di ← natDivName
+        let mo ← natModName
+        let ue ← pinListUtf8Encode
+        pure (xs ++ [ad] ++ [di] ++ [mo] ++ [ue])) := by
+  rw [arena.needs.of_list_footprint_string]
+  lockstep
+
+/-- `ofListFootprint` past the code point's names: the Rust's `of_list_footprint_rest`
+as a twin of its own, so that the two sides' calls line up. -/
+def ofListFootprintRest (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
+  let bl ← natBleName
+  let eq ← pinEq
+  let b ← boolName
+  let bt ← boolTrueName
+  let sl ← pinStringOfList
+  let xs := xs ++ [bl] ++ [eq] ++ [b] ++ [bt]
+  if n == sl then do
+    let sn ← pinString
+    let xs ← strFootprint (xs ++ [sn])
+    let ad ← natAddName
+    let di ← natDivName
+    let mo ← natModName
+    let ue ← pinListUtf8Encode
+    pure (xs ++ [ad] ++ [di] ++ [mo] ++ [ue])
+  else pure xs
+
+theorem ofListFootprint_split (n : NIdx) (xs : List NIdx) :
+    ofListFootprint n xs = (do
+      let ch ← pinChar
+      let u32n ← pinUInt32
+      let bv ← pinBitVec
+      let fi ← pinFin
+      let lits ← litGuardNames
+      ofListFootprintRest n
+        (nidxAppend (xs ++ [ch] ++ [u32n] ++ [bv] ++ [fi]) lits 0 NAT_LIT_COUNT)) := rfl
+
+-- the side goals of the `if` on the name, past eleven reads and four pushes
+set_option maxHeartbeats 1000000 in
+open Lockstep in
+/-- `of_list_footprint_rest` ⊑ `ofListFootprintRest`. -/
+@[lockstep] theorem of_list_footprint_rest_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (n : arena.handle.NIdx) (xs : alloc.vec.Vec arena.handle.NIdx) :
+    LS pers (fun a b => b = absNIdxList a) (arena.needs.of_list_footprint_rest st n xs) lst
+      (ofListFootprintRest (absNIdx n) (absNIdxList xs)) := by
+  rw [arena.needs.of_list_footprint_rest, ofListFootprintRest]
+  lockstep
+
+open Lockstep in
+/-- `of_list_footprint` ⊑ `ofListFootprint`. -/
+@[lockstep] theorem of_list_footprint_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (n : arena.handle.NIdx) (xs : alloc.vec.Vec arena.handle.NIdx) :
+    LS pers (fun a b => b = absNIdxList a) (arena.needs.of_list_footprint st n xs) lst
+      (ofListFootprint (absNIdx n) (absNIdxList xs)) := by
+  rw [arena.needs.of_list_footprint, ofListFootprint_split]
+  lockstep
+  refine LS_of_twin_eq (of_list_footprint_rest_ls ‹_› ‹_› _ _) ?_
+  simp_all [absNIdxList, nat_lit_count_val]
+
+open Lockstep in
+/-- `pin_footprint_lits` ⊑ `pinFootprintLits`. -/
+@[lockstep] theorem pin_footprint_lits_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (n : arena.handle.NIdx) (xs : alloc.vec.Vec arena.handle.NIdx) :
+    LS pers (fun a b => b = absNIdxList a) (arena.needs.pin_footprint_lits st n xs) lst
+      (pinFootprintLits (absNIdx n) (absNIdxList xs)) := by
+  rw [arena.needs.pin_footprint_lits, pinFootprintLits]
   lockstep
 
 open Lockstep in

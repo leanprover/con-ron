@@ -2578,7 +2578,8 @@ theorem DomPass.resolve {envR env₂ : Env} {pushed : List ConLeche.Name}
   | sort => intro _ _; rfl
   | lit l =>
     intro h1 _
-    cases l <;> simp only [Expr.constsResolve, Bool.and_eq_true] at h1 ⊢ <;>
+    cases l <;> simp only [Expr.constsResolve, ConLeche.strLitStored, ConLeche.byteLitStored,
+      ConLeche.natLitStored, Bool.and_eq_true] at h1 ⊢ <;>
       simp only [ConLeche.litGuardNames, List.mem_cons, List.not_mem_nil, or_false,
         forall_eq_or_imp, forall_eq] at hl <;> grind
   | const n _ =>
@@ -3168,7 +3169,7 @@ theorem domPass_consBlockRecsBare (pP : ConLeche.BlockShape) (env₂ : Env)
       obtain ⟨cv, hcv, rfl⟩ := hc
       have := hun cv hcv
       simp only [ConLeche.reservedRecName, Bool.or_eq_false_iff] at this
-      have hl := this.1.1.1.1.1
+      have hl := this.1.1.1.1.1.1.1
       rw [← List.contains_iff_mem] at hn
       rw [hn] at hl
       exact Bool.noConfusion hl

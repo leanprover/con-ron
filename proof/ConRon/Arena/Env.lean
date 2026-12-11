@@ -241,11 +241,16 @@ def IFBase.findTable? (b : IFBase) (T : NIdx) : Option IProjTable :=
 literal names a `Nat` literal's expansion needs: the first three. -/
 def NAT_LIT_COUNT : Nat := 3
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:57-60 strLitNames — how many a string
-literal's expansion needs: all ten. -/
-def STR_LIT_COUNT : Nat := 10
+/-- con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames — how many of the
+literal names a string literal's meaning reads: all fourteen. -/
+def STR_LIT_COUNT : Nat := 14
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:62-72 litFrom — **from which counter a
+/-- con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy — how many of the
+literal names a byte array literal reads: the first twelve (the `Nat` trio and the
+byte array literal's nine, `strLitNames`' order). -/
+def BYTE_LIT_COUNT : Nat := 12
+
+/-- con-leche: ConLeche/Kernel/FEnv.lean:63-73 litFrom — **from which counter a
 view of the frozen layer holds all of `lits[i..stop]`**: one past the largest
 counter of their entries, `none` if one has no entry (or the list is short). -/
 def litFrom (idx : Std.HashMap NIdx (Nat × IConstantInfo)) (lits : List NIdx)
@@ -261,21 +266,21 @@ def litFrom (idx : Std.HashMap NIdx (Nat × IConstantInfo)) (lits : List NIdx)
   else none
 termination_by stop - i
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:73-76 fromLe — is a counter threshold
+/-- con-leche: ConLeche/Kernel/FEnv.lean:74-77 fromLe — is a counter threshold
 (`litFrom`) reached at `c`. -/
 def fromLe : Option Nat → Nat → Bool
   | some k, c => decide (k ≤ c)
   | none, _ => false
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:144-148 litName — is `n` one of the
-literal names from `i` on: the ten names the two literal flags read. -/
+/-- con-leche: ConLeche/Kernel/FEnv.lean:151-156 litName — is `n` one of the
+literal names from `i` on: the fourteen names the two literal flags read. -/
 def litNameAt (lits : List NIdx) (n : NIdx) (i : Nat) : Bool :=
   if h : i < lits.length then
     if lits[i] == n then true else litNameAt lits n (i + 1)
   else false
 termination_by lits.length - i
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:189-218 FEnv — the environment with its
+/-- con-leche: ConLeche/Kernel/FEnv.lean:199-228 FEnv — the environment with its
 `O(1)` index (DESIGN §8.3 lesson 13) over the frozen layer of a stream's index
 (`base`), and the two literal flags of its lookups (`natLitStoredBy`,
 `strLitStoredBy`), set where it is made and kept by every push.  `tbls` is the
@@ -289,22 +294,22 @@ structure IFEnv where
   natLit : Bool
   strLit : Bool
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:237-243 mkIdxGo — the index build, from
+/-- con-leche: ConLeche/Kernel/FEnv.lean:250-256 mkIdxGo — the index build, from
 the back: the newest (front) constant is inserted last and wins, exactly as
 `List.find?` takes the first match. -/
 def mkIFEnvGo : List IConstantInfo → Std.HashMap NIdx IConstantInfo
   | [] => ∅
   | ci :: cs => (mkIFEnvGo cs).insert ci.name ci
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:245-249 mkTblsGo — the table map's
+/-- con-leche: ConLeche/Kernel/FEnv.lean:258-262 mkTblsGo — the table map's
 build, from the back: the newest (front) table is inserted last and wins,
 exactly as `List.find?` takes the first. -/
 def mkIFEnvTblsGo : List IProjTable → Std.HashMap NIdx IProjTable
   | [] => ∅
   | t :: ts => (mkIFEnvTblsGo ts).insert t.structName t
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:267-269 FEnv.lookup
-con-leche: ConLeche/Kernel/FEnv.lean:102-110 lookupIn — the index, then the
+/-- con-leche: ConLeche/Kernel/FEnv.lean:280-282 FEnv.lookup
+con-leche: ConLeche/Kernel/FEnv.lean:103-111 lookupIn — the index, then the
 frozen layer.  A job's own index is empty until its record pushes, and the
 lookups are hot, so an empty index is not hashed into. -/
 def IFEnv.lookup (fe : IFEnv) (n : NIdx) : Option IConstantInfo :=
@@ -314,14 +319,14 @@ def IFEnv.lookup (fe : IFEnv) (n : NIdx) : Option IConstantInfo :=
     | some ci => some ci
     | none => fe.base.find? n
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:278-283 FEnv.find?
-con-leche: ConLeche/Kernel/FEnv.lean:112-120 findIn — indexed lookup: the
+/-- con-leche: ConLeche/Kernel/FEnv.lean:291-296 FEnv.find?
+con-leche: ConLeche/Kernel/FEnv.lean:113-121 findIn — indexed lookup: the
 own layer, and on a miss the frozen base.  No overlay (the structure's note). -/
 def IFEnv.find? (fe : IFEnv) (n : NIdx) : Option IConstantInfo :=
   fe.lookup n
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:122-126 natLitStoredBy
-con-leche: ConLeche/Kernel/FEnv.lean:128-134 strLitStoredBy — are the base's
+/-- con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
+con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy — are the base's
 literal names `lits[i..stop]` all stored in `fe`, read through `find?`.  A list
 too short to hold them answers `false`. -/
 def IFEnv.litsStored (fe : IFEnv) (i stop : Nat) : Bool :=
@@ -333,25 +338,32 @@ def IFEnv.litsStored (fe : IFEnv) (i stop : Nat) : Bool :=
   else false
 termination_by stop - i
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:122-126 natLitStoredBy — **are `Nat`
+/-- con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy — **are `Nat`
 literals expandable** in `fe`, by lookups: `Nat`, `Nat.zero` and `Nat.succ` are
 stored. -/
 def IFEnv.natLitStoredBy (fe : IFEnv) : Bool := fe.litsStored 0 NAT_LIT_COUNT
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:128-134 strLitStoredBy — **are string
-literals expandable** in `fe`, by lookups: the `Nat` constants and the seven
-string-support constants are stored. -/
-def IFEnv.strLitStoredBy (fe : IFEnv) : Bool :=
-  fe.natLitStoredBy && fe.litsStored NAT_LIT_COUNT STR_LIT_COUNT
+/-- con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy — **are byte array
+literals readable** in `fe`, by lookups: the `Nat` constants and the byte array
+literal's nine are stored.  Not a flag of the layer, as upstream's: a byte array
+literal is rare, so its sites look the names up. -/
+def IFEnv.byteLitStoredBy (fe : IFEnv) : Bool :=
+  fe.natLitStoredBy && fe.litsStored NAT_LIT_COUNT BYTE_LIT_COUNT
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:220-230 FEnv.ofParts — **an index from
+/-- con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy — **are string
+literals readable** in `fe`, by lookups: the byte array literal's constants,
+`String` and `String.ofByteArray` are stored. -/
+def IFEnv.strLitStoredBy (fe : IFEnv) : Bool :=
+  fe.byteLitStoredBy && fe.litsStored BYTE_LIT_COUNT STR_LIT_COUNT
+
+/-- con-leche: ConLeche/Kernel/FEnv.lean:230-243 FEnv.ofParts — **an index from
 its components**, its literal flags computed by lookups. -/
 def IFEnv.ofParts (env : IEnv) (idx : Std.HashMap NIdx IConstantInfo) (base : IFBase)
     (tbls : Std.HashMap NIdx IProjTable) : IFEnv :=
   let fe : IFEnv := ⟨env, idx, base, tbls, false, false⟩
   ⟨env, idx, base, tbls, fe.natLitStoredBy, fe.strLitStoredBy⟩
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:352-371 FEnv.push — the index of the
+/-- con-leche: ConLeche/Kernel/FEnv.lean:365-384 FEnv.push — the index of the
 cons-extended environment; the base and the tables are untouched.  The literal
 flags are recomputed only while string literals are not yet expandable and only
 when the pushed name is one of the base's literal names (`litNameAt`); every
@@ -365,7 +377,7 @@ def IFEnv.push (fe : IFEnv) (ci : IConstantInfo) : IFEnv :=
     { fe2 with strLit := fe2.strLitStoredBy }
   else fe1
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:373-379 FEnv.pushTable — **install a
+/-- con-leche: ConLeche/Kernel/FEnv.lean:386-392 FEnv.pushTable — **install a
 projection table**: the table component extended, the constant index and the
 literal flags untouched. -/
 def IFEnv.pushTable (fe : IFEnv) (t : IProjTable) : IFEnv :=
@@ -390,19 +402,19 @@ have restored its rows. -/
 def IFEnv.setFlags (fe : IFEnv) (natLit strLit : Bool) : IFEnv :=
   { fe with natLit, strLit }
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:406-411 FEnv.rawTable? — the table map's
+/-- con-leche: ConLeche/Kernel/FEnv.lean:419-424 FEnv.rawTable? — the table map's
 lookup, ungated: a miss falls through to the base layer. -/
 def IFEnv.rawTable? (fe : IFEnv) (T : NIdx) : Option IProjTable :=
   match fe.tbls[T]? with
   | some t => some t
   | none => fe.base.findTable? T
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:413-417 FEnv.findTable? — **the table
+/-- con-leche: ConLeche/Kernel/FEnv.lean:426-430 FEnv.findTable? — **the table
 lookup**: `T`'s table, visible exactly where the constant `T` is. -/
 def IFEnv.findTable? (fe : IFEnv) (T : NIdx) : Option IProjTable :=
   if (fe.find? T).isSome then fe.rawTable? T else none
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:419-423 FEnv.findProj? — indexed
+/-- con-leche: ConLeche/Kernel/FEnv.lean:432-436 FEnv.findProj? — indexed
 projection-table lookup: the structure's table, viewed at field `i`. -/
 def IFEnv.findProj? (fe : IFEnv) (T : NIdx) (i : Nat) : Option IProjEntry :=
   match fe.findTable? T with

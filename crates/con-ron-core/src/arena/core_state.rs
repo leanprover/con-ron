@@ -469,7 +469,7 @@ pub fn reset_map<K, V>(m: &mut HashMap<K, V>) {
 pub const WALK_MEMO_KEEP: usize = 1 << 16;
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
-/// con-leche: ConLeche/Cached/StateC.lean:678-680 constsResolveFC
+/// con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
 /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
 /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
 /// **the parked walk memo, moved out of the state and emptied** (task
