@@ -29,7 +29,7 @@ public import ConRon.Arena.Frontend.Olean.Module
 namespace ConRon.Arena.Frontend.Olean
 
 open ConLeche
-open ConLeche.Frontend.Olean (Located RootAt Roots oneEach locatedOf modDir modFile hdrWalk HdrWalk dataStart headerOk rdU8
+open ConLeche.Frontend.Olean (Located RootAt Roots oneEach locatedOf modDir modFile hdrWalk HdrWalk dataStart headerOk rdU8 framed
   OLeanLevel ModFiles Part Region moduleSkel Expo)
 
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
@@ -66,7 +66,6 @@ def displayPathF (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
 /-- con-leche: ConLeche/Frontend/Olean/Region.lean:246-262 Part.ofBytes
--- con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove Files.partOfBytes_bridge, then delete this line
 **A whole file, validated**, read as Lean version `ov` where given.  The Rust's cap on a
 file's size, then upstream's own. -/
 def partOfBytes (ov : Option String) (path : String) (b : ByteArray) : Except CheckError Part :=
@@ -241,7 +240,6 @@ def moduleImports (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) :
   | .ok loc => readImportsAt fs pk sp.oleanVersion loc mn
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:301-322 outsideOrEscaping
--- con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove Files.outsideOrEscaping_bridge, then delete this line
 **An `M.olean` that is not a module of the module system, with a part beside it.**  Where
 `M.olean` does not read on its own, it is a malformed exported part (`.invalid`, exit 1): an
 exported part must not point into its `.olean.server` or `.olean.private`.  A root that is a
@@ -254,7 +252,7 @@ def outsideOrEscaping (loc : Located) (m : Name) (ex : Part) (hasPrivate : Bool)
     if r.tag g == 0 && r.nobjs g != r.rootFields g then some (r.nobjs g) else none
   if let some k := wrongFields then
     .internal s!"module {m}: the root of {m}.olean has {k} pointer fields; the ModuleData of \
-      its .olean format version has {if rdU8 ex.bytes 5 == 4 then 7 else 5}, in \
+      its .olean format version has {if framed (rdU8 ex.bytes 5) then 7 else 5}, in \
       {displayPathF loc.dir.toString}"
   else if (moduleSkel r ex.moduleDataAddr).isNone then
     .invalid s!"module {m}: its exported part {m}.olean does not read on its own (an \

@@ -1663,7 +1663,7 @@ structure frontend.olean.spec.Sub (Self : Type _) where
   sub_expr : Self → Std.U64 → Result (Option arena.handle.EIdx)
 
 /-- [con_ron_core::frontend::olean::region::Seg]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 548:0-555:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 558:0-565:1
     Visibility: public -/
 structure frontend.olean.region.Seg where
   base : Std.U64
@@ -1674,7 +1674,7 @@ structure frontend.olean.region.Seg where
   flags : Bool
 
 /-- [con_ron_core::frontend::olean::region::Region]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 563:0-566:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 573:0-576:1
     Visibility: public -/
 structure frontend.olean.region.Region where
   segs : alloc.vec.Vec frontend.olean.region.Seg
@@ -1713,7 +1713,7 @@ structure frontend.olean.sparse.SMIn where
   b : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::frontend::olean::region::RegionBuf]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 571:0-574:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 581:0-584:1
     Visibility: public -/
 structure frontend.olean.region.RegionBuf where
   bytes : alloc.vec.Vec Std.U8

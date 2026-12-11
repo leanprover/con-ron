@@ -80571,7 +80571,7 @@ def frontend.olean.spec.rd_of
     ok (core.result.Result.Err (frontend.olean.spec.RdErr.Err e))
 
 /-- [con_ron_core::frontend::olean::region::region_loc_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 673:4-688:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 683:4-698:1
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.region_loc_go_loop
@@ -80606,7 +80606,7 @@ def frontend.olean.region.region_loc_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::region_loc_go]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 671:0-688:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 681:0-698:1
     Visibility: public -/
 @[reducible]
 def frontend.olean.region.region_loc_go
@@ -80616,14 +80616,14 @@ def frontend.olean.region.region_loc_go
   frontend.olean.region.region_loc_go_loop r a i
 
 /-- [con_ron_core::frontend::olean::region::is_scalar]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 657:0-659:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 667:0-669:1
     Visibility: public -/
 def frontend.olean.region.is_scalar (v : Std.U64) : Result Bool := do
   let i ← lift (v &&& 1#u64)
   ok (i = 1#u64)
 
 /-- [con_ron_core::frontend::olean::region::region_loc]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 693:0-704:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 703:0-714:1
     Visibility: public -/
 def frontend.olean.region.region_loc
   (r : frontend.olean.region.Region) (a : Std.U64) :
@@ -80640,7 +80640,7 @@ def frontend.olean.region.region_loc
     else ok (some g)
 
 /-- [con_ron_core::frontend::olean::region::region_down]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 774:0-785:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 784:0-795:1
     Visibility: public -/
 def frontend.olean.region.region_down
   (r : frontend.olean.region.Region) (g : Std.U64) (v : Std.U64) :
@@ -80730,7 +80730,7 @@ def frontend.olean.spec.nat_word
   else ok (core.result.Result.Ok k)
 
 /-- [con_ron_core::frontend::olean::region::nat_saturate]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1011:0-1016:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1024:0-1029:1
     Visibility: public -/
 def frontend.olean.region.nat_saturate (n : ron.nat.Nat) : Result Std.U64 := do
   let o ← ron.nat.to_u64 n
@@ -80792,7 +80792,7 @@ def frontend.olean.region.rd_u64
   else ok 0#u64
 
 /-- [con_ron_core::frontend::olean::region::limbs_fold]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 894:4-898:5
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 904:4-908:5
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.limbs_fold_loop
@@ -80813,7 +80813,7 @@ def frontend.olean.region.limbs_fold_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::limbs_fold]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 891:0-900:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 901:0-910:1
     Visibility: public -/
 @[reducible]
 def frontend.olean.region.limbs_fold
@@ -80823,7 +80823,7 @@ def frontend.olean.region.limbs_fold
   frontend.olean.region.limbs_fold_loop b lo i acc
 
 /-- [con_ron_core::frontend::olean::region::limbs]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 905:0-914:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 915:0-924:1
     Visibility: public -/
 def frontend.olean.region.limbs
   (b : Slice Std.U8) (lo : Std.U64) (n : Std.U64) : Result ron.nat.Nat := do
@@ -80843,7 +80843,7 @@ def frontend.olean.region.limbs
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::TAG_SCALAR_ARRAY]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 883:0-883:38
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 893:0-893:38
     Visibility: public -/
 @[global_simps, irreducible]
 def frontend.olean.region.TAG_SCALAR_ARRAY : Std.U64 := 248#u64
@@ -80861,7 +80861,7 @@ def frontend.olean.region.rd_u8
   else ok 0#u8
 
 /-- [con_ron_core::frontend::olean::region::region_nobjs]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 811:0-813:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 821:0-823:1
     Visibility: public -/
 def frontend.olean.region.region_nobjs
   (bs : Slice Std.U8) (g : Std.U64) : Result Std.U64 := do
@@ -80870,7 +80870,7 @@ def frontend.olean.region.region_nobjs
   ok (UScalar.cast .U64 i1)
 
 /-- [con_ron_core::frontend::olean::region::region_tag]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 804:0-806:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 814:0-816:1
     Visibility: public -/
 def frontend.olean.region.region_tag
   (bs : Slice Std.U8) (g : Std.U64) : Result Std.U64 := do
@@ -80879,7 +80879,7 @@ def frontend.olean.region.region_tag
   ok (UScalar.cast .U64 i1)
 
 /-- [con_ron_core::frontend::olean::region::region_end_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 710:4-719:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 720:4-729:1
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.region_end_go_loop
@@ -80903,7 +80903,7 @@ def frontend.olean.region.region_end_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::region_end_go]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 708:0-719:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 718:0-729:1
     Visibility: public -/
 @[reducible]
 def frontend.olean.region.region_end_go
@@ -80913,25 +80913,15 @@ def frontend.olean.region.region_end_go
   frontend.olean.region.region_end_go_loop r g i
 
 /-- [con_ron_core::frontend::olean::region::region_file_end]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 724:0-726:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 734:0-736:1
     Visibility: public -/
 def frontend.olean.region.region_file_end
   (r : frontend.olean.region.Region) (g : Std.U64) : Result Std.U64 := do
   let i := alloc.vec.Vec.len r.segs
   frontend.olean.region.region_end_go r g i
 
-/-- [con_ron_core::frontend::olean::region::sat_add]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 41:0-47:1
-    Visibility: public -/
-def frontend.olean.region.sat_add
-  (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
-  let i ← core.num.U64.MAX - b
-  if a > i
-  then ok core.num.U64.MAX
-  else a + b
-
 /-- [con_ron_core::frontend::olean::region::region_big_at]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 941:0-957:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 953:0-970:1
     Visibility: public -/
 def frontend.olean.region.region_big_at
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (c : Std.U64) :
@@ -80945,28 +80935,31 @@ def frontend.olean.region.region_big_at
     then
       let i2 ← c + 8#u64
       let sz ← frontend.olean.region.rd_u64 bs i2
+      let fe ← frontend.olean.region.region_file_end r c
       if 8#u64 <= sz
       then
         let i3 ← sz % 8#u64
         if i3 = 0#u64
         then
           let i4 ← c + 24#u64
-          let i5 ← frontend.olean.region.sat_add i4 sz
-          let i6 ← frontend.olean.region.region_file_end r c
-          if i5 <= i6
+          if i4 <= fe
           then
-            let i7 ← c + 16#u64
-            let i8 ← i7 + sz
-            let i9 ← frontend.olean.region.rd_u64 bs i8
-            if i9 != 0#u64
+            let i5 ← fe - i4
+            if sz <= i5
             then
-              let i10 ← sz / 8#u64
-              let n ← frontend.olean.region.limbs bs i4 i10
-              let i11 ← 1#u64 <<< 63#i32
-              let n1 ← ron.nat.from_u64 i11
-              let b ← ron.nat.ble n1 n
-              if b
-              then ok (some n)
+              let i6 ← c + 16#u64
+              let i7 ← i6 + sz
+              let i8 ← frontend.olean.region.rd_u64 bs i7
+              if i8 != 0#u64
+              then
+                let i9 ← sz / 8#u64
+                let n ← frontend.olean.region.limbs bs i4 i9
+                let i10 ← 1#u64 <<< 63#i32
+                let n1 ← ron.nat.from_u64 i10
+                let b ← ron.nat.ble n1 n
+                if b
+                then ok (some n)
+                else ok none
               else ok none
             else ok none
           else ok none
@@ -80976,7 +80969,7 @@ def frontend.olean.region.region_big_at
   else ok none
 
 /-- [con_ron_core::frontend::olean::region::TAG_MPZ]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 887:0-887:29
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 897:0-897:29
     Visibility: public -/
 @[global_simps, irreducible]
 def frontend.olean.region.TAG_MPZ : Std.U64 := 250#u64
@@ -81005,7 +80998,7 @@ def frontend.olean.region.rd_u32
   ok (i12 ||| i16)
 
 /-- [con_ron_core::frontend::olean::region::region_mpz_at]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 919:0-934:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 929:0-944:1
     Visibility: public -/
 def frontend.olean.region.region_mpz_at
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (c : Std.U64)
@@ -81039,7 +81032,7 @@ def frontend.olean.region.region_mpz_at
   else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_seg_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 733:4-741:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 743:4-751:1
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.region_seg_go_loop
@@ -81063,7 +81056,7 @@ def frontend.olean.region.region_seg_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::region_seg_go]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 731:0-741:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 741:0-751:1
     Visibility: public -/
 @[reducible]
 def frontend.olean.region.region_seg_go
@@ -81073,7 +81066,7 @@ def frontend.olean.region.region_seg_go
   frontend.olean.region.region_seg_go_loop r g i
 
 /-- [con_ron_core::frontend::olean::region::region_nat_at]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 978:0-989:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 991:0-1002:1
     Visibility: public -/
 def frontend.olean.region.region_nat_at
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (c : Std.U64)
@@ -81093,13 +81086,13 @@ def frontend.olean.region.region_nat_at
     else frontend.olean.region.region_mpz_at bs r c v
 
 /-- [con_ron_core::frontend::olean::region::unbox]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 664:0-666:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 674:0-676:1
     Visibility: public -/
 def frontend.olean.region.unbox (v : Std.U64) : Result Std.U64 := do
   v >>> 1#i32
 
 /-- [con_ron_core::frontend::olean::region::region_nat_sat]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 996:0-1008:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1009:0-1021:1
     Visibility: public -/
 def frontend.olean.region.region_nat_sat
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -81122,7 +81115,7 @@ def frontend.olean.region.region_nat_sat
                   ok (some i)
 
 /-- [con_ron_core::frontend::olean::region::region_fld]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 825:0-827:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 835:0-837:1
     Visibility: public -/
 def frontend.olean.region.region_fld
   (bs : Slice Std.U8) (g : Std.U64) (i : Std.U64) : Result Std.U64 := do
@@ -81510,7 +81503,7 @@ def frontend.scan_scanner.utf8_decode
   frontend.scan_scanner.utf8_decode_onto b j e (alloc.vec.Vec.new Std.U32)
 
 /-- [con_ron_core::frontend::olean::region::not_utf8_placeholder::PRE]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1049:4-1049:111 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1062:4-1062:111 -/
 @[global_simps, irreducible]
 def frontend.olean.region.not_utf8_placeholder.PRE : Array Std.U32 19#usize :=
   Array.make 19#usize [
@@ -81520,7 +81513,7 @@ def frontend.olean.region.not_utf8_placeholder.PRE : Array Std.U32 19#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::not_utf8_placeholder]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1052:4-1055:5
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1065:4-1068:5
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.not_utf8_placeholder_loop0
@@ -81538,7 +81531,7 @@ def frontend.olean.region.not_utf8_placeholder_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::not_utf8_placeholder]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1058:4-1061:5
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1071:4-1074:5
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.not_utf8_placeholder_loop1
@@ -81557,7 +81550,7 @@ def frontend.olean.region.not_utf8_placeholder_loop1
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::not_utf8_placeholder]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1048:0-1064:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1061:0-1077:1
     Visibility: public -/
 def frontend.olean.region.not_utf8_placeholder
   (c : Std.U64) : Result (alloc.vec.Vec Std.U32) := do
@@ -81569,13 +81562,23 @@ def frontend.olean.region.not_utf8_placeholder
   alloc.vec.Vec.push out1 62#u32
 
 /-- [con_ron_core::frontend::olean::region::TAG_STRING]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 885:0-885:32
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 895:0-895:32
     Visibility: public -/
 @[global_simps, irreducible]
 def frontend.olean.region.TAG_STRING : Std.U64 := 249#u64
 
+/-- [con_ron_core::frontend::olean::region::sat_add]:
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 41:0-47:1
+    Visibility: public -/
+def frontend.olean.region.sat_add
+  (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
+  let i ← core.num.U64.MAX - b
+  if a > i
+  then ok core.num.U64.MAX
+  else a + b
+
 /-- [con_ron_core::frontend::olean::region::region_str_at]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1023:0-1044:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1036:0-1057:1
     Visibility: public -/
 def frontend.olean.region.region_str_at
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (c : Std.U64) :
@@ -81617,7 +81620,7 @@ def frontend.olean.region.region_str_at
   else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_str_p]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1094:0-1099:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1107:0-1112:1
     Visibility: public -/
 def frontend.olean.region.region_str_p
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -81630,7 +81633,7 @@ def frontend.olean.region.region_str_p
   | some c => frontend.olean.region.region_str_at bs r c
 
 /-- [con_ron_core::frontend::olean::region::region_bytes_at]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1070:0-1081:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1083:0-1094:1
     Visibility: public -/
 def frontend.olean.region.region_bytes_at
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (c : Std.U64) :
@@ -81663,7 +81666,7 @@ def frontend.olean.region.region_bytes_at
   else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_bytes_p]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1085:0-1090:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1098:0-1103:1
     Visibility: public -/
 def frontend.olean.region.region_bytes_p
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -81676,7 +81679,7 @@ def frontend.olean.region.region_bytes_p
   | some c => frontend.olean.region.region_bytes_at bs r c
 
 /-- [con_ron_core::frontend::olean::region::region_nat_p]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 963:0-972:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 976:0-985:1
     Visibility: public -/
 def frontend.olean.region.region_nat_p
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -81696,7 +81699,7 @@ def frontend.olean.region.region_nat_p
     | some c => frontend.olean.region.region_nat_at bs r c v
 
 /-- [con_ron_core::frontend::olean::region::region_fits]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 818:0-820:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 828:0-830:1
     Visibility: public -/
 def frontend.olean.region.region_fits
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64) :
@@ -81710,7 +81713,7 @@ def frontend.olean.region.region_fits
   ok (i3 <= i4)
 
 /-- [con_ron_core::frontend::olean::region::region_is_ctor]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 876:0-878:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 886:0-888:1
     Visibility: public -/
 def frontend.olean.region.region_is_ctor
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -82736,7 +82739,7 @@ def frontend.olean.sparse.frontier_expr
   | core.result.Result.Err e => ok (core.result.Result.Err e, ar1)
 
 /-- [con_ron_core::frontend::olean::region::region_lossy]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 603:4-606:5
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 613:4-616:5
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.region_lossy_loop
@@ -82767,7 +82770,7 @@ def frontend.olean.region.region_lossy_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::region_lossy]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 600:0-608:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 610:0-618:1
     Visibility: public -/
 def frontend.olean.region.region_lossy
   (r : frontend.olean.region.Region) :
@@ -82959,7 +82962,7 @@ def frontend.olean.view.level_repr
     kernel.core_types.code_points s
 
 /-- [con_ron_core::frontend::olean::region::region_of_parts3::M]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 646:42-646:234 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 656:42-656:234 -/
 @[global_simps, irreducible]
 def frontend.olean.region.region_of_parts3.M : Array Std.U32 36#usize :=
   Array.make 36#usize [
@@ -83020,7 +83023,7 @@ def frontend.olean.region.data_start (b : Slice Std.U8) : Result Std.U64 := do
   i + 8#u64
 
 /-- [con_ron_core::frontend::olean::region::bytes_seg]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 578:0-580:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 588:0-590:1
     Visibility: public -/
 def frontend.olean.region.bytes_seg
   (base : Std.U64) (b : Slice Std.U8) (off : Std.U64) (flags : Bool) :
@@ -83032,7 +83035,7 @@ def frontend.olean.region.bytes_seg
   ok { base, off, lo := i, size := i1, ver := i2, flags }
 
 /-- [con_ron_core::frontend::olean::region::part_seg]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 584:0-586:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 594:0-596:1
     Visibility: public -/
 def frontend.olean.region.part_seg
   (p : frontend.olean.region.Part) (off : Std.U64) :
@@ -83042,7 +83045,7 @@ def frontend.olean.region.part_seg
   frontend.olean.region.bytes_seg p.base s off p.flags
 
 /-- [con_ron_core::frontend::olean::region::region_push]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 620:0-627:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 630:0-637:1
     Visibility: public -/
 def frontend.olean.region.region_push
   (bytes : alloc.vec.Vec Std.U8)
@@ -83059,7 +83062,7 @@ def frontend.olean.region.region_push
   ok (bytes1, segs1)
 
 /-- [con_ron_core::frontend::olean::region::parts_ordered]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 614:0-616:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 624:0-626:1
     Visibility: public -/
 def frontend.olean.region.parts_ordered
   (a : frontend.olean.region.Part) (b : frontend.olean.region.Part) :
@@ -83071,7 +83074,7 @@ def frontend.olean.region.parts_ordered
   ok (i2 <= b.base)
 
 /-- [con_ron_core::frontend::olean::region::region_of_parts3]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 644:0-652:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 654:0-662:1
     Visibility: public -/
 def frontend.olean.region.region_of_parts3
   (a : frontend.olean.region.Part) (b : frontend.olean.region.Part)
@@ -83110,7 +83113,7 @@ def frontend.olean.region.region_of_parts3
     ok (core.result.Result.Err ce)
 
 /-- [con_ron_core::frontend::olean::region::part_module_data_addr]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 539:0-541:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 549:0-551:1
     Visibility: public -/
 def frontend.olean.region.part_module_data_addr
   (p : frontend.olean.region.Part) : Result Std.U64 := do
@@ -83140,7 +83143,7 @@ def frontend.olean.view.view_private
       | core.result.Result.Err _ => ok none
 
 /-- [con_ron_core::frontend::olean::region::region_of_parts2::M]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 635:42-635:234 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 645:42-645:234 -/
 @[global_simps, irreducible]
 def frontend.olean.region.region_of_parts2.M : Array Std.U32 36#usize :=
   Array.make 36#usize [
@@ -83152,7 +83155,7 @@ def frontend.olean.region.region_of_parts2.M : Array Std.U32 36#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::region_of_parts2]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 633:0-640:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 643:0-650:1
     Visibility: public -/
 def frontend.olean.region.region_of_parts2
   (a : frontend.olean.region.Part) (b : frontend.olean.region.Part) :
@@ -83195,7 +83198,7 @@ def frontend.olean.view.view_server
     | core.result.Result.Err _ => ok none
 
 /-- [con_ron_core::frontend::olean::region::region_u8]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 843:0-850:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 853:0-860:1
     Visibility: public -/
 def frontend.olean.region.region_u8
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -83214,7 +83217,7 @@ def frontend.olean.region.region_u8
   else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_bool]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 865:0-871:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 875:0-881:1
     Visibility: public -/
 def frontend.olean.region.region_bool
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -83231,7 +83234,7 @@ def frontend.olean.region.region_bool
     | _ => ok none
 
 /-- [con_ron_core::frontend::olean::region::region_ok_ptr]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 790:0-799:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 800:0-809:1
     Visibility: public -/
 def frontend.olean.region.region_ok_ptr
   (r : frontend.olean.region.Region) (g : Std.U64) (v : Std.U64) :
@@ -83247,7 +83250,7 @@ def frontend.olean.region.region_ok_ptr
     | some _ => ok true
 
 /-- [con_ron_core::frontend::olean::region::region_ptr_fld]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 832:0-839:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 842:0-849:1
     Visibility: public -/
 def frontend.olean.region.region_ptr_fld
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -83329,7 +83332,7 @@ def frontend.olean.spec.imports_skel
   frontend.olean.spec.imports_skel_loop bs r imps out 0#usize
 
 /-- [con_ron_core::frontend::olean::region::region_obj_array_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1106:4-1114:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1119:4-1127:1
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.region_obj_array_go_loop
@@ -83353,7 +83356,7 @@ def frontend.olean.region.region_obj_array_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::region_obj_array_go]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1103:0-1114:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1116:0-1127:1
     Visibility: public -/
 @[reducible]
 def frontend.olean.region.region_obj_array_go
@@ -83364,7 +83367,7 @@ def frontend.olean.region.region_obj_array_go
   frontend.olean.region.region_obj_array_go_loop bs r c lo n acc 0#u64
 
 /-- [con_ron_core::frontend::olean::region::TAG_ARRAY]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 881:0-881:31
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 891:0-891:31
     Visibility: public -/
 @[global_simps, irreducible]
 def frontend.olean.region.TAG_ARRAY : Std.U64 := 246#u64
@@ -83379,7 +83382,7 @@ def frontend.olean.region.sat_mul8 (n : Std.U64) : Result Std.U64 := do
   else 8#u64 * n
 
 /-- [con_ron_core::frontend::olean::region::region_obj_array]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1119:0-1135:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1132:0-1148:1
     Visibility: public -/
 def frontend.olean.region.region_obj_array
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -83408,7 +83411,7 @@ def frontend.olean.region.region_obj_array
     else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_root_fields]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 757:0-768:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 767:0-778:1
     Visibility: public -/
 def frontend.olean.region.region_root_fields
   (r : frontend.olean.region.Region) (g : Std.U64) : Result Std.U64 := do
@@ -83462,7 +83465,7 @@ def frontend.olean.spec.module_skel
     else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_single]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 590:0-594:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 600:0-604:1
     Visibility: public -/
 def frontend.olean.region.region_single
   (p : frontend.olean.region.Part) : Result frontend.olean.region.Region := do
@@ -83779,7 +83782,7 @@ def frontend.olean.spec.rules_skel
   frontend.olean.spec.rules_skel_loop bs r x cells out 0#usize
 
 /-- [con_ron_core::frontend::olean::region::region_list_go]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1143:4-1161:5
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1156:4-1174:5
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.region_list_go_loop
@@ -83807,7 +83810,7 @@ def frontend.olean.region.region_list_go_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::region_list_go]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1140:0-1162:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1153:0-1175:1
     Visibility: public -/
 @[reducible]
 def frontend.olean.region.region_list_go
@@ -83818,7 +83821,7 @@ def frontend.olean.region.region_list_go
   frontend.olean.region.region_list_go_loop bs r c acc
 
 /-- [con_ron_core::frontend::olean::region::region_list]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1167:0-1176:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 1180:0-1189:1
     Visibility: public -/
 def frontend.olean.region.region_list
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -83897,7 +83900,7 @@ def frontend.olean.spec.kind_skel_recur
   else ok none
 
 /-- [con_ron_core::frontend::olean::region::region_flags_at]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 746:0-751:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 756:0-761:1
     Visibility: public -/
 def frontend.olean.region.region_flags_at
   (r : frontend.olean.region.Region) (g : Std.U64) : Result Bool := do
@@ -84022,7 +84025,7 @@ def frontend.olean.spec.kind_skel_defn.M : Array Std.U32 6#usize :=
   Array.make 6#usize [ 117#u32, 110#u32, 115#u32, 97#u32, 102#u32, 101#u32 ]
 
 /-- [con_ron_core::frontend::olean::region::region_u32]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 854:0-861:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 864:0-871:1
     Visibility: public -/
 def frontend.olean.region.region_u32
   (bs : Slice Std.U8) (r : frontend.olean.region.Region) (g : Std.U64)
@@ -87524,7 +87527,7 @@ def kernel.name.display_str
   kernel.name.display_acc_finish a3
 
 /-- [con_ron_core::frontend::olean::region::path_is_plain]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 527:4-535:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 537:4-545:1
     Visibility: public -/
 @[rust_loop]
 def frontend.olean.region.path_is_plain_loop
@@ -87551,7 +87554,7 @@ def frontend.olean.region.path_is_plain_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::olean::region::path_is_plain]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 524:0-535:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 534:0-545:1
     Visibility: public -/
 def frontend.olean.region.path_is_plain
   (p : alloc.vec.Vec Std.U32) : Result Bool := do
@@ -87559,7 +87562,7 @@ def frontend.olean.region.path_is_plain
   frontend.olean.region.path_is_plain_loop p n 0#usize
 
 /-- [con_ron_core::frontend::olean::region::display_path]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 515:0-521:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 525:0-531:1
     Visibility: public -/
 def frontend.olean.region.display_path
   (p : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -87640,7 +87643,7 @@ def frontend.olean.files.missing_part
   frontend.olean.module.bad_module pers ar m v3
 
 /-- [con_ron_core::frontend::olean::region::path_msg]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 507:0-509:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 517:0-519:1
     Visibility: public -/
 def frontend.olean.region.path_msg
   (path : alloc.vec.Vec Std.U32) (rest : alloc.vec.Vec Std.U32) :
@@ -87650,7 +87653,7 @@ def frontend.olean.region.path_msg
   frontend.text.cat v rest
 
 /-- [con_ron_core::frontend::olean::region::part_of_bytes::M#4]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 495:61-495:360 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 505:61-505:360 -/
 @[global_simps, irreducible]
 def frontend.olean.region.part_of_bytes.M_4 : Array Std.U32 60#usize :=
   Array.make 60#usize [
@@ -87665,13 +87668,13 @@ def frontend.olean.region.part_of_bytes.M_4 : Array Std.U32 60#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::part_of_bytes::M#3]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 492:60-492:109 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 502:60-502:109 -/
 @[global_simps, irreducible]
 def frontend.olean.region.part_of_bytes.M_3 : Array Std.U32 6#usize :=
   Array.make 6#usize [ 32#u32, 98#u32, 121#u32, 116#u32, 101#u32, 115#u32 ]
 
 /-- [con_ron_core::frontend::olean::region::part_of_bytes::M#2]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 490:36-490:184 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 500:36-500:184 -/
 @[global_simps, irreducible]
 def frontend.olean.region.part_of_bytes.M_2 : Array Std.U32 27#usize :=
   Array.make 27#usize [
@@ -87682,7 +87685,7 @@ def frontend.olean.region.part_of_bytes.M_2 : Array Std.U32 27#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::part_of_bytes::M#1]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 488:37-488:141 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 498:37-498:141 -/
 @[global_simps, irreducible]
 def frontend.olean.region.part_of_bytes.M_1 : Array Std.U32 18#usize :=
   Array.make 18#usize [
@@ -87692,7 +87695,7 @@ def frontend.olean.region.part_of_bytes.M_1 : Array Std.U32 18#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::part_of_bytes::M]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 479:55-479:278 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 489:55-489:278 -/
 @[global_simps, irreducible]
 def frontend.olean.region.part_of_bytes.M : Array Std.U32 43#usize :=
   Array.make 43#usize [
@@ -87704,8 +87707,20 @@ def frontend.olean.region.part_of_bytes.M : Array Std.U32 43#usize :=
     105#u32, 116#u32
     ]
 
+/-- [con_ron_core::frontend::olean::region::gmp_ok]:
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 475:0-477:1
+    Visibility: public -/
+def frontend.olean.region.gmp_ok
+  (ver : Std.U8) (b : Slice Std.U8) : Result Bool := do
+  if ver = 5#u8
+  then ok true
+  else
+    let i ← frontend.olean.region.rd_u8 b 6#u64
+    let i1 ← lift (i &&& 1#u8)
+    ok (i1 = 1#u8)
+
 /-- [con_ron_core::frontend::olean::region::header_ok::M#12]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 464:57-464:160 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 466:57-466:160 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_12 : Array Std.U32 18#usize :=
   Array.make 18#usize [
@@ -87715,7 +87730,7 @@ def frontend.olean.region.header_ok.M_12 : Array Std.U32 18#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#11]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 460:57-460:215 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 462:57-462:215 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_11 : Array Std.U32 29#usize :=
   Array.make 29#usize [
@@ -87726,7 +87741,7 @@ def frontend.olean.region.header_ok.M_11 : Array Std.U32 29#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#10]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 457:64-457:219 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 459:64-459:219 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_10 : Array Std.U32 29#usize :=
   Array.make 29#usize [
@@ -87737,7 +87752,7 @@ def frontend.olean.region.header_ok.M_10 : Array Std.U32 29#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#9]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 450:40-450:172 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 451:40-451:172 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_9 : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -87747,7 +87762,7 @@ def frontend.olean.region.header_ok.M_9 : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#8]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 448:40-448:163 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 449:40-449:163 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_8 : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -87757,7 +87772,7 @@ def frontend.olean.region.header_ok.M_8 : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#7]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 446:41-446:175 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 447:41-447:175 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_7 : Array Std.U32 24#usize :=
   Array.make 24#usize [
@@ -87767,7 +87782,7 @@ def frontend.olean.region.header_ok.M_7 : Array Std.U32 24#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#6]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 440:63-440:268 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 441:63-441:268 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_6 : Array Std.U32 40#usize :=
   Array.make 40#usize [
@@ -87779,7 +87794,7 @@ def frontend.olean.region.header_ok.M_6 : Array Std.U32 40#usize :=
     ]
 
 /-- [con_ron_core::frontend::olean::region::header_ok::M#5]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 438:33-438:167 -/
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 439:33-439:167 -/
 @[global_simps, irreducible]
 def frontend.olean.region.header_ok.M_5 : Array Std.U32 24#usize :=
   Array.make 24#usize [
@@ -88260,7 +88275,7 @@ def frontend.olean.region.format_of_version
     else ok 5#u8
 
 /-- [con_ron_core::frontend::olean::region::header_ok]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 419:0-467:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 419:0-469:1
     Visibility: public -/
 def frontend.olean.region.header_ok
   (ov : Option (alloc.vec.Vec Std.U32)) (path : alloc.vec.Vec Std.U32)
@@ -88301,11 +88316,16 @@ def frontend.olean.region.header_ok
             if i6 = 110#u8
             then
               let ver ← frontend.olean.region.rd_u8 b 5#u64
-              if ver = 2#u8
+              let known ←
+                if ver = 2#u8
+                then ok true
+                else frontend.olean.region.framed ver
+              if known
               then
                 match ov with
                 | none =>
-                  if ver = 5#u8
+                  let gmp ← frontend.olean.region.gmp_ok ver b
+                  if gmp
                   then
                     let i7 ← size % 8#u64
                     if i7 != 0#u64
@@ -88342,52 +88362,13 @@ def frontend.olean.region.header_ok
                         let ce ← kernel.core_types.internal v1
                         ok (core.result.Result.Err ce)
                   else
-                    let i7 ← frontend.olean.region.rd_u8 b 6#u64
-                    let i8 ← lift (i7 &&& 1#u8)
-                    if i8 = 1#u8
-                    then
-                      let i9 ← size % 8#u64
-                      if i9 != 0#u64
-                      then
-                        let s ←
-                          lift (Array.to_slice
-                            frontend.olean.region.header_ok.M_11)
-                        let v ← kernel.core_types.code_points s
-                        let v1 ← frontend.olean.region.path_msg path v
-                        let ce ← kernel.core_types.internal v1
-                        ok (core.result.Result.Err ce)
-                      else
-                        let base ← frontend.olean.region.rd_u64 b 80#u64
-                        let i10 ← base % 8#u64
-                        if i10 = 0#u64
-                        then
-                          let i11 ← core.num.U64.MAX - size
-                          if base <= i11
-                          then ok (core.result.Result.Ok ())
-                          else
-                            let s ←
-                              lift (Array.to_slice
-                                frontend.olean.region.header_ok.M_12)
-                            let v ← kernel.core_types.code_points s
-                            let v1 ← frontend.olean.region.path_msg path v
-                            let ce ← kernel.core_types.internal v1
-                            ok (core.result.Result.Err ce)
-                        else
-                          let s ←
-                            lift (Array.to_slice
-                              frontend.olean.region.header_ok.M_12)
-                          let v ← kernel.core_types.code_points s
-                          let v1 ← frontend.olean.region.path_msg path v
-                          let ce ← kernel.core_types.internal v1
-                          ok (core.result.Result.Err ce)
-                    else
-                      let s ←
-                        lift (Array.to_slice
-                          frontend.olean.region.header_ok.M_10)
-                      let v ← kernel.core_types.code_points s
-                      let v1 ← frontend.olean.region.path_msg path v
-                      let ce ← kernel.core_types.not_implemented v1
-                      ok (core.result.Result.Err ce)
+                    let s ←
+                      lift (Array.to_slice
+                        frontend.olean.region.header_ok.M_10)
+                    let v ← kernel.core_types.code_points s
+                    let v1 ← frontend.olean.region.path_msg path v
+                    let ce ← kernel.core_types.not_implemented v1
+                    ok (core.result.Result.Err ce)
                 | some v =>
                   let f ← frontend.olean.region.format_of_version v
                   if ver != f
@@ -88414,7 +88395,8 @@ def frontend.olean.region.header_ok
                     let ce ← kernel.core_types.internal v6
                     ok (core.result.Result.Err ce)
                   else
-                    if ver = 5#u8
+                    let gmp ← frontend.olean.region.gmp_ok ver b
+                    if gmp
                     then
                       let i7 ← size % 8#u64
                       if i7 != 0#u64
@@ -88451,268 +88433,27 @@ def frontend.olean.region.header_ok
                           let ce ← kernel.core_types.internal v2
                           ok (core.result.Result.Err ce)
                     else
-                      let i7 ← frontend.olean.region.rd_u8 b 6#u64
-                      let i8 ← lift (i7 &&& 1#u8)
-                      if i8 = 1#u8
-                      then
-                        let i9 ← size % 8#u64
-                        if i9 != 0#u64
-                        then
-                          let s ←
-                            lift (Array.to_slice
-                              frontend.olean.region.header_ok.M_11)
-                          let v1 ← kernel.core_types.code_points s
-                          let v2 ← frontend.olean.region.path_msg path v1
-                          let ce ← kernel.core_types.internal v2
-                          ok (core.result.Result.Err ce)
-                        else
-                          let base ← frontend.olean.region.rd_u64 b 80#u64
-                          let i10 ← base % 8#u64
-                          if i10 = 0#u64
-                          then
-                            let i11 ← core.num.U64.MAX - size
-                            if base <= i11
-                            then ok (core.result.Result.Ok ())
-                            else
-                              let s ←
-                                lift (Array.to_slice
-                                  frontend.olean.region.header_ok.M_12)
-                              let v1 ← kernel.core_types.code_points s
-                              let v2 ← frontend.olean.region.path_msg path v1
-                              let ce ← kernel.core_types.internal v2
-                              ok (core.result.Result.Err ce)
-                          else
-                            let s ←
-                              lift (Array.to_slice
-                                frontend.olean.region.header_ok.M_12)
-                            let v1 ← kernel.core_types.code_points s
-                            let v2 ← frontend.olean.region.path_msg path v1
-                            let ce ← kernel.core_types.internal v2
-                            ok (core.result.Result.Err ce)
-                      else
-                        let s ←
-                          lift (Array.to_slice
-                            frontend.olean.region.header_ok.M_10)
-                        let v1 ← kernel.core_types.code_points s
-                        let v2 ← frontend.olean.region.path_msg path v1
-                        let ce ← kernel.core_types.not_implemented v2
-                        ok (core.result.Result.Err ce)
-              else
-                let b1 ← frontend.olean.region.framed ver
-                if b1
-                then
-                  match ov with
-                  | none =>
-                    if ver = 5#u8
-                    then
-                      let i7 ← size % 8#u64
-                      if i7 != 0#u64
-                      then
-                        let s ←
-                          lift (Array.to_slice
-                            frontend.olean.region.header_ok.M_11)
-                        let v ← kernel.core_types.code_points s
-                        let v1 ← frontend.olean.region.path_msg path v
-                        let ce ← kernel.core_types.internal v1
-                        ok (core.result.Result.Err ce)
-                      else
-                        let base ← frontend.olean.region.rd_u64 b 80#u64
-                        let i8 ← base % 8#u64
-                        if i8 = 0#u64
-                        then
-                          let i9 ← core.num.U64.MAX - size
-                          if base <= i9
-                          then ok (core.result.Result.Ok ())
-                          else
-                            let s ←
-                              lift (Array.to_slice
-                                frontend.olean.region.header_ok.M_12)
-                            let v ← kernel.core_types.code_points s
-                            let v1 ← frontend.olean.region.path_msg path v
-                            let ce ← kernel.core_types.internal v1
-                            ok (core.result.Result.Err ce)
-                        else
-                          let s ←
-                            lift (Array.to_slice
-                              frontend.olean.region.header_ok.M_12)
-                          let v ← kernel.core_types.code_points s
-                          let v1 ← frontend.olean.region.path_msg path v
-                          let ce ← kernel.core_types.internal v1
-                          ok (core.result.Result.Err ce)
-                    else
-                      let i7 ← frontend.olean.region.rd_u8 b 6#u64
-                      let i8 ← lift (i7 &&& 1#u8)
-                      if i8 = 1#u8
-                      then
-                        let i9 ← size % 8#u64
-                        if i9 != 0#u64
-                        then
-                          let s ←
-                            lift (Array.to_slice
-                              frontend.olean.region.header_ok.M_11)
-                          let v ← kernel.core_types.code_points s
-                          let v1 ← frontend.olean.region.path_msg path v
-                          let ce ← kernel.core_types.internal v1
-                          ok (core.result.Result.Err ce)
-                        else
-                          let base ← frontend.olean.region.rd_u64 b 80#u64
-                          let i10 ← base % 8#u64
-                          if i10 = 0#u64
-                          then
-                            let i11 ← core.num.U64.MAX - size
-                            if base <= i11
-                            then ok (core.result.Result.Ok ())
-                            else
-                              let s ←
-                                lift (Array.to_slice
-                                  frontend.olean.region.header_ok.M_12)
-                              let v ← kernel.core_types.code_points s
-                              let v1 ← frontend.olean.region.path_msg path v
-                              let ce ← kernel.core_types.internal v1
-                              ok (core.result.Result.Err ce)
-                          else
-                            let s ←
-                              lift (Array.to_slice
-                                frontend.olean.region.header_ok.M_12)
-                            let v ← kernel.core_types.code_points s
-                            let v1 ← frontend.olean.region.path_msg path v
-                            let ce ← kernel.core_types.internal v1
-                            ok (core.result.Result.Err ce)
-                      else
-                        let s ←
-                          lift (Array.to_slice
-                            frontend.olean.region.header_ok.M_10)
-                        let v ← kernel.core_types.code_points s
-                        let v1 ← frontend.olean.region.path_msg path v
-                        let ce ← kernel.core_types.not_implemented v1
-                        ok (core.result.Result.Err ce)
-                  | some v =>
-                    let f ← frontend.olean.region.format_of_version v
-                    if ver != f
-                    then
                       let s ←
                         lift (Array.to_slice
-                          frontend.olean.region.header_ok.M_7)
+                          frontend.olean.region.header_ok.M_10)
                       let v1 ← kernel.core_types.code_points s
-                      let m ← frontend.olean.region.path_msg path v1
-                      let i7 ← lift (UScalar.cast .U64 ver)
-                      let v2 ← frontend.text.u64_str i7
-                      let m1 ← frontend.text.cat m v2
-                      let s1 ←
-                        lift (Array.to_slice
-                          frontend.olean.region.header_ok.M_8)
-                      let v3 ← kernel.core_types.code_points s1
-                      let m2 ← frontend.text.cat m1 v3
-                      let m3 ← frontend.text.cat m2 v
-                      let s2 ←
-                        lift (Array.to_slice
-                          frontend.olean.region.header_ok.M_9)
-                      let v4 ← kernel.core_types.code_points s2
-                      let m4 ← frontend.text.cat m3 v4
-                      let i8 ← lift (UScalar.cast .U64 f)
-                      let v5 ← frontend.text.u64_str i8
-                      let v6 ← frontend.text.cat m4 v5
-                      let ce ← kernel.core_types.internal v6
+                      let v2 ← frontend.olean.region.path_msg path v1
+                      let ce ← kernel.core_types.not_implemented v2
                       ok (core.result.Result.Err ce)
-                    else
-                      if ver = 5#u8
-                      then
-                        let i7 ← size % 8#u64
-                        if i7 != 0#u64
-                        then
-                          let s ←
-                            lift (Array.to_slice
-                              frontend.olean.region.header_ok.M_11)
-                          let v1 ← kernel.core_types.code_points s
-                          let v2 ← frontend.olean.region.path_msg path v1
-                          let ce ← kernel.core_types.internal v2
-                          ok (core.result.Result.Err ce)
-                        else
-                          let base ← frontend.olean.region.rd_u64 b 80#u64
-                          let i8 ← base % 8#u64
-                          if i8 = 0#u64
-                          then
-                            let i9 ← core.num.U64.MAX - size
-                            if base <= i9
-                            then ok (core.result.Result.Ok ())
-                            else
-                              let s ←
-                                lift (Array.to_slice
-                                  frontend.olean.region.header_ok.M_12)
-                              let v1 ← kernel.core_types.code_points s
-                              let v2 ← frontend.olean.region.path_msg path v1
-                              let ce ← kernel.core_types.internal v2
-                              ok (core.result.Result.Err ce)
-                          else
-                            let s ←
-                              lift (Array.to_slice
-                                frontend.olean.region.header_ok.M_12)
-                            let v1 ← kernel.core_types.code_points s
-                            let v2 ← frontend.olean.region.path_msg path v1
-                            let ce ← kernel.core_types.internal v2
-                            ok (core.result.Result.Err ce)
-                      else
-                        let i7 ← frontend.olean.region.rd_u8 b 6#u64
-                        let i8 ← lift (i7 &&& 1#u8)
-                        if i8 = 1#u8
-                        then
-                          let i9 ← size % 8#u64
-                          if i9 != 0#u64
-                          then
-                            let s ←
-                              lift (Array.to_slice
-                                frontend.olean.region.header_ok.M_11)
-                            let v1 ← kernel.core_types.code_points s
-                            let v2 ← frontend.olean.region.path_msg path v1
-                            let ce ← kernel.core_types.internal v2
-                            ok (core.result.Result.Err ce)
-                          else
-                            let base ← frontend.olean.region.rd_u64 b 80#u64
-                            let i10 ← base % 8#u64
-                            if i10 = 0#u64
-                            then
-                              let i11 ← core.num.U64.MAX - size
-                              if base <= i11
-                              then ok (core.result.Result.Ok ())
-                              else
-                                let s ←
-                                  lift (Array.to_slice
-                                    frontend.olean.region.header_ok.M_12)
-                                let v1 ← kernel.core_types.code_points s
-                                let v2 ←
-                                  frontend.olean.region.path_msg path v1
-                                let ce ← kernel.core_types.internal v2
-                                ok (core.result.Result.Err ce)
-                            else
-                              let s ←
-                                lift (Array.to_slice
-                                  frontend.olean.region.header_ok.M_12)
-                              let v1 ← kernel.core_types.code_points s
-                              let v2 ← frontend.olean.region.path_msg path v1
-                              let ce ← kernel.core_types.internal v2
-                              ok (core.result.Result.Err ce)
-                        else
-                          let s ←
-                            lift (Array.to_slice
-                              frontend.olean.region.header_ok.M_10)
-                          let v1 ← kernel.core_types.code_points s
-                          let v2 ← frontend.olean.region.path_msg path v1
-                          let ce ← kernel.core_types.not_implemented v2
-                          ok (core.result.Result.Err ce)
-                else
-                  let s ←
-                    lift (Array.to_slice frontend.olean.region.header_ok.M_5)
-                  let v ← kernel.core_types.code_points s
-                  let m ← frontend.olean.region.path_msg path v
-                  let i7 ← lift (UScalar.cast .U64 ver)
-                  let v1 ← frontend.text.u64_str i7
-                  let m1 ← frontend.text.cat m v1
-                  let s1 ←
-                    lift (Array.to_slice frontend.olean.region.header_ok.M_6)
-                  let v2 ← kernel.core_types.code_points s1
-                  let v3 ← frontend.text.cat m1 v2
-                  let ce ← kernel.core_types.not_implemented v3
-                  ok (core.result.Result.Err ce)
+              else
+                let s ←
+                  lift (Array.to_slice frontend.olean.region.header_ok.M_5)
+                let v ← kernel.core_types.code_points s
+                let m ← frontend.olean.region.path_msg path v
+                let i7 ← lift (UScalar.cast .U64 ver)
+                let v1 ← frontend.text.u64_str i7
+                let m1 ← frontend.text.cat m v1
+                let s1 ←
+                  lift (Array.to_slice frontend.olean.region.header_ok.M_6)
+                let v2 ← kernel.core_types.code_points s1
+                let v3 ← frontend.text.cat m1 v2
+                let ce ← kernel.core_types.not_implemented v3
+                ok (core.result.Result.Err ce)
             else
               let o ← frontend.scan_scanner.utf8_decode b 0#usize 5#usize
               let shown ←
@@ -88889,7 +88630,7 @@ def frontend.olean.region.header_version
     | some s => ok s
 
 /-- [con_ron_core::frontend::olean::region::part_of_bytes]:
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 476:0-503:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 486:0-513:1
     Visibility: public -/
 def frontend.olean.region.part_of_bytes
   (ov : Option (alloc.vec.Vec Std.U32)) (path : alloc.vec.Vec Std.U32)

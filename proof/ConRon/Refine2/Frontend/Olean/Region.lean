@@ -306,8 +306,38 @@ theorem tag_string_val : TAG_STRING.val = 249 := by unfold TAG_STRING; decide
 theorem tag_mpz_val : TAG_MPZ.val = 250 := by unfold TAG_MPZ; decide
 theorem tag_scalar_array_val : TAG_SCALAR_ARRAY.val = 248 := by unfold TAG_SCALAR_ARRAY; decide
 
+/-- An `absByte` compared with a byte: the comparison of the values. -/
+theorem absByte_beq (c : Std.U8) (k : UInt8) : (absByte c == k) = decide (c.val = k.toNat) := by
+  by_cases hk : c.val = k.toNat
+  · have : absByte c = k := UInt8.toNat_inj.mp (by rw [absByte_toNat, hk])
+    simp [this, hk]
+  · have : absByte c ≠ k := fun he => hk (by rw [← he, absByte_toNat])
+    simp [hk]
+
+/-- **`framed` is `framed`.** -/
+theorem framed_eq {v : Std.U8} {x : Bool} (h : framed v = ok x) :
+    x = ConLeche.Frontend.Olean.framed (absByte v) := by
+  rw [framed] at h
+  unfold ConLeche.Frontend.Olean.framed
+  rw [absByte_beq, absByte_beq]
+  have e4 : (4 : UInt8).toNat = 4 := rfl
+  have e5 : (5 : UInt8).toNat = 5 := rfl
+  rw [e4, e5]
+  split at h
+  · rename_i h4
+    cases Result.ok_injective h
+    have : v.val = 4 := by rw [h4]; rfl
+    simp [this]
+  · rename_i h4
+    cases Result.ok_injective h
+    have : v.val ≠ 4 := fun he => h4 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+    by_cases h5 : v.val = 5
+    · have : v = 5#u8 := UScalar.eq_of_val_eq (by rw [h5]; rfl)
+      simp [this]
+    · simp [*]
+
 /-- A `Seg`, as upstream's. -/
-def absSeg (s : frontend.olean.region.Seg) : ConLeche.Frontend.Olean.Seg := ⟨absWord s.base, s.off.val, s.lo.val, s.size.val, s.v4, s.flags⟩
+def absSeg (s : frontend.olean.region.Seg) : ConLeche.Frontend.Olean.Seg := ⟨absWord s.base, s.off.val, s.lo.val, s.size.val, absByte s.ver, s.flags⟩
 
 /-- **A Rust `Region` with its bytes beside it, as upstream's `Region`.** -/
 def absRegion (bs : Slice Std.U8) (r : frontend.olean.region.Region) :
@@ -643,7 +673,9 @@ theorem region_root_fields_eq (bs : Slice Std.U8) {r : frontend.olean.region.Reg
     peel h as s', hs'
     obtain ⟨hj2, hse⟩ := vec_index_eq hs'
     subst hse
-    simp only [absSeg]
+    peel h as fr, hfr
+    have ef := framed_eq hfr
+    simp only [absSeg, ← ef]
     split at h <;> rename_i hv <;> cases Result.ok_injective h <;> simp [hv]
 
 /-- **`region_down` is `Region.down`.** -/
@@ -1101,6 +1133,173 @@ theorem region_mpz_at_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} 
       intro he; apply hc; apply UScalar.eq_of_val_eq; rw [et, he, tv2]
     simp [tv, hc']
 
+theorem i32_63 : (63#i32 : Std.I32).toNat = 63 := by decide
+
+/-- **`region_big_at` is `Region.bigAt`**, a well-formed number.  The Rust's
+`c + 24 ≤ fe && sz ≤ fe - (c + 24)` is upstream's `c + 24 + sz ≤ fileEnd`. -/
+theorem region_big_at_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {c : Std.U64}
+    {o : Option ron.nat.Nat} (h : region_big_at bs r c = ok o) :
+    o.map absNat = (absRegion bs r).bigAt c.val ∧ ∀ n, o = some n → NatWF n := by
+  rw [region_big_at] at h
+  peel h as t, ht
+  have et := region_tag_eq bs (r := r) ht
+  rw [ConLeche.Frontend.Olean.Region.bigAt]
+  have tv : ConLeche.Frontend.Olean.tagScalarArray = 248 := rfl
+  have tv2 := tag_scalar_array_val
+  split at h
+  · rename_i hc
+    have hc' : (absRegion bs r).tag c.val = 248 := by rw [← et, hc, tv2]
+    peel h as n1, hn1
+    have en := region_nobjs_eq bs (r := r) hn1
+    split at h
+    · rename_i hn
+      have hn' : (absRegion bs r).nobjs c.val = 1 := by rw [← en, hn]; rfl
+      simp only [hc', tv, hn', beq_self_eq_true, Bool.and_self, ↓reduceIte]
+      peel h as i2, hi2
+      peel h as sz, hsz
+      peel h as fe, hfe
+      have v2 := uscalar_add_eq hi2
+      have es := rd_u64_eq hsz
+      rw [v2, u64_val_lit8] at es
+      rw [show rdU64 (absRegion bs r).bytes (c.val + 8) = absWord sz from es.symm, absWord_toNat,
+        ← region_file_end_eq bs hfe]
+      split at h
+      · rename_i h8
+        have h8' : 8 ≤ sz.val := h8
+        peel h as i3, hi3
+        have v3 : i3.val = sz.val % 8 := by
+          have := ConRon.Refine.CoreK.uscalar_rem_eq (by rw [u64_val_lit8]; decide) hi3
+          rw [this, u64_val_lit8]
+        split at h
+        · rename_i h0
+          have h0' : sz.val % 8 = 0 := by rw [← v3, h0]; rfl
+          peel h as i4, hi4
+          have v4 := uscalar_add_eq hi4
+          rw [show (24#u64 : Std.U64).val = 24 by decide] at v4
+          split at h
+          · rename_i hle
+            have hle' : i4.val ≤ fe.val := hle
+            peel h as i5, hi5
+            have v5 := uscalar_sub_eq hi5
+            split at h
+            · rename_i hsz5
+              have hsz5' : sz.val ≤ i5.val := hsz5
+              have hfit : c.val + 24 + sz.val ≤ fe.val := by omega
+              peel h as i6, hi6
+              peel h as i7, hi7
+              peel h as i8, hi8
+              have v6 := uscalar_add_eq hi6
+              have v7 := uscalar_add_eq hi7
+              rw [show (16#u64 : Std.U64).val = 16 by decide] at v6
+              have e8 := rd_u64_eq hi8
+              rw [v7, v6] at e8
+              rw [show rdU64 (absRegion bs r).bytes (c.val + 16 + sz.val) = absWord i8 from e8.symm]
+              split at h
+              · rename_i hnz
+                have hnz' : (absWord i8 != 0) = true := by
+                  have hne : i8.val ≠ 0 := by simpa using hnz
+                  simp only [bne_iff_ne, ne_eq]
+                  intro he
+                  apply hne
+                  rw [← absWord_toNat, he]; rfl
+                simp only [h8', decide_true, h0', beq_self_eq_true, hfit, hnz', Bool.and_self,
+                  ↓reduceIte]
+                peel h as i9, hi9
+                peel h as n, hn
+                peel h as i10, hi10
+                peel h as m, hm
+                peel h as b, hb
+                have v9 : i9.val = sz.val / 8 := by
+                  have := uscalar_div_eq hi9; rw [this, u64_val_lit8]
+                obtain ⟨l1, l2⟩ := limbs_eq _ v9 hn
+                rw [v4] at l1
+                have v10 := (ushiftLeftI_val hi10).2
+                rw [i32_63] at v10
+                have v10' : i10.val = 2 ^ 63 := by rw [v10]; decide
+                obtain ⟨m1, m2⟩ := ConRon.Refine.Nat.from_u64_refines hm
+                have eb := ConRon.Refine.Nat.ble_refines m2 l2 hb
+                rw [m1, v10', l1] at eb
+                rw [show (absRegion bs r).bytes = absBytes bs from rfl, ← l1]
+                split at h
+                · rename_i hb1
+                  cases Result.ok_injective h
+                  have : 2 ^ 63 ≤ toNat n := by rw [l1]; simpa [hb1] using eb.symm
+                  exact ⟨by rw [ite_eq_left this]; rfl, fun _ hn => by cases hn; exact l2⟩
+                · rename_i hb1
+                  cases Result.ok_injective h
+                  have : ¬ 2 ^ 63 ≤ toNat n := by rw [l1]; simpa [hb1] using eb.symm
+                  exact ⟨by rw [ite_eq_right this]; rfl, fun _ hn => by cases hn⟩
+              · rename_i hnz
+                cases Result.ok_injective h
+                have hz : absWord i8 = 0 := by
+                  have : i8.val = 0 := by simpa using hnz
+                  apply UInt64.toNat_inj.mp
+                  rw [absWord_toNat, this]; rfl
+                simp [hz]
+            · rename_i hsz5
+              cases Result.ok_injective h
+              have : ¬ c.val + 24 + sz.val ≤ fe.val := by
+                have : ¬ sz.val ≤ i5.val := hsz5
+                omega
+              simp [this]
+          · rename_i hle
+            cases Result.ok_injective h
+            have : ¬ c.val + 24 + sz.val ≤ fe.val := by
+              have : ¬ i4.val ≤ fe.val := hle
+              omega
+            simp [this]
+        · rename_i h0
+          cases Result.ok_injective h
+          have : sz.val % 8 ≠ 0 := fun he => h0 (UScalar.eq_of_val_eq (by rw [v3, he]; rfl))
+          simp [this]
+      · rename_i h8
+        cases Result.ok_injective h
+        have : ¬ 8 ≤ sz.val := h8
+        simp [this]
+    · rename_i hn
+      cases Result.ok_injective h
+      have hn' : (absRegion bs r).nobjs c.val ≠ 1 := by
+        intro he; apply hn; apply UScalar.eq_of_val_eq; rw [en, he]; rfl
+      simp [hc', tv, hn']
+  · rename_i hc
+    cases Result.ok_injective h
+    have hc' : (absRegion bs r).tag c.val ≠ 248 := by
+      intro he; apply hc; apply UScalar.eq_of_val_eq; rw [et, he, tv2]
+    simp [tv, hc']
+
+/-- **`region_nat_at` is `Region.natP`'s bignum read**: by the format of the file the
+location is in, a well-formed number. -/
+theorem region_nat_at_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {c v : Std.U64}
+    {o : Option ron.nat.Nat} (h : region_nat_at bs r c v = ok o) :
+    o.map absNat = (match (absRegion bs r).segAt c.val with
+      | some s => if s.ver == 5 then (absRegion bs r).bigAt c.val
+          else (absRegion bs r).mpzAt c.val (absWord v)
+      | none => none) ∧ ∀ n, o = some n → NatWF n := by
+  rw [region_nat_at] at h
+  simp only [ConLeche.Frontend.Olean.Region.segAt]
+  peel h as q, hq
+  have e := region_seg_go_eq bs r.segs.val.length (by rw [usize_len_val]) hq
+  rw [absRegion_size]
+  generalize (absRegion bs r).segGo c.val r.segs.val.length = q' at e ⊢
+  cases e with
+  | none => cases Result.ok_injective h; exact ⟨rfl, fun _ hn => by cases hn⟩
+  | @some j s hrel =>
+    obtain ⟨hj, rfl⟩ := hrel
+    peel h as s', hs'
+    obtain ⟨hj2, hse⟩ := vec_index_eq hs'
+    subst hse
+    simp only [absSeg, absByte_beq]
+    split at h
+    · rename_i h5
+      have : r.segs.val[j.val].ver.val = 5 := by rw [h5]; rfl
+      simp only [this, show (5 : UInt8).toNat = 5 from rfl, decide_true, ↓reduceIte]
+      exact region_big_at_eq h
+    · rename_i h5
+      have : r.segs.val[j.val].ver.val ≠ 5 := fun he => h5 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+      simp only [this, show (5 : UInt8).toNat = 5 from rfl, decide_false, Bool.false_eq_true,
+        ↓reduceIte]
+      exact region_mpz_at_eq h
+
 /-- **`region_nat_p` is `Region.natP`**, a well-formed number. -/
 theorem region_nat_p_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {g v : Std.U64}
     {o : Option ron.nat.Nat} (h : region_nat_p bs r g v = ok o) :
@@ -1123,7 +1322,7 @@ theorem region_nat_p_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region} {
     simp only [hb1, Bool.false_eq_true, ↓reduceIte, ← e1]
     cases o1 with
     | none => cases Result.ok_injective h; exact ⟨rfl, fun _ hn => by cases hn⟩
-    | some c => exact region_mpz_at_eq h
+    | some c => exact region_nat_at_eq h
 
 /-- A `Nat` as a saturating word. -/
 theorem nat_saturate_eq {n : ron.nat.Nat} {k : Std.U64} (hn : NatWF n) (h : nat_saturate n = ok k) :
@@ -1187,15 +1386,20 @@ theorem region_nat_sat_eq {bs : Slice Std.U8} {r : frontend.olean.region.Region}
     | some c =>
       dsimp only at h
       peel h as o2, ho2
-      obtain ⟨e2, e3⟩ := region_mpz_at_eq ho2
-      simp only [Option.map_some, ← e2]
-      cases o2 with
-      | none => cases Result.ok_injective h; exact Option.Rel.none
-      | some n =>
-        dsimp only at h
-        peel h as k, hk
-        cases Result.ok_injective h
-        exact Option.Rel.some (nat_saturate_eq (e3 n rfl) hk)
+      obtain ⟨e2, e3⟩ := region_nat_at_eq ho2
+      dsimp only [locOf, Option.map_some]
+      have key : ∀ y : Option Nat, o2.map absNat = y → Option.Rel SatRel o y := by
+        intro y hy
+        subst hy
+        cases o2 with
+        | none => cases Result.ok_injective h; exact Option.Rel.none
+        | some n =>
+          dsimp only at h
+          peel h as k, hk
+          cases Result.ok_injective h
+          exact Option.Rel.some (nat_saturate_eq (e3 n rfl) hk)
+      revert e2
+      cases (absRegion bs r).segAt c.val <;> intro e2 <;> exact key _ e2
 
 /-- A string, as upstream's. -/
 abbrev absStr := ConRon.Refine.absString

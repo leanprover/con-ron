@@ -15,7 +15,7 @@ import ConRon.Refine2.Frontend.Paths
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
-open frontend.olean.region (rd_u8 rd_u64 sat_add sat_mul8 region_tag region_file_end TAG_ARRAY
+open frontend.olean.region (rd_u8 rd_u64 sat_add sat_mul8 region_tag region_file_end TAG_ARRAY TAG_SCALAR_ARRAY
   TAG_STRING TAG_MPZ region_obj_array_go)
 open frontend.olean.spec (import_skel import_map name_p)
 open frontend.olean.header (word_up hdr_adv hdr_walk hdr_walk_loop imports_read imports_read_loop
@@ -28,7 +28,7 @@ namespace ConRon.Refine2.Frontend.Olean
 open ConRon.Arena
 open ConRon.Arena.Frontend.Olean (nameP importsRead importsRaw importsSafe importsSafeL importsIn
   importsPre)
-open ConLeche.Frontend.Olean (wordUp hdrAdv hdrWalk rdU8 rdU64 tagArray tagString tagMPZ importSkel
+open ConLeche.Frontend.Olean (wordUp hdrAdv hdrWalk rdU8 rdU64 tagArray tagString tagMPZ tagScalarArray importSkel
   ImportF)
 open ConRon.Refine.HashMap (uscalar_add_eq uscalar_sub_eq uscalar_mul_eq uscalar_div_eq)
 
@@ -102,6 +102,36 @@ theorem hdr_adv_spec {b : Slice Std.U8} {g k : Std.U64} (h : hdr_adv b g = ok k)
       apply UScalar.eq_of_val_eq
       rw [cast_u64_u8, ts, he]
     rw [ite_eq_right (by simp [hc'])]
+    peel h as c7b, hc7b
+    rw [hc7] at hc7b
+    cases Result.ok_injective hc7b
+    have tsa := tag_scalar_array_val
+    have tsa2 : tagScalarArray = 248 := rfl
+    rw [tsa2]
+    split at h
+    · rename_i hs
+      have hs' : c7.val = 248 := by
+        have := congrArg UScalar.val hs
+        rw [cast_u64_u8, tsa] at this
+        exact this
+      rw [ite_eq_left (by simp [hs'])]
+      peel h as i3, hi3
+      peel h as i4, hi4
+      peel h as i5, hi5
+      have e8 := rd_u64_eq hi4
+      rw [uscalar_add_eq hi3, u64_val_lit8] at e8
+      have hn : (rdU64 (absBytes b) (g.val + 8)).toNat = i4.val := by rw [← e8, absWord_toNat]
+      have v5 := sat_add_spec hi5
+      rw [show (24#u64 : Std.U64).val = 24 by decide] at v5
+      rw [hn]
+      exact word_up_spec v5 h
+    rename_i hs
+    have hs' : c7.val ≠ 248 := by
+      intro he
+      apply hs
+      apply UScalar.eq_of_val_eq
+      rw [cast_u64_u8, tsa, he]
+    rw [ite_eq_right (by simp [hs'])]
     peel h as i3, hi3
     peel h as i4, hi4
     peel h as i6, hi6
@@ -311,7 +341,7 @@ theorem hdr_walk_loop_eq {b : Slice Std.U8} {size : Std.U64} (hs : size.val = b.
               have := congrArg UScalar.val h4
               rw [hcast, tm] at this
               exact this
-            rw [ite_eq_left (Or.inr (Or.inr h4'))]
+            rw [ite_eq_left (Or.inr (Or.inr (Or.inl h4')))]
             exact arm h
           · rw [ite_eq_right h4] at h
             have h4' : c7.val ≠ 250 := by
@@ -319,9 +349,41 @@ theorem hdr_walk_loop_eq {b : Slice Std.U8} {size : Std.U64} (hs : size.val = b.
               apply h4
               apply UScalar.eq_of_val_eq
               rw [hcast, tm, he]
-            cases Result.ok_injective h
-            rw [ite_eq_right (by omega)]
-            rfl
+            have tsa := tag_scalar_array_val
+            have tsa2 : tagScalarArray = 248 := rfl
+            rw [tsa2]
+            by_cases h5 : UScalar.cast UScalarTy.U64 c7 = TAG_SCALAR_ARRAY
+            · rw [ite_eq_left h5] at h
+              have h5' : c7.val = 248 := by
+                have := congrArg UScalar.val h5
+                rw [hcast, tsa] at this
+                exact this
+              peel h as i6, hi6
+              peel h as c6, hc6
+              have e6 := rd_u8_eq hc6
+              rw [uscalar_add_eq hi6, show (6#u64 : Std.U64).val = 6 by decide] at e6
+              have et6 : (rdU8 (absBytes b) (g.val + 6)).toNat = c6.val := by
+                rw [← e6, absByte_toNat]
+              rw [et6]
+              by_cases h6 : c6 = 1#u8
+              · rw [ite_eq_left h6] at h
+                have h6' : c6.val = 1 := by rw [h6]; rfl
+                rw [ite_eq_left (Or.inr (Or.inr (Or.inr ⟨h5', h6'⟩)))]
+                exact arm h
+              · rw [ite_eq_right h6] at h
+                have h6' : c6.val ≠ 1 := fun he => h6 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+                cases Result.ok_injective h
+                rw [ite_eq_right (by omega)]
+                rfl
+            · rw [ite_eq_right h5] at h
+              have h5' : c7.val ≠ 248 := by
+                intro he
+                apply h5
+                apply UScalar.eq_of_val_eq
+                rw [hcast, tsa, he]
+              cases Result.ok_injective h
+              rw [ite_eq_right (by omega)]
+              rfl
 
 /-- **`hdr_walk` is `hdrWalk`.** -/
 theorem hdr_walk_eq {b : Slice Std.U8} {g : Std.U64} {o} (hb : b.val.length < 2 ^ 64)

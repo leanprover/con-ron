@@ -434,7 +434,8 @@ pub fn header_ok(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: &[u8]) -> Result<(),
         return Err(core_types::internal(text::cat(m, &{ const M: [u32; 18] = [44, 32, 101, 120, 112, 101, 99, 116, 101, 100, 32, 96, 111, 108, 101, 97, 110, 96]; crate::kernel::core_types::code_points(&M) })));
     }
     let ver = rd_u8(b, 5);
-    if !(ver == 2 || framed(ver)) {
+    let known = ver == 2 || framed(ver);
+    if !known {
         let m = path_msg(path, { const M: [u32; 24] = [58, 32, 46, 111, 108, 101, 97, 110, 32, 102, 111, 114, 109, 97, 116, 32, 118, 101, 114, 115, 105, 111, 110, 32]; crate::kernel::core_types::code_points(&M) });
         let m = text::cat(m, &text::u64_str(ver as u64));
         return Err(core_types::not_implemented(text::cat(m, &{ const M: [u32; 40] = [32, 40, 116, 104, 105, 115, 32, 114, 101, 97, 100, 101, 114, 32, 114, 101, 97, 100, 115, 32, 118, 101, 114, 115, 105, 111, 110, 115, 32, 50, 44, 32, 52, 32, 97, 110, 100, 32, 53, 41]; crate::kernel::core_types::code_points(&M) })));
@@ -453,7 +454,8 @@ pub fn header_ok(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: &[u8]) -> Result<(),
         }
         None => {}
     }
-    if !(ver == 5 || rd_u8(b, 6) & 1 == 1) {
+    let gmp = gmp_ok(ver, b);
+    if !gmp {
         return Err(core_types::not_implemented(path_msg(path, { const M: [u32; 29] = [58, 32, 46, 111, 108, 101, 97, 110, 32, 119, 105, 116, 104, 32, 110, 111, 110, 45, 71, 77, 80, 32, 98, 105, 103, 110, 117, 109, 115]; crate::kernel::core_types::code_points(&M) })));
     }
     if size % 8 != 0 {
@@ -464,6 +466,14 @@ pub fn header_ok(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: &[u8]) -> Result<(),
         return Err(core_types::internal(path_msg(path, { const M: [u32; 18] = [58, 32, 98, 97, 100, 32, 98, 97, 115, 101, 32, 97, 100, 100, 114, 101, 115, 115]; crate::kernel::core_types::code_points(&M) })));
     }
     Ok(())
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:211-244 headerOk
+/// `headerOk`'s test of the bignum flag, `ver == 5 || rdU8 b 6 &&& 1 == 1`: format 5
+/// has no flag, before it bit 0 says GMP bignums.  A function of its own so that
+/// the extraction types it as `Bool`.
+pub fn gmp_ok(ver: u8, b: &[u8]) -> bool {
+    ver == 5 || rd_u8(b, 6) & 1 == 1
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:246-262 Part.ofBytes
@@ -938,10 +948,13 @@ pub fn region_mpz_at(bs: &[u8], r: &Region, c: u64, v: u64) -> Option<Nat> {
 /// scalar array of one-byte elements whose size is a positive multiple of 8,
 /// the number's 64-bit digits, least significant first, in the runtime's
 /// normal form: the last digit not zero, and the number at least `2 ^ 63`.
+/// The test `c + 24 + sz ≤ fileEnd` is taken as `c + 24 ≤ fe && sz ≤ fe - (c +
+/// 24)`, which needs no saturating sum (and so no bound on the file's end).
 pub fn region_big_at(bs: &[u8], r: &Region, c: u64) -> Option<Nat> {
     if region_tag(bs, c) == TAG_SCALAR_ARRAY && region_nobjs(bs, c) == 1 {
         let sz = rd_u64(bs, c + 8);
-        if 8 <= sz && sz % 8 == 0 && sat_add(c + 24, sz) <= region_file_end(r, c) && rd_u64(bs, c + 16 + sz) != 0 {
+        let fe = region_file_end(r, c);
+        if 8 <= sz && sz % 8 == 0 && c + 24 <= fe && sz <= fe - (c + 24) && rd_u64(bs, c + 16 + sz) != 0 {
             let n = limbs(bs, c + 24, sz / 8);
             if nat::ble(&nat::from_u64(1u64 << 63), &n) {
                 Some(n)

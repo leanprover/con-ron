@@ -47,27 +47,19 @@ theorem root_slot_eq {b : Slice Std.U8} {x : Std.U64} (h : root_slot b = ok x) :
   peel h as i, hi
   have e := rd_u8_eq hi
   rw [show (5#u64 : Std.U64).val = 5 by decide] at e
+  peel h as fr, hfr
+  have ef := framed_eq hfr
   unfold ConLeche.Frontend.Olean.rootSlot ConLeche.Frontend.Olean.headerSize
+  rw [← e, ← ef]
   split at h
   · rename_i h4
-    have h4' : (rdU8 (absBytes b) 5 == 4) = true := by
-      rw [← e, beq_iff_eq, absByte_eq_lit]
-      have : i.val = (4#u8 : Std.U8).val := by rw [h4]
-      simpa using this
     have := uscalar_add_eq h
     rw [header_size_val] at this
-    simp only [h4', ite_true]
+    simp only [h4, ite_true]
     rw [this]; rfl
   · rename_i h4
-    have h4' : (rdU8 (absBytes b) 5 == 4) = false := by
-      rw [← e, beq_eq_false_iff_ne]
-      intro he
-      apply h4
-      apply UScalar.eq_of_val_eq
-      have := absByte_eq_lit.mp he
-      simpa using this
     cases Result.ok_injective h
-    simp only [h4', Bool.false_eq_true, ite_false]
+    simp only [h4, Bool.false_eq_true, ite_false]
     exact header_size_val
 
 /-- **`data_start` is `dataStart`.** -/
@@ -92,13 +84,12 @@ theorem data_end_eq {b : Slice Std.U8} {x : Std.U64} (h : data_end b = ok x) :
   peel h as i1, hi1
   have e := rd_u8_eq hi1
   rw [show (5#u64 : Std.U64).val = 5 by decide] at e
+  peel h as fr, hfr
+  have ef := framed_eq hfr
   unfold ConLeche.Frontend.Olean.dataEnd
+  rw [← e, ← ef]
   split at h
-  · rename_i h4
-    have h4' : (rdU8 (absBytes b) 5 == 4) = true := by
-      rw [← e, beq_iff_eq, absByte_eq_lit]
-      have : i1.val = (4#u8 : Std.U8).val := by rw [h4]
-      simpa using this
+  · rename_i h4'
     peel h as i2, hi2
     peel h as i3, hi3
     peel h as e2, hee
@@ -125,14 +116,7 @@ theorem data_end_eq {b : Slice Std.U8} {x : Std.U64} (h : data_end b = ok x) :
       have hb2 := u64_lt (UScalar.cast UScalarTy.U64 (Slice.len b))
       rw [hn] at hb2
       omega
-  · rename_i h4
-    have h4' : (rdU8 (absBytes b) 5 == 4) = false := by
-      rw [← e, beq_eq_false_iff_ne]
-      intro he
-      apply h4
-      apply UScalar.eq_of_val_eq
-      have := absByte_eq_lit.mp he
-      simpa using this
+  · rename_i h4'
     cases Result.ok_injective h
     simp only [h4', Bool.false_eq_true, ite_false, absBytes_size]
     exact hn
@@ -150,7 +134,7 @@ theorem dataEnd_le (b : ByteArray) : ConLeche.Frontend.Olean.dataEnd b ≤ b.siz
 theorem bytes_seg_eq {base : Std.U64} {b : Slice Std.U8} {off : Std.U64} {fl : Bool} {s}
     (h : bytes_seg base b off fl = ok s) :
     absSeg s = ⟨absWord base, off.val, ConLeche.Frontend.Olean.dataStart (absBytes b),
-      ConLeche.Frontend.Olean.dataEnd (absBytes b), ConLeche.Frontend.Olean.rdU8 (absBytes b) 5 == 4, fl⟩ ∧
+      ConLeche.Frontend.Olean.dataEnd (absBytes b), ConLeche.Frontend.Olean.rdU8 (absBytes b) 5, fl⟩ ∧
       s.off = off ∧ s.size.val ≤ b.val.length := by
   rw [bytes_seg] at h
   peel h as i, hi
@@ -162,23 +146,7 @@ theorem bytes_seg_eq {base : Std.U64} {b : Slice Std.U8} {off : Std.U64} {fl : B
   have e3 := rd_u8_eq hi2
   rw [show (5#u64 : Std.U64).val = 5 by decide] at e3
   refine ⟨?_, rfl, ?_⟩
-  · simp only [absSeg, e1, e2]
-    have : (decide (i2 = 4#u8)) = (ConLeche.Frontend.Olean.rdU8 (absBytes b) 5 == 4) := by
-      by_cases h4 : i2 = 4#u8
-      · have : (ConLeche.Frontend.Olean.rdU8 (absBytes b) 5 == 4) = true := by
-          rw [← e3, beq_iff_eq, absByte_eq_lit]
-          have : i2.val = (4#u8 : Std.U8).val := by rw [h4]
-          simpa using this
-        simp [h4, this]
-      · have : (ConLeche.Frontend.Olean.rdU8 (absBytes b) 5 == 4) = false := by
-          rw [← e3, beq_eq_false_iff_ne]
-          intro he
-          apply h4
-          apply UScalar.eq_of_val_eq
-          have := absByte_eq_lit.mp he
-          simpa using this
-        simp [h4, this]
-    simp only [this]
+  · simp only [absSeg, e1, e2, e3]
   · rw [e2]
     have := dataEnd_le (absBytes b)
     simpa using this
@@ -400,35 +368,35 @@ theorem hok_magic (h0 : b.size ≥ headerSize + 8) (h : ¬ (b.extract 0 5 == "ol
   exact ⟨_, rfl⟩
 
 theorem hok_ver (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".toUTF8) = true)
-    (h : ¬ (rdU8 b 5 == 2 || rdU8 b 5 == 4) = true) : HdrErr .notImplemented ov p b := by
+    (h : ¬ (rdU8 b 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 b 5)) = true) : HdrErr .notImplemented ov p b := by
   apply hdrErr_notImpl
   simp only [headerOk, h0, h1, h, ↓reduceIte]
   exact ⟨_, rfl⟩
 
 theorem hok_ov (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".toUTF8) = true)
-    (h2 : (rdU8 b 5 == 2 || rdU8 b 5 == 4) = true)
+    (h2 : (rdU8 b 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 b 5)) = true)
     (h : ¬ ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true) : HdrErr .internal ov p b := by
   apply hdrErr_internal
   simp only [headerOk, h0, h1, h2, h, ↓reduceIte]
   exact ⟨_, rfl⟩
 
 theorem hok_gmp (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".toUTF8) = true)
-    (h2 : (rdU8 b 5 == 2 || rdU8 b 5 == 4) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
-    (h : ¬ (rdU8 b 6 &&& 1 == 1) = true) : HdrErr .notImplemented ov p b := by
+    (h2 : (rdU8 b 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 b 5)) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
+    (h : ¬ (rdU8 b 5 == 5 || rdU8 b 6 &&& 1 == 1) = true) : HdrErr .notImplemented ov p b := by
   apply hdrErr_notImpl
   simp only [headerOk, h0, h1, h2, h3, h, ↓reduceIte]
   exact ⟨_, rfl⟩
 
 theorem hok_words (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".toUTF8) = true)
-    (h2 : (rdU8 b 5 == 2 || rdU8 b 5 == 4) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
-    (h4 : (rdU8 b 6 &&& 1 == 1) = true) (h : ¬ (b.size % 8 == 0) = true) : HdrErr .internal ov p b := by
+    (h2 : (rdU8 b 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 b 5)) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
+    (h4 : (rdU8 b 5 == 5 || rdU8 b 6 &&& 1 == 1) = true) (h : ¬ (b.size % 8 == 0) = true) : HdrErr .internal ov p b := by
   apply hdrErr_internal
   simp only [headerOk, h0, h1, h2, h3, h4, h, ↓reduceIte]
   exact ⟨_, rfl⟩
 
 theorem hok_base (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".toUTF8) = true)
-    (h2 : (rdU8 b 5 == 2 || rdU8 b 5 == 4) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
-    (h4 : (rdU8 b 6 &&& 1 == 1) = true) (h5 : (b.size % 8 == 0) = true)
+    (h2 : (rdU8 b 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 b 5)) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
+    (h4 : (rdU8 b 5 == 5 || rdU8 b 6 &&& 1 == 1) = true) (h5 : (b.size % 8 == 0) = true)
     (h : ¬ (rdU64 b 80 % 8 == 0 && decide ((rdU64 b 80).toNat + b.size < 2 ^ 64)) = true) :
     HdrErr .internal ov p b := by
   apply hdrErr_internal
@@ -436,8 +404,8 @@ theorem hok_base (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean
   exact ⟨_, rfl⟩
 
 theorem hok_ok (h0 : b.size ≥ headerSize + 8) (h1 : (b.extract 0 5 == "olean".toUTF8) = true)
-    (h2 : (rdU8 b 5 == 2 || rdU8 b 5 == 4) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
-    (h4 : (rdU8 b 6 &&& 1 == 1) = true) (h5 : (b.size % 8 == 0) = true)
+    (h2 : (rdU8 b 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 b 5)) = true) (h3 : ov.all (fun v => rdU8 b 5 == formatOfVersion v) = true)
+    (h4 : (rdU8 b 5 == 5 || rdU8 b 6 &&& 1 == 1) = true) (h5 : (b.size % 8 == 0) = true)
     (h : (rdU64 b 80 % 8 == 0 && decide ((rdU64 b 80).toNat + b.size < 2 ^ 64)) = true) :
     headerOk ov p b = .ok () := by
   simp only [headerOk, h0, h1, h2, h3, h4, h5, h, ↓reduceIte]; rfl
@@ -476,29 +444,46 @@ theorem absByte_inj' {a b : Std.U8} (h : absByte a = absByte b) : a = b := by
   simp only [absByte_toNat] at this
   exact UScalar.eq_of_val_eq this
 
+/-- A Rust byte compared with a literal, by its value. -/
+theorem u8_eq_iff {x : Std.U8} {k : Std.U8} : x = k ↔ x.val = k.val :=
+  ⟨fun h => by rw [h], fun h => UScalar.eq_of_val_eq h⟩
+
 /- The tail of `header_ok`, after the format version and `--olean-version` are checked: the
-word-size bit, the whole number of words, the base address.  It is written out in four places of
-the extraction (version 2 or 4, with or without an `ov`); the one proof serves all of them. -/
+word-size bit (none in format 5), the whole number of words, the base address.  It is written out
+in two places of the extraction (with or without an `ov`); the one proof serves both. -/
 set_option hygiene false in
 local macro "hdr_tail" : tactic => `(tactic| (
-  peel h as c6, hc6
-  have ec6 : rdU8 B 6 = absByte c6 := hdr hc6
-  have eand : (absByte (c6 &&& 1#u8)) = (rdU8 B 6 &&& 1) := by
-    apply UInt8.toNat_inj.mp
-    rw [ec6, absByte_toNat, UInt8.toNat_and, absByte_toNat]
-    rfl
-  by_cases hg : ((c6 &&& 1#u8) != 1#u8) = true
-  · rw [ite_eq_left hg] at h
-    obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .notImplemented) from by err_tail) o h
-    have hn : ¬ (rdU8 B 6 &&& 1 == 1) = true := by
-      rw [← eand, beq_iff_eq, absByte_eq_lit]
-      intro he; simp only [bne_iff_ne, ne_eq] at hg; exact hg (UScalar.eq_of_val_eq he)
-    exact hdrErr_sim (hok_gmp h0B hmag hverk hovk hn) hk
+  peel h as gmp, hgmp
+  rw [gmp_ok] at hgmp
+  have eg : gmp = (rdU8 B 5 == 5 || rdU8 B 6 &&& 1 == 1) := by
+    rw [ev, absByte_beq]
+    split at hgmp
+    · rename_i h5
+      cases Result.ok_injective hgmp
+      have : ver.val = 5 := by rw [h5]; rfl
+      simp [this]
+    · rename_i h5
+      have h5' : ver.val ≠ 5 := fun he => h5 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+      simp only [lift, bind_ok] at hgmp
+      peel hgmp as c6, hc6
+      cases Result.ok_injective hgmp
+      have ec6 : rdU8 B 6 = absByte c6 := hdr hc6
+      have eand : (absByte (c6 &&& 1#u8)) = (rdU8 B 6 &&& 1) := by
+        apply UInt8.toNat_inj.mp
+        rw [ec6, absByte_toNat, UInt8.toNat_and, absByte_toNat]
+        rfl
+      rw [← eand, absByte_beq, show (5 : UInt8).toNat = 5 from rfl,
+        show (1 : UInt8).toNat = 1 from rfl]
+      simp only [h5', decide_false, Bool.false_or, u8_eq_iff]
+      rfl
+  by_cases hg : gmp = true
+  swap
   · rw [ite_eq_right hg] at h
-    have hg2 : (rdU8 B 6 &&& 1 == 1) = true := by
-      rw [← eand, beq_iff_eq, absByte_eq_lit]
-      simp only [bne_iff_ne, ne_eq, not_not] at hg
-      rw [hg]; rfl
+    obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .notImplemented) from by err_tail) o h
+    have hn : ¬ (rdU8 B 5 == 5 || rdU8 B 6 &&& 1 == 1) = true := by rw [← eg]; exact hg
+    exact hdrErr_sim (hok_gmp h0B hmag hverk hovk hn) hk
+  · rw [ite_eq_left hg] at h
+    have hg2 : (rdU8 B 5 == 5 || rdU8 B 6 &&& 1 == 1) = true := by rw [← eg]; exact hg
     peel h as m8, hm8
     have hm8v : m8.val = b.val.length % 8 := by
       rw [ConRon.Refine.CoreK.uscalar_rem_eq (by decide) hm8, hsz]; rfl
@@ -657,16 +642,6 @@ theorem header_ok_eq {ov : Option (alloc.vec.Vec Std.U32)} {path : alloc.vec.Vec
     intro i x hx; rw [← hB]; exact (rd_u8_eq hx).symm
   peel h as ver, hver
   have ev : rdU8 B 5 = absByte ver := hdr hver
-  have hv2iff : (rdU8 B 5 == 2) = true ↔ ver = 2#u8 := by
-    rw [ev, beq_iff_eq, absByte_eq_lit]
-    constructor
-    · intro he; exact UScalar.eq_of_val_eq (by simpa using he)
-    · intro he; rw [he]; rfl
-  have hv4iff : (rdU8 B 5 == 4) = true ↔ ver = 4#u8 := by
-    rw [ev, beq_iff_eq, absByte_eq_lit]
-    constructor
-    · intro he; exact UScalar.eq_of_val_eq (by simpa using he)
-    · intro he; rw [he]; rfl
   have hfmt : ∀ {v : alloc.vec.Vec Std.U32} {f : Std.U8}, format_of_version v = ok f →
       ((rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion (ConRon.Refine.absString v)) = true ↔ ver = f) := by
     intro v f hf
@@ -675,76 +650,54 @@ theorem header_ok_eq {ov : Option (alloc.vec.Vec Std.U32)} {path : alloc.vec.Vec
     constructor
     · intro he; exact absByte_inj' he
     · intro he; rw [he]
-  by_cases hv2 : (ver != 2#u8) = true
-  · rw [ite_eq_left hv2] at h
-    by_cases hv4 : (ver != 4#u8) = true
-    · rw [ite_eq_left hv4] at h
-      obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .notImplemented) from by err_tail) o h
-      have hn : ¬ (rdU8 B 5 == 2 || rdU8 B 5 == 4) = true := by
-        simp only [Bool.or_eq_true, hv2iff, hv4iff, not_or]
-        simp only [bne_iff_ne, ne_eq] at hv2 hv4
-        exact ⟨hv2, hv4⟩
-      exact hdrErr_sim (hok_ver h0B hmag hn) hk
-    · rw [ite_eq_right hv4] at h
-      have hverk : (rdU8 B 5 == 2 || rdU8 B 5 == 4) = true := by
-        simp only [Bool.or_eq_true, hv2iff, hv4iff]
-        right; exact UScalar.eq_of_val_eq (by simpa using hv4)
-      cases ov with
-      | none =>
-        have hovk : ((none : Option (alloc.vec.Vec Std.U32)).map ConRon.Refine.absString).all
-            (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := rfl
-        dsimp only at h
-        hdr_tail
-      | some v =>
-        dsimp only at h
-        peel h as f, hf
-        have hff := hfmt hf
-        by_cases hfv : (ver != f) = true
-        · rw [ite_eq_left hfv] at h
-          obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .internal) from by err_tail) o h
-          have hn : ¬ ((some v).map ConRon.Refine.absString).all
-              (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := by
-            simp only [Option.map_some, Option.all_some]
-            rw [hff]
-            intro he; subst he; simp at hfv
-          exact hdrErr_sim (hok_ov h0B hmag hverk hn) hk
-        · rw [ite_eq_right hfv] at h
-          have hovk : ((some v).map ConRon.Refine.absString).all
-              (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := by
-            simp only [Option.map_some, Option.all_some]
-            rw [hff]
-            exact UScalar.eq_of_val_eq (by simpa using hfv)
-          hdr_tail
-  · rw [ite_eq_right hv2] at h
-    have hverk : (rdU8 B 5 == 2 || rdU8 B 5 == 4) = true := by
-      simp only [Bool.or_eq_true, hv2iff, hv4iff]
-      left; exact UScalar.eq_of_val_eq (by simpa using hv2)
-    cases ov with
-    | none =>
-      have hovk : ((none : Option (alloc.vec.Vec Std.U32)).map ConRon.Refine.absString).all
-          (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := rfl
-      dsimp only at h
+  peel h as known, hknown
+  have ek : known = (rdU8 B 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 B 5)) := by
+    rw [ev, absByte_beq]
+    split at hknown
+    · rename_i h2
+      cases Result.ok_injective hknown
+      have : ver.val = 2 := by rw [h2]; rfl
+      simp [this]
+    · rename_i h2
+      have h2' : ver.val ≠ 2 := fun he => h2 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+      rw [← framed_eq hknown]
+      simp [h2']
+  by_cases hkn : known = true
+  swap
+  · rw [ite_eq_right hkn] at h
+    obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .notImplemented) from by err_tail) o h
+    have hn : ¬ (rdU8 B 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 B 5)) = true := by
+      rw [← ek]; exact hkn
+    exact hdrErr_sim (hok_ver h0B hmag hn) hk
+  rw [ite_eq_left hkn] at h
+  have hverk : (rdU8 B 5 == 2 || ConLeche.Frontend.Olean.framed (rdU8 B 5)) = true := by
+    rw [← ek]; exact hkn
+  cases ov with
+  | none =>
+    have hovk : ((none : Option (alloc.vec.Vec Std.U32)).map ConRon.Refine.absString).all
+        (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := rfl
+    dsimp only at h
+    hdr_tail
+  | some v =>
+    dsimp only at h
+    peel h as f, hf
+    have hff := hfmt hf
+    by_cases hfv : (ver != f) = true
+    · rw [ite_eq_left hfv] at h
+      obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .internal) from by err_tail) o h
+      have hn : ¬ ((some v).map ConRon.Refine.absString).all
+          (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := by
+        simp only [Option.map_some, Option.all_some]
+        rw [hff]
+        intro he; subst he; simp at hfv
+      exact hdrErr_sim (hok_ov h0B hmag hverk hn) hk
+    · rw [ite_eq_right hfv] at h
+      have hovk : ((some v).map ConRon.Refine.absString).all
+          (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := by
+        simp only [Option.map_some, Option.all_some]
+        rw [hff]
+        exact UScalar.eq_of_val_eq (by simpa using hfv)
       hdr_tail
-    | some v =>
-      dsimp only at h
-      peel h as f, hf
-      have hff := hfmt hf
-      by_cases hfv : (ver != f) = true
-      · rw [ite_eq_left hfv] at h
-        obtain ⟨e, rfl, hk⟩ := (show LSP _ (fun o => ∃ e, o = .Err e ∧ absAErrKind e = some .internal) from by err_tail) o h
-        have hn : ¬ ((some v).map ConRon.Refine.absString).all
-            (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := by
-          simp only [Option.map_some, Option.all_some]
-          rw [hff]
-          intro he; subst he; simp at hfv
-        exact hdrErr_sim (hok_ov h0B hmag hverk hn) hk
-      · rw [ite_eq_right hfv] at h
-        have hovk : ((some v).map ConRon.Refine.absString).all
-            (fun v => rdU8 B 5 == ConLeche.Frontend.Olean.formatOfVersion v) = true := by
-          simp only [Option.map_some, Option.all_some]
-          rw [hff]
-          exact UScalar.eq_of_val_eq (by simpa using hfv)
-        hdr_tail
 
 section ofBytes
 open ConLeche.Frontend.Olean
@@ -753,27 +706,27 @@ variable {ov : Option String} {p : String} {B : ByteArray}
 theorem ofBytes_hdr_err {e} (hq : headerOk ov p B = .error e) : Part.ofBytes ov p B = .error e := by
   unfold Part.ofBytes; rw [hq]; rfl
 
-theorem ofBytes_size_err (hh : headerOk ov p B = .ok ()) (h4 : (rdU8 B 5 == 4) = true)
+theorem ofBytes_size_err (hh : headerOk ov p B = .ok ()) (h4 : ConLeche.Frontend.Olean.framed (rdU8 B 5) = true)
     (hn : ¬ (ConLeche.Frontend.Olean.dataEnd B + 8 == B.size) = true) : ∃ m, Part.ofBytes ov p B = .error (.internal m) := by
   unfold Part.ofBytes; rw [hh]
   simp only [h4, hn, ↓reduceIte]
   exact ⟨_, rfl⟩
 
-theorem ofBytes_clos_err (hh : headerOk ov p B = .ok ()) (h4 : (rdU8 B 5 == 4) = true)
+theorem ofBytes_clos_err (hh : headerOk ov p B = .ok ()) (h4 : ConLeche.Frontend.Olean.framed (rdU8 B 5) = true)
     (hs : (ConLeche.Frontend.Olean.dataEnd B + 8 == B.size) = true) (hn : ¬ (rdU64 B (B.size - 8) == 0) = true) :
     ∃ m, Part.ofBytes ov p B = .error (.internal m) := by
   unfold Part.ofBytes; rw [hh]
   simp only [h4, hs, hn, ↓reduceIte]
   exact ⟨_, rfl⟩
 
-theorem ofBytes_ok4 (hh : headerOk ov p B = .ok ()) (h4 : (rdU8 B 5 == 4) = true)
+theorem ofBytes_ok4 (hh : headerOk ov p B = .ok ()) (h4 : ConLeche.Frontend.Olean.framed (rdU8 B 5) = true)
     (hs : (ConLeche.Frontend.Olean.dataEnd B + 8 == B.size) = true) (hz : (rdU64 B (B.size - 8) == 0) = true) :
     Part.ofBytes ov p B = .ok ⟨rdU64 B 80, B, flagsLayout (rdU8 B 5) (ov.getD (headerVersion B))⟩ := by
   unfold Part.ofBytes; rw [hh]
   simp only [h4, hs, hz, ↓reduceIte]
   rfl
 
-theorem ofBytes_ok2 (hh : headerOk ov p B = .ok ()) (h4 : ¬ (rdU8 B 5 == 4) = true) :
+theorem ofBytes_ok2 (hh : headerOk ov p B = .ok ()) (h4 : ¬ ConLeche.Frontend.Olean.framed (rdU8 B 5) = true) :
     Part.ofBytes ov p B = .ok ⟨rdU64 B 80, B, flagsLayout (rdU8 B 5) (ov.getD (headerVersion B))⟩ := by
   unfold Part.ofBytes; rw [hh]
   simp only [h4]
@@ -879,10 +832,11 @@ theorem part_of_bytes_eq {ov : Option (alloc.vec.Vec Std.U32)} {path : alloc.vec
       rw [show (5#u64 : Std.U64).val = 5 by decide] at this
       exact this.symm
     have ev' : absByte ver = rdU8 B 5 := ev.symm
-    by_cases h4 : ver = 4#u8
+    peel h as fr, hfr
+    have ef : fr = ConLeche.Frontend.Olean.framed (rdU8 B 5) := by rw [ev]; exact framed_eq hfr
+    by_cases h4 : fr = true
     · rw [ite_eq_left h4] at h
-      have h4' : (rdU8 B 5 == 4) = true := by
-        rw [ev, beq_iff_eq, absByte_eq_lit]; rw [h4]; rfl
+      have h4' : ConLeche.Frontend.Olean.framed (rdU8 B 5) = true := by rw [← ef]; exact h4
       peel h as i2, hi2
       peel h as i3, hi3
       have ee2 := data_end_eq hi2
@@ -938,9 +892,7 @@ theorem part_of_bytes_eq {ov : Option (alloc.vec.Vec Std.U32)} {path : alloc.vec
           have hofb := ofBytes_ok4 hh h4' hs hz'
           pob_fin
     · rw [ite_eq_right h4] at h
-      have h4' : ¬ (rdU8 B 5 == 4) = true := by
-        rw [ev, beq_iff_eq, absByte_eq_lit]
-        intro he; apply h4; exact UScalar.eq_of_val_eq (by simpa using he)
+      have h4' : ¬ ConLeche.Frontend.Olean.framed (rdU8 B 5) = true := by rw [← ef]; exact h4
       have hofb := ofBytes_ok2 hh h4'
       pob_fin
 
