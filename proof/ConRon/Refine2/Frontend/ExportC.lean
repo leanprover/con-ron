@@ -121,9 +121,9 @@ theorem sat_sub_refines {a b v} (h : frontend.export_c.sat_sub a b = ok v) :
     omega
 
 /-- **`scan_err_to_check`** — the scanner's tag as a `CheckError`, con-leche's
-`ScanErr.toError` (the twin's `scanErrToError`): `BadUtf8`/`BadSurrogate` are
-`Invalid`, every other mirrored tag `Internal`.  Task #87 §4's port bug is why
-the port's own tag `ErrTag::IndexOverflow` is spelled `Native`.  (Since task
+`ScanErr.toError` (the twin's `scanErrToError`): `BadUtf8`, `BadSurrogate` and
+`BadByteArrayVal` are `Invalid`, every other mirrored tag `Internal`.
+Task #87 §4's port bug is why the port's own tag `ErrTag::IndexOverflow` is spelled `Native`.  (Since task
 #98-NATIVE a `Native` claims the twin's `.native`; this one is the stream
 relation's `ScanOverflowErr` carve-out, `Refine2/Frontend/Shape.lean`.) -/
 theorem scan_err_to_check_refines {e ce}

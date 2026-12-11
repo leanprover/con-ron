@@ -76874,3 +76874,26 @@ flags of format 5, a big `Nat` per format).
 
 **Left.**  Nothing of #665.  When a nightly with lean4 #17053 exists, its `Init` should be
 accepted by both checkers (upstream's matrix will pin it).
+
+### Task #212 — con-leche sync ca22c29ff → ae06c0a01: a byte array literal that is not lowercase hexadecimal pairs is rejected (con-leche task #667) (2026-12-11, Opus)
+
+Upstream (`git log --first-parent ca22c29ff..ae06c0a01`, one commit): `ScanErr.toError`
+(`ConLeche/Frontend/ExportC.lean:577-589`) maps `.badByteArrayVal` to `.invalid` (exit 1)
+beside `.badUtf8 | .badSurrogate`; it was `.internal` (exit 3).  The fixtures `byte_lit_upper_hex`,
+`byte_lit_odd_hex`, `byte_lit_nonhex` move 3 → 1.  Nothing else of the executed checker changed.
+
+`start ae06c0a01`: 2 findings, both `CHANGED` (Rust core `scan_err_to_check`, twin
+`scanErrToError`).  **2 → 0.**  Coverage 1363/1410 as before; `diff-e2e` of master's binary at the
+new pin: exactly those 3 fixtures differ (exit 3 against the new 1), as predicted.
+
+**Ported.**  Rust: `scan_err_to_check` gains `ErrTag::BadByteArrayVal => invalid`, doc comment
+updated; new unit test `a_bad_byte_array_literal_is_invalid` (the three upstream shapes).  Twin:
+`scanErrToError`'s first arm is `.badUtf8 | .badSurrogate | .badByteArrayVal`.  Theorem 2:
+`scan_err_to_check_refines` goes through unchanged (its case split closes by `rfl` on the new arm;
+docstring updated).  Theorem 1: untouched.  OVERVIEW §1.1's exit-1 row names the byte array literal.
+Extraction regenerated (`Funs.lean`/`Types.lean`: the added arm shifts the `Source:` lines).
+
+**Measured.**  Not run: the stream path of a valid file is untouched (one match arm on a
+failure path); no proof edits beyond a docstring.
+
+**For con-agua.**  `scan_err_to_check` / `scanErrToError` map `BadByteArrayVal` to `Invalid`.

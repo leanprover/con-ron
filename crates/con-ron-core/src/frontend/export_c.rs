@@ -160,12 +160,12 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:577-589 ScanErr.toError
-/// con-leche: CHANGED since ca22c29f — re-port, re-test, re-prove export_c::scan_err_to_check_refines, then delete this line
 /// A syntactic failure as the checker's error, at its offset in the line.  A
 /// string that is not Unicode text — bytes that are not UTF-8, or an escaped
-/// surrogate without its pair — denotes no `String`, so the export is
-/// rejected (`Invalid`, exit 1); every other syntactic failure is malformed
-/// input (`Internal`, exit 3).  Deviation: the port has one tag con-leche has
+/// surrogate without its pair — denotes no `String`, and a byte array literal
+/// that is not pairs of lowercase hexadecimal digits denotes no bytes, so the
+/// export is rejected (`Invalid`, exit 1); every other syntactic failure is
+/// malformed input (`Internal`, exit 3).  Deviation: the port has one tag con-leche has
 /// not got (`ErrTag::IndexOverflow`, `scan_records`' deviation 1), and under the
 /// full-outcome ruling that one is `Native` — the port's own decline, and the
 /// one `Native` the twin does not mirror (task #98-NATIVE,
@@ -175,6 +175,7 @@ pub fn scan_err_to_check(e: &ScanErr) -> CheckError {
         ErrTag::IndexOverflow => core_types::native(scan_err_render(e)),
         ErrTag::BadUtf8 => core_types::invalid(scan_err_render(e)),
         ErrTag::BadSurrogate => core_types::invalid(scan_err_render(e)),
+        ErrTag::BadByteArrayVal => core_types::invalid(scan_err_render(e)),
         _ => core_types::internal(scan_err_render(e)),
     }
 }
@@ -2795,6 +2796,24 @@ mod tests {
         match &r.decls[0] {
             IDeclaration::AxiomDecl(cv) => assert_eq!(nm(pers, &ar.store, &cv.name), "A"),
             _ => panic!("not an axiom"),
+        }
+    }
+
+    /// A byte array literal that is not pairs of lowercase hexadecimal digits
+    /// is invalid input (exit 1), as a string that is not Unicode text is
+    /// (con-leche task #667); other scan failures stay malformed input.
+    #[test]
+    fn a_bad_byte_array_literal_is_invalid() {
+        for line in [
+            "{\"ie\":1,\"byteArrayVal\":\"AB\"}\n",
+            "{\"ie\":1,\"byteArrayVal\":\"abc\"}\n",
+            "{\"ie\":1,\"byteArrayVal\":\"0g\"}\n",
+        ] {
+            let p = parse(line);
+            match &p.r {
+                Err((CheckError::Invalid(_), 2)) => {}
+                other => panic!("{}", shown(other)),
+            }
         }
     }
 

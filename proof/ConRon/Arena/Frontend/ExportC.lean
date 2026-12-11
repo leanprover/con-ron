@@ -557,16 +557,16 @@ def ParseResultD.ofState (st : StateD) : ParseResultD :=
   ⟨st.decls⟩
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:577-589 ScanErr.toError — a
--- con-leche: CHANGED since ca22c29f — re-port, re-test, re-prove ExportC.scanErrToError_bridge, then delete this line
 syntactic failure as the checker's error.  A string that is not Unicode text —
 bytes that are not UTF-8, or an escaped surrogate without its pair — denotes no
-`String`, so the export is rejected (`.invalid`, exit 1); every other syntactic
-failure is malformed input (`.internal`, exit 3).  con-leche's is into its own
+`String`, and a byte array literal that is not pairs of lowercase hexadecimal
+digits denotes no bytes, so the export is rejected (`.invalid`, exit 1); every
+other syntactic failure is malformed input (`.internal`, exit 3).  con-leche's is into its own
 `CheckError`; this one is into the arena's, which has the same three kinds and
 the arena's own `native`. -/
 def scanErrToError (e : ScanErr) : CheckError :=
   match e.what with
-  | .badUtf8 | .badSurrogate => .invalid (ScanErr.render e)
+  | .badUtf8 | .badSurrogate | .badByteArrayVal => .invalid (ScanErr.render e)
   | _ => .internal (ScanErr.render e)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:591-602 applyFinalLine — scan and
