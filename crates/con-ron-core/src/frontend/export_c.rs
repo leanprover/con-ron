@@ -159,7 +159,8 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:577-587 ScanErr.toError
+/// con-leche: ConLeche/Frontend/ExportC.lean:577-589 ScanErr.toError
+/// con-leche: CHANGED since ca22c29f — re-port, re-test, re-prove export_c::scan_err_to_check_refines, then delete this line
 /// A syntactic failure as the checker's error, at its offset in the line.  A
 /// string that is not Unicode text — bytes that are not UTF-8, or an escaped
 /// surrogate without its pair — denotes no `String`, so the export is
@@ -2300,7 +2301,7 @@ pub fn parse_result_of_state(st: StateD) -> ParseResultD {
     ParseResultD { decls: st.decls }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:589-600 applyFinalLine
+/// con-leche: ConLeche/Frontend/ExportC.lean:591-602 applyFinalLine
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:571-581 applyFinalLine`
 /// — scan and apply the LAST line of a stream, the one no newline ends,
 /// after `line_no` lines.  A syntactic failure is reported at its offset in
@@ -2328,7 +2329,7 @@ pub fn apply_final_line(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:602-636 feedChunk
+/// con-leche: ConLeche/Frontend/ExportC.lean:604-638 feedChunk
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:583-612 feedChunk` —
 /// every COMPLETE line of the chunk from `i`, applied in order: the line count
 /// and where the incomplete tail begins.  A line a chunk cut in half is told
@@ -2387,7 +2388,7 @@ pub fn feed_chunk(
     Ok((line_no, i))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:638-639 chunkSize
+/// con-leche: ConLeche/Frontend/ExportC.lean:640-641 chunkSize
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:614-616 chunkSize` — how
 /// many bytes the streaming driver asks for at a time.
 pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
@@ -2397,7 +2398,7 @@ pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 /// `1 << 64` does not fit the type it bounds.
 pub const USIZE_SIZE: u128 = 1u128 << usize::BITS;
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:641-649 sizeError
+/// con-leche: ConLeche/Frontend/ExportC.lean:643-651 sizeError
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:618-622 sizeError` —
 /// **THE SIZE GUARD**: the byte reader addresses its buffer by machine word,
 /// so an input of `USize.size` bytes or more is refused before any of it is
@@ -2415,7 +2416,7 @@ pub fn size_error() -> (CheckError, u64) {
     )
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:651-663 parseBytes
+/// con-leche: ConLeche/Frontend/ExportC.lean:653-665 parseBytes
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:624-637 parseBytes` —
 /// **wholesale direct parse of a byte buffer**: the whole input fed at once,
 /// then the last line.  The specification the streaming parse is proved equal
@@ -2434,7 +2435,7 @@ pub fn parse_bytes(pers: &PersTier, ar: &mut AState, b: &[u8]) -> Result<ParseRe
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:651-663 parseBytes
+/// con-leche: ConLeche/Frontend/ExportC.lean:653-665 parseBytes
 /// The cited tail of `parseBytes`: the last line, the one no newline ends.
 pub fn parse_bytes_final(
     pers: &PersTier,
@@ -2454,7 +2455,7 @@ pub fn parse_bytes_final(
     Ok(parse_result_of_state(st))
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:683-693 chunkStep
+/// con-leche: ConLeche/Frontend/ExportC.lean:685-695 chunkStep
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:639-651 chunkStep` —
 /// **one chunk of the stream, applied**: the carried incomplete tail is put in
 /// front of the new bytes, every complete line of the buffer is fed, and the
@@ -2489,7 +2490,7 @@ pub fn chunk_step(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:693-700 chunkFinish
+/// con-leche: ConLeche/Frontend/ExportC.lean:695-702 chunkFinish
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:653-660 chunkFinish` —
 /// the end of the stream: the carried tail, if any, is its last line.
 pub fn chunk_finish(
@@ -2509,7 +2510,7 @@ pub fn chunk_finish(
     }
 }
 
-/// con-leche: ConLeche/Frontend/ExportC.lean:702-721 parseChunks
+/// con-leche: ConLeche/Frontend/ExportC.lean:704-723 parseChunks
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:662-676 parseChunksGo`
 /// — **THE STREAMING PARSE, PURELY**: `chunk_step` folded over a list of
 /// chunks, `chunk_finish` at its end — what the driver's read loop does with
