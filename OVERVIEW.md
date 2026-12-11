@@ -257,7 +257,7 @@ The codes are con-leche's
 | exit | verdict line | meaning |
 |---|---|---|
 | 0 | `accepted N declarations` | every declaration checked; `N` counts the file's own declaration records (`--compare`: `accepted N declarations, K axioms justified by the solution S (M declarations accepted)`, then one line per justified record; `--module`: the module's own records; `--modular`: `accepted N modules`; `--schedule`: `accepted N modules, one worker each`; `--check-graph`: `graph: acyclic: N modules, E import edges`) |
-| 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair; the line says which file and line) |
+| 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair; the line says which file and line), or a string a `.olean` read needs is not UTF-8 (the line names the module) |
 | 2 | `declined` | the input uses something the checker does not support, and says what |
 | 3 | error | bad usage (con-leche's scheduler log and memory settings included, §2.1), malformed input, or an internal failure |
 
@@ -1040,7 +1040,10 @@ as the stream's are, so a node two modules share is one node.  The closure is ta
 at the private level, merged as Lean's own import merges it and emitted in
 lean4export's order, through the stream parser's own record builder, so that
 everything after the parse is the stream path's.  The read is sequential: the store
-has one writer, and con-leche's parallel load is not ported.
+has one writer, and con-leche's parallel load is not ported.  A string the read needs
+whose bytes are not UTF-8 is invalid input (exit 1), as in an export: a read that fails
+is read once more with such strings read as a placeholder, and if that read succeeds,
+a string is what failed it; any other failed read is malformed input (exit 3).
 
 The reader reads `.olean` format versions 2 and 4 and declines another (exit 2).  It
 takes a module's constants from the `constants` array of its module data, as
