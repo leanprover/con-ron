@@ -1826,12 +1826,6 @@ def byteOpTy (c : NIdx) : AM EIdx := do
     let un ← pinUInt8
     arrowConsts nt un
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1040-1041 byteOpTyPinned — the stored
-type is the pinned one. -/
-def byteOpTyPinned (c : NIdx) (ty : EIdx) : AM Bool := do
-  let t ← byteOpTy c
-  pure (ty == t)
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
 con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
 `byteLitSupported` but for `UInt8.ofNat`: the support constants the array
@@ -1925,8 +1919,9 @@ def byteOpReads (c : NIdx) : AM (List NIdx) := do
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
+con-leche: ConLeche/Kernel/CoreDefs.lean:1040-1041 byteOpTyPinned
 Byte operation `n` is stored as a level-monomorphic definition with the pinned
-type. -/
+type (`byteOpTyPinned`'s comparison inlined, as in the Rust). -/
 def byteOpStoredOk (fe : IFEnv) (n : NIdx) : AM Bool := do
   let t ← byteOpTy n
   pure (defnLpFreeTyIs (fe.find? n) t)

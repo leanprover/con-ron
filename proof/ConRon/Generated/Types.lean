@@ -1134,7 +1134,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12732:0-12739:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12724:0-12731:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1142,7 +1142,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12465:0-12478:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12457:0-12470:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where
@@ -1152,7 +1152,7 @@ inductive arena.core.DeltaStepA where
 | Unknown : arena.core.DeltaStepA
 
 /-- [con_ron_core::arena::core::WhnfStep]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8959:0-8962:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8951:0-8954:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.WhnfStep where
@@ -1426,7 +1426,7 @@ structure arena.core.ByteEqCtx where
   ba_l : arena.handle.EIdx
 
 /-- [con_ron_core::arena::core::FieldBody]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 5090:0-5093:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 5082:0-5085:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.FieldBody where
