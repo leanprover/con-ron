@@ -623,7 +623,7 @@ pub const HDR_CHUNK: u64 = 4096;
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:260-267 hdrStep
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:162-167 importsOr
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:167-172 importsOr
 /// The header validated and the imports decoded from the bytes read; where
 /// they do not decode, why, an import's module name the reason
 /// (`imports_diag`), the module `m` named, or the module's files undecodable.
@@ -721,6 +721,7 @@ pub fn missing_part(pers: &PersTier, ar: &EStore, m: &NIdx, mt: &Vec<u32>, ext: 
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:301-322 outsideOrEscaping
+/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove files::outside_or_escaping_refines, then delete this line
 /// **An `M.olean` that is not a module of the module system, with a part beside
 /// it.**  Where `M.olean` does not read on its own, it is a malformed exported
 /// part (`.invalid`, exit 1): an exported part must not point into its

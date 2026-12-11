@@ -65,7 +65,8 @@ instance : Inhabited OleanFs :=
 def displayPathF (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
-/-- con-leche: ConLeche/Frontend/Olean/Region.lean:235-251 Part.ofBytes
+/-- con-leche: ConLeche/Frontend/Olean/Region.lean:246-262 Part.ofBytes
+-- con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove Files.partOfBytes_bridge, then delete this line
 **A whole file, validated**, read as Lean version `ov` where given.  The Rust's cap on a
 file's size, then upstream's own. -/
 def partOfBytes (ov : Option String) (path : String) (b : ByteArray) : Except CheckError Part :=
@@ -197,7 +198,7 @@ decreasing_by
   omega
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
-con-leche: ConLeche/Frontend/Olean/Header.lean:162-167 importsOr
+con-leche: ConLeche/Frontend/Olean/Header.lean:167-172 importsOr
 The header validated and the imports decoded from the bytes read; where they do not decode,
 why, an import's module name the reason (`importsDiag`), or the module's files undecodable.
 Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named.
@@ -240,6 +241,7 @@ def moduleImports (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) :
   | .ok loc => readImportsAt fs pk sp.oleanVersion loc mn
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:301-322 outsideOrEscaping
+-- con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove Files.outsideOrEscaping_bridge, then delete this line
 **An `M.olean` that is not a module of the module system, with a part beside it.**  Where
 `M.olean` does not read on its own, it is a malformed exported part (`.invalid`, exit 1): an
 exported part must not point into its `.olean.server` or `.olean.private`.  A root that is a
