@@ -76893,7 +76893,10 @@ updated; new unit test `a_bad_byte_array_literal_is_invalid` (the three upstream
 docstring updated).  Theorem 1: untouched.  OVERVIEW §1.1's exit-1 row names the byte array literal.
 Extraction regenerated (`Funs.lean`/`Types.lean`: the added arm shifts the `Source:` lines).
 
-**Measured.**  Not run: the stream path of a valid file is untouched (one match arm on a
-failure path); no proof edits beyond a docstring.
+**Verdicts.**  `diff-e2e.sh --timeout=60`: 855/855 agree (the three byte-literal
+fixtures exit 1 in both checkers).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run each,
+57 919 accepted by both): master `cc268a98` 166 273 695 462; this branch 166 273 626 056 (−0.000 %).
 
 **For con-agua.**  `scan_err_to_check` / `scanErrToError` map `BadByteArrayVal` to `Invalid`.
