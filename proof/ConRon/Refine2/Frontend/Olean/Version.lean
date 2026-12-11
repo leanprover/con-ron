@@ -1702,6 +1702,17 @@ theorem fov_str : strOf [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 49#u32, 49#u32,
 theorem fov_dig : AllDig [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 49#u32, 49#u32, 56#u32] := by
   unfold AllDig; decide
 
+theorem fov5_M : (Array.to_slice format_of_version.M_1).val =
+    [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 57#u32] := by
+  unfold format_of_version.M_1
+  simp [Array.to_slice, Array.make_val]
+
+theorem fov5_str : strOf [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 57#u32] = "20261209" := by
+  decide
+
+theorem fov5_dig : AllDig [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 57#u32] := by
+  unfold AllDig; decide
+
 theorem oil_M : (Array.to_slice old_ind_layout_v4.M).val =
     [50#u32, 48#u32, 50#u32, 54#u32, 49#u32, 50#u32, 48#u32, 51#u32] := by
   unfold old_ind_layout_v4.M
@@ -1737,9 +1748,22 @@ theorem format_of_version_eq {v : alloc.vec.Vec Std.U32} {x : Std.U8}
   · cases Result.ok_injective h
     rename_i hb
     simp [hb]
-  · cases Result.ok_injective h
-    rename_i hb
-    simp [hb]
+  · rename_i hb
+    peel h as v2, hv2
+    have e2 := ConRon.Refine.code_points_val hv2
+    rw [fov5_M] at e2
+    peel h as bb2, hbb2
+    have e' := built_before_eq (major := 4#u64) (minor := 38#u64) (by decide) (by rw [e2]; exact fov5_dig) hbb2
+    rw [e2, fov5_str, show (4#u64 : Std.U64).val = 4 from by decide,
+      show (38#u64 : Std.U64).val = 38 from by decide] at e'
+    rw [← e']
+    split at h
+    · cases Result.ok_injective h
+      rename_i hb2
+      simp [hb, hb2]
+    · cases Result.ok_injective h
+      rename_i hb2
+      simp [hb, hb2]
 
 /-- **`old_ind_layout_v4` is `oldIndLayoutV4`.** -/
 theorem old_ind_layout_v4_eq {v : alloc.vec.Vec Std.U32} {x : Bool}
@@ -1761,26 +1785,26 @@ theorem flags_layout_eq {ver : Std.U8} {v : alloc.vec.Vec Std.U32} {x : Bool}
     x = ConLeche.Frontend.Olean.flagsLayout (absByte ver) (strOf v.val) := by
   rw [flags_layout] at h
   unfold ConLeche.Frontend.Olean.flagsLayout
+  rw [absByte_beq, absByte_beq, show (4 : UInt8).toNat = 4 from rfl,
+    show (5 : UInt8).toNat = 5 from rfl]
   split at h
-  · rename_i h4
-    peel h as b, hb
+  · rename_i h5
     cases Result.ok_injective h
-    have := old_ind_layout_v4_eq hb
-    have h4' : (absByte ver == 4) = true := by
-      rw [beq_iff_eq, absByte_eq_lit]
-      have : ver.val = (4#u8 : Std.U8).val := by rw [h4]
-      simpa using this
-    simp [h4', ← this]
-  · rename_i h4
-    cases Result.ok_injective h
-    have h4' : (absByte ver == 4) = false := by
-      rw [beq_eq_false_iff_ne]
-      intro he
-      apply h4
-      apply UScalar.eq_of_val_eq
-      have := absByte_eq_lit.mp he
-      simpa using this
-    simp [h4']
+    have : ver.val = 5 := by rw [h5]; rfl
+    simp [this]
+  · rename_i h5
+    have h5' : ver.val ≠ 5 := fun he => h5 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+    split at h
+    · rename_i h4
+      have h4' : ver.val = 4 := by rw [h4]; rfl
+      peel h as b, hb
+      cases Result.ok_injective h
+      have := old_ind_layout_v4_eq hb
+      simp [h4', ← this]
+    · rename_i h4
+      have h4' : ver.val ≠ 4 := fun he => h4 (UScalar.eq_of_val_eq (by rw [he]; rfl))
+      cases Result.ok_injective h
+      simp [h5', h4']
 
 
 theorem slice_index_ok' {t : Slice Std.U8} {i : Std.Usize}

@@ -29,7 +29,7 @@ public import ConRon.Arena.Frontend.Olean.Module
 namespace ConRon.Arena.Frontend.Olean
 
 open ConLeche
-open ConLeche.Frontend.Olean (Located RootAt Roots oneEach locatedOf modDir modFile hdrWalk HdrWalk dataStart headerOk rdU8
+open ConLeche.Frontend.Olean (Located RootAt Roots oneEach locatedOf modDir modFile hdrWalk HdrWalk dataStart headerOk rdU8 framed
   OLeanLevel ModFiles Part Region moduleSkel Expo)
 
 /-- con-leche: ConLeche/Frontend/CheckerIO.lean:159-206 CheckerIO
@@ -65,7 +65,7 @@ instance : Inhabited OleanFs :=
 def displayPathF (s : String) : String :=
   if s.any fun c => c == '\\' || c == '"' || Display.unsafeChar c then Display.str s else s
 
-/-- con-leche: ConLeche/Frontend/Olean/Region.lean:235-251 Part.ofBytes
+/-- con-leche: ConLeche/Frontend/Olean/Region.lean:246-262 Part.ofBytes
 **A whole file, validated**, read as Lean version `ov` where given.  The Rust's cap on a
 file's size, then upstream's own. -/
 def partOfBytes (ov : Option String) (path : String) (b : ByteArray) : Except CheckError Part :=
@@ -197,7 +197,7 @@ decreasing_by
   omega
 
 /-- con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
-con-leche: ConLeche/Frontend/Olean/Header.lean:162-167 importsOr
+con-leche: ConLeche/Frontend/Olean/Header.lean:167-172 importsOr
 The header validated and the imports decoded from the bytes read; where they do not decode,
 why, an import's module name the reason (`importsDiag`), or the module's files undecodable.
 Deviation: the cited `importsOr` and `readImportsAt`'s match on it are here, the module named.
@@ -252,7 +252,7 @@ def outsideOrEscaping (loc : Located) (m : Name) (ex : Part) (hasPrivate : Bool)
     if r.tag g == 0 && r.nobjs g != r.rootFields g then some (r.nobjs g) else none
   if let some k := wrongFields then
     .internal s!"module {m}: the root of {m}.olean has {k} pointer fields; the ModuleData of \
-      its .olean format version has {if rdU8 ex.bytes 5 == 4 then 7 else 5}, in \
+      its .olean format version has {if framed (rdU8 ex.bytes 5) then 7 else 5}, in \
       {displayPathF loc.dir.toString}"
   else if (moduleSkel r ex.moduleDataAddr).isNone then
     .invalid s!"module {m}: its exported part {m}.olean does not read on its own (an \

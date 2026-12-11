@@ -152,7 +152,7 @@ message and a pointer to `--help`, and exits 3.
   its header names; it goes with `--olean` and `--check-graph`, and `--schedule`
   passes it to every worker.  A file whose format version is not the one `VERSION`
   writes is exit 3: format 2 before 4.37.0 and before nightly-2026-11-18, format 4
-  otherwise.  A value of another shape, or the flag without `--olean` or
+  before 4.38.0 and before nightly-2026-12-09, format 5 otherwise.  A value of another shape, or the flag without `--olean` or
   `--check-graph`, is a usage error.  The main theorems' argument lists carry no
   `--olean-version`, as con-leche's do, so a run with it is outside them.
 * **`--constant=NAME`** restricts `--olean` to this constant and what it mentions,
@@ -1045,14 +1045,23 @@ whose bytes are not UTF-8 is invalid input (exit 1), as in an export: a read tha
 is read once more with such strings read as a placeholder, and if that read succeeds,
 a string is what failed it; any other failed read is malformed input (exit 3).
 
-The reader reads `.olean` format versions 2 and 4 and declines another (exit 2).  It
+The reader reads `.olean` format versions 2, 4 and 5 and declines another (exit 2).  It
 takes a module's constants from the `constants` array of its module data, as
 con-leche's does, and does not read the prefix trees over the constant names that
 Lean v4.37 and later store beside them.  The header's Lean version string says how
 an inductive type is stored: format 2, and format 4 from a release or release
 candidate below 4.38.0 or a nightly before 2026-12-03, store no feature flags; any
 other version, one the reader cannot parse included, is read in the newest layout,
-with the flags, which the block's check then validates as the stream's.
+with the flags, which the block's check then validates as the stream's.  Format 2 has
+no flags and format 5 always has them, whatever the version says.
+
+A `Nat` of 2^63 or more is a big number.  Formats 2 and 4 store it as a GMP number;
+the reader reads only files of a Lean built with GMP and declines others (exit 2).
+Format 5 stores the number's 64-bit digits, least significant first, and the reader
+reads only the normal form Lean computes with: a whole number of digits, the last one
+not zero, a value of 2^63 or more.  A number in another form is malformed input (exit
+3); this includes most numbers of the nightlies of 2026-12-09 and 2026-12-10, which
+store 32-bit digits.
 
 ### 6.3 The index, then the jobs
 

@@ -76795,3 +76795,82 @@ index's `IFEnvOK`.  Moved: `lits_stored_abs`, `nat/str/byte_lit_stored_by_abs` t
 
 **Left.**  Nothing of the range.  The duplicate `OptCI` lookups above could be merged; the
 measured cost is not profiled.
+
+### Task #211 — con-leche sync 1b8e4fc3 → ca22c29ff: .olean format 5, big numbers as byte arrays (con-leche #665) (2026-12-11, Opus)
+
+Upstream (`git log --first-parent 1b8e4fc3..ca22c29ff`, one commit; ca22c29ff fetched from the
+local con-leche checkout at `start`, not yet pushed): con-leche #665, `.olean` format version 5
+(lean4 #16240, nightly-2026-12-09 on; lean4 #17053's 64-bit digits).  All of it is executed reader
+code: `formatOfVersion` answers 2 / 4 / 5 (5 from 4.38.0 and nightly-2026-12-09); `framed` (4 or
+5) replaces `== 4` at the framing sites (`rootSlot`, `dataEnd`, `headerOk`'s version check,
+`Part.ofBytes`, `Region.rootFields`, `outsideOrEscaping`'s message); format 5 reads no GMP flag;
+`flagsLayout 5` is always the new layout; `Seg.v4 : Bool` is `Seg.ver : UInt8`; the new
+`Region.bigAt` reads a format-5 big `Nat` (a one-byte scalar array, a positive multiple of 8
+bytes, the top digit not zero, the value at least 2^63, else malformed), and `Region.natP` reads
+`bigAt` or `mpzAt` by the object's file's version; `hdrAdv`/`hdrWalk` step over such an object.
+
+`start ca22c29ff` (`update --auto`: 17 findings, all `CHANGED`: 15 Rust core, 2 twin).
+**17 → 0.**  Coverage 1363/1410 as before (the reader's files are outside the coverage
+denominator); `provenance.py check`, `twin-lines.py check` clean.
+
+**Ported** (one lane: Rust, extraction, twin, both theorems).
+* `region`: `format_of_version`, `flags_layout`, the new `framed`, `root_slot`, `data_end`,
+  `header_ok`, `part_of_bytes`, `Seg.ver` (and its copies `region_lossy`, `view::region_dup`,
+  `lazy`'s test region), `bytes_seg`, `region_root_fields`, the new `region_big_at`,
+  `region_nat_p`/`region_nat_sat` through the new `region_nat_at` (natP's inner `match r.segAt c`,
+  shared by the two, as the saturating read already was a second port of `natP`); `header`:
+  `hdr_adv`, `hdr_walk`; `files::outside_or_escaping`.  Unit tests: upstream's new
+  `formatOfVersion`/`flagsLayout` guards, `region_big_at`'s normal form.  Twin:
+  `outsideOrEscaping`'s message at `framed` (`partOfBytes` calls upstream's `Part.ofBytes`).
+
+Deviations (Rust shape only, each in its doc comment): `region_big_at` tests
+`c + 24 + sz ≤ fileEnd` as `c + 24 ≤ fe && sz ≤ fe - (c + 24)`, so that the lemma needs no
+bound on the file's end (a saturating sum would have needed `RegionFits` at every `natP`
+reader); `header_ok` binds `ver == 2 || framed(ver)` and the bignum-flag test to `let`s, which
+the extraction joins (the `if !(a || b)` form duplicated the whole tail per disjunct), and the
+flag test is its own function `gmp_ok` (cited at `headerOk`) because a `let` of a `||` whose
+second operand reads a byte extracts as a `Prop` (`failed to synthesize Decidable gmp`).
+
+**Verdicts.**  `diff-olean.sh` 714/723 (upstream's own gate 723/723), the 9 `--schedule` cases
+not ported, as before; upstream's section "format version 5 (task #665)" (`tests/olean/lib-v5`,
+`BigLit`, `tests/olean/bignum.py`'s 64-bit form and corruptions) agrees throughout.
+`diff-e2e.sh --timeout=60` 855/855.  `Init` of nightly-2026-12-09 (32-bit digits, malformed by
+upstream's ruling), con-leche's binary of ca22c29ff against the branch's (`--jobs=8`, con-ron under
+`ulimit -v 16000000`): `--olean` exit 3 for both, "module Init.Prelude: malformed .olean data";
+`--olean --modular` exit 3 for both, 31 of 684 modules not accepted, the same 31 with the same
+messages.
+
+**Proofs** (6 files, +445/−205; no `sorry`, no new axiom, no Lockstep/Prims edit, no raised
+limit, no main theorem statement changed).
+* Theorem 2 of the reader: `framed_eq`, `absByte_beq`; `absSeg` with `absByte s.ver`;
+  `region_root_fields_eq`; `region_big_at_eq` (new, with `limbs_eq`, `ble_refines`),
+  `region_nat_at_eq` (new: upstream's inner match), `region_nat_p_eq`, `region_nat_sat_eq`;
+  `root_slot_eq`, `data_end_eq`, `bytes_seg_eq` (the version byte itself);
+  `format_of_version_eq` (the second threshold), `flags_layout_eq`; `header_ok_eq` (the two
+  bound tests; `hdr_tail` now serves the two `ov` arms), the `hok_*` lemmas at upstream's new
+  conditions, `part_of_bytes_eq` at `framed`; `hdr_adv_spec`, `hdr_walk_loop_eq` with the
+  byte-array arm.
+* Theorem 1: `ofBytes_label` at `framed`.  Nothing else broke: the header fold and
+  `headerOk_label` go through upstream's `headerOk_checks`, whose new conjuncts they pass on
+  unopened.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one
+run each, 57 919 accepted by both):
+
+| binary | instructions:u | cycles:u |
+|---|---:|---:|
+| master `f8771bc9` | 166 273 879 625 | 63 849 412 088 |
+| this branch `c416649a` | **166 273 737 924** (−0.000 %) | 64 273 006 966 |
+
+`--olean -- Init` (v4.36.0's, `--jobs=1`, one run each): 179 536 279 997 → 179 536 295 730
+(+0.000 %).  As expected: the stream path is untouched and the reader's change is a byte test.
+
+**Links.**  OVERVIEW §2.1 (`--olean-version`'s formats) and §6.2 (versions 2, 4 and 5, the
+flags of format 5, a big `Nat` per format).
+
+**For con-agua.**  `Seg.v4` is `Seg.ver` (`absSeg` takes `absByte s.ver`); new Rust
+`framed`, `gmp_ok`, `region_big_at`, `region_nat_at`; `region_nat_*_eq` go through
+`region_nat_at_eq`; `bytes_seg_eq` states the version byte, not `== 4`.
+
+**Left.**  Nothing of #665.  When a nightly with lean4 #17053 exists, its `Init` should be
+accepted by both checkers (upstream's matrix will pin it).

@@ -623,7 +623,7 @@ pub const HDR_CHUNK: u64 = 4096;
 
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:269-272 hdrFin
 /// con-leche: ConLeche/Frontend/Olean/Files.lean:260-267 hdrStep
-/// con-leche: ConLeche/Frontend/Olean/Header.lean:162-167 importsOr
+/// con-leche: ConLeche/Frontend/Olean/Header.lean:167-172 importsOr
 /// The header validated and the imports decoded from the bytes read; where
 /// they do not decode, why, an import's module name the reason
 /// (`imports_diag`), the module `m` named, or the module's files undecodable.
@@ -739,7 +739,7 @@ pub fn outside_or_escaping(pers: &PersTier, ar: &EStore, loc: &Located, m: &NIdx
                 let t = text::cat(t, &{ const M: [u32; 11] = [46, 111, 108, 101, 97, 110, 32, 104, 97, 115, 32]; crate::kernel::core_types::code_points(&M) });
                 let t = text::cat(t, &text::u64_str(k));
                 let t = text::cat(t, &{ const M: [u32; 65] = [32, 112, 111, 105, 110, 116, 101, 114, 32, 102, 105, 101, 108, 100, 115, 59, 32, 116, 104, 101, 32, 77, 111, 100, 117, 108, 101, 68, 97, 116, 97, 32, 111, 102, 32, 105, 116, 115, 32, 46, 111, 108, 101, 97, 110, 32, 102, 111, 114, 109, 97, 116, 32, 118, 101, 114, 115, 105, 111, 110, 32, 104, 97, 115, 32]; crate::kernel::core_types::code_points(&M) });
-                let t = if region::rd_u8(&ex.bytes, 5) == 4 { text::cat(t, &{ const M: [u32; 1] = [55]; crate::kernel::core_types::code_points(&M) }) } else { text::cat(t, &{ const M: [u32; 1] = [53]; crate::kernel::core_types::code_points(&M) }) };
+                let t = if region::framed(region::rd_u8(&ex.bytes, 5)) { text::cat(t, &{ const M: [u32; 1] = [55]; crate::kernel::core_types::code_points(&M) }) } else { text::cat(t, &{ const M: [u32; 1] = [53]; crate::kernel::core_types::code_points(&M) }) };
                 let t = text::cat(t, &{ const M: [u32; 5] = [44, 32, 105, 110, 32]; crate::kernel::core_types::code_points(&M) });
                 return module::bad_module(pers, ar, m, text::cat(t, &region::display_path(&loc.dir)));
             }

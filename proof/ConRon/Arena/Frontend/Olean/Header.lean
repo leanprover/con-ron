@@ -17,14 +17,14 @@ open ConLeche
 open ConLeche.Frontend.Olean (Region ImportF importSkel hdrWalk dataStart rdU64 tagArray rdU8 Part
   safeModName modNameProblem)
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:116-122 importsRaw
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:121-127 importsRaw
 `imps.mapM fun i => importSkel r i >>= ImportF.mapM (nameP r)`. -/
 def importsRead (pk : OleanPins) (r : Region) (imps : Array Nat) : AM (Option (Array ImportRec)) :=
   (imps.mapM (m := OptionT AM) fun i => do
     let sk ← OptionT.mk (pure (importSkel r i))
     sk.mapM (m := OptionT AM) fun v => OptionT.mk (nameP pk r v)).run
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:116-122 importsRaw
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:121-127 importsRaw
 The imports array at location `c` of a region, decoded, whatever their names. -/
 def importsRaw (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array ImportRec)) :=
   if r.tag c == tagArray then
@@ -50,7 +50,7 @@ def importsSafeL (s : AState) : List ImportRec → Except CheckError Bool
 def importsSafe (imps : Array ImportRec) : AM Bool := fun s =>
   (importsSafeL s imps.toList).map (·, s)
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:124-129 importsIn
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:129-134 importsIn
 **The imports array at location `c` of a region, decoded**, each import's module name a
 `safeModName`. -/
 def importsIn (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array ImportRec)) := do
@@ -58,7 +58,7 @@ def importsIn (pk : OleanPins) (r : Region) (c : Nat) : AM (Option (Array Import
   | none => pure none
   | some imps => if ← importsSafe imps then pure (some imps) else pure none
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:131-140 importsPre
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:136-145 importsPre
 **A module's imports from the start of its exported file**: the walk to the imports
 array, and the array decoded in the region of the bytes up to its end. -/
 def importsPre (pk : OleanPins) (b : ByteArray) : AM (Option (Array ImportRec)) :=
@@ -75,7 +75,7 @@ from its handle; a name that does not read back has nothing to say (the Rust's
 def importsProblem (imps : Array ImportRec) : AM (Option String) := fun s =>
   .ok (imps.findSome? fun i => (denoteN s.store.ns i.module).bind modNameProblem, s)
 
-/-- con-leche: ConLeche/Frontend/Olean/Header.lean:151-160 importsDiag
+/-- con-leche: ConLeche/Frontend/Olean/Header.lean:156-165 importsDiag
 **Why the start of a file gives no imports, where an import's module name is the reason**
 (`modNameProblem`; a name that is not UTF-8 is read lossily, `Region.lossy`, and is no allowed
 component); `none` for every other reason. -/

@@ -293,7 +293,7 @@ theorem ofBytes_label {ov : Option String} {p p' : String} {b : ByteArray} {x : 
   unfold Part.ofBytes at h ⊢
   simp only [bind, Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw, hh,
     hh'] at h ⊢
-  by_cases c1 : (rdU8 b 5 == 4) = true
+  by_cases c1 : ConLeche.Frontend.Olean.framed (rdU8 b 5) = true
   · by_cases c2 : (dataEnd b + 8 == b.size) = true
     · by_cases c3 : (rdU64 b (b.size - 8) == 0) = true
       · simp only [c1, c2, c3, ↓reduceIte] at h ⊢
