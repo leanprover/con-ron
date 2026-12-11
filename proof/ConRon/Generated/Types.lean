@@ -2574,7 +2574,7 @@ structure frontend.id_table.IdTable (T : Type _) where
   sparse : ron.hashmap.HashMap Std.U64 T
 
 /-- [con_ron_core::frontend::export_c::StateD]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 209:0-214:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 211:0-216:1
     Visibility: public -/
 structure frontend.export_c.StateD where
   names : frontend.id_table.IdTable arena.handle.NIdx
@@ -2599,7 +2599,7 @@ inductive frontend.export_c.LineErr where
 | Verdict : frontend.types.RecordVerdict → frontend.export_c.LineErr
 
 /-- [con_ron_core::frontend::export_c::ParseResultD]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2291:0-2294:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2293:0-2296:1
     Visibility: public -/
 structure frontend.export_c.ParseResultD where
   decls : alloc.vec.Vec arena.env.IDeclaration
@@ -2611,7 +2611,7 @@ structure frontend.export_c.ParseResultD where
 def frontend.nat_op_ground.DeclUsedConsts := Unit
 
 /-- Trait declaration: [con_ron_core::frontend::export_c::ChunkSource]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2559:0-2566:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2561:0-2568:1
     Visibility: public -/
 structure frontend.export_c.ChunkSource (Self : Type _) where
   next_chunk : Self → Result ((alloc.vec.Vec Std.U8) × Self)
