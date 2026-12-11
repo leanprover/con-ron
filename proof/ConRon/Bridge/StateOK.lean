@@ -855,10 +855,6 @@ theorem IFEnv.litsStored_step (fe : IFEnv) {i stop : Nat} {h : NIdx} (hi : i < s
   rw [dite_eq_left hlt, he]
   cases fe.find? h <;> rfl
 
-/-- con-leche: none — `litsStored` over no names. -/
-theorem IFEnv.litsStored_self (fe : IFEnv) (i : Nat) : fe.litsStored i i = true := by
-  rw [IFEnv.litsStored.eq_1, ite_eq_left (Nat.le_refl i)]
-
 /-- con-leche: ConLeche/Kernel/FEnv.lean:146-149 strLitStoredBy_all — **the lookups of the
 literal handles `[i, stop)` are the environment's at the literal names `[i, stop)`**, read off
 `LitsOK`: the one fact behind the three flags' equations below. -/

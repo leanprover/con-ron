@@ -178,3 +178,5 @@ ConRon.Arena.Frontend.recKind	the twin of `rec_kind` (frontend/compare.rs), whic
 ConRon.Refine2.Modular.vec_with_capacity_val	used only as a `simp only` argument (a syntactic use the census cannot see)
 ConRon.Refine2.Frontend.Olean.am_pure_bind	used only as a `simp only` argument in CheckViews (a syntactic use the census cannot see)
 ConRon.Refine2.Modular.nidx_dup2_eq	used only as a `simp only` argument in ReachWork (a syntactic use the census cannot see)
+ConRon.Arena.byteOpTyPinned	twin of the Rust `arena::core::byte_op_ty_pinned`, itself dead (scripts/dead-rust.py flags it; con-leche's `byteOpTyPinned` is inlined at its two callers here and in the Rust): the two go together at the next Rust change, which needs a re-extraction
+ConRon.Refine2.Lockstep.bytearray_mk_size	rfl lemma in the local `lockstep_simp` set of Refine2/Core/LS/Lits.lean (used by `dsimp`, no term-level reference)

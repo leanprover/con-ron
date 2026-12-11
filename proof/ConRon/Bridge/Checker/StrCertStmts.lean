@@ -309,10 +309,6 @@ theorem denoteELL_le {st st' : EStore} {l : List (List EIdx)} (hx : st ≤ st')
   rw [h]; exact denoteELL_ext hx _ _ h
 grind_pattern [bridge_grind] denoteELL_le => st ≤ st', denoteELL st l
 
-@[bridge_grind →] theorem denoteELL_some_of_isSome {st : EStore} {l : List (List EIdx)}
-    (h : (denoteELL st l).isSome = true) : ∃ x, denoteELL st l = some x :=
-  Option.isSome_iff_exists.mp h
-
 /-- con-leche: none — an `opt2` that is present has both arguments present (a
 present pair list's head is a present pair). -/
 theorem opt2_isSome_inv {α β γ : Type} {f : α → β → γ} {a : Option α} {b : Option β}

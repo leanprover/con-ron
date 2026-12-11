@@ -593,13 +593,6 @@ attribute [local lockstep_simp] absIConstantVal
       | cons _ _ => rfl
     rw [h2, bne_iff_ne.mpr h1]; rfl
 
-@[local lockstep_simp] theorem vec_len_beq_zero {α : Type} (v : alloc.vec.Vec α) :
-    (alloc.vec.Vec.len v == 0#usize) = v.val.isEmpty := by
-  have h := vec_len_bne_zero v
-  rw [bne] at h
-  have := congrArg (fun b => !b) h
-  simpa using this
-
 @[local lockstep_simp] theorem vec_len_bne_one {α : Type} (v : alloc.vec.Vec α) :
     (alloc.vec.Vec.len v != 1#usize) = !(decide (v.val.length = 1)) := by
   have hv : (alloc.vec.Vec.len v).val = v.val.length := alloc.vec.Vec.len_val v
@@ -621,5 +614,5 @@ namespace ConRon.Refine2.Lockstep.PB.CoreLSReg
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
 open ConRon.Arena ConRon.Refine2 ConRon.Refine2.Lockstep
-attribute [scoped lockstep_simp] absConstT absLNodeView absLsNodeView ConRon.Refine.absLiteral vec_len_eq_zero vec_len_bne_zero vec_len_beq_zero vec_len_bne_one List.isEmpty_map List.isEmpty_iff
+attribute [scoped lockstep_simp] absConstT absLNodeView absLsNodeView ConRon.Refine.absLiteral vec_len_eq_zero vec_len_bne_zero vec_len_bne_one List.isEmpty_map List.isEmpty_iff
 end ConRon.Refine2.Lockstep.PB.CoreLSReg

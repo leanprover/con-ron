@@ -544,15 +544,6 @@ theorem str_cert_steps_loop_aux {l vl : arena.handle.EIdx}
 
 /-! ## The `String.ofList` and `Char.ofNat` certificate statements -/
 
-/-- `arena::core::append_eidx` is the list append (`of_list_step`'s binders). -/
-@[lockstep] theorem append_eidx_ls (xs ys : alloc.vec.Vec arena.handle.EIdx) :
-    LSP (arena.core.append_eidx xs ys)
-      (fun r => absEIdxL xs ++ absEIdxL ys = absEIdxL r) := by
-  intro r h
-  rw [arena.core.append_eidx] at h
-  have := append_eidx_from_abs h
-  exact this.symm
-
 attribute [local lockstep_inline] arena.decl_check.of_list_ctx_rest
 attribute [local lockstep_simp] absOfListCtx
 
@@ -577,11 +568,6 @@ attribute [local lockstep_simp] absOfListCtx
   simp_all [absEIdxL, alloc.vec.Vec.new]
   simp only [← List.cons_append]
   congr 1
-
-/-- The telescope statements from a cursor on. -/
-def absTeleStmtsFrom (v : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × arena.handle.EIdx))
-    (i : Nat) : List (List EIdx × EIdx) :=
-  (v.val.drop i).map fun q => (absEIdxL q.1, absEIdx q.2)
 
 theorem of_list_steps_loop_aux {ofl e e1 e2 e3 e4 e5 e6 e7 e8 : arena.handle.EIdx}
     (rs : alloc.vec.Vec (alloc.vec.Vec arena.handle.EIdx × alloc.vec.Vec arena.handle.EIdx))

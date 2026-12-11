@@ -636,19 +636,6 @@ theorem byteLitSupported_eq (env : Env) :
   simp only [ConLeche.byteLitSupported, ConLeche.byteArraySupported]
   cases ConLeche.uint8OfNatTyOk (env.find? ConLeche.uint8OfNatName) <;> simp
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported — **THEOREM 1 for
-`byteLitSupported`**. -/
-theorem byteLitSupported_specI (s₀ : AState) (hok : CheckOK eager env fe s₀)
-    (hie : IFEnvOK env2 fe2 s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.byteLitSupported fe2
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ r = ConLeche.byteLitSupported env2; ⊤⦄ := by
-  sym only [bridge_grind, byteLitSupported_eq] =>
-    vcgen [ConRon.Arena.byteLitSupported, ConRon.Arena.pinUInt8OfNat, pinAt_specE,
-      byteArraySupported_specI (eager := eager) (env := env) (fe := fe) (hie := hie),
-      uint8OfNatTyOk_spec (eager := eager) (env := env) (fe := fe)
-        (oc' := env2.find? ConLeche.uint8OfNatName)] <;> finish
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard — **THEOREM 1 for
 `byteOpGuard`**: the three operations' support constants. -/
 theorem byteOpGuard_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
@@ -743,7 +730,6 @@ section Census
 #print axioms natLitSupported_specI
 #print axioms byteArraySupported_specI
 #print axioms byteLitSupported_eq
-#print axioms byteLitSupported_specI
 #print axioms byteOpGuard_spec
 #print axioms byteOpTy_spec
 #print axioms byteOpStoredOk_eq

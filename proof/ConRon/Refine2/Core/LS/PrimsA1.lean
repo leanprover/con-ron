@@ -343,20 +343,6 @@ theorem pin_string_run₀ {pers st lst} {o}
   rw [hc] at h
   exact h
 
-/-- `pin_string_of_list` ⊑ `pinStringOfList`, at slot `PIN_STRING_OF_LIST`. -/
-theorem pin_string_of_list_run₀ {pers st lst} {o}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hrun : arena.pins.pin_string_of_list st = ok o) :
-    PinRE absNIdx lst o pinStringOfList := by
-  rw [arena.pins.pin_string_of_list] at hrun
-  have h := pin_at_run₀ hrel hinv hrun
-  have hc : absSz arena.pins.PIN_STRING_OF_LIST = Arena.PIN_STRING_OF_LIST := by
-    show (arena.pins.PIN_STRING_OF_LIST).val = _
-    rw [arena.pins.PIN_STRING_OF_LIST]
-    rfl
-  rw [hc] at h
-  exact h
-
 /-- `pin_sorry_ax` ⊑ `pinSorryAx`, at slot `PIN_SORRY_AX`. -/
 theorem pin_sorry_ax_run₀ {pers st lst} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
@@ -526,11 +512,6 @@ theorem pin_eager_reduce_run₀ {pers st lst} {o}
     (hinv : AStateInv pers st) :
     LSR pers (fun a b => b = absNIdx a) (arena.pins.pin_string st) st lst pinString :=
   pinRE_lsr hrel hinv fun _ h => pin_string_run₀ hrel hinv h
-
-@[lockstep] theorem pin_string_of_list_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = absNIdx a) (arena.pins.pin_string_of_list st) st lst pinStringOfList :=
-  pinRE_lsr hrel hinv fun _ h => pin_string_of_list_run₀ hrel hinv h
 
 @[lockstep] theorem pin_sorry_ax_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) :

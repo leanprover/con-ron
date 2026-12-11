@@ -1011,29 +1011,6 @@ open Lockstep in
       pinChar :=
   LSR.ofSimRE hrel hinv fun _ h => pin_char_refines hrel hinv h
 
-/-- `pin_char_of_nat` ⊑ `pinCharOfNat`, at slot `PIN_CHAR_OF_NAT`. -/
-theorem pin_char_of_nat_refines {pers st lst} {o}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hrun : arena.pins.pin_char_of_nat st = ok o) :
-    SimRE absNIdx lst o pinCharOfNat := by
-  rw [arena.pins.pin_char_of_nat] at hrun
-  have h := pin_at_refines hrel hinv hrun
-  have hc : absSz arena.pins.PIN_CHAR_OF_NAT = Arena.PIN_CHAR_OF_NAT := by
-    show (arena.pins.PIN_CHAR_OF_NAT).val = _
-    rw [arena.pins.PIN_CHAR_OF_NAT]
-    rfl
-  rw [hc] at h
-  exact h
-
-open Lockstep in
-@[lockstep] theorem pin_char_of_nat_ls {pers st lst}
-    (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = absNIdx a)
-      (arena.pins.pin_char_of_nat st) st lst
-      pinCharOfNat :=
-  LSR.ofSimRE hrel hinv fun _ h => pin_char_of_nat_refines hrel hinv h
-
 /-- `pin_sorry_ax` ⊑ `pinSorryAx`, at slot `PIN_SORRY_AX`. -/
 theorem pin_sorry_ax_refines {pers st lst} {o}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)

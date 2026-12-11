@@ -180,10 +180,6 @@ attribute [local lockstep_simp] ConRon.Refine.absLiteral ConRon.Refine.LiteralWF
   rw [kernel.expr.literal_nat, ConRon.Refine.ptr_new_eq, bind_ok] at h
   exact (Result.ok_injective h).symm
 
-@[lockstep] theorem str_copy_ls (v : alloc.vec.Vec Std.U32) :
-    LSP (kernel.expr.str_copy v) (fun r => r = v) :=
-  fun _ h => ConRon.Refine.Expr.str_copy_eq h
-
 @[lockstep] theorem literal_beq_ls (a b : kernel.expr.Literal)
     (ha : ConRon.Refine.LiteralWF a) (hb : ConRon.Refine.LiteralWF b) :
     LSP (kernel.expr.literal_beq a b)

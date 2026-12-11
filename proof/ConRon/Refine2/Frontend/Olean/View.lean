@@ -94,34 +94,6 @@ theorem region_dup_eq {r r' : frontend.olean.region.Region} (h : region_dup r = 
   have e2 : segs = r.segs := vec_ext e
   rw [e2]
 
-/-- **`region_lossy` is the same region with `lossy_strings` on** (`Region.lossy`). -/
-theorem region_lossy_eq {r r' : frontend.olean.region.Region} (h : region_lossy r = ok r') :
-    r' = { r with lossy_strings := true } := by
-  rw [region_lossy] at h
-  peel h as segs, hs
-  cases Result.ok_injective h
-  have e : segs.val = r.segs.val := by
-    refine dup_walk0 (L := fun i out => region_lossy_loop r.segs out i) ?_ hs
-    intro i out o h
-    rw [region_lossy_loop] at h
-    by_cases hc : i < alloc.vec.Vec.len r.segs
-    · rw [ite_eq_left hc] at h
-      peel h as x, hx
-      peel h as o1, ho1
-      peel h as j, hj
-      exact Or.inr ⟨x, o1, j, ConRon.Refine.ExprOps.vec_index_getElem? hx,
-        ConRon.Refine.vec_push_val ho1, add_one_usize hj, h⟩
-    · rw [ite_eq_right hc] at h
-      exact Or.inl ⟨len_le_of_not_lt hc, (Result.ok_injective h).symm⟩
-  rw [vec_ext e]
-
-/-- The lossy region, read: upstream's `Region.lossy`, and it fits where the region does. -/
-theorem region_lossy_abs {bs : Slice Std.U8} {r r' : frontend.olean.region.Region}
-    (h : region_lossy r = ok r') :
-    absRegion bs r' = (absRegion bs r).lossy ∧ (RegionFits bs r → RegionFits bs r') := by
-  cases region_lossy_eq h
-  exact ⟨rfl, id⟩
-
 /-! ## `isModule` and the region of a view -/
 
 /-- `view::OLeanLevel`, as upstream's. -/

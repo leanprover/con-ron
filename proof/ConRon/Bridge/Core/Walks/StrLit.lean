@@ -1086,15 +1086,6 @@ theorem lviewOK_succ_of {st : EStore} {u : LIdx} (h : (denoteL st.ls u).isSome =
   obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (lview_isSome_of_denote hl)
   exact lviewOK_succ hw
 
-/-- con-leche: none — two denoting handles compare as their denotations. -/
-theorem beq_denote_getD {st : EStore} (hwf : StoreWF st) {i j : EIdx}
-    (hi : (denoteE st i).isSome = true) (hj : (denoteE st j).isSome = true) :
-    (i == j) = ((denoteE st i).getD default == (denoteE st j).getD default) := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hi
-  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hj
-  rw [hx, hy, Option.getD_some, Option.getD_some]
-  exact beq_of_denoteE hwf hx hy
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk — the twin's comparand,
 `arrayMkTy` interned at the level parameter's handle (the `[p]` arm's interns, before
 its one comparison). -/
