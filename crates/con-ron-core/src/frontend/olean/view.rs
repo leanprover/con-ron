@@ -86,7 +86,7 @@ pub fn region_dup(r: &Region) -> Region {
     let mut segs: Vec<region::Seg> = Vec::with_capacity(r.segs.len());
     let mut i = 0usize;
     while i < r.segs.len() {
-        segs.push(region::Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, v4: r.segs[i].v4, flags: r.segs[i].flags });
+        segs.push(region::Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, ver: r.segs[i].ver, flags: r.segs[i].flags });
         i += 1;
     }
     Region { segs, lossy_strings: r.lossy_strings }

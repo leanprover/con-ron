@@ -42,18 +42,21 @@ pub fn word_up(n: u64) -> u64 {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Header.lean:59-66 hdrAdv
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove header::hdr_adv_refines, then delete this line
-/// The bytes an object of the import section takes at location `g`.
+/// The bytes an object of the import section takes at location `g`: a string
+/// its `m_size` past its 32-byte header, a byte array (a bignum of format 5)
+/// its `m_size` past its 24-byte header, a constructor or a GMP bignum its
+/// header's `m_cs_sz`, rounded up to a word.
 pub fn hdr_adv(b: &[u8], g: u64) -> u64 {
     if (region::rd_u8(b, g + 7) as u64) == region::TAG_STRING {
         word_up(region::sat_add(32, region::rd_u64(b, g + 8)))
+    } else if (region::rd_u8(b, g + 7) as u64) == region::TAG_SCALAR_ARRAY {
+        word_up(region::sat_add(24, region::rd_u64(b, g + 8)))
     } else {
         word_up((region::rd_u8(b, g + 4) as u64) + 256 * (region::rd_u8(b, g + 5) as u64))
     }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Header.lean:68-85 hdrWalk
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove header::hdr_walk_refines, then delete this line
 /// **The walk to the imports array** from location `g`.  The tests against the
 /// size take no sum, so that they answer as `Nat`'s do whatever the size.
 pub fn hdr_walk(b: &[u8], g: u64) -> HdrWalk {
@@ -71,7 +74,7 @@ pub fn hdr_walk(b: &[u8], g: u64) -> HdrWalk {
                 return HdrWalk::Found(g, lo + m);
             }
             return HdrWalk::Short;
-        } else if t <= 243 || t == region::TAG_STRING || t == region::TAG_MPZ {
+        } else if t <= 243 || t == region::TAG_STRING || t == region::TAG_MPZ || (t == region::TAG_SCALAR_ARRAY && region::rd_u8(b, g + 6) == 1) {
             let adv = hdr_adv(b, g);
             if adv < 8 {
                 return HdrWalk::Bad;

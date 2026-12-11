@@ -287,15 +287,17 @@ pub fn old_ind_layout_v4(v: &Vec<u32>) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:154-160 formatOfVersion
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::format_of_version_refines, then delete this line
-/// **The `.olean` format version a Lean version writes** (con-leche task #659):
-/// 2 before lean4 #16214 (releases and release candidates below 4.37.0,
-/// nightlies before 2026-11-18), 4 otherwise.
+/// **The `.olean` format version a Lean version writes** (con-leche tasks #659,
+/// #665): 2 before lean4 #16214 (releases and release candidates below 4.37.0,
+/// nightlies before 2026-11-18), 4 before lean4 #16240 (below 4.38.0, nightlies
+/// before 2026-12-09), 5 otherwise.
 pub fn format_of_version(v: &Vec<u32>) -> u8 {
     if built_before(v, 4, 37, &{ const M: [u32; 8] = [50, 48, 50, 54, 49, 49, 49, 56]; crate::kernel::core_types::code_points(&M) }) {
         2
-    } else {
+    } else if built_before(v, 4, 38, &{ const M: [u32; 8] = [50, 48, 50, 54, 49, 50, 48, 57]; crate::kernel::core_types::code_points(&M) }) {
         4
+    } else {
+        5
     }
 }
 
@@ -343,11 +345,10 @@ pub fn tail_parts_nonempty(v: &Vec<u32>, j: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:171-175 flagsLayout
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::flags_layout_refines, then delete this line
 /// **Whether a file's `InductiveVal`s carry the five feature flags**, from its
-/// format version and its header's Lean version string.
+/// format version and its header's Lean version string: always in format 5.
 pub fn flags_layout(ver: u8, v: &Vec<u32>) -> bool {
-    ver == 4 && !old_ind_layout_v4(v)
+    ver == 5 || (ver == 4 && !old_ind_layout_v4(v))
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:179-185 Part
@@ -362,12 +363,20 @@ pub struct Part {
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:187-188 headerSize
 pub const HEADER_SIZE: u64 = 88;
 
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:190-192 framed
+/// **A framed format version**: 4 and 5 frame the data (its size after the
+/// header, the closure tables after it); 2 does not.
+#[inline(always)]
+pub fn framed(ver: u8) -> bool {
+    ver == 4 || ver == 5
+}
+
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:194-199 rootSlot
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::root_slot_refines, then delete this line
 /// **The root slot** of a file: right after the header in version 2, after the
-/// header and the data's size in version 4.  A function of the version byte.
+/// header and the data's size in versions 4 and 5.  A function of the version
+/// byte.
 pub fn root_slot(b: &[u8]) -> u64 {
-    if rd_u8(b, 5) == 4 {
+    if framed(rd_u8(b, 5)) {
         HEADER_SIZE + 8
     } else {
         HEADER_SIZE
@@ -381,12 +390,11 @@ pub fn data_start(b: &[u8]) -> u64 {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:204-209 dataEnd
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::data_end_refines, then delete this line
-/// **The end of a file's objects**: in version 4 the data's size past its
-/// start, in version 2 the end of the file; never past the bytes given.
+/// **The end of a file's objects**: in versions 4 and 5 the data's size past
+/// its start, in version 2 the end of the file; never past the bytes given.
 pub fn data_end(b: &[u8]) -> u64 {
     let n = b.len() as u64;
-    if rd_u8(b, 5) == 4 {
+    if framed(rd_u8(b, 5)) {
         let e = sat_add(HEADER_SIZE + 8, rd_u64(b, HEADER_SIZE));
         if n < e {
             n
@@ -403,7 +411,6 @@ pub fn data_end(b: &[u8]) -> u64 {
 pub const PART_MAX: u64 = 1 << 60;
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:211-244 headerOk
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::header_ok_refines, then delete this line
 /// **The checks of a file's header**, those that hold of every prefix of it
 /// holding the header and its first word, and **the one check of a header
 /// against `--olean-version`** (`ov`, con-leche tasks #659, #660): the version
@@ -427,10 +434,10 @@ pub fn header_ok(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: &[u8]) -> Result<(),
         return Err(core_types::internal(text::cat(m, &{ const M: [u32; 18] = [44, 32, 101, 120, 112, 101, 99, 116, 101, 100, 32, 96, 111, 108, 101, 97, 110, 96]; crate::kernel::core_types::code_points(&M) })));
     }
     let ver = rd_u8(b, 5);
-    if ver != 2 && ver != 4 {
+    if !(ver == 2 || framed(ver)) {
         let m = path_msg(path, { const M: [u32; 24] = [58, 32, 46, 111, 108, 101, 97, 110, 32, 102, 111, 114, 109, 97, 116, 32, 118, 101, 114, 115, 105, 111, 110, 32]; crate::kernel::core_types::code_points(&M) });
         let m = text::cat(m, &text::u64_str(ver as u64));
-        return Err(core_types::not_implemented(text::cat(m, &{ const M: [u32; 37] = [32, 40, 116, 104, 105, 115, 32, 114, 101, 97, 100, 101, 114, 32, 114, 101, 97, 100, 115, 32, 118, 101, 114, 115, 105, 111, 110, 115, 32, 50, 32, 97, 110, 100, 32, 52, 41]; crate::kernel::core_types::code_points(&M) })));
+        return Err(core_types::not_implemented(text::cat(m, &{ const M: [u32; 40] = [32, 40, 116, 104, 105, 115, 32, 114, 101, 97, 100, 101, 114, 32, 114, 101, 97, 100, 115, 32, 118, 101, 114, 115, 105, 111, 110, 115, 32, 50, 44, 32, 52, 32, 97, 110, 100, 32, 53, 41]; crate::kernel::core_types::code_points(&M) })));
     }
     match ov {
         Some(v) => {
@@ -446,7 +453,7 @@ pub fn header_ok(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: &[u8]) -> Result<(),
         }
         None => {}
     }
-    if rd_u8(b, 6) & 1 != 1 {
+    if !(ver == 5 || rd_u8(b, 6) & 1 == 1) {
         return Err(core_types::not_implemented(path_msg(path, { const M: [u32; 29] = [58, 32, 46, 111, 108, 101, 97, 110, 32, 119, 105, 116, 104, 32, 110, 111, 110, 45, 71, 77, 80, 32, 98, 105, 103, 110, 117, 109, 115]; crate::kernel::core_types::code_points(&M) })));
     }
     if size % 8 != 0 {
@@ -460,11 +467,10 @@ pub fn header_ok(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: &[u8]) -> Result<(),
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:246-262 Part.ofBytes
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::part_of_bytes_refines, then delete this line
 /// **A whole file, validated**, its `InductiveVal` layout decided by
 /// `flags_layout` from the format version and the header's Lean version
-/// string, or `ov` in its place: its header (`header_ok`), and in version 4
-/// the extent of its data, which must leave exactly the eight zero bytes of
+/// string, or `ov` in its place: its header (`header_ok`), and in versions 4
+/// and 5 the extent of its data, which must leave exactly the eight zero bytes of
 /// empty closure tables at the end of the file.  Deviation: a file past
 /// [`PART_MAX`] is the `Native` decline before anything else is looked at.
 pub fn part_of_bytes(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: Vec<u8>) -> Result<Part, CheckError> {
@@ -477,7 +483,7 @@ pub fn part_of_bytes(ov: &Option<Vec<u32>>, path: &Vec<u32>, b: Vec<u8>) -> Resu
         Ok(()) => {}
     }
     let ver = rd_u8(&b, 5);
-    if ver == 4 {
+    if framed(ver) {
         if data_end(&b) + 8 != size {
             let m = path_msg(path, { const M: [u32; 18] = [58, 32, 116, 104, 101, 32, 100, 97, 116, 97, 39, 115, 32, 115, 105, 122, 101, 32]; crate::kernel::core_types::code_points(&M) });
             let m = text::cat(m, &text::u64_str(rd_u64(&b, HEADER_SIZE)));
@@ -535,17 +541,16 @@ pub fn part_module_data_addr(p: &Part) -> u64 {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:269-280 Seg
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::Seg_refines, then delete this line
 /// One file inside the region: the address its byte `0` stands for, the
 /// location of its byte `0` in the region, the offsets of its first object and
-/// of the end of its objects (`data_start`, `data_end`), whether it is of
-/// format version 4, and whether its `InductiveVal`s carry the feature flags.
+/// of the end of its objects (`data_start`, `data_end`), its format version,
+/// and whether its `InductiveVal`s carry the feature flags.
 pub struct Seg {
     pub base: u64,
     pub off: u64,
     pub lo: u64,
     pub size: u64,
-    pub v4: bool,
+    pub ver: u8,
     pub flags: bool,
 }
 
@@ -569,14 +574,12 @@ pub struct RegionBuf {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:291-293 Part.seg
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::bytes_seg_refines, then delete this line
 /// A file inside the region, at location `off`, of its base, bytes and layout.
 pub fn bytes_seg(base: u64, b: &[u8], off: u64, flags: bool) -> Seg {
-    Seg { base, off, lo: data_start(b), size: data_end(b), v4: rd_u8(b, 5) == 4, flags }
+    Seg { base, off, lo: data_start(b), size: data_end(b), ver: rd_u8(b, 5), flags }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:291-293 Part.seg
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::part_seg_refines, then delete this line
 /// A file inside the region, at location `off`.
 pub fn part_seg(p: &Part, off: u64) -> Seg {
     bytes_seg(p.base, &p.bytes, off, p.flags)
@@ -598,7 +601,7 @@ pub fn region_lossy(r: &Region) -> Region {
     let mut segs: Vec<Seg> = Vec::with_capacity(r.segs.len());
     let mut i = 0usize;
     while i < r.segs.len() {
-        segs.push(Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, v4: r.segs[i].v4, flags: r.segs[i].flags });
+        segs.push(Seg { base: r.segs[i].base, off: r.segs[i].off, lo: r.segs[i].lo, size: r.segs[i].size, ver: r.segs[i].ver, flags: r.segs[i].flags });
         i += 1;
     }
     Region { segs, lossy_strings: true }
@@ -748,14 +751,13 @@ pub fn region_flags_at(r: &Region, g: u64) -> bool {
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:383-393 Region.rootFields
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::region_root_fields_refines, then delete this line
 /// **The pointer fields of a `ModuleData` at a location**: five in format 2,
-/// seven in format 4 (the prefix trees `constTrie?`, `extraConstTrie?`, which
+/// seven in formats 4 and 5 (the prefix trees `constTrie?`, `extraConstTrie?`, which
 /// the reader does not read: con-leche task #655's ruling).
 pub fn region_root_fields(r: &Region, g: u64) -> u64 {
     match region_seg_go(r, g, r.segs.len()) {
         Some(i) => {
-            if r.segs[i].v4 {
+            if framed(r.segs[i].ver) {
                 7
             } else {
                 5
@@ -931,22 +933,62 @@ pub fn region_mpz_at(bs: &[u8], r: &Region, c: u64, v: u64) -> Option<Nat> {
     }
 }
 
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:501-522 Region.bigAt
+/// **A big `Nat` of format 5** at location `c` (lean4 #16240 and #17053): a
+/// scalar array of one-byte elements whose size is a positive multiple of 8,
+/// the number's 64-bit digits, least significant first, in the runtime's
+/// normal form: the last digit not zero, and the number at least `2 ^ 63`.
+pub fn region_big_at(bs: &[u8], r: &Region, c: u64) -> Option<Nat> {
+    if region_tag(bs, c) == TAG_SCALAR_ARRAY && region_nobjs(bs, c) == 1 {
+        let sz = rd_u64(bs, c + 8);
+        if 8 <= sz && sz % 8 == 0 && sat_add(c + 24, sz) <= region_file_end(r, c) && rd_u64(bs, c + 16 + sz) != 0 {
+            let n = limbs(bs, c + 24, sz / 8);
+            if nat::ble(&nat::from_u64(1u64 << 63), &n) {
+                Some(n)
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    } else {
+        None
+    }
+}
+
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:523-533 Region.natP
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::region_nat_p_refines, then delete this line
-/// **A `Nat` the object at `g` holds**: a boxed scalar, or a bignum below `g`.
+/// **A `Nat` the object at `g` holds**: a boxed scalar, or a bignum below `g`,
+/// in its file's format: a byte array in format 5 (`region_big_at`), a GMP
+/// number before (`region_mpz_at`).
 pub fn region_nat_p(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<Nat> {
     if is_scalar(v) {
         Some(nat::from_u64(unbox(v)))
     } else {
         match region_down(r, g, v) {
-            Some(c) => region_mpz_at(bs, r, c, v),
+            Some(c) => region_nat_at(bs, r, c, v),
             None => None,
         }
     }
 }
 
 /// con-leche: ConLeche/Frontend/Olean/Region.lean:523-533 Region.natP
-/// con-leche: CHANGED since 1b8e4fc3 — re-port, re-test, re-prove region::region_nat_sat_refines, then delete this line
+/// `Region.natP`'s bignum at location `c`, the address `v` pointing at it, in
+/// its file's format (the inner `match r.segAt c`; shared with
+/// `region_nat_sat`).
+pub fn region_nat_at(bs: &[u8], r: &Region, c: u64, v: u64) -> Option<Nat> {
+    match region_seg_go(r, c, r.segs.len()) {
+        Some(i) => {
+            if r.segs[i].ver == 5 {
+                region_big_at(bs, r, c)
+            } else {
+                region_mpz_at(bs, r, c, v)
+            }
+        }
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Frontend/Olean/Region.lean:523-533 Region.natP
 /// `Region.natP` where the value will be a machine word: the boxed scalar needs
 /// no `Nat`, and a value that does not fit comes back as `u64::MAX` (module
 /// note).
@@ -956,7 +998,7 @@ pub fn region_nat_sat(bs: &[u8], r: &Region, g: u64, v: u64) -> Option<u64> {
         Some(unbox(v))
     } else {
         match region_down(r, g, v) {
-            Some(c) => match region_mpz_at(bs, r, c, v) {
+            Some(c) => match region_nat_at(bs, r, c, v) {
                 Some(n) => Some(nat_saturate(&n)),
                 None => None,
             },
@@ -1169,8 +1211,63 @@ mod tests {
         assert_eq!(format_of_version(&cps("4.37.0")), 4);
         assert_eq!(format_of_version(&cps("4.37.0-rc1")), 4);
         assert_eq!(format_of_version(&cps("4.38.0-nightly-2026-11-18")), 4);
-        assert_eq!(format_of_version(&cps("4.36.0-pre")), 4);
-        assert_eq!(format_of_version(&cps("")), 4);
+        assert_eq!(format_of_version(&cps("4.38.0-nightly-2026-12-08")), 4);
+        assert_eq!(format_of_version(&cps("4.37.1")), 4);
+        // format 5 from lean4 #16240 (con-leche task #665)
+        assert_eq!(format_of_version(&cps("4.38.0-nightly-2026-12-09")), 5);
+        assert_eq!(format_of_version(&cps("4.38.0-rc1")), 5);
+        assert_eq!(format_of_version(&cps("4.38.0")), 5);
+        assert_eq!(format_of_version(&cps("4.36.0-pre")), 5);
+        assert_eq!(format_of_version(&cps("")), 5);
+    }
+
+    /// con-leche task #665: format 5's `InductiveVal`s always carry the flags
+    #[test]
+    fn flags_layout_format_5() {
+        assert!(flags_layout(5, &cps("4.37.0")));
+        assert!(flags_layout(5, &cps("4.38.0-nightly-2026-12-02")));
+    }
+
+    /// A one-file region over `bytes` of format `ver`, its objects from byte 0.
+    fn one_seg(n: u64, ver: u8) -> Region {
+        Region { segs: vec![Seg { base: 0, off: 0, lo: 0, size: n, ver, flags: false }], lossy_strings: false }
+    }
+
+    /// A format-5 big number: a scalar array of one-byte elements at 0.
+    fn big_obj(digits: &[u64]) -> Vec<u8> {
+        let mut b = vec![0u8; 24];
+        b[6] = 1;
+        b[7] = TAG_SCALAR_ARRAY as u8;
+        b[8..16].copy_from_slice(&(8 * digits.len() as u64).to_le_bytes());
+        for d in digits {
+            b.extend_from_slice(&d.to_le_bytes());
+        }
+        b
+    }
+
+    /// `Region.bigAt`'s normal form (con-leche task #665)
+    #[test]
+    fn big_at_normal_form() {
+        let b = big_obj(&[1u64 << 63]);
+        let r = one_seg(b.len() as u64, 5);
+        assert_eq!(region_big_at(&b, &r, 0).and_then(|n| nat::to_u64(&n)), Some(1u64 << 63));
+        // below 2^63: a scalar, not a big number
+        let b = big_obj(&[(1u64 << 63) - 1]);
+        assert!(region_big_at(&b, &one_seg(b.len() as u64, 5), 0).is_none());
+        // the top digit zero
+        let b = big_obj(&[5, 0]);
+        assert!(region_big_at(&b, &one_seg(b.len() as u64, 5), 0).is_none());
+        // two digits
+        let b = big_obj(&[0, 1]);
+        let n = region_big_at(&b, &one_seg(b.len() as u64, 5), 0).unwrap();
+        assert!(nat::beq(&n, &nat::shift_left(&nat::one(), 64)));
+        // a size not a multiple of 8
+        let mut b = big_obj(&[0, 1]);
+        b[8] = 12;
+        assert!(region_big_at(&b, &one_seg(b.len() as u64, 5), 0).is_none());
+        // past the file's end
+        let b = big_obj(&[0, 1]);
+        assert!(region_big_at(&b, &one_seg(b.len() as u64 - 1, 5), 0).is_none());
     }
 
     /// `--olean-version`'s values (`versionString?`)

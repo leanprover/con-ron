@@ -737,7 +737,7 @@ mod tests {
             .spawn(|| {
                 let n: u64 = 1 << 20;
                 let base: u64 = 1 << 32;
-                let r = Region { segs: vec![Seg { base, off: 0, lo: DATA_START, size: DATA_START + 8 * n + 8, v4: false, flags: false }], lossy_strings: false };
+                let r = Region { segs: vec![Seg { base, off: 0, lo: DATA_START, size: DATA_START + 8 * n + 8, ver: 2, flags: false }], lossy_strings: false };
                 let skels: Vec<CEntryF<u64, u64>> = (0..n)
                     .map(|i| CEntryF { name: i, level_params: Vec::new(), ty: 0, kind: CKindF::Thm(base + DATA_START + 8 * i, Vec::new()) })
                     .collect();

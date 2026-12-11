@@ -1663,18 +1663,18 @@ structure frontend.olean.spec.Sub (Self : Type _) where
   sub_expr : Self → Std.U64 → Result (Option arena.handle.EIdx)
 
 /-- [con_ron_core::frontend::olean::region::Seg]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 536:0-543:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 548:0-555:1
     Visibility: public -/
 structure frontend.olean.region.Seg where
   base : Std.U64
   off : Std.U64
   lo : Std.U64
   size : Std.U64
-  v4 : Bool
+  ver : Std.U8
   flags : Bool
 
 /-- [con_ron_core::frontend::olean::region::Region]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 551:0-554:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 563:0-566:1
     Visibility: public -/
 structure frontend.olean.region.Region where
   segs : alloc.vec.Vec frontend.olean.region.Seg
@@ -1713,7 +1713,7 @@ structure frontend.olean.sparse.SMIn where
   b : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::frontend::olean::region::RegionBuf]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 559:0-562:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 571:0-574:1
     Visibility: public -/
 structure frontend.olean.region.RegionBuf where
   bytes : alloc.vec.Vec Std.U8
@@ -1737,7 +1737,7 @@ inductive frontend.olean.view.ViewBytes where
 | Joined : frontend.olean.region.RegionBuf → frontend.olean.view.ViewBytes
 
 /-- [con_ron_core::frontend::olean::region::Part]
-    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 354:0-358:1
+    Source: 'crates/con-ron-core/src/frontend/olean/region.rs', lines 357:0-361:1
     Visibility: public -/
 structure frontend.olean.region.Part where
   base : Std.U64
@@ -1852,7 +1852,7 @@ structure frontend.olean.spec.PtrRead (Self : Type _) where
     frontend.olean.spec.RdErr) × arena.store.EStore)
 
 /-- [con_ron_core::frontend::olean::header::NamePRead]
-    Source: 'crates/con-ron-core/src/frontend/olean/header.rs', lines 179:0-179:21
+    Source: 'crates/con-ron-core/src/frontend/olean/header.rs', lines 184:0-184:21
     Visibility: public -/
 @[reducible]
 def frontend.olean.header.NamePRead := Unit
