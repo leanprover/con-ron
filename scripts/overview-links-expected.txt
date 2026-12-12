@@ -2091,7 +2091,7 @@
     37  //!
     38  //! ## What is pinned
     39  //!
-    40  //! The sixty-six names below and `basis_names::reserved_basis_names()`'s
+    40  //! The sixty-three names below and `basis_names::reserved_basis_names()`'s
     41  //! sixteen, plus the three interned values every `pin` site around them
     42  //! needs: the empty universe-argument list, the level `0` and the expression
     43  //! `Sort 1` (`arena::core`'s `empty_levels`, `zero_level` and `sort_one`,
