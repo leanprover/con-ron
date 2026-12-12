@@ -46,23 +46,15 @@ theorem kernelPushes (pinsP : List NatOpPinSet) : KernelPushes pinsP :=
   fun h => ⟨ConLeche.Cached.checkDecl_pushes h, ConLeche.Cached.checkDecl_fresh h⟩
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob — **a record's check at its view
-is con-leche's step**: the `And` pin moves the store and nothing the check reads
-(`andPinOk_run`), then the per-declaration bridge. -/
+is con-leche's step**: the per-declaration bridge. -/
 theorem recordSpec {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) : RecordSpec pins pinsP := by
   intro env I k pd d s s' hok hpins hd hrun
   simp only [recordCheck, checkRecord] at hrun
-  obtain ⟨b, s₁, ha, k1⟩ := AM.bind_ok hrun
-  obtain ⟨hst₁, hx₁, hc₁, hp₁⟩ := andPinOk_run hok.check.state hok.check.pins hd ha
-  rcases AM.ite_ok k1 with ⟨-, k2⟩ | ⟨-, k2⟩
-  · obtain ⟨fe', s₂, hc, k3⟩ := AM.bind_ok k2
-    obtain ⟨-, rfl⟩ := AM.pure_ok k3
-    have hok₁ : FoldOK env (I.view k) s₁ := hok.step (hok.check.mono hst₁ hx₁ hc₁ hp₁) hp₁
-    have hd₁ := Frontend.denoteDecl_ext hx₁ hd
-    have hpins₁ := PinsDenote.mono hx₁ pins pinsP hpins
-    obtain ⟨hst₂, hx₂, hp₂, hrun₂⟩ := Arena.checkDecl_bridge hk hind hok₁ hpins₁ hd₁ hc
-    exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, hrun₂⟩
-  · exact absurd k2 (AM.Never.fail _ _ _ _)
+  obtain ⟨fe', s₂, hc, k3⟩ := AM.bind_ok hrun
+  obtain ⟨-, rfl⟩ := AM.pure_ok k3
+  obtain ⟨hst₂, hx₂, hp₂, hrun₂⟩ := Arena.checkDecl_bridge hk hind hok hpins hd hc
+  exact ⟨hst₂, hx₂, hp₂, hrun₂⟩
 
 /-- con-leche: none — a stream's denotation, record by record. -/
 theorem denoteDecls_getElem {st : EStore} :

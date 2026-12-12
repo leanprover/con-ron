@@ -1,10 +1,11 @@
 /-
 # `ConRon.Bridge.Core.Walks.IotaMajor` — the ι major's preparation
 
-The stuck-major rescue `majorToCtor` (K, η, the pinned `And`) and
+The stuck-major rescue `majorToCtor` (K and η, the latter at any instance of
+the family, a proposition included: con-leche task #669) and
 `prepareMajor`, which runs them in the official kernel's order (lean4#15351; a
 literal major is rescued like any value of an η structure, lean4#16917): the η
-rescue is uncertified, K and `And` check the fabricated
+rescue is uncertified, K checks the fabricated
 constructor's type and, at the verified mode, proof irrelevance.
 
 Every walk is `sym only [bridge_grind, …] => vcgen [f, callee specs…] <;>
@@ -15,9 +16,9 @@ comes out as a named predicate on the denotation terms (`SlotAns`, which is
 `SlotRes` at the answer's denotation, `PairAns`, `ScopeAns`, …), the pure
 run inside a `RunE`/`Runs` atom (an equation), never an `∃` in a post.  The
 pure side is con-leche's text at its exits: one `Runs` lemma per exit of a
-named pure op (`mtcKOp`, `mtcEtaOp`, `mtcAndOp`, `majorToCtorOp`, `prepOp`),
-which chains the callees' answers by rewriting.  The twin's three rescue blocks
-are named programs (`majorKA`, `majorEtaA`, `majorAndA`, `majorToCtor_one` by
+named pure op (`mtcKOp`, `mtcEtaOp`, `majorToCtorOp`, `prepOp`),
+which chains the callees' answers by rewriting.  The twin's two rescue blocks
+are named programs (`majorKA`, `majorEtaA`, `majorToCtor_one` by
 `rfl`).
 -/
 module
@@ -167,7 +168,7 @@ grind_pattern [bridge_grind] denoteEList_drop_rel => Frontend.denoteEList st (hs
 
 con-leche's `majorToCtor` at `pureFns mode eager env`, past the shared prefix
 (not a constructor application, a single rule, its constructor's inductive),
-split into the three branches — each a copy of the con-leche text that
+split into the two branches — each a copy of the con-leche text that
 `majorToCtorP_pre` ties to the original by `rfl`, so the copies cannot
 drift. -/
 
@@ -196,58 +197,28 @@ drift. -/
     else pure major
   | _ => pure major
 
-/-- con-leche: ConLeche/Kernel/Core.lean:513-675 majorToCtor — the η branch
-(no certificate on the fabricated spine, con-leche's task #342 L11b; the
-never-zero test, the stored fact first, `familyNeverZeroAt`). -/
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor — the η branch
+(no certificate on the fabricated spine, con-leche's task #342 L11b; the family
+at any instance, a proposition included, con-leche's task #669). -/
 @[expose] def mtcEta (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal)
-    (caps : IndCaps) (tbl : ProjTable) (T : ConLeche.Name) (major : Expr) : CheckM Expr :=
+    (tbl : ProjTable) (T : ConLeche.Name) (major : Expr) : CheckM Expr :=
   (ConLeche.pureFns mode eager env).inferIO d major >>= fun tm =>
   (ConLeche.pureFns mode eager env).whnf d tm >>= fun tmaj =>
   match tmaj.getAppFn with
   | .const T' ust =>
     if T' = T ∧ tmaj.getAppArgs.length = tbl.numParams ∧
         ust.length = cvT.levelParams.length then
-      familyNeverZeroAt (ConLeche.pureFns mode eager env).whnf cvT caps ust >>= fun nz =>
-      if nz then
-        let fab := Expr.mkAppN (.const tbl.ctor ust)
-          (ConLeche.etaFabArgsE T tmaj.getAppArgs major tbl.numFields)
-        if fab.wscopedB d && fab.looseBVarsBounded 0 &&
-            fab.fvarLeaves.all (fun l => major.fvarLeaves.contains l) then
-          pure fab
-        else pure major
-      else pure major
-    else pure major
-  | _ => pure major
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the pinned
-`And` branch. -/
-@[expose] def mtcAnd (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (rl : RecRule)
-    (cvj : ConstantVal) (cnP : Nat) (T : ConLeche.Name) (major : Expr) :
-    CheckM Expr :=
-  (ConLeche.pureFns mode eager env).inferIO d major >>= fun tm =>
-  (ConLeche.pureFns mode eager env).whnf d tm >>= fun tmaj =>
-  match tmaj.getAppFn with
-  | .const T' ust =>
-    if T' = T ∧ tmaj.getAppArgs.length = cnP ∧
-        cvj.levelParams.length = ust.length ∧
-        ConLeche.andRescueSlots env rl.ctor cnP = true then
-      let fab := Expr.mkAppN (.const rl.ctor ust)
-        (tmaj.getAppArgs ++ [.proj T 0 major, .proj T 1 major])
+      let fab := Expr.mkAppN (.const tbl.ctor ust)
+        (ConLeche.etaFabArgsE T tmaj.getAppArgs major tbl.numFields)
       if fab.wscopedB d && fab.looseBVarsBounded 0 &&
           fab.fvarLeaves.all (fun l => major.fvarLeaves.contains l) then
-        (ConLeche.pureFns mode eager env).inferIO d fab >>= fun tfab =>
-        (ConLeche.pureFns mode eager env).defeq d tmaj tfab >>= fun rd =>
-        if rd then
-          (if mode.verifiedChecks then
-            ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d fab major
-          else pure true) >>= fun r => if r then pure fab else pure major
-        else pure major
+        pure fab
       else pure major
     else pure major
   | _ => pure major
 
-/-- con-leche: ConLeche/Kernel/Core.lean:544-726 majorToCtor — the prefix:
-past it, the three branches. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor — the prefix:
+past it, the two branches. -/
 theorem majorToCtorP_pre {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRule}
     {x : Expr} {cvj cvT : ConstantVal} {cnP cnF : Nat} {T : ConLeche.Name}
     {caps : IndCaps}
@@ -257,9 +228,8 @@ theorem majorToCtorP_pre {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRu
     ConLeche.majorToCtor mode (ConLeche.pureFns mode eager env) env d cn isK [rl] x =
       if isK = true then mtcK mode eager env d rl cvj cnP T x
       else match ConLeche.etaRescueTable? (env.findTable? T) rl.ctor cvj cvT caps with
-      | some tbl => mtcEta mode eager env d cvT caps tbl T x
-      | none => if T = ConLeche.andName then mtcAnd mode eager env d rl cvj cnP T x
-        else pure x := by
+      | some tbl => mtcEta mode eager env d cvT tbl T x
+      | none => pure x := by
   simp only [ConLeche.majorToCtor, hnc, hfj,
     hfT, Bool.false_eq_true, ite_false]
   rfl
@@ -338,7 +308,7 @@ theorem prepareMajorP_nkProof {d : Nat} {cn : ConLeche.Name}
     Except.bind, ite_true]
   rfl
 
-/-! ## `majorToCtor`: the arena's three rescue blocks as named programs -/
+/-! ## `majorToCtor`: the arena's two rescue blocks as named programs -/
 
 /-- the twin's K rescue block (`majorToCtor`'s `isK` arm) -/
 @[expose] def majorKA (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rl : IRecRule)
@@ -368,7 +338,7 @@ theorem prepareMajorP_nkProof {d : Nat} {cn : ConLeche.Name}
   else pure major
 
 /-- the twin's η rescue block (`majorToCtor`'s `etaRescueTable?` arm) -/
-@[expose] def majorEtaA (r : CoreFnsA) (depth : Nat) (cvT : IConstantVal) (caps : IIndCaps)
+@[expose] def majorEtaA (r : CoreFnsA) (depth : Nat) (cvT : IConstantVal)
     (tbl : IProjTable) (T : NIdx) (major : EIdx) : AM EIdx := do
   let tmaj ← r.whnf depth (← r.inferIO depth major)
   let hh ← getAppFn coreWalkFuel tmaj
@@ -379,50 +349,16 @@ theorem prepareMajorP_nkProof {d : Nat} {cn : ConLeche.Name}
       let targs ← getAppArgs coreWalkFuel tmaj
       if T' = T ∧ targs.length = tbl.numParams ∧
           ustl.length = cvT.levelParams.length then do
-        if ← familyNeverZeroAt r cvT caps ust then do
-          let fabArgs ← etaFabArgsE T targs major tbl.numFields
-          let hd ← internE (.const tbl.ctor ust)
-          let fab ← mkAppN hd fabArgs
-          if ← fabScopeOk depth fab major then pure fab
-          else pure major
-        else pure major
-      else pure major
-    | _ => pure major
-  else pure major
-
-/-- the twin's `And` rescue block (`majorToCtor`'s pinned-`And` arm) -/
-@[expose] def majorAndA (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rl : IRecRule)
-    (cvj : IConstantVal) (cnP : Nat) (T : NIdx) (major : EIdx) : AM EIdx := do
-  let tmaj ← r.whnf depth (← r.inferIO depth major)
-  let hh ← getAppFn coreWalkFuel tmaj
-  if hh.tag == ETag.const then
-    match ← view hh with
-    | .const T' ust => do
-      match ← viewLsLen ust with
-      | none => failDanglingLs
-      | some ustl =>
-      let targs ← getAppArgs coreWalkFuel tmaj
-      let ars ← andRescueSlots fe rl.ctor cnP
-      if T' = T ∧ targs.length = cnP ∧
-          cvj.levelParams.length = ustl ∧ ars = true then do
-        let p0 ← internE (.proj T 0 major)
-        let p1 ← internE (.proj T 1 major)
-        let fabArgs := targs ++ [p0, p1]
-        let hd ← internE (.const rl.ctor ust)
+        let fabArgs ← etaFabArgsE T targs major tbl.numFields
+        let hd ← internE (.const tbl.ctor ust)
         let fab ← mkAppN hd fabArgs
-        if ← fabScopeOk depth fab major then do
-          if ← r.defeq depth tmaj (← r.inferIO depth fab) then do
-            let irA ←
-              if mode.verifiedChecks then ConRon.Arena.proofIrrel r fe depth fab major
-              else pure true
-            if irA then pure fab else pure major
-          else pure major
+        if ← fabScopeOk depth fab major then pure fab
         else pure major
       else pure major
     | _ => pure major
   else pure major
 
-/-- the twin's `majorToCtorRescue` at a single rule, its three rescues named -/
+/-- the twin's `majorToCtorRescue` at a single rule, its two rescues named -/
 theorem majorToCtorRescue_one (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (c : NIdx) (isK : Bool) (rl : IRecRule) (major : EIdx) :
     ConRon.Arena.majorToCtorRescue mode r fe depth c isK [rl] major = (do
@@ -431,13 +367,10 @@ theorem majorToCtorRescue_one (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (de
             match fe.find? T with
             | some (.indInfo cvT caps) =>
               if isK = true then majorKA mode r fe depth rl cvj cnP T major
-              else do
-                match ← etaRescueTable? (fe.findTable? T) rl.ctor cvj cvT caps with
-                | some tbl => majorEtaA r depth cvT caps tbl T major
-                | none => do
-                  let an ← pinAnd
-                  if T = an then majorAndA mode r fe depth rl cvj cnP T major
-                  else pure major
+              else
+                match etaRescueTable? (fe.findTable? T) rl.ctor cvj cvT caps with
+                | some tbl => majorEtaA r depth cvT tbl T major
+                | none => pure major
             | _ => pure major
       | _ => pure major) := rfl
 
@@ -678,20 +611,17 @@ theorem majorK_spec {fuel : Nat}
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch past its two
 knot calls. -/
-@[expose] def mtcEtaT (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal)
-    (caps : IndCaps) (tbl : ProjTable) (T : ConLeche.Name) (major tmaj : Expr) : CheckM Expr :=
+@[expose] def mtcEtaT (d : Nat) (cvT : ConstantVal)
+    (tbl : ProjTable) (T : ConLeche.Name) (major tmaj : Expr) : CheckM Expr :=
   match tmaj.getAppFn with
   | .const T' ust =>
     if T' = T ∧ tmaj.getAppArgs.length = tbl.numParams ∧
         ust.length = cvT.levelParams.length then
-      familyNeverZeroAt (ConLeche.pureFns mode eager env).whnf cvT caps ust >>= fun nz =>
-      if nz then
-        let fab := Expr.mkAppN (.const tbl.ctor ust)
-          (ConLeche.etaFabArgsE T tmaj.getAppArgs major tbl.numFields)
-        if fab.wscopedB d && fab.looseBVarsBounded 0 &&
-            fab.fvarLeaves.all (fun l => major.fvarLeaves.contains l) then
-          pure fab
-        else pure major
+      let fab := Expr.mkAppN (.const tbl.ctor ust)
+        (ConLeche.etaFabArgsE T tmaj.getAppArgs major tbl.numFields)
+      if fab.wscopedB d && fab.looseBVarsBounded 0 &&
+          fab.fvarLeaves.all (fun l => major.fvarLeaves.contains l) then
+        pure fab
       else pure major
     else pure major
   | _ => pure major
@@ -699,11 +629,11 @@ knot calls. -/
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch: its two
 knot calls, then `mtcEtaT`. -/
 theorem mtcEta_eq (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal)
-    (caps : IndCaps) (tbl : ProjTable) (T : ConLeche.Name) (major : Expr) :
-    mtcEta mode eager env d cvT caps tbl T major =
+    (tbl : ProjTable) (T : ConLeche.Name) (major : Expr) :
+    mtcEta mode eager env d cvT tbl T major =
       ((ConLeche.pureFns mode eager env).inferIO d major >>= fun tm =>
        (ConLeche.pureFns mode eager env).whnf d tm >>= fun tmaj =>
-       mtcEtaT mode eager env d cvT caps tbl T major tmaj) := rfl
+       mtcEtaT d cvT tbl T major tmaj) := rfl
 
 /-- the η fabrication: the table's constructor at the major type's levels -/
 def etaFab (tbl : ProjTable) (T : ConLeche.Name) (x tmaj : Expr) : Expr :=
@@ -717,18 +647,18 @@ def etaGuardOk (cvT : ConstantVal) (tbl : ProjTable) (T : ConLeche.Name)
     (exprConstLevels tmaj.getAppFn).length == cvT.levelParams.length
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch, as a pure run. -/
-def mtcEtaOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal) (caps : IndCaps)
+def mtcEtaOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal)
     (tbl : ProjTable) (T : ConLeche.Name) (x : Expr) : CheckM Expr :=
-  mtcEta mode eager env d cvT caps tbl T x
+  mtcEta mode eager env d cvT tbl T x
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch through its
 prefix: the tail. -/
-theorem mtcEta_runs {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : ProjTable}
+theorem mtcEta_runs {d : Nat} {cvT : ConstantVal} {tbl : ProjTable}
     {T : ConLeche.Name} {x tm tmaj v : Expr}
     (h1 : RunE (ConLeche.inferTypeIO mode eager env) d x tm)
     (h2 : RunE (ConLeche.whnf mode eager env) d tm tmaj)
-    (h3 : mtcEtaT mode eager env d cvT caps tbl T x tmaj = .ok v) :
-    Runs (mtcEtaOp mode eager env d cvT caps tbl T x) v := by
+    (h3 : mtcEtaT d cvT tbl T x tmaj = .ok v) :
+    Runs (mtcEtaOp mode eager env d cvT tbl T x) v := by
   have hF1 := h1
   have hF2 := h2
   have hF3 := h3
@@ -741,15 +671,11 @@ theorem mtcEta_runs {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : ProjTa
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch past a
 constant head, its guards named. -/
-theorem mtcEtaT_const {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : ProjTable}
+theorem mtcEtaT_const {d : Nat} {cvT : ConstantVal} {tbl : ProjTable}
     {T : ConLeche.Name} {x tmaj : Expr} (hg : exprTag tmaj.getAppFn = ETag.const) :
-    mtcEtaT mode eager env d cvT caps tbl T x tmaj =
+    mtcEtaT d cvT tbl T x tmaj =
       if etaGuardOk cvT tbl T tmaj then
-        familyNeverZeroAt (ConLeche.pureFns mode eager env).whnf cvT caps
-            (exprConstLevels tmaj.getAppFn) >>= fun nz =>
-        if nz then
-          (if scopeOkFn d (etaFab tbl T x tmaj) x then pure (etaFab tbl T x tmaj) else pure x)
-        else pure x
+        (if scopeOkFn d (etaFab tbl T x tmaj) x then pure (etaFab tbl T x tmaj) else pure x)
       else pure x := by
   unfold mtcEtaT etaGuardOk etaFab scopeOkFn
   generalize tmaj.getAppFn = g at hg ⊢
@@ -774,55 +700,52 @@ theorem mtcEtaT_const {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : Proj
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch, no constant
 head: the major stays. -/
-theorem mtcEta_nohead {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : ProjTable}
+theorem mtcEta_nohead {d : Nat} {cvT : ConstantVal} {tbl : ProjTable}
     {T : ConLeche.Name} {x tm tmaj : Expr}
     (h1 : RunE (ConLeche.inferTypeIO mode eager env) d x tm)
     (h2 : RunE (ConLeche.whnf mode eager env) d tm tmaj)
     (hg : (exprTag tmaj.getAppFn == ETag.const) = false) :
-    Runs (mtcEtaOp mode eager env d cvT caps tbl T x) x := by
+    Runs (mtcEtaOp mode eager env d cvT tbl T x) x := by
   refine mtcEta_runs h1 h2 ?_
   unfold mtcEtaT
   generalize tmaj.getAppFn = g at hg ⊢
   cases g <;> first | rfl | (simp [exprTag] at hg)
 grind_pattern [bridge_grind] mtcEta_nohead =>
-  mtcEtaOp mode eager env d cvT caps tbl T x, RunE (ConLeche.inferTypeIO mode eager env) d x tm,
+  mtcEtaOp mode eager env d cvT tbl T x, RunE (ConLeche.inferTypeIO mode eager env) d x tm,
     RunE (ConLeche.whnf mode eager env) d tm tmaj
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch, a guard
 fails: the major stays. -/
-theorem mtcEta_guard {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : ProjTable}
+theorem mtcEta_guard {d : Nat} {cvT : ConstantVal} {tbl : ProjTable}
     {T : ConLeche.Name} {x tm tmaj : Expr}
     (h1 : RunE (ConLeche.inferTypeIO mode eager env) d x tm)
     (h2 : RunE (ConLeche.whnf mode eager env) d tm tmaj)
     (hg : exprTag tmaj.getAppFn = ETag.const)
     (hn : etaGuardOk cvT tbl T tmaj = false) :
-    Runs (mtcEtaOp mode eager env d cvT caps tbl T x) x := by
+    Runs (mtcEtaOp mode eager env d cvT tbl T x) x := by
   refine mtcEta_runs h1 h2 ?_
   rw [mtcEtaT_const hg, hn]; rfl
 grind_pattern [bridge_grind] mtcEta_guard =>
-  mtcEtaOp mode eager env d cvT caps tbl T x, RunE (ConLeche.inferTypeIO mode eager env) d x tm,
+  mtcEtaOp mode eager env d cvT tbl T x, RunE (ConLeche.inferTypeIO mode eager env) d x tm,
     RunE (ConLeche.whnf mode eager env) d tm tmaj
 
-/-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the η branch past its
-guards: the never-zero test decides, then the scope check. -/
-theorem mtcEta_nz {d : Nat} {cvT : ConstantVal} {caps : IndCaps} {tbl : ProjTable}
-    {T : ConLeche.Name} {x tm tmaj : Expr} {b : Bool}
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor — the η branch past its
+guards: the scope check decides. -/
+theorem mtcEta_fab {d : Nat} {cvT : ConstantVal} {tbl : ProjTable}
+    {T : ConLeche.Name} {x tm tmaj : Expr}
     (h1 : RunE (ConLeche.inferTypeIO .verified eager env) d x tm)
     (h2 : RunE (ConLeche.whnf .verified eager env) d tm tmaj)
     (hg : exprTag tmaj.getAppFn = ETag.const)
-    (hc : etaGuardOk cvT tbl T tmaj = true)
-    (hb : FNZ eager env cvT caps (exprConstLevels tmaj.getAppFn) b) :
-    Runs (mtcEtaOp .verified eager env d cvT caps tbl T x)
-      (if b && scopeOkFn d (etaFab tbl T x tmaj) x then etaFab tbl T x tmaj else x) := by
-  have hF3 := hb
-  unfold FNZ at hF3
+    (hc : etaGuardOk cvT tbl T tmaj = true) :
+    Runs (mtcEtaOp .verified eager env d cvT tbl T x)
+      (if scopeOkFn d (etaFab tbl T x tmaj) x then etaFab tbl T x tmaj else x) := by
   refine mtcEta_runs h1 h2 ?_
   rw [mtcEtaT_const hg, hc]
-  simp only [ite_true, hF3, bind, Except.bind]
-  cases b <;> cases scopeOkFn d (etaFab tbl T x tmaj) x <;> rfl
-grind_pattern [bridge_grind] mtcEta_nz =>
-  mtcEtaOp .verified eager env d cvT caps tbl T x, RunE (ConLeche.whnf .verified eager env) d tm tmaj,
-    FNZ eager env cvT caps (exprConstLevels tmaj.getAppFn) b
+  simp only [ite_true]
+  cases scopeOkFn d (etaFab tbl T x tmaj) x <;> rfl
+grind_pattern [bridge_grind] mtcEta_fab =>
+  mtcEtaOp .verified eager env d cvT tbl T x, RunE (ConLeche.whnf .verified eager env) d tm tmaj,
+    etaGuardOk cvT tbl T tmaj
 
 /-- con-leche's η spine arguments at a fixed family, major and field count -/
 def etaArgsFn (T : ConLeche.Name) (x : Expr) (nF : Nat) (ts : List Expr) : List Expr :=
@@ -845,8 +768,8 @@ theorem etaFabArgsE_specS (s₀ : AState) (T : NIdx) (targs : List EIdx) (major 
 
 section EtaExt
 
-/-! The family record and its capabilities are read at the block's first state
-and handed to the never-zero test at its tenth: their denotations transport. -/
+/-! The family record is read at the block's first state and by its guard at a
+later one: its denotation transports. -/
 
 /-- con-leche: none — `denoteCV_ext` as an equation. -/
 theorem denoteCV_ext_eq {st st' : EStore} {cv : IConstantVal} (hx : Ext st st')
@@ -856,34 +779,30 @@ theorem denoteCV_ext_eq {st st' : EStore} {cv : IConstantVal} (hx : Ext st st')
   rw [hc, denoteCV_ext hc hx]
 local grind_pattern [bridge_grind] denoteCV_ext_eq => Frontend.denoteCV st cv, Ext st st'
 
-/-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — **the η rescue**
-(`to_cnstr_when_structure`): the never-zero test at the use's levels, the
-stored fact first (`familyNeverZeroAt`, else a knot walk), at a closed stored
-family; the constructor
-and the counts are the family's projection table's.  The answer arrives through
-the twelve states of the block, each a transport step for the denotations it
-carries, hence `gen := 16`. -/
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor — **the η rescue**
+(`to_cnstr_when_structure`): the family at any instance, a proposition included
+(con-leche task #669); the constructor and the counts are the family's projection
+table's.  The answer arrives through the states of the block, each a transport
+step for the denotations it carries, hence `gen := 16`. -/
 theorem majorEta_spec {fuel : Nat}
     (hsim : KnotSpec eager env fe fuel)
     (s₁ : AState) (d : Nat) (major : EIdx) (x : Expr)
-    (icvT : IConstantVal) (dcvT : ConstantVal) (icaps : IIndCaps)
-    (dcaps : IndCaps) (itbl : IProjTable) (dtbl : ProjTable) (T : NIdx) (Tn : ConLeche.Name)
+    (icvT : IConstantVal) (dcvT : ConstantVal)
+    (itbl : IProjTable) (dtbl : ProjTable) (T : NIdx) (Tn : ConLeche.Name)
     (hok : CheckOK eager env fe s₁)
     (hmaj : denoteE s₁.store major = some x) (hw : Expr.WScoped d x)
     (hdcvT : Frontend.denoteCV s₁.store icvT = some dcvT)
-    (hcaps : Frontend.denoteCaps s₁.store icaps = some dcaps)
     (htbl : Frontend.denoteProjTable s₁.store itbl = some dtbl)
-    (hT : denoteN s₁.store.ns T = some Tn) (hcl : dcvT.type.hasFvar = false) :
+    (hT : denoteN s₁.store.ns T = some Tn) :
     ⦃fun s => s = s₁⦄
-      majorEtaA (coreKnot .verified eager fe id fuel) d icvT icaps itbl T major
+      majorEtaA (coreKnot .verified eager fe id fuel) d icvT itbl T major
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₁.store s'.store ∧
         s'.pins = s₁.pins ∧
-        SimEOp (mtcEtaOp .verified eager env d dcvT dcaps dtbl Tn x) d s'.store r; ⊤⦄ := by
+        SimEOp (mtcEtaOp .verified eager env d dcvT dtbl Tn x) d s'.store r; ⊤⦄ := by
   obtain ⟨hnF, hnP⟩ := denoteProjTable_fields htbl
   have hctor := denoteProjTable_ctor htbl
   sym (gen := 16) only [bridge_grind, etaFab, etaGuardOk, etaArgsFn, ← viewOK_const] =>
     vcgen [majorEtaA, hsim.inferIOS, hsim.whnfS, ExprOps.getAppFn_spec, ExprOps.getAppArgs_spec,
-      familyNeverZeroAt_specA hsim (cvTP := dcvT) (capsP := dcaps),
       etaFabArgsE_specS (eager := eager) (env := env) (fe := fe) (Tn := Tn) (x := x),
       internE_specC (eager := eager) (env := env) (fe := fe),
       mkAppN_specC (eager := eager) (env := env) (fe := fe),
@@ -891,283 +810,41 @@ theorem majorEta_spec {fuel : Nat}
 
 /-- con-leche: none — the η rescue's answer at the twin table's optional
 denotation (the answer shape `majorToCtor_spec`'s `grind` reads). -/
-@[expose] def EtaAns (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal) (caps : IndCaps)
+@[expose] def EtaAns (eager : Bool) (env : Env) (d : Nat) (cvT : ConstantVal)
     (T : ConLeche.Name) (x : Expr) (st : EStore) (r : EIdx) : Option ProjTable → Prop
-  | some tbl => SimEOp (mtcEtaOp .verified eager env d cvT caps tbl T x) d st r
+  | some tbl => SimEOp (mtcEtaOp .verified eager env d cvT tbl T x) d st r
   | none => True
 
 /-- con-leche: none — `EtaAns` at a denoting table. -/
-@[bridge_grind =] theorem EtaAns.some_eq (d : Nat) (cvT : ConstantVal) (caps : IndCaps)
+@[bridge_grind =] theorem EtaAns.some_eq (d : Nat) (cvT : ConstantVal)
     (T : ConLeche.Name) (x : Expr) (st : EStore) (r : EIdx) (tbl : ProjTable) :
-    EtaAns eager env d cvT caps T x st r (some tbl) =
-      SimEOp (mtcEtaOp .verified eager env d cvT caps tbl T x) d st r := rfl
+    EtaAns eager env d cvT T x st r (some tbl) =
+      SimEOp (mtcEtaOp .verified eager env d cvT tbl T x) d st r := rfl
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — `majorEta_spec` at the
 twin table's denotation. -/
 theorem majorEta_specA {fuel : Nat}
     (hsim : KnotSpec eager env fe fuel)
     (s₁ : AState) (d : Nat) (major : EIdx) (x : Expr)
-    (icvT : IConstantVal) (dcvT : ConstantVal) (icaps : IIndCaps)
-    (dcaps : IndCaps) (itbl : IProjTable) (T : NIdx) (Tn : ConLeche.Name)
+    (icvT : IConstantVal) (dcvT : ConstantVal)
+    (itbl : IProjTable) (T : NIdx) (Tn : ConLeche.Name)
     (hok : CheckOK eager env fe s₁)
     (hmaj : denoteE s₁.store major = some x) (hw : Expr.WScoped d x)
     (hdcvT : Frontend.denoteCV s₁.store icvT = some dcvT)
-    (hcaps : Frontend.denoteCaps s₁.store icaps = some dcaps)
     (htbl : (Frontend.denoteProjTable s₁.store itbl).isSome = true)
-    (hT : denoteN s₁.store.ns T = some Tn) (hcl : dcvT.type.hasFvar = false) :
+    (hT : denoteN s₁.store.ns T = some Tn) :
     ⦃fun s => s = s₁⦄
-      majorEtaA (coreKnot .verified eager fe id fuel) d icvT icaps itbl T major
+      majorEtaA (coreKnot .verified eager fe id fuel) d icvT itbl T major
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₁.store s'.store ∧
         s'.pins = s₁.pins ∧
-        EtaAns eager env d dcvT dcaps Tn x s'.store r
+        EtaAns eager env d dcvT Tn x s'.store r
           (Frontend.denoteProjTable s₁.store itbl); ⊤⦄ := by
   obtain ⟨dtbl, hd⟩ := Option.isSome_iff_exists.mp htbl
   rw [hd]
-  exact majorEta_spec hsim s₁ d major x icvT dcvT icaps dcaps itbl dtbl T Tn hok hmaj hw
-    hdcvT hcaps hd hT hcl
+  exact majorEta_spec hsim s₁ d major x icvT dcvT itbl dtbl T Tn hok hmaj hw
+    hdcvT hd hT
 
 end EtaExt
-
-/-! ## The `And` rescue -/
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch past its
-two knot calls. -/
-@[expose] def mtcAndT (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (rl : RecRule)
-    (cvj : ConstantVal) (cnP : Nat) (T : ConLeche.Name) (major tmaj : Expr) :
-    CheckM Expr :=
-  match tmaj.getAppFn with
-  | .const T' ust =>
-    if T' = T ∧ tmaj.getAppArgs.length = cnP ∧
-        cvj.levelParams.length = ust.length ∧
-        ConLeche.andRescueSlots env rl.ctor cnP = true then
-      let fab := Expr.mkAppN (.const rl.ctor ust)
-        (tmaj.getAppArgs ++ [.proj T 0 major, .proj T 1 major])
-      if fab.wscopedB d && fab.looseBVarsBounded 0 &&
-          fab.fvarLeaves.all (fun l => major.fvarLeaves.contains l) then
-        (ConLeche.pureFns mode eager env).inferIO d fab >>= fun tfab =>
-        (ConLeche.pureFns mode eager env).defeq d tmaj tfab >>= fun rd =>
-        if rd then
-          (if mode.verifiedChecks then
-            ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d fab major
-          else pure true) >>= fun r => if r then pure fab else pure major
-        else pure major
-      else pure major
-    else pure major
-  | _ => pure major
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch: its two
-knot calls, then `mtcAndT`. -/
-theorem mtcAnd_eq (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (rl : RecRule)
-    (cvj : ConstantVal) (cnP : Nat) (T : ConLeche.Name) (major : Expr) :
-    mtcAnd mode eager env d rl cvj cnP T major =
-      ((ConLeche.pureFns mode eager env).inferIO d major >>= fun tm =>
-       (ConLeche.pureFns mode eager env).whnf d tm >>= fun tmaj =>
-       mtcAndT mode eager env d rl cvj cnP T major tmaj) := rfl
-
-/-- the `And` fabrication -/
-def andFab (rl : RecRule) (T : ConLeche.Name) (x tmaj : Expr) : Expr :=
-  Expr.mkAppN (.const rl.ctor (exprConstLevels tmaj.getAppFn))
-    (tmaj.getAppArgs ++ [.proj T 0 x, .proj T 1 x])
-
-/-- the `And` rescue's syntactic guards and scope check -/
-def andRescueOk (env : Env) (d : Nat) (rl : RecRule) (cvj : ConstantVal) (cnP : Nat)
-    (T : ConLeche.Name) (x tmaj : Expr) : Bool :=
-  exprConstName tmaj.getAppFn == T && tmaj.getAppArgs.length == cnP &&
-    cvj.levelParams.length == (exprConstLevels tmaj.getAppFn).length &&
-    ConLeche.andRescueSlots env rl.ctor cnP &&
-    scopeOkFn d (andFab rl T x tmaj) x
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch, as a
-pure run. -/
-def mtcAndOp (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (rl : RecRule) (cvj : ConstantVal)
-    (cnP : Nat) (T : ConLeche.Name) (x : Expr) : CheckM Expr :=
-  mtcAnd mode eager env d rl cvj cnP T x
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch through
-its prefix: the tail. -/
-theorem mtcAnd_runs {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tm tmaj v : Expr}
-    (h1 : RunE (ConLeche.inferTypeIO mode eager env) d x tm)
-    (h2 : RunE (ConLeche.whnf mode eager env) d tm tmaj)
-    (h3 : mtcAndT mode eager env d rl cvj cnP T x tmaj = .ok v) :
-    Runs (mtcAndOp mode eager env d rl cvj cnP T x) v := by
-  have hF1 := h1
-  have hF2 := h2
-  have hF3 := h3
-  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok tm :=
-    hF1
-  have e2 : (ConLeche.pureFns mode eager env).whnf d tm = .ok tmaj :=
-    hF2
-  simp only [mtcAndOp, mtcAnd_eq, e1, e2, bind, Except.bind]
-  exact hF3
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch past a
-constant head, its guards named. -/
-theorem mtcAndT_const {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tmaj : Expr}
-    (hg : exprTag tmaj.getAppFn = ETag.const) :
-    mtcAndT mode eager env d rl cvj cnP T x tmaj =
-      if andRescueOk env d rl cvj cnP T x tmaj then
-        (ConLeche.pureFns mode eager env).inferIO d (andFab rl T x tmaj) >>= fun tfab =>
-        (ConLeche.pureFns mode eager env).defeq d tmaj tfab >>= fun rd =>
-        if rd then
-          (if mode.verifiedChecks then
-            ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d (andFab rl T x tmaj) x
-          else pure true) >>= fun r => if r then pure (andFab rl T x tmaj) else pure x
-        else pure x
-      else pure x := by
-  unfold mtcAndT andRescueOk andFab scopeOkFn
-  generalize tmaj.getAppFn = g at hg ⊢
-  cases g <;> first
-    | exact absurd hg (by simp only [exprTag]; decide)
-    | skip
-  rename_i T' ust
-  simp only [exprConstName, exprConstLevels]
-  by_cases h1 : T' = T ∧ tmaj.getAppArgs.length = cnP ∧ cvj.levelParams.length = ust.length ∧
-      ConLeche.andRescueSlots env rl.ctor cnP = true
-  · rw [ite_eq_left h1]
-    obtain ⟨a, b, c, e⟩ := h1
-    subst a b
-    simp only [beq_self_eq_true, c, e, Bool.true_and]
-  · rw [ite_eq_right h1]
-    have hb : (T' == T && tmaj.getAppArgs.length == cnP &&
-        cvj.levelParams.length == ust.length &&
-        ConLeche.andRescueSlots env rl.ctor cnP) = false :=
-      Bool.eq_false_iff.mpr fun h => h1 (by
-        simp only [Bool.and_eq_true, beq_iff_eq] at h; exact ⟨h.1.1.1, h.1.1.2, h.1.2, h.2⟩)
-    simp only [hb, Bool.false_and, Bool.false_eq_true, ite_false]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch: the
-type's head is not a constant. -/
-theorem mtcAnd_nohead {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tm tmaj : Expr}
-    (h1 : RunE (ConLeche.inferTypeIO mode eager env) d x tm)
-    (h2 : RunE (ConLeche.whnf mode eager env) d tm tmaj)
-    (hg : (exprTag tmaj.getAppFn == ETag.const) = false) :
-    Runs (mtcAndOp mode eager env d rl cvj cnP T x) x := by
-  refine mtcAnd_runs h1 h2 ?_
-  unfold mtcAndT
-  generalize tmaj.getAppFn = g at hg ⊢
-  cases g <;> first | rfl | (simp [exprTag] at hg)
-grind_pattern [bridge_grind] mtcAnd_nohead =>
-  mtcAndOp mode eager env d rl cvj cnP T x, RunE (ConLeche.inferTypeIO mode eager env) d x tm,
-    RunE (ConLeche.whnf mode eager env) d tm tmaj
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch: a guard
-or the scope check fails. -/
-theorem mtcAnd_guard {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tm tmaj : Expr}
-    (h1 : RunE (ConLeche.inferTypeIO mode eager env) d x tm)
-    (h2 : RunE (ConLeche.whnf mode eager env) d tm tmaj)
-    (hg : exprTag tmaj.getAppFn = ETag.const)
-    (hc : andRescueOk env d rl cvj cnP T x tmaj = false) :
-    Runs (mtcAndOp mode eager env d rl cvj cnP T x) x := by
-  refine mtcAnd_runs h1 h2 ?_
-  rw [mtcAndT_const hg, hc]; rfl
-grind_pattern [bridge_grind] mtcAnd_guard =>
-  mtcAndOp mode eager env d rl cvj cnP T x, RunE (ConLeche.inferTypeIO mode eager env) d x tm,
-    RunE (ConLeche.whnf mode eager env) d tm tmaj
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch past its
-guards, as a function of the two verdicts. -/
-theorem mtcAnd_fireR {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tm tmaj tf : Expr} {b5 b6 : Bool}
-    (h1 : RunE (ConLeche.inferTypeIO .verified eager env) d x tm)
-    (h2 : RunE (ConLeche.whnf .verified eager env) d tm tmaj)
-    (hg : exprTag tmaj.getAppFn = ETag.const)
-    (hc : andRescueOk env d rl cvj cnP T x tmaj = true)
-    (h4 : RunE (ConLeche.inferTypeIO .verified eager env) d (andFab rl T x tmaj) tf)
-    (h5 : SimV (ConLeche.isDefEqCore .verified eager env) d tmaj tf b5)
-    (h6 : b5 = true → PIrrelE .verified eager env d (andFab rl T x tmaj) x b6) :
-    Runs (mtcAndOp .verified eager env d rl cvj cnP T x) (if b5 && b6 then andFab rl T x tmaj else x) := by
-  have hF4 := h4
-  have hF5 := h5
-  have h6' : b5 = true →
-      ConLeche.proofIrrel (ConLeche.pureFns .verified eager env) d (andFab rl T x tmaj) x = .ok b6 := by
-    cases b5
-    · exact nofun
-    · have hF6 := h6 rfl; exact fun _ => hF6
-  have hF6 := h6'
-  refine mtcAnd_runs h1 h2 ?_
-  rw [mtcAndT_const hg, hc]
-  have e4 : (ConLeche.pureFns .verified eager env).inferIO d (andFab rl T x tmaj) = .ok tf :=
-    hF4
-  have e5 : (ConLeche.pureFns .verified eager env).defeq d tmaj tf = .ok b5 :=
-    hF5
-  simp only [e4, e5, bind, Except.bind, ite_true]
-  cases b5
-  · rfl
-  · have e6 : ConLeche.proofIrrel (ConLeche.pureFns .verified eager env) d (andFab rl T x tmaj) x =
-        .ok b6 := (hF6 rfl)
-    simp only [ite_true, CheckMode.verifiedChecks, e6]
-    cases b6 <;> rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch: the
-fabrication's type is not the major's. -/
-theorem mtcAnd_df {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tm tmaj tf : Expr}
-    (h1 : RunE (ConLeche.inferTypeIO .verified eager env) d x tm)
-    (h2 : RunE (ConLeche.whnf .verified eager env) d tm tmaj)
-    (hg : exprTag tmaj.getAppFn = ETag.const)
-    (hc : andRescueOk env d rl cvj cnP T x tmaj = true)
-    (h4 : RunE (ConLeche.inferTypeIO .verified eager env) d (andFab rl T x tmaj) tf)
-    (h5 : SimV (ConLeche.isDefEqCore .verified eager env) d tmaj tf false) :
-    Runs (mtcAndOp .verified eager env d rl cvj cnP T x) x :=
-  mtcAnd_fireR (b6 := false) h1 h2 hg hc h4 h5 nofun
-grind_pattern [bridge_grind] mtcAnd_df =>
-  mtcAndOp .verified eager env d rl cvj cnP T x, RunE (ConLeche.whnf .verified eager env) d tm tmaj,
-    SimV (ConLeche.isDefEqCore .verified eager env) d tmaj tf false
-
-/-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — the `And` branch: the
-type check passed, proof irrelevance decides. -/
-theorem mtcAnd_pi {d : Nat} {rl : RecRule} {cvj : ConstantVal} {cnP : Nat}
-    {T : ConLeche.Name} {x tm tmaj tf : Expr} {b6 : Bool}
-    (h1 : RunE (ConLeche.inferTypeIO .verified eager env) d x tm)
-    (h2 : RunE (ConLeche.whnf .verified eager env) d tm tmaj)
-    (hg : exprTag tmaj.getAppFn = ETag.const)
-    (hc : andRescueOk env d rl cvj cnP T x tmaj = true)
-    (h4 : RunE (ConLeche.inferTypeIO .verified eager env) d (andFab rl T x tmaj) tf)
-    (h5 : SimV (ConLeche.isDefEqCore .verified eager env) d tmaj tf true)
-    (h6 : PIrrelE .verified eager env d (andFab rl T x tmaj) x b6) :
-    Runs (mtcAndOp .verified eager env d rl cvj cnP T x) (if b6 then andFab rl T x tmaj else x) := by
-  have := mtcAnd_fireR (b5 := true) h1 h2 hg hc h4 h5 (fun _ => h6)
-  simpa using this
-grind_pattern [bridge_grind] mtcAnd_pi =>
-  mtcAndOp .verified eager env d rl cvj cnP T x, RunE (ConLeche.whnf .verified eager env) d tm tmaj,
-    SimV (ConLeche.isDefEqCore .verified eager env) d tmaj tf true,
-    PIrrelE .verified eager env d (andFab rl T x tmaj) x b6
-
-/-- con-leche: ConLeche/Kernel/Core.lean:659-721 majorToCtor — **the pinned `And`
-rescue**, certified the K branch's way. Sixteen states, hence `gen := 16`.
-`opt2_isSome_of_eq_some` is erased here: the fabrication's denotation is an
-`opt2` chain (`Expr.const`, the `++`, the two `List.cons` cells) restated at each
-later state, so the rule fires on every cell at every state and each `isSome` it
-derives opens a fresh witness (`denote_some_of_isSome`,
-`denoteEList_some_of_isSome`) for a denotation the callees' posts already name;
-it proves nothing this walk needs and makes its search 2.5× as expensive. -/
-theorem majorAnd_spec {fuel : Nat}
-    (hsim : KnotSpec eager env fe fuel)
-    (s₁ : AState) (d : Nat) (rl : IRecRule) (rl' : RecRule) (major : EIdx)
-    (x : Expr) (icvj : IConstantVal) (dcvj : ConstantVal) (cnP : Nat)
-    (T : NIdx) (Tn : ConLeche.Name)
-    (hok : CheckOK eager env fe s₁) (hrl' : Frontend.denoteRule s₁.store rl = some rl')
-    (hmaj : denoteE s₁.store major = some x) (hw : Expr.WScoped d x)
-    (hdcvj : Frontend.denoteCV s₁.store icvj = some dcvj)
-    (hT : denoteN s₁.store.ns T = some Tn) :
-    ⦃fun s => s = s₁⦄
-      majorAndA .verified (coreKnot .verified eager fe id fuel) fe d rl icvj cnP T major
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₁.store s'.store ∧
-        s'.pins = s₁.pins ∧
-        SimEOp (mtcAndOp .verified eager env d rl' dcvj cnP Tn x) d s'.store r; ⊤⦄ := by
-  have hrc := (rule_denote hrl').2.1
-  sym (gen := 16) only [bridge_grind, -opt2_isSome_of_eq_some, andFab, andRescueOk, CheckMode.verifiedChecks,
-      denoteEList_append_eq, ← viewOK_const] =>
-    vcgen [majorAndA, hsim.inferIOS, hsim.whnfS, ExprOps.getAppFn_spec, ExprOps.getAppArgs_spec,
-      andRescueSlots_spec (eager := eager) (env := env) (fe := fe) (cn := rl'.ctor),
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      mkAppN_specC (eager := eager) (env := env) (fe := fe),
-      fabScopeOk_specS (eager := eager) (env := env) (fe := fe), hsim.defeqS,
-      proofIrrel_specA hsim] <;> finish
 
 /-! ## `majorToCtor`'s pure side -/
 
@@ -1192,7 +869,7 @@ def mtcPrefixOk (env : Env) (rl : RecRule) : Bool :=
   cCtor? (env.find? rl.ctor) && cInd? (env.find? (mtcFam env rl))
 
 /-- con-leche: ConLeche/Kernel/Core.lean:513-662 majorToCtor — at a single rule that is
-not a constructor application, the prefix and the three branches as one equation over
+not a constructor application, the prefix and the two branches as one equation over
 the lookups' projections. -/
 theorem majorToCtorP_one {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRule} {x : Expr}
     (hnc : ConLeche.isCtorApp env x = false) :
@@ -1203,13 +880,8 @@ theorem majorToCtorP_one {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRu
             (mtcFam env rl) x
         else match mtcTbl env rl with
         | some tbl =>
-          mtcEta mode eager env d (cIndVal (env.find? (mtcFam env rl)))
-            (cIndCaps (env.find? (mtcFam env rl))) tbl (mtcFam env rl) x
-        | none =>
-          if mtcFam env rl = ConLeche.andName then
-            mtcAnd mode eager env d rl (cCtorVal (env.find? rl.ctor)) (cCtorNP (env.find? rl.ctor))
-              (mtcFam env rl) x
-          else .ok x
+          mtcEta mode eager env d (cIndVal (env.find? (mtcFam env rl))) tbl (mtcFam env rl) x
+        | none => .ok x
       else .ok x := by
   unfold mtcPrefixOk mtcTbl mtcFam
   cases hf : env.find? rl.ctor with
@@ -1287,38 +959,24 @@ theorem mtc_Eta {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRule} {x v 
     {tbl : ProjTable}
     (h : ConLeche.isCtorApp env x = false) (hp : mtcPrefixOk env rl = true) (hk : isK = false)
     (he : mtcTbl env rl = some tbl)
-    (H : Runs (mtcEtaOp mode eager env d (cIndVal (env.find? (mtcFam env rl)))
-      (cIndCaps (env.find? (mtcFam env rl))) tbl (mtcFam env rl) x) v) :
+    (H : Runs (mtcEtaOp mode eager env d (cIndVal (env.find? (mtcFam env rl))) tbl
+      (mtcFam env rl) x) v) :
     Runs (majorToCtorOp mode eager env d cn isK [rl] x) v :=
   let hF := H
   (by simp only [Runs, majorToCtorOp, majorToCtorP_one h, hp, hk, he, ite_true,
     Bool.false_eq_true, ite_false]; exact hF)
 grind_pattern [bridge_grind] mtc_Eta => majorToCtorOp mode eager env d cn isK [rl] x,
-  Runs (mtcEtaOp mode eager env d (cIndVal (env.find? (mtcFam env rl)))
-      (cIndCaps (env.find? (mtcFam env rl))) tbl (mtcFam env rl) x) v
-
-/-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — the `And` rescue's answer. -/
-theorem mtc_And {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRule} {x v : Expr}
-    (h : ConLeche.isCtorApp env x = false) (hp : mtcPrefixOk env rl = true) (hk : isK = false)
-    (he : mtcTbl env rl = none) (hT : mtcFam env rl = ConLeche.andName)
-    (H : Runs (mtcAndOp mode eager env d rl (cCtorVal (env.find? rl.ctor)) (cCtorNP (env.find? rl.ctor))
-      (mtcFam env rl) x) v) :
-    Runs (majorToCtorOp mode eager env d cn isK [rl] x) v :=
-  let hF := H
-  (by simp only [Runs, majorToCtorOp, majorToCtorP_one h, hp, hk, he, ite_true,
-    Bool.false_eq_true, ite_false]; rw [ite_eq_left hT]; exact hF)
-grind_pattern [bridge_grind] mtc_And => majorToCtorOp mode eager env d cn isK [rl] x,
-  Runs (mtcAndOp mode eager env d rl (cCtorVal (env.find? rl.ctor)) (cCtorNP (env.find? rl.ctor))
+  Runs (mtcEtaOp mode eager env d (cIndVal (env.find? (mtcFam env rl))) tbl
       (mtcFam env rl) x) v
 
 /-- con-leche: ConLeche/Kernel/Core.lean:612-700 majorToCtor — no rescue applies: the
 major stays. -/
 theorem mtc_none {d : Nat} {cn : ConLeche.Name} {isK : Bool} {rl : RecRule} {x : Expr}
     (h : ConLeche.isCtorApp env x = false) (hp : mtcPrefixOk env rl = true) (hk : isK = false)
-    (he : mtcTbl env rl = none) (hT : ¬ mtcFam env rl = ConLeche.andName) :
+    (he : mtcTbl env rl = none) :
     Runs (majorToCtorOp mode eager env d cn isK [rl] x) x :=
   (by simp only [Runs, majorToCtorOp, majorToCtorP_one h, hp, hk, he, ite_true,
-    Bool.false_eq_true, ite_false]; rw [ite_eq_right hT])
+    Bool.false_eq_true, ite_false])
 grind_pattern [bridge_grind] mtc_none => majorToCtorOp mode eager env d cn isK [rl] x
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:248-254 findTable? — the table lookups,
@@ -1336,15 +994,53 @@ grind_pattern [bridge_grind] findTable?_tblAns =>
   CheckOK eager env fe s, TblAns s.store (fe.findTable? T) (env.findTable? Tn) where
   guard denoteN s.store.ns T = some Tn
 
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1434 etaRescueTable? — the η
+rescue's table at the family's table lookups, side by side (`etaRescueTable?_tblAns`
+at `findTable?_tblAns`). -/
+theorem etaRescueTable?_at {s : AState} {T ctor : NIdx} {Tn cn : ConLeche.Name}
+    {cvj cvT : IConstantVal} {cvjP cvTP : ConstantVal} {caps : IIndCaps} {capsP : IndCaps}
+    (hck : CheckOK eager env fe s) (hT : denoteN s.store.ns T = some Tn)
+    (hc : denoteN s.store.ns ctor = some cn)
+    (hcvj : Frontend.denoteCV s.store cvj = some cvjP)
+    (hcvT : Frontend.denoteCV s.store cvT = some cvTP)
+    (hcaps : Frontend.denoteCaps s.store caps = some capsP) :
+    TblAns s.store (ConRon.Arena.etaRescueTable? (fe.findTable? T) ctor cvj cvT caps)
+      (ConLeche.etaRescueTable? (env.findTable? Tn) cn cvjP cvTP capsP) :=
+  etaRescueTable?_tblAns hck.state.wf (findTable?_tblAns hck hT) hc hcvj hcvT hcaps
+grind_pattern [bridge_grind] etaRescueTable?_at =>
+  CheckOK eager env fe s, ConRon.Arena.etaRescueTable? (fe.findTable? T) ctor cvj cvT caps,
+    ConLeche.etaRescueTable? (env.findTable? Tn) cn cvjP cvTP capsP
+
+/-- con-leche: none — the table the η rescue answers with is the family's stored
+one, so it denotes. -/
+theorem etaRescueTable?_denotes {s : AState} {T ctor : NIdx} {cvj cvT : IConstantVal}
+    {caps : IIndCaps} {t : IProjTable} (hck : CheckOK eager env fe s)
+    (h : ConRon.Arena.etaRescueTable? (fe.findTable? T) ctor cvj cvT caps = some t) :
+    (Frontend.denoteProjTable s.store t).isSome = true := by
+  have ht : fe.findTable? T = some t := by
+    cases hf : fe.findTable? T with
+    | none => rw [hf] at h; simp [ConRon.Arena.etaRescueTable?] at h
+    | some t' =>
+      rw [hf] at h
+      simp only [ConRon.Arena.etaRescueTable?] at h
+      split at h
+      · exact congrArg some (Option.some.inj h)
+      · simp at h
+  obtain ⟨-, pt, -, hpt, -, -⟩ := hck.ienv.tblHit T t ht
+  simp [hpt]
+grind_pattern [bridge_grind] etaRescueTable?_denotes =>
+  CheckOK eager env fe s, ConRon.Arena.etaRescueTable? (fe.findTable? T) ctor cvj cvT caps,
+    Frontend.denoteProjTable s.store t
+
 /-- con-leche: ConLeche/Kernel/Core.lean:544-726 majorToCtor — **THEOREM 1 for
-`majorToCtorRescue`**, at a major that is no constructor application: K, η and the
-pinned `And`.  The rule list is split structurally; at a
-single rule the twin's three blocks are the named `majorKA`/`majorEtaA`/`majorAndA`
+`majorToCtorRescue`**, at a major that is no constructor application: K and η.
+The rule list is split structurally; at a
+single rule the twin's two blocks are the named `majorKA`/`majorEtaA`
 (`majorToCtor_one`), the global projection equations with a wildcard arm are erased
 (each one a case split) for the per-constructor ones, and the rescues' answers arrive
 through ten states, hence `gen := 10`. -/
 theorem majorToCtorRescue_spec {fuel : Nat}
-    (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
+    (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (c : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx)
     (cn : ConLeche.Name) (rules' : List RecRule) (x : Expr)
     (hok : CheckOK eager env fe s₀)
@@ -1372,19 +1068,11 @@ theorem majorToCtorRescue_spec {fuel : Nat}
         exact ⟨y, hy, rfl⟩
       · simp at hr
     obtain ⟨_, hrlc, _, _⟩ := rule_denote hrl'
-    have hcl := indVal_closed henv (mtcFam env rl')
     sym (gen := 10) only [bridge_grind, mtcPrefixOk, mtcFam, mtcTbl] =>
       vcgen [majorToCtorRescue_one,
-        ConRon.Arena.pinAnd, pinAt_specE,
-        etaRescueTable?_spec (eager := eager) (env := env) (fe := fe) (cn := rl'.ctor)
-          (tblP? := env.findTable? (mtcFam env rl'))
-          (cvjP := cCtorVal (env.find? rl'.ctor)) (cvTP := cIndVal (env.find? (mtcFam env rl')))
-          (capsP := cIndCaps (env.find? (mtcFam env rl'))),
         majorK_spec hsim (rl' := rl') (x := x) (dcvj := cCtorVal (env.find? rl'.ctor))
           (Tn := mtcFam env rl'),
         majorEta_specA hsim (x := x) (dcvT := cIndVal (env.find? (mtcFam env rl')))
-          (dcaps := cIndCaps (env.find? (mtcFam env rl'))) (Tn := mtcFam env rl'),
-        majorAnd_spec hsim (rl' := rl') (x := x) (dcvj := cCtorVal (env.find? rl'.ctor))
           (Tn := mtcFam env rl')] <;> finish
   | r1 :: r2 :: rs, rules', hr =>
     obtain ⟨a, b, cs, rfl⟩ : ∃ a b cs, rules' = a :: b :: cs := by
@@ -1406,7 +1094,7 @@ application stays (`mtc_isCtor`); otherwise the rescue
 (`majorToCtorRescue_spec`), whose answer is the stuck major itself, classified
 `.stuck` with no lookup, or the fabricated spine, classified by `ctorView`. -/
 theorem majorToCtor_spec {fuel : Nat}
-    (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
+    (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (c : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx)
     (cn : ConLeche.Name) (rules' : List RecRule) (x : Expr)
     (hok : CheckOK eager env fe s₀)
@@ -1423,7 +1111,7 @@ theorem majorToCtor_spec {fuel : Nat}
   cases hc : v.isCtor
   · simp only [Bool.false_eq_true, ite_false]
     have hnc : ConLeche.isCtorApp env x = false := by rw [hrel.isCtor, hc]
-    refine triple_seq (majorToCtorRescue_spec hsim henv s1 d c isK rules major cn rules' x hok hr
+    refine triple_seq (majorToCtorRescue_spec hsim s1 d c isK rules major cn rules' x hok hr
       hden hw hnc) ?_
     rintro r s2 ⟨hok2, hx2, hp2, y, hy, hwy, hR⟩
     by_cases hrm : (r == major) = true
@@ -1661,7 +1349,7 @@ con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — **THEOREM 1 for
 `prepareMajorWhnf`**: `whnf`, a `Nat` literal converted one layer, the rescues once
 more on the reduct, the answer classified. -/
 theorem prepareMajorWhnf_spec {fuel : Nat}
-    (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
+    (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (c : NIdx) (isK : Bool) (rules : List IRecRule) (majorE : EIdx)
     (cn : ConLeche.Name) (rules' : List RecRule) (mE : Expr)
     (hok : CheckOK eager env fe s₀)
@@ -1682,7 +1370,7 @@ theorem prepareMajorWhnf_spec {fuel : Nat}
   rintro l s2 ⟨hok2, hx2, hp2, hm2⟩
   have hr2 : Frontend.denoteRules s2.store rules = some rules' :=
     denoteRules_ext (hx1.trans hx2) _ _ hr
-  refine triple_mono (majorToCtor_spec hsim henv s2 d c isK rules l cn rules' _ hok2 hr2 hm2
+  refine triple_mono (majorToCtor_spec hsim s2 d c isK rules l cn rules' _ hok2 hr2 hm2
     (ConLeche.litToCtorIfNat_WScoped hwm1)) ?_
   rintro v s3 ⟨hok3, hx3, hp3, m3, hrel, hwm3, hR3⟩
   exact ⟨hok3, hx1.trans (hx2.trans hx3), hp3.trans (hp2.trans hp1), m1, m3, (hF1),
@@ -1693,7 +1381,7 @@ con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — **THEOREM 1 for
 `prepareMajorProof`**: a major that is a proof stays as the first attempt left it
 (the redex stuck); any other is head-normalized (`prepareMajorWhnf_spec`). -/
 theorem prepareMajorProof_spec {fuel : Nat}
-    (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
+    (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (c : NIdx) (rules : List IRecRule) (vE : MajorView)
     (cn : ConLeche.Name) (rules' : List RecRule) (x mE : Expr)
     (hok : CheckOK eager env fe s₀)
@@ -1714,7 +1402,7 @@ theorem prepareMajorProof_spec {fuel : Nat}
   cases b
   · simp only [Bool.false_eq_true, ite_false]
     have hr1 : Frontend.denoteRules s1.store rules = some rules' := denoteRules_ext hx1 _ _ hr
-    refine triple_mono (prepareMajorWhnf_spec hsim henv s1 d c false rules vE.expr cn rules'
+    refine triple_mono (prepareMajorWhnf_spec hsim s1 d c false rules vE.expr cn rules'
       mE hok1 hr1 (denote_ext hve hx1) hw) ?_
     rintro v s3 ⟨hok3, hx3, hp3, m1, m3, h1, hrel3, hw3, h3⟩
     exact ⟨hok3, hx1.trans hx3, hp3.trans hp1, m3, hrel3, hw3,
@@ -1729,7 +1417,7 @@ con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — **THEOREM 1 for
 final.  Elsewhere: the rescue on the major as found (a literal too, lean4#16917),
 then by the classification's flag either that answer or `prepareMajorProof`. -/
 theorem prepareMajor_spec {fuel : Nat}
-    (hsim : KnotSpec eager env fe fuel) (henv : EnvWF env)
+    (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (c : NIdx) (isK : Bool) (rules : List IRecRule) (major : EIdx)
     (cn : ConLeche.Name) (rules' : List RecRule) (x : Expr)
     (hok : CheckOK eager env fe s₀)
@@ -1743,14 +1431,14 @@ theorem prepareMajor_spec {fuel : Nat}
   unfold ConRon.Arena.prepareMajor
   cases isK
   · simp only [Bool.false_eq_true, ite_false]
-    refine triple_seq (majorToCtor_spec hsim henv s₀ d c false rules major cn rules' x hok
+    refine triple_seq (majorToCtor_spec hsim s₀ d c false rules major cn rules' x hok
       hr hden hw) ?_
     rintro vE s2 ⟨hok2, hx2, hp2, mE, hrel, hwm, hE⟩
     have hve := hrel.expr
     have hr2 : Frontend.denoteRules s2.store rules = some rules' := denoteRules_ext hx2 _ _ hr
     cases hc : vE.isCtor
     · simp only [Bool.false_eq_true, ite_false]
-      exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
+      exact triple_mono (prepareMajorProof_spec hsim s2 d c rules vE cn rules' x mE hok2
         hr2 hrel hwm hE (by rw [hrel.isCtor, hc]; rfl))
         fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
     · simp only [ite_true]
@@ -1762,11 +1450,11 @@ theorem prepareMajor_spec {fuel : Nat}
         exact triple_pureS ⟨hok2, hx2, hp2, mE, hrel, hwm,
           prep_nkCtor rfl hE (by rw [hrel.isCtor, hc]) hn⟩
       · simp only [ite_true]
-        exact triple_mono (prepareMajorProof_spec hsim henv s2 d c rules vE cn rules' x mE hok2
+        exact triple_mono (prepareMajorProof_spec hsim s2 d c rules vE cn rules' x mE hok2
           hr2 hrel hwm hE (by rw [hrel.isCtor, hc, hn]; rfl))
           fun _ _ ⟨h1, h2, h3, h4⟩ => ⟨h1, hx2.trans h2, h3.trans hp2, h4⟩
   · simp only [ite_true]
-    refine triple_mono (majorToCtor_spec hsim henv s₀ d c true rules major cn rules' x hok hr
+    refine triple_mono (majorToCtor_spec hsim s₀ d c true rules major cn rules' x hok hr
       hden hw) ?_
     rintro v s' ⟨h1, h2, h3, m1, hrel, hwm, hR⟩
     exact ⟨h1, h2, h3, m1, hrel, hwm, prep_k rfl hR⟩

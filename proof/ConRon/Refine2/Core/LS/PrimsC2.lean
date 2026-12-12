@@ -8,10 +8,10 @@ those bodies step through that no earlier file supplies:
 
 * the typed store projections `view_const`, `view_lit`, `view_ls`,
   `view_ls_len` over `AStateRel₀`;
-* the pin `pin_and`, the handle `eq2`, the record copies (`i_*_dup`) as
+* the handle `eq2`, the record copies (`i_*_dup`) as
   `TwinEq` facts, the mode bits;
 * the state-free vector helpers (`take_eidx`, `take_eidx_n`, `drop_eidx_n`,
-  `snoc_eidx`, `snoc2_eidx_of`, `append_eidx`, `append_eidx_of`,
+  `snoc_eidx`, `append_eidx`, `append_eidx_of`,
   `get_d_eidx`) as `LSP` facts about the lists they denote;
 
 Several of these are the same statements regions A2 and C1 add in their own
@@ -295,26 +295,6 @@ theorem append_eidx_from_abs {xs ys r : alloc.vec.Vec arena.handle.EIdx}
   rw [append_eidx_from_abs h, h1]
   simp [absEIdxList, alloc.vec.Vec.with_capacity]
 
-@[lockstep] theorem snoc2_eidx_of_ls (xs : alloc.vec.Vec arena.handle.EIdx)
-    (y z : arena.handle.EIdx) :
-    LSP (arena.core.snoc2_eidx_of xs y z)
-      (fun r => TwinEq (absEIdxList xs ++ [absEIdx y, absEIdx z]) (absEIdxList r)) := by
-  intro r h
-  rw [arena.core.snoc2_eidx_of] at h
-  obtain ⟨i1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨out1, hout1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨e, he, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨out2, hout2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨e1, he1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have h1 := eidx_copy_upto_all hout1
-  have hp2 := ConRon.Refine.vec_push_val hout2
-  have hp := ConRon.Refine.vec_push_val h
-  show _ = _
-  simp only [absEIdxList] at h1 ⊢
-  rw [hp, hp2, dupId_eidx _ _ he, dupId_eidx _ _ he1]
-  simp only [List.map_append, h1]
-  simp [alloc.vec.Vec.with_capacity]
-
 theorem take_eidx_n_from_aux (m : Nat) :
     ∀ (xs : alloc.vec.Vec arena.handle.EIdx) (n : Std.U64) (i : Std.Usize)
       (out r : alloc.vec.Vec arena.handle.EIdx),
@@ -497,73 +477,6 @@ theorem CastFits.val {x : Std.U64} {r : Std.Usize} (h : CastFits x r) (hx : x.va
     refine ⟨_, lst, ?_, rfl, hrel, hinv⟩
     rw [hrunl, hview]
     rfl
-
-@[lockstep] theorem pin_and_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = absNIdx a) (arena.pins.pin_and st) st lst pinAnd := by
-  intro o hrun
-  rw [arena.pins.pin_and, arena.pins.pin_at] at hrun
-  have hc : absSz arena.pins.PIN_AND = Arena.PIN_AND := by
-    show (arena.pins.PIN_AND).val = _
-    rw [arena.pins.PIN_AND]
-    rfl
-  show LOut pers _ o st ((Arena.pinAt Arena.PIN_AND).run lst)
-  rw [← hc]
-  generalize arena.pins.PIN_AND = i at hrun
-  have hnames := hrel.pins.names
-  have hlen : lst.pins.names.size = st.pins.names.val.length := by
-    have h := congrArg List.length hnames
-    simpa using h
-  have hrun2 : (Arena.pinAt (absSz i)).run lst
-      = (if h : absSz i < lst.pins.names.size
-         then Except.ok (lst.pins.names[absSz i], lst)
-         else Except.error
-           (Arena.CheckError.internal "arena: reserved-name pins not interned")) := by
-    by_cases h : absSz i < lst.pins.names.size
-    · rw [dite_eq_left h]
-      show (Arena.pinAt (absSz i)) lst = _
-      rw [Arena.pinAt]
-      simp only [Bind.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get,
-        Pure.pure, StateT.pure, Except.pure, Except.bind, dite_eq_left h]
-    · rw [dite_eq_right h]
-      show (Arena.pinAt (absSz i)) lst = _
-      rw [Arena.pinAt]
-      simp only [Bind.bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get,
-        Pure.pure, Except.pure, Except.bind, dite_eq_right h,
-        Arena.fail, throwThe, MonadExceptOf.throw,
-        Function.comp_apply, StateT.lift]
-  split at hrun
-  case isTrue hge =>
-    obtain ⟨sl, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-    obtain ⟨cps, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-    rw [arena.monad.fail] at hrun
-    have h2 : core.result.Result.Err (T := arena.handle.NIdx)
-        (kernel.core_types.CheckError.Internal cps) = o := Result.ok_injective hrun
-    subst h2
-    have hnl : ¬ (absSz i < lst.pins.names.size) := by
-      rw [hlen]
-      have hle : st.pins.names.val.length ≤ i.val := by scalar_tac
-      show ¬ (i.val < st.pins.names.val.length)
-      omega
-    exact AErrSim.internal (s := "arena: reserved-name pins not interned")
-      (by rw [hrun2, dite_eq_right hnl])
-  case isFalse hlt =>
-    obtain ⟨n, hn, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-    obtain ⟨n1, hn1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-    have h2 : core.result.Result.Ok n1 = o := Result.ok_injective hrun
-    subst h2
-    rw [dupId_nidx _ _ hn1]
-    obtain ⟨hlt2, rfl⟩ := ConRon.Refine.ExprOps.vec_index_val hn
-    have hlt3 : absSz i < lst.pins.names.size := by rw [hlen]; exact hlt2
-    refine ⟨_, lst, ?_, rfl, hrel, hinv⟩
-    rw [hrun2, dite_eq_left hlt3]
-    have hi : lst.pins.names.toList[absSz i]? =
-        (st.pins.names.val.map absNIdx)[absSz i]? := by rw [hnames]
-    simp only [List.getElem?_map, Array.getElem?_toList] at hi
-    have hsome : lst.pins.names[absSz i]? = some (absNIdx st.pins.names.val[absSz i]) := by
-      simpa [hlt2] using hi
-    rw [Array.getElem?_eq_getElem hlt3] at hsome
-    rw [Option.some_inj.mp hsome]
 
 end ConRon.Refine2.Lockstep.PC2
 

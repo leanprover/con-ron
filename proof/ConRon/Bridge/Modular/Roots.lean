@@ -20,7 +20,7 @@ import ConRon.Bridge.Inductives.BlockShape
 import ConRon.Bridge.Checker.NatOpNames
 import ConRon.Bridge.Checker.ByteOp
 import ConRon.Bridge.Checker.Base
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Checker.Pins
 import ConRon.Bridge.Specs
 public import ConRon.Bridge.Checker.DivMod

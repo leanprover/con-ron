@@ -25,7 +25,7 @@ import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
 import ConRon.Bridge.Checker.DeclVal
 import ConRon.Bridge.Checker.Names
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 public import ConRon.Arena.DeclCheck
 public import ConLeche.Kernel.Checker
 

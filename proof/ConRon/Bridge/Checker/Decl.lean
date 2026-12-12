@@ -40,7 +40,7 @@ arm needs:
 |---|---|
 | `defn` | `checkConstantVal` + `checkDefnVal` + the two `Nat`-pin gates |
 | `thm` / `opaque` | `checkConstantVal` + the value check; `opaque` also the `reduce*` pin gate |
-| `axiom` | `Bridge/Checker/Canon.lean`'s `canonEq` and the four standard/trust shape tests |
+| `axiom` | `Bridge/Checker/Basis.lean`'s `matchesPin` and the four standard/trust shape tests |
 | `basis` | `Bridge/Checker/Basis.lean`'s `checkBasisDecl` |
 | `ind` | **nothing here** — it is `IndSpec`, the named hypothesis |
 | `quot` | `quotPinHit`'s exactness |

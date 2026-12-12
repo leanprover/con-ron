@@ -293,16 +293,6 @@ theorem formerNeverZeroAt_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
       formerSortLoop_spec hsim, readLevelM_specC (eager := eager) (env := env) (fe := fe)] <;>
       finish (gen := 16)
 
-/-- con-leche: ConLeche/Verify/EnvWF.lean:102 ConstWF — a stored inductive's
-type is closed (and the default record's, where there is none). -/
-theorem indVal_closed (henv : EnvWF env) (T : ConLeche.Name) :
-    (cIndVal (env.find? T)).type.hasFvar = false := by
-  cases hf : env.find? T with
-  | none => rfl
-  | some ci =>
-    cases ci <;> try rfl
-    exact (henv.consts _ (Env.find?_mem hf)).1
-
 /-! ## 3. `iotaCase3At` -/
 
 /-- con-leche: ConLeche/Verify/EnvWF.lean:102 ConstWF — the family stored at a
@@ -441,72 +431,6 @@ theorem iotaCase3At_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         (cvTP := ((ConLeche.ctorFamily env.find? inductP).getD default).1)
         (capsP := ((ConLeche.ctorFamily env.find? inductP).getD default).2) (ls := ls)] <;>
       finish (gen := 16)
-
-/-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — **the
-family's never-zero answer**: the pure test answers `b`. -/
-@[expose] def FNZ (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps)
-    (us : List Level) (b : Bool) : Prop :=
-  familyNeverZeroAt (pureFns .verified eager env).whnf cvT caps us = .ok b
-
-/-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — the stored
-fact answers `true`. -/
-theorem fnz_stored {cvT : ConstantVal} {caps : IndCaps} {us : List Level}
-    (h : caps.neverZero = true) : FNZ eager env cvT caps us true :=
-  (by simp only [FNZ, ConLeche.familyNeverZeroAt, h, ite_true]; rfl)
-grind_pattern [bridge_grind] fnz_stored => FNZ eager env cvT caps us true
-
-/-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt — no stored
-fact: the test where it is asked. -/
-theorem fnz_use {cvT : ConstantVal} {caps : IndCaps} {us : List Level} {b : Bool}
-    (h : caps.neverZero = false) (hb : NZ eager env cvT caps us b) :
-    FNZ eager env cvT caps us b :=
-  let hF := hb
-  (by simp only [FNZ, ConLeche.familyNeverZeroAt, h, Bool.false_eq_true, ite_false]; exact hF)
-grind_pattern [bridge_grind] fnz_use => FNZ eager env cvT caps us b, NZ eager env cvT caps us b
-
-/-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt
-con-leche: ConLeche/Cached/CoreC.lean:788-792 familyNeverZeroI — **THEOREM 1 for
-`familyNeverZeroAt`**: the stored fact first, else `formerNeverZeroAt`. -/
-theorem familyNeverZeroAt_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (cvT : IConstantVal) (cvTP : ConstantVal) (caps : IIndCaps)
-    (capsP : IndCaps) (us : LsIdx) (ls : List Level)
-    (hok : CheckOK eager env fe s₀) (hcv : Frontend.denoteCV s₀.store cvT = some cvTP)
-    (hcaps : Frontend.denoteCaps s₀.store caps = some capsP)
-    (hus : denoteLs s₀.store.lss us = some ls) (hcl : cvTP.type.hasFvar = false) :
-    ⦃fun s => s = s₀⦄
-      ConRon.Arena.familyNeverZeroAt (coreKnot .verified eager fe id fuel) cvT caps us
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-        FNZ eager env cvTP capsP ls r; ⊤⦄ := by
-  have hnz := denoteCaps_neverZero hcaps
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.familyNeverZeroAt,
-      formerNeverZeroAt_spec hsim (cvTP := cvTP) (capsP := capsP) (ls := ls)] <;> finish
-
-/-- con-leche: none — `FNZ` at an optional level list. -/
-@[expose] def FNZA (eager : Bool) (env : Env) (cvT : ConstantVal) (caps : IndCaps) (b : Bool) :
-    Option (List Level) → Prop
-  | some us => FNZ eager env cvT caps us b
-  | none => True
-
-/-- con-leche: none — `FNZA` at a denoting list. -/
-@[bridge_grind =] theorem FNZA.some_eq (cvT : ConstantVal) (caps : IndCaps) (b : Bool)
-    (us : List Level) : FNZA eager env cvT caps b (some us) = FNZ eager env cvT caps us b := rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:594-599 familyNeverZeroAt —
-`familyNeverZeroAt_spec` at whatever the level list denotes. -/
-theorem familyNeverZeroAt_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (cvT : IConstantVal) (cvTP : ConstantVal) (caps : IIndCaps)
-    (capsP : IndCaps) (us : LsIdx)
-    (hok : CheckOK eager env fe s₀) (hcv : Frontend.denoteCV s₀.store cvT = some cvTP)
-    (hcaps : Frontend.denoteCaps s₀.store caps = some capsP)
-    (hus : (denoteLs s₀.store.lss us).isSome = true) (hcl : cvTP.type.hasFvar = false) :
-    ⦃fun s => s = s₀⦄
-      ConRon.Arena.familyNeverZeroAt (coreKnot .verified eager fe id fuel) cvT caps us
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-        FNZA eager env cvTP capsP r (denoteLs s₀.store.lss us); ⊤⦄ := by
-  obtain ⟨ls, hls⟩ := Option.isSome_iff_exists.mp hus
-  rw [hls]
-  exact familyNeverZeroAt_spec hsim s₀ cvT cvTP caps capsP us ls hok hcv hcaps hls hcl
 
 /-! ## 4. `projGuardSort` -/
 

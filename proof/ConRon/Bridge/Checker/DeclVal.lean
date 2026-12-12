@@ -40,7 +40,7 @@ public import ConRon.Bridge.Checker.Basis
 import ConRon.Bridge.Core.Walks.Cached
 import ConLeche.Verify.Extend.Inversions
 import ConLeche.Verify.CheckDeclInv
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Checker.NatOpNames
 public import ConRon.Bridge.Checker.Hyp

@@ -51,8 +51,8 @@ expression trees; con-ron stores every expression once, in per-constructor
 arrays, and refers to it by a 32-bit handle.
 
 Before the file's own declarations, every run checks a small built-in
-prelude: the basis blocks con-leche pins (`Eq`, `Nat`, `Empty`, `False`,
-`Quot`) and the toolchain's `Bool` and `And`.  The prelude text is
+prelude: the inductive basis blocks con-leche pins (`Eq`, `Nat`, `Empty`,
+`False`) and the toolchain's `Bool`.  The prelude text is
 con-leche's own, embedded at build time
 ([`prelude_text.rs`](https://github.com/leanprover/con-ron/tree/master/crates/con-ron-core/src/frontend/prelude_text.rs)).
 

@@ -4,7 +4,7 @@
 Task #97-P5-Core round 5, region C2.  The Theorem-2 lockstep lemmas of
 
 * `majorToCtor` (Rust `major_to_ctor` and its fragments
-  `major_to_ctor_{certs,k,eta,eta_sort,eta_build,and,and_build,at}`),
+  `major_to_ctor_{certs,k,eta,eta_build,at}`),
   `etaFabArgsE`;
 * `prepareMajor` (`prepare_major_whnf`);
 * `iotaRecAt` (Rust `iota_rec_at` and the fragments
@@ -304,9 +304,8 @@ count) against `teleArityOk`. -/
 
 
 attribute [lockstep_inline] arena.core.major_to_ctor_certs
-  arena.core.major_to_ctor_k arena.core.major_to_ctor_eta arena.core.major_to_ctor_eta_sort
-  arena.core.major_to_ctor_eta_build arena.core.major_to_ctor_and
-  arena.core.major_to_ctor_and_build arena.core.major_to_ctor_at
+  arena.core.major_to_ctor_k arena.core.major_to_ctor_eta
+  arena.core.major_to_ctor_eta_build arena.core.major_to_ctor_at
 
 /-- `former_z` ⊑ `formerZ`: the zero-ness datum of a former's stored sort. -/
 @[lockstep] theorem former_z_ls {pers st cvt lst}
@@ -491,20 +490,6 @@ at the use's levels, read off its stored type at use. -/
   rw [arena.core.former_never_zero_at, formerNeverZeroAt]
   lockstep_c2
 
-/-- `family_never_zero_at` ⊑ `familyNeverZeroAt`: the stored fact first, else
-the family's sort read at use. -/
-@[lockstep] theorem family_never_zero_at_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe cvt caps us lst}
-    (hx : ExprOpsHyp pers)
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
-    LS pers (fun a b => b = a)
-      (arena.core.family_never_zero_at pers st mode eager lane fu fe cvt caps us) lst
-      (familyNeverZeroAt (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
-        (absIConstantVal cvt) (absIIndCaps caps) (absLsIdx us)) := by
-  rw [arena.core.family_never_zero_at, familyNeverZeroAt]
-  lockstep_c2
-
 /-- `iota_case3_at` ⊑ `iotaCase3At`: case 3 of the ι case split, the family the
 one stored at the constructor's `induct`, its sort read at use. -/
 @[lockstep] theorem iota_case3_at_ls {f : Nat} (hk : KnotRel f)
@@ -527,19 +512,20 @@ attribute [local lockstep_simp] absIRecRule_ctor absIProjTable_ctor absIProjTabl
   absIProjTable_numFields
 
 /-- `eta_rescue_table` ⊑ `etaRescueTable?`: the structure-η rescue's standing
-condition at use, and the family's table it fabricates at. -/
-@[lockstep] theorem eta_rescue_table_ls {pers st tbl ctor cvj cvt caps lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LSR pers (fun a b => b = a.map absIProjTable)
-      (arena.core.eta_rescue_table st tbl ctor cvj cvt caps) st lst
-      (etaRescueTable? (tbl.map absIProjTable) (absNIdx ctor) (absIConstantVal cvj)
-        (absIConstantVal cvt) (absIIndCaps caps)) := by
+condition at use, and the family's table it fabricates at.  Pure on both sides:
+a `TwinEq` the twin side is rewritten with, as `ifenv_find_table_ls`. -/
+@[lockstep] theorem eta_rescue_table_ls (tbl : Option arena.env.IProjTable)
+    (ctor : arena.handle.NIdx) (cvj cvt : arena.env.IConstantVal) (caps : arena.env.IIndCaps) :
+    LSP (arena.core.eta_rescue_table tbl ctor cvj cvt caps)
+      (fun o => TwinEq (etaRescueTable? (tbl.map absIProjTable) (absNIdx ctor)
+        (absIConstantVal cvj) (absIConstantVal cvt) (absIIndCaps caps)) (o.map absIProjTable)) := by
   intro o h
+  unfold TwinEq
   cases tbl with
   | none =>
     rw [arena.core.eta_rescue_table] at h
     cases Result.ok_injective h
-    exact ⟨_, lst, rfl, rfl, hrel, hinv⟩
+    rfl
   | some t =>
   rw [arena.core.eta_rescue_table] at h
   dsimp +instances only [etaRescueTable?, Option.map_some, absIIndCaps, absIConstantVal]
@@ -553,46 +539,15 @@ condition at use, and the family's table it fabricates at. -/
     · rw [ite_eq_left hbt] at h
       obtain ⟨b1, hb1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
       have hb1v := PC1.nidx_vec_beq_ls _ _ _ hb1
+      have hc : (absNIdx t.ctor == absNIdx ctor) = true := hbv ▸ hbt
       by_cases hb1t : b1 = true
       · rw [ite_eq_left hb1t] at h
-        obtain ⟨r, hr, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-        have hp := PA1.pin_and_intro_run₀ hrel hinv hr
-        have hc : (absNIdx t.ctor == absNIdx ctor) = true := hbv ▸ hbt
+        cases Result.ok_injective h
         have hl : (cvj.level_params.val.map absNIdx == cvt.level_params.val.map absNIdx) = true := by
           rw [hb1t] at hb1v
           simpa [absNIdxList] using of_decide_eq_true hb1v.symm
         rw [ite_eq_left (by simp [he, hc, hl])]
-        cases r with
-        | Err e =>
-          cases Result.ok_injective h
-          show AErrSim e ((pinAndIntro >>= fun ai =>
-            if absNIdx ctor != ai then pure (some (absIProjTable t)) else pure none).run lst)
-          exact AErrSim.bind hp _
-        | Ok ai =>
-          simp only at h
-          obtain ⟨b2, hb2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-          have hb2v := PA2.nidx_eq2_ls _ _ _ hb2
-          by_cases hb2t : b2 = true
-          · rw [ite_eq_left hb2t] at h
-            cases Result.ok_injective h
-            have hq : (absNIdx ctor == absNIdx ai) = true := hb2v ▸ hb2t
-            refine ⟨none, lst, ?_, rfl, hrel, hinv⟩
-            show (pinAndIntro >>= fun ai =>
-              if absNIdx ctor != ai then pure (some (absIProjTable t)) else pure none).run lst = _
-            rw [run_bind_ok hp]
-            have hq' : absNIdx ctor = absNIdx ai := by simpa using hq
-            simp [hq']
-            rfl
-          · rw [ite_eq_right hb2t] at h
-            cases Result.ok_injective h
-            have hq : ¬ (absNIdx ctor == absNIdx ai) = true := by rw [← hb2v]; exact hb2t
-            refine ⟨some (absIProjTable t), lst, ?_, rfl, hrel, hinv⟩
-            show (pinAndIntro >>= fun ai =>
-              if absNIdx ctor != ai then pure (some (absIProjTable t)) else pure none).run lst = _
-            rw [run_bind_ok hp]
-            have hq' : ¬ absNIdx ctor = absNIdx ai := by simpa using hq
-            simp [hq']
-            rfl
+        rfl
       · rw [ite_eq_right hb1t] at h
         cases Result.ok_injective h
         have hl : ¬ (cvj.level_params.val.map absNIdx == cvt.level_params.val.map absNIdx) = true := by
@@ -600,17 +555,17 @@ condition at use, and the family's table it fabricates at. -/
           rw [this] at hb1v
           simpa [absNIdxList] using of_decide_eq_false hb1v.symm
         rw [ite_eq_right (by simp [hl])]
-        exact ⟨_, lst, rfl, rfl, hrel, hinv⟩
+        rfl
     · rw [ite_eq_right hbt] at h
       cases Result.ok_injective h
       have hc : ¬ (absNIdx t.ctor == absNIdx ctor) = true := by
         rw [← hbv]; exact hbt
       rw [ite_eq_right (by simp [hc])]
-      exact ⟨_, lst, rfl, rfl, hrel, hinv⟩
+      rfl
   · rw [ite_eq_right he] at h
     cases Result.ok_injective h
     rw [ite_eq_right (by simp [he])]
-    exact ⟨_, lst, rfl, rfl, hrel, hinv⟩
+    rfl
 
 set_option maxHeartbeats 0 in
 @[lockstep] theorem major_to_ctor_rescue_ls {f : Nat} (hk : KnotRel f)

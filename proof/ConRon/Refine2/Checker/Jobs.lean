@@ -39,8 +39,8 @@ private theorem cast_val {i : Std.U64} {x : Std.Usize} (hi : i.val ≤ Std.Usize
   rw [← ConRon.Refine.ExprOps.u64_cast_usize_val hi]
   exact congrArg Aeneas.Std.UScalar.val (Result.ok_injective h).symm
 
-/-- **`record_check` ⊑ `recordCheck`, accepting**: the `And` pin, then the record's check
-at the view of its position. -/
+/-- **`record_check` ⊑ `recordCheck`, accepting**: the record's check at the view of its
+position. -/
 theorem record_check_refines {tier st lst} {I : IStreamIndex}
     {mode : kernel.env.CheckMode} {pins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
     {k : Std.U64} {pd : arena.env.IDeclaration} {st'}
@@ -52,32 +52,19 @@ theorem record_check_refines {tier st lst} {I : IStreamIndex}
         (absIDeclaration pd)).run lst = .ok ((), lst') ∧
       AStateRel₀ tier st' lst' ∧ AStateInv tier st' := by
   rw [arena.stream_index.record_check] at hrun
-  obtain ⟨⟨r, st1⟩, h1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  have hS1 := and_pin_ok_refines hrel hinv h1
-  cases r with
+  obtain ⟨w, hw, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hfe := stream_index_view_rel hI.1 hI.2 hk hw
+  obtain ⟨⟨r1, st2⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  have hS2 := Lockstep.LS.toSimRel₀ (check_record_ls hJ hrel hinv ⟨hfe.rel, hfe.inv⟩) h2
+  cases r1 with
   | Err e => cases Result.ok_injective hrun
-  | Ok b =>
-    obtain ⟨lst1, hx1, hrel1, hinv1⟩ := hS1.apply
-    cases b with
-    | false =>
-      obtain ⟨s, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-      obtain ⟨v, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-      cases Result.ok_injective hrun
-    | true =>
-      obtain ⟨w, hw, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-      have hfe := stream_index_view_rel hI.1 hI.2 hk hw
-      obtain ⟨⟨r1, st2⟩, h2, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-      have hS2 := Lockstep.LS.toSimRel₀ (check_record_ls hJ hrel1 hinv1 ⟨hfe.rel, hfe.inv⟩) h2
-      cases r1 with
-      | Err e => cases Result.ok_injective hrun
-      | Ok fe2 =>
-        obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hrun)
-        obtain ⟨v, lst2, hx2, -, hrel2, hinv2⟩ := hS2
-        refine ⟨lst2, ?_, hrel2, hinv2⟩
-        simp only [recordCheck, StateT.run_bind, hx1, except_ok_bind, id]
-        simp only [↓reduceIte]
-        rw [StateT.run_bind, hx2]
-        rfl
+  | Ok fe2 =>
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Result.ok_injective hrun)
+    obtain ⟨v, lst2, hx2, -, hrel2, hinv2⟩ := hS2
+    refine ⟨lst2, ?_, hrel2, hinv2⟩
+    simp only [recordCheck, StateT.run_bind]
+    rw [hx2]
+    rfl
 
 /-- **`record_job` ⊑ `recordJob`, accepting**, between two idle worker states: the
 bracket opened (`enter_record`), the check, the bracket closed (`leave_record`). -/

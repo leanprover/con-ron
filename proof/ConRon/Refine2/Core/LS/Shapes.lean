@@ -4,8 +4,7 @@
 Task #97-P5-Core round 5, region A2.  The Theorem-2 lockstep lemmas of the
 small `arena::core` helpers — the spine readers (`get_app_spine`,
 `head_and_args`), the stuck-tag test, the
-telescope rebuilds (`infer_lams_out`, `infer_pis_out`), the projection-slot
-walk (`and_rescue_slots`), the
+telescope rebuilds (`infer_lams_out`, `infer_pis_out`), the
 fabricated projections (`eta_projs`) and the scope/shape guards — each
 against its twin in `Arena/Core.lean`, by `lockstep_core`.
 
@@ -262,92 +261,6 @@ theorem proj_nodes_go_aux (n : Nat) :
 
 end projs
 
-section rescue
-
-attribute [local lockstep_simp] Option.map_none Option.map_some absIProjEntry
-
-theorem and_rescue_slots_go_abs {pers : arena.store.PersTier} (n : Nat) :
-    ∀ {fe : arena.env.IFEnv} {lfe : IFEnv}
-      (an ctor : arena.handle.NIdx) (n_p nn j : Std.U64) {o : Bool},
-      nn.val = n → CoreCtx pers fe lfe →
-      arena.core.and_rescue_slots_go pers fe an ctor n_p nn j = ok o →
-      o = andRescueSlotsGo lfe (absNIdx an) (absNIdx ctor) (absU n_p) n (absU j) := by
-  induction n with
-  | zero =>
-    intro fe lfe an ctor n_p nn j o hn hctx h
-    rw [arena.core.and_rescue_slots_go] at h
-    rw [ite_eq_left (by scalar_tac)] at h
-    cases Result.ok_injective h
-    rfl
-  | succ m ih =>
-    intro fe lfe an ctor n_p nn j o hn hctx h
-    rw [arena.core.and_rescue_slots_go] at h
-    rw [ite_eq_right (by scalar_tac)] at h
-    obtain ⟨o1, ho1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    have hf := ifenv_find_proj_abs hctx ho1
-    rw [andRescueSlotsGo, ← hf]
-    cases o1 with
-    | none =>
-      cases Result.ok_injective h
-      rfl
-    | some e =>
-      simp only [Option.map_some] at h ⊢
-      obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      have hbv := PA2.nidx_eq2_ls _ _ _ hb
-      simp only [absIProjEntry]
-      by_cases hc : b = true
-      · rw [ite_eq_left hc] at h
-        rw [hc] at hbv
-        have hcv : (absNIdx e.ctor == absNIdx ctor) = true := hbv.symm
-        by_cases hp : e.num_params = n_p
-        · rw [ite_eq_left hp] at h
-          by_cases hfl : e.num_fields = 2#u64
-          · rw [ite_eq_left hfl] at h
-            obtain ⟨i, hi, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-            obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-            have hiv : i.val = m := by
-              have := ConRon.Refine.HashMap.uscalar_sub_eq hi; simp at this; omega
-            have hi1v : absU i1 = absU j + 1 := by
-              have := ConRon.Refine.HashMap.uscalar_add_eq hi1; simpa [absU] using this
-            rw [ih an ctor n_p i i1 hiv hctx h, hi1v]
-            simp [hcv, hp, hfl, absU]
-          · rw [ite_eq_right hfl] at h
-            cases Result.ok_injective h
-            have : (absU e.num_fields == 2) = false := by
-              simp only [absU, beq_eq_false_iff_ne]
-              intro hh; exact hfl (UScalar.eq_of_val_eq (by rw [hh]; rfl))
-            simp [this]
-        · rw [ite_eq_right hp] at h
-          cases Result.ok_injective h
-          have : (absU e.num_params == absU n_p) = false := by
-            simp only [absU, beq_eq_false_iff_ne]
-            intro hh; exact hp (UScalar.eq_of_val_eq hh)
-          simp [this]
-      · rw [ite_eq_right hc] at h
-        cases Result.ok_injective h
-        have hb' : b = false := by simpa using hc
-        rw [hb'] at hbv
-        simp [← hbv]
-
-@[lockstep] theorem and_rescue_slots_go_ls {fe lfe} (hctx : CoreCtx pers fe lfe)
-    (an ctor : arena.handle.NIdx) (n_p n j : Std.U64) :
-    LSP (arena.core.and_rescue_slots_go pers fe an ctor n_p n j)
-      (fun b => TwinEq (andRescueSlotsGo lfe (absNIdx an) (absNIdx ctor) (absU n_p) n.val
-        (absU j)) b) :=
-  fun _ h => (and_rescue_slots_go_abs _ an ctor n_p n j rfl hctx h).symm
-
-@[lockstep] theorem and_rescue_slots_ls {pers st fe lfe ctor n_p lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hctx : CoreCtx pers fe lfe) :
-    LSR pers (fun a b => b = a)
-      (arena.core.and_rescue_slots pers st fe ctor n_p) st lst
-      (andRescueSlots lfe (absNIdx ctor) (absU n_p)) := by
-  apply LSR.of_LS
-  rw [arena.core.and_rescue_slots, andRescueSlots]
-  lockstep
-
-end rescue
-
 /-! ## The telescope rebuilds -/
 
 section tele
@@ -463,7 +376,6 @@ end tele
 #print axioms eta_ctor_partial_ls
 #print axioms pi_residual_ls
 #print axioms eta_projs_ls
-#print axioms and_rescue_slots_ls
 #print axioms infer_lams_out_ls
 #print axioms infer_pis_out_ls
 

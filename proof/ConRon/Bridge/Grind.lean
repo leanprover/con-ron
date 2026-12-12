@@ -699,9 +699,6 @@ slot constant is what a pin read's answer is stated over). -/
 `PIN_CHAR_OF_NAT` slot names `charOfNatName`. -/
 @[bridge_grind =] theorem pinNames_eq_charOfNatName : pinNames[PIN_CHAR_OF_NAT]? = some ConLeche.charOfNatName := rfl
 
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
-`PIN_AND` slot names `andName`. -/
-@[bridge_grind =] theorem pinNames_eq_andName : pinNames[PIN_AND]? = some ConLeche.andName := rfl
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:67 stringOfByteArrayName — the
 `PIN_STRING_OF_BYTE_ARRAY` slot names `stringOfByteArrayName`. -/
 @[bridge_grind =] theorem pinNames_eq_stringOfByteArrayName :

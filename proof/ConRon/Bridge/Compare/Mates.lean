@@ -13,7 +13,7 @@ public import ConRon.Bridge.Compare.Needs
 public import ConRon.Bridge.Checker.Inv
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.Basis
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 
 public section
 

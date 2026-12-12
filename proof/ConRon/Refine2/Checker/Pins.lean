@@ -4,7 +4,7 @@
 **Task #97-P5-Checker**, deliverable 2's first file (DESIGN.md §8.2).
 `crates/con-ron-core/src/arena/{pins,nat_op_pin_set}.rs` against
 `proof/ConRon/Arena/{Pins,NatOpPinSet}.lean`: the arena's own pin table — the
-fifty-one reserved constant names, the sixteen reserved basis names, the
+sixty-three reserved constant names, the sixteen reserved basis names, the
 empty universe-argument list, the level `0` and the expression `Sort 1`, all
 interned ONCE by the driver before the prelude — and the `Nat`-operation pin
 variants interned beside them.
@@ -134,7 +134,7 @@ theorem push_nidx_val {out w : alloc.vec.Vec arena.handle.NIdx} {n : arena.handl
 
 set_option maxRecDepth 20000 in
 /-- `pin_names` is the twin's `pinNames`, a pure list of con-leche `Name`s
-built by fifty-two name calls.  The `NamesWF` conjunct is what every
+built by sixty-three name calls.  The `NamesWF` conjunct is what every
 caller of `intern_name_list` owes (`Refine2/Promote/Intern.lean`'s note). -/
 theorem pin_names_refines {o} (hrun : arena.pins.pin_names = ok o) :
     ConRon.Refine.absNames o = pinNames ∧ NamesWF o := by
@@ -263,13 +263,7 @@ theorem pin_names_refines {o} (hrun : arena.pins.pin_names = ok o) :
   obtain ⟨o60, ho60, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨n61, h61, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨o61, ho61, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨n62, h62, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨o62, ho62, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨n63, h63, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨o63, ho63, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨n64, h64, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨o64, ho64, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  obtain ⟨n65, h65, hlast⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
+  obtain ⟨n62, h62, hlast⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨e0, f0⟩ := ConRon.Refine.BasisNames.eq_name_refines h0
   obtain ⟨e1, f1⟩ := ConRon.Refine.BasisNames.nat_name_refines h1
   obtain ⟨e2, f2⟩ := ConRon.Refine.BasisNames.nat_zero_name_refines h2
@@ -281,74 +275,71 @@ theorem pin_names_refines {o} (hrun : arena.pins.pin_names = ok o) :
   obtain ⟨e8, f8⟩ := ConRon.Refine.BasisNames.list_nil_name_refines h8
   obtain ⟨e9, f9⟩ := ConRon.Refine.BasisNames.list_cons_name_refines h9
   obtain ⟨e10, f10⟩ := ConRon.Refine.BasisNames.char_name_refines h10
-  obtain ⟨e11, f11⟩ := ConRon.Refine.BasisNames.and_name_refines h11
-  obtain ⟨e12, f12⟩ := ConRon.Refine.BasisNames.char_of_nat_name_refines h12
-  obtain ⟨e13, f13⟩ := ConRon.Refine.BasisNames.sorry_ax_name_refines h13
-  obtain ⟨e14, f14⟩ := ConRon.Refine.CoreK.nat_pred_name_refines h14
-  obtain ⟨e15, f15⟩ := ConRon.Refine.CoreK.nat_add_name_refines h15
-  obtain ⟨e16, f16⟩ := ConRon.Refine.CoreK.nat_sub_name_refines h16
-  obtain ⟨e17, f17⟩ := ConRon.Refine.CoreK.nat_mul_name_refines h17
-  obtain ⟨e18, f18⟩ := ConRon.Refine.CoreK.nat_pow_name_refines h18
-  obtain ⟨e19, f19⟩ := ConRon.Refine.CoreK.nat_beq_name_refines h19
-  obtain ⟨e20, f20⟩ := ConRon.Refine.CoreK.nat_ble_name_refines h20
-  obtain ⟨e21, f21⟩ := ConRon.Refine.CoreK.nat_div_name_refines h21
-  obtain ⟨e22, f22⟩ := ConRon.Refine.CoreK.nat_mod_name_refines h22
-  obtain ⟨e23, f23⟩ := ConRon.Refine.CoreK.nat_gcd_name_refines h23
-  obtain ⟨e24, f24⟩ := ConRon.Refine.CoreK.nat_land_name_refines h24
-  obtain ⟨e25, f25⟩ := ConRon.Refine.CoreK.nat_lor_name_refines h25
-  obtain ⟨e26, f26⟩ := ConRon.Refine.CoreK.nat_xor_name_refines h26
-  obtain ⟨e27, f27⟩ := ConRon.Refine.CoreK.nat_shift_left_name_refines h27
-  obtain ⟨e28, f28⟩ := ConRon.Refine.CoreK.nat_shift_right_name_refines h28
-  obtain ⟨e29, f29⟩ := ConRon.Refine.CoreK.bool_name_refines h29
-  obtain ⟨e30, f30⟩ := ConRon.Refine.CoreK.bool_true_name_refines h30
-  obtain ⟨e31, f31⟩ := ConRon.Refine.CoreK.bool_false_name_refines h31
-  obtain ⟨e32, f32⟩ := ConRon.Refine.StdAxioms.propext_name_refines h32
-  obtain ⟨e33, f33⟩ := ConRon.Refine.StdAxioms.choice_name_refines h33
-  obtain ⟨e34, f34⟩ := ConRon.Refine.StdAxioms.iff_name_refines h34
-  obtain ⟨e35, f35⟩ := ConRon.Refine.StdAxioms.iff_intro_name_refines h35
-  obtain ⟨e36, f36⟩ := ConRon.Refine.StdAxioms.iff_rec_name_refines h36
-  obtain ⟨e37, f37⟩ := ConRon.Refine.StdAxioms.nonempty_name_refines h37
-  obtain ⟨e38, f38⟩ := ConRon.Refine.StdAxioms.nonempty_intro_name_refines h38
-  obtain ⟨e39, f39⟩ := ConRon.Refine.StdAxioms.nonempty_rec_name_refines h39
-  obtain ⟨e40, f40⟩ := ConRon.Refine.TrustAxioms.true_name_refines h40
-  obtain ⟨e41, f41⟩ := ConRon.Refine.TrustAxioms.true_intro_name_refines h41
-  obtain ⟨e42, f42⟩ := ConRon.Refine.TrustAxioms.trust_compiler_name_refines h42
-  obtain ⟨e43, f43⟩ := ConRon.Refine.TrustAxioms.reduce_nat_name_refines h43
-  obtain ⟨e44, f44⟩ := ConRon.Refine.TrustAxioms.reduce_bool_name_refines h44
-  obtain ⟨e45, f45⟩ := ConRon.Refine.TrustAxioms.of_reduce_nat_name_refines h45
-  obtain ⟨e46, f46⟩ := ConRon.Refine.TrustAxioms.of_reduce_bool_name_refines h46
-  obtain ⟨e47, f47⟩ := ConRon.Refine.BasisNames.quot_name_refines h47
-  obtain ⟨e48, f48⟩ := ConRon.Refine.BasisRaw.and_intro_name_refines h48
-  obtain ⟨e49, f49⟩ := ConRon.Refine.BasisRaw.and_rec_name_refines h49
-  obtain ⟨e50, f50⟩ := ConRon.Refine.CoreK.eager_reduce_name_refines h50
-  obtain ⟨e51, f51⟩ := ConRon.Refine.BasisNames.quot_mk_name_refines h51
-  obtain ⟨e52, f52⟩ := ConRon.Refine.BasisNames.string_of_byte_array_name_refines h52
-  obtain ⟨e53, f53⟩ := ConRon.Refine.BasisNames.list_utf8_encode_name_refines h53
-  obtain ⟨e54, f54⟩ := ConRon.Refine.BasisNames.byte_array_name_refines h54
-  obtain ⟨e55, f55⟩ := ConRon.Refine.BasisNames.byte_array_is_valid_utf8_name_refines h55
-  obtain ⟨e56, f56⟩ := ConRon.Refine.BasisNames.byte_array_mk_name_refines h56
-  obtain ⟨e57, f57⟩ := ConRon.Refine.BasisNames.array_name_refines h57
-  obtain ⟨e58, f58⟩ := ConRon.Refine.BasisNames.array_mk_name_refines h58
-  obtain ⟨e59, f59⟩ := ConRon.Refine.BasisNames.uint8_name_refines h59
-  obtain ⟨e60, f60⟩ := ConRon.Refine.BasisNames.uint8_of_nat_name_refines h60
-  obtain ⟨e61, f61⟩ := ConRon.Refine.BasisNames.bit_vec_name_refines h61
-  obtain ⟨e62, f62⟩ := ConRon.Refine.BasisNames.fin_name_refines h62
-  obtain ⟨e63, f63⟩ := ConRon.Refine.BasisNames.uint32_name_refines h63
-  obtain ⟨e64, f64⟩ := ConRon.Refine.CoreK.byte_array_size_name_refines h64
-  obtain ⟨e65, f65⟩ := ConRon.Refine.CoreK.byte_array_get_as_nat_name_refines h65
-  have hval : o.val = [n0, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62, n63, n64, n65] := by
-    rw [ConRon.Refine.vec_push_val hlast, ConRon.Refine.vec_push_val ho64, ConRon.Refine.vec_push_val ho63, ConRon.Refine.vec_push_val ho62, ConRon.Refine.vec_push_val ho61, ConRon.Refine.vec_push_val ho60, ConRon.Refine.vec_push_val ho59, ConRon.Refine.vec_push_val ho58, ConRon.Refine.vec_push_val ho57, ConRon.Refine.vec_push_val ho56, ConRon.Refine.vec_push_val ho55, ConRon.Refine.vec_push_val ho54, ConRon.Refine.vec_push_val ho53, ConRon.Refine.vec_push_val ho52, ConRon.Refine.vec_push_val ho51, ConRon.Refine.vec_push_val ho50, ConRon.Refine.vec_push_val ho49, ConRon.Refine.vec_push_val ho48, ConRon.Refine.vec_push_val ho47, ConRon.Refine.vec_push_val ho46, ConRon.Refine.vec_push_val ho45, ConRon.Refine.vec_push_val ho44, ConRon.Refine.vec_push_val ho43, ConRon.Refine.vec_push_val ho42, ConRon.Refine.vec_push_val ho41, ConRon.Refine.vec_push_val ho40, ConRon.Refine.vec_push_val ho39, ConRon.Refine.vec_push_val ho38, ConRon.Refine.vec_push_val ho37, ConRon.Refine.vec_push_val ho36, ConRon.Refine.vec_push_val ho35, ConRon.Refine.vec_push_val ho34, ConRon.Refine.vec_push_val ho33, ConRon.Refine.vec_push_val ho32, ConRon.Refine.vec_push_val ho31, ConRon.Refine.vec_push_val ho30, ConRon.Refine.vec_push_val ho29, ConRon.Refine.vec_push_val ho28, ConRon.Refine.vec_push_val ho27, ConRon.Refine.vec_push_val ho26, ConRon.Refine.vec_push_val ho25, ConRon.Refine.vec_push_val ho24, ConRon.Refine.vec_push_val ho23, ConRon.Refine.vec_push_val ho22, ConRon.Refine.vec_push_val ho21, ConRon.Refine.vec_push_val ho20, ConRon.Refine.vec_push_val ho19, ConRon.Refine.vec_push_val ho18, ConRon.Refine.vec_push_val ho17, ConRon.Refine.vec_push_val ho16, ConRon.Refine.vec_push_val ho15, ConRon.Refine.vec_push_val ho14, ConRon.Refine.vec_push_val ho13, ConRon.Refine.vec_push_val ho12, ConRon.Refine.vec_push_val ho11, ConRon.Refine.vec_push_val ho10, ConRon.Refine.vec_push_val ho9, ConRon.Refine.vec_push_val ho8, ConRon.Refine.vec_push_val ho7, ConRon.Refine.vec_push_val ho6, ConRon.Refine.vec_push_val ho5, ConRon.Refine.vec_push_val ho4, ConRon.Refine.vec_push_val ho3, ConRon.Refine.vec_push_val ho2, ConRon.Refine.vec_push_val ho1, ConRon.Refine.vec_push_val ho0]
+  obtain ⟨e11, f11⟩ := ConRon.Refine.BasisNames.char_of_nat_name_refines h11
+  obtain ⟨e12, f12⟩ := ConRon.Refine.BasisNames.sorry_ax_name_refines h12
+  obtain ⟨e13, f13⟩ := ConRon.Refine.CoreK.nat_pred_name_refines h13
+  obtain ⟨e14, f14⟩ := ConRon.Refine.CoreK.nat_add_name_refines h14
+  obtain ⟨e15, f15⟩ := ConRon.Refine.CoreK.nat_sub_name_refines h15
+  obtain ⟨e16, f16⟩ := ConRon.Refine.CoreK.nat_mul_name_refines h16
+  obtain ⟨e17, f17⟩ := ConRon.Refine.CoreK.nat_pow_name_refines h17
+  obtain ⟨e18, f18⟩ := ConRon.Refine.CoreK.nat_beq_name_refines h18
+  obtain ⟨e19, f19⟩ := ConRon.Refine.CoreK.nat_ble_name_refines h19
+  obtain ⟨e20, f20⟩ := ConRon.Refine.CoreK.nat_div_name_refines h20
+  obtain ⟨e21, f21⟩ := ConRon.Refine.CoreK.nat_mod_name_refines h21
+  obtain ⟨e22, f22⟩ := ConRon.Refine.CoreK.nat_gcd_name_refines h22
+  obtain ⟨e23, f23⟩ := ConRon.Refine.CoreK.nat_land_name_refines h23
+  obtain ⟨e24, f24⟩ := ConRon.Refine.CoreK.nat_lor_name_refines h24
+  obtain ⟨e25, f25⟩ := ConRon.Refine.CoreK.nat_xor_name_refines h25
+  obtain ⟨e26, f26⟩ := ConRon.Refine.CoreK.nat_shift_left_name_refines h26
+  obtain ⟨e27, f27⟩ := ConRon.Refine.CoreK.nat_shift_right_name_refines h27
+  obtain ⟨e28, f28⟩ := ConRon.Refine.CoreK.bool_name_refines h28
+  obtain ⟨e29, f29⟩ := ConRon.Refine.CoreK.bool_true_name_refines h29
+  obtain ⟨e30, f30⟩ := ConRon.Refine.CoreK.bool_false_name_refines h30
+  obtain ⟨e31, f31⟩ := ConRon.Refine.StdAxioms.propext_name_refines h31
+  obtain ⟨e32, f32⟩ := ConRon.Refine.StdAxioms.choice_name_refines h32
+  obtain ⟨e33, f33⟩ := ConRon.Refine.StdAxioms.iff_name_refines h33
+  obtain ⟨e34, f34⟩ := ConRon.Refine.StdAxioms.iff_intro_name_refines h34
+  obtain ⟨e35, f35⟩ := ConRon.Refine.StdAxioms.iff_rec_name_refines h35
+  obtain ⟨e36, f36⟩ := ConRon.Refine.StdAxioms.nonempty_name_refines h36
+  obtain ⟨e37, f37⟩ := ConRon.Refine.StdAxioms.nonempty_intro_name_refines h37
+  obtain ⟨e38, f38⟩ := ConRon.Refine.StdAxioms.nonempty_rec_name_refines h38
+  obtain ⟨e39, f39⟩ := ConRon.Refine.TrustAxioms.true_name_refines h39
+  obtain ⟨e40, f40⟩ := ConRon.Refine.TrustAxioms.true_intro_name_refines h40
+  obtain ⟨e41, f41⟩ := ConRon.Refine.TrustAxioms.trust_compiler_name_refines h41
+  obtain ⟨e42, f42⟩ := ConRon.Refine.TrustAxioms.reduce_nat_name_refines h42
+  obtain ⟨e43, f43⟩ := ConRon.Refine.TrustAxioms.reduce_bool_name_refines h43
+  obtain ⟨e44, f44⟩ := ConRon.Refine.TrustAxioms.of_reduce_nat_name_refines h44
+  obtain ⟨e45, f45⟩ := ConRon.Refine.TrustAxioms.of_reduce_bool_name_refines h45
+  obtain ⟨e46, f46⟩ := ConRon.Refine.BasisNames.quot_name_refines h46
+  obtain ⟨e47, f47⟩ := ConRon.Refine.CoreK.eager_reduce_name_refines h47
+  obtain ⟨e48, f48⟩ := ConRon.Refine.BasisNames.quot_mk_name_refines h48
+  obtain ⟨e49, f49⟩ := ConRon.Refine.BasisNames.string_of_byte_array_name_refines h49
+  obtain ⟨e50, f50⟩ := ConRon.Refine.BasisNames.list_utf8_encode_name_refines h50
+  obtain ⟨e51, f51⟩ := ConRon.Refine.BasisNames.byte_array_name_refines h51
+  obtain ⟨e52, f52⟩ := ConRon.Refine.BasisNames.byte_array_is_valid_utf8_name_refines h52
+  obtain ⟨e53, f53⟩ := ConRon.Refine.BasisNames.byte_array_mk_name_refines h53
+  obtain ⟨e54, f54⟩ := ConRon.Refine.BasisNames.array_name_refines h54
+  obtain ⟨e55, f55⟩ := ConRon.Refine.BasisNames.array_mk_name_refines h55
+  obtain ⟨e56, f56⟩ := ConRon.Refine.BasisNames.uint8_name_refines h56
+  obtain ⟨e57, f57⟩ := ConRon.Refine.BasisNames.uint8_of_nat_name_refines h57
+  obtain ⟨e58, f58⟩ := ConRon.Refine.BasisNames.bit_vec_name_refines h58
+  obtain ⟨e59, f59⟩ := ConRon.Refine.BasisNames.fin_name_refines h59
+  obtain ⟨e60, f60⟩ := ConRon.Refine.BasisNames.uint32_name_refines h60
+  obtain ⟨e61, f61⟩ := ConRon.Refine.CoreK.byte_array_size_name_refines h61
+  obtain ⟨e62, f62⟩ := ConRon.Refine.CoreK.byte_array_get_as_nat_name_refines h62
+  have hval : o.val = [n0, n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20, n21, n22, n23, n24, n25, n26, n27, n28, n29, n30, n31, n32, n33, n34, n35, n36, n37, n38, n39, n40, n41, n42, n43, n44, n45, n46, n47, n48, n49, n50, n51, n52, n53, n54, n55, n56, n57, n58, n59, n60, n61, n62] := by
+    rw [ConRon.Refine.vec_push_val hlast, ConRon.Refine.vec_push_val ho61, ConRon.Refine.vec_push_val ho60, ConRon.Refine.vec_push_val ho59, ConRon.Refine.vec_push_val ho58, ConRon.Refine.vec_push_val ho57, ConRon.Refine.vec_push_val ho56, ConRon.Refine.vec_push_val ho55, ConRon.Refine.vec_push_val ho54, ConRon.Refine.vec_push_val ho53, ConRon.Refine.vec_push_val ho52, ConRon.Refine.vec_push_val ho51, ConRon.Refine.vec_push_val ho50, ConRon.Refine.vec_push_val ho49, ConRon.Refine.vec_push_val ho48, ConRon.Refine.vec_push_val ho47, ConRon.Refine.vec_push_val ho46, ConRon.Refine.vec_push_val ho45, ConRon.Refine.vec_push_val ho44, ConRon.Refine.vec_push_val ho43, ConRon.Refine.vec_push_val ho42, ConRon.Refine.vec_push_val ho41, ConRon.Refine.vec_push_val ho40, ConRon.Refine.vec_push_val ho39, ConRon.Refine.vec_push_val ho38, ConRon.Refine.vec_push_val ho37, ConRon.Refine.vec_push_val ho36, ConRon.Refine.vec_push_val ho35, ConRon.Refine.vec_push_val ho34, ConRon.Refine.vec_push_val ho33, ConRon.Refine.vec_push_val ho32, ConRon.Refine.vec_push_val ho31, ConRon.Refine.vec_push_val ho30, ConRon.Refine.vec_push_val ho29, ConRon.Refine.vec_push_val ho28, ConRon.Refine.vec_push_val ho27, ConRon.Refine.vec_push_val ho26, ConRon.Refine.vec_push_val ho25, ConRon.Refine.vec_push_val ho24, ConRon.Refine.vec_push_val ho23, ConRon.Refine.vec_push_val ho22, ConRon.Refine.vec_push_val ho21, ConRon.Refine.vec_push_val ho20, ConRon.Refine.vec_push_val ho19, ConRon.Refine.vec_push_val ho18, ConRon.Refine.vec_push_val ho17, ConRon.Refine.vec_push_val ho16, ConRon.Refine.vec_push_val ho15, ConRon.Refine.vec_push_val ho14, ConRon.Refine.vec_push_val ho13, ConRon.Refine.vec_push_val ho12, ConRon.Refine.vec_push_val ho11, ConRon.Refine.vec_push_val ho10, ConRon.Refine.vec_push_val ho9, ConRon.Refine.vec_push_val ho8, ConRon.Refine.vec_push_val ho7, ConRon.Refine.vec_push_val ho6, ConRon.Refine.vec_push_val ho5, ConRon.Refine.vec_push_val ho4, ConRon.Refine.vec_push_val ho3, ConRon.Refine.vec_push_val ho2, ConRon.Refine.vec_push_val ho1, ConRon.Refine.vec_push_val ho0]
     simp
   refine ⟨?_, ?_⟩
   · rw [ConRon.Refine.absNames, hval]
-    simp only [List.map_cons, List.map_nil, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18, e19, e20, e21, e22, e23, e24, e25, e26, e27, e28, e29, e30, e31, e32, e33, e34, e35, e36, e37, e38, e39, e40, e41, e42, e43, e44, e45, e46, e47, e48, e49, e50, e51, e52, e53, e54, e55, e56, e57, e58, e59, e60, e61, e62, e63, e64, e65]
+    simp only [List.map_cons, List.map_nil, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18, e19, e20, e21, e22, e23, e24, e25, e26, e27, e28, e29, e30, e31, e32, e33, e34, e35, e36, e37, e38, e39, e40, e41, e42, e43, e44, e45, e46, e47, e48, e49, e50, e51, e52, e53, e54, e55, e56, e57, e58, e59, e60, e61, e62]
     rfl
   · intro x hx
     rw [hval] at hx
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with
-      rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    exacts [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51, f52, f53, f54, f55, f56, f57, f58, f59, f60, f61, f62, f63, f64, f65]
+      rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    exacts [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14, f15, f16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f50, f51, f52, f53, f54, f55, f56, f57, f58, f59, f60, f61, f62]
 
 /-! ### The startup walk's glue (task #97-P5-Top) -/
 
@@ -377,7 +368,7 @@ theorem intern_reserved_pins_refines {pers st lst} {o}
   rw [arena.pins.intern_reserved_pins] at hrun
   unfold Sim₀
   rw [Arena.internReservedPins, internNameList_eq_frontend]
-  -- 1. the fifty-one constant names
+  -- 1. the sixty-three constant names
   obtain ⟨v, hv, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
   obtain ⟨hvabs, hvwf⟩ := pin_names_refines hv
   obtain ⟨q1, hq1, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun

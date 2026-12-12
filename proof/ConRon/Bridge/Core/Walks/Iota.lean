@@ -1174,7 +1174,7 @@ theorem iotaRecAt_spec {fuel : Nat}
   have hwmaj : Expr.WScoped d (xs.getD mI (.bvar 0)) := by
     simp only [List.getD, List.getElem?_eq_getElem hmI', Option.getD_some]
     exact hwargs _ (List.getElem_mem hmI')
-  refine triple_seq (prepareMajor_spec hsim henv s3 d c isK rules _ cn drules _
+  refine triple_seq (prepareMajor_spec hsim s3 d c isK rules _ cn drules _
     hok3 (denoteRules_ext hx3 _ _ hdr) hmaj hwmaj) ?_
   rintro v s4 ⟨hok4, hx4, hp4, vmaj, hrel, hwvmaj, hFp⟩
   have hx04 := hx3.trans hx4
@@ -1309,10 +1309,8 @@ section Census
 #print axioms litToCtorIfNat_spec
 #print axioms fabScopeOk_spec
 #print axioms etaFabArgsE_spec
-#print axioms andRescueSlots_spec
 #print axioms majorK_spec
 #print axioms majorEta_spec
-#print axioms majorAnd_spec
 #print axioms majorToCtor_spec
 #print axioms prepareMajor_spec
 #print axioms recFireLevels_spec

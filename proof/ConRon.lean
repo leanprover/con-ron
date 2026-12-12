@@ -41,7 +41,6 @@ import ConRon.Refine.ExprOpsSubst
 import ConRon.Refine.ExprOpsMeta
 import ConRon.Refine.Env
 import ConRon.Refine.FEnv
-import ConRon.Refine.Canon
 import ConRon.Refine.CoreKBase
 import ConRon.Refine.BasisNames
 import ConRon.Refine.BasisRaw
