@@ -39,7 +39,7 @@ use crate::kernel::core_types::CheckError;
 use crate::arena::store::PersTier;
 
 /// con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
-/// Lean twin: `proof/ConRon/Arena/Frontend/PreludeText.lean:975-1031 preludeText`
+/// Lean twin: `proof/ConRon/Arena/Frontend/PreludeText.lean:764-810 preludeText`
 /// — the committed prelude for the pinned toolchain, as bytes.  A toolchain
 /// bump regenerates `crates/con-ron-core/src/frontend/prelude_text.rs` (and
 /// con-leche's own `pins/` file behind it) and re-points all three spellings.

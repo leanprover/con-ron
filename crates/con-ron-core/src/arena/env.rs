@@ -604,7 +604,7 @@ pub const STR_LIT_COUNT: usize = 14;
 pub const BYTE_LIT_COUNT: usize = 12;
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:54-55 natLitNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:116-123 natLitNames` — the names a `Nat`
+/// Lean twin: `proof/ConRon/Arena/Core.lean:115-122 natLitNames` — the names a `Nat`
 /// literal's expansion needs, `Nat`, `Nat.zero` and `Nat.succ`, as handles off the
 /// pin table.
 pub fn nat_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
@@ -627,7 +627,7 @@ pub fn nat_lit_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:57-61 strLitNames
-/// Lean twin: `proof/ConRon/Arena/Core.lean:125-145 strLitNames` — the names a string
+/// Lean twin: `proof/ConRon/Arena/Core.lean:124-144 strLitNames` — the names a string
 /// literal's meaning reads, as handles off the pin table: the `Nat` ones
 /// (`nat_lit_names`), then the byte array literal's (`ByteArray`, `ByteArray.mk`,
 /// `Array`, `Array.mk`, `UInt8`, `UInt8.ofNat`, `List`, `List.nil`,

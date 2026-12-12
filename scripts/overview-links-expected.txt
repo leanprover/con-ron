@@ -1578,7 +1578,7 @@
  13685  }
  13686  
  13687  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 13688  /// Lean twin: `proof/ConRon/Arena/Core.lean:5459-5467 dropScratch` —
+ 13688  /// Lean twin: `proof/ConRon/Arena/Core.lean:5391-5399 dropScratch` —
  13689  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
  13690  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
  13691  /// worker's store is frozen for its whole life, so between two jobs it is
@@ -1590,7 +1590,7 @@
  13697  }
  13698  
  13699  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5469-5476 enterScratch` —
+ 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5401-5408 enterScratch` —
  13701  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
@@ -1920,7 +1920,7 @@
    439  // ---------------------------------------------------------------------------
    440  
    441  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — **the
+   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5237-5324 coreKnot` — **the
    443  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    444  /// mutual block `whnfCore` … `isDefEqCore` heads).
    445  pub const LANE_FULL: u32 = 0;
@@ -2373,7 +2373,7 @@
    265  }
    266  
    267  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
-   268  /// Lean twin: `proof/ConRon/Arena/Justify.lean:334-342 recordJob` — **record `pd`'s
+   268  /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
    269  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
    270  /// fresh caches and an empty scratch tier (`enter_record`, the cited
    271  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both

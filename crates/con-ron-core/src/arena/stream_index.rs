@@ -243,7 +243,7 @@ pub fn stream_index_view(pers: &PersTier, k: u64) -> IFEnv {
 }
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:324-332 recordCheck` — what the
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:324-330 recordCheck` — what the
 /// fold's step asks of record `pd` at position `k`, with the solution `sol` if
 /// any: the record's check at its view
 /// (`justify::check_record`, the cited `checkRecordC`).  `record_job` is this
@@ -265,7 +265,7 @@ pub fn record_check(
 }
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:334-342 recordJob` — **record `pd`'s
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
 /// job, at position `k`**, with the solution `sol` if any: `record_check` from
 /// fresh caches and an empty scratch tier (`enter_record`, the cited
 /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
