@@ -278,17 +278,6 @@ theorem char_name_refines {n : name.Name} (h : basis_names.char_name = ok n) :
     (L := [67#u32, 104#u32, 97#u32, 114#u32]) (by simp [basis_names.char_name.S]) (by decide)
   exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
 
-/-- `ConLeche/Kernel/Basis/Names.lean:91-97 andName` --
-`basis_names::and_name` refines `andName`. -/
-theorem and_name_refines {n : name.Name} (h : basis_names.and_name = ok n) :
-    absName n = ConLeche.andName ∧ NameWF n := by
-  rw [basis_names.and_name] at h
-  simp only [bind_eq_ok_iff] at h
-  obtain ⟨a, ha, s, hs, v, hv, hmk⟩ := h
-  obtain ⟨h1, h1wf⟩ := str_lit_step (Name.anonymous_wf ha) hs hv hmk
-    (L := [65#u32, 110#u32, 100#u32]) (by simp [basis_names.and_name.S]) (by decide)
-  exact ⟨by rw [h1, Name.anonymous_refines ha]; rfl, h1wf⟩
-
 /-- `ConLeche/Kernel/Basis/Names.lean:102-103 charOfNatName` --
 `basis_names::char_of_nat_name` refines `charOfNatName`. -/
 theorem char_of_nat_name_refines {n : name.Name} (h : basis_names.char_of_nat_name = ok n) :

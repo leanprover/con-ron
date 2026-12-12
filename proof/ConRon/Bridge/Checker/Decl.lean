@@ -40,7 +40,7 @@ arm needs:
 |---|---|
 | `defn` | `checkConstantVal` + `checkDefnVal` + the two `Nat`-pin gates |
 | `thm` / `opaque` | `checkConstantVal` + the value check; `opaque` also the `reduce*` pin gate |
-| `axiom` | `Bridge/Checker/Canon.lean`'s `canonEq` and the four standard/trust shape tests |
+| `axiom` | `Bridge/Checker/Basis.lean`'s `matchesPin` and the four standard/trust shape tests |
 | `basis` | `Bridge/Checker/Basis.lean`'s `checkBasisDecl` |
 | `ind` | **nothing here** — it is `IndSpec`, the named hypothesis |
 | `quot` | `quotPinHit`'s exactness |
@@ -126,7 +126,7 @@ structure PinSetDenote (st : EStore) (p : INatOpPinSet) (q : NatOpPinSet) :
   ofListTypePins : TypePinsDenote st p.ofListTypePins q.ofListTypePins
   charOfNatTypePins : TypePinsDenote st p.charOfNatTypePins q.charOfNatTypePins
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the interned pin LIST
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — the interned pin LIST
 denotes con-leche's, variant by variant and in order (the order is the order
 the install gate tries them, so it is part of the statement). -/
 @[expose] def PinsDenote (st : EStore) : List INatOpPinSet → List NatOpPinSet → Prop

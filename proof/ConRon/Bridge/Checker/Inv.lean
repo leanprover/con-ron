@@ -45,7 +45,7 @@ open ConLeche ConRon.Arena
 /-! ## Two denotation facts the whole tier uses
 
 Both are facts about the READBACK rather than about `CheckerBase`, so they
-live here, where `Bridge/Checker/Canon.lean` — a sibling of `Base.lean`, not a
+live here, where `Bridge/Checker/Readback.lean` — a sibling of `Base.lean`, not a
 consumer of it — can see them too. -/
 
 /-- con-leche: none — **a handle comparison is a name comparison**, at two

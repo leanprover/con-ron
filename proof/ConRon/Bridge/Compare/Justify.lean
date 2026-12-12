@@ -17,7 +17,7 @@ public import ConLeche.Cached.Justify
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
 import ConRon.Bridge.Checker.Base
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Core.Walks.Nat
 import ConLeche.Verify.Cached.DeclNames

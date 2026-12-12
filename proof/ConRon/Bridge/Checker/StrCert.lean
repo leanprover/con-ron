@@ -26,7 +26,7 @@ public import ConRon.Arena.CheckDecl
 public import ConRon.Bridge.Checker.TypePins
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Names
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.ProjLit

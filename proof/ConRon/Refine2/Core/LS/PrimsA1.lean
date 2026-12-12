@@ -413,49 +413,6 @@ theorem pin_quot_run₀ {pers st lst} {o}
   rw [hc] at h
   exact h
 
-/-- `pin_and` ⊑ `pinAnd`, at slot `PIN_AND` (task #106: the fold's `And`
-pin reads it beside the two slots below). -/
-theorem pin_and_run₀ {pers st lst} {o}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hrun : arena.pins.pin_and st = ok o) :
-    PinRE absNIdx lst o pinAnd := by
-  rw [arena.pins.pin_and] at hrun
-  have h := pin_at_run₀ hrel hinv hrun
-  have hc : absSz arena.pins.PIN_AND = Arena.PIN_AND := by
-    show (arena.pins.PIN_AND).val = _
-    rw [arena.pins.PIN_AND]
-    rfl
-  rw [hc] at h
-  exact h
-
-/-- `pin_and_intro` ⊑ `pinAndIntro`, at slot `PIN_AND_INTRO` (task #106). -/
-theorem pin_and_intro_run₀ {pers st lst} {o}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hrun : arena.pins.pin_and_intro st = ok o) :
-    PinRE absNIdx lst o pinAndIntro := by
-  rw [arena.pins.pin_and_intro] at hrun
-  have h := pin_at_run₀ hrel hinv hrun
-  have hc : absSz arena.pins.PIN_AND_INTRO = Arena.PIN_AND_INTRO := by
-    show (arena.pins.PIN_AND_INTRO).val = _
-    rw [arena.pins.PIN_AND_INTRO]
-    rfl
-  rw [hc] at h
-  exact h
-
-/-- `pin_and_rec` ⊑ `pinAndRec`, at slot `PIN_AND_REC` (task #106). -/
-theorem pin_and_rec_run₀ {pers st lst} {o}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (hrun : arena.pins.pin_and_rec st = ok o) :
-    PinRE absNIdx lst o pinAndRec := by
-  rw [arena.pins.pin_and_rec] at hrun
-  have h := pin_at_run₀ hrel hinv hrun
-  have hc : absSz arena.pins.PIN_AND_REC = Arena.PIN_AND_REC := by
-    show (arena.pins.PIN_AND_REC).val = _
-    rw [arena.pins.PIN_AND_REC]
-    rfl
-  rw [hc] at h
-  exact h
-
 /-- `pin_eager_reduce` ⊑ `pinEagerReduce`, at slot `PIN_EAGER_REDUCE` (task
 #125: the argument check's `eagerReduce` test). -/
 theorem pin_eager_reduce_run₀ {pers st lst} {o}

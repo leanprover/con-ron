@@ -38,8 +38,8 @@ use crate::frontend::prelude_text::prelude_text;
 use crate::kernel::core_types::CheckError;
 use crate::arena::store::PersTier;
 
-/// con-leche: ConLeche/Frontend/Prelude.lean:54-60 builtinPreludeText
-/// Lean twin: `proof/ConRon/Arena/Frontend/PreludeText.lean:975-1031 preludeText`
+/// con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
+/// Lean twin: `proof/ConRon/Arena/Frontend/PreludeText.lean:764-810 preludeText`
 /// — the committed prelude for the pinned toolchain, as bytes.  A toolchain
 /// bump regenerates `crates/con-ron-core/src/frontend/prelude_text.rs` (and
 /// con-leche's own `pins/` file behind it) and re-points all three spellings.
@@ -47,7 +47,7 @@ pub fn builtin_prelude_text() -> Vec<u8> {
     prelude_text()
 }
 
-/// con-leche: ConLeche/Frontend/Prelude.lean:62-66 builtinPreludeE
+/// con-leche: ConLeche/Frontend/Prelude.lean:59-63 builtinPreludeE
 /// Lean twin: `proof/ConRon/Arena/Frontend/Prelude.lean:45-58 builtinPreludeE`
 /// — the parsed, indexed prelude: an error channel because a committed file
 /// can in principle be corrupted, and a prelude that does not parse must be a
@@ -119,30 +119,29 @@ mod tests {
             Err((_, line)) => panic!("the built-in prelude does not parse at line {}", line),
         };
         // The built-in prelude is con-leche's: the four pinned inductive
-        // basis blocks (`Eq`, `Nat`, `Empty`, `False`), the `Bool` block and
-        // the `And` block, with no quotient record.
+        // basis blocks (`Eq`, `Nat`, `Empty`, `False`) and the `Bool` block,
+        // with no quotient record (the `And` block went with the `And` pin,
+        // con-leche task #669).
         // These are this Rust parse's own counts on that prelude.
-        assert_eq!(p.decls.len(), 6, "prelude declaration records");
+        assert_eq!(p.decls.len(), 5, "prelude declaration records");
         // The reserved-name pins are interned first and the store is
         // hash-consed, so what the prelude ADDS is the twin's count minus
         // what the two share: the pins' one expression node (`Sort 1`) and
         // both its level nodes (`0`, `1`) are the prelude's too, and some of
-        // their 78 name nodes are (task #106: `And.intro` and `And.rec` are
-        // pinned, so two of the prelude's name nodes are the pins'; task #125:
-        // `eagerReduce` is pinned, a name the prelude does not declare; task
-        // #210: the byte array and string literals' fourteen names, none of
-        // which the prelude declares).
+        // their 75 name nodes are (task #125: `eagerReduce` is pinned, a name
+        // the prelude does not declare; task #210: the byte array and string
+        // literals' fourteen names, none of which the prelude declares).
         assert_eq!(e0, 1, "the pins' expression nodes");
         assert_eq!(l0, 2, "the pins' level nodes");
-        assert_eq!(n0, 78, "the pins' name nodes");
-        assert_eq!(ar.store.node_count(pers) - e0, 129, "expression nodes added");
+        assert_eq!(n0, 75, "the pins' name nodes");
+        assert_eq!(ar.store.node_count(pers) - e0, 96, "expression nodes added");
         assert_eq!(ar.store.ls().node_count(pers) - l0, 2, "level nodes added");
-        assert_eq!(ar.store.ns().node_count(pers) - n0, 22, "name nodes added");
+        assert_eq!(ar.store.ns().node_count(pers) - n0, 18, "name nodes added");
         // …so the union on the two stores whose pinned nodes the prelude
         // re-declares is:
-        assert_eq!(ar.store.node_count(pers), 130, "expression nodes");
+        assert_eq!(ar.store.node_count(pers), 97, "expression nodes");
         assert_eq!(ar.store.ls().node_count(pers), 4, "level nodes");
-        assert_eq!(ar.store.ns().node_count(pers), 100, "name nodes");
+        assert_eq!(ar.store.ns().node_count(pers), 93, "name nodes");
     }
 
     /// The prelude text is `con-ron-core`'s generated constant, byte for byte
@@ -152,7 +151,7 @@ mod tests {
     #[test]
     fn the_prelude_text_is_the_committed_ndjson() {
         let b = builtin_prelude_text();
-        assert_eq!(b.len(), 11765);
+        assert_eq!(b.len(), 9014);
         assert_eq!(b[b.len() - 1], b'\n');
     }
 }

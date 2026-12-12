@@ -32,7 +32,7 @@ use crate::kernel::core_types::CheckError;
 // Record verdicts (`Types.lean:44-59` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Frontend/Export.lean:68-76 RecordVerdict
+/// con-leche: ConLeche/Frontend/Export.lean:61-69 RecordVerdict
 /// Lean twin: `proof/ConRon/Arena/Frontend/Types.lean:43-50 RecordVerdict` —
 /// what a declaration record carries out of the parse when it does not produce
 /// a state: a positive DECLINE, or a REJECT (the record's redundant fields
@@ -43,7 +43,7 @@ pub enum RecordVerdict {
     Invalid(Vec<u32>),
 }
 
-/// con-leche: ConLeche/Frontend/Export.lean:78-82 RecordVerdict.toError
+/// con-leche: ConLeche/Frontend/Export.lean:71-75 RecordVerdict.toError
 /// Lean twin: `proof/ConRon/Arena/Frontend/Types.lean:52-57 RecordVerdict.toError`
 /// — the checker error a record verdict becomes; the caller pairs it with the
 /// line the record was read at.

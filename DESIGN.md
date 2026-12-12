@@ -76900,3 +76900,58 @@ fixtures exit 1 in both checkers).
 57 919 accepted by both): master `cc268a98` 166 273 695 462; this branch 166 273 626 056 (−0.000 %).
 
 **For con-agua.**  `scan_err_to_check` / `scanErrToError` map `BadByteArrayVal` to `Invalid`.
+
+### Task #213 — con-leche sync ae06c0a01 → 1982aee70: structure η for a recursor's major at every instance, the `And` rescue and the `And` pin go (con-leche #669); the nightly-2026-12-12 pin variant (con-leche #668) (2026-12-12, Opus)
+
+Upstream (`git log --first-parent ae06c0a01..1982aee70`): #668 adds the pin variant
+`pins/leanprover-lean4-nightly-nightly-2026-12-12.json` (lean4#17112 renamed `Nat.isValidChar` to
+`Nat.IsValidChar`), first in `#load_natop_pins`, and PinGen fixes (not executed).  #669 follows
+lean4 master's `to_cnstr_when_structure` (lean4#16595: the `hasEta` flag alone decides): the η
+rescue of a recursor's major fires at every instance of the family, a proposition included
+(`familyNeverZeroAt` goes); `etaRescueTable?` no longer excludes `And.intro`; the name-keyed `And`
+rescue, the `And` pin (`Kernel/Basis/And.lean`, `andPinOk` in `declStep`/`recordJob`, `andName`)
+and the level-parameter canonical form only the pin used (`Kernel/Canon.lean`'s `canon*`) go; the
+prelude is the four inductive basis blocks and `Bool` (5 records); every pin dump regenerated.
+The trigger is lean4#17106 (`PProd`/`PSigma` at `Sort (max u v)`), whose `Init` needs the
+`PSigma.casesOn` on a proof.
+
+`start 1982aee70`: 162 findings (61 `CHANGED`, 101 `GONE`); 30 doc-only deleted, 132 left
+(97 deleted, 31 changed, 4 moved-by-name — all the canonical form, a deletion).  **132 → 0.**
+Coverage 1334/1381 (the 29 declarations gone upstream).  `diff-e2e` of master's binary at the new
+pin: `iff_rec_opaque` and the new `prop_eta_rec_opaque` differ (both 1 in master, 0 upstream).
+
+**Ported.**  Rust: `family_never_zero_at`, `major_to_ctor_eta_sort`, `major_to_ctor_and{,_build}`,
+`and_rescue_slots{,_go}`, `snoc2_eidx_of` go; `major_to_ctor_eta` calls the fabrication directly
+(no capability record); `eta_rescue_table` is pure (`Option`, no pin read); `major_to_ctor_at`'s
+`None` arm leaves the major.  `stream_index::record_check` is the record's check alone (`M_AND_PIN`
+gone).  `arena::basis`'s `And` pin, `basis_raw`'s `And` block and names, `basis_names::and_name`,
+`arena::canon`'s `canon_*` (the `beq` comparisons stay; `i_rec_rule_eq_but_rhs` now cites
+`RecRule.beqP`) go; the pin table loses `PIN_AND`, `PIN_AND_INTRO`, `PIN_AND_REC` (66 → 63
+slots, renumbered).  Prelude (`gen-prelude{,-lean}.sh`) and `PINS_TEXT` (`gen-pins.sh`, five
+variants, nightly-2026-12-12 first) regenerated; the prelude unit test's counts follow (5 records;
+pins 75 name nodes; the prelude adds 96 expression, 2 level, 18 name nodes).  Twin: the same, and
+`Arena/Canon.lean` goes.  Theorem 1: the η branch's pure side and twin block lose the never-zero
+test and the capabilities (`mtcEta_nz` → `mtcEta_fab`); the `And` branch, `andRescueSlots_spec`,
+`familyNeverZeroAt_spec`, `andPinOk_run`, `indVal_closed` and the canonical-form bridge go;
+`etaRescueTable?_tblAns` is an equation, read through the grind patterns `etaRescueTable?_at`
+and `etaRescueTable?_denotes`; `EnvWF` is no longer a premise of `majorToCtor{Rescue,}_spec` and
+`prepareMajor{Whnf,Proof,}_spec` (it only gave the never-zero test a closed family type).
+`Bridge/Checker/Canon.lean`'s surviving store-readback lemmas are `Bridge/Checker/Readback.lean`.
+Theorem 2: `eta_rescue_table_ls` is an `LSP`/`TwinEq` fact; `record_check_refines` loses its pin
+step; the `And`-pin, `pin_and*`, `snoc2`, slot-walk and canonical-form lemmas go
+(`Refine2/Checker/Canon.lean` keeps the ten `beq`; `Refine/Canon.lean`, an empty shell, goes);
+`pin_names_refines` at 63 names; the prelude chunk proof at 36 chunks.  OVERVIEW §1's prelude
+sentence names the four blocks and `Bool`.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60`: 851/851 agree (`iff_rec_opaque` and
+`prop_eta_rec_opaque` 0 in both).  lean4#17106's `Init` export (68 502 declarations) and
+nightly-2026-12-12's (68 491): accepted, `--verified --jobs=1`; master's binary declines both at
+`String` (no pin variant's UTF-8 certificates, the #668 variant missing), so their instruction
+counts compare nothing (branch: 194.10 G and 194.32 G).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both): master `3824c0c8` 166 273 724 499; this branch 166 331 956 809
+(+0.035 %; upstream measured +0.02 % on init-full).
+
+**For con-agua.**  The η rescue at every instance (no never-zero test), no `And` rescue, no `And`
+pin, no canonical form, 63 pin slots, the 5-record prelude.

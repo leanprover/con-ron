@@ -79,34 +79,25 @@ and the pins, and is one mixed step at the environment the view stands for. -/
       ∃ env', Compare.MixedStep pinsP ⟨mkFEnv envS, matesU⟩ env d env'
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob — `RecordSpecC` discharged: the
-`And` pin moves the store and nothing the check reads (`andPinOk_run`), then the record's route
-(`justifiable_run`): its own check (`Arena.checkDecl_bridge`) or the justification
+record's route (`justifiable_run`): its own check (`Arena.checkDecl_bridge`) or the justification
 (`checkJustified_run`). -/
 theorem recordSpecC {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {J : ISolution}
     {envS : Env} {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)}
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) : RecordSpecC pins pinsP J envS matesU := by
   intro env I k pd d s s' hok hpins hd hsol hm hrun
   simp only [recordCheck, checkRecord] at hrun
-  obtain ⟨b, s₁, ha, k1⟩ := AM.bind_ok hrun
-  obtain ⟨hst₁, hx₁, hc₁, hp₁⟩ := andPinOk_run hok.check.state hok.check.pins hd ha
-  rcases AM.ite_ok k1 with ⟨-, k2⟩ | ⟨-, k2⟩
-  · obtain ⟨fe', s₂, hc, k3⟩ := AM.bind_ok k2
-    obtain ⟨-, rfl⟩ := AM.pure_ok k3
-    have hok₁ : FoldOK env (I.view k) s₁ := hok.step (hok.check.mono hst₁ hx₁ hc₁ hp₁) hp₁
-    have hd₁ := Frontend.denoteDecl_ext hx₁ hd
-    have hpins₁ := PinsDenote.mono hx₁ pins pinsP hpins
-    obtain ⟨o, s₃, hj, k4⟩ := AM.bind_ok hc
-    obtain ⟨rfl, hjn, hjs⟩ := justifiable_run hok₁.check hd₁ hj
-    cases o with
-    | none =>
-      obtain ⟨hst₂, hx₂, hp₂, env', hF⟩ := Arena.checkDecl_bridge hk hind hok₁ hpins₁ hd₁ k4
-      exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, env', .inl ⟨hjn rfl, hF⟩⟩
-    | some cv =>
-      obtain ⟨-, c, hcv, -, hjc⟩ := hjs cv rfl
-      obtain ⟨hst₂, hx₂, hp₂, hwhy, hb, hF⟩ := checkJustified_run hk hok₁
-        (hsol.mono hx₁) (hm.mono hst₁.wf hx₁) hd₁ hcv k4
-      exact ⟨hst₂, hx₁.trans hx₂, hp₂.trans hp₁, _,
-        .inr ⟨c, hjc, rfl, hwhy, hb, hF⟩⟩
-  · exact absurd k2 (AM.Never.fail _ _ _ _)
+  obtain ⟨fe', s₂, hc, k3⟩ := AM.bind_ok hrun
+  obtain ⟨-, rfl⟩ := AM.pure_ok k3
+  obtain ⟨o, s₃, hj, k4⟩ := AM.bind_ok hc
+  obtain ⟨rfl, hjn, hjs⟩ := justifiable_run hok.check hd hj
+  cases o with
+  | none =>
+    obtain ⟨hst₂, hx₂, hp₂, env', hF⟩ := Arena.checkDecl_bridge hk hind hok hpins hd k4
+    exact ⟨hst₂, hx₂, hp₂, env', .inl ⟨hjn rfl, hF⟩⟩
+  | some cv =>
+    obtain ⟨-, c, hcv, -, hjc⟩ := hjs cv rfl
+    obtain ⟨hst₂, hx₂, hp₂, hwhy, hb, hF⟩ := checkJustified_run hk hok
+      hsol hm hd hcv k4
+    exact ⟨hst₂, hx₂, hp₂, _, .inr ⟨c, hjc, rfl, hwhy, hb, hF⟩⟩
 
 end ConRon.Bridge

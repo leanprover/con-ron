@@ -7,8 +7,7 @@ with con-leche's function.  The walks that call the knot are
 
 Every proof but `ctorView_spec` (an explicit triple, as the ι step it feeds) is `sym only [bridge_grind, …] => vcgen [f, callee specs…] <;>
 finish`.  What makes them `grind`-shaped: each con-leche function as ONE
-equation over tags and projections (`litToCtorIfNat_eq`,
-`andRescueSlots_eq` over the named slot walk `andSlotsFrom`, `formerResSort_eq`,
+equation over tags and projections (`litToCtorIfNat_eq`, `formerResSort_eq`,
 `ctorFamily_eq`), a twin's nested `match` one constructor deep
 (`litToCtorIfNat_split`), and the callees with `∀`-shaped posts restated as
 named answers (`leafGuard_specA`, `projAnsAt`, `FamAns`).
@@ -452,86 +451,6 @@ theorem etaFabArgsE_spec (s₀ : AState) (T : NIdx)
       etaProjs_spec (eager := eager) (env := env) (fe := fe) (Tn := Tn) (y := x)] <;>
       finish
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1105-1115 andRescueSlotsOf — one
-slot's test at the environment's answer (the body of the `all`). -/
-def andSlotOk (cn : ConLeche.Name) (nP : Nat) : Option ProjEntry → Bool
-  | some e => e.ctor == cn && e.numParams == nP && e.numFields == 2
-  | none => false
-attribute [bridge_grind =] andSlotOk
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1105-1115 andRescueSlotsOf — the
-slots `j, j+1, …` for `n` slots, one equation per step. -/
-def andSlotsFrom (env : Env) (cn : ConLeche.Name) (nP : Nat) : Nat → Nat → Bool
-  | 0, _ => true
-  | n + 1, j => andSlotOk cn nP (env.findProj? ConLeche.andName j) &&
-      andSlotsFrom env cn nP n (j + 1)
-attribute [bridge_grind =] andSlotsFrom
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1119 andRescueSlots — the
-function is the two slots from slot 0. -/
-@[bridge_grind =] theorem andRescueSlots_eq (cn : ConLeche.Name) (nP : Nat) :
-    ConLeche.andRescueSlots env cn nP = andSlotsFrom env cn nP 2 0 := by
-  simp only [ConLeche.andRescueSlots, ConLeche.andRescueSlotsOf, andSlotsFrom, List.range,
-    List.range.loop, List.all_cons, List.all_nil, Bool.and_true]
-  cases env.findProj? ConLeche.andName 0 <;> cases env.findProj? ConLeche.andName 1 <;> rfl
-
-section AndSlots
-
-/-! The slot test compares the entry's constructor handle with the rescue's:
-the name handles as `idxOfName` (`Bridge/Grind.lean` §6), for this walk only. -/
-
-local grind_pattern [bridge_grind] nameIdx => denoteN st.ns n
-local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1105-1115 andRescueSlotsOf — the
-two-slot walk, from slot `j` for `n` slots, is `andSlotsFrom` (a pure walk:
-an equation). -/
-theorem andRescueSlotsGo_eq (ctor : NIdx) (nP : Nat) (cn : ConLeche.Name) (an : NIdx)
-    (s : AState) (hok : CheckOK eager env fe s)
-    (han : denoteN s.store.ns an = some ConLeche.andName)
-    (hc : denoteN s.store.ns ctor = some cn) :
-    ∀ n j, ConRon.Arena.andRescueSlotsGo fe an ctor nP n j = andSlotsFrom env cn nP n j := by
-  intro n
-  induction n with
-  | zero => intro j; rfl
-  | succ n ih =>
-    intro j
-    have hpa := projAnsAt (i := j) hok han
-    obtain ⟨rk, hrk⟩ := hok.state.wf
-    simp only [ConRon.Arena.andRescueSlotsGo, andSlotsFrom, ih]
-    cases hp : fe.findProj? an j with
-    | none =>
-      rw [hp] at hpa
-      simp only [ProjAns] at hpa
-      rw [hpa]; rfl
-    | some e =>
-      rw [hp] at hpa
-      obtain ⟨hden, hsome⟩ := hpa
-      obtain ⟨p, hpo⟩ := Option.isSome_iff_exists.mp hsome
-      rw [hpo] at hden ⊢
-      obtain ⟨_, _, hct, _, _, hnp, hnf⟩ := denoteProjEntry_inv hden
-      have hctr : (e.ctor == ctor) = (p.ctor == cn) := by
-        by_cases h : p.ctor = cn
-        · subst h; simp [denoteN_inj hrk.nsWF hct hc]
-        · have : e.ctor ≠ ctor := fun h' => h (by subst h'; exact Option.some.inj (hct.symm.trans hc))
-          rw [beq_eq_false_iff_ne.mpr this, beq_eq_false_iff_ne.mpr h]
-      simp only [andSlotOk, hctr, hnp, hnf]
-      split <;> simp_all
-
-end AndSlots
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1119 andRescueSlots —
-**THEOREM 1 for `andRescueSlots`**: the pinned `And`'s two slots, ready to
-fire. -/
-theorem andRescueSlots_spec (s₀ : AState) (ctor : NIdx) (nP : Nat) (cn : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hc : denoteN s₀.store.ns ctor = some cn) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.andRescueSlots fe ctor nP
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ r = ConLeche.andRescueSlots env cn nP; ⊤⦄ := by
-  have hgo := andRescueSlotsGo_eq (eager := eager) (env := env) (fe := fe) ctor nP cn
-  sym only [bridge_grind, hok.pins] =>
-    vcgen [ConRon.Arena.andRescueSlots, ConRon.Arena.pinAnd, pinAt_specE] <;> finish
-
 /-- con-leche: none — a denoted capability record's fields. -/
 theorem denoteCaps_fields {st : EStore} {c : IIndCaps} {dc : IndCaps}
     (h : Frontend.denoteCaps st c = some dc) :
@@ -586,56 +505,37 @@ both absent, or the twin's denoting con-leche's. -/
     TblAns st (some t) o = (∃ p, o = some p ∧ Frontend.denoteProjTable st t = some p) := by
   cases o <;> simp [TblAns]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:923-941 etaRescueTable? — **THEOREM
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1434 etaRescueTable? — **THEOREM
 1 for `etaRescueTable?`**: the cited `&&` chain at the denotations, the table
-it answers with denoting con-leche's. -/
-theorem etaRescueTable?_spec (s₀ : AState) (tbl? : Option IProjTable) (tblP? : Option ProjTable)
-    (ctor : NIdx) (cn : ConLeche.Name)
-    (cvj cvT : IConstantVal) (cvjP cvTP : ConstantVal) (caps : IIndCaps) (capsP : IndCaps)
-    (hok : CheckOK eager env fe s₀) (ht : TblAns s₀.store tbl? tblP?)
-    (hc : denoteN s₀.store.ns ctor = some cn)
-    (hcvj : Frontend.denoteCV s₀.store cvj = some cvjP)
-    (hcvT : Frontend.denoteCV s₀.store cvT = some cvTP)
-    (hcaps : Frontend.denoteCaps s₀.store caps = some capsP) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.etaRescueTable? tbl? ctor cvj cvT caps
-    ⦃fun r s' => s' = s₀ ∧
-        TblAns s₀.store r (ConLeche.etaRescueTable? tblP? cn cvjP cvTP capsP); ⊤⦄ := by
-  have hwf := hok.state.wf
+it answers with denoting con-leche's.  Both are pure, so this is an equation
+between their answers (`TblAns`). -/
+theorem etaRescueTable?_tblAns {st : EStore} (hwf : StoreWF st)
+    {tbl? : Option IProjTable} {tblP? : Option ProjTable}
+    {ctor : NIdx} {cn : ConLeche.Name}
+    {cvj cvT : IConstantVal} {cvjP cvTP : ConstantVal} {caps : IIndCaps} {capsP : IndCaps}
+    (ht : TblAns st tbl? tblP?)
+    (hc : denoteN st.ns ctor = some cn)
+    (hcvj : Frontend.denoteCV st cvj = some cvjP)
+    (hcvT : Frontend.denoteCV st cvT = some cvTP)
+    (hcaps : Frontend.denoteCaps st caps = some capsP) :
+    TblAns st (ConRon.Arena.etaRescueTable? tbl? ctor cvj cvT caps)
+      (ConLeche.etaRescueTable? tblP? cn cvjP cvTP capsP) := by
   obtain ⟨he, -⟩ := denoteCaps_fields hcaps
   obtain ⟨-, hlj, -⟩ := denoteCV_inv hcvj
   obtain ⟨-, hlT, -⟩ := denoteCV_inv hcvT
   have h2 := denoteNList_beq hwf hlj hlT
   unfold ConRon.Arena.etaRescueTable?
   match tbl?, tblP?, ht with
-  | none, none, _ =>
-    exact triple_pureS ⟨rfl, trivial⟩
+  | none, none, _ => trivial
   | some t, some p, hp =>
     simp only [TblAns] at hp
     have h1 := denoteN_beq hwf (denoteProjTable_ctor hp) hc
     dsimp only
     rw [h1, h2, ← he]
+    simp only [ConLeche.etaRescueTable?]
     by_cases hg : (capsP.eta && p.ctor == cn && cvjP.levelParams == cvTP.levelParams) = true
-    · rw [ite_eq_left hg]
-      unfold ConRon.Arena.pinAndIntro
-      refine triple_seq (pinAt_specE s₀ _ hok.pins) ?_
-      rintro ai s1 ⟨rfl, hai⟩
-      have hai' : denoteN s1.store.ns ai = some ConLeche.andIntroName := by rw [hai]; rfl
-      have h3 := denoteN_beq hwf hc hai'
-      simp only [ConLeche.etaRescueTable?, hg, Bool.true_and, bne]
-      by_cases hq : (ctor == ai) = true
-      · have hq' : (cn == ConLeche.andIntroName) = true := h3 ▸ hq
-        simp only [hq, Bool.not_true, Bool.false_eq_true, ite_false, hq']
-        exact triple_pureS ⟨rfl, trivial⟩
-      · have hq' : (cn == ConLeche.andIntroName) = false := by
-          rw [← h3]; simpa using hq
-        have hq2 : (ctor == ai) = false := by simpa using hq
-        simp only [hq2, Bool.not_false, ite_true, hq']
-        exact triple_pureS ⟨rfl, hp⟩
-    · rw [ite_eq_right hg]
-      refine triple_pureS ⟨rfl, ?_⟩
-      simp only [ConLeche.etaRescueTable?]
-      simp only [Bool.not_eq_true] at hg
-      rw [hg]; trivial
+    · rw [ite_eq_left hg, ite_eq_left hg]; exact hp
+    · rw [ite_eq_right hg, ite_eq_right hg]; trivial
 
 /-- con-leche: none — a denoted rule's fields. -/
 theorem rule_denote {st : EStore} {rl : IRecRule} {rl' : RecRule}

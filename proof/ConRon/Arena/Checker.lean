@@ -110,7 +110,7 @@ def checkStream (mode : CheckMode) (pins : List INatOpPinSet)
   | .ok (.error e, s₁) => .ok (.error e, s₁)
   | .error e => .error e
 
-/-- con-leche: ConLeche/Cached/Decls.lean:105-108 checkDecls — the fold's
+/-- con-leche: ConLeche/Cached/Decls.lean:95-98 checkDecls — the fold's
 failure (`checkDeclsWith … none`), with its POSITION rendered into the message.
 con-leche's driver
 reports the declaration by indexing the record array it already holds
@@ -127,8 +127,8 @@ def atDecl : CheckError → Nat → CheckError
 
 /-! ## The startup walk -/
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-con-leche: ConLeche/Kernel/Basis.lean:39-45 BasisKind.decls
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
 **The one-time tree walk of DESIGN §8.6 P2d**: every datum the checker
 compares a stream record against, interned into the tier that is live at the
 call — which, at the driver's call, is the persistent one.

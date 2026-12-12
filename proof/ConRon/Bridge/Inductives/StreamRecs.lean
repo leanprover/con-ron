@@ -23,7 +23,7 @@ import ConLeche.Verify.IndFrame
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Names
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Inductives.BlockShape

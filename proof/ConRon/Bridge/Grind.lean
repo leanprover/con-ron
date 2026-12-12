@@ -178,14 +178,6 @@ theorem denoteNList_le {st st' : EStore} {hs : List NIdx} (hx : st ≤ st')
   rw [h]; exact denoteNListE_ext hx _ _ h
 grind_pattern [bridge_grind] denoteNList_le => st ≤ st', Frontend.denoteNList st.ns hs
 
-/-- con-leche: none — `denote_le` for a capability record. -/
-theorem denoteCaps_le {st st' : EStore} {c : IIndCaps} (hx : st ≤ st')
-    (hd : Frontend.denoteCaps st c ≠ none) :
-    Frontend.denoteCaps st' c = Frontend.denoteCaps st c := by
-  obtain ⟨xs, h⟩ := Option.ne_none_iff_exists'.mp hd
-  rw [h]; exact denoteCaps_ext h hx
-grind_pattern [bridge_grind] denoteCaps_le => st ≤ st', Frontend.denoteCaps st c
-
 /-- con-leche: none — `denote_le` for a level-handle LIST. -/
 theorem denoteLList_le {st st' : EStore} {hs : List LIdx} (hx : st ≤ st')
     (hd : denoteLList st.ls hs ≠ none) :
@@ -699,9 +691,6 @@ slot constant is what a pin read's answer is stated over). -/
 `PIN_CHAR_OF_NAT` slot names `charOfNatName`. -/
 @[bridge_grind =] theorem pinNames_eq_charOfNatName : pinNames[PIN_CHAR_OF_NAT]? = some ConLeche.charOfNatName := rfl
 
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
-`PIN_AND` slot names `andName`. -/
-@[bridge_grind =] theorem pinNames_eq_andName : pinNames[PIN_AND]? = some ConLeche.andName := rfl
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:67 stringOfByteArrayName — the
 `PIN_STRING_OF_BYTE_ARRAY` slot names `stringOfByteArrayName`. -/
 @[bridge_grind =] theorem pinNames_eq_stringOfByteArrayName :

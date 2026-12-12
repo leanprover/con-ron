@@ -37,7 +37,7 @@ public import ConRon.Bridge.Checker.StrCert
 public import ConRon.Bridge.Checker.Arms
 import ConRon.Bridge.Stages
 import ConRon.Bridge.Checker.Names
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Checker.TypePins
 import ConLeche.Verify.Cached.PureRun
@@ -134,42 +134,21 @@ namespace ConRon.Bridge
 -- the sibling pin-table walks, in
 -- `reservedBasisNames_run`'s no-accumulator shape
 
--- the pinned-block comparison's two entry points
-#print axioms internNNode_run
-#print axioms canonNamesGo_run
-#print axioms canonNames_run
+-- the node intern
 #print axioms denoteCIList_cons
 #print axioms reservedBasisNameValues_eq
 #print axioms reduceOpNames_run
 
--- the level tier's readers and inversions, and the whole lockstep `canon`
--- comparison
+-- the level tier's readers and inversions, and the record readback's
 #print axioms view_run
 #print axioms viewL_run
-#print axioms viewLs_run
 #print axioms denoteL_view_eq
-#print axioms denoteL_zero_inv
-#print axioms denoteL_succ_inv
-#print axioms denoteL_max_inv
-#print axioms denoteL_imax_inv
 #print axioms denoteL_param_inv
 #print axioms denoteNList_length
-#print axioms denoteNList_get
-#print axioms canonFindIdx_denote
-#print axioms canonNameMap_denote
-#print axioms canonLevelEq_run
-#print axioms denoteLList_cons
-#print axioms canonLevelListEq_run
-#print axioms denoteLs_view_inv
-#print axioms canonLevelsEq_run
-#print axioms canonExprEq_run
 #print axioms denoteEList_inj
 #print axioms denoteFire_inj
 #print axioms denoteRule_inv
 #print axioms denoteRules_cons
-#print axioms canonRuleHead_eq
-#print axioms canonRulesEq_run
-#print axioms IConstantVal.canonEq_run
 #print axioms denoteCI_axiom_inv
 #print axioms denoteCI_ctor_inv
 #print axioms denoteCI_defn_inv
@@ -223,18 +202,15 @@ namespace ConRon.Bridge
 #print axioms checkDecl_axiom_ofReduce_pure
 #print axioms checkDecl_axiom_sorryAx_pure
 
--- The index's spec (`IFEnvOK_of_denote`, `IFEnvOK_restrictTo`), the whole
--- `canon` comparison, and the recurrence certifier.
+-- The index's spec (`IFEnvOK_of_denote`, `IFEnvOK_restrictTo`) and the
+-- recurrence certifier.
 
 -- the index IS the list: con-leche's `mkFEnv_find?` at the arena's hash map
 
 -- the bounded view, and `Env.prefixTo`: con-leche's `idxBelow_eq`
 #print axioms denoteCIList_length
 
--- the canonical-form comparison
 #print axioms denoteNList_inj
-#print axioms IConstantInfo.canonEq_run
-#print axioms canonEqList_run
 
 -- the recurrence certifier
 #print axioms EqPairsDenote.mono
@@ -344,7 +320,6 @@ namespace ConRon.Bridge
 #print axioms stdAxiomOk_run
 #print axioms trustCompilerOk_run
 #print axioms ofReduceAxOk_run
-#print axioms andPinOk_run
 #print axioms natLitSupported_run
 #print axioms natOpDepsStored_run
 #print axioms natOpGuard_run

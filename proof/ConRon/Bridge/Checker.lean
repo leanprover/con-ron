@@ -40,7 +40,7 @@ public import ConRon.Bridge.Checker.Decl
 public import ConRon.Bridge.Checker.Arms
 public import ConRon.Bridge.Checker.Fold
 public import ConRon.Bridge.Checker.Base
-public import ConRon.Bridge.Checker.Canon
+public import ConRon.Bridge.Checker.Readback
 public import ConRon.Bridge.Checker.Basis
 public import ConRon.Bridge.Checker.Pins
 public import ConRon.Bridge.Checker.TypePins

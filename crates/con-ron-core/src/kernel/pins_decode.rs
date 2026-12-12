@@ -1424,7 +1424,7 @@ pub fn decode(t: &[u8]) -> CheckM<Vec<NatOpPinSet>> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// (The cited range is the `#load_natop_pins` command that *produces*
 /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
 /// written there, hence the `_`.)
@@ -1458,18 +1458,18 @@ mod tests {
     }
 
     #[test]
-    fn the_embedded_text_decodes_to_four_variants() {
+    fn the_embedded_text_decodes_to_five_variants() {
         let n = on_a_big_stack(|| match decode_embedded() {
             Ok(v) => v.len(),
             Err(_) => 0,
         });
-        assert_eq!(n, 4);
+        assert_eq!(n, 5);
     }
 
     /// The toolchain strings, the one field of a variant a human reads: the
     /// decline message names them.
     #[test]
-    fn the_variants_are_the_four_pinned_toolchains() {
+    fn the_variants_are_the_five_pinned_toolchains() {
         let names = on_a_big_stack(|| {
             let v = decode_embedded().ok().unwrap();
             let mut out: Vec<String> = Vec::new();
@@ -1482,12 +1482,13 @@ mod tests {
             }
             out
         });
-        assert_eq!(names.len(), 4);
-        // con-leche's order (its task #578): newest toolchain first
-        assert_eq!(names[0], "leanprover/lean4-nightly:nightly-2026-11-16");
-        assert_eq!(names[1], "leanprover/lean4-nightly:nightly-2026-09-10");
-        assert_eq!(names[2], "leanprover/lean4:v4.34.0-rc2");
-        assert_eq!(names[3], "leanprover/lean4:v4.33.0");
+        assert_eq!(names.len(), 5);
+        // con-leche's order (its tasks #578, #668): newest toolchain first
+        assert_eq!(names[0], "leanprover/lean4-nightly:nightly-2026-12-12");
+        assert_eq!(names[1], "leanprover/lean4-nightly:nightly-2026-11-16");
+        assert_eq!(names[2], "leanprover/lean4-nightly:nightly-2026-09-10");
+        assert_eq!(names[3], "leanprover/lean4:v4.34.0-rc2");
+        assert_eq!(names[4], "leanprover/lean4:v4.33.0");
     }
 
     /// A text that is not this writer's output is rejected, not half-read: a

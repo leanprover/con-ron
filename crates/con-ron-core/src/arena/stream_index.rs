@@ -44,17 +44,10 @@ use crate::arena::install::{decl_constants, decl_tables};
 use crate::arena::monad::AState;
 use crate::arena::nat_op_pin_set::INatOpPinSet;
 use crate::arena::store::PersTier;
-use crate::kernel::core_types::{code_points, CheckError};
+use crate::kernel::core_types::CheckError;
 use crate::kernel::env::CheckMode;
 use crate::ron::hashmap::Dup;
 use crate::ron::hashmap2::HashMap2 as HashMap;
-
-/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
-/// `"`And` must be the standard `And`"`, as code points.
-pub const M_AND_PIN: [u32; 32] = [
-    96, 65, 110, 100, 96, 32, 109, 117, 115, 116, 32, 98, 101, 32, 116, 104, 101, 32, 115,
-    116, 97, 110, 100, 97, 114, 100, 32, 96, 65, 110, 100, 96
-];
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:38-43 StreamIndex
 /// con-leche: ConLeche/Cached/StreamIndex.lean:68-76 FrozenIndex
@@ -249,10 +242,10 @@ pub fn stream_index_view(pers: &PersTier, k: u64) -> IFEnv {
     ifenv_layer(c, k, from_le(pers.env.nat_from, c), from_le(pers.env.str_from, c))
 }
 
-/// con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:324-332 recordCheck` — what the
+/// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:324-330 recordCheck` — what the
 /// fold's step asks of record `pd` at position `k`, with the solution `sol` if
-/// any: the `And` pin, then the record's check at its view
+/// any: the record's check at its view
 /// (`justify::check_record`, the cited `checkRecordC`).  `record_job` is this
 /// in its bracket; an `--olean` run's job reads a theorem's value inside the
 /// same bracket first and then calls this (con-leche's `oleanJobRun`).
@@ -265,18 +258,14 @@ pub fn record_check(
     k: u64,
     pd: &IDeclaration,
 ) -> Result<(), CheckError> {
-    match crate::arena::basis::and_pin_ok(pers, st, pd) {
+    match check_record(pers, st, mode, pins, sol, stream_index_view(pers, k), pd) {
         Err(e) => Err(e),
-        Ok(false) => Err(CheckError::Invalid(code_points(&M_AND_PIN))),
-        Ok(true) => match check_record(pers, st, mode, pins, sol, stream_index_view(pers, k), pd) {
-            Err(e) => Err(e),
-            Ok(_) => Ok(()),
-        },
+        Ok(_) => Ok(()),
     }
 }
 
-/// con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob
-/// Lean twin: `proof/ConRon/Arena/Justify.lean:334-342 recordJob` — **record `pd`'s
+/// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+/// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
 /// job, at position `k`**, with the solution `sol` if any: `record_check` from
 /// fresh caches and an empty scratch tier (`enter_record`, the cited
 /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both

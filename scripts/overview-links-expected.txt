@@ -1571,27 +1571,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L13922-L13941
- 13922  /// its eleven journals — P3 needs it to state that flushing is sound.
- 13923  pub fn flush_caches(st: &mut AState) {
- 13924      st.caches.reset();
- 13925  }
- 13926  
- 13927  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 13928  /// Lean twin: `proof/ConRon/Arena/Core.lean:5459-5467 dropScratch` —
- 13929  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 13930  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 13931  /// worker's store is frozen for its whole life, so between two jobs it is
- 13932  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 13933  /// is interned there.
- 13934  pub fn leave_record(st: &mut AState) {
- 13935      flush_caches(st);
- 13936      st.store.clear_scratch();
- 13937  }
- 13938  
- 13939  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 13940  /// Lean twin: `proof/ConRon/Arena/Core.lean:5469-5476 enterScratch` —
- 13941  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L13682-L13701
+ 13682  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 13683  pub fn flush_caches(st: &mut AState) {
+ 13684      st.caches.reset();
+ 13685  }
+ 13686  
+ 13687  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 13688  /// Lean twin: `proof/ConRon/Arena/Core.lean:5391-5399 dropScratch` —
+ 13689  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 13690  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 13691  /// worker's store is frozen for its whole life, so between two jobs it is
+ 13692  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 13693  /// is interned there.
+ 13694  pub fn leave_record(st: &mut AState) {
+ 13695      flush_caches(st);
+ 13696      st.store.clear_scratch();
+ 13697  }
+ 13698  
+ 13699  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5401-5408 enterScratch` —
+ 13701  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1920,7 +1920,7 @@
    439  // ---------------------------------------------------------------------------
    440  
    441  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5305-5392 coreKnot` — **the
+   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5237-5324 coreKnot` — **the
    443  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    444  /// mutual block `whnfCore` … `isDefEqCore` heads).
    445  pub const LANE_FULL: u32 = 0;
@@ -2091,7 +2091,7 @@
     37  //!
     38  //! ## What is pinned
     39  //!
-    40  //! The sixty-six names below and `basis_names::reserved_basis_names()`'s
+    40  //! The sixty-three names below and `basis_names::reserved_basis_names()`'s
     41  //! sixteen, plus the three interned values every `pin` site around them
     42  //! needs: the empty universe-argument list, the level `0` and the expression
     43  //! `Sort 1` (`arena::core`'s `empty_levels`, `zero_level` and `sort_one`,
@@ -2168,8 +2168,8 @@
 == crates/con-ron-core/src/arena/checker.rs#L166-L201
    166  // ---------------------------------------------------------------------------
    167  
-   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-   169  /// con-leche: ConLeche/Kernel/Basis.lean:39-45 BasisKind.decls
+   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+   169  /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
    170  /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — **the
    171  /// one-time tree walk of DESIGN.md §8.6 P2d**: every datum the checker compares
    172  /// a stream record against, interned into the tier that is live at the call —
@@ -2222,7 +2222,7 @@
   1424      }
   1425  }
   1426  
-  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
+  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
   1428  /// (The cited range is the `#load_natop_pins` command that *produces*
   1429  /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
   1430  /// written there, hence the `_`.)
@@ -2288,46 +2288,46 @@
    322      }
    323  }
 
-== crates/con-ron-core/src/arena/stream_index.rs#L178-L216
-   178  /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
-   179  /// con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build
-   180  /// Lean twin: `proof/ConRon/Arena/StreamIndex.lean:102-105 buildIndex` — **the frozen
-   181  /// index of a stream**, the records folded in order from `i` on and the index
-   182  /// frozen past the last (`stream_index_freeze`, con-leche's `Jobs.build`).  An
-   183  /// `Err` is the store's own failure (a term the install builds could not be
-   184  /// interned) or an unfilled pin table, never a verdict about the stream; it
-   185  /// carries the position of the record whose reading failed (past the last for
-   186  /// the freeze), for the error line.  A solution's index (con-leche's `Jobs.side`) is the same build over the solution's records (`justify::solution_of`).
-   187  ///
-   188  /// **A loop**, one iteration per record: the cited `foldlM` is a loop in Lean,
-   189  /// and Rust does not promise to eliminate the tail call (a solution of 1.47 M
-   190  /// records overflowed a 1 GiB stack, task #167).  Every exit is a `return`, so
-   191  /// the extracted `build_index_loop` is the recursion one for one.
-   192  pub fn build_index(
-   193      pers: &PersTier,
-   194      st: &mut AState,
-   195      ix: IStreamIndex,
-   196      ds: &Vec<IDeclaration>,
-   197      i: usize,
-   198  ) -> Result<IStreamIndex, (CheckError, u64)> {
-   199      let mut ix: IStreamIndex = ix;
-   200      let mut i: usize = i;
-   201      loop {
-   202          if i >= ds.len() {
-   203              return match stream_index_freeze(st, ix) {
-   204                  Err(e) => Err((e, i as u64)),
-   205                  Ok(fx) => Ok(fx),
-   206              };
+== crates/con-ron-core/src/arena/stream_index.rs#L171-L209
+   171  /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
+   172  /// con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build
+   173  /// Lean twin: `proof/ConRon/Arena/StreamIndex.lean:102-105 buildIndex` — **the frozen
+   174  /// index of a stream**, the records folded in order from `i` on and the index
+   175  /// frozen past the last (`stream_index_freeze`, con-leche's `Jobs.build`).  An
+   176  /// `Err` is the store's own failure (a term the install builds could not be
+   177  /// interned) or an unfilled pin table, never a verdict about the stream; it
+   178  /// carries the position of the record whose reading failed (past the last for
+   179  /// the freeze), for the error line.  A solution's index (con-leche's `Jobs.side`) is the same build over the solution's records (`justify::solution_of`).
+   180  ///
+   181  /// **A loop**, one iteration per record: the cited `foldlM` is a loop in Lean,
+   182  /// and Rust does not promise to eliminate the tail call (a solution of 1.47 M
+   183  /// records overflowed a 1 GiB stack, task #167).  Every exit is a `return`, so
+   184  /// the extracted `build_index_loop` is the recursion one for one.
+   185  pub fn build_index(
+   186      pers: &PersTier,
+   187      st: &mut AState,
+   188      ix: IStreamIndex,
+   189      ds: &Vec<IDeclaration>,
+   190      i: usize,
+   191  ) -> Result<IStreamIndex, (CheckError, u64)> {
+   192      let mut ix: IStreamIndex = ix;
+   193      let mut i: usize = i;
+   194      loop {
+   195          if i >= ds.len() {
+   196              return match stream_index_freeze(st, ix) {
+   197                  Err(e) => Err((e, i as u64)),
+   198                  Ok(fx) => Ok(fx),
+   199              };
+   200          }
+   201          match stream_index_add(pers, st, ix, &ds[i]) {
+   202              Err(e) => return Err((e, i as u64)),
+   203              Ok(ix2) => {
+   204                  ix = ix2;
+   205                  i = i + 1;
+   206              }
    207          }
-   208          match stream_index_add(pers, st, ix, &ds[i]) {
-   209              Err(e) => return Err((e, i as u64)),
-   210              Ok(ix2) => {
-   211                  ix = ix2;
-   212                  i = i + 1;
-   213              }
-   214          }
-   215      }
-   216  }
+   208      }
+   209  }
 
 == crates/con-ron-core/src/arena/install.rs#L362-L399
    362  /// con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
@@ -2369,26 +2369,26 @@
    398      }
    399  }
 
-== crates/con-ron-core/src/arena/stream_index.rs#L276-L294
-   276  }
-   277  
-   278  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob
-   279  /// Lean twin: `proof/ConRon/Arena/Justify.lean:334-342 recordJob` — **record `pd`'s
-   280  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
-   281  /// fresh caches and an empty scratch tier (`enter_record`, the cited
-   282  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
-   283  /// paths.  Nothing the job builds outlives it: the layer and the tier go.
-   284  pub fn record_job(
-   285      pers: &PersTier,
-   286      st: &mut AState,
-   287      mode: &CheckMode,
-   288      pins: &Vec<INatOpPinSet>,
-   289      sol: Option<&Solution>,
-   290      k: u64,
-   291      pd: &IDeclaration,
-   292  ) -> Result<(), CheckError> {
-   293      enter_record(st);
-   294      let r: Result<(), CheckError> = record_check(pers, st, mode, pins, sol, k, pd);
+== crates/con-ron-core/src/arena/stream_index.rs#L265-L283
+   265  }
+   266  
+   267  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+   268  /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
+   269  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
+   270  /// fresh caches and an empty scratch tier (`enter_record`, the cited
+   271  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
+   272  /// paths.  Nothing the job builds outlives it: the layer and the tier go.
+   273  pub fn record_job(
+   274      pers: &PersTier,
+   275      st: &mut AState,
+   276      mode: &CheckMode,
+   277      pins: &Vec<INatOpPinSet>,
+   278      sol: Option<&Solution>,
+   279      k: u64,
+   280      pd: &IDeclaration,
+   281  ) -> Result<(), CheckError> {
+   282      enter_record(st);
+   283      let r: Result<(), CheckError> = record_check(pers, st, mode, pins, sol, k, pd);
 
 == crates/con-ron-core/src/driver/check_main.rs#L182-L227
    182  pub fn olean_job<F: CheckerFs>(
@@ -2686,23 +2686,23 @@
    125      (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
    126      DeclOut pinsP env d s s' := by
 
-== proof/ConRon/Bridge/Checker/Pool.lean#L94-L109
-    94  /-- con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
-    95  con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **THEOREM 1 at the
-    96  check phase the driver runs**: from an accepting `Arena.PooledAccepts`, con-leche's pure fold
-    97  `checkDeclsPure` accepts the denoted stream, at the environment its records denote.  Each
-    98  prefix's environment is well formed by con-leche's model-free `foldlM_checkDecl_envWF`
-    99  (`ConLeche/Semantics/DeclWF.lean`); no set theory is involved. -/
-   100  theorem Arena.pooledAccepts_bridge
-   101      {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
-   102      {ds : Array IDeclaration} {dsP : List Declaration} {s s' : AState} {I : IStreamIndex}
-   103      (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
-   104      (hst : DriverOK s) (hoff : s.store.scratchOn = false)
-   105      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
-   106      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
-   107      (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-   108      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
-   109        = .ok (ConLeche.streamEnv dsP) := by
+== proof/ConRon/Bridge/Checker/Pool.lean#L86-L101
+    86  /-- con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
+    87  con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **THEOREM 1 at the
+    88  check phase the driver runs**: from an accepting `Arena.PooledAccepts`, con-leche's pure fold
+    89  `checkDeclsPure` accepts the denoted stream, at the environment its records denote.  Each
+    90  prefix's environment is well formed by con-leche's model-free `foldlM_checkDecl_envWF`
+    91  (`ConLeche/Semantics/DeclWF.lean`); no set theory is involved. -/
+    92  theorem Arena.pooledAccepts_bridge
+    93      {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
+    94      {ds : Array IDeclaration} {dsP : List Declaration} {s s' : AState} {I : IStreamIndex}
+    95      (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
+    96      (hst : DriverOK s) (hoff : s.store.scratchOn = false)
+    97      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
+    98      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
+    99      (hrun : Arena.PooledAccepts .verified pins ds s I s') :
+   100      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
+   101        = .ok (ConLeche.streamEnv dsP) := by
 
 == proof/ConRon/Bridge/Specs.lean#L1-L31
      1  /-
@@ -2995,12 +2995,12 @@
    493    | str {pre s n} : NameWF pre → StrWF s → name.mk_str pre s = ok n → NameWF n
    494    | num {pre m n} : NameWF pre → name.mk_num pre m = ok n → NameWF n
 
-== proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1219-L1223
-  1219  @[lockstep] theorem level_param_ls (n : kernel.name.Name) (hn : ConRon.Refine.NameWF n) :
-  1220      LSP (kernel.level.param n)
-  1221        (fun u => ConRon.Refine.LevelWF u ∧
-  1222          TwinEq (.param (ConRon.Refine.absName n)) (ConRon.Refine.absLevel u)) :=
-  1223    fun _ h => ⟨ConRon.Refine.Level.param_wf' h hn, (ConRon.Refine.Level.param_refines h).symm⟩
+== proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1176-L1180
+  1176  @[lockstep] theorem level_param_ls (n : kernel.name.Name) (hn : ConRon.Refine.NameWF n) :
+  1177      LSP (kernel.level.param n)
+  1178        (fun u => ConRon.Refine.LevelWF u ∧
+  1179          TwinEq (.param (ConRon.Refine.absName n)) (ConRon.Refine.absLevel u)) :=
+  1180    fun _ h => ⟨ConRon.Refine.Level.param_wf' h hn, (ConRon.Refine.Level.param_refines h).symm⟩
 
 == proof/ConRon/Refine2/ExprOps/Mut.lean#L290-L319
    290  theorem instantiate1_go_aux (n : Nat) :
@@ -3350,12 +3350,12 @@
    101  //! `pool_is_the_one_worker_walk_at_every_jobs` checks that the check phase's verdict
    102  //! is the one-worker walk's; `parallel_all_partitions_the_indices` checks the
 
-== proof/ConRon/Refine2/Checker/Jobs.lean#L170-L174
-   170  claimed twice.  An index `≥ n` needs no clause: the driver's `step` fails there
-   171  (`jobStep`), so an accepting fold never claims one.  `init` and `step` are the Aeneas
-   172  models of the two closures; `after`, the heartbeat hook, holds the state by `&` and is not
-   173  in the contract.  It holds at every worker count. -/
-   174  def ParallelAll {S E : Type} (n : Nat) (init : Result S)
+== proof/ConRon/Refine2/Checker/Jobs.lean#L157-L161
+   157  claimed twice.  An index `≥ n` needs no clause: the driver's `step` fails there
+   158  (`jobStep`), so an accepting fold never claims one.  `init` and `step` are the Aeneas
+   159  models of the two closures; `after`, the heartbeat hook, holds the state by `&` and is not
+   160  in the contract.  It holds at every worker count. -/
+   161  def ParallelAll {S E : Type} (n : Nat) (init : Result S)
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L514
    511  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr

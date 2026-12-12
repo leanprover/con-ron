@@ -442,21 +442,6 @@ private def chkMatchesPin (cv pin : ConstantVal) : Bool :=
   ⟨twoName, [], .forallE natTy (.sort .zero)⟩
 #guard chkMatchesPin ⟨twoName, [anon.str "u"], natTy⟩ ⟨twoName, [], natTy⟩
 
-/-- con-leche: none — the arena's `canonEqList` against con-leche's, on the
-pinned blocks and on a block that is not one. -/
-private def chkCanonList (xs ys : List ConstantInfo) : Bool :=
-  let prog : AM Bool := do
-    let (m, a) ← Frontend.internCIList ∅ xs
-    let (_, b) ← Frontend.internCIList m ys
-    canonEqList a b
-  match (do internReservedPins; prog).run (AState.init EStore.empty) with
-  | .ok (r, _) => r == ConLeche.canonEqList xs ys
-  | .error _ => false
-
-#guard chkCanonList (ConLeche.BasisKind.natK.decls) (ConLeche.BasisKind.natK.decls)
-#guard chkCanonList (ConLeche.BasisKind.eqK.decls) (ConLeche.BasisKind.eqK.decls)
-#guard chkCanonList (ConLeche.BasisKind.eqK.decls) (ConLeche.BasisKind.natK.decls)
-
 /-- con-leche: none — the arena's `basisNameHit` against con-leche's. -/
 private def chkBasisNameHit (block : List ConstantInfo) : Bool :=
   let prog : AM (Option BasisKind) := do

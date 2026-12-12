@@ -491,7 +491,7 @@ mod tests {
                 core.len()
             })
             .unwrap();
-        assert_eq!(h.join().unwrap(), 4);
+        assert_eq!(h.join().unwrap(), 5);
     }
 
     #[test]

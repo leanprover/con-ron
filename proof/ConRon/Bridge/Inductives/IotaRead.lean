@@ -15,7 +15,7 @@ import ConRon.Bridge.Core.Walks.IotaLeaves
 public import ConRon.Bridge.Inductives.BlockTail
 import ConRon.Bridge.Inductives.Install
 import ConRon.Bridge.Checker.Basis
-import ConRon.Bridge.Checker.Canon
+import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Core.Walks.Former
 import ConRon.Bridge.Core.Walks.Spine
 public import ConRon.Arena.Inductives.IotaRead

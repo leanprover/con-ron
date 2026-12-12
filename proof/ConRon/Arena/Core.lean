@@ -24,8 +24,7 @@ function argument and a closure is what DESIGN §3.4 forbids.
    makes `find?` the only read of the environment.  Consequently every
    `…Of`/`…F` PAIR of con-leche declarations — `natLitSupported` /
    `natLitSupportedF`, `natOpGuard` /
-   `natOpGuardF`, `andRescueSlotsOf` / `andRescueSlots` /
-   `andRescueSlotsF` — collapses into
+   `natOpGuardF` — collapses into
    ONE twin, which carries a `con-leche:` line per collapsed declaration.
    That is P2b's own rule for the `…Go`/`…Fast` triples, applied to the
    lookup abstraction instead of to the memo.
@@ -614,7 +613,7 @@ def natSuccOk : Option IConstantInfo → AM Bool
   | _ => pure false
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:208-213 natLitSupported
-con-leche: ConLeche/Kernel/FEnv.lean:486-489 natLitSupportedF
+con-leche: ConLeche/Kernel/FEnv.lean:483-486 natLitSupportedF
 Whether the environment supports `Nat` literals.  One twin for con-leche's
 two spellings (deviation 1). -/
 def natLitSupported (fe : IFEnv) : AM Bool := do
@@ -872,9 +871,9 @@ def stringOfByteArrayTyOk (ci : Option IConstantInfo) : AM Bool := do
   pure (lpFreeTyIs ci t)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
-con-leche: ConLeche/Kernel/FEnv.lean:444-449 strTableOkF
+con-leche: ConLeche/Kernel/FEnv.lean:441-446 strTableOkF
 con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
-con-leche: ConLeche/Kernel/FEnv.lean:465-470 byteTableOkF
+con-leche: ConLeche/Kernel/FEnv.lean:462-467 byteTableOkF
 The projection table of `t` at field `i` names `ctor` as the level-free
 constructor of `np` parameters and `nf` fields: the cited `match env.findProj?
 t i with | some e => e.ctor == ctor && e.numParams == np && e.numFields == nf &&
@@ -886,7 +885,7 @@ def projTableOk (fe : IFEnv) (t : NIdx) (i : Nat) (ctor : NIdx) (np nf : Nat) : 
   | none => false
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
-con-leche: ConLeche/Kernel/FEnv.lean:444-449 strTableOkF
+con-leche: ConLeche/Kernel/FEnv.lean:441-446 strTableOkF
 **`String` is the structure a string literal is a value of**: the projection
 table of `String` at field 1 names `String.ofByteArray` as the level-free
 constructor of no parameters and two fields.  One twin of the two spellings. -/
@@ -896,7 +895,7 @@ def strTableOk (fe : IFEnv) : AM Bool := do
   pure (projTableOk fe sn 1 ob 0 2)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:408-410 strGateOk
-con-leche: ConLeche/Kernel/FEnv.lean:462-463 strGateOkF
+con-leche: ConLeche/Kernel/FEnv.lean:459-460 strGateOkF
 **The check after the declaration storing `String`**: `String` is the structure
 a string literal is a value of (`strTableOk`), and the literal's constants are
 stored (the layer's `strLit` flag, `strGateOkF`'s `fe.strLit`). -/
@@ -1002,7 +1001,7 @@ def stringOfListOk (ci : Option IConstantInfo) : AM Bool := do
   pure (defnLpFreeTyIs ci t)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:466-471 ofListOn
-con-leche: ConLeche/Kernel/FEnv.lean:451-454 ofListOnF
+con-leche: ConLeche/Kernel/FEnv.lean:448-451 ofListOnF
 **The old string-literal rule's guard**: `String` is the literal's structure,
 `String.ofList : List Char → String` and `Char.ofNat : Nat → Char` definitions,
 `Char : Type`.  The cited `&&` chain, short-circuiting. -/
@@ -1016,7 +1015,7 @@ def ofListOn (fe : IFEnv) : AM Bool := do
         charTyOk (fe.find? ch)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand
-con-leche: ConLeche/Kernel/FEnv.lean:456-460 strOfListExpandF
+con-leche: ConLeche/Kernel/FEnv.lean:453-457 strOfListExpandF
 **The old rule's expansion** (`lazyDeltaStep`): a string literal `a` against an
 application `b` of the level-free constant `String.ofList` expands to
 `strLitOfList`, where `ofListOn` holds; `none` otherwise. -/
@@ -1090,7 +1089,7 @@ def byteLitData (b : ByteArray) : AM EIdx := do
   internE (.app am spine)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
-con-leche: ConLeche/Kernel/FEnv.lean:465-470 byteTableOkF
+con-leche: ConLeche/Kernel/FEnv.lean:462-467 byteTableOkF
 **`ByteArray` is the structure a byte array literal's projection reads**: the
 projection table of `ByteArray` at field 0 names `ByteArray.mk` as the
 level-free constructor of no parameters and one field. -/
@@ -1100,7 +1099,7 @@ def byteTableOk (fe : IFEnv) : AM Bool := do
   pure (projTableOk fe ba 0 mk 0 1)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj?
-con-leche: ConLeche/Kernel/FEnv.lean:472-482 litProjF?
+con-leche: ConLeche/Kernel/FEnv.lean:469-479 litProjF?
 **The projection of a literal** (lean4#16917, official's `reduce_proj_core`):
 field 0 of `String` at a string literal is the byte array literal of its UTF-8
 bytes; field 0 of `ByteArray` at a byte array literal is `byteLitData`.  Each
@@ -1571,7 +1570,7 @@ def boolCtorOk (ci : IConstantInfo) : AM Bool := do
   else pure false
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard
-con-leche: ConLeche/Kernel/FEnv.lean:491-504 natOpGuardF
+con-leche: ConLeche/Kernel/FEnv.lean:488-501 natOpGuardF
 Stored-constant guards for op `c`: the `Nat` basis, every dependency stored,
 and (for the `Bool`-valued ops and the `ble`-guarded
 `div`/`mod`) the `Bool` constructors stored, level-free, at the type `Bool`
@@ -2323,7 +2322,7 @@ of the family's projection table. -/
 def etaProjs (T : NIdx) (b : EIdx) (nF : Nat) : AM (List EIdx) :=
   projNodesGo T b nF 0
 
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames —
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:133-140 reservedBasisNames —
 the names reserved for the pinned basis blocks, interned.  `contains` is
 then handle equality, as everywhere else in this module. -/
 def reservedBasisNames : AM (List NIdx) :=
@@ -2883,7 +2882,7 @@ def formerNeverZeroAt (r : CoreFnsA) (cvT : IConstantVal) (caps : IIndCaps)
     | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:585-606 iotaCase3At
-con-leche: ConLeche/Cached/CoreC.lean:880-891 iotaCase3I
+con-leche: ConLeche/Cached/CoreC.lean:874-885 iotaCase3I
 **Case 3 of the ι case split** (con-leche task #342 L10, S5c): a rule that is
 not K (the record's `isK`) whose constructor's family may be `Prop` at the
 comparand levels `us` (its family stored at its `induct`).  The family is not
@@ -2903,7 +2902,7 @@ def iotaCase3At (r : CoreFnsA) (fe : IFEnv) (isK : Bool) (induct : NIdx)
         else pure true
     | none => pure true
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1518-1529 iotaNoCert — **a rule
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1501-1512 iotaNoCert — **a rule
 fires with no certificate, by the stored facts** (the ι case split's case 2
 read off the records): at a K recursor, or where the constructor's family
 (stored at its `induct`) records a sort that is never zero (`neverZero`) and
@@ -2916,7 +2915,7 @@ def iotaNoCert (fe : IFEnv) (isK : Bool) (induct : NIdx) (n : Nat) : Bool :=
     | some (.indInfo cvT caps) => caps.neverZero && cvT.levelParams.length == n
     | _ => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1505-1511 recFireLevelCount — **how
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1488-1494 recFireLevelCount — **how
 many comparand levels a rule has** (`recFireLevels`' length, read without
 substituting). -/
 def recFireLevelCount (rl : IRecRule) (cvjLps : List NIdx) : Nat :=
@@ -2924,14 +2923,6 @@ def recFireLevelCount (rl : IRecRule) (cvjLps : List NIdx) : Nat :=
   | .nested lvls _ => lvls.length
   | .plain => cvjLps.length
   | .levels lvls => lvls.length
-
-/-- con-leche: ConLeche/Kernel/Core.lean:617-622 familyNeverZeroAt
-con-leche: ConLeche/Cached/CoreC.lean:874-878 familyNeverZeroI — **is a
-family's sort never zero at the levels `us`**, at its recorded fact first
-(`neverZero`), else where it is asked (`formerNeverZeroAt`). -/
-def familyNeverZeroAt (r : CoreFnsA) (cvT : IConstantVal) (caps : IIndCaps)
-    (us : LsIdx) : AM Bool :=
-  if caps.neverZero then pure true else formerNeverZeroAt r cvT caps us
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1306-1310 etaFabArgsE — the
 eta-rescue fabrication's argument spine: the major's type's arguments, then
@@ -2941,53 +2932,27 @@ def etaFabArgsE (T : NIdx) (targs : List EIdx) (major : EIdx) (nF : Nat) :
   let ps ← etaProjs T major nF
   pure (targs ++ ps)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf — the
-two-slot walk, as a counted recursion (con-leche's `(List.range 2).all`):
-each slot stored, naming the rule's constructor at the major's parameter
-count, with two fields.  Pure, as con-leche's is. -/
-def andRescueSlotsGo (fe : IFEnv) (an ctor : NIdx) (nP : Nat) : Nat → Nat → Bool
-  | 0, _ => true
-  | n + 1, j =>
-    match fe.findProj? an j with
-    | some e =>
-      if e.ctor == ctor && e.numParams == nP && e.numFields == 2 then
-        andRescueSlotsGo fe an ctor nP n (j + 1)
-      else false
-    | none => false
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf
-con-leche: ConLeche/Kernel/CoreDefs.lean:1430-1432 andRescueSlots
-con-leche: ConLeche/Kernel/FEnv.lean:438-440 FEnv.andRescueSlotsF
-**The pinned `And`'s projection slots, ready to fire.**  One twin for
-con-leche's three spellings (deviation 1). -/
-def andRescueSlots (fe : IFEnv) (ctor : NIdx) (nP : Nat) : AM Bool := do
-  let an ← pinAnd
-  pure (andRescueSlotsGo fe an ctor nP 2 0)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1434-1451 etaRescueTable? — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1434 etaRescueTable? — **the
 structure-η rescue's standing condition, at use**: the single rule's
 constructor `ctor` (stored as `cvj`) is the constructor of its family's
 projection table `tbl?` (the family `cvT` structure-like, `IIndCaps.eta`), and
 carries the family's level parameters; the table, for the fabrication's
-counts.  `And.intro` is left to `And`'s own rescue.  The cited `&&` chain,
-left to right (the `And.intro` pin is read only when the chain reaches it). -/
+counts. -/
 def etaRescueTable? (tbl? : Option IProjTable) (ctor : NIdx) (cvj cvT : IConstantVal)
-    (caps : IIndCaps) : AM (Option IProjTable) := do
+    (caps : IIndCaps) : Option IProjTable :=
   match tbl? with
-  | none => pure none
+  | none => none
   | some t =>
-    if caps.eta && t.ctor == ctor && cvj.levelParams == cvT.levelParams then do
-      let ai ← pinAndIntro
-      if ctor != ai then pure (some t) else pure none
-    else pure none
+    if caps.eta && t.ctor == ctor && cvj.levelParams == cvT.levelParams then some t
+    else none
 
 /-! ## The stuck-major rescue and the ι step
 
 con-leche's `Core.lean`:1311-1832. -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
-con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI — the scope guard
-the three rescue branches share (cf. `annotateProjElim`): the fabricated major
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
+con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI — the scope guard
+the two rescue branches share (cf. `annotateProjElim`): the fabricated major
 is well-scoped, closed under loose bvars, and mentions no free variable the
 stuck major does not.
 
@@ -3004,15 +2969,16 @@ def fabScopeOk (depth : Nat) (fab major : EIdx) : AM Bool := do
   else if !(← looseBVarsBoundedFast coreWalkFuel 0 fab) then pure false
   else leafGuard coreWalkFuel fab major
 
-/-- con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
-con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI — **the
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
+con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI — **the
 stuck-major rescue** (`to_cnstr_when_K` and `to_cnstr_when_structure`) at a
 recursor's major premise that is not a constructor application: it may still
-be *replaced* by one — K-flagged (the record's `isK`), η-capable (`etaRescueTable?`),
-or the pinned `And`, the family the one stored at the constructor's `induct`
+be *replaced* by one — K-flagged (the record's `isK`) or η-capable
+(`etaRescueTable?`, at any instance of the family, a proposition included:
+con-leche task #669), the family the one stored at the constructor's `induct`
 (no walk).  No certificate
-on a fabricated spine (con-leche's task #342 L-DEAD, L11b); the K and `And`
-fabrications keep official's type check, and their proof-irrelevance run is a
+on a fabricated spine (con-leche's task #342 L-DEAD, L11b); the K fabrication
+keeps official's type check, and its proof-irrelevance run is a
 certificate family (off at `.trusted`).  The answer is the fabricated major,
 or the major itself where no rescue fires. -/
 def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -3052,7 +3018,7 @@ def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
                   else pure major
                 | _ => pure major
               else pure major
-            else match ← etaRescueTable? (fe.findTable? T) rl.ctor cvj cvT caps with
+            else match etaRescueTable? (fe.findTable? T) rl.ctor cvj cvT caps with
             | some tbl => do
               let tmaj ← r.whnf depth (← r.inferIO depth major)
               let hh ← getAppFn coreWalkFuel tmaj
@@ -3063,59 +3029,25 @@ def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
                   let targs ← getAppArgs coreWalkFuel tmaj
                   if T' = T ∧ targs.length = tbl.numParams ∧
                       ustl.length = cvT.levelParams.length then do
-                    -- the *instantiated* non-Prop test at the use, the stored
-                    -- fact first (`familyNeverZeroAt`); the constructor and
-                    -- the counts are the table's
-                    if ← familyNeverZeroAt r cvT caps ust then do
-                      let fabArgs ← etaFabArgsE T targs major tbl.numFields
-                      let hd ← internE (.const tbl.ctor ust)
-                      let fab ← mkAppN hd fabArgs
-                      -- no certificate on the fabricated spine (task #342 L11b)
-                      if ← fabScopeOk depth fab major then pure fab
-                      else pure major
+                    -- the family at any instance, a proposition included
+                    -- (official's `to_cnstr_when_structure`); the constructor
+                    -- and the counts are the table's
+                    let fabArgs ← etaFabArgsE T targs major tbl.numFields
+                    let hd ← internE (.const tbl.ctor ust)
+                    let fab ← mkAppN hd fabArgs
+                    -- no certificate on the fabricated spine (task #342 L11b)
+                    if ← fabScopeOk depth fab major then pure fab
                     else pure major
                   else pure major
                 | _ => pure major
               else pure major
-            | none => do
-              let an ← pinAnd
-              if T = an then do
-                -- THE `And`-ONLY η RESCUE (user ruling: `And` and nothing else)
-                let tmaj ← r.whnf depth (← r.inferIO depth major)
-                let hh ← getAppFn coreWalkFuel tmaj
-                if hh.tag == ETag.const then
-                  match ← view hh with
-                  | .const T' ust => do
-                    match ← viewLsLen ust with
-                    | none => failDanglingLs
-                    | some ustl =>
-                    let targs ← getAppArgs coreWalkFuel tmaj
-                    let ars ← andRescueSlots fe rl.ctor cnP
-                    if T' = T ∧ targs.length = cnP ∧
-                        cvj.levelParams.length = ustl ∧ ars = true then do
-                      let p0 ← internE (.proj T 0 major)
-                      let p1 ← internE (.proj T 1 major)
-                      let fabArgs := targs ++ [p0, p1]
-                      let hd ← internE (.const rl.ctor ust)
-                      let fab ← mkAppN hd fabArgs
-                      if ← fabScopeOk depth fab major then do
-                        if ← r.defeq depth tmaj (← r.inferIO depth fab) then do
-                          let irA ←
-                            if mode.verifiedChecks then proofIrrel r fe depth fab major
-                            else pure true
-                          if irA then pure fab else pure major
-                        else pure major
-                      else pure major
-                    else pure major
-                  | _ => pure major
-                else pure major
-              else pure major
+            | none => pure major
           | _ => pure major
     | _ => pure major
   | _ => pure major
 
-/-- con-leche: ConLeche/Kernel/Core.lean:624-780 majorToCtor
-con-leche: ConLeche/Cached/CoreC.lean:893-996 majorToCtorI — the rescue,
+/-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
+con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI — the rescue,
 answering with the result classified (`MajorView`): the major's own
 classification where it is a constructor application; otherwise
 `majorToCtorRescue`, whose answer is the stuck major itself where no rescue
@@ -3130,8 +3062,8 @@ def majorToCtor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   let x ← majorToCtorRescue mode r fe depth recName isK rules major
   if x == major then pure (.stuck x) else ctorView fe x
 
-/-- con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
-con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the non-K path
+/-- con-leche: ConLeche/Kernel/Core.lean:722-806 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:961-983 prepareMajorI — the non-K path
 past a rescue that produced no constructor (or produced `Nat.succ x`):
 head-normalize the major, convert a `Nat` literal one layer (`litToCtorIfNat`),
 try the rescue once more on the reduct. -/
@@ -3142,8 +3074,8 @@ def prepareMajorWhnf (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat
   let major₁ ← litToCtorIfNat fe major₀
   majorToCtor mode r fe depth recName isK rules major₁
 
-/-- con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
-con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the non-K path
+/-- con-leche: ConLeche/Kernel/Core.lean:722-806 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:961-983 prepareMajorI — the non-K path
 past a rescue that produced no constructor (or `Nat.succ x`): a major that is
 a proof (`majorIsProof`, con-leche task #658) is left as found and the redex
 is stuck; any other is head-normalized (`prepareMajorWhnf`). -/
@@ -3153,8 +3085,8 @@ def prepareMajorProof (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
   if ← majorIsProof r fe depth rules vE.expr then pure vE
   else prepareMajorWhnf mode r fe depth recName isK rules vE.expr
 
-/-- con-leche: ConLeche/Kernel/Core.lean:782-869 prepareMajor
-con-leche: ConLeche/Cached/CoreC.lean:998-1020 prepareMajorI — the major
+/-- con-leche: ConLeche/Kernel/Core.lean:722-806 prepareMajor
+con-leche: ConLeche/Cached/CoreC.lean:961-983 prepareMajorI — the major
 premise's preparation before a rule fires, answering with the result
 classified (`MajorView`): at a K-flagged recursor (the record's `isK`) the K
 rescue runs on the **raw** major and its answer is final (con-leche task #334;
@@ -3177,7 +3109,7 @@ def prepareMajor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       else pure vE
     else prepareMajorProof mode r fe depth recName isK rules vE
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
 nested rule's stored level comparands, substituted and re-interned
 (`lvls.map (Level.subst lps us)` as a named recursion). -/
 def substLevelsAt (ks : List ConLeche.Name) (vs : List Level) :
@@ -3189,7 +3121,7 @@ def substLevelsAt (ks : List ConLeche.Name) (vs : List Level) :
     let rest ← substLevelsAt ks vs us
     pure (h :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
 canonical rule's level comparands, `cvjLps.map fun p => Level.subst lps us
 (.param p)`, as a named recursion. -/
 def substParamLevels (ks : List ConLeche.Name) (vs : List Level) :
@@ -3201,7 +3133,7 @@ def substParamLevels (ks : List ConLeche.Name) (vs : List Level) :
     let rest ← substParamLevels ks vs ps
     pure (h :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
 nested rule's stored parameter pins, level-instantiated and instantiated at
 the recursor's leading-argument spine, as a named recursion. -/
 def instSpinePins (lps : List NIdx) (us : LsIdx) (args : List EIdx) (rP : Nat) :
@@ -3213,7 +3145,7 @@ def instSpinePins (lps : List NIdx) (us : LsIdx) (args : List EIdx) (rP : Nat) :
     let rest ← instSpinePins lps us args rP ps
     pure (s :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
 LEVEL comparands of a firing rule (`(recFireComparands …).1`), interned: a
 `.nested` or `.levels` rule's stored levels at the recursor's instantiation,
 a `.plain` rule's constructor level parameters linked to the recursor's.  The
@@ -3238,7 +3170,7 @@ def recFireLevels (rl : IRecRule) (lps : List NIdx) (us : LsIdx)
     let ls ← substLevelsAt ks vs lvls
     internLsNode ls
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1469-1491 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
 constructor-PARAMETER comparands of a firing rule (`(recFireComparands …).2`):
 a `.nested` rule's stored pins at the recursor's levels and leading-argument
 spine, a `.plain` or `.levels` rule's the recursor's leading `cnP` arguments
@@ -3250,7 +3182,7 @@ def recFireArgs (rl : IRecRule) (cnP : Nat) (lps : List NIdx) (us : LsIdx)
   | .plain => pure (args.take cnP)
   | .levels _ => pure (args.take cnP)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec — the rule lookup
+/-- con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec — the rule lookup
 `rules.find? (fun r' => r'.ctor == cj)`, as a named recursion (DESIGN
 §3.4). -/
 def findRule : List IRecRule → NIdx → Option IRecRule
@@ -3265,8 +3197,8 @@ order (`instantiateListFast`'s order: the last field is substituted for
 def iotaVals (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q : Nat) : Array EIdx :=
   eidxCopyUpto margs margs.size q (eidxCopyUpto args p 0 #[])
 
-/-- con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
-con-leche: ConLeche/Cached/CoreC.lean:1022-1100 iotaRecI — **the ι step at the
+/-- con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
+con-leche: ConLeche/Cached/CoreC.lean:985-1063 iotaRecI — **the ι step at the
 stored recursor `c`**, its record (`cv mI rP isK rules`) found by the caller,
 at the levels `us`, which the caller has checked against the record, on the
 redex's arguments `sargs`, exactly `mI + 1` of them (the caller cuts the
@@ -3367,7 +3299,7 @@ def headAndArgs (v : EIdx) : AM (EIdx × Array EIdx) := do
     pure (hd, va.toArray)
   else pure (v, #[])
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
+/-- con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
 con-leche: ConLeche/Cached/CoreC.lean:302-310 whnfCoreEasy — **the head
 kinds `whnfCoreBody` returns unchanged, off the handle's TAG**: `sort`, `fvar`,
 `forallE`, `lam`, `const` and `lit` are the body's own first six clauses and
@@ -3383,7 +3315,7 @@ pure e` for the six tags. -/
   else if t == ETag.bvar then false
   else true
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1213-1215 whnfBody
+/-- con-leche: ConLeche/Kernel/Core.lean:1150-1152 whnfBody
 con-leche: ConLeche/Cached/CoreC.lean:384-390 whnfEasy — **the head kinds
 `whnfBody` returns unchanged**, the same test one rung up: `sort`, `fvar`,
 `lam`, `forallE` and `lit`.  Deviation: `whnfEasy` leaves `lam` to the memo
@@ -3402,7 +3334,7 @@ non-`app` is the node itself and the `match` is on `.const`). -/
 
 /-! ### The step a reduction loop iterates (con-leche's task #342 R2) -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1155-1164 WhnfStep — the outcome of one
+/-- con-leche: ConLeche/Kernel/Core.lean:1092-1101 WhnfStep — the outcome of one
 step of a head-normalization loop: the head normal form, or the term the loop
 continues with.  A step RETURNS its continuation instead of calling it, so
 every reduction step is the loop's own iteration and a chain of any length —
@@ -3412,7 +3344,7 @@ inductive WhnfStep where
   | cont (e : EIdx)
   deriving Inhabited
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1137-1153 whnfCoreLoopFuel — step budget
+/-- con-leche: ConLeche/Kernel/Core.lean:1074-1090 whnfCoreLoopFuel — step budget
 of the head-normalization loop: `2^62`, con-leche's value (task #330);
 exhaustion is an internal error, never a verdict.  `@[noinline]` for
 con-leche's reason: a literal at or above `2^32` is parsed from its decimal
@@ -3433,7 +3365,7 @@ The peeled arguments are the spine range `args[s:i]`, which the substitution
 reads from its end — the same list con-leche's specification chain builds,
 the other way round. -/
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1169-1193 betaPeelI — peel a
+/-- con-leche: ConLeche/Cached/CoreC.lean:1132-1156 betaPeelI — peel a
 consecutive run of λ binders, their arguments the spine range `args[s:i]`,
 and substitute the whole run in ONE walk straight from the spine
 (`instantiateRevRange`: bound variable `j` is `args[i - 1 - j]`); the reduct,
@@ -3455,7 +3387,7 @@ def betaPeel (t : EIdx) (s : Nat) (args : Array EIdx) (i : Nat) :
     pure (.cont e2)
 termination_by args.size - i
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1195-1229 whnfAppI — the ι step of
+/-- con-leche: ConLeche/Cached/CoreC.lean:1158-1192 whnfAppI — the ι step of
 `whnfApp`'s loop at the application `hd vargs` it has accumulated (`n`
 arguments), tried only where it can fire: a stored recursor at its own number
 of levels, applied to exactly `mI + 1` arguments.  The recursor's record is
@@ -3478,8 +3410,8 @@ def whnfAppIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       | _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:871-968 iotaRec
-con-leche: ConLeche/Cached/CoreC.lean:1102-1116 iotaRecAtI — **the ι step at a
+/-- con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
+con-leche: ConLeche/Cached/CoreC.lean:1065-1079 iotaRecAtI — **the ι step at a
 spine `e`** (the dispatch of `iotaRec`): the head and the arguments read off the
 term (`headAndArgs`), then `whnfAppIota`'s gate and step. -/
 def iotaRecSpine (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -3487,8 +3419,8 @@ def iotaRecSpine (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   let (hd, args) ← headAndArgs e
   whnfAppIota mode r fe depth hd args args.size
 
-/-- con-leche: ConLeche/Kernel/Core.lean:970-999 recEtaTele
-con-leche: ConLeche/Cached/CoreC.lean:1118-1143 recEtaTeleI — **the
+/-- con-leche: ConLeche/Kernel/Core.lean:907-936 recEtaTele
+con-leche: ConLeche/Cached/CoreC.lean:1081-1106 recEtaTeleI — **the
 η-expansion of a partially applied recursor, ι-reduced** (official's
 `eta_expand_iota_reduce_recursor`, lean4#15374): `f`, of type `T`, applied to
 `k` fresh variables along `T`'s binders, each reached by head normalization;
@@ -3523,8 +3455,8 @@ def recEtaTele (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) :
           pure (some lam)
     else pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1001-1018 recEtaCert
-con-leche: ConLeche/Cached/CoreC.lean:1145-1156 recEtaCertI — **recursor η**
+/-- con-leche: ConLeche/Kernel/Core.lean:938-955 recEtaCert
+con-leche: ConLeche/Cached/CoreC.lean:1108-1119 recEtaCertI — **recursor η**
 (official's `try_eta_expansion_core` arm since lean4#15374): `b` a partially
 applied recursor (`recEtaPartial`), expanded and ι-reduced to `λ x⃗. r` along
 its io-inferred type (`recEtaTele`), and `a`, neutral, definitionally equal to
@@ -3541,8 +3473,8 @@ def recEtaCert (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     | none => pure false
     | some lam => r.defeq depth a lam
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1020-1031 stuckIrrel
-con-leche: ConLeche/Cached/CoreC.lean:1158-1167 stuckIrrelI — the fallback for
+/-- con-leche: ConLeche/Kernel/Core.lean:957-968 stuckIrrel
+con-leche: ConLeche/Cached/CoreC.lean:1121-1130 stuckIrrelI — the fallback for
 structurally distinct stuck terms: recursor η in either direction, structural
 eta in either direction, unit-likeness, else proof irrelevance. -/
 def stuckIrrel (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -3554,7 +3486,7 @@ def stuckIrrel (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else if ← structUnitCert r fe depth a b then pure true
   else proofIrrel r fe depth a b
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1195-1229 whnfAppI — walk the spine's
+/-- con-leche: ConLeche/Cached/CoreC.lean:1158-1192 whnfAppI — walk the spine's
 arguments, applying each to the head's reduct: a λ head opens a peel group
 (`betaPeel`), a stuck head applies the argument and tries one ι step at the
 spine the walk already holds; a fired ι hands the loop its reduct applied to
@@ -3595,7 +3527,7 @@ sort, a free variable, a Π-type, a constant or a literal. -/
   else if t == ETag.lit then true
   else false
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1231-1252 whnfStuckI — **a spine
+/-- con-leche: ConLeche/Cached/CoreC.lean:1194-1215 whnfStuckI — **a spine
 `e` whose head `h` is its own head normal form and not a λ** (official
 `whnf_core`'s `f == f0` arm): the ι step, tried once, at the one prefix where
 it can fire (a stored recursor at its own number of levels: the prefix of
@@ -3631,7 +3563,7 @@ def whnfStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
 
 con-leche's `Core.lean`:1834-2074. -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1531-1540 ProjEntry.typeAt — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1514-1523 ProjEntry.typeAt — **the
 type of a `.proj` node at a tower-backed entry**: the stored body,
 level-instantiated at the subject type's levels, with the subject type's
 arguments and the subject substituted for its `numParams + 1` loose
@@ -3651,7 +3583,7 @@ def teleArityOk (ty : EIdx) (args : List EIdx) : AM Bool := do
   let p ← peelPis args.length ty
   pure p.isSome
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1033-1045 projCert
+/-- con-leche: ConLeche/Kernel/Core.lean:970-982 projCert
 con-leche: ConLeche/Cached/CoreC.lean:242-246 projCertF — **the structural
 projection's certificate**: the redex `proj_i (C p⃗ x⃗)`'s spine has the arity
 of `C`'s stored (uninstantiated) type (`teleArityOk`). -/
@@ -3660,7 +3592,7 @@ def projCert (fe : IFEnv) (c : NIdx) (args : List EIdx) : AM Bool := do
   | some (.ctorInfo cvC _ _ _) => teleArityOk cvC.type args
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1047-1054 projCertAt
+/-- con-leche: ConLeche/Kernel/Core.lean:984-991 projCertAt
 con-leche: ConLeche/Cached/CoreC.lean:248-251 projCertAtF — **the fire
 certificate as the mode runs it**: the verified core checks the arity; the
 trusted core is the official kernel's, which checks nothing. -/
@@ -3668,7 +3600,7 @@ def projCertAt (fe : IFEnv) (verified : Bool) (c : NIdx) (args : List EIdx) :
     AM Bool :=
   if verified then projCert fe c args else pure true
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1056-1084 reduceProjCore
+/-- con-leche: ConLeche/Kernel/Core.lean:993-1021 reduceProjCore
 con-leche: ConLeche/Cached/CoreC.lean:253-274 reduceProjCoreF — **the
 projection rule on a reduced scrutinee** (the official kernel's
 `reduce_proj_core`): a literal scrutinee's own projection (`litProj?`,
@@ -3705,8 +3637,8 @@ def reduceProjCore (mode : CheckMode) (fe : IFEnv)
     else pure none
   | none => pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
-con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI — the `.proj`
+/-- con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
+con-leche: ConLeche/Cached/CoreC.lean:1217-1258 whnfCoreStepI — the `.proj`
 clause of the step: the scrutinee by `whnf`, or — in the CHEAP mode (official
 `cheap_proj`) — by the cheap `whnfCore`, then the projection rule: a fired
 field is the term the loop continues with, a stuck projection is its own
@@ -3718,7 +3650,7 @@ def whnfCoreStepProj (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Boo
   | some m' => pure (.cont m')
   | none => pure (.done e)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI — the `.app`
+/-- con-leche: ConLeche/Cached/CoreC.lean:1217-1258 whnfCoreStepI — the `.app`
 clause of the step at a head that is NOT its own head normal form (a λ, a
 projection, a let-expression): **the batched β spine** (task #97-P6-9), the
 spine's head normalized once and the whole argument vector run through
@@ -3731,8 +3663,8 @@ def whnfCoreStepApp (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool
   let hv ← headAndArgs v
   whnfApp mode r fe depth v hv.1 hv.2 same sp.2.1 sp.2.2 0
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
-con-leche: ConLeche/Cached/CoreC.lean:1254-1295 whnfCoreStepI — **one
+/-- con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
+con-leche: ConLeche/Cached/CoreC.lean:1217-1258 whnfCoreStepI — **one
 head-normalization step** (β, ι, projection, ζ — **no δ**), returning the head
 normal form or the term to continue with.  Only the spine head's
 normalization stays a knot call (genuine nesting, bounded by the term's
@@ -3850,13 +3782,13 @@ def whnfCoreLookup (cheap : Bool) (e : EIdx) : AM (Option EIdx) := do
   if cheap then pure (← get).caches.whnfCoreCheapC[e]?
   else pure (← get).caches.whnfCoreC[e]?
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1297-1343 whnfCoreLoopI — the loop's
+/-- con-leche: ConLeche/Cached/CoreC.lean:1260-1306 whnfCoreLoopI — the loop's
 lookup: the mode's memo at a key (`whnfCoreKey`), nothing at a term no arm
 stores. -/
 def whnfCoreLookupAt (key cheap : Bool) (e : EIdx) : AM (Option EIdx) :=
   if key then whnfCoreLookup cheap e else pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1297-1343 whnfCoreLoopI — iterate
+/-- con-leche: ConLeche/Cached/CoreC.lean:1260-1306 whnfCoreLoopI — iterate
 `whnfCoreStep` on its own step budget, with official `whnf_core`'s memo
 policy: an easy case (`whnfCoreStuckTag`) ends the chain before any lookup;
 every other step looks its term up (`whnfCoreKey`), a hit ends the chain,
@@ -3895,8 +3827,8 @@ def whnfCoreLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool)
           let pendC1 ← pure (pushCheapKey safe stb e pendC)
           whnfCoreLoop mode r fe cheap depth n e' pend1 pendC1
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1086-1135 whnfCoreBody
-con-leche: ConLeche/Cached/CoreC.lean:1345-1349 whnfCoreBodyI — the
+/-- con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
+con-leche: ConLeche/Cached/CoreC.lean:1308-1312 whnfCoreBodyI — the
 head-normalization body: the loop at its own step budget.  `cheap` is the
 official kernel's `cheap_proj`: a projection's scrutinee is reduced by
 `whnfCore` itself instead of `whnf`, and the flag propagates to every
@@ -3905,7 +3837,7 @@ def whnfCoreBody (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) :
     Bool → Nat → EIdx → AM EIdx :=
   fun cheap depth e => whnfCoreLoop mode r fe cheap depth whnfCoreLoopFuel e #[] #[]
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1166-1177 whnfLoopFuel — step budget
+/-- con-leche: ConLeche/Kernel/Core.lean:1103-1114 whnfLoopFuel — step budget
 of the `whnf` reduction loop.  Literal-acceleration and delta steps are
 *iteration*, not recursion.  Effectively unbounded since con-leche task #330:
 `2^62`, con-leche's value (exhaustion is an internal error, never an accept).
@@ -3913,8 +3845,8 @@ of the `whnf` reduction loop.  Literal-acceleration and delta steps are
 from its decimal string at every use otherwise. -/
 @[noinline] def whnfLoopFuel : Nat := 4611686018427387904  -- 2^62
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1184-1204 whnfStep
-con-leche: ConLeche/Cached/CoreC.lean:1411-1430 whnfLoopI — one iteration of
+/-- con-leche: ConLeche/Kernel/Core.lean:1121-1141 whnfStep
+con-leche: ConLeche/Cached/CoreC.lean:1374-1393 whnfLoopI — one iteration of
 the reduction loop: head-normalize, try literal acceleration, unfold one
 definition.  A literal the acceleration computed is the answer at once
 (`.done`), as the official kernel's `whnf` returns `reduce_nat`'s value; any
@@ -3933,8 +3865,8 @@ def whnfStep (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) :
     | some e₂ => pure (.cont e₂)
     | none => pure (.done e₁)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1206-1211 whnfLoop
-con-leche: ConLeche/Cached/CoreC.lean:1411-1430 whnfLoopI — the reduction loop:
+/-- con-leche: ConLeche/Kernel/Core.lean:1143-1148 whnfLoop
+con-leche: ConLeche/Cached/CoreC.lean:1374-1393 whnfLoopI — the reduction loop:
 iterate `whnfStep` on its own step budget, so the whole chain costs one knot
 level however many steps it takes, in constant native stack. -/
 def whnfLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
@@ -3944,12 +3876,12 @@ def whnfLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EId
     | .done v => pure v
     | .cont e' => whnfLoop r fe depth n e'
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1213-1215 whnfBody — the reduction
+/-- con-leche: ConLeche/Kernel/Core.lean:1150-1152 whnfBody — the reduction
 loop's body: run `whnfLoop` at its own step budget. -/
 def whnfBody (r : CoreFnsA) (fe : IFEnv) : Nat → EIdx → AM EIdx :=
   fun depth e => whnfLoop r fe depth whnfLoopFuel e
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1217-1223 ensureSort — ensure `e`
+/-- con-leche: ConLeche/Kernel/Core.lean:1154-1160 ensureSort — ensure `e`
 (the type of some expression) is a sort, returning its level. -/
 def ensureSort (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (e : EIdx) :
     AM LIdx := do
@@ -3960,8 +3892,8 @@ def ensureSort (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (e : EIdx) :
     | _ => fail (.invalid "expected a sort")
   else fail (.invalid "expected a sort")
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1225-1239 checkGuardRows
-con-leche: ConLeche/Cached/CoreC.lean:1445-1458 checkGuardRowsI
+/-- con-leche: ConLeche/Kernel/Core.lean:1162-1176 checkGuardRows
+con-leche: ConLeche/Cached/CoreC.lean:1408-1421 checkGuardRowsI
 **The rows of a projection's guard** (official `infer_proj`'s `is_prop`
 tests): each row's term, inferred at the io grade at its own depth and
 head-normalized, has a sort that is zero wherever `guardSort` is
@@ -3984,8 +3916,8 @@ def checkGuardRows (r : CoreFnsA) (guardSort : Level) (rows : Array (Nat × EIdx
   else pure ()
 termination_by rows.size - i
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1241-1257 projGuardSort
-con-leche: ConLeche/Cached/CoreC.lean:1460-1471 projGuardSortI
+/-- con-leche: ConLeche/Kernel/Core.lean:1178-1194 projGuardSort
+con-leche: ConLeche/Cached/CoreC.lean:1423-1434 projGuardSortI
 **The sort a projection's rows answer to**, at this use: `none` where the
 guard has nothing to ask.  A stored type that ends in a sort answers at once
 (`Prop` asks for propositions, any other sort nothing); otherwise the sort is
@@ -4241,7 +4173,7 @@ def projGuardRowsAt (entry : IProjEntry) (acc : Array EIdx) (r : EIdx) :
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1398-1416 projGuardRows
 con-leche: ConLeche/Cached/ExprOpsC.lean:2279-2294 projGuardRowsC
-con-leche: ConLeche/Cached/CoreC.lean:1473-1485 checkProjRowsI
+con-leche: ConLeche/Cached/CoreC.lean:1436-1448 checkProjRowsI
 **What a `.proj` use on a structure that may be a proposition must show**:
 the domains, at the use's level instantiation and at the constructor
 telescope's own variables, that must be propositions.  `none` where the
@@ -4264,9 +4196,9 @@ def projGuardRows (fe : IFEnv) (entry : IProjEntry) (us : LsIdx) :
     | none => pure none
   | none => pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1259-1272 checkProjGuard
-con-leche: ConLeche/Cached/CoreC.lean:1487-1517 checkProjGuardI
-con-leche: ConLeche/Cached/CoreC.lean:1473-1485 checkProjRowsI
+/-- con-leche: ConLeche/Kernel/Core.lean:1196-1209 checkProjGuard
+con-leche: ConLeche/Cached/CoreC.lean:1450-1480 checkProjGuardI
+con-leche: ConLeche/Cached/CoreC.lean:1436-1448 checkProjRowsI
 **The official `infer_proj` restriction** at this use (con-leche task #480),
 computed here from the stored structure and constructor types; nothing about
 it is stored.  The rows are inferred at the io grade in every body, as
@@ -4283,7 +4215,7 @@ def checkProjGuard (r : CoreFnsA) (fe : IFEnv) (entry : IProjEntry) (us : LsIdx)
       | none => fail (.invalid "projection from a propositional structure must be a proposition")
   | _ => fail (.invalid "projection from a propositional structure must be a proposition")
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody — the λ clause's
+/-- con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody — the λ clause's
 result, `.forallE ty (bt.abstract1 depth)`.  con-leche writes it once at
 the end of a clause with three exits; the arena names it, so the three exits
 share one spelling and no arm is duplicated (DESIGN §8.4's Rust shape). -/
@@ -4328,7 +4260,7 @@ def inferLamsOut (d : Nat) (stk : Array EIdx) (n : Nat) (cur : EIdx) :
     inferLamsOut d stk j nd
 termination_by n
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1519-1533 inferLamsLeafI — the λ
+/-- con-leche: ConLeche/Cached/CoreC.lean:1482-1496 inferLamsLeafI — the λ
 loop's LEAF: open the residual body against every free variable at once,
 infer it, and hand the outward rebuild its starting point. The cited function's `io` flag is
 which slot `r.infer` is here (`CoreFnsA.ioView`). -/
@@ -4339,7 +4271,7 @@ def inferLamsLeaf (r : CoreFnsA) (d : Nat) (t : EIdx) (k : Nat)
   let cur ← abstractRangeFast coreWalkFuel bt d k 0
   inferLamsOut d stk stk.size cur
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1535-1556 inferLamsI — the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1498-1519 inferLamsI — the
 λ-telescope inference loop: peel a consecutive run of λ binders, opening each
 domain against the free variables introduced so far and checking that it is a
 type, then hand the residual to the leaf. The cited function's `io` flag is
@@ -4377,7 +4309,7 @@ def inferPisOut (stk : Array LIdx) (n : Nat) (v : LIdx) : AM LIdx := do
     inferPisOut stk j v2
 termination_by n
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1558-1570 inferPisLeafI — the ∀
+/-- con-leche: ConLeche/Cached/CoreC.lean:1521-1533 inferPisLeafI — the ∀
 loop's LEAF: open the residual codomain against every free variable at once,
 infer its sort and fold `imax` outward. The cited function's `io` flag is
 which slot `r.infer` is here (`CoreFnsA.ioView`). -/
@@ -4390,7 +4322,7 @@ def inferPisLeaf (r : CoreFnsA) (fe : IFEnv) (d : Nat)
   let iv ← inferPisOut stk stk.size v
   internSortE iv
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1572-1594 inferPisI — the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1535-1557 inferPisI — the
 ∀-telescope inference loop, `inferLams`' twin: peel the chain, open each
 domain in bulk, and stack the binder's SORT (for the `imax` fold). The cited function's `io` flag is
 which slot `r.infer` is here (`CoreFnsA.ioView`). -/
@@ -4414,7 +4346,7 @@ def inferPis (r : CoreFnsA) (fe : IFEnv) (d : Nat) :
             inferPis r fe d peel body (k + 1) (fvs.push fv) (stk.push u)
         else fail (.invalid "expected a sort")
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the `.lam`
+/-- con-leche: ConLeche/Cached/CoreC.lean:1559-1672 inferBodyI — the `.lam`
 clause: the binder's own domain is checked to be a type here (which is why the
 loop starts at `k = 1` with one free variable and a one-entry stack), and the
 rest of the λ-chain is peeled by `inferLams`. -/
@@ -4426,7 +4358,7 @@ def inferLam (r : CoreFnsA) (depth : Nat) (ty body : EIdx) : AM EIdx := do
     inferLams r depth peelFuel body 1 #[fv] #[ty]
   else fail (.invalid "expected a sort")
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1559-1672 inferBodyI — the
 `.forallE` clause, `inferLam`'s twin. -/
 def inferForall (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -4454,15 +4386,15 @@ The `whnf` re-entry at a non-∀ head is where the chained clause's own `whnf`
 sits, and it RESETS the accumulator, because the reduct is already the opened
 type. -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1274-1280 defeqArg
-con-leche: ConLeche/Cached/CoreC.lean:1351-1355 defeqArgI — **the argument check
+/-- con-leche: ConLeche/Kernel/Core.lean:1211-1217 defeqArg
+con-leche: ConLeche/Cached/CoreC.lean:1314-1318 defeqArgI — **the argument check
 of a full-grade application** (official `infer_app`): the type of an
 `eagerReduce _ _` argument is compared with the domain in the eager tower
 (`CoreFnsA.defeqE`), every other argument's in the knot's own. -/
 def defeqArg (r : CoreFnsA) (depth : Nat) (a ta ty : EIdx) : AM Bool := do
   if ← isEagerReduce a then r.defeqE depth ta ty else r.defeq depth ta ty
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1357-1387 inferSpineI — walk the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1320-1350 inferSpineI — walk the
 head's type down the argument vector at the FULL grade. The cited function's `io` flag is
 which slot `r.infer` is here (`CoreFnsA.ioView`). -/
 def inferSpine (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -4493,7 +4425,7 @@ def inferSpine (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else instantiateListFast coreWalkFuel ty acc 0
 termination_by args.size - i
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the `.app`
+/-- con-leche: ConLeche/Cached/CoreC.lean:1559-1672 inferBodyI — the `.app`
 clause: the head is inferred ONCE and the whole argument vector is run through
 `inferSpine`. -/
 def inferApp (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -4502,7 +4434,7 @@ def inferApp (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   let tf ← r.infer depth hv.1
   inferSpine r fe depth tf #[] hv.2 0
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1389-1409 inferSpineIOI — the io
+/-- con-leche: ConLeche/Cached/CoreC.lean:1352-1372 inferSpineIOI — the io
 lane's spine walk, official's `infer_only`: the head's type is walked through
 the arguments with no argument inference and no domain comparison
 (con-leche's tasks #342, #346). -/
@@ -4525,7 +4457,7 @@ def inferSpineIO (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else instantiateListFast coreWalkFuel ty acc 0
 termination_by args.size - i
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1711-1761 inferBodyIOI — the io
+/-- con-leche: ConLeche/Cached/CoreC.lean:1674-1724 inferBodyIOI — the io
 lane's `.app` clause. -/
 def inferAppIOAt (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (e : EIdx) : AM EIdx := do
@@ -4533,7 +4465,7 @@ def inferAppIOAt (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   let tf ← r.infer depth hv.1
   inferSpineIO r fe depth tf #[] hv.2 0
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1596-1709 inferBodyI — the `.proj`
+/-- con-leche: ConLeche/Cached/CoreC.lean:1559-1672 inferBodyI — the `.proj`
 clause, shared by `inferBody` and `inferBodyIO` (con-leche's `inferBodyIOI`
 dispatches its `.proj` to `inferBodyI`'s): the subject type's head must be the
 node's structure at the table's arity (official `infer_proj`; these guards are
@@ -4569,7 +4501,7 @@ def inferProj (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sn : NIdx) (i : Nat)
     | _ => failDanglingE
   else fail (.invalid "invalid projection: not a structure-like type, or no such field")
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1282-1390 inferBody — the inference
+/-- con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody — the inference
 body.  The `.const` clause reads the stored type through `constTyAt`, so a
 constant inferred twice at the same levels pays the level substitution
 once. -/
@@ -4647,7 +4579,7 @@ def inferBody (r : CoreFnsA) (fe : IFEnv) :
     | .bvar _ =>
       fail (.notImplemented "inferType beyond the supported fragment")
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1392-1486 inferBodyIO — **the io
+/-- con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO — **the io
 inference body**, official's `infer_only`: `inferBody` with the application,
 ∀, λ and `let` clauses changed — no argument check (`inferSpineIO`), the
 binder clauses chained, no domain-sort run at the λ, and a `let` infers its
@@ -4739,7 +4671,7 @@ def inferBodyIO (r : CoreFnsA) (fe : IFEnv) :
 
 con-leche's `Core.lean`:2373-2697. -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1488-1517 defeqSpine —
+/-- con-leche: ConLeche/Kernel/Core.lean:1425-1454 defeqSpine —
 levels-and-spine congruence for two applications of the *same* stored
 constant (the lazy delta same-head short-circuit, official's
 `try_eq_const_app`).  The arguments are compared **last to first**, as
@@ -4767,7 +4699,7 @@ def defeqSpine (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction — the
+/-- con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction — the
 literal-acceleration guard: *both* sides free of free variables, mirroring
 the official kernel's `lazy_delta_reduction`.  The arena reads the `O(1)`
 eager per-node fvar range where the specification walks. -/
@@ -4777,7 +4709,7 @@ def defeqNoFvars (a b : EIdx) : AM Bool := do
     let y ← hasFvarFast coreWalkFuel b
     pure !y
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction — **the
+/-- con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction — **the
 literal fold's guard**: the eager flag (official
 `m_eager_reduce`) or both sides free of free variables — official's
 `(!has_fvar(t_n) && !has_fvar(s_n)) || m_eager_reduce`.  Under the flag the
@@ -4787,14 +4719,14 @@ def lazyFoldOk (eager : Bool) (a b : EIdx) : AM Bool := do
 
 /-! ### The binder-telescope congruence -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1519-1522 bindersFuel — the
+/-- con-leche: ConLeche/Kernel/Core.lean:1456-1459 bindersFuel — the
 binder-telescope descent's own budget (`2^62`; `@[noinline]` for con-leche's
 reason: a literal at or above `2^32` is parsed from its decimal string at
 every use otherwise). -/
 @[noinline] def bindersFuel : Nat := 4611686018427387904  -- 2^62
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1524-1531 defeqBindersInner
-con-leche: ConLeche/Cached/CoreC.lean:1763-1772 defeqBindersInnerI — the
+/-- con-leche: ConLeche/Kernel/Core.lean:1461-1468 defeqBindersInner
+con-leche: ConLeche/Cached/CoreC.lean:1726-1735 defeqBindersInnerI — the
 innermost level of `defeqBinders`: the opened bodies, and for two
 λ-telescopes at the verified mode their FULL-grade types (the λ check). -/
 def defeqBindersInner (mode : CheckMode) (r : CoreFnsA) (lam : Bool) (depth : Nat)
@@ -4806,8 +4738,8 @@ def defeqBindersInner (mode : CheckMode) (r : CoreFnsA) (lam : Bool) (depth : Na
     r.defeq (depth + 1) t₁ t₂
   else pure true
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1533-1537 defeqDomain
-con-leche: ConLeche/Cached/CoreC.lean:1774-1780 defeqDomainI — one level's
+/-- con-leche: ConLeche/Kernel/Core.lean:1470-1474 defeqDomain
+con-leche: ConLeche/Cached/CoreC.lean:1737-1743 defeqDomainI — one level's
 domains in `defeqBinders`: the same RAW domain handle is `true`; otherwise the
 left domain, opened over the variables so far (`fvs`, push order) in one
 `instantiateList`, against the opened right one `dom₂`. -/
@@ -4818,8 +4750,8 @@ def defeqDomain (r : CoreFnsA) (depth : Nat) (fvs : Array EIdx) (ty₁ ty₂ dom
     let dom₁ ← instantiateListFast coreWalkFuel ty₁ fvs 0
     r.defeq depth dom₁ dom₂
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1539-1562 defeqBinders
-con-leche: ConLeche/Cached/CoreC.lean:1782-1798 defeqBindersI —
+/-- con-leche: ConLeche/Kernel/Core.lean:1476-1499 defeqBinders
+con-leche: ConLeche/Cached/CoreC.lean:1745-1761 defeqBindersI —
 **binder-telescope congruence** (the official kernel's `is_def_eq_binding`):
 two ∀-telescopes (`lam = false`) or two λ-telescopes (`lam = true`) are peeled
 together while both bodies are binders of that kind (`binderPair?`).  The
@@ -4850,8 +4782,8 @@ def defeqBinders (mode : CheckMode) (r : CoreFnsA) (lam : Bool) :
         let b₂ ← instantiateListFast coreWalkFuel body₂ (fvs.push fv) 0
         defeqBindersInner mode r lam depth b₁ b₂
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1564-1586 quickDefEq
-con-leche: ConLeche/Cached/CoreC.lean:1800-1816 quickDefEqI — **the easy
+/-- con-leche: ConLeche/Kernel/Core.lean:1501-1523 quickDefEq
+con-leche: ConLeche/Cached/CoreC.lean:1763-1779 quickDefEqI — **the easy
 cases** (the official kernel's `quick_is_def_eq`): the syntactic fast path,
 and the pairs decided on the spot — two sorts, two literals, two `∀`s and two
 `λ`s (binder-telescope congruence, `defeqBinders`).  `none` is
@@ -4878,7 +4810,7 @@ def quickDefEq (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
     | _, _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1588-1592 Expr.isNatZero — `Nat.zero`
+/-- con-leche: ConLeche/Kernel/Core.lean:1525-1529 Expr.isNatZero — `Nat.zero`
 or the literal `0` (official `is_nat_zero`). -/
 def isNatZero (e : EIdx) : AM Bool := do
   if e.tag == ETag.lit then
@@ -4894,7 +4826,7 @@ def isNatZero (e : EIdx) : AM Bool := do
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1594-1599 Expr.natPred? — the
+/-- con-leche: ConLeche/Kernel/Core.lean:1531-1536 Expr.natPred? — the
 predecessor of a successor form (official `is_nat_succ`): a nonzero literal
 (its predecessor literal interned), or `Nat.succ x`. -/
 def natPred? (e : EIdx) : AM (Option EIdx) := do
@@ -4918,8 +4850,8 @@ def natPred? (e : EIdx) : AM (Option EIdx) := do
       else pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1601-1613 defeqOffset
-con-leche: ConLeche/Cached/CoreC.lean:1818-1828 defeqOffsetI — **offsets**
+/-- con-leche: ConLeche/Kernel/Core.lean:1538-1550 defeqOffset
+con-leche: ConLeche/Cached/CoreC.lean:1781-1791 defeqOffsetI — **offsets**
 (the official kernel's `is_def_eq_offset`): two zeros are equal, two
 successor forms compare their predecessors; two literals are left to
 `quickDefEq`.  (`Expr.isLit` is the tag test.)  The second side's
@@ -4938,14 +4870,14 @@ def defeqOffset (r : CoreFnsA) (depth : Nat) (a b : EIdx) : AM (Option Bool) := 
         let ok ← r.defeq depth x y
         pure (some ok)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1615-1619 Expr.headIsProj — is the
+/-- con-leche: ConLeche/Kernel/Core.lean:1552-1556 Expr.headIsProj — is the
 head of the application spine a projection? -/
 def headIsProj (e : EIdx) : AM Bool := do
   let h ← getAppFn coreWalkFuel e
   pure (h.tag == ETag.proj)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1621-1629 tryUnfoldProjApp
-con-leche: ConLeche/Cached/CoreC.lean:1830-1837 tryUnfoldProjAppI — official
+/-- con-leche: ConLeche/Kernel/Core.lean:1558-1566 tryUnfoldProjApp
+con-leche: ConLeche/Cached/CoreC.lean:1793-1800 tryUnfoldProjAppI — official
 `try_unfold_proj_app`: a projection-headed term through the FULL `whnfCore`;
 `some` whenever that changed it. -/
 def tryUnfoldProjApp (r : CoreFnsA) (depth : Nat) (e : EIdx) :
@@ -4955,7 +4887,7 @@ def tryUnfoldProjApp (r : CoreFnsA) (depth : Nat) (e : EIdx) :
     if e' == e then pure none else pure (some e')
   else pure none
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1631-1638 DeltaStep — the outcome of
+/-- con-leche: ConLeche/Kernel/Core.lean:1568-1575 DeltaStep — the outcome of
 one lazy-delta step (official `reduction_status`), over handles. -/
 inductive DeltaStepA where
   | cont (a b : EIdx)
@@ -4963,8 +4895,8 @@ inductive DeltaStepA where
   | diff
   | unknown
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1640-1645 deltaQuick
-con-leche: ConLeche/Cached/CoreC.lean:1839-1845 deltaQuickI — the end of a
+/-- con-leche: ConLeche/Kernel/Core.lean:1577-1582 deltaQuick
+con-leche: ConLeche/Cached/CoreC.lean:1802-1808 deltaQuickI — the end of a
 lazy-delta step: `quickDefEq` on the new pair. -/
 def deltaQuick (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
     AM DeltaStepA := do
@@ -4973,8 +4905,8 @@ def deltaQuick (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
   | some false => pure .diff
   | none => pure (.cont a b)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1647-1716 lazyDeltaStep
-con-leche: ConLeche/Cached/CoreC.lean:1847-1901 lazyDeltaStepI — **one
+/-- con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
+con-leche: ConLeche/Cached/CoreC.lean:1810-1864 lazyDeltaStepI — **one
 lazy-delta step** (the official kernel's `lazy_delta_reduction_step`): unfold
 the side with the greater height (both at equal hints, after the same-head
 spine shortcut at equal *regular* hints), put the unfolded side through the
@@ -5042,19 +4974,19 @@ def lazyDeltaStep (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
           deltaQuick mode r depth a₃ b₃
         | _, _ => pure .unknown
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1718-1723 LazyRes — the outcome of the
+/-- con-leche: ConLeche/Kernel/Core.lean:1655-1660 LazyRes — the outcome of the
 lazy-delta loop, over handles: a verdict, or the pair it got stuck on. -/
 inductive LazyResA where
   | verdict (v : Bool)
   | unknown (a b : EIdx)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1725-1731 defeqLoopFuel — step
+/-- con-leche: ConLeche/Kernel/Core.lean:1662-1668 defeqLoopFuel — step
 budget of the two lazy-delta loops.  Exhaustion is an internal error, never a
 verdict.  Effectively unbounded since con-leche task #330: `2^62`. -/
 @[noinline] def defeqLoopFuel : Nat := 4611686018427387904  -- 2^62
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1733-1768 lazyDeltaReduction
-con-leche: ConLeche/Cached/CoreC.lean:1903-1928 lazyDeltaReductionI — **the
+/-- con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction
+con-leche: ConLeche/Cached/CoreC.lean:1866-1891 lazyDeltaReductionI — **the
 lazy-delta loop** (the official kernel's `lazy_delta_reduction`): per
 iteration the offset check, the fvar-guarded literal acceleration — whose
 reduct restarts the comparison (`defeq`) — then one `lazyDeltaStep`, each
@@ -5083,8 +5015,8 @@ def lazyDeltaReduction (mode : CheckMode) (eager : Bool) (r : CoreFnsA) (fe : IF
     | .diff => pure (.verdict false)
     | .unknown => pure (.unknown a b)
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1770-1788 lazyDeltaProjReduction
-con-leche: ConLeche/Cached/CoreC.lean:1930-1945 lazyDeltaProjReductionI —
+/-- con-leche: ConLeche/Kernel/Core.lean:1707-1725 lazyDeltaProjReduction
+con-leche: ConLeche/Cached/CoreC.lean:1893-1908 lazyDeltaProjReductionI —
 **`a.i =?= b.i` by its scrutinees** (the official kernel's
 `lazy_delta_proj_reduction`): lazy-delta steps on the two scrutinees; when
 neither unfolds any more (or the step found them different), the projection
@@ -5105,8 +5037,8 @@ def lazyDeltaProjReduction (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv)
         | none => r.defeq depth a b
       | none => r.defeq depth a b
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1790-1799 defeqProjPair
-con-leche: ConLeche/Cached/CoreC.lean:1947-1956 defeqProjPairI — the
+/-- con-leche: ConLeche/Kernel/Core.lean:1727-1736 defeqProjPair
+con-leche: ConLeche/Cached/CoreC.lean:1910-1919 defeqProjPairI — the
 proj/proj check of `is_def_eq_core`: two projections at the same slot go
 through `lazyDeltaProjReduction` on their scrutinees. -/
 def defeqProjPair (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -5120,8 +5052,8 @@ def defeqProjPair (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     | _, _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1801-1847 defeqStuck
-con-leche: ConLeche/Cached/CoreC.lean:1958-1990 defeqStuckI — **the stuck
+/-- con-leche: ConLeche/Kernel/Core.lean:1738-1784 defeqStuck
+con-leche: ConLeche/Cached/CoreC.lean:1921-1953 defeqStuckI — **the stuck
 comparison** (the tail of the official kernel's `is_def_eq_core`): the same
 free variable, the same constant at equivalent levels, the application spine,
 η on a one-sided λ; every failing arm ends in `stuckIrrel`.  (lean4#16917
@@ -5161,8 +5093,8 @@ def defeqStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   -- distinct whnf-stuck head symbols
   | _, _ => stuckIrrel mode r fe depth a b
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1849-1900 defeqLazy
-con-leche: ConLeche/Cached/CoreC.lean:1992-2014 defeqLazyI — **the lazy
+/-- con-leche: ConLeche/Kernel/Core.lean:1786-1837 defeqLazy
+con-leche: ConLeche/Cached/CoreC.lean:1955-1977 defeqLazyI — **the lazy
 comparison**, the official kernel's `is_def_eq_core` past its syntactic fast
 path and its eq-true clause, clause for clause except con-leche task #333's
 reordering: `quickDefEq` and proof irrelevance on the UNREDUCED pair (so that a
@@ -5194,8 +5126,8 @@ def defeqLazy (mode : CheckMode) (eager : Bool) (r : CoreFnsA) (fe : IFEnv)
   if a₂ == a₁ && b₂ == b₁ then defeqStuck mode r fe depth a₁ b₁
   else r.defeq depth a₂ b₂
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1902-1944 defeqBody
-con-leche: ConLeche/Cached/CoreC.lean:2016-2036 defeqBodyI — **the
+/-- con-leche: ConLeche/Kernel/Core.lean:1839-1881 defeqBody
+con-leche: ConLeche/Cached/CoreC.lean:1979-1999 defeqBodyI — **the
 definitional-equality body** (the official kernel's `is_def_eq_core`): the
 syntactic fast path, the constructor shortcut, then the lazy comparison
 (`defeqLazy`).  The constructor shortcut generalises official's eq-true
@@ -5307,11 +5239,11 @@ con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
 con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
 con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
 con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
-con-leche: ConLeche/Cached/CoreC.lean:2038-2043 whnfCoreI
-con-leche: ConLeche/Cached/CoreC.lean:2045-2054 whnfI
-con-leche: ConLeche/Cached/CoreC.lean:2056-2069 inferI
-con-leche: ConLeche/Cached/CoreC.lean:2071-2075 defeqI
-con-leche: ConLeche/Cached/CoreC.lean:2077-2085 defeqEI
+con-leche: ConLeche/Cached/CoreC.lean:2001-2006 whnfCoreI
+con-leche: ConLeche/Cached/CoreC.lean:2008-2017 whnfI
+con-leche: ConLeche/Cached/CoreC.lean:2019-2032 inferI
+con-leche: ConLeche/Cached/CoreC.lean:2034-2038 defeqI
+con-leche: ConLeche/Cached/CoreC.lean:2040-2048 defeqEI
 Tie the bodies together: the record whose entry points are the bodies applied
 to the record one fuel level down, each under its own memo.  The cached
 tier's knot is the five entry points of one mutual block at a level `lv`
@@ -5391,7 +5323,7 @@ def coreKnot (mode : CheckMode) (eager : Bool) (fe : IFEnv) (wrap : CoreFnsA →
             inferIOSet e x
             pure x }
 
-/-- con-leche: ConLeche/Kernel/Core.lean:1948-1967 checkFuel — the shared
+/-- con-leche: ConLeche/Kernel/Core.lean:1885-1904 checkFuel — the shared
 fuel for the checker core, counted in knot levels.  **Effectively
 unbounded** (`2^62`, as `whnfCoreLoopFuel`): the fuel exists so that the knot
 is a structural recursion the proofs can induct over, and running out of it
