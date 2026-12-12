@@ -7,9 +7,7 @@ the constants of the five pinned blocks (`Eq`, `Nat`, `Empty`, `False`,
 the block's comparison with its pin (`pinListOk`), the name test that says a
 record is a pinned block's (`basisNameHit`), the reserved names' check run
 after a declaration's own checks (`basisNamesOk`, `basisNamesError`), what a
-quotient record stores (`quotAt`, in the form it declares), and the fold's `And` pin
-(`andPinOk`): a record that declares `And`, `And.intro` or `And.rec` and is
-not the toolchain's block is rejected.
+quotient record stores (`quotAt`, in the form it declares).
 
 **The pins are con-leche's values, interned** (`Arena/Intern.lean`'s module
 note).  `ConLeche/Kernel/Basis/{Names,Builder,Empty,Eq,False,Nat,Quot}.lean`
@@ -26,7 +24,7 @@ renaming, the comparisons and the recognisers.
 module
 
 public import ConRon.Arena.Intern
-public import ConRon.Arena.Canon
+public import ConRon.Arena.Core
 public import ConRon.Arena.CheckerBase
 
 @[expose] public section
@@ -326,61 +324,5 @@ def quotFormOk (fe : IFEnv) (k : QuotKind) (cv : IConstantVal) : AM Bool :=
   match k with
   | .sound => do pure ((← quotStoredLifted fe) == (← quotLifted .sound cv))
   | _ => pure true
-
-/-! ## The pinned `And` (con-leche's ANDPIN) -/
-
-/-- con-leche: ConLeche/Kernel/Basis/And.lean:94-95 andPin — the pinned `And`
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinDecls_bridge, then delete this line
-block, interned: `BasisKind.decls`'s shape for the one pinned block that is
-recognised and never installed from literals. -/
-def andPinDecls : AM (List IConstantInfo) :=
-  internCIList ConLeche.andPin
-
-/-- con-leche: ConLeche/Kernel/Basis/And.lean:97-99 andPinNames — the names
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinNameHs_bridge, then delete this line
-the pinned `And` block declares, as handles, off the reserved-name table: three
-slot reads, no interning. -/
-def andPinNameHs : AM (List NIdx) := do
-  let a ← pinAnd
-  let i ← pinAndIntro
-  let r ← pinAndRec
-  pure [a, i, r]
-
-/-- con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk — the `.indDecl`
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.blockAndNamed_bridge, then delete this line
-arm's `block.any fun c => andPinNames.contains c.name`, over handles (a name
-comparison is a handle comparison, `denoteN` being injective). -/
-def blockAndNamed (hs : List NIdx) : List IConstantInfo → Bool
-  | [] => false
-  | c :: cs => hs.contains c.name || blockAndNamed hs cs
-
-/-- con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk — the arm of every
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinNameFree_bridge, then delete this line
-one-constant record: it may not declare one of the pinned `And` block's
-names. -/
-def andPinNameFree (n : NIdx) : AM Bool := do
-  let hs ← andPinNameHs
-  pure !(hs.contains n)
-
-/-- con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk — **the `And` pin's
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinOk_bridge, then delete this line
-test**: the record declares none of the pinned `And` block's names, or it IS
-that block — two parameters, and equal to `andPin` up to `ConstantInfo.canon`
-(`canonEqList`).  Only a block that declares one of the three names gets that
-far. -/
-def andPinOk : IDeclaration → AM Bool
-  | .indDecl block nP => do
-    let hs ← andPinNameHs
-    if blockAndNamed hs block then
-      if nP == 2 then do
-        let pinned ← andPinDecls
-        canonEqList block pinned
-      else pure false
-    else pure true
-  | .axiomDecl cv => andPinNameFree cv.name
-  | .defnDecl cv _ _ => andPinNameFree cv.name
-  | .thmDecl cv _ => andPinNameFree cv.name
-  | .opaqueDecl cv _ => andPinNameFree cv.name
-  | .quotDecl _ cv => andPinNameFree cv.name
 
 end ConRon.Arena

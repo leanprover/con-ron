@@ -165,8 +165,7 @@ pub fn run_job(
 // The startup walk (`Checker.lean:343-373` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove checker::intern_all_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — **the
 /// one-time tree walk of DESIGN.md §8.6 P2d**: every datum the checker compares
@@ -233,8 +232,7 @@ pub fn all_basis_kinds() -> Vec<BasisKind> {
     ks
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove checker::intern_all_axiom_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
 /// standard and compiler-trust axiom pins, in the twin's order.
 pub fn intern_all_axiom_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
@@ -253,8 +251,7 @@ pub fn intern_all_axiom_pins(pers: &PersTier, st: &mut AState) -> Result<(), Che
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove checker::intern_all_axiom_pins_rest_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
 /// rest of the axiom pins and the two reduce pins.
 pub fn intern_all_axiom_pins_rest(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
@@ -273,8 +270,7 @@ pub fn intern_all_axiom_pins_rest(pers: &PersTier, st: &mut AState) -> Result<()
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove checker::intern_all_trust_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
 /// compiler-trust shapes and the two reduce pins.
 pub fn intern_all_trust_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
@@ -293,8 +289,7 @@ pub fn intern_all_trust_pins(pers: &PersTier, st: &mut AState) -> Result<(), Che
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove checker::intern_all_reduce_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
 /// four `reduce*`/`ofReduce*` shapes and the two pinned defining expressions.
 pub fn intern_all_reduce_pins(pers: &PersTier, st: &mut AState) -> Result<(), CheckError> {
@@ -320,8 +315,7 @@ pub fn intern_all_reduce_pins(pers: &PersTier, st: &mut AState) -> Result<(), Ch
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove checker::intern_all_names_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — the
 /// reserved names the guards compare by handle.
 pub fn intern_all_names(st: &mut AState) -> Result<(), CheckError> {
@@ -504,26 +498,6 @@ mod tests {
             &cv(name::dup(&two), lps, nat_ty()),
             &cv(name::dup(&two), Vec::new(), nat_ty())
         ), false);
-    }
-
-    /// The arena's `canonEqList`.
-    fn canon_list(xs: &Vec<ConstantInfo>, ys: &Vec<ConstantInfo>) -> bool {
-        let pers: &PersTier = &PersTier::empty();
-        let mut st = pinned_state();
-        let a = ok(intern_ci_list(pers, &mut st, xs));
-        let b = ok(intern_ci_list(pers, &mut st, ys));
-        ok(crate::arena::canon::canon_eq_list(pers, &mut st, &a, &b, 0))
-    }
-
-    /// On the pinned blocks and on a block that is not one.  Expected answers
-    /// as in `std_axiom_ok_answers`.
-    #[test]
-    fn canon_eq_list_answers() {
-        let nat = basis_raw::basis_kind_decls(&BasisKind::NatK);
-        let eq = basis_raw::basis_kind_decls(&BasisKind::EqK);
-        assert_eq!(canon_list(&nat, &basis_raw::basis_kind_decls(&BasisKind::NatK)), true);
-        assert_eq!(canon_list(&eq, &basis_raw::basis_kind_decls(&BasisKind::EqK)), true);
-        assert_eq!(canon_list(&eq, &nat), false);
     }
 
     // --- the startup walk and `atDecl` ---------------------------------------

@@ -437,7 +437,7 @@ structure arena.env.IProjTable where
   bodies : alloc.vec.Vec arena.handle.EIdx
 
 /-- [con_ron_core::arena::stream_index::IStreamIndex]
-    Source: 'crates/con-ron-core/src/arena/stream_index.rs', lines 74:0-84:1
+    Source: 'crates/con-ron-core/src/arena/stream_index.rs', lines 67:0-77:1
     Visibility: public -/
 structure arena.stream_index.IStreamIndex where
   consts : alloc.vec.Vec arena.env.IConstantInfo
@@ -694,7 +694,7 @@ structure arena.store.EStore where
   scratch_on : Bool
 
 /-- [con_ron_core::arena::pins::Pins]
-    Source: 'crates/con-ron-core/src/arena/pins.rs', lines 281:0-303:1
+    Source: 'crates/con-ron-core/src/arena/pins.rs', lines 272:0-294:1
     Visibility: public -/
 structure arena.pins.Pins where
   names : alloc.vec.Vec arena.handle.NIdx
@@ -1134,7 +1134,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12724:0-12731:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12484:0-12491:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1142,7 +1142,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12457:0-12470:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12217:0-12230:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where
@@ -1152,7 +1152,7 @@ inductive arena.core.DeltaStepA where
 | Unknown : arena.core.DeltaStepA
 
 /-- [con_ron_core::arena::core::WhnfStep]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8951:0-8954:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8711:0-8714:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.WhnfStep where

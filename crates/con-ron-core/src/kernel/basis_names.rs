@@ -185,15 +185,6 @@ pub fn list_cons_name() -> Name {
     name::mk_str(list_name(), core_types::code_points(&S))
 }
 
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:97-107 andName
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_names::and_name_refines, then delete this line
-/// The name `And`: the one propositional structure whose recursor is rescued
-/// on a stuck proof (`core_k::major_to_ctor`'s `And` branch).
-pub fn and_name() -> Name {
-    const S: [u32; 3] = [65, 110, 100];
-    name::mk_str(name::anonymous(), core_types::code_points(&S))
-}
-
 /// con-leche: ConLeche/Kernel/Basis/Names.lean:102-103 byteArrayName
 /// The name `ByteArray`.
 pub fn byte_array_name() -> Name {
@@ -329,7 +320,7 @@ mod tests {
         ));
         // distinct heads
         assert!(!name::beq(&bn::nat_name(), &bn::string_name()));
-        assert!(!name::beq(&bn::and_name(), &bn::nat_name()));
+        assert!(!name::beq(&bn::char_name(), &bn::nat_name()));
         // `Name.beq` is structural, so a rebuilt name equals the first build
         assert!(name::beq(&bn::char_of_nat_name(), &bn::char_of_nat_name()));
     }

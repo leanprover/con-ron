@@ -40,7 +40,7 @@
 //! * the pinned name tables and the `Nat`-operation pin sets;
 //! * the shape conjunctions the cached certificates read
 //!   (`struct_eta_shape_ok`, `unit_shape_ok`, `proj_fire_shape_ok`,
-//!   `fab_scope_ok`, `and_rescue_slots`);
+//!   `fab_scope_ok`);
 //! * the pure pieces of the inference clauses (`infer_fvar`,
 //!   `infer_lit_nat`, `infer_lit_str`, `infer_proj_at`,
 //!   `proj_type_at_checked`, `proj_entry_type_at`);
@@ -88,7 +88,7 @@
 //! ## The other standing deviations
 //!
 //! * **`List` becomes `Vec` with `*_from` index helpers** (task #3's
-//!   pattern): `pi_residual`, `nat_op_deps`, `and_rescue_slots` and friends.
+//!   pattern): `pi_residual`, `nat_op_deps` and friends.
 //!   `List.take`/`.drop`/`++` copy a `Vec` spine (`take_exprs`,
 //!   `drop_exprs`, `append_exprs`) where Lean's sharing is free.
 //! * **`&&`/`∧` cascades become `if` nests** (task #3's pattern 9), so the
@@ -312,7 +312,7 @@ pub fn eager_reduce_name() -> Name {
 
    The `FEnv.lean` guards that read the same bodies through the index
    (`natLitSupportedF`, `strLitSupportedF`, `natOpGuardF`, `natOpStoredF`,
-   `andRescueSlotsF`, `towerSlotsAllF`) and the seven
+   `towerSlotsAllF`) and the seven
    `StateC.lean` `*C` index guards are covered by the corresponding function
    here, with a second citation, per the module note's deviation 3. */
 #[cfg(test)]

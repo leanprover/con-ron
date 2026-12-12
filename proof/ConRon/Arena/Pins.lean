@@ -28,7 +28,7 @@ raises `.internal` — a loud stop, never a quiet wrong answer.
 
 ## What is pinned
 
-The sixty-six names below and `reservedBasisNames`' sixteen, plus the three
+The sixty-three names below and `reservedBasisNames`' sixteen, plus the three
 interned values every `pin` site around them needs: the empty
 universe-argument list, the level `0` and the expression `Sort 1`
 (`Arena/Core.lean`'s `emptyLevels`, `zeroLevel` and `sortOne`, which now read
@@ -53,7 +53,6 @@ module
 
 public import ConRon.Arena.Monad
 public import ConLeche.Kernel.Basis.Names
-public import ConLeche.Kernel.Basis.And
 public import ConLeche.Kernel.StdAxioms
 public import ConLeche.Kernel.TrustAxioms
 
@@ -66,7 +65,7 @@ open ConLeche
 /-! ## The slots -/
 
 /-- con-leche: none — the arena's own pin table; the number of pinned names. -/
-def pinCount : Nat := 66
+def pinCount : Nat := 63
 
 /-- con-leche: none — the arena's own pin table; `eqName`'s slot. -/
 def PIN_EQ : Nat := 0
@@ -90,135 +89,127 @@ def PIN_LIST_NIL : Nat := 8
 def PIN_LIST_CONS : Nat := 9
 /-- con-leche: none — the arena's own pin table; `charName`'s slot. -/
 def PIN_CHAR : Nat := 10
-/-- con-leche: none — the arena's own pin table; `andName`'s slot. -/
-def PIN_AND : Nat := 11
 /-- con-leche: none — the arena's own pin table; `charOfNatName`'s slot. -/
-def PIN_CHAR_OF_NAT : Nat := 12
+def PIN_CHAR_OF_NAT : Nat := 11
 /-- con-leche: none — the arena's own pin table; `sorryAxName`'s slot. -/
-def PIN_SORRY_AX : Nat := 13
+def PIN_SORRY_AX : Nat := 12
 /-- con-leche: none — the arena's own pin table; `Nat.pred`'s slot. -/
-def PIN_NAT_PRED : Nat := 14
+def PIN_NAT_PRED : Nat := 13
 /-- con-leche: none — the arena's own pin table; `Nat.add`'s slot. -/
-def PIN_NAT_ADD : Nat := 15
+def PIN_NAT_ADD : Nat := 14
 /-- con-leche: none — the arena's own pin table; `Nat.sub`'s slot. -/
-def PIN_NAT_SUB : Nat := 16
+def PIN_NAT_SUB : Nat := 15
 /-- con-leche: none — the arena's own pin table; `Nat.mul`'s slot. -/
-def PIN_NAT_MUL : Nat := 17
+def PIN_NAT_MUL : Nat := 16
 /-- con-leche: none — the arena's own pin table; `Nat.pow`'s slot. -/
-def PIN_NAT_POW : Nat := 18
+def PIN_NAT_POW : Nat := 17
 /-- con-leche: none — the arena's own pin table; `Nat.beq`'s slot. -/
-def PIN_NAT_BEQ : Nat := 19
+def PIN_NAT_BEQ : Nat := 18
 /-- con-leche: none — the arena's own pin table; `Nat.ble`'s slot. -/
-def PIN_NAT_BLE : Nat := 20
+def PIN_NAT_BLE : Nat := 19
 /-- con-leche: none — the arena's own pin table; `Nat.div`'s slot. -/
-def PIN_NAT_DIV : Nat := 21
+def PIN_NAT_DIV : Nat := 20
 /-- con-leche: none — the arena's own pin table; `Nat.mod`'s slot. -/
-def PIN_NAT_MOD : Nat := 22
+def PIN_NAT_MOD : Nat := 21
 /-- con-leche: none — the arena's own pin table; `Nat.gcd`'s slot. -/
-def PIN_NAT_GCD : Nat := 23
+def PIN_NAT_GCD : Nat := 22
 /-- con-leche: none — the arena's own pin table; `Nat.land`'s slot. -/
-def PIN_NAT_LAND : Nat := 24
+def PIN_NAT_LAND : Nat := 23
 /-- con-leche: none — the arena's own pin table; `Nat.lor`'s slot. -/
-def PIN_NAT_LOR : Nat := 25
+def PIN_NAT_LOR : Nat := 24
 /-- con-leche: none — the arena's own pin table; `Nat.xor`'s slot. -/
-def PIN_NAT_XOR : Nat := 26
+def PIN_NAT_XOR : Nat := 25
 /-- con-leche: none — the arena's own pin table; `Nat.shiftLeft`'s slot. -/
-def PIN_NAT_SHIFT_LEFT : Nat := 27
+def PIN_NAT_SHIFT_LEFT : Nat := 26
 /-- con-leche: none — the arena's own pin table; `Nat.shiftRight`'s slot. -/
-def PIN_NAT_SHIFT_RIGHT : Nat := 28
+def PIN_NAT_SHIFT_RIGHT : Nat := 27
 /-- con-leche: none — the arena's own pin table; `Bool`'s slot. -/
-def PIN_BOOL : Nat := 29
+def PIN_BOOL : Nat := 28
 /-- con-leche: none — the arena's own pin table; `Bool.true`'s slot. -/
-def PIN_BOOL_TRUE : Nat := 30
+def PIN_BOOL_TRUE : Nat := 29
 /-- con-leche: none — the arena's own pin table; `Bool.false`'s slot. -/
-def PIN_BOOL_FALSE : Nat := 31
+def PIN_BOOL_FALSE : Nat := 30
 /-- con-leche: none — the arena's own pin table; `propextName`'s slot. -/
-def PIN_PROPEXT : Nat := 32
+def PIN_PROPEXT : Nat := 31
 /-- con-leche: none — the arena's own pin table; `choiceName`'s slot. -/
-def PIN_CHOICE : Nat := 33
+def PIN_CHOICE : Nat := 32
 /-- con-leche: none — the arena's own pin table; `iffName`'s slot. -/
-def PIN_IFF : Nat := 34
+def PIN_IFF : Nat := 33
 /-- con-leche: none — the arena's own pin table; `iffIntroName`'s slot. -/
-def PIN_IFF_INTRO : Nat := 35
+def PIN_IFF_INTRO : Nat := 34
 /-- con-leche: none — the arena's own pin table; `iffRecName`'s slot. -/
-def PIN_IFF_REC : Nat := 36
+def PIN_IFF_REC : Nat := 35
 /-- con-leche: none — the arena's own pin table; `nonemptyName`'s slot. -/
-def PIN_NONEMPTY : Nat := 37
+def PIN_NONEMPTY : Nat := 36
 /-- con-leche: none — the arena's own pin table; `nonemptyIntroName`'s slot. -/
-def PIN_NONEMPTY_INTRO : Nat := 38
+def PIN_NONEMPTY_INTRO : Nat := 37
 /-- con-leche: none — the arena's own pin table; `nonemptyRecName`'s slot. -/
-def PIN_NONEMPTY_REC : Nat := 39
+def PIN_NONEMPTY_REC : Nat := 38
 /-- con-leche: none — the arena's own pin table; `trueName`'s slot. -/
-def PIN_TRUE : Nat := 40
+def PIN_TRUE : Nat := 39
 /-- con-leche: none — the arena's own pin table; `trueIntroName`'s slot. -/
-def PIN_TRUE_INTRO : Nat := 41
+def PIN_TRUE_INTRO : Nat := 40
 /-- con-leche: none — the arena's own pin table; `trustCompilerName`'s slot. -/
-def PIN_TRUST_COMPILER : Nat := 42
+def PIN_TRUST_COMPILER : Nat := 41
 /-- con-leche: none — the arena's own pin table; `reduceNatName`'s slot. -/
-def PIN_REDUCE_NAT : Nat := 43
+def PIN_REDUCE_NAT : Nat := 42
 /-- con-leche: none — the arena's own pin table; `reduceBoolName`'s slot. -/
-def PIN_REDUCE_BOOL : Nat := 44
+def PIN_REDUCE_BOOL : Nat := 43
 /-- con-leche: none — the arena's own pin table; `ofReduceNatName`'s slot. -/
-def PIN_OF_REDUCE_NAT : Nat := 45
+def PIN_OF_REDUCE_NAT : Nat := 44
 /-- con-leche: none — the arena's own pin table; `ofReduceBoolName`'s slot. -/
-def PIN_OF_REDUCE_BOOL : Nat := 46
+def PIN_OF_REDUCE_BOOL : Nat := 45
 /-- con-leche: none — the arena's own pin table; `quotName`'s slot (task
 #105: the positivity check's `n == quotName`). -/
-def PIN_QUOT : Nat := 47
-/-- con-leche: none — the arena's own pin table; `andIntroName`'s slot (task
-#106: the fold's `And` pin, `andPinOk`'s `andPinNames`). -/
-def PIN_AND_INTRO : Nat := 48
-/-- con-leche: none — the arena's own pin table; `andRecName`'s slot (task
-#106: the fold's `And` pin, `andPinOk`'s `andPinNames`). -/
-def PIN_AND_REC : Nat := 49
+def PIN_QUOT : Nat := 46
 /-- con-leche: none — the arena's own pin table; `eagerReduceName`'s slot (the
 argument check's `eagerReduce` test, `isEagerReduce`). -/
-def PIN_EAGER_REDUCE : Nat := 50
+def PIN_EAGER_REDUCE : Nat := 47
 /-- con-leche: none — the arena's own pin table; `quotMkName`'s slot (a
 quotient record's slots stored before it, `quotPredsOk`). -/
-def PIN_QUOT_MK : Nat := 51
+def PIN_QUOT_MK : Nat := 48
 /-- con-leche: none — the arena's own pin table; `stringOfByteArrayName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_STRING_OF_BYTE_ARRAY : Nat := 52
+def PIN_STRING_OF_BYTE_ARRAY : Nat := 49
 /-- con-leche: none — the arena's own pin table; `listUtf8EncodeName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_LIST_UTF8_ENCODE : Nat := 53
+def PIN_LIST_UTF8_ENCODE : Nat := 50
 /-- con-leche: none — the arena's own pin table; `byteArrayName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_BYTE_ARRAY : Nat := 54
+def PIN_BYTE_ARRAY : Nat := 51
 /-- con-leche: none — the arena's own pin table; `byteArrayIsValidUTF8Name`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_BYTE_ARRAY_IS_VALID_UTF8 : Nat := 55
+def PIN_BYTE_ARRAY_IS_VALID_UTF8 : Nat := 52
 /-- con-leche: none — the arena's own pin table; `byteArrayMkName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_BYTE_ARRAY_MK : Nat := 56
+def PIN_BYTE_ARRAY_MK : Nat := 53
 /-- con-leche: none — the arena's own pin table; `arrayName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_ARRAY : Nat := 57
+def PIN_ARRAY : Nat := 54
 /-- con-leche: none — the arena's own pin table; `arrayMkName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_ARRAY_MK : Nat := 58
+def PIN_ARRAY_MK : Nat := 55
 /-- con-leche: none — the arena's own pin table; `uint8Name`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_UINT8 : Nat := 59
+def PIN_UINT8 : Nat := 56
 /-- con-leche: none — the arena's own pin table; `uint8OfNatName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_UINT8_OF_NAT : Nat := 60
+def PIN_UINT8_OF_NAT : Nat := 57
 /-- con-leche: none — the arena's own pin table; `bitVecName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_BIT_VEC : Nat := 61
+def PIN_BIT_VEC : Nat := 58
 /-- con-leche: none — the arena's own pin table; `finName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_FIN : Nat := 62
+def PIN_FIN : Nat := 59
 /-- con-leche: none — the arena's own pin table; `uint32Name`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_UINT32 : Nat := 63
+def PIN_UINT32 : Nat := 60
 /-- con-leche: none — the arena's own pin table; `byteArraySizeName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_BYTE_ARRAY_SIZE : Nat := 64
+def PIN_BYTE_ARRAY_SIZE : Nat := 61
 /-- con-leche: none — the arena's own pin table; `byteArrayGetAsNatName`'s slot (task #210:
 lean4#16917's byte array and string literals). -/
-def PIN_BYTE_ARRAY_GET_AS_NAT : Nat := 65
+def PIN_BYTE_ARRAY_GET_AS_NAT : Nat := 62
 
 /-! ## Filling the table -/
 
@@ -229,7 +220,7 @@ def pinNames : List ConLeche.Name :=
   [ConLeche.eqName, ConLeche.natName, ConLeche.natZeroName, ConLeche.natSuccName,
     ConLeche.quotName.str "sound", ConLeche.stringName,
     ConLeche.stringOfListName, ConLeche.listName, ConLeche.listNilName,
-    ConLeche.listConsName, ConLeche.charName, ConLeche.andName,
+    ConLeche.listConsName, ConLeche.charName,
     ConLeche.charOfNatName, ConLeche.sorryAxName,
     ConLeche.natName.str "pred", ConLeche.natName.str "add",
     ConLeche.natName.str "sub", ConLeche.natName.str "mul",
@@ -248,7 +239,6 @@ def pinNames : List ConLeche.Name :=
     ConLeche.trueName, ConLeche.trueIntroName, ConLeche.trustCompilerName,
     ConLeche.reduceNatName, ConLeche.reduceBoolName,
     ConLeche.ofReduceNatName, ConLeche.ofReduceBoolName, ConLeche.quotName,
-    ConLeche.andIntroName, ConLeche.andRecName,
     ConLeche.Name.anonymous.str "eagerReduce", ConLeche.quotMkName,
     ConLeche.stringOfByteArrayName, ConLeche.listUtf8EncodeName, ConLeche.byteArrayName,
     ConLeche.byteArrayIsValidUTF8Name, ConLeche.byteArrayMkName, ConLeche.arrayName,
@@ -341,7 +331,7 @@ maximum `Nat` size, read off the record, which it leaves as it is. -/
   let s ← get
   pure s.pins.maxNatSize
 
-/-! ## The sixty-six named readers, one per slot -/
+/-! ## The sixty-three named readers, one per slot -/
 
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:18 eqName — off the table. -/
 def pinEq : AM NIdx := pinAt PIN_EQ
@@ -365,9 +355,6 @@ def pinListNil : AM NIdx := pinAt PIN_LIST_NIL
 def pinListCons : AM NIdx := pinAt PIN_LIST_CONS
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:86 charName — off the table. -/
 def pinChar : AM NIdx := pinAt PIN_CHAR
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean:107 andName — off the table. -/
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Pins.pinAnd_bridge, then delete this line
-def pinAnd : AM NIdx := pinAt PIN_AND
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:89 charOfNatName — off the table. -/
 def pinCharOfNat : AM NIdx := pinAt PIN_CHAR_OF_NAT
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:156 sorryAxName — off the table. -/
@@ -441,14 +428,6 @@ def pinOfReduceBool : AM NIdx := pinAt PIN_OF_REDUCE_BOOL
 /-- con-leche: none — the arena's own pin table; `quotName`'s handle, off the
 table (task #105: the positivity check's `n == quotName`). -/
 def pinQuot : AM NIdx := pinAt PIN_QUOT
-/-- con-leche: ConLeche/Kernel/Basis/And.lean:40 andIntroName — off the table
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Pins.pinAndIntro_bridge, then delete this line
-(task #106: the fold's `And` pin). -/
-def pinAndIntro : AM NIdx := pinAt PIN_AND_INTRO
-/-- con-leche: ConLeche/Kernel/Basis/And.lean:43 andRecName — off the table
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Pins.pinAndRec_bridge, then delete this line
-(task #106: the fold's `And` pin). -/
-def pinAndRec : AM NIdx := pinAt PIN_AND_REC
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName — off the
 table (the argument check's `eagerReduce` test). -/
 def pinEagerReduce : AM NIdx := pinAt PIN_EAGER_REDUCE

@@ -24,8 +24,7 @@ function argument and a closure is what DESIGN §3.4 forbids.
    makes `find?` the only read of the environment.  Consequently every
    `…Of`/`…F` PAIR of con-leche declarations — `natLitSupported` /
    `natLitSupportedF`, `natOpGuard` /
-   `natOpGuardF`, `andRescueSlotsOf` / `andRescueSlots` /
-   `andRescueSlotsF` — collapses into
+   `natOpGuardF` — collapses into
    ONE twin, which carries a `con-leche:` line per collapsed declaration.
    That is P2b's own rule for the `…Go`/`…Fast` triples, applied to the
    lookup abstraction instead of to the memo.
@@ -2925,16 +2924,6 @@ def recFireLevelCount (rl : IRecRule) (cvjLps : List NIdx) : Nat :=
   | .plain => cvjLps.length
   | .levels lvls => lvls.length
 
-/-- con-leche: ConLeche/Kernel/Core.lean:617-622 familyNeverZeroAt
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.familyNeverZeroAt_bridge, then delete this line
-con-leche: ConLeche/Cached/CoreC.lean:874-878 familyNeverZeroI — **is a
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.familyNeverZeroAt_bridge, then delete this line
-family's sort never zero at the levels `us`**, at its recorded fact first
-(`neverZero`), else where it is asked (`formerNeverZeroAt`). -/
-def familyNeverZeroAt (r : CoreFnsA) (cvT : IConstantVal) (caps : IIndCaps)
-    (us : LsIdx) : AM Bool :=
-  if caps.neverZero then pure true else formerNeverZeroAt r cvT caps us
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1306-1310 etaFabArgsE — the
 eta-rescue fabrication's argument spine: the major's type's arguments, then
 the major's projections (`etaProjs`). -/
@@ -2943,60 +2932,27 @@ def etaFabArgsE (T : NIdx) (targs : List EIdx) (major : EIdx) (nF : Nat) :
   let ps ← etaProjs T major nF
   pure (targs ++ ps)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf — the
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.andRescueSlotsGo_bridge, then delete this line
-two-slot walk, as a counted recursion (con-leche's `(List.range 2).all`):
-each slot stored, naming the rule's constructor at the major's parameter
-count, with two fields.  Pure, as con-leche's is. -/
-def andRescueSlotsGo (fe : IFEnv) (an ctor : NIdx) (nP : Nat) : Nat → Nat → Bool
-  | 0, _ => true
-  | n + 1, j =>
-    match fe.findProj? an j with
-    | some e =>
-      if e.ctor == ctor && e.numParams == nP && e.numFields == 2 then
-        andRescueSlotsGo fe an ctor nP n (j + 1)
-      else false
-    | none => false
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.andRescueSlots_bridge, then delete this line
-con-leche: ConLeche/Kernel/CoreDefs.lean:1430-1432 andRescueSlots
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.andRescueSlots_bridge, then delete this line
-con-leche: ConLeche/Kernel/FEnv.lean:438-440 FEnv.andRescueSlotsF
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.andRescueSlots_bridge, then delete this line
-**The pinned `And`'s projection slots, ready to fire.**  One twin for
-con-leche's three spellings (deviation 1). -/
-def andRescueSlots (fe : IFEnv) (ctor : NIdx) (nP : Nat) : AM Bool := do
-  let an ← pinAnd
-  pure (andRescueSlotsGo fe an ctor nP 2 0)
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1434 etaRescueTable? — **the
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.etaRescueTable?_bridge, then delete this line
 structure-η rescue's standing condition, at use**: the single rule's
 constructor `ctor` (stored as `cvj`) is the constructor of its family's
 projection table `tbl?` (the family `cvT` structure-like, `IIndCaps.eta`), and
 carries the family's level parameters; the table, for the fabrication's
-counts.  `And.intro` is left to `And`'s own rescue.  The cited `&&` chain,
-left to right (the `And.intro` pin is read only when the chain reaches it). -/
+counts. -/
 def etaRescueTable? (tbl? : Option IProjTable) (ctor : NIdx) (cvj cvT : IConstantVal)
-    (caps : IIndCaps) : AM (Option IProjTable) := do
+    (caps : IIndCaps) : Option IProjTable :=
   match tbl? with
-  | none => pure none
+  | none => none
   | some t =>
-    if caps.eta && t.ctor == ctor && cvj.levelParams == cvT.levelParams then do
-      let ai ← pinAndIntro
-      if ctor != ai then pure (some t) else pure none
-    else pure none
+    if caps.eta && t.ctor == ctor && cvj.levelParams == cvT.levelParams then some t
+    else none
 
 /-! ## The stuck-major rescue and the ι step
 
 con-leche's `Core.lean`:1311-1832. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.fabScopeOk_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI — the scope guard
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.fabScopeOk_bridge, then delete this line
-the three rescue branches share (cf. `annotateProjElim`): the fabricated major
+the two rescue branches share (cf. `annotateProjElim`): the fabricated major
 is well-scoped, closed under loose bvars, and mentions no free variable the
 stuck major does not.
 
@@ -3014,16 +2970,15 @@ def fabScopeOk (depth : Nat) (fab major : EIdx) : AM Bool := do
   else leafGuard coreWalkFuel fab major
 
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.majorToCtorRescue_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI — **the
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.majorToCtorRescue_bridge, then delete this line
 stuck-major rescue** (`to_cnstr_when_K` and `to_cnstr_when_structure`) at a
 recursor's major premise that is not a constructor application: it may still
-be *replaced* by one — K-flagged (the record's `isK`), η-capable (`etaRescueTable?`),
-or the pinned `And`, the family the one stored at the constructor's `induct`
+be *replaced* by one — K-flagged (the record's `isK`) or η-capable
+(`etaRescueTable?`, at any instance of the family, a proposition included:
+con-leche task #669), the family the one stored at the constructor's `induct`
 (no walk).  No certificate
-on a fabricated spine (con-leche's task #342 L-DEAD, L11b); the K and `And`
-fabrications keep official's type check, and their proof-irrelevance run is a
+on a fabricated spine (con-leche's task #342 L-DEAD, L11b); the K fabrication
+keeps official's type check, and its proof-irrelevance run is a
 certificate family (off at `.trusted`).  The answer is the fabricated major,
 or the major itself where no rescue fires. -/
 def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -3063,7 +3018,7 @@ def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
                   else pure major
                 | _ => pure major
               else pure major
-            else match ← etaRescueTable? (fe.findTable? T) rl.ctor cvj cvT caps with
+            else match etaRescueTable? (fe.findTable? T) rl.ctor cvj cvT caps with
             | some tbl => do
               let tmaj ← r.whnf depth (← r.inferIO depth major)
               let hh ← getAppFn coreWalkFuel tmaj
@@ -3074,61 +3029,25 @@ def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
                   let targs ← getAppArgs coreWalkFuel tmaj
                   if T' = T ∧ targs.length = tbl.numParams ∧
                       ustl.length = cvT.levelParams.length then do
-                    -- the *instantiated* non-Prop test at the use, the stored
-                    -- fact first (`familyNeverZeroAt`); the constructor and
-                    -- the counts are the table's
-                    if ← familyNeverZeroAt r cvT caps ust then do
-                      let fabArgs ← etaFabArgsE T targs major tbl.numFields
-                      let hd ← internE (.const tbl.ctor ust)
-                      let fab ← mkAppN hd fabArgs
-                      -- no certificate on the fabricated spine (task #342 L11b)
-                      if ← fabScopeOk depth fab major then pure fab
-                      else pure major
+                    -- the family at any instance, a proposition included
+                    -- (official's `to_cnstr_when_structure`); the constructor
+                    -- and the counts are the table's
+                    let fabArgs ← etaFabArgsE T targs major tbl.numFields
+                    let hd ← internE (.const tbl.ctor ust)
+                    let fab ← mkAppN hd fabArgs
+                    -- no certificate on the fabricated spine (task #342 L11b)
+                    if ← fabScopeOk depth fab major then pure fab
                     else pure major
                   else pure major
                 | _ => pure major
               else pure major
-            | none => do
-              let an ← pinAnd
-              if T = an then do
-                -- THE `And`-ONLY η RESCUE (user ruling: `And` and nothing else)
-                let tmaj ← r.whnf depth (← r.inferIO depth major)
-                let hh ← getAppFn coreWalkFuel tmaj
-                if hh.tag == ETag.const then
-                  match ← view hh with
-                  | .const T' ust => do
-                    match ← viewLsLen ust with
-                    | none => failDanglingLs
-                    | some ustl =>
-                    let targs ← getAppArgs coreWalkFuel tmaj
-                    let ars ← andRescueSlots fe rl.ctor cnP
-                    if T' = T ∧ targs.length = cnP ∧
-                        cvj.levelParams.length = ustl ∧ ars = true then do
-                      let p0 ← internE (.proj T 0 major)
-                      let p1 ← internE (.proj T 1 major)
-                      let fabArgs := targs ++ [p0, p1]
-                      let hd ← internE (.const rl.ctor ust)
-                      let fab ← mkAppN hd fabArgs
-                      if ← fabScopeOk depth fab major then do
-                        if ← r.defeq depth tmaj (← r.inferIO depth fab) then do
-                          let irA ←
-                            if mode.verifiedChecks then proofIrrel r fe depth fab major
-                            else pure true
-                          if irA then pure fab else pure major
-                        else pure major
-                      else pure major
-                    else pure major
-                  | _ => pure major
-                else pure major
-              else pure major
+            | none => pure major
           | _ => pure major
     | _ => pure major
   | _ => pure major
 
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.majorToCtor_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI — the rescue,
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Core.majorToCtor_bridge, then delete this line
 answering with the result classified (`MajorView`): the major's own
 classification where it is a constructor application; otherwise
 `majorToCtorRescue`, whose answer is the stuck major itself where no rescue

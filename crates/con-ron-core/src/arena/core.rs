@@ -106,7 +106,7 @@ use crate::arena::monad::{
 };
 use crate::arena::prop_read::{is_proof_fast, not_proof_fast, num_args, peel_pis};
 use crate::arena::store::{ENodeView, LNodeView};
-use crate::arena::pins::{pin_and, pin_and_intro, pin_reserved, pin_bool, pin_bool_false, pin_bool_true, pin_char, pin_eager_reduce, pin_char_of_nat, pin_empty_levels, pin_list, pin_list_cons, pin_list_nil, pin_nat, pin_nat_add, pin_nat_beq, pin_nat_ble, pin_nat_div, pin_nat_gcd, pin_nat_land, pin_nat_lor, pin_nat_mod, pin_nat_mul, pin_nat_pow, pin_nat_pred, pin_nat_shift_left, pin_nat_shift_right, pin_nat_sub, pin_nat_succ, pin_nat_xor, pin_nat_zero, pin_sorry_ax, pin_sort_one, pin_string, pin_string_of_list, pin_string_of_byte_array, pin_byte_array, pin_byte_array_is_valid_utf8, pin_byte_array_mk, pin_array, pin_array_mk, pin_uint8, pin_uint8_of_nat, pin_bit_vec, pin_fin, pin_uint32, pin_byte_array_size, pin_byte_array_get_as_nat, pin_zero_level, max_nat_size};
+use crate::arena::pins::{pin_reserved, pin_bool, pin_bool_false, pin_bool_true, pin_char, pin_eager_reduce, pin_char_of_nat, pin_empty_levels, pin_list, pin_list_cons, pin_list_nil, pin_nat, pin_nat_add, pin_nat_beq, pin_nat_ble, pin_nat_div, pin_nat_gcd, pin_nat_land, pin_nat_lor, pin_nat_mod, pin_nat_mul, pin_nat_pow, pin_nat_pred, pin_nat_shift_left, pin_nat_shift_right, pin_nat_sub, pin_nat_succ, pin_nat_xor, pin_nat_zero, pin_sorry_ax, pin_sort_one, pin_string, pin_string_of_list, pin_string_of_byte_array, pin_byte_array, pin_byte_array_is_valid_utf8, pin_byte_array_mk, pin_array, pin_array_mk, pin_uint8, pin_uint8_of_nat, pin_bit_vec, pin_fin, pin_uint32, pin_byte_array_size, pin_byte_array_get_as_nat, pin_zero_level, max_nat_size};
 use crate::kernel::core_types::{code_points, CheckError};
 use crate::kernel::env::{verified_checks, CheckMode, ReducibilityHint};
 use crate::kernel::expr;
@@ -5386,18 +5386,6 @@ pub fn append_eidx_from(xs: Vec<EIdx>, ys: &Vec<EIdx>, i: usize) -> Vec<EIdx> {
     }
 }
 
-/// con-leche: none — `xs ++ [y] ++ [z]` on a `Vec`, sized once
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
-/// two-element case of `snoc_eidx_of` (task #97-P6-13); nested `snoc_eidx`
-/// was three allocations.
-pub fn snoc2_eidx_of(xs: &Vec<EIdx>, y: &EIdx, z: &EIdx) -> Vec<EIdx> {
-    let out: Vec<EIdx> = Vec::with_capacity(xs.len() + 2);
-    let mut out = crate::arena::expr_ops::eidx_copy_upto(xs, xs.len(), 0, out);
-    out.push(y.dup2());
-    out.push(z.dup2());
-    out
-}
-
 /// con-leche: none — `xs ++ ys` on a `Vec`, at a borrowed `xs`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2393-2442 structEtaCertWith` — the
 /// same `++` sized once (task #97-P6-13); see `snoc_eidx_of`.
@@ -7461,32 +7449,6 @@ pub fn rec_fire_level_count(rl: &IRecRule, cvj_lps: &Vec<NIdx>) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-622 familyNeverZeroAt
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::family_never_zero_at_refines, then delete this line
-/// con-leche: ConLeche/Cached/CoreC.lean:874-878 familyNeverZeroI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::family_never_zero_at_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2928-2934 familyNeverZeroAt` — **is a family's
-/// sort never zero at the levels `us`**, at its recorded fact first
-/// (`IIndCaps::never_zero`), else where it is asked (`former_never_zero_at`).
-pub fn family_never_zero_at(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    cvt: &IConstantVal,
-    caps: &IIndCaps,
-    us: &LsIdx,
-) -> Result<bool, CheckError> {
-    if caps.never_zero {
-        Ok(true)
-    } else {
-        former_never_zero_at(pers, st, mode, eager, lane, fuel, fe, cvt, caps, us)
-    }
-}
-
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1306-1310 etaFabArgsE
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2936-2942 etaFabArgsE` — the
 /// eta-rescue fabrication's argument spine: the major's type's arguments, then
@@ -7505,93 +7467,27 @@ pub fn eta_fab_args_e(
     }
 }
 
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::and_rescue_slots_go_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2944-2956 andRescueSlotsGo` — the
-/// two-slot walk, as a counted recursion (con-leche's `(List.range 2).all`):
-/// each slot stored, naming the rule's constructor at the major's parameter
-/// count, with two fields.
-pub fn and_rescue_slots_go(
-    pers: &PersTier,
-    fe: &IFEnv,
-    an: &NIdx,
-    ctor: &NIdx,
-    n_p: u64,
-    n: u64,
-    j: u64,
-) -> bool {
-    if n == 0 {
-        true
-    } else {
-        match env::ifenv_find_proj(pers, fe, an, j) {
-            Some(entry) => {
-                if entry.ctor.eq2(ctor) && entry.num_params == n_p && entry.num_fields == 2 {
-                    and_rescue_slots_go(pers, fe, an, ctor, n_p, n - 1, j + 1)
-                } else {
-                    false
-                }
-            }
-            None => false,
-        }
-    }
-}
-
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1428 andRescueSlotsOf
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::and_rescue_slots_refines, then delete this line
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:1430-1432 andRescueSlots
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::and_rescue_slots_refines, then delete this line
-/// con-leche: ConLeche/Kernel/FEnv.lean:438-440 FEnv.andRescueSlotsF
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::and_rescue_slots_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2958-2965 andRescueSlots` — **the
-/// pinned `And`'s projection slots, ready to fire.**  One twin for con-leche's
-/// three spellings (deviation 1).
-pub fn and_rescue_slots(
-    pers: &PersTier,
-    st: &AState,
-    fe: &IFEnv,
-    ctor: &NIdx,
-    n_p: u64,
-) -> Result<bool, CheckError> {
-    match pin_and(st) {
-        Err(e) => Err(e),
-        Ok(an) => Ok(and_rescue_slots_go(pers, fe, &an, ctor, n_p, 2, 0)),
-    }
-}
-
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1434 etaRescueTable?
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::eta_rescue_table_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2967-2982 etaRescueTable?` — **the
 /// structure-η rescue's standing condition, at use**: the single rule's
 /// constructor `ctor` (stored as `cvj`) is the constructor of its family's
 /// projection table `tbl` (the family `cvt` structure-like, `IIndCaps.eta`),
 /// and carries the family's level parameters; the table, for the
-/// fabrication's counts.  `And.intro` is left to `And`'s own rescue.  The
-/// cited `&&` chain, left to right (the `And.intro` pin is interned only when
-/// the chain reaches it).
+/// fabrication's counts.
 pub fn eta_rescue_table<'a>(
-    st: &AState,
     tbl: Option<&'a IProjTable>,
     ctor: &NIdx,
     cvj: &IConstantVal,
     cvt: &IConstantVal,
     caps: &IIndCaps,
-) -> Result<Option<&'a IProjTable>, CheckError> {
+) -> Option<&'a IProjTable> {
     match tbl {
-        None => Ok(None),
+        None => None,
         Some(t) => {
             if caps.eta && t.ctor.eq2(ctor) && nidx_vec_beq(&cvj.level_params, &cvt.level_params) {
-                match pin_and_intro(st) {
-                    Err(e) => Err(e),
-                    Ok(ai) => {
-                        if !ctor.eq2(&ai) {
-                            Ok(Some(t))
-                        } else {
-                            Ok(None)
-                        }
-                    }
-                }
+                Some(t)
             } else {
-                Ok(None)
+                None
             }
         }
     }
@@ -7602,11 +7498,9 @@ pub fn eta_rescue_table<'a>(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::fab_scope_ok_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::fab_scope_ok_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2988-3005 fabScopeOk` — the scope
-/// guard the three rescue branches share: the fabricated major is well-scoped,
+/// guard the two rescue branches share: the fabricated major is well-scoped,
 /// closed under loose bvars, and mentions no free variable the stuck major
 /// does not.
 ///
@@ -7638,11 +7532,9 @@ pub fn fab_scope_ok(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_certs_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_certs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
-/// K and `And` rescues' checks, once the fabricated major is built: the scope
+/// K rescue's checks, once the fabricated major is built: the scope
 /// guard, the official `to_cnstr_when_K` type check (both modes) and proof
 /// irrelevance, a certificate family off at the trusted mode
 /// (`certAtI mode (proofIrrelI …)`).  Task #119: the synthetic-spine
@@ -7687,7 +7579,6 @@ pub fn major_to_ctor_certs(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_k_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// K-flagged branch (`to_cnstr_when_K`): the major's whnf'd type is the rule's
 /// own inductive, and the fabricated major is its constructor at the type's
@@ -7758,13 +7649,13 @@ pub fn major_to_ctor_k(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_eta_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_eta_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// η-capable branch: the fabricated major is the table's constructor at the
 /// type's parameters and the `.proj` nodes of the stuck major, the counts the
-/// family's projection table's, at every field count.
+/// family's projection table's, at every field count.  The major's type is the
+/// family at any instance, a proposition included: no sort test (con-leche task
+/// #669, official's `to_cnstr_when_structure`).
 pub fn major_to_ctor_eta(
     pers: &PersTier,
     st: &mut AState,
@@ -7775,7 +7666,6 @@ pub fn major_to_ctor_eta(
     fe: &IFEnv,
     depth: u64,
     cvt: &IConstantVal,
-    caps: &IIndCaps,
     tbl: &IProjTable,
     t: &NIdx,
     major: &EIdx,
@@ -7798,9 +7688,9 @@ pub fn major_to_ctor_eta(
                                         && targs.len() as u64 == tbl.num_params
                                         && ustl.len() == cvt.level_params.len()
                                     {
-                                        major_to_ctor_eta_sort(
-                                            pers, st, mode, eager, lane, fuel, fe, depth, cvt,
-                                            caps, tbl, t, &ust, &targs, major,
+                                        major_to_ctor_eta_build(
+                                            pers, st, depth, &tbl.ctor, tbl.num_fields, t, &ust,
+                                            &targs, major,
                                         )
                                     } else {
                                         Ok(major.dup2())
@@ -7818,41 +7708,7 @@ pub fn major_to_ctor_eta(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_eta_sort_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_eta_sort_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the η
-/// branch's sort test: the family's sort, never zero at the major type's
-/// levels (`familyNeverZeroAt`: the stored fact, else computed here), then
-/// the fabrication.
-pub fn major_to_ctor_eta_sort(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    depth: u64,
-    cvt: &IConstantVal,
-    caps: &IIndCaps,
-    tbl: &IProjTable,
-    t: &NIdx,
-    ust: &LsIdx,
-    targs: &Vec<EIdx>,
-    major: &EIdx,
-) -> Result<EIdx, CheckError> {
-    match family_never_zero_at(pers, st, mode, eager, lane, fuel, fe, cvt, caps, ust) {
-        Err(e) => Err(e),
-        Ok(true) => major_to_ctor_eta_build(pers, st, depth, &tbl.ctor, tbl.num_fields, t, ust, targs, major),
-        Ok(false) => Ok(major.dup2()),
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_eta_build_refines, then delete this line
-/// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_eta_build_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the η
 /// branch's fabrication: the argument spine, the table's constructor `ctor`
 /// at `n_f` projections, and the scope guard.  No certificate on the
@@ -7886,115 +7742,11 @@ pub fn major_to_ctor_eta_build(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_and_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — **THE
-/// `And`-ONLY η RESCUE** (the user ruling: `And` and nothing else): the
-/// fabricated major is `And.intro` at the two `.proj` nodes of the stuck one.
-pub fn major_to_ctor_and(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    depth: u64,
-    cvj: &IConstantVal,
-    cn_p: u64,
-    ctor: &NIdx,
-    t: &NIdx,
-    major: &EIdx,
-) -> Result<EIdx, CheckError> {
-    match knot_infer_io(pers, st, mode, eager, lane, fuel, fe, depth, major) {
-        Err(e) => Err(e),
-        Ok(tm) => match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &tm) {
-            Err(e) => Err(e),
-            Ok(tmaj) => match get_app_fn(pers, st, CORE_WALK_FUEL, &tmaj) {
-                Err(e) => Err(e),
-                Ok(hd0) => if hd0.tag() == ETAG_CONST {
-                    match view_const(pers, st, &hd0) {
-                        None => fail_dangling_e(),
-                        Some((t2, ust)) => match view_ls(pers, st, &ust) {
-                            Err(e) => Err(e),
-                            Ok(ustl) => match get_app_args(pers, st, CORE_WALK_FUEL, &tmaj) {
-                                Err(e) => Err(e),
-                                Ok(targs) => {
-                                    match and_rescue_slots(pers, st, fe, ctor, cn_p) {
-                                        Err(e) => Err(e),
-                                        Ok(ars) => {
-                                            if t2.eq2(t)
-                                                && targs.len() as u64 == cn_p
-                                                && cvj.level_params.len() == ustl.len()
-                                                && ars
-                                            {
-                                                major_to_ctor_and_build(
-                                                    pers, st, mode, eager, lane, fuel, fe, depth,
-                                                    ctor, t, &ust, &targs, &tmaj, major,
-                                                )
-                                            } else {
-                                                Ok(major.dup2())
-                                            }
-                                        }
-                                    }
-                                }
-                            },
-                        },
-                    }
-                } else {
-                    Ok(major.dup2())
-                },
-            },
-        },
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_and_build_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the `And`
-/// branch's fabrication and its certificate chain.
-pub fn major_to_ctor_and_build(
-    pers: &PersTier,
-    st: &mut AState,
-    mode: &CheckMode,
-    eager: bool,
-    lane: u32,
-    fuel: u64,
-    fe: &IFEnv,
-    depth: u64,
-    ctor: &NIdx,
-    t: &NIdx,
-    ust: &LsIdx,
-    targs: &Vec<EIdx>,
-    tmaj: &EIdx,
-    major: &EIdx,
-) -> Result<EIdx, CheckError> {
-    match intern_e_proj(pers, st, t.dup2(), 0, major.dup2()) {
-        Err(e) => Err(e),
-        Ok(p0) => match intern_e_proj(pers, st, t.dup2(), 1, major.dup2()) {
-            Err(e) => Err(e),
-            Ok(p1) => {
-                let fab_args: Vec<EIdx> =
-                    snoc2_eidx_of(targs, &p0, &p1);
-                match intern_e_const(pers, st, ctor.dup2(), ust.dup2()) {
-                    Err(e) => Err(e),
-                    Ok(hd) => match mk_app_n(pers, st, &hd, &fab_args) {
-                        Err(e) => Err(e),
-                        Ok(fab) => major_to_ctor_certs(
-                            pers, st, mode, eager, lane, fuel, fe, depth, &fab, tmaj, major,
-                        ),
-                    },
-                }
-            }
-        },
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
-/// three-way branch, once the rule's constructor and its inductive have been
-/// found: the record's K flag, the η family (`etaRescueTable?` at the
-/// family's projection table, decided here), or the pinned `And`.
+/// two-way branch, once the rule's constructor and its inductive have been
+/// found: the record's K flag, else the η family (`etaRescueTable?` at the
+/// family's projection table, decided here) at any instance, a proposition
+/// included (lean4#16595's `to_cnstr_when_structure`: the flag alone decides).
 pub fn major_to_ctor_at(
     pers: &PersTier,
     st: &mut AState,
@@ -8016,36 +7768,21 @@ pub fn major_to_ctor_at(
     if is_k {
         major_to_ctor_k(pers, st, mode, eager, lane, fuel, fe, depth, cvj, cn_p, ctor, t, major)
     } else {
-        match eta_rescue_table(st, env::ifenv_find_table(pers, fe, t), ctor, cvj, cvt, caps) {
-            Err(e) => Err(e),
-            Ok(Some(tbl)) => {
-                major_to_ctor_eta(pers, st, mode, eager, lane, fuel, fe, depth, cvt, caps, tbl, t, major)
+        match eta_rescue_table(env::ifenv_find_table(pers, fe, t), ctor, cvj, cvt, caps) {
+            Some(tbl) => {
+                major_to_ctor_eta(pers, st, mode, eager, lane, fuel, fe, depth, cvt, tbl, t, major)
             }
-            Ok(None) => match pin_and(st) {
-                Err(e) => Err(e),
-                Ok(an) => {
-                    if t.eq2(&an) {
-                        major_to_ctor_and(
-                            pers,
-                            st, mode, eager, lane, fuel, fe, depth, cvj, cn_p, ctor, t, major,
-                        )
-                    } else {
-                        Ok(major.dup2())
-                    }
-                }
-            },
+            None => Ok(major.dup2()),
         }
     }
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_rescue_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_rescue_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3007-3115 majorToCtorRescue` — **the
 /// stuck-major rescue** (`to_cnstr_when_K` and `to_cnstr_when_structure`) at a
 /// major that is no constructor application: it may still be *replaced* by
-/// one — K-flagged (the record's `isK`), η-capable, or the pinned `And`.  The
+/// one — K-flagged (the record's `isK`) or η-capable.  The
 /// rule's constructor's family is the one stored at its `induct`, looked up
 /// with no walk.  The answer is the fabricated major, or the major itself
 /// where no rescue fires.
@@ -8092,9 +7829,7 @@ pub fn major_to_ctor_rescue(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:887-959 majorToCtorI
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove core::major_to_ctor_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3117-3131 majorToCtor` — the
 /// rescue, answering with the result classified (`MajorView`): the major's
 /// own classification where it is a constructor application; otherwise

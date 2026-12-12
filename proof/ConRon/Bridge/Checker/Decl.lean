@@ -126,7 +126,7 @@ structure PinSetDenote (st : EStore) (p : INatOpPinSet) (q : NatOpPinSet) :
   ofListTypePins : TypePinsDenote st p.ofListTypePins q.ofListTypePins
   charOfNatTypePins : TypePinsDenote st p.charOfNatTypePins q.charOfNatTypePins
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the interned pin LIST
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — the interned pin LIST
 denotes con-leche's, variant by variant and in order (the order is the order
 the install gate tries them, so it is part of the statement). -/
 @[expose] def PinsDenote (st : EStore) : List INatOpPinSet → List NatOpPinSet → Prop

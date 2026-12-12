@@ -35,7 +35,6 @@ public import ConRon.Arena.Core
 public import ConRon.Arena.CoreIO
 public import ConRon.Arena.CoreTest
 public import ConRon.Arena.Intern
-public import ConRon.Arena.Canon
 public import ConRon.Arena.StdAxioms
 public import ConRon.Arena.TrustAxioms
 public import ConRon.Arena.Basis

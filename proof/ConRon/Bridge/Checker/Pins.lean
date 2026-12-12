@@ -270,7 +270,7 @@ theorem internReservedPins_run {s s' : AState} (hok : StateOK s)
         zeroLevel := Frontend.PersL_of_denote hwf6 hoff6 hz6
         sortOne := Frontend.PersE_of_denote hwf6 hoff6 he6 }
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — one type-pin list,
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — one type-pin list,
 interned: each name and type an `IStepS` link (`Frontend.internName_sstep`,
 `Frontend.internExpr_sstep`), every denotation transported to the final
 store. -/
@@ -300,7 +300,7 @@ theorem internTypePins_sstep : ∀ (ps : List (ConLeche.Name × Expr))
     exact ⟨(t1.trans t2).trans t3, denoteN_ext d1 (t2.ext.trans t3.ext),
       denote_ext d2 t3.ext, d3⟩
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal certificates'
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — the literal certificates'
 three type-pin lists, written into the record. -/
 theorem internPinSetLitTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
     {s s' : AState} (hok : StateOK s)
@@ -351,7 +351,7 @@ theorem internPinSetLitTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
   exact ⟨(t1.trans t2).trans t3, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     TypePinsDenote.mono (t2.ext.trans t3.ext) _ _ d1, TypePinsDenote.mono t3.ext _ _ d2, d3⟩
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the eight type-pin
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — the eight type-pin
 lists, written into the record, then the literal certificates' three. -/
 theorem internPinSetTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
     {s s' : AState} (hok : StateOK s)
@@ -427,7 +427,7 @@ theorem internPinSetTypePins_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
   · rw [q28]; exact TypePinsDenote.mono e7 _ _ d7
   · rw [q29]; exact TypePinsDenote.mono e8 _ _ d8
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal certificates'
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — the literal certificates'
 fields: `String`'s and `String.ofList`'s value pins and the three proof lists, written into
 the record, then the type-pin lists. -/
 theorem internPinSetLits_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
@@ -503,7 +503,7 @@ theorem internPinSetLits_sstep {ps : NatOpPinSet} {p0 p : INatOpPinSet}
   · rw [q20]; exact denoteEList_ext e4 _ _ d4
   · rw [q21]; exact denoteEList_ext e5 _ _ d5
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — ONE pin variant,
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — ONE pin variant,
 interned: sixteen `internExpr`/`internExprList` calls, each an `IStepS` link
 (`Frontend.internExpr_sstep`, `Frontend.internExprList_sstep` at a fresh
 memo), then the literal certificates' fields and the type pins
@@ -613,7 +613,7 @@ theorem internPinSet_sstep {ps : NatOpPinSet} {p : INatOpPinSet} {s s' : AState}
       ofListTypePins := k9
       charOfNatTypePins := k10 }
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the variant list,
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — the variant list,
 interned: the list recursion over `internPinSet_sstep`. -/
 theorem internPinSets_sstep : ∀ (ps : List NatOpPinSet) {r : List INatOpPinSet}
     {s s' : AState}, StateOK s → ConRon.Arena.internPinSets ps s = .ok (r, s') →
@@ -719,7 +719,7 @@ theorem PersPinSets_of_denote {st : EStore} (hwf : StoreWF st)
     · exact PersPinSets_of_denote hwf hoff h.2 x hx
 
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — **the pin variants,
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _ — **the pin variants,
 interned**: `internPinSets` on a closed scratch tier hands back a list that
 denotes its argument, variant by variant, in persistent handles.
 
@@ -776,7 +776,7 @@ theorem reservedBasisNames_sstep {s s' : AState} {hs : List NIdx}
   obtain ⟨rfl, -⟩ := h
   exact Frontend.IStepS.refl hst
 
-/-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
+/-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 **THE STARTUP WALK**: `internAllPins` interns every datum the checker compares
 a stream record against, and hands back the interned pin list.  Its
 postcondition is the fold's precondition — `PinsOK`, `PersPins`,

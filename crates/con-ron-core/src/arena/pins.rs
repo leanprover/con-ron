@@ -37,7 +37,7 @@
 //!
 //! ## What is pinned
 //!
-//! The sixty-six names below and `basis_names::reserved_basis_names()`'s
+//! The sixty-three names below and `basis_names::reserved_basis_names()`'s
 //! sixteen, plus the three interned values every `pin` site around them
 //! needs: the empty universe-argument list, the level `0` and the expression
 //! `Sort 1` (`arena::core`'s `empty_levels`, `zero_level` and `sort_one`,
@@ -71,7 +71,6 @@ use crate::arena::monad::{
 };
 use crate::arena::store::LNodeView;
 use crate::kernel::basis_names;
-use crate::kernel::basis_raw;
 use crate::kernel::core_k;
 use crate::kernel::core_types::{code_points, CheckError};
 use crate::kernel::name::Name;
@@ -100,7 +99,7 @@ const M_PINS_UNSET: [u32; 38] = [
 
 /// con-leche: none — the arena's own pin table; the number of pinned names
 /// The length `intern_reserved_pins` fills and `pin_at` bounds-checks against.
-pub const PIN_COUNT: usize = 66;
+pub const PIN_COUNT: usize = 63;
 
 // `basis_names`
 /// con-leche: none — the arena's own pin table; `basis_names::eq_name()`'s slot
@@ -125,141 +124,133 @@ pub const PIN_LIST_NIL: usize = 8;
 pub const PIN_LIST_CONS: usize = 9;
 /// con-leche: none — the arena's own pin table; `basis_names::char_name()`'s slot
 pub const PIN_CHAR: usize = 10;
-/// con-leche: none — the arena's own pin table; `basis_names::and_name()`'s slot
-pub const PIN_AND: usize = 11;
 /// con-leche: none — the arena's own pin table; `basis_names::char_of_nat_name()`'s slot
-pub const PIN_CHAR_OF_NAT: usize = 12;
+pub const PIN_CHAR_OF_NAT: usize = 11;
 /// con-leche: none — the arena's own pin table; `basis_names::sorry_ax_name()`'s slot
-pub const PIN_SORRY_AX: usize = 13;
+pub const PIN_SORRY_AX: usize = 12;
 
 // `core_k`
 /// con-leche: none — the arena's own pin table; `core_k::nat_pred_name()`'s slot
-pub const PIN_NAT_PRED: usize = 14;
+pub const PIN_NAT_PRED: usize = 13;
 /// con-leche: none — the arena's own pin table; `core_k::nat_add_name()`'s slot
-pub const PIN_NAT_ADD: usize = 15;
+pub const PIN_NAT_ADD: usize = 14;
 /// con-leche: none — the arena's own pin table; `core_k::nat_sub_name()`'s slot
-pub const PIN_NAT_SUB: usize = 16;
+pub const PIN_NAT_SUB: usize = 15;
 /// con-leche: none — the arena's own pin table; `core_k::nat_mul_name()`'s slot
-pub const PIN_NAT_MUL: usize = 17;
+pub const PIN_NAT_MUL: usize = 16;
 /// con-leche: none — the arena's own pin table; `core_k::nat_pow_name()`'s slot
-pub const PIN_NAT_POW: usize = 18;
+pub const PIN_NAT_POW: usize = 17;
 /// con-leche: none — the arena's own pin table; `core_k::nat_beq_name()`'s slot
-pub const PIN_NAT_BEQ: usize = 19;
+pub const PIN_NAT_BEQ: usize = 18;
 /// con-leche: none — the arena's own pin table; `core_k::nat_ble_name()`'s slot
-pub const PIN_NAT_BLE: usize = 20;
+pub const PIN_NAT_BLE: usize = 19;
 /// con-leche: none — the arena's own pin table; `core_k::nat_div_name()`'s slot
-pub const PIN_NAT_DIV: usize = 21;
+pub const PIN_NAT_DIV: usize = 20;
 /// con-leche: none — the arena's own pin table; `core_k::nat_mod_name()`'s slot
-pub const PIN_NAT_MOD: usize = 22;
+pub const PIN_NAT_MOD: usize = 21;
 /// con-leche: none — the arena's own pin table; `core_k::nat_gcd_name()`'s slot
-pub const PIN_NAT_GCD: usize = 23;
+pub const PIN_NAT_GCD: usize = 22;
 /// con-leche: none — the arena's own pin table; `core_k::nat_land_name()`'s slot
-pub const PIN_NAT_LAND: usize = 24;
+pub const PIN_NAT_LAND: usize = 23;
 /// con-leche: none — the arena's own pin table; `core_k::nat_lor_name()`'s slot
-pub const PIN_NAT_LOR: usize = 25;
+pub const PIN_NAT_LOR: usize = 24;
 /// con-leche: none — the arena's own pin table; `core_k::nat_xor_name()`'s slot
-pub const PIN_NAT_XOR: usize = 26;
+pub const PIN_NAT_XOR: usize = 25;
 /// con-leche: none — the arena's own pin table; `core_k::nat_shift_left_name()`'s slot
-pub const PIN_NAT_SHIFT_LEFT: usize = 27;
+pub const PIN_NAT_SHIFT_LEFT: usize = 26;
 /// con-leche: none — the arena's own pin table; `core_k::nat_shift_right_name()`'s slot
-pub const PIN_NAT_SHIFT_RIGHT: usize = 28;
+pub const PIN_NAT_SHIFT_RIGHT: usize = 27;
 /// con-leche: none — the arena's own pin table; `core_k::bool_name()`'s slot
-pub const PIN_BOOL: usize = 29;
+pub const PIN_BOOL: usize = 28;
 /// con-leche: none — the arena's own pin table; `core_k::bool_true_name()`'s slot
-pub const PIN_BOOL_TRUE: usize = 30;
+pub const PIN_BOOL_TRUE: usize = 29;
 /// con-leche: none — the arena's own pin table; `core_k::bool_false_name()`'s slot
-pub const PIN_BOOL_FALSE: usize = 31;
+pub const PIN_BOOL_FALSE: usize = 30;
 
 // `cstd` (`con_ron_core::kernel::std_axioms`)
 /// con-leche: none — the arena's own pin table; `cstd::propext_name()`'s slot
-pub const PIN_PROPEXT: usize = 32;
+pub const PIN_PROPEXT: usize = 31;
 /// con-leche: none — the arena's own pin table; `cstd::choice_name()`'s slot
-pub const PIN_CHOICE: usize = 33;
+pub const PIN_CHOICE: usize = 32;
 /// con-leche: none — the arena's own pin table; `cstd::iff_name()`'s slot
-pub const PIN_IFF: usize = 34;
+pub const PIN_IFF: usize = 33;
 /// con-leche: none — the arena's own pin table; `cstd::iff_intro_name()`'s slot
-pub const PIN_IFF_INTRO: usize = 35;
+pub const PIN_IFF_INTRO: usize = 34;
 /// con-leche: none — the arena's own pin table; `cstd::iff_rec_name()`'s slot
-pub const PIN_IFF_REC: usize = 36;
+pub const PIN_IFF_REC: usize = 35;
 /// con-leche: none — the arena's own pin table; `cstd::nonempty_name()`'s slot
-pub const PIN_NONEMPTY: usize = 37;
+pub const PIN_NONEMPTY: usize = 36;
 /// con-leche: none — the arena's own pin table; `cstd::nonempty_intro_name()`'s slot
-pub const PIN_NONEMPTY_INTRO: usize = 38;
+pub const PIN_NONEMPTY_INTRO: usize = 37;
 /// con-leche: none — the arena's own pin table; `cstd::nonempty_rec_name()`'s slot
-pub const PIN_NONEMPTY_REC: usize = 39;
+pub const PIN_NONEMPTY_REC: usize = 38;
 
 // `ctrust` (`con_ron_core::kernel::trust_axioms`)
 /// con-leche: none — the arena's own pin table; `ctrust::true_name()`'s slot
-pub const PIN_TRUE: usize = 40;
+pub const PIN_TRUE: usize = 39;
 /// con-leche: none — the arena's own pin table; `ctrust::true_intro_name()`'s slot
-pub const PIN_TRUE_INTRO: usize = 41;
+pub const PIN_TRUE_INTRO: usize = 40;
 /// con-leche: none — the arena's own pin table; `ctrust::trust_compiler_name()`'s slot
-pub const PIN_TRUST_COMPILER: usize = 42;
+pub const PIN_TRUST_COMPILER: usize = 41;
 /// con-leche: none — the arena's own pin table; `ctrust::reduce_nat_name()`'s slot
-pub const PIN_REDUCE_NAT: usize = 43;
+pub const PIN_REDUCE_NAT: usize = 42;
 /// con-leche: none — the arena's own pin table; `ctrust::reduce_bool_name()`'s slot
-pub const PIN_REDUCE_BOOL: usize = 44;
+pub const PIN_REDUCE_BOOL: usize = 43;
 /// con-leche: none — the arena's own pin table; `ctrust::of_reduce_nat_name()`'s slot
-pub const PIN_OF_REDUCE_NAT: usize = 45;
+pub const PIN_OF_REDUCE_NAT: usize = 44;
 /// con-leche: none — the arena's own pin table; `ctrust::of_reduce_bool_name()`'s slot
-pub const PIN_OF_REDUCE_BOOL: usize = 46;
+pub const PIN_OF_REDUCE_BOOL: usize = 45;
 /// con-leche: none — the arena's own pin table; `basis_names::quot_name()`'s slot
 /// (task #105: the positivity check's one container name, `nestCont`'s `quotName`)
-pub const PIN_QUOT: usize = 47;
-/// con-leche: none — the arena's own pin table; `basis_raw::and_intro_name()`'s slot
-/// (task #106: the fold's `And` pin, `andPinOk`'s `andPinNames`)
-pub const PIN_AND_INTRO: usize = 48;
-/// con-leche: none — the arena's own pin table; `basis_raw::and_rec_name()`'s slot
-/// (task #106: the fold's `And` pin, `andPinOk`'s `andPinNames`)
-pub const PIN_AND_REC: usize = 49;
+pub const PIN_QUOT: usize = 46;
 /// con-leche: none — the arena's own pin table; `core_k::eager_reduce_name()`'s slot
 /// (the argument check's `eagerReduce` test, `arena::core::is_eager_reduce`)
-pub const PIN_EAGER_REDUCE: usize = 50;
+pub const PIN_EAGER_REDUCE: usize = 47;
 /// con-leche: none — the arena's own pin table; `basis_names::quot_mk_name()`'s slot
 /// (a quotient record's slots stored before it, `quotPredsOk`'s `quotMkName`)
-pub const PIN_QUOT_MK: usize = 51;
+pub const PIN_QUOT_MK: usize = 48;
 /// con-leche: none — the arena's own pin table; `basis_names::string_of_byte_array_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_STRING_OF_BYTE_ARRAY: usize = 52;
+pub const PIN_STRING_OF_BYTE_ARRAY: usize = 49;
 /// con-leche: none — the arena's own pin table; `basis_names::list_utf8_encode_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_LIST_UTF8_ENCODE: usize = 53;
+pub const PIN_LIST_UTF8_ENCODE: usize = 50;
 /// con-leche: none — the arena's own pin table; `basis_names::byte_array_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_BYTE_ARRAY: usize = 54;
+pub const PIN_BYTE_ARRAY: usize = 51;
 /// con-leche: none — the arena's own pin table; `basis_names::byte_array_is_valid_utf8_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_BYTE_ARRAY_IS_VALID_UTF8: usize = 55;
+pub const PIN_BYTE_ARRAY_IS_VALID_UTF8: usize = 52;
 /// con-leche: none — the arena's own pin table; `basis_names::byte_array_mk_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_BYTE_ARRAY_MK: usize = 56;
+pub const PIN_BYTE_ARRAY_MK: usize = 53;
 /// con-leche: none — the arena's own pin table; `basis_names::array_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_ARRAY: usize = 57;
+pub const PIN_ARRAY: usize = 54;
 /// con-leche: none — the arena's own pin table; `basis_names::array_mk_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_ARRAY_MK: usize = 58;
+pub const PIN_ARRAY_MK: usize = 55;
 /// con-leche: none — the arena's own pin table; `basis_names::uint8_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_UINT8: usize = 59;
+pub const PIN_UINT8: usize = 56;
 /// con-leche: none — the arena's own pin table; `basis_names::uint8_of_nat_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_UINT8_OF_NAT: usize = 60;
+pub const PIN_UINT8_OF_NAT: usize = 57;
 /// con-leche: none — the arena's own pin table; `basis_names::bit_vec_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_BIT_VEC: usize = 61;
+pub const PIN_BIT_VEC: usize = 58;
 /// con-leche: none — the arena's own pin table; `basis_names::fin_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_FIN: usize = 62;
+pub const PIN_FIN: usize = 59;
 /// con-leche: none — the arena's own pin table; `basis_names::uint32_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_UINT32: usize = 63;
+pub const PIN_UINT32: usize = 60;
 /// con-leche: none — the arena's own pin table; `core_k::byte_array_size_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_BYTE_ARRAY_SIZE: usize = 64;
+pub const PIN_BYTE_ARRAY_SIZE: usize = 61;
 /// con-leche: none — the arena's own pin table; `core_k::byte_array_get_as_nat_name()`'s slot
 /// (task #210: lean4#16917's byte array and string literals)
-pub const PIN_BYTE_ARRAY_GET_AS_NAT: usize = 65;
+pub const PIN_BYTE_ARRAY_GET_AS_NAT: usize = 62;
 
 // ---------------------------------------------------------------------------
 // The record
@@ -324,14 +315,14 @@ impl Pins {
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3, task #97c)
-/// The sixty-six reserved names as VALUES, in `PIN_*` order.  This is the
+/// The sixty-three reserved names as VALUES, in `PIN_*` order.  This is the
 /// one place they are built, and it runs once per process.
 ///
 /// Spelled as pushes rather than a `vec![…]` literal because the extraction
 /// takes the pushes as they are; the order is the `PIN_*` constants', which
 /// `pins_table_is_in_slot_order` in this module's tests checks name by name.
 /// Lean twin: `proof/ConRon/Arena/Pins.lean:225-257 pinNames` — the same
-/// sixty-six names, in `PIN_*` order.
+/// sixty-three names, in `PIN_*` order.
 pub fn pin_names() -> Vec<Name> {
     let mut out: Vec<Name> = Vec::new();
     out.push(basis_names::eq_name());
@@ -345,7 +336,6 @@ pub fn pin_names() -> Vec<Name> {
     out.push(basis_names::list_nil_name());
     out.push(basis_names::list_cons_name());
     out.push(basis_names::char_name());
-    out.push(basis_names::and_name());
     out.push(basis_names::char_of_nat_name());
     out.push(basis_names::sorry_ax_name());
     out.push(core_k::nat_pred_name());
@@ -382,8 +372,6 @@ pub fn pin_names() -> Vec<Name> {
     out.push(ctrust::of_reduce_nat_name());
     out.push(ctrust::of_reduce_bool_name());
     out.push(basis_names::quot_name());
-    out.push(basis_raw::and_intro_name());
-    out.push(basis_raw::and_rec_name());
     out.push(core_k::eager_reduce_name());
     out.push(basis_names::quot_mk_name());
     out.push(basis_names::string_of_byte_array_name());
@@ -538,7 +526,7 @@ pub fn pin_sort_one(st: &AState) -> Result<EIdx, CheckError> {
 }
 
 // ---------------------------------------------------------------------------
-// The sixty-six named readers: one per `PIN_*` slot
+// The sixty-three named readers: one per `PIN_*` slot
 // ---------------------------------------------------------------------------
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
@@ -627,14 +615,6 @@ pub fn pin_list_cons(st: &AState) -> Result<NIdx, CheckError> {
 /// read through `pinAt`.
 pub fn pin_char(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_CHAR)
-}
-
-/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
-/// `basis_names::and_name()`'s handle, off the record `intern_reserved_pins` filled.
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:368-369 pinAnd` — the same slot,
-/// read through `pinAt`.
-pub fn pin_and(st: &AState) -> Result<NIdx, CheckError> {
-    pin_at(st, PIN_AND)
 }
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
@@ -924,24 +904,6 @@ pub fn pin_of_reduce_bool(st: &AState) -> Result<NIdx, CheckError> {
 /// through `pinAt`.
 pub fn pin_quot(st: &AState) -> Result<NIdx, CheckError> {
     pin_at(st, PIN_QUOT)
-}
-
-/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
-/// `basis_raw::and_intro_name()`'s handle, off the record `intern_reserved_pins`
-/// filled (task #106: the fold's `And` pin).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:443-445 pinAndIntro` — the same slot,
-/// read through `pinAt`.
-pub fn pin_and_intro(st: &AState) -> Result<NIdx, CheckError> {
-    pin_at(st, PIN_AND_INTRO)
-}
-
-/// con-leche: none — the arena's own pin table (DESIGN.md §8.3)
-/// `basis_raw::and_rec_name()`'s handle, off the record `intern_reserved_pins`
-/// filled (task #106: the fold's `And` pin).
-/// Lean twin: `proof/ConRon/Arena/Pins.lean:446-448 pinAndRec` — the same slot,
-/// read through `pinAt`.
-pub fn pin_and_rec(st: &AState) -> Result<NIdx, CheckError> {
-    pin_at(st, PIN_AND_REC)
 }
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3)

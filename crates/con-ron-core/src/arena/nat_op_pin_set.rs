@@ -77,8 +77,7 @@ pub struct INatOpPinSet {
     pub char_of_nat_type_pins: Vec<(NIdx, EIdx)>,
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_pin_set_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:138-163 internPinSet` —
 /// intern one pin variant: the one-time tree walk of DESIGN.md §8.6 P2d,
 /// sixteen terms deep.  The twin's sixteen `let`s are sixteen nested matches
@@ -118,8 +117,7 @@ pub fn intern_pin_set(
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_pin_set_proofs_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:138-163 internPinSet` — the
 /// eight certificate-proof lists, and the record.  Split at the twin's own
 /// `let dc ←` boundary (task #97-P4c's rule for a long `do` block).
@@ -199,8 +197,7 @@ pub fn intern_pin_set_proofs(
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_pin_set_type_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:97-118 internPinSetTypePins` —
 /// the eight type-pin lists, written into the record the two halves above
 /// built (its eight type-pin fields empty until here).
@@ -250,8 +247,7 @@ pub fn intern_pin_set_type_pins(
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_pin_set_lits_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// The literal certificates' fields (tasks #657, #662): `String`'s and
 /// `String.ofList`'s value pins and the three proof lists, written into the
 /// record the halves above built (their slots a placeholder until here), then
@@ -288,8 +284,7 @@ pub fn intern_pin_set_lits(
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_pin_set_lit_type_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// The literal certificates' three type-pin lists (tasks #657, #662), written
 /// into the record last.
 pub fn intern_pin_set_lit_type_pins(
@@ -316,8 +311,7 @@ pub fn intern_pin_set_lit_type_pins(
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_type_pins_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:75-83 internTypePins` — one
 /// type-pin list: each name and each type interned, in list order.
 pub fn intern_type_pins(
@@ -328,8 +322,7 @@ pub fn intern_type_pins(
     intern_type_pins_go(pers, st, tps, 0, Vec::new())
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_type_pins_go_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:75-83 internTypePins` — the
 /// `List` recursion of the twin, as a cursor over the `Vec` (DESIGN.md §3.4's
 /// standing rule).
@@ -357,8 +350,7 @@ pub fn intern_type_pins_go(
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove nat_op_pin_set::intern_pin_sets_refines, then delete this line
+/// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
 /// Lean twin: `proof/ConRon/Arena/NatOpPinSet.lean:165-172 internPinSets` —
 /// intern the variant LIST, in the order the install gate tries them.
 pub fn intern_pin_sets(

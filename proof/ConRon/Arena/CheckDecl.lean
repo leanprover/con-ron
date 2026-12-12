@@ -18,8 +18,8 @@ the pinned basis blocks too).
   rule); each Rust arm cites this function.  The gates' reads at the
   environment WITH the declaration (`fe.overlay [ci]` upstream) are their own
   `def`s here, as in the Rust (`checkStructuralNatPinAtFe2`).
-* **The spec fold's step** (`checkDeclStep`) is `declStep`'s: the `And` pin,
-  then the record's check from fresh memos (`flushCaches` and an empty
+* **The spec fold's step** (`checkDeclStep`) is `declStep`'s: the record's
+  check from fresh memos (`flushCaches` and an empty
   `Memos`), the scratch tier OFF, so what the record pushes is persistent and
   is read by the next step.
 -/
@@ -201,10 +201,9 @@ def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 /-! ## The spec fold -/
 
 /-- con-leche: ConLeche/Cached/Decls.lean:44-50 declStep
--- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 The cited solution `J` is absent: `none` on this path (`checkRecordC … none` = `checkDeclStepC`).
 con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
-**One record of the fold**: the `And` pin, then the record's check from a
+**One record of the fold**: the record's check from a
 fresh memo state (`flushCaches`, an empty `Memos`: the cited `checkDeclStepC`'s
 `{}`).  The scratch tier stays OFF, so what the record pushes is persistent and
 crosses to the next record, which is all that crosses.  The position the cited
@@ -214,8 +213,6 @@ maximum `Nat` size the cited step puts in the fresh state
 once by `internAllPins`), which the flush and the fresh `Memos` leave alone. -/
 def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
     (d : IDeclaration) : AM IFEnv := do
-  unless ← andPinOk d do
-    fail (.invalid "`And` must be the standard `And`")
   flushCaches
   let s ← get
   set { s with memos := Memos.empty }

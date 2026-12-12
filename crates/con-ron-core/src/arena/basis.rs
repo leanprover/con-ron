@@ -7,9 +7,7 @@
 //! (`pin_list_ok`), the name test that says a record is a pinned block's
 //! (`basis_name_hit`), the reserved names' check run after a declaration's own
 //! checks (`basis_names_ok`, `basis_names_error`), what a quotient record
-//! stores (`quot_at`), and the fold's `And` pin (`and_pin_ok`):
-//! a record that declares `And`, `And.intro` or `And.rec` and is not the
-//! toolchain's block is rejected.
+//! stores (`quot_at`).
 //!
 //! **The pins are values, interned** (`arena::intern`'s module note): the Lean
 //! twin interns con-leche's `BasisKind.decls`, the Rust interns
@@ -876,102 +874,3 @@ pub fn quot_form_ok(
     }
 }
 
-// ---------------------------------------------------------------------------
-// The pinned `And`
-// ---------------------------------------------------------------------------
-
-/// con-leche: ConLeche/Kernel/Basis/And.lean:94-95 andPin
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_decls_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Basis.lean:332-336 andPinDecls` — the pinned `And`
-/// block, interned: `basis_kind_decls`'s shape for the one pinned block that is
-/// recognised and never installed from literals.
-pub fn and_pin_decls(pers: &PersTier, st: &mut AState) -> Result<Vec<IConstantInfo>, CheckError> {
-    intern_ci_list(pers, st, &basis_raw::and_pin())
-}
-
-/// con-leche: ConLeche/Kernel/Basis/And.lean:97-99 andPinNames
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_name_hs_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Basis.lean:338-345 andPinNameHs` — the names the
-/// pinned `And` block declares, as handles: `And`, `And.intro`, `And.rec`, off
-/// the reserved-name table (`arena::pins`), so the test below costs three slot
-/// reads per record and interns nothing.
-pub fn and_pin_name_hs(st: &AState) -> Result<Vec<NIdx>, CheckError> {
-    match crate::arena::pins::pin_and(st) {
-        Err(e) => Err(e),
-        Ok(a) => match crate::arena::pins::pin_and_intro(st) {
-            Err(e) => Err(e),
-            Ok(i) => match crate::arena::pins::pin_and_rec(st) {
-                Err(e) => Err(e),
-                Ok(r) => {
-                    let mut hs: Vec<NIdx> = Vec::new();
-                    hs.push(a);
-                    hs.push(i);
-                    hs.push(r);
-                    Ok(hs)
-                }
-            },
-        },
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::block_and_named_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Basis.lean:347-352 blockAndNamed` — the `.indDecl`
-/// arm's `block.any fun c => andPinNames.contains c.name`, as a cursor
-/// recursion (§3.4 forbids the closure).
-pub fn block_and_named(block: &Vec<IConstantInfo>, hs: &Vec<NIdx>, i: usize) -> bool {
-    if i >= block.len() {
-        false
-    } else if crate::arena::env::nidx_vec_contains(hs, &i_constant_info_name(&block[i])) {
-        true
-    } else {
-        block_and_named(block, hs, i + 1)
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_name_free_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Basis.lean:354-359 andPinNameFree` — the arm of every
-/// one-constant record: it may not declare one of the pinned `And` block's
-/// names.
-pub fn and_pin_name_free(st: &AState, n: &NIdx) -> Result<bool, CheckError> {
-    match and_pin_name_hs(st) {
-        Err(e) => Err(e),
-        Ok(hs) => Ok(!crate::arena::env::nidx_vec_contains(&hs, n)),
-    }
-}
-
-/// con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk
-/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_ok_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Basis.lean:361-379 andPinOk` — **the `And` pin's
-/// test**: the record declares none of the pinned `And` block's names, or it
-/// IS that block — two parameters, and equal to `andPin` up to
-/// `ConstantInfo.canon` (`canon_eq_list`).  Only a block that declares one of
-/// the three names gets that far, so an ordinary record pays the three slot
-/// reads and a handle scan.
-pub fn and_pin_ok(pers: &PersTier, st: &mut AState, pd: &IDeclaration) -> Result<bool, CheckError> {
-    match pd {
-        IDeclaration::IndDecl(block, n_p) => match and_pin_name_hs(st) {
-            Err(e) => Err(e),
-            Ok(hs) => {
-                if block_and_named(block, &hs, 0) {
-                    if *n_p == 2 {
-                        match and_pin_decls(pers, st) {
-                            Err(e) => Err(e),
-                            Ok(pinned) => crate::arena::canon::canon_eq_list(pers, st, block, &pinned, 0),
-                        }
-                    } else {
-                        Ok(false)
-                    }
-                } else {
-                    Ok(true)
-                }
-            }
-        },
-        IDeclaration::AxiomDecl(cv) => and_pin_name_free(st, &cv.name),
-        IDeclaration::DefnDecl(cv, _, _) => and_pin_name_free(st, &cv.name),
-        IDeclaration::ThmDecl(cv, _) => and_pin_name_free(st, &cv.name),
-        IDeclaration::OpaqueDecl(cv, _) => and_pin_name_free(st, &cv.name),
-        IDeclaration::QuotDecl(_, cv) => and_pin_name_free(st, &cv.name),
-    }
-}
