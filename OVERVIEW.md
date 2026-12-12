@@ -861,7 +861,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13922-L13941)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13947-L13966)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -1003,7 +1003,7 @@ They are the stages of the staged lemmas (§3): `h1`…`h5`, then the index and 
    `Nat.div`/`Nat.mod` pin list.  The call also stores the run's maximum
    `Nat` size (`--max-nat-size`) in the pin record, which every worker copies.
    The pin list is embedded as text
-   ([`PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L46-L50),
+   ([`PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L48-L52),
    generated from con-leche by `scripts/gen-pins.sh`) and read by a verified
    decoder
    ([`decode`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_decode.rs#L1416-L1436)).
@@ -1496,7 +1496,7 @@ differ.
 | [`alloc.sync.Arc.new`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L25-L26), `alloc.sync.Arc.Insts.CoreCloneClone.clone`, `alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref` | `Arc::new`, `Arc::clone`, `Deref::deref` | `ok x`: the identity | Allocation, a count bump and a dereference return the same contents; the model has no notion of the count |
 | [`alloc.sync.Arc.ptr_eq`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L36-L38) | `Arc::ptr_eq` | `ok false`: the model always takes the slow path | An under-approximation: every place the Rust takes the fast path (the memo tables' pointer-verified buckets, `beq`'s pointer fast path) has a lemma that the fast path's result is the slow path's |
 | [`core.str.Str.as_bytes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L71-L72) | `str::as_bytes`, at its one call site on `PINS_TEXT` | `ok s`: the identity | Aeneas already models a `&str` as its bytes |
-| [`kernel.pins_text.PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L85-L90) | the embedded pin text, [`kernel::pins_text::PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L46-L46), opaque on purpose (`scripts/extract.sh` passes Charon `--opaque`) | `ok PINS_TEXT_value`, an `opaque` string the proof cannot look into | Nothing about the text is assumed, so any text is faithful: the theorems hold for whatever bytes the verified decoder accepts, and the binary embeds one such text. The constant always exists, hence `ok` |
+| [`kernel.pins_text.PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Generated/FunsExternal.lean#L85-L90) | the embedded pin text, [`kernel::pins_text::PINS_TEXT`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/pins_text.rs#L48-L48), opaque on purpose (`scripts/extract.sh` passes Charon `--opaque`) | `ok PINS_TEXT_value`, an `opaque` string the proof cannot look into | Nothing about the text is assumed, so any text is faithful: the theorems hold for whatever bytes the verified decoder accepts, and the binary embeds one such text. The constant always exists, hence `ok` |
 
 <!-- holes: end -->
 

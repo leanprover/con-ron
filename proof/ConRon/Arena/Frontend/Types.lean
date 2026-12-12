@@ -40,7 +40,7 @@ open ConRon.Arena
 
 /-! ## Record verdicts -/
 
-/-- con-leche: ConLeche/Frontend/Export.lean:68-76 RecordVerdict — what a
+/-- con-leche: ConLeche/Frontend/Export.lean:61-69 RecordVerdict — what a
 declaration record carries out of the parse when it does not produce a state:
 a positive DECLINE, or a REJECT (the record's redundant fields contradict the
 block's own declarations). -/
@@ -49,7 +49,7 @@ inductive RecordVerdict where
   | invalid (what : String)
   deriving Repr, DecidableEq
 
-/-- con-leche: ConLeche/Frontend/Export.lean:78-82 RecordVerdict.toError — the
+/-- con-leche: ConLeche/Frontend/Export.lean:71-75 RecordVerdict.toError — the
 checker error a record verdict becomes; the caller pairs it with the line the
 record was read at. -/
 def RecordVerdict.toError : RecordVerdict → CheckError

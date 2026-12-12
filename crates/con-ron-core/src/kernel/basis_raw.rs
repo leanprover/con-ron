@@ -693,6 +693,7 @@ pub fn quot_basis() -> Vec<ConstantInfo> {
 // --- And -------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:39-40 andIntroName
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_intro_name_refines, then delete this line
 /// The name `And.intro`.
 pub fn and_intro_name() -> Name {
     const S: [u32; 5] = [105, 110, 116, 114, 111];
@@ -700,12 +701,14 @@ pub fn and_intro_name() -> Name {
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:42-43 andRecName
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_rec_name_refines, then delete this line
 /// The name `And.rec`.
 pub fn and_rec_name() -> Name {
     bnm::rec_of(bnm::and_name())
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:45-48 andRaw
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_raw_refines, then delete this line
 /// `And (a b : Prop) : Prop`.
 pub fn and_raw() -> ConstantInfo {
     let caps = IndCaps {
@@ -718,6 +721,7 @@ pub fn and_raw() -> ConstantInfo {
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:50-58 andIntroRaw
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_intro_raw_refines, then delete this line
 /// `And.intro {a b : Prop} (left : a) (right : b) : And a b`.
 pub fn and_intro_raw() -> ConstantInfo {
     ConstantInfo::CtorInfo(
@@ -742,6 +746,7 @@ pub fn and_intro_raw() -> ConstantInfo {
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:60-63 andRecMotive
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_rec_motive_refines, then delete this line
 /// The motive of `And.rec`: `And a b → Sort u`, in the `a`/`b` binder context
 /// (`a` is `#1`, `b` is `#0`).
 pub fn and_rec_motive() -> Expr {
@@ -749,6 +754,7 @@ pub fn and_rec_motive() -> Expr {
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:65-71 andRecMinor
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_rec_minor_refines, then delete this line
 /// The minor premise of `And.rec`: `(left : a) → (right : b) → motive
 /// (And.intro left right)`, in the `a`/`b`/`motive` binder context.
 pub fn and_rec_minor() -> Expr {
@@ -765,6 +771,7 @@ pub fn and_rec_minor() -> Expr {
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:73-92 andRecRaw
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_rec_raw_refines, then delete this line
 /// `And.rec.{u} {a b : Prop} {motive : And a b → Sort u} (intro : (left : a)
 /// → (right : b) → motive ⟨left, right⟩) (t : And a b) : motive t`.
 pub fn and_rec_raw() -> ConstantInfo {
@@ -813,6 +820,7 @@ pub fn and_rec_raw() -> ConstantInfo {
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:94-95 andPin
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis_raw::and_pin_refines, then delete this line
 /// The pinned `And` block, in the order an export lists it.  Unlike the five
 /// basis blocks it is never installed from here: the fold only compares a
 /// stream block against it (`arena::basis::and_pin_ok`), and the matching
@@ -821,7 +829,7 @@ pub fn and_pin() -> Vec<ConstantInfo> {
     vec3(and_raw(), and_intro_raw(), and_rec_raw())
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:39-45 BasisKind.decls
+/// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
 /// The constants of one basis block, in dependency order.
 pub fn basis_kind_decls(k: &BasisKind) -> Vec<ConstantInfo> {
     match k {
@@ -833,7 +841,7 @@ pub fn basis_kind_decls(k: &BasisKind) -> Vec<ConstantInfo> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:133-136 basisNameHit
+/// con-leche: ConLeche/Kernel/Basis.lean:131-134 basisNameHit
 /// The four blocks the name match tries, as a list: con-leche writes the
 /// literal `[BasisKind.eqK, .natK, .emptyK, .falseK]` inline in
 /// `basisNameHit`'s `List.find?`.  `quot` is not among them — its records

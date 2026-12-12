@@ -242,7 +242,7 @@ def unresolvedConstsErrorL (strOk : Bool) (where_ : String) (e : EIdx) :
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
-con-leche: ConLeche/Kernel/Basis/Names.lean:170-172 sorryAxNameAt
+con-leche: ConLeche/Kernel/Basis/Names.lean:158-160 sorryAxNameAt
 Checks common to all declarations: fresh name, a certified operation's name
 only at a definition (`allowOp`), a compiler-trust name (`reduceOpNames`) only
 at an opaque constant (`allowReduce`), `sorryAx`'s only at an axiom

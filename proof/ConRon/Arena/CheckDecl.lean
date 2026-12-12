@@ -200,7 +200,8 @@ def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 
 /-! ## The spec fold -/
 
-/-- con-leche: ConLeche/Cached/Decls.lean:44-58 declStep
+/-- con-leche: ConLeche/Cached/Decls.lean:44-50 declStep
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 The cited solution `J` is absent: `none` on this path (`checkRecordC … none` = `checkDeclStepC`).
 con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
 **One record of the fold**: the `And` pin, then the record's check from a
@@ -220,8 +221,8 @@ def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
   set { s with memos := Memos.empty }
   checkDecl mode pins fe d
 
-/-- con-leche: ConLeche/Cached/Decls.lean:105-108 checkDecls
-con-leche: ConLeche/Cached/Decls.lean:86-103 checkDeclsWith
+/-- con-leche: ConLeche/Cached/Decls.lean:95-98 checkDecls
+con-leche: ConLeche/Cached/Decls.lean:76-93 checkDeclsWith
 con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
 The fold over a list of records, one `checkDeclStep` each: `checkDeclsWith … none`
 (no solution, so `sideRecords none ds = ds`).  con-leche's
@@ -232,8 +233,8 @@ def checkDeclsPureGo (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv) 
   | [] => pure fe
   | d :: ds => do checkDeclsPureGo mode pins (← checkDeclStep mode pins fe d) ds
 
-/-- con-leche: ConLeche/Cached/Decls.lean:105-108 checkDecls
-con-leche: ConLeche/Cached/Decls.lean:86-103 checkDeclsWith
+/-- con-leche: ConLeche/Cached/Decls.lean:95-98 checkDecls
+con-leche: ConLeche/Cached/Decls.lean:76-93 checkDeclsWith
 con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
 **The spec fold**: from the empty environment, without a solution (`checkDecls`). -/
 def checkDeclsPure (mode : CheckMode) (pins : List INatOpPinSet)

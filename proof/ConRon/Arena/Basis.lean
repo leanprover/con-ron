@@ -35,7 +35,7 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:39-45 BasisKind.decls — the
+/-- con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls — the
 constants of one basis block, in install order, interned. -/
 def BasisKind.decls (k : BasisKind) : AM (List IConstantInfo) :=
   internCIList (ConLeche.BasisKind.decls k)
@@ -48,7 +48,7 @@ def natA : AM IConstantInfo :=
 
 /-! ## A pin at a stream's level-parameter names -/
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:54-56 ConstantVal.atLps — a
+/-- con-leche: ConLeche/Kernel/Basis.lean:52-54 ConstantVal.atLps — a
 constant's common data at other level-parameter names: the type with the old
 names replaced positionally. -/
 def IConstantVal.atLps (cv : IConstantVal) (ps : List NIdx) : AM IConstantVal := do
@@ -56,7 +56,7 @@ def IConstantVal.atLps (cv : IConstantVal) (ps : List NIdx) : AM IConstantVal :=
   let ty ← instLPFast coreWalkFuel cv.levelParams us cv.type
   pure ⟨cv.name, ps, ty⟩
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:58-61 RecRuleFire.atLps — a firing
+/-- con-leche: ConLeche/Kernel/Basis.lean:56-59 RecRuleFire.atLps — a firing
 mode at other level-parameter names: the `.levels` comparands substituted,
 every other mode as it is. -/
 def IRecRuleFire.atLps (lps : List ConLeche.Name) (us : List Level) :
@@ -64,7 +64,7 @@ def IRecRuleFire.atLps (lps : List ConLeche.Name) (us : List Level) :
   | .levels lvls => do pure (.levels (← substLevelsAt lps us lvls))
   | f => pure f
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:63-79 ConstantInfo.atLps — the
+/-- con-leche: ConLeche/Kernel/Basis.lean:61-77 ConstantInfo.atLps — the
 `.recInfo` arm's `rules.map`: each rule's right-hand side and firing mode at
 the new names (`lpsH`/`us` as handles for `instantiateLevelParams`,
 `lpsT`/`usT` read back for `Level.subst`). -/
@@ -77,7 +77,7 @@ def rulesAtLps (lpsH : List NIdx) (us : LsIdx) (lpsT : List ConLeche.Name)
     let rest ← rulesAtLps lpsH us lpsT usT rs
     pure ({ ctor := r.ctor, nfields := r.nfields, fire, rhs } :: rest)
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:63-79 ConstantInfo.atLps — **a stored
+/-- con-leche: ConLeche/Kernel/Basis.lean:61-77 ConstantInfo.atLps — **a stored
 constant at other level-parameter names**: its type, a definition's value, its
 rules' right-hand sides and firing modes renamed; nothing else. -/
 def IConstantInfo.atLps (ci : IConstantInfo) (ps : List NIdx) : AM IConstantInfo := do
@@ -99,14 +99,14 @@ def IConstantInfo.atLps (ci : IConstantInfo) (ps : List NIdx) : AM IConstantInfo
     let rules2 ← rulesAtLps cv.levelParams us lpsT (psT.map Level.param) rules
     pure (.recInfo cv2 mI rP isK rules2)
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:81-85 pinAgrees — a record against
+/-- con-leche: ConLeche/Kernel/Basis.lean:79-83 pinAgrees — a record against
 the pin at the record's own names: what the record writes.  An inductive
 record has no capabilities to compare. -/
 def pinAgrees : IConstantInfo → IConstantInfo → Bool
   | .indInfo v _, .indInfo v' _ => v == v'
   | c, c' => c == c'
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:87-92 pinCopyOk — **is the record the
+/-- con-leche: ConLeche/Kernel/Basis.lean:85-90 pinCopyOk — **is the record the
 pin, up to its level-parameter names?**  Distinct names, as many as the pin's;
 the renaming is computed only when both hold. -/
 def pinCopyOk (ci pin : IConstantInfo) : AM Bool := do
@@ -115,7 +115,7 @@ def pinCopyOk (ci pin : IConstantInfo) : AM Bool := do
     pure (pinAgrees ci (← pin.atLps ps))
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:94-99 pinLinkOk — **what a recursor's
+/-- con-leche: ConLeche/Kernel/Basis.lean:92-97 pinLinkOk — **what a recursor's
 rule reads off its constructor's parameters**, by name: the constructor's
 parameters at the recursor's names, compared on read-back levels. -/
 def pinLinkOk (R Rp C Cp : List NIdx) : AM Bool := do
@@ -126,12 +126,12 @@ def pinLinkOk (R Rp C Cp : List NIdx) : AM Bool := do
   pure (cT.map Level.param ==
     cpT.map fun p => Level.subst rpT (rT.map Level.param) (.param p))
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:101-103 constNamed? — the constant of
+/-- con-leche: ConLeche/Kernel/Basis.lean:99-101 constNamed? — the constant of
 a list by name. -/
 def constNamed? (cs : List IConstantInfo) (n : NIdx) : Option IConstantInfo :=
   cs.find? fun c => c.name == n
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk — the cited
+/-- con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk — the cited
 `rules.all`: each of the pin's rules' constructors, found in both lists,
 linked as the pin links it. -/
 def rulesLinkOk (block pins : List IConstantInfo) (R Rp : List NIdx) :
@@ -145,7 +145,7 @@ def rulesLinkOk (block pins : List IConstantInfo) (R Rp : List NIdx) :
       else pure false
     | _, _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk — the cited
+/-- con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk — the cited
 `match c, p with`, one pair. -/
 def blockLinkOkAt (block pins : List IConstantInfo) (former : List NIdx) :
     IConstantInfo → IConstantInfo → AM Bool
@@ -154,7 +154,7 @@ def blockLinkOkAt (block pins : List IConstantInfo) (former : List NIdx) :
     rulesLinkOk block pins cv.levelParams cvp.levelParams rules
   | _, _ => pure true
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk — the cited
+/-- con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk — the cited
 `(List.zip block pins).all`, as a recursion over the pairs. -/
 def blockLinksOkGo (block pins : List IConstantInfo) (former : List NIdx) :
     List IConstantInfo → List IConstantInfo → AM Bool
@@ -163,15 +163,15 @@ def blockLinksOkGo (block pins : List IConstantInfo) (former : List NIdx) :
     else pure false
   | _, _ => pure true
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk — the stream's
+/-- con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk — the stream's
 recursor links its rules' constructors as the pin's does (`pinLinkOk`), and a
 constructor carries its former's names. -/
 def blockLinksOk (block pins : List IConstantInfo) : AM Bool :=
   let former := (block.head?.map (·.toConstantVal.levelParams)).getD []
   blockLinksOkGo block pins former block pins
 
-/-- con-leche: ConLeche/Kernel/Canon.lean:291-295 listBeqBy
-con-leche: ConLeche/Kernel/Basis.lean:121-123 pinListOk — the cited
+/-- con-leche: ConLeche/Kernel/Canon.lean:17-21 listBeqBy
+con-leche: ConLeche/Kernel/Basis.lean:119-121 pinListOk — the cited
 `listBeqBy pinCopyOk block pins`, at the one function it is applied to. -/
 def pinCopiesOk : List IConstantInfo → List IConstantInfo → AM Bool
   | [], [] => pure true
@@ -179,7 +179,7 @@ def pinCopiesOk : List IConstantInfo → List IConstantInfo → AM Bool
     if ← pinCopyOk c p then pinCopiesOk cs ps else pure false
   | _, _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:121-123 pinListOk — **the block's
+/-- con-leche: ConLeche/Kernel/Basis.lean:119-121 pinListOk — **the block's
 comparison with its pin** (the check phase's). -/
 def pinListOk (block pins : List IConstantInfo) : AM Bool := do
   if ← pinCopiesOk block pins then blockLinksOk block pins else pure false
@@ -190,7 +190,7 @@ def pinListOk (block pins : List IConstantInfo) : AM Bool := do
 def blockNames (block : List IConstantInfo) : List NIdx :=
   block.map (·.name)
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:133-136 basisNameHit — the cited
+/-- con-leche: ConLeche/Kernel/Basis.lean:131-134 basisNameHit — the cited
 `List.find?` over the four kinds. -/
 def basisNameHitGo (block : List IConstantInfo) : List BasisKind → AM (Option BasisKind)
   | [] => pure none
@@ -199,7 +199,7 @@ def basisNameHitGo (block : List IConstantInfo) : List BasisKind → AM (Option 
     if blockNames pinned == blockNames block then pure (some k)
     else basisNameHitGo block ks
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:133-136 basisNameHit — **the pinned
+/-- con-leche: ConLeche/Kernel/Basis.lean:131-134 basisNameHit — **the pinned
 block a record declares**, by its members' names.  `.quotK` is not among the
 kinds tried (a quotient arrives as five one-constant records). -/
 def basisNameHit (block : List IConstantInfo) : AM (Option BasisKind) :=
@@ -207,13 +207,13 @@ def basisNameHit (block : List IConstantInfo) : AM (Option BasisKind) :=
 
 /-! ## The reserved names -/
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:138-151 basisNamesOk — the
+/-- con-leche: ConLeche/Kernel/Basis.lean:136-149 basisNamesOk — the
 one-constant arms' test, `!reservedBasisNames.contains cv.name`. -/
 def basisNameUnreserved (n : NIdx) : AM Bool := do
   let rs ← reservedBasisNames
   pure !(rs.contains n)
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:138-151 basisNamesOk — **the reserved
+/-- con-leche: ConLeche/Kernel/Basis.lean:136-149 basisNamesOk — **the reserved
 names' check**, the one place the checker sets the basis names apart.  It runs
 after a declaration's own checks, which treat a basis block as any other
 block: a block under one of the pinned blocks' names must be that block, up to
@@ -234,7 +234,7 @@ def basisNamesOk : IDeclaration → AM Bool
   | .thmDecl cv _ => basisNameUnreserved cv.name
   | .opaqueDecl cv _ => basisNameUnreserved cv.name
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:153-161 basisNamesError — **what a
+/-- con-leche: ConLeche/Kernel/Basis.lean:151-159 basisNamesError — **what a
 failed `basisNamesOk` reports**: a block under a pinned block's names that is
 not the pin, a reserved name in another block, or a one-constant declaration at
 a reserved name; all invalid input.  The messages drop con-leche's interpolated
@@ -246,13 +246,13 @@ def basisNamesError : IDeclaration → AM CheckError
     | none => pure (.invalid "reserved basis name in the block of")
   | _ => pure (.invalid "reserved basis name")
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:163-165 quotPin — the pinned quotient
+/-- con-leche: ConLeche/Kernel/Basis.lean:161-163 quotPin — the pinned quotient
 package's constant at a slot. -/
 def quotPin (k : QuotKind) : AM IConstantInfo := do
   let blk ← ConRon.Arena.BasisKind.decls .quotK
   pure (blk.getD k.slot default)
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:167-175 quotPinOf — **the pinned
+/-- con-leche: ConLeche/Kernel/Basis.lean:165-173 quotPinOf — **the pinned
 quotient package's constant at a slot, in a form**: the `lifted` form
 (`quotSortOf`) differs from the released one at `Quot` and `Quot.sound` only,
 whose lifted pins are con-leche's values, interned. -/
@@ -264,7 +264,7 @@ def quotPinOf (lifted : Bool) (k : QuotKind) : AM IConstantInfo :=
     | _ => quotPin k
   else quotPin k
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:177-182 quotPinHitAt — **a record
+/-- con-leche: ConLeche/Kernel/Basis.lean:175-180 quotPinHitAt — **a record
 matches a pin**: it is the pin up to its level-parameter names, distinct and
 as many as the pin's. -/
 def quotPinHitAt (pin : IConstantInfo) (cv : IConstantVal) : AM Bool := do
@@ -273,7 +273,7 @@ def quotPinHitAt (pin : IConstantInfo) (cv : IConstantVal) : AM Bool := do
     pure (cv == (← pcv.atLps cv.levelParams))
   else pure false
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:184-189 quotLifted — **which form a
+/-- con-leche: ConLeche/Kernel/Basis.lean:182-187 quotLifted — **which form a
 quotient record declares**: the lifted one where it matches that pin, at
 `Quot` and `Quot.sound`; the released one everywhere else. -/
 def quotLifted (k : QuotKind) (cv : IConstantVal) : AM Bool :=
@@ -281,20 +281,20 @@ def quotLifted (k : QuotKind) (cv : IConstantVal) : AM Bool :=
   | .type | .sound => do quotPinHitAt (← quotPinOf true k) cv
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:191-194 quotAt — **what a quotient
+/-- con-leche: ConLeche/Kernel/Basis.lean:189-192 quotAt — **what a quotient
 record stores**: its slot's pin, in the form it declares, at the names it
 declares. -/
 def quotAt (k : QuotKind) (cv : IConstantVal) : AM IConstantInfo := do
   (← quotPinOf (← quotLifted k cv) k).atLps cv.levelParams
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:202-206 quotPinHit — **the
+/-- con-leche: ConLeche/Kernel/Basis.lean:200-204 quotPinHit — **the
 quotient-pin match**: the record is the pinned package's constant at the slot
 it declares itself at, in either form, up to its level-parameter names:
 distinct, as many as the pin's. -/
 def quotPinHit (k : QuotKind) (cv : IConstantVal) : AM Bool := do
   quotPinHitAt (← quotPinOf (← quotLifted k cv) k) cv
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:208-212 quotStoredLifted — **whether
+/-- con-leche: ConLeche/Kernel/Basis.lean:206-210 quotStoredLifted — **whether
 the stored `Quot` is in the lifted form.**  The cited `find?` argument is the
 index `fe`. -/
 def quotStoredLifted (fe : IFEnv) : AM Bool := do
@@ -304,7 +304,7 @@ def quotStoredLifted (fe : IFEnv) : AM Bool := do
     pure (ci.toConstantVal == (← p.toConstantVal.atLps ci.toConstantVal.levelParams))
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:214-226 quotPredsOk — **what a
+/-- con-leche: ConLeche/Kernel/Basis.lean:212-224 quotPredsOk — **what a
 quotient record's slot needs stored before it**: the constants its type
 mentions.  The cited `find?` argument is the index `fe`. -/
 def quotPredsOk (fe : IFEnv) (k : QuotKind) : AM Bool := do
@@ -318,7 +318,7 @@ def quotPredsOk (fe : IFEnv) (k : QuotKind) : AM Bool := do
     | .ind => hasQ && hasM
     | .sound => hasEq && hasQ && hasM)
 
-/-- con-leche: ConLeche/Kernel/Basis.lean:228-234 quotFormOk — **`Quot.sound`
+/-- con-leche: ConLeche/Kernel/Basis.lean:226-232 quotFormOk — **`Quot.sound`
 is in the stored `Quot`'s form**: its equation is at the quotient's result
 level, so the other pairing is ill-typed, which the official kernel rejects.
 Every other slot passes.  The cited `find?` argument is the index `fe`. -/
@@ -330,12 +330,14 @@ def quotFormOk (fe : IFEnv) (k : QuotKind) (cv : IConstantVal) : AM Bool :=
 /-! ## The pinned `And` (con-leche's ANDPIN) -/
 
 /-- con-leche: ConLeche/Kernel/Basis/And.lean:94-95 andPin — the pinned `And`
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinDecls_bridge, then delete this line
 block, interned: `BasisKind.decls`'s shape for the one pinned block that is
 recognised and never installed from literals. -/
 def andPinDecls : AM (List IConstantInfo) :=
   internCIList ConLeche.andPin
 
 /-- con-leche: ConLeche/Kernel/Basis/And.lean:97-99 andPinNames — the names
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinNameHs_bridge, then delete this line
 the pinned `And` block declares, as handles, off the reserved-name table: three
 slot reads, no interning. -/
 def andPinNameHs : AM (List NIdx) := do
@@ -345,6 +347,7 @@ def andPinNameHs : AM (List NIdx) := do
   pure [a, i, r]
 
 /-- con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk — the `.indDecl`
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.blockAndNamed_bridge, then delete this line
 arm's `block.any fun c => andPinNames.contains c.name`, over handles (a name
 comparison is a handle comparison, `denoteN` being injective). -/
 def blockAndNamed (hs : List NIdx) : List IConstantInfo → Bool
@@ -352,6 +355,7 @@ def blockAndNamed (hs : List NIdx) : List IConstantInfo → Bool
   | c :: cs => hs.contains c.name || blockAndNamed hs cs
 
 /-- con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk — the arm of every
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinNameFree_bridge, then delete this line
 one-constant record: it may not declare one of the pinned `And` block's
 names. -/
 def andPinNameFree (n : NIdx) : AM Bool := do
@@ -359,6 +363,7 @@ def andPinNameFree (n : NIdx) : AM Bool := do
   pure !(hs.contains n)
 
 /-- con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk — **the `And` pin's
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Basis.andPinOk_bridge, then delete this line
 test**: the record declares none of the pinned `And` block's names, or it IS
 that block — two parameters, and equal to `andPin` up to `ConstantInfo.canon`
 (`canonEqList`).  Only a block that declares one of the three names gets that

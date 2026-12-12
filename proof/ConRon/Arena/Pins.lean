@@ -222,7 +222,7 @@ def PIN_BYTE_ARRAY_GET_AS_NAT : Nat := 65
 
 /-! ## Filling the table -/
 
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames —
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:133-140 reservedBasisNames —
 the pinned names, in `PIN_*` order.  This is the list `internReservedPins` interns
 and `pinAt` indexes. -/
 def pinNames : List ConLeche.Name :=
@@ -256,7 +256,7 @@ def pinNames : List ConLeche.Name :=
     ConLeche.bitVecName, ConLeche.finName, ConLeche.uint32Name,
     ConLeche.byteArrayName.str "size", ConLeche.byteArrayName.str "getAsNat!"]
 
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames —
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:133-140 reservedBasisNames —
 the sixteen names a stream may not declare, as con-leche's values.  Its own
 list rather than sixteen slots of `names`, because its only reader wants the
 whole vector and because four of the sixteen are `rec` forms that nothing
@@ -310,7 +310,7 @@ happens to parse as a handle. -/
   if h : i < s.pins.names.size then pure s.pins.names[i]
   else fail (.internal "arena: reserved-name pins not interned")
 
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean:145-152 reservedBasisNames —
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:133-140 reservedBasisNames —
 the sixteen reserved names, off the table. -/
 def pinReserved : AM (List NIdx) := do
   let s ← get
@@ -366,10 +366,11 @@ def pinListCons : AM NIdx := pinAt PIN_LIST_CONS
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:86 charName — off the table. -/
 def pinChar : AM NIdx := pinAt PIN_CHAR
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:107 andName — off the table. -/
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Pins.pinAnd_bridge, then delete this line
 def pinAnd : AM NIdx := pinAt PIN_AND
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean:89 charOfNatName — off the table. -/
 def pinCharOfNat : AM NIdx := pinAt PIN_CHAR_OF_NAT
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean:168 sorryAxName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:156 sorryAxName — off the table. -/
 def pinSorryAx : AM NIdx := pinAt PIN_SORRY_AX
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:678 natPredName — off the table. -/
 def pinNatPred : AM NIdx := pinAt PIN_NAT_PRED
@@ -441,9 +442,11 @@ def pinOfReduceBool : AM NIdx := pinAt PIN_OF_REDUCE_BOOL
 table (task #105: the positivity check's `n == quotName`). -/
 def pinQuot : AM NIdx := pinAt PIN_QUOT
 /-- con-leche: ConLeche/Kernel/Basis/And.lean:40 andIntroName — off the table
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Pins.pinAndIntro_bridge, then delete this line
 (task #106: the fold's `And` pin). -/
 def pinAndIntro : AM NIdx := pinAt PIN_AND_INTRO
 /-- con-leche: ConLeche/Kernel/Basis/And.lean:43 andRecName — off the table
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Pins.pinAndRec_bridge, then delete this line
 (task #106: the fold's `And` pin). -/
 def pinAndRec : AM NIdx := pinAt PIN_AND_REC
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName — off the

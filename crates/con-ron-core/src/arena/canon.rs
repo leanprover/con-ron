@@ -61,6 +61,7 @@ pub const M_FUEL_CANON_EXPR: [u32; 27] = [
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_names_go_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:52-63 canonNamesGo` — the `n`
 /// numbered names `⟨0⟩ … ⟨n-1⟩` the canonical form renames a constant's level
 /// parameters to, interned.  The counter runs UP so the list comes out in
@@ -90,6 +91,7 @@ pub fn canon_names_go(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_names_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:65-67 canonNames` — the numbered
 /// names for a level-parameter list of length `n`.
 pub fn canon_names(pers: &PersTier, st: &mut AState, n: u64) -> Result<Vec<NIdx>, CheckError> {
@@ -97,6 +99,7 @@ pub fn canon_names(pers: &PersTier, st: &mut AState, n: u64) -> Result<Vec<NIdx>
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_name_map_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:69-77 canonNameMap` — the
 /// renaming a constant's own parameter list induces: the `i`-th parameter
 /// becomes the `i`-th numbered name, anything else is left alone.  PURE (the
@@ -107,6 +110,7 @@ pub fn canon_name_map(ps: &Vec<NIdx>, cs: &Vec<NIdx>, n: &NIdx) -> NIdx {
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_name_map_from_refines, then delete this line
 /// The cited `ps.findIdx?` as an index recursion (DESIGN.md §3.4 forbids the
 /// closure), with the `cs.getD i n` fall-through of a short `cs` inlined.
 pub fn canon_name_map_from(ps: &Vec<NIdx>, cs: &Vec<NIdx>, n: &NIdx, i: usize) -> NIdx {
@@ -128,7 +132,9 @@ pub fn canon_name_map_from(ps: &Vec<NIdx>, cs: &Vec<NIdx>, n: &NIdx, i: usize) -
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Canon.lean:28-35 canonLevel
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_level_eq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_level_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:81-103 canonLevelEq` —
 /// `canonLevel ps u == canonLevel ps' v`, decided in lockstep on the two level
 /// handles.  `canonLevel` preserves every node's constructor (it rewrites only
@@ -158,6 +164,7 @@ pub fn canon_level_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_level_eq_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:81-103 canonLevelEq` — the arms,
 /// past the two views.  Split at the twin's own `match` boundary so the views'
 /// borrows end before the recursion (task #97-P4c's rule).
@@ -208,6 +215,7 @@ pub fn canon_level_eq_at(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_level_list_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:105-115 canonLevelListEq` — the
 /// `.const` clause's `us.map (canonLevel m) == us'.map (canonLevel m')`, at
 /// two universe-argument lists read out of the level-list store.  The cited
@@ -242,6 +250,7 @@ pub fn canon_level_list_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_levels_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:117-121 canonLevelsEq` — the same
 /// at two interned universe-argument LIST handles.
 pub fn canon_levels_eq(
@@ -268,7 +277,9 @@ pub fn canon_levels_eq(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Canon.lean:37-55 canonExpr
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_expr_eq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_expr_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:125-163 canonExprEq` — **the
 /// agreement for expressions**, in lockstep on two handles.  `canonExpr`
 /// preserves every node's constructor (it rewrites only levels, and resets the
@@ -300,6 +311,7 @@ pub fn canon_expr_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_expr_eq_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:125-163 canonExprEq` — the ten
 /// arms, past the two views.
 pub fn canon_expr_eq_at(
@@ -365,6 +377,7 @@ pub fn canon_expr_eq_at(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_expr_eq_two_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:125-163 canonExprEq` — the twin's
 /// `if ← canonExprEq … then canonExprEq … else pure false`, which four of its
 /// arms spell identically.  One function rather than four copies.
@@ -397,8 +410,11 @@ pub fn canon_expr_eq_two(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Canon.lean:65-70 ConstantVal.canon
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_constant_val_canon_eq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:170-173 ConstantVal.canonEq
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_constant_val_canon_eq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:175-180 ConstantVal.canonEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_constant_val_canon_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:167-178 IConstantVal.canonEq` —
 /// two constants have the same canonical common data.  The numbered
 /// level-parameter lists are equal exactly when they are equally long, which
@@ -430,7 +446,7 @@ pub fn i_constant_val_canon_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Env.lean:90-122 RecRuleFire
-/// con-leche: ConLeche/Kernel/Canon.lean:316-321 RecRuleFire.beqP
+/// con-leche: ConLeche/Kernel/Canon.lean:42-47 RecRuleFire.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4); equality of a
 /// rule's firing mode (the comparands by handle, which is `Expr`'s `==` and
 /// the derived `DecidableEq` at once: interning is injective).
@@ -489,6 +505,7 @@ pub fn nidx_vec_beq(a: &Vec<NIdx>, b: &Vec<NIdx>, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:198-205 canonRulesEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_rec_rule_eq_but_rhs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:180-194 canonRulesEq` — the
 /// twin's `{ r with rhs := default } == { r' with rhs := default }`: every
 /// field of the rule but its right-hand side.
@@ -497,6 +514,7 @@ pub fn i_rec_rule_eq_but_rhs(r: &IRecRule, r2: &IRecRule) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:198-205 canonRulesEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_rules_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:180-194 canonRulesEq` — rule
 /// lists compared through the canonical form of each rule's right-hand side.
 /// The two `_, _ => false` arms of the twin are the length mismatch.
@@ -532,8 +550,11 @@ pub fn canon_rules_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:72-84 ConstantInfo.canon
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_constant_info_canon_eq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:224-226 ConstantInfo.canonEq
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_constant_info_canon_eq_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:228-243 ConstantInfo.canonEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::i_constant_info_canon_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:196-221 IConstantInfo.canonEq` —
 /// two stored constants have the same canonical form.  `.indInfo`'s
 /// capabilities are not compared (`canon` resets both to `{}`), and a
@@ -583,6 +604,7 @@ pub fn i_constant_info_canon_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:228-243 ConstantInfo.canonEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_eq_cv_and_value_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:196-221 IConstantInfo.canonEq` —
 /// the `.defnInfo` arm's tail (a stored theorem has no value since con-leche
 /// task #329 THMVAL): the common data, then the value at the same names,
@@ -620,6 +642,7 @@ pub fn canon_eq_cv_and_value(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:228-243 ConstantInfo.canonEqFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_eq_cv_and_rules_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:196-221 IConstantInfo.canonEq` —
 /// the `.recInfo` arm's tail: the common data, then the rule list.
 pub fn canon_eq_cv_and_rules(
@@ -656,7 +679,9 @@ pub fn canon_eq_cv_and_rules(
 }
 
 /// con-leche: ConLeche/Kernel/Canon.lean:259-262 canonEqList
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_eq_list_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Canon.lean:264-268 canonEqListFast
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove canon::canon_eq_list_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Canon.lean:223-230 canonEqList` — two blocks
 /// are the same, member for member, up to the canonical form.
 pub fn canon_eq_list(
@@ -694,7 +719,7 @@ pub fn canon_eq_list(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Env.lean:83-88 ConstantVal
-/// con-leche: ConLeche/Kernel/Canon.lean:305-307 ConstantVal.beqP
+/// con-leche: ConLeche/Kernel/Canon.lean:31-33 ConstantVal.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4); field by
 /// field.
 pub fn i_constant_val_beq(a: &IConstantVal, b: &IConstantVal) -> bool {
@@ -702,7 +727,7 @@ pub fn i_constant_val_beq(a: &IConstantVal, b: &IConstantVal) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule
-/// con-leche: ConLeche/Kernel/Canon.lean:326-328 RecRule.beqP
+/// con-leche: ConLeche/Kernel/Canon.lean:52-54 RecRule.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4);
 /// `i_rec_rule_eq_but_rhs` and the right-hand side.
 pub fn i_rec_rule_beq(a: &IRecRule, b: &IRecRule) -> bool {
@@ -710,7 +735,7 @@ pub fn i_rec_rule_beq(a: &IRecRule, b: &IRecRule) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule
-/// con-leche: ConLeche/Kernel/Canon.lean:291-295 listBeqBy
+/// con-leche: ConLeche/Kernel/Canon.lean:17-21 listBeqBy
 /// `listBeqBy RecRule.beqP`: a rule list compared elementwise.
 pub fn i_rec_rules_beq(a: &Vec<IRecRule>, b: &Vec<IRecRule>, i: usize) -> bool {
     if i >= a.len() && i >= b.len() {
@@ -738,7 +763,7 @@ pub fn i_ind_caps_beq(a: &IIndCaps, b: &IIndCaps) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Env.lean:303-327 ConstantInfo
-/// con-leche: ConLeche/Kernel/Canon.lean:337-347 ConstantInfo.beqP
+/// con-leche: ConLeche/Kernel/Canon.lean:63-73 ConstantInfo.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4); **`ConstantInfo`
 /// equality**, constructor for constructor: what a pinned block's record is
 /// compared with its pin by (`arena::basis::pin_agrees`), and the exact

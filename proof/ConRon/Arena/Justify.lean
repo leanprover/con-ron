@@ -321,7 +321,8 @@ def checkRecord (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolut
 
 /-! ## A record's job -/
 
-/-- con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob — what the fold's step asks of
+/-- con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob — what the fold's step asks of
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Justify.recordCheck_bridge, then delete this line
 record `pd` at position `k`, with the solution `J` if any: the `And` pin, then the record's check
 at its view (`checkRecord`, the cited `checkRecordC`).  `recordJob` is this in its bracket. -/
 def recordCheck (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)
@@ -331,7 +332,8 @@ def recordCheck (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolut
     pure ()
   else fail (.invalid "`And` must be the standard `And`")
 
-/-- con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob — **record `pd`'s job, at
+/-- con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob — **record `pd`'s job, at
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Justify.recordJob_bridge, then delete this line
 position `k`**, with the solution `J` if any: `recordCheck` from fresh memos and an empty scratch
 tier (the cited `checkDeclStepC`'s fresh `{}`), the tier dropped after it.  Nothing the job
 builds outlives it. -/

@@ -249,7 +249,8 @@ pub fn stream_index_view(pers: &PersTier, k: u64) -> IFEnv {
     ifenv_layer(c, k, from_le(pers.env.nat_from, c), from_le(pers.env.str_from, c))
 }
 
-/// con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob
+/// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove stream_index::record_check_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:324-332 recordCheck` — what the
 /// fold's step asks of record `pd` at position `k`, with the solution `sol` if
 /// any: the `And` pin, then the record's check at its view
@@ -275,7 +276,8 @@ pub fn record_check(
     }
 }
 
-/// con-leche: ConLeche/Cached/StreamIndex.lean:95-103 recordJob
+/// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove stream_index::record_job_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:334-342 recordJob` — **record `pd`'s
 /// job, at position `k`**, with the solution `sol` if any: `record_check` from
 /// fresh caches and an empty scratch tier (`enter_record`, the cited

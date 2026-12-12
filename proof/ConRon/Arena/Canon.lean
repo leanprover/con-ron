@@ -50,6 +50,7 @@ open ConLeche
 /-! ## The renaming -/
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap — the `n`
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonNamesGo_bridge, then delete this line
 numbered names `⟨0⟩ … ⟨n-1⟩` the canonical form renames a constant's level
 parameters to, interned.  The `Nat` recursion counts UP so the list comes out
 in index order; no fuel, because it is structural on the count. -/
@@ -63,10 +64,12 @@ def canonNamesGo (i n : Nat) : AM (List NIdx) :=
     pure (h :: hs)
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap — the numbered
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonNames_bridge, then delete this line
 names for a level-parameter list of length `n`. -/
 def canonNames (n : Nat) : AM (List NIdx) := canonNamesGo 0 n
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:57-63 canonNameMap — the renaming a
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonNameMap_bridge, then delete this line
 constant's own parameter list induces: the `i`-th parameter becomes the `i`-th
 numbered name, anything else is left alone.  PURE (the numerals are already
 interned), and a plain function of two lists rather than a function VALUE
@@ -79,7 +82,9 @@ def canonNameMap (ps cs : List NIdx) (n : NIdx) : NIdx :=
 /-! ## Levels -/
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:28-35 canonLevel
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonLevelEq_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonLevelEq_bridge, then delete this line
 `canonLevel ps u == canonLevel ps' v`, decided in lockstep on the two level
 handles.  `canonLevel` preserves every node's constructor (it rewrites only
 the `.param` leaf), so the two canonical forms are equal iff the originals
@@ -103,6 +108,7 @@ def canonLevelEq (ps ps' cs : List NIdx) : Nat → LIdx → LIdx → AM Bool
     | _, _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast — the
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonLevelListEq_bridge, then delete this line
 `.const` clause's `us.map (canonLevel m) == us'.map (canonLevel m')`, at two
 universe-argument lists read out of the level-list store. -/
 def canonLevelListEq (ps ps' cs : List NIdx) (fuel : Nat) :
@@ -115,6 +121,7 @@ def canonLevelListEq (ps ps' cs : List NIdx) (fuel : Nat) :
   | _, _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast — the same
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonLevelsEq_bridge, then delete this line
 at two interned universe-argument LIST handles. -/
 def canonLevelsEq (ps ps' cs : List NIdx) (fuel : Nat) (us vs : LsIdx) :
     AM Bool := do
@@ -123,7 +130,9 @@ def canonLevelsEq (ps ps' cs : List NIdx) (fuel : Nat) (us vs : LsIdx) :
 /-! ## Terms -/
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:37-55 canonExpr
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonExprEq_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:113-133 canonExprEqFast
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonExprEq_bridge, then delete this line
 **The agreement for expressions**, in lockstep on two handles.  `canonExpr`
 preserves every node's constructor (it renames only level parameters), so the
 two canonical forms are equal iff the originals agree constructor by
@@ -165,8 +174,11 @@ def canonExprEq (ps ps' cs : List NIdx) : Nat → EIdx → EIdx → AM Bool
 /-! ## Constants -/
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:65-70 ConstantVal.canon
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.IConstantVal.canonEq_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:170-173 ConstantVal.canonEq
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.IConstantVal.canonEq_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:175-180 ConstantVal.canonEqFast
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.IConstantVal.canonEq_bridge, then delete this line
 Two constants have the same canonical common data.  The numbered
 level-parameter lists are equal exactly when they are equally long, which is
 why the length test stands in for comparing them — and why ONE `canonNames`
@@ -178,6 +190,7 @@ def IConstantVal.canonEq (cv cv' : IConstantVal) : AM Bool := do
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:198-205 canonRulesEqFast — rule
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonRulesEq_bridge, then delete this line
 lists compared through the canonical form of each rule's right-hand side.
 con-leche compares the other fields by rebuilding both rules at the common
 `rhs := .bvar 0`; over handles the same predicate is the record comparison at
@@ -194,8 +207,11 @@ def canonRulesEq (ps ps' cs : List NIdx) (fuel : Nat) :
   | _, _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:72-84 ConstantInfo.canon
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.IConstantInfo.canonEq_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:224-226 ConstantInfo.canonEq
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.IConstantInfo.canonEq_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:228-243 ConstantInfo.canonEqFast
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.IConstantInfo.canonEq_bridge, then delete this line
 Two stored constants have the same canonical form.  `.indInfo`'s capabilities
 are not compared (`canon` resets both to `{}`). -/
 def IConstantInfo.canonEq : IConstantInfo → IConstantInfo → AM Bool
@@ -221,7 +237,9 @@ def IConstantInfo.canonEq : IConstantInfo → IConstantInfo → AM Bool
   | _, _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Canon.lean:259-262 canonEqList
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonEqList_bridge, then delete this line
 con-leche: ConLeche/Kernel/Canon.lean:264-268 canonEqListFast
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove Canon.canonEqList_bridge, then delete this line
 Two blocks are the same, member for member, up to the canonical form. -/
 def canonEqList : List IConstantInfo → List IConstantInfo → AM Bool
   | [], [] => pure true

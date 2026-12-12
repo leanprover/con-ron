@@ -45,7 +45,7 @@ use crate::kernel::level::Level;
 use crate::kernel::name::Name;
 use crate::ron::hashmap::{Dup, Eq2};
 
-/// con-leche: ConLeche/Kernel/Basis.lean:39-45 BasisKind.decls
+/// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:38-41 BasisKind.decls` — the constants
 /// of one basis block, in install order, interned.
 pub fn basis_kind_decls(
@@ -79,7 +79,7 @@ pub fn param_level_values(ps: &Vec<Name>, i: usize, out: Vec<Level>) -> Vec<Leve
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:54-56 ConstantVal.atLps
+/// con-leche: ConLeche/Kernel/Basis.lean:52-54 ConstantVal.atLps
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:51-57 IConstantVal.atLps` — a constant's
 /// common data at other level-parameter names: the type with the old names
 /// replaced positionally.
@@ -102,7 +102,7 @@ pub fn constant_val_at_lps(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:58-61 RecRuleFire.atLps
+/// con-leche: ConLeche/Kernel/Basis.lean:56-59 RecRuleFire.atLps
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:59-65 IRecRuleFire.atLps` — a firing mode
 /// at other level-parameter names: the `.levels` comparands substituted, every
 /// other mode as it is.
@@ -122,7 +122,7 @@ pub fn rec_rule_fire_at_lps(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:63-79 ConstantInfo.atLps
+/// con-leche: ConLeche/Kernel/Basis.lean:61-77 ConstantInfo.atLps
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:67-78 rulesAtLps` — the
 /// `.recInfo` arm's `rules.map`: each rule's right-hand side and firing mode at
 /// the new names.  `lps_h`/`us` are the cited `lps`/`us` as handles (for
@@ -161,7 +161,7 @@ pub fn rules_at_lps(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:63-79 ConstantInfo.atLps
+/// con-leche: ConLeche/Kernel/Basis.lean:61-77 ConstantInfo.atLps
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:80-100 IConstantInfo.atLps` — **a stored
 /// constant at other level-parameter names**: its type, a definition's value,
 /// its rules' right-hand sides and firing modes renamed; nothing else.
@@ -204,7 +204,7 @@ pub fn constant_info_at_lps(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:63-79 ConstantInfo.atLps
+/// con-leche: ConLeche/Kernel/Basis.lean:61-77 ConstantInfo.atLps
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:80-100 IConstantInfo.atLps` — the
 /// `.recInfo` arm.
 pub fn constant_info_at_lps_rec(
@@ -248,7 +248,7 @@ pub fn constant_info_at_lps_rec(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:81-85 pinAgrees
+/// con-leche: ConLeche/Kernel/Basis.lean:79-83 pinAgrees
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:102-107 pinAgrees` — a record against the
 /// pin at the record's own names: what the record writes.  An inductive record
 /// has no capabilities to compare.
@@ -259,7 +259,7 @@ pub fn pin_agrees(c: &IConstantInfo, c2: &IConstantInfo) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:87-92 pinCopyOk
+/// con-leche: ConLeche/Kernel/Basis.lean:85-90 pinCopyOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:109-116 pinCopyOk` — **is the record the
 /// pin, up to its level-parameter names?**  Distinct names, as many as the
 /// pin's; the renaming is computed only when both hold (`&&` short-circuits).
@@ -282,7 +282,7 @@ pub fn pin_copy_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:94-99 pinLinkOk
+/// con-leche: ConLeche/Kernel/Basis.lean:92-97 pinLinkOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:118-127 pinLinkOk` — **what a recursor's
 /// rule reads off its constructor's parameters**, by name: the constructor's
 /// parameters at the recursor's names.  `C.map Level.param == Cp.map fun p =>
@@ -316,7 +316,7 @@ pub fn pin_link_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:94-99 pinLinkOk
+/// con-leche: ConLeche/Kernel/Basis.lean:92-97 pinLinkOk
 /// The cited `Cp.map fun p => Level.subst Rp (R.map Level.param) (.param p)`,
 /// as a cursor recursion.
 pub fn pin_link_rhs(
@@ -349,7 +349,7 @@ pub fn level_list_beq(a: &Vec<Level>, b: &Vec<Level>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:101-103 constNamed?
+/// con-leche: ConLeche/Kernel/Basis.lean:99-101 constNamed?
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:129-132 constNamed?` — the constant of a
 /// list by name, the first from position `i` on.  Deviation: the constant is
 /// returned copied, not borrowed (a borrow handed out of the recursion is what
@@ -364,7 +364,7 @@ pub fn const_named(cs: &Vec<IConstantInfo>, n: &NIdx, i: usize) -> Option<IConst
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk
+/// con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:166-171 blockLinksOk` — the stream's
 /// recursor links its rules' constructors as the pin's does (`pin_link_ok`),
 /// and a constructor carries its former's names.  The cited `(List.zip block
@@ -383,7 +383,7 @@ pub fn block_links_ok(
     block_links_ok_go(pers, st, block, pins, &former, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk
+/// con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:166-171 blockLinksOk` — the pairs from
 /// position `i` on.
 pub fn block_links_ok_go(
@@ -405,7 +405,7 @@ pub fn block_links_ok_go(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk
+/// con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:166-171 blockLinksOk` — the cited `match
 /// c, p with`, one pair.
 pub fn block_link_ok_at(
@@ -429,7 +429,7 @@ pub fn block_link_ok_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:105-119 blockLinksOk
+/// con-leche: ConLeche/Kernel/Basis.lean:103-117 blockLinksOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:166-171 blockLinksOk` — the cited
 /// `rules.all`: each of the pin's rules' constructors, found in both lists,
 /// linked as the pin links it.
@@ -467,8 +467,8 @@ pub fn rules_link_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Canon.lean:291-295 listBeqBy
-/// con-leche: ConLeche/Kernel/Basis.lean:121-123 pinListOk
+/// con-leche: ConLeche/Kernel/Canon.lean:17-21 listBeqBy
+/// con-leche: ConLeche/Kernel/Basis.lean:119-121 pinListOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:182-185 pinListOk` — the cited
 /// `listBeqBy pinCopyOk block pins`, at the one function it is applied to
 /// (§3.4 forbids the function argument).
@@ -492,7 +492,7 @@ pub fn pin_copies_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:121-123 pinListOk
+/// con-leche: ConLeche/Kernel/Basis.lean:119-121 pinListOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:182-185 pinListOk` — **the block's
 /// comparison with its pin** (the check phase's).
 pub fn pin_list_ok(
@@ -524,7 +524,7 @@ pub fn block_names(block: &Vec<IConstantInfo>, i: usize, out: Vec<NIdx>) -> Vec<
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:133-136 basisNameHit
+/// con-leche: ConLeche/Kernel/Basis.lean:131-134 basisNameHit
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:202-206 basisNameHit` — the cited
 /// `List.find?` over the four kinds, from position `i` on.
 pub fn basis_name_hit_go(
@@ -554,7 +554,7 @@ pub fn basis_name_hit_go(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:133-136 basisNameHit
+/// con-leche: ConLeche/Kernel/Basis.lean:131-134 basisNameHit
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:202-206 basisNameHit` — **the pinned block
 /// a record declares**, by its members' names.  `.quotK` is not among the
 /// kinds tried (a quotient arrives as five one-constant records); the list is
@@ -581,7 +581,7 @@ pub fn block_unreserved(rs: &Vec<NIdx>, block: &Vec<IConstantInfo>, i: usize) ->
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:138-151 basisNamesOk
+/// con-leche: ConLeche/Kernel/Basis.lean:136-149 basisNamesOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:216-235 basisNamesOk` — **the reserved
 /// names' check**, the one place the checker sets the basis names apart.  It
 /// runs after a declaration's own checks, which treat a basis block as any
@@ -619,7 +619,7 @@ pub fn basis_names_ok(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Res
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:138-151 basisNamesOk
+/// con-leche: ConLeche/Kernel/Basis.lean:136-149 basisNamesOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:216-235 basisNamesOk` — the
 /// one-constant arms' test, `!reservedBasisNames.contains cv.name`.
 pub fn basis_name_unreserved(st: &AState, n: &NIdx) -> Result<bool, CheckError> {
@@ -650,7 +650,7 @@ pub const M_BASIS_NAME: [u32; 19] = [
     114, 101, 115, 101, 114, 118, 101, 100, 32, 98, 97, 115, 105, 115, 32, 110, 97, 109, 101,
 ];
 
-/// con-leche: ConLeche/Kernel/Basis.lean:153-161 basisNamesError
+/// con-leche: ConLeche/Kernel/Basis.lean:151-159 basisNamesError
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:237-247 basisNamesError` — **what a
 /// failed `basis_names_ok` reports**: a block under a pinned block's names that
 /// is not the pin, a reserved name in another block, or a one-constant
@@ -667,7 +667,7 @@ pub fn basis_names_error(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:163-165 quotPin
+/// con-leche: ConLeche/Kernel/Basis.lean:161-163 quotPin
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:249-253 quotPin` — the pinned quotient
 /// package's constant at a slot (`getD`'s default the inhabitant
 /// `i_constant_info_dummy`, unreachable: the package has the five slots
@@ -686,7 +686,7 @@ pub fn quot_pin(pers: &PersTier, st: &mut AState, k: &QuotKind) -> Result<IConst
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:167-175 quotPinOf
+/// con-leche: ConLeche/Kernel/Basis.lean:165-173 quotPinOf
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:255-265 quotPinOf` — **the pinned
 /// quotient package's constant at a slot, in a form**: the `lifted` form
 /// (`basis_raw::quot_sort_of`) differs from the released one at `Quot` and
@@ -708,7 +708,7 @@ pub fn quot_pin_of(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:177-182 quotPinHitAt
+/// con-leche: ConLeche/Kernel/Basis.lean:175-180 quotPinHitAt
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:267-274 quotPinHitAt` — **a record
 /// matches a pin**: it is the pin up to its level-parameter names, distinct and
 /// as many as the pin's.
@@ -729,7 +729,7 @@ pub fn quot_pin_hit_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:184-189 quotLifted
+/// con-leche: ConLeche/Kernel/Basis.lean:182-187 quotLifted
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:276-282 quotLifted` — **which form a
 /// quotient record declares**: the lifted one where it matches that pin, at
 /// `Quot` and `Quot.sound`; the released one everywhere else.
@@ -748,7 +748,7 @@ pub fn quot_lifted(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:191-194 quotAt
+/// con-leche: ConLeche/Kernel/Basis.lean:189-192 quotAt
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:284-288 quotAt` — **what a quotient
 /// record stores**: its slot's pin, in the form it declares, at the names it
 /// declares.
@@ -767,7 +767,7 @@ pub fn quot_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:202-206 quotPinHit
+/// con-leche: ConLeche/Kernel/Basis.lean:200-204 quotPinHit
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:290-295 quotPinHit` — **the
 /// quotient-pin match**: the record is the pinned package's constant at the
 /// slot it declares itself at, in either form, up to its level-parameter
@@ -787,7 +787,7 @@ pub fn quot_pin_hit(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:208-212 quotStoredLifted
+/// con-leche: ConLeche/Kernel/Basis.lean:206-210 quotStoredLifted
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:297-305 quotStoredLifted` — **whether
 /// the stored `Quot` is in the lifted form.**  The cited `find?` argument is
 /// the index `fe`.
@@ -817,7 +817,7 @@ pub fn quot_stored_lifted(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:214-226 quotPredsOk
+/// con-leche: ConLeche/Kernel/Basis.lean:212-224 quotPredsOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:307-319 quotPredsOk` — **what a quotient
 /// record's slot needs stored before it**: the constants its type mentions.  A
 /// reserved name is stored only as a copy of its pin, at whatever names, and
@@ -851,7 +851,7 @@ pub fn quot_preds_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Basis.lean:228-234 quotFormOk
+/// con-leche: ConLeche/Kernel/Basis.lean:226-232 quotFormOk
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:321-328 quotFormOk` — **`Quot.sound`
 /// is in the stored `Quot`'s form**: its equation is at the quotient's result
 /// level, so the other pairing is ill-typed, which the official kernel
@@ -881,6 +881,7 @@ pub fn quot_form_ok(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:94-95 andPin
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_decls_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:332-336 andPinDecls` — the pinned `And`
 /// block, interned: `basis_kind_decls`'s shape for the one pinned block that is
 /// recognised and never installed from literals.
@@ -889,6 +890,7 @@ pub fn and_pin_decls(pers: &PersTier, st: &mut AState) -> Result<Vec<IConstantIn
 }
 
 /// con-leche: ConLeche/Kernel/Basis/And.lean:97-99 andPinNames
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_name_hs_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:338-345 andPinNameHs` — the names the
 /// pinned `And` block declares, as handles: `And`, `And.intro`, `And.rec`, off
 /// the reserved-name table (`arena::pins`), so the test below costs three slot
@@ -913,6 +915,7 @@ pub fn and_pin_name_hs(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::block_and_named_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:347-352 blockAndNamed` — the `.indDecl`
 /// arm's `block.any fun c => andPinNames.contains c.name`, as a cursor
 /// recursion (§3.4 forbids the closure).
@@ -927,6 +930,7 @@ pub fn block_and_named(block: &Vec<IConstantInfo>, hs: &Vec<NIdx>, i: usize) -> 
 }
 
 /// con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_name_free_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:354-359 andPinNameFree` — the arm of every
 /// one-constant record: it may not declare one of the pinned `And` block's
 /// names.
@@ -938,6 +942,7 @@ pub fn and_pin_name_free(st: &AState, n: &NIdx) -> Result<bool, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/Basis.lean:248-256 andPinOk
+/// con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove basis::and_pin_ok_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Basis.lean:361-379 andPinOk` — **the `And` pin's
 /// test**: the record declares none of the pinned `And` block's names, or it
 /// IS that block — two parameters, and equal to `andPin` up to

@@ -73,6 +73,7 @@ structure INatOpPinSet where
   charOfNatTypePins : List (NIdx × EIdx)
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — one type-pin list:
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove NatOpPinSet.internTypePins_bridge, then delete this line
 each name and each type interned, in list order. -/
 def internTypePins : List (ConLeche.Name × ConLeche.Expr) → AM (List (NIdx × EIdx))
   | [] => pure []
@@ -83,6 +84,7 @@ def internTypePins : List (ConLeche.Name × ConLeche.Expr) → AM (List (NIdx ×
     pure ((n, t) :: r)
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove NatOpPinSet.internPinSetLitTypePins_bridge, then delete this line
 certificates' three type-pin lists (con-leche tasks #657, #662), written into
 the record last. -/
 def internPinSetLitTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet := do
@@ -95,6 +97,7 @@ def internPinSetLitTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPin
     charOfNatTypePins := ctp }
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the eight type-pin
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove NatOpPinSet.internPinSetTypePins_bridge, then delete this line
 lists, written into the record the term fields built (its type-pin fields
 empty until here), then the literal certificates' three
 (`internPinSetLitTypePins`). -/
@@ -118,6 +121,7 @@ def internPinSetTypePins (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet
     shiftRightTypePins := srtp }
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — the literal
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove NatOpPinSet.internPinSetLits_bridge, then delete this line
 certificates' fields (con-leche tasks #657, #662): `String`'s and
 `String.ofList`'s value pins and the three proof lists, written into the record
 the sixteen term fields built (their slots a placeholder until here), then the
@@ -136,6 +140,7 @@ def internPinSetLits (ps : NatOpPinSet) (s : INatOpPinSet) : AM INatOpPinSet := 
     charOfNatProofs := cc }
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — intern one pin
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove NatOpPinSet.internPinSet_bridge, then delete this line
 variant: the one-time tree walk of DESIGN §8.6 P2d, thirty-two fields
 deep: the sixteen term fields here, the literal certificates' five
 (`internPinSetLits`), the eleven type-pin lists (`internPinSetTypePins`).  The
@@ -163,6 +168,7 @@ def internPinSet (ps : NatOpPinSet) : AM INatOpPinSet := do
     [], [], [], [], [], [], [], [], [], [], []⟩
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:77-81 _ — intern the variant
+-- con-leche: CHANGED since ae06c0a0 — re-port, re-test, re-prove NatOpPinSet.internPinSets_bridge, then delete this line
 LIST, in the order the install gate tries them. -/
 def internPinSets : List NatOpPinSet → AM (List INatOpPinSet)
   | [] => pure []

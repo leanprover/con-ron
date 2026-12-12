@@ -765,7 +765,7 @@ pub fn check_constant_val_guards(
 
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
-/// con-leche: ConLeche/Kernel/Basis/Names.lean:170-172 sorryAxNameAt
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:158-160 sorryAxNameAt
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — the
 /// reserved names: a compiler-trust name (`reduceOpNames`) only at an opaque
 /// constant (`allow_reduce`), `sorryAx`'s (`sorryAxNameAt`, a handle comparison
