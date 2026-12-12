@@ -394,9 +394,8 @@ theorem i_constant_val_beq_refines {a b : arena.env.IConstantVal} {o : Bool}
   intro o2 h'
   exact eidx_eq2_abs_decide h'
 
-/-- `i_rec_rule_eq_but_rhs_refines`, stated HERE because `i_rec_rule_beq`
-consumes it and the file keeps the port's declaration order for its public
-statements. -/
+/-- `i_rec_rule_eq_but_rhs` ⊑ the twin's record equality at a common `rhs`, which
+`i_rec_rule_beq` consumes. -/
 private theorem i_rec_rule_eq_but_rhs_aux {r r2 : arena.env.IRecRule} {o : Bool}
     (hrun : arena.canon.i_rec_rule_eq_but_rhs r r2 = ok o) :
     o = decide ({ absIRecRule r with rhs := default } =
@@ -585,15 +584,5 @@ theorem i_constant_info_beq_refines {a b : arena.env.IConstantInfo} {o : Bool}
     intro o4 h
     have h4 := i_rec_rules_beq_refines h
     simpa [absIRecRuleLFrom] using h4
-
-/-- `i_rec_rule_eq_but_rhs` is the twin's `{ r with rhs := default } == { r'
-with rhs := default }` — the record comparison at a common right-hand side,
-which is how `canonRulesEq` compares the other fields without interning
-anything. -/
-theorem i_rec_rule_eq_but_rhs_refines {r r2 : arena.env.IRecRule} {o : Bool}
-    (hrun : arena.canon.i_rec_rule_eq_but_rhs r r2 = ok o) :
-    o = decide ({ absIRecRule r with rhs := default } =
-      { absIRecRule r2 with rhs := default }) :=
-  i_rec_rule_eq_but_rhs_aux hrun
 
 end ConRon.Refine2

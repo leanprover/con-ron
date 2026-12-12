@@ -178,14 +178,6 @@ theorem denoteNList_le {st st' : EStore} {hs : List NIdx} (hx : st ≤ st')
   rw [h]; exact denoteNListE_ext hx _ _ h
 grind_pattern [bridge_grind] denoteNList_le => st ≤ st', Frontend.denoteNList st.ns hs
 
-/-- con-leche: none — `denote_le` for a capability record. -/
-theorem denoteCaps_le {st st' : EStore} {c : IIndCaps} (hx : st ≤ st')
-    (hd : Frontend.denoteCaps st c ≠ none) :
-    Frontend.denoteCaps st' c = Frontend.denoteCaps st c := by
-  obtain ⟨xs, h⟩ := Option.ne_none_iff_exists'.mp hd
-  rw [h]; exact denoteCaps_ext h hx
-grind_pattern [bridge_grind] denoteCaps_le => st ≤ st', Frontend.denoteCaps st c
-
 /-- con-leche: none — `denote_le` for a level-handle LIST. -/
 theorem denoteLList_le {st st' : EStore} {hs : List LIdx} (hx : st ≤ st')
     (hd : denoteLList st.ls hs ≠ none) :

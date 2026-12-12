@@ -766,19 +766,6 @@ theorem etaFabArgsE_specS (s₀ : AState) (T : NIdx) (targs : List EIdx) (major 
   rw [h1]
   exact etaFabArgsE_spec s₀ T targs major nF Tn ts x hok hT h1 hx
 
-section EtaExt
-
-/-! The family record is read at the block's first state and by its guard at a
-later one: its denotation transports. -/
-
-/-- con-leche: none — `denoteCV_ext` as an equation. -/
-theorem denoteCV_ext_eq {st st' : EStore} {cv : IConstantVal} (hx : Ext st st')
-    (h : (Frontend.denoteCV st cv).isSome = true) :
-    Frontend.denoteCV st' cv = Frontend.denoteCV st cv := by
-  obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp h
-  rw [hc, denoteCV_ext hc hx]
-local grind_pattern [bridge_grind] denoteCV_ext_eq => Frontend.denoteCV st cv, Ext st st'
-
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor — **the η rescue**
 (`to_cnstr_when_structure`): the family at any instance, a proposition included
 (con-leche task #669); the constructor and the counts are the family's projection
@@ -844,7 +831,6 @@ theorem majorEta_specA {fuel : Nat}
   exact majorEta_spec hsim s₁ d major x icvT dcvT itbl dtbl T Tn hok hmaj hw
     hdcvT hd hT
 
-end EtaExt
 
 /-! ## `majorToCtor`'s pure side -/
 

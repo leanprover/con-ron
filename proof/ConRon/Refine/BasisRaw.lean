@@ -163,17 +163,6 @@ theorem ap3_refines {f a b c e : expr.Expr} (hf : ExprWF f) (ha : ExprWF a)
   obtain ⟨hxabs, hxwf⟩ := ap2_refines hf ha hb hx
   exact ⟨by rw [Expr.app_refines hy, hxabs]; rfl, Expr.app_wf hxwf hc hy⟩
 
-theorem ap4_refines {f a b c d e : expr.Expr} (hf : ExprWF f) (ha : ExprWF a)
-    (hb : ExprWF b) (hc : ExprWF c) (hd : ExprWF d)
-    (h : basis_builder.ap4 f a b c d = ok e) :
-    absExpr e = ConLeche.BasisDSL.ap4 (absExpr f) (absExpr a) (absExpr b) (absExpr c)
-        (absExpr d) ∧ ExprWF e := by
-  rw [basis_builder.ap4] at h
-  simp only [bind_eq_ok_iff] at h
-  obtain ⟨x, hx, hy⟩ := h
-  obtain ⟨hxabs, hxwf⟩ := ap3_refines hf ha hb hc hx
-  exact ⟨by rw [Expr.app_refines hy, hxabs]; rfl, Expr.app_wf hxwf hd hy⟩
-
 /-- `expr::app` in the pair shape the pins are read in (`Quot.ind`'s body is
 the one place a pin applies a single argument). -/
 theorem mk_app_refines {f a e : expr.Expr} (hf : ExprWF f) (ha : ExprWF a)

@@ -135,7 +135,6 @@ namespace ConRon.Bridge
 -- `reservedBasisNames_run`'s no-accumulator shape
 
 -- the node intern
-#print axioms internNNode_run
 #print axioms denoteCIList_cons
 #print axioms reservedBasisNameValues_eq
 #print axioms reduceOpNames_run
@@ -143,7 +142,6 @@ namespace ConRon.Bridge
 -- the level tier's readers and inversions, and the record readback's
 #print axioms view_run
 #print axioms viewL_run
-#print axioms viewLs_run
 #print axioms denoteL_view_eq
 #print axioms denoteL_param_inv
 #print axioms denoteNList_length

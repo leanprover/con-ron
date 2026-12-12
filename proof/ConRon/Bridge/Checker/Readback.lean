@@ -26,26 +26,6 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
-/-- con-leche: none — `internNNode` in run form, off `Bridge/Specs.lean`'s
-triple.  `Base.lean`'s `internName_run` is the same three lines one layer up;
-the inductive tier calls the NODE intern directly, so it wants this one. -/
-theorem internNNode_run {v : NNodeView} {s s' : AState} {h : NIdx}
-    (hwf : StoreWF s.store) (hv : s.store.ns.ViewOK v)
-    (hr : internNNode v s = .ok (h, s')) :
-    StoreWF s'.store ∧ Ext s.store s'.store ∧ s'.caches = s.caches ∧
-      s'.pins = s.pins ∧
-      denoteN s'.store.ns h = denoteNView s'.store.ns v := by
-  have hq := AM.of_run (P := fun t => t = s)
-    (Q := fun r t => StoreWF t.store ∧ Ext s.store t.store ∧
-        t.store.pers = s.store.pers ∧ t.store.scr = s.store.scr ∧
-        t.store.scratchOn = s.store.scratchOn ∧
-        t.memos = s.memos ∧ t.caches = s.caches ∧ t.pins = s.pins ∧
-        t.store.ns.view r = some v ∧
-        denoteN t.store.ns r = denoteNView t.store.ns v)
-    rfl hr (internNNode_spec s v hwf hv)
-  obtain ⟨q1, q2, -, -, -, -, q7, q8, -, q10⟩ := hq
-  exact ⟨q1, q2, q7, q8, q10⟩
-
 /-! ## The level store's readers and its inversion
 
 `Bridge/Rel.lean` has the expression tier's ten `denote_*_inv` lemmas; the
@@ -74,13 +54,6 @@ theorem denoteL_param_inv {st : LStore} (hwf : LStoreWF st) {i : LIdx}
   obtain ⟨nm, hn, rfl⟩ := hd; exact ⟨nm, rfl, hn⟩
 
 /-! ## The universe-argument lists -/
-
-/-- con-leche: none — `viewLs`'s inversion, off `Bridge/Specs.lean`'s
-triple. -/
-theorem viewLs_run {h : LsIdx} {s s' : AState} {v : LsNodeView}
-    (hr : viewLs h s = .ok (v, s')) : s' = s ∧ s.store.lss.view h = some v :=
-  AM.of_run (P := fun t => t = s)
-    (Q := fun r t => t = s ∧ s.store.lss.view h = some r) rfl hr (viewLs_spec s h)
 
 /-! ## The recursor rules
 

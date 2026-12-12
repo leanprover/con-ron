@@ -51,8 +51,7 @@ local to this region:
 
 * an error arm through a `(b >>= g) >>= k` chain (`ErrArm.of_assoc`; the
   central `errArmChain` handles only `ok v >>= k` links) — `c2_bind_state`;
-* the level-list length read (`c2_lslen`), the bounds-checked list read
-  (`c2_getelem`), the split-match equations (`c2_heq`) and the `u64 as
+* the bounds-checked list read (`c2_getelem`), the split-match equations (`c2_heq`) and the `u64 as
   usize` cast (`c2_cast`), each documented at its definition. -/
 
 theorem ErrArm.of_assoc {γ δ ε : Type} {b : Result ε} {g : ε → Result δ}
@@ -128,55 +127,6 @@ elab "c2_cast" : tactic => do
     setGoals (← normAll [g])
     let _ := h
 
-/-! ### The level-list length read
-
-`majorToCtor`'s `And` branch reads `viewLsLen ust` and fails with
-`failDanglingLs` on `none`; the port reads the whole list (`view_ls`, which
-fails with the same error) and takes its `len()`.  The same operation at a
-different projection — the store's `viewLen` IS `view`'s length — so the twin
-is rewritten to the whole read (`LS.twin_viewLsLen`). -/
-
-theorem LsStore_viewLen_eq (st : LsStore) (i : LsIdx) :
-    st.viewLen i = (st.view i).map List.length := by
-  unfold LsStore.viewLen LsStore.view LsStore.persGetLen LsTables.getLen LsTables.get
-  split_ifs <;> simp [Option.map_map] <;> rfl
-
-theorem viewLsLen_bind {β : Type} (h : LsIdx) (k : Option Nat → AM β)
-    (hk : k none = failDanglingLs) :
-    (viewLsLen h >>= k) = (viewLs h >>= fun v => k (some v.length)) := by
-  funext lst
-  show (viewLsLen h >>= k).run lst = (viewLs h >>= _).run lst
-  rw [StateT.run_bind, StateT.run_bind]
-  show (k (lst.store.lss.viewLen h)).run lst = _
-  rw [LsStore_viewLen_eq]
-  show _ = ((match lst.store.lss.view h with
-      | some v => (pure v : AM LsNodeView)
-      | none => Arena.fail (.internal "arena: dangling level-list handle")).run lst >>= _)
-  cases lst.store.lss.view h with
-  | none => rw [Option.map_none, hk]; rfl
-  | some v => rfl
-
-theorem LS.twin_viewLsLen {α β : Type} {pers : arena.store.PersTier} {R : α → β → Prop}
-    {m : Result (core.result.Result α kernel.core_types.CheckError × arena.monad.AState)}
-    {lst : AState} {h : LsIdx} {k : Option Nat → AM β} (hk : k none = failDanglingLs)
-    (hls : LS pers R m lst (viewLs h >>= fun v => k (some v.length))) :
-    LS pers R m lst (viewLsLen h >>= k) := by
-  rw [viewLsLen_bind h k hk]; exact hls
-
-open Lean Meta Elab Tactic in
-elab "c2_lslen" : tactic => do
-  let g ← getMainGoal
-  let others := (← getGoals).tail
-  g.withContext do
-    let ty ← instantiateMVars (← g.getType)
-    unless ty.isAppOfArity ``LS 7 do throwError "c2_lslen: not LS"
-    let x := (ty.getArg! 6).headBeta
-    unless x.isAppOfArity ``Bind.bind 6 && (x.getArg! 4).headBeta.isAppOf ``Arena.viewLsLen do
-      throwError "c2_lslen: no viewLsLen"
-    let gs ← applyRule g ``LS.twin_viewLsLen
-    runClosed (← pick gs `hk) (evalT `(tactic| rfl))
-    setGoals ((← normAll [← pick gs `hls]) ++ others)
-
 open Lean Meta Elab Tactic in
 /-- A twin `l[i]?` read at an index the Rust has bounds-checked (`vec_index`
 left `i < l.length` in the context): the twin read is `some l[i]`. -/
@@ -230,7 +180,7 @@ now cases a stuck twin `match` on its discriminant (task #97-T2-TACTIC round
 2), which would abstract the read these rewrites resolve. -/
 macro "lockstep_c2" : tactic =>
   `(tactic| repeat' (first
-    | c2_heq | c2_getelem | c2_cast | lockstep_step | c2_bind_state | c2_lslen))
+    | c2_heq | c2_getelem | c2_cast | lockstep_step | c2_bind_state))
 
 /-! ## Local normalisation: record projections and lengths
 
