@@ -76955,3 +76955,72 @@ each, 57 919 accepted by both): master `3824c0c8` 166 273 724 499; this branch 1
 
 **For con-agua.**  The η rescue at every instance (no never-zero test), no `And` rescue, no `And`
 pin, no canonical form, 63 pin slots, the 5-record prelude.
+
+### Task #214 — con-leche sync 1982aee70 → dae5c6174: ι induction hypotheses reuse the redex's prefix node (con-leche #670); a `PUnit` type pin and the lean4#17118 pin variant (con-leche #671) (2026-12-13, Opus)
+
+Upstream (`git log --first-parent 1982aee70..dae5c6174`): #670 memoizes each rule body with its
+induction hypotheses' prefix nodes `c.{us} #p₁ … #p_rP` folded into one variable bound outside
+the prefix (`Expr.foldPrefixC`, a memoized walk with the test `prefixNodeB`), and the ι step
+substitutes the redex's own prefix node there (`Expr.dropArgs` off the spine, `iotaValsAt`); on a
+prefix with a loose bound variable it instantiates the rule's own body, unmemoized.  #671 adds
+`PUnit` as the first type pin (every committed dump regenerated: `Nat.div`/`Nat.mod` gain it) and
+the variant `pins/leanprover-lean4-pr-releases-pr-release-17118-bd0d5ed.json`, first in
+`#load_natop_pins`; no checker code.
+
+`start dae5c6174`: 46 findings (22 `CHANGED`, 24 `GONE`), none mechanical.  The 24 `GONE` are the
+`#load_natop_pins` citation (`NatOpPins.lean:79-84 _` → `:81-87 _`, the new variant line), re-cited
+by hand; the 22 `CHANGED` are the ι step and `ruleBodyAtM`.  **46 → 0.**  Coverage 1341/1389;
+upstream's eight new declarations are ported but `prefixNode`, which is the specification of
+`prefixNodeB` and is skipped with that reason.  `diff-e2e` of master's binary at the new pin:
+`natop_punit_type` differs (master rejects at `Nat.mod`, upstream accepts).
+
+**Ported.**  Rust (`arena::expr_ops`): `drop_args`, `prefix_node_b`, `fold_prefix_go` (the walk,
+`lift_loose_bvars_go`'s shape: the derived-word cutoff, a memo probe at every compound node, at an
+application the prefix test first) and `fold_prefix_fast` (clear, walk, clear).  `arena::core`:
+`rule_body_at` takes `r_p` and `nf` and folds after `inst_lp_fast`; `iota_vals_at`;
+`iota_rec_reduct` reads the prefix node off the spine (`drop_args`), tests it with
+`loose_bvars_bounded_fast` and takes the folded body or the open branch's `lam_body` +
+`inst_lp_fast` + `iota_vals`; the spine and its argument count (`e`, `ne`) are threaded through
+`iota_rec_fire`/`iota_rec_major`/`iota_rec_at` from `whnf_app_iota` (which now takes the node
+`whnf_app` built, `ap`, or `iota_rec_spine`'s `e`) and `whnf_stuck` (its spine, `sargs.len()`).
+Twin: the same, the fold split into `foldPrefixGo` and five arms as `liftLooseBVarsGo` is.
+**One design choice of the port:** the fold's memo is `lift_c`/`liftC`, the table of
+`liftLooseBVars`, not a table of its own.  The two walks never nest (the fold runs only inside
+`rule_body_at` and calls nothing but interning; `lift_loose_bvars_fast` is never reached from
+it), both entries clear the table before and after, and the key and value have the same shape;
+Theorem 1's memo invariant is per walk anyway (`FoldMemoA` is `MemoOK` at `foldPrefixP` over
+`liftC`), so no `Memos` field, no `MemosRel`/`MemosInv` clause and no prims were added.  A
+separate table is a mechanical change if the sharing is ever unwanted.
+
+Theorem 1: `Bridge/ExprOps/Prefix.lean` (new): `dropArgs_spec`, `prefixNodeB_spec` (the handle
+comparisons are the denotations' at a well-formed store) and `foldPrefixGo_spec`/
+`foldPrefixFast_spec` — `liftLooseBVarsGo_spec`'s proof at `foldPrefixP`'s clauses, which hold
+past its own cutoff unconditionally (`foldPrefixP_app_pos/_neg`, `_lam`, …; a prefix node has `#k`
+loose, `prefixNodeB_bound`), with the cutoff licensed by `foldPrefixP_cut` and `bvarB_eq`; all
+`sym`/`vcgen`/`finish`.  `RuleBodyCacheOK` (and its insert/hit, `ruleBodyAt_spec`) now states the
+folded body (`foldPrefixP` of the old one: con-leche's `RecRule.foldedBody`);
+`ruleBodyRaw_spec` is the open branch's body.  `iotaRecAt_spec` takes the spine (`he : e` denotes
+`mkAppN (.const cn ls) ys`, `hne`, `hys : ys.take (mI + 1) = xs`) and proves the closed branch by
+`iotaReduct_folded_list` — con-leche's `iotaReduct_folded_eq` over lists, from its
+`instantiateList_foldPrefixP` — with the rule's closedness and `rP ≤ mI` from `EnvWF`; the callers
+(`whnfAppIota_specE`/`_spec`, `iotaRecSpine_spec`, `whnfStuck_spec`, `whnfApp`'s proof) pass the
+node they hold.  Theorem 2: `drop_args_ls`, `prefix_node_b_ls` (with a local `nidx_eq2` prim at
+the twin's `==`: a global one in `Tactic/Prims.lean` would shadow the `decide`-form comparison the
+certificate tier meets), `fold_prefix_go_ls`/`fold_prefix_fast_ls` (`lift`'s shape),
+`iota_vals_at_spec`; `iota_rec_at_ls`, `whnf_app_iota_ls`, `rule_body_at_ls` follow the new
+signatures; everything else is `lockstep` unchanged.
+
+#671 needed pin data only: `PINS_TEXT` regenerated (`gen-pins.sh`, six variants, the
+lean4#17118 one first), the pin-text tests count six (`pins_decode`, `con-ron-dump`).  The type
+pins are generic (a list per operation), so `PUnit`'s needs no code.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60`: 852/852 agree (`natop_punit_type` 0 in both).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both): master `7f99e241` 166 332 136 033; this branch (`a5de1777`, the
+Rust as landed) 165 470 597 292 (−0.518 %; upstream measured −0.65 % on init-full).  cycles:u
+67.86 G → 65.57 G.
+
+**For con-agua.**  The folded rule body in the rule-body memo, the prefix node off the spine,
+the open-prefix fallback; the sixth pin variant (con-agua's scripts that hard-code the variant
+count need 6).
