@@ -77017,9 +77017,8 @@ pins are generic (a list per operation), so `PUnit`'s needs no code.
 **Verdicts.**  `diff-e2e.sh --timeout=60`: 852/852 agree (`natop_punit_type` 0 in both).
 
 **Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
-each, 57 919 accepted by both): master `7f99e241` 166 332 136 033; this branch (`a5de1777`, the
-Rust as landed) 165 470 597 292 (−0.518 %; upstream measured −0.65 % on init-full).  cycles:u
-67.86 G → 65.57 G.
+each, 57 919 accepted by both): master `7f99e241` 166 331 947 851; this branch (`cf11a791`, the
+Rust as landed) 165 470 486 757 (−0.518 %; upstream measured −0.65 % on init-full).
 
 **For con-agua.**  The folded rule body in the rule-body memo, the prefix node off the spine,
 the open-prefix fallback; the sixth pin variant (con-agua's scripts that hard-code the variant
