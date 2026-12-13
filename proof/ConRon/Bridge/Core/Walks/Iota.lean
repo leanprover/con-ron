@@ -47,6 +47,10 @@ import ConRon.Bridge.ExprOps.MemoSpecs
 public import ConRon.Bridge.Core.Walks.Owed
 import ConRon.Bridge.Core.Memo
 import ConLeche.Verify.Deep
+import ConLeche.Verify.Cached.OpsC
+import ConLeche.Verify.IotaReduct
+import ConLeche.Verify.InstLevels
+import ConRon.Bridge.ExprOps.Prefix
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs
 import ConRon.Bridge.GrindAttr
@@ -605,6 +609,62 @@ theorem iotaVals_toList (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q : 
     List.take_of_length_le (l := margs.toList.drop q) (by simp)]
   simp
 
+/-- con-leche: ConLeche/Cached/CoreC.lean:211-214 iotaValsAt — **Theorem 1
+for `iotaValsAt`**: the prefix node, the leading range, then the fields'
+range. -/
+theorem iotaValsAt_toList (pn : EIdx) (args : Array EIdx) (p : Nat) (margs : Array EIdx)
+    (q : Nat) :
+    (iotaValsAt pn args p margs q).toList = pn :: (args.toList.take p ++ margs.toList.drop q) := by
+  rw [iotaValsAt, ExprOps.eidxCopyUpto_toList, ExprOps.eidxCopyUpto_toList,
+    List.take_of_length_le (l := margs.toList.drop q) (by simp)]
+  simp
+
+/-- con-leche: ConLeche/Verify/Cached/DiscC3.lean:244-256 looseBVarsBounded_mkAppN_inv
+— a closed spine has closed arguments. -/
+theorem looseBVarsBounded_mkAppN_inv' {k : Nat} :
+    ∀ {xs : List Expr} {f : Expr}, (Expr.mkAppN f xs).looseBVarsBounded k = true →
+      f.looseBVarsBounded k = true ∧ ∀ x ∈ xs, x.looseBVarsBounded k = true := by
+  intro xs
+  induction xs with
+  | nil => intro f h; exact ⟨h, by simp⟩
+  | cons y ys ih =>
+    intro f h
+    obtain ⟨hfy, hys⟩ := ih (f := .app f y) h
+    simp only [Expr.looseBVarsBounded, Bool.and_eq_true] at hfy
+    refine ⟨hfy.1, fun x hx => ?_⟩
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact hfy.2
+    · exact hys x hx
+
+/-- con-leche: ConLeche/Verify/Cached/DiscC3.lean:258-290 iotaReduct_folded_eq —
+**the ι reduct, from the folded body** (con-leche task #670), over lists: the
+rule's body with its hypotheses' prefix folded, the redex's closed prefix node
+`P` substituted for the variable bound outside the prefix, the leading
+arguments `T` and the fields `F` for the rest. -/
+theorem iotaReduct_folded_list {rl : RecRule} {c : ConLeche.Name} {lps : List ConLeche.Name}
+    {us : List Level} {rP : Nat} {T F : List Expr} (hb : rl.rhs.looseBVarsBounded 0 = true)
+    (hT : T.length = rP) (hF : F.length = rl.nfields)
+    (hcl : (Expr.mkAppN (.const c us) T).looseBVarsBounded 0 = true) :
+    (Expr.foldPrefixP c us rP ((rl.rhs.lamBody (rP + rl.nfields)).instantiateLevelParams lps us)
+        rl.nfields).instantiateList (Expr.mkAppN (.const c us) T :: (T ++ F)).reverse 0 =
+      rl.iotaReduct lps us rP (T ++ F) := by
+  have hvs : ((T ++ F).reverse.drop rl.nfields).take rP = T.reverse := by
+    rw [List.reverse_append, List.drop_append_of_le_length (by simp [hF]),
+      List.drop_of_length_le (by simp [hF]), List.nil_append,
+      List.take_of_length_le (by simp [hT])]
+  have := Expr.instantiateList_foldPrefixP (r := c) (us := us) (rP := rP) (n := rl.nfields)
+    (vs := (T ++ F).reverse) (P := Expr.mkAppN (.const c us) T)
+    (by simp only [List.length_reverse, List.length_append, hT, hF]; omega)
+    (by rw [hvs]; intro x hx
+        exact (looseBVarsBounded_mkAppN_inv' hcl).2 x (List.mem_reverse.mp hx))
+    (by rw [hvs, List.reverse_reverse])
+    ((rl.rhs.lamBody (rP + rl.nfields)).instantiateLevelParams lps us) 0
+    (by rw [Expr.looseBVarsBounded_instantiateLevelParams, Nat.zero_add,
+          show rl.nfields + rP = rP + rl.nfields by omega]
+        simpa using Expr.looseBVarsBounded_lamBody (rP + rl.nfields) hb)
+  rw [Nat.zero_add] at this
+  rw [RecRule.iotaReduct, List.reverse_cons, this]
+
 /-- con-leche: none — the ι reduct's leading range, clamped to the spine
 (`min rP k`), is `List.take`'s own. -/
 theorem take_clamp {α : Type} (l : List α) (p : Nat) :
@@ -1104,6 +1164,28 @@ theorem iotaTail_stuck {d : Nat} {us : List Level} {cv : ConstantVal}
     · rfl
   · rfl
 
+/-- con-leche: ConLeche/Verify/Cached/DiscC3.lean:212-229 dropArgs_mkAppN_list —
+dropping arguments off a spine never reaches its head. -/
+theorem dropArgs_mkAppN_list' (f : Expr) :
+    ∀ (k : Nat) (l : List Expr), k ≤ l.length →
+      Expr.dropArgs k (Expr.mkAppN f l) = Expr.mkAppN f (l.take (l.length - k)) := by
+  intro k
+  induction k with
+  | zero =>
+    intro l _
+    rw [Nat.sub_zero, List.take_length]
+    cases Expr.mkAppN f l <;> rfl
+  | succ k ih =>
+    intro l hk
+    obtain ⟨l', a, rfl⟩ : ∃ l' a, l = l' ++ [a] := by
+      rcases List.eq_nil_or_concat l with h | ⟨l', a, h⟩
+      · subst h; simp at hk
+      · exact ⟨l', a, by rw [h, List.concat_eq_append]⟩
+    simp only [List.length_append, List.length_singleton] at hk ⊢
+    rw [Expr.mkAppN_append_one', Expr.dropArgs, ih l' (by omega),
+      show l'.length + 1 - (k + 1) = l'.length - k by omega,
+      List.take_append_of_le_length (by omega)]
+
 /-- con-leche: ConLeche/Kernel/Core.lean:876-974 iotaRec
 con-leche: ConLeche/Cached/CoreC.lean:1002-1080 iotaRecI — **THEOREM 1 for
 `iotaRecAt`**: one ι step at the stored recursor `c`, whose record the caller
@@ -1116,18 +1198,20 @@ view's term is no constructor application (`iotaTail_stuck`). -/
 theorem iotaRecAt_spec {fuel : Nat}
     (henv : ConLeche.EnvWF env) (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (c : NIdx) (us : LsIdx) (icv : IConstantVal) (mI rP : Nat)
-    (isK : Bool) (rules : List IRecRule) (sargs : Array EIdx)
-    (cn : ConLeche.Name) (ls : List Level) (xs : List Expr)
+    (isK : Bool) (rules : List IRecRule) (e : EIdx) (ne : Nat) (sargs : Array EIdx)
+    (cn : ConLeche.Name) (ls : List Level) (xs ys : List Expr)
     (hok : CheckOK eager env fe s₀)
     (hfc : fe.find? c = some (.recInfo icv mI rP isK rules))
     (hcn : denoteN s₀.store.ns c = some cn) (hls : denoteLs s₀.store.lss us = some ls)
     (hlev : ls.length = icv.levelParams.length)
     (hn : sargs.size = mI + 1)
     (hxs : Frontend.denoteEList s₀.store sargs.toList = some xs)
-    (hw : Expr.WScoped d (Expr.mkAppN (.const cn ls) xs)) :
+    (hw : Expr.WScoped d (Expr.mkAppN (.const cn ls) xs))
+    (he : denoteE s₀.store e = some (Expr.mkAppN (.const cn ls) ys)) (hne : ne = ys.length)
+    (hys : ys.take (mI + 1) = xs) :
     ⦃fun s => s = s₀⦄
       ConRon.Arena.iotaRecAt .verified (coreKnot .verified eager fe id fuel) fe d c us icv mI rP
-        isK rules sargs
+        isK rules e ne sargs
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
@@ -1247,41 +1331,115 @@ theorem iotaRecAt_spec {fuel : Nat}
       by_cases hft : fam = true
       · rw [ite_eq_left hft]
         subst hft
-        refine triple_seq (ruleBodyAt_spec s7 c rl.ctor icv.levelParams
-          rl.rhs (rP + rl.nfields) us cn cjn ls dcv mI rP isK drules rl' hok7
-          (denoteN_ext hcn hx07)
-          (by rw [← hctor]; exact denoteN_ext hrlc hx7)
-          (denoteLs_ext hls hx07) (denoteNListE_ext hx07 _ _ hlps)
-          (denote_ext hrlrhs hx7) hfind hfind' (by rw [hnf])) ?_
-        rintro body s8 ⟨hok8, hx8, hp8, hbody⟩
-        have hB : ExprOps.InstLVec s8.store
-            (iotaVals sargs.toList.toArray
-              (if rP < sargs.toList.length then rP
-                else sargs.toList.length)
-              margs.toArray
-              (if cnP < margs.length then cnP else margs.length))
-            (xs.take rP ++ vmaj.getAppArgs.drop cnP).reverse := by
-          rw [ExprOps.InstLVec, List.reverse_reverse, iotaVals_toList,
-            List.toList_toArray, List.toList_toArray, take_clamp, drop_clamp]
-          exact denoteEList_appendI
-            (ExprOps.denoteEList_take rP _ _
-              (denoteEList_ext (hx07.trans hx8) _ _ hxs))
-            (ExprOps.denoteEList_drop _ _ _
-              (denoteEList_ext (hx7.trans hx8) _ _ hmargs))
-        refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s8 body
-          _ 0 _ hok8.state hB (by rw [hbody]; rfl)) ?_
-        rintro x s9 ⟨hst9, hx9, hc9, hp9, _, hrel⟩
-        have hok9 : CheckOK eager env fe s9 := hok8.mono hst9 hx9 hc9 hp9
-        have hxd : denoteE s9.store x = some (rl'.iotaReduct dcv.levelParams ls rP
-            (xs.take rP ++ vmaj.getAppArgs.drop cnP)) := by
-          rw [hrel _ hbody, RecRule.iotaReduct]
-        have hvw := ConLeche.iotaRec_WScoped henv (pureFns_scoped henv) hval hw
-        have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
-            (Expr.mkAppN (.const cn ls) xs)) d s9.store (some x) :=
-          ⟨_, by simp [denoteEO, hxd], fun y hy => by
-            cases hy; exact hvw, hval⟩
-        exact triple_pure_at ⟨hok9, hx07.trans (hx8.trans hx9),
-          hp9.trans (hp8.trans hp07), hfin⟩
+        -- the rule's closedness and prefix bound (`RuleWF`), for the folded body
+        obtain ⟨-, -, -, hrb, -⟩ :=
+          (henv.consts _ (ConLeche.Env.find?_mem hfind)).2.2.2.2.2 dcv mI rP isK
+            drules rfl rl' (List.mem_of_find?_eq_some hfind')
+        have hrPm : rP ≤ mI :=
+          (henv.rules _ (ConLeche.Env.find?_mem hfind) dcv mI rP isK drules rfl rl'
+            (List.mem_of_find?_eq_some hfind')).1
+        have hxlen : xs.length = mI + 1 := by rw [hxl, hn]
+        have hylen : mI + 1 ≤ ys.length := by
+          have := congrArg List.length hys; rw [List.length_take, hxlen] at this; omega
+        have hT : (xs.take rP).length = rP := by rw [List.length_take]; omega
+        have hF : (vmaj.getAppArgs.drop cnP).length = rl'.nfields := by
+          rw [List.length_drop, hlP]; omega
+        have hval' : ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
+            (Expr.mkAppN (.const cn ls) xs) =
+            .ok (some (rl'.iotaReduct dcv.levelParams ls rP
+              (xs.take rP ++ vmaj.getAppArgs.drop cnP))) := by rw [hval]; rfl
+        have hvw := ConLeche.iotaRec_WScoped henv (pureFns_scoped henv) hval' hw
+        -- the redex's prefix node, read off the spine (con-leche task #670)
+        have he7 : denoteE s7.store e = some (Expr.mkAppN (.const cn ls) ys) :=
+          denote_ext he hx07
+        refine triple_seq (ExprOps.dropArgs_spec (ne - rP) s7 e hok7.state (by rw [he7]; rfl)) ?_
+        rintro pn s8 ⟨hs8, hpn⟩
+        subst s8
+        have hP : denoteE s7.store pn = some (Expr.mkAppN (.const cn ls) (xs.take rP)) := by
+          rw [hpn _ he7, hne, dropArgs_mkAppN_list' _ _ _ (by omega),
+            show ys.length - (ys.length - rP) = rP by omega, ← hys, List.take_take,
+            Nat.min_eq_left (by omega)]
+        refine triple_seq (looseBVarsBoundedFast_specC coreWalkFuel 0 s7 pn hok7
+          (by rw [hP]; rfl)) ?_
+        rintro cl s8 ⟨hok8, hst8, hp8, hcl⟩
+        have hx78 : Ext s7.store s8.store := by rw [hst8]; exact Ext.refl _
+        have hclv := hcl _ hP
+        by_cases hclt : cl = true
+        · rw [ite_eq_left hclt]
+          refine triple_seq (ruleBodyAt_spec s8 c rl.ctor icv.levelParams
+            rl.rhs rP rl.nfields us cn cjn ls dcv mI rP isK drules rl' hok8
+            (denoteN_ext hcn (hx07.trans hx78))
+            (by rw [← hctor]; exact denoteN_ext hrlc (hx7.trans hx78))
+            (denoteLs_ext hls (hx07.trans hx78)) (denoteNListE_ext (hx07.trans hx78) _ _ hlps)
+            (denote_ext hrlrhs (hx7.trans hx78)) hfind hfind' rfl hnf.symm) ?_
+          rintro body s9 ⟨hok9, hx9, hp9, hbody⟩
+          have hx79 := hx78.trans hx9
+          have hB : ExprOps.InstLVec s9.store
+              (iotaValsAt pn sargs.toList.toArray
+                (if rP < sargs.toList.length then rP
+                  else sargs.toList.length)
+                margs.toArray
+                (if cnP < margs.length then cnP else margs.length))
+              (Expr.mkAppN (.const cn ls) (xs.take rP) ::
+                (xs.take rP ++ vmaj.getAppArgs.drop cnP)).reverse := by
+            rw [ExprOps.InstLVec, List.reverse_reverse, iotaValsAt_toList,
+              List.toList_toArray, List.toList_toArray, take_clamp, drop_clamp,
+              denoteEList_cons_eq, denote_ext hP hx79,
+              denoteEList_appendI
+                (ExprOps.denoteEList_take rP _ _
+                  (denoteEList_ext ((hx07.trans hx79)) _ _ hxs))
+                (ExprOps.denoteEList_drop _ _ _
+                  (denoteEList_ext (hx7.trans hx79) _ _ hmargs))]
+            rfl
+          refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s9 body
+            _ 0 _ hok9.state hB (by rw [hbody]; rfl)) ?_
+          rintro x s10 ⟨hst10, hx10, hc10, hp10, _, hrel⟩
+          have hok10 : CheckOK eager env fe s10 := hok9.mono hst10 hx10 hc10 hp10
+          have hxd : denoteE s10.store x = some (rl'.iotaReduct dcv.levelParams ls rP
+              (xs.take rP ++ vmaj.getAppArgs.drop cnP)) := by
+            rw [hrel _ hbody]
+            exact congrArg some
+              (iotaReduct_folded_list hrb hT hF (by rw [← hclv]; exact hclt))
+          have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
+              (Expr.mkAppN (.const cn ls) xs)) d s10.store (some x) :=
+            ⟨_, by simp [denoteEO, hxd], fun y hy => by
+              cases hy; exact hvw, hval'⟩
+          exact triple_pure_at ⟨hok10, hx07.trans (hx79.trans hx10),
+            hp10.trans (hp9.trans (hp8.trans hp07)), hfin⟩
+        · rw [ite_eq_right hclt, ← bind_assoc]
+          refine triple_seq (ruleBodyRaw_spec s8 icv.levelParams rl.rhs (rP + rl.nfields) us
+            dcv.levelParams ls rl'.rhs hok8 (denoteLs_ext hls (hx07.trans hx78))
+            (denoteNListE_ext (hx07.trans hx78) _ _ hlps)
+            (denote_ext hrlrhs (hx7.trans hx78))) ?_
+          rintro body s9 ⟨hok9, hx9, hp9, hbody⟩
+          have hx79 := hx78.trans hx9
+          have hB : ExprOps.InstLVec s9.store
+              (iotaVals sargs.toList.toArray
+                (if rP < sargs.toList.length then rP
+                  else sargs.toList.length)
+                margs.toArray
+                (if cnP < margs.length then cnP else margs.length))
+              (xs.take rP ++ vmaj.getAppArgs.drop cnP).reverse := by
+            rw [ExprOps.InstLVec, List.reverse_reverse, iotaVals_toList,
+              List.toList_toArray, List.toList_toArray, take_clamp, drop_clamp]
+            exact denoteEList_appendI
+              (ExprOps.denoteEList_take rP _ _
+                (denoteEList_ext (hx07.trans hx79) _ _ hxs))
+              (ExprOps.denoteEList_drop _ _ _
+                (denoteEList_ext (hx7.trans hx79) _ _ hmargs))
+          refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s9 body
+            _ 0 _ hok9.state hB (by rw [hbody]; rfl)) ?_
+          rintro x s10 ⟨hst10, hx10, hc10, hp10, _, hrel⟩
+          have hok10 : CheckOK eager env fe s10 := hok9.mono hst10 hx10 hc10 hp10
+          have hxd : denoteE s10.store x = some (rl'.iotaReduct dcv.levelParams ls rP
+              (xs.take rP ++ vmaj.getAppArgs.drop cnP)) := by
+            rw [hrel _ hbody, RecRule.iotaReduct, hnf]
+          have hfin : SimOOp (ConLeche.iotaRec .verified (ConLeche.pureFns .verified eager env) env d
+              (Expr.mkAppN (.const cn ls) xs)) d s10.store (some x) :=
+            ⟨_, by simp [denoteEO, hxd], fun y hy => by
+              cases hy; exact hvw, hval'⟩
+          exact triple_pure_at ⟨hok10, hx07.trans (hx79.trans hx10),
+            hp10.trans (hp9.trans (hp8.trans hp07)), hfin⟩
       · rw [ite_eq_right hft]
         have hff : fam = false := by simpa using hft
         subst hff

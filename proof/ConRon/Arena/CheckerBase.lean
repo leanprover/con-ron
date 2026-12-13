@@ -58,7 +58,7 @@ own functions on transient values, and DESIGN §8.3's lesson 4 says a level
 algorithm runs on trees. -/
 
 /-- con-leche: ConLeche/Kernel/Level.lean:249-265 Expr.allLevelParamsDefined
-con-leche: ConLeche/Cached/ExprOpsC.lean:2337-2407 allLevelParamsDefinedXP
+con-leche: ConLeche/Cached/ExprOpsC.lean:2451-2521 allLevelParamsDefinedXP
 The memoized walk.  `params` are transient names (see the section note); the
 memo is keyed on the node, which is what makes a shared subterm cost one
 probe. -/
@@ -94,7 +94,7 @@ def allLevelParamsDefinedGo (params : List ConLeche.Name)
         | .proj _ _ e => allLevelParamsDefinedGo params memo fuel e
       pure (p.1, p.2.insert h p.1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
 The executed `allLevelParamsDefined`: one memoized DAG walk, at the parameter
 list read back once. -/
 def allLevelParamsDefined (lps : List NIdx) (e : EIdx) : AM Bool := do
@@ -113,7 +113,7 @@ only callers; the memo is threaded explicitly — the census's own twin column
 — because the answer depends on `fe` and `Memos` is the per-CALL record. -/
 
 /-- con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
-con-leche: ConLeche/Cached/StateC.lean:614-668 constsResolveFXP
+con-leche: ConLeche/Cached/StateC.lean:617-671 constsResolveFXP
 The memoized walk.  The leaf clauses are `Arena/Core.lean`'s `constsResolve`
 at one node, exactly as con-leche's `…Go` calls the pure walk at its four
 non-recursive constructors.  The node is viewed ONCE and the miss arm
@@ -152,7 +152,7 @@ def constsResolveFGo (fe : IFEnv) (memo : Std.HashMap EIdx Bool) :
           | _ => pure (← constsResolve fe coreWalkFuel h, memo)
         pure (p.1, p.2.insert h p.1)
 
-/-- con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
+/-- con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
 The executed `constsResolve` (one memoized DAG walk), which is what every
 front door below calls. -/
 def constsResolveFFast (fe : IFEnv) (e : EIdx) : AM Bool := do

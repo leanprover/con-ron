@@ -443,6 +443,43 @@ end lift_loose_bvars_go
   rw [arena.expr_ops.lift_loose_bvars_fast, liftLooseBVarsFast]
   lockstep
 
+section fold_prefix_go
+attribute [local lockstep_simp] foldArmApp foldArmLam foldArmForallE foldArmLet foldArmProj
+
+theorem fold_prefix_go_aux (n : Nat) :
+    ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+      (r : arena.handle.NIdx) (us : arena.handle.LsIdx) (rP : Std.U64) (fuel : Std.U64)
+      (h : arena.handle.EIdx) (k : Std.U64),
+      fuel.val = n → AStateRel₀ pers st lst → AStateInv pers st →
+      LS pers (fun a b => b = absEIdx a) (arena.expr_ops.fold_prefix_go pers st r us rP fuel h k) lst
+        (foldPrefixGo (absNIdx r) (absLsIdx us) (absU rP) n (absEIdx h) (absU k)) := by
+  induction n with
+  | zero =>
+    intro pers st lst r us rP fuel h k hn hrel hinv
+    rw [arena.expr_ops.fold_prefix_go, foldPrefixGo_zero]
+    lockstep
+  | succ m ih =>
+    intro pers st lst r us rP fuel h k hn hrel hinv
+    rw [arena.expr_ops.fold_prefix_go, foldPrefixGo_succ]
+    lockstep
+
+@[lockstep] theorem fold_prefix_go_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (r : arena.handle.NIdx) (us : arena.handle.LsIdx)
+    (rP fuel : Std.U64) (h : arena.handle.EIdx) (k : Std.U64) :
+    LS pers (fun a b => b = absEIdx a) (arena.expr_ops.fold_prefix_go pers st r us rP fuel h k) lst
+      (foldPrefixGo (absNIdx r) (absLsIdx us) (absU rP) (absU fuel) (absEIdx h) (absU k)) :=
+  fold_prefix_go_aux _ r us rP fuel h k rfl hrel hinv
+
+end fold_prefix_go
+
+@[lockstep] theorem fold_prefix_fast_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (fuel : Std.U64) (r : arena.handle.NIdx) (us : arena.handle.LsIdx)
+    (rP : Std.U64) (e : arena.handle.EIdx) (k : Std.U64) :
+    LS pers (fun a b => b = absEIdx a) (arena.expr_ops.fold_prefix_fast pers st fuel r us rP e k) lst
+      (foldPrefixFast (absU fuel) (absNIdx r) (absLsIdx us) (absU rP) (absEIdx e) (absU k)) := by
+  rw [arena.expr_ops.fold_prefix_fast, foldPrefixFast]
+  lockstep
+
 section bvar_bound_go
 attribute [local lockstep_simp] bvarBoundArmApp bvarBoundArmBind bvarBoundArmLet
 

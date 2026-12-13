@@ -43,7 +43,7 @@ use crate::kernel::expr::Expr;
 use crate::kernel::name::Name;
 use std::vec::Vec;
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:36-89 NatOpPinSet
 /// The pins of one toolchain: eight pinned defining expressions, eight
 /// certificate-proof lists and eight type-pin lists, in the order of
 /// `natDivModNames`' family; `String`'s and `String.ofList`'s

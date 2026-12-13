@@ -45,6 +45,7 @@ public import ConRon.Bridge.Rel
 public import ConLeche.Kernel.TypeChecker
 public import ConRon.Arena.Pins
 public import ConLeche.Kernel.FEnv
+public import ConLeche.Cached.ExprOpsC
 
 public section
 
@@ -381,12 +382,14 @@ the clause names it. -/
       env.find? nm = some (.defnInfo cv value hint) ∧
       denoteE st i = some (value.instantiateLevelParams cv.levelParams ls)
 
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — an ι rule read for its ι
-step: its right-hand side's body under its `rulePrefix + nfields` λs
-(`Expr.lamBody`) at the recursor's universe instantiation.  The key's three
-data determine the subject through the environment: the recursor's stored
-record, the rule whose constructor is the key's second name, and that rule's
-`rhs`. -/
+/-- con-leche: ConLeche/Verify/Cached/SimC.lean:241-244 RecRule.foldedBody — an
+ι rule read for its ι step: its right-hand side's body under its
+`rulePrefix + nfields` λs (`Expr.lamBody`) at the recursor's universe
+instantiation, with its induction hypotheses' prefix folded into one variable
+bound outside the prefix (`Expr.foldPrefixP`, con-leche task #670).  The
+key's three data determine the subject through the environment: the
+recursor's stored record, the rule whose constructor is the key's second name,
+and that rule's `rhs`. -/
 @[expose] def RuleBodyCacheOK (env : Env) (tbl : Std.HashMap (NIdx × NIdx × LsIdx) EIdx)
     (st : EStore) : Prop :=
   ∀ (k : NIdx × NIdx × LsIdx) (i : EIdx), tbl[k]? = some i →
@@ -395,8 +398,8 @@ record, the rule whose constructor is the key's second name, and that rule's
       denoteLs st.lss k.2.2 = some ls ∧
       env.find? rn = some (.recInfo cv mi rp isK rules) ∧
       rules.find? (fun r => r.ctor == cn) = some rl ∧
-      denoteE st i = some ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams
-        cv.levelParams ls)
+      denoteE st i = some (Expr.foldPrefixP rn ls rp
+        ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)
 
 /-- con-leche: none — the READBACK memos (DESIGN `### Task #97-P6-13`) are
 the identity on the denotation, so their clause is an equation and not a

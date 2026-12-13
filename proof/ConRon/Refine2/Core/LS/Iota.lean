@@ -659,6 +659,47 @@ attribute [lockstep_inline] arena.core.iota_rec_major arena.core.iota_rec_fire
   rw [iotaVals]
   simpa [ExprOps.absEIdxArr, ExprOps.absEIdxL] using h2.symm
 
+/-- `iota_vals_at` (the folded body's values: the prefix node, then two
+ranges pushed) against `iotaValsAt`. -/
+@[lockstep] theorem iota_vals_at_spec (pn : arena.handle.EIdx)
+    (args margs : alloc.vec.Vec arena.handle.EIdx) (p q : Std.Usize) :
+    LSP (arena.core.iota_vals_at pn args p margs q)
+      (fun r => absEIdxArr r = iotaValsAt (absEIdx pn) (absEIdxArr args) p.val (absEIdxArr margs)
+        q.val) := by
+  intro r h
+  rw [arena.core.iota_vals_at] at h
+  obtain ⟨nf, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨i1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨i2, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨e, he, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨acc0, hacc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨acc, hacc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have h1 := ExprOps.eidx_copy_upto_refines hacc
+  have h2 := ExprOps.eidx_copy_upto_refines h
+  have he' : e = pn := by
+    simpa [arena.handle.EIdx.Insts.Con_ron_coreRonHashmapDup.dup2] using he.symm
+  subst he'
+  have hacc0' : ExprOps.absEIdxArr acc0 = #[absEIdx e] := by
+    have hv := ConRon.Refine.vec_push_val hacc0
+    apply Array.ext'
+    simp [ExprOps.absEIdxArr, ExprOps.absEIdxL, hv, alloc.vec.Vec.with_capacity]
+  rw [hacc0', ExprOps.usize_zero_val] at h1
+  have hacc' : ExprOps.absEIdxArr acc = eidxCopyUpto (ExprOps.absEIdxArr args) p.val 0 #[absEIdx e] := by
+    apply Array.ext'; rw [h1]; simp [ExprOps.absEIdxArr]
+  rw [hacc', ExprOps.absEIdxArr_size_len margs] at h2
+  apply Array.ext'
+  simp only [absEIdxArr, List.toList_toArray] at h2 ⊢
+  rw [iotaValsAt]
+  simpa [ExprOps.absEIdxArr, ExprOps.absEIdxL] using h2.symm
+
+/-- The twin's folded-body values at its clamped range bounds are the Rust's
+`iota_vals_at` answer, once the bounds agree. -/
+theorem iota_vals_at_twin {r A M : alloc.vec.Vec arena.handle.EIdx} {pn : EIdx} {p q p' q' : Nat}
+    (h : absEIdxArr r = iotaValsAt pn (absEIdxArr A) p (absEIdxArr M) q) (hp : p = p') (hq : q = q') :
+    iotaValsAt pn (List.map absEIdx A.val).toArray p' (List.map absEIdx M.val).toArray q' =
+      absEIdxArr r := by
+  subst hp hq; exact h.symm
+
 /-- The twin's ι values at its clamped range bounds are the Rust's `iota_vals`
 answer (`iota_vals_spec`), once the bounds agree. -/
 theorem iota_vals_twin {r A M : alloc.vec.Vec arena.handle.EIdx} {p q p' q' : Nat}
@@ -677,22 +718,26 @@ attribute [local lockstep_simp] absEIdxArr_toList_eq
 
 set_option maxHeartbeats 0 in
 @[lockstep] theorem iota_rec_at_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth c us cv mI rP isK rules sargs lst}
+    {pers st mode eager lane fu fe lfe depth c us cv mI rP isK rules e ne sargs lst}
     (hx : ExprOpsHyp pers)
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.iota_rec_at pers st mode eager lane fu fe depth c us cv mI rP isK rules sargs)
+      (arena.core.iota_rec_at pers st mode eager lane fu fe depth c us cv mI rP isK rules e ne
+        sargs)
       lst
       (iotaRecAt (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
         lfe (absU depth) (absNIdx c) (absLsIdx us) (absIConstantVal cv) (absU mI) (absU rP) isK
-        (rules.val.map absIRecRule) (absEIdxArr sargs)) := by
+        (rules.val.map absIRecRule) (absEIdx e) (absU ne) (absEIdxArr sargs)) := by
   rw [arena.core.iota_rec_at, iotaRecAt]
   lockstep_c2
   -- the reduct's values: the twin clamps its two range bounds with pure
-  -- `if`s inside the argument, the Rust with its own `if`s before `iota_vals`
+  -- `if`s inside the argument, the Rust with its own `if`s before
+  -- `iota_vals_at` / `iota_vals`
   all_goals
-    rw [iota_vals_twin ‹absEIdxArr _ = iotaVals _ _ _ _› ?hp ?hq]
+    first
+    | rw [iota_vals_at_twin ‹absEIdxArr _ = iotaValsAt _ _ _ _ _› ?hp ?hq]
+    | rw [iota_vals_twin ‹absEIdxArr _ = iotaVals _ _ _ _› ?hp ?hq]
     case hp =>
       split <;> (try rw [UScalar.cast_val_eq, Nat.mod_eq_of_lt (by scalar_tac)]) <;> scalar_tac
     case hq =>
@@ -703,15 +748,15 @@ set_option maxHeartbeats 0 in
 /-- `arena::core::whnf_app_iota` (the spine loop's ι step, the recursor's
 record looked up once) against `Arena.whnfAppIota`. -/
 @[lockstep] theorem whnf_app_iota_ls {f : Nat} (hk : KnotRel f)
-    {pers st mode eager lane fu fe lfe depth hd vargs n lst}
+    {pers st mode eager lane fu fe lfe depth node hd vargs n lst}
     (hx : ExprOpsHyp pers)
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
     LS pers (fun a b => b = Option.map absEIdx a)
-      (arena.core.whnf_app_iota pers st mode eager lane fu fe depth hd vargs n) lst
+      (arena.core.whnf_app_iota pers st mode eager lane fu fe depth node hd vargs n) lst
       (whnfAppIota (ConRon.Refine.absMode mode)
         (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
-        lfe (absU depth) (absEIdx hd) (absEIdxArr vargs) (absSz n)) := by
+        lfe (absU depth) (absEIdx node) (absEIdx hd) (absEIdxArr vargs) (absSz n)) := by
   rw [arena.core.whnf_app_iota, whnfAppIota]
   lockstep_c2
 

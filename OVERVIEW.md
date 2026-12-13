@@ -861,7 +861,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13682-L13701)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13743-L13762)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -912,7 +912,9 @@ determines its typing context.
 ([`Memos`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/monad.rs#L173-L237)).
 Each term walk of con-leche's `ExprOps` (instantiate, abstract, lift,
 instantiate level parameters, the bound computations) has its own table,
-keyed by `(handle, cursor)`.  A walk's top-level entry clears its table, so
+keyed by `(handle, cursor)`, except that the fold of an ι rule body's
+induction hypotheses shares the lift's table, as the two walks never nest.
+A walk's top-level entry clears its table, so
 the value being substituted need not be in the key.  The walks also stop
 early using the derived column
 ([the cutoffs](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/expr_ops.rs#L35-L49)):
@@ -1417,7 +1419,7 @@ theorem instantiate1_go_aux (n : Nat) :
 **Cursor induction.**  Where the twin recurses on a `List` and the Rust
 walks a `Vec` with an index `i`, induct on `args.length - i`, and relate the
 twin's list to the suffix from `i`
-([`inst_spine_from`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/ExprOps/Mut.lean#L645-L665)):
+([`inst_spine_from`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/ExprOps/Mut.lean#L682-L702)):
 
 ```lean
 theorem inst_spine_from_aux (n : Nat) :

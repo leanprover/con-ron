@@ -1571,27 +1571,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L13682-L13701
- 13682  /// its eleven journals — P3 needs it to state that flushing is sound.
- 13683  pub fn flush_caches(st: &mut AState) {
- 13684      st.caches.reset();
- 13685  }
- 13686  
- 13687  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 13688  /// Lean twin: `proof/ConRon/Arena/Core.lean:5391-5399 dropScratch` —
- 13689  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 13690  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 13691  /// worker's store is frozen for its whole life, so between two jobs it is
- 13692  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 13693  /// is interned there.
- 13694  pub fn leave_record(st: &mut AState) {
- 13695      flush_caches(st);
- 13696      st.store.clear_scratch();
- 13697  }
- 13698  
- 13699  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5401-5408 enterScratch` —
- 13701  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L13743-L13762
+ 13743  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 13744  pub fn flush_caches(st: &mut AState) {
+ 13745      st.caches.reset();
+ 13746  }
+ 13747  
+ 13748  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 13749  /// Lean twin: `proof/ConRon/Arena/Core.lean:5417-5425 dropScratch` —
+ 13750  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 13751  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 13752  /// worker's store is frozen for its whole life, so between two jobs it is
+ 13753  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 13754  /// is interned there.
+ 13755  pub fn leave_record(st: &mut AState) {
+ 13756      flush_caches(st);
+ 13757      st.store.clear_scratch();
+ 13758  }
+ 13759  
+ 13760  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 13761  /// Lean twin: `proof/ConRon/Arena/Core.lean:5427-5434 enterScratch` —
+ 13762  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1715,7 +1715,7 @@
    850  /// over the frozen base**, the base visible below counter `below` and record
 
 == crates/con-ron-core/src/arena/monad.rs#L173-L237
-   173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:206-208 MemoXP
+   173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP
    174  /// Lean twin: `proof/ConRon/Arena/Monad.lean:63-107 Memos` — the memo tables of
    175  /// the `ExprOps` twins, in one record.
    176  ///
@@ -1737,7 +1737,7 @@
    192      pub inst1_c: HashMap<EIdxNat, EIdx>,
    193      /// `instantiateList` (`ExprOps.lean:267-303`).
    194      pub inst_l_c: HashMap<EIdxNat, EIdx>,
-   195      /// `liftLooseBVars` (`ExprOps.lean:430-466`).
+   195      /// `liftLooseBVars` (`ExprOps.lean:430-466`), and `foldPrefix` (never nested, task #214).
    196      pub lift_c: HashMap<EIdxNat, EIdx>,
    197      /// `abstract1` (`ExprOps.lean:1789-1833`).
    198      pub abs1_c: HashMap<EIdxNat, EIdx>,
@@ -1804,8 +1804,8 @@
    468  /// instead of a cleared one; see its note for how the value was chosen.
    469  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    470  
-   471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
-   472  /// con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
+   471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
+   472  /// con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
    473  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    474  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
    475  /// **the parked walk memo, moved out of the state and emptied** (task
@@ -1920,7 +1920,7 @@
    439  // ---------------------------------------------------------------------------
    440  
    441  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5237-5324 coreKnot` — **the
+   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot` — **the
    443  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    444  /// mutual block `whnfCore` … `isDefEqCore` heads).
    445  pub const LANE_FULL: u32 = 0;
@@ -2168,7 +2168,7 @@
 == crates/con-ron-core/src/arena/checker.rs#L166-L201
    166  // ---------------------------------------------------------------------------
    167  
-   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
    169  /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
    170  /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — **the
    171  /// one-time tree walk of DESIGN.md §8.6 P2d**: every datum the checker compares
@@ -2222,7 +2222,7 @@
   1424      }
   1425  }
   1426  
-  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
   1428  /// (The cited range is the `#load_natop_pins` command that *produces*
   1429  /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
   1430  /// written there, hence the `_`.)
@@ -3034,28 +3034,28 @@
    318    rw [arena.expr_ops.instantiate1_fast, instantiate1Fast]
    319    lockstep
 
-== proof/ConRon/Refine2/ExprOps/Mut.lean#L645-L665
-   645  theorem inst_spine_from_aux (n : Nat) :
-   646      ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
-   647        (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx),
-   648        args.val.length - i.val = n → AStateRel₀ pers st lst → AStateInv pers st →
-   649        LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
-   650          (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) := by
-   651    induction n with
-   652    | zero =>
-   653      intro pers st lst fuel args i t e hn hrel hinv
-   654      rw [arena.expr_ops.inst_spine_from, listFrom_nil args i (by omega), instSpine]
-   655      lockstep
-   656    | succ k ih =>
-   657      intro pers st lst fuel args i t e hn hrel hinv
-   658      rw [arena.expr_ops.inst_spine_from, listFrom_cons args i (by omega), instSpine]
-   659      lockstep
-   660  
-   661  @[lockstep] theorem inst_spine_from_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-   662      (hinv : AStateInv pers st) (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx) :
-   663      LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
-   664        (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) :=
-   665    inst_spine_from_aux _ fuel args i t e rfl hrel hinv
+== proof/ConRon/Refine2/ExprOps/Mut.lean#L682-L702
+   682  theorem inst_spine_from_aux (n : Nat) :
+   683      ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+   684        (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx),
+   685        args.val.length - i.val = n → AStateRel₀ pers st lst → AStateInv pers st →
+   686        LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
+   687          (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) := by
+   688    induction n with
+   689    | zero =>
+   690      intro pers st lst fuel args i t e hn hrel hinv
+   691      rw [arena.expr_ops.inst_spine_from, listFrom_nil args i (by omega), instSpine]
+   692      lockstep
+   693    | succ k ih =>
+   694      intro pers st lst fuel args i t e hn hrel hinv
+   695      rw [arena.expr_ops.inst_spine_from, listFrom_cons args i (by omega), instSpine]
+   696      lockstep
+   697  
+   698  @[lockstep] theorem inst_spine_from_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+   699      (hinv : AStateInv pers st) (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx) :
+   700      LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
+   701        (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) :=
+   702    inst_spine_from_aux _ fuel args i t e rfl hrel hinv
 
 == proof/ConRon/Refine2/Core/Induction.lean#L905
    905  theorem knot_rel (hbody : ∀ f, KnotRel f → BodyRel f) : ∀ f, KnotRel f

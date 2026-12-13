@@ -60,6 +60,7 @@ import ConRon.Bridge.Core.Walks.Frame
 import ConRon.Bridge.Pers
 import ConRon.Bridge.ExprOps.Owed
 import ConRon.Bridge.ExprOps.Spine
+import ConRon.Bridge.ExprOps.Prefix
 public import ConRon.Bridge.Grind
 import ConRon.Bridge.ExprOps.MemoSpecs
 import ConRon.Bridge.Core.Memo
@@ -185,7 +186,8 @@ theorem RuleBodyCacheOK.insert
     (hus : denoteLs st.lss us = some ls)
     (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
     (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hi : denoteE st i = some ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls)) :
+    (hi : denoteE st i = some (Expr.foldPrefixP rnv ls rp
+      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
     RuleBodyCacheOK env
       (tbl.insert (rn, cn, us) i) st := by
   have key : ∀ (t : Std.HashMap (NIdx × NIdx × LsIdx) EIdx),
@@ -260,7 +262,8 @@ theorem CacheOK.insertRuleBody {s : AState} (hc : CacheOK eager env s)
     (hus : denoteLs s.store.lss us = some ls)
     (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
     (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hi : denoteE s.store i = some ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls)) :
+    (hi : denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
+      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
     CacheOK eager env { s with caches := { s.caches with
       ruleBodyC := s.caches.ruleBodyC.insert (rn, cn, us) i } } :=
   { hc with ruleBody := RuleBodyCacheOK.insert hc.ruleBody hr hcn hus hf hrl hi }
@@ -341,7 +344,8 @@ theorem CheckOK.insertRuleBody {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
     (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
     (hrl : rules.find? (fun r => r.ctor == cnv) = some rl) {s : AState} {i : EIdx}
     (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store)
-    (hi : denoteE s.store i = some ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls)) :
+    (hi : denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
+      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
     CheckOK eager env fe { s with caches := { s.caches with
       ruleBodyC := s.caches.ruleBodyC.insert (rn, cn, us) i } } :=
   CheckOK.ofCache h (CacheOK.insertRuleBody h.caches (denoteN_ext hr hx)
@@ -415,7 +419,8 @@ theorem CheckOK.ruleBody_hit {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
     (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
     (hrl : rules.find? (fun r => r.ctor == cnv) = some rl) {s : AState}
     (h : CheckOK eager env fe s) (hx : st₀ ≤ s.store) :
-    Ans (fun i => denoteE s.store i = some ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls))
+    Ans (fun i => denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
+      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields))
       (s.caches.ruleBodyC[(rn, cn, us)]?) := fun i hhit => by
   obtain ⟨rn', cn', ls', cv', mi', rp', isK', rules', rl', hr', hc', hus', hf', hrl', hd⟩ :=
     h.caches.ruleBody _ i hhit
@@ -667,7 +672,7 @@ theorem constValAt_spec' (s₀ : AState) (n : NIdx) (lps : List NIdx)
 for `ruleBodyAt`** (an ι rule's body under its `rp + nfields` λs at the
 recursor's universe instantiation). -/
 theorem ruleBodyAt_spec (s₀ : AState) (recName ctor : NIdx) (lps : List NIdx)
-    (rhs : EIdx) (k : Nat) (us : LsIdx) (rnv cnv : ConLeche.Name) (ls : List Level)
+    (rhs : EIdx) (rP nf : Nat) (us : LsIdx) (rnv cnv : ConLeche.Name) (ls : List Level)
     (cv : ConstantVal) (mi rp : Nat) (isK : Bool) (rules : List RecRule) (rl : RecRule)
     (hok : CheckOK eager env fe s₀)
     (hr : denoteN s₀.store.ns recName = some rnv)
@@ -677,17 +682,40 @@ theorem ruleBodyAt_spec (s₀ : AState) (recName ctor : NIdx) (lps : List NIdx)
     (hrhs : denoteE s₀.store rhs = some rl.rhs)
     (hfr : env.find? rnv = some (.recInfo cv mi rp isK rules))
     (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hk : k = rp + rl.nfields) :
-    ⦃fun s => s = s₀⦄ ruleBodyAt recName ctor lps rhs k us
+    (hk : rP = rp) (hnf : nf = rl.nfields) :
+    ⦃fun s => s = s₀⦄ ruleBodyAt recName ctor lps rhs rP nf us
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         denoteE s'.store r =
-          some ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls); ⊤⦄ := by
-  subst hk
+          some (Expr.foldPrefixP rnv ls rp
+            ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls)
+            rl.nfields); ⊤⦄ := by
+  subst hk hnf
   sym only [bridge_grind, CheckOK.insertRuleBody (fe := fe) hr hc hus hfr hrl,
       → CheckOK.ruleBody_hit (fe := fe) hr hc hus hfr hrl] =>
     vcgen [ruleBodyAt,
-      ExprOps.lamBody_spec (rp + rl.nfields) s₀ rhs hok.state (by rw [hrhs]; rfl),
+      ExprOps.lamBody_spec (rP + rl.nfields) s₀ rhs hok.state (by rw [hrhs]; rfl),
+      fun e hden => ExprOps.instLPFast_spec coreWalkFuel s₀ lps us e
+        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
+        hden,
+      fun s₁ b hok₁ hr₁ hus₁ hb => ExprOps.foldPrefixFast_spec coreWalkFuel recName us rP b
+        rl.nfields s₁ rnv ls hok₁ hr₁ hus₁ hb] <;> finish
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1072-1077 iotaRecI — the open-prefix
+branch's body: an ι rule's body under its `k` λs at the recursor's universe
+instantiation, unmemoized (`lamBody`, then `instLPFast`). -/
+theorem ruleBodyRaw_spec (s₀ : AState) (lps : List NIdx) (rhs : EIdx) (k : Nat) (us : LsIdx)
+    (ksv : List ConLeche.Name) (ls : List Level) (R : Expr)
+    (hok : CheckOK eager env fe s₀)
+    (hus : denoteLs s₀.store.lss us = some ls)
+    (hlps : Frontend.denoteNList s₀.store.ns lps = some ksv)
+    (hrhs : denoteE s₀.store rhs = some R) :
+    ⦃fun s => s = s₀⦄ (lamBody k rhs >>= fun b => instLPFast coreWalkFuel lps us b)
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        s'.pins = s₀.pins ∧
+        denoteE s'.store r = some ((R.lamBody k).instantiateLevelParams ksv ls); ⊤⦄ := by
+  sym only [bridge_grind] =>
+    vcgen [ExprOps.lamBody_spec k s₀ rhs hok.state (by rw [hrhs]; rfl),
       fun e hden => ExprOps.instLPFast_spec coreWalkFuel s₀ lps us e
         _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
         hden] <;> finish
