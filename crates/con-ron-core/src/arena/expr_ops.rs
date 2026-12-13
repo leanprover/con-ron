@@ -202,6 +202,13 @@ const M_FUEL_INST_LP: [u32; 38] = [
     116, 97, 110, 116, 105, 97, 116, 101, 76, 101, 118, 101, 108, 80, 97, 114, 97, 109, 115,
 ];
 
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"fuel exhausted: foldPrefix"`, as code points.
+const M_FUEL_FOLD_PREFIX: [u32; 26] = [
+    102, 117, 101, 108, 32, 101, 120, 104, 97, 117, 115, 116, 101, 100, 58, 32, 102, 111, 108,
+    100, 80, 114, 101, 102, 105, 120,
+];
+
 // ---------------------------------------------------------------------------
 // `List` over a `Vec`: the copying combinators the twin gets from `::` and
 // `++` for free (DESIGN.md §3.3's deviation 5, §3.4's no-closure rule)
@@ -1827,6 +1834,24 @@ pub fn get_app_args_go(
     }
 }
 
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:39-41 dropArgs
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1-1 dropArgs` — **the spine
+/// `e` with its last `k` arguments dropped**: the node itself, read down the
+/// spine, nothing rebuilt (the ι step's redex prefix, con-leche task #670).
+/// Structural on `k`, so no fuel.
+pub fn drop_args(pers: &PersTier, st: &AState, k: u64, e: &EIdx) -> Result<EIdx, CheckError> {
+    if k == 0 {
+        Ok(e.dup2())
+    } else if e.tag() == ETAG_APP {
+        match view_app(pers, st, e) {
+            None => fail_dangling_e(),
+            Some(p) => drop_args(pers, st, k - 1, &p.0),
+        }
+    } else {
+        Ok(e.dup2())
+    }
+}
+
 /// con-leche: ConLeche/Kernel/ExprOps.lean:858-861 mkAppN
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1324-1330 mkAppN` — apply to a
 /// list of arguments.  Structural on the list, so no fuel; the `i = 0` wrapper
@@ -2919,6 +2944,242 @@ pub fn instantiate_lift_fast(
         }
     }
 }
+// ---------------------------------------------------------------------------
+// The ι hypotheses' prefix — `Cached/ExprOpsC.lean:1104-1209` (con-leche
+// task #670)
+//
+// A recursor rule's body under its `r_p` prefix and `nf` field binders
+// mentions the recursor at its own prefix in every induction hypothesis:
+// `r.{us} #p₁ … #p_rP`, the last argument the bound variable `k` (the cursor:
+// `nf` at the root, one more under each binder).  `fold_prefix_fast` replaces
+// each such node by ONE variable bound outside the prefix, `bvar (k + r_p)`,
+// so that the ι step substitutes the redex's own prefix node there.
+//
+// The memo is `lift_c`'s table (`lift_get`/`lift_set`/`lift_clear`): the
+// fold runs only inside `rule_body_at` and never nests with
+// `lift_loose_bvars_fast`, both entries clear the table before and after
+// their walk, and the key (node, cursor) and the handle value are the same
+// shape, so one table serves both walks with no state of its own (DESIGN
+// `### Task #214`).
+// ---------------------------------------------------------------------------
+
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1127-1130 prefixNodeB
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1-1 prefixNodeB` — **is `e`
+/// the prefix node `r.{us} #(k + m - 1) … #k`?**  A walk down the spine,
+/// failing at the first argument that is not the expected variable; the
+/// head's name and levels compared by handle (DESIGN.md §8.3).  Structural on
+/// `m`, so no fuel.
+#[allow(clippy::too_many_arguments)]
+pub fn prefix_node_b(
+    pers: &PersTier,
+    st: &AState,
+    r: &NIdx,
+    us: &LsIdx,
+    m: u64,
+    k: u64,
+    e: &EIdx,
+) -> Result<bool, CheckError> {
+    match view(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(ENodeView::Const(n, vs)) => {
+            if m == 0 {
+                Ok(n.eq2(r) && vs.eq2(us))
+            } else {
+                Ok(false)
+            }
+        }
+        Ok(ENodeView::App(f, a)) => {
+            if m == 0 {
+                Ok(false)
+            } else {
+                match view(pers, st, &a) {
+                    Err(er) => Err(er),
+                    Ok(ENodeView::BVar(i)) => {
+                        if i == k {
+                            prefix_node_b(pers, st, r, us, m - 1, k + 1, &f)
+                        } else {
+                            Ok(false)
+                        }
+                    }
+                    Ok(_) => Ok(false),
+                }
+            }
+        }
+        Ok(_) => Ok(false),
+    }
+}
+
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1133-1146 foldPrefixP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1154-1161 enterFP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1-1 foldPrefixGo` — replace
+/// every prefix node `r.{us} #(k + r_p - 1) … #k` by `bvar (k + r_p)`, at
+/// cursor `k`.  The cutoff is con-leche's own (`e.bvarB ≤ k`), read off the
+/// derived word as `lift_loose_bvars_go` reads it; at a compound node the memo
+/// is probed first, then (at an application) the prefix test, and either
+/// answer is recorded.
+#[allow(clippy::too_many_arguments)]
+pub fn fold_prefix_go(
+    pers: &PersTier,
+    st: &mut AState,
+    r: &NIdx,
+    us: &LsIdx,
+    r_p: u64,
+    fuel: u64,
+    h: &EIdx,
+    k: u64,
+) -> Result<EIdx, CheckError> {
+    if fuel == 0 {
+        fail(CheckError::Internal(code_points(&M_FUEL_FOLD_PREFIX)))
+    } else if inst_list_cutoff(pers, st, h, k) {
+        Ok(h.dup2())
+    } else {
+        match view(pers, st, h) {
+            Err(e) => Err(e),
+            Ok(ENodeView::BVar(_)) => Ok(h.dup2()),
+            Ok(ENodeView::FVar(_, _)) => Ok(h.dup2()),
+            Ok(ENodeView::Sort(_)) => Ok(h.dup2()),
+            Ok(ENodeView::Const(_, _)) => Ok(h.dup2()),
+            Ok(ENodeView::Lit(_)) => Ok(h.dup2()),
+            Ok(ENodeView::App(a, b)) => {
+                let key: EIdxNat = eidx_nat_key(h, k);
+                match lift_get(st, &key) {
+                    Some(x) => Ok(x),
+                    None => match prefix_node_b(pers, st, r, us, r_p, k, h) {
+                        Err(e) => Err(e),
+                        Ok(true) => match crate::kernel::core_types::add_word(k, r_p) {
+                            Err(e) => Err(e),
+                            Ok(j) => match intern_e_bvar(pers, st, j) {
+                                Err(e) => Err(e),
+                                Ok(x) => {
+                                    lift_set(st, key, &x);
+                                    Ok(x)
+                                }
+                            },
+                        },
+                        Ok(false) => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &a, k) {
+                            Err(e) => Err(e),
+                            Ok(a2) => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &b, k) {
+                                Err(e) => Err(e),
+                                Ok(b2) => match intern_e_app(pers, st, a2, b2) {
+                                    Err(e) => Err(e),
+                                    Ok(x) => {
+                                        lift_set(st, key, &x);
+                                        Ok(x)
+                                    }
+                                },
+                            },
+                        },
+                    },
+                }
+            }
+            Ok(ENodeView::Lam(ty, body)) => {
+                let key: EIdxNat = eidx_nat_key(h, k);
+                match lift_get(st, &key) {
+                    Some(x) => Ok(x),
+                    None => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &ty, k) {
+                        Err(e) => Err(e),
+                        Ok(t) => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &body, k + 1) {
+                            Err(e) => Err(e),
+                            Ok(b) => match intern_e_lam(pers, st, t, b) {
+                                Err(e) => Err(e),
+                                Ok(x) => {
+                                    lift_set(st, key, &x);
+                                    Ok(x)
+                                }
+                            },
+                        },
+                    },
+                }
+            }
+            Ok(ENodeView::ForallE(ty, body)) => {
+                let key: EIdxNat = eidx_nat_key(h, k);
+                match lift_get(st, &key) {
+                    Some(x) => Ok(x),
+                    None => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &ty, k) {
+                        Err(e) => Err(e),
+                        Ok(t) => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &body, k + 1) {
+                            Err(e) => Err(e),
+                            Ok(b) => match intern_e_forall_e(pers, st, t, b) {
+                                Err(e) => Err(e),
+                                Ok(x) => {
+                                    lift_set(st, key, &x);
+                                    Ok(x)
+                                }
+                            },
+                        },
+                    },
+                }
+            }
+            Ok(ENodeView::LetE(ty, val, body)) => {
+                let key: EIdxNat = eidx_nat_key(h, k);
+                match lift_get(st, &key) {
+                    Some(x) => Ok(x),
+                    None => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &ty, k) {
+                        Err(e) => Err(e),
+                        Ok(t) => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &val, k) {
+                            Err(e) => Err(e),
+                            Ok(w) => {
+                                match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &body, k + 1) {
+                                    Err(e) => Err(e),
+                                    Ok(b) => match intern_e_let_e(pers, st, t, w, b) {
+                                        Err(e) => Err(e),
+                                        Ok(x) => {
+                                            lift_set(st, key, &x);
+                                            Ok(x)
+                                        }
+                                    },
+                                }
+                            }
+                        },
+                    },
+                }
+            }
+            Ok(ENodeView::Proj(n, i, sub)) => {
+                let key: EIdxNat = eidx_nat_key(h, k);
+                match lift_get(st, &key) {
+                    Some(x) => Ok(x),
+                    None => match fold_prefix_go(pers, st, r, us, r_p, fuel - 1, &sub, k) {
+                        Err(e) => Err(e),
+                        Ok(u) => match intern_e_proj(pers, st, n, i, u) {
+                            Err(e) => Err(e),
+                            Ok(x) => {
+                                lift_set(st, key, &x);
+                                Ok(x)
+                            }
+                        },
+                    },
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1200-1202 foldPrefixC
+/// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1-1 foldPrefixFast` — **a rule
+/// body with its hypotheses' prefix folded** (cursor `k`, the field count at
+/// the root): the memo cleared around the walk.
+#[allow(clippy::too_many_arguments)]
+pub fn fold_prefix_fast(
+    pers: &PersTier,
+    st: &mut AState,
+    fuel: u64,
+    r: &NIdx,
+    us: &LsIdx,
+    r_p: u64,
+    e: &EIdx,
+    k: u64,
+) -> Result<EIdx, CheckError> {
+    lift_clear(st);
+    match fold_prefix_go(pers, st, r, us, r_p, fuel, e, k) {
+        Err(er) => Err(er),
+        Ok(x) => {
+            lift_clear(st);
+            Ok(x)
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // `instantiateLevelParams` — `ExprOps.lean:2564-2603`, `:2718-2720`
 //

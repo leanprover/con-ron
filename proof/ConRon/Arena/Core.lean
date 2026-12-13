@@ -249,20 +249,22 @@ def constValAt (n : NIdx) (lps : List NIdx) (value : EIdx) (us : LsIdx) :
     pure r
 
 /-- con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM — **the rule
--- con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove Core.ruleBodyAt_bridge, then delete this line
-read for its ι step**: the right-hand side's body under its `k = rulePrefix +
-nfields` λs (`lamBody`; the install checks it has them), at the recursor's
-universe instantiation, memoized on `(recursor, rule constructor, levels)` —
-the three data that determine it.  The caller passes the record it has
-already looked up. -/
-def ruleBodyAt (recName ctor : NIdx) (lps : List NIdx) (rhs : EIdx) (k : Nat)
+read for its ι step**: the right-hand side's body under its `rP + nf` λs
+(`lamBody`; the install checks it has them), at the recursor's universe
+instantiation, with its induction hypotheses' prefix `recName.{us} #p₁ …
+#p_rP` folded into one variable bound outside the prefix (`foldPrefixFast`,
+con-leche task #670: the ι step substitutes the redex's own prefix node
+there), memoized on `(recursor, rule constructor, levels)` — the three data
+that determine it.  The caller passes the record it has already looked up. -/
+def ruleBodyAt (recName ctor : NIdx) (lps : List NIdx) (rhs : EIdx) (rP nf : Nat)
     (us : LsIdx) : AM EIdx := do
   let s ← get
   match s.caches.ruleBodyC[(recName, ctor, us)]? with
   | some r => pure r
   | none => do
-    let body ← lamBody k rhs
-    let r ← instLPFast coreWalkFuel lps us body
+    let body ← lamBody (rP + nf) rhs
+    let b ← instLPFast coreWalkFuel lps us body
+    let r ← foldPrefixFast coreWalkFuel recName us rP b nf
     let s ← get
     let mp := s.caches.ruleBodyC
     let s := { s with caches := { s.caches with ruleBodyC := ∅ } }
@@ -3198,21 +3200,31 @@ order (`instantiateListFast`'s order: the last field is substituted for
 def iotaVals (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q : Nat) : Array EIdx :=
   eidxCopyUpto margs margs.size q (eidxCopyUpto args p 0 #[])
 
+/-- con-leche: ConLeche/Cached/CoreC.lean:211-214 iotaValsAt — **the values an
+ι reduct substitutes for the FOLDED rule body's binders** (`ruleBodyAt`,
+con-leche task #670): the redex's prefix node `pn` for the variable bound
+outside the prefix, then `iotaVals`' two ranges. -/
+def iotaValsAt (pn : EIdx) (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q : Nat) :
+    Array EIdx :=
+  eidxCopyUpto margs margs.size q (eidxCopyUpto args p 0 #[pn])
+
 /-- con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI — **the ι step at the
--- con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove Core.iotaRecAt_bridge, then delete this line
 stored recursor `c`**, its record (`cv mI rP isK rules`) found by the caller,
 at the levels `us`, which the caller has checked against the record, on the
 redex's arguments `sargs`, exactly `mI + 1` of them (the caller cuts the
 spine; con-leche's `iotaRecI` takes the longer spine and reads its prefix):
-the redex is `c.{us} sargs`.  The recursor's stored type's syntactic arity
+the redex is `c.{us} sargs`, a prefix of the spine `e` (`ne` arguments), whose
+first `rP` arguments are the induction hypotheses' prefix node the reduct
+reuses (con-leche task #670).  The recursor's stored type's syntactic arity
 (con-leche's task #342 L18) is what the uncertified spine is read against;
 then the major is prepared and classified once (`prepareMajor`) and the rule
 fires off the classification (`MajorView`), whose constructor record is the
 one the classification found. -/
 def iotaRecAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (c : NIdx) (us : LsIdx) (cv : IConstantVal) (mI rP : Nat) (isK : Bool)
-    (rules : List IRecRule) (sargs : Array EIdx) : AM (Option EIdx) := do
+    (rules : List IRecRule) (e : EIdx) (ne : Nat) (sargs : Array EIdx) :
+    AM (Option EIdx) := do
   match ← peelPis (mI + 1) cv.type with
   | none => pure none
   | some _ => do
@@ -3247,14 +3259,26 @@ def iotaRecAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
         if fam then do
           -- lean4 PR #10565's ι step: the rule's body under its
           -- binders (the per-declaration memo), one substitution
-          -- of the leading arguments and the fields, no β-redex
-          let body ← ruleBodyAt c rl.ctor cv.levelParams rl.rhs
-            (rP + rl.nfields) us
-          let p := if rP < args.length then rP else args.length
-          let q := if cnP < margs.length then cnP else margs.length
-          let x ← instantiateListFast coreWalkFuel body
-            (iotaVals args.toArray p margs.toArray q) 0
-          pure (some x)
+          -- of the leading arguments and the fields, no β-redex; the
+          -- hypotheses' prefix is the redex's own prefix node (task #670)
+          let pn ← dropArgs (ne - rP) e
+          if ← looseBVarsBoundedFast coreWalkFuel 0 pn then do
+            let body ← ruleBodyAt c rl.ctor cv.levelParams rl.rhs rP rl.nfields us
+            let p := if rP < args.length then rP else args.length
+            let q := if cnP < margs.length then cnP else margs.length
+            let x ← instantiateListFast coreWalkFuel body
+              (iotaValsAt pn args.toArray p margs.toArray q) 0
+            pure (some x)
+          else do
+            -- a prefix with a loose bound variable (no term the checker
+            -- builds has one): the rule's own body, unmemoized
+            let b ← lamBody (rP + rl.nfields) rl.rhs
+            let body ← instLPFast coreWalkFuel cv.levelParams us b
+            let p := if rP < args.length then rP else args.length
+            let q := if cnP < margs.length then cnP else margs.length
+            let x ← instantiateListFast coreWalkFuel body
+              (iotaVals args.toArray p margs.toArray q) 0
+            pure (some x)
         else pure none
       else pure none
     | none => pure none
@@ -3390,13 +3414,12 @@ def betaPeel (t : EIdx) (s : Nat) (args : Array EIdx) (i : Nat) :
 termination_by args.size - i
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1178-1212 whnfAppI — the ι step of
--- con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove Core.whnfAppIota_bridge, then delete this line
 `whnfApp`'s loop at the application `hd vargs` it has accumulated (`n`
 arguments), tried only where it can fire: a stored recursor at its own number
 of levels, applied to exactly `mI + 1` arguments.  The recursor's record is
 looked up here, once, and handed to the step (`iotaRecAt`). -/
 def whnfAppIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
-    (hd : EIdx) (vargs : Array EIdx) (n : Nat) : AM (Option EIdx) := do
+    (node hd : EIdx) (vargs : Array EIdx) (n : Nat) : AM (Option EIdx) := do
   if hd.tag == ETag.const then
     match ← viewConst hd with
     | none => failDanglingE
@@ -3409,19 +3432,18 @@ def whnfAppIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
         | none => failDanglingLs
         | some usl =>
           if usl ≠ cv.levelParams.length then pure none
-          else iotaRecAt mode r fe depth c us cv mI rP isK rules vargs
+          else iotaRecAt mode r fe depth c us cv mI rP isK rules node n vargs
       | _ => pure none
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 con-leche: ConLeche/Cached/CoreC.lean:1085-1099 iotaRecAtI — **the ι step at a
--- con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove Core.iotaRecSpine_bridge, then delete this line
 spine `e`** (the dispatch of `iotaRec`): the head and the arguments read off the
 term (`headAndArgs`), then `whnfAppIota`'s gate and step. -/
 def iotaRecSpine (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (e : EIdx) : AM (Option EIdx) := do
   let (hd, args) ← headAndArgs e
-  whnfAppIota mode r fe depth hd args args.size
+  whnfAppIota mode r fe depth e hd args args.size
 
 /-- con-leche: ConLeche/Kernel/Core.lean:907-936 recEtaTele
 con-leche: ConLeche/Cached/CoreC.lean:1101-1126 recEtaTeleI — **the
@@ -3491,7 +3513,6 @@ def stuckIrrel (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else proofIrrel r fe depth a b
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1178-1212 whnfAppI — walk the spine's
--- con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove Core.whnfApp_bridge, then delete this line
 arguments, applying each to the head's reduct: a λ head opens a peel group
 (`betaPeel`), a stuck head applies the argument and tries one ι step at the
 spine the walk already holds; a fired ι hands the loop its reduct applied to
@@ -3510,7 +3531,7 @@ def whnfApp (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       let ap ← internAppRebuilt node same v a
       let same2 := ap == node
       let va := vargs.push a
-      match ← whnfAppIota mode r fe depth hd va va.size with
+      match ← whnfAppIota mode r fe depth ap hd va va.size with
       | none => whnfApp mode r fe depth ap hd va same2 args nodes (i + 1)
       | some e2 => do
         let e3 ← mkAppNFrom e2 args (i + 1)
@@ -3533,7 +3554,6 @@ sort, a free variable, a Π-type, a constant or a literal. -/
   else false
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1214-1235 whnfStuckI — **a spine
--- con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove Core.whnfStuck_bridge, then delete this line
 `e` whose head `h` is its own head normal form and not a λ** (official
 `whnf_core`'s `f == f0` arm): the ι step, tried once, at the one prefix where
 it can fire (a stored recursor at its own number of levels: the prefix of
@@ -3556,7 +3576,7 @@ def whnfStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
           let sargs := (← getAppArgs coreWalkFuel e).toArray
           if mI + 1 ≤ sargs.size then do
             let args := takeEidx sargs (mI + 1)
-            match ← iotaRecAt mode r fe depth c us cv mI rP isK rules args with
+            match ← iotaRecAt mode r fe depth c us cv mI rP isK rules e sargs.size args with
             | none => pure (.done e)
             | some e2 => do
               let e3 ← mkAppNFrom e2 sargs (mI + 1)

@@ -90,7 +90,7 @@ use crate::arena::env::{
     IConstantInfo, IConstantVal, IDeclaration, IFEnv, IIndCaps, IProjEntry, IProjTable, IRecRule, IRecRuleFire,
 };
 use crate::arena::expr_ops::{
-    abstract1_fast, abstract_range_fast, cons_eidx, get_app_args, get_app_fn,
+    abstract1_fast, abstract_range_fast, cons_eidx, drop_args, fold_prefix_fast, get_app_args, get_app_fn,
     has_fvar_fast, instantiate1_fast, instantiate_list_fast, instantiate_rev_range, lam_body, inst_lp_fast, inst_spine, binder_pair,
     leaf_guard, loose_bvars_bounded_fast, mk_app_n, mk_app_n_from, pi_result,
     snoc_eidx_of,
@@ -697,7 +697,6 @@ pub fn const_val_set(st: &mut AState, k: NLsKey, r: &EIdx) {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::rule_body_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:251-270 ruleBodyAt` — the probe, as its own
 /// function over a *shared* state borrow (see `lvl_eq_probe`).
 pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
@@ -708,14 +707,16 @@ pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::rule_body_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:251-270 ruleBodyAt` — **the
-/// rule read for its ι step**: the right-hand side's body under its `k =
-/// rulePrefix + nfields` λs (`lam_body`; the install checks it has them),
-/// at the recursor's universe instantiation, memoized on `(recursor, rule
-/// constructor, levels)` — the three data that determine it.  The record is
-/// passed in (`lps`, `rhs`, `k`) by the caller, which has already looked it
-/// up, where con-leche's reads it off the environment again.
+/// rule read for its ι step**: the right-hand side's body under its `r_p +
+/// nf` λs (`lam_body`; the install checks it has them), at the recursor's
+/// universe instantiation, with its induction hypotheses' prefix
+/// `rec_name.{us} #p₁ … #p_rP` folded into one variable bound outside the
+/// prefix (`fold_prefix_fast`, con-leche task #670: the ι step substitutes the
+/// redex's own prefix node there), memoized on `(recursor, rule constructor,
+/// levels)` — the three data that determine it.  The record is passed in
+/// (`lps`, `rhs`, `r_p`, `nf`) by the caller, which has already looked it up,
+/// where con-leche's reads it off the environment again.
 #[allow(clippy::too_many_arguments)]
 pub fn rule_body_at(
     pers: &PersTier,
@@ -724,27 +725,30 @@ pub fn rule_body_at(
     ctor: &NIdx,
     lps: &Vec<NIdx>,
     rhs: &EIdx,
-    k: u64,
+    r_p: u64,
+    nf: u64,
     us: &LsIdx,
 ) -> Result<EIdx, CheckError> {
     let key: NNLsKey = nnls_key(rec_name, ctor, us);
     match rule_body_probe(st, &key) {
         Some(r) => Ok(r),
-        None => match lam_body(pers, st, k, rhs) {
+        None => match lam_body(pers, st, r_p + nf, rhs) {
             Err(e) => Err(e),
             Ok(body) => match inst_lp_fast(pers, st, CORE_WALK_FUEL, lps, us, &body) {
                 Err(e) => Err(e),
-                Ok(r) => {
-                    rule_body_set(st, key, &r);
-                    Ok(r)
-                }
+                Ok(b) => match fold_prefix_fast(pers, st, CORE_WALK_FUEL, rec_name, us, r_p, &b, nf) {
+                    Err(e) => Err(e),
+                    Ok(r) => {
+                        rule_body_set(st, key, &r);
+                        Ok(r)
+                    }
+                },
             },
         },
     }
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::rule_body_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:251-270 ruleBodyAt` — the record half.
 pub fn rule_body_set(st: &mut AState, k: NNLsKey, r: &EIdx) {
     let _ = st.caches.rule_body_c.insert(k, r.dup2());
@@ -8100,7 +8104,6 @@ pub fn inst_spine_pins(
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::rec_fire_levels_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3148-3171 recFireLevels` — the
 /// LEVEL comparands of a firing rule (`(recFireComparands …).1`): the
 /// recursor's own instantiation of the constructor's level parameters at a
@@ -8144,7 +8147,6 @@ pub fn rec_fire_levels(
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::rec_fire_args_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3173-3183 recFireArgs` — the
 /// PARAMETER comparands of a firing rule (`(recFireComparands …).2`): the
 /// recursor's leading `cn_p` arguments (the stored constructor's parameter
@@ -8187,7 +8189,6 @@ pub fn find_rule(rules: &Vec<IRecRule>, c: &NIdx, i: usize) -> Option<usize> {
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_fire_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — a matched
 /// rule fires: **the ι case split** (con-leche task #342 L10, S5c) decides
 /// whether the constructor application is checked at all (`iota_rec_cert`, ONE
@@ -8212,6 +8213,8 @@ pub fn iota_rec_fire(
     usj: &LsIdx,
     m_i: u64,
     r_p: u64,
+    e: &EIdx,
+    ne: u64,
     args: &Vec<EIdx>,
     margs: &Vec<EIdx>,
 ) -> Result<Option<EIdx>, CheckError> {
@@ -8219,15 +8222,14 @@ pub fn iota_rec_fire(
         pers, st, mode, eager, lane, fuel, fe, depth, cv, is_k, cvj, cn_p, induct, rl, us, usj,
         m_i, r_p, args, margs,
     ) {
-        Err(e) => Err(e),
+        Err(er) => Err(er),
         Ok(false) => Ok(None),
-        Ok(true) => iota_rec_reduct(pers, st, cv, cn_p, rl, rec_c, us, r_p, args, margs),
+        Ok(true) => iota_rec_reduct(pers, st, cv, cn_p, rl, rec_c, us, r_p, e, ne, args, margs),
     }
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_cert_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:84-87 certAtI
 /// con-leche: ConLeche/Kernel/Core.lean:608-615 iotaCaseAt
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — **the
@@ -8287,7 +8289,6 @@ pub fn iota_rec_cert(
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_case3_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — a case-3
 /// redex's checks: the constructor's levels against the comparand levels,
 /// its parameters against the parameter comparands, then the telescope and
@@ -8338,7 +8339,6 @@ pub fn iota_rec_case3(
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_fam_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — the
 /// constructor telescope at the FULL grade (`iotaCertsFull`) and the
 /// canonical-index comparison (`iotaIndexOk`).  The constructor's type is
@@ -8391,15 +8391,34 @@ pub fn iota_vals(args: &Vec<EIdx>, p: usize, margs: &Vec<EIdx>, q: usize) -> Vec
     crate::arena::expr_ops::eidx_copy_upto(margs, margs.len(), q, acc)
 }
 
+/// con-leche: ConLeche/Cached/CoreC.lean:211-214 iotaValsAt
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaValsAt` — **the values an
+/// ι reduct substitutes for the FOLDED rule body's binders** (`rule_body_at`,
+/// con-leche task #670): the redex's prefix node `pn` for the variable bound
+/// outside the prefix, then `iota_vals`' two ranges.
+pub fn iota_vals_at(pn: &EIdx, args: &Vec<EIdx>, p: usize, margs: &Vec<EIdx>, q: usize) -> Vec<EIdx> {
+    let nf: usize = if q < margs.len() { margs.len() - q } else { 0 };
+    let mut acc0: Vec<EIdx> = Vec::with_capacity(p + 1 + nf);
+    acc0.push(pn.dup2());
+    let acc: Vec<EIdx> = crate::arena::expr_ops::eidx_copy_upto(args, p, 0, acc0);
+    crate::arena::expr_ops::eidx_copy_upto(margs, margs.len(), q, acc)
+}
+
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1476-1486 RecRule.iotaReduct
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_reduct_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — the ι
 /// reduct, lean4 PR #10565's peel: the rule's body under its `r_p + nfields`
-/// λs at the recursor's levels (`rule_body_at`, the per-declaration memo), the
-/// recursor's leading arguments and the constructor's fields substituted at
-/// once (`iota_vals`), so no β-redex is built.
+/// λs at the recursor's levels, the recursor's leading arguments and the
+/// constructor's fields substituted at once, so no β-redex is built.  The
+/// induction hypotheses' prefix is the redex's own prefix node (con-leche task
+/// #670): `pn`, read off the spine `e` (`ne` arguments) by dropping all but
+/// its first `r_p` arguments, nothing rebuilt; the memoized body
+/// (`rule_body_at`) has that prefix folded into one variable, which
+/// `iota_vals_at` binds to `pn`.  A prefix with a loose bound variable (no
+/// term the checker builds has one; the substitution would reach into the
+/// values) instantiates the rule's own body, unmemoized, with `iota_vals`.
+#[allow(clippy::too_many_arguments)]
 pub fn iota_rec_reduct(
     pers: &PersTier,
     st: &mut AState,
@@ -8409,28 +8428,53 @@ pub fn iota_rec_reduct(
     rec_c: &NIdx,
     us: &LsIdx,
     r_p: u64,
+    e: &EIdx,
+    ne: u64,
     args: &Vec<EIdx>,
     margs: &Vec<EIdx>,
 ) -> Result<Option<EIdx>, CheckError> {
-    match rule_body_at(pers, st, rec_c, &rl.ctor, &cv.level_params, &rl.rhs, r_p + rl.nfields, us) {
-        Err(e) => Err(e),
-        Ok(body) => {
-            // `min rP k` and the fields' start, clamped to their vectors
-            // without a truncating cast (a range past the end is empty).
-            let p: usize = if r_p < args.len() as u64 { r_p as usize } else { args.len() };
-            let q: usize = if cn_p < margs.len() as u64 { cn_p as usize } else { margs.len() };
-            let vals: Vec<EIdx> = iota_vals(args, p, margs, q);
-            match instantiate_list_fast(pers, st, CORE_WALK_FUEL, &body, &vals, 0) {
-                Err(e) => Err(e),
-                Ok(x) => Ok(Some(x)),
+    match drop_args(pers, st, sub_nat(ne, r_p), e) {
+        Err(er) => Err(er),
+        Ok(pn) => match loose_bvars_bounded_fast(pers, st, CORE_WALK_FUEL, 0, &pn) {
+            Err(er) => Err(er),
+            Ok(true) => {
+                match rule_body_at(pers, st, rec_c, &rl.ctor, &cv.level_params, &rl.rhs, r_p, rl.nfields, us) {
+                    Err(er) => Err(er),
+                    Ok(body) => {
+                        // `rP` and the fields' start, clamped to their vectors
+                        // without a truncating cast (a range past the end is
+                        // empty).
+                        let p: usize = if r_p < args.len() as u64 { r_p as usize } else { args.len() };
+                        let q: usize = if cn_p < margs.len() as u64 { cn_p as usize } else { margs.len() };
+                        let vals: Vec<EIdx> = iota_vals_at(&pn, args, p, margs, q);
+                        match instantiate_list_fast(pers, st, CORE_WALK_FUEL, &body, &vals, 0) {
+                            Err(er) => Err(er),
+                            Ok(x) => Ok(Some(x)),
+                        }
+                    }
+                }
             }
-        }
+            Ok(false) => match lam_body(pers, st, r_p + rl.nfields, &rl.rhs) {
+                Err(er) => Err(er),
+                Ok(b) => match inst_lp_fast(pers, st, CORE_WALK_FUEL, &cv.level_params, us, &b) {
+                    Err(er) => Err(er),
+                    Ok(body) => {
+                        let p: usize = if r_p < args.len() as u64 { r_p as usize } else { args.len() };
+                        let q: usize = if cn_p < margs.len() as u64 { cn_p as usize } else { margs.len() };
+                        let vals: Vec<EIdx> = iota_vals(args, p, margs, q);
+                        match instantiate_list_fast(pers, st, CORE_WALK_FUEL, &body, &vals, 0) {
+                            Err(er) => Err(er),
+                            Ok(x) => Ok(Some(x)),
+                        }
+                    }
+                },
+            },
+        },
     }
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_major_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — the
 /// major's side of the step, read off its classification (`MajorView`): a
 /// fully applied constructor with a matching rule.  The constructor's record
@@ -8452,6 +8496,8 @@ pub fn iota_rec_major(
     us: &LsIdx,
     m_i: u64,
     r_p: u64,
+    e: &EIdx,
+    ne: u64,
     args: &Vec<EIdx>,
     v: &MajorView,
 ) -> Result<Option<EIdx>, CheckError> {
@@ -8468,7 +8514,7 @@ pub fn iota_rec_major(
                         } else {
                             iota_rec_fire(
                                 pers, st, mode, eager, lane, fuel, fe, depth, cv, is_k, cvj, *cn_p,
-                                induct, &rl, rec_c, us, usj, m_i, r_p, args, &margs,
+                                induct, &rl, rec_c, us, usj, m_i, r_p, e, ne, args, &margs,
                             )
                         }
                     }
@@ -8481,7 +8527,6 @@ pub fn iota_rec_major(
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3200-3259 iotaRecAt` — **the ι
 /// step at the stored recursor `c`**, its record (`cv`, `m_i`, `r_p`, `is_k`,
 /// `rules`) found by the caller, at the levels `us`, which the caller has
@@ -8508,6 +8553,8 @@ pub fn iota_rec_at(
     r_p: u64,
     is_k: bool,
     rules: &Vec<IRecRule>,
+    e: &EIdx,
+    ne: u64,
     args: &Vec<EIdx>,
 ) -> Result<Option<EIdx>, CheckError> {
     match peel_pis(pers, st, m_i + 1, &cv.ty) {
@@ -8521,7 +8568,7 @@ pub fn iota_rec_at(
                     Err(er) => Err(er),
                     Ok(v) => iota_rec_major(
                         pers, st, mode, eager, lane, fuel, fe, depth, cv, is_k, rules, c, us, m_i, r_p,
-                        args, &v,
+                        e, ne, args, &v,
                     ),
                 }
             }
@@ -8866,7 +8913,6 @@ pub fn head_and_args(
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:1178-1212 whnfAppI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::whnf_app_iota_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3390-3411 whnfAppIota` — the ι step of
 /// `whnf_app`'s loop at the application `hd vargs` it has accumulated (`n`
 /// arguments), tried only where it can fire: a stored recursor at its own
@@ -8883,6 +8929,7 @@ pub fn whnf_app_iota(
     fuel: u64,
     fe: &IFEnv,
     depth: u64,
+    node: &EIdx,
     hd: &EIdx,
     vargs: &Vec<EIdx>,
     n: usize,
@@ -8906,7 +8953,7 @@ pub fn whnf_app_iota(
                                     let rules: Vec<IRecRule> = env::i_rec_rules_dup(rules0);
                                     iota_rec_at(
                                         pers, st, mode, eager, lane, fuel, fe, depth, &c, &us, &cv, m_i,
-                                        *r_p0, *is_k0, &rules, vargs,
+                                        *r_p0, *is_k0, &rules, node, n as u64, vargs,
                                     )
                                 }
                             }
@@ -8924,7 +8971,6 @@ pub fn whnf_app_iota(
 
 /// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
 /// con-leche: ConLeche/Cached/CoreC.lean:1085-1099 iotaRecAtI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::iota_rec_spine_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3413-3420 iotaRecSpine` — **the ι
 /// step at a spine `e`** (the dispatch of `iotaRec`): the head and the
 /// arguments read off the term (`head_and_args`), then `whnf_app_iota`'s gate
@@ -8945,7 +8991,7 @@ pub fn iota_rec_spine(
         Err(er) => Err(er),
         Ok((hd, args)) => {
             let n: usize = args.len();
-            whnf_app_iota(pers, st, mode, eager, lane, fuel, fe, depth, &hd, &args, n)
+            whnf_app_iota(pers, st, mode, eager, lane, fuel, fe, depth, e, &hd, &args, n)
         }
     }
 }
@@ -9112,7 +9158,6 @@ pub fn stuck_irrel(
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:1178-1212 whnfAppI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::whnf_app_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3489-3514 whnfApp` — the cached
 /// tier's bulk-β argument loop, the EXECUTED checker's own `.app` step.
 ///
@@ -9167,7 +9212,7 @@ pub fn whnf_app(
                     let mut va: Vec<EIdx> = vargs;
                     va.push(a);
                     let n: usize = va.len();
-                    match whnf_app_iota(pers, st, mode, eager, lane, fuel, fe, depth, hd, &va, n) {
+                    match whnf_app_iota(pers, st, mode, eager, lane, fuel, fe, depth, &ap, hd, &va, n) {
                         Err(e) => Err(e),
                         Ok(None) => whnf_app(
                             pers, st, mode, eager, lane, fuel, fe, depth, &ap, hd, va, same2, args,
@@ -9293,7 +9338,6 @@ pub fn is_stuck_head(h: &EIdx) -> bool {
 }
 
 /// con-leche: ConLeche/Cached/CoreC.lean:1214-1235 whnfStuckI
-/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove core::whnf_stuck_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3530-3560 whnfStuck` — **a spine `e` whose
 /// head `h` is its own head normal form and not a λ** (official `whnf_core`'s
 /// `f == f0` arm, `src/kernel/type_checker.cpp:525-536`): the ι step, tried
@@ -9342,7 +9386,8 @@ pub fn whnf_stuck(
                                             let rules: Vec<IRecRule> = env::i_rec_rules_dup(rules0);
                                             match iota_rec_at(
                                                 pers, st, mode, eager, lane, fuel, fe, depth, &c, &us,
-                                                &cv, m_i, *r_p0, *is_k0, &rules, &args,
+                                                &cv, m_i, *r_p0, *is_k0, &rules, e,
+                                                sargs.len() as u64, &args,
                                             ) {
                                                 Err(er) => Err(er),
                                                 Ok(None) => Ok(WhnfStep::Done(e.dup2())),

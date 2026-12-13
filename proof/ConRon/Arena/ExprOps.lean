@@ -1321,6 +1321,20 @@ def getAppArgs : Nat → EIdx → AM (List EIdx)
         pure (as ++ [a])
     else pure []
 
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:39-41 dropArgs — **the spine `e`
+with its last `k` arguments dropped**: the node itself, read down the spine,
+nothing rebuilt (the ι step's redex prefix, con-leche task #670).  Structural
+on `k`, so no fuel. -/
+def dropArgs (k : Nat) (e : EIdx) : AM EIdx :=
+  if k = 0 then pure e
+  else if e.tag == ETag.app then do
+    match ← viewApp e with
+    | none => failDanglingE
+    | some (f, _) => dropArgs (k - 1) f
+  else pure e
+termination_by k
+decreasing_by omega
+
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:858-861 mkAppN — apply to a list
 of arguments.  Structural on the list, so no fuel. -/
 def mkAppN (f : EIdx) : List EIdx → AM EIdx
@@ -2071,6 +2085,182 @@ def instantiateLiftFast (fuel : Nat) (e : EIdx) (vs : Array EIdx) (d : Nat := 0)
   let r ← instantiateLiftGo vs fuel e d
   inst1LClear
   pure r
+
+/-! ## The ι hypotheses' prefix — `Cached/ExprOpsC.lean:1104-1209` (con-leche task #670)
+
+A recursor rule's body under its `rP` prefix and `nf` field binders mentions
+the recursor at its own prefix in every induction hypothesis: `r.{us} #p₁ …
+#p_rP`, the last argument the bound variable `k` (the cursor: `nf` at the
+root, one more under each binder).  `foldPrefixFast` replaces each such node
+by ONE variable bound outside the prefix, `bvar (k + rP)`, so that the ι step
+substitutes the redex's own prefix node there.
+
+The memo is `liftC`'s table: the fold runs only inside `ruleBodyAt` and never
+nests with `liftLooseBVarsFast`, both entries clear the table around their
+walk, and the key and value have the same shape, so one table serves both
+walks (DESIGN `### Task #214`). -/
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1127-1130 prefixNodeB — **is `e`
+the prefix node `r.{us} #(k + m - 1) … #k`?**  A walk down the spine, failing
+at the first argument that is not the expected variable; the head's name and
+levels compared by handle (DESIGN §8.3).  Structural on `m`, so no fuel. -/
+def prefixNodeB (r : NIdx) (us : LsIdx) (m k : Nat) (e : EIdx) : AM Bool := do
+  match ← view e with
+  | .const n vs => if m = 0 then pure (n == r && vs == us) else pure false
+  | .app f a =>
+    if m = 0 then pure false
+    else do
+      match ← view a with
+      | .bvar i => if i = k then prefixNodeB r us (m - 1) (k + 1) f else pure false
+      | _ => pure false
+  | _ => pure false
+termination_by m
+decreasing_by omega
+
+mutual
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1133-1146 foldPrefixP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1154-1161 enterFP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP
+Replace every prefix node `r.{us} #(k + rP - 1) … #k` by `bvar (k + rP)`, at
+cursor `k`.  The DISPATCHER (DESIGN §8.6's split, as `liftLooseBVarsGo`).
+The cutoff is con-leche's own (`e.bvarB ≤ k`), read off the derived word as
+`liftLooseBVarsGo` reads it. -/
+def foldPrefixGo (r : NIdx) (us : LsIdx) (rP : Nat) (fuel : Nat) (h : EIdx) (k : Nat) :
+    AM EIdx :=
+  match fuel with
+  | 0 => fail (.internal "fuel exhausted: foldPrefix")
+  | fuel + 1 => do
+    let bRaw := (bvarOfData (← derivedE h)).toNat
+    if bRaw < satRange && bRaw ≤ k then
+      pure h
+    else
+    match ← view h with
+    | .bvar _ => pure h
+    | .fvar _ _ => pure h
+    | .sort _ => pure h
+    | .const _ _ => pure h
+    | .lit _ => pure h
+    | .app a b => foldArmApp r us rP fuel h k a b
+    | .lam ty body => foldArmLam r us rP fuel h k ty body
+    | .forallE ty body => foldArmForallE r us rP fuel h k ty body
+    | .letE ty val body => foldArmLet r us rP fuel h k ty val body
+    | .proj n i sub => foldArmProj r us rP fuel h k n i sub
+termination_by (fuel, 0)
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+`app` arm: the memo, then the prefix test on the node itself (the prefix node
+folds to `bvar (k + rP)`), else the two children. -/
+def foldArmApp (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (a b : EIdx) :
+    AM EIdx := do
+  match ← liftGet (h, k) with
+  | some x => pure x
+  | none => do
+    if ← prefixNodeB r us rP k h then do
+      let j ← addWord k rP
+      let x ← internE (.bvar j)
+      liftSet (h, k) x
+      pure x
+    else do
+      let a' ← foldPrefixGo r us rP fuel a k
+      let b' ← foldPrefixGo r us rP fuel b k
+      let x ← internE (.app a' b')
+      liftSet (h, k) x
+      pure x
+termination_by (fuel, 1)
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+`lam` arm; the body descends at `k + 1`. -/
+def foldArmLam (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (ty body : EIdx) :
+    AM EIdx := do
+  match ← liftGet (h, k) with
+  | some x => pure x
+  | none => do
+    let t ← foldPrefixGo r us rP fuel ty k
+    let b ← foldPrefixGo r us rP fuel body (k + 1)
+    let x ← internLamE t b
+    liftSet (h, k) x
+    pure x
+termination_by (fuel, 1)
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+`forallE` arm. -/
+def foldArmForallE (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat)
+    (ty body : EIdx) : AM EIdx := do
+  match ← liftGet (h, k) with
+  | some x => pure x
+  | none => do
+    let t ← foldPrefixGo r us rP fuel ty k
+    let b ← foldPrefixGo r us rP fuel body (k + 1)
+    let x ← internForallEE t b
+    liftSet (h, k) x
+    pure x
+termination_by (fuel, 1)
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+`letE` arm. -/
+def foldArmLet (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat)
+    (ty val body : EIdx) : AM EIdx := do
+  match ← liftGet (h, k) with
+  | some x => pure x
+  | none => do
+    let t ← foldPrefixGo r us rP fuel ty k
+    let w ← foldPrefixGo r us rP fuel val k
+    let b ← foldPrefixGo r us rP fuel body (k + 1)
+    let x ← internE (.letE t w b)
+    liftSet (h, k) x
+    pure x
+termination_by (fuel, 1)
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+`proj` arm. -/
+def foldArmProj (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (n : NIdx)
+    (i : Nat) (sub : EIdx) : AM EIdx := do
+  match ← liftGet (h, k) with
+  | some x => pure x
+  | none => do
+    let u ← foldPrefixGo r us rP fuel sub k
+    let x ← internE (.proj n i u)
+    liftSet (h, k) x
+    pure x
+termination_by (fuel, 1)
+
+end
+
+/-- con-leche: none — `foldPrefixGo`'s clause at fuel `0` (template rule 9). -/
+theorem foldPrefixGo_zero (r : NIdx) (us : LsIdx) (rP : Nat) (h : EIdx) (k : Nat) :
+    foldPrefixGo r us rP 0 h k = fail (.internal "fuel exhausted: foldPrefix") := by
+  rw [foldPrefixGo]
+
+/-- con-leche: none — `foldPrefixGo`'s clause at `fuel + 1` (template rule 9). -/
+theorem foldPrefixGo_succ (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) :
+    foldPrefixGo r us rP (fuel + 1) h k = (do
+      let bRaw := (bvarOfData (← derivedE h)).toNat
+      if bRaw < satRange && bRaw ≤ k then
+        pure h
+      else
+      match ← view h with
+      | .bvar _ => pure h
+      | .fvar _ _ => pure h
+      | .sort _ => pure h
+      | .const _ _ => pure h
+      | .lit _ => pure h
+      | .app a b => foldArmApp r us rP fuel h k a b
+      | .lam ty body => foldArmLam r us rP fuel h k ty body
+      | .forallE ty body => foldArmForallE r us rP fuel h k ty body
+      | .letE ty val body => foldArmLet r us rP fuel h k ty val body
+      | .proj n i sub => foldArmProj r us rP fuel h k n i sub) := by
+  rw [foldPrefixGo]
+
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1200-1202 foldPrefixC — **a rule
+body with its hypotheses' prefix folded** (cursor `k`, the field count at the
+root): the memo cleared around the walk. -/
+def foldPrefixFast (fuel : Nat) (r : NIdx) (us : LsIdx) (rP : Nat) (e : EIdx) (k : Nat) :
+    AM EIdx := do
+  liftClear
+  let x ← foldPrefixGo r us rP fuel e k
+  liftClear
+  pure x
 
 /-! ## `instantiateLevelParams` — `ExprOps.lean:2564-2603`, `:2718-2720`
 
