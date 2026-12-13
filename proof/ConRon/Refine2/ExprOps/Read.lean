@@ -239,6 +239,56 @@ theorem strip_pis_aux (n : Nat) :
     rw [arena.expr_ops.strip_pis, stripPis]
     lockstep
 
+
+theorem drop_args_aux (n : Nat) :
+    ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+      (k : Std.U64) (h : arena.handle.EIdx),
+      k.val = n → AStateRel₀ pers st lst → AStateInv pers st →
+      LSR pers (fun a b => b = absEIdx a) (arena.expr_ops.drop_args pers st k h) st lst
+        (dropArgs n (absEIdx h)) := by
+  induction n with
+  | zero =>
+    intro pers st lst k h hn hrel hinv
+    apply LSR.of_LS
+    rw [arena.expr_ops.drop_args, dropArgs]
+    lockstep
+  | succ m ih =>
+    intro pers st lst k h hn hrel hinv
+    apply LSR.of_LS
+    rw [arena.expr_ops.drop_args, dropArgs]
+    lockstep
+
+/-- The name-handle comparison `prefix_node_b` makes, at the twin's `==`
+(local: the tiers above meet the same `eq2` at a `decide` comparison). -/
+@[local lockstep] theorem nidx_eq2_beq_spec (a b : arena.handle.NIdx) :
+    LSP (arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2 a b)
+      (fun c => c = (absNIdx a == absNIdx b)) := by
+  intro c h
+  have := nidx_eq2 a b c trivial trivial h
+  subst this
+  by_cases hab : a = b
+  · subst hab; simp
+  · have : absNIdx a ≠ absNIdx b := fun hh => hab (absNIdx_inj hh)
+    simp [hab, this]
+
+theorem prefix_node_b_aux (n : Nat) :
+    ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+      (r : arena.handle.NIdx) (us : arena.handle.LsIdx) (m k : Std.U64) (h : arena.handle.EIdx),
+      m.val = n → AStateRel₀ pers st lst → AStateInv pers st →
+      LSR pers (fun a b => b = a) (arena.expr_ops.prefix_node_b pers st r us m k h) st lst
+        (prefixNodeB (absNIdx r) (absLsIdx us) n (absU k) (absEIdx h)) := by
+  induction n with
+  | zero =>
+    intro pers st lst r us m k h hn hrel hinv
+    apply LSR.of_LS
+    rw [arena.expr_ops.prefix_node_b, prefixNodeB]
+    lockstep
+  | succ n ih =>
+    intro pers st lst r us m k h hn hrel hinv
+    apply LSR.of_LS
+    rw [arena.expr_ops.prefix_node_b, prefixNodeB]
+    lockstep
+
 end strip
 
 section wscoped
@@ -390,6 +440,19 @@ end entries
     LSR pers (fun a b => b = absEIdxList a) (arena.expr_ops.get_app_args pers st fuel h)
       st lst (getAppArgs (absU fuel) (absEIdx h)) := by
   rw [arena.expr_ops.get_app_args]; exact get_app_args_go_ls hrel hinv fuel h 0#usize
+
+@[lockstep] theorem drop_args_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (k : Std.U64) (h : arena.handle.EIdx) :
+    LSR pers (fun a b => b = absEIdx a) (arena.expr_ops.drop_args pers st k h) st lst
+      (dropArgs (absU k) (absEIdx h)) :=
+  drop_args_aux _ k h rfl hrel hinv
+
+@[lockstep] theorem prefix_node_b_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+    (hinv : AStateInv pers st) (r : arena.handle.NIdx) (us : arena.handle.LsIdx) (m k : Std.U64)
+    (h : arena.handle.EIdx) :
+    LSR pers (fun a b => b = a) (arena.expr_ops.prefix_node_b pers st r us m k h) st lst
+      (prefixNodeB (absNIdx r) (absLsIdx us) (absU m) (absU k) (absEIdx h)) :=
+  prefix_node_b_aux _ r us m k h rfl hrel hinv
 
 @[lockstep] theorem lam_body_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
     (hinv : AStateInv pers st) (k : Std.U64) (h : arena.handle.EIdx) :

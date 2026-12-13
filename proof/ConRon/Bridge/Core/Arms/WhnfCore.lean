@@ -262,7 +262,9 @@ theorem whnfStuck_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
               rw [← hgf]
               exact Expr.WScoped.mkAppN hwH (fun x hx => hwL x (List.mem_of_mem_take hx))
             refine triple_seq (iotaRecAt_spec henv hsim s₀ d cc us icv mI rP isK rules
-              (takeEidx as.toArray (mI + 1)) cn ls _ hok hfc hcn hls hlev hks hdk hwk) ?_
+              i as.toArray.size (takeEidx as.toArray (mI + 1)) cn ls _ (Expr.app f a).getAppArgs
+              hok hfc hcn hls hlev hks hdk hwk (by rw [hden, ← hgf, hmk])
+              (by rw [List.size_toArray, hlen]) rfl) ?_
             rintro step s3 ⟨hok3, hx3, hp3, ov, hov, hwov, hF1⟩
             rw [← hgf] at hF1
             have hkL : mI + 1 ≤ (Expr.app f a).getAppArgs.length := by

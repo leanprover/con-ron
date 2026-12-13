@@ -192,7 +192,7 @@ pub struct Memos {
     pub inst1_c: HashMap<EIdxNat, EIdx>,
     /// `instantiateList` (`ExprOps.lean:267-303`).
     pub inst_l_c: HashMap<EIdxNat, EIdx>,
-    /// `liftLooseBVars` (`ExprOps.lean:430-466`).
+    /// `liftLooseBVars` (`ExprOps.lean:430-466`), and `foldPrefix` (never nested, task #214).
     pub lift_c: HashMap<EIdxNat, EIdx>,
     /// `abstract1` (`ExprOps.lean:1789-1833`).
     pub abs1_c: HashMap<EIdxNat, EIdx>,

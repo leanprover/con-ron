@@ -183,7 +183,7 @@ theorem iotaRecSpine_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
   unfold ConRon.Arena.iotaRecSpine
   refine triple_seq (headAndArgs_spec s₀ e E hok.state hde) ?_
   rintro ⟨hd, args⟩ s1 ⟨rfl, h1, h2⟩
-  exact whnfAppIota_specE henv hsim _ d hd args E hok h1 h2 hw
+  exact whnfAppIota_specE henv hsim _ d e hd args E hok hde h1 h2 hw
 
 /-! ## 3. `recEtaTele`: the pure side at its exits -/
 

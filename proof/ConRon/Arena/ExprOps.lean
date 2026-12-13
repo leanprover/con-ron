@@ -1325,15 +1325,14 @@ def getAppArgs : Nat → EIdx → AM (List EIdx)
 with its last `k` arguments dropped**: the node itself, read down the spine,
 nothing rebuilt (the ι step's redex prefix, con-leche task #670).  Structural
 on `k`, so no fuel. -/
-def dropArgs (k : Nat) (e : EIdx) : AM EIdx :=
-  if k = 0 then pure e
-  else if e.tag == ETag.app then do
-    match ← viewApp e with
-    | none => failDanglingE
-    | some (f, _) => dropArgs (k - 1) f
-  else pure e
-termination_by k
-decreasing_by omega
+def dropArgs : Nat → EIdx → AM EIdx
+  | 0, e => pure e
+  | k + 1, e => do
+    if e.tag == ETag.app then
+      match ← viewApp e with
+      | none => failDanglingE
+      | some (f, _) => dropArgs k f
+    else pure e
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:858-861 mkAppN — apply to a list
 of arguments.  Structural on the list, so no fuel. -/
@@ -2104,18 +2103,21 @@ walks (DESIGN `### Task #214`). -/
 the prefix node `r.{us} #(k + m - 1) … #k`?**  A walk down the spine, failing
 at the first argument that is not the expected variable; the head's name and
 levels compared by handle (DESIGN §8.3).  Structural on `m`, so no fuel. -/
-def prefixNodeB (r : NIdx) (us : LsIdx) (m k : Nat) (e : EIdx) : AM Bool := do
-  match ← view e with
-  | .const n vs => if m = 0 then pure (n == r && vs == us) else pure false
-  | .app f a =>
-    if m = 0 then pure false
-    else do
-      match ← view a with
-      | .bvar i => if i = k then prefixNodeB r us (m - 1) (k + 1) f else pure false
-      | _ => pure false
-  | _ => pure false
-termination_by m
-decreasing_by omega
+def prefixNodeB (r : NIdx) (us : LsIdx) : Nat → Nat → EIdx → AM Bool
+  | m, k, e => do
+    match ← view e with
+    | .const n vs =>
+      match m with
+      | 0 => if n == r then pure (vs == us) else pure false
+      | _ + 1 => pure false
+    | .app f a =>
+      match m with
+      | 0 => pure false
+      | m' + 1 => do
+        match ← view a with
+        | .bvar i => if i = k then prefixNodeB r us m' (k + 1) f else pure false
+        | _ => pure false
+    | _ => pure false
 
 mutual
 

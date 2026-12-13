@@ -317,11 +317,12 @@ attribute [-lockstep_simp] ConRon.Refine.absLevels ConRon.Refine.absNames
   rw [arena.core.const_ty_at, constTyAt]
   lockstep_a1
 
-@[lockstep] theorem rule_body_at_ls {pers st rec_name ctor lps rhs k us lst}
+@[lockstep] theorem rule_body_at_ls {pers st rec_name ctor lps rhs r_p nf us lst}
     (_hx : ExprOpsHyp pers) (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) :
-    LS pers (fun a b => b = absEIdx a) (arena.core.rule_body_at pers st rec_name ctor lps rhs k us) lst
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.rule_body_at pers st rec_name ctor lps rhs r_p nf us) lst
       (ruleBodyAt (absNIdx rec_name) (absNIdx ctor) (lps.val.map absNIdx) (absEIdx rhs)
-        (absU k) (absLsIdx us)) := by
+        (absU r_p) (absU nf) (absLsIdx us)) := by
   rw [arena.core.rule_body_at, ruleBodyAt]
   lockstep_a1
 

@@ -244,13 +244,14 @@ argument vector: the recursor's record looked up once at a constant head
 arity guard), against con-leche's `iotaRec` at `E`. -/
 theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
     (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (d : Nat) (hd : EIdx) (vargs : Array EIdx) (E : Expr)
+    (s₀ : AState) (d : Nat) (node hd : EIdx) (vargs : Array EIdx) (E : Expr)
     (hok : CheckOK eager env fe s₀)
+    (hdn : denoteE s₀.store node = some E)
     (hdh : denoteE s₀.store hd = some E.getAppFn)
     (hdv : Frontend.denoteEList s₀.store vargs.toList = some E.getAppArgs)
     (hw : Expr.WScoped d E) :
     ⦃fun s => s = s₀⦄
-      ConRon.Arena.whnfAppIota .verified (coreKnot .verified eager fe id fuel) fe d hd
+      ConRon.Arena.whnfAppIota .verified (coreKnot .verified eager fe id fuel) fe d node hd
         vargs vargs.size
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
@@ -298,9 +299,10 @@ theorem whnfAppIota_specE {fuel : Nat} (henv : ConLeche.EnvWF env)
               (iotaRecP_guard hE1 hfind (by
                 intro hg; apply hlv; rw [hg.2.1, hlenlps]))⟩
           · rw [ite_eq_right hlv]
-            have h := iotaRecAt_spec henv hsim s₀ d c us icv mI rP isK rules vargs
-              cn ls E.getAppArgs hok hfc hcn hls (by simpa using hlv) hmI hdv
-              (by rw [happ']; exact hw)
+            have h := iotaRecAt_spec henv hsim s₀ d c us icv mI rP isK rules node vargs.size
+              vargs cn ls E.getAppArgs E.getAppArgs hok hfc hcn hls (by simpa using hlv) hmI hdv
+              (by rw [happ']; exact hw) (by rw [hdn, happ']) hsz
+              (List.take_of_length_le (by omega))
             rw [happ'] at h
             exact h
       next hnd =>
@@ -324,14 +326,15 @@ con-leche: ConLeche/Verify/BetaSpine.lean:224 iotaRec_head_not_const —
 `whnfAppIota_specE` at the spine `.app V A`. -/
 theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
     (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (d : Nat) (hd a : EIdx) (vargs : Array EIdx) (V A : Expr)
+    (s₀ : AState) (d : Nat) (node hd a : EIdx) (vargs : Array EIdx) (V A : Expr)
     (hok : CheckOK eager env fe s₀)
+    (hdn : denoteE s₀.store node = some (.app V A))
     (hdh : denoteE s₀.store hd = some V.getAppFn)
     (hdv : Frontend.denoteEList s₀.store vargs.toList = some V.getAppArgs)
     (hda : denoteE s₀.store a = some A)
     (hw : Expr.WScoped d (.app V A)) :
     ⦃fun s => s = s₀⦄
-      ConRon.Arena.whnfAppIota .verified (coreKnot .verified eager fe id fuel) fe d hd
+      ConRon.Arena.whnfAppIota .verified (coreKnot .verified eager fe id fuel) fe d node hd
         (vargs.push a) (vargs.push a).size
     ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
@@ -341,7 +344,7 @@ theorem whnfAppIota_spec {fuel : Nat} (henv : ConLeche.EnvWF env)
       some (Expr.app V A).getAppArgs := by
     simp only [Array.toList_push, Expr.getAppArgs]
     exact ExprOps.denoteEList_snoc hda _ _ hdv
-  exact whnfAppIota_specE henv hsim s₀ d hd (vargs.push a) (.app V A) hok
+  exact whnfAppIota_specE henv hsim s₀ d node hd (vargs.push a) (.app V A) hok hdn
     (by simpa [Expr.getAppFn] using hdh) hdx hw
 
 /-! ## 3. The pure mirrors at the pure knot
@@ -703,8 +706,8 @@ theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
         V A hok hdv hdA (fun hs => by
           rw [hctx.node hi hdrop', ← hsame hs])) ?_
       rintro ap s1 ⟨hok1, hx1, hp1, hdap⟩
-      refine triple_seq (whnfAppIota_spec henv hsim s1 d hd args[i]
-        vargs V A hok1 (denote_ext hdh hx1) (denoteEList_ext' hx1 hdva)
+      refine triple_seq (whnfAppIota_spec henv hsim s1 d ap hd args[i]
+        vargs V A hok1 hdap (denote_ext hdh hx1) (denoteEList_ext' hx1 hdva)
         (denote_ext hdA hx1) (wscoped_app hwV hwA)) ?_
       rintro step s2 ⟨hok2, hx2, hp2, ov, hov, hwov, hF1⟩
       have hx02 : Ext s₀.store s2.store := hx1.trans hx2
