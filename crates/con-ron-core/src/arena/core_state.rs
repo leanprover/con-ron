@@ -296,11 +296,11 @@ impl ModeMemos {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:504-511 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:507-514 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:73-75 ModeMemos.empty` — the
 /// per-declaration flush of a set, in place.
 impl ModeMemos {
-    /// con-leche: ConLeche/Cached/StateC.lean:504-511 CState.flushed
+    /// con-leche: ConLeche/Cached/StateC.lean:507-514 CState.flushed
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:73-75 ModeMemos.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);
@@ -468,8 +468,8 @@ pub fn reset_map<K, V>(m: &mut HashMap<K, V>) {
 /// instead of a cleared one; see its note for how the value was chosen.
 pub const WALK_MEMO_KEEP: usize = 1 << 16;
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
-/// con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
+/// con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
 /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
 /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
 /// **the parked walk memo, moved out of the state and emptied** (task
@@ -512,12 +512,12 @@ pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:504-511 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:507-514 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:134-136 Caches.empty` — the
 /// per-declaration flush, as an in-place reset of the tables rather
 /// than fresh records.  `Caches::empty` stays for `AState::init`.
 impl Caches {
-    /// con-leche: ConLeche/Cached/StateC.lean:504-511 CState.flushed
+    /// con-leche: ConLeche/Cached/StateC.lean:507-514 CState.flushed
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:134-136 Caches.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);

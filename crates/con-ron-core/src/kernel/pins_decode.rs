@@ -1164,7 +1164,7 @@ pub fn record_expr_proj(
 // The payload record (FORMAT.md §4)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:36-89 NatOpPinSet
 /// con-leche: none — `Read.lean`'s `S` arm of `parseRecord`
 /// `S <string> <expr>×10 (<k> <expr>*)×11 (<k> (<name> <expr>)*)×11`: one
 /// toolchain's pins (the ten value pins, then the eleven proof lists, then the
@@ -1190,7 +1190,7 @@ pub fn record_pin_set(t: &[u8], i: usize, tb: Tables) -> CheckM<(Tables, usize)>
     }
 }
 
-/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:35-88 NatOpPinSet
+/// con-leche: ConLeche/Kernel/NatOpPinSet.lean:36-89 NatOpPinSet
 /// con-leche: none — `Read.lean`'s `S` arm of `parseRecord`, its last line
 /// The record out of its three column reads, pushed onto the tables.
 pub fn record_pin_set_push(
@@ -1425,6 +1425,7 @@ pub fn decode(t: &[u8]) -> CheckM<Vec<NatOpPinSet>> {
 }
 
 /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+/// con-leche: CHANGED since 1982aee7 — re-port, re-test, re-prove pins_decode::decode_embedded_refines, then delete this line
 /// (The cited range is the `#load_natop_pins` command that *produces*
 /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
 /// written there, hence the `_`.)

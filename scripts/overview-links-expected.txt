@@ -1571,27 +1571,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L13682-L13701
- 13682  /// its eleven journals — P3 needs it to state that flushing is sound.
- 13683  pub fn flush_caches(st: &mut AState) {
- 13684      st.caches.reset();
- 13685  }
- 13686  
- 13687  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 13688  /// Lean twin: `proof/ConRon/Arena/Core.lean:5391-5399 dropScratch` —
- 13689  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 13690  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 13691  /// worker's store is frozen for its whole life, so between two jobs it is
- 13692  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 13693  /// is interned there.
- 13694  pub fn leave_record(st: &mut AState) {
- 13695      flush_caches(st);
- 13696      st.store.clear_scratch();
- 13697  }
- 13698  
- 13699  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5401-5408 enterScratch` —
- 13701  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L13698-L13717
+ 13698  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 13699  pub fn flush_caches(st: &mut AState) {
+ 13700      st.caches.reset();
+ 13701  }
+ 13702  
+ 13703  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 13704  /// Lean twin: `proof/ConRon/Arena/Core.lean:5391-5399 dropScratch` —
+ 13705  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 13706  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 13707  /// worker's store is frozen for its whole life, so between two jobs it is
+ 13708  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 13709  /// is interned there.
+ 13710  pub fn leave_record(st: &mut AState) {
+ 13711      flush_caches(st);
+ 13712      st.store.clear_scratch();
+ 13713  }
+ 13714  
+ 13715  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 13716  /// Lean twin: `proof/ConRon/Arena/Core.lean:5401-5408 enterScratch` —
+ 13717  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1715,7 +1715,7 @@
    850  /// over the frozen base**, the base visible below counter `below` and record
 
 == crates/con-ron-core/src/arena/monad.rs#L173-L237
-   173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:206-208 MemoXP
+   173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP
    174  /// Lean twin: `proof/ConRon/Arena/Monad.lean:63-107 Memos` — the memo tables of
    175  /// the `ExprOps` twins, in one record.
    176  ///
@@ -1804,8 +1804,8 @@
    468  /// instead of a cleared one; see its note for how the value was chosen.
    469  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    470  
-   471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2409-2413 allLevelParamsDefinedC
-   472  /// con-leche: ConLeche/Cached/StateC.lean:670-672 constsResolveFC
+   471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
+   472  /// con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
    473  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    474  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
    475  /// **the parked walk memo, moved out of the state and emptied** (task
@@ -2203,12 +2203,12 @@
    200              },
    201          },
 
-== crates/con-ron-core/src/kernel/pins_text.rs#L46-L50
-    46  pub const PINS_TEXT: &str = "\
-    47  con-ron-pins/2
-    48  E 0 n 0
-    49  N 0 a
-    50  N 1 s 0 12 instOfNatNat
+== crates/con-ron-core/src/kernel/pins_text.rs#L48-L52
+    48  pub const PINS_TEXT: &str = "\
+    49  con-ron-pins/2
+    50  E 0 n 0
+    51  N 0 a
+    52  N 1 s 0 12 instOfNatNat
 
 == crates/con-ron-core/src/kernel/pins_decode.rs#L1416-L1436
   1416  /// in file order — which is the order `arena::decl_check::check_div_mod_pin_loop` tries
@@ -3234,8 +3234,8 @@
     89      Visibility: public -/
     90  def kernel.pins_text.PINS_TEXT : Result Str := ok kernel.pins_text.PINS_TEXT_value
 
-== crates/con-ron-core/src/kernel/pins_text.rs#L46
-    46  pub const PINS_TEXT: &str = "\
+== crates/con-ron-core/src/kernel/pins_text.rs#L48
+    48  pub const PINS_TEXT: &str = "\
 
 == Cargo.toml#L22-L23
     22  [profile.release]

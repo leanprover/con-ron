@@ -60,7 +60,7 @@ inductive CheckError where
 
 /-! ## The per-call memo tables -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:206-208 MemoXP — the memo
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP — the memo
 tables of the `ExprOps` twins, in one record.
 
 con-leche's cached walks thread each memo through the walk as an
@@ -106,7 +106,7 @@ structure Memos where
   /-- The same at a universe-argument LIST handle, for the `.const` arm. -/
   instLPLsC : Std.HashMap LsIdx LsIdx
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:486-489 instantiate1C — every
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C — every
 walk starts from the empty memo (a cached walk's memo starts `none`), so this is
 what a top-level entry installs. -/
 def Memos.empty : Memos := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅⟩
@@ -634,12 +634,12 @@ the table before the update (DESIGN §8.4 lesson 14) and every drop sets the
 `Memos` field to `∅`; both are `@[noinline]` for the same reason the store's
 mutations are (lesson 15). -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:453-484 instantiate1XP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — probe the
 `instantiate1` memo. -/
 @[inline] def inst1Get (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.inst1C[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:453-484 instantiate1XP — record an
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — record an
 `instantiate1` answer (detach before update). -/
 @[noinline] def inst1Set (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -647,18 +647,18 @@ mutations are (lesson 15). -/
   let s := { s with memos := { s.memos with inst1C := ∅ } }
   set { s with memos := { s.memos with inst1C := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:486-489 instantiate1C — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C — the
 memo is "dropped after each call, since it also depends on `v`". -/
 @[noinline] def inst1Clear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with inst1C := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:590-626 instantiateListXP — probe
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — probe
 the `instantiateList` memo. -/
 @[inline] def instLGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.instLC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:590-626 instantiateListXP — record
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — record
 an `instantiateList` answer. -/
 @[noinline] def instLSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -666,18 +666,18 @@ an `instantiateList` answer. -/
   let s := { s with memos := { s.memos with instLC := ∅ } }
   set { s with memos := { s.memos with instLC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:630-637 instantiateListC — drop
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:636-643 instantiateListC — drop
 the `instantiateList` memo (it depends on `vs`). -/
 @[noinline] def instLClear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with instLC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:293-323 liftLooseBVarsXP — probe
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — probe
 the `liftLooseBVars` memo. -/
 @[inline] def liftGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.liftC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:293-323 liftLooseBVarsXP — record
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — record
 a `liftLooseBVars` answer. -/
 @[noinline] def liftSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -685,18 +685,18 @@ a `liftLooseBVars` answer. -/
   let s := { s with memos := { s.memos with liftC := ∅ } }
   set { s with memos := { s.memos with liftC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:325-329 liftLooseBVarsC — drop
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:331-335 liftLooseBVarsC — drop
 the `liftLooseBVars` memo (it depends on `amount`). -/
 @[noinline] def liftClear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with liftC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:826-856 abstract1XP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — probe the
 `abstract1` memo. -/
 @[inline] def abs1Get (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.abs1C[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:826-856 abstract1XP — record an
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — record an
 `abstract1` answer. -/
 @[noinline] def abs1Set (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -704,18 +704,18 @@ the `liftLooseBVars` memo (it depends on `amount`). -/
   let s := { s with memos := { s.memos with abs1C := ∅ } }
   set { s with memos := { s.memos with abs1C := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:858-861 abstract1C — drop the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:864-867 abstract1C — drop the
 `abstract1` memo (it depends on `d`). -/
 @[noinline] def abs1Clear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with abs1C := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:372-381 enterLiftP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:378-387 enterLiftP —
 probe the `instantiateLift` memo. -/
 @[inline] def inst1LGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.inst1LC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:372-381 enterLiftP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:378-387 enterLiftP —
 record an `instantiateLift` answer. -/
 @[noinline] def inst1LSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -723,18 +723,18 @@ record an `instantiateLift` answer. -/
   let s := { s with memos := { s.memos with inst1LC := ∅ } }
   set { s with memos := { s.memos with inst1LC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:416-420 instantiateLiftC —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:422-426 instantiateLiftC —
 drop the `instantiateLift` memo (it depends on the values). -/
 @[noinline] def inst1LClear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with inst1LC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1135-1171 instLevelParamsXP — probe
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — probe
 the level-substitution memo. -/
 @[inline] def instLPGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.instLPC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1135-1171 instLevelParamsXP — record a
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — record a
 level-substitution answer. -/
 @[noinline] def instLPSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -742,19 +742,19 @@ level-substitution answer. -/
   let s := { s with memos := { s.memos with instLPC := ∅ } }
   set { s with memos := { s.memos with instLPC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1173-1177 instLevelParams — drop
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1287-1291 instLevelParams — drop
 the level-substitution memo (it depends on `ks` and `us`). -/
 @[noinline] def instLPClear : AM Unit := do
   let s ← get
   set { s with memos :=
     { s.memos with instLPC := ∅, instLPLC := ∅, instLPLsC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1135-1171 instLevelParamsXP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — probe the
 level-handle substitution memo (task #97-P6-13). -/
 @[inline] def instLPLGet (h : LIdx) : AM (Option LIdx) := do
   let s ← get; pure s.memos.instLPLC[h]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1135-1171 instLevelParamsXP — record a
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — record a
 level-handle substitution. -/
 @[noinline] def instLPLSet (h : LIdx) (r : LIdx) : AM Unit := do
   let s ← get
@@ -762,12 +762,12 @@ level-handle substitution. -/
   let s := { s with memos := { s.memos with instLPLC := ∅ } }
   set { s with memos := { s.memos with instLPLC := mp.insert h r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1135-1171 instLevelParamsXP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — probe the
 level-LIST substitution memo. -/
 @[inline] def instLPLsGet (h : LsIdx) : AM (Option LsIdx) := do
   let s ← get; pure s.memos.instLPLsC[h]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1135-1171 instLevelParamsXP — record a
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — record a
 level-LIST substitution. -/
 @[noinline] def instLPLsSet (h : LsIdx) (r : LsIdx) : AM Unit := do
   let s ← get
