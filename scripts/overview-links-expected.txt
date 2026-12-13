@@ -1571,27 +1571,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L13698-L13717
- 13698  /// its eleven journals — P3 needs it to state that flushing is sound.
- 13699  pub fn flush_caches(st: &mut AState) {
- 13700      st.caches.reset();
- 13701  }
- 13702  
- 13703  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 13704  /// Lean twin: `proof/ConRon/Arena/Core.lean:5391-5399 dropScratch` —
- 13705  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 13706  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 13707  /// worker's store is frozen for its whole life, so between two jobs it is
- 13708  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 13709  /// is interned there.
- 13710  pub fn leave_record(st: &mut AState) {
- 13711      flush_caches(st);
- 13712      st.store.clear_scratch();
- 13713  }
- 13714  
- 13715  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 13716  /// Lean twin: `proof/ConRon/Arena/Core.lean:5401-5408 enterScratch` —
- 13717  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L13743-L13762
+ 13743  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 13744  pub fn flush_caches(st: &mut AState) {
+ 13745      st.caches.reset();
+ 13746  }
+ 13747  
+ 13748  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 13749  /// Lean twin: `proof/ConRon/Arena/Core.lean:5417-5425 dropScratch` —
+ 13750  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 13751  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 13752  /// worker's store is frozen for its whole life, so between two jobs it is
+ 13753  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 13754  /// is interned there.
+ 13755  pub fn leave_record(st: &mut AState) {
+ 13756      flush_caches(st);
+ 13757      st.store.clear_scratch();
+ 13758  }
+ 13759  
+ 13760  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 13761  /// Lean twin: `proof/ConRon/Arena/Core.lean:5427-5434 enterScratch` —
+ 13762  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
     65  
@@ -1737,7 +1737,7 @@
    192      pub inst1_c: HashMap<EIdxNat, EIdx>,
    193      /// `instantiateList` (`ExprOps.lean:267-303`).
    194      pub inst_l_c: HashMap<EIdxNat, EIdx>,
-   195      /// `liftLooseBVars` (`ExprOps.lean:430-466`).
+   195      /// `liftLooseBVars` (`ExprOps.lean:430-466`), and `foldPrefix` (never nested, task #214).
    196      pub lift_c: HashMap<EIdxNat, EIdx>,
    197      /// `abstract1` (`ExprOps.lean:1789-1833`).
    198      pub abs1_c: HashMap<EIdxNat, EIdx>,
@@ -1920,7 +1920,7 @@
    439  // ---------------------------------------------------------------------------
    440  
    441  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5237-5324 coreKnot` — **the
+   442  /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot` — **the
    443  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    444  /// mutual block `whnfCore` … `isDefEqCore` heads).
    445  pub const LANE_FULL: u32 = 0;
