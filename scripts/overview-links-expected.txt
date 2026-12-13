@@ -2168,7 +2168,7 @@
 == crates/con-ron-core/src/arena/checker.rs#L166-L201
    166  // ---------------------------------------------------------------------------
    167  
-   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
    169  /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
    170  /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — **the
    171  /// one-time tree walk of DESIGN.md §8.6 P2d**: every datum the checker compares
@@ -2203,12 +2203,12 @@
    200              },
    201          },
 
-== crates/con-ron-core/src/kernel/pins_text.rs#L48-L52
-    48  pub const PINS_TEXT: &str = "\
-    49  con-ron-pins/2
-    50  E 0 n 0
-    51  N 0 a
-    52  N 1 s 0 12 instOfNatNat
+== crates/con-ron-core/src/kernel/pins_text.rs#L46-L50
+    46  pub const PINS_TEXT: &str = "\
+    47  con-ron-pins/2
+    48  E 0 n 0
+    49  N 0 a
+    50  N 1 s 0 12 instOfNatNat
 
 == crates/con-ron-core/src/kernel/pins_decode.rs#L1416-L1436
   1416  /// in file order — which is the order `arena::decl_check::check_div_mod_pin_loop` tries
@@ -2222,7 +2222,7 @@
   1424      }
   1425  }
   1426  
-  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
   1428  /// (The cited range is the `#load_natop_pins` command that *produces*
   1429  /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
   1430  /// written there, hence the `_`.)
@@ -3034,28 +3034,28 @@
    318    rw [arena.expr_ops.instantiate1_fast, instantiate1Fast]
    319    lockstep
 
-== proof/ConRon/Refine2/ExprOps/Mut.lean#L645-L665
-   645  theorem inst_spine_from_aux (n : Nat) :
-   646      ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
-   647        (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx),
-   648        args.val.length - i.val = n → AStateRel₀ pers st lst → AStateInv pers st →
-   649        LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
-   650          (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) := by
-   651    induction n with
-   652    | zero =>
-   653      intro pers st lst fuel args i t e hn hrel hinv
-   654      rw [arena.expr_ops.inst_spine_from, listFrom_nil args i (by omega), instSpine]
-   655      lockstep
-   656    | succ k ih =>
-   657      intro pers st lst fuel args i t e hn hrel hinv
-   658      rw [arena.expr_ops.inst_spine_from, listFrom_cons args i (by omega), instSpine]
-   659      lockstep
-   660  
-   661  @[lockstep] theorem inst_spine_from_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-   662      (hinv : AStateInv pers st) (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx) :
-   663      LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
-   664        (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) :=
-   665    inst_spine_from_aux _ fuel args i t e rfl hrel hinv
+== proof/ConRon/Refine2/ExprOps/Mut.lean#L682-L702
+   682  theorem inst_spine_from_aux (n : Nat) :
+   683      ∀ {pers : arena.store.PersTier} {st : arena.monad.AState} {lst : AState}
+   684        (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx),
+   685        args.val.length - i.val = n → AStateRel₀ pers st lst → AStateInv pers st →
+   686        LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
+   687          (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) := by
+   688    induction n with
+   689    | zero =>
+   690      intro pers st lst fuel args i t e hn hrel hinv
+   691      rw [arena.expr_ops.inst_spine_from, listFrom_nil args i (by omega), instSpine]
+   692      lockstep
+   693    | succ k ih =>
+   694      intro pers st lst fuel args i t e hn hrel hinv
+   695      rw [arena.expr_ops.inst_spine_from, listFrom_cons args i (by omega), instSpine]
+   696      lockstep
+   697  
+   698  @[lockstep] theorem inst_spine_from_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
+   699      (hinv : AStateInv pers st) (fuel : Std.U64) (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (t : Std.U64) (e : arena.handle.EIdx) :
+   700      LS pers (fun a b => b = absEIdx a) (arena.expr_ops.inst_spine_from pers st fuel args i t e) lst
+   701        (instSpine (absU fuel) (absEIdxListFrom args i) (absU t) (absEIdx e)) :=
+   702    inst_spine_from_aux _ fuel args i t e rfl hrel hinv
 
 == proof/ConRon/Refine2/Core/Induction.lean#L905
    905  theorem knot_rel (hbody : ∀ f, KnotRel f → BodyRel f) : ∀ f, KnotRel f
@@ -3234,8 +3234,8 @@
     89      Visibility: public -/
     90  def kernel.pins_text.PINS_TEXT : Result Str := ok kernel.pins_text.PINS_TEXT_value
 
-== crates/con-ron-core/src/kernel/pins_text.rs#L48
-    48  pub const PINS_TEXT: &str = "\
+== crates/con-ron-core/src/kernel/pins_text.rs#L46
+    46  pub const PINS_TEXT: &str = "\
 
 == Cargo.toml#L22-L23
     22  [profile.release]
