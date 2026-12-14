@@ -58,6 +58,7 @@ Usage:
 const TRY_HELP: &str = "Try 'con-ron --help' for more information.";
 
 /// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
+/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove con-ron::HELP_HEAD_refines, then delete this line
 /// The `--help` text: con-leche's, with this binary's name and con-ron's
 /// documentation.  DESIGN.md §3.1: message
 /// strings need not match.  Short on purpose, as con-leche's: one line per
@@ -68,6 +69,7 @@ Check Lean declarations from a lean4export file or from .olean modules.
 ";
 
 /// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
+/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove con-ron::HELP_TAIL_refines, then delete this line
 /// The rest of the `--help` text, after the synopsis.  The scheduler is the
 /// simple one (`con_ron::schedule`): the two settings con-ron does not run
 /// are listed by name, as usage errors, in place of their descriptions.

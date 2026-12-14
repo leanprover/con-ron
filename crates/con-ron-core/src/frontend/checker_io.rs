@@ -207,20 +207,23 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
     /// A usage error's two lines.
     fn usage(&self, b: &Bad);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:72-77 diagLine
+    /// con-leche: ConLeche/Driver/CheckMain.lean:71-76 diagLine
     /// A diagnostic or a verdict line that reads no store.
     fn note(&self, n: &Note);
     /// con-leche: ConLeche/Driver/Run.lean:33-36 readStarts
     /// The heartbeat at `pace` starts, with what the run reads.
     fn read_starts(&self, pace: &Pace, path: &Vec<u32>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove checker_io::hoisted_refines, then delete this line
     /// The ground hoist's receipt: the records moved ahead of the pinned `Nat`
     /// operations they ground.
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove checker_io::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&self);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove checker_io::parse_done_refines, then delete this line
     /// The parse and the index are done: `fold` records, `file` of them the
     /// file's, `synthesised` the prelude's.
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64);
@@ -244,7 +247,7 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// con-leche: ConLeche/Driver/Graph.lean:240-251 checkGraphG
     /// The graph check's accept line: the graph's modules and import edges.
     fn graph_accepted(&self, c: &Vec<(NIdx, Vec<ImportRec>)>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:181-233 verdictG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
     /// The failure line: the error, the record at its fold position, the mode.
     fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool);
     /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG

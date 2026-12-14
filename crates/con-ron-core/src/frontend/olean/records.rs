@@ -214,12 +214,12 @@ pub fn olean_read_thm_uses(rd: &OleanRead, d: &IDeclaration) -> Option<Vec<NIdx>
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:102-106 usedOf
+/// con-leche: ConLeche/Driver/CheckMain.lean:101-105 usedOf
 /// What a record mentions, for the preparation of an `.olean` read: the
 /// record's expressions say it, except a theorem's, whose load read it off the
 /// file.  Pass `&rd` as `prepare::prepare_d`'s `used_of`.
 impl UsedConsts for OleanRead {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:102-106 usedOf
+    /// con-leche: ConLeche/Driver/CheckMain.lean:101-105 usedOf
     fn used_consts(&self, pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<Vec<NIdx>, CheckError> {
         match olean_read_thm_uses(self, d) {
             Some(u) => Ok(u),

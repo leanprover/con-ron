@@ -72,7 +72,7 @@ pub struct StdIo {
     kept_solutions: Mutex<Vec<(Vec<IDeclaration>, Vec<IDeclaration>, Solution)>>,
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:66-69 Input.label
+/// con-leche: ConLeche/Driver/CheckMain.lean:65-68 Input.label
 /// The roots of an `.olean` run, as its lines name them.
 fn roots_label(roots: &Vec<Name>) -> String {
     let shown: Vec<String> = roots.iter().map(render::name_str).collect();
@@ -514,7 +514,7 @@ impl CheckerIo for StdIo {
         let _ = (self.hooks.usage)(&msg);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:72-77 diagLine
+    /// con-leche: ConLeche/Driver/CheckMain.lean:71-76 diagLine
     /// A line in the binary's words.
     fn note(&self, n: &Note) {
         match n {
@@ -653,7 +653,8 @@ impl CheckerIo for StdIo {
         println!("con-ron: graph: acyclic: {} modules, {} import edges", c.len(), edges);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove std_io::hoisted_refines, then delete this line
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -664,12 +665,14 @@ impl CheckerIo for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove std_io::index_starts_refines, then delete this line
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:235-394 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove std_io::parse_done_refines, then delete this line
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;
@@ -688,7 +691,7 @@ impl CheckerIo for StdIo {
         self.with_hb(|hb| hb.check_done(m, *failure));
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:181-233 verdictG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
     fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
         let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, "");
     }
