@@ -22,8 +22,8 @@
 //! `--module` run.
 //!
 //! Exit codes are con-leche's (`Driver/CheckMain.lean`'s `exitCode`): 0
-//! accepted, 1 rejected, 2 declined, 3 usage, malformed input or an internal
-//! failure.  Out of memory is neither (a Rust allocation failure aborts, which
+//! accepted, 1 rejected (an invalid declaration, or an export not in its
+//! format), 2 declined, 3 usage, unreadable input or an internal failure.  Out of memory is neither (a Rust allocation failure aborts, which
 //! a shell reports as 134) and a panic on the checking thread is 3.
 //!
 //! **No temporary files** (con-leche task #180): the checker writes nothing
@@ -58,7 +58,6 @@ Usage:
 const TRY_HELP: &str = "Try 'con-ron --help' for more information.";
 
 /// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
-/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove con-ron::HELP_HEAD_refines, then delete this line
 /// The `--help` text: con-leche's, with this binary's name and con-ron's
 /// documentation.  DESIGN.md §3.1: message
 /// strings need not match.  Short on purpose, as con-leche's: one line per
@@ -69,7 +68,6 @@ Check Lean declarations from a lean4export file or from .olean modules.
 ";
 
 /// con-leche: ConLeche/Driver/Cli.lean:127-176 helpText
-/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove con-ron::HELP_TAIL_refines, then delete this line
 /// The rest of the `--help` text, after the synopsis.  The scheduler is the
 /// simple one (`con_ron::schedule`): the two settings con-ron does not run
 /// are listed by name, as usage errors, in place of their descriptions.
@@ -109,9 +107,9 @@ Scheduler options (each --schedule-... option implies --schedule):
 
 Exit status:
   0  accepted
-  1  rejected: a declaration is invalid
+  1  rejected: a declaration is invalid, or the export is malformed
   2  declined: an unsupported feature
-  3  error: bad usage, malformed input or an internal failure
+  3  error: bad usage, unreadable input or an internal failure
 
 Documentation:
   README.md and OVERVIEW.md of the con-ron repository";

@@ -12,9 +12,9 @@
 //! | exit | verdict | meaning |
 //! |---|---|---|
 //! | 0 | `accepted N declarations` | every declaration checked; `N` counts the file's declaration records |
-//! | 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text |
+//! | 1 | `rejected` | a declaration is invalid, or the export is not in its format |
 //! | 2 | `declined` | the checker positively detected a feature it does not support, and says which |
-//! | 3 | error | bad usage, malformed input, or an internal failure of unclear cause |
+//! | 3 | error | bad usage, an unreadable input or malformed `.olean`, or an internal failure of unclear cause |
 
 use std::time::Instant;
 
@@ -305,12 +305,10 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 /// solution is checked against.
 pub trait PhaseObserver {
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&mut self) {}
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// The parse is done, the index built: `con-ron: parse done: …`.
     fn parse_done(&mut self, _pers: &PersTier, _ar: &EStore, _fold_records: usize) {}
 
@@ -405,7 +403,6 @@ pub struct Heartbeat {
 /// The heartbeat's own lines.
 impl Heartbeat {
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove driver::new_refines, then delete this line
     /// A heartbeat at `pace`, starting now.
     pub fn new(pace: Pace, t0: Instant) -> Heartbeat {
         Heartbeat {
@@ -463,14 +460,12 @@ impl Heartbeat {
 /// The heartbeat as an observer of the run.
 impl PhaseObserver for Heartbeat {
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// `tIndex`.
     fn index_starts(&mut self) {
         self.t_index = self.now();
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// `con-ron: parse done: …`: the parse and the index are done.  Records
     /// `t_parse`, so the summary can price the parse whatever happens next.
     fn parse_done(&mut self, pers: &PersTier, ar: &EStore, fold_records: usize) {

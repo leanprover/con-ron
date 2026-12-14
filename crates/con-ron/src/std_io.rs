@@ -527,9 +527,10 @@ impl CheckerIo for StdIo {
             Note::Prelude(e, line, v) => {
                 let m = driver::message(e);
                 let what = match e {
-                    CheckError::Internal(_) => format!("does not parse (line {}: {})", line, m),
+                    CheckError::Internal(_) | CheckError::Invalid(_) => {
+                        format!("is not a valid export (line {}: {})", line, m)
+                    }
                     CheckError::NotImplemented(_) | CheckError::Native(_) => format!("is unsupported ({})", m),
-                    CheckError::Invalid(_) => format!("contradicts itself ({})", m),
                 };
                 eprintln!(
                     "con-ron: the built-in prelude {}; regenerate it with \
@@ -654,7 +655,6 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove std_io::hoisted_refines, then delete this line
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -666,13 +666,11 @@ impl CheckerIo for StdIo {
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove std_io::index_starts_refines, then delete this line
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
-    /// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove std_io::parse_done_refines, then delete this line
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;

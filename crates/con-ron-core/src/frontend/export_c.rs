@@ -113,10 +113,12 @@ pub fn fail<T>(e: CheckError) -> Result<T, LineErr> {
     Err(LineErr::Err(e))
 }
 
-/// con-leche: none — `fail (.internal …)`, the twin's spelling of con-leche's `throw` in `M`
-/// An internal parse failure at a code-point message.
+/// con-leche: none — `fail (.invalid …)`, the twin's spelling of con-leche's `throw` in `M`
+/// A line the format does not allow (an undefined or rebound index, an unknown
+/// quotient kind, a misplaced header) at a code-point message: the export is
+/// rejected, exit 1 (con-leche task #673's apply sites).
 pub fn merr<T>(msg: Vec<u32>) -> Result<T, LineErr> {
-    Err(LineErr::Err(core_types::internal(msg)))
+    Err(LineErr::Err(core_types::invalid(msg)))
 }
 
 /// con-leche: none — `.inr (.declined …)`, the decline half of `StateD ⊕ RecordVerdict`
@@ -160,13 +162,13 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:577-588 ScanErr.toError
-/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove export_c::scan_err_to_check_refines, then delete this line
-/// A syntactic failure as the checker's error, at its offset in the line.  A
-/// string that is not Unicode text — bytes that are not UTF-8, or an escaped
-/// surrogate without its pair — denotes no `String`, and a byte array literal
-/// that is not pairs of lowercase hexadecimal digits denotes no bytes, so the
-/// export is rejected (`Invalid`, exit 1); every other syntactic failure is
-/// malformed input (`Internal`, exit 3).  Deviation: the port has one tag con-leche has
+/// A syntactic failure as the checker's error, at its offset in the line.  The
+/// stream's format has a specification, so a line that is not one of its lines
+/// — malformed JSON, a member the schema does not have or lacks, a string that
+/// is no `String`, a byte array literal that denotes no bytes — is a reject
+/// (`Invalid`, exit 1).  The one exception is the scanner's progress guard
+/// (`NoProgress`), which no input reaches: a fault of the scanner, `Internal`
+/// (exit 3).  Deviation: the port has one tag con-leche has
 /// not got (`ErrTag::IndexOverflow`, `scan_records`' deviation 1), and under the
 /// full-outcome ruling that one is `Native` — the port's own decline, and the
 /// one `Native` the twin does not mirror (task #98-NATIVE,
@@ -174,10 +176,8 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
 pub fn scan_err_to_check(e: &ScanErr) -> CheckError {
     match e.what {
         ErrTag::IndexOverflow => core_types::native(scan_err_render(e)),
-        ErrTag::BadUtf8 => core_types::invalid(scan_err_render(e)),
-        ErrTag::BadSurrogate => core_types::invalid(scan_err_render(e)),
-        ErrTag::BadByteArrayVal => core_types::invalid(scan_err_render(e)),
-        _ => core_types::internal(scan_err_render(e)),
+        ErrTag::NoProgress => core_types::internal(scan_err_render(e)),
+        _ => core_types::invalid(scan_err_render(e)),
     }
 }
 
@@ -722,7 +722,7 @@ pub fn ind_pi_tele_len(pers: &PersTier, ar: &EStore, fuel: u64, h: &EIdx) -> Res
         102, 117, 101, 108, 32, 101, 120, 104, 97, 117, 115, 116, 101, 100, 58, 32, 105,
         110, 100, 80, 105, 84, 101, 108, 101, 76, 101, 110,
     ];
-    merr(core_types::code_points(&M_FUEL_TELE))
+    fail(core_types::internal(core_types::code_points(&M_FUEL_TELE)))
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:252-254 ruleOfF
@@ -2304,7 +2304,6 @@ pub fn parse_result_of_state(st: StateD) -> ParseResultD {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:590-601 applyFinalLine
-/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove export_c::apply_final_line_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:571-581 applyFinalLine`
 /// — scan and apply the LAST line of a stream, the one no newline ends,
 /// after `line_no` lines.  A syntactic failure is reported at its offset in
@@ -2333,7 +2332,6 @@ pub fn apply_final_line(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:603-637 feedChunk
-/// con-leche: CHANGED since 310a937f — re-port, re-test, re-prove export_c::feed_chunk_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:583-612 feedChunk` —
 /// every COMPLETE line of the chunk from `i`, applied in order: the line count
 /// and where the incomplete tail begins.  A line a chunk cut in half is told
@@ -2804,7 +2802,7 @@ mod tests {
 
     /// A byte array literal that is not pairs of lowercase hexadecimal digits
     /// is invalid input (exit 1), as a string that is not Unicode text is
-    /// (con-leche task #667); other scan failures stay malformed input.
+    /// (con-leche task #667).
     #[test]
     fn a_bad_byte_array_literal_is_invalid() {
         for line in [
@@ -2820,12 +2818,43 @@ mod tests {
         }
     }
 
-    /// An undefined index is a parse error naming the line, not a panic.
+    /// **A line not in the format is a reject** (con-leche task #673): every
+    /// scanner tag is `Invalid` except the progress guard, which no input
+    /// reaches (`Internal`), and the port's own `IndexOverflow` (`Native`).
+    #[test]
+    fn scan_errors_are_rejects() {
+        let kind = |t: ErrTag| match scan_err_to_check(&ScanErr { offset: 0, what: t }) {
+            CheckError::Invalid(_) => "invalid",
+            CheckError::Internal(_) => "internal",
+            CheckError::NotImplemented(_) => "declined",
+            CheckError::Native(_) => "native",
+        };
+        for t in [
+            ErrTag::BadUtf8,
+            ErrTag::BadSurrogate,
+            ErrTag::BadByteArrayVal,
+            ErrTag::BadEscape,
+            ErrTag::ExpectedString,
+            ErrTag::UnknownKey,
+            ErrTag::BadNatVal,
+        ] {
+            assert_eq!(kind(t), "invalid");
+        }
+        assert_eq!(kind(ErrTag::NoProgress), "internal");
+        assert_eq!(kind(ErrTag::IndexOverflow), "native");
+        let p = parse("{\"ie\":0,\"sort\":0\n");
+        match &p.r {
+            Err((CheckError::Invalid(_), 2)) => {}
+            other => panic!("{}", shown(other)),
+        }
+    }
+
+    /// An undefined index is a reject (exit 1) naming the line, not a panic.
     #[test]
     fn an_undefined_index_is_a_parse_error() {
         let p = parse("{\"ie\":0,\"sort\":7}\n");
         match &p.r {
-            Err((CheckError::Internal(m), 2)) => {
+            Err((CheckError::Invalid(m), 2)) => {
                 assert!(s_of(m).contains("undefined level index 7"), "{}", s_of(m));
             }
             other => panic!("{}", shown(other)),
@@ -2833,7 +2862,7 @@ mod tests {
     }
 
     /// **An index is bound once**: a second entry at an index a previous line
-    /// bound is a parse error naming the table.
+    /// bound is a reject (exit 1) naming the table.
     #[test]
     fn rebinding_a_table_index_is_a_parse_error() {
         for (s, what) in [
@@ -2855,7 +2884,7 @@ mod tests {
         ] {
             let p = parse(s);
             match &p.r {
-                Err((CheckError::Internal(m), 3)) => assert_eq!(s_of(m), what),
+                Err((CheckError::Invalid(m), 3)) => assert_eq!(s_of(m), what),
                 other => panic!("{}: {}", what, shown(other)),
             }
         }
@@ -2899,7 +2928,7 @@ mod tests {
         }
     }
 
-    /// An unknown quotient kind is a parse error.
+    /// An unknown quotient kind is a reject (exit 1).
     #[test]
     fn an_unknown_quotient_kind_is_a_parse_error() {
         let s = concat!(
@@ -2909,7 +2938,7 @@ mod tests {
         );
         let p = parse(s);
         match &p.r {
-            Err((CheckError::Internal(m), 4)) => {
+            Err((CheckError::Invalid(m), 4)) => {
                 assert_eq!(s_of(m), "unknown quotient kind \"nope\"")
             }
             other => panic!("{}", shown(other)),
@@ -2957,7 +2986,8 @@ mod tests {
 
     /// **The block's `all` lists** (con-leche issue #27): a recursor record
     /// whose `all` is not the block's type names is INVALID (exit 1), and the
-    /// message names it.  A record without the key is a malformed line.
+    /// message names it.  A record without the key is a malformed line, also
+    /// a reject (con-leche task #673).
     #[test]
     fn a_wrong_all_list_is_invalid() {
         for bad in ["", "1,1", "2"] {
@@ -2973,7 +3003,7 @@ mod tests {
         }
         let missing = mutual_block().replacen("{\"all\":[1,3],", "{", 1);
         match &parse(&missing).r {
-            Err((CheckError::Internal(_), _)) => {}
+            Err((CheckError::Invalid(_), _)) => {}
             other => panic!("{}", shown(other)),
         }
         let swapped = mutual_block().replacen("\"all\":[1,3]", "\"all\":[3,1]", 1);
