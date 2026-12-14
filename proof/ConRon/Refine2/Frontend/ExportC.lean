@@ -50,12 +50,13 @@ theorem fail_refines {T : Type} {e o} (h : frontend.export_c.fail T e = ok o) :
   simp only [Result.ok.injEq] at h
   exact ⟨e, h.symm, rfl⟩
 
-/-- **`export_c::merr`** — an `internal` message. -/
+/-- **`export_c::merr`** — an `invalid` message (con-leche's `throw` in `M`, a
+reject since con-leche task #673). -/
 theorem merr_refines {T : Type} {msg o} (h : frontend.export_c.merr T msg = ok o) :
-    ∃ m, o = .Err (.Err (.Internal m)) := by
+    ∃ m, o = .Err (.Err (.Invalid m)) := by
   rw [frontend.export_c.merr] at h
   obtain ⟨ce, hce, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  rw [kernel.core_types.internal] at hce
+  rw [kernel.core_types.invalid] at hce
   simp only [Result.ok.injEq] at hce h
   exact ⟨msg, by rw [← h, ← hce]⟩
 
@@ -121,8 +122,8 @@ theorem sat_sub_refines {a b v} (h : frontend.export_c.sat_sub a b = ok v) :
     omega
 
 /-- **`scan_err_to_check`** — the scanner's tag as a `CheckError`, con-leche's
-`ScanErr.toError` (the twin's `scanErrToError`): `BadUtf8`, `BadSurrogate` and
-`BadByteArrayVal` are `Invalid`, every other mirrored tag `Internal`.
+`ScanErr.toError` (the twin's `scanErrToError`): `NoProgress` is `Internal`,
+every other mirrored tag `Invalid` (con-leche task #673).
 Task #87 §4's port bug is why the port's own tag `ErrTag::IndexOverflow` is spelled `Native`.  (Since task
 #98-NATIVE a `Native` claims the twin's `.native`; this one is the stream
 relation's `ScanOverflowErr` carve-out, `Refine2/Frontend/Shape.lean`.) -/
@@ -468,15 +469,15 @@ theorem id_table_get_refines {T α : Type} {A : T → α}
     exact hsparse h
 
 /-- The three table readers share one shape: a hit is the handle, a miss is
-`merr` (an `internal` failure) against the twin's `fail (.internal …)`. -/
+`merr` (an `invalid` failure) against the twin's `fail (.invalid …)`. -/
 theorem st_get_refines {T α : Type} {A : T → α} {lt : ConLeche.Frontend.IdTable α}
     {t : frontend.id_table.IdTable T} {i : Std.U64} {lst : AState} {g : Option T}
     {x : AM α} (hrel : IdTableRel A t lt)
     (hxs : ∀ n, lt.get? i.val = some n → x.run lst = .ok (n, lst))
-    (hxn : lt.get? i.val = none → ∃ le, x.run lst = .error le ∧ lAErrKind le = some .internal)
+    (hxn : lt.get? i.val = none → ∃ le, x.run lst = .error le ∧ lAErrKind le = some .invalid)
     {o : core.result.Result T frontend.export_c.LineErr}
     (hg : frontend.id_table.id_table_get t i = ok g)
-    (hn : g = none → ∃ m, o = .Err (.Err (.Internal m)))
+    (hn : g = none → ∃ m, o = .Err (.Err (.Invalid m)))
     (hs : ∀ n, g = some n → o = .Ok n) :
     SimLR A lst o x := by
   have hG := id_table_get_refines hrel hg
@@ -500,7 +501,7 @@ theorem st_miss {T : Type} {k : Std.Usize} {M : Std.Array Std.U32 k} {i : Std.U6
         let v1 ← frontend.text.u64_str i
         let v2 ← frontend.text.cat v v1
         frontend.export_c.merr T v2) = ok r) :
-    ∃ m, r = .Err (.Err (.Internal m)) := by
+    ∃ m, r = .Err (.Err (.Invalid m)) := by
   simp only [lift, bind_ok] at h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -834,7 +835,7 @@ theorem st_fresh_name_refines {rsd lsd lst i o} (hd : StateDRel rsd lsd)
     obtain ⟨m, rfl⟩ := merr_refines h
     have hf : lsd.names.bound (absU i) = true := by rw [← hb]; rfl
     show AErrSim _ _
-    exact AErrSim.internal (by simp only [StateD.freshName, hf, ite_true]; rfl)
+    exact AErrSim.invalid (by simp only [StateD.freshName, hf, ite_true]; rfl)
 
 /-- **`st_fresh_level` refines `StateD.freshLevel`**. -/
 theorem st_fresh_level_refines {rsd lsd lst i o} (hd : StateDRel rsd lsd)
@@ -855,7 +856,7 @@ theorem st_fresh_level_refines {rsd lsd lst i o} (hd : StateDRel rsd lsd)
     obtain ⟨m, rfl⟩ := merr_refines h
     have hf : lsd.levels.bound (absU i) = true := by rw [← hb]; rfl
     show AErrSim _ _
-    exact AErrSim.internal (by simp only [StateD.freshLevel, hf, ite_true]; rfl)
+    exact AErrSim.invalid (by simp only [StateD.freshLevel, hf, ite_true]; rfl)
 
 /-- **`st_fresh_expr` refines `StateD.freshExpr`**. -/
 theorem st_fresh_expr_refines {rsd lsd lst i o} (hd : StateDRel rsd lsd)
@@ -876,7 +877,7 @@ theorem st_fresh_expr_refines {rsd lsd lst i o} (hd : StateDRel rsd lsd)
     obtain ⟨m, rfl⟩ := merr_refines h
     have hf : lsd.exprs.bound (absU i) = true := by rw [← hb]; rfl
     show AErrSim _ _
-    exact AErrSim.internal (by simp only [StateD.freshExpr, hf, ite_true]; rfl)
+    exact AErrSim.invalid (by simp only [StateD.freshExpr, hf, ite_true]; rfl)
 
 /-! ## The three table-entry writers -/
 
@@ -1541,7 +1542,11 @@ theorem ind_pi_tele_len_refines {pers rst lst fuel h' o}
       rw [ite_eq_right (by scalar_tac)] at h
       obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
       obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-      obtain ⟨m, rfl⟩ := merr_refines h
+      obtain ⟨ce, hce, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      rw [kernel.core_types.internal] at hce
+      cases Result.ok_injective hce
+      rw [frontend.export_c.fail] at h
+      cases Result.ok_injective h
       show AErrSim _ _
       rw [am_run_bind']
       exact AErrSim.bind (AErrSim.internal rfl) _

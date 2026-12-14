@@ -257,9 +257,9 @@ The codes are con-leche's
 | exit | verdict line | meaning |
 |---|---|---|
 | 0 | `accepted N declarations` | every declaration checked; `N` counts the file's own declaration records (`--compare`: `accepted N declarations, K axioms justified by the solution S (M declarations accepted)`, then one line per justified record; `--module`: the module's own records; `--modular`: `accepted N modules`; `--schedule`: `accepted N modules, one worker each`; `--check-graph`: `graph: acyclic: N modules, E import edges`) |
-| 1 | `rejected` | a declaration is invalid, or a string in the export is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair; the line says which file and line), or a byte array literal in the export is not pairs of lowercase hexadecimal digits, or a string a `.olean` read needs is not UTF-8 (the line names the module) |
+| 1 | `rejected` | a declaration is invalid, or the export does not follow its format (the line says which file and line): a line is not JSON or not one of the format's records, it uses an index that no earlier line defines or one an earlier line defines, or a string in it is not Unicode text (bytes that are not UTF-8, or an escaped surrogate without its pair); or a string a `.olean` read needs is not UTF-8 (the line names the module) |
 | 2 | `declined` | the input uses something the checker does not support, and says what |
-| 3 | error | bad usage (con-leche's scheduler log and memory settings included, §2.1), malformed input, or an internal failure |
+| 3 | error | bad usage (con-leche's scheduler log and memory settings included, §2.1), missing or unreadable input, a malformed `.olean` file, or an internal failure |
 
 A `--modular` or `--schedule` run's code is that of the first module, in the
 graph's order, whose worker did not answer 0; each module's own line says why.
@@ -1023,7 +1023,9 @@ line scanner ported from con-leche's `Scan/Scanner.lean`, the scanner
 con-leche's binary runs: a line is a JSON text, read in one pass together
 with the format's schema.  Records are interned straight into the
 persistent tier, and a table from export index to handle keeps the export's
-own sharing.  No expression tree is built.
+own sharing.  No expression tree is built.  A line that is not one of the
+format's, or that uses an index no earlier line defines, makes the export
+invalid, and the checker rejects it (exit 1).
 
 The parser walks its input with loops, because a per-byte recursion would
 overflow the stack.  Aeneas turns each loop back into a recursive function,

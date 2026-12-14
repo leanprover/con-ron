@@ -77051,3 +77051,49 @@ each, 57 919 accepted by both): master `f1fc233d` 165 470 533 979; this branch (
 165 380 729 623 (−0.054 %, the smaller pin text).
 
 **For con-agua.**  Back to five pin variants (undo #214's "count need 6").
+
+### Task #216 — con-leche sync 310a937fd → 7eeb9191c: a JSON export not in its format is a reject, exit 1 (con-leche #673) (2026-12-14, Opus)
+
+Upstream (`git log --first-parent 310a937fd..7eeb9191c`): one commit, #673 (maintainer ruling
+2026-12-14): the JSON stream has a specification and a verified scanner, so a line that is not in
+its format is `CheckError.invalid` (exit 1), not `.internal` (exit 3).  `ScanErr.toError` maps every
+tag but `noProgress` to `.invalid`; `applyLine`'s `M` failures (undefined or rebound index, unknown
+quotient kind, misplaced header) become `.invalid` at the four apply sites.  The progress guards,
+the input-size guard and the `.olean` path are unchanged.  Twelve e2e verdicts move 3 → 1.
+
+**Port.**  `start 7eeb9191c`: 35 findings, 7 doc-only deleted, 28 `changed` — all of them
+`ScanErr.toError`, `applyFinalLine`, `feedChunk`, `checkMainG` (its prelude report and line shifts)
+and `helpText`.  **28 → 0.**  Coverage unchanged, 1341/1388.
+
+* `export_c::scan_err_to_check`: `NoProgress` → `Internal`, the port's own `IndexOverflow` stays
+  `Native` (task #87/#98-NATIVE), every other tag `Invalid` (the port's late `BadNatVal` included,
+  which `from_decimal_some` already proves unreachable).
+* `export_c::merr` — the port's spelling of con-leche's `throw` in `M`, and only that — now builds
+  `Invalid`.  Its one other caller, `ind_pi_tele_len`'s fuel exhaustion (the twin's own
+  `fail (.internal "fuel exhausted: indPiTeleLen")`, no con-leche counterpart), now calls
+  `fail(core_types::internal(…))` directly, so the fuel stays exit 3.  The twin's eight `M` sites
+  (`StateD.name/level/expr`, `freshName/Level/Expr`, the quotient kind, `applyLine`'s placement)
+  say `fail (.invalid …)`, and `scanErrToError` follows con-leche.
+* The prelude note (`std_io.rs`) folds its `Internal`/`Invalid` arms into "is not a valid
+  export", as con-leche's driver does; `--help` (Rust and twin `helpText`), the exit-code tables
+  (`driver.rs`, `con-ron.rs`, OVERVIEW §2.2) and OVERVIEW §6's parser paragraph follow.
+* Tests: the four `export_c` tests that pinned `Internal` (undefined index, rebound index,
+  unknown quotient kind, missing `all`) now pin `Invalid`; new `scan_errors_are_rejects` mirrors
+  con-leche's `ScanTests` guards (and adds `IndexOverflow` → `Native`, and a truncated line at its
+  line number).
+
+**Proofs.**  Theorem 2: `merr_refines` states `Invalid`; `st_get_refines`/`st_miss` and the three
+`st_fresh_*_refines` follow (`AErrSim.invalid`); `ind_pi_tele_len_refines`'s fuel arm reads `fail`
+directly.  Theorem 1 only restates con-leche's `applyFinalLine`/`feedChunk` bodies
+(`Bridge/Frontend/Chunks.lean`, `.invalid msg`); it is about accepted runs and needed nothing else.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 851/851 agree, at `--jobs=1` and
+`--jobs=4` (display gate 7/7, command-line gate 18/18).  Master's binary at the new pin: 839 agree,
+12 differ — exactly #673's twelve 3 → 1 fixtures.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both): master `fabfc09b` 165 380 713 722; this branch 165 380 680 518
+(−0.000 %).
+
+**For con-agua.**  Same classification: every scanner tag but the progress guard, and the parse's
+`M` failures, are exit 1; a port's own fuel/overflow guards keep their kinds.

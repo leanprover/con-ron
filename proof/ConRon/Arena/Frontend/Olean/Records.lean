@@ -93,7 +93,7 @@ def OleanRead.thmUses (rd : OleanRead) : IDeclaration → Option (Array NIdx)
   | .thmDecl cv _ => (rd.merged.get cv.name).map (·.uses)
   | _ => none
 
-/-- con-leche: ConLeche/Driver/CheckMain.lean:102-106 usedOf
+/-- con-leche: ConLeche/Driver/CheckMain.lean:101-105 usedOf
 What a record mentions, for the preparation of an `.olean` read: the record's
 expressions say it, except a theorem's, whose load read it off the file.  Pass
 `rd.usedOf` as `prepareD`'s `used` (the Rust's `impl UsedConsts for OleanRead`). -/

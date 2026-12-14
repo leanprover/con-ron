@@ -92829,7 +92829,7 @@ def frontend.nat_op_ground.hoist_nat_op_ground
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::frontend::export_c::sat_sub]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 144:0-150:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 146:0-152:1
     Visibility: public -/
 def frontend.export_c.sat_sub
   (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
@@ -104936,7 +104936,7 @@ def frontend.scan_scanner.scan_line_fwd
     | core.result.Result.Err _ => ok r
 
 /-- [con_ron_core::frontend::export_c::line_rec_misplaced::M_FIRST]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2260:12-2264:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2261:12-2265:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.line_rec_misplaced.M_FIRST : Array Std.U32 37#usize :=
   Array.make 37#usize [
@@ -104948,7 +104948,7 @@ def frontend.export_c.line_rec_misplaced.M_FIRST : Array Std.U32 37#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::line_rec_misplaced::M_META]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2253:12-2256:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2254:12-2257:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.line_rec_misplaced.M_META : Array Std.U32 32#usize :=
   Array.make 32#usize [
@@ -104959,7 +104959,7 @@ def frontend.export_c.line_rec_misplaced.M_META : Array Std.U32 32#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::line_rec_misplaced]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2250:0-2268:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2251:0-2269:1
     Visibility: public -/
 def frontend.export_c.line_rec_misplaced
   (r : frontend.scan_records.LineRec) : Result (alloc.vec.Vec Std.U32) := do
@@ -104985,7 +104985,7 @@ def frontend.export_c.line_rec_misplaced
     kernel.core_types.code_points s
 
 /-- [con_ron_core::frontend::export_c::line_rec_placed]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2240:0-2245:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2241:0-2246:1
     Visibility: public -/
 def frontend.export_c.line_rec_placed
   (first : Bool) (r : frontend.scan_records.LineRec) : Result Bool := do
@@ -104997,7 +104997,7 @@ def frontend.export_c.line_rec_placed
   | frontend.scan_records.LineRec.Header => ok first
 
 /-- [con_ron_core::frontend::export_c::process_line_core_d::M_UNSAFE_OPAQ]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2176:16-2179:18 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2177:16-2180:18 -/
 @[global_simps, irreducible]
 def frontend.export_c.process_line_core_d.M_UNSAFE_OPAQ
   : Array Std.U32 25#usize :=
@@ -105009,13 +105009,13 @@ def frontend.export_c.process_line_core_d.M_UNSAFE_OPAQ
     ]
 
 /-- [con_ron_core::frontend::export_c::process_line_core_d::S_SAFE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2140:12-2142:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2141:12-2143:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.process_line_core_d.S_SAFE : Array Std.U32 4#usize :=
   Array.make 4#usize [ 115#u32, 97#u32, 102#u32, 101#u32 ]
 
 /-- [con_ron_core::frontend::export_c::process_line_core_d::M_UNSAFE_AX]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2125:16-2127:18 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2126:16-2128:18 -/
 @[global_simps, irreducible]
 def frontend.export_c.process_line_core_d.M_UNSAFE_AX
   : Array Std.U32 12#usize :=
@@ -105025,31 +105025,31 @@ def frontend.export_c.process_line_core_d.M_UNSAFE_AX
     ]
 
 /-- [con_ron_core::frontend::export_c::quot_kind_of::K_IND]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2087:4-2089:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2088:4-2090:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.quot_kind_of.K_IND : Array Std.U32 3#usize :=
   Array.make 3#usize [ 105#u32, 110#u32, 100#u32 ]
 
 /-- [con_ron_core::frontend::export_c::quot_kind_of::K_LIFT]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2084:4-2086:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2085:4-2087:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.quot_kind_of.K_LIFT : Array Std.U32 4#usize :=
   Array.make 4#usize [ 108#u32, 105#u32, 102#u32, 116#u32 ]
 
 /-- [con_ron_core::frontend::export_c::quot_kind_of::K_CTOR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2081:4-2083:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2082:4-2084:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.quot_kind_of.K_CTOR : Array Std.U32 4#usize :=
   Array.make 4#usize [ 99#u32, 116#u32, 111#u32, 114#u32 ]
 
 /-- [con_ron_core::frontend::export_c::quot_kind_of::K_TYPE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2078:4-2080:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2079:4-2081:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.quot_kind_of.K_TYPE : Array Std.U32 4#usize :=
   Array.make 4#usize [ 116#u32, 121#u32, 112#u32, 101#u32 ]
 
 /-- [con_ron_core::frontend::export_c::quot_kind_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2077:0-2101:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2078:0-2102:1
     Visibility: public -/
 def frontend.export_c.quot_kind_of
   (k : alloc.vec.Vec Std.U32) : Result (Option kernel.env.QuotKind) := do
@@ -105075,7 +105075,7 @@ def frontend.export_c.quot_kind_of
         else ok none
 
 /-- [con_ron_core::frontend::export_c::quot_kind_error::A_QUOTKIND]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2068:4-2071:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2069:4-2072:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.quot_kind_error.A_QUOTKIND : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -105085,7 +105085,7 @@ def frontend.export_c.quot_kind_error.A_QUOTKIND : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::quot_kind_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2067:0-2073:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2068:0-2074:1
     Visibility: public -/
 def frontend.export_c.quot_kind_error
   (k : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -105095,7 +105095,7 @@ def frontend.export_c.quot_kind_error
   frontend.text.cat v v1
 
 /-- [con_ron_core::frontend::export_c::safety_error::A_SAFETY]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2058:4-2061:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2059:4-2062:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.safety_error.A_SAFETY : Array Std.U32 23#usize :=
   Array.make 23#usize [
@@ -105105,7 +105105,7 @@ def frontend.export_c.safety_error.A_SAFETY : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::safety_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2057:0-2063:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2058:0-2064:1
     Visibility: public -/
 def frontend.export_c.safety_error
   (s : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -105139,7 +105139,7 @@ def frontend.id_table.id_table_get
       U64.Insts.Con_ron_coreRonHashmapEq2 t.sparse i
 
 /-- [con_ron_core::frontend::export_c::st_expr::M_UNDEF_EXPR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 302:12-305:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 303:12-306:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.st_expr.M_UNDEF_EXPR : Array Std.U32 21#usize :=
   Array.make 21#usize [
@@ -105149,17 +105149,17 @@ def frontend.export_c.st_expr.M_UNDEF_EXPR : Array Std.U32 21#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::merr]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 118:0-120:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 120:0-122:1
     Visibility: public -/
 def frontend.export_c.merr
   (T : Type _) (msg : alloc.vec.Vec Std.U32) :
   Result (core.result.Result T frontend.export_c.LineErr)
   := do
-  let ce ← kernel.core_types.internal msg
+  let ce ← kernel.core_types.invalid msg
   ok (core.result.Result.Err (frontend.export_c.LineErr.Err ce))
 
 /-- [con_ron_core::frontend::export_c::st_expr]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 298:0-312:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 299:0-313:1
     Visibility: public -/
 def frontend.export_c.st_expr
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -105178,7 +105178,7 @@ def frontend.export_c.st_expr
     ok (core.result.Result.Ok e1)
 
 /-- [con_ron_core::frontend::export_c::get_decl_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 351:0-353:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 352:0-354:1
     Visibility: public -/
 def frontend.export_c.get_decl_d
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -105187,7 +105187,7 @@ def frontend.export_c.get_decl_d
   frontend.export_c.st_expr st i
 
 /-- [con_ron_core::frontend::export_c::st_name::M_UNDEF_NAME]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 266:12-269:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 267:12-270:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.st_name.M_UNDEF_NAME : Array Std.U32 21#usize :=
   Array.make 21#usize [
@@ -105197,7 +105197,7 @@ def frontend.export_c.st_name.M_UNDEF_NAME : Array Std.U32 21#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::st_name]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 262:0-276:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 263:0-277:1
     Visibility: public -/
 def frontend.export_c.st_name
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -105216,7 +105216,7 @@ def frontend.export_c.st_name
     ok (core.result.Result.Ok n1)
 
 /-- [con_ron_core::frontend::export_c::parse_rule_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 731:0-739:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 732:0-740:1
     Visibility: public -/
 def frontend.export_c.parse_rule_d
   (st : frontend.export_c.StateD) (ru : frontend.scan_records.RuleRec) :
@@ -105234,7 +105234,7 @@ def frontend.export_c.parse_rule_d
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::export_c::parse_rules_d]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 747:4-755:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 748:4-756:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.parse_rules_d_loop
@@ -105260,7 +105260,7 @@ def frontend.export_c.parse_rules_d_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::parse_rules_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 743:0-755:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 744:0-756:1
     Visibility: public -/
 def frontend.export_c.parse_rules_d
   (st : frontend.export_c.StateD)
@@ -105274,7 +105274,7 @@ def frontend.export_c.parse_rules_d
   frontend.export_c.parse_rules_d_loop st rus out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::st_names]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 321:4-329:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 322:4-330:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.st_names_loop
@@ -105298,7 +105298,7 @@ def frontend.export_c.st_names_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::st_names]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 317:0-329:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 318:0-330:1
     Visibility: public -/
 def frontend.export_c.st_names
   (st : frontend.export_c.StateD) (is : alloc.vec.Vec Std.U64) :
@@ -105311,7 +105311,7 @@ def frontend.export_c.st_names
   frontend.export_c.st_names_loop st is out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::parse_cv_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 679:0-694:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 680:0-695:1
     Visibility: public -/
 def frontend.export_c.parse_cv_d
   (st : frontend.export_c.StateD) (cv : frontend.scan_records.CVRec) :
@@ -105341,7 +105341,7 @@ def frontend.export_c.fail
   ok (core.result.Result.Err (frontend.export_c.LineErr.Err e))
 
 /-- [con_ron_core::frontend::export_c::ind_block_recs]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1993:4-2019:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1994:4-2020:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ind_block_recs_loop
@@ -105389,7 +105389,7 @@ def frontend.export_c.ind_block_recs_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ind_block_recs]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1985:0-2019:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1986:0-2020:1
     Visibility: public -/
 def frontend.export_c.ind_block_recs
   (st : frontend.export_c.StateD)
@@ -105402,7 +105402,7 @@ def frontend.export_c.ind_block_recs
   frontend.export_c.ind_block_recs_loop st rcs out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ind_block_ctors]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1972:4-1981:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1973:4-1982:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ind_block_ctors_loop
@@ -105432,7 +105432,7 @@ def frontend.export_c.ind_block_ctors_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ind_block_ctors]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1964:0-1981:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1965:0-1982:1
     Visibility: public -/
 def frontend.export_c.ind_block_ctors
   (st : frontend.export_c.StateD)
@@ -105445,7 +105445,7 @@ def frontend.export_c.ind_block_ctors
   frontend.export_c.ind_block_ctors_loop st cts out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ind_type_rec_flags]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 794:0-805:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 795:0-806:1
     Visibility: public -/
 def frontend.export_c.ind_type_rec_flags
   (t : frontend.scan_records.IndTypeRec) :
@@ -105476,7 +105476,7 @@ def frontend.export_c.ind_type_rec_flags
               })
 
 /-- [con_ron_core::frontend::export_c::ind_block_types]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1947:4-1959:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1948:4-1960:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ind_block_types_loop
@@ -105507,7 +105507,7 @@ def frontend.export_c.ind_block_types_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ind_block_types]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1939:0-1959:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1940:0-1960:1
     Visibility: public -/
 def frontend.export_c.ind_block_types
   (st : frontend.export_c.StateD)
@@ -105520,7 +105520,7 @@ def frontend.export_c.ind_block_types
   frontend.export_c.ind_block_types_loop st tys out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ind_block_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1922:0-1935:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1923:0-1936:1
     Visibility: public -/
 def frontend.export_c.ind_block_of
   (st : frontend.export_c.StateD)
@@ -105542,7 +105542,7 @@ def frontend.export_c.ind_block_of
   | core.result.Result.Err _ => ok r
 
 /-- [con_ron_core::frontend::export_c::push_decl]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 252:0-254:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 253:0-255:1
     Visibility: public -/
 def frontend.export_c.push_decl
   (st : frontend.export_c.StateD) (d : arena.env.IDeclaration) :
@@ -105552,7 +105552,7 @@ def frontend.export_c.push_decl
   ok { st with decls := v }
 
 /-- [con_ron_core::frontend::export_c::install_ind_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2036:0-2049:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2037:0-2050:1
     Visibility: public -/
 def frontend.export_c.install_ind_d
   (st : frontend.export_c.StateD)
@@ -105571,7 +105571,7 @@ def frontend.export_c.install_ind_d
   | core.result.Result.Err e => ok (core.result.Result.Err e, st)
 
 /-- [con_ron_core::frontend::export_c::validate_ind_d::M_DUP_CTOR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1880:8-1885:10 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1881:8-1886:10 -/
 @[global_simps, irreducible]
 def frontend.export_c.validate_ind_d.M_DUP_CTOR : Array Std.U32 55#usize :=
   Array.make 55#usize [
@@ -105585,7 +105585,7 @@ def frontend.export_c.validate_ind_d.M_DUP_CTOR : Array Std.U32 55#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::validate_ind_d::M_NUMPARAMS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1846:8-1851:10 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1847:8-1852:10 -/
 @[global_simps, irreducible]
 def frontend.export_c.validate_ind_d.M_NUMPARAMS : Array Std.U32 56#usize :=
   Array.make 56#usize [
@@ -105599,7 +105599,7 @@ def frontend.export_c.validate_ind_d.M_NUMPARAMS : Array Std.U32 56#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::validate_ind_d::M_UNSAFE_IND]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1830:8-1833:10 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1831:8-1834:10 -/
 @[global_simps, irreducible]
 def frontend.export_c.validate_ind_d.M_UNSAFE_IND : Array Std.U32 28#usize :=
   Array.make 28#usize [
@@ -105610,13 +105610,13 @@ def frontend.export_c.validate_ind_d.M_UNSAFE_IND : Array Std.U32 28#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::check_one_rec::R_REC]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1765:12-1767:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1766:12-1768:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.check_one_rec.R_REC : Array Std.U32 3#usize :=
   Array.make 3#usize [ 114#u32, 101#u32, 99#u32 ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error::F_PARAMS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1659:4-1661:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1660:4-1662:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_indices_error.F_PARAMS : Array Std.U32 11#usize :=
   Array.make 11#usize [
@@ -105625,19 +105625,19 @@ def frontend.export_c.rec_indices_error.F_PARAMS : Array Std.U32 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error::E_AT]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1656:4-1658:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1657:4-1659:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_indices_error.E_AT : Array Std.U32 4#usize :=
   Array.make 4#usize [ 32#u32, 97#u32, 116#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error::D_HAS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1653:4-1655:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1654:4-1656:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_indices_error.D_HAS : Array Std.U32 5#usize :=
   Array.make 5#usize [ 32#u32, 104#u32, 97#u32, 115#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error::C_INDICES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1650:4-1652:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1651:4-1653:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_indices_error.C_INDICES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -105646,7 +105646,7 @@ def frontend.export_c.rec_indices_error.C_INDICES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1647:4-1649:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1648:4-1650:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_indices_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -105655,7 +105655,7 @@ def frontend.export_c.rec_indices_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error::A_REC]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1644:4-1646:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1645:4-1647:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_indices_error.A_REC : Array Std.U32 9#usize :=
   Array.make 9#usize [
@@ -105664,7 +105664,7 @@ def frontend.export_c.rec_indices_error.A_REC : Array Std.U32 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_indices_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1643:0-1671:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1644:0-1672:1
     Visibility: public -/
 def frontend.export_c.rec_indices_error
   (rn : alloc.vec.Vec Std.U32) (a : Std.U64) (t : alloc.vec.Vec Std.U32)
@@ -105695,7 +105695,7 @@ def frontend.export_c.rec_indices_error
   frontend.text.cat3 s8 v7 v8
 
 /-- [con_ron_core::frontend::export_c::show_name]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1179:0-1184:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1180:0-1185:1
     Visibility: public -/
 def frontend.export_c.show_name
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -105711,7 +105711,7 @@ def frontend.export_c.show_name
     frontend.export_c.fail (alloc.vec.Vec Std.U32) e
 
 /-- [con_ron_core::frontend::export_c::invalid]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 128:0-130:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 130:0-132:1
     Visibility: public -/
 def frontend.export_c.invalid
   (T : Type _) (what : alloc.vec.Vec Std.U32) :
@@ -105721,7 +105721,7 @@ def frontend.export_c.invalid
     (frontend.types.RecordVerdict.Invalid what)))
 
 /-- [con_ron_core::frontend::export_c::check_rec_indices]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1690:4-1723:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1691:4-1724:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.check_rec_indices_loop
@@ -105784,7 +105784,7 @@ def frontend.export_c.check_rec_indices_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::check_rec_indices]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1677:0-1723:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1678:0-1724:1
     Visibility: public -/
 def frontend.export_c.check_rec_indices
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -105798,7 +105798,7 @@ def frontend.export_c.check_rec_indices
     ty_names ty_types n_pd n 0#usize
 
 /-- [con_ron_core::frontend::export_c::rec_minors_error::D_CTORS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1629:4-1631:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1630:4-1632:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_minors_error.D_CTORS : Array Std.U32 13#usize :=
   Array.make 13#usize [
@@ -105807,7 +105807,7 @@ def frontend.export_c.rec_minors_error.D_CTORS : Array Std.U32 13#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_minors_error::C_MINORS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1625:4-1628:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1626:4-1629:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_minors_error.C_MINORS : Array Std.U32 31#usize :=
   Array.make 31#usize [
@@ -105818,7 +105818,7 @@ def frontend.export_c.rec_minors_error.C_MINORS : Array Std.U32 31#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_minors_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1622:4-1624:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1623:4-1625:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_minors_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -105827,7 +105827,7 @@ def frontend.export_c.rec_minors_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_minors_error::A_REC]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1619:4-1621:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1620:4-1622:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_minors_error.A_REC : Array Std.U32 9#usize :=
   Array.make 9#usize [
@@ -105836,7 +105836,7 @@ def frontend.export_c.rec_minors_error.A_REC : Array Std.U32 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_minors_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1618:0-1639:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1619:0-1640:1
     Visibility: public -/
 def frontend.export_c.rec_minors_error
   (rn : alloc.vec.Vec Std.U32) (a : Std.U64) (b : Std.U64) :
@@ -105858,7 +105858,7 @@ def frontend.export_c.rec_minors_error
   frontend.text.cat3 s4 v4 v5
 
 /-- [con_ron_core::frontend::export_c::rec_motives_error::D_INDTYPES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1603:4-1605:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1604:4-1606:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_motives_error.D_INDTYPES : Array Std.U32 16#usize :=
   Array.make 16#usize [
@@ -105867,7 +105867,7 @@ def frontend.export_c.rec_motives_error.D_INDTYPES : Array Std.U32 16#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_motives_error::C_MOTIVES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1599:4-1602:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1600:4-1603:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_motives_error.C_MOTIVES : Array Std.U32 24#usize :=
   Array.make 24#usize [
@@ -105877,7 +105877,7 @@ def frontend.export_c.rec_motives_error.C_MOTIVES : Array Std.U32 24#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_motives_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1596:4-1598:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1597:4-1599:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_motives_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -105886,7 +105886,7 @@ def frontend.export_c.rec_motives_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_motives_error::A_REC]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1593:4-1595:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1594:4-1596:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_motives_error.A_REC : Array Std.U32 9#usize :=
   Array.make 9#usize [
@@ -105895,7 +105895,7 @@ def frontend.export_c.rec_motives_error.A_REC : Array Std.U32 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_motives_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1592:0-1613:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1593:0-1614:1
     Visibility: public -/
 def frontend.export_c.rec_motives_error
   (rn : alloc.vec.Vec Std.U32) (a : Std.U64) (b : Std.U64) :
@@ -105919,7 +105919,7 @@ def frontend.export_c.rec_motives_error
   frontend.text.cat3 s4 v4 v5
 
 /-- [con_ron_core::frontend::export_c::rec_params_error::C_PARAMS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1577:4-1580:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1578:4-1581:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_params_error.C_PARAMS : Array Std.U32 32#usize :=
   Array.make 32#usize [
@@ -105930,7 +105930,7 @@ def frontend.export_c.rec_params_error.C_PARAMS : Array Std.U32 32#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_params_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1574:4-1576:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1575:4-1577:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_params_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -105939,7 +105939,7 @@ def frontend.export_c.rec_params_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_params_error::A_REC]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1571:4-1573:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1572:4-1574:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_params_error.A_REC : Array Std.U32 9#usize :=
   Array.make 9#usize [
@@ -105948,7 +105948,7 @@ def frontend.export_c.rec_params_error.A_REC : Array Std.U32 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_params_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1570:0-1588:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1571:0-1589:1
     Visibility: public -/
 def frontend.export_c.rec_params_error
   (rn : alloc.vec.Vec Std.U32) (a : Std.U64) (b : Std.U64) :
@@ -105968,7 +105968,7 @@ def frontend.export_c.rec_params_error
   frontend.text.cat s4 v4
 
 /-- [con_ron_core::frontend::export_c::check_one_rec]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1728:0-1776:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1729:0-1777:1
     Visibility: public -/
 def frontend.export_c.check_one_rec
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -106029,7 +106029,7 @@ def frontend.export_c.check_one_rec
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::export_c::check_rec_records]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1796:4-1807:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1797:4-1808:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.check_rec_records_loop
@@ -106059,7 +106059,7 @@ def frontend.export_c.check_rec_records_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::check_rec_records]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1782:0-1807:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1783:0-1808:1
     Visibility: public -/
 def frontend.export_c.check_rec_records
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -106075,7 +106075,7 @@ def frontend.export_c.check_rec_records
     ty_types n_pd n_types n_ctors n 0#usize
 
 /-- [con_ron_core::frontend::export_c::fields_error::E_BINDERS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1161:4-1163:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1162:4-1164:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.fields_error.E_BINDERS : Array Std.U32 8#usize :=
   Array.make 8#usize [
@@ -106083,7 +106083,7 @@ def frontend.export_c.fields_error.E_BINDERS : Array Std.U32 8#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::fields_error::D_PARAMS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1157:4-1160:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1158:4-1161:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.fields_error.D_PARAMS : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -106094,7 +106094,7 @@ def frontend.export_c.fields_error.D_PARAMS : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::fields_error::C_FIELDS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1154:4-1156:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1155:4-1157:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.fields_error.C_FIELDS : Array Std.U32 11#usize :=
   Array.make 11#usize [
@@ -106103,7 +106103,7 @@ def frontend.export_c.fields_error.C_FIELDS : Array Std.U32 11#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::fields_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1151:4-1153:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1152:4-1154:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.fields_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -106112,7 +106112,7 @@ def frontend.export_c.fields_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::fields_error::A_CTOR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1148:4-1150:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1149:4-1151:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.fields_error.A_CTOR : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -106121,7 +106121,7 @@ def frontend.export_c.fields_error.A_CTOR : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::fields_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1147:0-1172:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1148:0-1173:1
     Visibility: public -/
 def frontend.export_c.fields_error
   (n : alloc.vec.Vec Std.U32) (f : Std.U64) (p : Std.U64) (b : Std.U64) :
@@ -106146,7 +106146,7 @@ def frontend.export_c.fields_error
   frontend.text.cat3 s6 v6 v7
 
 /-- [con_ron_core::frontend::export_c::induct_error::D_CTOROF]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1131:4-1134:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1132:4-1135:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.induct_error.D_CTOROF : Array Std.U32 25#usize :=
   Array.make 25#usize [
@@ -106156,7 +106156,7 @@ def frontend.export_c.induct_error.D_CTOROF : Array Std.U32 25#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::induct_error::C_INDUCT]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1128:4-1130:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1129:4-1131:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.induct_error.C_INDUCT : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -106164,7 +106164,7 @@ def frontend.export_c.induct_error.C_INDUCT : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::induct_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1125:4-1127:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1126:4-1128:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.induct_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -106173,7 +106173,7 @@ def frontend.export_c.induct_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::induct_error::A_CTOR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1122:4-1124:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1123:4-1125:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.induct_error.A_CTOR : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -106182,7 +106182,7 @@ def frontend.export_c.induct_error.A_CTOR : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::induct_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1121:0-1142:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1122:0-1143:1
     Visibility: public -/
 def frontend.export_c.induct_error
   (n : alloc.vec.Vec Std.U32) (iw : alloc.vec.Vec Std.U32)
@@ -106202,13 +106202,13 @@ def frontend.export_c.induct_error
   frontend.text.cat3 s4 v3 t
 
 /-- [con_ron_core::frontend::export_c::cidx_error::E_OF]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1106:4-1108:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1107:4-1109:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.cidx_error.E_OF : Array Std.U32 4#usize :=
   Array.make 4#usize [ 32#u32, 111#u32, 102#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::export_c::cidx_error::D_ITIS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1102:4-1105:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1103:4-1106:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.cidx_error.D_ITIS : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -106218,13 +106218,13 @@ def frontend.export_c.cidx_error.D_ITIS : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::cidx_error::C_CIDX]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1099:4-1101:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1100:4-1102:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.cidx_error.C_CIDX : Array Std.U32 5#usize :=
   Array.make 5#usize [ 99#u32, 105#u32, 100#u32, 120#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::export_c::cidx_error::B_DECLARES]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1096:4-1098:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1097:4-1099:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.cidx_error.B_DECLARES : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -106233,7 +106233,7 @@ def frontend.export_c.cidx_error.B_DECLARES : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::cidx_error::A_CTOR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1093:4-1095:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1094:4-1096:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.cidx_error.A_CTOR : Array Std.U32 12#usize :=
   Array.make 12#usize [
@@ -106242,7 +106242,7 @@ def frontend.export_c.cidx_error.A_CTOR : Array Std.U32 12#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::cidx_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1092:0-1117:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1093:0-1118:1
     Visibility: public -/
 def frontend.export_c.cidx_error
   (n : alloc.vec.Vec Std.U32) (ci : Std.U64) (j : Std.U64)
@@ -106267,7 +106267,7 @@ def frontend.export_c.cidx_error
   frontend.text.cat3 s6 v6 t
 
 /-- [con_ron_core::frontend::export_c::ind_pi_tele_len::M_FUEL_TELE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 720:4-723:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 721:4-724:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ind_pi_tele_len.M_FUEL_TELE : Array Std.U32 28#usize :=
   Array.make 28#usize [
@@ -106278,7 +106278,7 @@ def frontend.export_c.ind_pi_tele_len.M_FUEL_TELE : Array Std.U32 28#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ind_pi_tele_len]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 709:4-725:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 710:4-726:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ind_pi_tele_len_loop
@@ -106310,11 +106310,12 @@ def frontend.export_c.ind_pi_tele_len_loop
     let s ←
       lift (Array.to_slice frontend.export_c.ind_pi_tele_len.M_FUEL_TELE)
     let v ← kernel.core_types.code_points s
-    frontend.export_c.merr Std.U64 v
+    let ce ← kernel.core_types.internal v
+    frontend.export_c.fail Std.U64 ce
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ind_pi_tele_len]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 705:0-725:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 706:0-726:1
     Visibility: public -/
 def frontend.export_c.ind_pi_tele_len
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -106325,7 +106326,7 @@ def frontend.export_c.ind_pi_tele_len
   frontend.export_c.ind_pi_tele_len_loop pers ar 0#u64 cur fuel
 
 /-- [con_ron_core::frontend::export_c::check_one_ctor]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1406:0-1480:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1407:0-1481:1
     Visibility: public -/
 def frontend.export_c.check_one_ctor
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -106490,7 +106491,7 @@ def frontend.export_c.check_one_ctor
         | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::export_c::no_such_ctor_error::A_NOSUCH]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1059:4-1062:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1060:4-1063:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.no_such_ctor_error.A_NOSUCH : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -106500,7 +106501,7 @@ def frontend.export_c.no_such_ctor_error.A_NOSUCH : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::no_such_ctor_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1058:0-1064:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1059:0-1065:1
     Visibility: public -/
 def frontend.export_c.no_such_ctor_error
   (n : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -106509,7 +106510,7 @@ def frontend.export_c.no_such_ctor_error
   frontend.text.cat v n
 
 /-- [con_ron_core::frontend::export_c::cv_rec_dup]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 764:4-767:5
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 765:4-768:5
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.cv_rec_dup_loop
@@ -106528,7 +106529,7 @@ def frontend.export_c.cv_rec_dup_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::cv_rec_dup]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 760:0-773:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 761:0-774:1
     Visibility: public -/
 def frontend.export_c.cv_rec_dup
   (cv : frontend.scan_records.CVRec) : Result frontend.scan_records.CVRec := do
@@ -106539,7 +106540,7 @@ def frontend.export_c.cv_rec_dup
   ok { cv with level_params := lps1 }
 
 /-- [con_ron_core::frontend::export_c::ind_ctor_rec_dup]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 776:0-785:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 777:0-786:1
     Visibility: public -/
 def frontend.export_c.ind_ctor_rec_dup
   (c : frontend.scan_records.IndCtorRec) :
@@ -106549,7 +106550,7 @@ def frontend.export_c.ind_ctor_rec_dup
   ok { c with cv := c1 }
 
 /-- [con_ron_core::frontend::export_c::order_type_ctors]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1502:4-1526:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1503:4-1527:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.order_type_ctors_loop
@@ -106613,7 +106614,7 @@ def frontend.export_c.order_type_ctors_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::order_type_ctors]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1486:0-1526:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1487:0-1527:1
     Visibility: public -/
 def frontend.export_c.order_type_ctors
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -106631,7 +106632,7 @@ def frontend.export_c.order_type_ctors
     out n 0#u64 0#usize
 
 /-- [con_ron_core::frontend::export_c::order_block_ctors]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1547:4-1566:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1548:4-1567:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.order_block_ctors_loop
@@ -106666,7 +106667,7 @@ def frontend.export_c.order_block_ctors_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::order_block_ctors]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1533:0-1566:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1534:0-1567:1
     Visibility: public -/
 def frontend.export_c.order_block_ctors
   (pers : arena.store.PersTier) (ar : arena.store.EStore) (fuel : Std.U64)
@@ -106684,7 +106685,7 @@ def frontend.export_c.order_block_ctors
     arena.handle.NIdx)) n 0#usize
 
 /-- [con_ron_core::frontend::export_c::rec_all_error::C_ALL]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1257:4-1261:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1258:4-1262:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_all_error.C_ALL : Array Std.U32 41#usize :=
   Array.make 41#usize [
@@ -106697,7 +106698,7 @@ def frontend.export_c.rec_all_error.C_ALL : Array Std.U32 41#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_all_error::B_LISTS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1254:4-1256:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1255:4-1257:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_all_error.B_LISTS : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -106705,7 +106706,7 @@ def frontend.export_c.rec_all_error.B_LISTS : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_all_error::A_REC]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1251:4-1253:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1252:4-1254:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rec_all_error.A_REC : Array Std.U32 9#usize :=
   Array.make 9#usize [
@@ -106714,7 +106715,7 @@ def frontend.export_c.rec_all_error.A_REC : Array Std.U32 9#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rec_all_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1250:0-1264:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1251:0-1265:1
     Visibility: public -/
 def frontend.export_c.rec_all_error
   (n : alloc.vec.Vec Std.U32) (an : alloc.vec.Vec Std.U32)
@@ -106732,7 +106733,7 @@ def frontend.export_c.rec_all_error
   frontend.text.cat3 v2 v3 ts
 
 /-- [con_ron_core::frontend::export_c::names_eq]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1219:4-1226:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1220:4-1227:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.names_eq_loop
@@ -106757,7 +106758,7 @@ def frontend.export_c.names_eq_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::names_eq]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1213:0-1226:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1214:0-1227:1
     Visibility: public -/
 def frontend.export_c.names_eq
   (a : alloc.vec.Vec arena.handle.NIdx) (b : alloc.vec.Vec arena.handle.NIdx) :
@@ -106770,25 +106771,25 @@ def frontend.export_c.names_eq
   else frontend.export_c.names_eq_loop a b n 0#usize
 
 /-- [con_ron_core::frontend::export_c::show_names::CLOSE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1192:4-1192:33 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1193:4-1193:33 -/
 @[global_simps, irreducible]
 def frontend.export_c.show_names.CLOSE : Array Std.U32 1#usize :=
   Array.make 1#usize [ 93#u32 ]
 
 /-- [con_ron_core::frontend::export_c::show_names::SEP]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1191:4-1191:35 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1192:4-1192:35 -/
 @[global_simps, irreducible]
 def frontend.export_c.show_names.SEP : Array Std.U32 2#usize :=
   Array.make 2#usize [ 44#u32, 32#u32 ]
 
 /-- [con_ron_core::frontend::export_c::show_names::OPEN]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1190:4-1190:32 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1191:4-1191:32 -/
 @[global_simps, irreducible]
 def frontend.export_c.show_names.OPEN : Array Std.U32 1#usize :=
   Array.make 1#usize [ 91#u32 ]
 
 /-- [con_ron_core::frontend::export_c::show_names]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1196:4-1208:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1197:4-1209:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.show_names_loop
@@ -106825,7 +106826,7 @@ def frontend.export_c.show_names_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::show_names]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1189:0-1208:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1190:0-1209:1
     Visibility: public -/
 def frontend.export_c.show_names
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -106838,7 +106839,7 @@ def frontend.export_c.show_names
   frontend.export_c.show_names_loop pers ar ns out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::check_rec_all]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1305:0-1336:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1306:0-1337:1
     Visibility: public -/
 def frontend.export_c.check_rec_all
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -106874,7 +106875,7 @@ def frontend.export_c.check_rec_all
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::export_c::all_mismatch_recs]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1370:4-1378:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1371:4-1379:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.all_mismatch_recs_loop
@@ -106899,7 +106900,7 @@ def frontend.export_c.all_mismatch_recs_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::all_mismatch_recs]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1361:0-1378:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1362:0-1379:1
     Visibility: public -/
 def frontend.export_c.all_mismatch_recs
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -106911,7 +106912,7 @@ def frontend.export_c.all_mismatch_recs
   frontend.export_c.all_mismatch_recs_loop pers ar st ty_names rcs n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ty_all_error::C_ALL]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1238:4-1242:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1239:4-1243:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ty_all_error.C_ALL : Array Std.U32 41#usize :=
   Array.make 41#usize [
@@ -106924,7 +106925,7 @@ def frontend.export_c.ty_all_error.C_ALL : Array Std.U32 41#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ty_all_error::B_LISTS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1235:4-1237:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1236:4-1238:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ty_all_error.B_LISTS : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -106932,7 +106933,7 @@ def frontend.export_c.ty_all_error.B_LISTS : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ty_all_error::A_TY]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1232:4-1234:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1233:4-1235:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ty_all_error.A_TY : Array Std.U32 15#usize :=
   Array.make 15#usize [
@@ -106941,7 +106942,7 @@ def frontend.export_c.ty_all_error.A_TY : Array Std.U32 15#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ty_all_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1231:0-1245:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1232:0-1246:1
     Visibility: public -/
 def frontend.export_c.ty_all_error
   (n : alloc.vec.Vec Std.U32) (an : alloc.vec.Vec Std.U32)
@@ -106959,7 +106960,7 @@ def frontend.export_c.ty_all_error
   frontend.text.cat3 v2 v3 ts
 
 /-- [con_ron_core::frontend::export_c::check_ty_all]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1270:0-1301:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1271:0-1302:1
     Visibility: public -/
 def frontend.export_c.check_ty_all
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -106995,7 +106996,7 @@ def frontend.export_c.check_ty_all
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::export_c::all_mismatch_tys]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1349:4-1357:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1350:4-1358:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.all_mismatch_tys_loop
@@ -107020,7 +107021,7 @@ def frontend.export_c.all_mismatch_tys_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::all_mismatch_tys]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1340:0-1357:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1341:0-1358:1
     Visibility: public -/
 def frontend.export_c.all_mismatch_tys
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -107032,7 +107033,7 @@ def frontend.export_c.all_mismatch_tys
   frontend.export_c.all_mismatch_tys_loop pers ar st ty_names tys n 0#usize
 
 /-- [con_ron_core::frontend::export_c::all_mismatch]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1389:0-1401:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1390:0-1402:1
     Visibility: public -/
 def frontend.export_c.all_mismatch
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -107048,7 +107049,7 @@ def frontend.export_c.all_mismatch
   | core.result.Result.Err _ => ok r
 
 /-- [con_ron_core::frontend::export_c::ctor_count_error::C_LISTS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1078:4-1081:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1079:4-1082:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ctor_count_error.C_LISTS : Array Std.U32 20#usize :=
   Array.make 20#usize [
@@ -107058,7 +107059,7 @@ def frontend.export_c.ctor_count_error.C_LISTS : Array Std.U32 20#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ctor_count_error::B_LISTS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1074:4-1077:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1075:4-1078:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ctor_count_error.B_LISTS : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -107069,7 +107070,7 @@ def frontend.export_c.ctor_count_error.B_LISTS : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ctor_count_error::A_LISTS]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1070:4-1073:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1071:4-1074:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.ctor_count_error.A_LISTS : Array Std.U32 26#usize :=
   Array.make 26#usize [
@@ -107080,7 +107081,7 @@ def frontend.export_c.ctor_count_error.A_LISTS : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::ctor_count_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1069:0-1088:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1070:0-1089:1
     Visibility: public -/
 def frontend.export_c.ctor_count_error
   (a : Std.U64) (b : Std.U64) : Result (alloc.vec.Vec Std.U32) := do
@@ -107096,7 +107097,7 @@ def frontend.export_c.ctor_count_error
   frontend.text.cat3 s2 v3 v4
 
 /-- [con_ron_core::frontend::export_c::ctor_index_of]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1049:4-1052:5
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1050:4-1053:5
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ctor_index_of_loop
@@ -107122,7 +107123,7 @@ def frontend.export_c.ctor_index_of_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ctor_index_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1045:0-1054:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1046:0-1055:1
     Visibility: public -/
 def frontend.export_c.ctor_index_of
   (ns : alloc.vec.Vec arena.handle.NIdx) :
@@ -107134,7 +107135,7 @@ def frontend.export_c.ctor_index_of
   frontend.export_c.ctor_index_of_loop ns m n 0#usize
 
 /-- [con_ron_core::frontend::export_c::names_have_dup]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1029:4-1037:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1030:4-1038:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.names_have_dup_loop
@@ -107166,7 +107167,7 @@ def frontend.export_c.names_have_dup_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::names_have_dup]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1025:0-1037:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1026:0-1038:1
     Visibility: public -/
 def frontend.export_c.names_have_dup
   (flat : alloc.vec.Vec arena.handle.NIdx) : Result Bool := do
@@ -107176,7 +107177,7 @@ def frontend.export_c.names_have_dup
   frontend.export_c.names_have_dup_loop flat seen n 0#usize
 
 /-- [con_ron_core::frontend::export_c::flatten_listed]: loop 1:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1009:8-1012:9
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1010:8-1013:9
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.flatten_listed_loop0_loop0
@@ -107201,7 +107202,7 @@ def frontend.export_c.flatten_listed_loop0_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::flatten_listed]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1006:4-1014:5
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1007:4-1015:5
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.flatten_listed_loop0
@@ -107223,7 +107224,7 @@ def frontend.export_c.flatten_listed_loop0
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::flatten_listed]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1002:0-1016:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1003:0-1017:1
     Visibility: public -/
 def frontend.export_c.flatten_listed
   (listed : alloc.vec.Vec (alloc.vec.Vec arena.handle.NIdx)) :
@@ -107234,7 +107235,7 @@ def frontend.export_c.flatten_listed
     arena.handle.NIdx) n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ctor_names_of]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 990:4-998:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 991:4-999:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ctor_names_of_loop
@@ -107260,7 +107261,7 @@ def frontend.export_c.ctor_names_of_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ctor_names_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 986:0-998:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 987:0-999:1
     Visibility: public -/
 def frontend.export_c.ctor_names_of
   (st : frontend.export_c.StateD)
@@ -107274,7 +107275,7 @@ def frontend.export_c.ctor_names_of
   frontend.export_c.ctor_names_of_loop st cts out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::listed_ctors_of]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 974:4-982:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 975:4-983:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.listed_ctors_of_loop
@@ -107301,7 +107302,7 @@ def frontend.export_c.listed_ctors_of_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::listed_ctors_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 967:0-982:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 968:0-983:1
     Visibility: public -/
 def frontend.export_c.listed_ctors_of
   (st : frontend.export_c.StateD)
@@ -107315,7 +107316,7 @@ def frontend.export_c.listed_ctors_of
   frontend.export_c.listed_ctors_of_loop st tys out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ty_types_of]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 955:4-963:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 956:4-964:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ty_types_of_loop
@@ -107341,7 +107342,7 @@ def frontend.export_c.ty_types_of_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ty_types_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 951:0-963:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 952:0-964:1
     Visibility: public -/
 def frontend.export_c.ty_types_of
   (st : frontend.export_c.StateD)
@@ -107355,7 +107356,7 @@ def frontend.export_c.ty_types_of
   frontend.export_c.ty_types_of_loop st tys out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ty_names_of]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 939:4-947:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 940:4-948:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.ty_names_of_loop
@@ -107381,7 +107382,7 @@ def frontend.export_c.ty_names_of_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::ty_names_of]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 935:0-947:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 936:0-948:1
     Visibility: public -/
 def frontend.export_c.ty_names_of
   (st : frontend.export_c.StateD)
@@ -107395,7 +107396,7 @@ def frontend.export_c.ty_names_of
   frontend.export_c.ty_names_of_loop st tys out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::all_num_params]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 924:4-931:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 925:4-932:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.all_num_params_loop
@@ -107417,7 +107418,7 @@ def frontend.export_c.all_num_params_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::all_num_params]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 921:0-931:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 922:0-932:1
     Visibility: public -/
 def frontend.export_c.all_num_params
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) (n_pd : Std.U64) :
@@ -107427,7 +107428,7 @@ def frontend.export_c.all_num_params
   frontend.export_c.all_num_params_loop tys n_pd n 0#usize
 
 /-- [con_ron_core::frontend::export_c::any_ty_nested]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 910:4-917:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 911:4-918:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.any_ty_nested_loop
@@ -107448,7 +107449,7 @@ def frontend.export_c.any_ty_nested_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::any_ty_nested]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 907:0-917:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 908:0-918:1
     Visibility: public -/
 def frontend.export_c.any_ty_nested
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) : Result Bool := do
@@ -107456,7 +107457,7 @@ def frontend.export_c.any_ty_nested
   frontend.export_c.any_ty_nested_loop tys n 0#usize
 
 /-- [con_ron_core::frontend::export_c::any_ty_unsafe]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 896:4-903:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 897:4-904:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.any_ty_unsafe_loop
@@ -107477,7 +107478,7 @@ def frontend.export_c.any_ty_unsafe_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::any_ty_unsafe]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 893:0-903:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 894:0-904:1
     Visibility: public -/
 def frontend.export_c.any_ty_unsafe
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) : Result Bool := do
@@ -107485,7 +107486,7 @@ def frontend.export_c.any_ty_unsafe
   frontend.export_c.any_ty_unsafe_loop tys n 0#usize
 
 /-- [con_ron_core::frontend::export_c::block_flags_err::M_FLAGS_DISAGREE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 880:8-886:10 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 881:8-887:10 -/
 @[global_simps, irreducible]
 def frontend.export_c.block_flags_err.M_FLAGS_DISAGREE
   : Array Std.U32 79#usize :=
@@ -107503,7 +107504,7 @@ def frontend.export_c.block_flags_err.M_FLAGS_DISAGREE
     ]
 
 /-- [con_ron_core::frontend::export_c::block_flags_err::M_FLAGS_PARTIAL]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 866:8-875:10 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 867:8-876:10 -/
 @[global_simps, irreducible]
 def frontend.export_c.block_flags_err.M_FLAGS_PARTIAL
   : Array Std.U32 129#usize :=
@@ -107527,7 +107528,7 @@ def frontend.export_c.block_flags_err.M_FLAGS_PARTIAL
     ]
 
 /-- [con_ron_core::frontend::export_c::all_ty_unflagged]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 851:4-858:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 852:4-859:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.all_ty_unflagged_loop
@@ -107551,7 +107552,7 @@ def frontend.export_c.all_ty_unflagged_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::all_ty_unflagged]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 848:0-858:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 849:0-859:1
     Visibility: public -/
 def frontend.export_c.all_ty_unflagged
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) : Result Bool := do
@@ -107559,7 +107560,7 @@ def frontend.export_c.all_ty_unflagged
   frontend.export_c.all_ty_unflagged_loop tys n 0#usize
 
 /-- [con_ron_core::frontend::export_c::all_ty_flagged]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 837:4-844:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 838:4-845:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.all_ty_flagged_loop
@@ -107582,7 +107583,7 @@ def frontend.export_c.all_ty_flagged_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::all_ty_flagged]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 834:0-844:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 835:0-845:1
     Visibility: public -/
 def frontend.export_c.all_ty_flagged
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) : Result Bool := do
@@ -107590,7 +107591,7 @@ def frontend.export_c.all_ty_flagged
   frontend.export_c.all_ty_flagged_loop tys n 0#usize
 
 /-- [con_ron_core::frontend::export_c::ind_type_rec_flags_partial]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 809:0-816:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 810:0-817:1
     Visibility: public -/
 def frontend.export_c.ind_type_rec_flags_partial
   (t : frontend.scan_records.IndTypeRec) : Result Bool := do
@@ -107617,7 +107618,7 @@ def frontend.export_c.ind_type_rec_flags_partial
   else ok false
 
 /-- [con_ron_core::frontend::export_c::any_ty_flags_partial]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 823:4-830:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 824:4-831:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.any_ty_flags_partial_loop
@@ -107640,7 +107641,7 @@ def frontend.export_c.any_ty_flags_partial_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::any_ty_flags_partial]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 820:0-830:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 821:0-831:1
     Visibility: public -/
 def frontend.export_c.any_ty_flags_partial
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) : Result Bool := do
@@ -107648,7 +107649,7 @@ def frontend.export_c.any_ty_flags_partial
   frontend.export_c.any_ty_flags_partial_loop tys n 0#usize
 
 /-- [con_ron_core::frontend::export_c::block_flags_err]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 864:0-889:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 865:0-890:1
     Visibility: public -/
 def frontend.export_c.block_flags_err
   (tys : alloc.vec.Vec frontend.scan_records.IndTypeRec) :
@@ -107677,7 +107678,7 @@ def frontend.export_c.block_flags_err
         ok (some v)
 
 /-- [con_ron_core::frontend::export_c::store_fuel]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 192:0-194:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 193:0-195:1
     Visibility: public -/
 def frontend.export_c.store_fuel
   (pers : arena.store.PersTier) (ar : arena.store.EStore) :
@@ -107688,7 +107689,7 @@ def frontend.export_c.store_fuel
   i1 + 1#u64
 
 /-- [con_ron_core::frontend::export_c::declined]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 123:0-125:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 125:0-127:1
     Visibility: public -/
 def frontend.export_c.declined
   (T : Type _) (what : alloc.vec.Vec Std.U32) :
@@ -107698,7 +107699,7 @@ def frontend.export_c.declined
     (frontend.types.RecordVerdict.Declined what)))
 
 /-- [con_ron_core::frontend::export_c::validate_ind_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1820:0-1913:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 1821:0-1914:1
     Visibility: public -/
 def frontend.export_c.validate_ind_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -107817,7 +107818,7 @@ def frontend.export_c.validate_ind_d
         msg
 
 /-- [con_ron_core::frontend::export_c::process_line_core_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2112:0-2209:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2113:0-2210:1
     Visibility: public -/
 def frontend.export_c.process_line_core_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -107931,7 +107932,7 @@ def frontend.export_c.process_line_core_d
     | core.result.Result.Err e => ok (core.result.Result.Err e, st)
 
 /-- [con_ron_core::frontend::export_c::apply_decl_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2215:0-2217:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2216:0-2218:1
     Visibility: public -/
 def frontend.export_c.apply_decl_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -108543,7 +108544,7 @@ def frontend.nat_decimal.from_decimal
     else ok none
 
 /-- [con_ron_core::frontend::export_c::st_level::M_UNDEF_LEVEL]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 284:12-287:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 285:12-288:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.st_level.M_UNDEF_LEVEL : Array Std.U32 22#usize :=
   Array.make 22#usize [
@@ -108553,7 +108554,7 @@ def frontend.export_c.st_level.M_UNDEF_LEVEL : Array Std.U32 22#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::st_level]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 280:0-294:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 281:0-295:1
     Visibility: public -/
 def frontend.export_c.st_level
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -108572,7 +108573,7 @@ def frontend.export_c.st_level
     ok (core.result.Result.Ok l1)
 
 /-- [con_ron_core::frontend::export_c::st_levels]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 336:4-344:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 337:4-345:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.st_levels_loop
@@ -108596,7 +108597,7 @@ def frontend.export_c.st_levels_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::st_levels]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 332:0-344:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 333:0-345:1
     Visibility: public -/
 def frontend.export_c.st_levels
   (st : frontend.export_c.StateD) (is : alloc.vec.Vec Std.U64) :
@@ -108609,7 +108610,7 @@ def frontend.export_c.st_levels
   frontend.export_c.st_levels_loop st is out n 0#usize
 
 /-- [con_ron_core::frontend::export_c::parse_expr_rec_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 563:0-669:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 564:0-670:1
     Visibility: public -/
 def frontend.export_c.parse_expr_rec_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -108788,7 +108789,7 @@ def frontend.export_c.parse_expr_rec_d
       ok (r2, ar1)
 
 /-- [con_ron_core::frontend::export_c::st_fresh_expr::W_EXPR]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 420:12-422:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 421:12-423:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.st_fresh_expr.W_EXPR : Array Std.U32 10#usize :=
   Array.make 10#usize [
@@ -108797,7 +108798,7 @@ def frontend.export_c.st_fresh_expr.W_EXPR : Array Std.U32 10#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rebound_error::B_BOUND]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 368:4-370:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 369:4-371:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rebound_error.B_BOUND : Array Std.U32 17#usize :=
   Array.make 17#usize [
@@ -108807,7 +108808,7 @@ def frontend.export_c.rebound_error.B_BOUND : Array Std.U32 17#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rebound_error::A_IDX]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 365:4-367:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 366:4-368:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.rebound_error.A_IDX : Array Std.U32 7#usize :=
   Array.make 7#usize [
@@ -108815,7 +108816,7 @@ def frontend.export_c.rebound_error.A_IDX : Array Std.U32 7#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::rebound_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 364:0-377:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 365:0-378:1
     Visibility: public -/
 def frontend.export_c.rebound_error
   (what : Slice Std.U32) (i : Std.U64) : Result (alloc.vec.Vec Std.U32) := do
@@ -108829,7 +108830,7 @@ def frontend.export_c.rebound_error
   frontend.text.cat s1 v3
 
 /-- [con_ron_core::frontend::export_c::st_fresh_expr]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 417:0-427:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 418:0-428:1
     Visibility: public -/
 def frontend.export_c.st_fresh_expr
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -108844,7 +108845,7 @@ def frontend.export_c.st_fresh_expr
     frontend.export_c.merr Unit v
 
 /-- [con_ron_core::frontend::export_c::parse_expr_entry_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 537:0-555:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 538:0-556:1
     Visibility: public -/
 def frontend.export_c.parse_expr_entry_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -108865,7 +108866,7 @@ def frontend.export_c.parse_expr_entry_d
   | core.result.Result.Err _ => ok (r1, ar, st)
 
 /-- [con_ron_core::frontend::export_c::parse_level_rec_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 502:0-527:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 503:0-528:1
     Visibility: public -/
 def frontend.export_c.parse_level_rec_d
   (st : frontend.export_c.StateD) (r : frontend.scan_records.LevelRec) :
@@ -108906,13 +108907,13 @@ def frontend.export_c.parse_level_rec_d
     | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::frontend::export_c::st_fresh_level::W_LEVEL]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 406:12-408:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 407:12-409:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.st_fresh_level.W_LEVEL : Array Std.U32 5#usize :=
   Array.make 5#usize [ 108#u32, 101#u32, 118#u32, 101#u32, 108#u32 ]
 
 /-- [con_ron_core::frontend::export_c::st_fresh_level]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 403:0-413:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 404:0-414:1
     Visibility: public -/
 def frontend.export_c.st_fresh_level
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -108927,7 +108928,7 @@ def frontend.export_c.st_fresh_level
     frontend.export_c.merr Unit v
 
 /-- [con_ron_core::frontend::export_c::parse_level_entry_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 474:0-496:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 475:0-497:1
     Visibility: public -/
 def frontend.export_c.parse_level_entry_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -108954,13 +108955,13 @@ def frontend.export_c.parse_level_entry_d
   | core.result.Result.Err _ => ok (r1, ar, st)
 
 /-- [con_ron_core::frontend::export_c::st_fresh_name::W_NAME]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 392:12-394:14 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 393:12-395:14 -/
 @[global_simps, irreducible]
 def frontend.export_c.st_fresh_name.W_NAME : Array Std.U32 4#usize :=
   Array.make 4#usize [ 110#u32, 97#u32, 109#u32, 101#u32 ]
 
 /-- [con_ron_core::frontend::export_c::st_fresh_name]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 389:0-399:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 390:0-400:1
     Visibility: public -/
 def frontend.export_c.st_fresh_name
   (st : frontend.export_c.StateD) (i : Std.U64) :
@@ -108975,7 +108976,7 @@ def frontend.export_c.st_fresh_name
     frontend.export_c.merr Unit v
 
 /-- [con_ron_core::frontend::export_c::parse_name_entry_d]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 439:0-469:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 440:0-470:1
     Visibility: public -/
 def frontend.export_c.parse_name_entry_d
   (pers : arena.store.PersTier) (ar : arena.store.EStore)
@@ -109027,7 +109028,7 @@ def frontend.export_c.parse_name_entry_d
     | core.result.Result.Err e => ok (core.result.Result.Err e, ar, st)
 
 /-- [con_ron_core::frontend::export_c::apply_record]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2225:0-2233:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2226:0-2234:1
     Visibility: public -/
 def frontend.export_c.apply_record
   (pers : arena.store.PersTier) (ar : arena.monad.AState)
@@ -109055,7 +109056,7 @@ def frontend.export_c.apply_record
     ok (core.result.Result.Ok (), ar, st)
 
 /-- [con_ron_core::frontend::export_c::apply_line]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2274:0-2280:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2275:0-2281:1
     Visibility: public -/
 def frontend.export_c.apply_line
   (pers : arena.store.PersTier) (ar : arena.monad.AState)
@@ -109103,7 +109104,7 @@ def frontend.scan_records.scan_err_render
   frontend.text.cat b v3
 
 /-- [con_ron_core::frontend::export_c::scan_err_to_check]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 173:0-181:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 176:0-182:1
     Visibility: public -/
 def frontend.export_c.scan_err_to_check
   (e : frontend.scan_records.ScanErr) :
@@ -109112,43 +109113,43 @@ def frontend.export_c.scan_err_to_check
   match e.what with
   | frontend.scan_records.ErrTag.ExpectedObject =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedKey =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedColon =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedComma =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedList =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.UnknownKey =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.DuplicateKey =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.MissingKey =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.MixedKeys =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedNat =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedString =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.ExpectedBool =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.BadEscape =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.BadUtf8 =>
     let v ← frontend.scan_records.scan_err_render e
     kernel.core_types.invalid v
@@ -109157,19 +109158,19 @@ def frontend.export_c.scan_err_to_check
     kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.BadBinderInfo =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.BadHints =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.BadNatVal =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.BadByteArrayVal =>
     let v ← frontend.scan_records.scan_err_render e
     kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.Trailing =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.NoProgress =>
     let v ← frontend.scan_records.scan_err_render e
     kernel.core_types.internal v
@@ -109178,7 +109179,7 @@ def frontend.export_c.scan_err_to_check
     kernel.core_types.native v
 
 /-- [con_ron_core::frontend::export_c::rel_offset]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 154:0-160:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 156:0-162:1
     Visibility: public -/
 def frontend.export_c.rel_offset
   (off : Std.Usize) (i : Std.Usize) : Result Std.Usize := do
@@ -109199,7 +109200,7 @@ def frontend.types.record_verdict_to_error
   | frontend.types.RecordVerdict.Invalid what => kernel.core_types.invalid what
 
 /-- [con_ron_core::frontend::export_c::line_err_to_check]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 135:0-140:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 137:0-142:1
     Visibility: public -/
 def frontend.export_c.line_err_to_check
   (e : frontend.export_c.LineErr) (line_no : Std.U64) :
@@ -109212,7 +109213,7 @@ def frontend.export_c.line_err_to_check
     ok (ce, line_no)
 
 /-- [con_ron_core::frontend::export_c::apply_final_line]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2310:0-2331:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2311:0-2332:1
     Visibility: public -/
 def frontend.export_c.apply_final_line
   (pers : arena.store.PersTier) (ar : arena.monad.AState)
@@ -109239,14 +109240,14 @@ def frontend.export_c.apply_final_line
     ok (core.result.Result.Err (ce, i2), ar, st)
 
 /-- [con_ron_core::frontend::export_c::parse_result_of_state]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2301:0-2303:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2302:0-2304:1
     Visibility: public -/
 def frontend.export_c.parse_result_of_state
   (st : frontend.export_c.StateD) : Result frontend.export_c.ParseResultD := do
   ok { decls := st.decls }
 
 /-- [con_ron_core::frontend::export_c::parse_bytes_final]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2441:0-2457:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2442:0-2458:1
     Visibility: public -/
 def frontend.export_c.parse_bytes_final
   (pers : arena.store.PersTier) (ar : arena.monad.AState)
@@ -109270,7 +109271,7 @@ def frontend.export_c.parse_bytes_final
     ok (core.result.Result.Ok prd, ar)
 
 /-- [con_ron_core::frontend::export_c::size_error::M_SIZE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2410:4-2413:6 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2411:4-2414:6 -/
 @[global_simps, irreducible]
 def frontend.export_c.size_error.M_SIZE : Array Std.U32 36#usize :=
   Array.make 36#usize [
@@ -109282,7 +109283,7 @@ def frontend.export_c.size_error.M_SIZE : Array Std.U32 36#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::size_error]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2409:0-2418:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2410:0-2419:1
     Visibility: public -/
 def frontend.export_c.size_error
   : Result (kernel.core_types.CheckError × Std.U64) := do
@@ -109292,7 +109293,7 @@ def frontend.export_c.size_error
   ok (ce, 0#u64)
 
 /-- [con_ron_core::frontend::export_c::USIZE_SIZE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2400:0-2400:50
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2401:0-2401:50
     Visibility: public -/
 @[global_simps, irreducible]
 def frontend.export_c.USIZE_SIZE : Result Std.U128 :=
@@ -109324,7 +109325,7 @@ def frontend.scan_scanner.newline_from
   frontend.scan_scanner.newline_from_loop b i
 
 /-- [con_ron_core::frontend::export_c::feed_chunk::M_NOPROG]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2374:20-2378:22 -/
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2375:20-2379:22 -/
 @[global_simps, irreducible]
 def frontend.export_c.feed_chunk.M_NOPROG : Array Std.U32 33#usize :=
   Array.make 33#usize [
@@ -109336,7 +109337,7 @@ def frontend.export_c.feed_chunk.M_NOPROG : Array Std.U32 33#usize :=
     ]
 
 /-- [con_ron_core::frontend::export_c::feed_chunk]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2349:4-2390:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2350:4-2391:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.feed_chunk_loop
@@ -109389,7 +109390,7 @@ def frontend.export_c.feed_chunk_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::feed_chunk]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2339:0-2390:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2340:0-2391:1
     Visibility: public -/
 @[reducible]
 def frontend.export_c.feed_chunk
@@ -109420,7 +109421,7 @@ def frontend.id_table.id_table_empty
   ok { dense := (alloc.vec.Vec.new T), sparse := hm }
 
 /-- [con_ron_core::frontend::export_c::state_d_init]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 225:0-240:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 226:0-241:1
     Visibility: public -/
 def frontend.export_c.state_d_init
   (pers : arena.store.PersTier) (ar : arena.store.EStore) :
@@ -109449,7 +109450,7 @@ def frontend.export_c.state_d_init
   | core.result.Result.Err e => ok (core.result.Result.Err e, ar1)
 
 /-- [con_ron_core::frontend::export_c::parse_bytes]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2425:0-2437:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2426:0-2438:1
     Visibility: public -/
 def frontend.export_c.parse_bytes
   (pers : arena.store.PersTier) (ar : arena.monad.AState) (b : Slice Std.U8) :
@@ -109824,7 +109825,7 @@ def
 }
 
 /-- [con_ron_core::frontend::export_c::chunk_finish]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2497:0-2512:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2498:0-2513:1
     Visibility: public -/
 def frontend.export_c.chunk_finish
   (pers : arena.store.PersTier) (ar : arena.monad.AState)
@@ -109847,7 +109848,7 @@ def frontend.export_c.chunk_finish
     | core.result.Result.Err e => ok (core.result.Result.Err e, ar1)
 
 /-- [con_ron_core::frontend::export_c::chunk_step]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2465:0-2492:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2466:0-2493:1
     Visibility: public -/
 def frontend.export_c.chunk_step
   (pers : arena.store.PersTier) (ar : arena.monad.AState)
@@ -109891,7 +109892,7 @@ def frontend.export_c.chunk_step
     | core.result.Result.Err e => ok (core.result.Result.Err e, ar1, st1)
 
 /-- [con_ron_core::frontend::export_c::parse_source]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2591:4-2604:5
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2592:4-2605:5
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.parse_source_loop
@@ -109926,7 +109927,7 @@ def frontend.export_c.parse_source_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::parse_source]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2579:0-2605:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2580:0-2606:1
     Visibility: public -/
 def frontend.export_c.parse_source
   {S : Type _} (ChunkSourceInst : frontend.export_c.ChunkSource S)
@@ -109943,7 +109944,7 @@ def frontend.export_c.parse_source
     ok (core.result.Result.Err (e1, 0#u64), { ar with store := e }, src)
 
 /-- [con_ron_core::frontend::export_c::CHUNK_SIZE]
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2395:0-2395:46
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2396:0-2396:46
     Visibility: public -/
 @[global_simps, irreducible]
 def frontend.export_c.CHUNK_SIZE : Result Std.Usize := do
@@ -137494,7 +137495,7 @@ def driver.cli.run_args
                  ok (3#u8, io)
 
 /-- [con_ron_core::frontend::export_c::parse_chunks]: loop 0:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2537:4-2549:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2538:4-2550:1
     Visibility: public -/
 @[rust_loop]
 def frontend.export_c.parse_chunks_loop
@@ -137529,7 +137530,7 @@ def frontend.export_c.parse_chunks_loop
 partial_fixpoint
 
 /-- [con_ron_core::frontend::export_c::parse_chunks]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2523:0-2549:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 2524:0-2550:1
     Visibility: public -/
 def frontend.export_c.parse_chunks
   (pers : arena.store.PersTier) (ar : arena.monad.AState)

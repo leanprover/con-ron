@@ -423,7 +423,7 @@ theorem line_rec_placed_eq (first : Bool) (r : frontend.scan_records.LineRec) :
 /-- **`apply_line` refines `applyLine`** (`Arena/Frontend/ExportC.lean`) — THE
 SEMANTIC LAYER: one scanned line, after `line_no` lines.  The same placement
 test (`line_rec_placed_eq`); a placed line is `apply_record_refines`, and a
-misplaced one an `internal` failure on both sides (`merr` against `fail`). -/
+misplaced one an `invalid` failure on both sides (`merr` against `fail`). -/
 theorem apply_line_refines {pers rst lst rsd lsd r line_no o}
     (hrel : AStateRel₀ pers rst lst) (hinv : AStateInv pers rst)
     (hd : StateDRel rsd lsd) (hi : StateDInv rsd)

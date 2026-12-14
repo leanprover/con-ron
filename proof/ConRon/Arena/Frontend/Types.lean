@@ -14,8 +14,8 @@ chunk drivers (`Except (CheckError × Nat)`).  DESIGN §8.4 gives (B) one monad,
 `AM = StateT AState (Except CheckError)`, and the twins census records that
 "the frontend's own `M` collapses into `AM`" as one of the places the
 mechanical transliteration rule is knowingly too crude.  So a `throw
-s!"undefined name index {i}"` becomes `fail (.internal …)` with the same text
-and the same exit code (3), and it is the one thing that loses its line
+s!"undefined name index {i}"` becomes `fail (.invalid …)` with the same text
+and the same exit code (1, con-leche task #673), and it is the one thing that loses its line
 number: `Arena/Main.lean`'s seam is
 
     runPipeline : List ByteArray → CheckMode → List NatOpPinSet
@@ -40,7 +40,7 @@ open ConRon.Arena
 
 /-! ## Record verdicts -/
 
-/-- con-leche: ConLeche/Frontend/Export.lean:61-69 RecordVerdict — what a
+/-- con-leche: ConLeche/Frontend/Export.lean:62-70 RecordVerdict — what a
 declaration record carries out of the parse when it does not produce a state:
 a positive DECLINE, or a REJECT (the record's redundant fields contradict the
 block's own declarations). -/
@@ -49,7 +49,7 @@ inductive RecordVerdict where
   | invalid (what : String)
   deriving Repr, DecidableEq
 
-/-- con-leche: ConLeche/Frontend/Export.lean:71-75 RecordVerdict.toError — the
+/-- con-leche: ConLeche/Frontend/Export.lean:72-76 RecordVerdict.toError — the
 checker error a record verdict becomes; the caller pairs it with the line the
 record was read at. -/
 def RecordVerdict.toError : RecordVerdict → CheckError

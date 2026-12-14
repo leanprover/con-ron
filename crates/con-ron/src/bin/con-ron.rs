@@ -22,8 +22,8 @@
 //! `--module` run.
 //!
 //! Exit codes are con-leche's (`Driver/CheckMain.lean`'s `exitCode`): 0
-//! accepted, 1 rejected, 2 declined, 3 usage, malformed input or an internal
-//! failure.  Out of memory is neither (a Rust allocation failure aborts, which
+//! accepted, 1 rejected (an invalid declaration, or an export not in its
+//! format), 2 declined, 3 usage, unreadable input or an internal failure.  Out of memory is neither (a Rust allocation failure aborts, which
 //! a shell reports as 134) and a panic on the checking thread is 3.
 //!
 //! **No temporary files** (con-leche task #180): the checker writes nothing
@@ -107,9 +107,9 @@ Scheduler options (each --schedule-... option implies --schedule):
 
 Exit status:
   0  accepted
-  1  rejected: a declaration is invalid
+  1  rejected: a declaration is invalid, or the export is malformed
   2  declined: an unsupported feature
-  3  error: bad usage, malformed input or an internal failure
+  3  error: bad usage, unreadable input or an internal failure
 
 Documentation:
   README.md and OVERVIEW.md of the con-ron repository";

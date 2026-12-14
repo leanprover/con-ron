@@ -126,9 +126,9 @@
    107  
    108  Exit status:
    109    0  accepted
-   110    1  rejected: a declaration is invalid
+   110    1  rejected: a declaration is invalid, or the export is malformed
    111    2  declined: an unsupported feature
-   112    3  error: bad usage, malformed input or an internal failure
+   112    3  error: bad usage, unreadable input or an internal failure
    113  
    114  Documentation:
    115    README.md and OVERVIEW.md of the con-ron repository";

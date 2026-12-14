@@ -209,7 +209,7 @@ theorem applyFinalLine_run {s s' : AState} (hok : StateOK s)
     obtain ⟨hstep, hpers, y, hy, hxy⟩ := applyLine_run hok hoff hpins hrel hp hline
     have hcl : ConLeche.Frontend.applyFinalLine sc b i lineNo
         = (match ConLeche.Frontend.applyLine sc r lineNo with
-           | .error msg => .error (.internal msg, lineNo + 1)
+           | .error msg => .error (.invalid msg, lineNo + 1)
            | .ok (.inr v) => .error (v.toError, lineNo + 1)
            | .ok (.inl st) => .ok st) := by
       rw [ConLeche.Frontend.applyFinalLine, hsc]
@@ -289,7 +289,7 @@ theorem feedChunk_run_le :
              if j == 0 then .ok (sc, lineNo, i)
              else
                match ConLeche.Frontend.applyLine sc r lineNo with
-               | .error msg => .error (.internal msg, lineNo + 1)
+               | .error msg => .error (.invalid msg, lineNo + 1)
                | .ok (.inr v) => .error (v.toError, lineNo + 1)
                | .ok (.inl st) =>
                  if _hj : i < j then

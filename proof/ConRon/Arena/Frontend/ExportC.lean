@@ -55,7 +55,7 @@ this twin reads: the same computation under the twin's own names
 `installIndD`), each citing the builder it mirrors.
 
 **The `M`/line-number collapse** is described in `Arena/Frontend/Types.lean`:
-index errors are `fail (.internal …)` with con-leche's own text and no line
+index errors are `fail (.invalid …)` with con-leche's own text and no line
 number; a scan error and a record verdict keep theirs, since those are values.
 -/
 module
@@ -117,21 +117,21 @@ table read. -/
 def StateD.name (st : StateD) (i : Nat) : AM NIdx :=
   match st.names.get? i with
   | some n => pure n
-  | none => fail (.internal s!"undefined name index {i}")
+  | none => fail (.invalid s!"undefined name index {i}")
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:75-78 StateD.level — the level
 table read. -/
 def StateD.level (st : StateD) (i : Nat) : AM LIdx :=
   match st.levels.get? i with
   | some l => pure l
-  | none => fail (.internal s!"undefined level index {i}")
+  | none => fail (.invalid s!"undefined level index {i}")
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:80-83 StateD.expr — the
 expression table read. -/
 def StateD.expr (st : StateD) (i : Nat) : AM EIdx :=
   match st.exprs.get? i with
   | some e => pure e
-  | none => fail (.internal s!"undefined expr index {i}")
+  | none => fail (.invalid s!"undefined expr index {i}")
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:80-83 StateD.expr —
 declaration-level expression lookup: the table read.  (The frontend tree-size
@@ -151,17 +151,17 @@ name test, on a BORROWED state (con-leche measured a 17 % parse-phase
 instruction increase when an owned read let the compiler deconstruct the state
 before the test). -/
 @[noinline] def StateD.freshName (st : @& StateD) (i : Nat) : AM Unit :=
-  if st.names.bound i then fail (.internal (reboundError "name" i)) else pure ()
+  if st.names.bound i then fail (.invalid (reboundError "name" i)) else pure ()
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:187-188 StateD.freshLevel — the
 level test, on a borrowed state. -/
 @[noinline] def StateD.freshLevel (st : @& StateD) (i : Nat) : AM Unit :=
-  if st.levels.bound i then fail (.internal (reboundError "level" i)) else pure ()
+  if st.levels.bound i then fail (.invalid (reboundError "level" i)) else pure ()
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:189-190 StateD.freshExpr — the
 expression test, on a borrowed state. -/
 @[noinline] def StateD.freshExpr (st : @& StateD) (i : Nat) : AM Unit :=
-  if st.exprs.bound i then fail (.internal (reboundError "expression" i)) else pure ()
+  if st.exprs.bound i then fail (.invalid (reboundError "expression" i)) else pure ()
 
 /-! ## Table entries -/
 
@@ -479,7 +479,7 @@ def processLineCoreD (st : StateD) (d : DeclRec) :
       | "ctor" => pure QuotKind.ctor
       | "lift" => pure QuotKind.lift
       | "ind" => pure QuotKind.ind
-      | k => fail (.internal s!"unknown quotient kind {Display.str k}")
+      | k => fail (.invalid s!"unknown quotient kind {Display.str k}")
     return .inl (← pushDecl st (.quotDecl qk cv))
   | .ind tys cts rcs =>
     match ← validateIndD st tys cts rcs with
@@ -527,7 +527,7 @@ stands where it may. -/
 def applyLine (st : StateD) (r : LineRec) (lineNo : Nat) :
     AM (StateD ⊕ RecordVerdict) :=
   if lineRecPlaced (lineNo == 0) r then applyRecord st r
-  else fail (.internal (lineRecMisplaced r))
+  else fail (.invalid (lineRecMisplaced r))
 
 /-! ## The line feed and the drivers -/
 
@@ -556,19 +556,20 @@ the result: the file's records, in the file's order. -/
 def ParseResultD.ofState (st : StateD) : ParseResultD :=
   ⟨st.decls⟩
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:577-589 ScanErr.toError — a
-syntactic failure as the checker's error.  A string that is not Unicode text (not
-UTF-8, or an escaped surrogate without its pair), or a byte array literal that is
-not lowercase hexadecimal pairs, denotes no value: the export is rejected
-(`.invalid`, exit 1); every other syntactic failure is malformed input
-(`.internal`, exit 3).  This one is into the arena's `CheckError`, which has the
+/-- con-leche: ConLeche/Frontend/ExportC.lean:577-588 ScanErr.toError — a
+syntactic failure as the checker's error.  The stream's format has a
+specification, so a line that is not one of its lines (malformed JSON, a member
+the schema does not have or lacks, a string that is no `String`, a byte array
+literal that denotes no bytes) is a reject (`.invalid`, exit 1).  The one
+exception is the scanner's progress guard (`noProgress`), which no input
+reaches: a fault of the scanner, `.internal` (exit 3).  This one is into the arena's `CheckError`, which has the
 same three kinds and the arena's own `native`. -/
 def scanErrToError (e : ScanErr) : CheckError :=
   match e.what with
-  | .badUtf8 | .badSurrogate | .badByteArrayVal => .invalid (ScanErr.render e)
-  | _ => .internal (ScanErr.render e)
+  | .noProgress => .internal (ScanErr.render e)
+  | _ => .invalid (ScanErr.render e)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:591-602 applyFinalLine — scan and
+/-- con-leche: ConLeche/Frontend/ExportC.lean:590-601 applyFinalLine — scan and
 apply the LAST line of a stream, the one no newline ends, after `lineNo` lines.
 A syntactic failure is reported at its offset in the line. -/
 def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
@@ -580,7 +581,7 @@ def applyFinalLine (st : StateD) (b : @& ByteArray) (i : USize)
     | .inr v => pure (.error (v.toError, lineNo + 1))
     | .inl st => pure (.ok st)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:604-638 feedChunk — every
+/-- con-leche: ConLeche/Frontend/ExportC.lean:603-637 feedChunk — every
 COMPLETE line of the chunk from `i`, applied in order: the state, the line
 count, and where the incomplete tail begins.  A line the chunk cut in half is
 told from a malformed one by whether the rest of the chunk holds a newline at
@@ -611,17 +612,17 @@ termination_by b.size - i.toNat
 decreasing_by
   exact Nat.sub_lt_sub_left (usizeInBounds b i _h) (USize.lt_iff_toNat_lt.mp _hj)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:640-641 chunkSize — how many
+/-- con-leche: ConLeche/Frontend/ExportC.lean:639-640 chunkSize — how many
 bytes the streaming driver asks for at a time. -/
 def chunkSize : USize := 4 * 1024 * 1024
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:643-651 sizeError — THE SIZE
+/-- con-leche: ConLeche/Frontend/ExportC.lean:642-650 sizeError — THE SIZE
 GUARD: the byte reader addresses its buffer by machine word, so an input of
 `USize.size` bytes or more is refused before any of it is read. -/
 def sizeError : CheckError × Nat :=
   (.notImplemented s!"an input of {USize.size} bytes or more", 0)
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:653-665 parseBytes — wholesale
+/-- con-leche: ConLeche/Frontend/ExportC.lean:652-664 parseBytes — wholesale
 direct parse of a byte buffer: the whole input fed at once, then the last
 line.  The specification the streaming parse is proved equal to. -/
 def parseBytes (b : ByteArray) : AM (Except (CheckError × Nat) ParseResultD) := do
@@ -636,7 +637,7 @@ def parseBytes (b : ByteArray) : AM (Except (CheckError × Nat) ParseResultD) :=
     else
       pure (.ok (.ofState st))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:685-695 chunkStep — one chunk of
+/-- con-leche: ConLeche/Frontend/ExportC.lean:684-694 chunkStep — one chunk of
 the stream, applied: the carried incomplete tail is put in front of the new
 bytes, every complete line of the buffer is fed, and the new incomplete tail is
 cut off for the next chunk. -/
@@ -650,7 +651,7 @@ def chunkStep (st : StateD) (carry : ByteArray) (lineNo total : Nat)
   | .ok (st, lineNo, tail) =>
     pure (.ok (st, buf.extract tail.toNat buf.size, lineNo, total + buf0.size))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:695-702 chunkFinish — the end of
+/-- con-leche: ConLeche/Frontend/ExportC.lean:694-701 chunkFinish — the end of
 the stream: the carried tail, if any, is its last line. -/
 def chunkFinish (st : StateD) (carry : ByteArray) (lineNo : Nat) :
     AM (Except (CheckError × Nat) ParseResultD) := do
@@ -659,7 +660,7 @@ def chunkFinish (st : StateD) (carry : ByteArray) (lineNo : Nat) :
   | .error e => pure (.error e)
   | .ok st => pure (.ok (.ofState st))
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:704-723 parseChunks — THE
+/-- con-leche: ConLeche/Frontend/ExportC.lean:703-722 parseChunks — THE
 STREAMING PARSE, PURELY: `chunkStep` folded over a list of chunks,
 `chunkFinish` at its end — what the driver's read loop does with the chunks its
 handle hands out, minus the reads.  The list is folded whole: an empty chunk
@@ -675,7 +676,7 @@ def parseChunksGo (st : StateD) (carry : ByteArray) (lineNo total : Nat) :
     | .error e => pure (.error e)
     | .ok (st, carry, lineNo, total) => parseChunksGo st carry lineNo total cs
 
-/-- con-leche: ConLeche/Frontend/ExportC.lean:704-723 parseChunks — the
+/-- con-leche: ConLeche/Frontend/ExportC.lean:703-722 parseChunks — the
 streaming parse's entry point: the initial state, then `parseChunksGo` above. -/
 def parseChunks (chunks : List ByteArray) : AM (Except (CheckError × Nat) ParseResultD) := do
   parseChunksGo (← StateD.init) .empty 0 0 chunks

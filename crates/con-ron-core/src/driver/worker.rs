@@ -202,7 +202,7 @@ pub fn module_jobs(ds: &Vec<IDeclaration>, start: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
-/// con-leche: ConLeche/Driver/CheckMain.lean:156-179 checkOleansG
+/// con-leche: ConLeche/Driver/CheckMain.lean:155-178 checkOleansG
 /// **The check phase of the run's one module**: the index over every record from
 /// 0 (the context's records visible to every job), the frozen tier, the reach's
 /// inferred flags on a worker's state over it, then the jobs from `start` on the
