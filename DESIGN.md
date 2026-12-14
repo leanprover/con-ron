@@ -77023,3 +77023,31 @@ Rust as landed) 165 470 486 757 (−0.518 %; upstream measured −0.65 % on init
 **For con-agua.**  The folded rule body in the rule-body memo, the prefix node off the spine,
 the open-prefix fallback; the sixth pin variant (con-agua's scripts that hard-code the variant
 count need 6).
+
+### Task #215 — con-leche sync dae5c6174 → 310a937fd: con-leche #671 reverted (con-leche #672) (2026-12-14, Opus)
+
+Upstream (`git log --first-parent dae5c6174..310a937fd`): one commit, #672, which reverts #671
+because lean4 withdrew lean4#17118's `PUnit : Type u`: `typePinNames` loses `PUnit`, the five
+committed dumps lose its type pin, and the `pr-release-17118-bd0d5ed` variant, its pinner, the
+fixture `natop_punit_type` and the test `natopPUnitOldDecline` are deleted.  No checker code.
+
+So this sync undoes exactly the #671 half of task #214 and keeps its #670 port (the folded ι
+rule bodies) untouched.  `start 310a937fd`: 24 findings, all `GONE` — the `#load_natop_pins`
+citation (`NatOpPins.lean:81-87 _`), re-cited by hand at `:79-84 _` as before #214; the
+`NatOpPinSet` citation (`:36-89` → `:35-88`) moved mechanically.  **24 → 0.**  Coverage
+unchanged, 1341/1388.  `PINS_TEXT` regenerated (`gen-pins.sh`): five variants, newest
+`nightly-2026-12-12` first, byte-identical to its state before #214; the pin-text tests
+(`pins_decode`, `con-ron-dump`) count five again.  Every #671-touched file of #214
+(`nat_op_pin_set.rs`, `nat_op_pins.rs`, `pins_decode.rs`, `pins_text.rs`, `checker.rs`,
+`con-ron-dump`, the twin's `NatOpPinSet.lean`/`Checker.lean`, `Bridge/Checker/{Pins,Decl}.lean`,
+`Generated/FunsExternal_Template.lean`) is now byte-identical to `f1fc233d^1`; the OVERVIEW
+anchors that moved with the pin text are back.  No proof changed beyond citations.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 851/851 agree (master's
+binary at the new pin likewise; `natop_punit_type` is gone upstream).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both): master `f1fc233d` 165 470 533 979; this branch (`f30f3404`)
+165 380 729 623 (−0.054 %, the smaller pin text).
+
+**For con-agua.**  Back to five pin variants (undo #214's "count need 6").
