@@ -77115,8 +77115,9 @@ does not advance) are no scanner failures and stay internal.  No verdict changes
   `scanLineFwd_err_iff` does not cover it and a reject would be wrong.  The port's `NoProgress`
   guards are con-leche's (Theorem 2 relates the Rust scanner to con-leche's `scanLineFwd`, which the
   twin runs), so the upstream argument carries over unchanged.
-* The twin's `scanErrToError` is con-leche's one-liner; `scan_err_to_check_refines` needed only its
-  doc comment (its proof is by cases over the tags and went through unchanged).
+* The twin's `scanErrToError` is con-leche's one-liner; `scan_err_to_check_refines` (by cases over
+  the tags) went through, and only dropped `kernel.core_types.internal` from its `simp only` (now
+  unused: the first gate run failed on that warning).
 * The apply-level progress guards (`applyFinalLine`, `feedChunk`, "the line scanner made no
   progress") stay `Internal`, as upstream.
 * Tests: `scan_errors_are_rejects` pins `NoProgress` → `Invalid` with the other tags.
