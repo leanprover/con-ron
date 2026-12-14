@@ -136,7 +136,7 @@ theorem scan_err_to_check_refines {e ce}
   rcases e with ⟨off, what⟩
   cases what <;> simp only at h <;>
     obtain ⟨v, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h <;>
-    simp only [kernel.core_types.internal, kernel.core_types.native, kernel.core_types.invalid,
+    simp only [kernel.core_types.native, kernel.core_types.invalid,
       Result.ok.injEq] at h <;>
     subst h <;> refine ⟨fun hn => by simp_all [absErrTag, absAErrKind], ?_⟩ <;>
     rintro t n ht <;> simp only [absErrTag, Option.some.injEq, reduceCtorEq] at ht <;>
