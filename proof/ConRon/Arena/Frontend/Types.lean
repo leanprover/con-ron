@@ -14,8 +14,8 @@ chunk drivers (`Except (CheckError × Nat)`).  DESIGN §8.4 gives (B) one monad,
 `AM = StateT AState (Except CheckError)`, and the twins census records that
 "the frontend's own `M` collapses into `AM`" as one of the places the
 mechanical transliteration rule is knowingly too crude.  So a `throw
-s!"undefined name index {i}"` becomes `fail (.internal …)` with the same text
-and the same exit code (3), and it is the one thing that loses its line
+s!"undefined name index {i}"` becomes `fail (.invalid …)` with the same text
+and the same exit code (1, con-leche task #673), and it is the one thing that loses its line
 number: `Arena/Main.lean`'s seam is
 
     runPipeline : List ByteArray → CheckMode → List NatOpPinSet
