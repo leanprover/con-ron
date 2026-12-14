@@ -162,14 +162,14 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:577-586 ScanErr.toError
-/// con-leche: CHANGED since 7eeb9191 — re-port, re-test, re-prove export_c::scan_err_to_check_refines, then delete this line
 /// A syntactic failure as the checker's error, at its offset in the line.  The
 /// stream's format has a specification, so a line that is not one of its lines
 /// — malformed JSON, a member the schema does not have or lacks, a string that
 /// is no `String`, a byte array literal that denotes no bytes — is a reject
-/// (`Invalid`, exit 1).  The one exception is the scanner's progress guard
-/// (`NoProgress`), which no input reaches: a fault of the scanner, `Internal`
-/// (exit 3).  Deviation: the port has one tag con-leche has
+/// (`Invalid`, exit 1).  Every failure of con-leche's scanner is one: it fails
+/// exactly on the lines the specification does not have
+/// (`scanLineFwd_err_iff`), whichever guard reports it, the progress guard
+/// (`NoProgress`) included.  Deviation: the port has one tag con-leche has
 /// not got (`ErrTag::IndexOverflow`, `scan_records`' deviation 1), and under the
 /// full-outcome ruling that one is `Native` — the port's own decline, and the
 /// one `Native` the twin does not mirror (task #98-NATIVE,
@@ -177,7 +177,6 @@ pub fn rel_offset(off: usize, i: usize) -> usize {
 pub fn scan_err_to_check(e: &ScanErr) -> CheckError {
     match e.what {
         ErrTag::IndexOverflow => core_types::native(scan_err_render(e)),
-        ErrTag::NoProgress => core_types::internal(scan_err_render(e)),
         _ => core_types::invalid(scan_err_render(e)),
     }
 }
@@ -2305,7 +2304,7 @@ pub fn parse_result_of_state(st: StateD) -> ParseResultD {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:588-599 applyFinalLine
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:572-582 applyFinalLine`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:571-581 applyFinalLine`
 /// — scan and apply the LAST line of a stream, the one no newline ends,
 /// after `line_no` lines.  A syntactic failure is reported at its offset in
 /// the line.
@@ -2333,7 +2332,7 @@ pub fn apply_final_line(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:601-635 feedChunk
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:584-613 feedChunk` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:583-612 feedChunk` —
 /// every COMPLETE line of the chunk from `i`, applied in order: the line count
 /// and where the incomplete tail begins.  A line a chunk cut in half is told
 /// from a malformed one by whether the rest of the chunk holds a newline at
@@ -2392,7 +2391,7 @@ pub fn feed_chunk(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:637-638 chunkSize
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:615-617 chunkSize` — how
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:614-616 chunkSize` — how
 /// many bytes the streaming driver asks for at a time.
 pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 
@@ -2402,7 +2401,7 @@ pub const CHUNK_SIZE: usize = 4 * 1024 * 1024;
 pub const USIZE_SIZE: u128 = 1u128 << usize::BITS;
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:640-648 sizeError
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:619-623 sizeError` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:618-622 sizeError` —
 /// **THE SIZE GUARD**: the byte reader addresses its buffer by machine word,
 /// so an input of `USize.size` bytes or more is refused before any of it is
 /// read.  The error carries line 0: there is no line to name.  The port drops
@@ -2420,7 +2419,7 @@ pub fn size_error() -> (CheckError, u64) {
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:650-662 parseBytes
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:625-638 parseBytes` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:624-637 parseBytes` —
 /// **wholesale direct parse of a byte buffer**: the whole input fed at once,
 /// then the last line.  The specification the streaming parse is proved equal
 /// to.
@@ -2459,7 +2458,7 @@ pub fn parse_bytes_final(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:682-692 chunkStep
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:640-652 chunkStep` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:639-651 chunkStep` —
 /// **one chunk of the stream, applied**: the carried incomplete tail is put in
 /// front of the new bytes, every complete line of the buffer is fed, and the
 /// new incomplete tail is cut off for the next chunk; `total` counts the bytes
@@ -2494,7 +2493,7 @@ pub fn chunk_step(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:692-699 chunkFinish
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:654-661 chunkFinish` —
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:653-660 chunkFinish` —
 /// the end of the stream: the carried tail, if any, is its last line.
 pub fn chunk_finish(
     pers: &PersTier,
@@ -2514,7 +2513,7 @@ pub fn chunk_finish(
 }
 
 /// con-leche: ConLeche/Frontend/ExportC.lean:701-720 parseChunks
-/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:663-677 parseChunksGo`
+/// Lean twin: `proof/ConRon/Arena/Frontend/ExportC.lean:662-676 parseChunksGo`
 /// — **THE STREAMING PARSE, PURELY**: `chunk_step` folded over a list of
 /// chunks, `chunk_finish` at its end — what the driver's read loop does with
 /// the chunks its handle hands out, minus the reads.  The list is folded
@@ -2819,9 +2818,9 @@ mod tests {
         }
     }
 
-    /// **A line not in the format is a reject** (con-leche task #673): every
-    /// scanner tag is `Invalid` except the progress guard, which no input
-    /// reaches (`Internal`), and the port's own `IndexOverflow` (`Native`).
+    /// **A line not in the format is a reject** (con-leche tasks #673, #674):
+    /// every scanner tag is `Invalid`, the progress guard's included, except
+    /// the port's own `IndexOverflow` (`Native`).
     #[test]
     fn scan_errors_are_rejects() {
         let kind = |t: ErrTag| match scan_err_to_check(&ScanErr { offset: 0, what: t }) {
@@ -2838,10 +2837,10 @@ mod tests {
             ErrTag::ExpectedString,
             ErrTag::UnknownKey,
             ErrTag::BadNatVal,
+            ErrTag::NoProgress,
         ] {
             assert_eq!(kind(t), "invalid");
         }
-        assert_eq!(kind(ErrTag::NoProgress), "internal");
         assert_eq!(kind(ErrTag::IndexOverflow), "native");
         let p = parse("{\"ie\":0,\"sort\":0\n");
         match &p.r {

@@ -557,18 +557,16 @@ def ParseResultD.ofState (st : StateD) : ParseResultD :=
   ⟨st.decls⟩
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:577-586 ScanErr.toError — a
--- con-leche: CHANGED since 7eeb9191 — re-port, re-test, re-prove ExportC.scanErrToError_bridge, then delete this line
 syntactic failure as the checker's error.  The stream's format has a
 specification, so a line that is not one of its lines (malformed JSON, a member
 the schema does not have or lacks, a string that is no `String`, a byte array
-literal that denotes no bytes) is a reject (`.invalid`, exit 1).  The one
-exception is the scanner's progress guard (`noProgress`), which no input
-reaches: a fault of the scanner, `.internal` (exit 3).  This one is into the arena's `CheckError`, which has the
-same three kinds and the arena's own `native`. -/
+literal that denotes no bytes) is a reject (`.invalid`, exit 1).  Every failure
+of the scanner is one: it fails exactly on the lines the specification does not
+have (`scanLineFwd_err_iff`), whichever guard reports it.  This one is into the
+arena's `CheckError`, which has the same three kinds and the arena's own
+`native`. -/
 def scanErrToError (e : ScanErr) : CheckError :=
-  match e.what with
-  | .noProgress => .internal (ScanErr.render e)
-  | _ => .invalid (ScanErr.render e)
+  .invalid (ScanErr.render e)
 
 /-- con-leche: ConLeche/Frontend/ExportC.lean:588-599 applyFinalLine — scan and
 apply the LAST line of a stream, the one no newline ends, after `lineNo` lines.

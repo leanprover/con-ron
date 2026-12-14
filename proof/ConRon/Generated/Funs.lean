@@ -109104,7 +109104,7 @@ def frontend.scan_records.scan_err_render
   frontend.text.cat b v3
 
 /-- [con_ron_core::frontend::export_c::scan_err_to_check]:
-    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 176:0-182:1
+    Source: 'crates/con-ron-core/src/frontend/export_c.rs', lines 177:0-182:1
     Visibility: public -/
 def frontend.export_c.scan_err_to_check
   (e : frontend.scan_records.ScanErr) :
@@ -109173,7 +109173,7 @@ def frontend.export_c.scan_err_to_check
     kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.NoProgress =>
     let v ← frontend.scan_records.scan_err_render e
-    kernel.core_types.internal v
+    kernel.core_types.invalid v
   | frontend.scan_records.ErrTag.IndexOverflow =>
     let v ← frontend.scan_records.scan_err_render e
     kernel.core_types.native v
