@@ -77097,3 +77097,41 @@ each, 57 919 accepted by both): master `fabfc09b` 165 380 713 722; this branch 1
 
 **For con-agua.**  Same classification: every scanner tag but the progress guard, and the parse's
 `M` failures, are exit 1; a port's own fuel/overflow guards keep their kinds.
+
+### Task #217 — con-leche sync 7eeb9191c → 442df7eda: every scanner failure is a reject, the progress guard's included (con-leche #674) (2026-12-14, Opus)
+
+Upstream (`git log --first-parent 7eeb9191c..442df7eda`): one commit, #674.  `scanLineFwd_err_iff`
+says con-leche's scanner fails, under any tag, exactly on the lines the format's specification does
+not have, so `ScanErr.toError` is `.invalid` (exit 1) for every tag, `noProgress` included (#673
+had kept it `.internal`).  The apply-level "the line scanner made no progress" guards (an `ok` that
+does not advance) are no scanner failures and stay internal.  No verdict changes.
+
+**Port.**  `start 442df7eda`: 2 findings, both `changed`, both `ScanErr.toError` (the Rust
+`scan_err_to_check` and the twin's `scanErrToError`).  **2 → 0.**  Coverage unchanged, 1341/1388.
+
+* `export_c::scan_err_to_check`: `NoProgress` is `Invalid` like every other mirrored tag.  The
+  port's own `IndexOverflow` stays `Native` (task #216, #87/#98-NATIVE): it is not a failure of
+  con-leche's scanner, and a line that overflows the port's `u64` can be a line of the format, so
+  `scanLineFwd_err_iff` does not cover it and a reject would be wrong.  The port's `NoProgress`
+  guards are con-leche's (Theorem 2 relates the Rust scanner to con-leche's `scanLineFwd`, which the
+  twin runs), so the upstream argument carries over unchanged.
+* The twin's `scanErrToError` is con-leche's one-liner; `scan_err_to_check_refines` (by cases over
+  the tags) went through, and only dropped `kernel.core_types.internal` from its `simp only` (now
+  unused: the first gate run failed on that warning).
+* The apply-level progress guards (`applyFinalLine`, `feedChunk`, "the line scanner made no
+  progress") stay `Internal`, as upstream.
+* Tests: `scan_errors_are_rejects` pins `NoProgress` → `Invalid` with the other tags.
+* Twin-line citations of the eight `ExportC.lean` twins below `scanErrToError` follow
+  (`twin-lines.py update`).
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 851/851 agree, at `--jobs=1` and
+`--jobs=4` (display gate 7/7, command-line gate 18/18); master's binary at the new pin: 851/851 too
+(no fixture reaches a progress guard).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both): master `8659440d` 165 380 713 201; this branch `d361e7ae`
+165 380 615 799 (−0.000 %).
+
+**For con-agua.**  Every scanner tag is exit 1, the progress guard's included, so a scanner that
+reports failures without a tag can reject on any of them; the apply-level progress guards and a
+port's own overflow guard keep their kinds.
