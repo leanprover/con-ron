@@ -2369,26 +2369,26 @@
    398      }
    399  }
 
-== crates/con-ron-core/src/arena/stream_index.rs#L266-L284
-   266  }
-   267  
-   268  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
-   269  /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
-   270  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
-   271  /// fresh caches and an empty scratch tier (`enter_record`, the cited
-   272  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
-   273  /// paths.  Nothing the job builds outlives it: the layer and the tier go.
-   274  pub fn record_job(
-   275      pers: &PersTier,
-   276      st: &mut AState,
-   277      mode: &CheckMode,
-   278      pins: &Vec<INatOpPinSet>,
-   279      sol: Option<&Solution>,
-   280      k: u64,
-   281      pd: &IDeclaration,
-   282  ) -> Result<(), CheckError> {
-   283      enter_record(st);
-   284      let r: Result<(), CheckError> = record_check(pers, st, mode, pins, sol, k, pd);
+== crates/con-ron-core/src/arena/stream_index.rs#L265-L283
+   265  }
+   266  
+   267  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+   268  /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
+   269  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
+   270  /// fresh caches and an empty scratch tier (`enter_record`, the cited
+   271  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
+   272  /// paths.  Nothing the job builds outlives it: the layer and the tier go.
+   273  pub fn record_job(
+   274      pers: &PersTier,
+   275      st: &mut AState,
+   276      mode: &CheckMode,
+   277      pins: &Vec<INatOpPinSet>,
+   278      sol: Option<&Solution>,
+   279      k: u64,
+   280      pd: &IDeclaration,
+   281  ) -> Result<(), CheckError> {
+   282      enter_record(st);
+   283      let r: Result<(), CheckError> = record_check(pers, st, mode, pins, sol, k, pd);
 
 == crates/con-ron-core/src/driver/check_main.rs#L182-L227
    182  pub fn olean_job<F: CheckerFs>(
