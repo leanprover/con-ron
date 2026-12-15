@@ -718,7 +718,7 @@ theorem whnfCoreLookup_spec (c : Bool) (s₀ : AState) (i : EIdx) :
     ⦃fun o s' => s' = s₀ ∧
         o = (if c then s₀.caches.whnfCoreCheapC[i]? else s₀.caches.whnfCoreC[i]?); ⊤⦄ := by
   unfold whnfCoreLookup
-  cases c <;> (vcgen; subst_vars) <;> simp_all
+  cases c <;> vcgen
 
 /-- con-leche: none — the hit, in either mode, from the state invariant. -/
 theorem CheckOK.whnfCoreHitAt (henv : ConLeche.EnvWF env) {c : Bool} {s : AState}

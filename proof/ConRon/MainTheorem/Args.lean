@@ -423,6 +423,7 @@ theorem vec_index_ok'' {α : Type} {v : alloc.vec.Vec α} {i : Std.Usize}
 theorem cps_beq_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
     frontend.text.cps_beq s lit = ok (s.val == lit.val) := by
   rw [frontend.text.cps_beq]
+  dsimp only
   split
   · rename_i hne
     have hl : s.val.length ≠ lit.val.length := by
@@ -471,6 +472,7 @@ theorem cps_beq_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
 theorem cps_starts_with_eq (s : alloc.vec.Vec Std.U32) (lit : Slice Std.U32) :
     frontend.text.cps_starts_with s lit = ok (s.val.take lit.val.length == lit.val) := by
   rw [frontend.text.cps_starts_with]
+  dsimp only
   split
   · rename_i hne
     have hl : s.val.length < lit.val.length := by

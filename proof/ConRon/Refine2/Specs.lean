@@ -133,6 +133,7 @@ theorem tbl_node_abs (hrel : TblRel P absA absI absD obsD rt lt) {n : Std.Usize}
   have hnodes : lt.node? n.val = (rt.rows.val[n.val]?).map (fun p => absA p.1) := by
     show lt.nodes[n.val]? = _
     rw [← Array.getElem?_toList, hrel.nodes, List.getElem?_map]
+  dsimp only at h
   split at h
   · rename_i hge
     simp only [Result.ok.injEq] at h
@@ -162,6 +163,7 @@ theorem tbl_der_at_abs [Inhabited δ] (hrel : TblRel P absA absI absD obsD rt lt
     rw [← Array.getElem?_toList, ← List.getElem?_map, hrel.der, List.getElem?_map]
   show obsD (lt.der.getD n.val default) = obsD (absD d)
   rw [Array.getD_eq_getD_getElem?]
+  dsimp only at h
   split at h
   · rename_i hge
     rw [List.getElem?_eq_none (by scalar_tac)] at hder
@@ -189,6 +191,7 @@ theorem tbl_node_wf (hinv : TblInv hH P rt) {n : Std.Usize} {o : Option A}
     (h : arena.store.Tbl.node hH hE hDA hDI hCH hDD hDf rt n = ok o) :
     ∀ a, o = some a → P a := by
   rw [arena.store.Tbl.node] at h
+  dsimp only at h
   split at h
   · simp only [Result.ok.injEq] at h
     intro a ha; rw [← h] at ha; simp at ha
@@ -10800,7 +10803,7 @@ packing's `*`/`/`/`%` spelling is what buys. -/
 /-- info: 'ConRon.Refine2.tbl_node_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms tbl_node_wf
 
-/-- info: 'ConRon.Refine2.absFVarNode_inj' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'ConRon.Refine2.absFVarNode_inj' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms absFVarNode_inj
 
 /-- info: 'ConRon.Refine2.absLitNode_inj' depends on axioms: [propext, Classical.choice, Quot.sound] -/

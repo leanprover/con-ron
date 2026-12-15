@@ -525,6 +525,7 @@ theorem pin_at_refines {pers st lst} {i : Std.Usize} {o}
         Pure.pure, Except.pure, Except.bind, dite_eq_right h,
         Arena.fail, throwThe, MonadExceptOf.throw,
         Function.comp_apply, StateT.lift]
+  dsimp only at hrun
   split at hrun
   case isTrue hge =>
     obtain ⟨sl, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun

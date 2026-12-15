@@ -217,6 +217,7 @@ theorem cps_beq_loop_val (N : Nat) :
 theorem cps_beq_val {s : alloc.vec.Vec Std.U32} {lit : Slice Std.U32} {b : Bool}
     (h : frontend.text.cps_beq s lit = ok b) : (b = true ↔ s.val = lit.val) := by
   rw [frontend.text.cps_beq] at h
+  dsimp only at h
   split at h
   · rename_i hne
     have hl : s.val.length ≠ lit.val.length := by

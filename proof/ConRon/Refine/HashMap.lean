@@ -329,6 +329,7 @@ omit [DecidableEq K] in
 theorem vec_push_eq {α : Type} {v v' : alloc.vec.Vec α} {x : α}
     (h : alloc.vec.Vec.push v x = ok v') : v'.val = v.val ++ [x] := by
   rw [alloc.vec.Vec.push] at h
+  dsimp only at h
   split at h
   · rw [← Result.ok_injective h]; simp
   · simp at h
@@ -516,6 +517,7 @@ theorem ensure_slots_spec (hinv : Inv HashableInst m) {m' : ron.hashmap.HashMap 
     Inv HashableInst m' ∧ 0 < m'.slots.val.length ∧ al_v m' = al_v m ∧
       m'.num_entries = m.num_entries ∧ m'.saturated = m.saturated := by
   rw [ron.hashmap.HashMap.ensure_slots] at h
+  dsimp only at h
   split at h
   · -- The table had no buckets: it is `∅`, and the fresh table is `∅` too.
     rename_i h0

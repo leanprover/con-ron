@@ -1170,12 +1170,12 @@ its last step is `nat::norm` or `nat::add` (ported from
 theorem from_decimal_wf {s : Slice Std.U8} {n : ron.nat.Nat}
     (h : frontend.nat_decimal.from_decimal s = ok (some n)) : ConRon.Refine.Nat.NatWF n := by
   rw [frontend.nat_decimal.from_decimal] at h
+  dsimp only at h
   split at h
   · simp only [Result.ok.injEq, reduceCtorEq] at h
   · obtain ⟨b, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     split at h
-    · dsimp only at h
-      split at h
+    · split at h
       · obtain ⟨m, hm, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
         simp only [Result.ok.injEq, Option.some.injEq] at h
         subst h

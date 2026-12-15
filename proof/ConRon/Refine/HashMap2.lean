@@ -782,6 +782,7 @@ theorem get_refines_gen {P : K → Prop} (heq : Eq2Fwd Eq2Inst P) (hinv : Inv Ha
     (h : ron.hashmap2.HashMap2.get HashableInst Eq2Inst m key = ok r) :
     r = toFun m key := by
   rw [ron.hashmap2.HashMap2.get] at h
+  dsimp only at h
   split at h
   · rename_i h0
     rw [← Result.ok_injective h, toFun, sl_v_of_slots_nil (vec_len_eq_zero_iff.mp h0)]
@@ -1046,6 +1047,7 @@ theorem ensure_slots_spec (hinv : Inv HashableInst m) {m' : ron.hashmap2.HashMap
       m'.num_entries = m.num_entries ∧ m'.epoch = m.epoch ∧
       (32 ≤ m'.slots.val.length ∨ m'.slots.val.length = m.slots.val.length) := by
   rw [ron.hashmap2.HashMap2.ensure_slots] at h
+  dsimp only at h
   split at h
   · rename_i h0
     have hs : m.slots.val = [] := vec_len_eq_zero_iff.mp h0
@@ -2555,6 +2557,7 @@ theorem remove_refines_gen {P : K → Prop} (heq : Eq2Fwd Eq2Inst P)
     Inv HashableInst m' ∧ old = toFun m key ∧
     toFun m' = Function.update (toFun m) key none ∧ KeysOk P m' := by
   rw [ron.hashmap2.HashMap2.remove] at h
+  dsimp only at h
   split at h
   · -- the unallocated table of `new` (task #35), exactly as in `get`
     rename_i h0

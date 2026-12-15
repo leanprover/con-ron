@@ -396,7 +396,6 @@ theorem natBinOpOfName?_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
     (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns c = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natBinOpOfName? c
     ⦃fun o s' => s' = s₀ ∧ natBinOpSpecO o = ConLeche.Cached.NatBinOp.ofName? nm; ⊤⦄ := by
-  -- `splits := 20`: the fourteen-way pin-name dispatch splits once per name
   sym only [bridge_grind, ConLeche.Cached.NatBinOp.ofName?_eq, natBinOpSpec] =>
     vcgen [ConRon.Arena.natBinOpOfName?,
       ConRon.Arena.natAddName, ConRon.Arena.pinNatAdd,
@@ -412,7 +411,7 @@ theorem natBinOpOfName?_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
       ConRon.Arena.natLorName, ConRon.Arena.pinNatLor,
       ConRon.Arena.natXorName, ConRon.Arena.pinNatXor,
       ConRon.Arena.natShiftLeftName, ConRon.Arena.pinNatShiftLeft,
-      ConRon.Arena.natShiftRightName, ConRon.Arena.pinNatShiftRight, pinAt_specE] <;> finish (splits := 20)
+      ConRon.Arena.natShiftRightName, ConRon.Arena.pinNatShiftRight, pinAt_specE] <;> finish
 
 /-- con-leche: ConLeche/Verify/Cached/DiscC1.lean:432-483 NatBinOp.ofName?_some —
 a found operation's name is one of the fourteen. -/

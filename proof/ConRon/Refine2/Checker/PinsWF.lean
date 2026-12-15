@@ -1632,10 +1632,10 @@ theorem record_pin_set_wf {t : Slice Std.U8} {i j : Std.Usize}
         | Ok i4 =>
           simp only [] at h
           rw [pins_decode.record_pin_set_push] at h
+          dsimp only at h
           split at h
           · exact (err_ne_ok h).elim
           · rename_i hp10
-            dsimp only at h
             split at h
             · exact (err_ne_ok h).elim
             · rename_i hq11

@@ -216,7 +216,7 @@ section for every task you land.
   walk compares against has one unconditional equation over tags and
   projections, and a multi-pattern that would pair unrelated terms carries a
   `where guard` (a `grind_pattern` constraint on the plain lemma is preferred
-  over restating it).  Raise `finish`'s limits (`gen`, `ematch`, `splits`) only
+  over restating it).  Raise `finish`'s limits (`gen`, `ematch`, `branches`; `splits` is ignored since v4.37.0) only
   locally, with the reason in a comment.  A genuine `vcgen`/`grind`/`Sym`
   limitation gets a minimal standalone reproducer in
   `_tmp/corpus/vcgen-grind/`, not a silent workaround.

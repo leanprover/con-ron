@@ -145,6 +145,7 @@ theorem slice_index_ok {t : Slice Std.U8} {i : Std.Usize}
 theorem byte_at_eq (b : Slice Std.U8) (i : Std.Usize) :
     frontend.scan_scanner.byte_at b i = ok (pByteAt b i.val) := by
   rw [frontend.scan_scanner.byte_at, pByteAt]
+  dsimp only
   split
   · rename_i h
     have hi : i.val < b.val.length := by scalar_tac

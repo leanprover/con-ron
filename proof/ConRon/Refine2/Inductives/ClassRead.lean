@@ -363,6 +363,7 @@ theorem u64_find_idx_abs {xs : alloc.vec.Vec Std.U64} {x : Std.U64} :
   intro o h
   rw [arena.inductives.class_read.eidx_last] at h
   rw [TwinEq]
+  dsimp only at h
   split at h
   · rename_i h0
     simp only [Result.ok.injEq] at h

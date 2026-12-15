@@ -1189,7 +1189,9 @@ theorem byModule_eq (cs : _root_.Array ConLeche.Frontend.Olean.Copy) :
     Arena.Frontend.Olean.byModule cs =
       ((cs.toList.foldl bmPush (Array.replicate (cs.toList.foldl bmTop 0) #[])).zipIdx.filter
         (·.1.size > 0)).map (fun p => (p.2, p.1)) := by
-  rw [Arena.Frontend.Olean.byModule, ← Array.foldl_toList, ← Array.foldl_toList]
+  rw [Arena.Frontend.Olean.byModule]
+  dsimp only
+  rw [← Array.foldl_toList, ← Array.foldl_toList]
   rfl
 
 theorem bmTop_le (l : List ConLeche.Frontend.Olean.Copy) (t : Nat) : t ≤ l.foldl bmTop t := by

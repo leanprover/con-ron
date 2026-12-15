@@ -105,6 +105,7 @@ theorem pin_at_run₀ {pers st lst} {i : Std.Usize} {o}
         Pure.pure, Except.pure, Except.bind, dite_eq_right h,
         Arena.fail, throwThe, MonadExceptOf.throw,
         Function.comp_apply, StateT.lift]
+  dsimp only at hrun
   split at hrun
   case isTrue hge =>
     obtain ⟨sl, -, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
@@ -1486,6 +1487,7 @@ theorem find_rule_from (rules : alloc.vec.Vec arena.env.IRecRule) (c : arena.han
   | succ k ih =>
     intro i hk o h
     rw [arena.core.find_rule] at h
+    dsimp only at h
     split at h
     · cases Result.ok_injective h
       rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl

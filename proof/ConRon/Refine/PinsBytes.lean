@@ -146,6 +146,7 @@ theorem err_native {T : Type} {o : core.result.Result T core_types.CheckError}
 theorem byte_at_refines {t : Slice Std.U8} {i : Std.Usize} {b : Std.U64}
     (h : pins_decode.byte_at t i = ok b) : b.val = PinsDec.byteAt (bytesFrom t i) := by
   rw [pins_decode.byte_at] at h
+  dsimp only at h
   split at h
   · rename_i hlt
     have hi : i.val < t.length := by scalar_tac
@@ -165,6 +166,7 @@ theorem byte_at_refines {t : Slice Std.U8} {i : Std.Usize} {b : Std.U64}
 private theorem byte_at_lt {t : Slice Std.U8} {i : Std.Usize} {b : Std.U64}
     (h : pins_decode.byte_at t i = ok b) (hb : b.val ≠ 256) : i.val < t.length := by
   rw [pins_decode.byte_at] at h
+  dsimp only at h
   split at h
   · rename_i hlt; scalar_tac
   · exfalso

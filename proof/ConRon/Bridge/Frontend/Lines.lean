@@ -420,7 +420,7 @@ theorem parseLevelEntryD_run {s s' : AState} (hok : StateOK s)
     ParseStep s s' ∧ PersStateD sd' ∧
       ∃ sc', ConLeche.Frontend.parseLevelEntryD sc i r = .ok sc' ∧
         StateDRel s'.store sd' sc' := by
-  rw [ConRon.Arena.Frontend.parseLevelEntryD] at hrun
+  rw [ConRon.Arena.Frontend.parseLevelEntryD.eq_def] at hrun
   obtain ⟨uf, s₀, hfresh, hrest⟩ := AM.bind_ok hrun
   obtain ⟨hs0, hbound⟩ := freshLevel_run hfresh
   rw [hs0] at hrest
@@ -557,7 +557,7 @@ theorem parseExprEntryD_run {s s' : AState} (hok : StateOK s)
     ParseStep s s' ∧ PersStateD sd' ∧
       ∃ sc', ConLeche.Frontend.parseExprEntryD sc i r = .ok sc' ∧
         StateDRel s'.store sd' sc' := by
-  rw [ConRon.Arena.Frontend.parseExprEntryD] at hrun
+  rw [ConRon.Arena.Frontend.parseExprEntryD.eq_def] at hrun
   obtain ⟨uf, s₀, hfresh, hrest⟩ := AM.bind_ok hrun
   obtain ⟨hs0, hbound⟩ := freshExpr_run hfresh
   rw [hs0] at hrest
