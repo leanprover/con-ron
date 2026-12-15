@@ -133,7 +133,7 @@ structure ron.nat.Nat where
   limbs : alloc.vec.Vec Std.U64
 
 /-- [con_ron_core::kernel::expr::Literal]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 114:0-118:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 113:0-117:1
     Visibility: public -/
 @[discriminant isize]
 inductive kernel.expr.Literal where
@@ -144,7 +144,7 @@ inductive kernel.expr.Literal where
 mutual
 
 /-- [con_ron_core::kernel::expr::ExprKind]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 405:0-416:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 423:0-434:1
     Visibility: public -/
 @[discriminant isize]
 inductive kernel.expr.ExprKind where
@@ -171,13 +171,13 @@ inductive kernel.expr.ExprKind where
   kernel.expr.ExprKind
 
 /-- [con_ron_core::kernel::expr::ExprNode]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 422:0-425:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 440:0-443:1
     Visibility: public -/
 inductive kernel.expr.ExprNode where
 | mk : Std.U64 → kernel.expr.ExprKind → kernel.expr.ExprNode
 
 /-- [con_ron_core::kernel::expr::Expr]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 450:0-450:33
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 468:0-468:33
     Visibility: public -/
 inductive kernel.expr.Expr where
 | mk : alloc.sync.Arc kernel.expr.ExprNode → kernel.expr.Expr
@@ -876,7 +876,7 @@ structure ron.hashmap.HashMap (K : Type _) (V : Type _) where
   slots : alloc.vec.Vec (ron.hashmap.AList K V)
 
 /-- [con_ron_core::kernel::expr::ExprView]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 461:0-472:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 479:0-490:1
     Visibility: public -/
 @[discriminant isize]
 inductive kernel.expr.ExprView where
