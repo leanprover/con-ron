@@ -6,7 +6,7 @@
 # #202), con-leche, Mathlib and Mathlib's own -- lives in that ONE directory,
 # so every worktree reads one Mathlib checkout and one build of it instead of
 # cloning and building its own.  <tag> is the version part of
-# `proof/lean-toolchain` (`v4.36.0` for `leanprover/lean4:v4.36.0`): a sync
+# `proof/lean-toolchain` (`v4.37.0` for `leanprover/lean4:v4.37.0`): a sync
 # that moves the toolchain (task #110) gets a new, empty directory beside the
 # old one, which the other worktrees keep reading until they merge the move.
 #

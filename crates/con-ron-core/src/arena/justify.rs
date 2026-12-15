@@ -487,7 +487,6 @@ pub fn record_mates(
 
 /// con-leche: ConLeche/Cached/Justify.lean:145-147 solutionOf
 /// con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build
-/// con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove justify::solution_of_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:174-179 solutionOf` — **the solution a
 /// fold over `ds` reads**: the solution stream's frozen index `ix`
 /// (`stream_index::build_index` over the solution's records, the cited

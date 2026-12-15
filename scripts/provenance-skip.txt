@@ -142,7 +142,7 @@ ConLeche/Cached/ExprOpsC.lean instLevelParamsP As `instantiate1P`, for level ins
 ConLeche/Cached/ExprOpsC.lean wscopedBP As `instantiate1P`, for the scope guard.
 ConLeche/Cached/ExprOpsC.lean leavesSubP As `instantiate1P`, for the leaf-subset guard.
 ConLeche/Cached/ExprOpsC.lean allLevelParamsDefinedP As `instantiate1P`, for the definedness guard.
-ConLeche/Cached/ExprOpsC.lean enter1P The child step of `instantiate1XP`; the port's walk makes its cutoff and compound test itself and reads `ron::node::is_exclusive` where this reads `withExclusive`.
+ConLeche/Cached/ExprOpsC.lean enter1P The child step of `instantiate1XP`; the port's walk makes its cutoff and compound test itself and reads `ron::node::is_exclusive` where this reads `Expr.withExcl`.
 ConLeche/Cached/ExprOpsC.lean enterListP As `enter1P`.
 ConLeche/Cached/ExprOpsC.lean enterRevP As `enter1P`.
 ConLeche/Cached/ExprOpsC.lean enterAbs1P As `enter1P`.
@@ -153,8 +153,8 @@ ConLeche/Cached/ExprOpsC.lean enterLPD As `enter1P`, through `expr_ops_c::memo_s
 ConLeche/Cached/ExprOpsC.lean leavesSubC The cutoff-and-walk wrapper of the leaf-subset guard; the port has only its one caller, `leaf_guard`, which is what the cited `leafGuard` calls (`cached/expr_ops_c.rs`'s `leaves_sub_go` note).
 ConLeche/Cached/StateC.lean constsResolveFP The plain descent `constsResolveFXP` carries its proof against; as `instantiate1P`.
 ConLeche/Cached/StateC.lean enterCRF The child step of `constsResolveFXP`; as `enter1P`, through `expr_ops_c::memo_skip`.
-ConLeche/Kernel/Exclusive.lean withExclusiveUnsafe The `@[implemented_by]` half of `withExclusive`: `k (isExclusiveUnsafe a)`, Lean's own `unsafe` count read.  The port's `ron::node::is_exclusive` IS that read, and it cites `withExclusive`, the logical half.
-ConLeche/Kernel/Exclusive.lean withExcl `withExclusive` into a subsingleton, so that the obligation `k true = k false` is `Subsingleton.elim`.  The port has no obligation to discharge: `is_exclusive` is an external hole modelled `ok false`, and OVERVIEW §8.1's row is what stands where the obligation stands here.
+ConLeche/Kernel/Expr.lean withExcl Init's `withIsExclusive` (lean4#15323) into a subsingleton, so that its obligation `k true = k false` is `Subsingleton.elim` (con-leche #675; `Kernel/Exclusive.lean`'s `withExclusive` until then).  The port reads no reference count: `excl` is a parameter of `kernel::expr_ops`'s memo functions and nothing in the crate computes a `true` for it (task #97-SWAP-2), and the arena's memo policy is DESIGN.md §8.3's.
+ConLeche/Kernel/Expr.lean decEqB `decEq` with its terms borrowed and `@[noinline]`, for `ptrDecStruct`'s fallback (con-leche #675): Lean compiler engineering that keeps `beqGoX`'s parameters borrowed.  The port has no ownership to borrow; `expr::ptr_eq` is `ptrDecStruct`'s identity test (see `ptrDec`), and the structural fallback is never run on equal addresses.
 
 # ---------------------------------------------------------------------------
 # The uniform inductive route (task #105, con-leche 445b9cf4)
@@ -330,9 +330,7 @@ ConLeche/Cached/CoreC.lean getAppArgsArrGo The cursor recursion of `getAppArgsAr
 ConLeche/Cached/CoreC.lean spineArg `args.getD i (.bvar 0)` on the array; the port reads its `Vec` with `get_d_eidx` (task #152 lane B).
 ConLeche/Cached/CoreC.lean mkAppRange A range application; the port's ranges run to the end of the spine and are `expr_ops::mk_app_n_from` (`whnf_app`, `beta_peel`, `whnf_stuck`).
 ConLeche/Kernel/PtrDecEq.lean ptrDecEq Lean toolchain plumbing (task #153, upstream #578): one name for `withPtrEqDecEq`, whose calling convention differs between toolchains; con-ron's pointer-first equalities (`name::ptr_eq`, `level::ptr_eq`, `expr::pair_is`) are Rust address tests of their own.
-ConLeche/Kernel/Expr.lean natHash Lean runtime engineering (task #161, upstream #598): lean4#16146's `Nat` literal hash, a fix of lean4#15686 (`Hashable Nat` reads only the low 64 bits); con-ron's `nat::hash64` already reads every limb, and `expr::literal_hash` (citing `Literal.hash`) keeps it, the hash being a free function of the value (DESIGN.md §3.2).
-ConLeche/Kernel/Expr.lean natHashWordBound Lean runtime engineering (task #161, upstream #598): the `@[noinline]` constant `2^64` that keeps `natHash` from re-parsing a decimal literal (lean4#16007); con-ron has no `natHash` (see that skip).
-ConLeche/Kernel/NatHash.lean natBigHash Lean runtime engineering (task #161, upstream #598): the vendored C `lean_nat_big_hash` behind `natHash`, because Lean has no word access to a big `Nat`; con-ron's bignum is a `Vec<u64>` of limbs, read directly by `nat::hash64` (see the `natHash` skip).
+ConLeche/Kernel/NatHash.lean natHash Lean runtime engineering (task #161, upstream #598; since con-leche #675 the runtime's own `@[extern "lean_nat_hash"]`, lean4#16146): the `Nat` literal hash, a fix of lean4#15686 (`Hashable Nat` reads only the low 64 bits); con-ron's `nat::hash64` already reads every limb, and `expr::literal_hash` (citing `Literal.hash`) keeps it, the hash being a free function of the value (DESIGN.md §3.2).
 ConLeche/Kernel/ExprOps.lean usesSorry the --compare mode: task #165 (its executed reader is `Cached/Justify.lean`; `IsModel.lean`'s use is specification only; the flat checker's `sorryAx` test is `unresolvedConstsError`'s `mentionsAnyConst [sorryAxName]`, ported as `struct_parts::mentions_const`).
 ConLeche/Kernel/Level.lean eval The IsModel specification, not executed (task #164, upstream #622): a level's value under an assignment, which `Level.isEquiv`'s soundness and the model's grading read; the checker decides levels by `isEquiv` (`iota_read::lvl_eq`).
 ConLeche/Kernel/Inductives/IotaEq.lean IotaEqn The IsModel specification, not executed (task #204, upstream #644): a rule's ι equation as binders and two sides, the shape `iotaEqMk` builds; the rule reads the parts (`iota_read::iota_rec_of`, `iota_parts_of_at`).

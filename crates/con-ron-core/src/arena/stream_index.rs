@@ -170,7 +170,6 @@ pub fn stream_index_add(
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
 /// con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build
-/// con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove stream_index::build_index_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/StreamIndex.lean:102-105 buildIndex` — **the frozen
 /// index of a stream**, the records folded in order from `i` on and the index
 /// frozen past the last (`stream_index_freeze`, con-leche's `Jobs.build`).  An

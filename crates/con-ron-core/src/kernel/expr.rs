@@ -88,7 +88,6 @@ use crate::ron::hashmap::HashMap;
 use crate::ron::hashmap::Hashable;
 use crate::kernel::level;
 use crate::kernel::level::Level;
-use crate::kernel::mix_hash;
 use crate::kernel::name;
 use crate::kernel::name::Name;
 use crate::ron::nat;
@@ -348,12 +347,31 @@ pub fn hash32(w: u64) -> u64 {
     w % 4294967296
 }
 
+/// con-leche: none — Init's `mixHash32` (lean4#16107), a runtime primitive, not a con-leche definition
+/// Init's `mixHash32`, i.e. the runtime's `lean_uint32_mix_hash` (`lean.h`,
+/// `static inline`): the block step of MurmurHash3_x86_32 with
+/// `k = ROTL32(k, 15)` replaced by `k ^= k >> 15`, operation for operation.
+/// With either argument fixed it is a bijection in the other, so on a chain
+/// `x ↦ C[x]` with a fixed context (an accumulator `acc + 1`, a successor
+/// tower) the node hashes repeat only by returning to the start's (con-leche
+/// task #638).  `kernel::name::mix_hash` is the 64-bit `mixHash` beside it.
+/// Lean's `UInt32` `*` and `+` wrap, hence `wrapping_mul`/`wrapping_add`;
+/// the rotation is the shift pair.
+pub fn mix_hash32(h: u32, k: u32) -> u32 {
+    let k1: u32 = k.wrapping_mul(0xcc9e2d51);
+    let k2: u32 = k1 ^ (k1 >> 15);
+    let k3: u32 = k2.wrapping_mul(0x1b873593);
+    let h1: u32 = h ^ k3;
+    let h2: u32 = (h1 << 13) | (h1 >> 19);
+    h2.wrapping_mul(5).wrapping_add(0xe6546b64)
+}
+
 /// con-leche: ConLeche/Kernel/Expr.lean:288-289 mix32
-/// Combine two 32-bit hashes (held in `u64`s) with `mix_hash32`, the
+/// Combine two 32-bit hashes (held in `u64`s) with Init's `mixHash32`, the
 /// combinator that is a bijection in each argument when the other is fixed.
 /// `as u32` truncates as `UInt64.toUInt32` does.
 pub fn mix32(h: u64, k: u64) -> u64 {
-    mix_hash::mix_hash32(h as u32, k as u32) as u64
+    mix_hash32(h as u32, k as u32) as u64
 }
 
 /// con-leche: ConLeche/Kernel/Expr.lean:291-292 satSucc
@@ -810,7 +828,6 @@ pub fn probe_hit_from(ps: &Vec<EqPair>, i: usize, a: &Expr, b: &Expr) -> bool {
 
 /// con-leche: ConLeche/Kernel/Expr.lean:1020-1035 Expr.probeHit
 /// con-leche: ConLeche/Kernel/Expr.lean:1010-1018 ptrDecStruct
-/// con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove expr::pair_is_refines, then delete this line
 /// One candidate of the bucket: is this stored pair *these* two objects?
 /// The cited `probeHit`'s two `ptrDecStruct` identity tests, on the pair
 /// rather than on the entry's two address fields.  Its own function so that `probe_hit_from`
@@ -1181,6 +1198,17 @@ mod tests {
     use crate::kernel::name;
     use crate::kernel::name::Name;
     use crate::ron::nat;
+
+    #[test]
+    fn mix_hash32_agrees_with_the_runtime() {
+        // con-leche's `tests/ConLecheTests/ExprHashTests.lean`: values of
+        // lean4#16107's `lean_uint32_mix_hash`, Init's `mixHash32`.
+        assert_eq!(expr::mix_hash32(0, 0), 3864292196);
+        assert_eq!(expr::mix_hash32(1, 2), 3704777237);
+        assert_eq!(expr::mix_hash32(29, 0xdeadbeef), 3395699167);
+        assert_eq!(expr::mix_hash32(0xffffffff, 0xffffffff), 1284620446);
+        assert_eq!(expr::mix_hash32(0x12345678, 0x9abcdef0), 733402588);
+    }
 
     /// The three fields of a node's data word, read back (con-leche's
     /// `Expr.hasLevelParam'`/`bvarBRaw`/`fvarBRaw`; test-only since task #105).

@@ -107,7 +107,7 @@ impl Eq2 for ExprNatKey {
 }
 
 // ---------------------------------------------------------------------------
-// Memoise only what is shared (`ExprOpsC.lean`, "The memo"; `Exclusive.lean`)
+// Memoise only what is shared (`ExprOpsC.lean`, "The memo"; `Expr.withExcl`)
 // ---------------------------------------------------------------------------
 //
 // The six functions below are the whole of con-leche's task #317/#319 memo

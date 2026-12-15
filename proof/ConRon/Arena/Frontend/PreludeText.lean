@@ -3,7 +3,7 @@
 (`ConLeche/Frontend/Prelude.lean`'s `builtinPreludeText`, task #97e part 2)
 
 **Generated file — do not edit.**  Written by `scripts/gen-prelude-lean.sh`
-from con-leche's own committed `pins/leanprover-lean4-v4.36.0.prelude.ndjson`, the file its
+from con-leche's own committed `pins/leanprover-lean4-v4.37.0.prelude.ndjson`, the file its
 `builtinPreludeText` reads with `include_str`.
 `scripts/gen-prelude-lean.sh --check` is the freshness gate, and
 `scripts/gates.sh` runs it.
@@ -49,7 +49,6 @@ module
 namespace ConRon.Arena.Frontend
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P00_bridge, then delete this line
 Bytes 0..256 of the prelude (the module note says why it is split). -/
 def P00 : ByteArray := ⟨#[
   123, 34, 109, 101, 116, 97, 34, 58, 123, 34, 101, 120, 112, 111, 114, 116,
@@ -58,19 +57,18 @@ def P00 : ByteArray := ⟨#[
   34, 118, 101, 114, 115, 105, 111, 110, 34, 58, 34, 49, 34, 125, 44, 34,
   102, 111, 114, 109, 97, 116, 34, 58, 123, 34, 118, 101, 114, 115, 105,
   111, 110, 34, 58, 34, 51, 46, 49, 46, 48, 34, 125, 44, 34, 108, 101, 97,
-  110, 34, 58, 123, 34, 103, 105, 116, 104, 97, 115, 104, 34, 58, 34, 54,
-  49, 49, 99, 49, 49, 55, 98, 102, 97, 102, 55, 98, 55, 97, 101, 49, 99,
-  102, 99, 102, 50, 52, 54, 99, 101, 54, 102, 98, 97, 51, 49, 101, 56, 102,
-  53, 48, 57, 101, 57, 34, 44, 34, 118, 101, 114, 115, 105, 111, 110, 34,
-  58, 34, 52, 46, 51, 54, 46, 48, 34, 125, 125, 125, 10, 123, 34, 105, 110,
-  34, 58, 49, 44, 34, 115, 116, 114, 34, 58, 123, 34, 112, 114, 101, 34, 58,
-  48, 44, 34, 115, 116, 114, 34, 58, 34, 69, 113, 34, 125, 125, 10, 123, 34,
-  105, 110, 34, 58, 50, 44, 34, 115, 116, 114, 34, 58, 123, 34, 112, 114,
-  101, 34, 58, 48, 44, 34, 115, 116, 114, 34, 58, 34, 117, 95, 49, 34, 125,
-  125, 10, 123, 34, 105, 108, 34, 58, 49, 44]⟩
+  110, 34, 58, 123, 34, 103, 105, 116, 104, 97, 115, 104, 34, 58, 34, 56,
+  97, 99, 101, 54, 56, 102, 49, 51, 97, 52, 101, 55, 53, 97, 54, 51, 55, 57,
+  48, 51, 53, 100, 99, 56, 99, 98, 54, 51, 54, 54, 50, 50, 49, 99, 97, 56,
+  99, 49, 100, 34, 44, 34, 118, 101, 114, 115, 105, 111, 110, 34, 58, 34,
+  52, 46, 51, 55, 46, 48, 34, 125, 125, 125, 10, 123, 34, 105, 110, 34, 58,
+  49, 44, 34, 115, 116, 114, 34, 58, 123, 34, 112, 114, 101, 34, 58, 48, 44,
+  34, 115, 116, 114, 34, 58, 34, 69, 113, 34, 125, 125, 10, 123, 34, 105,
+  110, 34, 58, 50, 44, 34, 115, 116, 114, 34, 58, 123, 34, 112, 114, 101,
+  34, 58, 48, 44, 34, 115, 116, 114, 34, 58, 34, 117, 95, 49, 34, 125, 125,
+  10, 123, 34, 105, 108, 34, 58, 49, 44]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P01_bridge, then delete this line
 Bytes 256..512 of the prelude (the module note says why it is split). -/
 def P01 : ByteArray := ⟨#[
   34, 112, 97, 114, 97, 109, 34, 58, 50, 125, 10, 123, 34, 105, 110, 34, 58,
@@ -91,7 +89,6 @@ def P01 : ByteArray := ⟨#[
   123, 34, 98, 118, 97, 114, 34, 58]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P02_bridge, then delete this line
 Bytes 512..768 of the prelude (the module note says why it is split). -/
 def P02 : ByteArray := ⟨#[
   48, 44, 34, 105, 101, 34, 58, 49, 125, 10, 123, 34, 98, 118, 97, 114, 34,
@@ -112,7 +109,6 @@ def P02 : ByteArray := ⟨#[
   101, 34, 58, 48, 125, 44, 34, 105, 101, 34]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P03_bridge, then delete this line
 Bytes 768..1024 of the prelude (the module note says why it is split). -/
 def P03 : ByteArray := ⟨#[
   58, 54, 125, 10, 123, 34, 105, 110, 34, 58, 57, 44, 34, 115, 116, 114, 34,
@@ -133,7 +129,6 @@ def P03 : ByteArray := ⟨#[
   102, 111, 114, 97, 108]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P04_bridge, then delete this line
 Bytes 1024..1280 of the prelude (the module note says why it is split). -/
 def P04 : ByteArray := ⟨#[
   108, 69, 34, 58, 123, 34, 98, 105, 110, 100, 101, 114, 73, 110, 102, 111,
@@ -154,7 +149,6 @@ def P04 : ByteArray := ⟨#[
   110, 34, 58, 49, 53, 125, 44]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P05_bridge, then delete this line
 Bytes 1280..1536 of the prelude (the module note says why it is split). -/
 def P05 : ByteArray := ⟨#[
   34, 105, 101, 34, 58, 49, 54, 125, 10, 123, 34, 105, 110, 34, 58, 49, 50,
@@ -175,7 +169,6 @@ def P05 : ByteArray := ⟨#[
   112, 114, 101, 34, 58, 48, 44]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P06_bridge, then delete this line
 Bytes 1536..1792 of the prelude (the module note says why it is split). -/
 def P06 : ByteArray := ⟨#[
   34, 115, 116, 114, 34, 58, 34, 114, 101, 102, 108, 34, 125, 125, 10, 123,
@@ -196,7 +189,6 @@ def P06 : ByteArray := ⟨#[
   112, 101, 34, 58, 50]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P07_bridge, then delete this line
 Bytes 1792..2048 of the prelude (the module note says why it is split). -/
 def P07 : ByteArray := ⟨#[
   52, 125, 125, 10, 123, 34, 105, 101, 34, 58, 50, 54, 44, 34, 108, 97, 109,
@@ -217,7 +209,6 @@ def P07 : ByteArray := ⟨#[
   99, 34, 125, 125, 10, 123, 34, 98, 118]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P08_bridge, then delete this line
 Bytes 2048..2304 of the prelude (the module note says why it is split). -/
 def P08 : ByteArray := ⟨#[
   97, 114, 34, 58, 51, 44, 34, 105, 101, 34, 58, 50, 57, 125, 10, 123, 34,
@@ -238,7 +229,6 @@ def P08 : ByteArray := ⟨#[
   109, 101, 34]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P09_bridge, then delete this line
 Bytes 2304..2560 of the prelude (the module note says why it is split). -/
 def P09 : ByteArray := ⟨#[
   58, 49, 49, 44, 34, 116, 121, 112, 101, 34, 58, 51, 51, 125, 44, 34, 105,
@@ -259,7 +249,6 @@ def P09 : ByteArray := ⟨#[
   57, 125, 10, 123, 34, 102, 111, 114, 97]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P10_bridge, then delete this line
 Bytes 2560..2816 of the prelude (the module note says why it is split). -/
 def P10 : ByteArray := ⟨#[
   108, 108, 69, 34, 58, 123, 34, 98, 105, 110, 100, 101, 114, 73, 110, 102,
@@ -280,7 +269,6 @@ def P10 : ByteArray := ⟨#[
   34, 110, 117, 109, 80, 97, 114, 97, 109, 115, 34, 58]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P11_bridge, then delete this line
 Bytes 2816..3072 of the prelude (the module note says why it is split). -/
 def P11 : ByteArray := ⟨#[
   50, 44, 34, 116, 121, 112, 101, 34, 58, 49, 50, 125, 93, 44, 34, 114, 101,
@@ -301,7 +289,6 @@ def P11 : ByteArray := ⟨#[
   44, 34, 105, 115, 82, 101, 102, 108, 101]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P12_bridge, then delete this line
 Bytes 3072..3328 of the prelude (the module note says why it is split). -/
 def P12 : ByteArray := ⟨#[
   120, 105, 118, 101, 34, 58, 102, 97, 108, 115, 101, 44, 34, 105, 115, 85,
@@ -322,7 +309,6 @@ def P12 : ByteArray := ⟨#[
   101, 34, 58, 49, 53, 44, 34, 115, 116, 114]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P13_bridge, then delete this line
 Bytes 3328..3584 of the prelude (the module note says why it is split). -/
 def P13 : ByteArray := ⟨#[
   34, 58, 34, 115, 117, 99, 99, 34, 125, 125, 10, 123, 34, 99, 111, 110,
@@ -343,7 +329,6 @@ def P13 : ByteArray := ⟨#[
   34, 58, 123, 34, 112, 114, 101, 34]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P14_bridge, then delete this line
 Bytes 3584..3840 of the prelude (the module note says why it is split). -/
 def P14 : ByteArray := ⟨#[
   58, 48, 44, 34, 115, 116, 114, 34, 58, 34, 122, 101, 114, 111, 34, 125,
@@ -364,7 +349,6 @@ def P14 : ByteArray := ⟨#[
   34, 97, 114, 103, 34, 58, 50, 44]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P15_bridge, then delete this line
 Bytes 3840..4096 of the prelude (the module note says why it is split). -/
 def P15 : ByteArray := ⟨#[
   34, 102, 110, 34, 58, 52, 57, 125, 44, 34, 105, 101, 34, 58, 53, 48, 125,
@@ -385,7 +369,6 @@ def P15 : ByteArray := ⟨#[
   58, 50, 44, 34, 110, 97, 109, 101]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P16_bridge, then delete this line
 Bytes 4096..4352 of the prelude (the module note says why it is split). -/
 def P16 : ByteArray := ⟨#[
   34, 58, 50, 48, 44, 34, 116, 121, 112, 101, 34, 58, 53, 51, 125, 125, 10,
@@ -406,7 +389,6 @@ def P16 : ByteArray := ⟨#[
   50, 44, 34, 117, 115, 34, 58]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P17_bridge, then delete this line
 Bytes 4352..4608 of the prelude (the module note says why it is split). -/
 def P17 : ByteArray := ⟨#[
   91, 50, 93, 125, 44, 34, 105, 101, 34, 58, 53, 56, 125, 10, 123, 34, 97,
@@ -427,7 +409,6 @@ def P17 : ByteArray := ⟨#[
   51, 125]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P18_bridge, then delete this line
 Bytes 4608..4864 of the prelude (the module note says why it is split). -/
 def P18 : ByteArray := ⟨#[
   125, 10, 123, 34, 105, 101, 34, 58, 54, 53, 44, 34, 108, 97, 109, 34, 58,
@@ -448,7 +429,6 @@ def P18 : ByteArray := ⟨#[
   123, 34, 102, 111, 114, 97, 108]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P19_bridge, then delete this line
 Bytes 4864..5120 of the prelude (the module note says why it is split). -/
 def P19 : ByteArray := ⟨#[
   108, 69, 34, 58, 123, 34, 98, 105, 110, 100, 101, 114, 73, 110, 102, 111,
@@ -469,7 +449,6 @@ def P19 : ByteArray := ⟨#[
   112, 108, 105, 99, 105, 116, 34, 44, 34, 98]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P20_bridge, then delete this line
 Bytes 5120..5376 of the prelude (the module note says why it is split). -/
 def P20 : ByteArray := ⟨#[
   111, 100, 121, 34, 58, 55, 49, 44, 34, 110, 97, 109, 101, 34, 58, 49, 48,
@@ -490,7 +469,6 @@ def P20 : ByteArray := ⟨#[
   110, 117, 109, 80, 97, 114, 97, 109, 115]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P21_bridge, then delete this line
 Bytes 5376..5632 of the prelude (the module note says why it is split). -/
 def P21 : ByteArray := ⟨#[
   34, 58, 48, 44, 34, 116, 121, 112, 101, 34, 58, 52, 52, 125, 93, 44, 34,
@@ -511,7 +489,6 @@ def P21 : ByteArray := ⟨#[
   123, 34, 97, 108, 108, 34, 58, 91, 49]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P22_bridge, then delete this line
 Bytes 5632..5888 of the prelude (the module note says why it is split). -/
 def P22 : ByteArray := ⟨#[
   53, 93, 44, 34, 99, 116, 111, 114, 115, 34, 58, 91, 49, 54, 44, 49, 55,
@@ -532,7 +509,6 @@ def P22 : ByteArray := ⟨#[
   97, 109, 101, 34, 58, 50, 51, 44, 34, 117, 115, 34]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P23_bridge, then delete this line
 Bytes 5888..6144 of the prelude (the module note says why it is split). -/
 def P23 : ByteArray := ⟨#[
   58, 91, 93, 125, 44, 34, 105, 101, 34, 58, 55, 51, 125, 10, 123, 34, 102,
@@ -553,7 +529,6 @@ def P23 : ByteArray := ⟨#[
   118, 101, 34, 58, 123, 34, 99, 116]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P24_bridge, then delete this line
 Bytes 6144..6400 of the prelude (the module note says why it is split). -/
 def P24 : ByteArray := ⟨#[
   111, 114, 115, 34, 58, 91, 93, 44, 34, 114, 101, 99, 115, 34, 58, 91, 123,
@@ -574,7 +549,6 @@ def P24 : ByteArray := ⟨#[
   108, 115, 101, 44, 34, 108, 101, 118, 101, 108, 80, 97]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P25_bridge, then delete this line
 Bytes 6400..6656 of the prelude (the module note says why it is split). -/
 def P25 : ByteArray := ⟨#[
   114, 97, 109, 115, 34, 58, 91, 93, 44, 34, 110, 97, 109, 101, 34, 58, 50,
@@ -595,7 +569,6 @@ def P25 : ByteArray := ⟨#[
   49, 44, 34, 116, 121, 112, 101, 34, 58, 55]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P26_bridge, then delete this line
 Bytes 6656..6912 of the prelude (the module note says why it is split). -/
 def P26 : ByteArray := ⟨#[
   55, 125, 44, 34, 105, 101, 34, 58, 55, 56, 125, 10, 123, 34, 102, 111,
@@ -616,7 +589,6 @@ def P26 : ByteArray := ⟨#[
   34, 58, 91, 49, 50, 93, 44, 34, 110, 97]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P27_bridge, then delete this line
 Bytes 6912..7168 of the prelude (the module note says why it is split). -/
 def P27 : ByteArray := ⟨#[
   109, 101, 34, 58, 50, 54, 44, 34, 110, 117, 109, 73, 110, 100, 105, 99,
@@ -637,7 +609,6 @@ def P27 : ByteArray := ⟨#[
   101, 34, 58, 51, 125, 93, 125, 125, 10, 123, 34]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P28_bridge, then delete this line
 Bytes 7168..7424 of the prelude (the module note says why it is split). -/
 def P28 : ByteArray := ⟨#[
   105, 110, 34, 58, 50, 55, 44, 34, 115, 116, 114, 34, 58, 123, 34, 112,
@@ -658,7 +629,6 @@ def P28 : ByteArray := ⟨#[
   34, 58, 123, 34, 112, 114, 101, 34, 58, 48, 44, 34]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P29_bridge, then delete this line
 Bytes 7424..7680 of the prelude (the module note says why it is split). -/
 def P29 : ByteArray := ⟨#[
   115, 116, 114, 34, 58, 34, 102, 97, 108, 115, 101, 34, 125, 125, 10, 123,
@@ -679,7 +649,6 @@ def P29 : ByteArray := ⟨#[
   34, 58, 51, 49, 44]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P30_bridge, then delete this line
 Bytes 7680..7936 of the prelude (the module note says why it is split). -/
 def P30 : ByteArray := ⟨#[
   34, 116, 121, 112, 101, 34, 58, 56, 54, 125, 125, 10, 123, 34, 105, 101,
@@ -700,7 +669,6 @@ def P30 : ByteArray := ⟨#[
   102, 111, 34, 58, 34, 100, 101]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P31_bridge, then delete this line
 Bytes 7936..8192 of the prelude (the module note says why it is split). -/
 def P31 : ByteArray := ⟨#[
   102, 97, 117, 108, 116, 34, 44, 34, 98, 111, 100, 121, 34, 58, 57, 48, 44,
@@ -721,7 +689,6 @@ def P31 : ByteArray := ⟨#[
   34, 58, 34, 100, 101, 102, 97, 117, 108]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P32_bridge, then delete this line
 Bytes 8192..8448 of the prelude (the module note says why it is split). -/
 def P32 : ByteArray := ⟨#[
   116, 34, 44, 34, 98, 111, 100, 121, 34, 58, 57, 51, 44, 34, 110, 97, 109,
@@ -742,7 +709,6 @@ def P32 : ByteArray := ⟨#[
   101, 34, 58, 102, 97, 108, 115, 101, 44]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P33_bridge, then delete this line
 Bytes 8448..8704 of the prelude (the module note says why it is split). -/
 def P33 : ByteArray := ⟨#[
   34, 108, 101, 118, 101, 108, 80, 97, 114, 97, 109, 115, 34, 58, 91, 93,
@@ -763,7 +729,6 @@ def P33 : ByteArray := ⟨#[
   44, 34, 110, 117, 109, 73, 110, 100, 105]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P34_bridge, then delete this line
 Bytes 8704..8960 of the prelude (the module note says why it is split). -/
 def P34 : ByteArray := ⟨#[
   99, 101, 115, 34, 58, 48, 44, 34, 110, 117, 109, 77, 105, 110, 111, 114,
@@ -784,7 +749,6 @@ def P34 : ByteArray := ⟨#[
   101, 34, 58, 50, 55, 44, 34, 110, 117]⟩
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.P35_bridge, then delete this line
 Bytes 8960..9014 of the prelude (the module note says why it is split). -/
 def P35 : ByteArray := ⟨#[
   109, 73, 110, 100, 105, 99, 101, 115, 34, 58, 48, 44, 34, 110, 117, 109,
@@ -798,7 +762,6 @@ passed by value and returned, so the two read the same way. -/
 def pushChunk (out : ByteArray) (c : ByteArray) : ByteArray := out ++ c
 
 /-- con-leche: ConLeche/Frontend/Prelude.lean:51-57 builtinPreludeText
--- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove PreludeText.preludeText_bridge, then delete this line
 The committed prelude for the pinned toolchain (con-leche's `lean-toolchain`),
 verbatim: the `meta` header, the name, level and expression table entries, and
 the declaration records of the six pinned basis blocks, `Bool` and `And`.
