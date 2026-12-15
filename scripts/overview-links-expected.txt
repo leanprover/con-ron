@@ -2995,12 +2995,12 @@
    493    | str {pre s n} : NameWF pre → StrWF s → name.mk_str pre s = ok n → NameWF n
    494    | num {pre m n} : NameWF pre → name.mk_num pre m = ok n → NameWF n
 
-== proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1176-L1180
-  1176  @[lockstep] theorem level_param_ls (n : kernel.name.Name) (hn : ConRon.Refine.NameWF n) :
-  1177      LSP (kernel.level.param n)
-  1178        (fun u => ConRon.Refine.LevelWF u ∧
-  1179          TwinEq (.param (ConRon.Refine.absName n)) (ConRon.Refine.absLevel u)) :=
-  1180    fun _ h => ⟨ConRon.Refine.Level.param_wf' h hn, (ConRon.Refine.Level.param_refines h).symm⟩
+== proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1177-L1181
+  1177  @[lockstep] theorem level_param_ls (n : kernel.name.Name) (hn : ConRon.Refine.NameWF n) :
+  1178      LSP (kernel.level.param n)
+  1179        (fun u => ConRon.Refine.LevelWF u ∧
+  1180          TwinEq (.param (ConRon.Refine.absName n)) (ConRon.Refine.absLevel u)) :=
+  1181    fun _ h => ⟨ConRon.Refine.Level.param_wf' h hn, (ConRon.Refine.Level.param_refines h).symm⟩
 
 == proof/ConRon/Refine2/ExprOps/Mut.lean#L290-L319
    290  theorem instantiate1_go_aux (n : Nat) :
