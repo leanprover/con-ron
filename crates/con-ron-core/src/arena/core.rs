@@ -10049,7 +10049,7 @@ pub fn open_pis_at_fvars(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2281-2296 openPisRawGoC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2278-2293 openPisRawGoC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3985-4004 openPisRawGo` — the one-pass
 /// opening loop, the residual left raw: `acc` holds the already-created fvars
 /// — the list `instantiate_list` takes at cursor 0, in PUSH order on an OWNED
@@ -10098,8 +10098,8 @@ pub fn open_pis_raw_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2298-2305 openPisAtFvarsGoC
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2307-2315 openPisAtFvarsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2295-2302 openPisAtFvarsGoC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2304-2312 openPisAtFvarsC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4006-4016 openPisAtFvarsF` — the
 /// one-pass `openPisAtFvars`: the raw opening, then the residual in one
 /// `instantiateList` pass.  No fallback: instantiating at free variables never
@@ -10142,7 +10142,7 @@ pub fn hlb_probe(memo: &HashMap<EIdxNat, bool>, k: &EIdxNat) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1632-1699 hasLooseBVarBXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1629-1696 hasLooseBVarBXP
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4018-4023 hasLooseBVarBIns`
 /// — record one answer for `(e, i)` in the memo the walk hands back.
 pub fn has_loose_bvar_b_ins(
@@ -10157,7 +10157,7 @@ pub fn has_loose_bvar_b_ins(
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1334-1347 Expr.hasLooseBVar
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1349-1367 Expr.hasLooseBVarB
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1632-1699 hasLooseBVarBXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1629-1696 hasLooseBVarBXP
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4025-4071 hasLooseBVarBGo`
 /// — does `bvar i` occur loose in `e`?  The packed-bound cutoff (`bvarB ≤ i`)
 /// and a per-call memo, as the cached walk has them: the cutoff stops the walk
@@ -10205,7 +10205,7 @@ pub fn has_loose_bvar_b_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1632-1699 hasLooseBVarBXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1629-1696 hasLooseBVarBXP
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4025-4071 hasLooseBVarBGo`
 /// — the walk's compound arms, split off so that the `view`'s loans are dead
 /// at the memo's join (task #97-P4c's extraction rule 5, and P4a's second).
@@ -10247,7 +10247,7 @@ pub fn has_loose_bvar_b_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1701-1705 hasLooseBVarBC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1698-1702 hasLooseBVarBC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4073-4076 hasLooseBVarBFast`
 /// — the executed `hasLooseBVarB` (one memoized DAG walk).
 pub fn has_loose_bvar_b_fast(
@@ -10269,8 +10269,8 @@ pub const M_FUEL_HLBI: [u32; 30] = [
     111, 111, 115, 101, 66, 86, 97, 114, 73, 110,
 ];
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1716-1729 hasLooseBVarInP
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1745-1798 hasLooseBVarInXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1713-1726 hasLooseBVarInP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1742-1795 hasLooseBVarInXP
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4078-4123 hasLooseBVarInGo` — does a loose
 /// bound variable of index `d ..< d + w` occur in `e`?  Read only: no node is
 /// built.  The packed-bound cutoff (`bvarB ≤ d`: no loose variable at or above
@@ -10319,7 +10319,7 @@ pub fn has_loose_bvar_in_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1745-1798 hasLooseBVarInXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1742-1795 hasLooseBVarInXP
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4078-4123 hasLooseBVarInGo` — the walk's
 /// compound arms, split off so that the `view`'s loans are dead at the memo's
 /// join (extraction rule 5).
@@ -10362,7 +10362,7 @@ pub fn has_loose_bvar_in_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1800-1804 hasLooseBVarInC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1797-1801 hasLooseBVarInC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4125-4129 hasLooseBVarIn` — the window
 /// query (one memoized DAG walk); an empty window asks nothing.
 pub fn has_loose_bvar_in(
@@ -10406,7 +10406,7 @@ pub fn struct_used_later(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1378-1396 projGuardRowsGo
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2366-2377 projGuardRowsGoC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2363-2374 projGuardRowsGoC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4140-4164 projGuardRowsGo` — **the rows of
 /// a projection's guard: the field loop of the official `infer_proj`.**  `h`
 /// is the constructor telescope with its parameters and every field before
@@ -10456,7 +10456,7 @@ pub fn proj_guard_rows_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2379-2391 projGuardFastC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2376-2388 projGuardFastC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4166-4185 projGuardFast` — **the
 /// projection guard's fast case**, on the RAW field telescope (the parameters
 /// not substituted): `Some` the projected field's raw domain where no field's
@@ -10497,7 +10497,7 @@ pub fn proj_guard_fast(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1398-1416 projGuardRows
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2393-2408 projGuardRowsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2390-2405 projGuardRowsC
 /// con-leche: ConLeche/Cached/CoreC.lean:1456-1468 checkProjRowsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4200-4223 projGuardRows` — **what a `.proj`
 /// use on a structure that may be a proposition must show**: the domains, at
@@ -10534,7 +10534,7 @@ pub fn proj_guard_rows(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2393-2408 projGuardRowsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2390-2405 projGuardRowsC
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4187-4198 projGuardRowsAt` — the rows past
 /// the parameters' raw opening: the fast case, else the substituted residual
 /// stepped.

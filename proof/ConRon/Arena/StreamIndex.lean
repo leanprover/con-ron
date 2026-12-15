@@ -82,6 +82,7 @@ def IStreamIndex.freeze (I : IStreamIndex) : AM IStreamIndex := do
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
 con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build — **the frozen index of
+-- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove StreamIndex.buildIndexGo_bridge, then delete this line
 a stream** (con-leche's `Jobs` also holds a solution's index: the same build over the
 solution's records, `solutionOf`),
 as an explicit list recursion (DESIGN §3.4 has no closures), frozen past

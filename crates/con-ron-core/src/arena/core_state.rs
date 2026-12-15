@@ -468,7 +468,7 @@ pub fn reset_map<K, V>(m: &mut HashMap<K, V>) {
 /// instead of a cleared one; see its note for how the value was chosen.
 pub const WALK_MEMO_KEEP: usize = 1 << 16;
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
 /// con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
 /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
 /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —

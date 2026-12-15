@@ -3982,7 +3982,7 @@ def openPisAtFvars : Nat → EIdx → Nat → AM (Option (List EIdx × EIdx))
       | _ => pure none
     else pure none
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2281-2296 openPisRawGoC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2278-2293 openPisRawGoC — the
 one-pass opening loop, the residual left raw: `acc` holds the already-created
 fvars, innermost binder LAST (the push order `instantiateListFast` reads), and
 each domain is instantiated by them in one `instantiateList` pass, where
@@ -4003,8 +4003,8 @@ def openPisRawGo (acc : Array EIdx) :
       | _ => pure none
     else pure none
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2298-2305 openPisAtFvarsGoC
-con-leche: ConLeche/Cached/ExprOpsC.lean:2307-2315 openPisAtFvarsC
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2295-2302 openPisAtFvarsGoC
+con-leche: ConLeche/Cached/ExprOpsC.lean:2304-2312 openPisAtFvarsC
 The one-pass `openPisAtFvars`: the raw opening, then the residual in one
 `instantiateList` pass.  No fallback: instantiating at free variables never
 makes a binder appear, so where the one pass finds no `∀` the sequential
@@ -4015,7 +4015,7 @@ def openPisAtFvarsF (n : Nat) (e : EIdx) (i : Nat) :
   | some (fvs, acc, r) => pure (some (fvs, ← instantiateListFast coreWalkFuel r acc 0))
   | none => pure none
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1632-1699 hasLooseBVarBXP
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1629-1696 hasLooseBVarBXP
 Record one answer for `(e, i)` in the memo the walk hands back. -/
 @[inline] def hasLooseBVarBIns (e : EIdx) (i : Nat)
     (r : Bool × Std.HashMap (EIdx × Nat) Bool) :
@@ -4024,7 +4024,7 @@ Record one answer for `(e, i)` in the memo the walk hands back. -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1334-1347 Expr.hasLooseBVar
 con-leche: ConLeche/Kernel/CoreDefs.lean:1349-1367 Expr.hasLooseBVarB
-con-leche: ConLeche/Cached/ExprOpsC.lean:1632-1699 hasLooseBVarBXP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1629-1696 hasLooseBVarBXP
 Does `bvar i` occur loose in `e`?  The packed-bound cutoff (`bvarB ≤ i`) and a
 per-call memo, as the cached walk has them: the cutoff stops the walk where
 the variable CANNOT occur, the memo shares a shared node's answer
@@ -4070,13 +4070,13 @@ def hasLooseBVarBGo (memo : Std.HashMap (EIdx × Nat) Bool) (i : Nat) :
           | _ => pure (false, memo)
         pure (hasLooseBVarBIns h i r)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1701-1705 hasLooseBVarBC
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1698-1702 hasLooseBVarBC
 The executed `hasLooseBVarB` (one memoized DAG walk). -/
 def hasLooseBVarBFast (i : Nat) (e : EIdx) : AM Bool := do
   pure (← hasLooseBVarBGo ∅ i coreWalkFuel e).1
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1716-1729 hasLooseBVarInP
-con-leche: ConLeche/Cached/ExprOpsC.lean:1745-1798 hasLooseBVarInXP
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1713-1726 hasLooseBVarInP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1742-1795 hasLooseBVarInXP
 Does a loose bound variable of index `d ..< d + w` occur in `e`?  Read only:
 no node is built.  The packed-bound cutoff (`bvarB ≤ d`: no loose variable at
 or above `d`) at every node; under a binder the window moves up by one.  The
@@ -4122,7 +4122,7 @@ def hasLooseBVarInGo (memo : Std.HashMap (EIdx × Nat) Bool) (w d : Nat) :
           | _ => pure (false, memo)
         pure (hasLooseBVarBIns h d r)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1800-1804 hasLooseBVarInC
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1797-1801 hasLooseBVarInC
 The window query (one memoized DAG walk); an empty window asks nothing. -/
 def hasLooseBVarIn (d w : Nat) (e : EIdx) : AM Bool := do
   if w == 0 then pure false
@@ -4138,7 +4138,7 @@ def structUsedLater (cty : EIdx) (nP j : Nat) : AM Bool := do
 
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1378-1396 projGuardRowsGo
-con-leche: ConLeche/Cached/ExprOpsC.lean:2366-2377 projGuardRowsGoC — **the
+con-leche: ConLeche/Cached/ExprOpsC.lean:2363-2374 projGuardRowsGoC — **the
 rows of a projection's guard: the field loop of the official `infer_proj`.**
 `h` is the constructor telescope with its parameters and every field before the
 current one opened, the current field's variable at depth `d`; `k` fields
@@ -4163,7 +4163,7 @@ def projGuardRowsGo : Nat → Nat → EIdx → Array (Nat × EIdx) → AM (Optio
       | _ => pure none
     else pure none
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2379-2391 projGuardFastC —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2376-2388 projGuardFastC —
 **the projection guard's fast case**, on the RAW field telescope (the
 parameters not substituted): `some` the projected field's raw domain where no
 field's type up to the projected one, and nothing after it, mentions a field
@@ -4184,7 +4184,7 @@ def projGuardFast : Nat → Nat → EIdx → AM (Option EIdx)
       | _ => pure none
     else pure none
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2393-2408 projGuardRowsC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2390-2405 projGuardRowsC — the
 rows past the parameters' raw opening: the fast case, its one domain
 substituted, else the substituted residual stepped. -/
 def projGuardRowsAt (entry : IProjEntry) (acc : Array EIdx) (r : EIdx) :
@@ -4198,7 +4198,7 @@ def projGuardRowsAt (entry : IProjEntry) (acc : Array EIdx) (r : EIdx) :
     projGuardRowsGo entry.idx entry.numParams r2 #[]
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1398-1416 projGuardRows
-con-leche: ConLeche/Cached/ExprOpsC.lean:2393-2408 projGuardRowsC
+con-leche: ConLeche/Cached/ExprOpsC.lean:2390-2405 projGuardRowsC
 con-leche: ConLeche/Cached/CoreC.lean:1456-1468 checkProjRowsI
 **What a `.proj` use on a structure that may be a proposition must show**:
 the domains, at the use's level instantiation and at the constructor

@@ -1401,52 +1401,52 @@
    212  }
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L559
-   511  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   511  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    512  /// Lean twin: `proof/ConRon/Arena/Handle.lean:264-266 ETag.bvar` — the `bvar`
    513  /// constructor, line 401.
    514  pub const ETAG_BVAR: u32 = 0;
    515  
-   516  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   516  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    517  /// Lean twin: `proof/ConRon/Arena/Handle.lean:267-269 ETag.fvar` — the `fvar`
    518  /// constructor, line 402.
    519  pub const ETAG_FVAR: u32 = 1;
    520  
-   521  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   521  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    522  /// Lean twin: `proof/ConRon/Arena/Handle.lean:270-272 ETag.sort` — the `sort`
    523  /// constructor, line 403.
    524  pub const ETAG_SORT: u32 = 2;
    525  
-   526  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   526  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    527  /// Lean twin: `proof/ConRon/Arena/Handle.lean:273-275 ETag.const` — the `const`
    528  /// constructor, line 404.
    529  pub const ETAG_CONST: u32 = 3;
    530  
-   531  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   531  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    532  /// Lean twin: `proof/ConRon/Arena/Handle.lean:276-278 ETag.app` — the `app`
    533  /// constructor, line 405.
    534  pub const ETAG_APP: u32 = 4;
    535  
-   536  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   536  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    537  /// Lean twin: `proof/ConRon/Arena/Handle.lean:279-281 ETag.lam` — the `lam`
    538  /// constructor, line 406.
    539  pub const ETAG_LAM: u32 = 5;
    540  
-   541  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   541  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    542  /// Lean twin: `proof/ConRon/Arena/Handle.lean:282-284 ETag.forallE` — the
    543  /// `forallE` constructor, line 407.
    544  pub const ETAG_FORALL_E: u32 = 6;
    545  
-   546  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   546  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    547  /// Lean twin: `proof/ConRon/Arena/Handle.lean:285-287 ETag.letE` — the `letE`
    548  /// constructor, line 408.
    549  pub const ETAG_LET_E: u32 = 7;
    550  
-   551  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   551  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    552  /// Lean twin: `proof/ConRon/Arena/Handle.lean:288-290 ETag.lit` — the `lit`
    553  /// constructor, line 409.
    554  pub const ETAG_LIT: u32 = 8;
    555  
-   556  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   556  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    557  /// Lean twin: `proof/ConRon/Arena/Handle.lean:291-293 ETag.proj` — the `proj`
    558  /// constructor, line 410.
    559  pub const ETAG_PROJ: u32 = 9;
@@ -1715,7 +1715,7 @@
    850  /// over the frozen base**, the base visible below counter `below` and record
 
 == crates/con-ron-core/src/arena/monad.rs#L173-L237
-   173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP
+   173  /// con-leche: ConLeche/Cached/ExprOpsC.lean:209-211 MemoXP
    174  /// Lean twin: `proof/ConRon/Arena/Monad.lean:63-107 Memos` — the memo tables of
    175  /// the `ExprOps` twins, in one record.
    176  ///
@@ -1804,7 +1804,7 @@
    468  /// instead of a cleared one; see its note for how the value was chosen.
    469  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    470  
-   471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
+   471  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
    472  /// con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
    473  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    474  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
@@ -2369,26 +2369,26 @@
    398      }
    399  }
 
-== crates/con-ron-core/src/arena/stream_index.rs#L265-L283
-   265  }
-   266  
-   267  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
-   268  /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
-   269  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
-   270  /// fresh caches and an empty scratch tier (`enter_record`, the cited
-   271  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
-   272  /// paths.  Nothing the job builds outlives it: the layer and the tier go.
-   273  pub fn record_job(
-   274      pers: &PersTier,
-   275      st: &mut AState,
-   276      mode: &CheckMode,
-   277      pins: &Vec<INatOpPinSet>,
-   278      sol: Option<&Solution>,
-   279      k: u64,
-   280      pd: &IDeclaration,
-   281  ) -> Result<(), CheckError> {
-   282      enter_record(st);
-   283      let r: Result<(), CheckError> = record_check(pers, st, mode, pins, sol, k, pd);
+== crates/con-ron-core/src/arena/stream_index.rs#L266-L284
+   266  }
+   267  
+   268  /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+   269  /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
+   270  /// job, at position `k`**, with the solution `sol` if any: `record_check` from
+   271  /// fresh caches and an empty scratch tier (`enter_record`, the cited
+   272  /// `checkDeclStepC`'s fresh `{}`), the tier emptied again after it on both
+   273  /// paths.  Nothing the job builds outlives it: the layer and the tier go.
+   274  pub fn record_job(
+   275      pers: &PersTier,
+   276      st: &mut AState,
+   277      mode: &CheckMode,
+   278      pins: &Vec<INatOpPinSet>,
+   279      sol: Option<&Solution>,
+   280      k: u64,
+   281      pd: &IDeclaration,
+   282  ) -> Result<(), CheckError> {
+   283      enter_record(st);
+   284      let r: Result<(), CheckError> = record_check(pers, st, mode, pins, sol, k, pd);
 
 == crates/con-ron-core/src/driver/check_main.rs#L182-L227
    182  pub fn olean_job<F: CheckerFs>(
@@ -2603,7 +2603,7 @@
     23  overflow-checks = true
 
 == proof/ConRon/Arena/Denote.lean#L185-L208
-   185  /-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the fuel-indexed
+   185  /-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the fuel-indexed
    186  readback of an expression handle. -/
    187  def denoteEAux (st : EStore) : Nat → EIdx → Option Expr
    188    | 0, _ => none
@@ -2623,7 +2623,7 @@
    202        | .proj n k e =>
    203          opt2 (fun nm x => Expr.proj nm k x) (denoteN st.ns n) (denoteEAux st f e)
    204  
-   205  /-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the readback of an
+   205  /-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the readback of an
    206  expression handle, at the store's own node count as fuel. -/
    207  def denoteE (st : EStore) (i : EIdx) : Option Expr :=
    208    denoteEAux st (st.nodeCount + 1) i
@@ -3358,7 +3358,7 @@
    161  def ParallelAll {S E : Type} (n : Nat) (init : Result S)
 
 == crates/con-ron-core/src/arena/handle.rs#L511-L514
-   511  /// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+   511  /// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
    512  /// Lean twin: `proof/ConRon/Arena/Handle.lean:264-266 ETag.bvar` — the `bvar`
    513  /// constructor, line 401.
    514  pub const ETAG_BVAR: u32 = 0;

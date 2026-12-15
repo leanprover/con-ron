@@ -60,7 +60,7 @@ inductive CheckError where
 
 /-! ## The per-call memo tables -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP — the memo
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:209-211 MemoXP — the memo
 tables of the `ExprOps` twins, in one record.
 
 con-leche's cached walks thread each memo through the walk as an
@@ -106,7 +106,7 @@ structure Memos where
   /-- The same at a universe-argument LIST handle, for the `.const` arm. -/
   instLPLsC : Std.HashMap LsIdx LsIdx
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C — every
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C — every
 walk starts from the empty memo (a cached walk's memo starts `none`), so this is
 what a top-level entry installs. -/
 def Memos.empty : Memos := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅⟩
@@ -163,7 +163,7 @@ def addWord (a b : Nat) : AM Nat :=
 
 /-! ## The expression store's primitives -/
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — decode a handle.  A
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — decode a handle.  A
 dangling handle is an internal error: the checker never builds one, and the
 bridge claims nothing on failure. -/
 @[inline] def view (h : EIdx) : AM ENodeView := do
@@ -172,7 +172,7 @@ bridge claims nothing on failure. -/
   | some v => pure v
   | none => fail (.internal "arena: dangling expression handle")
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the packed derived
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the packed derived
 word of a handle (the `data` computed field, lines 329-374), read in `O(1)`
 off the derived column. -/
 @[inline] def derivedE (h : EIdx) : AM UInt64 := do
@@ -285,12 +285,12 @@ returns the field and nothing else, and the caller spells the decline with
 inventing thirteen messages (task #97-P6-10; `#[cold]` on the Rust side, which
 Charon does not read). -/
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `none` arm of
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `none` arm of
 `view`, spelled once. -/
 def failDanglingE {α : Type} : AM α :=
   fail (.internal "arena: dangling expression handle")
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:33-46 Level — the `none` arm of
+/-- con-leche: ConLeche/Kernel/Expr.lean:31-44 Level — the `none` arm of
 `viewLs`, spelled once. -/
 def failDanglingLs {α : Type} : AM α :=
   fail (.internal "arena: dangling level-list handle")
@@ -303,51 +303,51 @@ whole `ENodeView` and dispatch on the tag a second time.  Each projection is
 `EStore`'s own under a state read, and each answers `Option` rather than
 failing, so that the caller spells `view`'s decline itself. -/
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `app` projection. -/
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `app` projection. -/
 @[inline] def viewApp (h : EIdx) : AM (Option (EIdx × EIdx)) := do
   let s ← get; pure (s.store.viewApp h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `bvar` projection. -/
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `bvar` projection. -/
 @[inline] def viewBVar (h : EIdx) : AM (Option Nat) := do
   let s ← get; pure (s.store.viewBVar h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `sort` projection. -/
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `sort` projection. -/
 @[inline] def viewSort (h : EIdx) : AM (Option LIdx) := do
   let s ← get; pure (s.store.viewSort h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `const` projection. -/
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `const` projection. -/
 @[inline] def viewConst (h : EIdx) : AM (Option (NIdx × LsIdx)) := do
   let s ← get; pure (s.store.viewConst h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the head NAME of a
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the head NAME of a
 `const` node; the level arguments are left in the store. -/
 @[inline] def viewConstName (h : EIdx) : AM (Option NIdx) := do
   let s ← get; pure (s.store.viewConstName h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `fvar` index. -/
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `fvar` index. -/
 @[inline] def viewFVarIdx (h : EIdx) : AM (Option Nat) := do
   let s ← get; pure (s.store.viewFVarIdx h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `fvar` binder
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `fvar` binder
 type. -/
 @[inline] def viewFVarTy (h : EIdx) : AM (Option EIdx) := do
   let s ← get; pure (s.store.viewFVarTy h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `lit` projection. -/
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `lit` projection. -/
 @[inline] def viewLit (h : EIdx) : AM (Option ConLeche.Literal) := do
   let s ← get; pure (s.store.viewLit h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the binder
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the binder
 projection. -/
 @[inline] def viewBind (h : EIdx) : AM (Option (EIdx × EIdx)) := do
   let s ← get; pure (s.store.viewBind h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `letE`
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `letE`
 projection. -/
 @[inline] def viewLet (h : EIdx) : AM (Option (EIdx × EIdx × EIdx)) := do
   let s ← get; pure (s.store.viewLet h)
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — the `proj`
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — the `proj`
 projection. -/
 @[inline] def viewProj (h : EIdx) : AM (Option (NIdx × Nat × EIdx)) := do
   let s ← get; pure (s.store.viewProj h)
@@ -443,7 +443,7 @@ def internName : ConLeche.Name → AM NIdx
 
 /-! ## The level store's primitives -/
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:33-46 Level — decode a level
+/-- con-leche: ConLeche/Kernel/Expr.lean:31-44 Level — decode a level
 handle. -/
 @[inline] def viewL (h : LIdx) : AM LNodeView := do
   let s ← get
@@ -480,7 +480,7 @@ def readLevel (h : LIdx) : AM Level := do
   | some l => pure l
   | none => fail (.internal "arena: dangling level handle")
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:33-46 Level — intern a transient
+/-- con-leche: ConLeche/Kernel/Expr.lean:31-44 Level — intern a transient
 level tree.  Structural on `Level`, so no fuel. -/
 def internLevel : Level → AM LIdx
   | .zero => internLNode .zero
@@ -501,7 +501,7 @@ def internLevel : Level → AM LIdx
 
 /-! ## The level-list store's primitives -/
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr — decode a
+/-- con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr — decode a
 universe-argument list handle (the `const` node's second field, line 404). -/
 @[inline] def viewLs (h : LsIdx) : AM LsNodeView := do
   let s ← get
@@ -549,7 +549,7 @@ def internLevels (us : List Level) : AM LsIdx := do
   let hs ← internLevelList us
   internLsNode hs
 
-/-- con-leche: ConLeche/Kernel/Expr.lean:33-46 Level — the LENGTH projection
+/-- con-leche: ConLeche/Kernel/Expr.lean:31-44 Level — the LENGTH projection
 of `viewLs` (task #97-P6-10): the callers that only compare a
 universe-argument list's length with a declaration's level-parameter count
 want this, and it reads the record's own length. -/
@@ -634,12 +634,12 @@ the table before the update (DESIGN §8.4 lesson 14) and every drop sets the
 `Memos` field to `∅`; both are `@[noinline]` for the same reason the store's
 mutations are (lesson 15). -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — probe the
 `instantiate1` memo. -/
 @[inline] def inst1Get (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.inst1C[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — record an
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — record an
 `instantiate1` answer (detach before update). -/
 @[noinline] def inst1Set (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -647,18 +647,18 @@ mutations are (lesson 15). -/
   let s := { s with memos := { s.memos with inst1C := ∅ } }
   set { s with memos := { s.memos with inst1C := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C — the
 memo is "dropped after each call, since it also depends on `v`". -/
 @[noinline] def inst1Clear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with inst1C := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — probe
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP — probe
 the `instantiateList` memo. -/
 @[inline] def instLGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.instLC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — record
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP — record
 an `instantiateList` answer. -/
 @[noinline] def instLSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -666,18 +666,18 @@ an `instantiateList` answer. -/
   let s := { s with memos := { s.memos with instLC := ∅ } }
   set { s with memos := { s.memos with instLC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:636-643 instantiateListC — drop
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:633-640 instantiateListC — drop
 the `instantiateList` memo (it depends on `vs`). -/
 @[noinline] def instLClear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with instLC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — probe
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — probe
 the `liftLooseBVars` memo. -/
 @[inline] def liftGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.liftC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — record
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — record
 a `liftLooseBVars` answer. -/
 @[noinline] def liftSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -685,18 +685,18 @@ a `liftLooseBVars` answer. -/
   let s := { s with memos := { s.memos with liftC := ∅ } }
   set { s with memos := { s.memos with liftC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:331-335 liftLooseBVarsC — drop
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:328-332 liftLooseBVarsC — drop
 the `liftLooseBVars` memo (it depends on `amount`). -/
 @[noinline] def liftClear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with liftC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — probe the
 `abstract1` memo. -/
 @[inline] def abs1Get (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.abs1C[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — record an
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — record an
 `abstract1` answer. -/
 @[noinline] def abs1Set (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -704,18 +704,18 @@ the `liftLooseBVars` memo (it depends on `amount`). -/
   let s := { s with memos := { s.memos with abs1C := ∅ } }
   set { s with memos := { s.memos with abs1C := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:864-867 abstract1C — drop the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:861-864 abstract1C — drop the
 `abstract1` memo (it depends on `d`). -/
 @[noinline] def abs1Clear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with abs1C := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:378-387 enterLiftP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:375-384 enterLiftP —
 probe the `instantiateLift` memo. -/
 @[inline] def inst1LGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.inst1LC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:378-387 enterLiftP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:375-384 enterLiftP —
 record an `instantiateLift` answer. -/
 @[noinline] def inst1LSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -723,18 +723,18 @@ record an `instantiateLift` answer. -/
   let s := { s with memos := { s.memos with inst1LC := ∅ } }
   set { s with memos := { s.memos with inst1LC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:422-426 instantiateLiftC —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC —
 drop the `instantiateLift` memo (it depends on the values). -/
 @[noinline] def inst1LClear : AM Unit := do
   let s ← get
   set { s with memos := { s.memos with inst1LC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — probe
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — probe
 the level-substitution memo. -/
 @[inline] def instLPGet (k : EIdx × Nat) : AM (Option EIdx) := do
   let s ← get; pure s.memos.instLPC[k]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — record a
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — record a
 level-substitution answer. -/
 @[noinline] def instLPSet (k : EIdx × Nat) (r : EIdx) : AM Unit := do
   let s ← get
@@ -742,19 +742,19 @@ level-substitution answer. -/
   let s := { s with memos := { s.memos with instLPC := ∅ } }
   set { s with memos := { s.memos with instLPC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1287-1291 instLevelParams — drop
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1284-1288 instLevelParams — drop
 the level-substitution memo (it depends on `ks` and `us`). -/
 @[noinline] def instLPClear : AM Unit := do
   let s ← get
   set { s with memos :=
     { s.memos with instLPC := ∅, instLPLC := ∅, instLPLsC := ∅ } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — probe the
 level-handle substitution memo (task #97-P6-13). -/
 @[inline] def instLPLGet (h : LIdx) : AM (Option LIdx) := do
   let s ← get; pure s.memos.instLPLC[h]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — record a
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — record a
 level-handle substitution. -/
 @[noinline] def instLPLSet (h : LIdx) (r : LIdx) : AM Unit := do
   let s ← get
@@ -762,12 +762,12 @@ level-handle substitution. -/
   let s := { s with memos := { s.memos with instLPLC := ∅ } }
   set { s with memos := { s.memos with instLPLC := mp.insert h r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — probe the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — probe the
 level-LIST substitution memo. -/
 @[inline] def instLPLsGet (h : LsIdx) : AM (Option LsIdx) := do
   let s ← get; pure s.memos.instLPLsC[h]?
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — record a
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — record a
 level-LIST substitution. -/
 @[noinline] def instLPLsSet (h : LsIdx) (r : LsIdx) : AM Unit := do
   let s ← get

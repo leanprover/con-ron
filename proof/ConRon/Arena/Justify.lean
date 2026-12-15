@@ -173,6 +173,7 @@ def recordMatesGo (m : Std.HashMap NIdx (List NIdx)) :
 
 /-- con-leche: ConLeche/Cached/Justify.lean:145-147 solutionOf
 con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build — **the solution a fold over `ds`
+-- con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove Justify.solutionOf_bridge, then delete this line
 reads**: the solution stream's frozen index `I` (the cited `mkFEnv e`), with the record mates of
 `ds`, the challenge's records as the fold checks them. -/
 def solutionOf (I : IStreamIndex) (ds : List IDeclaration) : ISolution :=

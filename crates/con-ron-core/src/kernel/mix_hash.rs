@@ -10,6 +10,7 @@
 //! (con-leche task #638).
 
 /// con-leche: ConLeche/Kernel/MixHash.lean:43-49 mixHash32
+/// con-leche: CHANGED since 442df7ed — re-port, re-test, re-prove mix_hash::mix_hash32_refines, then delete this line
 /// The 32-bit hash combinator.  Lean's `UInt32` `*` and `+` wrap, hence
 /// `wrapping_mul`/`wrapping_add`; the rotation is the cited shift pair.
 pub fn mix_hash32(h: u32, k: u32) -> u32 {

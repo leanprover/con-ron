@@ -218,7 +218,7 @@ pub fn memo_b_get(memo: &HashMap<EIdx, bool>, k: &EIdx) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:249-265 Expr.allLevelParamsDefined
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2451-2521 allLevelParamsDefinedXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:60-95
 /// allLevelParamsDefinedGo` — the memoized walk.  `params` are transient names
 /// (DESIGN.md §8.3's lesson 4: a level algorithm runs on trees, so the
@@ -249,7 +249,7 @@ pub fn all_level_params_defined_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2451-2521 allLevelParamsDefinedXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:60-95
 /// allLevelParamsDefinedGo` — the arms, past the probe.
 pub fn all_level_params_defined_node(
@@ -314,7 +314,7 @@ pub fn all_level_params_defined_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2451-2521 allLevelParamsDefinedXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:60-95
 /// allLevelParamsDefinedGo` — the twin's `.lam` and `.forallE` clauses, which
 /// are one shape (the domain, then the body).
@@ -342,7 +342,7 @@ pub fn all_level_params_defined_binder(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2451-2521 allLevelParamsDefinedXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 /// The `.const` clause's `ls.all (Level.allParamsDefined params)`, as an index
 /// recursion (§3.4 forbids the closure `List.all` takes).
 pub fn all_params_defined_list(params: &Vec<Name>, ls: &Vec<Level>, i: usize) -> bool {
@@ -355,7 +355,7 @@ pub fn all_params_defined_list(params: &Vec<Name>, ls: &Vec<Level>, i: usize) ->
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2523-2527 allLevelParamsDefinedC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:97-102 allLevelParamsDefined`
 /// — the executed `allLevelParamsDefined`: one memoized DAG walk, at the
 /// parameter list read back once.
