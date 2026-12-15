@@ -77135,3 +77135,74 @@ each, 57 919 accepted by both): master `8659440d` 165 380 713 201; this branch `
 **For con-agua.**  Every scanner tag is exit 1, the progress guard's included, so a scanner that
 reports failures without a tag can reject on any of them; the apply-level progress guards and a
 port's own overflow guard keep their kinds.
+
+### Task #218 — con-leche sync 442df7eda → 0516f9bbf: toolchain v4.37.0, `mixHash32` and the exclusivity read are Init's (con-leche #675) (2026-12-15, Opus)
+
+Upstream (`git log --first-parent 442df7eda..0516f9bbf`): one merge, #675, the move to the
+v4.37.0 release.  `Kernel/Exclusive.lean` is gone (Init's `withIsExclusive`, lean4#15323, under
+`Expr.withExcl` in `Kernel/Expr.lean`); `Kernel/MixHash.lean` is gone (Init's `mixHash32`,
+lean4#16107); `Kernel/NatHash.lean` is `@[extern "lean_nat_hash"] opaque natHash` (lean4#16146),
+`natBigHash`, `natHashWordBound` and the C gone; `lakefile.lean` → `lakefile.toml`; a new
+`@[noinline] Expr.decEqB` (borrowed `decEq`) in `ptrDecStruct`'s fallback; `markPersistent`
+spelled `discard`; the prelude file renamed to v4.37.0's (body identical).  No verdict changes.
+
+The toolchain moves with it (`start --aeneas-rev`, task #110's path): `proof/lean-toolchain` →
+v4.37.0, the Aeneas library to the fork's `76ec5642` (the `con-ron` branch, one commit on
+`d79d5171`: toolchain and Mathlib v4.37.0, and `AeneasMeta/Utils.lean`'s `ConstMap.find!`, gone
+in v4.37.0, replaced by `getConstInfo`), Mathlib `v4.37.0` with its oleans by `cache get`.  The
+translator did not change, so `flake.nix` and the `vendor/aeneas` submodule stay at `1dc8ad31`.
+Neither the con-leche nor the Aeneas commit was on GitHub at the time: both were fetched from
+local clones into the new `_tmp/lake-packages-v4.37.0` (seeded with reflink copies of v4.36.0's
+git checkouts, no builds), and the pins resolve only here until both are pushed.
+
+**Port.**  `start 0516f9bbf`: 102 findings, 20 doc-only deleted, 81 `changed`, 1 `moved-by-name`.
+**82 → 0.**  Coverage 1341/1388 → 1340/1386.
+* `mix_hash32` cited `MixHash.lean`, now a runtime primitive: it moves into `kernel::expr` beside
+  `mix32` (one Rust module per Lean file; `name::mix_hash` is the 64-bit precedent), cited `none
+  — Init's mixHash32`, with its five pinned values as an `expr` test.  `kernel/mix_hash.rs` goes.
+  The model's `kernel.mix_hash.mix_hash32` is `kernel.expr.mix_hash32`; no proof named it.
+* The prelude (`gen-prelude{,-lean}`): 72 markers, the regenerated text.  `Jobs.build`
+  (`stream_index::build_index`, `justify::solution_of` and their twins) and `ptrDecStruct`
+  (`expr::pair_is`): citation only.
+* Skips: `Expr.withExcl` (no reference count is read in the crate since #97-SWAP-2),
+  `Expr.decEqB` (compiler engineering; `expr::ptr_eq` is the identity test), `NatHash.natHash`
+  (moved from `Expr.lean`, same reason as before: `nat::hash64` reads every limb); the stale
+  `Exclusive.lean` pair, `natHashWordBound` and `natBigHash` go.
+* `CLAUDE.md`, `scripts/link-lake-packages.sh` and `AENEAS_FINDINGS.md` name v4.37.0.
+
+**Proofs on v4.37.0.**  No statement changed.
+* Equation lemmas keep the generated bodies' `have`s (con-leche met the same): `rw [f] at h;
+  split at h` no longer finds the `if` behind a `have i := v.len`, so a `dsimp only at h` (or on
+  the goal) goes before it, about forty sites in `Refine/`, `Refine2/` and `MainTheorem/`; where
+  it made a later `dsimp only`/`simp only []` idle, that step went.  Under a `have`, `rw` cannot
+  reach a term that mentions the bound name, so the scanner proofs (`Scan/Str`, `Scan/Line`,
+  `Scan/Kit`, `Olean/Index`, `Checker/Mates`) `dsimp only` after the unfolding.
+* The last equation lemma of a function whose `match` overlaps now carries the overlap
+  hypotheses as premises: the twin's `parseLevelEntryD`/`parseExprEntryD` and con-leche's
+  `usedConstsGo` are unfolded by `eq_def` (`Bridge/Frontend/{Lines,Prepare}.lean`).
+* `wp` of an `Except` no longer reduces by `rfl`: `AM.of_run`/`AM.triple_of_run`
+  (`Bridge/Rel.lean`) rewrite with `Except.wp_apply_eq` and `pushExcept_{ok,error}`, as
+  con-leche's `triple_iff_run`.
+* `List.utf8Encode` is not `rfl` to `(l.flatMap utf8EncodeChar).toByteArray` any more
+  (`List.utf8Encode_eq_toByteArray`); two rewrites lose `toList_data_toByteArray` /
+  `data_toByteArray`.
+* `whnfCoreLookup_spec`: `vcgen` closes both modes' goals itself.
+* `grind`'s `splits` is deprecated and IGNORED; `branches` (default 1024) bounds the search tree
+  instead.  A mechanical rename to `branches := 26` made `natOpName_run` fail (26 branches is far
+  fewer than the default), so the three `finish (splits := …)` lose the argument and its comment,
+  and `rust_grind2` is `rust_grind`'s budget now (its docstring says why the name stays).
+* Three axiom pins gain `Classical.choice` (`absFVarNode_inj`, `vec_cursor_copy`,
+  `vec_cursor_any`): v4.37.0's `simp` lemmas use it.  Still Lean's three.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 851/851 agree at `--jobs=1` and
+`--jobs=4` (display 7/7, command line 18/18); master's binary at the new pin: 851/851.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 57 919 accepted by both): master `ec96f761` 165 380 945 372; this branch `fcbe435f`
+165 380 734 940 (−0.000 %).  The Rust changed by a move and comments only.
+
+**For con-agua.**  Nothing executed changed: the hash combinator and the literal hash have the
+values they had (Init's now, upstream's #638/#598 values before), and the exclusivity read is the
+same read.  The toolchain move: `have`-keeping equation lemmas, `eq_def` for overlapping matches,
+`Except`'s `wp` by `wp_apply_eq`, `utf8Encode_eq_toByteArray`, and `grind (splits := …)` silently
+ignored (drop it; do not rename it to a small `branches`).
