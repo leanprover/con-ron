@@ -239,7 +239,7 @@ def kernel.basis_raw.quot_sort_of
   else kernel.basis_builder.u
 
 /-- [con_ron_core::kernel::expr::data]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 496:0-498:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 514:0-516:1
     Visibility: public -/
 def kernel.expr.data (e : kernel.expr.Expr) : Result Std.U64 := do
   let en ←
@@ -247,7 +247,7 @@ def kernel.expr.data (e : kernel.expr.Expr) : Result Std.U64 := do
   ok en.data
 
 /-- [con_ron_core::kernel::expr::sat_pred]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 376:0-384:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 394:0-402:1
     Visibility: public -/
 def kernel.expr.sat_pred (x : Std.U64) : Result Std.U64 := do
   if x = 32767#u64
@@ -256,11 +256,10 @@ def kernel.expr.sat_pred (x : Std.U64) : Result Std.U64 := do
        then ok 0#u64
        else x - 1#u64
 
-/-- [con_ron_core::kernel::mix_hash::mix_hash32]:
-    Source: 'crates/con-ron-core/src/kernel/mix_hash.rs', lines 15:0-22:1
+/-- [con_ron_core::kernel::expr::mix_hash32]:
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 360:0-367:1
     Visibility: public -/
-def kernel.mix_hash.mix_hash32
-  (h : Std.U32) (k : Std.U32) : Result Std.U32 := do
+def kernel.expr.mix_hash32 (h : Std.U32) (k : Std.U32) : Result Std.U32 := do
   let k1 ← lift (core.num.U32.wrapping_mul k 3432918353#u32)
   let i ← k1 >>> 15#i32
   let k2 ← lift (k1 ^^^ i)
@@ -273,49 +272,49 @@ def kernel.mix_hash.mix_hash32
   ok (core.num.U32.wrapping_add i3 3864292196#u32)
 
 /-- [con_ron_core::kernel::expr::mix32]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 355:0-357:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 373:0-375:1
     Visibility: public -/
 def kernel.expr.mix32 (h : Std.U64) (k : Std.U64) : Result Std.U64 := do
   let i ← lift (UScalar.cast .U32 h)
   let i1 ← lift (UScalar.cast .U32 k)
-  let i2 ← kernel.mix_hash.mix_hash32 i i1
+  let i2 ← kernel.expr.mix_hash32 i i1
   ok (UScalar.cast .U64 i2)
 
 /-- [con_ron_core::kernel::expr::hash32]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 347:0-349:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 346:0-348:1
     Visibility: public -/
 def kernel.expr.hash32 (w : Std.U64) : Result Std.U64 := do
   w % 4294967296#u64
 
 /-- [con_ron_core::kernel::expr::lp_of_data]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 341:0-343:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 340:0-342:1
     Visibility: public -/
 def kernel.expr.lp_of_data (w : Std.U64) : Result Bool := do
   let i ← w % 2#u64
   ok (i = 1#u64)
 
 /-- [con_ron_core::kernel::expr::fvar_of_data]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 335:0-337:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 334:0-336:1
     Visibility: public -/
 def kernel.expr.fvar_of_data (w : Std.U64) : Result Std.U64 := do
   let i ← w / 2#u64
   i % 32768#u64
 
 /-- [con_ron_core::kernel::expr::bvar_of_data]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 329:0-331:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 328:0-330:1
     Visibility: public -/
 def kernel.expr.bvar_of_data (w : Std.U64) : Result Std.U64 := do
   let i ← w / 65536#u64
   i % 32768#u64
 
 /-- [con_ron_core::kernel::expr::hash_of_data]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 323:0-325:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 322:0-324:1
     Visibility: public -/
 def kernel.expr.hash_of_data (w : Std.U64) : Result Std.U64 := do
   w / 4294967296#u64
 
 /-- [con_ron_core::kernel::expr::pack_data]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 313:0-319:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 312:0-318:1
     Visibility: public -/
 def kernel.expr.pack_data
   (h : Std.U64) (b : Std.U64) (f : Std.U64) (lp : Bool) : Result Std.U64 := do
@@ -330,7 +329,7 @@ def kernel.expr.pack_data
   ok (core.num.U64.wrapping_add i1 t)
 
 /-- [con_ron_core::kernel::expr::max_u64]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 300:0-306:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 299:0-305:1
     Visibility: public -/
 def kernel.expr.max_u64 (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
   if a < b
@@ -338,7 +337,7 @@ def kernel.expr.max_u64 (a : Std.U64) (b : Std.U64) : Result Std.U64 := do
   else ok a
 
 /-- [con_ron_core::kernel::expr::forall_e]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 605:0-616:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 623:0-634:1
     Visibility: public -/
 def kernel.expr.forall_e
   (ty : kernel.expr.Expr) (body : kernel.expr.Expr) :
@@ -406,7 +405,7 @@ def kernel.level.level_has_param (u : kernel.level.Level) : Result Bool := do
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::sort]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 535:0-539:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 553:0-557:1
     Visibility: public -/
 def kernel.expr.sort (u : kernel.level.Level) : Result kernel.expr.Expr := do
   let i ← kernel.level.level_hash u
@@ -432,7 +431,7 @@ def kernel.name.nat_hash (n : Std.U64) : Result Std.U64 := do
   ok n
 
 /-- [con_ron_core::kernel::expr::sat_succ]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 364:0-370:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 382:0-388:1
     Visibility: public -/
 def kernel.expr.sat_succ (n : Std.U64) : Result Std.U64 := do
   if n >= 32766#u64
@@ -440,7 +439,7 @@ def kernel.expr.sat_succ (n : Std.U64) : Result Std.U64 := do
   else n + 1#u64
 
 /-- [con_ron_core::kernel::expr::bvar]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 509:0-513:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 527:0-531:1
     Visibility: public -/
 def kernel.expr.bvar (i : Std.U64) : Result kernel.expr.Expr := do
   let i1 ← kernel.name.nat_hash i
@@ -545,7 +544,7 @@ def kernel.basis_names.eq_name : Result kernel.name.Name := do
   kernel.name.mk_str n v
 
 /-- [con_ron_core::kernel::expr::app]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 572:0-583:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 590:0-601:1
     Visibility: public -/
 def kernel.expr.app
   (f : kernel.expr.Expr) (a : kernel.expr.Expr) : Result kernel.expr.Expr := do
@@ -645,7 +644,7 @@ def kernel.level.levels_have_param
   kernel.level.levels_have_param_from us 0#usize
 
 /-- [con_ron_core::kernel::expr::mk_const]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 546:0-553:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 564:0-571:1
     Visibility: public -/
 def kernel.expr.mk_const
   (n : kernel.name.Name) (us : alloc.vec.Vec kernel.level.Level) :
@@ -782,7 +781,7 @@ def kernel.basis_names.quot_ind_name : Result kernel.name.Name := do
   kernel.name.mk_str n v
 
 /-- [con_ron_core::kernel::expr::lam]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 589:0-600:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 607:0-618:1
     Visibility: public -/
 def kernel.expr.lam
   (ty : kernel.expr.Expr) (body : kernel.expr.Expr) :
@@ -1588,7 +1587,7 @@ def kernel.env.reducibility_hint_dup
   | kernel.env.ReducibilityHint.Regular _ => ok h
 
 /-- [con_ron_core::kernel::expr::str_copy_from]: loop 0:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 278:4-284:5
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 277:4-283:5
     Visibility: public -/
 @[rust_loop]
 def kernel.expr.str_copy_from_loop
@@ -1607,7 +1606,7 @@ def kernel.expr.str_copy_from_loop
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::str_copy_from]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 275:0-285:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 274:0-284:1
     Visibility: public -/
 @[reducible]
 def kernel.expr.str_copy_from
@@ -1617,7 +1616,7 @@ def kernel.expr.str_copy_from
   kernel.expr.str_copy_from_loop s out i
 
 /-- [con_ron_core::kernel::expr::str_copy]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 268:0-270:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 267:0-269:1
     Visibility: public -/
 def kernel.expr.str_copy
   (s : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
@@ -4419,7 +4418,7 @@ def kernel.level.beq
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::proj_head_beq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1073:0-1079:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1091:0-1097:1
     Visibility: public -/
 def kernel.expr.proj_head_beq
   (s1 : kernel.name.Name) (i1 : Std.U64) (s2 : kernel.name.Name) (i2 : Std.U64)
@@ -4432,7 +4431,7 @@ def kernel.expr.proj_head_beq
   else ok false
 
 /-- [con_ron_core::kernel::expr::levels_beq_from]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 838:0-846:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 856:0-864:1
     Visibility: public -/
 def kernel.expr.levels_beq_from
   (ls : alloc.vec.Vec kernel.level.Level)
@@ -4457,7 +4456,7 @@ def kernel.expr.levels_beq_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::levels_beq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 828:0-834:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 846:0-852:1
     Visibility: public -/
 def kernel.expr.levels_beq
   (ls : alloc.vec.Vec kernel.level.Level)
@@ -4471,7 +4470,7 @@ def kernel.expr.levels_beq
   else kernel.expr.levels_beq_from ls rs 0#usize
 
 /-- [con_ron_core::kernel::expr::const_beq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1062:0-1068:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1080:0-1086:1
     Visibility: public -/
 def kernel.expr.const_beq
   (n : kernel.name.Name) (us : alloc.vec.Vec kernel.level.Level)
@@ -4725,14 +4724,14 @@ def U64.Insts.Con_ron_coreRonHashmapHashable : ron.hashmap.Hashable Std.U64
 }
 
 /-- [con_ron_core::kernel::expr::dup]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 502:0-504:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 520:0-522:1
     Visibility: public -/
 def kernel.expr.dup (e : kernel.expr.Expr) : Result kernel.expr.Expr := do
   let a ← ron.ptr.clone e._0
   ok (kernel.expr.Expr.mk a)
 
 /-- [con_ron_core::kernel::expr::beq_extend]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 996:0-1002:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1014:0-1020:1
     Visibility: public -/
 def kernel.expr.beq_extend
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -4751,7 +4750,7 @@ def kernel.expr.beq_extend
   ok m1
 
 /-- [con_ron_core::kernel::expr::beq_record]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 979:0-988:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 997:0-1006:1
     Visibility: public -/
 def kernel.expr.beq_record
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -4773,7 +4772,7 @@ def kernel.expr.beq_record
   | some v => kernel.expr.beq_extend m1 key v a b
 
 /-- [con_ron_core::kernel::expr::beq_finish]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 944:0-961:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 962:0-979:1
     Visibility: public -/
 def kernel.expr.beq_finish
   (r : Bool)
@@ -4831,14 +4830,14 @@ def ron.hashmap.HashMap.get
     ron.hashmap.list_get Eq2Inst a key
 
 /-- [con_ron_core::kernel::expr::ptr_eq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 709:0-711:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 727:0-729:1
     Visibility: public -/
 def kernel.expr.ptr_eq
   (a : kernel.expr.Expr) (b : kernel.expr.Expr) : Result Bool := do
   ron.ptr.ptr_eq a._0 b._0
 
 /-- [con_ron_core::kernel::expr::pair_is]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 818:0-824:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 836:0-842:1
     Visibility: public -/
 def kernel.expr.pair_is
   (p : (kernel.expr.Expr × kernel.expr.Expr)) (a : kernel.expr.Expr)
@@ -4852,7 +4851,7 @@ def kernel.expr.pair_is
   else ok false
 
 /-- [con_ron_core::kernel::expr::probe_hit_from]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 801:0-809:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 819:0-827:1
     Visibility: public -/
 def kernel.expr.probe_hit_from
   (ps : alloc.vec.Vec (kernel.expr.Expr × kernel.expr.Expr)) (i : Std.Usize)
@@ -4874,7 +4873,7 @@ def kernel.expr.probe_hit_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::probe_hit]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 787:0-792:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 805:0-810:1
     Visibility: public -/
 def kernel.expr.probe_hit
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -4890,14 +4889,14 @@ def kernel.expr.probe_hit
   | some ps => kernel.expr.probe_hit_from ps 0#usize a b
 
 /-- [con_ron_core::kernel::expr::beq_key]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 773:0-775:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 791:0-793:1
     Visibility: public -/
 def kernel.expr.beq_key (ha : Std.U64) (hb : Std.U64) : Result Std.U64 := do
   let i ← lift (core.num.U64.wrapping_mul hb 11400714819323198485#u64)
   ok (ha ^^^ i)
 
 /-- [con_ron_core::kernel::expr::view]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 479:0-492:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 497:0-510:1
     Visibility: public -/
 def kernel.expr.view (e : kernel.expr.Expr) : Result kernel.expr.ExprView := do
   let en ←
@@ -4918,7 +4917,7 @@ def kernel.expr.view (e : kernel.expr.Expr) : Result kernel.expr.ExprView := do
     ok (kernel.expr.ExprView.Proj n idx sub)
 
 /-- [con_ron_core::kernel::expr::beq_recursive]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 693:0-703:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 711:0-721:1
     Visibility: public -/
 def kernel.expr.beq_recursive (e : kernel.expr.Expr) : Result Bool := do
   let ev ← kernel.expr.view e
@@ -4935,7 +4934,7 @@ def kernel.expr.beq_recursive (e : kernel.expr.Expr) : Result Bool := do
   | kernel.expr.ExprView.Proj _ _ _ => ok true
 
 /-- [con_ron_core::kernel::expr::hash]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 679:0-681:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 697:0-699:1
     Visibility: public -/
 def kernel.expr.hash (e : kernel.expr.Expr) : Result Std.U64 := do
   let i ← kernel.expr.data e
@@ -4993,7 +4992,7 @@ def ron.nat.beq (a : ron.nat.Nat) (b : ron.nat.Nat) : Result Bool := do
   | ron.nat.Cmp.Gt => ok false
 
 /-- [con_ron_core::kernel::expr::bytes_eq]: loop 0:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 192:8-200:9
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 191:8-199:9
     Visibility: public -/
 @[rust_loop]
 def kernel.expr.bytes_eq_loop
@@ -5015,7 +5014,7 @@ def kernel.expr.bytes_eq_loop
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::bytes_eq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 187:0-202:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 186:0-201:1
     Visibility: public -/
 def kernel.expr.bytes_eq
   (a : alloc.vec.Vec Std.U8) (b : alloc.vec.Vec Std.U8) : Result Bool := do
@@ -5026,7 +5025,7 @@ def kernel.expr.bytes_eq
   else kernel.expr.bytes_eq_loop a b 0#usize
 
 /-- [con_ron_core::kernel::expr::literal_beq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 149:0-156:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 148:0-155:1
     Visibility: public -/
 def kernel.expr.literal_beq
   (a : kernel.expr.Literal) (b : kernel.expr.Literal) : Result Bool := do
@@ -5065,7 +5064,7 @@ def kernel.expr.literal_beq
 mutual
 
 /-- [con_ron_core::kernel::expr::beq_go]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 886:0-901:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 904:0-919:1
     Visibility: public -/
 def kernel.expr.beq_go
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -5100,7 +5099,7 @@ def kernel.expr.beq_go
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::beq_arm]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 913:0-931:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 931:0-949:1
     Visibility: public -/
 def kernel.expr.beq_arm
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -5250,7 +5249,7 @@ def kernel.expr.beq_arm
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::beq_when]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1018:0-1024:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1036:0-1042:1
     Visibility: public -/
 def kernel.expr.beq_when
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -5265,7 +5264,7 @@ def kernel.expr.beq_when
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::beq_both]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1031:0-1038:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1049:0-1056:1
     Visibility: public -/
 def kernel.expr.beq_both
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -5281,7 +5280,7 @@ def kernel.expr.beq_both
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::beq_three]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1042:0-1057:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1060:0-1075:1
     Visibility: public -/
 def kernel.expr.beq_three
   (m : ron.hashmap.HashMap Std.U64 (alloc.vec.Vec (kernel.expr.Expr ×
@@ -5300,7 +5299,7 @@ partial_fixpoint
 end
 
 /-- [con_ron_core::kernel::expr::beq]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1096:0-1106:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1114:0-1124:1
     Visibility: public -/
 def kernel.expr.beq
   (a : kernel.expr.Expr) (b : kernel.expr.Expr) : Result Bool := do
@@ -5320,14 +5319,14 @@ def kernel.expr.beq
       ok r
 
 /-- [con_ron_core::kernel::expr::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::expr::Expr}::eq2]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1166:4-1168:5
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1184:4-1186:5
     Visibility: public -/
 def kernel.expr.Expr.Insts.Con_ron_coreRonHashmapEq2.eq2
   (self : kernel.expr.Expr) (other : kernel.expr.Expr) : Result Bool := do
   kernel.expr.beq self other
 
 /-- Trait implementation: [con_ron_core::kernel::expr::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::expr::Expr}]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1163:0-1169:1 -/
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1181:0-1187:1 -/
 @[reducible]
 def kernel.expr.Expr.Insts.Con_ron_coreRonHashmapEq2 : ron.hashmap.Eq2
   kernel.expr.Expr := {
@@ -5335,14 +5334,14 @@ def kernel.expr.Expr.Insts.Con_ron_coreRonHashmapEq2 : ron.hashmap.Eq2
 }
 
 /-- [con_ron_core::kernel::expr::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::expr::Expr}::hash64]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1153:4-1155:5
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1171:4-1173:5
     Visibility: public -/
 def kernel.expr.Expr.Insts.Con_ron_coreRonHashmapHashable.hash64
   (self : kernel.expr.Expr) : Result Std.U64 := do
   kernel.expr.hash self
 
 /-- Trait implementation: [con_ron_core::kernel::expr::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::expr::Expr}]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1150:0-1156:1 -/
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 1168:0-1174:1 -/
 @[reducible]
 def kernel.expr.Expr.Insts.Con_ron_coreRonHashmapHashable :
   ron.hashmap.Hashable kernel.expr.Expr := {
@@ -5350,7 +5349,7 @@ def kernel.expr.Expr.Insts.Con_ron_coreRonHashmapHashable :
 }
 
 /-- [con_ron_core::kernel::expr::literal_dup]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 177:0-183:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 176:0-182:1
     Visibility: public -/
 def kernel.expr.literal_dup
   (l : kernel.expr.Literal) : Result kernel.expr.Literal := do
@@ -6909,7 +6908,7 @@ def ron.nat.hash64 (a : ron.nat.Nat) : Result Std.U64 := do
   ron.nat.hash64_from a.limbs 0#usize 14695981039346656037#u64
 
 /-- [con_ron_core::kernel::expr::bytes_hash]: loop 0:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 209:4-215:5
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 208:4-214:5
     Visibility: public -/
 @[rust_loop]
 def kernel.expr.bytes_hash_loop
@@ -6929,14 +6928,14 @@ def kernel.expr.bytes_hash_loop
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::bytes_hash]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 206:0-216:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 205:0-215:1
     Visibility: public -/
 @[reducible]
 def kernel.expr.bytes_hash (b : alloc.vec.Vec Std.U8) : Result Std.U64 := do
   kernel.expr.bytes_hash_loop b 0#usize 13#u64
 
 /-- [con_ron_core::kernel::expr::literal_hash]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 167:0-173:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 166:0-172:1
     Visibility: public -/
 def kernel.expr.literal_hash (l : kernel.expr.Literal) : Result Std.U64 := do
   match l with
@@ -14324,7 +14323,7 @@ def arena.monad.inst1_clear
   ok { st with memos := { st.memos with inst1_c := hm } }
 
 /-- [con_ron_core::kernel::expr::sat_range]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 294:0-296:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 293:0-295:1
     Visibility: public -/
 def kernel.expr.sat_range : Result Std.U64 := do
   ok 32767#u64
@@ -23497,7 +23496,7 @@ def ron.nat.pred (a : ron.nat.Nat) : Result ron.nat.Nat := do
     ron.nat.norm v1
 
 /-- [con_ron_core::kernel::expr::literal_nat]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 123:0-125:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 122:0-124:1
     Visibility: public -/
 def kernel.expr.literal_nat
   (n : ron.nat.Nat) : Result kernel.expr.Literal := do
@@ -26242,7 +26241,7 @@ def arena.core.reduce_proj_core_at
   | core.result.Result.Err e => ok (core.result.Result.Err e, st)
 
 /-- [con_ron_core::kernel::expr::str_to_utf8]: loop 0:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 225:4-246:5
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 224:4-245:5
     Visibility: public -/
 @[rust_loop]
 def kernel.expr.str_to_utf8_loop
@@ -26315,7 +26314,7 @@ def kernel.expr.str_to_utf8_loop
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::str_to_utf8]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 222:0-247:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 221:0-246:1
     Visibility: public -/
 @[reducible]
 def kernel.expr.str_to_utf8
@@ -26323,7 +26322,7 @@ def kernel.expr.str_to_utf8
   kernel.expr.str_to_utf8_loop s (alloc.vec.Vec.new Std.U8) 0#usize
 
 /-- [con_ron_core::kernel::expr::literal_bytes]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 135:0-137:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 134:0-136:1
     Visibility: public -/
 def kernel.expr.literal_bytes
   (b : alloc.vec.Vec Std.U8) : Result kernel.expr.Literal := do
@@ -80248,7 +80247,7 @@ def frontend.olean.spec.expr_app
   | core.result.Result.Err _ => ok (r1, ar)
 
 /-- [con_ron_core::kernel::expr::literal_str]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 129:0-131:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 128:0-130:1
     Visibility: public -/
 def kernel.expr.literal_str
   (s : alloc.vec.Vec Std.U32) : Result kernel.expr.Literal := do
@@ -90676,7 +90675,7 @@ def kernel.pins_decode.record_pin_set
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::kernel::expr::proj]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 657:0-671:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 675:0-689:1
     Visibility: public -/
 def kernel.expr.proj
   (struct_name : kernel.name.Name) (idx : Std.U64) (e : kernel.expr.Expr) :
@@ -90834,7 +90833,7 @@ def kernel.pins_decode.read_bytes
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::kernel::expr::lit]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 646:0-650:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 664:0-668:1
     Visibility: public -/
 def kernel.expr.lit (l : kernel.expr.Literal) : Result kernel.expr.Expr := do
   let i ← kernel.expr.literal_hash l
@@ -90983,7 +90982,7 @@ def kernel.pins_decode.record_expr_nat_lit
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::kernel::expr::let_e]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 622:0-640:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 640:0-658:1
     Visibility: public -/
 def kernel.expr.let_e
   (ty : kernel.expr.Expr) (value : kernel.expr.Expr) (body : kernel.expr.Expr)
@@ -91271,7 +91270,7 @@ def kernel.pins_decode.record_expr_sort
   | core.result.Result.Err e => ok (core.result.Result.Err e)
 
 /-- [con_ron_core::kernel::expr::fvar]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 521:0-529:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 539:0-547:1
     Visibility: public -/
 def kernel.expr.fvar
   (idx : Std.U64) (ty : kernel.expr.Expr) : Result kernel.expr.Expr := do
@@ -92871,7 +92870,7 @@ def frontend.prepare.prepare_d
     ok (core.result.Result.Err e1, { st with store := e })
 
 /-- [con_ron_core::frontend::prelude_text::P35]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 797:0-802:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 796:0-801:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P35 : Array Std.U8 54#usize :=
   Array.make 54#usize [
@@ -92884,7 +92883,7 @@ def frontend.prelude_text.P35 : Array Std.U8 54#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P34]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 776:0-793:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 775:0-792:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P34 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -92917,7 +92916,7 @@ def frontend.prelude_text.P34 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P33]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 754:0-772:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 753:0-771:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P33 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -92950,7 +92949,7 @@ def frontend.prelude_text.P33 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P32]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 733:0-750:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 732:0-749:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P32 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -92983,7 +92982,7 @@ def frontend.prelude_text.P32 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P31]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 711:0-729:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 710:0-728:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P31 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93016,7 +93015,7 @@ def frontend.prelude_text.P31 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P30]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 689:0-707:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 688:0-706:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P30 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93049,7 +93048,7 @@ def frontend.prelude_text.P30 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P29]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 668:0-685:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 667:0-684:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P29 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93082,7 +93081,7 @@ def frontend.prelude_text.P29 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P28]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 646:0-664:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 645:0-663:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P28 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93115,7 +93114,7 @@ def frontend.prelude_text.P28 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P27]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 624:0-642:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 623:0-641:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P27 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93148,7 +93147,7 @@ def frontend.prelude_text.P27 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P26]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 603:0-620:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 602:0-619:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P26 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93181,7 +93180,7 @@ def frontend.prelude_text.P26 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P25]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 581:0-599:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 580:0-598:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P25 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93214,7 +93213,7 @@ def frontend.prelude_text.P25 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P24]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 559:0-577:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 558:0-576:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P24 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93247,7 +93246,7 @@ def frontend.prelude_text.P24 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P23]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 537:0-555:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 536:0-554:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P23 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93280,7 +93279,7 @@ def frontend.prelude_text.P23 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P22]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 516:0-533:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 515:0-532:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P22 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93314,7 +93313,7 @@ def frontend.prelude_text.P22 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P21]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 495:0-512:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 494:0-511:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P21 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93347,7 +93346,7 @@ def frontend.prelude_text.P21 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P20]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 473:0-491:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 472:0-490:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P20 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93380,7 +93379,7 @@ def frontend.prelude_text.P20 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P19]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 451:0-469:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 450:0-468:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P19 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93413,7 +93412,7 @@ def frontend.prelude_text.P19 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P18]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 430:0-447:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 429:0-446:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P18 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93446,7 +93445,7 @@ def frontend.prelude_text.P18 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P17]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 409:0-426:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 408:0-425:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P17 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93479,7 +93478,7 @@ def frontend.prelude_text.P17 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P16]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 388:0-405:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 387:0-404:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P16 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93512,7 +93511,7 @@ def frontend.prelude_text.P16 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P15]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 366:0-384:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 365:0-383:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P15 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93545,7 +93544,7 @@ def frontend.prelude_text.P15 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P14]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 345:0-362:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 344:0-361:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P14 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93578,7 +93577,7 @@ def frontend.prelude_text.P14 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P13]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 323:0-341:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 322:0-340:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P13 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93611,7 +93610,7 @@ def frontend.prelude_text.P13 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P12]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 301:0-319:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 300:0-318:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P12 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93644,7 +93643,7 @@ def frontend.prelude_text.P12 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P11]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 280:0-297:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 279:0-296:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P11 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93677,7 +93676,7 @@ def frontend.prelude_text.P11 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P10]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 258:0-276:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 257:0-275:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P10 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93710,7 +93709,7 @@ def frontend.prelude_text.P10 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P09]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 236:0-254:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 235:0-253:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P09 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93743,7 +93742,7 @@ def frontend.prelude_text.P09 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P08]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 215:0-232:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 214:0-231:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P08 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93776,7 +93775,7 @@ def frontend.prelude_text.P08 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P07]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 193:0-211:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 192:0-210:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P07 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93809,7 +93808,7 @@ def frontend.prelude_text.P07 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P06]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 172:0-189:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 171:0-188:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P06 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93842,7 +93841,7 @@ def frontend.prelude_text.P06 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P05]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 150:0-168:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 149:0-167:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P05 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93875,7 +93874,7 @@ def frontend.prelude_text.P05 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P04]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 129:0-146:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 128:0-145:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P04 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93908,7 +93907,7 @@ def frontend.prelude_text.P04 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P03]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 107:0-125:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 106:0-124:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P03 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93941,7 +93940,7 @@ def frontend.prelude_text.P03 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P02]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 85:0-103:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 84:0-102:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P02 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -93974,7 +93973,7 @@ def frontend.prelude_text.P02 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P01]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 64:0-81:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 63:0-80:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P01 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -94007,7 +94006,7 @@ def frontend.prelude_text.P01 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::P00]
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 42:0-60:2 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 42:0-59:2 -/
 @[global_simps, irreducible]
 def frontend.prelude_text.P00 : Array Std.U8 256#usize :=
   Array.make 256#usize [
@@ -94022,13 +94021,13 @@ def frontend.prelude_text.P00 : Array Std.U8 256#usize :=
     115#u8, 105#u8, 111#u8, 110#u8, 34#u8, 58#u8, 34#u8, 51#u8, 46#u8, 49#u8,
     46#u8, 48#u8, 34#u8, 125#u8, 44#u8, 34#u8, 108#u8, 101#u8, 97#u8, 110#u8,
     34#u8, 58#u8, 123#u8, 34#u8, 103#u8, 105#u8, 116#u8, 104#u8, 97#u8, 115#u8,
-    104#u8, 34#u8, 58#u8, 34#u8, 54#u8, 49#u8, 49#u8, 99#u8, 49#u8, 49#u8,
-    55#u8, 98#u8, 102#u8, 97#u8, 102#u8, 55#u8, 98#u8, 55#u8, 97#u8, 101#u8,
-    49#u8, 99#u8, 102#u8, 99#u8, 102#u8, 50#u8, 52#u8, 54#u8, 99#u8, 101#u8,
-    54#u8, 102#u8, 98#u8, 97#u8, 51#u8, 49#u8, 101#u8, 56#u8, 102#u8, 53#u8,
-    48#u8, 57#u8, 101#u8, 57#u8, 34#u8, 44#u8, 34#u8, 118#u8, 101#u8, 114#u8,
+    104#u8, 34#u8, 58#u8, 34#u8, 56#u8, 97#u8, 99#u8, 101#u8, 54#u8, 56#u8,
+    102#u8, 49#u8, 51#u8, 97#u8, 52#u8, 101#u8, 55#u8, 53#u8, 97#u8, 54#u8,
+    51#u8, 55#u8, 57#u8, 48#u8, 51#u8, 53#u8, 100#u8, 99#u8, 56#u8, 99#u8,
+    98#u8, 54#u8, 51#u8, 54#u8, 54#u8, 50#u8, 50#u8, 49#u8, 99#u8, 97#u8,
+    56#u8, 99#u8, 49#u8, 100#u8, 34#u8, 44#u8, 34#u8, 118#u8, 101#u8, 114#u8,
     115#u8, 105#u8, 111#u8, 110#u8, 34#u8, 58#u8, 34#u8, 52#u8, 46#u8, 51#u8,
-    54#u8, 46#u8, 48#u8, 34#u8, 125#u8, 125#u8, 125#u8, 10#u8, 123#u8, 34#u8,
+    55#u8, 46#u8, 48#u8, 34#u8, 125#u8, 125#u8, 125#u8, 10#u8, 123#u8, 34#u8,
     105#u8, 110#u8, 34#u8, 58#u8, 49#u8, 44#u8, 34#u8, 115#u8, 116#u8, 114#u8,
     34#u8, 58#u8, 123#u8, 34#u8, 112#u8, 114#u8, 101#u8, 34#u8, 58#u8, 48#u8,
     44#u8, 34#u8, 115#u8, 116#u8, 114#u8, 34#u8, 58#u8, 34#u8, 69#u8, 113#u8,
@@ -94040,7 +94039,7 @@ def frontend.prelude_text.P00 : Array Std.U8 256#usize :=
     ]
 
 /-- [con_ron_core::frontend::prelude_text::push_chunk]:
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 807:0-811:1 -/
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 806:0-810:1 -/
 def frontend.prelude_text.push_chunk
   (out : alloc.vec.Vec Std.U8) (c : Slice Std.U8) :
   Result (alloc.vec.Vec Std.U8)
@@ -94048,7 +94047,7 @@ def frontend.prelude_text.push_chunk
   alloc.vec.Vec.extend_from_slice core.clone.CloneU8 out c
 
 /-- [con_ron_core::frontend::prelude_text::prelude_text]:
-    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 823:0-862:1
+    Source: 'crates/con-ron-core/src/frontend/prelude_text.rs', lines 822:0-861:1
     Visibility: public -/
 def frontend.prelude_text.prelude_text : Result (alloc.vec.Vec Std.U8) := do
   let out := alloc.vec.Vec.with_capacity Std.U8 9014#usize
@@ -107970,7 +107969,7 @@ def frontend.id_table.id_table_insert
       ok { t with sparse := hm }
 
 /-- [con_ron_core::kernel::expr::bytes_copy]: loop 0:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 254:4-260:5
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 253:4-259:5
     Visibility: public -/
 @[rust_loop]
 def kernel.expr.bytes_copy_loop
@@ -107989,7 +107988,7 @@ def kernel.expr.bytes_copy_loop
 partial_fixpoint
 
 /-- [con_ron_core::kernel::expr::bytes_copy]:
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 251:0-261:1
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 250:0-260:1
     Visibility: public -/
 @[reducible]
 def kernel.expr.bytes_copy

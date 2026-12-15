@@ -3273,7 +3273,9 @@ theorem scan_line_fwd_refines {b : Slice Std.U8} (hu : Utf8DecodeSpec) (hun : Un
   rw [frontend.scan_scanner.scan_line_fwd] at h
   obtain ⟨s, hs, h⟩ := bind_eq_ok_iff.mp h
   obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
-  rw [scanLineFwd, ← skip_ws_refines hs, ← byte_at_refines hc]
+  rw [scanLineFwd, ← skip_ws_refines hs]
+  dsimp only
+  rw [← byte_at_refines hc]
   by_cases h123 : c = 123#u8
   · rw [ite_eq_right (show ¬ ((c != 123#u8) = true) by simp [h123])] at h
     rw [ite_eq_right (show ¬ ((absByte c != (123 : UInt8)) = true) by

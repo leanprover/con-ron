@@ -218,6 +218,7 @@ theorem get_refines_wf {P : K → Prop} (heq : Eq2Fwd Eq2Inst P) (hinv : Inv Has
     (hkeys : KeysOk P m) {k : K} (hk : P k) {r : Option V}
     (h : ron.hashmap.HashMap.get HashableInst Eq2Inst m k = ok r) : r = toFun m k := by
   rw [ron.hashmap.HashMap.get] at h
+  dsimp only at h
   split at h
   · rename_i h0
     have hav : al_v m = [] := by simp [al_v, vec_len_eq_zero_iff.mp h0]

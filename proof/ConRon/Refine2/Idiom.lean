@@ -11,7 +11,7 @@ already carry.
 
 | round 3's ask | here |
 |---|---|
-| `(splits := 40)` rather than `rust_grind`'s fixed `(ematch := 12) (gen := 24)` | `rust_grind2` |
+| `(splits := 40)` rather than `rust_grind`'s fixed `(ematch := 12) (gen := 24)` | `rust_grind2` (since v4.37.0 `rust_grind`'s budget: `grind` ignores `splits` and bounds `branches`, default 1024; task #218) |
 | `attribute [-grind] U32.bv_eq_imp_eq UScalar.val_eq_imp` — a SOUNDNESS trap, and **it does not travel through an import** | `grind_ext_off`, and the line is repeated at the top of every file of this tier |
 | a fuel shape step per recursive function, ~12 lines | per function, in `Refine2/ExprOps/*` |
 
@@ -53,20 +53,23 @@ file that closes a goal with `grind`.  This is the canonical spelling; see the
 module note for why it is a soundness matter and not a performance one. -/
 attribute [-grind] U32.bv_eq_imp_eq UScalar.val_eq_imp
 
-/-- The closing call of this tier: `rust_grind`'s budget with one more
-case-split allowance.  Round 3 measured `rust_grind`'s default one split short
-of the arena's body — ten branches, three `Option` matches and four `Result`
-binds in one arm is more splitting than a `Level` leaf — and `AUTOMATION.md`'s
-rule is that this is a default to raise, not a per-lemma override. -/
+/-- The closing call of this tier.  Round 3 measured `rust_grind`'s default
+one split short of the arena's body — ten branches, three `Option` matches and
+four `Result` binds in one arm is more splitting than a `Level` leaf — and gave
+this macro `(splits := 40)`, `AUTOMATION.md`'s rule being that this is a
+default to raise, not a per-lemma override.  Since v4.37.0 `grind` ignores
+`splits` and bounds the search tree's `branches` instead (default 1024, far
+above what any arm needs), so the budget is `rust_grind`'s (task #218); the
+name stays for its many callers. -/
 macro "rust_grind2" : tactic =>
-  `(tactic| grind (ematch := 12) (gen := 24) (splits := 40))
+  `(tactic| grind (ematch := 12) (gen := 24))
 
 /-- `rust_grind2` with the lemma list a caller wants to add, for the arms
 whose callee set is not in the ambient `@[grind →]` layer. -/
 syntax "rust_grind2" "[" Lean.Parser.Tactic.grindParam,* "]" : tactic
 macro_rules
   | `(tactic| rust_grind2 [$ts,*]) =>
-    `(tactic| grind (ematch := 12) (gen := 24) (splits := 40) [$ts,*])
+    `(tactic| grind (ematch := 12) (gen := 24) [$ts,*])
 
 /-! ## The machine words
 

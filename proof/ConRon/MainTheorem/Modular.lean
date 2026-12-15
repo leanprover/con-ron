@@ -529,6 +529,7 @@ theorem module_jobs_val {ds : alloc.vec.Vec arena.env.IDeclaration} {start n : S
     (h : driver.worker.module_jobs ds start = ok n) : n.val = ds.length - start.val := by
   rw [driver.worker.module_jobs] at h
   have hl := alloc.vec.Vec.len_val ds
+  dsimp only at h
   split at h
   · have := (ConRon.Refine.Nat.usub_val h).2
     rw [this, hl]

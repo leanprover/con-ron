@@ -116,6 +116,7 @@ theorem mates_insert_rel (block : alloc.vec.Vec arena.env.IConstantInfo)
       rw [List.drop_eq_getElem_cons hlt]
       simp [List.getElem?_eq_some_iff.mp hciv |>.2]
     rw [hd, List.map_cons, matesInsert]
+    dsimp only
     have hvv' : absNIdxList v = nidxAppend (m'.getD (absIConstantInfo ci).name [])
         (absNIdxList ns) 0 (absNIdxList ns).length := by
       rw [← hbv, ← hprevv]

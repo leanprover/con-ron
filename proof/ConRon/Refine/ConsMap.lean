@@ -592,6 +592,7 @@ theorem ensure_slots_sim (rows : alloc.vec.Vec (A × D)) {t t' : arena.cons_map.
       KInv hA hCH rows t' ∧ t'.epoch = t.epoch ∧ t'.num_entries = t.num_entries := by
   rw [arena.cons_map.ConsMap.ensure_slots] at h
   rw [ron.hashmap2.HashMap2.ensure_slots, view_len]
+  dsimp only at h ⊢
   split at h
   · rename_i h0
     rw [ite_eq_left h0]
@@ -952,6 +953,7 @@ theorem get_sim (rows : alloc.vec.Vec (A × D)) {t : arena.cons_map.ConsMap I} (
     ron.hashmap2.HashMap2.get hA (fragEq2 hA hE) (view hCH rows t) key = ok o := by
   rw [arena.cons_map.ConsMap.get] at h
   rw [ron.hashmap2.HashMap2.get, view_len]
+  dsimp only at h ⊢
   split at h
   · rename_i h0
     rw [ite_eq_left h0]; exact h

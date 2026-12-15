@@ -643,11 +643,11 @@ theorem record_pin_set_refines {t : Slice Std.U8} {i : Std.Usize}
           obtain ⟨hnl, hn1, hn2⟩ := after_newline_refines hr4
           simp only [] at h
           rw [pins_decode.record_pin_set_push] at h
+          dsimp only at h
           split at h
           · obtain ⟨ce, rfl, hce⟩ := err_native h
             exact hce
           · rename_i hp10
-            dsimp only at h
             split at h
             · obtain ⟨ce, rfl, hce⟩ := err_native h
               exact hce

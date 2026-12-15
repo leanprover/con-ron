@@ -578,10 +578,10 @@ the cursor (`absXLFrom v i`) and the port calls it at `0#usize`. -/
 /-- info: 'ConRon.Refine2.list_allM_counted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms list_allM_counted
 
-/-- info: 'ConRon.Refine2.vec_cursor_copy' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'ConRon.Refine2.vec_cursor_copy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms vec_cursor_copy
 
-/-- info: 'ConRon.Refine2.vec_cursor_any' depends on axioms: [propext, Quot.sound] -/
+/-- info: 'ConRon.Refine2.vec_cursor_any' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms vec_cursor_any
 
 /-- info: 'ConRon.Refine2.nidx_vec_beq_abs' depends on axioms: [propext, Classical.choice, Quot.sound] -/

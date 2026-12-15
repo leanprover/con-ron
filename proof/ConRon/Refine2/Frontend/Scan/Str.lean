@@ -1225,12 +1225,12 @@ theorem from_decimal_refines {ds : Slice Std.U8} {n : ron.nat.Nat}
     (h : frontend.nat_decimal.from_decimal ds = ok (some n)) :
     toNat n = digitsVal ds.val ∧ NatWF n := by
   rw [frontend.nat_decimal.from_decimal] at h
+  dsimp only at h
   split at h
   · simp at h
   obtain ⟨bb, -, h⟩ := bind_eq_ok_iff.mp h
   split at h
-  · dsimp only at h
-    split at h
+  · split at h
     · obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
       simp only [Result.ok.injEq, Option.some.injEq] at h
       subst h
@@ -1552,7 +1552,8 @@ private theorem win_clamp {b : Slice Std.U8} {j e n : Nat} (hn : n = min e b.val
 
 /-- `List.utf8Encode`, at the level of the byte list. -/
 private theorem utf8Encode_toByteArray (l : List Char) :
-    l.utf8Encode = (l.flatMap String.utf8EncodeChar).toByteArray := rfl
+    l.utf8Encode = (l.flatMap String.utf8EncodeChar).toByteArray :=
+  List.utf8Encode_eq_toByteArray
 
 /-- A window a character list encodes is decoded to that list. -/
 private theorem fromUTF8_win {b : Slice Std.U8} {k n : Nat} {l : List Char}
@@ -3677,8 +3678,8 @@ private theorem keyOf_unknown_of {k : List UInt8} (h : ∀ e ∈ keyTable, lit e
 /-- The bytes of a decoded text. -/
 private theorem lit_absString (sv : alloc.vec.Vec Std.U32) :
     lit (absString sv) = (sv.val.map fun c => Char.ofNat c.val).flatMap String.utf8EncodeChar := by
-  rw [lit_eq_toByteArray, ← String.utf8Encode_toList, List.utf8Encode,
-    List.toList_data_toByteArray, absString, String.toList_ofList]
+  rw [lit_eq_toByteArray, ← String.utf8Encode_toList, List.utf8Encode, absString,
+    String.toList_ofList]
 
 /-- An ASCII text's bytes are its code points. -/
 private theorem flatMap_ascii :
@@ -4156,6 +4157,7 @@ private theorem skip_value_loop_sim {b : Slice Std.U8} :
         rw [← absPos_add_one hi2, skipArrayRest]
         obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
         obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
+        dsimp only
         rw [← skip_ws_refines hj, ← byte_at_refines hc2]
         by_cases h93 : c2 = 93#u8
         · rw [ite_eq_left h93] at h
@@ -4188,6 +4190,7 @@ private theorem skip_value_loop_sim {b : Slice Std.U8} :
         rw [← absPos_add_one hi2, skipObjectRest]
         obtain ⟨j, hj, h⟩ := bind_eq_ok_iff.mp h
         obtain ⟨c2, hc2, h⟩ := bind_eq_ok_iff.mp h
+        dsimp only
         rw [← skip_ws_refines hj, ← byte_at_refines hc2]
         by_cases h125 : c2 = 125#u8
         · rw [ite_eq_left h125] at h
@@ -4348,7 +4351,9 @@ private theorem skip_value_loop_sim {b : Slice Std.U8} :
       cases arr
       · -- an object: `skipAfterMember`
         simp only [Bool.false_eq_true, ↓reduceIte]
-        rw [skipAfterMember, ← skip_ws_refines hj, ← byte_at_refines hc]
+        rw [skipAfterMember]
+        dsimp only
+        rw [← skip_ws_refines hj, ← byte_at_refines hc]
         by_cases h44 : c = 44#u8
         · rw [ite_eq_left h44] at h
           rw [ite_eq_left (show (absByte c == 44) = true by simp; scalar_tac)]
@@ -4387,7 +4392,9 @@ private theorem skip_value_loop_sim {b : Slice Std.U8} :
               err0 h, skipK_zero]
       · -- an array: `skipAfterElement`
         simp only [↓reduceIte]
-        rw [skipAfterElement, ← skip_ws_refines hj, ← byte_at_refines hc]
+        rw [skipAfterElement]
+        dsimp only
+        rw [← skip_ws_refines hj, ← byte_at_refines hc]
         by_cases h44 : c = 44#u8
         · rw [ite_eq_left h44] at h
           rw [ite_eq_left (show (absByte c == 44) = true by simp; scalar_tac)]

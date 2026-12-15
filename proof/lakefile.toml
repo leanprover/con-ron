@@ -14,13 +14,14 @@ defaultTargets = ["ConRon", "ConRonTools", "ConRonArena", "ConRonBridge",
 [[require]]
 name = "con-leche"
 git = "https://github.com/leanprover/con-leche"
-rev = "442df7edad19516790536bd8b7d495c2ad08b884"
+rev = "0516f9bbf7d0e3db1af7c460e4c466b4627083ce"
 
 # The Aeneas Lean library (task #202): the maintainer's fork's `con-ron`
 # branch, which is Aeneas 1dc8ad31 (the `vendor/aeneas` submodule and the
-# flake's translator) plus two commits: the toolchain and Mathlib moved to
-# `lean-toolchain`'s version, and relative file names in extracted spans
-# (AeneasVerif/aeneas#1617).  (A third, `toStr`'s default proof by
+# flake's translator) plus the toolchain moves (the toolchain and Mathlib at
+# `lean-toolchain`'s version: v4.36.0, then v4.37.0 with one fix in
+# `AeneasMeta/Utils.lean`, task #218) and relative file names in extracted
+# spans (AeneasVerif/aeneas#1617).  (Another, `toStr`'s default proof by
 # `decide +native`, went with task #203: nothing extracts a `&str` since #199.)
 # A plain git dependency, so con-ron is an ordinary Lake package that other
 # projects can `require`.  A toolchain move moves this `rev` too (a new
@@ -28,7 +29,7 @@ rev = "442df7edad19516790536bd8b7d495c2ad08b884"
 [[require]]
 name = "aeneas"
 git = "https://github.com/nomeata/aeneas"
-rev = "d79d5171243945a63b541630a41bc5eec706cefe"
+rev = "76ec5642c9171c509e3b9d4546002b49f52893ca"
 subDir = "backends/lean"
 
 # No `[leanOptions]`: the proofs elaborate under Lean's defaults, as

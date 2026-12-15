@@ -106,8 +106,7 @@ theorem natOpName_run (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
     (hok : CheckOK eager env fe s₀) (hn : denoteN s₀.store.ns n = some nm) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.natOpName n
     ⦃fun b s' => s' = s₀ ∧ b = ConLeche.natOpName nm; ⊤⦄ := by
-  -- `splits := 26`, `gen := 22`: twenty chained pin reads, each a split of the
-  -- membership test
+  -- `gen := 22`: twenty chained pin reads, each a split of the membership test
   sym only [bridge_grind, ConLeche.natOpName, ConLeche.natOpNames,
       ConLeche.natDivModNames, ConLeche.byteOpNames, ConLeche.ofListGateNames,
       List.elem_cons_or, List.elem_nil] =>
@@ -131,7 +130,7 @@ theorem natOpName_run (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
       ConRon.Arena.natXorName, ConRon.Arena.pinNatXor,
       ConRon.Arena.natShiftLeftName, ConRon.Arena.pinNatShiftLeft,
       ConRon.Arena.natShiftRightName, ConRon.Arena.pinNatShiftRight, pinAt_specE] <;>
-      finish (splits := 26) (gen := 22)
+      finish (gen := 22)
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:208-212 natZeroOk — at an optional
 record related by `OptCI`. -/
@@ -204,7 +203,6 @@ theorem litShapeOk_run (s₀ : AState) (ci : IConstantInfo) (c : ConstantInfo)
   have hn : denoteN s₀.store.ns ci.name = some c.name := denoteCI_name hci
   have hcv : Frontend.denoteCV s₀.store ci.toConstantVal = some c.toConstantVal :=
     denoteCI_toConstantVal hci
-  -- `splits := 28`: the fourteen-way pin-name chain splits once per name
   sym only [bridge_grind, ConLeche.litShapeOk] =>
     vcgen [ConRon.Arena.litShapeOk, ConRon.Arena.pinNat, ConRon.Arena.pinNatZero,
       ConRon.Arena.pinNatSucc, ConRon.Arena.pinString, ConRon.Arena.pinStringOfByteArray,
@@ -228,7 +226,7 @@ theorem litShapeOk_run (s₀ : AState) (ci : IConstantInfo) (c : ConstantInfo)
       arrayMkTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
       uint8TyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c),
       uint8OfNatTyOk_spec (eager := eager) (env := env) (fe := fe) (oc' := some c)] <;>
-      finish (splits := 28)
+      finish
 
 end Walks
 

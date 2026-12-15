@@ -766,6 +766,7 @@ theorem feed_chunk_loop_refines {pers} {b : Slice Std.U8}
   intro i rst lst rsd lsd line_no o hk hrel hinv hd hi h
   rw [frontend.export_c.feed_chunk_loop] at h
   simp only [SimStreamD]
+  dsimp only at h
   split at h
   · rename_i hlt
     have hlt' : absPos i < (absBytes b).usize := absPos_lt_usize.mpr (by scalar_tac)
@@ -948,6 +949,7 @@ theorem parse_bytes_final_refines {pers rst lst rsd lsd b tail line_no o}
       else pure (.ok (ParseResultD.ofState lsd))) := by
   rw [frontend.export_c.parse_bytes_final] at h
   simp only [SimStreamRel]
+  dsimp only at h
   split at h
   · rename_i hlt
     have hlt' : absPos tail < (absBytes b).usize := absPos_lt_usize.mpr (by scalar_tac)
@@ -1191,6 +1193,7 @@ theorem chunk_finish_refines {pers rst lst rsd lsd carry line_no o}
       (chunkFinish lsd (absBytes carry) (absU line_no)) := by
   rw [frontend.export_c.chunk_finish] at h
   simp only [SimStreamRel]
+  dsimp only at h
   split at h
   · rename_i hlen
     obtain ⟨prd, hprd, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h

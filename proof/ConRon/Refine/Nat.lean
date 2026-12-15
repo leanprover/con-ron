@@ -484,14 +484,14 @@ theorem to_u64_refines {a : ron.nat.Nat} {o : Option Std.U64} (ha : NatWF a)
     (h : ron.nat.to_u64 a = ok o) :
     (∃ x : Std.U64, o = some x ∧ x.val = toNat a) ∨ (o = none ∧ 2 ^ 64 ≤ toNat a) := by
   rw [ron.nat.to_u64] at h
+  dsimp only at h
   split at h <;> rename_i h0
   · simp only [Result.ok.injEq] at h
     have : a.limbs.val = [] := List.eq_nil_of_length_eq_zero (by scalar_tac)
     refine Or.inl ⟨0#u64, h.symm, ?_⟩
     simp only [toNat, this, limbsToNat_nil]
     scalar_tac
-  · simp only [] at h
-    split at h <;> rename_i h1
+  · split at h <;> rename_i h1
     · have hlen : a.limbs.val.length = 1 := by scalar_tac
       obtain ⟨y, hy⟩ : ∃ y, a.limbs.val = [y] := by
         match hv : a.limbs.val with
@@ -598,6 +598,7 @@ theorem cmp_refines {a b : ron.nat.Nat} {c : ron.nat.Cmp} (ha : NatWF a) (hb : N
       Nat.pow_le_pow_right (by omega) (by omega)
     omega
   rw [ron.nat.cmp] at h
+  dsimp only at h
   split at h <;> rename_i h1
   · simp only [Result.ok.injEq] at h
     exact Or.inl ⟨h.symm, key a b hb (by scalar_tac)⟩
@@ -1431,6 +1432,7 @@ theorem push_zeros_nat_val :
 theorem low_limb_val {a : ron.nat.Nat} {x : Std.U64} (h : ron.nat.low_limb a = ok x) :
     x.val = toNat a % 2 ^ 64 := by
   rw [ron.nat.low_limb] at h
+  dsimp only at h
   split at h <;> rename_i h0
   · simp only [Result.ok.injEq] at h
     subst h
@@ -2401,6 +2403,7 @@ theorem pow2_log_val {a : ron.nat.Nat} {r : Option Std.U64} (h : ron.nat.pow2_lo
     ∀ k, r = some k → toNat a = 2 ^ k.val := by
   intro k hk
   rw [ron.nat.pow2_log] at h
+  dsimp only at h
   split at h <;> rename_i h1
   · simp only [bind_eq_ok_iff, alloc.vec.Vec.index_slice_index, index_usize_eq_ok_iff] at h
     obtain ⟨x, hx, h⟩ := h
@@ -2659,6 +2662,7 @@ theorem dm_step_val {b rem r : ron.nat.Nat} {x q : Std.U64} (hb : NatWF b)
     omega
   have hqlt : (toNat rem * 2 ^ 64 + x.val) / toNat b < 2 ^ 64 := Nat.div_lt_of_lt_mul hTlt
   rw [ron.nat.dm_step] at h
+  dsimp only at h
   split at h <;> rename_i hm1
   · -- a one-limb divisor: one `u128` division
     have hlen : b.limbs.val.length = 1 := by scalar_tac

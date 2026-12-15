@@ -727,6 +727,7 @@ theorem absBytes_inj {a b : alloc.vec.Vec Std.U8}
 theorem bytes_eq_refines {a b : alloc.vec.Vec Std.U8} {c : Bool}
     (h : expr.bytes_eq a b = ok c) : c = decide (a = b) := by
   rw [expr.bytes_eq] at h
+  dsimp only at h
   split at h
   · rename_i hlen
     simp only [Result.ok.injEq] at h

@@ -624,7 +624,7 @@ theorem usedConstsGo_run {s : AState} (hok : StateOK s) :
   | succ fuel ih =>
     intro seen seen' acc acc' seenP accP h e s' hseen hacc he hrun
     rw [ConRon.Arena.Frontend.usedConstsGo] at hrun
-    rw [ConLeche.Frontend.usedConstsGo]
+    rw [ConLeche.Frontend.usedConstsGo.eq_def]
     rw [← hseen.contains hwf he]
     by_cases hc : seen.contains h = true
     · rw [ite_eq_left hc] at hrun ⊢

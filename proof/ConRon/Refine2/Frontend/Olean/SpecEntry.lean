@@ -572,6 +572,7 @@ theorem imports_beq_eq {a b : alloc.vec.Vec (frontend.olean.spec.ImportF arena.h
     c = ((a.val.map (absImportF absNIdx)).toArray == (b.val.map (absImportF absNIdx)).toArray) := by
   rw [frontend.olean.spec.imports_beq] at h
   rw [List.beq_toArray]
+  dsimp only at h
   split at h
   · rename_i hne
     cases Result.ok_injective h

@@ -21,7 +21,7 @@ section for every task you land.
   directory is a link to the shared `_tmp/lake-packages-<tag>`, made by
   `scripts/link-lake-packages.sh`, and `dir` is what every script uses to
   find it).  `<tag>` is the toolchain tag of `proof/lean-toolchain` (e.g.
-  `_tmp/lake-packages-v4.36.0`), so a sync that moves the toolchain resolves
+  `_tmp/lake-packages-v4.37.0`), so a sync that moves the toolchain resolves
   the new package set beside the old.  It needs `lake update
   con-leche` in `proof/` (once `lakefile.toml` is in place) before anything
   can read it.  The Aeneas Lean library is a git dependency too (task
@@ -216,7 +216,7 @@ section for every task you land.
   walk compares against has one unconditional equation over tags and
   projections, and a multi-pattern that would pair unrelated terms carries a
   `where guard` (a `grind_pattern` constraint on the plain lemma is preferred
-  over restating it).  Raise `finish`'s limits (`gen`, `ematch`, `splits`) only
+  over restating it).  Raise `finish`'s limits (`gen`, `ematch`, `branches`; `splits` is ignored since v4.37.0) only
   locally, with the reason in a comment.  A genuine `vcgen`/`grind`/`Sym`
   limitation gets a minimal standalone reproducer in
   `_tmp/corpus/vcgen-grind/`, not a silent workaround.

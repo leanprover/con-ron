@@ -53,7 +53,7 @@ theorem AM.of_run {α : Type} {prog : AM α} {s s' : AState} {a : α}
     (hp : P s) (h : prog.run s = .ok (a, s'))
     (hwp : ⦃fun s => P s⦄ prog ⦃fun r s'' => Q r s''; ⊤⦄) : Q a s' := by
   have hs := hwp.le_wp s hp
-  rw [Std.WP.StateT.wp_apply_eq, h] at hs
+  rw [Std.WP.StateT.wp_apply_eq, h, Std.WP.Except.wp_apply_eq, Lean.Order.pushExcept_ok] at hs
   exact hs
 
 /-- con-leche: none — `AM.of_run`'s converse: a partial-correctness triple
@@ -63,10 +63,10 @@ theorem AM.triple_of_run {α : Type} {prog : AM α} {P : AState → Prop}
     (h : ∀ (s : AState) (a : α) (s' : AState), P s → prog.run s = .ok (a, s') → Q a s') :
     ⦃fun s => P s⦄ prog ⦃fun r s'' => Q r s''; ⊤⦄ := by
   refine ⟨fun s hp => ?_⟩
-  rw [Std.WP.StateT.wp_apply_eq]
+  rw [Std.WP.StateT.wp_apply_eq, Std.WP.Except.wp_apply_eq]
   cases hr : prog.run s with
-  | error e => change (⊤ : Arena.CheckError → Prop) e; simp
-  | ok p => exact h s p.1 p.2 hp hr
+  | error e => rw [Lean.Order.pushExcept_error, Lean.Order.top_apply, Lean.Order.top_prop_eq]; trivial
+  | ok p => rw [Lean.Order.pushExcept_ok]; exact h s p.1 p.2 hp hr
 
 /-! ## 2. Transport
 

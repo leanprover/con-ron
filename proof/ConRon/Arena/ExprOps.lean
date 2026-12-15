@@ -235,7 +235,7 @@ calls an arm at `fuel - 1`, and an arm at tag `1` calls the dispatcher at its
 own fuel.  A leaf arm whose whole body is `pure h` has nothing to split and
 stays in the dispatcher. -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — the
 `bvar` arm.  It does not recurse, so it sits outside the `mutual` block:
 `i = d` answers the substituted handle, `i > d` interns the lowered index,
 `i < d` answers the handle itself. -/
@@ -250,7 +250,7 @@ def instantiate1ArmBVar (v : EIdx) (h : EIdx) (d : Nat) : AM EIdx := do
 mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:24-40 instantiate1
-con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP
+con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP
 Replace `bvar d` by `v`, lowering loose `bvar`s above `d` by one.  The
 derived-word cutoff comes first (`bvarB ≤ d`, read off the packed word in
 `O(1)`); the five leaf kinds answer without touching the memo; everything
@@ -277,7 +277,7 @@ def instantiate1Go (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) : AM EIdx :=
       else pure h
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — the `app`
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — the `app`
 arm: probe, project, recurse into both children, rebuild, insert. -/
 def instantiate1ArmApp (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -294,7 +294,7 @@ def instantiate1ArmApp (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — the
 binder arm, `lam` and `forallE` in one exactly as the tag dispatch tests them
 (`ETag.isBind`); the datum travels as a HANDLE (task #97-P6-16). -/
 def instantiate1ArmBind (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
@@ -312,7 +312,7 @@ def instantiate1ArmBind (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — the
 `letE` arm; the body descends at `d + 1`. -/
 def instantiate1ArmLet (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -330,7 +330,7 @@ def instantiate1ArmLet (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP — the
 `proj` arm. -/
 def instantiate1ArmProj (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -375,7 +375,7 @@ theorem instantiate1Go_succ (v : EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
         else pure h) := by
   rw [instantiate1Go]
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C — the
 top-level entry: `(instantiate1Go v {} e d).1`, i.e. the memo is fresh before
 and dropped after, because it depends on the substituted term. -/
 def instantiate1Fast (fuel : Nat) (e v : EIdx) (d : Nat := 0) : AM EIdx := do
@@ -393,7 +393,7 @@ replacement with a *shorter* list and the memo is keyed for the outer one. -/
 mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:532-576 instantiateList
-con-leche: ConLeche/Cached/ExprOpsC.lean:645-673 instantiateRevP — the
+con-leche: ConLeche/Cached/ExprOpsC.lean:642-670 instantiateRevP — the
 unmemoized bulk instantiation of the range `vs[n - k:n]`, read from its end
 (`instantiateRevP vs n e k d`).  con-leche's termination measure is
 `(vs.length, sizeOf e)`; the arena's single fuel counter decreases on both
@@ -524,8 +524,8 @@ theorem instantiateList_succ (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EId
   rw [instantiateList]
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP
-con-leche: ConLeche/Cached/ExprOpsC.lean:746-782 instantiateRevXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP
+con-leche: ConLeche/Cached/ExprOpsC.lean:743-779 instantiateRevXP — the
 memoized bulk instantiation of the range `vs[n - k:n]`.  The `bvar` arm delegates to the pure walk
 above, exactly as con-leche's does — so it is called by name and is not one
 of this block's arms.  This is the DISPATCHER; the arms are split per DESIGN
@@ -550,7 +550,7 @@ def instantiateListGo (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d :
       else pure h
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP — the
 `app` arm. -/
 def instListGoArmApp (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -567,7 +567,7 @@ def instListGoArmApp (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d : 
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP — the
 binder arm. -/
 def instListGoArmBind (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -584,7 +584,7 @@ def instListGoArmBind (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP — the
 `letE` arm. -/
 def instListGoArmLet (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -602,7 +602,7 @@ def instListGoArmLet (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d : 
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP — the
 `proj` arm. -/
 def instListGoArmProj (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : EIdx) (d : Nat) :
     AM EIdx := do
@@ -643,7 +643,7 @@ theorem instantiateListGo_succ (vs : Array EIdx) (n k : Nat) (fuel : Nat) (h : E
         else if tg == ETag.bvar then instantiateList vs n k fuel h d
         else pure h) := by
   rw [instantiateListGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:786-796 instantiateRevRange —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:783-793 instantiateRevRange —
 **bulk instantiation from the range `vs[s:n]`**, read from its end: bound
 variable `j` below `n - s` becomes `vs[n - 1 - j]`.  `n` is clamped to the
 array once.  The memo is fresh before and dropped after, because it depends
@@ -657,8 +657,8 @@ def instantiateRevRange (fuel : Nat) (e : EIdx) (vs : Array EIdx) (s n : Nat)
   instLClear
   pure r
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:636-643 instantiateListC
-con-leche: ConLeche/Cached/ExprOpsC.lean:798-801 instantiateRev — the whole
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:633-640 instantiateListC
+con-leche: ConLeche/Cached/ExprOpsC.lean:795-798 instantiateRev — the whole
 array's range: the push-order array is con-leche's `instantiateRev` array,
 and the reverse of `instantiateListC`'s list. -/
 def instantiateListFast (fuel : Nat) (e : EIdx) (vs : Array EIdx) (d : Nat := 0) :
@@ -670,7 +670,7 @@ def instantiateListFast (fuel : Nat) (e : EIdx) (vs : Array EIdx) (d : Nat := 0)
 mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:672-692 liftLooseBVars
-con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP
+con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP
 Bump every loose bound variable `≥ cutoff` by `amount`.  This is the
 DISPATCHER (arms split per DESIGN §8.6's ruling of 2026-09-22).  A leaf arm
 whose whole body is `pure h` has nothing to split and stays here; every arm
@@ -704,7 +704,7 @@ def liftLooseBVarsGo (amount : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
     | .proj n i sub => liftArmProj amount fuel h c n i sub
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — the
 `app` arm. -/
 def liftArmApp (amount fuel : Nat) (h : EIdx) (c : Nat) (a b : EIdx) :
     AM EIdx := do
@@ -718,7 +718,7 @@ def liftArmApp (amount fuel : Nat) (h : EIdx) (c : Nat) (a b : EIdx) :
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — the
 `lam` arm; the body descends at `c + 1`. -/
 def liftArmLam (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
     AM EIdx := do
@@ -732,7 +732,7 @@ def liftArmLam (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — the
 `forallE` arm. -/
 def liftArmForallE (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
     AM EIdx := do
@@ -746,7 +746,7 @@ def liftArmForallE (amount fuel : Nat) (h : EIdx) (c : Nat) (ty body : EIdx) :
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — the
 `letE` arm. -/
 def liftArmLet (amount fuel : Nat) (h : EIdx) (c : Nat) (ty val body : EIdx) :
     AM EIdx := do
@@ -761,7 +761,7 @@ def liftArmLet (amount fuel : Nat) (h : EIdx) (c : Nat) (ty val body : EIdx) :
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP — the
 `proj` arm. -/
 def liftArmProj (amount fuel : Nat) (h : EIdx) (c : Nat) (n : NIdx) (i : Nat)
     (sub : EIdx) : AM EIdx := do
@@ -803,7 +803,7 @@ theorem liftLooseBVarsGo_succ (amount fuel : Nat) (h : EIdx) (c : Nat) :
       | .letE ty val body => liftArmLet amount fuel h c ty val body
       | .proj n i sub => liftArmProj amount fuel h c n i sub) := by
   rw [liftLooseBVarsGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:331-335 liftLooseBVarsC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:328-332 liftLooseBVarsC — the
 top-level entry. -/
 def liftLooseBVarsFast (fuel amount c : Nat) (e : EIdx) : AM EIdx := do
   liftClear
@@ -967,7 +967,7 @@ needs none. -/
 
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1545-1604 wscopedBXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1542-1601 wscopedBXP — the
 memoized scope walk.  `fvar` annotations are descended (at the annotation's
 own index, not `d`), so the cached fvar range does not decide it and the memo
 key carries `d`.  The dispatcher (arms split per DESIGN §8.6's ruling of
@@ -997,7 +997,7 @@ def wscopedBGo (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat) (d : Nat)
         pure (r, memo'.insert (h, d) r)
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1545-1604 wscopedBXP — the `app`
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1542-1601 wscopedBXP — the `app`
 arm. -/
 def wscopedBGoArmApp (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat)
     (d : Nat) (f a : EIdx) : AM (Bool × Std.HashMap (EIdx × Nat) Bool) := do
@@ -1005,7 +1005,7 @@ def wscopedBGoArmApp (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat)
   if rf then wscopedBGo memo fuel d a else pure (false, memo)
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1545-1604 wscopedBXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1542-1601 wscopedBXP — the
 binder arm (`lam` and `forallE` have the same clause, so they share it). -/
 def wscopedBGoArmBind (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat)
     (d : Nat) (ty body : EIdx) :
@@ -1014,7 +1014,7 @@ def wscopedBGoArmBind (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat)
   if rt then wscopedBGo memo fuel d body else pure (false, memo)
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1545-1604 wscopedBXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1542-1601 wscopedBXP — the
 `letE` arm. -/
 def wscopedBGoArmLet (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat)
     (d : Nat) (ty val body : EIdx) :
@@ -1057,7 +1057,7 @@ theorem wscopedBGo_succ (memo : Std.HashMap (EIdx × Nat) Bool) (fuel : Nat)
             | .proj _ _ sub => wscopedBGo memo fuel d sub
           pure (r, memo'.insert (h, d) r)) := by
   rw [wscopedBGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1606-1611 wscopedBC — the executed
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1603-1608 wscopedBC — the executed
 `wscopedB`: one memoized DAG walk from the empty memo. -/
 def wscopedBFast (fuel d : Nat) (h : EIdx) : AM Bool := do
   let p ← wscopedBGo ∅ fuel d h
@@ -1065,7 +1065,7 @@ def wscopedBFast (fuel d : Nat) (h : EIdx) : AM Bool := do
 
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2069-2123 fvarLeavesGoC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2066-2120 fvarLeavesGoC — the
 reachable `fvar` leaves, accumulated with a `seen` set so a shared subterm is
 walked once.  The accumulation order is con-leche's (its `acc` is consed on
 the way in), and the result is used only as a membership base.  The
@@ -1094,7 +1094,7 @@ def fvarLeavesGo (acc : List (Nat × EIdx)) (seen : Std.HashMap EIdx Unit)
         | .proj _ _ sub => fvarLeavesGo acc seen fuel sub
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2069-2123 fvarLeavesGoC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2066-2120 fvarLeavesGoC — the
 `app` arm. -/
 def fvarLeavesGoArmApp (acc : List (Nat × EIdx))
     (seen : Std.HashMap EIdx Unit) (fuel : Nat) (f a : EIdx) :
@@ -1103,7 +1103,7 @@ def fvarLeavesGoArmApp (acc : List (Nat × EIdx))
   fvarLeavesGo acc seen fuel a
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2069-2123 fvarLeavesGoC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2066-2120 fvarLeavesGoC — the
 binder arm. -/
 def fvarLeavesGoArmBind (acc : List (Nat × EIdx))
     (seen : Std.HashMap EIdx Unit) (fuel : Nat) (ty body : EIdx) :
@@ -1112,7 +1112,7 @@ def fvarLeavesGoArmBind (acc : List (Nat × EIdx))
   fvarLeavesGo acc seen fuel body
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2069-2123 fvarLeavesGoC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2066-2120 fvarLeavesGoC — the
 `letE` arm. -/
 def fvarLeavesGoArmLet (acc : List (Nat × EIdx))
     (seen : Std.HashMap EIdx Unit) (fuel : Nat) (ty val body : EIdx) :
@@ -1152,13 +1152,13 @@ theorem fvarLeavesGo_succ (acc : List (Nat × EIdx))
           | .letE ty val body => fvarLeavesGoArmLet acc seen fuel ty val body
           | .proj _ _ sub => fvarLeavesGo acc seen fuel sub) := by
   rw [fvarLeavesGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2126-2127 fvarLeavesC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2123-2124 fvarLeavesC — the
 executed `fvarLeaves`. -/
 def fvarLeavesFast (fuel : Nat) (h : EIdx) : AM (List (Nat × EIdx)) := do
   let p ← fvarLeavesGo [] ∅ fuel h
   pure p.1
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2131-2134 leafMem — is `(idx, ty)`
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2128-2131 leafMem — is `(idx, ty)`
 in the base leaf list?  con-leche compares the annotation with `Expr.beq`;
 over handles it is handle equality, which is the same test (`denoteE` is
 injective, DESIGN §8.3). -/
@@ -1169,7 +1169,7 @@ def leafMem : List (Nat × EIdx) → Nat → EIdx → Bool
 
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2169-2228 leavesSubXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2166-2225 leavesSubXP — the
 fabrication-side leaf-subset test: every reachable `fvar` leaf of the walked
 term is one of `bl`.  Memoized on the node, because `bl` is fixed for the
 call.  The dispatcher (arms split per DESIGN §8.6's ruling of 2026-09-22);
@@ -1199,7 +1199,7 @@ def leavesSubGo (bl : List (Nat × EIdx)) (memo : Std.HashMap EIdx Bool)
         pure (r, memo'.insert h r)
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2169-2228 leavesSubXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2166-2225 leavesSubXP — the
 `app` arm. -/
 def leavesSubArmApp (bl : List (Nat × EIdx)) (memo : Std.HashMap EIdx Bool)
     (fuel : Nat) (f a : EIdx) : AM (Bool × Std.HashMap EIdx Bool) := do
@@ -1207,7 +1207,7 @@ def leavesSubArmApp (bl : List (Nat × EIdx)) (memo : Std.HashMap EIdx Bool)
   if rf then leavesSubGo bl memo fuel a else pure (false, memo)
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2169-2228 leavesSubXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2166-2225 leavesSubXP — the
 binder arm (`lam` and `forallE` have the same clause, so they share it). -/
 def leavesSubArmBind (bl : List (Nat × EIdx)) (memo : Std.HashMap EIdx Bool)
     (fuel : Nat) (ty body : EIdx) : AM (Bool × Std.HashMap EIdx Bool) := do
@@ -1215,7 +1215,7 @@ def leavesSubArmBind (bl : List (Nat × EIdx)) (memo : Std.HashMap EIdx Bool)
   if rt then leavesSubGo bl memo fuel body else pure (false, memo)
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2169-2228 leavesSubXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2166-2225 leavesSubXP — the
 `letE` arm. -/
 def leavesSubArmLet (bl : List (Nat × EIdx)) (memo : Std.HashMap EIdx Bool)
     (fuel : Nat) (ty val body : EIdx) :
@@ -1259,7 +1259,7 @@ theorem leavesSubGo_succ (bl : List (Nat × EIdx))
             | .proj _ _ sub => leavesSubGo bl memo fuel sub
           pure (r, memo'.insert h r)) := by
   rw [leavesSubGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2236-2240 leafGuard — **the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:2233-2237 leafGuard — **the
 fabrication leaf guard**: every `fvar` leaf of `fab` is a leaf of `base`.
 Short-circuits on an `fvar`-free fabrication off the packed range, and
 otherwise walks `fab` ONCE against `base`'s leaf list — never building
@@ -1640,7 +1640,7 @@ def looseBVarsBoundedFast (fuel k : Nat) (e : EIdx) : AM Bool := do
 The fvar-range cutoff comes first: a node whose whole subtree mentions no
 `fvar` at or above `d` is its own abstraction. -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — the
 `fvar` arm.  It does not recurse, so it sits outside the `mutual` block. -/
 def abstract1ArmFVar (d : Nat) (h : EIdx) (k : Nat) : AM EIdx := do
   match ← viewFVarIdx h with
@@ -1650,7 +1650,7 @@ def abstract1ArmFVar (d : Nat) (h : EIdx) (k : Nat) : AM EIdx := do
 mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:736-752 abstract1
-con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP
+con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP
 Close a binder body: replace `fvar d …` leaves by `bvar k`, bumping `k` under
 binders.  `fvar` annotations are not descended into.  The dispatcher (arms
 split per DESIGN §8.6's ruling of 2026-09-22). -/
@@ -1671,7 +1671,7 @@ def abstract1Go (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) : AM EIdx :=
       else pure h
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — the `app`
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — the `app`
 arm. -/
 def abstract1ArmApp (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) : AM EIdx := do
   match ← abs1Get (h, k) with
@@ -1687,7 +1687,7 @@ def abstract1ArmApp (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) : AM EIdx := do
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — the
 binder arm; the body descends at `k + 1`. -/
 def abstract1ArmBind (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) :
     AM EIdx := do
@@ -1704,7 +1704,7 @@ def abstract1ArmBind (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — the
 `letE` arm. -/
 def abstract1ArmLet (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) : AM EIdx := do
   match ← abs1Get (h, k) with
@@ -1721,7 +1721,7 @@ def abstract1ArmLet (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) : AM EIdx := do
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP — the
 `proj` arm. -/
 def abstract1ArmProj (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) :
     AM EIdx := do
@@ -1760,7 +1760,7 @@ theorem abstract1Go_succ (d : Nat) (fuel : Nat) (h : EIdx) (k : Nat) :
         else if tg == ETag.proj then abstract1ArmProj d fuel h k
         else pure h) := by
   rw [abstract1Go]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:864-867 abstract1C — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:861-864 abstract1C — the
 top-level entry. -/
 def abstract1Fast (fuel : Nat) (e : EIdx) (d : Nat) (k : Nat := 0) : AM EIdx := do
   abs1Clear
@@ -1788,7 +1788,7 @@ and each entry point clears the table before and after itself, so within one
 call the key `(h, c)` determines the result at the call's own fixed `d` and
 `k`.  That is a table IDENTITY, not a clause. -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:900-931 abstractRangeXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:897-928 abstractRangeXP — the
 `fvar` arm, which does not recurse and so sits outside the `mutual` block. -/
 def absRangeArmFVar (d k : Nat) (h : EIdx) (c : Nat) : AM EIdx := do
   match ← viewFVarIdx h with
@@ -1799,8 +1799,8 @@ def absRangeArmFVar (d k : Nat) (h : EIdx) (c : Nat) : AM EIdx := do
 
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:869-885 abstractRangeP
-con-leche: ConLeche/Cached/ExprOpsC.lean:900-931 abstractRangeXP
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:866-882 abstractRangeP
+con-leche: ConLeche/Cached/ExprOpsC.lean:897-928 abstractRangeXP
 The memoized `abstractRange` walk: close the `k` free variables
 `d … d + k - 1` into `bvar`s at cursor `c`, innermost binder to the lowest
 index.  The dispatcher (arms split per DESIGN §8.6's ruling of
@@ -1822,7 +1822,7 @@ def abstractRangeGo (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) : AM EIdx :=
       else pure h
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:900-931 abstractRangeXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:897-928 abstractRangeXP — the
 `app` arm. -/
 def absRangeGoArmApp (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
     AM EIdx := do
@@ -1839,7 +1839,7 @@ def absRangeGoArmApp (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:900-931 abstractRangeXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:897-928 abstractRangeXP — the
 binder arm; the body descends at `c + 1`. -/
 def absRangeGoArmBind (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
     AM EIdx := do
@@ -1856,7 +1856,7 @@ def absRangeGoArmBind (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:900-931 abstractRangeXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:897-928 abstractRangeXP — the
 `letE` arm. -/
 def absRangeGoArmLet (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
     AM EIdx := do
@@ -1874,7 +1874,7 @@ def absRangeGoArmLet (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
       pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:900-931 abstractRangeXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:897-928 abstractRangeXP — the
 `proj` arm. -/
 def absRangeGoArmProj (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
     AM EIdx := do
@@ -1915,7 +1915,7 @@ theorem abstractRangeGo_succ (d k : Nat) (fuel : Nat) (h : EIdx) (c : Nat) :
         else if tg == ETag.proj then absRangeGoArmProj d k fuel h c
         else pure h) := by
   rw [abstractRangeGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:933-940 abstractRangeC — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:930-937 abstractRangeC — the
 top-level entry of the executed `abstractRange`: `k = 0` is the identity and
 skips the traversal (con-leche's own clause, and what makes the annotation
 telescope's OUTERMOST binder domain cost nothing), then the per-call memo is
@@ -1939,7 +1939,7 @@ the two have separate memo tables.  `vs` is in PUSH order, as
 mutual
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:941-961 instantiateLift
-con-leche: ConLeche/Cached/ExprOpsC.lean:389-420 instantiateLiftXP
+con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP
 Replace `bvar (d + j)` by value `j` lifted past the `d` binders crossed, and
 lower the variables above the values by their count, with con-leche's own
 `bvarB ≤ d` cutoff and the cached walk's `(handle, cursor)`-keyed memo.  The dispatcher (arms
@@ -1973,7 +1973,7 @@ def instantiateLiftGo (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) :
       | .proj n i sub => instLiftArmProj vs fuel h d n i sub
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:389-420 instantiateLiftXP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP —
 the `app` arm. -/
 def instLiftArmApp (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) (f a : EIdx) :
     AM EIdx := do
@@ -1987,7 +1987,7 @@ def instLiftArmApp (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) (f a : EI
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:389-420 instantiateLiftXP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP —
 the `lam` arm. -/
 def instLiftArmLam (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -2001,7 +2001,7 @@ def instLiftArmLam (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:389-420 instantiateLiftXP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP —
 the `forallE` arm. -/
 def instLiftArmForallE (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -2015,7 +2015,7 @@ def instLiftArmForallE (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:389-420 instantiateLiftXP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP —
 the `letE` arm. -/
 def instLiftArmLet (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     (ty val body : EIdx) : AM EIdx := do
@@ -2030,7 +2030,7 @@ def instLiftArmLet (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:389-420 instantiateLiftXP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP —
 the `proj` arm. -/
 def instLiftArmProj (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Nat) (n : NIdx)
     (i : Nat) (sub : EIdx) : AM EIdx := do
@@ -2076,7 +2076,7 @@ theorem instantiateLiftGo_succ (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Na
         | .letE ty val body => instLiftArmLet vs fuel h d ty val body
         | .proj n i sub => instLiftArmProj vs fuel h d n i sub) := by
   rw [instantiateLiftGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:422-426 instantiateLiftC —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC —
 the top-level entry: the memo cleared around the walk. -/
 def instantiateLiftFast (fuel : Nat) (e : EIdx) (vs : Array EIdx) (d : Nat := 0) :
     AM EIdx := do
@@ -2099,7 +2099,7 @@ nests with `liftLooseBVarsFast`, both entries clear the table around their
 walk, and the key and value have the same shape, so one table serves both
 walks (DESIGN `### Task #214`). -/
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1127-1130 prefixNodeB — **is `e`
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1124-1127 prefixNodeB — **is `e`
 the prefix node `r.{us} #(k + m - 1) … #k`?**  A walk down the spine, failing
 at the first argument that is not the expected variable; the head's name and
 levels compared by handle (DESIGN §8.3).  Structural on `m`, so no fuel. -/
@@ -2121,9 +2121,9 @@ def prefixNodeB (r : NIdx) (us : LsIdx) : Nat → Nat → EIdx → AM Bool
 
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1133-1146 foldPrefixP
-con-leche: ConLeche/Cached/ExprOpsC.lean:1154-1161 enterFP
-con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1130-1143 foldPrefixP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1151-1158 enterFP
+con-leche: ConLeche/Cached/ExprOpsC.lean:1161-1192 foldPrefixXP
 Replace every prefix node `r.{us} #(k + rP - 1) … #k` by `bvar (k + rP)`, at
 cursor `k`.  The DISPATCHER (DESIGN §8.6's split, as `liftLooseBVarsGo`).
 The cutoff is con-leche's own (`e.bvarB ≤ k`), read off the derived word as
@@ -2150,7 +2150,7 @@ def foldPrefixGo (r : NIdx) (us : LsIdx) (rP : Nat) (fuel : Nat) (h : EIdx) (k :
     | .proj n i sub => foldArmProj r us rP fuel h k n i sub
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1161-1192 foldPrefixXP — the
 `app` arm: the memo, then the prefix test on the node itself (the prefix node
 folds to `bvar (k + rP)`), else the two children. -/
 def foldArmApp (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (a b : EIdx) :
@@ -2171,7 +2171,7 @@ def foldArmApp (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (a b
       pure x
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1161-1192 foldPrefixXP — the
 `lam` arm; the body descends at `k + 1`. -/
 def foldArmLam (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (ty body : EIdx) :
     AM EIdx := do
@@ -2185,7 +2185,7 @@ def foldArmLam (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (ty 
     pure x
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1161-1192 foldPrefixXP — the
 `forallE` arm. -/
 def foldArmForallE (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat)
     (ty body : EIdx) : AM EIdx := do
@@ -2199,7 +2199,7 @@ def foldArmForallE (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat)
     pure x
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1161-1192 foldPrefixXP — the
 `letE` arm. -/
 def foldArmLet (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat)
     (ty val body : EIdx) : AM EIdx := do
@@ -2214,7 +2214,7 @@ def foldArmLet (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat)
     pure x
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1164-1195 foldPrefixXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1161-1192 foldPrefixXP — the
 `proj` arm. -/
 def foldArmProj (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k : Nat) (n : NIdx)
     (i : Nat) (sub : EIdx) : AM EIdx := do
@@ -2254,7 +2254,7 @@ theorem foldPrefixGo_succ (r : NIdx) (us : LsIdx) (rP fuel : Nat) (h : EIdx) (k 
       | .proj n i sub => foldArmProj r us rP fuel h k n i sub) := by
   rw [foldPrefixGo]
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1200-1202 foldPrefixC — **a rule
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1197-1199 foldPrefixC — **a rule
 body with its hypotheses' prefix folded** (cursor `k`, the field count at the
 root): the memo cleared around the walk. -/
 def foldPrefixFast (fuel : Nat) (r : NIdx) (us : LsIdx) (rP : Nat) (e : EIdx) (k : Nat) :
@@ -2283,7 +2283,7 @@ def substLevelList (ks : List ConLeche.Name) (us : List Level) :
   | [] => []
   | u :: rest => Level.subst ks us u :: substLevelList ks us rest
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 LEVEL-handle substitution behind a per-call memo (task #97-P6-13).
 `instLPGo`'s `.sort` arm reads a level back, runs `Level.subst` and re-interns
 once per OCCURRENCE; keyed on the level handle alone, the whole of that is one
@@ -2300,7 +2300,7 @@ def substLMemoAt (ks : List ConLeche.Name) (us : List Level) (u : LIdx) : AM LId
     instLPLSet u hl
     pure hl
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the same
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the same
 at a universe-argument LIST handle, for the `.const` arm. -/
 def substLsMemoAt (ks : List ConLeche.Name) (us : List Level) (vs : LsIdx) :
     AM LsIdx := do
@@ -2314,7 +2314,7 @@ def substLsMemoAt (ks : List ConLeche.Name) (us : List Level) (vs : LsIdx) :
 
 mutual
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP —
 substitute level parameters throughout an expression, with con-leche's own
 `hasLP = false` cutoff (the whole subtree is level-parameter free, so the
 substitution is the identity on it).  `.sort` and `.const` read their levels
@@ -2348,7 +2348,7 @@ def instLPGo (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
       | .proj n i sub => instLPArmProj ks us fuel h n i sub
 termination_by (fuel, 0)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 `fvar` arm. -/
 def instLPArmFVar (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     (h : EIdx) (i : Nat) (ty : EIdx) : AM EIdx := do
@@ -2361,7 +2361,7 @@ def instLPArmFVar (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 `app` arm. -/
 def instLPArmApp (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     (h : EIdx) (f a : EIdx) : AM EIdx := do
@@ -2375,7 +2375,7 @@ def instLPArmApp (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 `lam` arm. -/
 def instLPArmLam (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     (h : EIdx) (ty body : EIdx) : AM EIdx := do
@@ -2389,7 +2389,7 @@ def instLPArmLam (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 `forallE` arm. -/
 def instLPArmForallE (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     (h : EIdx) (ty body : EIdx) : AM EIdx := do
@@ -2403,7 +2403,7 @@ def instLPArmForallE (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 `letE` arm. -/
 def instLPArmLet (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     (h : EIdx) (ty val body : EIdx) : AM EIdx := do
@@ -2418,7 +2418,7 @@ def instLPArmLet (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     pure r
 termination_by (fuel, 1)
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP — the
 `proj` arm. -/
 def instLPArmProj (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
     (h : EIdx) (n : NIdx) (i : Nat) (sub : EIdx) : AM EIdx := do
@@ -2463,7 +2463,7 @@ theorem instLPGo_succ (ks : List ConLeche.Name) (us : List Level) (fuel : Nat)
         | .letE ty val body => instLPArmLet ks us fuel h ty val body
         | .proj n i sub => instLPArmProj ks us fuel h n i sub) := by
   rw [instLPGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1287-1291 instLevelParams — the
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:1284-1288 instLevelParams — the
 top-level entry: read the substitution back out of the store once, walk, drop
 the memo. -/
 def instLPFast (fuel : Nat) (ks : List NIdx) (us : LsIdx) (e : EIdx) : AM EIdx := do

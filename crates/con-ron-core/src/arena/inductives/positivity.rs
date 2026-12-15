@@ -378,7 +378,7 @@ pub fn names_find_idx(ns: &Vec<NIdx>, n: &NIdx, i: usize) -> Option<u64> {
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:1144-1158 Expr.mentionsAnyConst
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1909-1953 mentionsAnyConstXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1906-1950 mentionsAnyConstXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:99-141 mentionsAnyGo` —
 /// does any of the constants `names` occur in `e`?  A syntactic walk (`fvar`
 /// annotations included; a `.proj` node names its structure), memoised on
@@ -417,7 +417,7 @@ pub fn mentions_any_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1909-1953 mentionsAnyConstXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1906-1950 mentionsAnyConstXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:99-141 mentionsAnyGo` — the
 /// walk's compound arms.
 pub fn mentions_any_node(
@@ -474,7 +474,7 @@ pub fn mentions_any_node(
 }
 
 /// con-leche: ConLeche/Kernel/ExprOps.lean:1144-1158 Expr.mentionsAnyConst
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1955-1957 mentionsAnyConstC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1952-1954 mentionsAnyConstC
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:143-148 mentionsAnyConst` —
 /// the executed `mentionsAnyConst` (one memoised DAG walk).
 pub fn mentions_any_const(
@@ -521,7 +521,7 @@ pub fn member_idx_at(
 // Closing a telescope
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2324-2326 closeTelescopeGoC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2321-2323 closeTelescopeGoC
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:51-59 closeTelescope
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:164-175 closeTelescopeGo` —
 /// close the telescope `bs[j..]`, opened at the free variables
@@ -553,7 +553,7 @@ pub fn close_telescope_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2329-2330 closeTelescopeC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2326-2327 closeTelescopeC
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:51-59 closeTelescope
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:177-182 closeTelescope` —
 /// close a telescope opened at the free variables `i ..< i + bs.len()` back
@@ -798,7 +798,7 @@ pub fn family_key_checks(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:253-269 Expr.nestOcc
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1842-1880 nestOccXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1839-1877 nestOccXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:288-324 nestOccGo` — does a
 /// MEMBER or a HOLE (the free variables `lo ..< hi`) occur in `e`?  A free
 /// variable's annotation is NOT looked into, and a `.proj` node's structure
@@ -838,7 +838,7 @@ pub fn nest_occ_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1842-1880 nestOccXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1839-1877 nestOccXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:288-324 nestOccGo` — the
 /// walk's compound arms, each a short circuit.
 pub fn nest_occ_node(
@@ -886,7 +886,7 @@ pub fn nest_occ_node(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:253-269 Expr.nestOcc
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1882-1884 nestOccC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1879-1881 nestOccC
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:326-331 nestOcc` — the
 /// executed `nestOcc` (one memoised DAG walk).
 pub fn nest_occ(
@@ -928,7 +928,7 @@ pub fn nest_occ_any(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:271-276 instPisWith
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2346-2351 instPisWithC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2343-2348 instPisWithC
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:333-346 instPisWith` —
 /// instantiate the leading `Π` binders of `e` at `args[i..]`, in order.
 pub fn inst_pis_with(
@@ -1072,7 +1072,7 @@ pub fn max_u64(a: u64, b: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2043-2063 depthXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2040-2060 depthXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:376-414 depthGo` — the
 /// longest root-to-leaf path (`fvar` annotations not descended), memoised on
 /// the node, so a DAG costs its distinct nodes.
@@ -1108,7 +1108,7 @@ pub fn depth_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2043-2063 depthXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2040-2060 depthXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:376-414 depthGo` — the
 /// walk's compound arms.
 pub fn depth_node(
@@ -1159,7 +1159,7 @@ pub fn depth_node(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:315-324 Expr.depth
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:2065-2067 depthC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:2062-2064 depthC
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:416-421 depth` — a term's
 /// depth, memoised.
 pub fn expr_depth(pers: &PersTier, st: &AState, e: &EIdx) -> Result<u64, CheckError> {
@@ -1663,7 +1663,7 @@ pub fn memo_e_probe(memo: &HashMap<EIdx, EIdx>, k: &EIdx) -> Option<EIdx> {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:483-496 Expr.replaceFVars
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:979-1008 replaceFVarsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:976-1005 replaceFVarsXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:597-649 replaceFVarsGo` —
 /// replace the free variables `f` maps (a mapped variable is replaced whole,
 /// its annotation not descended into), memoised on the node.
@@ -1704,7 +1704,7 @@ pub fn replace_fvars_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:979-1008 replaceFVarsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:976-1005 replaceFVarsXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:597-649 replaceFVarsGo` — the
 /// walk's compound arms, each rebuilt.
 pub fn replace_fvars_node(
@@ -1773,7 +1773,7 @@ pub fn replace_fvars_node(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:483-496 Expr.replaceFVars
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1010-1013 replaceFVarsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1007-1010 replaceFVarsC
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:651-659 replaceFVars` — the
 /// executed `replaceFVars` (one memoised DAG walk, a fresh memo per call).
 pub fn replace_fvars(

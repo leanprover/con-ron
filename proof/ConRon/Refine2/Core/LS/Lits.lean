@@ -1015,7 +1015,7 @@ theorem str_to_utf8_bytes {s : alloc.vec.Vec Std.U32} {r : alloc.vec.Vec Std.U8}
   simp only [u8Bytes, alloc.vec.Vec.new] at this
   rw [ConRon.Refine.absString, String.toUTF8_eq_toByteArray, String.toByteArray_ofList, List.utf8Encode]
   apply ByteArray.ext
-  rw [List.data_toByteArray, u8Bytes, this]
+  rw [u8Bytes, this]
   rfl
 
 /-- `str_to_utf8` against `String.toUTF8`, a Rust-only step whose twin partner is the

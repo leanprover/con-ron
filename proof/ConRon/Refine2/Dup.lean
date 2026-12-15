@@ -44,6 +44,7 @@ private theorem nidx_vec_dup_from_val (N : Nat) :
   | _ N ih =>
     intro ns out r i hN h
     rw [arena.env.nidx_vec_dup_from] at h
+    dsimp only at h
     split at h
     · rename_i hge
       have hge' : ns.val.length ≤ i.val := by scalar_tac

@@ -155,6 +155,7 @@ theorem str_eq_from_eq {a b : alloc.vec.Vec Std.U32} (hlen : a.length = b.length
 
 theorem str_eq_eq {a b : alloc.vec.Vec Std.U32} (h : name.str_eq a b = ok true) : a = b := by
   rw [name.str_eq] at h
+  dsimp only at h
   split at h
   · simp at h
   · rename_i hlen

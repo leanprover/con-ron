@@ -121,7 +121,7 @@ const M_DANGLING_LS: [u32; 33] = [
 // The memo key (`Monad.lean:77-101 Memos`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:209-211 MemoXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:63-107 Memos` — the `(EIdx × Nat)`
 /// key the nine handle-valued memo tables use: the node and the traversal
 /// cursor (DESIGN.md §8.3 "Caches", nanoda's trick — the substituted term is
@@ -170,7 +170,7 @@ impl Eq2 for EIdxNat {
 // The per-call memo tables (`Monad.lean:70-108`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:212-214 MemoXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:209-211 MemoXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:63-107 Memos` — the memo tables of
 /// the `ExprOps` twins, in one record.
 ///
@@ -236,13 +236,13 @@ pub struct Memos {
     pub hlbi_c: HashMap<EIdxNat, bool>,
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:109-112 Memos.empty` — every walk
 /// starts from the empty memo (a cached walk's memo starts `none`), so this is what
 /// a top-level entry installs.  `HashMap::new` allocates nothing (task #35),
 /// so an empty table costs its header.
 impl Memos {
-    /// con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C
+    /// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
     /// Lean twin: `proof/ConRon/Arena/Monad.lean:109-112 Memos.empty`.
     pub fn empty() -> Memos {
         Memos {
@@ -262,7 +262,7 @@ impl Memos {
         }
     }
 
-    /// con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C
+    /// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
     /// Lean twin: `proof/ConRon/Arena/Monad.lean:109-112 Memos.empty` — the same
     /// value as `empty`, reached in place: `enter_scratch` runs this once per
     /// declaration, and `arena::core_state::reset_map`'s note is why the
@@ -360,7 +360,7 @@ pub fn fail<T>(e: CheckError) -> Result<T, CheckError> {
 // The expression store's primitives (`Monad.lean:130-166`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:166-173 view` — decode a handle.
 /// A dangling handle is an internal error: the checker never builds one, and
 /// the bridge claims nothing on failure.
@@ -372,7 +372,7 @@ pub fn view(pers: &PersTier, st: &AState, h: &EIdx) -> Result<ENodeView, CheckEr
     }
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:166-173 view` — the `none` arm of
 /// `view`, spelled once so that a caller of the projections below declines a
 /// dangling handle with `view`'s own error and not a second one.
@@ -394,7 +394,7 @@ pub fn fail_dangling_e<T>() -> Result<T, CheckError> {
     fail(CheckError::Internal(code_points(&M_DANGLING_E)))
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:306-308 viewApp` — `viewApp`, the
 /// `app` PROJECTION of `view`. A walk that has already read the tag off the
 /// handle word wants only the two children; going through `view` would cost the
@@ -411,7 +411,7 @@ pub fn view_app(pers: &PersTier, st: &AState, h: &EIdx) -> Option<(EIdx, EIdx)> 
     st.store.view_app(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:310-312 viewBVar` — `viewBVar`,
 /// the `bvar` projection.
 #[inline(always)]
@@ -419,7 +419,7 @@ pub fn view_bvar(pers: &PersTier, st: &AState, h: &EIdx) -> Option<u64> {
     st.store.view_bvar(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:314-316 viewSort` — `viewSort`,
 /// the `sort` projection.
 #[inline(always)]
@@ -427,7 +427,7 @@ pub fn view_sort(pers: &PersTier, st: &AState, h: &EIdx) -> Option<LIdx> {
     st.store.view_sort(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:318-320 viewConst` — `viewConst`,
 /// the `const` projection.
 #[inline(always)]
@@ -435,7 +435,7 @@ pub fn view_const(pers: &PersTier, st: &AState, h: &EIdx) -> Option<(NIdx, LsIdx
     st.store.view_const(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:322-325 viewConstName` —
 /// `viewConstName`, the head NAME of a `const` node; the level arguments are
 /// left in the store.
@@ -444,7 +444,7 @@ pub fn view_const_name(pers: &PersTier, st: &AState, h: &EIdx) -> Option<NIdx> {
     st.store.view_const_name(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:327-329 viewFVarIdx` —
 /// `viewFVarIdx`, the `fvar` index.
 #[inline(always)]
@@ -452,7 +452,7 @@ pub fn view_fvar_idx(pers: &PersTier, st: &AState, h: &EIdx) -> Option<u64> {
     st.store.view_fvar_idx(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:331-334 viewFVarTy` —
 /// `viewFVarTy`, the `fvar` binder type.
 #[inline(always)]
@@ -460,7 +460,7 @@ pub fn view_fvar_ty(pers: &PersTier, st: &AState, h: &EIdx) -> Option<EIdx> {
     st.store.view_fvar_ty(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:336-338 viewLit` — `viewLit`, the
 /// `lit` projection.
 #[inline(always)]
@@ -468,7 +468,7 @@ pub fn view_lit(pers: &PersTier, st: &AState, h: &EIdx) -> Option<Literal> {
     st.store.view_lit(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:340-343 viewBind` — `viewBind`,
 /// the binder projection.
 #[inline(always)]
@@ -476,7 +476,7 @@ pub fn view_bind(pers: &PersTier, st: &AState, h: &EIdx) -> Option<(EIdx, EIdx)>
     st.store.view_bind(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:345-348 viewLet` — `viewLet`, the
 /// `letE` projection.
 #[inline(always)]
@@ -484,7 +484,7 @@ pub fn view_let(pers: &PersTier, st: &AState, h: &EIdx) -> Option<(EIdx, EIdx, E
     st.store.view_let(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:350-353 viewProj` — `viewProj`,
 /// the `proj` projection.
 #[inline(always)]
@@ -492,7 +492,7 @@ pub fn view_proj(pers: &PersTier, st: &AState, h: &EIdx) -> Option<(NIdx, u64, E
     st.store.view_proj(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:175-180 derivedE` — the packed
 /// derived word of a handle (the `data` computed field, lines 414-459), read
 /// in `O(1)` off the derived column.  No path fails, so the Rust returns the
@@ -844,7 +844,7 @@ pub fn intern_name(pers: &PersTier, st: &mut AState, n: &Name) -> Result<NIdx, C
 // The level store's primitives (`Monad.lean:224-287`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Expr.lean:33-46 Level
+/// con-leche: ConLeche/Kernel/Expr.lean:31-44 Level
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:446-452 viewL` — decode a level
 /// handle.
 pub fn view_l(pers: &PersTier, st: &AState, h: &LIdx) -> Result<LNodeView, CheckError> {
@@ -861,7 +861,7 @@ pub fn intern_l_node(pers: &PersTier, st: &mut AState, v: LNodeView) -> Result<L
     st.store.intern_level(pers, v)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:33-38 Level
+/// con-leche: ConLeche/Kernel/Expr.lean:31-36 Level
 /// Lean twin: `proof/ConRon/Arena/Denote.lean:120-131 denoteLAux` — the
 /// fuel-indexed readback of a level handle.
 pub fn denote_l_aux(pers: &PersTier, st: &LStore, fuel: u64, h: &LIdx) -> Option<Level> {
@@ -897,7 +897,7 @@ pub fn denote_l_aux(pers: &PersTier, st: &LStore, fuel: u64, h: &LIdx) -> Option
     }
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:33-38 Level
+/// con-leche: ConLeche/Kernel/Expr.lean:31-36 Level
 /// Lean twin: `proof/ConRon/Arena/Denote.lean:133-136 denoteL` — the readback
 /// of a level handle, at the store's own node count as fuel.
 pub fn denote_l(pers: &PersTier, st: &LStore, h: &LIdx) -> Option<Level> {
@@ -958,7 +958,7 @@ pub fn read_level(pers: &PersTier, st: &AState, h: &LIdx) -> Result<Level, Check
     }
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:33-46 Level
+/// con-leche: ConLeche/Kernel/Expr.lean:31-44 Level
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:483-500 internLevel` — intern a
 /// transient level tree.  Structural on `Level`, so no fuel.
 pub fn intern_level(pers: &PersTier, st: &mut AState, l: &Level) -> Result<LIdx, CheckError> {
@@ -993,7 +993,7 @@ pub fn intern_level(pers: &PersTier, st: &mut AState, l: &Level) -> Result<LIdx,
 // The level-list store's primitives (`Monad.lean:289-330`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Expr.lean:33-46 Level
+/// con-leche: ConLeche/Kernel/Expr.lean:31-44 Level
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:504-510 viewLs` — the `none` arm
 /// of `viewLs`, spelled once so that a caller of the length projection below
 /// declines a dangling handle with `viewLs`'s own error and not a second one.
@@ -1003,7 +1003,7 @@ pub fn fail_dangling_ls<T>() -> Result<T, CheckError> {
     fail(CheckError::Internal(code_points(&M_DANGLING_LS)))
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:33-46 Level
+/// con-leche: ConLeche/Kernel/Expr.lean:31-44 Level
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:552-557 viewLsLen` — `viewLsLen`,
 /// the LENGTH projection of `viewLs`. Decoding a level-list handle copies its
 /// whole `Vec<LIdx>` out of the node (Lean shares the list; DESIGN.md §3.2);
@@ -1014,7 +1014,7 @@ pub fn view_ls_len(pers: &PersTier, st: &AState, h: &LsIdx) -> Option<usize> {
     st.store.ls_s().view_len(pers, h)
 }
 
-/// con-leche: ConLeche/Kernel/Expr.lean:393-521 Expr
+/// con-leche: ConLeche/Kernel/Expr.lean:367-495 Expr
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:504-510 viewLs` — decode a
 /// universe-argument list handle (the `const` node's second field, line 404).
 pub fn view_ls(pers: &PersTier, st: &AState, h: &LsIdx) -> Result<LsNodeView, CheckError> {
@@ -1229,7 +1229,7 @@ pub fn intern_levels(
 // `:= ∅` term for term and allocates nothing (task #35).
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:637-640 inst1Get` — probe the
 /// `instantiate1` memo.  The answer is owned, so the map's borrow ends with
 /// the lookup and the miss branch can take the state mutably again
@@ -1241,21 +1241,21 @@ pub fn inst1_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:459-490 instantiate1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:456-487 instantiate1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:642-648 inst1Set` — record an
 /// `instantiate1` answer.
 pub fn inst1_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst1_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:492-495 instantiate1C
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:489-492 instantiate1C
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:650-654 inst1Clear` — the memo is
 /// "dropped after each call, since it also depends on `v`".
 pub fn inst1_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst1_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:656-659 instLGet` — probe the
 /// `instantiateList` memo.
 pub fn inst_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1265,21 +1265,21 @@ pub fn inst_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:596-632 instantiateListXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:593-629 instantiateListXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:661-667 instLSet` — record an
 /// `instantiateList` answer.
 pub fn inst_l_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst_l_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:636-643 instantiateListC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:633-640 instantiateListC
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:669-673 instLClear` — drop the
 /// `instantiateList` memo (it depends on `vs`).
 pub fn inst_l_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst_l_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:675-678 liftGet` — probe the
 /// `liftLooseBVars` memo.
 pub fn lift_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1289,21 +1289,21 @@ pub fn lift_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:299-329 liftLooseBVarsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:296-326 liftLooseBVarsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:680-686 liftSet` — record a
 /// `liftLooseBVars` answer.
 pub fn lift_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.lift_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:331-335 liftLooseBVarsC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:328-332 liftLooseBVarsC
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:688-692 liftClear` — drop the
 /// `liftLooseBVars` memo (it depends on `amount`).
 pub fn lift_clear(st: &mut AState) {
     reset_map(&mut st.memos.lift_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:694-697 abs1Get` — probe the
 /// `abstract1` memo.
 pub fn abs1_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1313,21 +1313,21 @@ pub fn abs1_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:832-862 abstract1XP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:829-859 abstract1XP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:699-705 abs1Set` — record an
 /// `abstract1` answer.
 pub fn abs1_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.abs1_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:864-867 abstract1C
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:861-864 abstract1C
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:707-711 abs1Clear` — drop the
 /// `abstract1` memo (it depends on `d`).
 pub fn abs1_clear(st: &mut AState) {
     reset_map(&mut st.memos.abs1_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:378-387 enterLiftP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:375-384 enterLiftP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:713-716 inst1LGet` — probe the
 /// `instantiateLift` memo.
 pub fn inst1_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1337,21 +1337,21 @@ pub fn inst1_l_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:378-387 enterLiftP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:375-384 enterLiftP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:718-724 inst1LSet` — record an
 /// `instantiateLift` answer.
 pub fn inst1_l_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst1_l_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:422-426 instantiateLiftC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:726-730 inst1LClear` — drop the
 /// `instantiateLift` memo (it depends on the values).
 pub fn inst1_l_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst1_l_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:732-735 instLPGet` — probe the
 /// level-substitution memo.
 pub fn inst_lp_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
@@ -1361,14 +1361,14 @@ pub fn inst_lp_get(st: &AState, k: &EIdxNat) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:737-743 instLPSet` — record a
 /// level-substitution answer.
 pub fn inst_lp_set(st: &mut AState, k: EIdxNat, r: &EIdx) {
     st.memos.inst_lp_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1287-1291 instLevelParams
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1284-1288 instLevelParams
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:745-750 instLPClear` — drop the
 /// level-substitution memo (it depends on `ks` and `us`).
 pub fn inst_lp_clear(st: &mut AState) {
@@ -1377,7 +1377,7 @@ pub fn inst_lp_clear(st: &mut AState) {
     reset_map(&mut st.memos.inst_lp_ls_c)
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:752-755 instLPLGet` — probe the
 /// level-handle substitution memo.
 pub fn inst_lp_l_get(st: &AState, h: &LIdx) -> Option<LIdx> {
@@ -1387,14 +1387,14 @@ pub fn inst_lp_l_get(st: &AState, h: &LIdx) -> Option<LIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:757-763 instLPLSet` — record a
 /// level-handle substitution.
 pub fn inst_lp_l_set(st: &mut AState, h: LIdx, r: &LIdx) {
     st.memos.inst_lp_l_c.insert(h, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:765-768 instLPLsGet` — probe the
 /// level-LIST substitution memo.
 pub fn inst_lp_ls_get(st: &AState, h: &LsIdx) -> Option<LsIdx> {
@@ -1404,7 +1404,7 @@ pub fn inst_lp_ls_get(st: &AState, h: &LsIdx) -> Option<LsIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:1249-1285 instLevelParamsXP
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:1246-1282 instLevelParamsXP
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:770-776 instLPLsSet` — record a
 /// level-LIST substitution.
 pub fn inst_lp_ls_set(st: &mut AState, h: LsIdx, r: &LsIdx) {

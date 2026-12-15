@@ -282,6 +282,7 @@ theorem nidx_vec_beq_from_aux (a b : alloc.vec.Vec arena.handle.NIdx) (k : Nat) 
     LSP (arena.core.nidx_vec_beq a b) (fun o => o = decide (absNIdxList a = absNIdxList b)) := by
   intro o h
   rw [arena.core.nidx_vec_beq] at h
+  dsimp only at h
   split at h
   · have hl : a.val.length = b.val.length := by scalar_tac
     rw [nidx_vec_beq_from_aux a b _ 0#usize o rfl hl h, decide_eq_decide]
