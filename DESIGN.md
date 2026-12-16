@@ -77206,3 +77206,80 @@ values they had (Init's now, upstream's #638/#598 values before), and the exclus
 same read.  The toolchain move: `have`-keeping equation lemmas, `eq_def` for overlapping matches,
 `Except`'s `wp` by `wp_apply_eq`, `utf8Encode_eq_toByteArray`, and `grind (splits := …)` silently
 ignored (drop it; do not rename it to a small `branches`).
+
+### Task #219 — con-leche sync 0516f9bbf → 65745f482: complete universe-level comparison (con-leche #677) (2026-12-16, Opus)
+
+Upstream (`git log --first-parent 0516f9bbf..65745f482`): a README commit (61dd3abd7) and the
+merge of #677.  Level comparison is complete and total: `Level.leq`/`isEquiv`/`isEquivList` answer
+`Bool` through the guarded normal form (`Guarded`, `addConst`, `addGuard`, `normAux` with the
+linear `imax u (imax v w) = imax (max u v) w` chain rule, `norm`, `subsetNames`, `Guarded.le`,
+`normLe`), and con-leche proves them sound AND complete against `Level.eval` (`leq_iff`,
+`isEquiv_iff`, `isEquivList_iff`).  Deleted upstream: `combining`, `simplify`, `leqCore`, `rest`,
+`imaxRules`, `byCases`, `defaultFuel`, `liftFueled` (its only client), the level decline and the
+`lsimpC` memo.  Verdicts: `level_fuel_const`/`_sort`/`_mutual` 2 → 0; the new fixtures
+`level_complete_equiv`/`_leq` accept.
+
+**Port.**  `start 65745f482`: 157 findings (139 `changed`, 17 `deleted`, 1 `moved-by-name`, the
+deleted cascade's `rest`), none mechanical: the line shifts of `Level.lean` and the `liftFueled`
+sites mark every caller.  **157 → 0.**  Coverage 1340/1386 (one new skip: `normWeight`, the
+termination measure, which only `normAux`'s `decreasing_by` reads).
+* `kernel::level` ports the new section literally, one Rust function per Lean declaration in
+  source order.  Deviation: a guard and the piece list are `Vec`s in the REVERSE order of the
+  cited `List`s, so every Lean `::` is a `push`; every reader is order-blind (`contains`, `all`,
+  `any`).  A `Guarded` piece owns its guard (`guard_dup`; Lean shares the list), which allocates
+  nothing for the empty guard, the common case.  `normAux`'s nine arms are one `match` on the
+  level and, for `imax`, a second on its right side; the `imax (max u v) w` rewrite and the two
+  `imax u v`/`imax u w` of the `max` arm are built with the smart constructors, as upstream
+  builds them.  `subsetNames` is the existing `names_all_in_from`; `subsetNames h (x :: g)` is
+  `subset_names_cons_from` (no `Vec` is built for `x :: g`).  The cascade (`is_zero_kind`,
+  `is_one_kind`, `combining`, `simplify`, `leq_core`, `rest`, the six `imax_rules*`/`by_cases*`,
+  `default_fuel`, `level::singleton`) and `name::singleton` (its last client was `by_cases`) go.
+* `arena::core::{lvl_eq, lvls_eq}` answer `bool`; `lift_fueled` and `M_FUEL_LEVEL_CMP` go with
+  their thirteen call sites; `iota_read::lvl_eq`, `block_shape`, `block_install`,
+  `struct_install`, `rec_check` lose their `Some(true)`/`None` arms; `field_sort_bound` reads
+  `level::leq` directly.  The verdict caches `lvlEqC`/`lvlsEqC` stay (con-leche keeps `eqvC`).
+* Tests: the level tests are rewritten for `bool`, with the normal form's shape (no piece for
+  `imax u 0`, the guarded parameter of `imax u v`, a 64-binder chain normalising to 65 pieces,
+  not 2^64) and the Zulip examples (`U = max (imax (u+1) u) 1` ≡ `V = max U (u+1)`,
+  `u+1 ≤ max 1 (imax (u+1) u)`).
+* The twin: `lvlEq?`/`lvlsEq? : AM Bool` (the names keep their `?`; `lvlEq` is taken by
+  `iota_read`'s twin), `liftFueled` deleted, every site as con-leche's `CoreC`/`Ind*` text.
+
+**Proofs.**
+* `Refine/Level.lean`: the cascade's lemmas (~870 lines) go; the new section (~540 lines) proves
+  `guard_dup`, `names_all_in_from`, `subset_names_cons_from`, `guarded_le`, `any_le_from`,
+  `norm_le_from`, `add_const`, `add_guard`, `norm_aux` (induction on a bound of con-leche's own
+  `normWeight`, the `imax` chain's rebuilt level included), `norm`, `leq`, `is_equiv` against
+  con-leche's functions, with `absGuard`/`absPieces` reversing and `List.all_reverse`/
+  `contains_reverse_fun` absorbing the order.  `leq_refines`/`is_equiv_refines` keep their names
+  at `Bool`.
+* Theorem 1 (`Bridge/`): `LvlEqCacheOK`/`LvlsEqCacheOK` state the `Bool` verdict; the hit lemmas
+  are `MapRel id` (the specs' `sym` lists add `id_eq`); `lvlEq?_frame` generalises the verdict
+  instead of splitting `none`/`some`; `liftFueled_spec`, `liftFueled_ok`, `FOk.liftFueled` go,
+  and with them one stage of every walk that compared levels (`checkThmVal_bridge`,
+  `typeIsPropC_run`, `checkBlockAgree`, `targetMajorOf`, `nestInstType`, the sum fields' sorts,
+  `proofIrrel`/`propIrrel`, `isPropType`, the struct-η tail, the ι family, the two defeq arms).
+  `proofIrrel_nosort_b`/`propIrrel_slow_b` lose the first comparison's hypothesis (its verdict is
+  unused when the second side is no sort).
+* Theorem 2 (`Refine2/`): `lift_fueled_ls`/`lift_fueled_level_ls` and the Tests' twin-only
+  example at `liftFueled what` go (the twin-only-argument test keeps `unresolvedConstsError`);
+  `is_equiv_ls`/`is_equiv_list_ls`/`level_leq_ls` are `TwinEq` at `Bool`; the restated twin
+  texts (`bsTail`, `sectTail`, `fieldSortBoundSpec`, `checkThmVal_split`) follow the twin and
+  `isPropOf` goes.  Shared core: one comment in `Tactic/Lockstep.lean` (its own commit).
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 853/853 agree at `--jobs=1`
+and `--jobs=4` (display 7/7, command line 18/18); master's binary at the new pin differs on
+exactly the five level fixtures (`level_fuel_const`, `_sort`, `_mutual`: 2 → 0;
+`level_complete_equiv`, `_leq`: 1 → 0).
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 61 002 accepted by both): master `f902c776` 178 321 075 877; this branch `e1eb8320`
+178 144 359 846 (−0.099 %).  The `Init` export was rebuilt (the shared `_tmp/` had been emptied):
+lean4export has no v4.37.0 commit, so `_tmp/lean4export` is its v4.36.0-rc1 commit `df81913`
+built with `lean-toolchain` set to v4.37.0 (it builds and exports unchanged); hence 61 002
+declarations where task #218's export had 57 919.
+
+**For con-agua.**  Port the guarded normal form literally (upstream's DESIGN #677 list); a port
+that keeps the piece list in reverse (push for cons) needs only that `normLe`'s `all`/`any` are
+order-blind.  Delete the level fuel, its decline and every `liftFueled` site; the verdict memo
+may stay as a `Bool` table.  The five level fixtures above are the verdict changes.

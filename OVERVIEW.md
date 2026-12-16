@@ -845,7 +845,7 @@ well-formed store
 ([`denoteE_inj`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Arena/WFProofs.lean#L1125-L1126)).
 
 Levels and names are interned the same way, but level *algorithms*
-(`simplify`, `leq`, `isEquiv`) run on ordinary `Level` trees read back from
+(`norm`, `leq`, `isEquiv`) run on ordinary `Level` trees read back from
 the store, with the readback cached (§5).  Name equality is handle equality.
 
 ### 4.3 The two tiers
