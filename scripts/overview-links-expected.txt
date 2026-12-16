@@ -1578,7 +1578,7 @@
  13697  }
  13698  
  13699  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5417-5425 dropScratch` —
+ 13700  /// Lean twin: `proof/ConRon/Arena/Core.lean:5404-5412 dropScratch` —
  13701  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
  13702  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
  13703  /// worker's store is frozen for its whole life, so between two jobs it is
@@ -1590,7 +1590,7 @@
  13709  }
  13710  
  13711  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 13712  /// Lean twin: `proof/ConRon/Arena/Core.lean:5427-5434 enterScratch` —
+ 13712  /// Lean twin: `proof/ConRon/Arena/Core.lean:5414-5421 enterScratch` —
  13713  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L65-L88
@@ -1920,7 +1920,7 @@
    431  // ---------------------------------------------------------------------------
    432  
    433  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   434  /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot` — **the
+   434  /// Lean twin: `proof/ConRon/Arena/Core.lean:5250-5337 coreKnot` — **the
    435  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    436  /// mutual block `whnfCore` … `isDefEqCore` heads).
    437  pub const LANE_FULL: u32 = 0;
