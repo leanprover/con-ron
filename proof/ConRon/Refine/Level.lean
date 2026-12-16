@@ -532,9 +532,6 @@ theorem piecesWF_push {v w : alloc.vec.Vec level.Guarded} {x : level.Guarded}
   · exact hv t ht
   · simp at ht; subst ht; exact hx
 
-theorem absPieces_new : absPieces (alloc.vec.Vec.new level.Guarded) = [] := rfl
-theorem absGuard_new : absGuard (alloc.vec.Vec.new name.Name) = [] := rfl
-
 theorem guard_dup_loop_val {g : alloc.vec.Vec name.Name} :
     ∀ k (i : Std.Usize) (out w : alloc.vec.Vec name.Name), g.length - i.val ≤ k →
       level.guard_dup_loop g out i = ok w → w.val = out.val ++ g.val.drop i.val := by
