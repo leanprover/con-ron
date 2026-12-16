@@ -608,9 +608,7 @@ pub fn target_params_def_eq_infer(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:185-194 targetClassMatch
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_class_match_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndRec.lean:184-190 targetClassMatchC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_class_match_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:208-223 targetClassMatch` — **a
 /// class matches a recorded instantiation `(lvls, eds)`**: levels up to
 /// `Level.isEquivList` (an exhausted comparison is no match), parameters
@@ -632,7 +630,7 @@ pub fn target_class_match(
 ) -> Result<bool, CheckError> {
     match core::lvls_eq(pers, st, us, lvls) {
         Err(e) => Err(e),
-        Ok(Some(true)) => {
+        Ok(true) => {
             let names: Vec<NIdx> = shape_member_names(p);
             match struct_parts::param_levels(pers, st, &shape_lps(p)) {
                 Err(e) => Err(e),
@@ -655,7 +653,7 @@ pub fn target_class_match(
                 },
             }
         }
-        Ok(_) => Ok(false),
+        Ok(false) => Ok(false),
     }
 }
 
@@ -824,9 +822,7 @@ pub fn target_outside_inst_at(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_of_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_of_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — **a
 /// recursor's major, resolved** from its opened type `mty`: a MEMBER of the
 /// block at the block's levels and parameters, or — a nested block's
@@ -868,9 +864,7 @@ pub fn target_major_of(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_member_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_member_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — a
 /// MEMBER `t`: at the block's levels and parameters.
 #[allow(clippy::too_many_arguments)]
@@ -916,9 +910,7 @@ pub fn target_major_member(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_outside_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_outside_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — an
 /// OUTSIDE inductive: not `Quot`, stored, its parameters closed over the
 /// recursor's, an auxiliary type of the block (some parameter names a
@@ -963,9 +955,7 @@ pub fn target_major_outside(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_outside_aux_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove rec_check::target_major_outside_aux_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — the
 /// auxiliary-type test (`nestOcc` at an empty hole range, no whnf, no
 /// annotation entered) and Q1.
@@ -991,21 +981,18 @@ pub fn target_major_outside_aux(
             Err(e) => Err(e),
             Ok((n_idx, s_i)) => match core::lvl_eq(pers, st, &s_i, &p.res_sort) {
                 Err(e) => Err(e),
-                Ok(o) => match core::lift_fueled(o) {
-                    Err(e) => Err(e),
-                    Ok(false) => fail(core_types::invalid(code_points(&M_Q1))),
-                    Ok(true) => Ok(TargetMajor {
-                        ind: i_name,
-                        lvls: us,
-                        ds,
-                        n_pc,
-                        n_idx,
-                        ctors,
-                        member: None,
-                        nfs: Vec::new(),
-                        pfvs: env::eidx_vec_dup(pfvs),
-                    }),
-                },
+                Ok(false) => fail(core_types::invalid(code_points(&M_Q1))),
+                Ok(true) => Ok(TargetMajor {
+                    ind: i_name,
+                    lvls: us,
+                    ds,
+                    n_pc,
+                    n_idx,
+                    ctors,
+                    member: None,
+                    nfs: Vec::new(),
+                    pfvs: env::eidx_vec_dup(pfvs),
+                }),
             },
         },
     }

@@ -412,9 +412,7 @@ pub fn check_block_doms_at(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:145-165 checkBlockAgree
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_install::check_block_agree_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:86-101 checkBlockAgreeC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_install::check_block_agree_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:154-173 checkBlockAgree` —
 /// **official's two agreements between the members** from `i` on: every
 /// member's parameter domains are DEFINITIONALLY member 0's, and every
@@ -452,11 +450,8 @@ pub fn check_block_agree(
                                     let s: LIdx = rest[i].1.dup2();
                                     match core::lvl_eq(pers, st, &s, s0) {
                                         Err(e) => Err(e),
-                                        Ok(o) => match core::lift_fueled(o) {
-                                            Err(e) => Err(e),
-                                            Ok(false) => fail(core_types::invalid(code_points(&M_UNIVERSE))),
-                                            Ok(true) => check_block_agree(pers, st, mode, fe, n_p, cv_ta0, s0, rest, i + 1),
-                                        },
+                                        Ok(false) => fail(core_types::invalid(code_points(&M_UNIVERSE))),
+                                        Ok(true) => check_block_agree(pers, st, mode, fe, n_p, cv_ta0, s0, rest, i + 1),
                                     }
                                 }
                             },
@@ -626,9 +621,7 @@ pub fn check_block_ctors(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:227-249 checkAbsCtorSorts
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_install::check_abs_ctor_sorts_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndPositivity.lean:534-547 checkAbsCtorSortsC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_install::check_abs_ctor_sorts_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:231-251 checkAbsCtorSorts` —
 /// **the fields' universes at the holes**: each constructor's positivity
 /// normal form within the block's level parameters (internal), its fields
@@ -688,7 +681,7 @@ pub fn check_abs_ctor_sorts(
 /// con-leche: ConLeche/Cached/IndPositivity.lean:549-555 checkAbsCtorSortsAllC
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:253-262 checkAbsCtorSortsAll`
 /// — `checkAbsCtorSorts` on every member's constructors from `i` on; the
-/// block's `isEquiv sort 0 == some true` read once.
+/// block's `isEquiv sort 0` read once.
 #[allow(clippy::too_many_arguments)]
 pub fn check_abs_ctor_sorts_all(
     pers: &PersTier,
@@ -809,12 +802,7 @@ pub fn check_block_positivity(
                     Err(e) => Err(e),
                     Ok(z) => match core::lvl_eq(pers, st, &ctx.sort, &z) {
                         Err(e) => Err(e),
-                        Ok(eq) => {
-                            let is_prop: bool = match eq {
-                                Some(true) => true,
-                                Some(false) => false,
-                                None => false,
-                            };
+                        Ok(is_prop) => {
                             match check_abs_ctor_sorts_all(pers, st, mode, fe, &ctx, is_prop, &ctors_as, &outs, 0) {
                                 Err(e) => Err(e),
                                 Ok(()) => Ok((outs, ns)),

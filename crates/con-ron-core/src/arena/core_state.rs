@@ -67,7 +67,6 @@ use std::vec::Vec;
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::EIdxPair_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:100-102 Caches.defeqC` — the
 /// ORDERED pair of expression handles the `defeq` verdict is stored at.
 pub struct EIdxPair {
@@ -102,7 +101,6 @@ pub fn eidx_pair(a: &EIdx, b: &EIdx) -> EIdxPair {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::LIdxPair_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:103-104 Caches.lvlEqC` — the
 /// pair of level handles a `Level.isEquiv` verdict is cached at.
 pub struct LIdxPair {
@@ -137,7 +135,6 @@ pub fn lidx_pair(a: &LIdx, b: &LIdx) -> LIdxPair {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::LsIdxPair_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:105-106 Caches.lvlsEqC` — the
 /// pair of universe-argument lists a pairwise verdict is cached at.
 pub struct LsIdxPair {
@@ -172,7 +169,6 @@ pub fn lsidx_pair(a: &LsIdx, b: &LsIdx) -> LsIdxPair {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::NLsKey_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:107-108 Caches.constTyC` — a
 /// stored constant's name together with a universe-argument list: the key of
 /// the two instantiated-constant caches.
@@ -208,7 +204,6 @@ pub fn nls_key(n: &NIdx, us: &LsIdx) -> NLsKey {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::NNLsKey_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:111-114 Caches.ruleBodyC` — the
 /// TRIPLE a rule's peeled body is determined by: the recursor, the rule's
 /// constructor and the levels.
@@ -318,7 +313,6 @@ impl ModeMemos {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::Caches_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:77-132 Caches` — the
 /// per-declaration caches of the arena checker, in one record beside
 /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:
@@ -383,7 +377,6 @@ pub struct Caches {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::impl Caches_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:134-136 Caches.empty` — the
 /// empty cache set: what a fresh run and every capped table start from.
 /// `ron::HashMap::new` allocates nothing (task #35), so the empty tables
@@ -392,7 +385,6 @@ pub struct Caches {
 /// reaches the same value without freeing the buckets.
 impl Caches {
     /// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
-    /// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core_state::empty_refines, then delete this line
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:134-136 Caches.empty`.
     pub fn empty() -> Caches {
         Caches {

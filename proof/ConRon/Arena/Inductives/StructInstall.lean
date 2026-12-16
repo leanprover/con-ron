@@ -70,11 +70,8 @@ def checkStructProjTable (t : IProjTable) (fe : IFEnv) : AM Unit := do
 /-! ## The per-field universe bound -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 con-leche: ConLeche/Cached/IndBlock.lean:127-142 checkStructFieldSortsC
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 Every field's domain has a sort over the opened constructor telescope, under
 the official per-field universe bound unless the family is propositional.
 Walks the fields from the last to the first. -/
@@ -88,11 +85,11 @@ def checkStructFieldSortsI (mode : CheckMode) (fe : IFEnv) (isProp large : Bool)
     if !isProp then do
       let lu ← readLevelM u
       let ls ← readLevelM s
-      unless ← liftFueled "level comparison" (Level.leq lu ls) do
+      unless Level.leq lu ls do
         fail (.invalid "a constructor field lives in a larger universe than its inductive type")
     else if large then do
       let z ← zeroLevel
-      unless (← lvlEq? u z) == some true || idxArgs.contains fv do
+      unless (← lvlEq? u z) || idxArgs.contains fv do
         fail (.invalid "direct sum: large eliminator with a non-propositional \
           field outside the indices")
     checkStructFieldSortsI mode fe isProp large s nP fvs idxArgs j

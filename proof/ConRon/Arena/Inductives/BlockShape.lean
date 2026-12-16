@@ -241,16 +241,11 @@ def BlockShape.majorIdxAt (p : BlockShape) (r : Nat) : Nat :=
   | none => 0
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:257-261 BlockShape.withSort
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove BlockShape.BlockShape.withSort_bridge, then delete this line
 The record completed with the former stage's result sort, `isProp` recomputed
-from it (`Level.isEquiv s .zero == some true`, at handles: `lvlEq?`). -/
+from it (`Level.isEquiv s .zero`, at handles: `lvlEq?`). -/
 def BlockShape.withSort (p : BlockShape) (s : LIdx) : AM BlockShape := do
   let z ← zeroLevel
-  let eq ← lvlEq? s z
-  let isProp : Bool := match eq with
-    | some true => true
-    | some false => false
-    | none => false
+  let isProp ← lvlEq? s z
   pure { p with resSort := s, isProp := isProp }
 
 /-! ## Recognition -/
@@ -444,7 +439,6 @@ def blockFlagsOf (block : List IConstantInfo) : Option (List IndFlags) :=
   (blockFlagRecs block).mapM id
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove BlockShape.readBlockShape_bridge, then delete this line
 **Read a declared inductive block's shape**: split into formers, constructors and
 recursors (at least one of each of the first and the last), the members'
 counts, the universe and parameter declarations (formers', then constructors'
@@ -492,11 +486,7 @@ def readBlockShape (nPd : Nat) (block : List IConstantInfo) :
               | _ => zeroLevel
             | none => zeroLevel
           let z ← zeroLevel
-          let eq ← lvlEq? s z
-          let isProp : Bool := match eq with
-            | some true => true
-            | some false => false
-            | none => false
+          let isProp ← lvlEq? s z
           let ctors : List (IConstantVal × Nat) := cs.map fun c => (c.1, c.2.2)
           let lvls ← paramLevels lps
           let groups ← blockGroups names lvls nP k ctors

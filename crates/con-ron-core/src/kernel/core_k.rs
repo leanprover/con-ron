@@ -13,7 +13,7 @@
 //! Task #18 ported `Kernel/Core.lean`'s *bodies* here and tied them with
 //! `Cached/CoreC.lean`'s wrappers.  `CoreC.lean` has its own twin of almost
 //! every one of those bodies, and it is the twins the executed checker runs:
-//! they read the level operations through `lsimpC`/`lnzC`/`eqvC`, the stored
+//! they read the level operations through `lnzC`/`eqvC`, the stored
 //! constants through `ienv`/`constTyAt`/`constValAt`/`ruleBodyAt`, and the
 //! bulk instantiations through `instC`, and five of them are a different
 //! *algorithm* (bulk beta, the head-normalization loop, bulk telescope
@@ -30,7 +30,7 @@
 //! * the syntactic readers and guards — `unfoldable_head`, `head_hint`,
 //!   `same_const_heads`, `raw_nat_lit`, `is_ctor_app`,
 //!   `eta_ctor_shape`, `succ_of`,
-//!   `str_expansion_fires`, `lift_fueled`.  **Six of these
+//!   `str_expansion_fires`.  **Six of these
 //!   carry a second citation to `Cached/StateC.lean`'s `*C` index guards**
 //!   (`isCtorAppC`, `headHintC`, `unfoldableHeadC`,
 //!   `sameConstHeadsC`, `rawNatLitC?`, `etaCtorShapeC`): those are the same

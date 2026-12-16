@@ -260,11 +260,8 @@ pub fn eidx_contains(xs: &Vec<EIdx>, x: &EIdx, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove struct_install::check_struct_field_sorts_i_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove struct_install::check_struct_field_sorts_i_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:127-142 checkStructFieldSortsC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove struct_install::check_struct_field_sorts_i_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructInstall.lean:72-95 checkStructFieldSortsI`
 /// — every field's domain has a sort over the opened constructor telescope,
 /// under the official per-field universe bound unless the family is
@@ -315,9 +312,7 @@ pub fn check_struct_field_sorts_i(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove struct_install::field_sort_bound_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove struct_install::field_sort_bound_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructInstall.lean:72-95 checkStructFieldSortsI`
 /// — one field's universe bound: official's `leq` against the family's sort at
 /// a non-propositional family, and the large eliminator's escape hatch
@@ -338,11 +333,13 @@ pub fn field_sort_bound(
             Err(e) => Err(e),
             Ok(lu) => match read_level_m(pers, st, s) {
                 Err(e) => Err(e),
-                Ok(ls) => match core::lift_fueled(level::leq(&lu, &ls)) {
-                    Err(e) => Err(e),
-                    Ok(false) => fail(core_types::invalid(code_points(&M_FLD_BIG))),
-                    Ok(true) => Ok(()),
-                },
+                Ok(ls) => {
+                    if level::leq(&lu, &ls) {
+                        Ok(())
+                    } else {
+                        fail(core_types::invalid(code_points(&M_FLD_BIG)))
+                    }
+                }
             },
         }
     } else if large {
@@ -350,12 +347,7 @@ pub fn field_sort_bound(
             Err(e) => Err(e),
             Ok(z) => match core::lvl_eq(pers, st, u, &z) {
                 Err(e) => Err(e),
-                Ok(eq) => {
-                    let zero: bool = match eq {
-                        Some(true) => true,
-                        Some(false) => false,
-                        None => false,
-                    };
+                Ok(zero) => {
                     if zero || eidx_contains(idx_args, fv, 0) {
                         Ok(())
                     } else {

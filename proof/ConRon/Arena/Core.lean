@@ -172,44 +172,37 @@ is the VERDICT, keyed on the handles.  Both tables are per-declaration and
 both are dropped by `Caches.dropScratchEntries`. -/
 
 /-- con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv — `Level.isEquiv`
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.lvlEq?_bridge, then delete this line
-at two level HANDLES, with the verdict cached on the pair.  `none` is
-con-leche's fuel exhaustion and is never cached. -/
-def lvlEq? (u v : LIdx) : AM (Option Bool) := do
+at two level HANDLES, with the verdict cached on the pair. -/
+def lvlEq? (u v : LIdx) : AM Bool := do
   let s ← get
   match s.caches.lvlEqC[(u, v)]? with
-  | some r => pure (some r)
+  | some r => pure r
   | none => do
     let lu ← readLevelM u
     let lv ← readLevelM v
-    match Level.isEquiv lu lv with
-    | some r => do
-      let s ← get
-      let mp := s.caches.lvlEqC
-      let s := { s with caches := { s.caches with lvlEqC := ∅ } }
-      set { s with caches := { s.caches with lvlEqC := mp.insert (u, v) r } }
-      pure (some r)
-    | none => pure none
+    let r := Level.isEquiv lu lv
+    let s ← get
+    let mp := s.caches.lvlEqC
+    let s := { s with caches := { s.caches with lvlEqC := ∅ } }
+    set { s with caches := { s.caches with lvlEqC := mp.insert (u, v) r } }
+    pure r
 
 /-- con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList — pairwise
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.lvlsEq?_bridge, then delete this line
 `Level.isEquiv` at two universe-argument LIST handles, cached on the
 pair. -/
-def lvlsEq? (us vs : LsIdx) : AM (Option Bool) := do
+def lvlsEq? (us vs : LsIdx) : AM Bool := do
   let s ← get
   match s.caches.lvlsEqC[(us, vs)]? with
-  | some r => pure (some r)
+  | some r => pure r
   | none => do
     let lu ← readLevelsM us
     let lv ← readLevelsM vs
-    match Level.isEquivList lu lv with
-    | some r => do
-      let s ← get
-      let mp := s.caches.lvlsEqC
-      let s := { s with caches := { s.caches with lvlsEqC := ∅ } }
-      set { s with caches := { s.caches with lvlsEqC := mp.insert (us, vs) r } }
-      pure (some r)
-    | none => pure none
+    let r := Level.isEquivList lu lv
+    let s ← get
+    let mp := s.caches.lvlsEqC
+    let s := { s with caches := { s.caches with lvlsEqC := ∅ } }
+    set { s with caches := { s.caches with lvlsEqC := mp.insert (us, vs) r } }
+    pure r
 
 /-! ## The lazy instantiated-constant caches (DESIGN §8.3, con-leche's
 arena task #26)
@@ -356,14 +349,6 @@ def projMissError (fe : IFEnv) (hasTable : Bool) (T sn : NIdx) (i nArgs : Nat) :
   else if projIndexedStructLike fe T sn i nArgs then
     .notImplemented "projection on an indexed structure-like type"
   else .invalid "invalid projection: not a structure-like type, or no such field"
-
-/-- con-leche: ConLeche/Kernel/Core.lean:154-166 liftFueled — lift a
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.liftFueled_bridge, then delete this line
-fuel-style partial result; `none` is OUR resource limit running out, so a
-DECLINE (con-leche's charter item 9), never a verdict. -/
-def liftFueled {α : Type} (what : String) : Option α → AM α
-  | some a => pure a
-  | none => fail (.notImplemented s!"resource limit: fuel exhausted: {what}")
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:37-45 Expr.ioNeutral — **is the
 spine's head neither a λ nor a `let` (nor a loose bound variable)?**  The η
@@ -2253,7 +2238,6 @@ def iotaIndexOk (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (mI rP cnP : Nat)
     | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel — proof
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.proofIrrel_bridge, then delete this line
 irrelevance certification: both sides' types' *sorts* are `Prop` (the
 unit-like branch went with con-leche's PUNIT). -/
 def proofIrrel (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (a b : EIdx) :
@@ -2265,7 +2249,7 @@ def proofIrrel (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (a b : EIdx) :
     match ← view hh with
     | .sort uT => do
       let z ← zeroLevel
-      let okA ← liftFueled "level comparison" (← lvlEq? uT z)
+      let okA ← lvlEq? uT z
       let tb ← r.inferIO depth b
       let hh ← r.whnf depth (← r.inferIO depth tb)
       if hh.tag == ETag.sort then
@@ -2273,7 +2257,7 @@ def proofIrrel (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (a b : EIdx) :
         | .sort vT => do
           -- the Rust's `prop_sorts_zero_right` reads `zeroLevel` again here
           let z ← zeroLevel
-          let okB ← liftFueled "level comparison" (← lvlEq? vT z)
+          let okB ← lvlEq? vT z
           pure (okA && okB)
         | _ => pure false
       else pure false
@@ -2281,7 +2265,6 @@ def proofIrrel (r : CoreFnsA) (_fe : IFEnv) (depth : Nat) (a b : EIdx) :
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:283-325 propIrrel — **the hoisted
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.propIrrel_bridge, then delete this line
 proof-irrelevance test** (con-leche's task #168, Option U): the `Prop`
 branch of `proofIrrel` alone, with the head-symbol readers deciding both
 fast arms before any inference. -/
@@ -2299,7 +2282,7 @@ def propIrrel (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
       match ← view hh with
       | .sort uT => do
         let z ← zeroLevel
-        let okA ← liftFueled "level comparison" (← lvlEq? uT z)
+        let okA ← lvlEq? uT z
         let tb ← r.inferIO depth b
         let hh ← r.whnf depth (← r.inferIO depth tb)
         if hh.tag == ETag.sort then
@@ -2307,7 +2290,7 @@ def propIrrel (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
           | .sort vT => do
             -- the Rust's `prop_sorts_zero_right` reads `zeroLevel` again here
             let z ← zeroLevel
-            let okB ← liftFueled "level comparison" (← lvlEq? vT z)
+            let okB ← lvlEq? vT z
             pure (okA && okB)
           | _ => pure false
         else pure false
@@ -2398,9 +2381,7 @@ def reservedRecName (n : NIdx) : AM Bool := do
           else reservedRecBool n
 
 /-- con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.structEtaCertWith_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI — the
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.structEtaCertWith_bridge, then delete this line
 structure-eta certificate against a *given* weak-head-normal type of the stuck
 side: the type's head is a stored η family whose projection table's
 constructor is the candidate's, at the table's parameter count and the
@@ -2435,7 +2416,7 @@ def structEtaCertWith (r : CoreFnsA) (fe : IFEnv)
                       targs.length = tbl.numParams ∧
                       uslen = cvT.levelParams.length ∧
                       cvc.levelParams = cvT.levelParams then do
-                    if ← liftFueled "level comparison" (← lvlsEq? us us') then do
+                    if ← lvlsEq? us us' then do
                       if ← defEqList r fe depth (aargs.take tbl.numParams) targs then do
                         let projs ← etaProjs T b tbl.numFields
                         defEqList r fe depth (aargs.drop tbl.numParams) projs
@@ -2665,9 +2646,7 @@ def structEtaCert (r : CoreFnsA) (fe : IFEnv)
     | none => pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:425-430 isPropType
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.isPropType_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:754-763 isPropTypeI — **is a
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.isPropType_bridge, then delete this line
 proposition** (official's `is_prop`): `T`'s io-inferred type head-normalises
 to a sort equivalent to `Prop`. -/
 def isPropType (r : CoreFnsA) (depth : Nat) (T : EIdx) : AM Bool := do
@@ -2678,7 +2657,7 @@ def isPropType (r : CoreFnsA) (depth : Nat) (T : EIdx) : AM Bool := do
     | none => failDanglingE
     | some u => do
       let z ← zeroLevel
-      liftFueled "level comparison" (← lvlEq? u z)
+      lvlEq? u z
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:432-445 majorIsProof
@@ -3195,7 +3174,6 @@ def recFireArgs (rl : IRecRule) (cnP : Nat) (lps : List NIdx) (us : LsIdx)
   | .levels _ => pure (args.take cnP)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec — the rule lookup
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.findRule_bridge, then delete this line
 `rules.find? (fun r' => r'.ctor == cj)`, as a named recursion (DESIGN
 §3.4). -/
 def findRule : List IRecRule → NIdx → Option IRecRule
@@ -3219,9 +3197,7 @@ def iotaValsAt (pn : EIdx) (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q
   eidxCopyUpto margs margs.size q (eidxCopyUpto args p 0 #[pn])
 
 /-- con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.iotaRecAt_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI — **the ι step at the
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.iotaRecAt_bridge, then delete this line
 stored recursor `c`**, its record (`cv mI rP isK rules`) found by the caller,
 at the levels `us`, which the caller has checked against the record, on the
 redex's arguments `sargs`, exactly `mI + 1` of them (the caller cuts the
@@ -3257,7 +3233,7 @@ def iotaRecAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
           else do
             let cmpL ← recFireLevels rl cv.levelParams us cvj.levelParams
             if ← iotaCase3At r fe isK induct cmpL then do
-              if ← liftFueled "level comparison" (← lvlsEq? usj cmpL) then do
+              if ← lvlsEq? usj cmpL then do
                 let cmpA ← recFireArgs rl cnP cv.levelParams us args rP
                 if ← defEqList r fe depth (margs.take cnP) cmpA then do
                   let tyC ← constTyAt cvj usj
@@ -3449,7 +3425,6 @@ def whnfAppIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.iotaRecSpine_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1083-1097 iotaRecAtI — **the ι step at a
 spine `e`** (the dispatch of `iotaRec`): the head and the arguments read off the
 term (`headAndArgs`), then `whnfAppIota`'s gate and step. -/
@@ -4711,7 +4686,6 @@ def inferBodyIO (r : CoreFnsA) (fe : IFEnv) :
 con-leche's `Core.lean`:2373-2697. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1410-1438 defeqSpine —
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.defeqSpine_bridge, then delete this line
 levels-and-spine congruence for two applications of the *same* stored
 constant (the lazy delta same-head short-circuit, official's
 `try_eq_const_app`).  The arguments are compared **last to first**, as
@@ -4730,9 +4704,8 @@ def defeqSpine (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
           let aa ← getAppArgs coreWalkFuel a
           let bb ← getAppArgs coreWalkFuel b
           if n = n' ∧ aa.length = bb.length then
-            match ← lvlsEq? us us' with
-            | some true => defEqList r fe depth aa.reverse bb.reverse
-            | _ => pure false
+            if ← lvlsEq? us us' then defEqList r fe depth aa.reverse bb.reverse
+            else pure false
           else pure false
         | _ => pure false
       else pure false
@@ -4823,9 +4796,7 @@ def defeqBinders (mode : CheckMode) (r : CoreFnsA) (lam : Bool) :
         defeqBindersInner mode r lam depth b₁ b₂
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1485-1507 quickDefEq
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.quickDefEq_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1781-1797 quickDefEqI — **the easy
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.quickDefEq_bridge, then delete this line
 cases** (the official kernel's `quick_is_def_eq`): the syntactic fast path,
 and the pairs decided on the spot — two sorts, two literals, two `∀`s and two
 `λ`s (binder-telescope congruence, `defeqBinders`).  `none` is
@@ -4840,7 +4811,7 @@ def quickDefEq (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
       ta == ETag.lam then
     match ← view a, ← view b with
     | .sort u, .sort v => do
-      let ok ← liftFueled "level comparison" (← lvlEq? u v)
+      let ok ← lvlEq? u v
       pure (some ok)
     | .lit l₁, .lit l₂ => pure (some (l₁ == l₂))
     | .forallE ty₁ body₁, .forallE ty₂ body₂ => do
@@ -5095,9 +5066,7 @@ def defeqProjPair (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1722-1768 defeqStuck
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1939-1971 defeqStuckI — **the stuck
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
 comparison** (the tail of the official kernel's `is_def_eq_core`): the same
 free variable, the same constant at equivalent levels, the application spine,
 η on a one-sided λ; every failing arm ends in `stuckIrrel`.  (lean4#16917
@@ -5110,7 +5079,7 @@ def defeqStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     if i == j then pure true else stuckIrrel mode r fe depth a b
   | .const n us, .const n' us' => do
     if n = n' then do
-      if ← liftFueled "level comparison" (← lvlsEq? us us') then pure true
+      if ← lvlsEq? us us' then pure true
       else stuckIrrel mode r fe depth a b
     else stuckIrrel mode r fe depth a b
   | .app _ _, .app _ _ => do

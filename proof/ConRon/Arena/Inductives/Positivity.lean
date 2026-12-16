@@ -840,9 +840,7 @@ def nestCrest (names : List NIdx) (us : LsIdx) (ds holes : List EIdx) (cty : EId
 /-! ## The container's former, and a frame's constructors -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Positivity.nestInstType_bridge, then delete this line
 con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Positivity.nestInstType_bridge, then delete this line
 The instantiation's type former, checked as official checks the auxiliary
 type before the block exists: the level count, the parameters bound (at the
 container's telescope, `familyTelescope`), (N2) the index telescope names no
@@ -876,8 +874,7 @@ def nestInstType (mode : CheckMode) (fe : IFEnv) (ctx : NestCtx) (hi : Nat) (key
             if ← bs.anyM (fun b => nestOcc ctx.names ctx.nP hi b) then
               fail (.invalid "nested positivity: a container's index telescope mentions the block (official: unknown constant)")
             else do
-              let o ← lvlEq? s ctx.sort
-              let ok ← liftFueled "level comparison" o
+              let ok ← lvlEq? s ctx.sort
               if ok then pure (bs.length, ty)
               else fail (.invalid "nested positivity: mutually inductive types must live in the same universe")
           | _ => fail (.invalid "nested positivity: invalid nested inductive datatype, its type is not a telescope ending in a sort (official: type expected)")

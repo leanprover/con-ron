@@ -274,7 +274,6 @@ def iotaPartsAt (cvj : IConstantVal) (cnP mI rP : Nat) (rl : IRecRule) :
 /-! ## The checker's rule: the two readings are one -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:100-113 Expr.lvlEq
--- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove IotaRead.lvlEq_bridge, then delete this line
 **Equal up to equivalent universe levels**: the same handle, or the same
 syntax form with each `Sort` and constant at levels `Level.isEquiv` decides
 equal and its parts so related. -/
@@ -288,7 +287,7 @@ def lvlEq : Nat → EIdx → EIdx → AM Bool
       | some u, some v => do
         let lu ← readLevelM u
         let lv ← readLevelM v
-        pure (Level.isEquiv lu lv == some true)
+        pure (Level.isEquiv lu lv)
       | _, _ => failDanglingE
     else if a.tag == ETag.const then
       match ← viewConst a, ← viewConst b with
@@ -296,7 +295,7 @@ def lvlEq : Nat → EIdx → EIdx → AM Bool
         if n == m then do
           let lu ← readLevelsM us
           let lv ← readLevelsM vs
-          pure (Level.isEquivList lu lv == some true)
+          pure (Level.isEquivList lu lv)
         else pure false
       | _, _ => failDanglingE
     else if a.tag == ETag.app then

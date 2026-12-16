@@ -139,14 +139,6 @@ pub const M_FUEL_WHNF_SPINE: [u32; 27] = [
 ];
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
-/// `resource limit: fuel exhausted: level comparison`, as code points.
-pub const M_FUEL_LEVEL_CMP: [u32; 48] = [
-    114, 101, 115, 111, 117, 114, 99, 101, 32, 108, 105, 109, 105, 116, 58, 32, 102, 117, 101, 108,
-    32, 101, 120, 104, 97, 117, 115, 116, 101, 100, 58, 32, 108, 101, 118, 101, 108, 32, 99, 111,
-    109, 112, 97, 114, 105, 115, 111, 110,
-];
-
-/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
 /// `"fuel exhausted: constsResolve"`, as code points.
 pub const M_FUEL_CONSTS_RESOLVE: [u32; 29] = [
     102, 117, 101, 108, 32, 101, 120, 104, 97, 117, 115, 116, 101, 100, 58, 32, 99, 111,
@@ -511,7 +503,6 @@ pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, Check
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvl_eq_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-191 lvlEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -526,10 +517,8 @@ pub fn lvl_eq_probe(st: &AState, k: &LIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvl_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-191 lvlEq?` — `Level.isEquiv`
-/// at two level HANDLES, with the verdict cached on the pair.  `None` is
-/// con-leche's fuel exhaustion and is never cached.  The twin's
+/// at two level HANDLES, with the verdict cached on the pair.  The twin's
 /// detach-before-update (lesson 14) has no Rust counterpart: `&mut` IS the
 /// unique reference the detaching manufactures.
 pub fn lvl_eq(
@@ -537,28 +526,25 @@ pub fn lvl_eq(
     st: &mut AState,
     u: &LIdx,
     v: &LIdx,
-) -> Result<Option<bool>, CheckError>  {
+) -> Result<bool, CheckError>  {
     let k: LIdxPair = lidx_pair(u, v);
     match lvl_eq_probe(st, &k) {
-        Some(r) => Ok(Some(r)),
+        Some(r) => Ok(r),
         None => match read_level_m(pers, st, u) {
             Err(e) => Err(e),
             Ok(lu) => match read_level_m(pers, st, v) {
                 Err(e) => Err(e),
-                Ok(lv) => match level::is_equiv(&lu, &lv) {
-                    Some(r) => {
-                        lvl_eq_set(st, k, r);
-                        Ok(Some(r))
-                    }
-                    None => Ok(None),
-                },
+                Ok(lv) => {
+                    let r: bool = level::is_equiv(&lu, &lv);
+                    lvl_eq_set(st, k, r);
+                    Ok(r)
+                }
             },
         },
     }
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvl_eq_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-191 lvlEq?` — the record half
 /// of the probe.  No cap: con-leche's tables have none, and task #115
 /// removed the port's (`arena::core_state`'s module note).
@@ -567,7 +553,6 @@ pub fn lvl_eq_set(st: &mut AState, k: LIdxPair, r: bool) {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvls_eq_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:193-210 lvlsEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -582,7 +567,6 @@ pub fn lvls_eq_probe(st: &AState, k: &LsIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvls_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:193-210 lvlsEq?` — pairwise
 /// `Level.isEquiv` at two universe-argument LIST handles, cached on the pair.
 pub fn lvls_eq(
@@ -590,28 +574,25 @@ pub fn lvls_eq(
     st: &mut AState,
     us: &LsIdx,
     vs: &LsIdx,
-) -> Result<Option<bool>, CheckError>  {
+) -> Result<bool, CheckError>  {
     let k: LsIdxPair = lsidx_pair(us, vs);
     match lvls_eq_probe(st, &k) {
-        Some(r) => Ok(Some(r)),
+        Some(r) => Ok(r),
         None => match read_levels_m(pers, st, us) {
             Err(e) => Err(e),
             Ok(lu) => match read_levels_m(pers, st, vs) {
                 Err(e) => Err(e),
-                Ok(lv) => match level::is_equiv_list(&lu, &lv) {
-                    Some(r) => {
-                        lvls_eq_set(st, k, r);
-                        Ok(Some(r))
-                    }
-                    None => Ok(None),
-                },
+                Ok(lv) => {
+                    let r: bool = level::is_equiv_list(&lu, &lv);
+                    lvls_eq_set(st, k, r);
+                    Ok(r)
+                }
             },
         },
     }
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvls_eq_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:193-210 lvlsEq?` — the record half.
 pub fn lvls_eq_set(st: &mut AState, k: LsIdxPair, r: bool) {
     let _ = st.caches.lvls_eq_c.insert(k, r);
@@ -849,22 +830,6 @@ pub fn proj_miss_error(
 // ---------------------------------------------------------------------------
 // The bodies' small helpers (`Core.lean:274-412`)
 // ---------------------------------------------------------------------------
-
-/// con-leche: ConLeche/Kernel/Core.lean:154-166 liftFueled
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lift_fueled_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Core.lean:358-363 liftFueled` — lift a
-/// fuel-style partial result; `none` is the level comparison's fuel running
-/// out, OUR resource limit, so a DECLINE (con-leche's charter item 9, lane
-/// SMALLFIX), never a verdict.  Monomorphic at
-/// `Option bool` and with the `what` parameter baked in, because every call
-/// site in the twin passes `"level comparison"` —
-/// `con_ron_core::kernel::core_k::lift_fueled`'s own two deviations.
-pub fn lift_fueled(o: Option<bool>) -> Result<bool, CheckError> {
-    match o {
-        Some(a) => Ok(a),
-        None => fail(CheckError::NotImplemented(code_points(&M_FUEL_LEVEL_CMP))),
-    }
-}
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:37-45 Expr.ioNeutral
 /// Lean twin: `proof/ConRon/Arena/Core.lean:365-374 ioNeutral` — is the
@@ -5886,7 +5851,6 @@ pub fn iota_index_ok(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::proof_irrel_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2252-2277 proofIrrel` — proof
 /// irrelevance certification: both sides' types' *sorts* are `Prop`.
 /// con-leche's task #172 B4: every inference here is at the io grade.  The
@@ -5912,9 +5876,7 @@ pub fn proof_irrel(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_sorts_zero_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Core.lean:283-325 propIrrel
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_sorts_zero_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2252-2277 proofIrrel`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2279-2310 propIrrel`
 /// The `Prop` branch both certifications end in: the *sort* of the type of `a`
@@ -5945,18 +5907,15 @@ pub fn prop_sorts_zero(
                         Err(e) => Err(e),
                         Ok(z) => match lvl_eq(pers, st, &u_t, &z) {
                             Err(e) => Err(e),
-                            Ok(o) => match lift_fueled(o) {
-                                Err(e) => Err(e),
-                                Ok(ok_a) => {
-                                    match knot_infer_io(pers, st, mode, eager, lane, fuel, fe, depth, b) {
-                                        Err(e) => Err(e),
-                                        Ok(tb) => prop_sorts_zero_right(
-                                            pers,
-                                            st, mode, eager, lane, fuel, fe, depth, ok_a, &tb,
-                                        ),
-                                    }
+                            Ok(ok_a) => {
+                                match knot_infer_io(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+                                    Err(e) => Err(e),
+                                    Ok(tb) => prop_sorts_zero_right(
+                                        pers,
+                                        st, mode, eager, lane, fuel, fe, depth, ok_a, &tb,
+                                    ),
                                 }
-                            },
+                            }
                         },
                     },
                 }
@@ -5968,7 +5927,6 @@ pub fn prop_sorts_zero(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_sorts_zero_right_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2252-2277 proofIrrel` — the right
 /// side of `prop_sorts_zero`.
 pub fn prop_sorts_zero_right(
@@ -5994,10 +5952,7 @@ pub fn prop_sorts_zero_right(
                         Err(e) => Err(e),
                         Ok(z) => match lvl_eq(pers, st, &v_t, &z) {
                             Err(e) => Err(e),
-                            Ok(o) => match lift_fueled(o) {
-                                Err(e) => Err(e),
-                                Ok(ok_b) => Ok(ok_a && ok_b),
-                            },
+                            Ok(ok_b) => Ok(ok_a && ok_b),
                         },
                     },
                 }
@@ -6009,7 +5964,6 @@ pub fn prop_sorts_zero_right(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:283-325 propIrrel
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_irrel_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2279-2310 propIrrel` — **the
 /// hoisted proof-irrelevance test** (con-leche's task #168, Option U): the
 /// `Prop` branch of `proofIrrel` alone, with the head-symbol readers deciding
@@ -6152,9 +6106,7 @@ pub fn reserved_basis_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_tail_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_tail_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
 /// certificate's tail, from the level comparison on: the constructor's levels
 /// against the type's, `defEqList (aargs.take tbl.numParams) targs` and the
@@ -6181,31 +6133,26 @@ pub fn struct_eta_cert_tail(
 ) -> Result<bool, CheckError> {
     match lvls_eq(pers, st, us, us2) {
         Err(e) => Err(e),
-        Ok(o) => match lift_fueled(o) {
-            Err(e) => Err(e),
-            Ok(false) => Ok(false),
-            Ok(true) => {
-                let head: Vec<EIdx> = take_eidx_n(aargs, n_p);
-                match def_eq_list(pers, st, mode, eager, lane, fuel, fe, depth, &head, targs, 0) {
+        Ok(false) => Ok(false),
+        Ok(true) => {
+            let head: Vec<EIdx> = take_eidx_n(aargs, n_p);
+            match def_eq_list(pers, st, mode, eager, lane, fuel, fe, depth, &head, targs, 0) {
+                Err(e) => Err(e),
+                Ok(false) => Ok(false),
+                Ok(true) => match eta_projs(pers, st, t, b, n_f) {
                     Err(e) => Err(e),
-                    Ok(false) => Ok(false),
-                    Ok(true) => match eta_projs(pers, st, t, b, n_f) {
-                        Err(e) => Err(e),
-                        Ok(projs) => {
-                            let rest: Vec<EIdx> = drop_eidx_n(aargs, n_p);
-                            def_eq_list(pers, st, mode, eager, lane, fuel, fe, depth, &rest, &projs, 0)
-                        }
-                    },
-                }
+                    Ok(projs) => {
+                        let rest: Vec<EIdx> = drop_eidx_n(aargs, n_p);
+                        def_eq_list(pers, st, mode, eager, lane, fuel, fe, depth, &rest, &projs, 0)
+                    }
+                },
             }
-        },
+        }
     }
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_at_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
 /// certificate's head: the stuck side's whnf'd type must be a stored,
 /// eta-capable inductive whose projection table's constructor is the
@@ -6281,9 +6228,7 @@ pub fn struct_eta_cert_at(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_with_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_with_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
 /// structure-eta certificate against the weak-head-normal type `wtb` of the
 /// stuck side `b`.
@@ -6801,9 +6746,7 @@ pub fn struct_eta_cert(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:425-430 isPropType
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::is_prop_type_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:754-763 isPropTypeI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::is_prop_type_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2660-2673 isPropType` — **is a
 /// proposition** (official's `is_prop`): `t`'s io-inferred type head-normalises
 /// to a sort equivalent to `Prop`.
@@ -6827,10 +6770,7 @@ pub fn is_prop_type(
                     None => fail_dangling_e(),
                     Some(u) => match zero_level(st) {
                         Err(e) => Err(e),
-                        Ok(z) => match lvl_eq(pers, st, &u, &z) {
-                            Err(e) => Err(e),
-                            Ok(o) => lift_fueled(o),
-                        },
+                        Ok(z) => lvl_eq(pers, st, &u, &z),
                     },
                 }
             } else {
@@ -8124,7 +8064,6 @@ pub fn inst_spine_pins(
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::rec_fire_levels_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3151-3174 recFireLevels` — the
 /// LEVEL comparands of a firing rule (`(recFireComparands …).1`): the
 /// recursor's own instantiation of the constructor's level parameters at a
@@ -8168,7 +8107,6 @@ pub fn rec_fire_levels(
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::rec_fire_args_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3176-3186 recFireArgs` — the
 /// PARAMETER comparands of a firing rule (`(recFireComparands …).2`): the
 /// recursor's leading `cn_p` arguments (the stored constructor's parameter
@@ -8195,7 +8133,6 @@ pub fn rec_fire_args(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::find_rule_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3188-3193 findRule` — the rule
 /// lookup `rules.find? (fun r' => r'.ctor == cj)`, as a named recursion
 /// (DESIGN.md §3.4).  The index is returned rather than the rule, so that the
@@ -8211,9 +8148,7 @@ pub fn find_rule(rules: &Vec<IRecRule>, c: &NIdx, i: usize) -> Option<usize> {
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fire_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fire_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — a matched
 /// rule fires: **the ι case split** (con-leche task #342 L10, S5c) decides
 /// whether the constructor application is checked at all (`iota_rec_cert`, ONE
@@ -8254,9 +8189,7 @@ pub fn iota_rec_fire(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_cert_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_cert_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:84-87 certAtI
 /// con-leche: ConLeche/Kernel/Core.lean:593-600 iotaCaseAt
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — **the
@@ -8315,9 +8248,7 @@ pub fn iota_rec_cert(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_case3_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_case3_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — a case-3
 /// redex's checks: the constructor's levels against the comparand levels,
 /// its parameters against the parameter comparands, then the telescope and
@@ -8345,31 +8276,26 @@ pub fn iota_rec_case3(
 ) -> Result<bool, CheckError> {
     match lvls_eq(pers, st, usj, cmp_lvls) {
         Err(e) => Err(e),
-        Ok(o) => match lift_fueled(o) {
+        Ok(false) => Ok(false),
+        Ok(true) => match rec_fire_args(pers, st, rl, cn_p, &cv.level_params, us, args, r_p) {
             Err(e) => Err(e),
-            Ok(false) => Ok(false),
-            Ok(true) => match rec_fire_args(pers, st, rl, cn_p, &cv.level_params, us, args, r_p) {
-                Err(e) => Err(e),
-                Ok(cmp_args) => {
-                    let head: Vec<EIdx> = take_eidx_n(margs, cn_p);
-                    match def_eq_list(pers, st, mode, eager, lane, fuel, fe, depth, &head, &cmp_args, 0) {
-                        Err(e) => Err(e),
-                        Ok(false) => Ok(false),
-                        Ok(true) => iota_rec_fam(
-                            pers, st, mode, eager, lane, fuel, fe, depth, cvj, cn_p, usj, m_i, r_p,
-                            args, margs,
-                        ),
-                    }
+            Ok(cmp_args) => {
+                let head: Vec<EIdx> = take_eidx_n(margs, cn_p);
+                match def_eq_list(pers, st, mode, eager, lane, fuel, fe, depth, &head, &cmp_args, 0) {
+                    Err(e) => Err(e),
+                    Ok(false) => Ok(false),
+                    Ok(true) => iota_rec_fam(
+                        pers, st, mode, eager, lane, fuel, fe, depth, cvj, cn_p, usj, m_i, r_p,
+                        args, margs,
+                    ),
                 }
-            },
+            }
         },
     }
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fam_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fam_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — the
 /// constructor telescope at the FULL grade (`iotaCertsFull`) and the
 /// canonical-index comparison (`iotaIndexOk`).  The constructor's type is
@@ -8436,10 +8362,8 @@ pub fn iota_vals_at(pn: &EIdx, args: &Vec<EIdx>, p: usize, margs: &Vec<EIdx>, q:
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_reduct_refines, then delete this line
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1476-1486 RecRule.iotaReduct
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_reduct_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — the ι
 /// reduct, lean4 PR #10565's peel: the rule's body under its `r_p + nfields`
 /// λs at the recursor's levels, the recursor's leading arguments and the
@@ -8507,9 +8431,7 @@ pub fn iota_rec_reduct(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_major_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_major_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — the
 /// major's side of the step, read off its classification (`MajorView`): a
 /// fully applied constructor with a matching rule.  The constructor's record
@@ -8561,9 +8483,7 @@ pub fn iota_rec_major(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_at_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — **the ι
 /// step at the stored recursor `c`**, its record (`cv`, `m_i`, `r_p`, `is_k`,
 /// `rules`) found by the caller, at the levels `us`, which the caller has
@@ -9007,7 +8927,6 @@ pub fn whnf_app_iota(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_spine_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:1083-1097 iotaRecAtI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3439-3446 iotaRecSpine` — **the ι
 /// step at a spine `e`** (the dispatch of `iotaRec`): the head and the
@@ -11823,7 +11742,6 @@ pub fn infer_spine_io(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Core.lean:1410-1438 defeqSpine
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_spine_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4700-4726 defeqSpine` —
 /// levels-and-spine congruence for two applications of the *same* stored
 /// constant (the lazy delta same-head short-circuit, official's
@@ -11861,7 +11779,7 @@ pub fn defeq_spine(
                                         if n.eq2(&n2) && aa.len() == bb.len() {
                                             match lvls_eq(pers, st, &us, &us2) {
                                                 Err(e) => Err(e),
-                                                Ok(Some(true)) => {
+                                                Ok(true) => {
                                                     // last to first, as
                                                     // official `is_def_eq_args`
                                                     let ra: Vec<EIdx> = eidx_rev(&aa, aa.len(), Vec::with_capacity(aa.len()));
@@ -11870,7 +11788,7 @@ pub fn defeq_spine(
                                                         pers, st, mode, eager, lane, fuel, fe, depth, &ra, &rb, 0,
                                                     )
                                                 }
-                                                Ok(_) => Ok(false),
+                                                Ok(false) => Ok(false),
                                             }
                                         } else {
                                             Ok(false)
@@ -12073,9 +11991,7 @@ pub fn defeq_binders(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1485-1507 quickDefEq
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::quick_defeq_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:1781-1797 quickDefEqI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::quick_defeq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4811-4837 quickDefEq` — **the easy
 /// cases** (the official kernel's `quick_is_def_eq`): the syntactic fast path,
 /// and the pairs decided on the spot — two sorts, two literals, two `∀`s and
@@ -12109,10 +12025,7 @@ pub fn quick_defeq(
                         (ENodeView::Sort(u), ENodeView::Sort(v)) => {
                             match lvl_eq(pers, st, &u, &v) {
                                 Err(e) => Err(e),
-                                Ok(o) => match lift_fueled(o) {
-                                    Err(e) => Err(e),
-                                    Ok(ok) => Ok(Some(ok)),
-                                },
+                                Ok(ok) => Ok(Some(ok)),
                             }
                         }
                         (ENodeView::Lit(l1), ENodeView::Lit(l2)) => {
@@ -12805,7 +12718,6 @@ pub fn defeq_proj_pair(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1722-1768 defeqStuck
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_apps_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5081-5120 defeqStuck` — stuck
 /// applications: **spine-wise** congruence (official's `is_def_eq_app`), never
 /// a recursion on the partial applications.
@@ -12862,9 +12774,7 @@ pub fn defeq_apps(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1722-1768 defeqStuck
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_stuck_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:1939-1971 defeqStuckI
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_stuck_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5081-5120 defeqStuck` — **the stuck
 /// comparison** (the tail of the official kernel's `is_def_eq_core`): the same
 /// free variable, the same constant at equivalent levels, the application
@@ -12899,13 +12809,10 @@ pub fn defeq_stuck(
                     if n.eq2(&n2) {
                         match lvls_eq(pers, st, &us, &us2) {
                             Err(e) => Err(e),
-                            Ok(o) => match lift_fueled(o) {
-                                Err(e) => Err(e),
-                                Ok(true) => Ok(true),
-                                Ok(false) => {
-                                    stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2)
-                                }
-                            },
+                            Ok(true) => Ok(true),
+                            Ok(false) => {
+                                stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2)
+                            }
                         }
                     } else {
                         stuck_irrel(pers, st, mode, eager, lane, fuel, fe, depth, a2, b2)

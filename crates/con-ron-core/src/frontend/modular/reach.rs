@@ -45,7 +45,7 @@
 
 use crate::arena::checker_base::{all_level_params_defined, consts_resolve_f_fast};
 use crate::arena::core::{
-    enter_record, ensure_sort_core, infer_type_core, leave_record, lift_fueled, lit_shape_ok, lvl_eq, zero_level,
+    enter_record, ensure_sort_core, infer_type_core, leave_record, lit_shape_ok, lvl_eq, zero_level,
     CHECK_FUEL, CORE_WALK_FUEL,
 };
 use crate::arena::env;
@@ -2138,7 +2138,6 @@ pub fn validate_bad(pers: &PersTier, st: &mut AState, d: &IDeclaration, hs: &Vec
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:840-844 typeIsPropC
-/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove reach::type_is_prop_c_refines, then delete this line
 /// **Is a statement's type a proposition**, by the kernel's inference at `fe`
 /// (verified mode).
 pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &StmtRec) -> Result<bool, CheckError> {
@@ -2148,10 +2147,7 @@ pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &St
             Err(e) => Err(e),
             Ok(u) => match zero_level(st) {
                 Err(e) => Err(e),
-                Ok(z) => match lvl_eq(pers, st, &u, &z) {
-                    Err(e) => Err(e),
-                    Ok(o) => lift_fueled(o),
-                },
+                Ok(z) => lvl_eq(pers, st, &u, &z),
             },
         },
     }
