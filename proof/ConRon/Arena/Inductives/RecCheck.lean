@@ -208,19 +208,18 @@ def targetParamsDefEq (mode : CheckMode) (fe : IFEnv) (d : Nat) (names : List NI
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:185-194 targetClassMatch
 con-leche: ConLeche/Cached/IndRec.lean:184-190 targetClassMatchC
 **A class matches a recorded instantiation `(lvls, eds)`**: levels up to
-`Level.isEquivList` (an exhausted comparison is no match), parameters pairwise
+`Level.isEquivList`, parameters pairwise
 defeq with the members abstracted, over the class's recursor prefix `pfvs`
 with the holes on top. -/
 def targetClassMatch (mode : CheckMode) (fe : IFEnv) (p : BlockShape)
     (formerTys pfvs : List EIdx) (us : LsIdx) (ds : List EIdx) (lvls : LsIdx)
     (eds : List EIdx) : AM Bool := do
-  match ← lvlsEq? us lvls with
-  | some true => do
+  if ← lvlsEq? us lvls then do
     let names := p.memberNames
     let blvls ← paramLevels p.lps
     let holes ← targetHoles formerTys pfvs.length
     targetParamsDefEq mode fe (pfvs.length + formerTys.length) names blvls holes pfvs ds eds
-  | _ => pure false
+  else pure false
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:196-208 targetMajorNfs
 con-leche: ConLeche/Cached/IndRec.lean:192-202 targetMajorNfsC
@@ -327,7 +326,7 @@ def targetMajorOf (mode : CheckMode) (fe : IFEnv) (p : BlockShape) (pfvs fvs : L
                     generates no such auxiliary recursor: `elim_nested_inductive`, \
                     `is_nested`)")
                 let (nIdx, sI) ← targetOutsideInst mode fe I us ds
-                unless ← liftFueled "level comparison" (← lvlEq? sI p.resSort) do
+                unless ← lvlEq? sI p.resSort do
                   fail (.invalid "target rec: the recursor's major lives in another \
                     universe than the block (Q1)")
                 pure { ind := I, lvls := us, ds := ds, nPc := nPc, nIdx := nIdx,

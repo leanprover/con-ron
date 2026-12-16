@@ -874,8 +874,7 @@ def nestInstType (mode : CheckMode) (fe : IFEnv) (ctx : NestCtx) (hi : Nat) (key
             if ← bs.anyM (fun b => nestOcc ctx.names ctx.nP hi b) then
               fail (.invalid "nested positivity: a container's index telescope mentions the block (official: unknown constant)")
             else do
-              let o ← lvlEq? s ctx.sort
-              let ok ← liftFueled "level comparison" o
+              let ok ← lvlEq? s ctx.sort
               if ok then pure (bs.length, ty)
               else fail (.invalid "nested positivity: mutually inductive types must live in the same universe")
           | _ => fail (.invalid "nested positivity: invalid nested inductive datatype, its type is not a telescope ending in a sort (official: type expected)")

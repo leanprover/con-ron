@@ -413,15 +413,6 @@ attribute [local lockstep_simp] absU32_eq_sort absU32_eq_lit absU32_eq_app absU3
   PF.absU32_eq_lam PF.absU32_eq_forallE PF.absU32_eq_const
 
 
-/-- `lift_fueled_ls` takes the twin's message as an explicit argument, which
-the port does not determine: specialised to the defeq region's. -/
-theorem lift_fueled_level_ls {pers : arena.store.PersTier} {st : arena.monad.AState}
-    {lst : AState} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (o : Option Bool) :
-    LSR pers (fun a b => b = a) (arena.core.lift_fueled o) st lst
-      (liftFueled "level comparison" o) :=
-  lift_fueled_ls hrel hinv o "level comparison"
-
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 8000000 in
 @[lockstep] theorem quick_defeq_ls {f : Nat} (hk : KnotRel f)
@@ -434,7 +425,6 @@ set_option maxHeartbeats 8000000 in
       (quickDefEq (ConRon.Refine.absMode mode) (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f)
         (absU depth) (absEIdx a) (absEIdx b)) := by
   have hview := @PF.view_wf_ls
-  have hlift := @lift_fueled_level_ls
   rw [arena.core.quick_defeq, quickDefEq]
   lockstep_f
 
@@ -676,7 +666,6 @@ set_option maxHeartbeats 40000000 in
         (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
         (absU depth) (absEIdx a) (absEIdx b)) := by
   have hview := @PF.view_wf_ls
-  have hlift := @lift_fueled_level_ls
   rw [arena.core.defeq_stuck, defeqStuck]
   lockstep_f
 

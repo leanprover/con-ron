@@ -15,11 +15,10 @@ changed function body.
 
 Shape, as fixed by task #5: **exact result on success**.  `ptr_eq` is `false`
 in the model (DESIGN.md §3.2), so `level_beq_refl` is what makes the real
-program's fast path agree.  Two of the cascade's members (`rest`,
-`imax_rules`, `by_cases`) are proved against *arm-selection lemmas* for
-con-leche's overlapping `match` patterns, written first as `rw [f] <;>
-simp_all` one-liners; `leq_core` is the only member that consumes the
-induction, at `fuel - 1`.
+program's fast path agree.  The comparison is con-leche #677's guarded normal
+form (task #219): `norm_aux` is proved by induction on a bound of con-leche's
+own termination measure `normWeight`, the list walks by induction on the
+remaining length, and the reversed `Vec`s by `List.all_reverse`.
 -/
 import ConRon.Refine.Name
 
@@ -363,145 +362,6 @@ theorem is_never_zero_refines' (u : level.Level) :
     · simp [ConLeche.Level.isNeverZero, ← ih1 _ h1, ih2 _ h2]
     · simp [ConLeche.Level.isNeverZero, ← ih1 _ h1]
 
-theorem combining_refines : ∀ (l : level.Level) (r : level.Level), LevelWF l → LevelWF r →
-    ∀ w, level.combining l r = ok w →
-      absLevel w = ConLeche.Level.combining (absLevel l) (absLevel r) ∧ LevelWF w := by
-  intro l
-  induction l using Level.ind' with
-  | zero h =>
-    intro r hl hr w hw
-    rw [level.combining.eq_def] at hw; simp at hw
-    subst hw; exact ⟨by simp [ConLeche.Level.combining], hr⟩
-  | succ h a ih =>
-    intro r hl hr w hw
-    obtain ⟨⟨h2, kr⟩⟩ := r
-    rw [level.combining.eq_def] at hw
-    cases kr with
-    | Zero => simp at hw; subst hw; exact ⟨by simp [ConLeche.Level.combining], hl⟩
-    | Succ b =>
-      simp at hw
-      obtain ⟨l1, hl1, hw⟩ := hw
-      obtain ⟨_, rfl⟩ := level_succ_inv hw
-      obtain ⟨e1, e2⟩ := ih b (LevelWF.succ_inv hl) (LevelWF.succ_inv hr) l1 hl1
-      exact ⟨by simp [ConLeche.Level.combining, e1], LevelWF.succ e2 hw⟩
-    | Max y1 y2 =>
-      simp at hw
-      obtain ⟨_, rfl⟩ := level_max_inv hw
-      exact ⟨by simp [ConLeche.Level.combining], LevelWF.max hl hr hw⟩
-    | Imax y1 y2 =>
-      simp at hw
-      obtain ⟨_, rfl⟩ := level_max_inv hw
-      exact ⟨by simp [ConLeche.Level.combining], LevelWF.max hl hr hw⟩
-    | Param m =>
-      simp at hw
-      obtain ⟨_, rfl⟩ := level_max_inv hw
-      exact ⟨by simp [ConLeche.Level.combining], LevelWF.max hl hr hw⟩
-  | max h a b ih1 ih2 =>
-    intro r hl hr w hw
-    obtain ⟨⟨h2, kr⟩⟩ := r
-    rw [level.combining.eq_def] at hw
-    cases kr with
-    | Zero => simp at hw; subst hw; exact ⟨by simp [ConLeche.Level.combining], hl⟩
-    | Succ b1 | Max y1 y2 | Imax y1 y2 | Param m =>
-      simp at hw
-      obtain ⟨_, rfl⟩ := level_max_inv hw
-      exact ⟨by simp [ConLeche.Level.combining], LevelWF.max hl hr hw⟩
-  | imax h a b ih1 ih2 =>
-    intro r hl hr w hw
-    obtain ⟨⟨h2, kr⟩⟩ := r
-    rw [level.combining.eq_def] at hw
-    cases kr with
-    | Zero => simp at hw; subst hw; exact ⟨by simp [ConLeche.Level.combining], hl⟩
-    | Succ b1 | Max y1 y2 | Imax y1 y2 | Param m =>
-      simp at hw
-      obtain ⟨_, rfl⟩ := level_max_inv hw
-      exact ⟨by simp [ConLeche.Level.combining], LevelWF.max hl hr hw⟩
-  | param h n =>
-    intro r hl hr w hw
-    obtain ⟨⟨h2, kr⟩⟩ := r
-    rw [level.combining.eq_def] at hw
-    cases kr with
-    | Zero => simp at hw; subst hw; exact ⟨by simp [ConLeche.Level.combining], hl⟩
-    | Succ b1 | Max y1 y2 | Imax y1 y2 | Param m =>
-      simp at hw
-      obtain ⟨_, rfl⟩ := level_max_inv hw
-      exact ⟨by simp [ConLeche.Level.combining], LevelWF.max hl hr hw⟩
-
-theorem is_zero_kind_refines (u : level.Level) (b : Bool) :
-    level.is_zero_kind u = ok b → b = decide (absLevel u = .zero) := by
-  obtain ⟨⟨hh, k⟩⟩ := u
-  cases k <;> (intro h; simp [level.is_zero_kind] at h; simp [← h])
-
-theorem is_one_kind_refines (u : level.Level) (b : Bool) :
-    level.is_one_kind u = ok b → b = decide (absLevel u = .succ .zero) := by
-  obtain ⟨⟨hh, k⟩⟩ := u
-  cases k with
-  | Succ v =>
-    intro h; simp [level.is_one_kind] at h
-    have := is_zero_kind_refines v b h
-    simp [this]
-  | _ => intro h; simp [level.is_one_kind] at h; simp [← h]
-
-theorem simplify_refines' : ∀ (u : level.Level), LevelWF u → ∀ u', level.simplify u = ok u' →
-    absLevel u' = ConLeche.Level.simplify (absLevel u) ∧ LevelWF u' := by
-  intro u
-  induction u using Level.ind' with
-  | zero h =>
-    intro hu u' hu'
-    rw [level.simplify.eq_def] at hu'; simp at hu'
-    obtain rfl := (level_zero_inv hu').symm
-    exact ⟨by simp [ConLeche.Level.simplify], LevelWF.zero hu'⟩
-  | param h n =>
-    intro hu u' hu'
-    rw [level.simplify.eq_def] at hu'; simp at hu'
-    obtain ⟨_, rfl⟩ := level_param_inv hu'
-    exact ⟨by simp [ConLeche.Level.simplify], LevelWF.param (LevelWF.param_inv hu) hu'⟩
-  | succ h x ih =>
-    intro hu u' hu'
-    rw [level.simplify.eq_def] at hu'; simp at hu'
-    obtain ⟨l1, hl1, hu'⟩ := hu'
-    obtain ⟨e1, e2⟩ := ih (LevelWF.succ_inv hu) l1 hl1
-    obtain ⟨_, rfl⟩ := level_succ_inv hu'
-    exact ⟨by simp [ConLeche.Level.simplify, e1], LevelWF.succ e2 hu'⟩
-  | max h x y ih1 ih2 =>
-    intro hu u' hu'
-    rw [level.simplify.eq_def] at hu'; simp at hu'
-    obtain ⟨l1, hl1, l2, hl2, hu'⟩ := hu'
-    obtain ⟨hx, hy⟩ := LevelWF.max_inv hu
-    obtain ⟨e1, e2⟩ := ih1 hx l1 hl1
-    obtain ⟨f1, f2⟩ := ih2 hy l2 hl2
-    obtain ⟨g1, g2⟩ := combining_refines l1 l2 e2 f2 u' hu'
-    exact ⟨by simp [ConLeche.Level.simplify, g1, e1, f1], g2⟩
-  | imax h x y ih1 ih2 =>
-    intro hu u' hu'
-    rw [level.simplify.eq_def] at hu'; simp at hu'
-    obtain ⟨ls, hls, rs, hrs, hcase⟩ := hu'
-    obtain ⟨hx, hy⟩ := LevelWF.imax_inv hu
-    obtain ⟨e1, e2⟩ := ih1 hx ls hls
-    obtain ⟨f1, f2⟩ := ih2 hy rs hrs
-    rcases hcase with ⟨hz, ⟨ho, hm⟩ | ⟨ho, rfl⟩⟩ | ⟨hz, rfl⟩
-    · have hz' := is_zero_kind_refines ls false hz
-      have ho' := is_one_kind_refines ls false ho
-      simp at hz' ho'
-      obtain ⟨⟨hr2, kr⟩⟩ := rs
-      cases kr with
-      | Zero =>
-        simp at hm
-        obtain rfl := (level_zero_inv hm).symm
-        refine ⟨by simp [ConLeche.Level.simplify, ← e1, ← f1, hz', ho'], LevelWF.zero hm⟩
-      | Succ v =>
-        obtain ⟨g1, g2⟩ := combining_refines ls _ e2 f2 u' hm
-        refine ⟨by simp [ConLeche.Level.simplify, ← e1, ← f1, hz', ho', g1], g2⟩
-      | Max v1 v2 | Imax v1 v2 | Param m =>
-        obtain ⟨_, rfl⟩ := level_imax_inv hm
-        refine ⟨by simp [ConLeche.Level.simplify, ← e1, ← f1, hz', ho'], LevelWF.imax e2 f2 hm⟩
-    · have ho' := is_one_kind_refines ls true ho
-      simp at ho'
-      refine ⟨by simp [ConLeche.Level.simplify, ← e1, ← f1, ho'], f2⟩
-    · have hz' := is_zero_kind_refines ls true hz
-      simp at hz'
-      refine ⟨by simp [ConLeche.Level.simplify, ← e1, ← f1, hz'], f2⟩
-
 theorem subst_go_refines {ks : alloc.vec.Vec name.Name} {vs : alloc.vec.Vec level.Level}
     {n : name.Name} (hks : ∀ k ∈ ks.val, NameWF k) (hvs : ∀ v ∈ vs.val, LevelWF v)
     (hn : NameWF n) :
@@ -613,275 +473,6 @@ theorem subst_refines' : ∀ (u : level.Level), LevelWF u →
     obtain ⟨_, rfl⟩ := level_imax_inv hu'
     exact ⟨by simp [ConLeche.Level.subst, e1, f1], LevelWF.imax e2 f2 hu'⟩
 
-/-- The `leq_core` refinement statement at one fuel value: the induction
-hypothesis that the whole `rest`/`imax_rules`/`by_cases` cascade runs on. -/
-abbrev LeqCoreSpec (fuel : Std.U64) : Prop :=
-  ∀ l r, LevelWF l → LevelWF r → ∀ (diff : Std.I64) (o : Option Bool),
-    level.leq_core fuel l r diff = ok o →
-      ConLeche.Level.leqCore fuel.val (absLevel l) (absLevel r) diff.val = o
-
-theorem by_cases_refines_aux {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {p : name.Name} {l r : level.Level} (hp : NameWF p) (hl : LevelWF l) (hr : LevelWF r)
-    {diff : Std.I64} {o : Option Bool} :
-    level.by_cases fuel p l r diff = ok o →
-      ConLeche.Level.byCases fuel.val (absName p) (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  rw [level.by_cases.eq_def] at h
-  simp [name.singleton, level.singleton] at h
-  obtain ⟨ks, hks, z, hz, vz, hvz, l2, hl2, l0, hl0, r2, hr2, r0, hr0, c, hc, h⟩ := h
-  -- the two singleton vectors
-  obtain ⟨ks', hks', hksv⟩ := vec_singleton (α := name.Name) p
-  have : ks = ks' := Result.ok_injective (hks.symm.trans hks')
-  subst this
-  obtain ⟨vz', hvz', hvzv⟩ := vec_singleton (α := level.Level) z
-  have : vz = vz' := Result.ok_injective (hvz.symm.trans hvz')
-  subst this
-  have hzwf : LevelWF z := LevelWF.zero hz
-  have habsz : absLevel z = .zero := by rw [level_zero_inv hz]; simp
-  have hkswf : ∀ k ∈ ks.val, NameWF k := by rw [hksv]; simpa using hp
-  have hvzwf : ∀ v ∈ vz.val, LevelWF v := by rw [hvzv]; simpa using hzwf
-  -- the zero substitution on both sides
-  obtain ⟨e1, e1w⟩ := subst_refines' l hl ks vz hkswf hvzwf l2 hl2
-  obtain ⟨e2, e2w⟩ := simplify_refines' l2 e1w l0 hl0
-  obtain ⟨f1, f1w⟩ := subst_refines' r hr ks vz hkswf hvzwf r2 hr2
-  obtain ⟨f2, f2w⟩ := simplify_refines' r2 f1w r0 hr0
-  rw [hksv, hvzv] at e1 f1
-  simp only [List.map_cons, List.map_nil, habsz] at e1 f1
-  have hcl := hQ l0 r0 e2w f2w diff c hc
-  rw [ConLeche.Level.byCases]
-  simp only [e2, e1, f2, f1] at hcl ⊢
-  rw [hcl]
-  cases c with
-  | none => simp at h; simp [← h]
-  | some b =>
-    cases b
-    · simp at h; simp [← h]
-    · simp at h
-      obtain ⟨l4, hl4, l5, hl5, vp, hvp, l6, hl6, ls, hls, l7, hl7, rs, hrs, hlast⟩ := h
-      obtain ⟨vp', hvp', hvpv⟩ := vec_singleton (α := level.Level) l5
-      have hvpe : vp = vp' := Result.ok_injective (hvp.symm.trans hvp')
-      subst hvpe
-      have hl5wf : LevelWF l5 := LevelWF.succ (LevelWF.param hp hl4) hl5
-      have habsl5 : absLevel l5 = .succ (.param (absName p)) := by
-        obtain ⟨_, h5⟩ := level_succ_inv hl5
-        obtain ⟨_, h4⟩ := level_param_inv hl4
-        rw [h5, h4]; simp
-      have hvpwf : ∀ v ∈ vp.val, LevelWF v := by rw [hvpv]; simpa using hl5wf
-      obtain ⟨g1, g1w⟩ := subst_refines' l hl ks vp hkswf hvpwf l6 hl6
-      obtain ⟨g2, g2w⟩ := simplify_refines' l6 g1w ls hls
-      obtain ⟨k1, k1w⟩ := subst_refines' r hr ks vp hkswf hvpwf l7 hl7
-      obtain ⟨k2, k2w⟩ := simplify_refines' l7 k1w rs hrs
-      rw [hksv, hvpv] at g1 k1
-      simp only [List.map_cons, List.map_nil, habsl5] at g1 k1
-      have hfin := hQ ls rs g2w k2w diff o hlast
-      simp only [g2, g1, k2, k1] at hfin
-      simpa using hfin
-
-theorem is_imax_param_true {u : level.Level} (h : level.is_imax_param u = ok true) :
-    ∃ hh a hh2 p, u = .mk (.mk hh (.Imax a (.mk (.mk hh2 (.Param p))))) := by
-  obtain ⟨⟨hh, k⟩⟩ := u
-  cases k with
-  | Imax a b =>
-    obtain ⟨⟨hh2, k2⟩⟩ := b
-    cases k2 <;> simp [level.is_imax_param] at h ⊢
-  | _ => simp [level.is_imax_param] at h
-
-theorem is_imax_param_false {u : level.Level} (h : level.is_imax_param u = ok false) :
-    ∀ a p, absLevel u ≠ .imax a (.param p) := by
-  obtain ⟨⟨hh, k⟩⟩ := u
-  cases k with
-  | Imax a b =>
-    obtain ⟨⟨hh2, k2⟩⟩ := b
-    cases k2 <;> simp [level.is_imax_param] at h ⊢
-  | _ => intro a p; simp
-
-theorem by_cases_left_refines {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {diff : Std.I64} {o : Option Bool}
-    (hb1 : level.is_imax_param l = ok true) :
-    level.by_cases_left fuel l r diff = ok o →
-      ConLeche.Level.imaxRules fuel.val (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  obtain ⟨hh, a, hh2, p, rfl⟩ := is_imax_param_true hb1
-  rw [level.by_cases_left.eq_def] at h
-  simp only [arc_deref_eq, bind_ok, level.LevelNode.kind._simpLemma_,
-    level.Level._0._simpLemma_] at h
-  simp only [absLevel_mk, absLevelKind]
-  rw [ConLeche.Level.imaxRules]
-  exact by_cases_refines_aux hQ (LevelWF.param_inv (LevelWF.imax_inv hl).2) hl hr h
-
-theorem by_cases_right_refines {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {diff : Std.I64} {o : Option Bool}
-    (hb1 : level.is_imax_param l = ok false) (hb2 : level.is_imax_param r = ok true) :
-    level.by_cases_right fuel l r diff = ok o →
-      ConLeche.Level.imaxRules fuel.val (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  obtain ⟨hh, a, hh2, p, rfl⟩ := is_imax_param_true hb2
-  rw [level.by_cases_right.eq_def] at h
-  simp only [arc_deref_eq, bind_ok, level.LevelNode.kind._simpLemma_,
-    level.Level._0._simpLemma_] at h
-  simp only [absLevel_mk, absLevelKind]
-  rw [ConLeche.Level.imaxRules]
-  · exact by_cases_refines_aux hQ (LevelWF.param_inv (LevelWF.imax_inv hr).2) hl hr h
-  · simpa using is_imax_param_false hb1
-
-/-! ### The Lean-side arm selection of `ConLeche.Level.imaxRules` -/
-
-theorem imaxRules_none {fuel l r diff}
-    (h1 : ∀ a p, l ≠ .imax a (.param p)) (h2 : ∀ x p, r ≠ .imax x (.param p))
-    (h3 : ∀ a x y, l ≠ .imax a (.imax x y)) (h4 : ∀ a x y, l ≠ .imax a (.max x y))
-    (h5 : ∀ x j k, r ≠ .imax x (.imax j k)) (h6 : ∀ x j k, r ≠ .imax x (.max j k)) :
-    ConLeche.Level.imaxRules fuel l r diff = none := by
-  rw [ConLeche.Level.imaxRules] <;> simp_all
-
-theorem imaxRules_r_imax_imax {fuel l x j k diff}
-    (h1 : ∀ a p, l ≠ .imax a (.param p))
-    (h3 : ∀ a u v, l ≠ .imax a (.imax u v)) (h4 : ∀ a u v, l ≠ .imax a (.max u v)) :
-    ConLeche.Level.imaxRules fuel l (.imax x (.imax j k)) diff
-      = ConLeche.Level.leqCore fuel l (.max (.imax x k) (.imax j k)) diff := by
-  rw [ConLeche.Level.imaxRules] <;> simp_all
-
-theorem imaxRules_r_imax_max {fuel l x j k diff}
-    (h1 : ∀ a p, l ≠ .imax a (.param p))
-    (h3 : ∀ a u v, l ≠ .imax a (.imax u v)) (h4 : ∀ a u v, l ≠ .imax a (.max u v)) :
-    ConLeche.Level.imaxRules fuel l (.imax x (.max j k)) diff
-      = ConLeche.Level.leqCore fuel l
-          (ConLeche.Level.simplify (.max (.imax x j) (.imax x k))) diff := by
-  rw [ConLeche.Level.imaxRules] <;> simp_all
-
-theorem imaxRules_l_imax_imax {fuel a x y r diff} (h2 : ∀ q s, r ≠ .imax q (.param s)) :
-    ConLeche.Level.imaxRules fuel (.imax a (.imax x y)) r diff
-      = ConLeche.Level.leqCore fuel (.max (.imax a y) (.imax x y)) r diff := by
-  rw [ConLeche.Level.imaxRules]; simp_all
-
-theorem imaxRules_l_imax_max {fuel a x y r diff} (h2 : ∀ q s, r ≠ .imax q (.param s)) :
-    ConLeche.Level.imaxRules fuel (.imax a (.max x y)) r diff
-      = ConLeche.Level.leqCore fuel
-          (ConLeche.Level.simplify (.max (.imax a x) (.imax a y))) r diff := by
-  rw [ConLeche.Level.imaxRules]; simp_all
-
-theorem imax_rules_distrib_right_refines {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {diff : Std.I64} {o : Option Bool}
-    (hb1 : level.is_imax_param l = ok false) (hb2 : level.is_imax_param r = ok false)
-    (h3 : ∀ a x y, absLevel l ≠ .imax a (.imax x y))
-    (h4 : ∀ a x y, absLevel l ≠ .imax a (.max x y)) :
-    level.imax_rules_distrib_right fuel l r diff = ok o →
-      ConLeche.Level.imaxRules fuel.val (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  have h1 := is_imax_param_false hb1
-  rw [level.imax_rules_distrib_right.eq_def] at h
-  obtain ⟨⟨hh, kr⟩⟩ := r
-  cases kr with
-  | Zero | Succ _ | Max _ _ | Param _ =>
-    simp at h
-    simp only [absLevel_mk, absLevelKind]
-    rw [imaxRules_none h1 (by simp) h3 h4 (by simp) (by simp), ← h]
-  | Imax x y =>
-    obtain ⟨hx, hy⟩ := LevelWF.imax_inv hr
-    obtain ⟨⟨hh2, ky⟩⟩ := y
-    cases ky with
-    | Zero | Succ _ =>
-      simp at h
-      simp only [absLevel_mk, absLevelKind]
-      rw [imaxRules_none h1 (by simp) h3 h4 (by simp) (by simp), ← h]
-    | Param q => simp [level.is_imax_param] at hb2
-    | Imax j k =>
-      obtain ⟨hj, hk⟩ := LevelWF.imax_inv hy
-      simp at h
-      obtain ⟨n1, hn1, n2, hn2, nr, hnr, hlast⟩ := h
-      have hn1w := LevelWF.imax hx hk hn1
-      have hn2w := LevelWF.imax hj hk hn2
-      obtain ⟨_, rfl⟩ := level_imax_inv hn1
-      obtain ⟨_, rfl⟩ := level_imax_inv hn2
-      obtain ⟨_, rfl⟩ := level_max_inv hnr
-      have hres := hQ l _ hl (LevelWF.max hn1w hn2w hnr) diff o hlast
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [imaxRules_r_imax_imax h1 h3 h4]
-      exact hres
-    | Max j k =>
-      obtain ⟨hj, hk⟩ := LevelWF.max_inv hy
-      simp at h
-      obtain ⟨n1, hn1, n2, hn2, n3, hn3, nr, hnr, hlast⟩ := h
-      have hn1w := LevelWF.imax hx hj hn1
-      have hn2w := LevelWF.imax hx hk hn2
-      have hn3w := LevelWF.max hn1w hn2w hn3
-      obtain ⟨_, rfl⟩ := level_imax_inv hn1
-      obtain ⟨_, rfl⟩ := level_imax_inv hn2
-      obtain ⟨_, rfl⟩ := level_max_inv hn3
-      obtain ⟨e1, e1w⟩ := simplify_refines' _ hn3w nr hnr
-      have hres := hQ l nr hl e1w diff o hlast
-      simp only [absLevel_mk, absLevelKind] at e1 hres ⊢
-      rw [imaxRules_r_imax_max h1 h3 h4, ← e1]
-      exact hres
-
-theorem imax_rules_distrib_refines {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {diff : Std.I64} {o : Option Bool}
-    (hb1 : level.is_imax_param l = ok false) (hb2 : level.is_imax_param r = ok false) :
-    level.imax_rules_distrib fuel l r diff = ok o →
-      ConLeche.Level.imaxRules fuel.val (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  have h2 := is_imax_param_false hb2
-  rw [level.imax_rules_distrib.eq_def] at h
-  obtain ⟨⟨hh, kl⟩⟩ := l
-  cases kl with
-  | Zero | Succ _ | Max _ _ | Param _ =>
-    simp at h
-    exact imax_rules_distrib_right_refines hQ hl hr hb1 hb2 (by simp) (by simp) h
-  | Imax a b =>
-    obtain ⟨ha, hbw⟩ := LevelWF.imax_inv hl
-    obtain ⟨⟨hh2, kb⟩⟩ := b
-    cases kb with
-    | Zero | Succ _ =>
-      simp at h
-      exact imax_rules_distrib_right_refines hQ hl hr hb1 hb2 (by simp) (by simp) h
-    | Param p => simp [level.is_imax_param] at hb1
-    | Imax x y =>
-      obtain ⟨hx, hy⟩ := LevelWF.imax_inv hbw
-      simp at h
-      obtain ⟨n1, hn1, n2, hn2, nl, hnl, hlast⟩ := h
-      have hn1w := LevelWF.imax ha hy hn1
-      have hn2w := LevelWF.imax hx hy hn2
-      obtain ⟨_, rfl⟩ := level_imax_inv hn1
-      obtain ⟨_, rfl⟩ := level_imax_inv hn2
-      obtain ⟨_, rfl⟩ := level_max_inv hnl
-      have hres := hQ _ r (LevelWF.max hn1w hn2w hnl) hr diff o hlast
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [imaxRules_l_imax_imax h2]
-      exact hres
-    | Max x y =>
-      obtain ⟨hx, hy⟩ := LevelWF.max_inv hbw
-      simp at h
-      obtain ⟨n1, hn1, n2, hn2, n3, hn3, nl, hnl, hlast⟩ := h
-      have hn1w := LevelWF.imax ha hx hn1
-      have hn2w := LevelWF.imax ha hy hn2
-      have hn3w := LevelWF.max hn1w hn2w hn3
-      obtain ⟨_, rfl⟩ := level_imax_inv hn1
-      obtain ⟨_, rfl⟩ := level_imax_inv hn2
-      obtain ⟨_, rfl⟩ := level_max_inv hn3
-      obtain ⟨e1, e1w⟩ := simplify_refines' _ hn3w nl hnl
-      have hres := hQ nl r e1w hr diff o hlast
-      simp only [absLevel_mk, absLevelKind] at e1 hres ⊢
-      rw [imaxRules_l_imax_max h2, ← e1]
-      exact hres
-
-theorem imax_rules_refines {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {diff : Std.I64} {o : Option Bool} :
-    level.imax_rules fuel l r diff = ok o →
-      ConLeche.Level.imaxRules fuel.val (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  rw [level.imax_rules.eq_def] at h
-  simp only [bind_eq_ok_iff] at h
-  obtain ⟨b1, hb1, h⟩ := h
-  cases b1
-  · simp only [Bool.false_eq_true, ite_false, bind_eq_ok_iff] at h
-    obtain ⟨b2, hb2, h⟩ := h
-    cases b2
-    · simp only [Bool.false_eq_true, ite_false] at h
-      exact imax_rules_distrib_refines hQ hl hr hb1 hb2 h
-    · simp only [ite_true] at h
-      exact by_cases_right_refines hQ hl hr hb1 hb2 h
-  · simp only [ite_true] at h
-    exact by_cases_left_refines hQ hl hr hb1 h
-
 theorem level_beq_exact' {a b : level.Level} (ha : LevelWF a) (hb : LevelWF b) {c : Bool}
     (h : level.beq a b = ok c) : c = decide (absLevel a = absLevel b) := by
   cases c
@@ -894,470 +485,543 @@ theorem level_beq_exact' {a b : level.Level} (ha : LevelWF a) (hb : LevelWF b) {
   · symm; simp only [decide_eq_true_eq]
     exact level_beq_abs ha b h
 
-theorem i64_add_val {x y z : Std.I64} (h : x + y = ok z) : z.val = x.val + y.val := by
-  have he := Std.IScalar.add_equiv x y
-  rw [h] at he
-  simp only [Result.match.ok] at he
-  exact he.2.1
+/-! ## The guarded normal form (task #219, con-leche #677)
 
-theorem i64_sub_val {x y z : Std.I64} (h : x - y = ok z) : z.val = x.val - y.val := by
-  have he := Std.IScalar.sub_equiv x y
-  rw [h] at he
-  simp only [Result.match.ok] at he
-  exact he.2.1
+The Rust keeps a guard and the piece list as `Vec`s in the REVERSE order of
+con-leche's `List`s (Lean's prepends are pushes), so the abstraction reverses
+them.  Every reader of either is blind to the order (`contains`, `all`,
+`any`), and the comparison's refinement says so with `List.all_reverse`. -/
 
-theorem rest_succ {fuel s r diff} : ConLeche.Level.rest fuel (.succ s) r diff = ConLeche.Level.leqCore fuel s r (diff - 1) := by
-  rw [ConLeche.Level.rest]
-theorem rest_r_succ {fuel l s diff} (h : ∀ t, l ≠ .succ t) :
-    ConLeche.Level.rest fuel l (.succ s) diff = ConLeche.Level.leqCore fuel l s (diff + 1) := by
-  rw [ConLeche.Level.rest]; simp_all
-theorem rest_max {fuel a b r diff} (h : ∀ s, r ≠ .succ s) :
-    ConLeche.Level.rest fuel (.max a b) r diff
-      = (do if ← ConLeche.Level.leqCore fuel a r diff then ConLeche.Level.leqCore fuel b r diff else pure false) := by
-  rw [ConLeche.Level.rest]; simp_all
-theorem rest_zero_max {fuel x y diff} :
-    ConLeche.Level.rest fuel .zero (.max x y) diff
-      = (do if ← ConLeche.Level.leqCore fuel .zero x diff then pure true else ConLeche.Level.leqCore fuel .zero y diff) := by
-  rw [ConLeche.Level.rest]
-theorem rest_param_max {fuel p x y diff} :
-    ConLeche.Level.rest fuel (.param p) (.max x y) diff
-      = (do if ← ConLeche.Level.leqCore fuel (.param p) x diff then pure true else ConLeche.Level.leqCore fuel (.param p) y diff) := by
-  rw [ConLeche.Level.rest]
-theorem rest_param_param {fuel a x diff} :
-    ConLeche.Level.rest fuel (.param a) (.param x) diff = some (decide (a = x) && decide (diff ≥ 0)) := by
-  rw [ConLeche.Level.rest]
-theorem rest_param_zero {fuel a diff} : ConLeche.Level.rest fuel (.param a) .zero diff = some false := by
-  rw [ConLeche.Level.rest]
-theorem rest_zero_param {fuel p diff} :
-    ConLeche.Level.rest fuel .zero (.param p) diff = some (decide (diff ≥ 0)) := by
-  rw [ConLeche.Level.rest]
-theorem rest_imax_imax {fuel a b x y diff} :
-    ConLeche.Level.rest fuel (.imax a b) (.imax x y) diff
-      = if a = x && b = y && diff ≥ 0 then some true
-        else ConLeche.Level.imaxRules fuel (.imax a b) (.imax x y) diff := by
-  rw [ConLeche.Level.rest]
-theorem rest_zero_zero {fuel diff} :
-    ConLeche.Level.rest fuel .zero .zero diff = ConLeche.Level.imaxRules fuel .zero .zero diff := by
-  rw [ConLeche.Level.rest] <;> simp_all
-theorem rest_zero_imax {fuel x y diff} :
-    ConLeche.Level.rest fuel .zero (.imax x y) diff = ConLeche.Level.imaxRules fuel .zero (.imax x y) diff := by
-  rw [ConLeche.Level.rest] <;> simp_all
-theorem rest_imax_r {fuel a b r diff} (h2 : ∀ s, r ≠ .succ s) (h3 : ∀ x y, r ≠ .imax x y) :
-    ConLeche.Level.rest fuel (.imax a b) r diff = ConLeche.Level.imaxRules fuel (.imax a b) r diff := by
-  rw [ConLeche.Level.rest] <;> simp_all
-theorem rest_param_imax {fuel p x y diff} :
-    ConLeche.Level.rest fuel (.param p) (.imax x y) diff = ConLeche.Level.imaxRules fuel (.param p) (.imax x y) diff := by
-  rw [ConLeche.Level.rest] <;> simp_all
+/-- A guard, as con-leche's `List Name`: reversed. -/
+def absGuard (g : alloc.vec.Vec name.Name) : List ConLeche.Name := (absNames g).reverse
 
-theorem rest_refines_aux {fuel : Std.U64} (hQ : LeqCoreSpec fuel)
-    {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {diff : Std.I64} {o : Option Bool} :
-    level.rest fuel l r diff = ok o →
-      ConLeche.Level.rest fuel.val (absLevel l) (absLevel r) diff.val = o := by
-  intro h
-  rw [level.rest.eq_def] at h
-  obtain ⟨⟨hhl, kl⟩⟩ := l
-  obtain ⟨⟨hhr, kr⟩⟩ := r
-  cases kl with
-  | Zero =>
-    cases kr with
-    | Zero =>
-      simp at h
-      have hres := imax_rules_refines hQ hl hr h
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_zero_zero]
-      exact hres
-    | Succ t =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ hl (LevelWF.succ_inv hr) d' o hlast
-      rw [i64_add_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_r_succ (by simp)]
-      simpa using hres
-    | Max x y =>
-      simp at h
-      obtain ⟨o1, ho1, h⟩ := h
-      obtain ⟨hx, hy⟩ := LevelWF.max_inv hr
-      have e1 := hQ _ _ hl hx diff o1 ho1
-      simp only [absLevel_mk, absLevelKind] at e1 ⊢
-      rw [rest_zero_max, e1]
-      cases o1 with
-      | none => simpa using h
-      | some b1 =>
-        cases b1
-        · have hres := hQ _ _ hl hy diff o h
-          simp only [absLevel_mk, absLevelKind] at hres
-          simpa using hres
-        · simpa using h
-    | Imax x y =>
-      simp at h
-      have hres := imax_rules_refines hQ hl hr h
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_zero_imax]
-      exact hres
-    | Param q =>
-      simp at h
-      simp only [absLevel_mk, absLevelKind]
-      rw [rest_zero_param]
-      simp [← h]
-  | Succ s =>
-    cases kr with
-    | Zero =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ (LevelWF.succ_inv hl) hr d' o hlast
-      rw [i64_sub_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_succ]
-      simpa using hres
-    | Succ t =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ (LevelWF.succ_inv hl) hr d' o hlast
-      rw [i64_sub_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_succ]
-      simpa using hres
-    | Max x y =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ (LevelWF.succ_inv hl) hr d' o hlast
-      rw [i64_sub_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_succ]
-      simpa using hres
-    | Imax x y =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ (LevelWF.succ_inv hl) hr d' o hlast
-      rw [i64_sub_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_succ]
-      simpa using hres
-    | Param q =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ (LevelWF.succ_inv hl) hr d' o hlast
-      rw [i64_sub_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_succ]
-      simpa using hres
-  | Max a b =>
-    cases kr with
-    | Zero =>
-      simp at h
-      obtain ⟨o1, ho1, h⟩ := h
-      obtain ⟨ha, hb⟩ := LevelWF.max_inv hl
-      have e1 := hQ _ _ ha hr diff o1 ho1
-      simp only [absLevel_mk, absLevelKind] at e1 ⊢
-      rw [rest_max (by simp), e1]
-      cases o1 with
-      | none => simpa using h
-      | some b1 =>
-        cases b1
-        · simpa using h
-        · have hres := hQ _ _ hb hr diff o h
-          simp only [absLevel_mk, absLevelKind] at hres
-          simpa using hres
-    | Succ t =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ hl (LevelWF.succ_inv hr) d' o hlast
-      rw [i64_add_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_r_succ (by simp)]
-      simpa using hres
-    | Max x y =>
-      simp at h
-      obtain ⟨o1, ho1, h⟩ := h
-      obtain ⟨ha, hb⟩ := LevelWF.max_inv hl
-      have e1 := hQ _ _ ha hr diff o1 ho1
-      simp only [absLevel_mk, absLevelKind] at e1 ⊢
-      rw [rest_max (by simp), e1]
-      cases o1 with
-      | none => simpa using h
-      | some b1 =>
-        cases b1
-        · simpa using h
-        · have hres := hQ _ _ hb hr diff o h
-          simp only [absLevel_mk, absLevelKind] at hres
-          simpa using hres
-    | Imax x y =>
-      simp at h
-      obtain ⟨o1, ho1, h⟩ := h
-      obtain ⟨ha, hb⟩ := LevelWF.max_inv hl
-      have e1 := hQ _ _ ha hr diff o1 ho1
-      simp only [absLevel_mk, absLevelKind] at e1 ⊢
-      rw [rest_max (by simp), e1]
-      cases o1 with
-      | none => simpa using h
-      | some b1 =>
-        cases b1
-        · simpa using h
-        · have hres := hQ _ _ hb hr diff o h
-          simp only [absLevel_mk, absLevelKind] at hres
-          simpa using hres
-    | Param q =>
-      simp at h
-      obtain ⟨o1, ho1, h⟩ := h
-      obtain ⟨ha, hb⟩ := LevelWF.max_inv hl
-      have e1 := hQ _ _ ha hr diff o1 ho1
-      simp only [absLevel_mk, absLevelKind] at e1 ⊢
-      rw [rest_max (by simp), e1]
-      cases o1 with
-      | none => simpa using h
-      | some b1 =>
-        cases b1
-        · simpa using h
-        · have hres := hQ _ _ hb hr diff o h
-          simp only [absLevel_mk, absLevelKind] at hres
-          simpa using hres
-  | Imax a b =>
-    cases kr with
-    | Zero =>
-      simp at h
-      have hres := imax_rules_refines hQ hl hr h
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_imax_r (by simp) (by simp)]
-      exact hres
-    | Succ t =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ hl (LevelWF.succ_inv hr) d' o hlast
-      rw [i64_add_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_r_succ (by simp)]
-      simpa using hres
-    | Max x y =>
-      simp at h
-      have hres := imax_rules_refines hQ hl hr h
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_imax_r (by simp) (by simp)]
-      exact hres
-    | Imax x y =>
-      simp at h
-      simp only [absLevel_mk, absLevelKind]
-      rw [rest_imax_imax]
-      obtain ⟨ha, hb⟩ := LevelWF.imax_inv hl
-      obtain ⟨hx, hy⟩ := LevelWF.imax_inv hr
-      rcases h with ⟨h1, h2⟩ | ⟨h1, ⟨h2, h3⟩ | ⟨h2, h3⟩⟩
-      · have e := level_beq_exact' ha hx h1
-        replace e : ¬ (absLevel a = absLevel x) := by simpa using e.symm
-        rw [ite_eq_right (by simp [e])]
-        have hres := imax_rules_refines hQ hl hr h2
-        simpa using hres
-      · have e := level_beq_exact' hb hy h2
-        replace e : ¬ (absLevel b = absLevel y) := by simpa using e.symm
-        rw [ite_eq_right (by simp [e])]
-        have hres := imax_rules_refines hQ hl hr h3
-        simpa using hres
-      · have e1 := level_beq_exact' ha hx h1
-        have e2 := level_beq_exact' hb hy h2
-        replace e1 : absLevel a = absLevel x := by simpa using e1.symm
-        replace e2 : absLevel b = absLevel y := by simpa using e2.symm
-        split at h3
-        · rename_i hd
-          rw [ite_eq_left (by simp [e1, e2]; scalar_tac)]
-          simpa using h3
-        · rename_i hd
-          rw [ite_eq_right (by simp [e1, e2]; scalar_tac)]
-          have hres := imax_rules_refines hQ hl hr h3
-          simpa using hres
-    | Param q =>
-      simp at h
-      have hres := imax_rules_refines hQ hl hr h
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_imax_r (by simp) (by simp)]
-      exact hres
-  | Param p =>
-    cases kr with
-    | Zero =>
-      simp at h
-      simp only [absLevel_mk, absLevelKind]
-      rw [rest_param_zero]
-      simp [← h]
-    | Succ t =>
-      simp at h
-      obtain ⟨d', hd', hlast⟩ := h
-      have hres := hQ _ _ hl (LevelWF.succ_inv hr) d' o hlast
-      rw [i64_add_val hd'] at hres
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_r_succ (by simp)]
-      simpa using hres
-    | Max x y =>
-      simp at h
-      obtain ⟨o1, ho1, h⟩ := h
-      obtain ⟨hx, hy⟩ := LevelWF.max_inv hr
-      have e1 := hQ _ _ hl hx diff o1 ho1
-      simp only [absLevel_mk, absLevelKind] at e1 ⊢
-      rw [rest_param_max, e1]
-      cases o1 with
-      | none => simpa using h
-      | some b1 =>
-        cases b1
-        · have hres := hQ _ _ hl hy diff o h
-          simp only [absLevel_mk, absLevelKind] at hres
-          simpa using hres
-        · simpa using h
-    | Imax x y =>
-      simp at h
-      have hres := imax_rules_refines hQ hl hr h
-      simp only [absLevel_mk, absLevelKind] at hres ⊢
-      rw [rest_param_imax]
-      exact hres
-    | Param q =>
-      simp at h
-      simp only [absLevel_mk, absLevelKind]
-      rw [rest_param_param]
-      rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have hce := Name.name_beq_exact' (LevelWF.param_inv hl) (LevelWF.param_inv hr) h1
-        replace hce : ¬ (absName p = absName q) := by simpa using hce.symm
-        simp [hce, ← h2]
-      · have hce := Name.name_beq_exact' (LevelWF.param_inv hl) (LevelWF.param_inv hr) h1
-        replace hce : absName p = absName q := by simpa using hce.symm
-        simp [hce, ← h2]
+/-- A piece of the normal form, as con-leche's `Level.Guarded`. -/
+def absGuarded : level.Guarded → ConLeche.Level.Guarded
+  | .Const g k => .const (absGuard g) k.val
+  | .Var g x k => .var (absGuard g) (absName x) k.val
 
-theorem u64_sub_val {x y z : Std.U64} (h : x - y = ok z) : z.val = x.val - y.val := by
-  have he := Std.UScalar.sub_equiv x y
-  rw [h] at he
-  simp only [Result.match.ok] at he
-  omega
+/-- A piece's names are well formed. -/
+def GuardedWF : level.Guarded → Prop
+  | .Const g _ => NamesWF g
+  | .Var g x _ => NamesWF g ∧ NameWF x
 
-theorem leqCore_zero (l r : ConLeche.Level) (diff : Int) :
-    ConLeche.Level.leqCore 0 l r diff = none := by rw [ConLeche.Level.leqCore]
+/-- The piece list, as con-leche's `List Guarded`: reversed. -/
+def absPieces (v : alloc.vec.Vec level.Guarded) : List ConLeche.Level.Guarded :=
+  (v.val.map absGuarded).reverse
 
-theorem leqCore_succ (n : Nat) (l r : ConLeche.Level) (diff : Int) :
-    ConLeche.Level.leqCore (n + 1) l r diff =
-      (if l = .zero ∧ diff ≥ 0 then some true
-       else if r = .zero ∧ diff < 0 then some false
-       else ConLeche.Level.rest n l r diff) := by rw [ConLeche.Level.leqCore]
+/-- Every piece is well formed. -/
+def PiecesWF (v : alloc.vec.Vec level.Guarded) : Prop := ∀ t ∈ v.val, GuardedWF t
 
-theorem leq_core_refines_aux (N : Nat) : ∀ (fuel : Std.U64), fuel.val = N → LeqCoreSpec fuel := by
-  induction N using Nat.strong_induction_on with
-  | _ N ih =>
-    intro fuel hfN l r hl hr diff o h
-    rw [level.leq_core.eq_def] at h
+theorem contains_reverse_fun (l : List ConLeche.Name) : l.reverse.contains = l.contains := by
+  funext a; rw [Bool.eq_iff_iff]; simp only [List.contains_iff_mem, List.mem_reverse]
+
+theorem absGuard_contains (g : alloc.vec.Vec name.Name) :
+    (absGuard g).contains = (absNames g).contains := by
+  rw [absGuard, contains_reverse_fun]
+
+theorem absPieces_push {v w : alloc.vec.Vec level.Guarded} {x : level.Guarded}
+    (h : alloc.vec.Vec.push v x = ok w) : absPieces w = absGuarded x :: absPieces v := by
+  simp [absPieces, vec_push_val h]
+
+theorem piecesWF_push {v w : alloc.vec.Vec level.Guarded} {x : level.Guarded}
+    (h : alloc.vec.Vec.push v x = ok w) (hv : PiecesWF v) (hx : GuardedWF x) :
+    PiecesWF w := by
+  intro t ht
+  rw [vec_push_val h] at ht
+  rcases List.mem_append.mp ht with ht | ht
+  · exact hv t ht
+  · simp at ht; subst ht; exact hx
+
+theorem guard_dup_loop_val {g : alloc.vec.Vec name.Name} :
+    ∀ k (i : Std.Usize) (out w : alloc.vec.Vec name.Name), g.length - i.val ≤ k →
+      level.guard_dup_loop g out i = ok w → w.val = out.val ++ g.val.drop i.val := by
+  intro k
+  induction k with
+  | zero =>
+    intro i out w hk h
+    rw [level.guard_dup_loop.eq_def] at h; dsimp only at h
     split at h
-    · rename_i hf0
-      simp at h
-      have hz : fuel.val = 0 := by simp [hf0]
-      rw [hz, leqCore_zero]
-      exact h
-    · rename_i hf0
-      obtain ⟨M, hM⟩ : ∃ M, fuel.val = M + 1 := ⟨fuel.val - 1, by scalar_tac⟩
-      obtain ⟨f', hf', hf'v⟩ : ∃ f' : Std.U64, fuel - 1#u64 = ok f' ∧ f'.val = M := by
-        obtain ⟨w, hw, _⟩ :=
-          WP.spec_imp_exists (Std.U64.sub_spec (x := fuel) (y := 1#u64) (by scalar_tac))
-        exact ⟨w, hw, by have := u64_sub_val hw; scalar_tac⟩
-      have hQ' : LeqCoreSpec f' := ih M (by scalar_tac) f' hf'v
-      rw [hM, leqCore_succ]
-      simp only [bind_eq_ok_iff, hf'] at h
-      obtain ⟨bz, hbz, h⟩ := h
-      have ez := is_zero_kind_refines l bz hbz
-      cases bz
-      · replace ez : ¬ (absLevel l = ConLeche.Level.zero) := by simpa using ez.symm
-        rw [ite_eq_right (by simp [ez])]
-        simp only [Bool.false_eq_true, ite_false, bind_eq_ok_iff] at h
-        obtain ⟨bz2, hbz2, h⟩ := h
-        have ez2 := is_zero_kind_refines r bz2 hbz2
-        cases bz2
-        · replace ez2 : ¬ (absLevel r = ConLeche.Level.zero) := by simpa using ez2.symm
-          rw [ite_eq_right (by simp [ez2])]
-          simp only [Bool.false_eq_true, ite_false, bind_ok] at h
-          have hres := rest_refines_aux hQ' hl hr h
-          rw [hf'v] at hres; exact hres
-        · replace ez2 : absLevel r = ConLeche.Level.zero := by simpa using ez2.symm
-          simp only [ite_true] at h
-          split at h
-          · rename_i hd
-            rw [ite_eq_left ⟨ez2, by scalar_tac⟩]
-            simpa using h
-          · rename_i hd
-            rw [ite_eq_right (by simp [ez2]; scalar_tac)]
-            simp only [bind_ok] at h
-            have hres := rest_refines_aux hQ' hl hr h
-            rw [hf'v] at hres; exact hres
-      · replace ez : absLevel l = ConLeche.Level.zero := by simpa using ez.symm
-        simp only [ite_true] at h
-        split at h
-        · rename_i hd
-          rw [ite_eq_left ⟨ez, by scalar_tac⟩]
-          simpa using h
-        · rename_i hd
-          rw [ite_eq_right (by simp [ez]; scalar_tac)]
-          simp only [bind_eq_ok_iff] at h
-          obtain ⟨bz2, hbz2, h⟩ := h
-          have ez2 := is_zero_kind_refines r bz2 hbz2
-          cases bz2
-          · replace ez2 : ¬ (absLevel r = ConLeche.Level.zero) := by simpa using ez2.symm
-            rw [ite_eq_right (by simp [ez2])]
-            simp only [Bool.false_eq_true, ite_false, bind_ok] at h
-            have hres := rest_refines_aux hQ' hl hr h
-            rw [hf'v] at hres; exact hres
-          · replace ez2 : absLevel r = ConLeche.Level.zero := by simpa using ez2.symm
-            simp only [ite_true] at h
-            split at h
-            · rename_i hd2
-              rw [ite_eq_left ⟨ez2, by scalar_tac⟩]
-              simpa using h
-            · rename_i hd2
-              rw [ite_eq_right (by simp [ez2]; scalar_tac)]
-              simp only [bind_ok] at h
-              have hres := rest_refines_aux hQ' hl hr h
-              rw [hf'v] at hres; exact hres
+    · scalar_tac
+    · cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac)]; simp
+  | succ k ih =>
+    intro i out w hk h
+    rw [level.guard_dup_loop.eq_def] at h; dsimp only at h
+    split at h
+    · have hb : i.val < g.val.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := g.slice.property; scalar_tac
+      obtain ⟨i2, hi2, hi2v⟩ := usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec g i hb)
+      simp only [alloc.vec.Vec.index_slice_index, bind_eq_ok_iff, hy, hi2, name_dup_eq,
+        bind_ok] at h
+      obtain ⟨o1, ho1, h⟩ := h
+      have h2 := ih i2 o1 w (by scalar_tac) h
+      rw [h2, vec_push_val ho1, hyv, hi2v, List.drop_eq_getElem_cons hb]
+      simp
+    · cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac)]; simp
 
-theorem leq_refines' {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {o : Option Bool} :
-    level.leq l r = ok o → ConLeche.Level.leq (absLevel l) (absLevel r) = o := by
+theorem guard_dup_val {g w : alloc.vec.Vec name.Name} (h : level.guard_dup g = ok w) :
+    w.val = g.val := by
+  have := guard_dup_loop_val g.length 0#usize _ w (by scalar_tac) h
+  simpa using this
+
+theorem names_all_in_from_val {qs ps : alloc.vec.Vec name.Name}
+    (hqs : NamesWF qs) (hps : NamesWF ps) :
+    ∀ k (i : Std.Usize), qs.length - i.val ≤ k → ∀ c,
+      level.names_all_in_from qs ps i = ok c →
+      c = ((absNames qs).drop i.val).all (absNames ps).contains := by
+  intro k
+  induction k with
+  | zero =>
+    intro i hk c h
+    rw [level.names_all_in_from.eq_def] at h; dsimp only at h
+    split at h
+    · cases Result.ok_injective h
+      rw [absNames, ← List.map_drop, List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · scalar_tac
+  | succ k ih =>
+    intro i hk c h
+    rw [level.names_all_in_from.eq_def] at h; dsimp only at h
+    split at h
+    · cases Result.ok_injective h
+      rw [absNames, ← List.map_drop, List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · have hb : i.val < qs.val.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := qs.slice.property; scalar_tac
+      obtain ⟨i2, hi2, hi2v⟩ := usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec qs i hb)
+      simp only [alloc.vec.Vec.index_slice_index, bind_eq_ok_iff, hy, hi2, bind_ok] at h
+      obtain ⟨b, hb', h⟩ := h
+      have hyWF : NameWF y := by rw [hyv]; exact hqs _ (List.getElem_mem hb)
+      have hc := ConRon.Refine.Name.contains_refines hps hyWF hb'
+      rw [absNames, ← List.map_drop, List.drop_eq_getElem_cons hb]
+      simp only [List.map_cons, List.all_cons]
+      rw [← hyv, ← hc]
+      cases b
+      · simp only [Bool.false_eq_true, ite_false, Result.ok.injEq] at h
+        subst h; rfl
+      · simp only [ite_true] at h
+        have := ih i2 (by scalar_tac) c h
+        rw [this, hi2v, absNames, ← List.map_drop]; rfl
+
+theorem subset_names_refines {a b : alloc.vec.Vec name.Name} (ha : NamesWF a) (hb : NamesWF b)
+    {c : Bool} (h : level.subset_names a b = ok c) :
+    c = ConLeche.Level.subsetNames (absGuard a) (absGuard b) := by
+  rw [level.subset_names] at h
+  have := names_all_in_from_val ha hb a.length 0#usize (by scalar_tac) c h
+  rw [this, ConLeche.Level.subsetNames, absGuard_contains, absGuard, List.all_reverse]
+  rfl
+
+theorem subset_names_cons_from_val {h g : alloc.vec.Vec name.Name} {x : name.Name}
+    (hh : NamesWF h) (hg : NamesWF g) (hx : NameWF x) :
+    ∀ k (i : Std.Usize), h.length - i.val ≤ k → ∀ c,
+      level.subset_names_cons_from h x g i = ok c →
+      c = ((absNames h).drop i.val).all (fun n => n == absName x || (absNames g).contains n) := by
+  intro k
+  induction k with
+  | zero =>
+    intro i hk c hc
+    rw [level.subset_names_cons_from.eq_def] at hc; dsimp only at hc
+    split at hc
+    · cases Result.ok_injective hc
+      rw [absNames, ← List.map_drop, List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · scalar_tac
+  | succ k ih =>
+    intro i hk c hc
+    rw [level.subset_names_cons_from.eq_def] at hc; dsimp only at hc
+    split at hc
+    · cases Result.ok_injective hc
+      rw [absNames, ← List.map_drop, List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · have hb : i.val < h.val.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := h.slice.property; scalar_tac
+      obtain ⟨i2, hi2, hi2v⟩ := usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec h i hb)
+      simp only [alloc.vec.Vec.index_slice_index, bind_eq_ok_iff, hy, bind_ok] at hc
+      obtain ⟨b, hb', hc⟩ := hc
+      have hyWF : NameWF y := by rw [hyv]; exact hh _ (List.getElem_mem hb)
+      have hbeq := ConRon.Refine.Name.name_beq_exact' hyWF hx hb'
+      have hdrop : (absNames h).drop i.val = absName y :: (absNames h).drop (i.val + 1) := by
+        rw [absNames, ← List.map_drop, List.drop_eq_getElem_cons hb, ← hyv, List.map_cons,
+          List.map_drop]
+      rw [hdrop, List.all_cons]
+      have hb2 : (absName y == absName x) = b := by
+        rw [hbeq, Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff]
+      rw [hb2]
+      cases b
+      · simp only [Bool.false_eq_true, ite_false, bind_eq_ok_iff] at hc
+        obtain ⟨b1, hb1, hc⟩ := hc
+        have hc1 := ConRon.Refine.Name.contains_refines hg hyWF hb1
+        rw [Bool.false_or, ← hc1]
+        cases b1
+        · simp only [Bool.false_eq_true, ite_false, Result.ok.injEq] at hc
+          rw [← hc]; rfl
+        · simp only [ite_true, hi2, bind_ok] at hc
+          have := ih i2 (by scalar_tac) c hc
+          rw [this, hi2v, Bool.true_and]
+      · simp only [ite_true, hi2, bind_ok] at hc
+        have := ih i2 (by scalar_tac) c hc
+        rw [this, hi2v, Bool.true_or, Bool.true_and]
+
+theorem u64_add_one_val {m i : Std.U64} (h : m + 1#u64 = ok i) : i.val = m.val + 1 := by
+  have he := Std.UScalar.add_equiv m 1#u64
+  rw [h] at he
+  simp only [Result.match.ok] at he
+  simpa using he.2.1
+
+theorem guarded_le_refines {a b : level.Guarded} (ha : GuardedWF a) (hb : GuardedWF b)
+    {c : Bool} (h : level.guarded_le a b = ok c) :
+    c = (absGuarded a).le (absGuarded b) := by
+  cases a with
+  | Const g k =>
+    cases b with
+    | Const h' m =>
+      simp only [level.guarded_le] at h
+      simp only [absGuarded, ConLeche.Level.Guarded.le]
+      split at h
+      · rename_i hkm
+        rw [subset_names_refines hb ha h]; simp [show k.val ≤ m.val by scalar_tac]
+      · rename_i hkm
+        cases Result.ok_injective h; simp [show ¬ k.val ≤ m.val by scalar_tac]
+    | Var h' y m =>
+      simp only [level.guarded_le, bind_eq_ok_iff] at h
+      obtain ⟨i, hi, h⟩ := h
+      have hiv := u64_add_one_val hi
+      simp only [absGuarded, ConLeche.Level.Guarded.le]
+      rw [absGuard_contains]
+      split at h
+      · rename_i hkm
+        obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+        have hc1 := ConRon.Refine.Name.contains_refines ha hb.2 hb1
+        have hk : k.val ≤ m.val + 1 := by scalar_tac
+        rw [← hc1]
+        cases b1
+        · simp only [Bool.false_eq_true, ite_false, Result.ok.injEq] at h
+          subst h; simp
+        · simp only [ite_true] at h
+          rw [subset_names_refines hb.1 ha h]; simp [hk]
+      · cases Result.ok_injective h; simp [show ¬ k.val ≤ m.val + 1 by scalar_tac]
+  | Var g x k =>
+    cases b with
+    | Const h' m =>
+      simp only [level.guarded_le, Result.ok.injEq] at h
+      subst h; rfl
+    | Var h' y m =>
+      simp only [level.guarded_le, bind_eq_ok_iff] at h
+      obtain ⟨b1, hb1, h⟩ := h
+      have hxy := ConRon.Refine.Name.name_beq_exact' ha.2 hb.2 hb1
+      have hb2 : (absName x == absName y) = b1 := by
+        rw [hxy, Bool.eq_iff_iff, beq_iff_eq, decide_eq_true_iff]
+      simp only [absGuarded, ConLeche.Level.Guarded.le]
+      rw [hb2]
+      cases b1
+      · simp only [Bool.false_eq_true, ite_false, Result.ok.injEq] at h
+        subst h; simp
+      · simp only [ite_true] at h
+        split at h
+        · rename_i hkm
+          have := subset_names_cons_from_val hb.1 ha.1 ha.2 h'.length 0#usize (by scalar_tac) c h
+          rw [this, ConLeche.Level.subsetNames]
+          simp only [show k.val ≤ m.val by scalar_tac, decide_true, Bool.true_and]
+          rw [absGuard, List.all_reverse]
+          congr 1
+          funext n
+          rw [List.contains_cons, absGuard_contains]
+        · cases Result.ok_injective h; simp [show ¬ k.val ≤ m.val by scalar_tac]
+
+theorem any_le_from_val {t : level.Guarded} {b : alloc.vec.Vec level.Guarded}
+    (ht : GuardedWF t) (hb : PiecesWF b) :
+    ∀ k (j : Std.Usize), b.length - j.val ≤ k → ∀ c,
+      level.any_le_from t b j = ok c →
+      c = ((b.val.drop j.val).map absGuarded).any (absGuarded t).le := by
+  intro k
+  induction k with
+  | zero =>
+    intro j hk c h
+    rw [level.any_le_from.eq_def] at h; dsimp only at h
+    split at h
+    · cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · scalar_tac
+  | succ k ih =>
+    intro j hk c h
+    rw [level.any_le_from.eq_def] at h; dsimp only at h
+    split at h
+    · cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · have hj : j.val < b.val.length := by scalar_tac
+      have hmax : j.val + 1 ≤ Std.Usize.max := by have := b.slice.property; scalar_tac
+      obtain ⟨j2, hj2, hj2v⟩ := usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec b j hj)
+      simp only [alloc.vec.Vec.index_slice_index, bind_eq_ok_iff, hy, bind_ok] at h
+      obtain ⟨b1, hb1, h⟩ := h
+      have hyWF : GuardedWF y := by rw [hyv]; exact hb _ (List.getElem_mem hj)
+      have hle := guarded_le_refines ht hyWF hb1
+      rw [List.drop_eq_getElem_cons hj]
+      simp only [List.map_cons, List.any_cons]
+      rw [← hyv, ← hle]
+      cases b1
+      · simp only [Bool.false_eq_true, ite_false, hj2, bind_ok] at h
+        have := ih j2 (by scalar_tac) c h
+        rw [this, hj2v]; rfl
+      · simp only [ite_true, Result.ok.injEq] at h
+        subst h; rfl
+
+theorem norm_le_from_val {a b : alloc.vec.Vec level.Guarded} (ha : PiecesWF a) (hb : PiecesWF b) :
+    ∀ k (i : Std.Usize), a.length - i.val ≤ k → ∀ c,
+      level.norm_le_from a b i = ok c →
+      c = ((a.val.drop i.val).map absGuarded).all
+        (fun t => (b.val.map absGuarded).any t.le) := by
+  intro k
+  induction k with
+  | zero =>
+    intro i hk c h
+    rw [level.norm_le_from.eq_def] at h; dsimp only at h
+    split at h
+    · cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · scalar_tac
+  | succ k ih =>
+    intro i hk c h
+    rw [level.norm_le_from.eq_def] at h; dsimp only at h
+    split at h
+    · cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le (by scalar_tac)]; rfl
+    · have hi : i.val < a.val.length := by scalar_tac
+      have hmax : i.val + 1 ≤ Std.Usize.max := by have := a.slice.property; scalar_tac
+      obtain ⟨i2, hi2, hi2v⟩ := usize_add_ok hmax
+      obtain ⟨y, hy, hyv⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_usize_spec a i hi)
+      simp only [alloc.vec.Vec.index_slice_index, bind_eq_ok_iff, hy, bind_ok] at h
+      obtain ⟨b1, hb1, h⟩ := h
+      have hyWF : GuardedWF y := by rw [hyv]; exact ha _ (List.getElem_mem hi)
+      have hany := any_le_from_val hyWF hb b.length 0#usize (by scalar_tac) b1 hb1
+      simp only [List.drop_zero, show (0#usize : Std.Usize).val = 0 from rfl] at hany
+      rw [List.drop_eq_getElem_cons hi]
+      simp only [List.map_cons, List.all_cons]
+      rw [← hyv, ← hany]
+      cases b1
+      · simp only [Bool.false_eq_true, ite_false, Result.ok.injEq] at h
+        subst h; rfl
+      · simp only [ite_true, hi2, bind_ok] at h
+        have := ih i2 (by scalar_tac) c h
+        rw [this, hi2v]; rfl
+
+theorem norm_le_refines {a b : alloc.vec.Vec level.Guarded} (ha : PiecesWF a) (hb : PiecesWF b)
+    {c : Bool} (h : level.norm_le a b = ok c) :
+    c = ConLeche.Level.normLe (absPieces a) (absPieces b) := by
+  rw [level.norm_le] at h
+  have := norm_le_from_val ha hb a.length 0#usize (by scalar_tac) c h
+  rw [this, ConLeche.Level.normLe, absPieces, absPieces, List.all_reverse]
+  simp [List.any_reverse]
+
+theorem add_const_refines {g : alloc.vec.Vec name.Name} {k : Std.U64}
+    {acc w : alloc.vec.Vec level.Guarded} (hg : NamesWF g) (hacc : PiecesWF acc)
+    (h : level.add_const g k acc = ok w) :
+    absPieces w = ConLeche.Level.addConst (absGuard g) k.val (absPieces acc) ∧ PiecesWF w := by
+  rw [level.add_const] at h
+  rw [ConLeche.Level.addConst]
+  split at h
+  · rename_i hk
+    cases Result.ok_injective h
+    exact ⟨by simp [show k.val = 0 by scalar_tac], hacc⟩
+  · rename_i hk
+    obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+    have hvv := guard_dup_val hv
+    have hgv : absGuard v = absGuard g := by simp [absGuard, absNames, hvv]
+    refine ⟨?_, piecesWF_push h hacc (by simpa [GuardedWF, NamesWF, hvv] using hg)⟩
+    rw [absPieces_push h]
+    simp [absGuarded, hgv, show k.val ≠ 0 by scalar_tac]
+
+theorem add_guard_refines {x : name.Name} {g w : alloc.vec.Vec name.Name}
+    (hx : NameWF x) (hg : NamesWF g) (h : level.add_guard x g = ok w) :
+    absGuard w = ConLeche.Level.addGuard (absName x) (absGuard g) ∧ NamesWF w := by
+  rw [level.add_guard] at h
+  obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+  have hvv := guard_dup_val hv
+  obtain ⟨b, hb, h⟩ := bind_eq_ok_iff.mp h
+  have hc := ConRon.Refine.Name.contains_refines hg hx hb
+  rw [ConLeche.Level.addGuard]
+  rw [absGuard_contains, ← hc]
+  cases b
+  · simp only [Bool.false_eq_true, ite_false, name_dup_eq, bind_ok] at h
+    have hw := vec_push_val h
+    refine ⟨by simp [absGuard, absNames, hw, hvv], ?_⟩
+    intro n hn; rw [hw, hvv] at hn
+    rcases List.mem_append.mp hn with hn | hn
+    · exact hg n hn
+    · simp at hn; subst hn; exact hx
+  · simp only [ite_true, Result.ok.injEq] at h
+    subst h
+    exact ⟨by simp [absGuard, absNames, hvv], by simpa [NamesWF, hvv] using hg⟩
+
+theorem norm_aux_refines : ∀ (n : Nat) (l : level.Level), LevelWF l →
+    ConLeche.Level.normWeight (absLevel l) < n →
+    ∀ (g : alloc.vec.Vec name.Name) (k : Std.U64) (acc w : alloc.vec.Vec level.Guarded),
+      NamesWF g → PiecesWF acc → level.norm_aux l g k acc = ok w →
+      absPieces w = ConLeche.Level.normAux (absLevel l) (absGuard g) k.val (absPieces acc)
+        ∧ PiecesWF w := by
+  intro n
+  induction n with
+  | zero => intro l _ hn; omega
+  | succ n ih =>
+    intro l hl hn g k acc w hg hacc h
+    obtain ⟨⟨hh, kl⟩⟩ := l
+    rw [level.norm_aux.eq_def] at h
+    simp only [alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref, bind_ok] at h
+    cases kl with
+    | Zero =>
+      simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux]
+      exact add_const_refines hg hacc h
+    | Succ u =>
+      have hu := LevelWF.succ_inv hl
+      obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
+      have hiv := u64_add_one_val hi
+      simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux] at hn ⊢
+      simp only [ConLeche.Level.normWeight] at hn
+      have := ih u hu (by omega) g i acc w hg hacc h
+      rw [hiv] at this; exact this
+    | Max u v =>
+      obtain ⟨hu, hv⟩ := LevelWF.max_inv hl
+      obtain ⟨a1, ha1, h⟩ := bind_eq_ok_iff.mp h
+      simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux, ConLeche.Level.normWeight]
+        at hn ⊢
+      obtain ⟨e1, w1⟩ := ih u hu (by omega) g k acc a1 hg hacc ha1
+      obtain ⟨e2, w2⟩ := ih v hv (by omega) g k a1 w hg w1 h
+      exact ⟨by rw [e2, e1], w2⟩
+    | Param x =>
+      have hx := LevelWF.param_inv hl
+      simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux]
+      obtain ⟨a1, ha1, h⟩ := bind_eq_ok_iff.mp h
+      obtain ⟨e1, w1⟩ := add_const_refines hg hacc ha1
+      obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+      have hvv := guard_dup_val hv
+      simp only [name_dup_eq, bind_ok] at h
+      refine ⟨?_, piecesWF_push h w1 ⟨by simpa [NamesWF, hvv] using hg, hx⟩⟩
+      rw [absPieces_push h, e1]
+      simp [absGuarded, absGuard, absNames, hvv]
+    | Imax u r =>
+      obtain ⟨hu, hr⟩ := LevelWF.imax_inv hl
+      obtain ⟨⟨hh2, kr⟩⟩ := r
+      cases kr with
+      | Zero =>
+        simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux]
+        exact add_const_refines hg hacc h
+      | Succ v =>
+        have hv := LevelWF.succ_inv hr
+        obtain ⟨a1, ha1, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨i, hi, h⟩ := bind_eq_ok_iff.mp h
+        have hiv := u64_add_one_val hi
+        simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux, ConLeche.Level.normWeight]
+          at hn ⊢
+        obtain ⟨e1, w1⟩ := ih u hu (by omega) g k acc a1 hg hacc ha1
+        obtain ⟨e2, w2⟩ := ih v hv (by omega) g i a1 w hg w1 h
+        exact ⟨by rw [e2, e1, hiv], w2⟩
+      | Max v w' =>
+        obtain ⟨hv, hw'⟩ := LevelWF.max_inv hr
+        simp only [level_dup_eq, bind_ok] at h
+        obtain ⟨l3, hl3, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨a1, ha1, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨l5, hl5, h⟩ := bind_eq_ok_iff.mp h
+        have hw3 : LevelWF l3 := LevelWF.imax hu hv hl3
+        have hw5 : LevelWF l5 := LevelWF.imax hu hw' hl5
+        obtain ⟨_, rfl⟩ := level_imax_inv hl3
+        obtain ⟨_, rfl⟩ := level_imax_inv hl5
+        simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux, ConLeche.Level.normWeight]
+          at hn ⊢
+        obtain ⟨e1, w1⟩ := ih _ hw3 (by simp [ConLeche.Level.normWeight]; omega) g k acc a1 hg
+          hacc ha1
+        obtain ⟨e2, w2⟩ := ih _ hw5 (by simp [ConLeche.Level.normWeight]; omega) g k a1 w hg w1 h
+        simp only [absLevel_mk, absLevelKind] at e1 e2
+        exact ⟨by rw [e2, e1], w2⟩
+      | Imax v w' =>
+        obtain ⟨hv, hw'⟩ := LevelWF.imax_inv hr
+        simp only [level_dup_eq, bind_ok] at h
+        obtain ⟨l3, hl3, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨l5, hl5, h⟩ := bind_eq_ok_iff.mp h
+        have hw3 : LevelWF l3 := LevelWF.max hu hv hl3
+        have hw5 : LevelWF l5 := LevelWF.imax hw3 hw' hl5
+        obtain ⟨_, rfl⟩ := level_max_inv hl3
+        obtain ⟨_, rfl⟩ := level_imax_inv hl5
+        simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux, ConLeche.Level.normWeight]
+          at hn ⊢
+        obtain ⟨e1, w1⟩ := ih _ hw5 (by simp [ConLeche.Level.normWeight]; omega) g k acc w hg
+          hacc h
+        simp only [absLevel_mk, absLevelKind] at e1
+        exact ⟨e1, w1⟩
+      | Param x =>
+        have hx := LevelWF.param_inv hr
+        obtain ⟨a1, ha1, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨e1, w1⟩ := add_const_refines hg hacc ha1
+        obtain ⟨v, hv, h⟩ := bind_eq_ok_iff.mp h
+        have hvv := guard_dup_val hv
+        simp only [name_dup_eq, bind_ok] at h
+        obtain ⟨a11, ha11, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨g1, hg1, h⟩ := bind_eq_ok_iff.mp h
+        obtain ⟨eg, wg⟩ := add_guard_refines hx hg hg1
+        have w11 := piecesWF_push ha11 w1 ⟨by simpa [NamesWF, hvv] using hg, hx⟩
+        simp only [absLevel_mk, absLevelKind, ConLeche.Level.normAux, ConLeche.Level.normWeight]
+          at hn ⊢
+        obtain ⟨e2, w2⟩ := ih u hu (by omega) g1 k a11 w wg w11 h
+        refine ⟨?_, w2⟩
+        rw [e2, eg, absPieces_push ha11, e1]
+        simp [absGuarded, absGuard, absNames, hvv]
+
+theorem norm_refines {l : level.Level} (hl : LevelWF l) {w : alloc.vec.Vec level.Guarded}
+    (h : level.norm l = ok w) :
+    absPieces w = ConLeche.Level.norm (absLevel l) ∧ PiecesWF w := by
+  rw [level.norm] at h
+  have := norm_aux_refines _ l hl (Nat.lt_succ_self _) _ _ _ w (fun _ hn => by simp at hn)
+    (fun _ ht => by simp at ht) h
+  exact this
+
+theorem leq_refines' {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {b : Bool} :
+    level.leq l r = ok b → ConLeche.Level.leq (absLevel l) (absLevel r) = b := by
   intro h
   rw [level.leq] at h
-  simp only [level.default_fuel, bind_eq_ok_iff] at h
-  obtain ⟨fl, hfl, l1, hl1, l2, hl2, hlast⟩ := h
-  simp only [Result.ok.injEq] at hfl
-  subst hfl
-  obtain ⟨e1, e1w⟩ := simplify_refines' l hl l1 hl1
-  obtain ⟨e2, e2w⟩ := simplify_refines' r hr l2 hl2
-  have hQ := leq_core_refines_aux 10000 10000#u64 (by simp)
-  have hres := hQ l1 l2 e1w e2w 0#i64 o hlast
-  rw [ConLeche.Level.leq, ConLeche.Level.defaultFuel]
-  simpa [e1, e2] using hres
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  have ec := level_beq_exact' hl hr hc
+  rw [ConLeche.Level.leq]
+  cases c
+  · have hne : (absLevel l == absLevel r) = false := by
+      simpa [beq_eq_false_iff_ne] using ec
+    rw [hne, Bool.false_or]
+    simp only [Bool.false_eq_true, ite_false] at h
+    obtain ⟨a, ha, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨ea, wa⟩ := norm_refines hl ha
+    obtain ⟨eb, wb⟩ := norm_refines hr hb1
+    rw [← ea, ← eb]; exact (norm_le_refines wa wb h).symm
+  · have heq : (absLevel l == absLevel r) = true := by simpa using ec.symm
+    simp only [ite_true, Result.ok.injEq] at h
+    rw [heq, ← h]; rfl
 
-theorem is_equiv_refines' {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {o : Option Bool} :
-    level.is_equiv l r = ok o → ConLeche.Level.isEquiv (absLevel l) (absLevel r) = o := by
+theorem is_equiv_refines' {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {b : Bool} :
+    level.is_equiv l r = ok b → ConLeche.Level.isEquiv (absLevel l) (absLevel r) = b := by
   intro h
   rw [level.is_equiv] at h
-  simp only [bind_eq_ok_iff] at h
-  obtain ⟨b, hb, h⟩ := h
-  have eb := level_beq_exact' hl hr hb
+  obtain ⟨c, hc, h⟩ := bind_eq_ok_iff.mp h
+  have ec := level_beq_exact' hl hr hc
   rw [ConLeche.Level.isEquiv]
-  cases b
-  · replace eb : ¬ (absLevel l = absLevel r) := by simpa using eb.symm
-    rw [ite_eq_right (by simpa using eb)]
-    simp only [Bool.false_eq_true, ite_false, bind_eq_ok_iff] at h
-    obtain ⟨l1, hl1, l2, hl2, b1, hb1, h⟩ := h
-    obtain ⟨e1, e1w⟩ := simplify_refines' l hl l1 hl1
-    obtain ⟨e2, e2w⟩ := simplify_refines' r hr l2 hl2
-    have eb1 := level_beq_exact' e1w e2w hb1
-    cases b1
-    · replace eb1 : ¬ (absLevel l1 = absLevel l2) := by simpa using eb1.symm
-      rw [ite_eq_right (by rw [← e1, ← e2]; exact eb1)]
-      simp only [Bool.false_eq_true, ite_false, bind_eq_ok_iff] at h
-      obtain ⟨o1, ho1, h⟩ := h
-      have g1 := leq_refines' hl hr ho1
-      rw [g1]
-      cases o1 with
-      | none => simpa using h
-      | some b2 =>
-        cases b2
-        · simpa using h
-        · have g2 := leq_refines' hr hl h
-          simpa using g2
-    · replace eb1 : absLevel l1 = absLevel l2 := by simpa using eb1.symm
-      rw [ite_eq_left (by rw [← e1, ← e2]; exact eb1)]
-      simpa using h
-  · replace eb : absLevel l = absLevel r := by simpa using eb.symm
-    rw [ite_eq_left (by simpa using eb)]
-    simp only [ite_true] at h
-    simpa using h
+  cases c
+  · have hne : (absLevel l == absLevel r) = false := by
+      simpa [beq_eq_false_iff_ne] using ec
+    rw [hne, Bool.false_or]
+    simp only [Bool.false_eq_true, ite_false] at h
+    obtain ⟨a, ha, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨b1, hb1, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨b2, hb2, h⟩ := bind_eq_ok_iff.mp h
+    obtain ⟨ea, wa⟩ := norm_refines hl ha
+    obtain ⟨eb, wb⟩ := norm_refines hr hb1
+    have e2 := norm_le_refines wa wb hb2
+    dsimp only
+    rw [← ea, ← eb, ← e2]
+    cases b2
+    · simp only [Bool.false_eq_true, ite_false, Result.ok.injEq] at h
+      rw [← h]; rfl
+    · simp only [ite_true] at h
+      rw [norm_le_refines wb wa h]; rfl
+  · have heq : (absLevel l == absLevel r) = true := by simpa using ec.symm
+    simp only [ite_true, Result.ok.injEq] at h
+    rw [heq, ← h]; rfl
 
 /-! ## The task-#5 statements, under the `ConRon/Refine/README.md` names
 
@@ -1436,11 +1100,11 @@ theorem is_never_zero_refines {u : level.Level} {b : Bool} :
     level.is_never_zero u = ok b → b = ConLeche.Level.isNeverZero (absLevel u) :=
   is_never_zero_refines' u b
 
-theorem leq_refines {l r : level.Level} {o : Option Bool} (hl : LevelWF l) (hr : LevelWF r) :
+theorem leq_refines {l r : level.Level} {o : Bool} (hl : LevelWF l) (hr : LevelWF r) :
     level.leq l r = ok o → ConLeche.Level.leq (absLevel l) (absLevel r) = o :=
   leq_refines' hl hr
 
-theorem is_equiv_refines {l r : level.Level} {o : Option Bool}
+theorem is_equiv_refines {l r : level.Level} {o : Bool}
     (hl : LevelWF l) (hr : LevelWF r) :
     level.is_equiv l r = ok o → ConLeche.Level.isEquiv (absLevel l) (absLevel r) = o :=
   is_equiv_refines' hl hr

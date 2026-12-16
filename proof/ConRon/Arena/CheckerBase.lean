@@ -36,7 +36,7 @@ not twinned there (the store layer needed the representation, not the
 predicates); the declaration front door is their only reader, so they are
 here.  Each is a handle comparison or one `viewN`. -/
 
-/-- con-leche: ConLeche/Kernel/Level.lean:227-230 Name.nodup — no duplicates
+/-- con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup — no duplicates
 in a list of name HANDLES.  A name comparison is a handle comparison (DESIGN
 §8.3: `denoteN` is injective). -/
 def nameNodup : List NIdx → Bool
@@ -57,7 +57,7 @@ The parameter list is read BACK once at the entry, as `instLPFast` reads its
 own functions on transient values, and DESIGN §8.3's lesson 4 says a level
 algorithm runs on trees. -/
 
-/-- con-leche: ConLeche/Kernel/Level.lean:249-265 Expr.allLevelParamsDefined
+/-- con-leche: ConLeche/Kernel/Level.lean:222-238 Expr.allLevelParamsDefined
 con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 The memoized walk.  `params` are transient names (see the section note); the
 memo is keyed on the node, which is what makes a shared subterm cost one
@@ -113,7 +113,7 @@ only callers; the memo is threaded explicitly — the census's own twin column
 — because the answer depends on `fe` and `Memos` is the per-CALL record. -/
 
 /-- con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
-con-leche: ConLeche/Cached/StateC.lean:617-671 constsResolveFXP
+con-leche: ConLeche/Cached/StateC.lean:592-646 constsResolveFXP
 The memoized walk.  The leaf clauses are `Arena/Core.lean`'s `constsResolve`
 at one node, exactly as con-leche's `…Go` calls the pure walk at its four
 non-recursive constructors.  The node is viewed ONCE and the miss arm
@@ -152,7 +152,7 @@ def constsResolveFGo (fe : IFEnv) (memo : Std.HashMap EIdx Bool) :
           | _ => pure (← constsResolve fe coreWalkFuel h, memo)
         pure (p.1, p.2.insert h p.1)
 
-/-- con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
+/-- con-leche: ConLeche/Cached/StateC.lean:648-650 constsResolveFC
 The executed `constsResolve` (one memoized DAG walk), which is what every
 front door below calls. -/
 def constsResolveFFast (fe : IFEnv) (e : EIdx) : AM Bool := do

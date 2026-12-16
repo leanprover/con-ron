@@ -2219,7 +2219,7 @@ pub fn nest_crest(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
 /// con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-881 nestInstType` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-880 nestInstType` — the
 /// instantiation's type former, checked as official checks the auxiliary
 /// type before the block exists: the level count, the parameters bound (at
 /// the container's telescope, `family_telescope`), (N2) the index telescope
@@ -2260,7 +2260,7 @@ pub fn nest_inst_type(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
 /// con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-881 nestInstType` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-880 nestInstType` — the
 /// instantiated type (the container's telescope `ty_c` at the key), its
 /// telescope and its sort.
 #[allow(clippy::too_many_arguments)]
@@ -2292,7 +2292,7 @@ pub fn nest_inst_type_at(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
 /// con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-881 nestInstType` — (N2)
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-880 nestInstType` — (N2)
 /// and (N3).
 #[allow(clippy::too_many_arguments)]
 pub fn nest_inst_type_sort(
@@ -2309,17 +2309,14 @@ pub fn nest_inst_type_sort(
         Ok(true) => fail(core_types::invalid(code_points(&M_IDX_MENTIONS))),
         Ok(false) => match core::lvl_eq(pers, st, &s, &ctx.sort) {
             Err(e) => Err(e),
-            Ok(o) => match core::lift_fueled(o) {
-                Err(e) => Err(e),
-                Ok(false) => fail(core_types::invalid(code_points(&M_UNIVERSE))),
-                Ok(true) => Ok((bs.len() as u64, ty)),
-            },
+            Ok(false) => fail(core_types::invalid(code_points(&M_UNIVERSE))),
+            Ok(true) => Ok((bs.len() as u64, ty)),
         },
     }
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:639-646 nestResHead
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:883-887 nestResHead` — a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:882-886 nestResHead` — a
 /// constructor's result is headed by a variable (its hole).
 pub fn nest_res_head(pers: &PersTier, st: &AState, e: &EIdx) -> Result<bool, CheckError> {
     match expr_ops::get_app_fn(pers, st, CORE_WALK_FUEL, e) {
@@ -2330,7 +2327,7 @@ pub fn nest_res_head(pers: &PersTier, st: &AState, e: &EIdx) -> Result<bool, Che
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:648-665 nestFields
 /// con-leche: ConLeche/Cached/IndPositivity.lean:256-271 nestFieldsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:993-1019 nestFields` — a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:992-1018 nestFields` — a
 /// constructor's field telescope `cur` (`nF` fields from field `j`), each
 /// field through the walk at its depth `base + j`, the field opened at the
 /// variable `base + j` (annotated by its DECLARED domain): the fields' kinds,
@@ -2387,7 +2384,7 @@ pub fn nest_fields(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:667-675 nestCtorNf
 /// con-leche: ConLeche/Cached/IndPositivity.lean:273-278 nestCtorNfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:889-900 nestCtorNf` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:888-899 nestCtorNf` — **a
 /// frame constructor's record** (K.53′): the constructor at the frame's key
 /// `(us, ds)` under the frames `prog`, its walked telescope `closed`
 /// (con-leche's `closeTelescope nds hi cur`, computed once by the caller),
@@ -2424,7 +2421,7 @@ pub fn nest_ctor_nf(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1021-1073 nestCtors` — U4: some
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — U4: some
 /// field `i ≥ i0` that is not ordinary is read by a later field or by the
 /// result (`structUsedLater` on the walked telescope; the kind is tested
 /// first, as the cited `&&` does).
@@ -2458,7 +2455,7 @@ pub fn nest_u4(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1021-1073 nestCtors` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — **a
 /// frame's constructors**, the root frame's (`root`: each constructor walked
 /// at the input-derived fuel of its instantiated type) and every container
 /// frame's (at the enclosing walk's `fuel`) alike: each with the frame's
@@ -2511,7 +2508,7 @@ pub fn nest_ctors(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1021-1073 nestCtors` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — the
 /// crest typed at the frame's context, and its fields walked.
 #[allow(clippy::too_many_arguments)]
 pub fn nest_ctors_typed(
@@ -2562,7 +2559,7 @@ pub fn nest_ctors_typed(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1021-1073 nestCtors` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — the
 /// fields walked at the constructor's fuel `fuel_c` (`rec crest`: the root's
 /// input-derived one, a frame's enclosing one).  Its own function so the two
 /// fuels are two tail calls (extraction rule F2).
@@ -2601,7 +2598,7 @@ pub fn nest_ctors_walk(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1021-1073 nestCtors` — U4, the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — U4, the
 /// result's head and indices, the normal form recorded, and the rest of the
 /// constructors.
 #[allow(clippy::too_many_arguments)]
@@ -2657,7 +2654,7 @@ pub fn nest_ctors_done(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1021-1073 nestCtors` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` —
 /// official's "invalid return type" on the instantiated constructor: its
 /// result is headed by its hole and its indices are hole-free below `hi` (the
 /// head tested first, as the cited `&&` does).
@@ -2692,7 +2689,7 @@ pub fn nest_res_ok(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:743-755 nestGroupCtors
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:904-916 nestGroupCtors` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:903-915 nestGroupCtors` — the
 /// constructors of every container in `cs[i..]` (at one parameter count),
 /// looked up; `ctors ++ rest` with the head's effects first.
 #[allow(clippy::too_many_arguments)]
@@ -2741,7 +2738,7 @@ pub fn ctor_pairs_append(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:757-762 nestBlockOf
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:932-938 nestBlockOf` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:931-937 nestBlockOf` — the
 /// recorded block of the inductive `C` (`IndCaps.all`): `[]` when none is
 /// recorded.  The cited `ctx.find?` is `fe` (the module note), so the
 /// context itself is unread.
@@ -2753,7 +2750,7 @@ pub fn nest_block_of(pers: &PersTier, _ctx: &NestCtx, fe: &IFEnv, c: &NIdx) -> V
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:764-770 nestFrameMates
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:940-949 nestFrameMates` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:939-948 nestFrameMates` — the
 /// cited `eraseDups` (first occurrences, in order) and the `filter (· != C)`,
 /// in one index recursion.
 pub fn frame_mates_from(ns: &Vec<NIdx>, c: &NIdx, i: usize, out: Vec<NIdx>) -> Vec<NIdx> {
@@ -2769,7 +2766,7 @@ pub fn frame_mates_from(ns: &Vec<NIdx>, c: &NIdx, i: usize, out: Vec<NIdx>) -> V
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:764-770 nestFrameMates
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:940-949 nestFrameMates` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:939-948 nestFrameMates` — **a
 /// frame's group-mates** (N2-eager): every OTHER member of the container `C`'s
 /// recorded block, each once.  (`eraseDups` then `filter` keeps the first
 /// occurrence of every name that is not `C`, which is what the one pass
@@ -2781,7 +2778,7 @@ pub fn nest_frame_mates(pers: &PersTier, ctx: &NestCtx, fe: &IFEnv, c: &NIdx) ->
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:772-779 nestGrowGroup
 /// con-leche: ConLeche/Cached/IndPositivity.lean:329-335 nestGrowGroupC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:951-960 nestGrowGroup` — a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:950-959 nestGrowGroup` — a
 /// frame's group grown by the named containers, each at the frame's
 /// instantiation, its hole typed by its instantiated former.
 #[allow(clippy::too_many_arguments)]
@@ -2818,7 +2815,7 @@ pub fn nest_grow_group(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:781-788 nestAcceptGroup
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:962-971 nestAcceptGroup` — a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:961-970 nestAcceptGroup` — a
 /// frame's group accepted with its instantiation: every member at `(us, ds)`
 /// cached, those not cached yet.
 pub fn nest_accept_group(
@@ -2890,7 +2887,7 @@ pub const M_WALKED_FIELDS: [u32; 48] = [
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:790-800 nestFrameSorts
 /// con-leche: ConLeche/Cached/IndPositivity.lean:355-363 nestFrameSortsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:918-930 nestFrameSorts` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:917-929 nestFrameSorts` — **a
 /// container frame's field bound** (`NestCtx.bound`): each walked
 /// constructor telescope's fields, from `i` on, opened at the frame's depth,
 /// have sorts at most `sort` (`check_struct_field_sorts_i` at a
@@ -2928,7 +2925,7 @@ pub fn nest_frame_sorts(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:802-825 nestFrame
 /// con-leche: ConLeche/Cached/IndPositivity.lean:365-378 nestFrameC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1075-1100 nestFrame` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1074-1099 nestFrame` —
 /// `(grp.mapIdx fun _ (c, ty) => { key := ⟨c, us, ds⟩, base := hi, nIdx :=
 /// ty.piBinders.1.length }).reverse ++ prog`, which over the outermost-first
 /// `Vec` is `prog` (already in `out`) followed by the group's holes in order
@@ -2968,7 +2965,7 @@ pub fn frame_stack(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:802-825 nestFrame
 /// con-leche: ConLeche/Cached/IndPositivity.lean:365-378 nestFrameC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1075-1100 nestFrame` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1074-1099 nestFrame` —
 /// `grp.mapIdx fun i (_, ty) => Expr.fvar (hi + i) ty`: the frame's holes.
 pub fn frame_holes(
     pers: &PersTier,
@@ -2994,7 +2991,7 @@ pub fn frame_holes(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:802-825 nestFrame
 /// con-leche: ConLeche/Cached/IndPositivity.lean:365-378 nestFrameC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1075-1100 nestFrame` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1074-1099 nestFrame` — **a
 /// container frame** at the instantiation `(us, ds)`: every group-mate's family
 /// TYPED at the key at the frame's depth (K.52, `family_key_checks`), its holes
 /// the container's WHOLE recorded group `grp`, every one of their constructors
@@ -3024,7 +3021,7 @@ pub fn nest_frame(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:802-825 nestFrame
 /// con-leche: ConLeche/Cached/IndPositivity.lean:365-378 nestFrameC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1075-1100 nestFrame` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1074-1099 nestFrame` — the
 /// frame's stack, its group's constructors and the one walk over them.
 #[allow(clippy::too_many_arguments)]
 pub fn nest_frame_walk(
@@ -3050,7 +3047,7 @@ pub fn nest_frame_walk(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:802-825 nestFrame
 /// con-leche: ConLeche/Cached/IndPositivity.lean:365-378 nestFrameC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1075-1100 nestFrame` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1074-1099 nestFrame` — the
 /// group's constructors and the one walk over them, under the frame's stack
 /// `prog2`, and at a bounded context the walked constructors' field bound
 /// (`nest_frame_sorts`).
@@ -3138,7 +3135,7 @@ pub fn all_fvar_b_le(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:827-831 nestWalkStack
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:973-982 nestWalkStack` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:972-981 nestWalkStack` — **the
 /// frame stack an instantiation is walked under**: the EMPTY one when its
 /// parameters mention no frame hole, else the frames it was met under.
 pub fn nest_walk_stack(
@@ -3157,7 +3154,7 @@ pub fn nest_walk_stack(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:833-856 nestContNew
 /// con-leche: ConLeche/Cached/IndPositivity.lean:380-396 nestContNewC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1102-1124 nestContNew` — an
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1101-1123 nestContNew` — an
 /// instantiation's frame: the group-mates' former checks, the frame walked
 /// with the whole group in progress, and the whole group cached when its
 /// parameters mention no frame hole.
@@ -3224,7 +3221,7 @@ pub fn nest_cont_new(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:858-878 nestContKey
 /// con-leche: ConLeche/Cached/IndPositivity.lean:398-409 nestContKeyC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1126-1144 nestContKey` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1125-1143 nestContKey` — the
 /// instantiation `(n, us, ds)` met: IN PROGRESS (met as a constant, which only
 /// reduction produces: official's "non valid occurrence"); cached — a hit,
 /// but only when its parameters mention no frame hole; else a new frame.
@@ -3306,7 +3303,7 @@ pub fn params_closed(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:880-913 nestCont
 /// con-leche: ConLeche/Cached/IndPositivity.lean:411-429 nestContC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1146-1184 nestCont` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1145-1183 nestCont` — **the
 /// container case** of `nestPos`: the reduct is the stored inductive `n.{us}`
 /// applied to `args`; its constructors looked up (`nestContainer`), its checks
 /// (enough arguments and hole-free indices, not `Quot`, parameters without
@@ -3358,7 +3355,7 @@ pub fn nest_cont(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:880-913 nestCont
 /// con-leche: ConLeche/Cached/IndPositivity.lean:411-429 nestContC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1146-1184 nestCont` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1145-1183 nestCont` — the
 /// parameters' closedness, the instantiation's former and the full
 /// application, then `nestContKey`.
 #[allow(clippy::too_many_arguments)]
@@ -3408,7 +3405,7 @@ pub fn nest_cont_params(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:915-968 nestPos
 /// con-leche: ConLeche/Cached/IndPositivity.lean:431-467 nestPosC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1186-1244 nestPos` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1185-1243 nestPos` — **the
 /// positivity function**: the domain `e` at depth `dep`, `kb` `Π` binders
 /// into the field, `prog` the instantiations in progress.  The reduct (the
 /// kernel's own whnf) mentions no member and no hole — ordinary, its normal
@@ -3449,7 +3446,7 @@ pub fn nest_pos(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:915-968 nestPos
 /// con-leche: ConLeche/Cached/IndPositivity.lean:431-467 nestPosC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1186-1244 nestPos` — the reduct
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1185-1243 nestPos` — the reduct
 /// `w` mentions a member or a hole: a `Π` whose domain is hole-free (`pi`, the
 /// codomain walked one binder in), a hole application (`holeApp`), a stored
 /// inductive's application (`contApp`), or official's "non valid occurrence".
@@ -3519,7 +3516,7 @@ pub fn nest_pos_at(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:915-968 nestPos
 /// con-leche: ConLeche/Cached/IndPositivity.lean:431-467 nestPosC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1186-1244 nestPos` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1185-1243 nestPos` — the
 /// `holeApp` case: a hole standing for its entry's whole application to the
 /// parameters, applied to hole-free indices, exactly its entry's index count
 /// of them (`NestHole.nIdx`; official `is_valid_ind_app`): a member hole is
@@ -3565,7 +3562,7 @@ pub fn nest_pos_hole(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:970-979 nestHoles
 /// con-leche: ConLeche/Cached/IndPositivity.lean:469-474 nestHolesC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1250-1268 nestHoles` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1249-1267 nestHoles` — the
 /// member holes: member `m` is the free variable `nP + m`, typed by its
 /// former (`ctx.formers`, at its telescope) instantiated at the canonical
 /// parameters; `none` when a member has no former or its type does not bind
@@ -3600,7 +3597,7 @@ pub fn nest_holes(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:981-987 nestRootCanon
 /// con-leche: ConLeche/Cached/IndPositivity.lean:476-479 nestRootCanonC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1270-1276 nestRootCanon` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1269-1275 nestRootCanon` — **the
 /// root frame's canonical crest** of a member constructor: its whole member
 /// applications abstracted, at the block's levels.
 pub fn nest_root_canon(
@@ -3621,7 +3618,7 @@ pub fn nest_root_canon(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1014-1019 Expr.piDomsOcc
 /// con-leche: ConLeche/Cached/IndPositivity.lean:481-485 piDomsOccC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1280-1293 piDomsOcc` — does a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1279-1292 piDomsOcc` — does a
 /// member or a hole occur in one of the first `n` binder domains of `e`?
 pub fn pi_doms_occ(
     pers: &PersTier,
@@ -3650,7 +3647,7 @@ pub fn pi_doms_occ(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1021-1030 nestUniformOk
 /// con-leche: ConLeche/Cached/IndPositivity.lean:487-492 nestUniformOkC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1295-1307 nestUniformOk` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1294-1306 nestUniformOk` —
 /// **official's `check_uniform_ind_occs` at one constructor**: the parameters'
 /// domains name no member, and its canonical crest has no member constant
 /// left.
@@ -3682,7 +3679,7 @@ pub fn nest_uniform_ok(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1032-1040 nestUniform
 /// con-leche: ConLeche/Cached/IndPositivity.lean:494-500 nestUniformC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1309-1318 nestUniform` — one
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1308-1317 nestUniform` — one
 /// member's constructors from `i` on: `true` when all pass.
 pub fn nest_uniform_member(
     pers: &PersTier,
@@ -3705,7 +3702,7 @@ pub fn nest_uniform_member(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1032-1040 nestUniform
 /// con-leche: ConLeche/Cached/IndPositivity.lean:494-500 nestUniformC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1309-1318 nestUniform` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1308-1317 nestUniform` —
 /// `nestUniformOk` at every stored constructor of every member, before the
 /// walk, in order, stopping at the first failure: a REJECT with official's
 /// wording (the constructor's name dropped, §3.1).
@@ -3733,7 +3730,7 @@ pub fn nest_uniform(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1056-1071 nestRoot
 /// con-leche: ConLeche/Cached/IndPositivity.lean:502-511 nestRootC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1322-1335 nestRoot` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1321-1334 nestRoot` — **the
 /// root frame**: every member's constructors through `nestCtors` at the root
 /// key (the block's levels, the canonical parameters, the holes above them),
 /// member by member, sharing the walk's state; each constructor at the
@@ -3786,7 +3783,7 @@ pub fn nest_root(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1101-1109 nestSeedOf
 /// con-leche: ConLeche/Cached/IndPositivity.lean:513-519 nestSeedOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1337-1348 nestSeedOf` — one
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1336-1347 nestSeedOf` — one
 /// parameter of a resolved class moved to the walk's representation: its
 /// whole member applications abstracted to the canonical holes, then every
 /// free variable replaced whole by the canonical parameter or the hole.
@@ -3808,7 +3805,7 @@ pub fn nest_seed_param(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1101-1109 nestSeedOf
 /// con-leche: ConLeche/Cached/IndPositivity.lean:513-519 nestSeedOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1337-1348 nestSeedOf` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1336-1347 nestSeedOf` — the
 /// class's parameters, each moved (`ds.map …`, in order).
 pub fn nest_seed_params(
     pers: &PersTier,
@@ -3836,7 +3833,7 @@ pub fn nest_seed_params(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1101-1109 nestSeedOf
 /// con-leche: ConLeche/Cached/IndPositivity.lean:513-519 nestSeedOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1337-1348 nestSeedOf` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1336-1347 nestSeedOf` — **a
 /// resolved class as a seed**: the outside class `I.{us} ds` in the walk's
 /// representation, with its parameter count.
 #[allow(clippy::too_many_arguments)]
@@ -3880,7 +3877,7 @@ pub fn seed_fuel(pers: &PersTier, st: &AState, ds: &Vec<EIdx>, i: usize, acc: u6
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:1111-1125 nestSeeds
 /// con-leche: ConLeche/Cached/IndPositivity.lean:521-530 nestSeedsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1350-1365 nestSeeds` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1349-1364 nestSeeds` — **the
 /// seeds walked**, in order, at the root: each class a container instance met
 /// at the empty frame stack (`nestContKey`), at the fuel its parameters'
 /// depths give.

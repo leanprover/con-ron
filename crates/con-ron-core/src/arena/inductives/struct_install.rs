@@ -333,11 +333,13 @@ pub fn field_sort_bound(
             Err(e) => Err(e),
             Ok(lu) => match read_level_m(pers, st, s) {
                 Err(e) => Err(e),
-                Ok(ls) => match core::lift_fueled(level::leq(&lu, &ls)) {
-                    Err(e) => Err(e),
-                    Ok(false) => fail(core_types::invalid(code_points(&M_FLD_BIG))),
-                    Ok(true) => Ok(()),
-                },
+                Ok(ls) => {
+                    if level::leq(&lu, &ls) {
+                        Ok(())
+                    } else {
+                        fail(core_types::invalid(code_points(&M_FLD_BIG)))
+                    }
+                }
             },
         }
     } else if large {
@@ -345,12 +347,7 @@ pub fn field_sort_bound(
             Err(e) => Err(e),
             Ok(z) => match core::lvl_eq(pers, st, u, &z) {
                 Err(e) => Err(e),
-                Ok(eq) => {
-                    let zero: bool = match eq {
-                        Some(true) => true,
-                        Some(false) => false,
-                        None => false,
-                    };
+                Ok(zero) => {
                     if zero || eidx_contains(idx_args, fv, 0) {
                         Ok(())
                     } else {

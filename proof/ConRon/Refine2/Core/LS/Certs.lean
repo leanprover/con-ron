@@ -353,7 +353,7 @@ tail call closes the fold by `rfl`. -/
 def sectTail (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (us : LsIdx) (T : NIdx) (us' : LsIdx) (targs aargs : List EIdx)
     (b : EIdx) (eP eF : Nat) : AM Bool := do
-  if ← liftFueled "level comparison" (← lvlsEq? us us') then do
+  if ← lvlsEq? us us' then do
     if ← defEqList r fe depth (aargs.take eP) targs then do
       let projs ← etaProjs T b eF
       defEqList r fe depth (aargs.drop eP) projs

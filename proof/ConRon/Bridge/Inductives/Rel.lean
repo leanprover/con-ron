@@ -501,7 +501,7 @@ theorem stripLams_pstep {k : Nat} {s₀ s' : AState} {c : EIdx} {cP : Expr}
 
 /-- con-leche: none — **`lvlEq?` at the pure frame**: it moves only the two
 caches `CacheFrame` names (`Core.lvlEq?_frame`). -/
-theorem lvlEq?_pstep {s s' : AState} {u v : LIdx} {r : Option Bool}
+theorem lvlEq?_pstep {s s' : AState} {u v : LIdx} {r : Bool}
     (hok : StateOK s) (hrun : Arena.lvlEq? u v s = .ok (r, s')) : PStep s s' := by
   obtain ⟨hst, -, hp, hcf⟩ := Core.lvlEq?_frame hrun
   exact ⟨⟨by rw [hst]; exact hok.wf⟩, by rw [hst]; exact Ext.refl _,
@@ -847,7 +847,7 @@ theorem instLPFast_cstep {s s' : AState}
 /-- con-leche: none — `lvlEq?` at the core grade: the store stands still and
 the verdict is `Level.isEquiv` of the denotations (`Core.lvlEq?_spec`). -/
 theorem lvlEq?_crun {env : Env} {fe : IFEnv} {s s' : AState}
-    {u v : LIdx} {uP vP : Level} {r : Option Bool} (hok : CheckOK false env fe s)
+    {u v : LIdx} {uP vP : Level} {r : Bool} (hok : CheckOK false env fe s)
     (hu : denoteL s.store.ls u = some uP) (hv : denoteL s.store.ls v = some vP)
     (hrun : Arena.lvlEq? u v s = .ok (r, s')) :
     CoreStep env fe s s' ∧ r = Level.isEquiv uP vP := by

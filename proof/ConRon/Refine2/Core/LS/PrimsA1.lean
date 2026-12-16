@@ -1073,11 +1073,8 @@ term, so `Leaves.lean`'s `lockstep_a1` splits it. -/
     (hr : ConRon.Refine.LevelWF r) :
     LSP (kernel.level.is_equiv l r)
       (fun o => TwinEq (ConLeche.Level.isEquiv (ConRon.Refine.absLevel l)
-        (ConRon.Refine.absLevel r)) (Option.map id o)) := by
-  intro o h
-  show _ = Option.map id o
-  rw [Option.map_id]; show _ = o
-  exact ConRon.Refine.Level.is_equiv_refines hl hr h
+        (ConRon.Refine.absLevel r)) o) :=
+  fun _ h => ConRon.Refine.Level.is_equiv_refines hl hr h
 
 theorem is_equiv_list_from_refines (ls rs : alloc.vec.Vec kernel.level.Level)
     (hl : ConRon.Refine.LevelsWF ls) (hr : ConRon.Refine.LevelsWF rs) :
@@ -1138,26 +1135,22 @@ theorem is_equiv_list_from_refines (ls rs : alloc.vec.Vec kernel.level.Level)
         simp only [List.map_cons, ConLeche.Level.isEquivList]
         rw [hl1, hr1, heq]
         cases o1 with
-        | none => cases Result.ok_injective h; rfl
-        | some b =>
-          cases b with
-          | false => simp only [Bool.false_eq_true, ite_false] at h; cases Result.ok_injective h; rfl
-          | true =>
-            simp only [ite_true] at h
-            obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-            have hi2v : i2.val = i.val + 1 := ConRon.Refine.Nat.uadd_val hi2
-            have := ih i2 (by scalar_tac) o h
-            rw [hi2v] at this
-            simpa using this
+        | false => simp only [Bool.false_eq_true, ite_false] at h; cases Result.ok_injective h; rfl
+        | true =>
+          simp only [ite_true] at h
+          obtain ⟨i2, hi2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+          have hi2v : i2.val = i.val + 1 := ConRon.Refine.Nat.uadd_val hi2
+          have := ih i2 (by scalar_tac) o h
+          rw [hi2v] at this
+          simpa using this
 
 @[lockstep] theorem is_equiv_list_ls (ls rs : alloc.vec.Vec kernel.level.Level)
     (hl : ConRon.Refine.LevelsWF ls) (hr : ConRon.Refine.LevelsWF rs) :
     LSP (kernel.level.is_equiv_list ls rs)
       (fun o => TwinEq (ConLeche.Level.isEquivList (ConRon.Refine.absLevels ls)
-        (ConRon.Refine.absLevels rs)) (Option.map id o)) := by
+        (ConRon.Refine.absLevels rs)) o) := by
   intro o h
-  show _ = Option.map id o
-  rw [Option.map_id]; show _ = o
+  show _ = o
   rw [kernel.level.is_equiv_list] at h
   have := is_equiv_list_from_refines ls rs hl hr _ 0#usize (Nat.le_refl _) o h
   simpa [ConRon.Refine.absLevels] using this

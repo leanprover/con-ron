@@ -269,7 +269,7 @@ a failed allocation.
 
 Every name and raw string a message prints comes from the input, so it is
 printed through one rendering, con-leche's
-([`render` in `kernel/name.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/name.rs#L641-L653)).
+([`render` in `kernel/name.rs`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/kernel/name.rs#L633-L645)).
 An identifier-shaped name component prints bare (`Nat.add_comm`, `α₁.ℕ`);
 any other is wrapped in `«…»` (`x.«3»`, `«a.b»`), with `\` doubled and with
 `»` and every control, format and separator character other than the ASCII
@@ -845,7 +845,7 @@ well-formed store
 ([`denoteE_inj`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Arena/WFProofs.lean#L1125-L1126)).
 
 Levels and names are interned the same way, but level *algorithms*
-(`simplify`, `leq`, `isEquiv`) run on ordinary `Level` trees read back from
+(`norm`, `leq`, `isEquiv`) run on ordinary `Level` trees read back from
 the store, with the readback cached (§5).  Name equality is handle equality.
 
 ### 4.3 The two tiers
@@ -861,7 +861,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13743-L13762)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L13694-L13713)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -958,7 +958,7 @@ as in con-leche: a table grows for the length of its declaration and goes
 whole at the bracket.
 
 The type checker runs in two **lanes**
-([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L436-L452)),
+([`LANE_*`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L428-L444)),
 one per grade of con-leche's knot (its io slot is the leaf lane): the full lane uses the caches above, and the IO lane runs `infer` and `inferIO` unmemoised and uses the
 full lane for everything else.
 
@@ -1376,7 +1376,7 @@ holds of exactly the names the port's smart constructors can build from valid
 code points, and `LevelWF` and `PropWhenWF` lift it to levels and to the
 zero-ness datum.  The store invariant carries the same fact for every stored
 string.  An example of a lemma with such a premise
-([`Refine2/Core/LS/PrimsA1.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1177-L1181)):
+([`Refine2/Core/LS/PrimsA1.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Core/LS/PrimsA1.lean#L1170-L1174)):
 
 ```lean
 @[lockstep] theorem level_param_ls (n : kernel.name.Name) (hn : ConRon.Refine.NameWF n) :

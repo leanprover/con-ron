@@ -1539,8 +1539,8 @@ def specCore (g : MVarId) (after : TacticM Unit := pure ()) : TacticM Unit := g.
       let gs ← g.apply c
       -- **Twin-only arguments** (task #97-T2-TACTIC round 2).  A premise that
       -- is not a proposition is an argument the Rust side did not determine:
-      -- the twin's message string (`liftFueled what`, `unresolvedConstsError
-      -- what`), the div/mod loop's `tried` list.  It is fixed by unifying the
+      -- the twin's message string (`unresolvedConstsError what`), the
+      -- div/mod loop's `tried` list.  It is fixed by unifying the
       -- spec's twin action with the goal's (`after`, the `x' = x` check), not
       -- by the side tactic, whose `assumption` would take any term of its
       -- type.  A propositional premise that fails while it still mentions

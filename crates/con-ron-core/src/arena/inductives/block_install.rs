@@ -450,11 +450,8 @@ pub fn check_block_agree(
                                     let s: LIdx = rest[i].1.dup2();
                                     match core::lvl_eq(pers, st, &s, s0) {
                                         Err(e) => Err(e),
-                                        Ok(o) => match core::lift_fueled(o) {
-                                            Err(e) => Err(e),
-                                            Ok(false) => fail(core_types::invalid(code_points(&M_UNIVERSE))),
-                                            Ok(true) => check_block_agree(pers, st, mode, fe, n_p, cv_ta0, s0, rest, i + 1),
-                                        },
+                                        Ok(false) => fail(core_types::invalid(code_points(&M_UNIVERSE))),
+                                        Ok(true) => check_block_agree(pers, st, mode, fe, n_p, cv_ta0, s0, rest, i + 1),
                                     }
                                 }
                             },
@@ -684,7 +681,7 @@ pub fn check_abs_ctor_sorts(
 /// con-leche: ConLeche/Cached/IndPositivity.lean:549-555 checkAbsCtorSortsAllC
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:253-262 checkAbsCtorSortsAll`
 /// — `checkAbsCtorSorts` on every member's constructors from `i` on; the
-/// block's `isEquiv sort 0 == some true` read once.
+/// block's `isEquiv sort 0` read once.
 #[allow(clippy::too_many_arguments)]
 pub fn check_abs_ctor_sorts_all(
     pers: &PersTier,
@@ -805,12 +802,7 @@ pub fn check_block_positivity(
                     Err(e) => Err(e),
                     Ok(z) => match core::lvl_eq(pers, st, &ctx.sort, &z) {
                         Err(e) => Err(e),
-                        Ok(eq) => {
-                            let is_prop: bool = match eq {
-                                Some(true) => true,
-                                Some(false) => false,
-                                None => false,
-                            };
+                        Ok(is_prop) => {
                             match check_abs_ctor_sorts_all(pers, st, mode, fe, &ctx, is_prop, &ctors_as, &outs, 0) {
                                 Err(e) => Err(e),
                                 Ok(()) => Ok((outs, ns)),

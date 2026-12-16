@@ -970,7 +970,7 @@ def typeIsPropC (fe : IFEnv) (cv : StmtRec) : AM Bool := do
   let jsty ← inferTypeCore .verified fe checkFuel 0 cv.type
   let u ← ensureSortCore .verified fe checkFuel 0 jsty
   let z ← zeroLevel
-  liftFueled "level comparison" (← lvlEq? u z)
+  lvlEq? u z
 
 /-- con-leche: ConLeche/Driver/Reach.lean:846-849 ctxPart
 **Each context name's first record**, by its position. -/

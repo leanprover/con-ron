@@ -85,11 +85,11 @@ def checkStructFieldSortsI (mode : CheckMode) (fe : IFEnv) (isProp large : Bool)
     if !isProp then do
       let lu ← readLevelM u
       let ls ← readLevelM s
-      unless ← liftFueled "level comparison" (Level.leq lu ls) do
+      unless Level.leq lu ls do
         fail (.invalid "a constructor field lives in a larger universe than its inductive type")
     else if large then do
       let z ← zeroLevel
-      unless (← lvlEq? u z) == some true || idxArgs.contains fv do
+      unless (← lvlEq? u z) || idxArgs.contains fv do
         fail (.invalid "direct sum: large eliminator with a non-propositional \
           field outside the indices")
     checkStructFieldSortsI mode fe isProp large s nP fvs idxArgs j

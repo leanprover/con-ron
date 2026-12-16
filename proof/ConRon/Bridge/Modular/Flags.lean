@@ -178,21 +178,16 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
     (Q := fun r t => t = s2 ∧ denoteL s2.store.ls r = some .zero)
     rfl gc (pinZeroLevel_spec s2 hckb.pins)
   rw [hs3] at rc
-  obtain ⟨o, s4, gd, rd⟩ := AM.bind_ok rc
   obtain ⟨hckd, hstd, hpd, lu, lv, hlu, hlv, hod⟩ := AM.of_run
     (P := fun t => t = s2)
     (Q := fun r t => CheckOK false env fe t ∧ t.store = s2.store ∧
       t.pins = s2.pins ∧ ∃ lu lv, denoteL s2.store.ls u = some lu ∧
         denoteL s2.store.ls z = some lv ∧ r = ConLeche.Level.isEquiv lu lv)
-    rfl gd (Core.lvlEq?_spec s2 u z hckb)
+    rfl rc (Core.lvlEq?_spec s2 u z hckb)
   rw [Option.some.inj (hlu.symm.trans huu), Option.some.inj (hlv.symm.trans hz)] at hod
-  cases o with
-  | none => exact absurd rd (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
-  | some bb =>
-  obtain ⟨hbb, rfl⟩ := AM.pure_ok rd
   refine ⟨hckd, by rw [hstd]; exact hxa.trans hxb, by rw [hpd, hpb, hpa], ?_⟩
   refine ⟨sty, uu, hFa, hFb, ?_⟩
-  rw [← hod, hbb]
+  rw [← hod]
 
 theorem denoteStmt_parts3 {st : EStore} {cv : ConRon.Arena.Frontend.Olean.StmtRec} {c : ConstantVal}
     (h : denoteStmt st cv = some c) :

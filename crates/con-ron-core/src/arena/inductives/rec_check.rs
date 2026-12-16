@@ -609,7 +609,7 @@ pub fn target_params_def_eq_infer(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:185-194 targetClassMatch
 /// con-leche: ConLeche/Cached/IndRec.lean:184-190 targetClassMatchC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:208-223 targetClassMatch` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:208-222 targetClassMatch` — **a
 /// class matches a recorded instantiation `(lvls, eds)`**: levels up to
 /// `Level.isEquivList` (an exhausted comparison is no match), parameters
 /// pairwise defeq with the members abstracted, over the class's recursor
@@ -630,7 +630,7 @@ pub fn target_class_match(
 ) -> Result<bool, CheckError> {
     match core::lvls_eq(pers, st, us, lvls) {
         Err(e) => Err(e),
-        Ok(Some(true)) => {
+        Ok(true) => {
             let names: Vec<NIdx> = shape_member_names(p);
             match struct_parts::param_levels(pers, st, &shape_lps(p)) {
                 Err(e) => Err(e),
@@ -653,7 +653,7 @@ pub fn target_class_match(
                 },
             }
         }
-        Ok(_) => Ok(false),
+        Ok(false) => Ok(false),
     }
 }
 
@@ -671,7 +671,7 @@ pub fn ctors_name(cs: &Vec<(IConstantVal, u64)>, c: &NIdx, i: usize) -> bool {
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:196-208 targetMajorNfs
 /// con-leche: ConLeche/Cached/IndRec.lean:192-202 targetMajorNfsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:225-241 targetMajorNfs` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:224-240 targetMajorNfs` — **the
 /// walk's recorded constructor normal forms of a class**: the entries of
 /// the class's constructors whose instantiation the class matches.  The
 /// cited recursion computes the tail FIRST, so the entries are examined
@@ -729,7 +729,7 @@ pub fn nfs_reverse(xs: &Vec<NestCtorNf>, i: usize, out: Vec<NestCtorNf>) -> Vec<
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:196-208 targetMajorNfs
 /// con-leche: ConLeche/Cached/IndRec.lean:192-202 targetMajorNfsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:225-241 targetMajorNfs` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:224-240 targetMajorNfs` — the
 /// entry: the table from its end, the result in table order.
 #[allow(clippy::too_many_arguments)]
 pub fn target_major_nfs(
@@ -752,7 +752,7 @@ pub fn target_major_nfs(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:210-214 targetCtorsOf
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:243-248 targetCtorsOf` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:242-247 targetCtorsOf` — the
 /// constructors of a stored inductive `I` and its parameter count
 /// (`nestContainer`'s reading, which reads nothing of its context but the
 /// lookup).
@@ -767,7 +767,7 @@ pub fn target_ctors_of(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:216-231 targetOutsideInst
 /// con-leche: ConLeche/Cached/IndBlock.lean:275-290 targetOutsideInstC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:250-270 targetOutsideInst` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:249-269 targetOutsideInst` —
 /// the instantiated type former of an OUTSIDE major `I.{us} ds` (at its
 /// telescope, `positivity::family_telescope`): its index count and its result
 /// sort.
@@ -794,7 +794,7 @@ pub fn target_outside_inst(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:216-231 targetOutsideInst
 /// con-leche: ConLeche/Cached/IndBlock.lean:275-290 targetOutsideInstC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:250-270 targetOutsideInst` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:249-269 targetOutsideInst` — the
 /// former at the major's levels `tl`, instantiated at its parameters `ds`:
 /// its index count and its result sort.
 pub fn target_outside_inst_at(
@@ -823,7 +823,7 @@ pub fn target_outside_inst_at(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:273-336 targetMajorOf` — **a
 /// recursor's major, resolved** from its opened type `mty`: a MEMBER of the
 /// block at the block's levels and parameters, or — a nested block's
 /// container — any other stored inductive at one of the block's auxiliary
@@ -865,7 +865,7 @@ pub fn target_major_of(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — a
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:273-336 targetMajorOf` — a
 /// MEMBER `t`: at the block's levels and parameters.
 #[allow(clippy::too_many_arguments)]
 pub fn target_major_member(
@@ -911,7 +911,7 @@ pub fn target_major_member(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — an
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:273-336 targetMajorOf` — an
 /// OUTSIDE inductive: not `Quot`, stored, its parameters closed over the
 /// recursor's, an auxiliary type of the block (some parameter names a
 /// member), in the block's universe (Q1).
@@ -956,7 +956,7 @@ pub fn target_major_outside(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
 /// con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:274-337 targetMajorOf` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:273-336 targetMajorOf` — the
 /// auxiliary-type test (`nestOcc` at an empty hole range, no whnf, no
 /// annotation entered) and Q1.
 #[allow(clippy::too_many_arguments)]
@@ -981,21 +981,18 @@ pub fn target_major_outside_aux(
             Err(e) => Err(e),
             Ok((n_idx, s_i)) => match core::lvl_eq(pers, st, &s_i, &p.res_sort) {
                 Err(e) => Err(e),
-                Ok(o) => match core::lift_fueled(o) {
-                    Err(e) => Err(e),
-                    Ok(false) => fail(core_types::invalid(code_points(&M_Q1))),
-                    Ok(true) => Ok(TargetMajor {
-                        ind: i_name,
-                        lvls: us,
-                        ds,
-                        n_pc,
-                        n_idx,
-                        ctors,
-                        member: None,
-                        nfs: Vec::new(),
-                        pfvs: env::eidx_vec_dup(pfvs),
-                    }),
-                },
+                Ok(false) => fail(core_types::invalid(code_points(&M_Q1))),
+                Ok(true) => Ok(TargetMajor {
+                    ind: i_name,
+                    lvls: us,
+                    ds,
+                    n_pc,
+                    n_idx,
+                    ctors,
+                    member: None,
+                    nfs: Vec::new(),
+                    pfvs: env::eidx_vec_dup(pfvs),
+                }),
             },
         },
     }
@@ -1003,7 +1000,7 @@ pub fn target_major_outside_aux(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:294-311 targetPinTys
 /// con-leche: ConLeche/Cached/IndBlock.lean:330-335 targetPinTysC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:339-347 targetPinTys` — **an
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:338-346 targetPinTys` — **an
 /// outside major's parameters, typed at the rule prefix** (depth `d`), in
 /// order.
 #[allow(clippy::too_many_arguments)]
@@ -1029,7 +1026,7 @@ pub fn target_pin_tys(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:313-328 targetMajorPins
 /// con-leche: ConLeche/Cached/IndBlock.lean:337-342 targetMajorPinsC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:349-360 targetMajorPins` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:348-359 targetMajorPins` — the
 /// check at a resolved major: an outside major's parameters typed at the rule
 /// prefix, and the family at the key `I.{us} D⃗` typed there
 /// (`positivity::family_key_check`).  Nothing at a member.
@@ -1138,7 +1135,7 @@ pub fn ctor3_names(cs: &Vec<(IConstantVal, u64, u64)>, i: usize, out: Vec<NIdx>)
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:332-370 targetRecPins
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:364-399 targetRecPins` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:363-398 targetRecPins` — **the
 /// recursor records' pins**: the level parameters, the reserved names, the
 /// member recursors' names as the set `{T_m.rec}`, the auxiliary ones as
 /// `T_0.rec_1 … T_0.rec_n`, all names distinct, and the constructor grouping
@@ -1169,7 +1166,7 @@ pub fn target_rec_pins(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:332-370 targetRecPins
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:364-399 targetRecPins` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:363-398 targetRecPins` — the
 /// auxiliary names, distinctness and the grouping.
 pub fn target_rec_pins_aux(
     pers: &PersTier,
@@ -1189,7 +1186,7 @@ pub fn target_rec_pins_aux(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:332-370 targetRecPins
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:364-399 targetRecPins` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:363-398 targetRecPins` — the
 /// auxiliary names at member 0's name `n0` (`.anonymous` at no member).
 pub fn target_rec_pins_names(
     pers: &PersTier,
@@ -1239,7 +1236,7 @@ pub fn target_rec_pins_names(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:374-380 targetCtorAt
 /// con-leche: ConLeche/Cached/IndRec.lean:61-66 targetCtorAtC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:403-410 targetCtorAt` — a
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:402-409 targetCtorAt` — a
 /// constructor's type at the major's LEVELS: a member's as stored, an outside
 /// inductive's instantiated at the major's.
 pub fn target_ctor_at(pers: &PersTier, st: &mut AState, m: &TargetMajor, c: &IConstantVal) -> Result<EIdx, CheckError> {
@@ -1276,7 +1273,7 @@ pub fn erase_list(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:382-408 targetK53
 /// con-leche: ConLeche/Cached/IndRec.lean:204-223 targetK53C
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:412-452 targetK53` — **K.53′ at
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:411-451 targetK53` — **K.53′ at
 /// one recorded field** `f`: its telescope is the call's `tele` and its leaf
 /// the callee's major `maj_dom`, up to the free variables' annotations, and
 /// the leaf's CLASS matches the callee's class `mc` per component.
@@ -1314,7 +1311,7 @@ pub fn target_k53(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:382-408 targetK53
 /// con-leche: ConLeche/Cached/IndRec.lean:204-223 targetK53C
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:412-452 targetK53` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:411-451 targetK53` — the
 /// leaf's head constant and arity against the major's, its indices up to
 /// annotations, its class naming a member, then the per-component match.
 #[allow(clippy::too_many_arguments)]
@@ -1354,7 +1351,7 @@ pub fn target_k53_leaf(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:382-408 targetK53
 /// con-leche: ConLeche/Cached/IndRec.lean:204-223 targetK53C
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:412-452 targetK53` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:411-451 targetK53` — the
 /// cited `&&` chain, left to right: the heads, the arities, the erased
 /// indices, the class naming a member; then `targetClassMatch`.
 #[allow(clippy::too_many_arguments)]
@@ -1404,7 +1401,7 @@ pub fn target_k53_args(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:382-408 targetK53
 /// con-leche: ConLeche/Cached/IndRec.lean:204-223 targetK53C
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:412-452 targetK53` — the leaf's
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:411-451 targetK53` — the leaf's
 /// class `I'.{us'} lp` names a member (official's `is_nested`), and matches
 /// the callee's class per component.
 #[allow(clippy::too_many_arguments)]
@@ -1438,7 +1435,7 @@ pub fn target_k53_class(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:410-415 targetPiDomsWith
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2350-2355 targetPiDomsWithC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:454-469 targetPiDomsWith` — the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:453-468 targetPiDomsWith` — the
 /// domains of the first `|xs|` `∀` binders, each instantiated at the earlier
 /// `xs`.
 pub fn target_pi_doms_with(
@@ -1477,7 +1474,7 @@ pub fn target_pi_doms_with(
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2340-2341 abstractPrefixC
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:431-433 Expr.abstractPrefix
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:473-478 abstractPrefix` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:472-477 abstractPrefix` —
 /// **the free variables `0 … k-1` closed at cursor `c`**: `fvar i` becomes
 /// `bvar (c + k - 1 - i)`, in one `abstract_range` pass (the cited fold of
 /// `abstract1` passes, innermost first, is the same term).
@@ -1493,7 +1490,7 @@ pub fn abstract_prefix(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:435-442 auxRuleFire
 /// con-leche: ConLeche/Cached/IndTail.lean:33-36 auxRuleFireC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:480-488 abstractPrefixList` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:479-487 abstractPrefixList` —
 /// `M.ds.map (Expr.abstractPrefix rP 0)`, as an index recursion.
 pub fn abstract_prefix_list(
     pers: &PersTier,
@@ -1519,7 +1516,7 @@ pub fn abstract_prefix_list(
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:435-442 auxRuleFire
 /// con-leche: ConLeche/Cached/IndTail.lean:33-36 auxRuleFireC
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:490-498 auxRuleFire` —
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:489-497 auxRuleFire` —
 /// **the firing mode of a rule at an OUTSIDE major** (rule prefix `r_p`):
 /// `.nested` at the class's levels and its parameters closed over the rule
 /// prefix.  (Task #119, con-leche task #342 S5C: computed from the major, no
@@ -1541,7 +1538,7 @@ pub fn aux_rule_fire(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:462-466 BlockShape.ruleOut
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:500-506 ruleOutAll` — the cited
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:499-505 ruleOutAll` — the cited
 /// `noRules` arm, from `i` on: **the generated recursors without rules or
 /// constructors to compare** (the caller reads `no_rules`).
 #[allow(clippy::type_complexity)]
@@ -1562,7 +1559,7 @@ pub fn rule_out_all(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:468-477 recKExpected
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:508-515 recKExpected` — **the K
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:507-514 recKExpected` — **the K
 /// flag a recursor of this block has** (official's `is_K_target`): member 0's
 /// `is_k` (`block_shape::flags_at`), and the recursor's major is a member,
 /// with one constructor and no fields.  An outside major's recursor is never
@@ -1593,7 +1590,7 @@ pub fn some_aux_rec(rs: &Vec<RecShape>, k: u64, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:490-496 blockNestedBit
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:517-521 blockNestedBit` — **the
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:516-520 blockNestedBit` — **the
 /// block's container bit**: some field kind is not flat or some recursor's
 /// major is not a member.
 pub fn block_nested_bit(p: &BlockShape, kinds: &Vec<Vec<Vec<NestFieldKind>>>) -> bool {
@@ -1617,7 +1614,7 @@ pub const M_RULE_BINDS: [u32; 121] = [
 ];
 
 /// con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:510-519 ruleBinds
-/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:523-531 ruleBinds` — **a
+/// Lean twin: `proof/ConRon/Arena/Inductives/RecCheck.lean:522-530 ruleBinds` — **a
 /// rule binds its arguments**: the right-hand side has at least `r_p +
 /// nfields` manifest λs, one per argument of the recursor's rule prefix and
 /// per field of the constructor — what the ι step peels (`lam_body`).  A

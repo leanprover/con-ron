@@ -150,11 +150,10 @@ theorem proofIrrel_nosort_a {d : Nat} {x y ta tta w : Expr}
 /-- con-leche: ConLeche/Kernel/Core.lean:327-341 proofIrrel — the first side
 is a sort, the second side's type's type is not. -/
 theorem proofIrrel_nosort_b {d : Nat} {x y ta tta tb ttb w : Expr}
-    {uT : Level} {okA : Bool}
+    {uT : Level}
     (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
     (h3 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
     (h4 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
-    (h5 : Level.isEquiv uT Level.zero = some okA)
     (h6 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h7 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
     (h8 : ConLeche.whnf mode eager env d ttb = .ok w)
@@ -167,7 +166,7 @@ theorem proofIrrel_nosort_b {d : Nat} {x y ta tta tb ttb w : Expr}
   have e7 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h7
   have e8 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok w := h8
   simp only [ConLeche.proofIrrel, e1, e3, e4,
-    bind, Except.bind, ConLeche.liftFueled, h5, e6, e7, e8, pure, Except.pure]
+    bind, Except.bind, e6, e7, e8, pure, Except.pure]
   try (cases w <;> first | rfl | exact absurd rfl (hw _))
 
 /-- con-leche: ConLeche/Kernel/Core.lean:327-341 proofIrrel — both sides'
@@ -177,11 +176,11 @@ theorem proofIrrel_sorts {d : Nat} {x y ta tta tb ttb : Expr}
     (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
     (h3 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
     (h4 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
-    (h5 : Level.isEquiv uT Level.zero = some okA)
+    (h5 : Level.isEquiv uT Level.zero = okA)
     (h6 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h7 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
     (h8 : ConLeche.whnf mode eager env d ttb = .ok (.sort vT))
-    (h9 : Level.isEquiv vT Level.zero = some okB) :
+    (h9 : Level.isEquiv vT Level.zero = okB) :
     ConLeche.proofIrrel (ConLeche.pureFns mode eager env) d x y = .ok (okA && okB) := by
   have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
   have e3 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h3
@@ -190,19 +189,7 @@ theorem proofIrrel_sorts {d : Nat} {x y ta tta tb ttb : Expr}
   have e7 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h7
   have e8 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok (.sort vT) := h8
   simp only [ConLeche.proofIrrel, e1, e3, e4,
-    bind, Except.bind, ConLeche.liftFueled, h5, h9, e6, e7, e8, pure, Except.pure]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:152-154 liftFueled — the fuel
-guard of a level comparison: a `some` passes its value through, a `none`
-fails (and `; ⊤` claims nothing of a failure). -/
-theorem liftFueled_spec {α : Type} (s₀ : AState) (what : String)
-    (o : Option α) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.liftFueled what o
-    ⦃fun a s' => s' = s₀ ∧ o = some a; ⊤⦄ := by
-  cases o with
-  | none => exact triple_fail
-  | some a =>
-    vcgen [ConRon.Arena.liftFueled] with finish
+    bind, Except.bind, h5, h9, e6, e7, e8, pure, Except.pure]
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the index's HIT half at
 an inductive. -/
@@ -406,8 +393,7 @@ theorem structEtaCertWith_tail {d : Nat} {x y w : Expr} {c T : Name}
     (hg : EtaGuard w c us' cvc cvT caps tbl) :
     ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w =
       (do
-        if ← ConLeche.liftFueled "level comparison"
-            (Level.isEquivList us us') then
+        if Level.isEquivList us us' then
           if ← ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
               (x.getAppArgs.take tbl.numParams) w.getAppArgs then
             ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
@@ -432,9 +418,9 @@ theorem structEtaCertWith_exits {d : Nat} {x y w : Expr} {c T : Name}
     (hfT : env.find? T = some (.indInfo cvT caps))
     (ht : env.findTable? T = some tbl)
     (hg : EtaGuard w c us' cvc cvT caps tbl) :
-    (Level.isEquivList us us' = some false →
+    (Level.isEquivList us us' = false →
       ConLeche.structEtaCertWith (ConLeche.pureFns mode eager env) env d x y w = .ok false) ∧
-    (Level.isEquivList us us' = some true →
+    (Level.isEquivList us us' = true →
       ∀ dq, ConLeche.defEqList (ConLeche.pureFns mode eager env) env d
         (x.getAppArgs.take tbl.numParams) w.getAppArgs = .ok dq →
       (dq = false →
@@ -447,7 +433,7 @@ theorem structEtaCertWith_exits {d : Nat} {x y w : Expr} {c T : Name}
   refine ⟨fun hl => ?_, fun hl dq hdq => ⟨fun hd => ?_, fun hd r hr => ?_⟩⟩
   all_goals subst_vars
   all_goals clear hg hh hf hlen hw hfT ht
-  all_goals simp_all only [ConLeche.liftFueled, pure, Except.pure, bind,
+  all_goals simp_all only [pure, Except.pure, bind,
     Except.bind, ite_true, Bool.false_eq_true, ite_false]
 
 /-- con-leche: none — **a conditional, staged**: a triple for each branch,
@@ -471,7 +457,7 @@ Staged over the twin's program order: `getAppFn` / `getAppArgs` at both
 sides, the index at the constructor and the type former
 (`env_ctor_of_index`, `env_ind_of_index`), the family's projection table
 (`findTable?_at`), `viewLsLen`, the guard (`EtaGuard`, identified by name
-injectivity), `lvlsEq?_spec` + `liftFueled_spec`, the parameters
+injectivity), `lvlsEq?_spec`, the parameters
 (`defEqList_spec`) and the fields (`etaProjs_spec`, `defEqList_spec`).  The
 pure side is `structEtaCertWith_exits`, one statement per exit over
 `structEtaCertWith_tail`. -/
@@ -596,14 +582,11 @@ theorem structEtaCertWith_spec {fuel : Nat}
               rw [denoteLs_ext hus' hx07] at hlvs
               obtain rfl := Option.some.inj hlus
               obtain rfl := Option.some.inj hlvs
-              refine triple_seq (liftFueled_spec s8 _ q) ?_
-              rintro okL s9 ⟨hs9, hokL⟩
-              subst s9
-              have hlv : Level.isEquivList ls ls' = some okL := hq ▸ hokL
+              have hlv : Level.isEquivList ls ls' = q := hq.symm
               have hx08 : Ext s₀.store s8.store := by rw [hst8]; exact hx07
               have hp08 : s8.pins = s₀.pins := hp8.trans hp07
               refine triple_ite (fun hokT => ?_) (fun hokF => ?_)
-              · have hokL' : okL = true := hokT
+              · have hokL' : q = true := hokT
                 subst hokL'
                 -- stage 7: the parameters agree
                 have haargs8 := denoteEList_ext hx08 _ _
@@ -639,7 +622,7 @@ theorem structEtaCertWith_spec {fuel : Nat}
                   subst hdq
                   exact triple_pureC ⟨hok10, hx010, hp010,
                     ((hEx.2 hlv false hF3).1 rfl)⟩
-              · have hokL' : okL = false := by simpa using hokF
+              · have hokL' : q = false := by simpa using hokF
                 subst hokL'
                 exact triple_pureC ⟨hok8, hx08, hp08, hEx.1 hlv⟩
             · exact triple_pureC ⟨hok, hx07, hp07, 
@@ -1288,7 +1271,7 @@ is a sort: the verdict is its comparison with `Prop`. -/
 theorem PropE.sort {d : Nat} {x : Expr} {st : EStore} {hh : EIdx} {u z : LIdx} {ok : Bool}
     (hs : TyRunH mode eager env d x st hh) (hwf : StoreWF st)
     (hv : st.view hh = some (.sort u)) (hz : denoteL st.ls z = some Level.zero)
-    (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some ok)) :
+    (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some ok) :
     PropE mode eager env d x ok := by
   obtain ⟨w, hd, t, h1, h2⟩ := hs
   obtain ⟨l, rfl, hl⟩ := denote_sort_inv hwf hv hd
@@ -1297,17 +1280,17 @@ theorem PropE.sort {d : Nat} {x : Expr} {st : EStore} {hh : EIdx} {u z : LIdx} {
   have e2 : (ConLeche.pureFns mode eager env).whnf d t = .ok (.sort l) := h2
   dsimp only [PropE, SimBOp]; simp only [ConLeche.isPropType, e1, e2, bind, Except.bind]
   simp only [opt2, Option.some.injEq] at hq
-  simp [ConLeche.liftFueled, hq]; rfl
+  simp [hq]; rfl
 grind_pattern [bridge_grind] PropE.sort =>
   TyRunH mode eager env d x st hh, ENodeView.sort u,
   opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z), some ok where
   guard st.view hh = some (.sort u)
-  guard opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some ok)
+  guard opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some ok
 
 /-- con-leche: ConLeche/Kernel/Core.lean:431-436 isPropType
 con-leche: ConLeche/Cached/CoreC.lean:400-408 isPropTypeI — **THEOREM 1 for
 `isPropType`**, in answer shape: the io-grade type, head-normalised, the zero
-pin, `lvlEq?` and `liftFueled`. -/
+pin and `lvlEq?`. -/
 theorem isPropType_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (a : EIdx) (hok : CheckOK eager env fe s₀)
     (hda : DenWS d (denoteE s₀.store a)) :
@@ -1317,8 +1300,8 @@ theorem isPropType_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         OneAns (PropE .verified eager env d) (denoteE s₀.store a) r; ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.isPropType, ConRon.Arena.zeroLevel, KnotSpec.inferIOS hsim,
-      KnotSpec.whnfS hsim, pinZeroLevel_spec, lvlEq?_specA (eager := eager) (env := env) (fe := fe),
-      liftFueled_spec] <;> finish
+      KnotSpec.whnfS hsim, pinZeroLevel_spec,
+      lvlEq?_specA (eager := eager) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:759-794 unitLikeShape — the
 reader's last stage, at the table's constructor `tc`, the instance's levels
@@ -1963,28 +1946,24 @@ grind_pattern [bridge_grind] PIrrelE.nosort_a =>
 /-- con-leche: ConLeche/Kernel/Core.lean:298-312 proofIrrel — `x`'s side is
 a sort whose level compares (`okA`), `y`'s is not a sort. -/
 theorem PIrrelE.nosort_b {d : Nat} {x y : Expr} {st st2 : EStore} {hh hh2 : EIdx}
-    {u z : LIdx} {okA r : Bool} (hr : r = false)
+    {u : LIdx} {r : Bool} (hr : r = false)
     (hs : SortRun mode eager env d x st hh) (hwf : StoreWF st)
-    (hv : st.view hh = some (.sort u)) (hz : denoteL st.ls z = some Level.zero)
-    (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some okA))
+    (hv : st.view hh = some (.sort u))
     (hs2 : SortRun mode eager env d y st2 hh2) (hwf2 : StoreWF st2)
     (ht2 : (hh2.tag == ETag.sort) = false) : PIrrelE mode eager env d x y r := by
   obtain ⟨ta, tta, w, h1, h3, h4, hsrt, _⟩ := hs.view hwf
   obtain ⟨tb, ttb, w2, h6, h7, h8, _, hn⟩ := hs2.view hwf2
   obtain ⟨u', l, hv', hl, rfl⟩ := hsrt (EStore.tagOf_of_view hv)
   rw [hv] at hv'; cases hv'
-  rw [hl, hz] at hq
   subst hr
   exact (proofIrrel_nosort_b (h1)
     (h3) (h4)
-    (Option.some.inj hq)
     (h6) (h7)
     (h8) (hn (by simpa using ht2)))
 grind_pattern [bridge_grind] PIrrelE.nosort_b =>
   PIrrelE mode eager env d x y r, SortRun mode eager env d x st hh, SortRun mode eager env d y st2 hh2,
-  ENodeView.sort u, opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z), some okA where
+  ENodeView.sort u where
   guard st.view hh = some (.sort u)
-  guard opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some okA)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:298-312 proofIrrel — both sides are
 sorts: the verdict is the two level comparisons. -/
@@ -1992,10 +1971,10 @@ theorem PIrrelE.sorts {d : Nat} {x y : Expr} {st st2 : EStore} {hh hh2 : EIdx}
     {u u2 z z2 : LIdx} {okA okB : Bool}
     (hs : SortRun mode eager env d x st hh) (hwf : StoreWF st)
     (hv : st.view hh = some (.sort u)) (hz : denoteL st.ls z = some Level.zero)
-    (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some okA))
+    (hq : opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some okA)
     (hs2 : SortRun mode eager env d y st2 hh2) (hwf2 : StoreWF st2)
     (hv2 : st2.view hh2 = some (.sort u2)) (hz2 : denoteL st2.ls z2 = some Level.zero)
-    (hq2 : opt2 Level.isEquiv (denoteL st2.ls u2) (denoteL st2.ls z2) = some (some okB)) :
+    (hq2 : opt2 Level.isEquiv (denoteL st2.ls u2) (denoteL st2.ls z2) = some okB) :
     PIrrelE mode eager env d x y (okA && okB) := by
   obtain ⟨ta, tta, w, h1, h3, h4, hsrt, _⟩ := hs.view hwf
   obtain ⟨tb, ttb, w2, h6, h7, h8, hsrt2, _⟩ := hs2.view hwf2
@@ -2014,12 +1993,12 @@ grind_pattern [bridge_grind] PIrrelE.sorts =>
   SortRun mode eager env d x st hh, SortRun mode eager env d y st2 hh2,
   opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z), some okA,
   opt2 Level.isEquiv (denoteL st2.ls u2) (denoteL st2.ls z2), some okB where
-  guard opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some (some okA)
-  guard opt2 Level.isEquiv (denoteL st2.ls u2) (denoteL st2.ls z2) = some (some okB)
+  guard opt2 Level.isEquiv (denoteL st.ls u) (denoteL st.ls z) = some okA
+  guard opt2 Level.isEquiv (denoteL st2.ls u2) (denoteL st2.ls z2) = some okB
 
 /-- con-leche: ConLeche/Kernel/Core.lean:327-341 proofIrrel — the walk in
 answer shape (`PairAns` of `PIrrelE`): `inferIO`/`whnf` twice per side, the
-zero pin, `lvlEq?` and `liftFueled`, over the three exits above. -/
+zero pin and `lvlEq?`, over the three exits above. -/
 theorem proofIrrel_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     (s₀ : AState) (d : Nat) (a b : EIdx) (hok : CheckOK eager env fe s₀)
     (hda : DenWS d (denoteE s₀.store a)) (hdb : DenWS d (denoteE s₀.store b)) :
@@ -2029,14 +2008,13 @@ theorem proofIrrel_specA {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
         PairAns (PIrrelE .verified eager env d) (denoteE s₀.store a) (denoteE s₀.store b) r; ⊤⦄ := by
   sym only [bridge_grind] =>
     vcgen [ConRon.Arena.proofIrrel, ConRon.Arena.zeroLevel, KnotSpec.inferIOS hsim,
-      KnotSpec.whnfS hsim, pinZeroLevel_spec, lvlEq?_specA (eager := eager) (env := env) (fe := fe),
-      liftFueled_spec] <;> finish
+      KnotSpec.whnfS hsim, pinZeroLevel_spec,
+      lvlEq?_specA (eager := eager) (env := env) (fe := fe)] <;> finish
 
 /-! ## 4. The axiom census -/
 
 section Census
 
-#print axioms liftFueled_spec
 #print axioms proofIrrel_sorts
 #print axioms proofIrrel_specA
 #print axioms env_ind_of_index

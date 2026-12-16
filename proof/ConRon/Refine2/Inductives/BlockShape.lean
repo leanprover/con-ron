@@ -1463,22 +1463,13 @@ section elim
 
 end elim
 
-/-- The twin's `isProp` read off `lvlEq? s zero`. -/
-def isPropOf : Option Bool → Bool
-  | some true => true
-  | some false => false
-  | none => false
-
-theorem isPropOf_some (b : Bool) : isPropOf (some b) = b := by cases b <;> rfl
-
 /-- The twin's `readBlock` from the result sort on (the Rust's
 `read_block_sort`), with the block's pieces as parameters. -/
 def bsTail (nPd : Nat) (cvTs : List IConstantVal) (cs : List (IConstantVal × Nat × Nat))
     (rs : List (IConstantVal × Nat × Nat × Bool × List IRecRule)) (names : List NIdx) (nIdxs : List Nat)
     (lps rl0 : List NIdx) (s : LIdx) : AM (Except Arena.CheckError BlockShape) := do
   let z ← zeroLevel
-  let eq ← lvlEq? s z
-  let isProp : Bool := isPropOf eq
+  let isProp ← lvlEq? s z
   let ctors : List (IConstantVal × Nat) := cs.map fun c => (c.1, c.2.2)
   let lvls ← paramLevels lps
   let groups ← blockGroups names lvls nPd cvTs.length ctors
@@ -1490,8 +1481,6 @@ def bsTail (nPd : Nat) (cvTs : List IConstantVal) (cs : List (IConstantVal × Na
   elimTwin members recsL nPd s isProp rl0 lps
 
 section sort
-
-attribute [local lockstep_simp] isPropOf_some
 
 set_option maxHeartbeats 4000000 in
 /-- `read_block_sort` ⊑ `bsTail`. -/
@@ -1554,7 +1543,7 @@ value, its message the Rust's as a string. -/
         | (refine LS.pure ?_ ‹_› ‹_›; msg_leaf)
         | (refine LS.tail (read_block_sort_ls hrel hinv _ _ _ _ _ _ _ _
             (by simpa [Lockstep.usize_zero_val'] using hw')) ?_ (fun _ _ h => h)
-           simp only [bsTail, isPropOf, absNIdxL, absICVL_length, Lockstep.usize_zero_val']
+           simp only [bsTail, absNIdxL, absICVL_length, Lockstep.usize_zero_val']
            rfl)
     all_goals len_nil_contra
 
@@ -2109,7 +2098,6 @@ theorem idx_at_abs {α : Type} (v : alloc.vec.Vec α) (r : Std.U64) (f : α → 
       lst ((absBlockShape p).withSort (absLIdx s)) := by
   rw [arena.inductives.block_shape.with_sort, BlockShape.withSort]
   lockstep
-  (split <;> (refine LS.pure ?_ ‹_› ‹_›; simp_all [absBlockShape]))
 
 /-! ## The recursor records' pins -/
 

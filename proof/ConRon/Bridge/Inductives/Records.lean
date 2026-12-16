@@ -57,10 +57,6 @@ the pure side's `unwrapOr` is `pure`. -/
 theorem FOk.unwrapOr {α : Type} {a : α} {e : ConLeche.CheckError} :
     FOk (ConLeche.unwrapOr (m := CheckM) (some a) e) a := FOk.pure a
 
-/-- con-leche: ConLeche/Kernel/Core.lean:155-166 liftFueled — the same. -/
-theorem FOk.liftFueled {α : Type} {a : α} {w : String} :
-    FOk (ConLeche.liftFueled (m := CheckM) w (some a)) a := FOk.pure a
-
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean pureOps — a knot call's
 answer, as the Core tier's `SimE` states it, IS an `FOk` of the pure
 operation. -/

@@ -1664,7 +1664,7 @@ def checkThmVal (mode : CheckMode) (fe : IFEnv) (cv : IConstantVal)
   let stype ← inferTypeCore mode fe checkFuel 0 cv.type
   let u ← ensureSortCore mode fe checkFuel 0 stype
   let z ← zeroLevel
-  unless ← liftFueled "level comparison" (← lvlEq? u z) do
+  unless ← lvlEq? u z do
     fail (.invalid "type of theorem is not a proposition")
   valueGuards fe cv value
   let vtype ← inferTypeCore mode fe checkFuel 0 value

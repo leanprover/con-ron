@@ -93,7 +93,7 @@ level-verdict cache's insert. -/
 theorem LvlEqCacheOK.insert {tbl : Std.HashMap (LIdx × LIdx) Bool}
     {st : EStore} (h : LvlEqCacheOK tbl st) {u v : LIdx} {lu lv : Level}
     {r : Bool} (hu : denoteL st.ls u = some lu)
-    (hv : denoteL st.ls v = some lv) (heq : Level.isEquiv lu lv = some r) :
+    (hv : denoteL st.ls v = some lv) (heq : Level.isEquiv lu lv = r) :
     LvlEqCacheOK (tbl.insert (u, v) r)
       st := by
   have key : ∀ (t : Std.HashMap (LIdx × LIdx) Bool), LvlEqCacheOK t st →
@@ -115,7 +115,7 @@ theorem LvlsEqCacheOK.insert {tbl : Std.HashMap (LsIdx × LsIdx) Bool}
     {lus lvs : List Level} {r : Bool}
     (hu : denoteLs st.lss us = some lus)
     (hv : denoteLs st.lss vs = some lvs)
-    (heq : Level.isEquivList lus lvs = some r) :
+    (heq : Level.isEquivList lus lvs = r) :
     LvlsEqCacheOK
       (tbl.insert (us, vs) r) st := by
   have key : ∀ (t : Std.HashMap (LsIdx × LsIdx) Bool), LvlsEqCacheOK t st →
@@ -213,7 +213,7 @@ theorem CacheOK.insertLvlEq {s : AState} (hc : CacheOK eager env s)
     {u v : LIdx} {lu lv : Level} {r : Bool}
     (hu : denoteL s.store.ls u = some lu)
     (hv : denoteL s.store.ls v = some lv)
-    (heq : Level.isEquiv lu lv = some r) :
+    (heq : Level.isEquiv lu lv = r) :
     CacheOK eager env { s with caches := { s.caches with
       lvlEqC := s.caches.lvlEqC.insert (u, v) r } } :=
   { hc with lvlEq := LvlEqCacheOK.insert hc.lvlEq hu hv heq }
@@ -223,7 +223,7 @@ theorem CacheOK.insertLvlsEq {s : AState} (hc : CacheOK eager env s)
     {us vs : LsIdx} {lus lvs : List Level} {r : Bool}
     (hu : denoteLs s.store.lss us = some lus)
     (hv : denoteLs s.store.lss vs = some lvs)
-    (heq : Level.isEquivList lus lvs = some r) :
+    (heq : Level.isEquivList lus lvs = r) :
     CacheOK eager env { s with caches := { s.caches with
       lvlsEqC := s.caches.lvlsEqC.insert (us, vs) r } } :=
   { hc with lvlsEq := LvlsEqCacheOK.insert hc.lvlsEq hu hv heq }
@@ -288,7 +288,7 @@ and the order to the current one. -/
 theorem CheckOK.insertLvlEq {s : AState} (h : CheckOK eager env fe s)
     {u v : LIdx} {lu lv : Level} {r : Bool}
     (hu : denoteL s.store.ls u = some lu) (hv : denoteL s.store.ls v = some lv)
-    (heq : Level.isEquiv lu lv = some r) :
+    (heq : Level.isEquiv lu lv = r) :
     CheckOK eager env fe { s with caches := { s.caches with
       lvlEqC := s.caches.lvlEqC.insert (u, v) r } } :=
   CheckOK.ofCache h (CacheOK.insertLvlEq h.caches hu hv heq) rfl rfl
@@ -300,7 +300,7 @@ the same at the level-list verdict cache. -/
 theorem CheckOK.insertLvlsEq {s : AState} (h : CheckOK eager env fe s)
     {us vs : LsIdx} {lus lvs : List Level} {r : Bool}
     (hu : denoteLs s.store.lss us = some lus) (hv : denoteLs s.store.lss vs = some lvs)
-    (heq : Level.isEquivList lus lvs = some r) :
+    (heq : Level.isEquivList lus lvs = r) :
     CheckOK eager env fe { s with caches := { s.caches with
       lvlsEqC := s.caches.lvlsEqC.insert (us, vs) r } } :=
   CheckOK.ofCache h (CacheOK.insertLvlsEq h.caches hu hv heq) rfl rfl
@@ -356,26 +356,26 @@ theorem CheckOK.insertRuleBody {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
 an equation over the denotation terms: whatever the row holds, `opt2
 Level.isEquiv` of the two denotations is `some` of it. -/
 theorem CheckOK.lvlEq_hit {s : AState} (h : CheckOK eager env fe s) (u v : LIdx) :
-    MapRel some (s.caches.lvlEqC[(u, v)]?)
+    MapRel id (s.caches.lvlEqC[(u, v)]?)
       (opt2 Level.isEquiv (denoteL s.store.ls u) (denoteL s.store.ls v)) := by
   cases hhit : s.caches.lvlEqC[(u, v)]? with
   | none => trivial
   | some r =>
     obtain ⟨lu, lv, hu, hv, he⟩ := h.caches.lvlEq (u, v) r hhit
-    simp only [MapRel, hu, hv, opt2, he]
+    simp only [MapRel, hu, hv, opt2, he, id]
 grind_pattern [bridge_grind] CheckOK.lvlEq_hit =>
   CheckOK eager env fe s, s.caches.lvlEqC[(u, v)]?
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the same at two
 universe-argument lists. -/
 theorem CheckOK.lvlsEq_hit {s : AState} (h : CheckOK eager env fe s) (us vs : LsIdx) :
-    MapRel some (s.caches.lvlsEqC[(us, vs)]?)
+    MapRel id (s.caches.lvlsEqC[(us, vs)]?)
       (opt2 Level.isEquivList (denoteLs s.store.lss us) (denoteLs s.store.lss vs)) := by
   cases hhit : s.caches.lvlsEqC[(us, vs)]? with
   | none => trivial
   | some r =>
     obtain ⟨lu, lv, hu, hv, he⟩ := h.caches.lvlsEq (us, vs) r hhit
-    simp only [MapRel, hu, hv, opt2, he]
+    simp only [MapRel, hu, hv, opt2, he, id]
 grind_pattern [bridge_grind] CheckOK.lvlsEq_hit =>
   CheckOK eager env fe s, s.caches.lvlsEqC[(us, vs)]?
 
@@ -471,23 +471,19 @@ grind_pattern [bridge_grind] CheckOK.ofReadLs =>
 for `lvlEq?`**.
 
 The verdict the walk answers **IS** `Level.isEquiv`'s at the two handles'
-denotations — the `Option Bool` and not just its `some` half — and the state
+denotations, and the state
 keeps `CheckOK` with the store and the pins untouched.  The verdict is one
 equation over the two denotation terms, `opt2 Level.isEquiv … = some r`, so
 it also says that both handles denote.
 
-The verdict is an equation, not "∀ b, r = some b → …": the walk's `none` is
-`isEquiv`'s own `none` and nothing else — `lvlEq?` returns the memo row or
-`Level.isEquiv lu lv` itself — and a caller that must decide a GUARD off the
-verdict needs the negative half, so a one-directional spec would leave the
-`none` case unrelatable (`Bridge/Inductives/SumParts.lean`
-reads `lvlEq?_spec` at both signs). -/
+A caller that must decide a GUARD off the verdict needs both signs
+(`Bridge/Inductives/SumParts.lean` reads `lvlEq?_spec` at both). -/
 theorem lvlEq?_specA (s₀ : AState) (u v : LIdx) (hok : CheckOK eager env fe s₀) :
     ⦃fun s => s = s₀⦄ lvlEq? u v
     ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧
         opt2 Level.isEquiv (denoteL s₀.store.ls u) (denoteL s₀.store.ls v) = some r; ⊤⦄ := by
-  sym only [bridge_grind, CheckOK.readL' hok] =>
+  sym only [bridge_grind, id_eq, CheckOK.readL' hok] =>
     vcgen [lvlEq?] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Level.lean:158-163 Level.isEquiv — `lvlEq?_specA`
@@ -513,7 +509,7 @@ theorem lvlsEq?_specA (s₀ : AState) (us vs : LsIdx)
         s'.pins = s₀.pins ∧
         opt2 Level.isEquivList (denoteLs s₀.store.lss us) (denoteLs s₀.store.lss vs) =
           some r; ⊤⦄ := by
-  sym only [bridge_grind, CheckOK.readLs' hok] =>
+  sym only [bridge_grind, id_eq, CheckOK.readLs' hok] =>
     vcgen [lvlsEq?] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Level.lean:165-172 Level.isEquivList —
@@ -821,7 +817,7 @@ The `lvlEq` implication takes BOTH invariants, and that is not slack: the row
 the miss inserts is `Level.isEquiv` of what `readLevelM` answered, so a
 poisoned `readLC` would poison `lvlEqC`.  `CacheFrame`'s shape is forced by
 the program. -/
-theorem lvlEq?_frame {s s' : AState} {u v : LIdx} {r : Option Bool}
+theorem lvlEq?_frame {s s' : AState} {u v : LIdx} {r : Bool}
     (hrun : lvlEq? u v s = .ok (r, s')) :
     s'.store = s.store ∧ s'.memos = s.memos ∧ s'.pins = s.pins ∧
       CacheFrame s s' := by
@@ -847,64 +843,57 @@ theorem lvlEq?_frame {s s' : AState} {u v : LIdx} {r : Option Bool}
     have hst : s₃.store = s.store := hst2.trans hst1
     have hm : s₃.memos = s.memos := hm2.trans hm1
     have hp : s₃.pins = s.pins := hp2.trans hp1
-    cases heq : Level.isEquiv lu lv with
-    | none =>
-      -- fuel exhaustion on the pure side: never cached
-      rw [heq] at hrest3
-      obtain ⟨-, hs⟩ := AM.pure_ok hrest3
-      rw [hs]
-      exact ⟨hst, hm, hp, hf12⟩
-    | some b =>
-      rw [heq] at hrest3
-      obtain ⟨t', s₄, hget', hrest4⟩ := AM.bind_ok hrest3
-      obtain ⟨ht', hs₄⟩ := AM.get_ok hget'
-      rw [ht', hs₄] at hrest4
-      obtain ⟨w, s₅, hset, hpure⟩ := AM.bind_ok hrest4
-      have hs₅ := AM.set_ok hset
-      obtain ⟨-, hs⟩ := AM.pure_ok hpure
-      rw [hs]
-      -- the insert's own projections, read off the `set`
-      have hstore5 : s₅.store = s₃.store := by rw [hs₅]
-      have hmemos5 : s₅.memos = s₃.memos := by rw [hs₅]
-      have hpins5 : s₅.pins = s₃.pins := by rw [hs₅]
-      have hread5 : s₅.caches.readLC = s₃.caches.readLC := by rw [hs₅]
-      have hreadN5 : s₅.caches.readNC = s₃.caches.readNC := by rw [hs₅]
-      have hreadLs5 : s₅.caches.readLsC = s₃.caches.readLsC := by rw [hs₅]
-      have hlvl5 :
-          s₅.caches.lvlEqC =
-            s₃.caches.lvlEqC.insert (u, v) b := by
-        rw [hs₅]
-      have hc5 :
-          s₅.caches =
-            { s₃.caches with
-              readLC := s₅.caches.readLC
-              lvlEqC := s₅.caches.lvlEqC } := by
-        rw [hs₅]
-      refine ⟨hstore5.trans hst, hmemos5.trans hm, hpins5.trans hp,
-        ?_, ?_, ?_, ?_, ?_⟩
-      · -- the record equation: the readbacks moved `readLC`, the insert
-        -- moved `lvlEqC`, and nothing else moved
-        refine hc5.trans ?_
-        rw [hreadN5, hreadLs5]
-        conv => lhs; rw [hf12.caches]
-      · -- `readLC` does not move across the insert
-        intro hrl
-        rw [hread5, hstore5]
-        exact hf12.readL hrl
-      · -- the row the insert writes IS the verdict at the two denotations,
-        -- which is where both hypotheses are spent
-        intro hrl hle
-        obtain ⟨hdu, hrl2⟩ := readLevelM_denote hrl hru
-        obtain ⟨hdv, -⟩ := readLevelM_denote hrl2 hrv
-        rw [hlvl5, hstore5]
-        exact LvlEqCacheOK.insert (hf12.lvlEq hrl hle)
-          (by rw [hst]; exact hdu) (by rw [hst2]; exact hdv) heq
-      · intro hn
-        rw [hreadN5, hstore5]
-        exact hf12.readN hn
-      · intro hn
-        rw [hreadLs5, hstore5]
-        exact hf12.readLs hn
+    dsimp only at hrest3
+    generalize heq : Level.isEquiv lu lv = b at hrest3
+    obtain ⟨t', s₄, hget', hrest4⟩ := AM.bind_ok hrest3
+    obtain ⟨ht', hs₄⟩ := AM.get_ok hget'
+    rw [ht', hs₄] at hrest4
+    obtain ⟨w, s₅, hset, hpure⟩ := AM.bind_ok hrest4
+    have hs₅ := AM.set_ok hset
+    obtain ⟨-, hs⟩ := AM.pure_ok hpure
+    rw [hs]
+    -- the insert's own projections, read off the `set`
+    have hstore5 : s₅.store = s₃.store := by rw [hs₅]
+    have hmemos5 : s₅.memos = s₃.memos := by rw [hs₅]
+    have hpins5 : s₅.pins = s₃.pins := by rw [hs₅]
+    have hread5 : s₅.caches.readLC = s₃.caches.readLC := by rw [hs₅]
+    have hreadN5 : s₅.caches.readNC = s₃.caches.readNC := by rw [hs₅]
+    have hreadLs5 : s₅.caches.readLsC = s₃.caches.readLsC := by rw [hs₅]
+    have hlvl5 :
+        s₅.caches.lvlEqC =
+          s₃.caches.lvlEqC.insert (u, v) b := by
+      rw [hs₅]
+    have hc5 :
+        s₅.caches =
+          { s₃.caches with
+            readLC := s₅.caches.readLC
+            lvlEqC := s₅.caches.lvlEqC } := by
+      rw [hs₅]
+    refine ⟨hstore5.trans hst, hmemos5.trans hm, hpins5.trans hp,
+      ?_, ?_, ?_, ?_, ?_⟩
+    · -- the record equation: the readbacks moved `readLC`, the insert
+      -- moved `lvlEqC`, and nothing else moved
+      refine hc5.trans ?_
+      rw [hreadN5, hreadLs5]
+      conv => lhs; rw [hf12.caches]
+    · -- `readLC` does not move across the insert
+      intro hrl
+      rw [hread5, hstore5]
+      exact hf12.readL hrl
+    · -- the row the insert writes IS the verdict at the two denotations,
+      -- which is where both hypotheses are spent
+      intro hrl hle
+      obtain ⟨hdu, hrl2⟩ := readLevelM_denote hrl hru
+      obtain ⟨hdv, -⟩ := readLevelM_denote hrl2 hrv
+      rw [hlvl5, hstore5]
+      exact LvlEqCacheOK.insert (hf12.lvlEq hrl hle)
+        (by rw [hst]; exact hdu) (by rw [hst2]; exact hdv) heq
+    · intro hn
+      rw [hreadN5, hstore5]
+      exact hf12.readN hn
+    · intro hn
+      rw [hreadLs5, hstore5]
+      exact hf12.readLs hn
 
 end Frame
 

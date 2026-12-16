@@ -287,7 +287,7 @@ def lvlEq : Nat → EIdx → EIdx → AM Bool
       | some u, some v => do
         let lu ← readLevelM u
         let lv ← readLevelM v
-        pure (Level.isEquiv lu lv == some true)
+        pure (Level.isEquiv lu lv)
       | _, _ => failDanglingE
     else if a.tag == ETag.const then
       match ← viewConst a, ← viewConst b with
@@ -295,7 +295,7 @@ def lvlEq : Nat → EIdx → EIdx → AM Bool
         if n == m then do
           let lu ← readLevelsM us
           let lv ← readLevelsM vs
-          pure (Level.isEquivList lu lv == some true)
+          pure (Level.isEquivList lu lv)
         else pure false
       | _, _ => failDanglingE
     else if a.tag == ETag.app then

@@ -168,7 +168,7 @@ def checkBlockAgree (mode : CheckMode) (fe : IFEnv) (nP : Nat)
       fail (.invalid "parameters of all inductive datatypes must match")
     let doms ← fvarTypeDs tq₀.1
     checkBlockDomsAt mode fe 0 tq.1 doms nP
-    unless ← liftFueled "level comparison" (← lvlEq? s s₀) do
+    unless ← lvlEq? s s₀ do
       fail (.invalid "mutually inductive types must live in the same universe")
     checkBlockAgree mode fe nP cvTa₀ s₀ rest
 
@@ -234,7 +234,7 @@ con-leche: ConLeche/Cached/IndPositivity.lean:534-547 checkAbsCtorSortsC
 form within the block's level parameters (internal), its fields opened above
 the holes and their sorts bounded by the block's (the root's line of
 `checkStructFieldSortsI`); pairwise, stopping at the shorter list.  `isProp` is
-the block's `isEquiv sort 0 == some true`, read once by the caller. -/
+the block's `isEquiv sort 0`, read once by the caller. -/
 def checkAbsCtorSorts (mode : CheckMode) (fe : IFEnv) (ctx : NestCtx) (isProp : Bool) :
     List (IConstantVal × Nat) → List (List NestFieldKind × EIdx) → AM Unit
   | c :: cs, o :: os => do
@@ -253,7 +253,7 @@ def checkAbsCtorSorts (mode : CheckMode) (fe : IFEnv) (ctx : NestCtx) (isProp : 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:251-257 checkAbsCtorSortsAll
 con-leche: ConLeche/Cached/IndPositivity.lean:549-555 checkAbsCtorSortsAllC
 `checkAbsCtorSorts` on every member's constructors; the block's
-`isEquiv sort 0 == some true` read once. -/
+`isEquiv sort 0` read once. -/
 def checkAbsCtorSortsAll (mode : CheckMode) (fe : IFEnv) (ctx : NestCtx) (isProp : Bool) :
     List (List (IConstantVal × Nat)) → List (List (List NestFieldKind × EIdx)) → AM Unit
   | cs :: css, os :: oss => do
@@ -296,7 +296,7 @@ def checkBlockPositivity (mode : CheckMode) (fe : IFEnv) (p : BlockShape) :
   -- the root frame on the STORED (declared) constructors
   let (outs, ns) ← nestRoot mode fe ctx holes p.memberCtors {} []
   let z ← zeroLevel
-  let isProp := (← lvlEq? ctx.sort z) == some true
+  let isProp ← lvlEq? ctx.sort z
   checkAbsCtorSortsAll mode fe ctx isProp p.memberCtors outs
   pure (outs, ns)
 

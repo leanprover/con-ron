@@ -7,7 +7,7 @@ by a plain `lockstep`, so a regression shows up here as a build failure, not as
 a hand tail reappearing in some lane.
 
 1. **Twin-only arguments** — a `@[lockstep]` lemma whose TWIN side has an
-   argument the Rust does not determine (the message of `liftFueled what` and
+   argument the Rust does not determine (the message of
    `unresolvedConstsError what`, the div/mod loop's `tried` list).  The
    argument is fixed by unifying the lemma's twin action with the goal's, not
    left as a side goal.
@@ -46,34 +46,6 @@ elab "in_scratch " tac:tactic : tactic => do
   s.restore
 
 /-! ## 1. Twin-only arguments -/
-
-/-- `lift_fueled` ⊑ `liftFueled what`, for EVERY message `what`: the Rust's
-message is a constant (`M_FUEL_LEVEL_CMP`), the twin's is its argument, and
-the messages are not compared (DESIGN §3.1).  The Checker lane filed this at
-the one message its call site uses (`"level comparison"`) because a free
-`what` was never picked. -/
-@[lockstep] theorem lift_fueled_any_ls {pers st lst} {what : String}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (o : Option Bool) :
-    LSR pers (fun a b => b = a) (arena.core.lift_fueled o) st lst (liftFueled what o) := by
-  intro r h
-  cases o with
-  | some b =>
-    simp only [arena.core.lift_fueled, Result.ok.injEq] at h
-    subst h
-    exact ⟨b, lst, rfl, rfl, hrel, hinv⟩
-  | none =>
-    simp only [arena.core.lift_fueled] at h
-    obtain ⟨s1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    obtain ⟨v, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    rw [fail_run h]
-    exact errSim_fail rfl
-
-/-- The lemma above picked at a message it was not stated at. -/
-example {pers st lst} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
-    (o : Option Bool) :
-    LS pers (fun a b => b = a) (Std.bind (arena.core.lift_fueled o) fun r => ok (r, st)) lst
-      (liftFueled "level comparison" o) := by
-  lockstep
 
 /-- `unresolved_consts_error` at a fixed subject, through the generic
 `unresolved_consts_error_ls` (free `w`). -/
@@ -652,7 +624,6 @@ example {pers st lst} (n : Nat)
 
 /-! ## The axiom census -/
 
-#print axioms lift_fueled_any_ls
 #print axioms value_guards_tail_refines'
 
 end ConRon.Refine2.Lockstep.Tests

@@ -584,10 +584,7 @@ pub fn lvl_eq(pers: &PersTier, st: &mut AState, fuel: u64, a: &EIdx, b: &EIdx) -
                     Err(e) => Err(e),
                     Ok(lu) => match read_level_m(pers, st, &v) {
                         Err(e) => Err(e),
-                        Ok(lv) => Ok(match level::is_equiv(&lu, &lv) {
-                            Some(r) => r,
-                            None => false,
-                        }),
+                        Ok(lv) => Ok(level::is_equiv(&lu, &lv)),
                     },
                 },
                 _ => fail_dangling_e(),
@@ -600,10 +597,7 @@ pub fn lvl_eq(pers: &PersTier, st: &mut AState, fuel: u64, a: &EIdx, b: &EIdx) -
                             Err(e) => Err(e),
                             Ok(lu) => match read_levels_m(pers, st, &vs) {
                                 Err(e) => Err(e),
-                                Ok(lv) => Ok(match level::is_equiv_list(&lu, &lv) {
-                                    Some(r) => r,
-                                    None => false,
-                                }),
+                                Ok(lv) => Ok(level::is_equiv_list(&lu, &lv)),
                             },
                         }
                     } else {

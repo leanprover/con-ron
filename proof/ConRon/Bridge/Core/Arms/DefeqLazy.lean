@@ -92,8 +92,7 @@ theorem qdArm_sort (u v : LIdx) (lu lv : ConLeche.Level)
     (hne : (Expr.sort lu == Expr.sort lv) = false) :
     ⦃fun s => s = s₀⦄
       (do
-        let o ← lvlEq? u v
-        let ok ← ConRon.Arena.liftFueled "level comparison" o
+        let ok ← lvlEq? u v
         pure (some ok))
     ⦃fun o s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
@@ -104,16 +103,11 @@ theorem qdArm_sort (u v : LIdx) (lu lv : ConLeche.Level)
   rw [hu] at hu'; rw [hv] at hv'
   obtain rfl := Option.some.inj hu'
   obtain rfl := Option.some.inj hv'
-  cases ho : ConLeche.Level.isEquiv lu lv with
-  | none =>
-    exact triple_seq (Q := fun _ _ => False) triple_fail (fun _ _ h => h.elim)
-  | some b =>
-    exact triple_pure_post ⟨hok2, by rw [hst2]; exact Ext.refl _, hp2,
-      (by
-        unfold ConLeche.quickDefEq
-        rw [ite_eq_right (by simp [hne])]
-        simp only [ConLeche.liftFueled, ho, bind, Except.bind, pure,
-          Except.pure])⟩
+  exact triple_pure_post ⟨hok2, by rw [hst2]; exact Ext.refl _, hp2,
+    (by
+      unfold ConLeche.quickDefEq
+      rw [ite_eq_right (by simp [hne])]
+      simp only [pure, Except.pure])⟩
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1478-1515 quickDefEq — **two
 literals**: the literal comparison. -/

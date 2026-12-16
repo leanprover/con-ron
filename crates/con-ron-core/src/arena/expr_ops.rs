@@ -288,7 +288,7 @@ pub fn cons_eidx(a: &EIdx, xs: &Vec<EIdx>) -> Vec<EIdx> {
 }
 
 /// con-leche: none — `xs ++ [y]` on a `Vec<EIdx>`, at a BORROWED `xs`
-/// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
+/// Lean twin: `proof/ConRon/Arena/Core.lean:2383-2432 structEtaCertWith` — the
 /// cited `targs ++ [b]` (task #97-P6-13; moved here from `arena::core` by
 /// task #97-P6-15, which needs it beside `cons_eidx`).
 ///
@@ -3190,7 +3190,7 @@ pub fn fold_prefix_fast(
 // `Vec<Name>` and `Vec<Level>`, not `Vec<NIdx>` and `LsIdx`.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2277-2284 substLevelList` —
 /// `vs.map (Level.subst ks us)` as explicit recursion.  con-leche writes the
 /// `.map`; a closure is what DESIGN.md §3.4 forbids, and §3.4's own rule for a
@@ -3199,7 +3199,7 @@ pub fn subst_level_list(ks: &Vec<Name>, us: &Vec<Level>, vs: &Vec<Level>) -> Vec
     subst_level_list_from(ks, us, vs, 0, Vec::new())
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2277-2284 substLevelList` — the
 /// cursor recursion behind `subst_level_list`.
 pub fn subst_level_list_from(

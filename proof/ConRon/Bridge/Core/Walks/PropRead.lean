@@ -870,7 +870,6 @@ theorem propIrrel_slow_a {d : Nat} {x y ta tta w : Expr}
 the first subject's side is a sort, the second's type's type does not reduce
 to one. -/
 theorem propIrrel_slow_b {d : Nat} {x y ta tta tb ttb w : Expr} {uT : Level}
-    {okA : Bool}
     (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
       ConLeche.notProofFast env.find? env.findTable? y) = false)
     (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
@@ -878,7 +877,6 @@ theorem propIrrel_slow_b {d : Nat} {x y ta tta tb ttb w : Expr} {uT : Level}
     (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
     (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
     (h3 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
-    (h4 : Level.isEquiv uT Level.zero = some okA)
     (h5 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h6 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
     (h7 : ConLeche.whnf mode eager env d ttb = .ok w)
@@ -891,8 +889,8 @@ theorem propIrrel_slow_b {d : Nat} {x y ta tta tb ttb w : Expr} {uT : Level}
   have e6 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h6
   have e7 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok w := h7
   simp only [ConLeche.propIrrel, hn, hi,
-    Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7, ConLeche.liftFueled,
-    h4, bind, Except.bind, pure, Except.pure]
+    Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7,
+    bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path
 to its end: both sides are sorts, and the verdict is the two level
@@ -906,11 +904,11 @@ theorem propIrrel_slow {d : Nat} {x y ta tta tb ttb : Expr} {uT vT : Level}
     (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
     (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
     (h3 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
-    (h4 : Level.isEquiv uT Level.zero = some okA)
+    (h4 : Level.isEquiv uT Level.zero = okA)
     (h5 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
     (h6 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
     (h7 : ConLeche.whnf mode eager env d ttb = .ok (.sort vT))
-    (h8 : Level.isEquiv vT Level.zero = some okB) :
+    (h8 : Level.isEquiv vT Level.zero = okB) :
     ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok (okA && okB) := by
   have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
   have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
@@ -919,7 +917,7 @@ theorem propIrrel_slow {d : Nat} {x y ta tta tb ttb : Expr} {uT vT : Level}
   have e6 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h6
   have e7 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok (.sort vT) := h7
   simp only [ConLeche.propIrrel, hn, hi,
-    Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7, ConLeche.liftFueled,
+    Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7,
     h4, h8, bind, Except.bind, pure, Except.pure]
 
 /-! ### `propIrrel` -/
@@ -1011,71 +1009,60 @@ theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
     rw [hlT] at hlu; rw [hz] at hlv
     obtain rfl := Option.some.inj hlu
     obtain rfl := Option.some.inj hlv
-    cases q with
-    | none =>
-      simp only [ConRon.Arena.liftFueled]
-      exact triple_seq (Q := fun _ _ => False) triple_fail (fun _ _ h => h.elim)
-    | some okA =>
-      simp only [ConRon.Arena.liftFueled, pure_bind]
-      have hx09 : Ext s₀.store s9.store := hx07.trans (by rw [hst9]; exact Ext.refl _)
-      have hp09 : s9.pins = s₀.pins := hp9.trans hp07
-      -- the second side
-      refine triple_seq (hsim.inferIO s9 d b y hok9 (denote_ext hdb hx09) hwb) ?_
-      rintro tb s10 ⟨hok10, hx10, hp10, vtb, hvtb, hwvtb, hF4⟩
-      refine triple_seq (hsim.inferIO s10 d tb vtb hok10 hvtb hwvtb) ?_
-      rintro ttb s11 ⟨hok11, hx11, hp11, vttb, hvttb, hwvttb, hF5⟩
-      refine triple_seq (hsim.whnf s11 d ttb vttb hok11 hvttb hwvttb) ?_
-      rintro hh2 s12 ⟨hok12, hx12, hp12, vw2, hvw2, _, hF6⟩
-      have hx012 := ((hx09.trans hx10).trans hx11).trans hx12
-      have hp012 : s12.pins = s₀.pins := hp12.trans (hp11.trans (hp10.trans hp09))
-      obtain ⟨vv2, hvv2⟩ := denoteE_view hvw2
-      refine tag_view_bind_triple_else hvv2 ?_ (fun hne => ?_)
-      rotate_left
-      · have hns := denote_not_sort hok12.state.wf hvv2 hvw2
-          (fun u hh => hne (by rw [hh]; rfl))
-        exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
-            (hF1)
-            (hF2)
-            (hF3) hq.symm
-            (hF4)
-            (hF5)
-            (hF6) hns⟩
-      cases vv2
-      case sort vT =>
-        obtain ⟨lV, rfl, hlV⟩ := denote_sort_inv hok12.state.wf hvv2 hvw2
-        dsimp only
-        refine triple_seq (pinZeroLevel_spec s12 hok12.pins) ?_
-        rintro z2 s13 ⟨hs13, hz2⟩
-        subst s13
-        refine triple_seq (lvlEq?_spec s12 vT z2 hok12) ?_
-        rintro q2 s14 ⟨hok14, hst14, hp14, lu2, lv2, hlu2, hlv2, hq2⟩
-        rw [hlV] at hlu2; rw [hz2] at hlv2
-        obtain rfl := Option.some.inj hlu2
-        obtain rfl := Option.some.inj hlv2
-        cases q2 with
-        | none =>
-          exact triple_seq (Q := fun _ _ => False) triple_fail (fun _ _ h => h.elim)
-        | some okB =>
-          simp only [pure_bind]
-          exact triple_pureR ⟨hok14,
-            hx012.trans (by rw [hst14]; exact Ext.refl _), hp14.trans hp012,
-            propIrrel_slow hNF hIF
-              (hF1)
-              (hF2)
-              (hF3) hq.symm
-              (hF4)
-              (hF5)
-              (hF6) hq2.symm⟩
-      all_goals
-        dsimp only
-        exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
-            (hF1)
-            (hF2)
-            (hF3) hq.symm
-            (hF4)
-            (hF5)
-            (hF6)
-            (denote_not_sort hok12.state.wf hvv2 hvw2 (fun _ h => nomatch h))⟩
+    have hx09 : Ext s₀.store s9.store := hx07.trans (by rw [hst9]; exact Ext.refl _)
+    have hp09 : s9.pins = s₀.pins := hp9.trans hp07
+    -- the second side
+    refine triple_seq (hsim.inferIO s9 d b y hok9 (denote_ext hdb hx09) hwb) ?_
+    rintro tb s10 ⟨hok10, hx10, hp10, vtb, hvtb, hwvtb, hF4⟩
+    refine triple_seq (hsim.inferIO s10 d tb vtb hok10 hvtb hwvtb) ?_
+    rintro ttb s11 ⟨hok11, hx11, hp11, vttb, hvttb, hwvttb, hF5⟩
+    refine triple_seq (hsim.whnf s11 d ttb vttb hok11 hvttb hwvttb) ?_
+    rintro hh2 s12 ⟨hok12, hx12, hp12, vw2, hvw2, _, hF6⟩
+    have hx012 := ((hx09.trans hx10).trans hx11).trans hx12
+    have hp012 : s12.pins = s₀.pins := hp12.trans (hp11.trans (hp10.trans hp09))
+    obtain ⟨vv2, hvv2⟩ := denoteE_view hvw2
+    refine tag_view_bind_triple_else hvv2 ?_ (fun hne => ?_)
+    rotate_left
+    · have hns := denote_not_sort hok12.state.wf hvv2 hvw2
+        (fun u hh => hne (by rw [hh]; rfl))
+      exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
+          (hF1)
+          (hF2)
+          (hF3)
+          (hF4)
+          (hF5)
+          (hF6) hns⟩
+    cases vv2
+    case sort vT =>
+      obtain ⟨lV, rfl, hlV⟩ := denote_sort_inv hok12.state.wf hvv2 hvw2
+      dsimp only
+      refine triple_seq (pinZeroLevel_spec s12 hok12.pins) ?_
+      rintro z2 s13 ⟨hs13, hz2⟩
+      subst s13
+      refine triple_seq (lvlEq?_spec s12 vT z2 hok12) ?_
+      rintro q2 s14 ⟨hok14, hst14, hp14, lu2, lv2, hlu2, hlv2, hq2⟩
+      rw [hlV] at hlu2; rw [hz2] at hlv2
+      obtain rfl := Option.some.inj hlu2
+      obtain rfl := Option.some.inj hlv2
+      exact triple_pureR ⟨hok14,
+        hx012.trans (by rw [hst14]; exact Ext.refl _), hp14.trans hp012,
+        propIrrel_slow hNF hIF
+          (hF1)
+          (hF2)
+          (hF3) hq.symm
+          (hF4)
+          (hF5)
+          (hF6) hq2.symm⟩
+    all_goals
+      dsimp only
+      exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
+          (hF1)
+          (hF2)
+          (hF3)
+          (hF4)
+          (hF5)
+          (hF6)
+          (denote_not_sort hok12.state.wf hvv2 hvw2 (fun _ h => nomatch h))⟩
   all_goals
     dsimp only
     exact triple_pureR ⟨hok7, hx07, hp07, propIrrel_slow_a hNF hIF

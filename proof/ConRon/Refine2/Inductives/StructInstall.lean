@@ -70,8 +70,7 @@ theorem unwrap_or_lsr {T β : Type} {A : T → β} {pers st lst} {o : Option T}
       (unwrapOr (o.map absEIdx) (.internal s)) :=
   unwrap_or_lsr hrel hinv rfl
 
-/-- `kernel::level::leq` against `Level.leq` (the pure comparison; the
-`liftFueled` around it is the checker tier's `lift_fueled_ls`). -/
+/-- `kernel::level::leq` against `Level.leq` (the pure comparison). -/
 @[lockstep] theorem level_leq_ls (l r : kernel.level.Level) (hl : ConRon.Refine.LevelWF l)
     (hr : ConRon.Refine.LevelWF r) :
     LSP (kernel.level.leq l r)
@@ -258,7 +257,7 @@ theorem checkStructFieldSortsI_succ_port (mode : ConLeche.CheckMode) (fe : IFEnv
   congr 1; funext fv; congr 1; funext d; congr 1; funext ty; congr 1; funext u
   split
   · simp only [bind_assoc]
-    congr 1; funext lu; congr 1; funext ls; congr 1; funext b
+    congr 1; funext lu; congr 1; funext ls
     split <;> simp
   · split
     · simp only [bind_assoc]

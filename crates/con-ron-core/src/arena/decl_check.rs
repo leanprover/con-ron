@@ -40,7 +40,7 @@ use crate::arena::core::{
     const_e_zero, is_valid_utf8_ty_ok, list_char_ty, nat_lit_supported, of_list_gate_names,
     str_table_ok, string_of_list_ok,
     bool_false_name, bool_name, bool_true_name, const_e, ensure_sort_core,
-    infer_type_core, is_def_eq_core, lift_fueled, lvl_eq, nat_add_name, nat_ap1, nat_ap2,
+    infer_type_core, is_def_eq_core, lvl_eq, nat_add_name, nat_ap1, nat_ap2,
     nat_ble_name, nat_div_name, nat_gcd_name, nat_land_name, nat_lor_name, nat_mod_name,
     nat_mul_name, nat_op_guard, nat_op_stored_ok, nat_shift_left_name,
     nat_shift_right_name, nat_sub_name, nat_xor_name, subst_const0, subst_const_all,
@@ -4825,16 +4825,13 @@ pub fn check_thm_val(
                 Err(e) => Err(e),
                 Ok(z) => match lvl_eq(pers, st, &u, &z) {
                     Err(e) => Err(e),
-                    Ok(o) => match lift_fueled(o) {
-                        Err(e) => Err(e),
-                        Ok(is_prop) => {
-                            if is_prop {
-                                check_thm_val_witness(pers, st, mode, fe, cv, value)
-                            } else {
-                                fail(CheckError::Invalid(code_points(&M_THM_NOT_PROP)))
-                            }
+                    Ok(is_prop) => {
+                        if is_prop {
+                            check_thm_val_witness(pers, st, mode, fe, cv, value)
+                        } else {
+                            fail(CheckError::Invalid(code_points(&M_THM_NOT_PROP)))
                         }
-                    },
+                    }
                 },
             },
         },

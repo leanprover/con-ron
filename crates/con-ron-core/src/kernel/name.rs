@@ -197,14 +197,6 @@ pub fn contains(ns: &Vec<Name>, n: &Name) -> bool {
     contains_from(ns, 0, n)
 }
 
-/// con-leche: none — a one-element `Vec` for the `[p]` literal in `Level.byCases`
-/// A one-element name list.
-pub fn singleton(n: &Name) -> Vec<Name> {
-    let mut v: Vec<Name> = Vec::new();
-    v.push(dup(n));
-    v
-}
-
 /* Not ported here:
    * `Name.ofLeanName` (Name.lean:189) — frontend only, outside the theorem. */
 

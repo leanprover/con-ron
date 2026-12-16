@@ -4,8 +4,7 @@
 **Task #105** (DESIGN.md §8.2, Theorem 2).  The layer of the tier that sees
 the Core knot's front doors (`Refine2/Checker/KnotHyp.lean`: `whnf_ls`,
 `infer_type_core_ls`, `is_def_eq_core_ls`, …) and the Core leaves
-(`Refine2/Core/LS/Leaves.lean`: `zero_level_ls`, `lvl_eq_ls`,
-`lift_fueled_ls`), but not the checker tier proper (`Checker/Base.lean` and
+(`Refine2/Core/LS/Leaves.lean`: `zero_level_ls`, `lvl_eq_ls`), but not the checker tier proper (`Checker/Base.lean` and
 above, which `Inductives/Prims.lean` imports).  It carries the environment
 index's readers as `TwinEq`s and the side alternatives that turn the tier's
 `IFEnvRelI rf lf` into the front doors' `CoreCtx rf lf`.

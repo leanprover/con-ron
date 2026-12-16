@@ -242,14 +242,10 @@ def BlockShape.majorIdxAt (p : BlockShape) (r : Nat) : Nat :=
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:257-261 BlockShape.withSort
 The record completed with the former stage's result sort, `isProp` recomputed
-from it (`Level.isEquiv s .zero == some true`, at handles: `lvlEq?`). -/
+from it (`Level.isEquiv s .zero`, at handles: `lvlEq?`). -/
 def BlockShape.withSort (p : BlockShape) (s : LIdx) : AM BlockShape := do
   let z ← zeroLevel
-  let eq ← lvlEq? s z
-  let isProp : Bool := match eq with
-    | some true => true
-    | some false => false
-    | none => false
+  let isProp ← lvlEq? s z
   pure { p with resSort := s, isProp := isProp }
 
 /-! ## Recognition -/
@@ -490,11 +486,7 @@ def readBlockShape (nPd : Nat) (block : List IConstantInfo) :
               | _ => zeroLevel
             | none => zeroLevel
           let z ← zeroLevel
-          let eq ← lvlEq? s z
-          let isProp : Bool := match eq with
-            | some true => true
-            | some false => false
-            | none => false
+          let isProp ← lvlEq? s z
           let ctors : List (IConstantVal × Nat) := cs.map fun c => (c.1, c.2.2)
           let lvls ← paramLevels lps
           let groups ← blockGroups names lvls nP k ctors

@@ -667,7 +667,7 @@ theorem dCtorNf_inv {st : EStore} {n : Arena.NestCtorNf} {nP : ConLeche.NestCtor
 
 /-- con-leche: none — `lvlsEq?` in run form at the core grade. -/
 theorem lvlsEq?_run {env : Env} {fe : IFEnv} {s₀ s' : AState}
-    {us vs : LsIdx} {usP vsP : List Level} {r : Option Bool}
+    {us vs : LsIdx} {usP vsP : List Level} {r : Bool}
     (hok : CheckOK false env fe s₀) (hu : denoteLs s₀.store.lss us = some usP)
     (hv : denoteLs s₀.store.lss vs = some vsP)
     (hrun : Arena.lvlsEq? us vs s₀ = .ok (r, s')) :
@@ -852,39 +852,34 @@ theorem targetClassMatch_spec {env : Env} (fe : IFEnv)
   obtain ⟨c1, rfl⟩ := RC.lvlsEq?_run hok hus hlv k1
   simp only [ConLeche.targetClassMatch]
   cases hq : Level.isEquivList usP lvlsP with
-  | none =>
+  | false =>
     rw [hq] at z1
+    simp only [Bool.false_eq_true, ite_false] at z1
     obtain ⟨rfl, rfl⟩ := AM.pure_ok z1
-    exact ⟨c1, false, rfl, by simp only [reduceCtorEq, beq_iff_eq]; exact FOk.pure false⟩
-  | some b =>
-    cases b with
-    | false =>
-      rw [hq] at z1
-      obtain ⟨rfl, rfl⟩ := AM.pure_ok z1
-      exact ⟨c1, false, rfl, by simp; exact FOk.pure false⟩
-    | true =>
-      rw [hq] at z1
-      dsimp only at z1
-      obtain ⟨bl, s2, k2, z2⟩ := AM.bind_ok z1
-      obtain ⟨c2, hbl⟩ := RC.pspec_core (paramLevels_spec p.lps pP.lps) c1.ok
-        (denoteNListE_ext c1.ext _ _ (BlockShape.lps_spec hsh)) k2
-      have c12 := c1.trans c2
-      obtain ⟨hs, s3, k3, z3⟩ := AM.bind_ok z2
-      obtain ⟨c3, hhs⟩ := RC.pspec_core (targetHoles_spec formerTys formerTysP pfvs.length)
-        c2.ok (denoteEList_ext c12.ext _ _ hft) k3
-      have c13 := c12.trans c3
-      have hlen : pfvs.length = pfvsP.length := denoteEList_length hpf
-      rw [hlen] at hhs z3
-      obtain ⟨c4, v, rfl, hv⟩ := targetParamsDefEq_spec fe hk henv
-        (pfvsP.length + formerTysP.length) p.memberNames bl hs pfvs pP.memberNames
-        (pP.lps.map Level.param) (ConLeche.targetHoles formerTysP pfvsP.length) pfvsP
-        (targetAbs_WScoped (Cached.targetHoles_WScoped hformer pfvsP.length))
-        (fun x hx => (hp x hx).mono (by omega)) ds eds dsP edsP s3 s' r c3.ok
-        ⟨⟨denoteNListE_ext c13.ext _ _ (BlockShape.memberNames_spec hsh),
-            denoteLs_ext hbl c3.ext, hhs⟩,
-          denoteEList_ext c13.ext _ _ hpf, denoteEList_ext c13.ext _ _ hds,
-          denoteEList_ext c13.ext _ _ heds⟩ (by rw [← denoteEList_length hft]; exact z3)
-      exact ⟨c13.trans c4, r, rfl, by simpa using hv⟩
+    exact ⟨c1, false, rfl, by simp; exact FOk.pure false⟩
+  | true =>
+    rw [hq] at z1
+    simp only [ite_true] at z1
+    obtain ⟨bl, s2, k2, z2⟩ := AM.bind_ok z1
+    obtain ⟨c2, hbl⟩ := RC.pspec_core (paramLevels_spec p.lps pP.lps) c1.ok
+      (denoteNListE_ext c1.ext _ _ (BlockShape.lps_spec hsh)) k2
+    have c12 := c1.trans c2
+    obtain ⟨hs, s3, k3, z3⟩ := AM.bind_ok z2
+    obtain ⟨c3, hhs⟩ := RC.pspec_core (targetHoles_spec formerTys formerTysP pfvs.length)
+      c2.ok (denoteEList_ext c12.ext _ _ hft) k3
+    have c13 := c12.trans c3
+    have hlen : pfvs.length = pfvsP.length := denoteEList_length hpf
+    rw [hlen] at hhs z3
+    obtain ⟨c4, v, rfl, hv⟩ := targetParamsDefEq_spec fe hk henv
+      (pfvsP.length + formerTysP.length) p.memberNames bl hs pfvs pP.memberNames
+      (pP.lps.map Level.param) (ConLeche.targetHoles formerTysP pfvsP.length) pfvsP
+      (targetAbs_WScoped (Cached.targetHoles_WScoped hformer pfvsP.length))
+      (fun x hx => (hp x hx).mono (by omega)) ds eds dsP edsP s3 s' r c3.ok
+      ⟨⟨denoteNListE_ext c13.ext _ _ (BlockShape.memberNames_spec hsh),
+          denoteLs_ext hbl c3.ext, hhs⟩,
+        denoteEList_ext c13.ext _ _ hpf, denoteEList_ext c13.ext _ _ hds,
+        denoteEList_ext c13.ext _ _ heds⟩ (by rw [← denoteEList_length hft]; exact z3)
+    exact ⟨c13.trans c4, r, rfl, by simpa using hv⟩
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:342-354 targetMajorNfs
 **The walk's recorded constructor normal forms of a class**: the entries of
@@ -2156,18 +2151,14 @@ theorem targetMajorOf_spec {env : Env} (fe : IFEnv)
     obtain ⟨lv, s10, k10, z10⟩ := AM.bind_ok z9
     obtain ⟨c10, rfl⟩ := lvlEq?_crun c9.ok hni2
       (denoteL_ext hres (c79.ext)) k10
-    obtain ⟨b, s11, k11, z11⟩ := AM.bind_ok z10
-    obtain ⟨hlv, hs11⟩ := liftFueled_ok k11
-    rw [hs11] at z11
-    by_cases cb : b = true
-    case neg => rw [ite_eq_right cb] at z11; exact absurd z11 RC.failBindOk
-    rw [ite_eq_left cb] at z11
-    have z12 := z11
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok z12
+    by_cases cb : Level.isEquiv lP pP.resSort = true
+    case neg => rw [ite_eq_right cb] at z10; exact absurd z10 RC.failBindOk
+    rw [ite_eq_left cb] at z10
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok z10
     have c10' := c79.trans c10
     refine ⟨c10', ConLeche.TargetMajor.mk IP usP (List.take nPc mtyP.getAppArgs) nPc niP ctorsP
       none [] pfvsP, ?_,
-      FOk.bind hFo (FOk.bind (hlv ▸ FOk.liftFueled) ?_)⟩
+      FOk.bind hFo ?_⟩
     · simp only [dMajor, denoteN_ext hI c10'.ext, denoteLs_ext hus c10'.ext,
         denoteEList_ext (p6.ext.trans (p7.ext.trans (c9.ext.trans c10.ext))) _ _ hds,
         dCtors_ext (p6.ext.trans (p7.ext.trans (c9.ext.trans c10.ext))) _ _ hctors,
