@@ -199,24 +199,6 @@ never compared, DESIGN §3.1). -/
 
 /-! ## The bodies' small helpers -/
 
-/-- `lift_fueled` is monomorphic at `Option Bool` with the message baked in;
-the twin's `what` is free (messages are never compared). -/
-@[lockstep] theorem lift_fueled_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (o : Option Bool) (what : String) :
-    LSR pers (fun a b => b = a) (arena.core.lift_fueled o) st lst (liftFueled what o) := by
-  intro r hr
-  cases o with
-  | some a =>
-    simp only [arena.core.lift_fueled] at hr
-    cases Result.ok_injective hr
-    exact ⟨a, lst, rfl, rfl, hrel, hinv⟩
-  | none =>
-    simp only [arena.core.lift_fueled] at hr
-    obtain ⟨s, -, hr⟩ := ConRon.Refine.bind_eq_ok_iff.mp hr
-    obtain ⟨v, -, hr⟩ := ConRon.Refine.bind_eq_ok_iff.mp hr
-    rw [fail_run hr]
-    exact AErrSim.notImplemented rfl
-
 /-- `arena::core::MajorView` as the twin's `MajorView`, constructor for
 constructor. -/
 def absMajorView : arena.core.MajorView → MajorView

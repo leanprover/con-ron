@@ -620,8 +620,7 @@ otherwise. -/
       (if (exprTag x.getAppFn == ETag.const && exprTag y.getAppFn == ETag.const &&
           exprConstName x.getAppFn == exprConstName y.getAppFn &&
           x.getAppArgs.length == y.getAppArgs.length &&
-          Level.isEquivList (exprConstLevels x.getAppFn) (exprConstLevels y.getAppFn)
-            == some true) = true
+          Level.isEquivList (exprConstLevels x.getAppFn) (exprConstLevels y.getAppFn)) = true
         then ListDefEq mode eager env d (some x.getAppArgs.reverse) (some y.getAppArgs.reverse) r
         else r = false) := by
   have hfalse : ((pure false : CheckM Bool) = .ok r) = (r = false) :=
@@ -639,9 +638,7 @@ otherwise. -/
       by_cases hc : n = n' ∧ x.getAppArgs.length = y.getAppArgs.length
       · obtain ⟨rfl, hl⟩ := hc
         simp only [hl, and_self, ite_true, beq_self_eq_true, Bool.true_and]
-        cases Level.isEquivList us us' with
-        | none => simp [hfalse]
-        | some v => cases v <;> simp [hfalse]
+        cases Level.isEquivList us us' <;> simp [hfalse]
       · simp only [hc, ite_false, hfalse]
         have : (n == n' && x.getAppArgs.length == y.getAppArgs.length) = false := by
           simp only [Bool.and_eq_false_iff, beq_eq_false_iff_ne, ne_eq]

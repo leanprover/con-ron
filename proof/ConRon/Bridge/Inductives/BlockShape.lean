@@ -262,20 +262,11 @@ theorem BlockShape.allCtors_spec {st : EStore} {p : Arena.BlockShape}
 
 /-! ## `withSort` -/
 
-/-- con-leche: none — the twin's three-way `match` on `lvlEq?`'s verdict is
-con-leche's `== some true`. -/
-theorem isProp_match_eq (v : Option Bool) :
-    (match v with
-      | some true => true
-      | some false => false
-      | none => false) = (v == some true) := by
-  rcases v with _ | _ | _ <;> rfl
-
 /-- con-leche: none — **`isProp`, read off `lvlEq? y zeroLevel`**: the
 verdict is `Level.isEquiv sP .zero` under `CheckOK` (the cache licence),
 carried along the pure steps before the call. -/
 theorem lvlEqZero_run {env : Env} {fe : IFEnv}
-    {s₀ s s₁ s' : AState} {y z : LIdx} {sP : Level} {v : Option Bool}
+    {s₀ s s₁ s' : AState} {y z : LIdx} {sP : Level} {v : Bool}
     (hc : CheckOK false env fe s₀) (q : PStep s₀ s) (hy : denoteL s.store.ls y = some sP)
     (hz : Arena.zeroLevel s = .ok (z, s₁)) (hr : Arena.lvlEq? y z s₁ = .ok (v, s')) :
     PStep s₀ s' ∧ v = Level.isEquiv sP .zero := by
@@ -308,8 +299,6 @@ theorem BlockShape.withSort_spec {env : Env} (fe : IFEnv)
   simp only [dShape, hms, hrs, hnP, hel, hlg, denoteL_ext hs q.ext, ha,
     Option.bind_eq_bind, Option.bind_some, Option.pure_def, dShape_flags hp]
   simp only [ConLeche.BlockShape.withSort]
-  generalize Level.isEquiv sP Level.zero = v
-  rcases v with _ | _ | _ <;> rfl
 
 /-! ## The split -/
 
@@ -1408,7 +1397,7 @@ def shapeTailP (nPd : Nat) (cvT0 cvR0 : ConstantVal) (cvTs : List ConstantVal)
   let names := cvTs.map (·.name)
   let k := cvTs.length
   let s := resSortOfP cvT0.type (nPd + nIdxs.headD 0)
-  let isProp := Level.isEquiv s .zero == some true
+  let isProp := Level.isEquiv s .zero
   let ctors : List (ConstantVal × Nat) := cs.map fun c => (c.1, c.2.2)
   let groups := ConLeche.blockGroups names lps nPd k ctors
   let members := ((cvTs.zip nIdxs).zip groups).map
@@ -1497,7 +1486,7 @@ def shapeTailM (nPd : Nat) (cvT0 cvR0 : IConstantVal) (cvTs : List IConstantVal)
     (cs : List (IConstantVal × Nat × Nat)) (rs : List (IConstantVal × Nat × Nat × Bool × List IRecRule))
     (nIdxs : List Nat) (y : LIdx) : AM (Except Arena.CheckError Arena.BlockShape) := do
   let z ← zeroLevel
-  let eq ← lvlEq? y z
+  let isProp ← lvlEq? y z
   let lvls ← paramLevels cvT0.levelParams
   let groups ← Arena.blockGroups (cvTs.map (·.name)) lvls nPd cvTs.length
     (cs.map fun c => (c.1, c.2.2))
@@ -1513,19 +1502,13 @@ def shapeTailM (nPd : Nat) (cvT0 cvR0 : IConstantVal) (cvTs : List IConstantVal)
     pure (.ok { members := ((cvTs.zip nIdxs).zip groups).map
                    (fun a => { cvT := a.1.1, declared := a.1.1, nIdx := a.1.2, ctors := a.2 }),
                  recs := recsL, nP := nPd, elim := elim, resSort := y, large := true,
-                 isProp := match eq with
-                   | some true => true
-                   | some false => false
-                   | none => false })
+                 isProp := isProp })
   | none => do
     let anon ← internNNode NNodeView.anonymous
     pure (.ok { members := ((cvTs.zip nIdxs).zip groups).map
                    (fun a => { cvT := a.1.1, declared := a.1.1, nIdx := a.1.2, ctors := a.2 }),
                  recs := recsL, nP := nPd, elim := anon, resSort := y, large := false,
-                 isProp := match eq with
-                   | some true => true
-                   | some false => false
-                   | none => false })
+                 isProp := isProp })
 
 /-- con-leche: none — the formers' names, over the former list. -/
 theorem cvNames_go {st : EStore} :
@@ -1743,7 +1726,7 @@ theorem shapeTail_run {env : Env} {fe : IFEnv} (nPd : Nat)
     refine ⟨q.trans (q5.trans pA), _, rfl, ?_⟩
     simp only [dShape, mapM_option_ext (fun a b h => dMember_ext pA.ext a b h) _ _ hmem,
       mapM_option_ext (fun a b h => dRec_ext pA.ext a b h) _ _ hR, hanon, denoteNView,
-      denoteL_ext hy5 pA.ext, he, isProp_match_eq, Option.bind_eq_bind, Option.bind_some,
+      denoteL_ext hy5 pA.ext, he, Option.bind_eq_bind, Option.bind_some,
       Option.pure_def]
   | cons elim relps =>
     rw [hlp] at hRlps
@@ -1771,7 +1754,7 @@ theorem shapeTail_run {env : Env} {fe : IFEnv} (nPd : Nat)
     · rw [ite_eq_left hc2] at z5 ⊢
       obtain ⟨rfl, rfl⟩ := AM.pure_ok z5
       refine ⟨q.trans q5, _, rfl, ?_⟩
-      simp only [dShape, hmem, hR, denoteN_ext helim xs5, hy5, he, isProp_match_eq,
+      simp only [dShape, hmem, hR, denoteN_ext helim xs5, hy5, he,
         Option.bind_eq_bind, Option.bind_some, Option.pure_def]
     · rw [ite_eq_right hc2] at z5 ⊢
       obtain ⟨anon, sA, kA, zA⟩ := AM.bind_ok z5
@@ -1781,7 +1764,7 @@ theorem shapeTail_run {env : Env} {fe : IFEnv} (nPd : Nat)
       refine ⟨q.trans (q5.trans pA), _, rfl, ?_⟩
       simp only [dShape, mapM_option_ext (fun a b h => dMember_ext pA.ext a b h) _ _ hmem,
         mapM_option_ext (fun a b h => dRec_ext pA.ext a b h) _ _ hR, hanon, denoteNView,
-        denoteL_ext hy5 pA.ext, he, isProp_match_eq, Option.bind_eq_bind, Option.bind_some,
+        denoteL_ext hy5 pA.ext, he, Option.bind_eq_bind, Option.bind_some,
         Option.pure_def]
 
 /-- con-leche: none — an `all` over a `mapM`-denoting list is the pure

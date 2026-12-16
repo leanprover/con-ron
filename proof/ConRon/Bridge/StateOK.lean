@@ -343,12 +343,12 @@ generic unary entry-point cache clause, at a fuel-indexed pure operation. -/
       ∀ d, Expr.wscopedB d a = true → Expr.wscopedB d b = true →
         op d a b = .ok r
 
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `lsimp`/`eqv` clauses) —
+/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `eqv` clause) —
 the level-verdict cache: a recorded verdict is `Level.isEquiv`'s. -/
 @[expose] def LvlEqCacheOK (tbl : Std.HashMap (LIdx × LIdx) Bool) (st : EStore) : Prop :=
   ∀ (k : LIdx × LIdx) (r : Bool), tbl[k]? = some r →
     ∃ u v, denoteL st.ls k.1 = some u ∧ denoteL st.ls k.2 = some v ∧
-      Level.isEquiv u v = some r
+      Level.isEquiv u v = r
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the same at two
 universe-argument lists. -/
@@ -356,7 +356,7 @@ universe-argument lists. -/
     Prop :=
   ∀ (k : LsIdx × LsIdx) (r : Bool), tbl[k]? = some r →
     ∃ us vs, denoteLs st.lss k.1 = some us ∧ denoteLs st.lss k.2 = some vs ∧
-      Level.isEquivList us vs = some r
+      Level.isEquivList us vs = r
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK (the `constTy` clause) — a
 row of the lazy instantiated-constant TYPE cache is the environment's own

@@ -76,17 +76,6 @@ theorem unwrapOr_ok {α : Type} {o : Option α} {e : Arena.CheckError} {a : α}
     obtain ⟨rfl, rfl⟩ := AM.pure_ok h
     exact ⟨rfl, rfl⟩
 
-/-- con-leche: ConLeche/Kernel/Core.lean:197-199 liftFueled — an accepting
-`liftFueled` had a value and moved nothing. -/
-theorem liftFueled_ok {α : Type} {w : String} {o : Option α} {a : α}
-    {s s' : AState} (h : Arena.liftFueled w o s = .ok (a, s')) : o = some a ∧ s' = s := by
-  cases o with
-  | none => exact absurd h (fun hc => AM.fail_ok hc)
-  | some x =>
-    simp only [Arena.liftFueled] at h
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok h
-    exact ⟨rfl, rfl⟩
-
 /-! ## The environment index, read at a denoting name -/
 
 section Find
@@ -1096,14 +1085,11 @@ theorem nestInstType_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     rw [hsL8] at hlu; obtain rfl := Option.some.inj hlu
     rw [hsort8] at hlvv; obtain rfl := Option.some.inj hlvv
     have c9 : CoreStep env fe s₈ s₉ := ⟨c9o, by rw [c9s]; exact Ext.refl _, c9p⟩
-    obtain ⟨ok, s₁₀, h19, h20⟩ := AM.bind_ok h18
-    obtain ⟨ho3', hs10⟩ := liftFueled_ok h19
-    rw [hs10] at h20
-    cases ok with
-    | false => exact absurd h20 (fun hc => AM.fail_ok hc)
+    cases o3 with
+    | false => exact absurd h18 (fun hc => AM.fail_ok hc)
     | true =>
-    simp only [↓reduceIte] at h20
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok h20
+    simp only [↓reduceIte] at h18
+    obtain ⟨rfl, rfl⟩ := AM.pure_ok h18
     have hall := c8.trans c9
     refine ⟨hall, (tyP.piBinders.1.length, tyP),
       ⟨denoteEList_length hpb1, denote_ext hty (p6.ext.trans (p8.ext.trans c9.ext)),
@@ -1117,8 +1103,8 @@ theorem nestInstType_spec (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     refine FOk.bind FOk.unwrapOr ?_
     simp only [hres]
     refine FOk.bind FOk.unwrapOr ?_
-    rw [ite_eq_right (by rw [← hb]; decide), ← ho3, ho3']
-    exact FOk.bind FOk.liftFueled (FOk.pure _)
+    rw [ite_eq_right (by rw [← hb]; decide), ← ho3]
+    exact FOk.pure _
   all_goals exact absurd h14 (fun hc => AM.fail_ok hc)
 
 end InstType

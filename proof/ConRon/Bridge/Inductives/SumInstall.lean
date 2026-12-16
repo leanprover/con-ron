@@ -123,7 +123,7 @@ subsingleton-elimination criterion at a one-constructor block.
 
 **Proof:** a `Nat` recursion over `CoreSpec.knot`'s
 `infer` slot, `CoreSpec.sort`'s `EnsureSortSpec`, `fvarTypeD_run`, the
-universe comparison (`readLevel` twice and `liftFueled`), `lvlEq?_spec` at the
+universe comparison (`readLevel` twice and `Level.leq`), `lvlEq?_spec` at the
 zero pin, and `denoteEList_contains` for the index test.
 
 **Two preconditions**: `EnvWF env`
@@ -206,35 +206,27 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
       obtain ⟨ls, s6, k6, z6⟩ := AM.bind_ok z5
       have hls := (Core.readLevelM_denote c5.ok.caches.readL k6).1
       have c6 : CoreStep env fe s5 s6 := (readLevelM_pstep c5.ok.state k6).toCore c5.ok
-      obtain ⟨b, s7, k7, z7⟩ := AM.bind_ok z6
       have hlu' : lu = uP := Option.some.inj (hlu.symm.trans huP)
       have hls' : ls = sP :=
         Option.some.inj (hls.symm.trans (denoteL_ext hs (c4.ext.trans c5.ext)))
       subst hlu' hls'
       cases hleq : Level.leq lu ls with
-      | none =>
-        rw [hleq] at k7; simp only [Arena.liftFueled] at k7
-        exact absurd k7 (fun h => AM.fail_ok h)
-      | some bb =>
-      rw [hleq] at k7; simp only [Arena.liftFueled] at k7
-      cases bb with
       | false =>
-        obtain ⟨rfl, rfl⟩ := AM.pure_ok k7
-        simp only [Bool.false_eq_true, ite_false] at z7
-        obtain ⟨_, _, k, _⟩ := AM.bind_ok z7
+        rw [hleq] at z6
+        simp only [Bool.false_eq_true, ite_false] at z6
+        obtain ⟨_, _, k, _⟩ := AM.bind_ok z6
         exact absurd k (fun h => AM.fail_ok h)
       | true =>
-      obtain ⟨rfl, rfl⟩ := AM.pure_ok k7
-      simp only [ite_true] at z7
-      have z8 := z7
-      obtain ⟨c, e3⟩ := tail _ (c5.trans c6) z8
+      rw [hleq] at z6
+      simp only [ite_true] at z6
+      obtain ⟨c, e3⟩ := tail _ (c5.trans c6) z6
       refine ⟨c, ?_⟩
       have e1 := hF1
       have e2 := hF2
       simp only [ConLeche.pureOps] at e3
       simp only [ConLeche.checkStructFieldSortsI, haP, ConLeche.unwrapOr, ConLeche.pureOps,
         bind, Except.bind, pure, Except.pure, e1, e2]
-      simp [ConLeche.liftFueled, hleq, e3, pure, Except.pure]
+      simp [hleq, e3]
     | true =>
     cases large with
     | false =>
@@ -276,10 +268,10 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
       simp only [ConLeche.pureOps] at e3
       simp only [ConLeche.checkStructFieldSortsI, haP, ConLeche.unwrapOr, ConLeche.pureOps,
         bind, Except.bind, pure, Except.pure, e1, e2]
-      simp only [Bool.or_eq_true, beq_iff_eq, List.contains_iff_mem] at hy
+      simp only [Bool.or_eq_true, List.contains_iff_mem] at hy
       simp [e3]
       intro hn
-      exact hy.resolve_left hn
+      exact hy.resolve_left (by simp [hn])
 
 /-! ## The constructors' stage -/
 

@@ -201,8 +201,7 @@ theorem dqArm_const
       (.const nm ls) (.const nm' ls') = .ok r → G r)) :
     ⦃fun s => s = s₁⦄
       (if n = n' then do
-          let o ← lvlsEq? us us'
-          let b ← ConRon.Arena.liftFueled "level comparison" o
+          let b ← lvlsEq? us us'
           if b = true then pure true
           else ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b'
         else ConRon.Arena.stuckIrrel .verified (coreKnot .verified eager fe id fuel) fe d a' b')
@@ -220,25 +219,20 @@ theorem dqArm_const
     obtain rfl := Option.some.inj hlu
     obtain rfl := Option.some.inj hlv
     have hx2 : Ext s₀.store s2.store := by rw [hst2]; exact hx₁
-    cases ho : ConLeche.Level.isEquivList ls ls' with
-    | none => exact triple_fail
-    | some b =>
-      refine triple_seq (triple_pure_post (Q := fun r s => r = b ∧ s = s2) ⟨rfl, rfl⟩) ?_
-      rintro bb s3 ⟨hbb, hs3⟩
-      subst bb; subst s3
-      have hpure : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
-          (.const nm ls) (.const nm' ls') =
-          (if b = true then pure true else ConLeche.stuckIrrel .verified
-            (ConLeche.pureFns .verified eager env) env d (.const nm ls) (.const nm' ls')) := by
-        exact (ite_eq_left h').trans (by rw [ho]; rfl)
-      split
-      · rename_i hb
-        exact dq_pure_exit hok2 hx2 (hp2.trans hp₁) (hG _ (by
-          rw [hpure, ite_eq_left hb]; rfl))
-      · rename_i hb
-        exact dq_stuck_exit henv hsim a' b' _ _ hok2 hx2 (hp2.trans hp₁)
-          (by rw [hst2]; exact hx) (by rw [hst2]; exact hy) hwx hwy
-          (fun r hr => (hG r (by rw [hpure, ite_eq_right hb]; exact hr)))
+    generalize ho : ConLeche.Level.isEquivList ls ls' = b
+    have hpure : ConLeche.defeqStuck .verified (ConLeche.pureFns .verified eager env) env d
+        (.const nm ls) (.const nm' ls') =
+        (if b = true then pure true else ConLeche.stuckIrrel .verified
+          (ConLeche.pureFns .verified eager env) env d (.const nm ls) (.const nm' ls')) := by
+      exact (ite_eq_left h').trans (by rw [ho])
+    split
+    · rename_i hb
+      exact dq_pure_exit hok2 hx2 (hp2.trans hp₁) (hG _ (by
+        rw [hpure, ite_eq_left hb]; rfl))
+    · rename_i hb
+      exact dq_stuck_exit henv hsim a' b' _ _ hok2 hx2 (hp2.trans hp₁)
+        (by rw [hst2]; exact hx) (by rw [hst2]; exact hy) hwx hwy
+        (fun r hr => (hG r (by rw [hpure, ite_eq_right hb]; exact hr)))
   · rename_i h
     exact dq_stuck_exit henv hsim a' b' _ _ hok hx₁ hp₁ hx hy hwx hwy
       (fun r hr => (hG r

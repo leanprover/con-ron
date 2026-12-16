@@ -268,7 +268,7 @@ theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
     {x sty vt : Expr} {u : Level}
     (hs : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
     (hu : ConLeche.ensureSortCore μ false env 0 sty = .ok u)
-    (he : ConLeche.Level.isEquiv u .zero = some true)
+    (he : ConLeche.Level.isEquiv u .zero = true)
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
@@ -276,7 +276,7 @@ theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
     (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
     ConLeche.checkThmVal (ConLeche.pureOps μ) env c x
       = .ok ⟨.thmInfo c :: env.consts, env.tables⟩ := by
-  simp only [ConLeche.checkThmVal, ConLeche.pureOps, hs, hu, he, ConLeche.liftFueled,
+  simp only [ConLeche.checkThmVal, ConLeche.pureOps, hs, hu, he,
     gb, gf, gl, gr, hI, hD, Bool.false_eq_true, ite_false, ite_true, bind, Except.bind,
     pure, Except.pure]
 
@@ -371,8 +371,7 @@ discarded.
 The proof is the widest of the three, because the is-a-proposition test is
 three steps the other two do not have — `EnsureSortSpec`, the pinned
 `zeroLevel` (`pinZeroLevel_spec`) and `lvlEq?_spec`, whose verdict IS
-`Level.isEquiv` at the two handles' denotations (the `none` case is
-`liftFueled`'s failure and cannot occur on a successful run).  `htw` is spent
+`Level.isEquiv` at the two handles' denotations.  `htw` is spent
 twice, once for `WScoped 0 c.type` at the FIRST inference and once at the
 conversion.  No value is stored: `constWF_thmInfo` is the type half alone. -/
 theorem checkThmVal_bridge {env : Env}
@@ -428,20 +427,14 @@ theorem checkThmVal_bridge {env : Env}
   rw [Option.some.inj (hlu.symm.trans huu),
     Option.some.inj (hlv.symm.trans hz)] at hod
   -- 5. the is-a-proposition guard
-  obtain ⟨b5, s5, ge, re⟩ := AM.bind_ok rd
-  obtain ⟨bb, rfl⟩ : ∃ bb, o = some bb := by
-    cases ho : o with
-    | none => rw [ho] at ge; exact absurd ge (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
-    | some bb => exact ⟨bb, rfl⟩
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok ge
-  obtain ⟨hprop, rf⟩ := AM.dunless_ok AM.Never.fail_any re
-  have heqv : ConLeche.Level.isEquiv uu .zero = some true := by
+  obtain ⟨hprop, rf⟩ := AM.dunless_ok AM.Never.fail_any rd
+  have heqv : ConLeche.Level.isEquiv uu .zero = true := by
     rw [← hod, hprop]
   -- 6. the value's guards
-  have hext4 : Ext s.store s5.store := by rw [hstd]; exact hxa.trans hxb
-  have hpin4 : s5.pins = s.pins := by rw [hpd, hpb, hpa]
-  have hv4 : denoteE s5.store value = some x := denote_ext hv hext4
-  have hcv4 : Frontend.denoteCV s5.store cv = some c := denoteCV_ext hcv hext4
+  have hext4 : Ext s.store s4.store := by rw [hstd]; exact hxa.trans hxb
+  have hpin4 : s4.pins = s.pins := by rw [hpd, hpb, hpa]
+  have hv4 : denoteE s4.store value = some x := denote_ext hv hext4
+  have hcv4 : Frontend.denoteCV s4.store cv = some c := denoteCV_ext hcv hext4
   obtain ⟨u6, s6, gf, rg⟩ := AM.bind_ok rf
   obtain ⟨hstep6, gbv, gfv, glv, grv⟩ := valueGuards_bridge hckd hcv4 hv4 gf
   have hwsy : ConLeche.Expr.WScoped 0 x :=

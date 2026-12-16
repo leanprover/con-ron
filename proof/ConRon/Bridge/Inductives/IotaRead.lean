@@ -79,10 +79,10 @@ equation over the tags and the projections. -/
 theorem lvlEq_eq (x y : Expr) : x.lvlEq y =
     if x = y then true
     else if exprTag x ≠ exprTag y then false
-    else if exprTag x = ETag.sort then Level.isEquiv (exprSort x) (exprSort y) == some true
+    else if exprTag x = ETag.sort then Level.isEquiv (exprSort x) (exprSort y)
     else if exprTag x = ETag.const then
       (exprConstName x == exprConstName y &&
-        Level.isEquivList (exprConstLevels x) (exprConstLevels y) == some true)
+        Level.isEquivList (exprConstLevels x) (exprConstLevels y))
     else if exprTag x = ETag.app then
       ((exprFn x).lvlEq (exprFn y) && (exprArg x).lvlEq (exprArg y))
     else if exprTag x = ETag.lam ∨ exprTag x = ETag.forallE then

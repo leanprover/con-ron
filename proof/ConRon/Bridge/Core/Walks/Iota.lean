@@ -588,7 +588,7 @@ def iotaFam (mode : CheckMode) (eager : Bool) (env : Env) (d mI rP : Nat) (isK :
   if mode.verifiedChecks then
     (iotaCaseAt (ConLeche.pureFns mode eager env).whnf env.find? isK induct cmp.1 >>= fun c3 =>
       if c3 then do
-        if ← ConLeche.liftFueled "level comparison" (Level.isEquivList usj cmp.1) then
+        if Level.isEquivList usj cmp.1 then
           if ← ConLeche.defEqList (ConLeche.pureFns mode eager env) env d (margs.take cnP) cmp.2 then
             if ← ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d
                 (cvj.type.instantiateLevelParams cvj.levelParams usj) margs then
@@ -810,7 +810,7 @@ theorem iotaFam_fire {d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
     {b1 b2 b3 b4 : Bool}
     (hc : iotaCaseAt (ConLeche.pureFns .verified eager env).whnf env.find? isK induct cmp.1 =
       .ok true)
-    (h1 : Level.isEquivList usj cmp.1 = some b1)
+    (h1 : Level.isEquivList usj cmp.1 = b1)
     (h2 : b1 = true → ConLeche.defEqList (ConLeche.pureFns .verified eager env) env d
       (margs.take cnP) cmp.2 = .ok b2)
     (h3 : b1 = true → b2 = true → ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d
@@ -825,7 +825,7 @@ theorem iotaFam_fire {d mI rP : Nat} {isK : Bool} {induct : ConLeche.Name}
   have hv : CheckMode.verified.verifiedChecks = true := rfl
   rw [ite_eq_left hv]
   simp only [hc, bind, Except.bind, ite_true]
-  simp only [ConLeche.liftFueled, h1, pure, Except.pure]
+  simp only [h1, pure, Except.pure]
   cases b1
   · rfl
   simp only [ite_true, h2 rfl]
@@ -991,8 +991,7 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
         let cmpL ← ConRon.Arena.recFireLevels rl icv.levelParams us icvj.levelParams
         if ← ConRon.Arena.iotaCase3At (coreKnot .verified eager fe id fuel) fe isK induct
             cmpL then do
-          if ← ConRon.Arena.liftFueled "level comparison"
-              (← ConRon.Arena.lvlsEq? usj cmpL) then do
+          if ← ConRon.Arena.lvlsEq? usj cmpL then do
             let cmpA ← ConRon.Arena.recFireArgs rl cnP icv.levelParams us args rP
             if ← ConRon.Arena.defEqList (coreKnot .verified eager fe id fuel) fe d
                 (margs.take cnP) cmpA then do
@@ -1052,18 +1051,14 @@ theorem iotaFam_spec {α : Type} {fuel : Nat} (henv : ConLeche.EnvWF env)
   obtain rfl := Option.some.inj hlu
   rw [denoteLs_ext hcL2 hx23] at hlv
   obtain rfl := Option.some.inj hlv
-  refine triple_seq (liftFueled_spec s4 _ rq) ?_
-  rintro b1 s5 ⟨hs5, hb1⟩
-  subst s5
   have hx14 : Ext s₁.store s4.store := by rw [hst4]; exact hx13
   have hp14 : s4.pins = s₁.pins := hp4.trans hp13
   have h1 : Level.isEquivList lsj (ConLeche.recFireComparands rl' cnP
-      dcv.levelParams ls dcvj.levelParams xs rP).1 = some b1 := by
-    rw [← hrq, hb1]
-  by_cases hb1t : b1 = true
+      dcv.levelParams ls dcvj.levelParams xs rP).1 = rq := hrq.symm
+  by_cases hb1t : rq = true
   case neg =>
     rw [ite_eq_right hb1t, pure_bind]
-    have hb1f : b1 = false := by simpa using hb1t
+    have hb1f : rq = false := by simpa using hb1t
     subst hb1f
     refine hk _ _ ⟨hok4, hx14, hp14, ?_⟩
     rw [iotaFam_fire (b2 := false) (b3 := false) (b4 := false) hF0 h1

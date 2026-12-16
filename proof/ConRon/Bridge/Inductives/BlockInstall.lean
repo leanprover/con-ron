@@ -329,22 +329,19 @@ theorem checkBlockAgree_specF {env : Env} (fe : IFEnv)
       obtain ⟨o7, s₇, k7, z7⟩ := AM.bind_ok z6
       obtain ⟨c7, ho7⟩ := lvlEq?_crun c6.ok (denoteL_ext hxs c16.ext)
         (denoteL_ext hs0 c16.ext) k7
-      obtain ⟨b8, s₈, k8, z8⟩ := AM.bind_ok z7
-      obtain ⟨hb8, rfl⟩ := liftFueled_ok k8
-      obtain ⟨hcv, hz9⟩ := AM.dunless_ok AM.Never.fail_any z8
+      obtain ⟨hcv, hz9⟩ := AM.dunless_ok AM.Never.fail_any z7
       subst hcv
       have c17 := c16.trans c7
-      obtain ⟨c9, u9, -, fk9⟩ := ih restP (fun y hy => hws y (List.mem_cons_of_mem _ hy)) s₈ s'
+      obtain ⟨c9, u9, -, fk9⟩ := ih restP (fun y hy => hws y (List.mem_cons_of_mem _ hy)) s₇ s'
         r c7.ok ⟨denoteCV_ext h0d c17.ext, denoteL_ext hs0 c17.ext,
           dCvL_ext.list c17.ext _ _ hrest⟩ hz9
       refine ⟨c17.trans c9, (), trivial, ?_⟩
       unfold ConLeche.checkBlockAgree
-      rw [ho7] at hb8
-      simp only [hq0, hq1, hb8]
+      simp only [hq0, hq1, ← ho7]
       refine FOk.bind FOk.unwrapOr (FOk.bind FOk.unwrapOr ?_)
       refine FOk.ite_pos (by rw [← hl0, ← hl1]; simpa using hlen)
-        (FOk.bind fk6 (FOk.bind FOk.liftFueled ?_))
-      exact FOk.ite_pos rfl fk9
+        (FOk.bind fk6 ?_)
+      exact FOk.ite_pos trivial fk9
     · rw [ite_eq_right hlen] at z4
       exact absurd z4 (AM.Never.fail_any _ _ _)
 
@@ -557,12 +554,12 @@ theorem checkBlockCtors_types {μ : CheckMode} {env₀ env : Env} {q : ConLeche.
 **The fields' universes at the holes**, against
 `checkAbsCtorSorts (pureOps .verified) env ctxP`, pairwise to the shorter list.
 The twin's `isProp` (read once by the caller) is con-leche's per-call
-`Level.isEquiv ctxP.sort .zero == some true` (`hprop`); the normal forms are
+`Level.isEquiv ctxP.sort .zero` (`hprop`); the normal forms are
 scoped at the holes' depth (`checkAbsCtorSortsS_sim`'s `hos`). -/
 theorem checkAbsCtorSorts_specF {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (ctx : Arena.NestCtx) (ctxP : ConLeche.NestCtx) (isProp : Bool)
-    (hprop : isProp = (Level.isEquiv ctxP.sort .zero == some true)) :
+    (hprop : isProp = Level.isEquiv ctxP.sort .zero) :
     ∀ (cs : List (IConstantVal × Nat)) (csP : List (ConstantVal × Nat))
       (os : List (List Arena.NestFieldKind × EIdx)) (osP : List (List ConLeche.NestFieldKind × Expr)),
     (∀ o ∈ osP, Expr.WScoped (ctxP.hiAt 0) o.2) →
@@ -648,7 +645,7 @@ theorem checkAbsCtorSorts_specF {env : Env} (fe : IFEnv)
 theorem checkAbsCtorSortsAll_specF {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (ctx : Arena.NestCtx) (ctxP : ConLeche.NestCtx) (isProp : Bool)
-    (hprop : isProp = (Level.isEquiv ctxP.sort .zero == some true)) :
+    (hprop : isProp = Level.isEquiv ctxP.sort .zero) :
     ∀ (css : List (List (IConstantVal × Nat))) (cssP : List (List (ConstantVal × Nat)))
       (oss : List (List (List Arena.NestFieldKind × EIdx)))
       (ossP : List (List (List ConLeche.NestFieldKind × Expr))),
