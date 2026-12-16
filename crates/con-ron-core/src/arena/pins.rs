@@ -482,7 +482,7 @@ pub fn max_nat_size_default() -> Nat {
     nat::from_u64(134217728)
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:329-333 maxNatSizeM
+/// con-leche: ConLeche/Cached/StateC.lean:328-332 maxNatSizeM
 /// Lean twin: `proof/ConRon/Arena/Pins.lean:328-332 maxNatSizeM` — the run's maximum
 /// `Nat` size, read off the record, which it leaves as it is.
 pub fn max_nat_size(st: &AState) -> &Nat {

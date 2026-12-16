@@ -206,7 +206,9 @@ def targetParamsDefEq (mode : CheckMode) (fe : IFEnv) (d : Nat) (names : List NI
   | _, _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:185-194 targetClassMatch
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove RecCheck.targetClassMatch_bridge, then delete this line
 con-leche: ConLeche/Cached/IndRec.lean:184-190 targetClassMatchC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove RecCheck.targetClassMatch_bridge, then delete this line
 **A class matches a recorded instantiation `(lvls, eds)`**: levels up to
 `Level.isEquivList` (an exhausted comparison is no match), parameters pairwise
 defeq with the members abstracted, over the class's recursor prefix `pfvs`
@@ -272,7 +274,9 @@ def targetOutsideInst (mode : CheckMode) (fe : IFEnv) (I : NIdx) (us : LsIdx)
 /-! ## A recursor's class, resolved -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:235-292 targetMajorOf
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove RecCheck.targetMajorOf_bridge, then delete this line
 con-leche: ConLeche/Cached/IndBlock.lean:292-328 targetMajorOfC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove RecCheck.targetMajorOf_bridge, then delete this line
 **A recursor's major, resolved** from its opened type `mty`: a MEMBER of the
 block at the block's levels and parameters, or — a nested block's container —
 any other stored inductive at one of the block's auxiliary types: not `Quot`,

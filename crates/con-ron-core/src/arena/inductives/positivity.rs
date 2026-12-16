@@ -2218,7 +2218,9 @@ pub fn nest_crest(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove positivity::nest_inst_type_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove positivity::nest_inst_type_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-881 nestInstType` — the
 /// instantiation's type former, checked as official checks the auxiliary
 /// type before the block exists: the level count, the parameters bound (at
@@ -2259,7 +2261,9 @@ pub fn nest_inst_type(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove positivity::nest_inst_type_at_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove positivity::nest_inst_type_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-881 nestInstType` — the
 /// instantiated type (the container's telescope `ty_c` at the key), its
 /// telescope and its sort.
@@ -2291,7 +2295,9 @@ pub fn nest_inst_type_at(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove positivity::nest_inst_type_sort_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove positivity::nest_inst_type_sort_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:842-881 nestInstType` — (N2)
 /// and (N3).
 #[allow(clippy::too_many_arguments)]

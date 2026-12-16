@@ -570,6 +570,7 @@ pub fn iota_parts_at_body(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:100-113 Expr.lvlEq
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove iota_read::lvl_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:276-326 lvlEq` —
 /// **equal up to equivalent universe levels**.
 pub fn lvl_eq(pers: &PersTier, st: &mut AState, fuel: u64, a: &EIdx, b: &EIdx) -> Result<bool, CheckError> {

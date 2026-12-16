@@ -2138,6 +2138,7 @@ pub fn validate_bad(pers: &PersTier, st: &mut AState, d: &IDeclaration, hs: &Vec
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:840-844 typeIsPropC
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove reach::type_is_prop_c_refines, then delete this line
 /// **Is a statement's type a proposition**, by the kernel's inference at `fe`
 /// (verified mode).
 pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &StmtRec) -> Result<bool, CheckError> {

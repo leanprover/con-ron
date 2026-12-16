@@ -489,6 +489,7 @@ pub fn major_idx_at(p: &BlockShape, r: u64) -> u64 {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:257-261 BlockShape.withSort
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::with_sort_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:243-253 BlockShape.withSort` —
 /// the record completed with the former stage's result sort, `isProp`
 /// recomputed from it.
@@ -1102,6 +1103,7 @@ pub fn former_names(cvs: &Vec<IConstantVal>, i: usize, out: Vec<NIdx>) -> Vec<NI
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::formers_lps_ok_refines, then delete this line
 /// Lean twin: `cvTs.all fun c => c.levelParams == lps` — no type former
 /// declares other universe parameters than member 0 (the cited
 /// `cvTs.find? (fun c => c.levelParams != lps)` misses).
@@ -1116,6 +1118,7 @@ pub fn formers_lps_ok(cvs: &Vec<IConstantVal>, lps: &Vec<NIdx>, i: usize) -> boo
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::ctors_params_ok_refines, then delete this line
 /// Lean twin: `cs.all fun c => c.2.1 == nP` — every constructor declares the
 /// block's parameter count (the cited `cs.find? (fun c => c.2.1 != nP)`
 /// misses).
@@ -1130,6 +1133,7 @@ pub fn ctors_params_ok(cs: &Vec<(IConstantVal, u64, u64)>, n_p: u64, i: usize) -
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::ctors_lps_ok_refines, then delete this line
 /// Lean twin: `cs.all fun c => c.1.levelParams == lps` — every constructor
 /// declares the block's universe parameters (the cited
 /// `cs.find? (fun c => c.1.levelParams != lps)` misses).
@@ -1156,6 +1160,7 @@ pub fn ctors_nf(cs: &Vec<(IConstantVal, u64, u64)>, i: usize, out: Vec<(IConstan
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::zip_members_refines, then delete this line
 /// Lean twin: `((cvTs.zip nIdxs).zip groups).map …` — the members, zipped to the
 /// shortest of the three lists.
 pub fn zip_members(
@@ -1180,6 +1185,7 @@ pub fn zip_members(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::rec_shapes_refines, then delete this line
 /// Lean twin: `rs.map fun r => ⟨r.1, rP, mI, recTargetOf names mI r.1.type,
 /// rules⟩` — **the recursors, in the stream's own order**, each
 /// with the member its MAJOR names.
@@ -1341,6 +1347,7 @@ pub fn read_block(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::read_block_shape_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:445-516 readBlockShape` — **read a
 /// declared inductive block's shape**: split into formers, constructors and recursors
 /// (at least one of each of the first and the last), the members' counts, the
@@ -1375,6 +1382,7 @@ pub fn read_block_shape(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::read_block_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:445-516 readBlockShape` — the
 /// universe and parameter declarations' three tests (formers' universe
 /// parameters, constructors' parameter counts, constructors' universe
@@ -1424,6 +1432,7 @@ pub fn read_block_at(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::read_block_sort_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:445-516 readBlockShape` — at the
 /// result sort `s`: `isProp`, the groups, the members, the recursors, and the
 /// eliminator read off recursor 0's level parameters (a fresh one in front of
@@ -1477,6 +1486,7 @@ pub fn read_block_sort(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockShape.lean:469-542 readBlockShape
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove block_shape::read_block_elim_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockShape.lean:445-516 readBlockShape` —
 /// WHICH ELIMINATOR the recursors are: `elim :: relps` with `relps == lps` and
 /// `elim` fresh is the large one; anything else is the small one, at

@@ -840,7 +840,9 @@ def nestCrest (names : List NIdx) (us : LsIdx) (ds holes : List EIdx) (cty : EId
 /-! ## The container's former, and a frame's constructors -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/Positivity.lean:595-637 nestInstType
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Positivity.nestInstType_bridge, then delete this line
 con-leche: ConLeche/Cached/IndPositivity.lean:222-254 nestInstTypeC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Positivity.nestInstType_bridge, then delete this line
 The instantiation's type former, checked as official checks the auxiliary
 type before the block exists: the level count, the parameters bound (at the
 container's telescope, `familyTelescope`), (N2) the index telescope names no

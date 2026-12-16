@@ -70,8 +70,11 @@ def checkStructProjTable (t : IProjTable) (fe : IFEnv) : AM Unit := do
 /-! ## The per-field universe bound -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 con-leche: ConLeche/Cached/IndBlock.lean:127-142 checkStructFieldSortsC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 Every field's domain has a sort over the opened constructor telescope, under
 the official per-field universe bound unless the family is propositional.
 Walks the fields from the last to the first. -/

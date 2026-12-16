@@ -3190,7 +3190,7 @@ pub fn fold_prefix_fast(
 // `Vec<Name>` and `Vec<Level>`, not `Vec<NIdx>` and `LsIdx`.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2277-2284 substLevelList` —
 /// `vs.map (Level.subst ks us)` as explicit recursion.  con-leche writes the
 /// `.map`; a closure is what DESIGN.md §3.4 forbids, and §3.4's own rule for a
@@ -3199,7 +3199,7 @@ pub fn subst_level_list(ks: &Vec<Name>, us: &Vec<Level>, vs: &Vec<Level>) -> Vec
     subst_level_list_from(ks, us, vs, 0, Vec::new())
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2277-2284 substLevelList` — the
 /// cursor recursion behind `subst_level_list`.
 pub fn subst_level_list_from(

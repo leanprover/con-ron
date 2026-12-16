@@ -171,7 +171,7 @@ pub const M_W_VALUE_OF: [u32; 9] = [
 // Name-shape tests (`CheckerBase.lean:141-172`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:227-230 Name.nodup
+/// con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:39-44 nameNodup` — no
 /// duplicates in a list of name HANDLES.  A name comparison is a handle
 /// comparison (DESIGN.md §8.3: `denoteN` is injective).
@@ -179,7 +179,7 @@ pub fn name_nodup(ns: &Vec<NIdx>) -> bool {
     name_nodup_from(ns, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:227-230 Name.nodup
+/// con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup
 /// The cited `List` recursion as an index recursion over the tail `ns[i..]`.
 pub fn name_nodup_from(ns: &Vec<NIdx>, i: usize) -> bool {
     if i >= ns.len() {
@@ -191,7 +191,7 @@ pub fn name_nodup_from(ns: &Vec<NIdx>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:227-230 Name.nodup
+/// con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup
 /// The cited `ns.contains n` over the tail.
 pub fn nidx_contains_from(ns: &Vec<NIdx>, i: usize, n: &NIdx) -> bool {
     if i >= ns.len() {
@@ -217,7 +217,7 @@ pub fn memo_b_get(memo: &HashMap<EIdx, bool>, k: &EIdx) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:249-265 Expr.allLevelParamsDefined
+/// con-leche: ConLeche/Kernel/Level.lean:222-238 Expr.allLevelParamsDefined
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:60-95
 /// allLevelParamsDefinedGo` — the memoized walk.  `params` are transient names
@@ -381,7 +381,7 @@ pub fn all_level_params_defined(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
-/// con-leche: ConLeche/Cached/StateC.lean:617-671 constsResolveFXP
+/// con-leche: ConLeche/Cached/StateC.lean:592-646 constsResolveFXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:115-153 constsResolveFGo` —
 /// the memoized walk.  The four LEAF clauses are `arena::core`'s
 /// `consts_resolve` at one node, exactly as con-leche's `…Go` calls the pure
@@ -422,7 +422,7 @@ pub fn consts_resolve_f_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:617-671 constsResolveFXP
+/// con-leche: ConLeche/Cached/StateC.lean:592-646 constsResolveFXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:115-153 constsResolveFGo` —
 /// the six memoized arms, past the probe.  The `.proj` arm's `fe.find? s` is
 /// the structure's own resolution, as the twin has it.
@@ -456,7 +456,7 @@ pub fn consts_resolve_f_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:617-671 constsResolveFXP
+/// con-leche: ConLeche/Cached/StateC.lean:592-646 constsResolveFXP
 /// The twin's `(b₁ && b₂, memo)` of the two-child arms.  **Both children are
 /// walked**, as the twin walks them: the conjunction is not short-circuited,
 /// because the memo the second walk fills is part of the state.
@@ -478,7 +478,7 @@ pub fn consts_resolve_f_two(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:673-675 constsResolveFC
+/// con-leche: ConLeche/Cached/StateC.lean:648-650 constsResolveFC
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:155-159 constsResolveFFast`
 /// — the executed `constsResolve` (one memoized DAG walk), which is what every
 /// front door below calls.

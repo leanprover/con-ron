@@ -152,7 +152,9 @@ def checkBlockDomsAt (mode : CheckMode) (fe : IFEnv) (off : Nat)
     checkBlockDomsAt mode fe off fvs doms j
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:145-165 checkBlockAgree
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove BlockInstall.checkBlockAgree_bridge, then delete this line
 con-leche: ConLeche/Cached/IndBlock.lean:86-101 checkBlockAgreeC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove BlockInstall.checkBlockAgree_bridge, then delete this line
 **Official's two agreements between the members**: every member's parameter
 domains are DEFINITIONALLY member 0's, and every member's result sort is
 equivalent to member 0's.  Both REJECT. -/
@@ -229,7 +231,9 @@ def checkBlockCtors (mode : CheckMode) (fe₀ fe : IFEnv) (p : BlockShape) :
     checkBlockCtors mode fe₀ fe p rest
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:227-249 checkAbsCtorSorts
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove BlockInstall.checkAbsCtorSorts_bridge, then delete this line
 con-leche: ConLeche/Cached/IndPositivity.lean:534-547 checkAbsCtorSortsC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove BlockInstall.checkAbsCtorSorts_bridge, then delete this line
 **The fields' universes at the holes**: each constructor's positivity normal
 form within the block's level parameters (internal), its fields opened above
 the holes and their sorts bounded by the block's (the root's line of

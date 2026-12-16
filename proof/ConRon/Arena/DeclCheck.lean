@@ -1621,6 +1621,7 @@ def checkByteOp (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo) (c : NIdx) 
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:30-47 checkDefnVal
 con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove DeclCheck.valueGuards_bridge, then delete this line
 con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
 The value's syntactic guards the three value checks spell alike (no loose
@@ -1653,7 +1654,9 @@ def checkDefnVal (mode : CheckMode) (fe : IFEnv) (cv : IConstantVal)
   pure (.defnInfo cv value hint)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove DeclCheck.checkThmVal_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:56-76 checkThmValCI
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove DeclCheck.checkThmVal_bridge, then delete this line
 Check a `theorem` declaration's value against its checked constant (whose
 type must additionally be a proposition), returning the record to install,
 unpushed.  **A theorem is stored by its statement only**: the checked value is

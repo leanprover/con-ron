@@ -510,7 +510,8 @@ pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, Check
 // The level verdicts, cached (`Core.lean:132-176`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:164-169 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvl_eq_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-191 lvlEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -524,7 +525,8 @@ pub fn lvl_eq_probe(st: &AState, k: &LIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:164-169 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvl_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-191 lvlEq?` — `Level.isEquiv`
 /// at two level HANDLES, with the verdict cached on the pair.  `None` is
 /// con-leche's fuel exhaustion and is never cached.  The twin's
@@ -555,7 +557,8 @@ pub fn lvl_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:164-169 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvl_eq_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-191 lvlEq?` — the record half
 /// of the probe.  No cap: con-leche's tables have none, and task #115
 /// removed the port's (`arena::core_state`'s module note).
@@ -563,7 +566,8 @@ pub fn lvl_eq_set(st: &mut AState, k: LIdxPair, r: bool) {
     let _ = st.caches.lvl_eq_c.insert(k, r);
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:169-175 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvls_eq_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:193-210 lvlsEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -577,7 +581,8 @@ pub fn lvls_eq_probe(st: &AState, k: &LsIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:169-175 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvls_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:193-210 lvlsEq?` — pairwise
 /// `Level.isEquiv` at two universe-argument LIST handles, cached on the pair.
 pub fn lvls_eq(
@@ -605,7 +610,8 @@ pub fn lvls_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:169-175 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lvls_eq_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:193-210 lvlsEq?` — the record half.
 pub fn lvls_eq_set(st: &mut AState, k: LsIdxPair, r: bool) {
     let _ = st.caches.lvls_eq_c.insert(k, r);
@@ -696,7 +702,7 @@ pub fn const_val_set(st: &mut AState, k: NLsKey, r: &EIdx) {
     let _ = st.caches.const_val_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM
+/// con-leche: ConLeche/Cached/StateC.lean:456-480 ruleBodyAtM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:251-273 ruleBodyAt` — the probe, as its own
 /// function over a *shared* state borrow (see `lvl_eq_probe`).
 pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
@@ -706,7 +712,7 @@ pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM
+/// con-leche: ConLeche/Cached/StateC.lean:456-480 ruleBodyAtM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:251-273 ruleBodyAt` — **the
 /// rule read for its ι step**: the right-hand side's body under its `r_p +
 /// nf` λs (`lam_body`; the install checks it has them), at the recursor's
@@ -748,7 +754,7 @@ pub fn rule_body_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:481-505 ruleBodyAtM
+/// con-leche: ConLeche/Cached/StateC.lean:456-480 ruleBodyAtM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:251-273 ruleBodyAt` — the record half.
 pub fn rule_body_set(st: &mut AState, k: NNLsKey, r: &EIdx) {
     let _ = st.caches.rule_body_c.insert(k, r.dup2());
@@ -845,6 +851,7 @@ pub fn proj_miss_error(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Core.lean:154-166 liftFueled
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::lift_fueled_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:358-363 liftFueled` — lift a
 /// fuel-style partial result; `none` is the level comparison's fuel running
 /// out, OUR resource limit, so a DECLINE (con-leche's charter item 9, lane
@@ -3968,7 +3975,7 @@ pub fn lit_nat_sized(pers: &PersTier, st: &mut AState, n: Nat) -> Result<Option<
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:159-162 natSizeBytes
-/// con-leche: ConLeche/Cached/StateC.lean:329-333 maxNatSizeM
+/// con-leche: ConLeche/Cached/StateC.lean:328-332 maxNatSizeM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1451-1456 natSizeRefused` — whether the
 /// numeral `n` is above the run's maximum `Nat` size,
 /// `natSizeBytes n > maxNatSize`.
@@ -5432,7 +5439,7 @@ pub fn get_d_eidx(xs: &Vec<EIdx>, i: u64, dflt: &EIdx) -> EIdx {
 // `reduceNat` (`Core.lean:1122-1172`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Kernel/Core.lean:154-212 reduceNat
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2120-2169 reduceNat` — literal
 /// acceleration (the official kernel's `reduceNat`, run in the `whnf` loop
 /// *before* delta-unfolding).  The divergence audit's D15 is preserved: the
@@ -5475,7 +5482,7 @@ pub fn reduce_nat(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Kernel/Core.lean:154-212 reduceNat
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2120-2169 reduceNat` — the cited
 /// `.app (.const c []) a` arm: `Nat.succ` at a literal argument, and
 /// `ByteArray.size` at a byte array literal (lean4#16917,
@@ -5532,7 +5539,7 @@ pub fn reduce_nat_succ(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Kernel/Core.lean:154-212 reduceNat
 /// con-leche: ConLeche/Cached/CoreC.lean:477-549 reduceNatI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2120-2169 reduceNat` — the cited
 /// `.app (.app (.const c []) a) b` arm: a certified binary operation at two
@@ -5598,7 +5605,7 @@ pub fn reduce_nat_bin(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Kernel/Core.lean:154-212 reduceNat
 /// con-leche: ConLeche/Cached/CoreC.lean:477-549 reduceNatI
 /// `ByteArray.size` on a byte array literal (official
 /// `reduce_byte_array_size`): the argument head-normalised, then, at a byte
@@ -5632,7 +5639,7 @@ pub fn reduce_nat_byte_size(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:168-226 reduceNat
+/// con-leche: ConLeche/Kernel/Core.lean:154-212 reduceNat
 /// con-leche: ConLeche/Cached/CoreC.lean:477-549 reduceNatI
 /// `ByteArray.getAsNat!` on a byte array literal and a `Nat` literal (official
 /// `reduce_byte_array_get_as_nat`): the byte array first, the index only behind
@@ -5680,7 +5687,7 @@ pub fn reduce_nat_byte_get(
 // fuel; what they call into the store does.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:229-244 iotaCertsFull
+/// con-leche: ConLeche/Kernel/Core.lean:215-230 iotaCertsFull
 /// con-leche: ConLeche/Cached/CoreC.lean:577-581 iotaCertsFullI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2211-2216 iotaCertsFull` — **the
 /// full-grade telescope certificate** (ι's case 3): every argument is inferred
@@ -5805,7 +5812,7 @@ pub fn pi_residual(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:246-255 defEqList
+/// con-leche: ConLeche/Kernel/Core.lean:232-241 defEqList
 /// con-leche: ConLeche/Cached/CoreC.lean:583-592 defEqListI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2231-2238 defEqList` — pairwise
 /// definitional equality of two spines.  The twin's `| _, _ => false`
@@ -5842,7 +5849,7 @@ pub fn def_eq_list(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:257-271 iotaIndexOk
+/// con-leche: ConLeche/Kernel/Core.lean:243-257 iotaIndexOk
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2240-2250 iotaIndexOk` — the
 /// canonical-index comparison of a firing ι redex.
 pub fn iota_index_ok(
@@ -5878,7 +5885,8 @@ pub fn iota_index_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:273-295 proofIrrel
+/// con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::proof_irrel_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2252-2277 proofIrrel` — proof
 /// irrelevance certification: both sides' types' *sorts* are `Prop`.
 /// con-leche's task #172 B4: every inference here is at the io grade.  The
@@ -5903,8 +5911,10 @@ pub fn proof_irrel(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:273-295 proofIrrel
-/// con-leche: ConLeche/Kernel/Core.lean:297-339 propIrrel
+/// con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_sorts_zero_refines, then delete this line
+/// con-leche: ConLeche/Kernel/Core.lean:283-325 propIrrel
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_sorts_zero_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2252-2277 proofIrrel`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2279-2310 propIrrel`
 /// The `Prop` branch both certifications end in: the *sort* of the type of `a`
@@ -5957,7 +5967,8 @@ pub fn prop_sorts_zero(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:273-295 proofIrrel
+/// con-leche: ConLeche/Kernel/Core.lean:259-281 proofIrrel
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_sorts_zero_right_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2252-2277 proofIrrel` — the right
 /// side of `prop_sorts_zero`.
 pub fn prop_sorts_zero_right(
@@ -5997,7 +6008,8 @@ pub fn prop_sorts_zero_right(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:297-339 propIrrel
+/// con-leche: ConLeche/Kernel/Core.lean:283-325 propIrrel
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::prop_irrel_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2279-2310 propIrrel` — **the
 /// hoisted proof-irrelevance test** (con-leche's task #168, Option U): the
 /// `Prop` branch of `proofIrrel` alone, with the head-symbol readers deciding
@@ -6139,8 +6151,10 @@ pub fn reserved_basis_names(st: &AState) -> Result<Vec<NIdx>, CheckError> {
     pin_reserved(st)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
-/// con-leche: ConLeche/Cached/CoreC.lean:677-715 structEtaCertWithI
+/// con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_tail_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_tail_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
 /// certificate's tail, from the level comparison on: the constructor's levels
 /// against the type's, `defEqList (aargs.take tbl.numParams) targs` and the
@@ -6188,8 +6202,10 @@ pub fn struct_eta_cert_tail(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
-/// con-leche: ConLeche/Cached/CoreC.lean:677-715 structEtaCertWithI
+/// con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_at_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
 /// certificate's head: the stuck side's whnf'd type must be a stored,
 /// eta-capable inductive whose projection table's constructor is the
@@ -6264,8 +6280,10 @@ pub fn struct_eta_cert_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:341-381 structEtaCertWith
-/// con-leche: ConLeche/Cached/CoreC.lean:677-715 structEtaCertWithI
+/// con-leche: ConLeche/Kernel/Core.lean:327-366 structEtaCertWith
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_with_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:677-714 structEtaCertWithI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::struct_eta_cert_with_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2395-2444 structEtaCertWith` — the
 /// structure-eta certificate against the weak-head-normal type `wtb` of the
 /// stuck side `b`.
@@ -6612,8 +6630,8 @@ pub fn ctor_head_against(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:383-404 structEtaFull
-/// con-leche: ConLeche/Cached/CoreC.lean:717-727 structEtaFullI
+/// con-leche: ConLeche/Kernel/Core.lean:368-389 structEtaFull
+/// con-leche: ConLeche/Cached/CoreC.lean:716-726 structEtaFullI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2593-2602 structEtaFullAt` — the body
 /// of **structure η at a fully applied constructor**, past the
 /// constructor-shape gate: `b`'s io-inferred type, head-normalised, and the
@@ -6641,8 +6659,8 @@ pub fn struct_eta_full_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:383-404 structEtaFull
-/// con-leche: ConLeche/Cached/CoreC.lean:717-727 structEtaFullI
+/// con-leche: ConLeche/Kernel/Core.lean:368-389 structEtaFull
+/// con-leche: ConLeche/Cached/CoreC.lean:716-726 structEtaFullI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2604-2611 structEtaFull` — **structure
 /// η at a fully applied constructor**.  The constructor-shape test comes FIRST
 /// (the divergence audit's D13).
@@ -6665,8 +6683,8 @@ pub fn struct_eta_full(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:406-418 structEtaExpand
-/// con-leche: ConLeche/Cached/CoreC.lean:729-738 structEtaExpandI
+/// con-leche: ConLeche/Kernel/Core.lean:391-403 structEtaExpand
+/// con-leche: ConLeche/Cached/CoreC.lean:728-737 structEtaExpandI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2613-2631 structEtaExpand` — **the
 /// η-expansion of a partially applied constructor**: both sides applied to
 /// fresh variables along the constructor side's type `ta`, one binder per
@@ -6713,8 +6731,8 @@ pub fn struct_eta_expand(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:420-438 structEtaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:740-753 structEtaCertI
+/// con-leche: ConLeche/Kernel/Core.lean:405-423 structEtaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:739-752 structEtaCertI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2633-2645 structEtaCertPartial` — the
 /// partial-constructor arm of `structEtaCert`, at `k` missing arguments: the
 /// other side neutral, the two io-inferred types compared (official's
@@ -6751,8 +6769,8 @@ pub fn struct_eta_cert_partial(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:420-438 structEtaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:740-753 structEtaCertI
+/// con-leche: ConLeche/Kernel/Core.lean:405-423 structEtaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:739-752 structEtaCertI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2647-2658 structEtaCert` — structural
 /// eta certification (official's `try_eta_struct_core`): `a` is a constructor
 /// application of a stored η family, fully applied (`struct_eta_full`'s body;
@@ -6782,8 +6800,10 @@ pub fn struct_eta_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:440-445 isPropType
-/// con-leche: ConLeche/Cached/CoreC.lean:755-764 isPropTypeI
+/// con-leche: ConLeche/Kernel/Core.lean:425-430 isPropType
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::is_prop_type_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:754-763 isPropTypeI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::is_prop_type_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2660-2673 isPropType` — **is a
 /// proposition** (official's `is_prop`): `t`'s io-inferred type head-normalises
 /// to a sort equivalent to `Prop`.
@@ -6820,8 +6840,8 @@ pub fn is_prop_type(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:447-460 majorIsProof
-/// con-leche: ConLeche/Cached/CoreC.lean:766-775 majorIsProofI
+/// con-leche: ConLeche/Kernel/Core.lean:432-445 majorIsProof
+/// con-leche: ConLeche/Cached/CoreC.lean:765-774 majorIsProofI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2675-2685 majorIsProof` — **is a recursor's
 /// major premise a proof?** (official's `is_prop(infer_type(major))` in
 /// `inductive_reduce_rec`, lean4#15371): the rules' family first
@@ -6855,8 +6875,8 @@ pub fn major_is_proof(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:462-477 unitLikeFields
-/// con-leche: ConLeche/Cached/CoreC.lean:777-791 unitLikeFieldsI
+/// con-leche: ConLeche/Kernel/Core.lean:447-462 unitLikeFields
+/// con-leche: ConLeche/Cached/CoreC.lean:776-790 unitLikeFieldsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2687-2710 unitLikeFields` — one field
 /// accepted: the field opened at a fresh variable, then the rest of the loop.
 /// Both arms of the cited loop call it.
@@ -6885,8 +6905,8 @@ pub fn unit_like_fields_next(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:462-477 unitLikeFields
-/// con-leche: ConLeche/Cached/CoreC.lean:777-791 unitLikeFieldsI
+/// con-leche: ConLeche/Kernel/Core.lean:447-462 unitLikeFields
+/// con-leche: ConLeche/Cached/CoreC.lean:776-790 unitLikeFieldsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2687-2710 unitLikeFields` — **the field
 /// loop of official's `is_unit_like`**: each of the `n` field binders of an η
 /// family's instance telescope has a proposition or a unit-like type
@@ -6929,7 +6949,7 @@ pub fn unit_like_fields(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:479-482 unitLikeFuel
+/// con-leche: ConLeche/Kernel/Core.lean:464-467 unitLikeFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2712-2715 unitLikeFuel` — recursion
 /// budget of the unit-like test (`unit_like_loop`).  Exhaustion is "not
 /// unit-like", which is always sound.
@@ -7038,8 +7058,8 @@ pub fn unit_like_shape(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:484-494 unitLikeStruct
-/// con-leche: ConLeche/Cached/CoreC.lean:793-799 unitLikeStructI
+/// con-leche: ConLeche/Kernel/Core.lean:469-479 unitLikeStruct
+/// con-leche: ConLeche/Cached/CoreC.lean:792-798 unitLikeStructI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2764-2773 unitLikeStruct` — **the
 /// structure arm of official's `is_unit_like`**: `w`, a head normal form that
 /// is no ∀, is an instance of a stored η family every field of whose
@@ -7066,8 +7086,8 @@ pub fn unit_like_struct(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:496-508 unitLikeLoop
-/// con-leche: ConLeche/Cached/CoreC.lean:801-811 unitLikeLoopI
+/// con-leche: ConLeche/Kernel/Core.lean:481-493 unitLikeLoop
+/// con-leche: ConLeche/Cached/CoreC.lean:800-810 unitLikeLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2775-2792 unitLikeLoop` — **is a type
 /// unit-like** (official's `is_unit_like`, lean4#15372): its head normal form
 /// is a ∀ whose codomain, opened at a fresh variable, is unit-like, or an
@@ -7110,8 +7130,8 @@ pub fn unit_like_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:510-527 structUnitCert
-/// con-leche: ConLeche/Cached/CoreC.lean:813-825 structUnitCertI
+/// con-leche: ConLeche/Kernel/Core.lean:495-512 structUnitCert
+/// con-leche: ConLeche/Cached/CoreC.lean:812-824 structUnitCertI
 /// con-leche: ConLeche/Kernel/ExprOps.lean:836-839 isForallE
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2794-2812 structUnitCert` — the
 /// certificate's tail, once `a`'s type is unit-like: `b`'s whnf'd type, which
@@ -7150,8 +7170,8 @@ pub fn struct_unit_cert_tail(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:510-527 structUnitCert
-/// con-leche: ConLeche/Cached/CoreC.lean:813-825 structUnitCertI
+/// con-leche: ConLeche/Kernel/Core.lean:495-512 structUnitCert
+/// con-leche: ConLeche/Cached/CoreC.lean:812-824 structUnitCertI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2794-2812 structUnitCert` —
 /// **unit-likeness** (official's `is_def_eq_unit_like`): `a`'s io-inferred
 /// type, head-normalised, is unit-like (`unit_like_loop`), and `b`'s type is
@@ -7196,8 +7216,8 @@ pub fn struct_unit_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:529-555 etaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:827-851 etaCertI
+/// con-leche: ConLeche/Kernel/Core.lean:514-540 etaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:826-850 etaCertI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2814-2840 etaCert` — eta
 /// certification for a one-sided λ against a stuck term `b`: `b`'s head is no
 /// λ and no `let` (`Expr.ioNeutral`, con-leche task #342 L18), its whnf'd
@@ -7244,8 +7264,8 @@ pub fn eta_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:529-555 etaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:827-851 etaCertI
+/// con-leche: ConLeche/Kernel/Core.lean:514-540 etaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:826-850 etaCertI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2814-2840 etaCert` — the cited
 /// certificate's body, once the domains agree: open the λ at a fresh free
 /// variable and compare against `b` applied to it; then, at the verified mode
@@ -7297,8 +7317,8 @@ pub fn eta_cert_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:557-568 formerSortLoop
-/// con-leche: ConLeche/Cached/CoreC.lean:853-867 formerSortLoopI
+/// con-leche: ConLeche/Kernel/Core.lean:542-553 formerSortLoop
+/// con-leche: ConLeche/Cached/CoreC.lean:852-866 formerSortLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2842-2866 formerSortLoop` — **official's
 /// walk to a family's sort** (the loop of `check_inductive_types` at the use):
 /// `n` binders down, each reached by head normalization (the knot's `whnf`),
@@ -7345,8 +7365,8 @@ pub fn former_sort_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:570-583 formerNeverZeroAt
-/// con-leche: ConLeche/Cached/CoreC.lean:869-880 formerNeverZeroI
+/// con-leche: ConLeche/Kernel/Core.lean:555-568 formerNeverZeroAt
+/// con-leche: ConLeche/Cached/CoreC.lean:868-879 formerNeverZeroI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2868-2885 formerNeverZeroAt` — **is a
 /// family's sort never zero at the levels `us`** (official `is_never_zero`),
 /// computed where it is asked.  A stored type that ends in a sort is read off
@@ -7384,8 +7404,8 @@ pub fn former_never_zero_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:585-606 iotaCase3At
-/// con-leche: ConLeche/Cached/CoreC.lean:882-893 iotaCase3I
+/// con-leche: ConLeche/Kernel/Core.lean:570-591 iotaCase3At
+/// con-leche: ConLeche/Cached/CoreC.lean:881-892 iotaCase3I
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2887-2906 iotaCase3At` — **case 3 of the ι
 /// case split** (con-leche task #342 L10, S5c): a rule that is not K (the
 /// record's `isK`) whose constructor's family (stored at its `induct`) may be
@@ -7504,8 +7524,8 @@ pub fn eta_rescue_table<'a>(
 // The stuck-major rescue and the ι step (`Core.lean:1584-1936`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:895-967 majorToCtorI
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:894-966 majorToCtorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2956-2973 fabScopeOk` — the scope
 /// guard the two rescue branches share: the fabricated major is well-scoped,
 /// closed under loose bvars, and mentions no free variable the stuck major
@@ -7538,8 +7558,8 @@ pub fn fab_scope_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:895-967 majorToCtorI
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:894-966 majorToCtorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3052-3066 majorToCtor` — the
 /// K rescue's checks, once the fabricated major is built: the scope
 /// guard, the official `to_cnstr_when_K` type check (both modes) and proof
@@ -7585,7 +7605,7 @@ pub fn major_to_ctor_certs(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3052-3066 majorToCtor` — the
 /// K-flagged branch (`to_cnstr_when_K`): the major's whnf'd type is the rule's
 /// own inductive, and the fabricated major is its constructor at the type's
@@ -7655,8 +7675,8 @@ pub fn major_to_ctor_k(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:895-967 majorToCtorI
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:894-966 majorToCtorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3052-3066 majorToCtor` — the
 /// η-capable branch: the fabricated major is the table's constructor at the
 /// type's parameters and the `.proj` nodes of the stuck major, the counts the
@@ -7714,8 +7734,8 @@ pub fn major_to_ctor_eta(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:895-967 majorToCtorI
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:894-966 majorToCtorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3052-3066 majorToCtor` — the η
 /// branch's fabrication: the argument spine, the table's constructor `ctor`
 /// at `n_f` projections, and the scope guard.  No certificate on the
@@ -7748,7 +7768,7 @@ pub fn major_to_ctor_eta_build(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3052-3066 majorToCtor` — the
 /// two-way branch, once the rule's constructor and its inductive have been
 /// found: the record's K flag, else the η family (`etaRescueTable?` at the
@@ -7784,8 +7804,8 @@ pub fn major_to_ctor_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:895-967 majorToCtorI
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:894-966 majorToCtorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:2975-3050 majorToCtorRescue` — **the
 /// stuck-major rescue** (`to_cnstr_when_K` and `to_cnstr_when_structure`) at a
 /// major that is no constructor application: it may still be *replaced* by
@@ -7835,8 +7855,8 @@ pub fn major_to_ctor_rescue(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
-/// con-leche: ConLeche/Cached/CoreC.lean:895-967 majorToCtorI
+/// con-leche: ConLeche/Kernel/Core.lean:602-705 majorToCtor
+/// con-leche: ConLeche/Cached/CoreC.lean:894-966 majorToCtorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3052-3066 majorToCtor` — the
 /// rescue, answering with the result classified (`MajorView`): the major's
 /// own classification where it is a constructor application; otherwise
@@ -7881,8 +7901,8 @@ pub fn major_to_ctor(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:722-806 prepareMajor
-/// con-leche: ConLeche/Cached/CoreC.lean:969-991 prepareMajorI
+/// con-leche: ConLeche/Kernel/Core.lean:707-791 prepareMajor
+/// con-leche: ConLeche/Cached/CoreC.lean:968-990 prepareMajorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3091-3113 prepareMajor` — the major
 /// premise's preparation before a rule fires, answering with the result
 /// classified (`MajorView`).  At a K-flagged recursor (the record's `isK`) the
@@ -7938,8 +7958,8 @@ pub fn prepare_major(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:722-806 prepareMajor
-/// con-leche: ConLeche/Cached/CoreC.lean:969-991 prepareMajorI
+/// con-leche: ConLeche/Kernel/Core.lean:707-791 prepareMajor
+/// con-leche: ConLeche/Cached/CoreC.lean:968-990 prepareMajorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3080-3089 prepareMajorProof` — the non-K
 /// path past a rescue that produced no constructor (or `Nat.succ x`): a major
 /// that is a proof (`major_is_proof`, con-leche task #658) is left as found and
@@ -7968,8 +7988,8 @@ pub fn prepare_major_proof(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:722-806 prepareMajor
-/// con-leche: ConLeche/Cached/CoreC.lean:969-991 prepareMajorI
+/// con-leche: ConLeche/Kernel/Core.lean:707-791 prepareMajor
+/// con-leche: ConLeche/Cached/CoreC.lean:968-990 prepareMajorI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3068-3078 prepareMajorWhnf` — the
 /// non-K path past a rescue that produced no constructor: head-normalize the
 /// major, convert a `Nat` literal one layer (`lit_to_ctor_if_nat`), try the
@@ -8103,7 +8123,8 @@ pub fn inst_spine_pins(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::rec_fire_levels_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3151-3174 recFireLevels` — the
 /// LEVEL comparands of a firing rule (`(recFireComparands …).1`): the
 /// recursor's own instantiation of the constructor's level parameters at a
@@ -8146,7 +8167,8 @@ pub fn rec_fire_levels(
 }
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::rec_fire_args_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3176-3186 recFireArgs` — the
 /// PARAMETER comparands of a firing rule (`(recFireComparands …).2`): the
 /// recursor's leading `cn_p` arguments (the stored constructor's parameter
@@ -8172,7 +8194,8 @@ pub fn rec_fire_args(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::find_rule_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3188-3193 findRule` — the rule
 /// lookup `rules.find? (fun r' => r'.ctor == cj)`, as a named recursion
 /// (DESIGN.md §3.4).  The index is returned rather than the rule, so that the
@@ -8187,8 +8210,10 @@ pub fn find_rule(rules: &Vec<IRecRule>, c: &NIdx, i: usize) -> Option<usize> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fire_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fire_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — a matched
 /// rule fires: **the ι case split** (con-leche task #342 L10, S5c) decides
 /// whether the constructor application is checked at all (`iota_rec_cert`, ONE
@@ -8228,10 +8253,12 @@ pub fn iota_rec_fire(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_cert_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_cert_refines, then delete this line
 /// con-leche: ConLeche/Cached/CoreC.lean:84-87 certAtI
-/// con-leche: ConLeche/Kernel/Core.lean:608-615 iotaCaseAt
+/// con-leche: ConLeche/Kernel/Core.lean:593-600 iotaCaseAt
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — **the
 /// whole case-3 decision, one certificate family** (`certAtI mode (…)`):
 /// at the trusted mode `true` without running; at the verified mode the
@@ -8287,8 +8314,10 @@ pub fn iota_rec_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_case3_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_case3_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — a case-3
 /// redex's checks: the constructor's levels against the comparand levels,
 /// its parameters against the parameter comparands, then the telescope and
@@ -8337,8 +8366,10 @@ pub fn iota_rec_case3(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fam_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_fam_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — the
 /// constructor telescope at the FULL grade (`iotaCertsFull`) and the
 /// canonical-index comparison (`iotaIndexOk`).  The constructor's type is
@@ -8404,9 +8435,11 @@ pub fn iota_vals_at(pn: &EIdx, args: &Vec<EIdx>, p: usize, margs: &Vec<EIdx>, q:
     crate::arena::expr_ops::eidx_copy_upto(margs, margs.len(), q, acc)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_reduct_refines, then delete this line
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1476-1486 RecRule.iotaReduct
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_reduct_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — the ι
 /// reduct, lean4 PR #10565's peel: the rule's body under its `r_p + nfields`
 /// λs at the recursor's levels, the recursor's leading arguments and the
@@ -8473,8 +8506,10 @@ pub fn iota_rec_reduct(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_major_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_major_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — the
 /// major's side of the step, read off its classification (`MajorView`): a
 /// fully applied constructor with a matching rule.  The constructor's record
@@ -8525,8 +8560,10 @@ pub fn iota_rec_major(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:993-1083 iotaRecI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_at_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:992-1081 iotaRecI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3211-3285 iotaRecAt` — **the ι
 /// step at the stored recursor `c`**, its record (`cv`, `m_i`, `r_p`, `is_k`,
 /// `rules`) found by the caller, at the levels `us`, which the caller has
@@ -8618,7 +8655,7 @@ pub fn tele_arity_ok(pers: &PersTier, st: &AState, ty: &EIdx, args: &Vec<EIdx>) 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:970-982 projCert
+/// con-leche: ConLeche/Kernel/Core.lean:955-967 projCert
 /// con-leche: ConLeche/Cached/CoreC.lean:250-254 projCertF
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3612-3619 projCert` — **the
 /// structural projection's check** (con-leche task #175 W6, #342 L18): the
@@ -8642,7 +8679,7 @@ pub fn proj_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:984-991 projCertAt
+/// con-leche: ConLeche/Kernel/Core.lean:969-976 projCertAt
 /// con-leche: ConLeche/Cached/CoreC.lean:256-259 projCertAtF
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3621-3627 projCertAt` — **the fire
 /// check as the mode runs it**: the verified core checks the constructor
@@ -8663,7 +8700,7 @@ pub fn proj_cert_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:993-1021 reduceProjCore
+/// con-leche: ConLeche/Kernel/Core.lean:978-1006 reduceProjCore
 /// con-leche: ConLeche/Cached/CoreC.lean:261-282 reduceProjCoreF
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3629-3664 reduceProjCore` — **the
 /// projection rule on a reduced scrutinee** (the official kernel's
@@ -8691,7 +8728,7 @@ pub fn reduce_proj_core(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:993-1021 reduceProjCore
+/// con-leche: ConLeche/Kernel/Core.lean:978-1006 reduceProjCore
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3629-3664 reduceProjCore` — the
 /// projection rule at a tower entry: the scrutinee's head must be the entry's
 /// constructor at the right arities; the rule fires unguarded.
@@ -8733,7 +8770,7 @@ pub fn reduce_proj_core_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:993-1021 reduceProjCore
+/// con-leche: ConLeche/Kernel/Core.lean:978-1006 reduceProjCore
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3629-3664 reduceProjCore` — the
 /// fire itself: the selected field, behind the mode's certificate.
 pub fn reduce_proj_core_fire(
@@ -8760,7 +8797,7 @@ pub fn reduce_proj_core_fire(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1092-1101 WhnfStep
+/// con-leche: ConLeche/Kernel/Core.lean:1077-1086 WhnfStep
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3363-3371 WhnfStep` — the outcome
 /// of one step of the head-normalization loop: the head normal form, or the
 /// term the loop continues with (con-leche task #342 R2).  A step RETURNS its
@@ -8772,15 +8809,15 @@ pub enum WhnfStep {
     Cont(EIdx),
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1074-1090 whnfCoreLoopFuel
+/// con-leche: ConLeche/Kernel/Core.lean:1059-1075 whnfCoreLoopFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3373-3378 whnfCoreLoopFuel` — step
 /// budget of the head-normalization loop: `2^62`, con-leche's value (task
 /// #330); exhaustion is an internal error, never a verdict, and a runaway
 /// input is left to the external timeout.
 pub const WHNF_CORE_LOOP_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1237-1278 whnfCoreStepI
+/// con-leche: ConLeche/Kernel/Core.lean:1008-1057 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1235-1276 whnfCoreStepI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3666-3677 whnfCoreStepProj`
 /// The `.proj` clause of the step: the scrutinee by `whnf`, or — in the CHEAP
 /// mode (official `cheap_proj`) — by the cheap `whnfCore`, then the
@@ -8912,7 +8949,7 @@ pub fn head_and_args(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1178-1212 whnfAppI
+/// con-leche: ConLeche/Cached/CoreC.lean:1176-1210 whnfAppI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3416-3437 whnfAppIota` — the ι step of
 /// `whnf_app`'s loop at the application `hd vargs` it has accumulated (`n`
 /// arguments), tried only where it can fire: a stored recursor at its own
@@ -8969,8 +9006,9 @@ pub fn whnf_app_iota(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:808-905 iotaRec
-/// con-leche: ConLeche/Cached/CoreC.lean:1085-1099 iotaRecAtI
+/// con-leche: ConLeche/Kernel/Core.lean:793-890 iotaRec
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::iota_rec_spine_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:1083-1097 iotaRecAtI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3439-3446 iotaRecSpine` — **the ι
 /// step at a spine `e`** (the dispatch of `iotaRec`): the head and the
 /// arguments read off the term (`head_and_args`), then `whnf_app_iota`'s gate
@@ -8996,8 +9034,8 @@ pub fn iota_rec_spine(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:907-936 recEtaTele
-/// con-leche: ConLeche/Cached/CoreC.lean:1101-1126 recEtaTeleI
+/// con-leche: ConLeche/Kernel/Core.lean:892-921 recEtaTele
+/// con-leche: ConLeche/Cached/CoreC.lean:1099-1124 recEtaTeleI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3448-3482 recEtaTele` — **the
 /// η-expansion of a partially applied recursor, ι-reduced** (official's
 /// `eta_expand_iota_reduce_recursor`, lean4#15374): `f`, of type `t`, is
@@ -9076,8 +9114,8 @@ pub fn rec_eta_tele(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:938-955 recEtaCert
-/// con-leche: ConLeche/Cached/CoreC.lean:1128-1139 recEtaCertI
+/// con-leche: ConLeche/Kernel/Core.lean:923-940 recEtaCert
+/// con-leche: ConLeche/Cached/CoreC.lean:1126-1137 recEtaCertI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3484-3500 recEtaCert` — **recursor
 /// η** (official's `try_eta_expansion_core` arm since lean4#15374): `b` is a
 /// partially applied recursor whose recursor is K or whose major ranges over an
@@ -9115,8 +9153,8 @@ pub fn rec_eta_cert(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:957-968 stuckIrrel
-/// con-leche: ConLeche/Cached/CoreC.lean:1141-1150 stuckIrrelI
+/// con-leche: ConLeche/Kernel/Core.lean:942-953 stuckIrrel
+/// con-leche: ConLeche/Cached/CoreC.lean:1139-1148 stuckIrrelI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3502-3513 stuckIrrel` — the
 /// fallback for structurally distinct stuck terms: recursor η in either
 /// direction (official's `try_eta_expansion`, whose function-η half is
@@ -9157,7 +9195,7 @@ pub fn stuck_irrel(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1178-1212 whnfAppI
+/// con-leche: ConLeche/Cached/CoreC.lean:1176-1210 whnfAppI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3515-3540 whnfApp` — the cached
 /// tier's bulk-β argument loop, the EXECUTED checker's own `.app` step.
 ///
@@ -9229,7 +9267,7 @@ pub fn whnf_app(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1152-1176 betaPeelI
+/// con-leche: ConLeche/Cached/CoreC.lean:1150-1174 betaPeelI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3394-3414 betaPeel` — the peel loop
 /// of `whnf_app`.
 ///
@@ -9337,7 +9375,7 @@ pub fn is_stuck_head(h: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1214-1235 whnfStuckI
+/// con-leche: ConLeche/Cached/CoreC.lean:1212-1233 whnfStuckI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3556-3586 whnfStuck` — **a spine `e` whose
 /// head `h` is its own head normal form and not a λ** (official `whnf_core`'s
 /// `f == f0` arm, `src/kernel/type_checker.cpp:525-536`): the ι step, tried
@@ -9414,7 +9452,7 @@ pub fn whnf_stuck(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1237-1278 whnfCoreStepI
+/// con-leche: ConLeche/Cached/CoreC.lean:1235-1276 whnfCoreStepI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3679-3690 whnfCoreStepApp` — the `.app`
 /// clause of the step at a head that is NOT its own head normal form (a λ, a
 /// projection, a let-expression): **the batched β spine** (task #97-P6-9),
@@ -9455,8 +9493,8 @@ pub fn whnf_core_step_app(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1237-1278 whnfCoreStepI
+/// con-leche: ConLeche/Kernel/Core.lean:1008-1057 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1235-1276 whnfCoreStepI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3692-3717 whnfCoreStep` — one
 /// head-normalization step (β, ι, projection, ζ — **no δ**), returning the head
 /// normal form or the term to continue with.  Only the spine head's
@@ -9652,7 +9690,7 @@ pub fn whnf_core_lookup(st: &AState, cheap: bool, e: &EIdx) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1280-1326 whnfCoreLoopI
+/// con-leche: ConLeche/Cached/CoreC.lean:1278-1324 whnfCoreLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3811-3815 whnfCoreLookupAt` — the loop's
 /// lookup: the mode's memo at a key (`whnf_core_key`), nothing at a term no
 /// arm stores.
@@ -9664,7 +9702,7 @@ pub fn whnf_core_lookup_at(st: &AState, key: bool, cheap: bool, e: &EIdx) -> Opt
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1280-1326 whnfCoreLoopI
+/// con-leche: ConLeche/Cached/CoreC.lean:1278-1324 whnfCoreLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3817-3854 whnfCoreLoop` — iterate
 /// `whnf_core_step` on its own step budget, with official `whnf_core`'s memo
 /// policy (`src/kernel/type_checker.cpp`, `whnf_core`).  Official recurses:
@@ -9759,8 +9797,8 @@ pub fn whnf_core_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1328-1332 whnfCoreBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1008-1057 whnfCoreBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1326-1330 whnfCoreBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3856-3864 whnfCoreBody` — the
 /// head-normalization body: the loop at its own step budget.
 pub fn whnf_core_body(
@@ -9778,7 +9816,7 @@ pub fn whnf_core_body(
     whnf_core_loop(pers, st, mode, eager, lane, fuel, fe, cheap, depth, WHNF_CORE_LOOP_FUEL, e)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1103-1114 whnfLoopFuel
+/// con-leche: ConLeche/Kernel/Core.lean:1088-1099 whnfLoopFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3866-3872 whnfLoopFuel` — step budget of
 /// the `whnf` reduction loop.  Literal-acceleration and delta steps are
 /// *iteration*, not recursion.  Effectively unbounded since con-leche task
@@ -9786,8 +9824,8 @@ pub fn whnf_core_body(
 /// accept; a runaway input is left to an external timeout).
 pub const WHNF_LOOP_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1121-1141 whnfStep
-/// con-leche: ConLeche/Cached/CoreC.lean:1394-1413 whnfLoopI
+/// con-leche: ConLeche/Kernel/Core.lean:1106-1126 whnfStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1392-1411 whnfLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3874-3892 whnfStep` — one iteration
 /// of the reduction loop: head-normalize, try literal acceleration, unfold one
 /// definition.  A literal the acceleration computed is the answer at once
@@ -9828,8 +9866,8 @@ pub fn whnf_step(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1143-1148 whnfLoop
-/// con-leche: ConLeche/Cached/CoreC.lean:1394-1413 whnfLoopI
+/// con-leche: ConLeche/Kernel/Core.lean:1128-1133 whnfLoop
+/// con-leche: ConLeche/Cached/CoreC.lean:1392-1411 whnfLoopI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3894-3903 whnfLoop` — the reduction
 /// loop: iterate `whnf_step` on its own step budget, so the whole chain costs
 /// one knot level however many steps it takes.  **A real loop** (task #119),
@@ -9864,7 +9902,7 @@ pub fn whnf_loop(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1150-1152 whnfBody
+/// con-leche: ConLeche/Kernel/Core.lean:1135-1137 whnfBody
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3905-3908 whnfBody` — the reduction
 /// loop's body: run `whnfLoop` at its own step budget.
 pub fn whnf_body(
@@ -9881,7 +9919,7 @@ pub fn whnf_body(
     whnf_loop(pers, st, mode, eager, lane, fuel, fe, depth, WHNF_LOOP_FUEL, e)
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1154-1160 ensureSort
+/// con-leche: ConLeche/Kernel/Core.lean:1139-1145 ensureSort
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3910-3919 ensureSort` — ensure `e`
 /// (the type of some expression) is a sort, returning its level.
 pub fn ensure_sort(
@@ -9908,8 +9946,8 @@ pub fn ensure_sort(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1162-1176 checkGuardRows
-/// con-leche: ConLeche/Cached/CoreC.lean:1428-1441 checkGuardRowsI
+/// con-leche: ConLeche/Kernel/Core.lean:1147-1161 checkGuardRows
+/// con-leche: ConLeche/Cached/CoreC.lean:1426-1439 checkGuardRowsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3921-3943 checkGuardRows` — **the rows of a
 /// projection's guard** (official `infer_proj`'s `is_prop` tests): each row's
 /// term, inferred at the io grade at its own depth and head-normalized, has a
@@ -9958,8 +9996,8 @@ pub fn check_guard_rows(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1178-1194 projGuardSort
-/// con-leche: ConLeche/Cached/CoreC.lean:1443-1454 projGuardSortI
+/// con-leche: ConLeche/Kernel/Core.lean:1163-1179 projGuardSort
+/// con-leche: ConLeche/Cached/CoreC.lean:1441-1452 projGuardSortI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3945-3965 projGuardSort` — **the sort a
 /// projection's rows answer to**, at this use: `none` where the guard has
 /// nothing to ask.  A stored type that ends in a sort answers at once (`Prop`
@@ -10498,7 +10536,7 @@ pub fn proj_guard_fast(
 
 /// con-leche: ConLeche/Kernel/CoreDefs.lean:1398-1416 projGuardRows
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2390-2405 projGuardRowsC
-/// con-leche: ConLeche/Cached/CoreC.lean:1456-1468 checkProjRowsI
+/// con-leche: ConLeche/Cached/CoreC.lean:1454-1466 checkProjRowsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4200-4223 projGuardRows` — **what a `.proj`
 /// use on a structure that may be a proposition must show**: the domains, at
 /// the use's level instantiation and at the constructor telescope's own
@@ -10562,9 +10600,9 @@ pub fn proj_guard_rows_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1196-1209 checkProjGuard
-/// con-leche: ConLeche/Cached/CoreC.lean:1470-1500 checkProjGuardI
-/// con-leche: ConLeche/Cached/CoreC.lean:1456-1468 checkProjRowsI
+/// con-leche: ConLeche/Kernel/Core.lean:1181-1194 checkProjGuard
+/// con-leche: ConLeche/Cached/CoreC.lean:1468-1498 checkProjGuardI
+/// con-leche: ConLeche/Cached/CoreC.lean:1454-1466 checkProjRowsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4225-4242 checkProjGuard` — **the official
 /// `infer_proj` restriction** at this use (con-leche task #480), computed
 /// here from the stored structure and constructor types; nothing about it is
@@ -10615,8 +10653,8 @@ pub fn check_proj_guard(
 // view.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4244-4250 inferLamResult` — the λ
 /// clause's result, `.forallE ty (bt.abstract1 depth)`.
 pub fn infer_lam_result(
@@ -10632,8 +10670,8 @@ pub fn infer_lam_result(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO`
 /// The `.sort` clause, which both bodies write identically.
@@ -10644,8 +10682,8 @@ pub fn infer_sort(pers: &PersTier, st: &mut AState, u: &LIdx) -> Result<EIdx, Ch
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO`
 /// The `.fvar` clause — the scope check at the leaf of a traversal that
@@ -10658,8 +10696,8 @@ pub fn infer_fvar(idx: u64, ty: &EIdx, depth: u64) -> Result<EIdx, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO`
 /// The `.const` clause, which both bodies write identically: the stored type
@@ -10693,11 +10731,11 @@ pub fn infer_const(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO`
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// The `.lit (.natVal n)` clause, which both bodies write identically: a
 /// numeral entering the checker is bounded by the run's maximum `Nat` size
 /// (the cited cached clause, official `infer_lit`).
@@ -10721,9 +10759,9 @@ pub fn infer_lit_nat(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody`
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO`
 /// The `.lit (.strVal _)` clause, which both bodies write identically: `String`
@@ -10749,9 +10787,9 @@ pub fn infer_lit_str(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// The `.lit (.byteArrayVal _)` clause (lean4#16917), which both bodies write
 /// identically: `ByteArray` where the literal's constants are stored
 /// (`byte_lit_stored_by`) and `ByteArray` is the structure its projection reads
@@ -10776,8 +10814,8 @@ pub fn infer_lit_bytes(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody` — the full
 /// body's `.forallE` clause: the domain's sort, then the binder-telescope loop
 /// (`infer_pis`), which infers the codomain sort and folds `imax` outward.
@@ -10825,8 +10863,8 @@ pub fn infer_forall(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4494-4528 inferProj` — the `.proj`
 /// clause, shared by both bodies (`inferBodyIOI` dispatches it to
 /// `inferBodyI` at `io := true`, which is the `io` flag here): the subject's
@@ -10874,8 +10912,8 @@ pub fn infer_proj(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4494-4528 inferProj` — the
 /// `.proj` clause with no table entry at field `i`: `projMissError` at the
 /// table's presence and the subject type's argument count.
@@ -10895,8 +10933,8 @@ pub fn infer_proj_miss(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody` — the `.proj`
 /// clause's body, once the entry has been found: the node must name the
 /// subject type's head (official `infer_proj`, con-leche's TASK #271) at the
@@ -10945,8 +10983,8 @@ pub fn infer_proj_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody` — the full
 /// body's λ clause: the domain's sort is run (unlike the io grade's), then the
 /// binder-telescope loop (`infer_lams`).
@@ -10992,8 +11030,8 @@ pub fn infer_lam(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1694-1744 inferBodyIOI
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1692-1742 inferBodyIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO` — the io
 /// body's λ clause, chained: no domain-sort run (official's `infer_lambda` at
 /// `infer_only`), the binder opened at a fresh free variable, the body's type
@@ -11023,8 +11061,8 @@ pub fn infer_lam_open(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody` — the full
 /// body's `let` clause, official's `infer_let` (con-leche task #342 S0): the
 /// `let`'s type is a type, the value's type matches it, then the body with the
@@ -11061,8 +11099,8 @@ pub fn infer_let(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1694-1744 inferBodyIOI
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1692-1742 inferBodyIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO` — the io
 /// body's `let` clause, official's `infer_let` at `infer_only` (con-leche task
 /// #342 R-C): the body at its value, no check of the type or the value.
@@ -11085,8 +11123,8 @@ pub fn infer_let_io(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1211-1217 defeqArg
-/// con-leche: ConLeche/Cached/CoreC.lean:1334-1338 defeqArgI
+/// con-leche: ConLeche/Kernel/Core.lean:1196-1202 defeqArg
+/// con-leche: ConLeche/Cached/CoreC.lean:1332-1336 defeqArgI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4415-4421 defeqArg` — **the argument check
 /// of a full-grade application** (official `infer_app`): the type of an
 /// `eagerReduce _ _` argument is compared with the domain in the eager tower
@@ -11111,7 +11149,7 @@ pub fn defeq_arg(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1340-1370 inferSpineI
+/// con-leche: ConLeche/Cached/CoreC.lean:1338-1368 inferSpineI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4423-4452 inferSpine` — the cached
 /// tier's application-inference spine loop, the EXECUTED checker's own `.app`
 /// clause.
@@ -11214,7 +11252,7 @@ pub fn infer_spine(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4454-4461 inferApp` — the `.app`
 /// clause of the cached inference body: the spine's head is inferred once and
 /// its Π-telescope is walked against the whole spine.
@@ -11295,7 +11333,7 @@ pub fn infer_lams_out(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1502-1516 inferLamsLeafI
+/// con-leche: ConLeche/Cached/CoreC.lean:1500-1514 inferLamsLeafI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4289-4298 inferLamsLeaf` — the leaf
 /// phase of the λ telescope loop: bulk-open the residual body against the whole
 /// accumulated free-variable vector, infer it ONCE, close the leaf with ONE
@@ -11331,7 +11369,7 @@ pub fn infer_lams_leaf(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1518-1539 inferLamsI
+/// con-leche: ConLeche/Cached/CoreC.lean:1516-1537 inferLamsI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4300-4325 inferLams` — the
 /// λ-telescope inference loop: peel the raw λ-chain, checking each opened
 /// domain to be a type on the way in. `k >= 1` counts the opened binders (the
@@ -11415,7 +11453,7 @@ pub fn infer_pis_out(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1541-1553 inferPisLeafI
+/// con-leche: ConLeche/Cached/CoreC.lean:1539-1551 inferPisLeafI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4338-4349 inferPisLeaf` — the leaf
 /// phase of the ∀ telescope loop: bulk-open the residual body against the whole
 /// accumulated free-variable vector, infer its sort ONCE, then fold the domain
@@ -11454,7 +11492,7 @@ pub fn infer_pis_leaf(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1555-1577 inferPisI
+/// con-leche: ConLeche/Cached/CoreC.lean:1553-1575 inferPisI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4351-4373 inferPis` — the
 /// ∀-telescope inference loop: peel the raw ∀-chain, checking each opened
 /// domain to be a type on the way in and accumulating its sort, infer the
@@ -11517,8 +11555,8 @@ pub fn infer_pis(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1219-1327 inferBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1579-1692 inferBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1204-1312 inferBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1577-1690 inferBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4530-4606 inferBody` — the
 /// full-grade inference body (official's `infer_type_core` with
 /// `infer_only = false`).  It is the cited `inferBodyI` at `io := false`; the
@@ -11562,8 +11600,8 @@ pub fn infer_body(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1694-1744 inferBodyIOI
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1692-1742 inferBodyIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO` — **the io
 /// inference body**, official's `infer_type_core` with `infer_only = true`
 /// (con-leche tasks #161, #170, #346): the application's arguments are not
@@ -11616,8 +11654,8 @@ pub fn infer_body_io(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1694-1744 inferBodyIOI
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1692-1742 inferBodyIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO` — the io
 /// body's ∀ clause, chained: the domain's sort through this lane, then
 /// `infer_forall_io_at`.
@@ -11652,8 +11690,8 @@ pub fn infer_forall_io(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1694-1744 inferBodyIOI
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1692-1742 inferBodyIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO` — the io
 /// body's ∀ clause, once the domain's sort is known: the opened codomain's
 /// sort and `imax`.
@@ -11689,8 +11727,8 @@ pub fn infer_forall_io_at(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1329-1423 inferBodyIO
-/// con-leche: ConLeche/Cached/CoreC.lean:1694-1744 inferBodyIOI
+/// con-leche: ConLeche/Kernel/Core.lean:1314-1408 inferBodyIO
+/// con-leche: ConLeche/Cached/CoreC.lean:1692-1742 inferBodyIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4608-4694 inferBodyIO` — the io
 /// body's `.app` clause, with `r.infer` resolved through this lane.
 pub fn infer_app_io_at(
@@ -11719,7 +11757,7 @@ pub fn infer_app_io_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/CoreC.lean:1372-1392 inferSpineIOI
+/// con-leche: ConLeche/Cached/CoreC.lean:1370-1390 inferSpineIOI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4463-4484 inferSpineIO` — **the
 /// io-grade spine walk**, official's `infer_only` (con-leche task #342, #346):
 /// the function's type is walked through the arguments with no argument
@@ -11784,7 +11822,8 @@ pub fn infer_spine_io(
 // Definitional equality (`Core.lean:2342-2593`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1425-1454 defeqSpine
+/// con-leche: ConLeche/Kernel/Core.lean:1410-1438 defeqSpine
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_spine_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4700-4726 defeqSpine` —
 /// levels-and-spine congruence for two applications of the *same* stored
 /// constant (the lazy delta same-head short-circuit, official's
@@ -11851,7 +11890,7 @@ pub fn defeq_spine(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction
+/// con-leche: ConLeche/Kernel/Core.lean:1654-1689 lazyDeltaReduction
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4728-4736 defeqNoFvars` — the
 /// literal-acceleration guard: *both* sides free of free variables, mirroring
 /// the official kernel's `lazy_delta_reduction`.  The arena reads the `O(1)`
@@ -11872,7 +11911,7 @@ pub fn defeq_no_fvars(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction
+/// con-leche: ConLeche/Kernel/Core.lean:1654-1689 lazyDeltaReduction
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4738-4744 lazyFoldOk` — **the literal
 /// fold's guard**: the eager flag (official `m_eager_reduce`)
 /// or both sides free of free variables — official's
@@ -11892,15 +11931,15 @@ pub fn lazy_fold_ok(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1456-1459 bindersFuel
+/// con-leche: ConLeche/Kernel/Core.lean:1440-1443 bindersFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4748-4752 bindersFuel` — descent
 /// budget of the binder-telescope comparison (`defeq_binders`): `2^62`.
 /// Exhaustion is not an error: the level reached is compared as the innermost
 /// one, which is always sound.
 pub const BINDERS_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1461-1468 defeqBindersInner
-/// con-leche: ConLeche/Cached/CoreC.lean:1746-1755 defeqBindersInnerI
+/// con-leche: ConLeche/Kernel/Core.lean:1445-1452 defeqBindersInner
+/// con-leche: ConLeche/Cached/CoreC.lean:1744-1753 defeqBindersInnerI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4754-4765 defeqBindersInner` — the
 /// innermost level of `defeq_binders`: the opened bodies, and for two
 /// λ-telescopes (`lam`) at the verified mode their FULL-grade types (the λ
@@ -11937,8 +11976,8 @@ pub fn defeq_binders_inner(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1470-1474 defeqDomain
-/// con-leche: ConLeche/Cached/CoreC.lean:1757-1763 defeqDomainI
+/// con-leche: ConLeche/Kernel/Core.lean:1454-1458 defeqDomain
+/// con-leche: ConLeche/Cached/CoreC.lean:1755-1761 defeqDomainI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4767-4777 defeqDomain` — one
 /// level's domains in `defeq_binders`: the same RAW domain handle is `true`;
 /// otherwise the left domain, opened over the variables so far in one
@@ -11967,8 +12006,8 @@ pub fn defeq_domain(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1476-1499 defeqBinders
-/// con-leche: ConLeche/Cached/CoreC.lean:1765-1781 defeqBindersI
+/// con-leche: ConLeche/Kernel/Core.lean:1460-1483 defeqBinders
+/// con-leche: ConLeche/Cached/CoreC.lean:1763-1779 defeqBindersI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4779-4809 defeqBinders` —
 /// **binder-telescope congruence** (the official kernel's
 /// `is_def_eq_binding`): two ∀-telescopes (`!lam`) or two λ-telescopes (`lam`)
@@ -12033,8 +12072,10 @@ pub fn defeq_binders(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1501-1523 quickDefEq
-/// con-leche: ConLeche/Cached/CoreC.lean:1783-1799 quickDefEqI
+/// con-leche: ConLeche/Kernel/Core.lean:1485-1507 quickDefEq
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::quick_defeq_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:1781-1797 quickDefEqI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::quick_defeq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4811-4837 quickDefEq` — **the easy
 /// cases** (the official kernel's `quick_is_def_eq`): the syntactic fast path,
 /// and the pairs decided on the spot — two sorts, two literals, two `∀`s and
@@ -12105,7 +12146,7 @@ pub fn quick_defeq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1525-1529 Expr.isNatZero
+/// con-leche: ConLeche/Kernel/Core.lean:1509-1513 Expr.isNatZero
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4839-4853 isNatZero` — `Nat.zero` or the
 /// literal `0` (official `is_nat_zero`).
 pub fn is_nat_zero(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, CheckError> {
@@ -12131,7 +12172,7 @@ pub fn is_nat_zero(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, C
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1531-1536 Expr.natPred?
+/// con-leche: ConLeche/Kernel/Core.lean:1515-1520 Expr.natPred?
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4855-4877 natPred?` — the predecessor of a
 /// successor form (official `is_nat_succ`): a nonzero literal (its predecessor
 /// literal interned), or `Nat.succ x`.
@@ -12183,8 +12224,8 @@ pub fn nat_pred(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<Option<EId
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1538-1550 defeqOffset
-/// con-leche: ConLeche/Cached/CoreC.lean:1801-1811 defeqOffsetI
+/// con-leche: ConLeche/Kernel/Core.lean:1522-1534 defeqOffset
+/// con-leche: ConLeche/Cached/CoreC.lean:1799-1809 defeqOffsetI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4879-4897 defeqOffset` — **offsets** (the
 /// official kernel's `is_def_eq_offset`): two zeros are equal, two successor
 /// forms compare their predecessors; two literals are left to `quick_defeq`.
@@ -12230,7 +12271,7 @@ pub fn defeq_offset(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1552-1556 Expr.headIsProj
+/// con-leche: ConLeche/Kernel/Core.lean:1536-1540 Expr.headIsProj
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4899-4903 headIsProj` — is the head of
 /// the application spine a projection?
 pub fn head_is_proj(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, CheckError> {
@@ -12240,8 +12281,8 @@ pub fn head_is_proj(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, 
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1558-1566 tryUnfoldProjApp
-/// con-leche: ConLeche/Cached/CoreC.lean:1813-1820 tryUnfoldProjAppI
+/// con-leche: ConLeche/Kernel/Core.lean:1542-1550 tryUnfoldProjApp
+/// con-leche: ConLeche/Cached/CoreC.lean:1811-1818 tryUnfoldProjAppI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4905-4914 tryUnfoldProjApp` — official
 /// `try_unfold_proj_app`: a projection-headed term through the FULL `whnfCore`;
 /// `Some` whenever that changed it.
@@ -12272,26 +12313,26 @@ pub fn try_unfold_proj_app(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1568-1575 DeltaStep
+/// con-leche: ConLeche/Kernel/Core.lean:1552-1559 DeltaStep
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4916-4922 DeltaStepA` — the outcome of one
 /// lazy-delta step (official `reduction_status`), over handles.
 pub enum DeltaStepA {
-    /// con-leche: ConLeche/Kernel/Core.lean:1568-1575 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1552-1559 DeltaStep
     /// Continue with the reduced pair.
     Cont(EIdx, EIdx),
-    /// con-leche: ConLeche/Kernel/Core.lean:1568-1575 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1552-1559 DeltaStep
     /// Definitionally equal.
     Eq,
-    /// con-leche: ConLeche/Kernel/Core.lean:1568-1575 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1552-1559 DeltaStep
     /// Not definitionally equal.
     Diff,
-    /// con-leche: ConLeche/Kernel/Core.lean:1568-1575 DeltaStep
+    /// con-leche: ConLeche/Kernel/Core.lean:1552-1559 DeltaStep
     /// Neither side unfolds.
     Unknown,
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1577-1582 deltaQuick
-/// con-leche: ConLeche/Cached/CoreC.lean:1822-1828 deltaQuickI
+/// con-leche: ConLeche/Kernel/Core.lean:1561-1566 deltaQuick
+/// con-leche: ConLeche/Cached/CoreC.lean:1820-1826 deltaQuickI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4924-4932 deltaQuick` — the end of a
 /// lazy-delta step: `quick_defeq` on the new pair.
 pub fn delta_quick(
@@ -12314,7 +12355,7 @@ pub fn delta_quick(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
+/// con-leche: ConLeche/Kernel/Core.lean:1568-1637 lazyDeltaStep
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4934-5001 lazyDeltaStep` — one side
 /// unfolded: the CHEAP `whnfCore` of the unfolding, then `delta_quick` with the
 /// sides in their places (`flipped`: the unfolded side is `b`).
@@ -12347,8 +12388,8 @@ pub fn lazy_delta_one(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
-/// con-leche: ConLeche/Cached/CoreC.lean:1830-1884 lazyDeltaStepI
+/// con-leche: ConLeche/Kernel/Core.lean:1568-1637 lazyDeltaStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1828-1882 lazyDeltaStepI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4934-5001 lazyDeltaStep` — one side
 /// unfoldable: a string literal on the OTHER side against a `String.ofList`
 /// application expands to its old constructor form (`str_of_list_expand`, task
@@ -12380,8 +12421,8 @@ pub fn lazy_delta_side(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
-/// con-leche: ConLeche/Cached/CoreC.lean:1830-1884 lazyDeltaStepI
+/// con-leche: ConLeche/Kernel/Core.lean:1568-1637 lazyDeltaStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1828-1882 lazyDeltaStepI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4934-5001 lazyDeltaStep` — one side
 /// unfoldable, no string literal expanded: a projection application on the
 /// OTHER side is reduced first (official `try_unfold_proj_app`), else the
@@ -12412,7 +12453,7 @@ pub fn lazy_delta_side_proj(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
+/// con-leche: ConLeche/Kernel/Core.lean:1568-1637 lazyDeltaStep
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4934-5001 lazyDeltaStep` — both sides
 /// unfold: the CHEAP `whnfCore` of each unfolding, then `delta_quick`.
 pub fn lazy_delta_unfold_both(
@@ -12452,7 +12493,7 @@ pub fn lazy_delta_unfold_both(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
+/// con-leche: ConLeche/Kernel/Core.lean:1568-1637 lazyDeltaStep
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4934-5001 lazyDeltaStep` — both sides
 /// unfoldable: the hint comparison decides which side unfolds; at equal hints
 /// the same-head spine shortcut (equal *regular* hints only), then both.
@@ -12503,8 +12544,8 @@ pub fn lazy_delta_both(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1584-1653 lazyDeltaStep
-/// con-leche: ConLeche/Cached/CoreC.lean:1830-1884 lazyDeltaStepI
+/// con-leche: ConLeche/Kernel/Core.lean:1568-1637 lazyDeltaStep
+/// con-leche: ConLeche/Cached/CoreC.lean:1828-1882 lazyDeltaStepI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4934-5001 lazyDeltaStep` — **one
 /// lazy-delta step** (the official kernel's `lazy_delta_reduction_step`):
 /// `unfoldableHead` decides, and only the chosen side is unfolded.
@@ -12539,25 +12580,25 @@ pub fn lazy_delta_step(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1655-1660 LazyRes
+/// con-leche: ConLeche/Kernel/Core.lean:1639-1644 LazyRes
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5003-5007 LazyResA` — the outcome of the
 /// lazy-delta loop, over handles: a verdict, or the pair it got stuck on.
 pub enum LazyResA {
-    /// con-leche: ConLeche/Kernel/Core.lean:1655-1660 LazyRes
+    /// con-leche: ConLeche/Kernel/Core.lean:1639-1644 LazyRes
     /// The loop decided.
     Verdict(bool),
-    /// con-leche: ConLeche/Kernel/Core.lean:1655-1660 LazyRes
+    /// con-leche: ConLeche/Kernel/Core.lean:1639-1644 LazyRes
     /// Neither side unfolds any more: the pair reached.
     Unknown(EIdx, EIdx),
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1662-1668 defeqLoopFuel
+/// con-leche: ConLeche/Kernel/Core.lean:1646-1652 defeqLoopFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5009-5012 defeqLoopFuel` — step budget of
 /// the two lazy-delta loops.  Exhaustion is an internal error, never a
 /// verdict.  Effectively unbounded since con-leche task #330: `2^62`.
 pub const DEFEQ_LOOP_FUEL: u64 = 4611686018427387904; // 2^62
 
-/// con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction
+/// con-leche: ConLeche/Kernel/Core.lean:1654-1689 lazyDeltaReduction
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5014-5042 lazyDeltaReduction` — the
 /// loop's literal acceleration, guarded on both sides being fvar-free; its
 /// reduct restarts the comparison (`defeq`).  `None`: neither side folds.
@@ -12609,8 +12650,8 @@ pub fn lazy_delta_nat(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1670-1705 lazyDeltaReduction
-/// con-leche: ConLeche/Cached/CoreC.lean:1886-1911 lazyDeltaReductionI
+/// con-leche: ConLeche/Kernel/Core.lean:1654-1689 lazyDeltaReduction
+/// con-leche: ConLeche/Cached/CoreC.lean:1884-1909 lazyDeltaReductionI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5014-5042 lazyDeltaReduction` — **the
 /// lazy-delta loop** (the official kernel's `lazy_delta_reduction`): per
 /// iteration the offset check, the literal acceleration, then one
@@ -12652,7 +12693,7 @@ pub fn lazy_delta_reduction(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1707-1725 lazyDeltaProjReduction
+/// con-leche: ConLeche/Kernel/Core.lean:1691-1709 lazyDeltaProjReduction
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5044-5064 lazyDeltaProjReduction` — the
 /// projection loop's exit: the projection tried on both scrutinees and the
 /// projected fields compared; failing that, the scrutinees themselves.
@@ -12681,8 +12722,8 @@ pub fn lazy_delta_proj_fields(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1707-1725 lazyDeltaProjReduction
-/// con-leche: ConLeche/Cached/CoreC.lean:1913-1928 lazyDeltaProjReductionI
+/// con-leche: ConLeche/Kernel/Core.lean:1691-1709 lazyDeltaProjReduction
+/// con-leche: ConLeche/Cached/CoreC.lean:1911-1926 lazyDeltaProjReductionI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5044-5064 lazyDeltaProjReduction` —
 /// **`a.i =?= b.i` by its scrutinees** (the official kernel's
 /// `lazy_delta_proj_reduction`): lazy-delta steps on the two scrutinees, on
@@ -12721,8 +12762,8 @@ pub fn lazy_delta_proj_reduction(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1727-1736 defeqProjPair
-/// con-leche: ConLeche/Cached/CoreC.lean:1930-1939 defeqProjPairI
+/// con-leche: ConLeche/Kernel/Core.lean:1711-1720 defeqProjPair
+/// con-leche: ConLeche/Cached/CoreC.lean:1928-1937 defeqProjPairI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5066-5079 defeqProjPair` — the proj/proj
 /// check of `is_def_eq_core`: two projections at the same slot go through
 /// `lazy_delta_proj_reduction` on their scrutinees.
@@ -12763,7 +12804,8 @@ pub fn defeq_proj_pair(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1738-1784 defeqStuck
+/// con-leche: ConLeche/Kernel/Core.lean:1722-1768 defeqStuck
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_apps_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5081-5120 defeqStuck` — stuck
 /// applications: **spine-wise** congruence (official's `is_def_eq_app`), never
 /// a recursion on the partial applications.
@@ -12819,8 +12861,10 @@ pub fn defeq_apps(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1738-1784 defeqStuck
-/// con-leche: ConLeche/Cached/CoreC.lean:1941-1973 defeqStuckI
+/// con-leche: ConLeche/Kernel/Core.lean:1722-1768 defeqStuck
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_stuck_refines, then delete this line
+/// con-leche: ConLeche/Cached/CoreC.lean:1939-1971 defeqStuckI
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove core::defeq_stuck_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5081-5120 defeqStuck` — **the stuck
 /// comparison** (the tail of the official kernel's `is_def_eq_core`): the same
 /// free variable, the same constant at equivalent levels, the application
@@ -12892,7 +12936,7 @@ pub fn defeq_stuck(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1786-1837 defeqLazy
+/// con-leche: ConLeche/Kernel/Core.lean:1770-1821 defeqLazy
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5122-5153 defeqLazy` — the tail of the
 /// body after the lazy-delta loop came back undecided: the proj/proj check,
 /// then the FULL `whnfCore` of both sides (only when one is projection-headed)
@@ -12943,7 +12987,7 @@ pub fn defeq_after_lazy(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1786-1837 defeqLazy
+/// con-leche: ConLeche/Kernel/Core.lean:1770-1821 defeqLazy
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5122-5153 defeqLazy` — the lazy
 /// comparison after the CHEAP head normalization of both sides: `quick_defeq`
 /// on the reducts, the lazy-delta loop, and `defeq_after_lazy`.  (Proof
@@ -12977,8 +13021,8 @@ pub fn defeq_after_whnf(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1786-1837 defeqLazy
-/// con-leche: ConLeche/Cached/CoreC.lean:1975-1997 defeqLazyI
+/// con-leche: ConLeche/Kernel/Core.lean:1770-1821 defeqLazy
+/// con-leche: ConLeche/Cached/CoreC.lean:1973-1995 defeqLazyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5122-5153 defeqLazy` — **the lazy
 /// comparison**, the official kernel's `is_def_eq_core` past its syntactic
 /// fast path and its eq-true clause: `quick_defeq` and proof irrelevance on
@@ -13020,8 +13064,8 @@ pub fn defeq_lazy(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1839-1881 defeqBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1999-2019 defeqBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1823-1865 defeqBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1997-2017 defeqBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5155-5186 defeqBody` — the constructor
 /// shortcut at a target `c` on the RIGHT (`b`): the left side head-normalised
 /// (`whnf`) and its head read against `c` (`ctor_head_against`) — head `c`
@@ -13052,8 +13096,8 @@ pub fn defeq_ctor_right(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1839-1881 defeqBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1999-2019 defeqBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1823-1865 defeqBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1997-2017 defeqBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5155-5186 defeqBody` — the constructor
 /// shortcut at a target `c` on the LEFT (`a`): `defeq_ctor_right` with the
 /// sides' roles swapped, the pair kept in its order.
@@ -13081,8 +13125,8 @@ pub fn defeq_ctor_left(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1839-1881 defeqBody
-/// con-leche: ConLeche/Cached/CoreC.lean:1999-2019 defeqBodyI
+/// con-leche: ConLeche/Kernel/Core.lean:1823-1865 defeqBody
+/// con-leche: ConLeche/Cached/CoreC.lean:1997-2017 defeqBodyI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5155-5186 defeqBody` — **the
 /// definitional-equality body** (the official kernel's `is_def_eq_core`): the
 /// syntactic fast path, the constructor shortcut — a closed, fully applied
@@ -13116,7 +13160,7 @@ pub fn defeq_body(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:321-325 peelFuel
+/// con-leche: ConLeche/Cached/StateC.lean:320-324 peelFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4270-4274 peelFuel` — the fuel of
 /// the two telescope peels, con-leche's number verbatim. Exhaustion is not an
 /// error: the loop falls through to its leaf phase with the binders peeled so
@@ -13142,7 +13186,7 @@ pub const PEEL_FUEL: u64 = 16777216;
 // note).
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Core.lean:1023-1072 whnfCoreBody
+/// con-leche: ConLeche/Kernel/Core.lean:1008-1057 whnfCoreBody
 /// con-leche: ConLeche/Cached/CoreC.lean:310-318 whnfCoreEasy
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3328-3342 whnfCoreStuckTag` — **the
 /// head kinds `whnfCoreBody` answers with its own argument**, read off the
@@ -13176,7 +13220,7 @@ pub fn whnf_core_stuck_tag(e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1121-1141 whnfStep
+/// con-leche: ConLeche/Kernel/Core.lean:1106-1126 whnfStep
 /// con-leche: ConLeche/Cached/CoreC.lean:392-398 whnfEasy
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3905-3908 whnfBody` — **the head
 /// kinds `whnfBody` answers with its own argument**, again off the tag alone.
@@ -13322,7 +13366,7 @@ pub fn defeq_probe(st: &AState, k: &EIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2021-2026 whnfCoreI
+/// con-leche: ConLeche/Cached/CoreC.lean:2019-2024 whnfCoreI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the
 /// `whnfCore` slot**: the loop itself (`whnf_core_body`), which answers an easy
@@ -13349,7 +13393,7 @@ pub fn knot_whnf_core(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
-/// con-leche: ConLeche/Cached/CoreC.lean:2028-2037 whnfI
+/// con-leche: ConLeche/Cached/CoreC.lean:2026-2035 whnfI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the `whnf` slot.
 pub fn knot_whnf(
@@ -13382,7 +13426,7 @@ pub fn knot_whnf(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2039-2052 inferI
+/// con-leche: ConLeche/Cached/CoreC.lean:2037-2050 inferI
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the `infer`
@@ -13419,7 +13463,7 @@ pub fn knot_infer(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
-/// con-leche: ConLeche/Cached/CoreC.lean:2039-2052 inferI
+/// con-leche: ConLeche/Cached/CoreC.lean:2037-2050 inferI
 /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — **the `inferIO`
@@ -13460,7 +13504,7 @@ pub fn knot_infer_io(
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView
-/// con-leche: ConLeche/Cached/CoreC.lean:2039-2052 inferI
+/// con-leche: ConLeche/Cached/CoreC.lean:2037-2050 inferI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:315-320 CoreFnsA.ioView` — the knot
 /// slot a body's `r.infer` call resolves to: the `infer` slot under the plain
 /// record, the `inferIO` slot under its io view.  **This function IS the
@@ -13488,7 +13532,7 @@ pub fn knot_infer_at(
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2054-2058 defeqI
+/// con-leche: ConLeche/Cached/CoreC.lean:2052-2056 defeqI
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot`
 /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-55 coreKnotIO` — the `defeq`
 /// slot, memoized at the ORDERED pair.
@@ -13521,8 +13565,8 @@ pub fn knot_defeq(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:522-534 CState.enterEager
-/// con-leche: ConLeche/Cached/StateC.lean:518-520 CState.modeMemos
+/// con-leche: ConLeche/Cached/StateC.lean:497-509 CState.enterEager
+/// con-leche: ConLeche/Cached/StateC.lean:493-495 CState.modeMemos
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5230-5245 enterEager` — **enter the
 /// eager tower.**  With the flag clear (`eager` false) the plain memos move out
 /// (returned), the stored eager ones move into the six fields, and the eager
@@ -13549,8 +13593,8 @@ pub fn enter_eager(st: &mut AState, eager: bool) -> Option<ModeMemos> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:536-546 CState.leaveEager
-/// con-leche: ConLeche/Cached/StateC.lean:518-520 CState.modeMemos
+/// con-leche: ConLeche/Cached/StateC.lean:511-521 CState.leaveEager
+/// con-leche: ConLeche/Cached/StateC.lean:493-495 CState.modeMemos
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5247-5261 leaveEager` — **leave the
 /// eager tower**: the six fields (now the eager tower's, with what the
 /// comparison added) are stored back as the eager set, and the plain memos
@@ -13577,8 +13621,8 @@ pub fn leave_eager(st: &mut AState, saved: Option<ModeMemos>) {
 }
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
-/// con-leche: ConLeche/Cached/CoreC.lean:2060-2068 defeqEI
-/// con-leche: ConLeche/Cached/StateC.lean:548-566 withEagerMemos
+/// con-leche: ConLeche/Cached/CoreC.lean:2058-2066 defeqEI
+/// con-leche: ConLeche/Cached/StateC.lean:523-541 withEagerMemos
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5263-5350 coreKnot` — **the eager slot**:
 /// definitional equality in the eager tower, `defeq_body` at `eager` true
 /// one level down (the flag holds for the comparison and everything it calls,
@@ -13628,7 +13672,7 @@ pub fn knot_defeq_e(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Core.lean:1885-1904 checkFuel
+/// con-leche: ConLeche/Kernel/Core.lean:1869-1888 checkFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5352-5358 checkFuel` — the shared fuel
 /// for the checker core, counted in knot levels.  **Effectively unbounded**
 /// (`2^62`, as `WHNF_CORE_LOOP_FUEL`): the fuel exists so that the knot is a
@@ -13727,7 +13771,7 @@ pub fn ensure_sort_core(
 // The per-declaration bracket (`Core.lean:2925-2958`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/StateC.lean:507-514 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:482-489 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5409-5415 flushCaches` — **what
 /// the per-declaration bracket does to the caches**: it drops them whole,
 /// which is con-leche's own `flushC`, the operation its driver runs at exactly

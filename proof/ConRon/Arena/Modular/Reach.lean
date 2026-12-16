@@ -965,6 +965,7 @@ def validateCtx (ds : List IDeclaration) (hs : Array NIdx) (i : Nat) : AM Unit :
     else fail (← validateBad d hs[i]?)
 
 /-- con-leche: ConLeche/Driver/Reach.lean:840-844 typeIsPropC
+-- con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove Reach.typeIsPropC_bridge, then delete this line
 **Is a statement's type a proposition**, by the kernel's inference at `fe`. -/
 def typeIsPropC (fe : IFEnv) (cv : StmtRec) : AM Bool := do
   let jsty ← inferTypeCore .verified fe checkFuel 0 cv.type

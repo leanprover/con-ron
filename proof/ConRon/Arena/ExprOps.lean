@@ -2274,7 +2274,7 @@ trees and re-interns the result.  The twin's `ks`/`us` are therefore
 mechanical column has them — that column's rule stops where lesson 4
 starts. -/
 
-/-- con-leche: ConLeche/Kernel/Level.lean:31-42 subst — `vs.map (Level.subst
+/-- con-leche: ConLeche/Kernel/Level.lean:20-31 subst — `vs.map (Level.subst
 ks us)` as explicit recursion.  con-leche writes the `.map`; a closure is
 what DESIGN §3.4 forbids in code Aeneas must translate, and §3.4's own rule
 for a `List` recursion is a helper, so the twin has one. -/

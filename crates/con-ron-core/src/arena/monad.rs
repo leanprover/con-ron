@@ -296,7 +296,8 @@ impl Memos {
 // The state (`Monad.lean:110-126`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/StateC.lean:268-310 CState
+/// con-leche: ConLeche/Cached/StateC.lean:268-309 CState
+/// con-leche: CHANGED since 0516f9bb — re-port, re-test, re-prove monad::AState_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
 /// state of (C): the arena, the per-call memo tables and — since task
 /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -945,7 +946,7 @@ pub fn denote_ls(pers: &PersTier, st: &LsStore, h: &LsIdx) -> Option<Vec<Level>>
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:472-481 readLevel` — **the
 /// readback** (DESIGN.md §8.3 lesson 4, "intern the representation, not the
 /// algorithm"): a level ALGORITHM runs on a transient `Level` tree read out of
@@ -1035,7 +1036,7 @@ pub fn intern_ls_node(
     st.store.intern_levels(pers, v)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:530-536 readLevels` — read a
 /// universe argument list back as transient `Level` trees.
 pub fn read_levels(pers: &PersTier, st: &AState, h: &LsIdx) -> Result<Vec<Level>, CheckError> {
@@ -1080,7 +1081,7 @@ pub fn level_list_dup_from(us: &Vec<Level>, i: usize, out: Vec<Level>) -> Vec<Le
 // (`core::drop_scratch`), which is what makes a stale row impossible.  A hit
 // is a reference bump.
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:575-588 readLevelM` —
 /// `readLevelM`, the memoised `readLevel`. Same value, same failure: a hit
 /// answers with the row the miss stored, and `denoteL` is a function of the
@@ -1149,7 +1150,7 @@ pub fn read_names_m_from(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:31-42 subst
+/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
 /// Lean twin: `proof/ConRon/Arena/Monad.lean:615-628 readLevelsM` —
 /// `readLevelsM`, the memoised `readLevels`.
 pub fn read_levels_m(
