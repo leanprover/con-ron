@@ -136,7 +136,7 @@ pub fn beq(a: &Level, b: &Level) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Expr.lean:202-210 levelHasParam
-/// con-leche: ConLeche/Kernel/ExprOps.lean:1008-1014 Level.hasParam
+/// con-leche: ConLeche/Kernel/ExprOps.lean:1006-1012 Level.hasParam
 /// `levelHasParam`.  The second citation is the same recurrence written as
 /// the *spec* function `Level.hasParam` in `ExprOps.lean`; the cited file's
 /// `levelHasParam_eq` (`:2524-2527`) is the equation between them, so one

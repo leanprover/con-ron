@@ -1938,7 +1938,7 @@ the two have separate memo tables.  `vs` is in PUSH order, as
 
 mutual
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:941-961 instantiateLift
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:939-959 instantiateLift
 con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP
 Replace `bvar (d + j)` by value `j` lifted past the `d` binders crossed, and
 lower the variables above the values by their count, with con-leche's own

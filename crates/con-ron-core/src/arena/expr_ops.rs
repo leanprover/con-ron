@@ -2750,7 +2750,7 @@ pub fn abstract_range_fast(
 // `instantiate_list`'s.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:941-961 instantiateLift
+/// con-leche: ConLeche/Kernel/ExprOps.lean:939-959 instantiateLift
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:386-417 instantiateLiftXP
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:1941-1974 instantiateLiftGo` — replace
 /// `bvar (d + j)` by value `j` of `vs` lifted past the `d` binders crossed,

@@ -5,24 +5,24 @@
 # or its text changed: re-read the paragraph that cites it, fix the link
 # or the prose, then regenerate.
 
-== con-leche/ConLeche/Model/PureChecker.lean#L31-L40
-    31  /-- **Every stream the checker accepts has a model in every set theory.** -/
-    32  theorem model_exists (V : Type w) [SetTheory V]
-    33      (pins : List NatOpPinSet) (maxNatSize : Nat) (ds : Array Declaration)
-    34      (accepted : (checkDecls .verified pins maxNatSize ds).isOk) :
-    35      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
-    36    cases h : checkDecls .verified pins maxNatSize ds with
-    37    | error e => rw [h] at accepted; cases accepted
-    38    | ok env =>
-    39      obtain ⟨m⟩ := Cached.checkDecls_sound (V := V) h
-    40      exact isModel_of_envModelS' m (Cached.checkDecls_recordsStored h)
+== con-leche/ConLeche/Model/PureChecker.lean#L30-L39
+    30  /-- **Every stream the checker accepts has a model in every set theory.** -/
+    31  theorem model_exists (V : Type w) [SetTheory V]
+    32      (pins : List NatOpPinSet) (maxNatSize : Nat) (ds : Array Declaration)
+    33      (accepted : (checkDecls .verified pins maxNatSize ds).isOk) :
+    34      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
+    35    cases h : checkDecls .verified pins maxNatSize ds with
+    36    | error e => rw [h] at accepted; cases accepted
+    37    | ok env =>
+    38      obtain ⟨m⟩ := Cached.checkDecls_sound (V := V) h
+    39      exact isModel_of_envModelS' m (Cached.checkDecls_recordsStored h)
 
-== con-leche/ConLeche/Verify/Cached/MainC.lean#L43-L47
-    43  /-- **Acceptance**: what the fold accepts carries the model. -/
-    44  theorem checkDecls_sound {ds : Array Declaration} {env' : Env}
-    45      (h : checkDecls .verified pins maxNatSize ds = .ok env') :
-    46      Nonempty (EnvModel V env') :=
-    47    (checkDecls_inv h).nonempty
+== con-leche/ConLeche/Verify/Cached/MainC.lean#L44-L48
+    44  /-- **Acceptance**: what the fold accepts carries the model. -/
+    45  theorem checkDecls_sound {ds : Array Declaration} {env' : Env}
+    46      (h : checkDecls .verified pins maxNatSize ds = .ok env') :
+    47      Nonempty (EnvModel V env') :=
+    48    (checkDecls_inv h).nonempty
 
 == proof/ConRon/MainTheorem.lean#L113-L116
    113  theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}

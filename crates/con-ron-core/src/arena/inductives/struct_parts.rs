@@ -326,7 +326,7 @@ pub fn mc_probe(memo: &HashMap<EIdx, bool>, k: &EIdx) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:1144-1158 Expr.mentionsAnyConst
+/// con-leche: ConLeche/Kernel/ExprOps.lean:1142-1156 Expr.mentionsAnyConst
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1906-1950 mentionsAnyConstXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructParts.lean:148-190 mentionsConstGo`
 /// — does the constant `T` occur in `e`?  `mentionsAnyConst [T]`, the one

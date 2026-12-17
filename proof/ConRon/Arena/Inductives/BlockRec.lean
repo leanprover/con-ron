@@ -22,7 +22,7 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-- con-leche: ConLeche/Kernel/Inductives/BlockRec.lean:50-84 blockLargeElimAllowed
+/-- con-leche: ConLeche/Kernel/Inductives/BlockRec.lean:50-86 blockLargeElimAllowed
 **When a large eliminator is allowed**: always when the block's sort is never
 `0`; otherwise only for ONE member with no container occurrence and at most one
 constructor, at the large shape. -/
