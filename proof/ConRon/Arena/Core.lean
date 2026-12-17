@@ -171,7 +171,8 @@ DESIGN §8.3: the level ALGORITHM runs on transient trees; what is cached
 is the VERDICT, keyed on the handles.  Both tables are per-declaration and
 both are dropped by `Caches.dropScratchEntries`. -/
 
-/-- con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv — `Level.isEquiv`
+/-- con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv — `Level.isEquiv`
+-- con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove Core.lvlEq?_bridge, then delete this line
 at two level HANDLES, with the verdict cached on the pair. -/
 def lvlEq? (u v : LIdx) : AM Bool := do
   let s ← get
@@ -187,7 +188,7 @@ def lvlEq? (u v : LIdx) : AM Bool := do
     set { s with caches := { s.caches with lvlEqC := mp.insert (u, v) r } }
     pure r
 
-/-- con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList — pairwise
+/-- con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList — pairwise
 `Level.isEquiv` at two universe-argument LIST handles, cached on the
 pair. -/
 def lvlsEq? (us vs : LsIdx) : AM Bool := do

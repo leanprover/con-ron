@@ -180,7 +180,7 @@ pub fn levels_hash_from(us: &Vec<Level>, i: usize) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst
+/// con-leche: ConLeche/Kernel/Level.lean:22-33 subst
 /// `Level.subst`.
 pub fn subst(ks: &Vec<Name>, vs: &Vec<Level>, u: &Level) -> Level {
     match &u.0.kind {
@@ -192,7 +192,7 @@ pub fn subst(ks: &Vec<Name>, vs: &Vec<Level>, u: &Level) -> Level {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:20-31 subst.go
+/// con-leche: ConLeche/Kernel/Level.lean:22-33 subst.go
 /// The cited `where go` clause: the parallel walk down the two lists,
 /// here by a shared index.
 pub fn subst_go(ks: &Vec<Name>, vs: &Vec<Level>, i: usize, n: &Name) -> Level {
@@ -205,7 +205,7 @@ pub fn subst_go(ks: &Vec<Name>, vs: &Vec<Level>, i: usize, n: &Name) -> Level {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:33-38 allParamsDefined
+/// con-leche: ConLeche/Kernel/Level.lean:35-40 allParamsDefined
 /// `Level.allParamsDefined`.
 pub fn all_params_defined(params: &Vec<Name>, u: &Level) -> bool {
     match &u.0.kind {
@@ -217,7 +217,7 @@ pub fn all_params_defined(params: &Vec<Name>, u: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:40-49 isNeverZero
+/// con-leche: ConLeche/Kernel/Level.lean:42-51 isNeverZero
 /// `Level.isNeverZero`.
 pub fn is_never_zero(u: &Level) -> bool {
     match &u.0.kind {
@@ -230,6 +230,7 @@ pub fn is_never_zero(u: &Level) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:73-79 Guarded
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::Guarded_refines, then delete this line
 /// A piece of a level's guarded normal form: `Const(g, k)` is `k` where
 /// every parameter of the guard `g` is nonzero, else `0`; `Var(g, x, k)` is
 /// `x + k` where `x` and the guard are nonzero, else `0`.  Deviation: the
@@ -254,7 +255,7 @@ pub fn guard_dup(g: &Vec<Name>) -> Vec<Name> {
     out
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:81-82 subsetNames
+/// con-leche: ConLeche/Kernel/Level.lean:122-123 subsetNames
 /// `Level.subsetNames a b = a.all b.contains`, the index recursion
 /// `names_all_in_from` already is.
 pub fn subset_names(a: &Vec<Name>, b: &Vec<Name>) -> bool {
@@ -262,6 +263,7 @@ pub fn subset_names(a: &Vec<Name>, b: &Vec<Name>) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:84-86 addConst
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::add_const_refines, then delete this line
 /// `Level.addConst`: the constant piece `k` at `guard`, nothing for `k = 0`.
 /// `acc` is the cited `List` reversed: Lean's `::` is `push`.
 pub fn add_const(guard: &Vec<Name>, k: u64, acc: Vec<Guarded>) -> Vec<Guarded> {
@@ -275,6 +277,7 @@ pub fn add_const(guard: &Vec<Name>, k: u64, acc: Vec<Guarded>) -> Vec<Guarded> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:88-90 addGuard
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::add_guard_refines, then delete this line
 /// `Level.addGuard`: `x` added to a guard unless already there (a push, the
 /// guard being the cited `List` reversed).
 pub fn add_guard(x: &Name, guard: &Vec<Name>) -> Vec<Name> {
@@ -286,6 +289,7 @@ pub fn add_guard(x: &Name, guard: &Vec<Name>) -> Vec<Name> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:100-115 normAux
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::norm_aux_refines, then delete this line
 /// `Level.normAux`: the pieces of `l + k` at guard `g`, added to `acc` (the
 /// cited `List` reversed: its prepends are pushes).  Rust's `match` cannot
 /// look through the handle, so the five `imax` arms are a second `match` on
@@ -324,7 +328,8 @@ pub fn norm_aux(l: &Level, g: &Vec<Name>, k: u64, acc: Vec<Guarded>) -> Vec<Guar
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:117-118 norm
+/// con-leche: ConLeche/Kernel/Level.lean:276-277 norm
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::norm_refines, then delete this line
 /// `Level.norm`: the guarded normal form of a level.
 pub fn norm(l: &Level) -> Vec<Guarded> {
     norm_aux(l, &Vec::new(), 0, Vec::new())
@@ -343,6 +348,7 @@ pub fn subset_names_cons_from(h: &Vec<Name>, x: &Name, g: &Vec<Name>, i: usize) 
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:120-126 Guarded.le
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::guarded_le_refines, then delete this line
 /// `Level.Guarded.le`: domination of one piece by another.
 pub fn guarded_le(a: &Guarded, b: &Guarded) -> bool {
     match a {
@@ -357,7 +363,8 @@ pub fn guarded_le(a: &Guarded, b: &Guarded) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:128-129 normLe
+/// con-leche: ConLeche/Kernel/Level.lean:279-280 normLe
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::any_le_from_refines, then delete this line
 /// `b.any t.le` of `Level.normLe`, from index `j`.
 pub fn any_le_from(t: &Guarded, b: &Vec<Guarded>, j: usize) -> bool {
     if j >= b.len() {
@@ -369,7 +376,8 @@ pub fn any_le_from(t: &Guarded, b: &Vec<Guarded>, j: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:128-129 normLe
+/// con-leche: ConLeche/Kernel/Level.lean:279-280 normLe
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::norm_le_from_refines, then delete this line
 /// `Level.normLe`'s `a.all`, from index `i`.
 pub fn norm_le_from(a: &Vec<Guarded>, b: &Vec<Guarded>, i: usize) -> bool {
     if i >= a.len() {
@@ -381,19 +389,22 @@ pub fn norm_le_from(a: &Vec<Guarded>, b: &Vec<Guarded>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:128-129 normLe
+/// con-leche: ConLeche/Kernel/Level.lean:279-280 normLe
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::norm_le_refines, then delete this line
 /// `Level.normLe`: every piece of `a` is dominated by a piece of `b`.
 pub fn norm_le(a: &Vec<Guarded>, b: &Vec<Guarded>) -> bool {
     norm_le_from(a, b, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:131-134 leq
+/// con-leche: ConLeche/Kernel/Level.lean:402-406 leq
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::leq_refines, then delete this line
 /// `Level.leq`: `l ≤ r` at every assignment, syntactic equality first.
 pub fn leq(l: &Level, r: &Level) -> bool {
     beq(l, r) || norm_le(&norm(l), &norm(r))
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove level::is_equiv_refines, then delete this line
 /// `Level.isEquiv`: `l = r` at every assignment, syntactic equality first.
 pub fn is_equiv(l: &Level, r: &Level) -> bool {
     if beq(l, r) {
@@ -405,13 +416,13 @@ pub fn is_equiv(l: &Level, r: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
 /// `Level.isEquivList`.
 pub fn is_equiv_list(ls: &Vec<Level>, rs: &Vec<Level>) -> bool {
     is_equiv_list_from(ls, rs, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
 /// The index recursion the cited `List` recursion becomes; a length
 /// mismatch is `false`.
 pub fn is_equiv_list_from(ls: &Vec<Level>, rs: &Vec<Level>, i: usize) -> bool {
@@ -426,7 +437,7 @@ pub fn is_equiv_list_from(ls: &Vec<Level>, rs: &Vec<Level>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:160-170 zeronessOf
+/// con-leche: ConLeche/Kernel/Level.lean:292-302 zeronessOf
 /// `Level.zeronessOf`: the zero-ness datum of a level — a `max` is zero iff
 /// both sides are (`inter`), an `imax` iff its right side is.  Filled in at
 /// task #13: task #3 deferred it only because `PropWhen` did not exist yet.
@@ -444,7 +455,7 @@ pub fn zeroness_of(l: &Level) -> PropWhen {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:172-177 isAlwaysZero
+/// con-leche: ConLeche/Kernel/Level.lean:304-309 isAlwaysZero
 /// `Level.isAlwaysZero`: a level that is zero at every valuation (official's
 /// `is_zero` after normalising) — its zero-ness datum is `ifAllZero []`.
 pub fn is_always_zero(s: &Level) -> bool {
@@ -466,7 +477,7 @@ pub fn names_all_in_from(qs: &Vec<Name>, ps: &Vec<Name>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:179-186 zeroWhereZero
+/// con-leche: ConLeche/Kernel/Level.lean:433-440 zeroWhereZero
 /// `Level.zeroWhereZero`: is `u` zero at every valuation at which `s` is?
 /// Exact: the implication holds exactly when `u`'s parameters are among
 /// `s`'s, or `s` is never zero.
@@ -501,7 +512,7 @@ impl<'a> prop_when::NameToPw for SubstZ<'a> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:188-194 substPW
+/// con-leche: ConLeche/Kernel/Level.lean:442-448 substPW
 /// `Level.substPW`: push a level-parameter substitution through a zero-ness
 /// datum.  Canonical on output, because `PropWhen.bindZ` is.  Filled in at
 /// task #13 alongside `zeroness_of`; `crate::kernel::expr_ops`'s

@@ -171,7 +171,7 @@ pub const M_W_VALUE_OF: [u32; 9] = [
 // Name-shape tests (`CheckerBase.lean:141-172`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup
+/// con-leche: ConLeche/Kernel/Level.lean:454-457 Name.nodup
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:39-44 nameNodup` — no
 /// duplicates in a list of name HANDLES.  A name comparison is a handle
 /// comparison (DESIGN.md §8.3: `denoteN` is injective).
@@ -179,7 +179,7 @@ pub fn name_nodup(ns: &Vec<NIdx>) -> bool {
     name_nodup_from(ns, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup
+/// con-leche: ConLeche/Kernel/Level.lean:454-457 Name.nodup
 /// The cited `List` recursion as an index recursion over the tail `ns[i..]`.
 pub fn name_nodup_from(ns: &Vec<NIdx>, i: usize) -> bool {
     if i >= ns.len() {
@@ -191,7 +191,7 @@ pub fn name_nodup_from(ns: &Vec<NIdx>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:200-203 Name.nodup
+/// con-leche: ConLeche/Kernel/Level.lean:454-457 Name.nodup
 /// The cited `ns.contains n` over the tail.
 pub fn nidx_contains_from(ns: &Vec<NIdx>, i: usize, n: &NIdx) -> bool {
     if i >= ns.len() {
@@ -217,7 +217,7 @@ pub fn memo_b_get(memo: &HashMap<EIdx, bool>, k: &EIdx) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:222-238 Expr.allLevelParamsDefined
+/// con-leche: ConLeche/Kernel/Level.lean:476-492 Expr.allLevelParamsDefined
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2448-2518 allLevelParamsDefinedXP
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:60-95
 /// allLevelParamsDefinedGo` — the memoized walk.  `params` are transient names

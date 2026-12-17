@@ -502,7 +502,8 @@ pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, Check
 // The level verdicts, cached (`Core.lean:132-176`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core::lvl_eq_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -516,7 +517,8 @@ pub fn lvl_eq_probe(st: &AState, k: &LIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core::lvl_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — `Level.isEquiv`
 /// at two level HANDLES, with the verdict cached on the pair.  The twin's
 /// detach-before-update (lesson 14) has no Rust counterpart: `&mut` IS the
@@ -544,7 +546,8 @@ pub fn lvl_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core::lvl_eq_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — the record half
 /// of the probe.  No cap: con-leche's tables have none, and task #115
 /// removed the port's (`arena::core_state`'s module note).
@@ -552,7 +555,7 @@ pub fn lvl_eq_set(st: &mut AState, k: LIdxPair, r: bool) {
     let _ = st.caches.lvl_eq_c.insert(k, r);
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
 /// Lean twin: `proof/ConRon/Arena/Core.lean:190-205 lvlsEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -566,7 +569,7 @@ pub fn lvls_eq_probe(st: &AState, k: &LsIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
 /// Lean twin: `proof/ConRon/Arena/Core.lean:190-205 lvlsEq?` — pairwise
 /// `Level.isEquiv` at two universe-argument LIST handles, cached on the pair.
 pub fn lvls_eq(
@@ -592,7 +595,7 @@ pub fn lvls_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
 /// Lean twin: `proof/ConRon/Arena/Core.lean:190-205 lvlsEq?` — the record half.
 pub fn lvls_eq_set(st: &mut AState, k: LsIdxPair, r: bool) {
     let _ = st.caches.lvls_eq_c.insert(k, r);
