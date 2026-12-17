@@ -88,7 +88,7 @@ theorem fillDecl_basisNamesOk (f : Expr → Expr) (d : Declaration) :
 
 /-! ## The stages, in con-leche's words -/
 
-/-- con-leche: ConLeche/Model/IsModelJson.lean:46 json_isModel — **the stream's records have a
+/-- con-leche: ConLeche/Model/IsModelJson.lean:43 json_isModel — **the stream's records have a
 model, at (B)**: the check phase accepting, the chunks parse (`parseChunks`) to records that
 have a model in every set theory.  `stages_frame`, `Arena.pooledAccepts_bridge`, then
 `model_exists`'s proof at the pure accept (`pureRun_recordsStored`). -/

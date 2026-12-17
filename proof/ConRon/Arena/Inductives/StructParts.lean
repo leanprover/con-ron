@@ -145,7 +145,7 @@ def structProjBodies (T : NIdx) (nP nF : Nat) (cty : EIdx) :
 
 /-! ## `mentionsConst` — `mentionsAnyConst` at one name -/
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:1144-1158 Expr.mentionsAnyConst
+/-- con-leche: ConLeche/Kernel/ExprOps.lean:1142-1156 Expr.mentionsAnyConst
 con-leche: ConLeche/Cached/ExprOpsC.lean:1906-1950 mentionsAnyConstXP
 Does the constant `T` occur in `e`?  `mentionsAnyConst [T]`, the one name
 the `sorryAx` test asks: a syntactic walk (`fvar` annotations included; a

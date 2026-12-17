@@ -41,7 +41,7 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 /-! ## Opened telescopes' variable types -/
 
-/-- con-leche: ConLeche/Verify/IndFrame.lean:304 openPisAtFvars_typeWScoped —
+/-- con-leche: ConLeche/Verify/IndFrame.lean:246 openPisAtFvars_typeWScoped —
 **an opened telescope's variables carry types scoped at their own frame**. -/
 theorem openers_typeD_WScoped {n off : Nat} {e : ConLeche.Expr} {fvs : List ConLeche.Expr}
     {body : ConLeche.Expr}

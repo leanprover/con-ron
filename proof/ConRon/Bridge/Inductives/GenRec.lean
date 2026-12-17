@@ -59,6 +59,7 @@ import ConRon.Bridge.Inductives.BlockShape
 import ConRon.Bridge.Inductives.PosWalks
 import ConRon.Bridge.Inductives.StructParts
 import ConLeche.Verify.Inductives.RecCheckScope
+import ConLeche.Verify.Inductives.RecStage
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Core.Walks.FvarB

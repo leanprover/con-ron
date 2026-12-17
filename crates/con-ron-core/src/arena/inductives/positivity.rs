@@ -377,7 +377,7 @@ pub fn names_find_idx(ns: &Vec<NIdx>, n: &NIdx, i: usize) -> Option<u64> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:1144-1158 Expr.mentionsAnyConst
+/// con-leche: ConLeche/Kernel/ExprOps.lean:1142-1156 Expr.mentionsAnyConst
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1906-1950 mentionsAnyConstXP
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:99-141 mentionsAnyGo` —
 /// does any of the constants `names` occur in `e`?  A syntactic walk (`fvar`
@@ -473,7 +473,7 @@ pub fn mentions_any_node(
     }
 }
 
-/// con-leche: ConLeche/Kernel/ExprOps.lean:1144-1158 Expr.mentionsAnyConst
+/// con-leche: ConLeche/Kernel/ExprOps.lean:1142-1156 Expr.mentionsAnyConst
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:1952-1954 mentionsAnyConstC
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:143-148 mentionsAnyConst` —
 /// the executed `mentionsAnyConst` (one memoised DAG walk).

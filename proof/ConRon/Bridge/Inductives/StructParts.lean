@@ -685,6 +685,33 @@ theorem projVals_params {st : EStore} {ps : List EIdx} {nP : Nat}
   rw [List.reverse_reverse, List.toList_toArray]
   exact h
 
+/-- con-leche: ConLeche/Kernel/Inductives/StructParts.lean:105-110 structProjBodiesGo —
+**one body per field**: the walk returns `k` bodies.  (con-leche's own `structProjBodies_spec`,
+which said this and more, went with its task #679; the port reads only the count.) -/
+theorem structProjBodiesGo_length (T : ConLeche.Name) :
+    ∀ (k i : Nat) (vs : List Expr) (r : Expr) (bs : List Expr),
+      ConLeche.structProjBodiesGo T vs k i r = some bs → bs.length = k
+  | 0, _, _, _, bs, h => by
+    simp only [ConLeche.structProjBodiesGo, Option.some.injEq] at h
+    subst h; rfl
+  | k + 1, i, vs, r, bs, h => by
+    cases r <;> simp only [ConLeche.structProjBodiesGo, Option.map_eq_some_iff,
+      reduceCtorEq] at h
+    obtain ⟨bs', hrec, rfl⟩ := h
+    simp only [List.length_cons, structProjBodiesGo_length T k (i + 1) _ _ bs' hrec]
+
+/-- con-leche: ConLeche/Kernel/Inductives/StructParts.lean:112-115 structProjBodies —
+**one body per field**: `nF` bodies when it answers. -/
+theorem structProjBodies_size {T : ConLeche.Name} {nP nF : Nat} {cty : Expr}
+    {bodies : Array Expr} (h : ConLeche.structProjBodies T nP nF cty = some bodies) :
+    bodies.size = nF := by
+  unfold ConLeche.structProjBodies at h
+  split at h
+  · simp only [Option.map_eq_some_iff] at h
+    obtain ⟨bs, hgo, rfl⟩ := h
+    simpa using structProjBodiesGo_length T nF 0 _ _ bs hgo
+  · exact nomatch h
+
 /-- con-leche: ConLeche/Kernel/Inductives/StructParts.lean:112-115 structProjBodies
 The entry: the `nP` parameter binders skipped, then the fields' walk at the
 parameters' values. -/

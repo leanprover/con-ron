@@ -10,7 +10,7 @@ use crate::arena::store::PersTier;
 use crate::kernel::core_types::CheckError;
 use crate::kernel::level;
 
-/// con-leche: ConLeche/Kernel/Inductives/BlockRec.lean:50-84 blockLargeElimAllowed
+/// con-leche: ConLeche/Kernel/Inductives/BlockRec.lean:50-86 blockLargeElimAllowed
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockRec.lean:25-35 blockLargeElimAllowed` —
 /// **when a large eliminator is allowed**: always when the block's sort is
 /// never `0`; otherwise only for ONE member with no container occurrence and
