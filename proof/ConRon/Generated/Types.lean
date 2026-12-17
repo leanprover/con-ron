@@ -79,7 +79,7 @@ theorem kernel.name.Name._0._simpLemma_ (_0 : alloc.sync.Arc
 mutual
 
 /-- [con_ron_core::kernel::level::LevelKind]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 32:0-38:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 41:0-47:1
     Visibility: public -/
 @[discriminant isize]
 inductive kernel.level.LevelKind where
@@ -90,13 +90,13 @@ inductive kernel.level.LevelKind where
 | Param : kernel.name.Name → kernel.level.LevelKind
 
 /-- [con_ron_core::kernel::level::LevelNode]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 43:0-46:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 52:0-55:1
     Visibility: public -/
 inductive kernel.level.LevelNode where
 | mk : Std.U64 → kernel.level.LevelKind → kernel.level.LevelNode
 
 /-- [con_ron_core::kernel::level::Level]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 50:0-50:35
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 59:0-59:35
     Visibility: public -/
 inductive kernel.level.Level where
 | mk : alloc.sync.Arc kernel.level.LevelNode → kernel.level.Level
@@ -1082,17 +1082,20 @@ inductive kernel.prop_when.PropWhen where
 | Never : kernel.prop_when.PropWhen
 | IfAllZero : alloc.vec.Vec kernel.name.Name → kernel.prop_when.PropWhen
 
-/-- [con_ron_core::kernel::level::Guarded]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 239:0-242:1
+/-- [con_ron_core::kernel::level::Piece]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 255:0-259:1
     Visibility: public -/
-@[discriminant isize]
-inductive kernel.level.Guarded where
-| Const : alloc.vec.Vec kernel.name.Name → Std.U64 → kernel.level.Guarded
-| Var :
-  alloc.vec.Vec kernel.name.Name →
-  kernel.name.Name →
-  Std.U64 →
-  kernel.level.Guarded
+structure kernel.level.Piece where
+  guard : alloc.vec.Vec kernel.name.Name
+  var : Option kernel.name.Name
+  k : Std.U64
+
+/-- [con_ron_core::kernel::level::FlatPiece]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 804:0-807:1
+    Visibility: public -/
+structure kernel.level.FlatPiece where
+  base : kernel.level.Level
+  k : Std.U64
 
 /-- [con_ron_core::arena::inductives::iota_read::IIotaParts]
     Source: 'crates/con-ron-core/src/arena/inductives/iota_read.rs', lines 317:0-322:1
@@ -1119,7 +1122,7 @@ structure kernel.prop_when.NameToPw (Self : Type _) where
   apply : Self → kernel.name.Name → Result kernel.prop_when.PropWhen
 
 /-- [con_ron_core::kernel::level::SubstZ]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 490:0-493:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1188:0-1191:1
     Visibility: public -/
 structure kernel.level.SubstZ where
   ks : alloc.vec.Vec kernel.name.Name

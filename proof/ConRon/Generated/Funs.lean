@@ -51,7 +51,7 @@ def kernel.name.mix_hash (h : Std.U64) (k : Std.U64) : Result Std.U64 := do
   ok (core.num.U64.wrapping_mul h1 14313749767032793493#u64)
 
 /-- [con_ron_core::kernel::level::hash_data]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 54:0-56:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 63:0-65:1
     Visibility: public -/
 def kernel.level.hash_data (u : kernel.level.Level) : Result Std.U64 := do
   let ln ←
@@ -59,7 +59,7 @@ def kernel.level.hash_data (u : kernel.level.Level) : Result Std.U64 := do
   ok ln.hash
 
 /-- [con_ron_core::kernel::level::max]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 73:0-76:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 82:0-85:1
     Visibility: public -/
 def kernel.level.max
   (u : kernel.level.Level) (v : kernel.level.Level) :
@@ -74,7 +74,7 @@ def kernel.level.max
   ok (kernel.level.Level.mk a)
 
 /-- [con_ron_core::kernel::level::succ]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 66:0-69:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 75:0-78:1
     Visibility: public -/
 def kernel.level.succ
   (u : kernel.level.Level) : Result kernel.level.Level := do
@@ -85,7 +85,7 @@ def kernel.level.succ
   ok (kernel.level.Level.mk a)
 
 /-- [con_ron_core::kernel::level::zero]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 60:0-62:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 69:0-71:1
     Visibility: public -/
 def kernel.level.zero : Result kernel.level.Level := do
   let a ←
@@ -101,7 +101,7 @@ def kernel.name.hash_data (n : kernel.name.Name) : Result Std.U64 := do
   ok nn.hash
 
 /-- [con_ron_core::kernel::level::param]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 87:0-90:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 96:0-99:1
     Visibility: public -/
 def kernel.level.param (n : kernel.name.Name) : Result kernel.level.Level := do
   let i ← kernel.name.hash_data n
@@ -377,13 +377,13 @@ def kernel.basis_builder.pi
   kernel.expr.forall_e ty body
 
 /-- [con_ron_core::kernel::level::level_hash]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 163:0-165:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 172:0-174:1
     Visibility: public -/
 def kernel.level.level_hash (u : kernel.level.Level) : Result Std.U64 := do
   kernel.level.hash_data u
 
 /-- [con_ron_core::kernel::level::level_has_param]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 135:0-143:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 144:0-152:1
     Visibility: public -/
 def kernel.level.level_has_param (u : kernel.level.Level) : Result Bool := do
   let ln ←
@@ -591,7 +591,7 @@ def kernel.basis_builder.ap3
   kernel.expr.app e c
 
 /-- [con_ron_core::kernel::level::levels_hash_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 175:0-181:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 184:0-190:1
     Visibility: public -/
 def kernel.level.levels_hash_from
   (us : alloc.vec.Vec kernel.level.Level) (i : Std.Usize) :
@@ -611,14 +611,14 @@ def kernel.level.levels_hash_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::levels_hash]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 169:0-171:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 178:0-180:1
     Visibility: public -/
 def kernel.level.levels_hash
   (us : alloc.vec.Vec kernel.level.Level) : Result Std.U64 := do
   kernel.level.levels_hash_from us 0#usize
 
 /-- [con_ron_core::kernel::level::levels_have_param_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 153:0-159:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 162:0-168:1
     Visibility: public -/
 def kernel.level.levels_have_param_from
   (us : alloc.vec.Vec kernel.level.Level) (i : Std.Usize) : Result Bool := do
@@ -637,7 +637,7 @@ def kernel.level.levels_have_param_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::levels_have_param]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 147:0-149:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 156:0-158:1
     Visibility: public -/
 def kernel.level.levels_have_param
   (us : alloc.vec.Vec kernel.level.Level) : Result Bool := do
@@ -4347,14 +4347,14 @@ def kernel.name.beq
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::ptr_eq]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 101:0-103:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 110:0-112:1
     Visibility: public -/
 def kernel.level.ptr_eq
   (a : kernel.level.Level) (b : kernel.level.Level) : Result Bool := do
   ron.ptr.ptr_eq a._0 b._0
 
 /-- [con_ron_core::kernel::level::beq]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 112:0-127:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 121:0-136:1
     Visibility: public -/
 def kernel.level.beq
   (a : kernel.level.Level) (b : kernel.level.Level) : Result Bool := do
@@ -9529,7 +9529,7 @@ def arena.monad.M_DANGLING_LS : Array Std.U32 33#usize :=
     ]
 
 /-- [con_ron_core::kernel::level::dup]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 94:0-96:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 103:0-105:1
     Visibility: public -/
 def kernel.level.dup (u : kernel.level.Level) : Result kernel.level.Level := do
   let a ← ron.ptr.clone u._0
@@ -9724,7 +9724,7 @@ def arena.store.LStore.node_count
   i + i1
 
 /-- [con_ron_core::kernel::level::imax]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 80:0-83:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 89:0-92:1
     Visibility: public -/
 def kernel.level.imax
   (u : kernel.level.Level) (v : kernel.level.Level) :
@@ -10889,7 +10889,7 @@ def arena.monad.inst_lp_ls_get
     ok (some li)
 
 /-- [con_ron_core::kernel::level::subst_go]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 198:0-206:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 207:0-215:1
     Visibility: public -/
 def kernel.level.subst_go
   (ks : alloc.vec.Vec kernel.name.Name) (vs : alloc.vec.Vec kernel.level.Level)
@@ -10921,7 +10921,7 @@ def kernel.level.subst_go
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::subst]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 185:0-193:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 194:0-202:1
     Visibility: public -/
 def kernel.level.subst
   (ks : alloc.vec.Vec kernel.name.Name) (vs : alloc.vec.Vec kernel.level.Level)
@@ -15668,7 +15668,7 @@ def kernel.prop_when.never : Result kernel.prop_when.PropWhen := do
   ok kernel.prop_when.PropWhen.Never
 
 /-- [con_ron_core::kernel::level::zeroness_of]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 433:0-445:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1131:0-1143:1
     Visibility: public -/
 def kernel.level.zeroness_of
   (l : kernel.level.Level) : Result kernel.prop_when.PropWhen := do
@@ -16958,6 +16958,45 @@ def arena.inductives.iota_read.top_name
     arena.monad.intern_n_node pers st1 (arena.store.NNodeView.Str a s)
   | core.result.Result.Err _ => ok (r, st1)
 
+/-- [con_ron_core::kernel::level::is_always_zero]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1148:0-1153:1
+    Visibility: public -/
+def kernel.level.is_always_zero (s : kernel.level.Level) : Result Bool := do
+  let pw ← kernel.level.zeroness_of s
+  match pw with
+  | kernel.prop_when.PropWhen.Never => ok false
+  | kernel.prop_when.PropWhen.IfAllZero ps =>
+    let i := alloc.vec.Vec.len ps
+    ok (i = 0#usize)
+
+/-- [con_ron_core::kernel::level::is_zero_level]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 827:0-832:1
+    Visibility: public -/
+def kernel.level.is_zero_level (b : kernel.level.Level) : Result Bool := do
+  let ln ←
+    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global b._0
+  match ln.kind with
+  | kernel.level.LevelKind.Zero => ok true
+  | kernel.level.LevelKind.Succ _ => ok false
+  | kernel.level.LevelKind.Max _ _ => ok false
+  | kernel.level.LevelKind.Imax _ _ => ok false
+  | kernel.level.LevelKind.Param _ => ok false
+
+/-- [con_ron_core::kernel::level::opt_name_beq]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 306:0-317:1
+    Visibility: public -/
+def kernel.level.opt_name_beq
+  (a : Option kernel.name.Name) (b : Option kernel.name.Name) :
+  Result Bool
+  := do
+  match a with
+  | none => match b with
+            | none => ok true
+            | some _ => ok false
+  | some x => match b with
+              | none => ok false
+              | some y => kernel.name.beq x y
+
 /-- [con_ron_core::kernel::name::contains_from]:
     Source: 'crates/con-ron-core/src/kernel/name.rs', lines 184:0-192:1
     Visibility: public -/
@@ -16989,8 +17028,117 @@ def kernel.name.contains
   := do
   kernel.name.contains_from ns 0#usize n
 
+/-- [con_ron_core::kernel::level::names_all_in_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1157:0-1165:1
+    Visibility: public -/
+def kernel.level.names_all_in_from
+  (qs : alloc.vec.Vec kernel.name.Name) (ps : alloc.vec.Vec kernel.name.Name)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len qs
+  if i >= i1
+  then ok true
+  else
+    let n ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.name.Name) qs i
+    let b ← kernel.name.contains ps n
+    if b
+    then let i2 ← i + 1#usize
+         kernel.level.names_all_in_from qs ps i2
+    else ok false
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::subset_names]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 301:0-303:1
+    Visibility: public -/
+def kernel.level.subset_names
+  (a : alloc.vec.Vec kernel.name.Name) (b : alloc.vec.Vec kernel.name.Name) :
+  Result Bool
+  := do
+  kernel.level.names_all_in_from a b 0#usize
+
+/-- [con_ron_core::kernel::level::key_eq]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 322:0-324:1
+    Visibility: public -/
+def kernel.level.key_eq
+  (p : kernel.level.Piece) (g : alloc.vec.Vec kernel.name.Name)
+  (v : Option kernel.name.Name) :
+  Result Bool
+  := do
+  let b ← kernel.level.opt_name_beq p.var v
+  if b
+  then
+    let b1 ← kernel.level.subset_names p.guard g
+    if b1
+    then kernel.level.subset_names g p.guard
+    else ok false
+  else ok false
+
+/-- [con_ron_core::kernel::level::nf_has_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 711:0-719:1
+    Visibility: public -/
+def kernel.level.nf_has_from
+  (b : alloc.vec.Vec kernel.level.Piece) (p : kernel.level.Piece)
+  (j : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len b
+  if j >= i
+  then ok false
+  else
+    let p1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) b j
+    let b1 ← kernel.level.key_eq p1 p.guard p.var
+    if b1
+    then
+      if p1.k = p.k
+      then ok true
+      else let i1 ← j + 1#usize
+           kernel.level.nf_has_from b p i1
+    else let i1 ← j + 1#usize
+         kernel.level.nf_has_from b p i1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_all_in_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 723:0-731:1
+    Visibility: public -/
+def kernel.level.nf_all_in_from
+  (a : alloc.vec.Vec kernel.level.Piece) (b : alloc.vec.Vec kernel.level.Piece)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i >= i1
+  then ok true
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) a i
+    let b1 ← kernel.level.nf_has_from b p 0#usize
+    if b1
+    then let i2 ← i + 1#usize
+         kernel.level.nf_all_in_from a b i2
+    else ok false
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_canon_eq]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 739:0-741:1
+    Visibility: public -/
+def kernel.level.nf_canon_eq
+  (a : alloc.vec.Vec kernel.level.Piece) (b : alloc.vec.Vec kernel.level.Piece)
+  :
+  Result Bool
+  := do
+  let b1 ← kernel.level.nf_all_in_from a b 0#usize
+  if b1
+  then kernel.level.nf_all_in_from b a 0#usize
+  else ok false
+
 /-- [con_ron_core::kernel::level::subset_names_cons_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 335:0-343:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 648:0-656:1
     Visibility: public -/
 def kernel.level.subset_names_cons_from
   (h : alloc.vec.Vec kernel.name.Name) (x : kernel.name.Name)
@@ -17016,126 +17164,79 @@ def kernel.level.subset_names_cons_from
       else ok false
 partial_fixpoint
 
-/-- [con_ron_core::kernel::level::names_all_in_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 459:0-467:1
+/-- [con_ron_core::kernel::level::piece_le]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 660:0-671:1
     Visibility: public -/
-def kernel.level.names_all_in_from
-  (qs : alloc.vec.Vec kernel.name.Name) (ps : alloc.vec.Vec kernel.name.Name)
-  (i : Std.Usize) :
-  Result Bool
-  := do
-  let i1 := alloc.vec.Vec.len qs
-  if i >= i1
-  then ok true
-  else
-    let n ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        kernel.name.Name) qs i
-    let b ← kernel.name.contains ps n
-    if b
-    then let i2 ← i + 1#usize
-         kernel.level.names_all_in_from qs ps i2
-    else ok false
-partial_fixpoint
-
-/-- [con_ron_core::kernel::level::subset_names]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 260:0-262:1
-    Visibility: public -/
-def kernel.level.subset_names
-  (a : alloc.vec.Vec kernel.name.Name) (b : alloc.vec.Vec kernel.name.Name) :
-  Result Bool
-  := do
-  kernel.level.names_all_in_from a b 0#usize
-
-/-- [con_ron_core::kernel::level::guarded_le]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 347:0-358:1
-    Visibility: public -/
-def kernel.level.guarded_le
-  (a : kernel.level.Guarded) (b : kernel.level.Guarded) : Result Bool := do
-  match a with
-  | kernel.level.Guarded.Const g k =>
-    match b with
-    | kernel.level.Guarded.Const h m =>
-      if k <= m
-      then kernel.level.subset_names h g
+def kernel.level.piece_le
+  (a : kernel.level.Piece) (b : kernel.level.Piece) : Result Bool := do
+  match a.var with
+  | none =>
+    match b.var with
+    | none =>
+      if a.k <= b.k
+      then kernel.level.subset_names b.guard a.guard
       else ok false
-    | kernel.level.Guarded.Var h y m =>
-      let i ← m + 1#u64
-      if k <= i
+    | some y =>
+      let i ← b.k + 1#u64
+      if a.k <= i
       then
-        let b1 ← kernel.name.contains g y
+        let b1 ← kernel.name.contains a.guard y
         if b1
-        then kernel.level.subset_names h g
+        then kernel.level.subset_names b.guard a.guard
         else ok false
       else ok false
-  | kernel.level.Guarded.Var g x k =>
-    match b with
-    | kernel.level.Guarded.Const _ _ => ok false
-    | kernel.level.Guarded.Var h y m =>
+  | some x =>
+    match b.var with
+    | none => ok false
+    | some y =>
       let b1 ← kernel.name.beq x y
       if b1
       then
-        if k <= m
-        then kernel.level.subset_names_cons_from h x g 0#usize
+        if a.k <= b.k
+        then kernel.level.subset_names_cons_from b.guard x a.guard 0#usize
         else ok false
       else ok false
 
-/-- [con_ron_core::kernel::level::any_le_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 362:0-370:1
+/-- [con_ron_core::kernel::level::undominated_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 677:0-685:1
     Visibility: public -/
-def kernel.level.any_le_from
-  (t : kernel.level.Guarded) (b : alloc.vec.Vec kernel.level.Guarded)
-  (j : Std.Usize) :
+def kernel.level.undominated_from
+  (m : alloc.vec.Vec kernel.level.Piece) (i : Std.Usize) (j : Std.Usize) :
   Result Bool
   := do
-  let i := alloc.vec.Vec.len b
-  if j >= i
-  then ok false
-  else
-    let g ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        kernel.level.Guarded) b j
-    let b1 ← kernel.level.guarded_le t g
-    if b1
-    then ok true
-    else let i1 ← j + 1#usize
-         kernel.level.any_le_from t b i1
-partial_fixpoint
-
-/-- [con_ron_core::kernel::level::norm_le_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 374:0-382:1
-    Visibility: public -/
-def kernel.level.norm_le_from
-  (a : alloc.vec.Vec kernel.level.Guarded)
-  (b : alloc.vec.Vec kernel.level.Guarded) (i : Std.Usize) :
-  Result Bool
-  := do
-  let i1 := alloc.vec.Vec.len a
-  if i >= i1
+  let i1 := alloc.vec.Vec.len m
+  if j >= i1
   then ok true
   else
-    let g ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        kernel.level.Guarded) a i
-    let b1 ← kernel.level.any_le_from g b 0#usize
-    if b1
-    then let i2 ← i + 1#usize
-         kernel.level.norm_le_from a b i2
-    else ok false
+    if j != i
+    then
+      let p ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          kernel.level.Piece) m i
+      let p1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          kernel.level.Piece) m j
+      let b ← kernel.level.piece_le p p1
+      if b
+      then ok false
+      else let i2 ← j + 1#usize
+           kernel.level.undominated_from m i i2
+    else let i2 ← j + 1#usize
+         kernel.level.undominated_from m i i2
 partial_fixpoint
 
-/-- [con_ron_core::kernel::level::norm_le]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 386:0-388:1
+/-- [con_ron_core::kernel::level::opt_name_dup]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 274:0-279:1
     Visibility: public -/
-def kernel.level.norm_le
-  (a : alloc.vec.Vec kernel.level.Guarded)
-  (b : alloc.vec.Vec kernel.level.Guarded) :
-  Result Bool
-  := do
-  kernel.level.norm_le_from a b 0#usize
+def kernel.level.opt_name_dup
+  (v : Option kernel.name.Name) : Result (Option kernel.name.Name) := do
+  match v with
+  | none => ok none
+  | some x => let n ← kernel.name.dup x
+              ok (some n)
 
 /-- [con_ron_core::kernel::level::guard_dup]: loop 0:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 250:4-253:5
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 266:4-269:5
     Visibility: public -/
 @[rust_loop]
 def kernel.level.guard_dup_loop
@@ -17157,7 +17258,7 @@ def kernel.level.guard_dup_loop
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::guard_dup]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 247:0-255:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 263:0-271:1
     Visibility: public -/
 @[reducible]
 def kernel.level.guard_dup
@@ -17166,8 +17267,313 @@ def kernel.level.guard_dup
   := do
   kernel.level.guard_dup_loop g (alloc.vec.Vec.new kernel.name.Name) 0#usize
 
+/-- [con_ron_core::kernel::level::piece_dup]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 282:0-284:1
+    Visibility: public -/
+def kernel.level.piece_dup
+  (p : kernel.level.Piece) : Result kernel.level.Piece := do
+  let v ← kernel.level.guard_dup p.guard
+  let o ← kernel.level.opt_name_dup p.var
+  ok { p with guard := v, var := o }
+
+/-- [con_ron_core::kernel::level::nf_minimize_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 689:0-699:1
+    Visibility: public -/
+def kernel.level.nf_minimize_from
+  (m : alloc.vec.Vec kernel.level.Piece) (i : Std.Usize)
+  (acc : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i1 := alloc.vec.Vec.len m
+  if i >= i1
+  then ok acc
+  else
+    let b ← kernel.level.undominated_from m i 0#usize
+    if b
+    then
+      let p ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          kernel.level.Piece) m i
+      let p1 ← kernel.level.piece_dup p
+      let acc1 ← alloc.vec.Vec.push acc p1
+      let i2 ← i + 1#usize
+      kernel.level.nf_minimize_from m i2 acc1
+    else let i2 ← i + 1#usize
+         kernel.level.nf_minimize_from m i2 acc
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_minimize]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 705:0-707:1
+    Visibility: public -/
+def kernel.level.nf_minimize
+  (m : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  kernel.level.nf_minimize_from m 0#usize (alloc.vec.Vec.new
+    kernel.level.Piece)
+
+/-- [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::level::Level}::eq2]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1241:4-1243:5
+    Visibility: public -/
+def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2.eq2
+  (self : kernel.level.Level) (other : kernel.level.Level) : Result Bool := do
+  kernel.level.beq self other
+
+/-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::level::Level}]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1238:0-1244:1 -/
+@[reducible]
+def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 : ron.hashmap.Eq2
+  kernel.level.Level := {
+  eq2 := kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2.eq2
+}
+
+/-- [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::level::Level}::hash64]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1229:4-1231:5
+    Visibility: public -/
+def kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable.hash64
+  (self : kernel.level.Level) : Result Std.U64 := do
+  kernel.level.hash_data self
+
+/-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::level::Level}]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1226:0-1232:1 -/
+@[reducible]
+def kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable :
+  ron.hashmap.Hashable kernel.level.Level := {
+  hash64 := kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable.hash64
+}
+
+/-- [con_ron_core::kernel::level::nf_dup]: loop 0:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 291:4-294:5
+    Visibility: public -/
+@[rust_loop]
+def kernel.level.nf_dup_loop
+  (m : alloc.vec.Vec kernel.level.Piece)
+  (out : alloc.vec.Vec kernel.level.Piece) (i : Std.Usize) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i1 := alloc.vec.Vec.len m
+  if i < i1
+  then
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) m i
+    let p1 ← kernel.level.piece_dup p
+    let out1 ← alloc.vec.Vec.push out p1
+    let i2 ← i + 1#usize
+    kernel.level.nf_dup_loop m out1 i2
+  else ok out
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_dup]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 288:0-296:1
+    Visibility: public -/
+@[reducible]
+def kernel.level.nf_dup
+  (m : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  kernel.level.nf_dup_loop m (alloc.vec.Vec.new kernel.level.Piece) 0#usize
+
+/-- [con_ron_core::kernel::level::memo_probe]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 569:0-574:1
+    Visibility: public -/
+def kernel.level.memo_probe
+  (memo : ron.hashmap.HashMap kernel.level.Level (alloc.vec.Vec
+  kernel.level.Piece)) (l : kernel.level.Level) :
+  Result (Option (alloc.vec.Vec kernel.level.Piece))
+  := do
+  let o ←
+    ron.hashmap.HashMap.get
+      kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable
+      kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 memo l
+  match o with
+  | none => ok none
+  | some r => let v ← kernel.level.nf_dup r
+              ok (some v)
+
+/-- [con_ron_core::kernel::level::is_simple]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 556:0-564:1
+    Visibility: public -/
+def kernel.level.is_simple (l : kernel.level.Level) : Result Bool := do
+  let ln ←
+    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global l._0
+  match ln.kind with
+  | kernel.level.LevelKind.Zero => ok true
+  | kernel.level.LevelKind.Succ u => kernel.level.is_simple u
+  | kernel.level.LevelKind.Max _ _ => ok false
+  | kernel.level.LevelKind.Imax _ _ => ok false
+  | kernel.level.LevelKind.Param _ => ok true
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::guard_erase_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 410:0-420:1
+    Visibility: public -/
+def kernel.level.guard_erase_from
+  (g : alloc.vec.Vec kernel.name.Name) (y : kernel.name.Name) (i : Std.Usize)
+  (acc : alloc.vec.Vec kernel.name.Name) :
+  Result (alloc.vec.Vec kernel.name.Name)
+  := do
+  let i1 := alloc.vec.Vec.len g
+  if i >= i1
+  then ok acc
+  else
+    let n ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.name.Name) g i
+    let b ← kernel.name.beq n y
+    if b
+    then let i2 ← i + 1#usize
+         kernel.level.guard_erase_from g y i2 acc
+    else
+      let n1 ← kernel.name.dup n
+      let acc1 ← alloc.vec.Vec.push acc n1
+      let i2 ← i + 1#usize
+      kernel.level.guard_erase_from g y i2 acc1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::guard_union_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 396:0-406:1
+    Visibility: public -/
+def kernel.level.guard_union_from
+  (acc : alloc.vec.Vec kernel.name.Name) (g : alloc.vec.Vec kernel.name.Name)
+  (i : Std.Usize) :
+  Result (alloc.vec.Vec kernel.name.Name)
+  := do
+  let i1 := alloc.vec.Vec.len g
+  if i >= i1
+  then ok acc
+  else
+    let n ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.name.Name) g i
+    let b ← kernel.name.contains acc n
+    if b
+    then let i2 ← i + 1#usize
+         kernel.level.guard_union_from acc g i2
+    else
+      let n1 ← kernel.name.dup n
+      let acc1 ← alloc.vec.Vec.push acc n1
+      let i2 ← i + 1#usize
+      kernel.level.guard_union_from acc1 g i2
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::ext_piece]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 425:0-431:1
+    Visibility: public -/
+def kernel.level.ext_piece
+  (c : alloc.vec.Vec kernel.name.Name) (p : kernel.level.Piece) :
+  Result kernel.level.Piece
+  := do
+  let v ← kernel.level.guard_dup c
+  let g ← kernel.level.guard_union_from v p.guard 0#usize
+  match p.var with
+  | none => ok { p with guard := g }
+  | some y =>
+    let v1 ←
+      kernel.level.guard_erase_from g y 0#usize (alloc.vec.Vec.new
+        kernel.name.Name)
+    let n ← kernel.name.dup y
+    ok { p with guard := v1, var := (some n) }
+
+/-- [con_ron_core::kernel::level::nf_find_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 329:0-337:1
+    Visibility: public -/
+def kernel.level.nf_find_from
+  (m : alloc.vec.Vec kernel.level.Piece) (p : kernel.level.Piece)
+  (i : Std.Usize) :
+  Result Std.Usize
+  := do
+  let i1 := alloc.vec.Vec.len m
+  if i >= i1
+  then ok i
+  else
+    let p1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) m i
+    let b ← kernel.level.key_eq p1 p.guard p.var
+    if b
+    then ok i
+    else let i2 ← i + 1#usize
+         kernel.level.nf_find_from m p i2
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_insert_max]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 342:0-353:1
+    Visibility: public -/
+def kernel.level.nf_insert_max
+  (m : alloc.vec.Vec kernel.level.Piece) (p : kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i ← kernel.level.nf_find_from m p 0#usize
+  let i1 := alloc.vec.Vec.len m
+  if i < i1
+  then
+    let p1 ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) m i
+    if p1.k < p.k
+    then
+      let (p2, index_mut_back) ←
+        alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+          kernel.level.Piece) m i
+      ok (index_mut_back { p2 with k := p.k })
+    else ok m
+  else alloc.vec.Vec.push m p
+
+/-- [con_ron_core::kernel::level::nf_extend_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 435:0-442:1
+    Visibility: public -/
+def kernel.level.nf_extend_from
+  (c : alloc.vec.Vec kernel.name.Name) (u : alloc.vec.Vec kernel.level.Piece)
+  (i : Std.Usize) (acc : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i1 := alloc.vec.Vec.len u
+  if i >= i1
+  then ok acc
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) u i
+    let p1 ← kernel.level.ext_piece c p
+    let acc1 ← kernel.level.nf_insert_max acc p1
+    let i2 ← i + 1#usize
+    kernel.level.nf_extend_from c u i2 acc1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_extend]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 446:0-448:1
+    Visibility: public -/
+def kernel.level.nf_extend
+  (c : alloc.vec.Vec kernel.name.Name) (u : alloc.vec.Vec kernel.level.Piece)
+  (acc : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  kernel.level.nf_extend_from c u 0#usize acc
+
+/-- [con_ron_core::kernel::level::nf_imax_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 538:0-545:1
+    Visibility: public -/
+def kernel.level.nf_imax_from
+  (u : alloc.vec.Vec kernel.level.Piece)
+  (cs : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name)) (i : Std.Usize)
+  (acc : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i1 := alloc.vec.Vec.len cs
+  if i >= i1
+  then ok acc
+  else
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        kernel.name.Name)) cs i
+    let acc1 ← kernel.level.nf_extend v u acc
+    let i2 ← i + 1#usize
+    kernel.level.nf_imax_from u cs i2 acc1
+partial_fixpoint
+
 /-- [con_ron_core::kernel::level::add_guard]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 280:0-286:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 493:0-499:1
     Visibility: public -/
 def kernel.level.add_guard
   (x : kernel.name.Name) (guard : alloc.vec.Vec kernel.name.Name) :
@@ -17180,86 +17586,767 @@ def kernel.level.add_guard
   else let n ← kernel.name.dup x
        alloc.vec.Vec.push g n
 
-/-- [con_ron_core::kernel::level::add_const]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 267:0-275:1
+/-- [con_ron_core::kernel::level::conds_without_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 464:0-474:1
     Visibility: public -/
-def kernel.level.add_const
-  (guard : alloc.vec.Vec kernel.name.Name) (k : Std.U64)
-  (acc : alloc.vec.Vec kernel.level.Guarded) :
-  Result (alloc.vec.Vec kernel.level.Guarded)
+def kernel.level.conds_without_from
+  (cs : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  (c : alloc.vec.Vec kernel.name.Name) (i : Std.Usize)
+  (acc : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name)) :
+  Result (alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
   := do
-  if k = 0#u64
+  let i1 := alloc.vec.Vec.len cs
+  if i >= i1
   then ok acc
   else
-    let v ← kernel.level.guard_dup guard
-    alloc.vec.Vec.push acc (kernel.level.Guarded.Const v k)
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        kernel.name.Name)) cs i
+    let b ← kernel.level.subset_names c v
+    if b
+    then let i2 ← i + 1#usize
+         kernel.level.conds_without_from cs c i2 acc
+    else
+      let v1 ← kernel.level.guard_dup v
+      let acc1 ← alloc.vec.Vec.push acc v1
+      let i2 ← i + 1#usize
+      kernel.level.conds_without_from cs c i2 acc1
+partial_fixpoint
 
-/-- [con_ron_core::kernel::level::norm_aux]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 293:0-325:1
+/-- [con_ron_core::kernel::level::any_cond_in_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 452:0-460:1
     Visibility: public -/
-def kernel.level.norm_aux
-  (l : kernel.level.Level) (g : alloc.vec.Vec kernel.name.Name) (k : Std.U64)
-  (acc : alloc.vec.Vec kernel.level.Guarded) :
-  Result (alloc.vec.Vec kernel.level.Guarded)
+def kernel.level.any_cond_in_from
+  (cs : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  (c : alloc.vec.Vec kernel.name.Name) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len cs
+  if i >= i1
+  then ok false
+  else
+    let v ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
+        kernel.name.Name)) cs i
+    let b ← kernel.level.subset_names v c
+    if b
+    then ok true
+    else let i2 ← i + 1#usize
+         kernel.level.any_cond_in_from cs c i2
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::add_cond]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 480:0-488:1
+    Visibility: public -/
+def kernel.level.add_cond
+  (c : alloc.vec.Vec kernel.name.Name)
+  (cs : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name)) :
+  Result (alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  := do
+  let b ← kernel.level.any_cond_in_from cs c 0#usize
+  if b
+  then ok cs
+  else
+    let out ←
+      kernel.level.conds_without_from cs c 0#usize (alloc.vec.Vec.new
+        (alloc.vec.Vec kernel.name.Name))
+    alloc.vec.Vec.push out c
+
+/-- [con_ron_core::kernel::level::add_cond_of]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 505:0-516:1
+    Visibility: public -/
+def kernel.level.add_cond_of
+  (cs : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  (p : kernel.level.Piece) :
+  Result (alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  := do
+  match p.var with
+  | none =>
+    if p.k = 0#u64
+    then ok cs
+    else let v ← kernel.level.guard_dup p.guard
+         kernel.level.add_cond v cs
+  | some x =>
+    let v ← kernel.level.add_guard x p.guard
+    kernel.level.add_cond v cs
+
+/-- [con_ron_core::kernel::level::nf_conds_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 520:0-527:1
+    Visibility: public -/
+def kernel.level.nf_conds_from
+  (v : alloc.vec.Vec kernel.level.Piece) (i : Std.Usize)
+  (cs : alloc.vec.Vec (alloc.vec.Vec kernel.name.Name)) :
+  Result (alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  := do
+  let i1 := alloc.vec.Vec.len v
+  if i >= i1
+  then ok cs
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) v i
+    let cs1 ← kernel.level.add_cond_of cs p
+    let i2 ← i + 1#usize
+    kernel.level.nf_conds_from v i2 cs1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_conds]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 532:0-534:1
+    Visibility: public -/
+def kernel.level.nf_conds
+  (v : alloc.vec.Vec kernel.level.Piece) :
+  Result (alloc.vec.Vec (alloc.vec.Vec kernel.name.Name))
+  := do
+  kernel.level.nf_conds_from v 0#usize (alloc.vec.Vec.new (alloc.vec.Vec
+    kernel.name.Name))
+
+/-- [con_ron_core::kernel::level::nf_imax]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 549:0-552:1
+    Visibility: public -/
+def kernel.level.nf_imax
+  (u : alloc.vec.Vec kernel.level.Piece) (v : alloc.vec.Vec kernel.level.Piece)
+  :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let cs ← kernel.level.nf_conds v
+  kernel.level.nf_imax_from u cs 0#usize v
+
+/-- [con_ron_core::kernel::level::nf_add_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 374:0-382:1
+    Visibility: public -/
+def kernel.level.nf_add_from
+  (m : alloc.vec.Vec kernel.level.Piece) (s : Std.U64) (i : Std.Usize) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i1 := alloc.vec.Vec.len m
+  if i >= i1
+  then ok m
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) m i
+    let i2 ← p.k + s
+    let (p1, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) m i
+    let m1 := index_mut_back { p1 with k := i2 }
+    let i3 ← i + 1#usize
+    kernel.level.nf_add_from m1 s i3
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_shift]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 387:0-390:1
+    Visibility: public -/
+def kernel.level.nf_shift
+  (m : alloc.vec.Vec kernel.level.Piece) (s : Std.U64) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let m1 ← kernel.level.nf_add_from m s 0#usize
+  kernel.level.nf_insert_max m1
+    { guard := (alloc.vec.Vec.new kernel.name.Name), var := none, k := s }
+
+/-- [con_ron_core::kernel::level::nf_union_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 357:0-364:1
+    Visibility: public -/
+def kernel.level.nf_union_from
+  (acc : alloc.vec.Vec kernel.level.Piece)
+  (b : alloc.vec.Vec kernel.level.Piece) (i : Std.Usize) :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  let i1 := alloc.vec.Vec.len b
+  if i >= i1
+  then ok acc
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) b i
+    let p1 ← kernel.level.piece_dup p
+    let acc1 ← kernel.level.nf_insert_max acc p1
+    let i2 ← i + 1#usize
+    kernel.level.nf_union_from acc1 b i2
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::nf_union]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 368:0-370:1
+    Visibility: public -/
+def kernel.level.nf_union
+  (a : alloc.vec.Vec kernel.level.Piece) (b : alloc.vec.Vec kernel.level.Piece)
+  :
+  Result (alloc.vec.Vec kernel.level.Piece)
+  := do
+  kernel.level.nf_union_from a b 0#usize
+
+/-- [con_ron_core::kernel::level::norm_go]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 583:0-644:1
+    Visibility: public -/
+def kernel.level.norm_go
+  (l : kernel.level.Level) (pre : Option (alloc.vec.Vec kernel.level.Piece))
+  (memo : ron.hashmap.HashMap kernel.level.Level (alloc.vec.Vec
+  kernel.level.Piece)) :
+  Result ((alloc.vec.Vec kernel.level.Piece) × (ron.hashmap.HashMap
+    kernel.level.Level (alloc.vec.Vec kernel.level.Piece)))
+  := do
+  match pre with
+  | none =>
+    let ln ←
+      alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global l._0
+    match ln.kind with
+    | kernel.level.LevelKind.Zero =>
+      ok (alloc.vec.Vec.new kernel.level.Piece, memo)
+    | kernel.level.LevelKind.Succ u =>
+      let (a, memo1) ← kernel.level.norm_go u none memo
+      let v ← kernel.level.nf_shift a 1#u64
+      ok (v, memo1)
+    | kernel.level.LevelKind.Max u v =>
+      let b ← kernel.level.is_simple u
+      if b
+      then
+        let b1 ← kernel.level.is_simple v
+        if b1
+        then
+          let (a, memo1) ← kernel.level.norm_go u none memo
+          let (b2, memo2) ← kernel.level.norm_go v none memo1
+          let v1 ← kernel.level.nf_union a b2
+          ok (v1, memo2)
+        else
+          let o ← kernel.level.memo_probe memo l
+          match o with
+          | none =>
+            let (a, memo1) ← kernel.level.norm_go u none memo
+            let (b2, memo2) ← kernel.level.norm_go v none memo1
+            let r ← kernel.level.nf_union a b2
+            let l1 ← kernel.level.dup l
+            let v1 ← kernel.level.nf_dup r
+            let (_, memo21) ←
+              ron.hashmap.HashMap.insert
+                kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable
+                kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 memo2 l1 v1
+            ok (r, memo21)
+          | some r => ok (r, memo)
+      else
+        let o ← kernel.level.memo_probe memo l
+        match o with
+        | none =>
+          let (a, memo1) ← kernel.level.norm_go u none memo
+          let (b1, memo2) ← kernel.level.norm_go v none memo1
+          let r ← kernel.level.nf_union a b1
+          let l1 ← kernel.level.dup l
+          let v1 ← kernel.level.nf_dup r
+          let (_, memo21) ←
+            ron.hashmap.HashMap.insert
+              kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable
+              kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 memo2 l1 v1
+          ok (r, memo21)
+        | some r => ok (r, memo)
+    | kernel.level.LevelKind.Imax u v =>
+      let b ← kernel.level.is_simple u
+      if b
+      then
+        let b1 ← kernel.level.is_simple v
+        if b1
+        then
+          let (a, memo1) ← kernel.level.norm_go u none memo
+          kernel.level.norm_go v (some a) memo1
+        else
+          let o ← kernel.level.memo_probe memo l
+          match o with
+          | none =>
+            let (a, memo1) ← kernel.level.norm_go u none memo
+            let (r, memo2) ← kernel.level.norm_go v (some a) memo1
+            let l1 ← kernel.level.dup l
+            let v1 ← kernel.level.nf_dup r
+            let (_, memo21) ←
+              ron.hashmap.HashMap.insert
+                kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable
+                kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 memo2 l1 v1
+            ok (r, memo21)
+          | some r => ok (r, memo)
+      else
+        let o ← kernel.level.memo_probe memo l
+        match o with
+        | none =>
+          let (a, memo1) ← kernel.level.norm_go u none memo
+          let (r, memo2) ← kernel.level.norm_go v (some a) memo1
+          let l1 ← kernel.level.dup l
+          let v1 ← kernel.level.nf_dup r
+          let (_, memo21) ←
+            ron.hashmap.HashMap.insert
+              kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable
+              kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 memo2 l1 v1
+          ok (r, memo21)
+        | some r => ok (r, memo)
+    | kernel.level.LevelKind.Param x =>
+      let n ← kernel.name.dup x
+      let out ←
+        alloc.vec.Vec.push (alloc.vec.Vec.new kernel.level.Piece)
+          ({
+             guard := (alloc.vec.Vec.new kernel.name.Name),
+             var := (some n),
+             k := 0#u64
+           } : kernel.level.Piece)
+      ok (out, memo)
+  | some a =>
+    let ln ←
+      alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global l._0
+    match ln.kind with
+    | kernel.level.LevelKind.Zero =>
+      let (b, memo1) ← kernel.level.norm_go l none memo
+      let v ← kernel.level.nf_imax a b
+      ok (v, memo1)
+    | kernel.level.LevelKind.Succ _ =>
+      let (b, memo1) ← kernel.level.norm_go l none memo
+      let v ← kernel.level.nf_imax a b
+      ok (v, memo1)
+    | kernel.level.LevelKind.Max _ _ =>
+      let (b, memo1) ← kernel.level.norm_go l none memo
+      let v ← kernel.level.nf_imax a b
+      ok (v, memo1)
+    | kernel.level.LevelKind.Imax v w =>
+      let (b, memo1) ← kernel.level.norm_go v none memo
+      let v1 ← kernel.level.nf_union a b
+      kernel.level.norm_go w (some v1) memo1
+    | kernel.level.LevelKind.Param _ =>
+      let (b, memo1) ← kernel.level.norm_go l none memo
+      let v ← kernel.level.nf_imax a b
+      ok (v, memo1)
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::is_equiv_nf]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1087:0-1097:1
+    Visibility: public -/
+def kernel.level.is_equiv_nf
+  (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
+  let b ← kernel.level.is_zero_level r
+  if b
+  then kernel.level.is_always_zero l
+  else
+    let b1 ← kernel.level.is_simple l
+    if b1
+    then
+      let b2 ← kernel.level.is_simple r
+      if b2
+      then ok false
+      else
+        let hm ←
+          ron.hashmap.HashMap.new kernel.level.Level (alloc.vec.Vec
+            kernel.level.Piece)
+        let (a, memo) ← kernel.level.norm_go l none hm
+        let (b3, _) ← kernel.level.norm_go r none memo
+        let v ← kernel.level.nf_minimize a
+        let v1 ← kernel.level.nf_minimize b3
+        kernel.level.nf_canon_eq v v1
+    else
+      let hm ←
+        ron.hashmap.HashMap.new kernel.level.Level (alloc.vec.Vec
+          kernel.level.Piece)
+      let (a, memo) ← kernel.level.norm_go l none hm
+      let (b2, _) ← kernel.level.norm_go r none memo
+      let v ← kernel.level.nf_minimize a
+      let v1 ← kernel.level.nf_minimize b2
+      kernel.level.nf_canon_eq v v1
+
+/-- [con_ron_core::kernel::level::flat_beq_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 982:0-992:1
+    Visibility: public -/
+def kernel.level.flat_beq_from
+  (a : alloc.vec.Vec kernel.level.FlatPiece)
+  (b : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i >= i1
+  then
+    let i2 := alloc.vec.Vec.len b
+    if i >= i2
+    then ok true
+    else
+      let i3 := alloc.vec.Vec.len a
+      if i >= i3
+      then ok false
+      else
+        let i4 := alloc.vec.Vec.len b
+        if i >= i4
+        then ok false
+        else
+          let fp ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              kernel.level.FlatPiece) a i
+          let fp1 ←
+            alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+              kernel.level.FlatPiece) b i
+          let b1 ← kernel.level.beq fp.base fp1.base
+          if b1
+          then
+            if fp.k = fp1.k
+            then let i5 ← i + 1#usize
+                 kernel.level.flat_beq_from a b i5
+            else ok false
+          else ok false
+  else
+    let i2 := alloc.vec.Vec.len a
+    if i >= i2
+    then ok false
+    else
+      let i3 := alloc.vec.Vec.len b
+      if i >= i3
+      then ok false
+      else
+        let fp ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            kernel.level.FlatPiece) a i
+        let fp1 ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            kernel.level.FlatPiece) b i
+        let b1 ← kernel.level.beq fp.base fp1.base
+        if b1
+        then
+          if fp.k = fp1.k
+          then let i4 ← i + 1#usize
+               kernel.level.flat_beq_from a b i4
+          else ok false
+        else ok false
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_any_offset_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 969:0-977:1
+    Visibility: public -/
+def kernel.level.flat_any_offset_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then ok false
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    if fp.k != 0#u64
+    then ok true
+    else let i2 ← i + 1#usize
+         kernel.level.flat_any_offset_from fs i2
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::add_offset]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 947:0-953:1
+    Visibility: public -/
+def kernel.level.add_offset
+  (b : kernel.level.Level) (k : Std.U64) : Result kernel.level.Level := do
+  if k = 0#u64
+  then kernel.level.dup b
+  else
+    let i ← k - 1#u64
+    let l ← kernel.level.add_offset b i
+    kernel.level.succ l
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_to_level_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 957:0-965:1
+    Visibility: public -/
+def kernel.level.flat_to_level_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
+  Result kernel.level.Level
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then kernel.level.zero
+  else
+    let i2 ← i + 1#usize
+    let i3 := alloc.vec.Vec.len fs
+    if i2 >= i3
+    then
+      let fp ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          kernel.level.FlatPiece) fs i
+      kernel.level.add_offset fp.base fp.k
+    else
+      let fp ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+          kernel.level.FlatPiece) fs i
+      let l ← kernel.level.add_offset fp.base fp.k
+      let l1 ← kernel.level.flat_to_level_from fs i2
+      kernel.level.max l l1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_succ_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 923:0-931:1
+    Visibility: public -/
+def kernel.level.flat_succ_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then ok fs
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let i2 ← fp.k + 1#u64
+    let (fp1, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let fs1 := index_mut_back { fp1 with k := i2 }
+    let i3 ← i + 1#usize
+    kernel.level.flat_succ_from fs1 i3
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_succ]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 935:0-943:1
+    Visibility: public -/
+def kernel.level.flat_succ
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let i := alloc.vec.Vec.len fs
+  if i = 0#usize
+  then
+    let l ← kernel.level.zero
+    alloc.vec.Vec.push (alloc.vec.Vec.new kernel.level.FlatPiece)
+      ({ base := l, k := 1#u64 } : kernel.level.FlatPiece)
+  else kernel.level.flat_succ_from fs 0#usize
+
+/-- [con_ron_core::kernel::level::flat_piece_dup]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 810:0-812:1
+    Visibility: public -/
+def kernel.level.flat_piece_dup
+  (e : kernel.level.FlatPiece) : Result kernel.level.FlatPiece := do
+  let l ← kernel.level.dup e.base
+  ok { e with base := l }
+
+/-- [con_ron_core::kernel::level::flat_drop_consts_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 897:0-907:1
+    Visibility: public -/
+def kernel.level.flat_drop_consts_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize)
+  (acc : alloc.vec.Vec kernel.level.FlatPiece) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then ok acc
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let b ← kernel.level.is_zero_level fp.base
+    if b
+    then let i2 ← i + 1#usize
+         kernel.level.flat_drop_consts_from fs i2 acc
+    else
+      let fp1 ← kernel.level.flat_piece_dup fp
+      let acc1 ← alloc.vec.Vec.push acc fp1
+      let i2 ← i + 1#usize
+      kernel.level.flat_drop_consts_from fs i2 acc1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_above_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 885:0-893:1
+    Visibility: public -/
+def kernel.level.flat_above_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) (c : Std.U64) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then ok false
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let b ← kernel.level.is_zero_level fp.base
+    if b
+    then let i2 ← i + 1#usize
+         kernel.level.flat_above_from fs i2 c
+    else
+      if c <= fp.k
+      then ok true
+      else let i2 ← i + 1#usize
+           kernel.level.flat_above_from fs i2 c
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_const_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 873:0-881:1
+    Visibility: public -/
+def kernel.level.flat_const_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) (c : Std.U64) :
+  Result Std.U64
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then ok c
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let b ← kernel.level.is_zero_level fp.base
+    if b
+    then
+      if c < fp.k
+      then let i2 ← i + 1#usize
+           kernel.level.flat_const_from fs i2 fp.k
+      else let i2 ← i + 1#usize
+           kernel.level.flat_const_from fs i2 c
+    else let i2 ← i + 1#usize
+         kernel.level.flat_const_from fs i2 c
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_prune]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 912:0-919:1
+    Visibility: public -/
+def kernel.level.flat_prune
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let c ← kernel.level.flat_const_from fs 0#usize 0#u64
+  let b ← kernel.level.flat_above_from fs 0#usize c
+  if b
+  then
+    kernel.level.flat_drop_consts_from fs 0#usize (alloc.vec.Vec.new
+      kernel.level.FlatPiece)
+  else ok fs
+
+/-- [con_ron_core::kernel::level::flat_copy_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 816:0-824:1
+    Visibility: public -/
+def kernel.level.flat_copy_from
+  (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize)
+  (acc : alloc.vec.Vec kernel.level.FlatPiece) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then ok acc
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let fp1 ← kernel.level.flat_piece_dup fp
+    let acc1 ← alloc.vec.Vec.push acc fp1
+    let i2 ← i + 1#usize
+    kernel.level.flat_copy_from fs i2 acc1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_ins_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 839:0-858:1
+    Visibility: public -/
+def kernel.level.flat_ins_from
+  (e : kernel.level.FlatPiece) (fs : alloc.vec.Vec kernel.level.FlatPiece)
+  (i : Std.Usize) (acc : alloc.vec.Vec kernel.level.FlatPiece) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let i1 := alloc.vec.Vec.len fs
+  if i >= i1
+  then alloc.vec.Vec.push acc e
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) fs i
+    let b ← kernel.level.beq e.base fp.base
+    if b
+    then
+      let k ← if fp.k < e.k
+                then ok e.k
+                else ok fp.k
+      let acc1 ← alloc.vec.Vec.push acc { e with k }
+      let i2 ← i + 1#usize
+      kernel.level.flat_copy_from fs i2 acc1
+    else
+      let i2 ← kernel.level.hash_data e.base
+      let i3 ← kernel.level.hash_data fp.base
+      if i2 < i3
+      then
+        let acc1 ← alloc.vec.Vec.push acc e
+        kernel.level.flat_copy_from fs i acc1
+      else
+        let fp1 ← kernel.level.flat_piece_dup fp
+        let acc1 ← alloc.vec.Vec.push acc fp1
+        let i4 ← i + 1#usize
+        kernel.level.flat_ins_from e fs i4 acc1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_union_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 862:0-869:1
+    Visibility: public -/
+def kernel.level.flat_union_from
+  (acc : alloc.vec.Vec kernel.level.FlatPiece)
+  (b : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
+  := do
+  let i1 := alloc.vec.Vec.len b
+  if i >= i1
+  then ok acc
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) b i
+    let fp1 ← kernel.level.flat_piece_dup fp
+    let acc1 ←
+      kernel.level.flat_ins_from fp1 acc 0#usize (alloc.vec.Vec.new
+        kernel.level.FlatPiece)
+    let i2 ← i + 1#usize
+    kernel.level.flat_union_from acc1 b i2
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 998:0-1037:1
+    Visibility: public -/
+def kernel.level.flat
+  (l : kernel.level.Level) :
+  Result (alloc.vec.Vec kernel.level.FlatPiece)
   := do
   let ln ←
     alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global l._0
   match ln.kind with
-  | kernel.level.LevelKind.Zero => kernel.level.add_const g k acc
+  | kernel.level.LevelKind.Zero =>
+    ok (alloc.vec.Vec.new kernel.level.FlatPiece)
   | kernel.level.LevelKind.Succ u =>
-    let i ← k + 1#u64
-    kernel.level.norm_aux u g i acc
-  | kernel.level.LevelKind.Max u v =>
-    let a1 ← kernel.level.norm_aux u g k acc
-    kernel.level.norm_aux v g k a1
-  | kernel.level.LevelKind.Imax u r =>
-    let ln1 ←
-      alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global r._0
-    match ln1.kind with
-    | kernel.level.LevelKind.Zero => kernel.level.add_const g k acc
-    | kernel.level.LevelKind.Succ v =>
-      let a1 ← kernel.level.norm_aux u g k acc
-      let i ← k + 1#u64
-      kernel.level.norm_aux v g i a1
-    | kernel.level.LevelKind.Max v w =>
-      let l1 ← kernel.level.dup u
-      let l2 ← kernel.level.dup v
-      let l3 ← kernel.level.imax l1 l2
-      let a1 ← kernel.level.norm_aux l3 g k acc
-      let l4 ← kernel.level.dup w
-      let l5 ← kernel.level.imax l1 l4
-      kernel.level.norm_aux l5 g k a1
-    | kernel.level.LevelKind.Imax v w =>
-      let l1 ← kernel.level.dup u
-      let l2 ← kernel.level.dup v
-      let l3 ← kernel.level.max l1 l2
-      let l4 ← kernel.level.dup w
-      let l5 ← kernel.level.imax l3 l4
-      kernel.level.norm_aux l5 g k acc
-    | kernel.level.LevelKind.Param x =>
-      let a1 ← kernel.level.add_const g k acc
-      let v ← kernel.level.guard_dup g
-      let n ← kernel.name.dup x
-      let a11 ← alloc.vec.Vec.push a1 (kernel.level.Guarded.Var v n k)
-      let g1 ← kernel.level.add_guard x g
-      kernel.level.norm_aux u g1 k a11
-  | kernel.level.LevelKind.Param x =>
-    let a1 ← kernel.level.add_const g k acc
-    let v ← kernel.level.guard_dup g
-    let n ← kernel.name.dup x
-    alloc.vec.Vec.push a1 (kernel.level.Guarded.Var v n k)
+    let v ← kernel.level.flat u
+    kernel.level.flat_succ v
+  | kernel.level.LevelKind.Max a b =>
+    let b1 ← kernel.level.beq a b
+    if b1
+    then kernel.level.flat a
+    else
+      let fa ← kernel.level.flat a
+      let fb ← kernel.level.flat b
+      let v ← kernel.level.flat_union_from fa fb 0#usize
+      kernel.level.flat_prune v
+  | kernel.level.LevelKind.Imax a b =>
+    let fb ← kernel.level.flat b
+    let b1 ← kernel.level.flat_any_offset_from fb 0#usize
+    if b1
+    then
+      let fa ← kernel.level.flat a
+      let v ← kernel.level.flat_union_from fa fb 0#usize
+      kernel.level.flat_prune v
+    else
+      let i := alloc.vec.Vec.len fb
+      if i = 0#usize
+      then ok (alloc.vec.Vec.new kernel.level.FlatPiece)
+      else
+        let fa ← kernel.level.flat a
+        let i1 := alloc.vec.Vec.len fa
+        if i1 = 0#usize
+        then ok fb
+        else
+          let b2 ← kernel.level.flat_beq_from fa fb 0#usize
+          if b2
+          then ok fa
+          else
+            let l1 ← kernel.level.flat_to_level_from fa 0#usize
+            let l2 ← kernel.level.flat_to_level_from fb 0#usize
+            let l3 ← kernel.level.imax l1 l2
+            alloc.vec.Vec.push (alloc.vec.Vec.new kernel.level.FlatPiece)
+              ({ base := l3, k := 0#u64 } : kernel.level.FlatPiece)
+  | kernel.level.LevelKind.Param _ =>
+    let l1 ← kernel.level.dup l
+    alloc.vec.Vec.push (alloc.vec.Vec.new kernel.level.FlatPiece)
+      ({ base := l1, k := 0#u64 } : kernel.level.FlatPiece)
 partial_fixpoint
 
-/-- [con_ron_core::kernel::level::norm]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 329:0-331:1
-    Visibility: public -/
-def kernel.level.norm
-  (l : kernel.level.Level) : Result (alloc.vec.Vec kernel.level.Guarded) := do
-  kernel.level.norm_aux l (alloc.vec.Vec.new kernel.name.Name) 0#u64
-    (alloc.vec.Vec.new kernel.level.Guarded)
-
 /-- [con_ron_core::kernel::level::is_equiv]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 398:0-406:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1102:0-1104:1
     Visibility: public -/
 def kernel.level.is_equiv
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -17267,15 +18354,15 @@ def kernel.level.is_equiv
   if b
   then ok true
   else
-    let a ← kernel.level.norm l
-    let b1 ← kernel.level.norm r
-    let b2 ← kernel.level.norm_le a b1
-    if b2
-    then kernel.level.norm_le b1 a
-    else ok false
+    let v ← kernel.level.flat l
+    let v1 ← kernel.level.flat r
+    let b1 ← kernel.level.flat_beq_from v v1 0#usize
+    if b1
+    then ok true
+    else kernel.level.is_equiv_nf l r
 
 /-- [con_ron_core::kernel::level::is_equiv_list_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 417:0-427:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1115:0-1125:1
     Visibility: public -/
 def kernel.level.is_equiv_list_from
   (ls : alloc.vec.Vec kernel.level.Level)
@@ -17331,7 +18418,7 @@ def kernel.level.is_equiv_list_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::is_equiv_list]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 410:0-412:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1108:0-1110:1
     Visibility: public -/
 def kernel.level.is_equiv_list
   (ls : alloc.vec.Vec kernel.level.Level)
@@ -20267,7 +21354,7 @@ def ron.nat.one : Result ron.nat.Nat := do
   ron.nat.from_u64 1#u64
 
 /-- [con_ron_core::kernel::level::zero_where_zero]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 473:0-483:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1171:0-1181:1
     Visibility: public -/
 def kernel.level.zero_where_zero
   (s : kernel.level.Level) (u : kernel.level.Level) : Result Bool := do
@@ -20280,17 +21367,6 @@ def kernel.level.zero_where_zero
     | kernel.prop_when.PropWhen.Never => ok false
     | kernel.prop_when.PropWhen.IfAllZero qs =>
       kernel.level.names_all_in_from qs ps 0#usize
-
-/-- [con_ron_core::kernel::level::is_always_zero]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 450:0-455:1
-    Visibility: public -/
-def kernel.level.is_always_zero (s : kernel.level.Level) : Result Bool := do
-  let pw ← kernel.level.zeroness_of s
-  match pw with
-  | kernel.prop_when.PropWhen.Never => ok false
-  | kernel.prop_when.PropWhen.IfAllZero ps =>
-    let i := alloc.vec.Vec.len ps
-    ok (i = 0#usize)
 
 /-- [con_ron_core::kernel::env::reducibility_hint_same_regular]:
     Source: 'crates/con-ron-core/src/kernel/env.rs', lines 176:0-186:1
@@ -20402,7 +21478,7 @@ def kernel.prop_when.bind_z
     kernel.prop_when.bind_z_go NameToPwInst f ps
 
 /-- [con_ron_core::kernel::level::{impl con_ron_core::kernel::prop_when::NameToPw for con_ron_core::kernel::level::SubstZ<'a>}::apply]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 499:4-501:5
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1197:4-1199:5
     Visibility: public -/
 def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw.apply
   (self : kernel.level.SubstZ) (n : kernel.name.Name) :
@@ -20412,7 +21488,7 @@ def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw.apply
   kernel.level.zeroness_of l
 
 /-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::kernel::prop_when::NameToPw for con_ron_core::kernel::level::SubstZ<'a>}]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 497:0-502:1 -/
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1195:0-1200:1 -/
 @[reducible]
 def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw :
   kernel.prop_when.NameToPw kernel.level.SubstZ := {
@@ -20420,7 +21496,7 @@ def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw :
 }
 
 /-- [con_ron_core::kernel::level::subst_pw]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 510:0-512:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1208:0-1210:1
     Visibility: public -/
 def kernel.level.subst_pw
   (ks : alloc.vec.Vec kernel.name.Name) (vs : alloc.vec.Vec kernel.level.Level)
@@ -40905,7 +41981,7 @@ def arena.monad.read_names
     kernel.name.Name)
 
 /-- [con_ron_core::kernel::level::all_params_defined]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 210:0-218:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 219:0-227:1
     Visibility: public -/
 def kernel.level.all_params_defined
   (params : alloc.vec.Vec kernel.name.Name) (u : kernel.level.Level) :
@@ -51732,7 +52808,7 @@ def arena.inductives.gen_rec.class_stream_recs
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::is_never_zero]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 222:0-230:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 231:0-239:1
     Visibility: public -/
 def kernel.level.is_never_zero (u : kernel.level.Level) : Result Bool := do
   let ln ←
@@ -51947,8 +53023,184 @@ def arena.inductives.block_install.cons_block_ctors
     arena.inductives.block_install.cons_block_ctors pers n_p groups i2 fe2
 partial_fixpoint
 
+/-- [con_ron_core::kernel::level::simple_view]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 776:0-785:1
+    Visibility: public -/
+def kernel.level.simple_view
+  (l : kernel.level.Level) :
+  Result ((Option kernel.name.Name) × Std.U64)
+  := do
+  let ln ←
+    alloc.sync.Arc.Insts.CoreOpsDerefDeref.deref alloc.alloc.Global l._0
+  match ln.kind with
+  | kernel.level.LevelKind.Zero => ok (none, 0#u64)
+  | kernel.level.LevelKind.Succ u =>
+    let (x, k) ← kernel.level.simple_view u
+    let i ← k + 1#u64
+    ok (x, i)
+  | kernel.level.LevelKind.Max _ _ => ok (none, 0#u64)
+  | kernel.level.LevelKind.Imax _ _ => ok (none, 0#u64)
+  | kernel.level.LevelKind.Param x =>
+    let n ← kernel.name.dup x
+    ok (some n, 0#u64)
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::simple_le]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 789:0-799:1
+    Visibility: public -/
+def kernel.level.simple_le
+  (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
+  let (x, k) ← kernel.level.simple_view l
+  let (y, m) ← kernel.level.simple_view r
+  match x with
+  | none => ok (k <= m)
+  | some x1 =>
+    match y with
+    | none => ok false
+    | some y1 =>
+      let b ← kernel.name.beq x1 y1
+      if b
+      then ok (k <= m)
+      else ok false
+
+/-- [con_ron_core::kernel::level::any_le_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 745:0-753:1
+    Visibility: public -/
+def kernel.level.any_le_from
+  (t : kernel.level.Piece) (b : alloc.vec.Vec kernel.level.Piece)
+  (j : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len b
+  if j >= i
+  then ok false
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) b j
+    let b1 ← kernel.level.piece_le t p
+    if b1
+    then ok true
+    else let i1 ← j + 1#usize
+         kernel.level.any_le_from t b i1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::norm_le_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 757:0-765:1
+    Visibility: public -/
+def kernel.level.norm_le_from
+  (a : alloc.vec.Vec kernel.level.Piece) (b : alloc.vec.Vec kernel.level.Piece)
+  (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i >= i1
+  then ok true
+  else
+    let p ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.Piece) a i
+    let b1 ← kernel.level.any_le_from p b 0#usize
+    if b1
+    then let i2 ← i + 1#usize
+         kernel.level.norm_le_from a b i2
+    else ok false
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::norm_le]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 769:0-771:1
+    Visibility: public -/
+def kernel.level.norm_le
+  (a : alloc.vec.Vec kernel.level.Piece) (b : alloc.vec.Vec kernel.level.Piece)
+  :
+  Result Bool
+  := do
+  kernel.level.norm_le_from a b 0#usize
+
+/-- [con_ron_core::kernel::level::leq_nf]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1067:0-1075:1
+    Visibility: public -/
+def kernel.level.leq_nf
+  (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
+  let b ← kernel.level.is_simple l
+  if b
+  then
+    let b1 ← kernel.level.is_simple r
+    if b1
+    then kernel.level.simple_le l r
+    else
+      let hm ←
+        ron.hashmap.HashMap.new kernel.level.Level (alloc.vec.Vec
+          kernel.level.Piece)
+      let (a, memo) ← kernel.level.norm_go l none hm
+      let (b2, _) ← kernel.level.norm_go r none memo
+      kernel.level.norm_le a b2
+  else
+    let hm ←
+      ron.hashmap.HashMap.new kernel.level.Level (alloc.vec.Vec
+        kernel.level.Piece)
+    let (a, memo) ← kernel.level.norm_go l none hm
+    let (b1, _) ← kernel.level.norm_go r none memo
+    kernel.level.norm_le a b1
+
+/-- [con_ron_core::kernel::level::flat_any_le_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1041:0-1049:1
+    Visibility: public -/
+def kernel.level.flat_any_le_from
+  (e : kernel.level.FlatPiece) (b : alloc.vec.Vec kernel.level.FlatPiece)
+  (j : Std.Usize) :
+  Result Bool
+  := do
+  let i := alloc.vec.Vec.len b
+  if j >= i
+  then ok false
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) b j
+    let b1 ← kernel.level.beq e.base fp.base
+    if b1
+    then
+      if e.k <= fp.k
+      then ok true
+      else let i1 ← j + 1#usize
+           kernel.level.flat_any_le_from e b i1
+    else
+      let b2 ← kernel.level.is_zero_level e.base
+      if b2
+      then
+        if e.k <= fp.k
+        then ok true
+        else let i1 ← j + 1#usize
+             kernel.level.flat_any_le_from e b i1
+      else let i1 ← j + 1#usize
+           kernel.level.flat_any_le_from e b i1
+partial_fixpoint
+
+/-- [con_ron_core::kernel::level::flat_le_from]:
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1053:0-1061:1
+    Visibility: public -/
+def kernel.level.flat_le_from
+  (a : alloc.vec.Vec kernel.level.FlatPiece)
+  (b : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
+  Result Bool
+  := do
+  let i1 := alloc.vec.Vec.len a
+  if i >= i1
+  then ok true
+  else
+    let fp ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        kernel.level.FlatPiece) a i
+    let b1 ← kernel.level.flat_any_le_from fp b 0#usize
+    if b1
+    then let i2 ← i + 1#usize
+         kernel.level.flat_le_from a b i2
+    else ok false
+partial_fixpoint
+
 /-- [con_ron_core::kernel::level::leq]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 392:0-394:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1080:0-1082:1
     Visibility: public -/
 def kernel.level.leq
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -51956,9 +53208,12 @@ def kernel.level.leq
   if b
   then ok true
   else
-    let v ← kernel.level.norm l
-    let v1 ← kernel.level.norm r
-    kernel.level.norm_le v v1
+    let v ← kernel.level.flat l
+    let v1 ← kernel.level.flat r
+    let b1 ← kernel.level.flat_le_from v v1 0#usize
+    if b1
+    then ok true
+    else kernel.level.leq_nf l r
 
 /-- [con_ron_core::arena::inductives::struct_install::M_FLD_ELIM]
     Source: 'crates/con-ron-core/src/arena/inductives/struct_install.rs', lines 233:0-238:2
@@ -137897,36 +139152,6 @@ def kernel.expr_ops.ExprNatKey.Insts.Con_ron_coreRonHashmapEq2.eq2
 def kernel.expr_ops.ExprNatKey.Insts.Con_ron_coreRonHashmapEq2 :
   ron.hashmap.Eq2 kernel.expr_ops.ExprNatKey := {
   eq2 := kernel.expr_ops.ExprNatKey.Insts.Con_ron_coreRonHashmapEq2.eq2
-}
-
-/-- [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::level::Level}::hash64]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 531:4-533:5
-    Visibility: public -/
-def kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable.hash64
-  (self : kernel.level.Level) : Result Std.U64 := do
-  kernel.level.hash_data self
-
-/-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::level::Level}]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 528:0-534:1 -/
-@[reducible]
-def kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable :
-  ron.hashmap.Hashable kernel.level.Level := {
-  hash64 := kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable.hash64
-}
-
-/-- [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::level::Level}::eq2]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 543:4-545:5
-    Visibility: public -/
-def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2.eq2
-  (self : kernel.level.Level) (other : kernel.level.Level) : Result Bool := do
-  kernel.level.beq self other
-
-/-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::level::Level}]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 540:0-546:1 -/
-@[reducible]
-def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 : ron.hashmap.Eq2
-  kernel.level.Level := {
-  eq2 := kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2.eq2
 }
 
 /-- [con_ron_core::kernel::name::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::name::Name}::hash64]:

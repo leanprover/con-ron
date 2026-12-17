@@ -469,7 +469,7 @@ def internLNode (v : LNodeView) : AM LIdx := do
     else
       fail (.native "arena: level constructor array full")
 
-/-- con-leche: ConLeche/Kernel/Level.lean:20-31 subst — **the readback**
+/-- con-leche: ConLeche/Kernel/Level.lean:22-33 subst — **the readback**
 (DESIGN §8.3 lesson 4, "intern the representation, not the algorithm"): a
 level ALGORITHM runs on a transient `ConLeche.Level` tree read out of the
 store, never on handles.  The readback is `denoteL` itself, so the spec
@@ -527,7 +527,7 @@ def internLsNode (v : LsNodeView) : AM LsIdx := do
     else
       fail (.native "arena: level-list array full")
 
-/-- con-leche: ConLeche/Kernel/Level.lean:20-31 subst — read a universe
+/-- con-leche: ConLeche/Kernel/Level.lean:22-33 subst — read a universe
 argument list back as transient `Level` trees. -/
 def readLevels (h : LsIdx) : AM (List Level) := do
   let s ← get
@@ -572,7 +572,7 @@ The obligation is a MEMO obligation and not a new algorithm: `denoteL`,
 `denoteN` and `denoteLs` are functions of the store, so a hit answers with the
 row the miss stored. -/
 
-/-- con-leche: ConLeche/Kernel/Level.lean:20-31 subst — the memoised
+/-- con-leche: ConLeche/Kernel/Level.lean:22-33 subst — the memoised
 `readLevel`. -/
 def readLevelM (h : LIdx) : AM Level := do
   let s ← get
@@ -612,7 +612,7 @@ def readNamesM : List NIdx → AM (List ConLeche.Name)
     let xs ← readNamesM hs
     pure (x :: xs)
 
-/-- con-leche: ConLeche/Kernel/Level.lean:20-31 subst — the memoised
+/-- con-leche: ConLeche/Kernel/Level.lean:22-33 subst — the memoised
 `readLevels`. -/
 def readLevelsM (h : LsIdx) : AM (List Level) := do
   let s ← get

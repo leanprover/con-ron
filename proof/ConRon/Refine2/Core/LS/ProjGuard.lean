@@ -20,6 +20,7 @@ arm.
 -/
 import ConRon.Refine2.Core.LS.Lits
 import ConRon.Refine2.Core.LS.Shapes
+import ConRon.Refine.LevelCmp
 
 -- the Core regions' `lockstep_simp` rules (scoped, task #97-P5-Core round 5)
 open scoped ConRon.Refine2.Lockstep.CoreLSReg ConRon.Refine2.Lockstep.PA1.CoreLSReg
@@ -34,27 +35,6 @@ namespace ConRon.Refine2.Lockstep
 open ConRon.Arena ConRon.Refine2
 
 /-! ## The two level predicates -/
-
-/-- `kernel::level::is_always_zero` is `Level.isAlwaysZero` of the abstraction. -/
-theorem is_always_zero_abs {l : kernel.level.Level} (hl : ConRon.Refine.LevelWF l) {b : Bool}
-    (h : kernel.level.is_always_zero l = ok b) :
-    b = ConLeche.Level.isAlwaysZero (ConRon.Refine.absLevel l) := by
-  rw [kernel.level.is_always_zero] at h
-  obtain ⟨pw, hpw, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨habs, -⟩ := ConRon.Refine.ExprOps.zeroness_of_refines hl pw hpw
-  rw [ConLeche.Level.isAlwaysZero, ← habs]
-  cases pw with
-  | Never => cases Result.ok_injective h; rfl
-  | IfAllZero ps =>
-    cases Result.ok_injective h
-    simp only [ConRon.Refine.absPropWhen, ConRon.Refine.absNames]
-    rcases hps : ps.val with _ | ⟨p, ps'⟩
-    · have : alloc.vec.Vec.len ps = 0#usize := by
-        apply Std.UScalar.eq_of_val_eq; simp [alloc.vec.Vec.len, hps]
-      simp [this]
-    · have : alloc.vec.Vec.len ps ≠ 0#usize := by
-        intro h0; have := congrArg Std.UScalar.val h0; simp [alloc.vec.Vec.len, hps] at this
-      simp [this]
 
 theorem names_all_in_from_abs {qs ps : alloc.vec.Vec kernel.name.Name}
     (hqs : ConRon.Refine.NamesWF qs) (hps : ConRon.Refine.NamesWF ps) :
@@ -678,7 +658,7 @@ binders, head-normalising at each step. -/
 @[lockstep] theorem is_always_zero_ls {l : kernel.level.Level} (hl : ConRon.Refine.LevelWF l) :
     LSP (kernel.level.is_always_zero l)
       (fun b => TwinEq (ConLeche.Level.isAlwaysZero (ConRon.Refine.absLevel l)) b) :=
-  fun _ h => (is_always_zero_abs hl h).symm
+  fun _ h => (ConRon.Refine.Level.is_always_zero_refines hl h).symm
 
 @[lockstep] theorem zero_where_zero_ls {s u : kernel.level.Level} (hs : ConRon.Refine.LevelWF s)
     (hu : ConRon.Refine.LevelWF u) :

@@ -100,7 +100,7 @@ pub fn eidx_pair(a: &EIdx, b: &EIdx) -> EIdxPair {
     EIdxPair { a: a.dup2(), b: b.dup2() }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:136-141 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:103-104 Caches.lvlEqC` — the
 /// pair of level handles a `Level.isEquiv` verdict is cached at.
 pub struct LIdxPair {
@@ -134,7 +134,7 @@ pub fn lidx_pair(a: &LIdx, b: &LIdx) -> LIdxPair {
     LIdxPair { a: a.dup2(), b: b.dup2() }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:143-148 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:105-106 Caches.lvlsEqC` — the
 /// pair of universe-argument lists a pairwise verdict is cached at.
 pub struct LsIdxPair {

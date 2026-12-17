@@ -77283,3 +77283,78 @@ declarations where task #218's export had 57 919.
 that keeps the piece list in reverse (push for cons) needs only that `normLe`'s `all`/`any` are
 order-blind.  Delete the level fuel, its decline and every `liftFueled` site; the verdict memo
 may stay as a `Bool` table.  The five level fixtures above are the verdict changes.
+
+### Task #220 — con-leche sync 65745f482 → e3f386afa: the level normal form as a canonical map, with a cheap stage in front (con-leche #678) (2026-12-17, Opus)
+
+Upstream (`git log --first-parent 65745f482..e3f386afa`): the merge of #678 and a REFERENCES
+commit (967944e72).  `Level.leq l r = l == r || flatLe (flat l) (flat r) || leqNF l r`,
+`isEquiv l r = l == r || flat l == flat r || isEquivNF l r`: a cheap stage `flat` (a level as the
+maximum of offset bases, sound, it only answers "yes") in front of the normal form, which is now
+`NF := Std.HashMap Key Nat` (`Key` = a guard sorted by `nameLt` and an optional parameter, the
+value its largest offset), built bottom-up by `normGo` with a memo per `max`/`imax` node,
+minimised (`NF.minimize`) and compared as `Std.ExtHashMap`s (`norm_eq_iff`); two simple levels
+compare by `simpleView`, `isEquiv l 0` by `isAlwaysZero`.  `leq_iff`, `isEquiv_iff`,
+`isEquivList_iff` keep their statements.  New fixtures `level_dup_chain`, `level_dag_tower`
+(accepts); no other verdict changes.
+
+**Port.**  `start e3f386afa`: 16 findings (11 `changed`, 5 `deleted`), none mechanical; the
+four `changed` citations of `arena::core`/`core_state` and the twin's `lvlEq?` are line moves
+(their code calls `level::is_equiv` and is unchanged).  **16 → 0.**  Coverage 1370/1416; three
+new skips, `nameCmp` and `nameLt` (below) and `norm` (the canonical form as a value, read only by
+`norm_eq_iff`: the port's `norm` had only the unit tests as callers and went); `normWeight`'s skip
+goes with the declaration.
+* `kernel::level`: the cheap stage is ported as is (`flat`, `flat_ins_from`, `flat_prune`,
+  `flat_succ`, `add_offset`, `flat_to_level_from`, `flat_le_from`, `flat_beq_from`); `flat_ins`
+  orders by the port's hash, not Lean's (§3.2), which only its soundness reads.
+* The normal form uses the free choices of con-leche #678's porting ruling (maintainer,
+  2026-12-17): it is an association list `Vec<Piece>` (`Piece { guard, var, k }`; a normal form has
+  one to three pieces, Aeneas models no `std::collections`, and `ron::HashMap` has no iteration),
+  and a guard is a SET of names: insertion order, keys equal when their parameters agree and their
+  guards hold the same names (`key_eq`), union by pushing the missing names (`guard_union_from`),
+  the parameter erased everywhere (`guard_erase_from`).  So `nameCmp`/`nameLt` are not ported
+  (skipped) and `guardUnion`'s citation names the deviation.  `norm_go` mirrors `normGo` arm by
+  arm, the memo a `ron::HashMap<Level, Vec<Piece>>` threaded by value, probed and filled at the
+  same nodes (`max`/`imax` not of two simple levels).  `NF.minimize` is `nf_minimize` (always a
+  new list); `NF.canon a == NF.canon b` is `nf_canon_eq`, equality as sets of (key, offset).
+  `leq_nf`, `is_equiv_nf`, `simple_view`, `simple_le`, `is_simple` are literal.
+* Tests: the normal-form shape tests follow the map (duplicates merge, a 64-binder chain is two
+  pieces), a 40-deep shared tower (cheap stage, and the normal form through an `imax`), guards as
+  sets, and a brute-force differential (3000 random level pairs over three parameters against
+  their values at every assignment in `0..8`: `leq`, `is_equiv`, `leq_nf`, `is_equiv_nf` exact,
+  the cheap stage sound).
+* Rust `level.rs` outside tests 547 → 1245 lines (tests 187 → 336).
+
+**Proofs.**  The representation differs from con-leche's, so the refinement is semantic
+(`Refine/LevelCmpBase.lean`): each stage of `level::leq`/`is_equiv` is proved sound against
+`Level.eval`, the normal-form stage also complete, and con-leche's `leq_iff`/`isEquiv_iff` close
+`leq_refines`/`is_equiv_refines` (statements unchanged).  The abstract side is con-leche's own
+semantics of a list of pieces (`pieceEval`, `evalList`, `pieceLe`, `listLe`, separation
+`exists_pieceLe`), which reads guards by membership only.
+* `LevelCmpBase` (249 lines): `absPiece`/`absNF`, `KeyEq`, the invariant `NFOK` (no constant `0`,
+  parameter not in its guard, keys pairwise not `KeyEq`), `MemoInv` (the `ron::HashMap` invariant,
+  well-formed keys via `HashMapWF`, every entry exact for its key), `key_eq_refines`,
+  `level_eq2_fwd`.
+* `LevelFlat` (951): `flat_exact` (exactness through con-leche's `evalFlat` lemmas, `flat_ins` by
+  value), `flat_le_from`/`simple_le`/`is_simple`/`is_zero_level` literal.
+* `LevelNF` (1308): `nf_insert_max` … `nf_imax` exact and `NFOK`-preserving, `norm_go_spec` by
+  induction on con-leche's own measure `2 * sizeOf l + [pre]`, the memo arms as two lemmas.
+* `LevelCanon` (608): `piece_le`/`norm_le` literal, and Géran's minimisation on lists with
+  set-guards (`pieceLe_antisymmK`: mutually dominating pieces have `KeyEq` keys; `exists_maxK`;
+  `minimize_someK`), so `nf_canon_eq` of the minimised forms decides equality at every assignment.
+* `LevelCmp` (232): the assembly, `is_always_zero_refines` (moved from `Refine2/Core/LS/
+  ProjGuard.lean`, which now uses it).  `Refine/Level.lean` keeps the shared name walks; #677's
+  list section goes.  Proofs +3374/−424 lines.  Theorem 1, the twin and Theorem 2 are untouched
+  (they read only `leq_refines`/`is_equiv_refines`).
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: 855/855 at `--jobs=1` and
+`--jobs=4` (display 7/7, command line 18/18); master's binary at the new pin also 855/855.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 61 002 accepted by both): master `91712d9d` 178 144 434 494; branch `fc5006c2`
+178 130 834 900 (−0.008 %; the first run, before `norm` went, the same −0.008 %).  The two new fixtures (one run each): `level_dup_chain` 0.371 G →
+0.391 G, `level_dag_tower` 6.20 G → 5.31 G (the rest is the tree walks of the parameter check,
+as upstream records).
+
+**For con-agua.**  Port the cheap stage as is; for the normal form, the porting ruling's free
+choices apply (map, guard encoding, memo); a port that keeps guards as sets needs no name order.
+The verdicts do not change.

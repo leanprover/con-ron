@@ -39,6 +39,11 @@ import ConRon.Refine.ExprOps
 import ConRon.Refine.ExprOpsFields
 import ConRon.Refine.ExprOpsSubst
 import ConRon.Refine.ExprOpsMeta
+import ConRon.Refine.LevelCmpBase
+import ConRon.Refine.LevelFlat
+import ConRon.Refine.LevelNF
+import ConRon.Refine.LevelCanon
+import ConRon.Refine.LevelCmp
 import ConRon.Refine.Env
 import ConRon.Refine.FEnv
 import ConRon.Refine.CoreKBase
