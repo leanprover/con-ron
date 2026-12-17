@@ -503,7 +503,6 @@ pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, Check
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
-/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core::lvl_eq_probe_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -518,7 +517,6 @@ pub fn lvl_eq_probe(st: &AState, k: &LIdxPair) -> Option<bool> {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
-/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core::lvl_eq_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — `Level.isEquiv`
 /// at two level HANDLES, with the verdict cached on the pair.  The twin's
 /// detach-before-update (lesson 14) has no Rust counterpart: `&mut` IS the
@@ -547,7 +545,6 @@ pub fn lvl_eq(
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
-/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core::lvl_eq_set_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — the record half
 /// of the probe.  No cap: con-leche's tables have none, and task #115
 /// removed the port's (`arena::core_state`'s module note).

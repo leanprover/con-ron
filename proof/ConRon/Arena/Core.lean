@@ -172,7 +172,6 @@ is the VERDICT, keyed on the handles.  Both tables are per-declaration and
 both are dropped by `Caches.dropScratchEntries`. -/
 
 /-- con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv — `Level.isEquiv`
--- con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove Core.lvlEq?_bridge, then delete this line
 at two level HANDLES, with the verdict cached on the pair. -/
 def lvlEq? (u v : LIdx) : AM Bool := do
   let s ← get

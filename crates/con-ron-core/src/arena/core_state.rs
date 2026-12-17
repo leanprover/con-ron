@@ -101,7 +101,6 @@ pub fn eidx_pair(a: &EIdx, b: &EIdx) -> EIdxPair {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
-/// con-leche: CHANGED since 65745f48 — re-port, re-test, re-prove core_state::LIdxPair_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:103-104 Caches.lvlEqC` — the
 /// pair of level handles a `Level.isEquiv` verdict is cached at.
 pub struct LIdxPair {
