@@ -80,9 +80,6 @@ theorem KeyEq.refl (a : Key) : KeyEq a a := ⟨rfl, fun _ => Iff.rfl⟩
 theorem KeyEq.symm {a b : Key} (h : KeyEq a b) : KeyEq b a :=
   ⟨h.1.symm, fun z => (h.2 z).symm⟩
 
-theorem KeyEq.trans {a b c : Key} (h1 : KeyEq a b) (h2 : KeyEq b c) : KeyEq a c :=
-  ⟨h1.1.trans h2.1, fun z => (h1.2 z).trans (h2.2 z)⟩
-
 theorem holds_congr {φ : ConLeche.Name → Nat} {g h : List ConLeche.Name}
     (hgh : ∀ z, z ∈ g ↔ z ∈ h) : Holds φ g ↔ Holds φ h := by
   simp only [ConLeche.Level.Holds]
