@@ -917,7 +917,7 @@ theorem blockTables_run {p : Arena.BlockShape} {pP : ConLeche.BlockShape} :
         obtain ⟨p2, e2, hQ'⟩ := blockTables_run ms msP' p1.ok (dShape_ext p1.ext _ _ hp)
           (dMember_ext.list p1.ext _ _ hms') k2
         have hsz : bodies.size = c.2 := by
-          have hsz := (ConLeche.structProjBodies_spec hbP).1
+          have hsz := structProjBodies_size hbP
           have hl : Frontend.denoteEList s₁.store bodies.toList = some bodiesP.toList := by
             have h' : Frontend.denoteEArray s₁.store bodies = some bodiesP := hbodies
             simp only [Frontend.denoteEArray] at h'

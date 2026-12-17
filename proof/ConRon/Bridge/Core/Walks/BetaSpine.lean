@@ -5,17 +5,18 @@ The twin's `whnfCoreBody` `.app`
 clause is con-leche's CACHED-tier clause (`Cached/CoreC.lean:942-996
 whnfCoreStepI`, over `whnfAppI`/`betaPeelI`), not the chained spec clause.
 con-leche proves the `Expr`-level identification of that batched walk with
-the chained one (`Verify/BetaSpine.lean`: the pure mirrors `whnfApp` /
-`betaPeel` and `whnfApp_sound`).  What this module owes is the **carry**: the
-twin's handle-level `whnfApp` / `betaPeel` denote the mirrors at
-`pureFns .verified eager env`, with `whnfCore` as the continuation.
+the chained one (`Verify/BetaSpine.lean`: the step-returning pure mirrors
+`whnfAppW` / `betaPeelW` and `whnfCore_of_stepW_cont` / `_done`).  What this
+module owes is the **carry**: the twin's handle-level `whnfApp` / `betaPeel`
+denote the mirrors at `pureFns .verified eager env`, with `whnfCore` as the
+continuation.
 
 | walk | twin | con-leche mirror |
 |---|---|---|
 | `getAppSpine_spec` | `Arena/Core.lean:2070-2084` | `getAppFn`/`getAppArgs` + the spine's nodes |
 | `headAndArgs_spec` | `:2089` | `getAppFn`/`getAppArgs` |
 | `internAppRebuilt_spec` | `:2062` | `.app` |
-| `whnfApp_carry` / `betaPeel_carry` | `:2154` / `:2201` | `Verify/BetaSpine.lean` `whnfApp` / `betaPeel` |
+| `whnfApp_carry` / `betaPeel_carry` | `:2154` / `:2201` | `Verify/BetaSpine.lean` `whnfAppW` / `betaPeelW` |
 
 The iota step inside the spine is `iotaRecAt` at the spine the walk already
 holds; its rule `iotaRecAt_spec` (`Walks/Iota.lean`, see §2) is the
@@ -355,13 +356,13 @@ RETURN their continuation (`WhnfStep.cont`), so the carry targets the `W`
 mirrors and the loop (`Arms/WhnfCore.lean`) runs `whnfCoreLoopM` over them.
 One equation per clause. -/
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:202 whnfAppW — at the pure
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:78 whnfAppW — at the pure
 knot. -/
 abbrev mWA (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (V : Expr)
     (xs : List Expr) : CheckM ConLeche.WhnfStep :=
   ConLeche.whnfAppW mode (ConLeche.pureFns mode eager env) env d V xs
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:220 betaPeelW — at the pure
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:95 betaPeelW — at the pure
 knot. -/
 abbrev mBP (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (t : Expr)
     (acc xs : List Expr) : CheckM ConLeche.WhnfStep :=
@@ -371,13 +372,13 @@ abbrev mBP (mode : CheckMode) (eager : Bool) (env : Env) (d : Nat) (t : Expr)
 theorem mWA_nil {d : Nat} {V : Expr} : mWA mode eager env d V [] = .ok (.done V) := by
   simp only [mWA, ConLeche.whnfAppW_nil]; rfl
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:240 whnfAppW_lam — uniform β
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:114 whnfAppW_lam — uniform β
 (con-leche's task #342 S0: no certificate). -/
 theorem mWA_lam {d : Nat} {ty b a : Expr} {rest : List Expr} :
     mWA mode eager env d (.lam ty b) (a :: rest) = mBP mode eager env d b [a] rest := by
   simp only [mWA, mBP, ConLeche.whnfAppW_lam]
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:246 whnfAppW_ne_lam — ι fires. -/
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:120 whnfAppW_ne_lam — ι fires. -/
 theorem mWA_iota_some {d : Nat} {V a e2 : Expr} {rest : List Expr}
     (hV : ∀ ty b, V ≠ .lam ty b)
     (hi : ConLeche.iotaRec mode (ConLeche.pureFns mode eager env) env d (.app V a) = .ok (some e2)) :
@@ -385,7 +386,7 @@ theorem mWA_iota_some {d : Nat} {V a e2 : Expr} {rest : List Expr}
   simp only [mWA, ConLeche.whnfAppW_ne_lam _ _ _ hV]
   simp only [hi, bind, Except.bind]; rfl
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:246 whnfAppW_ne_lam — ι does
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:120 whnfAppW_ne_lam — ι does
 not fire: one more stuck application. -/
 theorem mWA_iota_none {d : Nat} {V a : Expr} {rest : List Expr}
     (hV : ∀ ty b, V ≠ .lam ty b)
@@ -418,7 +419,7 @@ reduct), so the carry is two plain inductions on `args.size - i`: `betaPeel`
 first, then `whnfApp`, which calls `betaPeel` at a λ head.  The answer is a
 `WhnfStep` over handles, read back by `denoteStep`. -/
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:197 WhnfStep — the readback of
+/-- con-leche: ConLeche/Kernel/Core.lean:1084 WhnfStep — the readback of
 a twin step outcome. -/
 @[expose] def denoteStep (st : EStore) : ConRon.Arena.WhnfStep → Option ConLeche.WhnfStep
   | .done h => (denoteE st h).map .done
@@ -429,7 +430,7 @@ a twin step outcome. -/
   | .done e => Expr.WScoped d e
   | .cont e => Expr.WScoped d e
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:202 whnfAppW — the carry's
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:78 whnfAppW — the carry's
 postcondition at a step-returning walk whose pure side is `P`. -/
 @[expose] def StepPost (eager : Bool) (env : Env) (fe : IFEnv) (d : Nat) (s₀ : AState)
     (P : CheckM ConLeche.WhnfStep) (r : ConRon.Arena.WhnfStep) (s' : AState) :
@@ -536,7 +537,7 @@ theorem extract_self_succ {α : Type} (args : Array α) {i : Nat} (hi : i < args
     Array.extract_eq_empty_of_le (Nat.min_le_left _ _)]
   rfl
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:220 betaPeelW — **the
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:95 betaPeelW — **the
 `betaPeel` carry**, by induction on `args.size - i`. -/
 theorem betaPeel_carry (d : Nat) (args : Array EIdx) (xs : List Expr) :
     ∀ (k : Nat) (t : EIdx) (s i : Nat) (s₀ : AState) (T : Expr)
@@ -629,7 +630,7 @@ theorem betaPeel_carry (d : Nat) (args : Array EIdx) (xs : List Expr) :
       subst_vars
       exact hpost
 
-/-- con-leche: ConLeche/Verify/BetaSpine.lean:202 whnfAppW — **the `whnfApp`
+/-- con-leche: ConLeche/Verify/BetaSpine.lean:78 whnfAppW — **the `whnfApp`
 carry**, by induction on `args.size - i`, over `betaPeel_carry` at a λ head
 and the held-spine ι step (`whnfApp_iotaStep_spec`) at any other. -/
 theorem whnfApp_carry {fuel : Nat} (henv : ConLeche.EnvWF env)
