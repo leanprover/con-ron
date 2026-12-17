@@ -77358,3 +77358,40 @@ as upstream records).
 **For con-agua.**  Port the cheap stage as is; for the normal form, the porting ruling's free
 choices apply (map, guard encoding, memo); a port that keeps guards as sets needs no name order.
 The verdicts do not change.
+
+### Task #221 — con-leche sync e3f386afa → 4b413316a: the inductive proof tier around `IndSig` (con-leche #679, #680) (2026-12-17, Opus)
+
+Upstream (`git log --first-parent e3f386afa..4b413316a`): #679 adopted con-leche PR #35, which
+rewrote con-leche's PROOF tiers only (`Model/Inductives` around `IndSig`/`Stored`, the recursor
+as a Lean relation in `SetModel/Recursor.lean`, the old install proof deleted, 172 files gone,
+many lemmas renamed); `Kernel/`, `Cached/`, `Frontend/`, `Driver/` and `Main.lean` are
+byte-identical.  #680 restored `openPisAtFvars_typeWScoped` (`Verify/IndFrame.lean`), which
+`Bridge/Inductives/SumInstall.lean` uses.
+
+**Port.**  No Rust change.  `start 4b413316a`: 2 findings, both `doc-only` (markers deleted),
+12 citations merely moved; **0 → 0** markers; coverage 1370/1416 unchanged; master's binary at
+the new pin agrees on 855/855.
+
+**What #679 broke in con-ron** (the proof tiers, which `provenance.py` does not track):
+* `ConLeche.structProjBodies_spec` (`Verify/Inductives/DirectGen.lean`, deleted with
+  `structProjBodiesGo_spec`): `Bridge/Inductives/Install.lean` read its size half only.  Ported
+  locally as `structProjBodiesGo_length`/`structProjBodies_size`
+  (`Bridge/Inductives/StructParts.lean`, 25 lines, against the unchanged kernel definition).
+* `consBlockRecsBareF_mkFEnv` (`Verify/Inductives/RecStage.lean`, kept upstream): no longer
+  reached transitively from `Bridge/Inductives/GenRec.lean`, which now imports `RecStage`.
+* `openPisAtFvars_typeWScoped`: restored upstream (#680); nothing to do.
+* Prose: `Bridge/Core/Walks/BetaSpine.lean`'s module docstring named the chained mirrors
+  `whnfApp`/`betaPeel`/`whnfApp_sound`, deleted upstream; it names the `W` mirrors and
+  `whnfCore_of_stepW_cont`/`_done`, which are what the code always used.
+* Proof-tier citations whose line #679 moved (11: `BetaSpine` ×9, `SumInstall`, `PureStored`)
+  repointed.  No con-ron import names a deleted module; no document, script or gate names a
+  deleted con-leche module or declaration.
+
+**Verdicts.**  `diff-e2e.sh --timeout=60` with the branch's binary: see the landing report.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 61 002 accepted by both): master `12d181e6` 178 131 064 097; branch `4d83c2e1`
+178 130 966 512 (−0.000 %).
+
+**For con-agua.**  No checker change, no verdict change: only proof-side reliances on con-leche
+names, if any, need repointing against #679's rename list (con-leche DESIGN.md `## TASK #679`).
