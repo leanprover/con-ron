@@ -15668,7 +15668,7 @@ def kernel.prop_when.never : Result kernel.prop_when.PropWhen := do
   ok kernel.prop_when.PropWhen.Never
 
 /-- [con_ron_core::kernel::level::zeroness_of]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1139:0-1151:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1131:0-1143:1
     Visibility: public -/
 def kernel.level.zeroness_of
   (l : kernel.level.Level) : Result kernel.prop_when.PropWhen := do
@@ -16959,7 +16959,7 @@ def arena.inductives.iota_read.top_name
   | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::kernel::level::is_always_zero]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1156:0-1161:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1148:0-1153:1
     Visibility: public -/
 def kernel.level.is_always_zero (s : kernel.level.Level) : Result Bool := do
   let pw ← kernel.level.zeroness_of s
@@ -16970,7 +16970,7 @@ def kernel.level.is_always_zero (s : kernel.level.Level) : Result Bool := do
     ok (i = 0#usize)
 
 /-- [con_ron_core::kernel::level::is_zero_level]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 836:0-841:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 827:0-832:1
     Visibility: public -/
 def kernel.level.is_zero_level (b : kernel.level.Level) : Result Bool := do
   let ln ←
@@ -17029,7 +17029,7 @@ def kernel.name.contains
   kernel.name.contains_from ns 0#usize n
 
 /-- [con_ron_core::kernel::level::names_all_in_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1165:0-1173:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1157:0-1165:1
     Visibility: public -/
 def kernel.level.names_all_in_from
   (qs : alloc.vec.Vec kernel.name.Name) (ps : alloc.vec.Vec kernel.name.Name)
@@ -17313,14 +17313,14 @@ def kernel.level.nf_minimize
     kernel.level.Piece)
 
 /-- [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::level::Level}::eq2]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1249:4-1251:5
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1241:4-1243:5
     Visibility: public -/
 def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2.eq2
   (self : kernel.level.Level) (other : kernel.level.Level) : Result Bool := do
   kernel.level.beq self other
 
 /-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Eq2 for con_ron_core::kernel::level::Level}]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1246:0-1252:1 -/
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1238:0-1244:1 -/
 @[reducible]
 def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 : ron.hashmap.Eq2
   kernel.level.Level := {
@@ -17328,14 +17328,14 @@ def kernel.level.Level.Insts.Con_ron_coreRonHashmapEq2 : ron.hashmap.Eq2
 }
 
 /-- [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::level::Level}::hash64]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1237:4-1239:5
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1229:4-1231:5
     Visibility: public -/
 def kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable.hash64
   (self : kernel.level.Level) : Result Std.U64 := do
   kernel.level.hash_data self
 
 /-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::level::Level}]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1234:0-1240:1 -/
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1226:0-1232:1 -/
 @[reducible]
 def kernel.level.Level.Insts.Con_ron_coreRonHashmapHashable :
   ron.hashmap.Hashable kernel.level.Level := {
@@ -17912,7 +17912,7 @@ def kernel.level.norm_go
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::is_equiv_nf]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1095:0-1105:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1087:0-1097:1
     Visibility: public -/
 def kernel.level.is_equiv_nf
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -17946,7 +17946,7 @@ def kernel.level.is_equiv_nf
       kernel.level.nf_canon_eq v v1
 
 /-- [con_ron_core::kernel::level::flat_beq_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 991:0-1001:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 982:0-992:1
     Visibility: public -/
 def kernel.level.flat_beq_from
   (a : alloc.vec.Vec kernel.level.FlatPiece)
@@ -18008,7 +18008,7 @@ def kernel.level.flat_beq_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_any_offset_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 978:0-986:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 969:0-977:1
     Visibility: public -/
 def kernel.level.flat_any_offset_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
@@ -18028,7 +18028,7 @@ def kernel.level.flat_any_offset_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::add_offset]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 956:0-962:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 947:0-953:1
     Visibility: public -/
 def kernel.level.add_offset
   (b : kernel.level.Level) (k : Std.U64) : Result kernel.level.Level := do
@@ -18041,7 +18041,7 @@ def kernel.level.add_offset
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_to_level_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 966:0-974:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 957:0-965:1
     Visibility: public -/
 def kernel.level.flat_to_level_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
@@ -18069,7 +18069,7 @@ def kernel.level.flat_to_level_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_succ_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 932:0-940:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 923:0-931:1
     Visibility: public -/
 def kernel.level.flat_succ_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) :
@@ -18092,7 +18092,7 @@ def kernel.level.flat_succ_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_succ]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 944:0-952:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 935:0-943:1
     Visibility: public -/
 def kernel.level.flat_succ
   (fs : alloc.vec.Vec kernel.level.FlatPiece) :
@@ -18107,7 +18107,7 @@ def kernel.level.flat_succ
   else kernel.level.flat_succ_from fs 0#usize
 
 /-- [con_ron_core::kernel::level::flat_piece_dup]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 819:0-821:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 810:0-812:1
     Visibility: public -/
 def kernel.level.flat_piece_dup
   (e : kernel.level.FlatPiece) : Result kernel.level.FlatPiece := do
@@ -18115,7 +18115,7 @@ def kernel.level.flat_piece_dup
   ok { e with base := l }
 
 /-- [con_ron_core::kernel::level::flat_drop_consts_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 906:0-916:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 897:0-907:1
     Visibility: public -/
 def kernel.level.flat_drop_consts_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize)
@@ -18141,7 +18141,7 @@ def kernel.level.flat_drop_consts_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_above_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 894:0-902:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 885:0-893:1
     Visibility: public -/
 def kernel.level.flat_above_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) (c : Std.U64) :
@@ -18166,7 +18166,7 @@ def kernel.level.flat_above_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_const_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 882:0-890:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 873:0-881:1
     Visibility: public -/
 def kernel.level.flat_const_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize) (c : Std.U64) :
@@ -18192,7 +18192,7 @@ def kernel.level.flat_const_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_prune]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 921:0-928:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 912:0-919:1
     Visibility: public -/
 def kernel.level.flat_prune
   (fs : alloc.vec.Vec kernel.level.FlatPiece) :
@@ -18207,7 +18207,7 @@ def kernel.level.flat_prune
   else ok fs
 
 /-- [con_ron_core::kernel::level::flat_copy_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 825:0-833:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 816:0-824:1
     Visibility: public -/
 def kernel.level.flat_copy_from
   (fs : alloc.vec.Vec kernel.level.FlatPiece) (i : Std.Usize)
@@ -18228,7 +18228,7 @@ def kernel.level.flat_copy_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_ins_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 848:0-867:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 839:0-858:1
     Visibility: public -/
 def kernel.level.flat_ins_from
   (e : kernel.level.FlatPiece) (fs : alloc.vec.Vec kernel.level.FlatPiece)
@@ -18266,7 +18266,7 @@ def kernel.level.flat_ins_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_union_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 871:0-878:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 862:0-869:1
     Visibility: public -/
 def kernel.level.flat_union_from
   (acc : alloc.vec.Vec kernel.level.FlatPiece)
@@ -18289,7 +18289,7 @@ def kernel.level.flat_union_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1007:0-1046:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 998:0-1037:1
     Visibility: public -/
 def kernel.level.flat
   (l : kernel.level.Level) :
@@ -18346,7 +18346,7 @@ def kernel.level.flat
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::is_equiv]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1110:0-1112:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1102:0-1104:1
     Visibility: public -/
 def kernel.level.is_equiv
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -18362,7 +18362,7 @@ def kernel.level.is_equiv
     else kernel.level.is_equiv_nf l r
 
 /-- [con_ron_core::kernel::level::is_equiv_list_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1123:0-1133:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1115:0-1125:1
     Visibility: public -/
 def kernel.level.is_equiv_list_from
   (ls : alloc.vec.Vec kernel.level.Level)
@@ -18418,7 +18418,7 @@ def kernel.level.is_equiv_list_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::is_equiv_list]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1116:0-1118:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1108:0-1110:1
     Visibility: public -/
 def kernel.level.is_equiv_list
   (ls : alloc.vec.Vec kernel.level.Level)
@@ -21354,7 +21354,7 @@ def ron.nat.one : Result ron.nat.Nat := do
   ron.nat.from_u64 1#u64
 
 /-- [con_ron_core::kernel::level::zero_where_zero]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1179:0-1189:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1171:0-1181:1
     Visibility: public -/
 def kernel.level.zero_where_zero
   (s : kernel.level.Level) (u : kernel.level.Level) : Result Bool := do
@@ -21478,7 +21478,7 @@ def kernel.prop_when.bind_z
     kernel.prop_when.bind_z_go NameToPwInst f ps
 
 /-- [con_ron_core::kernel::level::{impl con_ron_core::kernel::prop_when::NameToPw for con_ron_core::kernel::level::SubstZ<'a>}::apply]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1205:4-1207:5
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1197:4-1199:5
     Visibility: public -/
 def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw.apply
   (self : kernel.level.SubstZ) (n : kernel.name.Name) :
@@ -21488,7 +21488,7 @@ def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw.apply
   kernel.level.zeroness_of l
 
 /-- Trait implementation: [con_ron_core::kernel::level::{impl con_ron_core::kernel::prop_when::NameToPw for con_ron_core::kernel::level::SubstZ<'a>}]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1203:0-1208:1 -/
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1195:0-1200:1 -/
 @[reducible]
 def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw :
   kernel.prop_when.NameToPw kernel.level.SubstZ := {
@@ -21496,7 +21496,7 @@ def kernel.level.SubstZ.Insts.Con_ron_coreKernelProp_whenNameToPw :
 }
 
 /-- [con_ron_core::kernel::level::subst_pw]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1216:0-1218:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1208:0-1210:1
     Visibility: public -/
 def kernel.level.subst_pw
   (ks : alloc.vec.Vec kernel.name.Name) (vs : alloc.vec.Vec kernel.level.Level)
@@ -53024,7 +53024,7 @@ def arena.inductives.block_install.cons_block_ctors
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::simple_view]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 785:0-794:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 776:0-785:1
     Visibility: public -/
 def kernel.level.simple_view
   (l : kernel.level.Level) :
@@ -53046,7 +53046,7 @@ def kernel.level.simple_view
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::simple_le]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 798:0-808:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 789:0-799:1
     Visibility: public -/
 def kernel.level.simple_le
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -53118,7 +53118,7 @@ def kernel.level.norm_le
   kernel.level.norm_le_from a b 0#usize
 
 /-- [con_ron_core::kernel::level::leq_nf]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1075:0-1083:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1067:0-1075:1
     Visibility: public -/
 def kernel.level.leq_nf
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -53144,7 +53144,7 @@ def kernel.level.leq_nf
     kernel.level.norm_le a b1
 
 /-- [con_ron_core::kernel::level::flat_any_le_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1050:0-1058:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1041:0-1049:1
     Visibility: public -/
 def kernel.level.flat_any_le_from
   (e : kernel.level.FlatPiece) (b : alloc.vec.Vec kernel.level.FlatPiece)
@@ -53178,7 +53178,7 @@ def kernel.level.flat_any_le_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::flat_le_from]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1062:0-1070:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1053:0-1061:1
     Visibility: public -/
 def kernel.level.flat_le_from
   (a : alloc.vec.Vec kernel.level.FlatPiece)
@@ -53200,7 +53200,7 @@ def kernel.level.flat_le_from
 partial_fixpoint
 
 /-- [con_ron_core::kernel::level::leq]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1088:0-1090:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1080:0-1082:1
     Visibility: public -/
 def kernel.level.leq
   (l : kernel.level.Level) (r : kernel.level.Level) : Result Bool := do
@@ -139153,17 +139153,6 @@ def kernel.expr_ops.ExprNatKey.Insts.Con_ron_coreRonHashmapEq2 :
   ron.hashmap.Eq2 kernel.expr_ops.ExprNatKey := {
   eq2 := kernel.expr_ops.ExprNatKey.Insts.Con_ron_coreRonHashmapEq2.eq2
 }
-
-/-- [con_ron_core::kernel::level::norm]:
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 777:0-780:1
-    Visibility: public -/
-def kernel.level.norm
-  (l : kernel.level.Level) : Result (alloc.vec.Vec kernel.level.Piece) := do
-  let hm ←
-    ron.hashmap.HashMap.new kernel.level.Level (alloc.vec.Vec
-      kernel.level.Piece)
-  let (a, _) ← kernel.level.norm_go l none hm
-  ok a
 
 /-- [con_ron_core::kernel::name::{impl con_ron_core::ron::hashmap::Hashable for con_ron_core::kernel::name::Name}::hash64]:
     Source: 'crates/con-ron-core/src/kernel/name.rs', lines 680:4-682:5

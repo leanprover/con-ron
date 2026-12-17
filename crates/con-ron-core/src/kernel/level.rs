@@ -770,15 +770,6 @@ pub fn norm_le(a: &Vec<Piece>, b: &Vec<Piece>) -> bool {
     norm_le_from(a, b, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:276-277 norm
-/// con-leche: ConLeche/Kernel/Level.lean:198-199 Memo.empty
-/// `Level.norm`: the normal form of a level, before `NF.canon` (whose
-/// `minimize` `is_equiv_nf` applies), with a fresh memo.
-pub fn norm(l: &Level) -> Vec<Piece> {
-    let (a, _memo) = norm_go(l, None, HashMap::new());
-    a
-}
-
 /// con-leche: ConLeche/Kernel/Level.lean:311-315 simpleView
 /// `Level.simpleView`: a simple level as its parameter (none for `0`) and
 /// its constant.
@@ -1070,6 +1061,7 @@ pub fn flat_le_from(a: &Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/Level.lean:397-400 leqNF
+/// con-leche: ConLeche/Kernel/Level.lean:198-199 Memo.empty
 /// `Level.leqNF`: `≤` through the normal forms (simple levels directly), one
 /// memo for both sides.
 pub fn leq_nf(l: &Level, r: &Level) -> bool {
@@ -1300,6 +1292,12 @@ mod tests {
         level::succ(level::zero())
     }
 
+    /// The normal form of a level, with a fresh memo.
+    fn norm(l: &Level) -> Vec<level::Piece> {
+        let (a, _memo) = level::norm_go(l, None, crate::ron::hashmap::HashMap::new());
+        a
+    }
+
     #[test]
     fn max_is_an_upper_bound() {
         leq_max(&p("u"), &p("v"));
@@ -1322,9 +1320,9 @@ mod tests {
     /// and `u` under the guard `v`; duplicates merge.
     #[test]
     fn guarded_normal_form() {
-        assert_eq!(level::norm(&level::imax(p("u"), level::zero())).len(), 0);
-        assert_eq!(level::norm(&level::zero()).len(), 0);
-        let n = level::norm(&level::imax(p("u"), p("v")));
+        assert_eq!(norm(&level::imax(p("u"), level::zero())).len(), 0);
+        assert_eq!(norm(&level::zero()).len(), 0);
+        let n = norm(&level::imax(p("u"), p("v")));
         assert_eq!(n.len(), 2);
         let mut found = false;
         let mut i = 0;
@@ -1348,7 +1346,7 @@ mod tests {
             c = level::imax(p("y"), c);
             i += 1;
         }
-        assert_eq!(level::norm(&c).len(), 2);
+        assert_eq!(norm(&c).len(), 2);
         // `max u (max u … u)` is one piece, and `u+1` two (`u+1`, `1`)
         let mut d = p("u");
         let mut j = 0;
@@ -1356,8 +1354,8 @@ mod tests {
             d = level::max(p("u"), d);
             j += 1;
         }
-        assert_eq!(level::norm(&d).len(), 1);
-        assert_eq!(level::norm(&level::succ(p("u"))).len(), 2);
+        assert_eq!(norm(&d).len(), 1);
+        assert_eq!(norm(&level::succ(p("u"))).len(), 2);
     }
 
     /// A shared tower `T = max T' T'`, 40 deep: the cheap stage reads each

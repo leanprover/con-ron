@@ -1091,7 +1091,7 @@ structure kernel.level.Piece where
   k : Std.U64
 
 /-- [con_ron_core::kernel::level::FlatPiece]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 813:0-816:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 804:0-807:1
     Visibility: public -/
 structure kernel.level.FlatPiece where
   base : kernel.level.Level
@@ -1122,7 +1122,7 @@ structure kernel.prop_when.NameToPw (Self : Type _) where
   apply : Self → kernel.name.Name → Result kernel.prop_when.PropWhen
 
 /-- [con_ron_core::kernel::level::SubstZ]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1196:0-1199:1
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 1188:0-1191:1
     Visibility: public -/
 structure kernel.level.SubstZ where
   ks : alloc.vec.Vec kernel.name.Name
