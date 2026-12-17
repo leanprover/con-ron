@@ -73,7 +73,7 @@ theorem leq_nf_iff {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {c : Bo
     c = true ↔ ∀ φ, eval φ (absLevel l) ≤ eval φ (absLevel r) := by
   rw [level.leq_nf] at h
   obtain ⟨s1, hs1, h⟩ := bind_eq_ok_iff.mp h
-  have e1 := is_simple_refines hl hs1
+  have e1 := is_simple_refines _ hs1
   -- the normal-form branch, shared by both `else`s
   have nf : (do
       let hm ← ron.hashmap.HashMap.new level.Level (alloc.vec.Vec level.Piece)
@@ -91,7 +91,7 @@ theorem leq_nf_iff {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {c : Bo
   · exact nf (by simpa using h)
   · simp only [ite_true] at h
     obtain ⟨s2, hs2, h⟩ := bind_eq_ok_iff.mp h
-    have e2 := is_simple_refines hr hs2
+    have e2 := is_simple_refines _ hs2
     cases s2
     · exact nf (by simpa using h)
     · simp only [ite_true] at h
@@ -135,7 +135,7 @@ theorem is_equiv_nf_spec {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {
     ((∀ φ, eval φ (absLevel l) = eval φ (absLevel r)) → absLevel l = absLevel r ∨ c = true) := by
   rw [level.is_equiv_nf] at h
   obtain ⟨z, hz, h⟩ := bind_eq_ok_iff.mp h
-  have ez := is_zero_level_refines hr hz
+  have ez := is_zero_level_refines hz
   -- the canonical-form branch, shared by both `else`s
   have nf : (do
       let hm ← ron.hashmap.HashMap.new level.Level (alloc.vec.Vec level.Piece)
@@ -157,13 +157,13 @@ theorem is_equiv_nf_spec {l r : level.Level} (hl : LevelWF l) (hr : LevelWF r) {
   cases z
   · simp only [Bool.false_eq_true, ite_false] at h
     obtain ⟨s1, hs1, h⟩ := bind_eq_ok_iff.mp h
-    have e1 := is_simple_refines hl hs1
+    have e1 := is_simple_refines _ hs1
     cases s1
     · have := nf (by simpa using h)
       exact ⟨this.mp, fun H => .inr (this.mpr H)⟩
     · simp only [ite_true] at h
       obtain ⟨s2, hs2, h⟩ := bind_eq_ok_iff.mp h
-      have e2 := is_simple_refines hr hs2
+      have e2 := is_simple_refines _ hs2
       cases s2
       · have := nf (by simpa using h)
         exact ⟨this.mp, fun H => .inr (this.mpr H)⟩

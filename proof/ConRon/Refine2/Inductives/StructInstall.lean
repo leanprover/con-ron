@@ -23,6 +23,7 @@ import ConRon.Refine2.Inductives.Env
 import ConRon.Refine2.Core.LS.Prims
 import ConRon.Refine2.Checker.Base
 import ConRon.Refine2.Inductives.Prims
+import ConRon.Refine.LevelCmp
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
