@@ -77299,8 +77299,10 @@ compare by `simpleView`, `isEquiv l 0` by `isAlwaysZero`.  `leq_iff`, `isEquiv_i
 
 **Port.**  `start e3f386afa`: 16 findings (11 `changed`, 5 `deleted`), none mechanical; the
 four `changed` citations of `arena::core`/`core_state` and the twin's `lvlEq?` are line moves
-(their code calls `level::is_equiv` and is unchanged).  **16 → 0.**  Coverage 1371/1417; two new
-skips, `nameCmp` and `nameLt` (below); `normWeight`'s skip goes with the declaration.
+(their code calls `level::is_equiv` and is unchanged).  **16 → 0.**  Coverage 1370/1416; three
+new skips, `nameCmp` and `nameLt` (below) and `norm` (the canonical form as a value, read only by
+`norm_eq_iff`: the port's `norm` had only the unit tests as callers and went); `normWeight`'s skip
+goes with the declaration.
 * `kernel::level`: the cheap stage is ported as is (`flat`, `flat_ins_from`, `flat_prune`,
   `flat_succ`, `add_offset`, `flat_to_level_from`, `flat_le_from`, `flat_beq_from`); `flat_ins`
   orders by the port's hash, not Lean's (§3.2), which only its soundness reads.
@@ -77320,7 +77322,7 @@ skips, `nameCmp` and `nameLt` (below); `normWeight`'s skip goes with the declara
   sets, and a brute-force differential (3000 random level pairs over three parameters against
   their values at every assignment in `0..8`: `leq`, `is_equiv`, `leq_nf`, `is_equiv_nf` exact,
   the cheap stage sound).
-* Rust `level.rs` outside tests 547 → 1253 lines (tests 187 → 330).
+* Rust `level.rs` outside tests 547 → 1245 lines (tests 187 → 336).
 
 **Proofs.**  The representation differs from con-leche's, so the refinement is semantic
 (`Refine/LevelCmpBase.lean`): each stage of `level::leq`/`is_equiv` is proved sound against
@@ -77348,8 +77350,8 @@ semantics of a list of pieces (`pieceEval`, `evalList`, `pieceLe`, `listLe`, sep
 `--jobs=4` (display 7/7, command line 18/18); master's binary at the new pin also 855/855.
 
 **Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
-each, 61 002 accepted by both): master `91712d9d` 178 144 388 012; branch `00e31978`
-178 130 917 129 (−0.008 %).  The two new fixtures (one run each): `level_dup_chain` 0.371 G →
+each, 61 002 accepted by both): master `91712d9d` 178 144 434 494; branch `fc5006c2`
+178 130 834 900 (−0.008 %; the first run, before `norm` went, the same −0.008 %).  The two new fixtures (one run each): `level_dup_chain` 0.371 G →
 0.391 G, `level_dag_tower` 6.20 G → 5.31 G (the rest is the tree walks of the parameter check,
 as upstream records).
 
