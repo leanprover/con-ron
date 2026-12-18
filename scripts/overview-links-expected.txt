@@ -2168,7 +2168,7 @@
 == crates/con-ron-core/src/arena/checker.rs#L166-L201
    166  // ---------------------------------------------------------------------------
    167  
-   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+   168  /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
    169  /// con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
    170  /// Lean twin: `proof/ConRon/Arena/Checker.lean:130-168 internAllPins` — **the
    171  /// one-time tree walk of DESIGN.md §8.6 P2d**: every datum the checker compares
@@ -2222,7 +2222,7 @@
   1424      }
   1425  }
   1426  
-  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+  1427  /// con-leche: ConLeche/Kernel/NatOpPins.lean:81-87 _
   1428  /// (The cited range is the `#load_natop_pins` command that *produces*
   1429  /// `natOpPinSets` while `NatOpPins.lean` elaborates; the declaration is not
   1430  /// written there, hence the `_`.)

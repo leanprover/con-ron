@@ -77395,3 +77395,29 @@ each, 61 002 accepted by both): master `12d181e6` 178 131 064 097; branch `4d83c
 
 **For con-agua.**  No checker change, no verdict change: only proof-side reliances on con-leche
 names, if any, need repointing against #679's rename list (con-leche DESIGN.md `## TASK #679`).
+
+### Task #222 — con-leche sync 4b413316a → 2605918cd: the lean4#17144/#17212 pin variant (con-leche #681) (2026-12-18, Opus)
+
+Upstream (`git log --first-parent 4b413316a..2605918cd`): one commit, #681.  lean4#17144 renamed
+`Nat.le`/`Nat.lt` to `Nat.LE`/`Nat.LT` and lean4#17212 reworked the well-founded relations, so
+lean4 master's `Nat.div`/`Nat.mod` matched no variant; lean4's scheduled CI failed in `pkg/con-ron`
+and `check-paranoid` with "no pin variant matched [at def Nat.mod, fold position 189]".  #681 adds
+the variant `pins/leanprover-lean4-pr-releases-pr-release-17298-9d42db6.json` (lean4 master
+d8cb78b21's `Init`), first in `#load_natop_pins`, and widens the generator's stream-prefix
+allowlists; no checker code.
+
+`start 2605918cd`: 24 findings, all `GONE` — the `#load_natop_pins` citation (`NatOpPins.lean:79-84
+_`), re-cited by hand at `:81-87 _` (as in #214).  **24 → 0.**  Coverage unchanged, 1370/1416.
+`PINS_TEXT` regenerated (`gen-pins.sh`): six variants, the new one first; the pin-text tests
+(`pins_decode`, `con-ron-dump`) count six and name it.  No proof changed beyond citations.
+
+**Verdicts.**  `diff-e2e.sh` of master's binary at the new pin: 855/855 agree.  lean4 master's whole
+`Init` (`leanexport Init` on pr-release-17298-9d42db6, 67 148 declarations): this branch's binary
+accepts (`--verified --jobs=1`), master's declines at `Nat.mod` as lean4's CI did.
+
+**Measured** (`bump-con-leche.sh measure`; `Init`, `--verified --jobs=1`, instructions:u, one run
+each, 61 002 accepted by both): master `9cadf631` 178 131 011 477; this branch (`896cfde7`)
+178 605 888 254 (+0.267 %, the sixth variant's pin text decoded and interned at startup).
+
+**For con-agua.**  The sixth pin variant (con-agua's scripts that hard-code the variant count
+need 6, as after #214).
