@@ -128,6 +128,7 @@ def atDecl : CheckError → Nat → CheckError
 /-! ## The startup walk -/
 
 /-- con-leche: ConLeche/Kernel/NatOpPins.lean:79-84 _
+-- con-leche: CHANGED since 4b413316 — re-port, re-test, re-prove Checker.internAllPins_bridge, then delete this line
 con-leche: ConLeche/Kernel/Basis.lean:37-43 BasisKind.decls
 **The one-time tree walk of DESIGN §8.6 P2d**: every datum the checker
 compares a stream record against, interned into the tier that is live at the
