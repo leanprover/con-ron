@@ -250,7 +250,10 @@ end Readers
     EqV s.store (Arena.rulesNeverZero fe rs) (ConLeche.rulesNeverZero env.find? rs') := by
   cases h with
   | nil => rfl
-  | cons h1 _ =>
+  | cons h1 hrest =>
+    cases hrest with
+    | cons _ _ => rfl
+    | nil =>
     unfold Arena.rulesNeverZero ConLeche.rulesNeverZero
     dsimp only
     have h2 := find?_rel hs h1.ctor

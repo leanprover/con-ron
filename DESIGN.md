@@ -77422,7 +77422,7 @@ each, 61 002 accepted by both): master `9cadf631` 178 131 011 477; this branch (
 **For con-agua.**  The sixth pin variant (con-agua's scripts that hard-code the variant count
 need 6, as after #214).
 
-### Task #223 — Theorem 1 of the core against con-leche's cached core; con-leche sync 2605918cd → (its #682–#688) (2026-12-24)
+### Task #223 — Theorem 1 of the core against con-leche's cached core; con-leche sync 2605918cd → (its #682–#689) (2026-12-24)
 
 **Why.**  `Bridge/Core` proved the twin's type checker against con-leche's PURE checker.  So every
 change of con-leche's cached core was proved twice: there, and here on handles.  Con-leche's cached
@@ -77500,10 +77500,11 @@ scheduler's log were counted as failures although con-ron does not write that lo
 used, are gone (nothing here had ported them), and its theorems about runs that allow axioms are stated
 from the pure run, which is what Theorem 1 gives.
 
-**Tests and numbers** (con-leche 08f2fe95).  `diff-e2e.sh`: 917 of 917 agree, at one worker and at four, the
+**Tests and numbers**.  `diff-e2e.sh`: 917 of 917 agree, at one worker and at four, the
 display gate 7/7 and the command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the
 scheduler's log, its stack verdict and its memory limit).  Speed, `instructions:u`, `--jobs=1`, one run each: `Init` 178.60 G
-before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after.
+before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after; with con-leche's #689 (below) 178.04 G
+(−0.31 %) and 7.0096 G (−1.0 %).
 
 **Runs that allow axioms** (the second landing).  Four capstones with con-leche's statements:
 `main_json_withAxioms`, `main_oleans_withAxioms` (`IsModelWithAxioms`), `main_compare_json_solved`,
@@ -77531,3 +77532,7 @@ hundred lemmas that only the old proofs of the core used are gone (1,100 lines, 
 `ExprOps/Walks.lean` as a whole); 21 rewriting lemmas of `sim` hold by `rfl`, leave no trace in a proof term, and
 are on the census's allowlist.  Lines before and after the task: `Bridge` 123,898 → 110,490, of which `Core`
 26,421 → 11,612; `Refine2` 150,373 → 151,936; `MainTheorem` 10,715 → 11,707; the twin 40,636 → 41,155; the Rust 154,333 → 155,922.
+
+**con-leche's #689**, landed there while this task was in its gates, is ported too: a recursor with two rules or
+more has no proof as a major premise, so `rules_never_zero` looks nothing up.  The two commits after it change its
+whitepaper only.

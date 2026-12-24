@@ -306,8 +306,8 @@ theorem ctor_family_abs {pers : arena.store.PersTier} {fe lfe} (hctx : CoreCtx p
         (o.map fun p => (absIConstantVal p.1, absIIndCaps p.2))) :=
   fun _ h => (ctor_family_abs hctx h).symm
 
-/-- `rules_never_zero` is pure on both sides: the first rule's constructor, its family
-and the family's record, read in place. -/
+/-- `rules_never_zero` is pure on both sides: the number of rules, then the one rule's
+constructor, its family and the family's record, read in place. -/
 theorem rules_never_zero_abs {pers : arena.store.PersTier} {fe lfe} (hctx : CoreCtx pers fe lfe)
     {rules : alloc.vec.Vec arena.env.IRecRule} {b : Bool}
     (h : arena.core.rules_never_zero pers fe rules = ok b) :
@@ -326,6 +326,18 @@ theorem rules_never_zero_abs {pers : arena.store.PersTier} {fe lfe} (hctx : Core
       rw [hlen, hv] at this
       simp at this
     simp only [hnz, ite_false] at h
+    rcases rest with _ | ⟨r1, rest⟩
+    case cons =>
+      have hgt : alloc.vec.Vec.len rules > 1#usize := by
+        show (1#usize : Std.Usize).val < _
+        rw [hlen, hv]; simp
+      simp only [hgt, ite_true] at h
+      cases Result.ok_injective h
+      simp [rulesNeverZero]
+    have hle : ¬ alloc.vec.Vec.len rules > 1#usize := by
+      show ¬ (1#usize : Std.Usize).val < _
+      rw [hlen, hv]; simp
+    simp only [hle, ite_false] at h
     have hi : (0#usize : Std.Usize).val < rules.length := by
       show 0 < rules.val.length
       rw [hv]; simp
@@ -339,7 +351,7 @@ theorem rules_never_zero_abs {pers : arena.store.PersTier} {fe lfe} (hctx : Core
     simp only [bind_ok] at h
     obtain ⟨o1, ho1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     have hct : (absIRecRule r0).ctor = absNIdx r0.ctor := rfl
-    simp only [List.map_cons, rulesNeverZero, hct]
+    simp only [List.map_cons, List.map_nil, rulesNeverZero, hct]
     rw [← ifenv_find_abs hctx ho1]
     rcases o1 with _ | ci
     · cases Result.ok_injective h; rfl

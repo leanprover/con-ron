@@ -781,7 +781,7 @@ pub fn str_lit_stored_by(pers: &PersTier, fe: &IFEnv) -> bool {
 }
 
 /// con-leche: ConLeche/Kernel/FEnv.lean:129-135 byteLitStoredBy
-/// con-leche: ConLeche/Kernel/CoreDefs.lean:220-226 byteLitStored
+/// con-leche: ConLeche/Kernel/CoreDefs.lean:228-234 byteLitStored
 /// **Are byte array literals readable** in `fe`, by lookups: the `Nat` constants
 /// and the byte array literal's nine are stored.  Not a flag of the layer, as
 /// upstream's: a byte array literal is rare, so its sites look the names up.

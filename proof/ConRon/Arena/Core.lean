@@ -465,11 +465,13 @@ def ctorFamily (fe : IFEnv) (induct : NIdx) : Option (IConstantVal × IIndCaps) 
   | some (.indInfo cvT caps) => some (cvT, caps)
   | _ => none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:106-118 rulesNeverZero — **a
-recursor's majors are never proofs**: the family of its first rule's
-constructor records a sort that is never zero (`IIndCaps.neverZero`).
-`false` claims nothing. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:106-126 rulesNeverZero — **a
+recursor's majors are never proofs**: with two rules or more nothing is looked
+up (a type with two constructors eliminates into every sort only where its own
+is never zero); otherwise the family of the one rule's constructor records a sort
+that is never zero (`IIndCaps.neverZero`).  `false` claims nothing. -/
 def rulesNeverZero (fe : IFEnv) : List IRecRule → Bool
+  | _ :: _ :: _ => true
   | rl :: _ =>
     match fe.find? rl.ctor with
     | some (.ctorInfo _ _ _ T) =>
@@ -479,7 +481,7 @@ def rulesNeverZero (fe : IFEnv) : List IRecRule → Bool
     | _ => false
   | [] => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:120-139 unfoldDefinition — unfold
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:128-147 unfoldDefinition — unfold
 the (application of a) definition at the head, one step.  The stored value
 is instantiated through `constValAt`, so a constant unfolded twice at the
 same levels pays the substitution once. -/
@@ -501,7 +503,7 @@ def unfoldDefinition (fe : IFEnv) (e : EIdx) : AM (Option EIdx) := do
     | _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:141-154 unfoldableHead — may the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:149-162 unfoldableHead — may the
 delta step unfold `e`'s head (the official kernel's `is_delta`)?  The
 DECISION, taken before the unfolding is materialized. -/
 def unfoldableHead (fe : IFEnv) (e : EIdx) : AM Bool := do
@@ -519,7 +521,7 @@ def unfoldableHead (fe : IFEnv) (e : EIdx) : AM Bool := do
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:156-165 headHint — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:164-173 headHint — the
 reducibility hint of the constant at the head of `e`. -/
 def headHint (fe : IFEnv) (e : EIdx) : AM ReducibilityHint := do
   let hh ← getAppFn coreWalkFuel e
@@ -532,7 +534,7 @@ def headHint (fe : IFEnv) (e : EIdx) : AM ReducibilityHint := do
     | _ => pure .opaque
   else pure .opaque
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:167-176 sameConstHeads — are `a`
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:175-184 sameConstHeads — are `a`
 and `b` applications of the *same* constant (the lazy delta same-head
 short-circuit)?  Both sides must actually be applications. -/
 def sameConstHeads (a b : EIdx) : AM Bool := do
@@ -559,7 +561,7 @@ def sameConstHeads (a b : EIdx) : AM Bool := do
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:178-184 natLitToConstructor — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:186-192 natLitToConstructor — the
 constructor form of a `Nat` literal, one layer. -/
 def natLitToConstructor (n : Nat) : AM EIdx := do
   match n with
@@ -572,7 +574,7 @@ def natLitToConstructor (n : Nat) : AM EIdx := do
     let l ← internE (.lit (.natVal k))
     internE (.app sc l)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:186-190 natIndOk — the stored `Nat`
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:194-198 natIndOk — the stored `Nat`
 declaration has the expected shape. -/
 def natIndOk : Option IConstantInfo → AM Bool
   | some (.indInfo cv _) => do
@@ -580,7 +582,7 @@ def natIndOk : Option IConstantInfo → AM Bool
     pure (cv.levelParams.isEmpty && cv.type == s1)
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:192-196 natZeroOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:200-204 natZeroOk — the stored
 `Nat.zero` declaration has the expected shape. -/
 def natZeroOk : Option IConstantInfo → AM Bool
   | some (.ctorInfo cv _ _ _) => do
@@ -589,7 +591,7 @@ def natZeroOk : Option IConstantInfo → AM Bool
     pure (cv.levelParams.isEmpty && cv.type == nc)
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:198-206 natSuccOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:206-214 natSuccOk — the stored
 `Nat.succ` declaration has the expected (annotated) shape. -/
 def natSuccOk : Option IConstantInfo → AM Bool
   | some (.ctorInfo cv _ _ _) => do
@@ -603,7 +605,7 @@ def natSuccOk : Option IConstantInfo → AM Bool
       else pure false
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:208-213 natLitSupported
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:216-221 natLitSupported
 con-leche: ConLeche/Kernel/FEnv.lean:483-486 natLitSupportedF
 Whether the environment supports `Nat` literals.  One twin for con-leche's
 two spellings (deviation 1). -/
@@ -615,7 +617,7 @@ def natLitSupported (fe : IFEnv) : AM Bool := do
       let ns ← pinNatSucc
       natSuccOk (fe.find? ns)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:268-293 Expr.constsResolve
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:276-301 Expr.constsResolve
 con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF — do all
 constants referenced in `e` (including inside `fvar` type annotations)
 resolve in `fe`?  A full walk over the term, hence fuel; unlike the
@@ -654,7 +656,7 @@ def constsResolve (fe : IFEnv) : Nat → EIdx → AM Bool
     | .proj s _ sub => do
       if (fe.find? s).isSome then constsResolve fe fuel sub else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:295-300 litToCtorIfNat — convert a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:303-308 litToCtorIfNat — convert a
 `Nat`-literal major premise to constructor form, one layer. -/
 def litToCtorIfNat (fe : IFEnv) (h : EIdx) : AM EIdx := do
   if h.tag == ETag.lit then
@@ -664,7 +666,7 @@ def litToCtorIfNat (fe : IFEnv) (h : EIdx) : AM EIdx := do
     | _ => pure h
   else pure h
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:302-307 rawNatLit? — a `Nat`
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:310-315 rawNatLit? — a `Nat`
 literal reading of a whnf'd expression (the official kernel's
 `rawNatLitExt?`). -/
 def rawNatLit? (h : EIdx) : AM (Option Nat) := do
@@ -684,7 +686,7 @@ either form.  Only a literal's projection reduces (`litProj?`); what makes the
 literal a value of its structure is checked once, at the declaration that stores
 `String` (`strGateOk`, `Arena/DeclCheck.lean`'s gates). -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:329-335 stringTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:337-343 stringTyOk — the stored
 `String` declaration has the expected shape. -/
 def stringTyOk : Option IConstantInfo → AM Bool
   | some ci => do
@@ -694,7 +696,7 @@ def stringTyOk : Option IConstantInfo → AM Bool
   | none => pure false
 
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:337-348 listTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:345-356 listTyOk — the stored
 `List` declaration has the expected (annotated) shape `List.{p} : Type p →
 Type p`. -/
 def listTyOk : Option IConstantInfo → AM Bool
@@ -713,7 +715,7 @@ def listTyOk : Option IConstantInfo → AM Bool
     | _ => pure false
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:350-361 listNilTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:358-369 listNilTyOk — the stored
 `List.nil` declaration has the expected (annotated) shape. -/
 def listNilTyOk : Option IConstantInfo → AM Bool
   | some ci => do
@@ -749,7 +751,7 @@ def listNilTyOk : Option IConstantInfo → AM Bool
     | _ => pure false
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:363-379 listConsTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:371-387 listConsTyOk — the stored
 `List.cons` declaration has the expected (annotated) shape. -/
 def listConsTyOk : Option IConstantInfo → AM Bool
   | some ci => do
@@ -788,10 +790,10 @@ def listConsTyOk : Option IConstantInfo → AM Bool
   | none => pure false
 
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:389-395 isValidUTF8TyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:397-405 stringOfByteArrayTyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:589-598 byteArrayMkTyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:600-608 uint8OfNatTyOk
 The shape test of a level-free pinned name: `ci.levelParams.isEmpty && ci.type
 == t`, `t` interned by the caller (the arena compares terms by handle).
 `false` where nothing is stored. -/
@@ -802,9 +804,9 @@ def lpFreeTyIs (ci : Option IConstantInfo) (t : EIdx) : Bool :=
     cv.levelParams.isEmpty && cv.type == t
   | none => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:460-465 charOfNatOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:467-472 stringOfListOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:1087-1091 byteOpStoredOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
 `lpFreeTyIs` of a stored DEFINITION: `some (.defnInfo cv _ _)` with
 `cv.levelParams.isEmpty && cv.type == t`; any other kind is `false`. -/
@@ -814,9 +816,9 @@ def defnLpFreeTyIs (ci : Option IConstantInfo) (t : EIdx) : Bool :=
   | some _ => false
   | none => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:600-608 uint8OfNatTyOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:460-465 charOfNatOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:1039-1046 byteOpTy
 `.forallE (.const a []) (.const b [])`, interned: the pinned types `Nat →
 UInt8`, `Nat → Char`, `ByteArray → Nat`. -/
 def arrowConsts (a b : NIdx) : AM EIdx := do
@@ -824,9 +826,9 @@ def arrowConsts (a b : NIdx) : AM EIdx := do
   let bc ← constE b
   internE (.forallE ac bc)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy
-con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData
-con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:457-458 listCharTy
+con-leche: ConLeche/Kernel/CoreDefs.lean:504-513 byteLitData
+con-leche: ConLeche/Kernel/CoreDefs.lean:440-448 strLitOfList
 `.const n [.zero]`, interned: the `List.{0}`, `List.nil.{0}`, `List.cons.{0}`
 and `Array.mk.{0}` heads. -/
 def constEZero (n : NIdx) : AM EIdx := do
@@ -834,7 +836,7 @@ def constEZero (n : NIdx) : AM EIdx := do
   let zs ← internLsNode [z]
   internE (.const n zs)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:389-395 isValidUTF8TyOk — the stored
 `ByteArray.IsValidUTF8` declaration has the expected shape
 `ByteArray.IsValidUTF8 : ByteArray → Prop`. -/
 def isValidUTF8TyOk (ci : Option IConstantInfo) : AM Bool := do
@@ -845,7 +847,7 @@ def isValidUTF8TyOk (ci : Option IConstantInfo) : AM Bool := do
   let t ← internE (.forallE bc p)
   pure (lpFreeTyIs ci t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:397-405 stringOfByteArrayTyOk — the
 stored `String.ofByteArray` declaration has the expected shape
 `String.ofByteArray : (b : ByteArray) → ByteArray.IsValidUTF8 b → String`. -/
 def stringOfByteArrayTyOk (ci : Option IConstantInfo) : AM Bool := do
@@ -861,9 +863,9 @@ def stringOfByteArrayTyOk (ci : Option IConstantInfo) : AM Bool := do
   let t ← internE (.forallE bc inner)
   pure (lpFreeTyIs ci t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:407-414 strTableOk
 con-leche: ConLeche/Kernel/FEnv.lean:441-446 strTableOkF
-con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:521-528 byteTableOk
 con-leche: ConLeche/Kernel/FEnv.lean:462-467 byteTableOkF
 The projection table of `t` at field `i` names `ctor` as the level-free
 constructor of `np` parameters and `nf` fields: the cited `match env.findProj?
@@ -875,7 +877,7 @@ def projTableOk (fe : IFEnv) (t : NIdx) (i : Nat) (ctor : NIdx) (np nf : Nat) : 
       e.levelParams.isEmpty
   | none => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:399-406 strTableOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:407-414 strTableOk
 con-leche: ConLeche/Kernel/FEnv.lean:441-446 strTableOkF
 **`String` is the structure a string literal is a value of**: the projection
 table of `String` at field 1 names `String.ofByteArray` as the level-free
@@ -885,7 +887,7 @@ def strTableOk (fe : IFEnv) : AM Bool := do
   let ob ← pinStringOfByteArray
   pure (projTableOk fe sn 1 ob 0 2)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:408-410 strGateOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:416-418 strGateOk
 con-leche: ConLeche/Kernel/FEnv.lean:459-460 strGateOkF
 **The check after the declaration storing `String`**: `String` is the structure
 a string literal is a value of (`strTableOk`), and the literal's constants are
@@ -894,13 +896,13 @@ def strGateOk (fe : IFEnv) : AM Bool := do
   let t ← strTableOk fe
   pure (t && fe.strLit)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:420-426 declStoresString —
 `block.any (·.name == n)`, as a named recursion over the block's records. -/
 def blockHasName : List IConstantInfo → NIdx → Bool
   | [], _ => false
   | c :: cs, n => if c.name == n then true else blockHasName cs n
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:412-418 declStoresString — does the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:420-426 declStoresString — does the
 declaration store a constant named `String`?  (The installer stores a record
 under its own name; a quotient record stores a pinned quotient name.) -/
 def declStoresString (d : IDeclaration) : AM Bool := do
@@ -920,7 +922,7 @@ upstream as a bolt-on for the proofs older toolchains produce: a string literal
 against an application of the constant `String.ofList` is compared as
 `String.ofList [Char.ofNat c₁, …]` (`strLitOfList`). -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:440-448 strLitOfList — the
 `List.cons` spine of a string literal's old constructor form.  con-leche writes
 `s.toList.foldr (init := nil) fun c e => …`; DESIGN §3.4 turns the closure
 into this explicit recursion over the character list (P2b's closure audit,
@@ -934,7 +936,7 @@ def strLitConsSpine (cons ofNat nilE : EIdx) : List Char → AM EIdx
     let f ← internE (.app cons ch)
     internE (.app f rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:440-448 strLitOfList — **the
 literal's old constructor form** (task #662): `String.ofList (List.cons.{0} Char
 (Char.ofNat (lit c₁)) (… (List.nil.{0} Char)))`, official v4.36's
 `string_lit_to_constructor`, which the old rule (`strOfListExpand`) compares
@@ -958,12 +960,12 @@ def strLitOfList (s : String) : AM EIdx := do
   let sl ← constE slN
   internE (.app sl spine)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:442-447 charTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:450-455 charTyOk — the stored
 `Char` declaration has the expected shape (`Char : Type`, no level
 parameters): `stringTyOk`'s test. -/
 def charTyOk (ci : Option IConstantInfo) : AM Bool := stringTyOk ci
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy — `List.{0}
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:457-458 listCharTy — `List.{0}
 Char`, interned. -/
 def listCharTy : AM EIdx := do
   let ln ← pinList
@@ -972,7 +974,7 @@ def listCharTy : AM EIdx := do
   let cc ← constE ch
   internE (.app lc cc)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:460-465 charOfNatOk — the stored
 `Char.ofNat` is a level-free definition `Char.ofNat : Nat → Char` (its value is
 the certificates' business). -/
 def charOfNatOk (ci : Option IConstantInfo) : AM Bool := do
@@ -981,7 +983,7 @@ def charOfNatOk (ci : Option IConstantInfo) : AM Bool := do
   let t ← arrowConsts nt ch
   pure (defnLpFreeTyIs ci t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:467-472 stringOfListOk — the stored
 `String.ofList` is a level-free definition `String.ofList : List.{0} Char →
 String` (its value is the certificates' business). -/
 def stringOfListOk (ci : Option IConstantInfo) : AM Bool := do
@@ -991,7 +993,7 @@ def stringOfListOk (ci : Option IConstantInfo) : AM Bool := do
   let t ← internE (.forallE lct sc)
   pure (defnLpFreeTyIs ci t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:466-471 ofListOn
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:474-479 ofListOn
 con-leche: ConLeche/Kernel/FEnv.lean:448-451 ofListOnF
 **The old string-literal rule's guard**: `String` is the literal's structure,
 `String.ofList : List Char → String` and `Char.ofNat : Nat → Char` definitions,
@@ -1005,7 +1007,7 @@ def ofListOn (fe : IFEnv) : AM Bool := do
         let ch ← pinChar
         charTyOk (fe.find? ch)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:473-480 strOfListExpand
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:481-488 strOfListExpand
 con-leche: ConLeche/Kernel/FEnv.lean:453-457 strOfListExpandF
 **The old rule's expansion** (`lazyDeltaStep`): a string literal `a` against an
 application `b` of the level-free constant `String.ofList` expands to
@@ -1034,7 +1036,7 @@ def strOfListExpand (fe : IFEnv) (a b : EIdx) : AM (Option EIdx) := do
     | some _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:482-484 ofListGateNames — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:490-492 ofListGateNames — **the
 names certified for the old string-literal rule**: `String.ofList` and
 `Char.ofNat`, off the pin table. -/
 def ofListGateNames : AM (List NIdx) := do
@@ -1044,7 +1046,7 @@ def ofListGateNames : AM (List NIdx) := do
 
 /-! ### Byte array literals -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:504-513 byteLitData — the
 `List.cons` spine of a byte array literal's field: con-leche's
 `b.data.toList.foldr (init := nil) fun x e => …` as an explicit recursion over
 the byte list (DESIGN §3.4), the innermost cell first, as `strLitConsSpine`. -/
@@ -1057,7 +1059,7 @@ def byteLitConsSpine (cons ofNat nilE : EIdx) : List UInt8 → AM EIdx
     let f ← internE (.app cons byte)
     internE (.app f rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the field of a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:504-513 byteLitData — the field of a
 byte array literal: `Array.mk.{0} UInt8 (List.cons.{0} UInt8 (UInt8.ofNat (lit
 b₁)) (… (List.nil.{0} UInt8)))`, official's `byte_array_lit_data`, the reduct
 of the literal's projection at `ByteArray`'s field 0.  The Rust splits the tail
@@ -1079,7 +1081,7 @@ def byteLitData (b : ByteArray) : AM EIdx := do
   let am ← internE (.app amc uc)
   internE (.app am spine)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:513-520 byteTableOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:521-528 byteTableOk
 con-leche: ConLeche/Kernel/FEnv.lean:462-467 byteTableOkF
 **`ByteArray` is the structure a byte array literal's projection reads**: the
 projection table of `ByteArray` at field 0 names `ByteArray.mk` as the
@@ -1089,7 +1091,7 @@ def byteTableOk (fe : IFEnv) : AM Bool := do
   let mk ← pinByteArrayMk
   pure (projTableOk fe ba 0 mk 0 1)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj?
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:530-545 litProj?
 con-leche: ConLeche/Kernel/FEnv.lean:469-479 litProjF?
 **The projection of a literal** (lean4#16917, official's `reduce_proj_core`):
 field 0 of `String` at a string literal is the byte array literal of its UTF-8
@@ -1120,22 +1122,22 @@ def litProj? (fe : IFEnv) (sn : NIdx) (i : Nat) (c : EIdx) : AM (Option EIdx) :=
     | some (.natVal _) => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:539-544 byteArrayTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:547-552 byteArrayTyOk — the stored
 `ByteArray` declaration has the expected shape (`ByteArray : Type`):
 `stringTyOk`'s test. -/
 def byteArrayTyOk (ci : Option IConstantInfo) : AM Bool := stringTyOk ci
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:546-551 uint8TyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:554-559 uint8TyOk — the stored
 `UInt8` declaration has the expected shape (`UInt8 : Type`): `stringTyOk`'s
 test. -/
 def uint8TyOk (ci : Option IConstantInfo) : AM Bool := stringTyOk ci
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:553-564 arrayTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:561-572 arrayTyOk — the stored
 `Array` declaration has the expected shape `Array.{p} : Type p → Type p`:
 `listTyOk`'s test. -/
 def arrayTyOk (ci : Option IConstantInfo) : AM Bool := listTyOk ci
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:574-587 arrayMkTyOk — the stored
 `Array.mk` declaration has the expected shape `Array.mk.{p} : ∀ (α : Type p)
 (toList : List.{p} α), Array.{p} α`.  The cited pattern match is an equality
 with the one term it accepts, so the twin interns that term and compares
@@ -1164,7 +1166,7 @@ def arrayMkTyOk : Option IConstantInfo → AM Bool
     | _ => pure false
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:589-598 byteArrayMkTyOk — the stored
 `ByteArray.mk` declaration has the expected shape `ByteArray.mk : Array.{0}
 UInt8 → ByteArray`. -/
 def byteArrayMkTyOk (ci : Option IConstantInfo) : AM Bool := do
@@ -1178,7 +1180,7 @@ def byteArrayMkTyOk (ci : Option IConstantInfo) : AM Bool := do
   let t ← internE (.forallE dom bc)
   pure (lpFreeTyIs ci t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk — the stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:600-608 uint8OfNatTyOk — the stored
 `UInt8.ofNat` declaration has the expected shape `UInt8.ofNat : Nat → UInt8`. -/
 def uint8OfNatTyOk (ci : Option IConstantInfo) : AM Bool := do
   let nt ← pinNat
@@ -1186,7 +1188,7 @@ def uint8OfNatTyOk (ci : Option IConstantInfo) : AM Bool := do
   let t ← arrowConsts nt un
   pure (lpFreeTyIs ci t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:626-646 litShapeOk — **the shape a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:634-654 litShapeOk — **the shape a
 declaration at a literal's name must have**, its level parameters and type,
 checked at the declaration; any other name passes.  A declaration check cannot
 show a kind, so the three `Nat` names are read at the kinds their guards ask
@@ -1220,46 +1222,46 @@ definitional equality — checked once, at its check, so *presence in the store
 is the certificate*.  The sixteen reserved names are interned here exactly
 as the literal guards' are. -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:678 natPredName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:686 natPredName -/
 def natPredName : AM NIdx := pinNatPred
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:679 natAddName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:687 natAddName -/
 def natAddName : AM NIdx := pinNatAdd
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:680 natSubName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:688 natSubName -/
 def natSubName : AM NIdx := pinNatSub
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:681 natMulName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:689 natMulName -/
 def natMulName : AM NIdx := pinNatMul
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:682 natPowName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:690 natPowName -/
 def natPowName : AM NIdx := pinNatPow
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:683 natBeqName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:691 natBeqName -/
 def natBeqName : AM NIdx := pinNatBeq
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:684 natBleName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:692 natBleName -/
 def natBleName : AM NIdx := pinNatBle
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:685 natDivName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:693 natDivName -/
 def natDivName : AM NIdx := pinNatDiv
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:686 natModName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:694 natModName -/
 def natModName : AM NIdx := pinNatMod
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:687 natGcdName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:695 natGcdName -/
 def natGcdName : AM NIdx := pinNatGcd
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:688 natLandName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:696 natLandName -/
 def natLandName : AM NIdx := pinNatLand
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:689 natLorName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:697 natLorName -/
 def natLorName : AM NIdx := pinNatLor
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:690 natXorName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:698 natXorName -/
 def natXorName : AM NIdx := pinNatXor
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:691 natShiftLeftName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:699 natShiftLeftName -/
 def natShiftLeftName : AM NIdx := pinNatShiftLeft
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:692 natShiftRightName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:700 natShiftRightName -/
 def natShiftRightName : AM NIdx := pinNatShiftRight
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:693 boolName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:701 boolName -/
 def boolName : AM NIdx := pinBool
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:705 boolTrueName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:713 boolTrueName -/
 def boolTrueName : AM NIdx := pinBoolTrue
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:706 boolFalseName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:714 boolFalseName -/
 def boolFalseName : AM NIdx := pinBoolFalse
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:695-697 eagerReduceName -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:703-705 eagerReduceName -/
 def eagerReduceName : AM NIdx := pinEagerReduce
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:699-704 Expr.isEagerReduce — is
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:707-712 Expr.isEagerReduce — is
 `e` of the form `eagerReduce _ _` (official `is_eager_reduce`): the head
 constant `eagerReduce`, exactly two arguments, any universe levels. -/
 def isEagerReduce (h : EIdx) : AM Bool := do
@@ -1281,7 +1283,7 @@ def isEagerReduce (h : EIdx) : AM Bool := do
       else pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:709-717 natOpNames — the certified
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:717-725 natOpNames — the certified
 structural-`Nat` operations. -/
 def natOpNames : AM (List NIdx) := do
   let a ← natPredName; let b ← natAddName; let c ← natSubName
@@ -1289,7 +1291,7 @@ def natOpNames : AM (List NIdx) := do
   let g ← natBleName
   pure [a, b, c, d, e, f, g]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:719-732 natDivModNames — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:727-740 natDivModNames — the
 WF-recursive operations with a *pinned-declaration* certified fast path. -/
 def natDivModNames : AM (List NIdx) := do
   let a ← natDivName; let b ← natModName; let c ← natGcdName
@@ -1297,15 +1299,15 @@ def natDivModNames : AM (List NIdx) := do
   let g ← natShiftLeftName; let h ← natShiftRightName
   pure [a, b, c, d, e, f, g, h]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:734-735 byteArraySizeName —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:742-743 byteArraySizeName —
 `ByteArray.size`, off the pin table. -/
 def byteArraySizeName : AM NIdx := pinByteArraySize
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:737-738 byteArrayGetAsNatName —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:745-746 byteArrayGetAsNatName —
 `ByteArray.getAsNat!`, off the pin table. -/
 def byteArrayGetAsNatName : AM NIdx := pinByteArrayGetAsNat
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:740-745 byteOpNames — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:748-753 byteOpNames — **the
 certified byte array operations** (lean4#16917): `ByteArray.size`,
 `ByteArray.getAsNat!` and `UInt8.ofNat`. -/
 def byteOpNames : AM (List NIdx) := do
@@ -1314,7 +1316,7 @@ def byteOpNames : AM (List NIdx) := do
   let c ← pinUInt8OfNat
   pure [a, b, c]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:747-752 natOpName — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:755-760 natOpName — **the
 certified operations' names**: the fast path fires on them by name, so only a
 definition may take one (`checkConstantVal`, `reservedRecName`): the structural
 `Nat` operations, the WF-recursive ones, the byte array operations and the old
@@ -1329,7 +1331,7 @@ def natOpName (n : NIdx) : AM Bool := do
         let gs ← ofListGateNames
         pure (gs.contains n)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:801-824 natOpDeps — the operations
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:809-832 natOpDeps — the operations
 (transitively) involved in `c`'s recurrences. -/
 def natOpDeps (c : NIdx) : AM (List NIdx) := do
   let pr ← natPredName; let ad ← natAddName; let su ← natSubName
@@ -1354,19 +1356,19 @@ def natOpDeps (c : NIdx) : AM (List NIdx) := do
   else if c == sr then pure [su, bl, di, sr]
   else pure []
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations — `ap1 n a`,
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:834-863 natOpEquations — `ap1 n a`,
 one of the equation builder's three local lambdas.  DESIGN §3.4 forbids the
 closure, so each is a named `def`. -/
 def natAp1 (n : NIdx) (a : EIdx) : AM EIdx := do
   let f ← constE n
   internE (.app f a)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations — `ap2 n a b`. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:834-863 natOpEquations — `ap2 n a b`. -/
 def natAp2 (n : NIdx) (a b : EIdx) : AM EIdx := do
   let f ← natAp1 n a
   internE (.app f b)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:826-855 natOpEquations — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:834-863 natOpEquations — the
 defining recurrence equations of a structural-`Nat` operation, over
 constructor forms with free variables `d`, `d + 1` (binder-free, so the
 equation sides carry no annotations). -/
@@ -1537,7 +1539,7 @@ def natBinOpResult (op : NatBinOp) (a b : Nat) : AM (Option EIdx) := do
     let x ← internE (.lit (.natVal (Nat.shiftLeft a b))); pure (some x)
   | .shiftRight => do let x ← internE (.lit (.natVal (Nat.shiftRight a b))); pure (some x)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard — the dependency
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:892-919 natOpGuard — the dependency
 half of the guard: every dependency stored, of any kind.  con-leche writes
 `(natOpDeps c).all (fun n => (env.find? n).isSome)`; DESIGN §3.4's rule for a
 `List` walk is a named helper, so this is one. -/
@@ -1548,7 +1550,7 @@ def natOpDepsStored (fe : IFEnv) : List NIdx → AM Bool
     | some _ => natOpDepsStored fe ns
     | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard — a stored
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:892-919 natOpGuard — a stored
 `Bool` constructor's conjunct, `ci.toConstantVal.levelParams.isEmpty &&
 ci.toConstantVal.type == .const boolName []`: level-free, at the type `Bool`
 itself (con-leche's task #342).  The `&&` short-circuits as con-leche's does;
@@ -1560,7 +1562,7 @@ def boolCtorOk (ci : IConstantInfo) : AM Bool := do
     pure (cv.type == b)
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-911 natOpGuard
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:892-919 natOpGuard
 con-leche: ConLeche/Kernel/FEnv.lean:488-501 natOpGuardF
 Stored-constant guards for op `c`: the `Nat` basis, every dependency stored,
 and (for the `Bool`-valued ops and the `ble`-guarded
@@ -1586,7 +1588,7 @@ def natOpGuard (fe : IFEnv) (c : NIdx) : AM Bool := do
           | none => pure false
       else pure true
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:913-920 Expr.substConst0 —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:921-928 Expr.substConst0 —
 substitute the level-monomorphic constant `n` by `r` through an application
 spine and projections (the equation sides are binder-free, so only `app` and
 `proj` recurse). -/
@@ -1606,7 +1608,7 @@ def substConst0 (n : NIdx) (r : EIdx) : Nat → EIdx → AM EIdx
       internE (.proj sn i x)
     | _ => pure h
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:922-938 Expr.substConstAll —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:930-946 Expr.substConstAll —
 substitute the level-monomorphic constant `n` by the *closed* term `r`
 everywhere, including under binders.  `fvar` annotations are not entered. -/
 def substConstAll (n : NIdx) (r : EIdx) : Nat → EIdx → AM EIdx
@@ -1638,7 +1640,7 @@ def substConstAll (n : NIdx) (r : EIdx) : Nat → EIdx → AM EIdx
       internE (.proj s i e')
     | _ => pure h
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:940-950 natOpCod — the pinned
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:948-958 natOpCod — the pinned
 codomain of a structural-`Nat` operation: `Bool` for the comparisons, `Nat`
 otherwise. -/
 def natOpCod (fe : IFEnv) (c : NIdx) (e : EIdx) : AM Bool := do
@@ -1659,7 +1661,7 @@ def natOpCod (fe : IFEnv) (c : NIdx) (e : EIdx) : AM Bool := do
     let nc ← constE nn
     pure (e == nc)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:952-967 natOpTyPinned — the pinned
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:960-975 natOpTyPinned — the pinned
 type of a certified `Nat` operation: `Nat → Nat` for the unary `pred`,
 `Nat → Nat → Nat` for the arithmetic operations, `Nat → Nat → Bool` for the
 comparisons. -/
@@ -1687,7 +1689,7 @@ def natOpTyPinned (fe : IFEnv) (c : NIdx) (ty : EIdx) : AM Bool := do
       | _ => pure false
     else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:969-975 natOpStoredOk — op `n` is
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:977-983 natOpStoredOk — op `n` is
 stored as a level-monomorphic definition with the pinned type. -/
 def natOpStoredOk (fe : IFEnv) (n : NIdx) : AM Bool := do
   match fe.find? n with
@@ -1702,7 +1704,7 @@ structural `Nat` operations are: at the definition's check, in the environment
 before it is stored, its recurrences hold by definitional equality, its
 self-references replaced by its value, and its type is pinned. -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:990-993 byteArrayOfList — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:998-1001 byteArrayOfList — the
 constructor form of a byte array over the byte list `l`: `ByteArray.mk
 (Array.mk.{0} UInt8 l)`. -/
 def byteArrayOfList (l : EIdx) : AM EIdx := do
@@ -1716,7 +1718,7 @@ def byteArrayOfList (l : EIdx) : AM EIdx := do
   let bmc ← constE bmn
   internE (.app bmc arr)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:995-997 byteListCons — `List.cons.{0}
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1003-1005 byteListCons — `List.cons.{0}
 UInt8 x l`. -/
 def byteListCons (x l : EIdx) : AM EIdx := do
   let lcn ← pinListCons
@@ -1727,7 +1729,7 @@ def byteListCons (x l : EIdx) : AM EIdx := do
   let f2 ← internE (.app f1 x)
   internE (.app f2 l)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:999-1000 byteListNil — `List.nil.{0}
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1008 byteListNil — `List.nil.{0}
 UInt8`. -/
 def byteListNil : AM EIdx := do
   let lnn ← pinListNil
@@ -1736,7 +1738,7 @@ def byteListNil : AM EIdx := do
   let uc ← constE un
   internE (.app lnc uc)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1002-1005 byteNat — a byte's number,
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1010-1013 byteNat — a byte's number,
 `x.toBitVec.toFin.val`, as three projections (field 0 of `UInt8`, of `BitVec`,
 of `Fin`). -/
 def byteNat (x : EIdx) : AM EIdx := do
@@ -1747,7 +1749,7 @@ def byteNat (x : EIdx) : AM EIdx := do
   let fi ← pinFin
   internE (.proj fi 0 p2)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1007-1029 byteOpEquations — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1015-1037 byteOpEquations — the
 defining recurrences of a certified byte array operation, over constructor
 forms with the free variables `x : UInt8` (`d`), `l : List UInt8` (`d + 1`)
 and `i : Nat` (`d + 2`) (binder-free).  The cited `let` prefix, then the
@@ -1799,7 +1801,7 @@ def byteOpEquations (d : Nat) (c : NIdx) : AM (List (EIdx × EIdx)) := do
     pure [(l1, r1)]
   else pure []
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1031-1038 byteOpTy — the pinned type
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1039-1046 byteOpTy — the pinned type
 of a certified byte array operation: `ByteArray → Nat` for `size`, `ByteArray →
 Nat → Nat` for `getAsNat!`, `Nat → UInt8` for `UInt8.ofNat`. -/
 def byteOpTy (c : NIdx) : AM EIdx := do
@@ -1816,7 +1818,7 @@ def byteOpTy (c : NIdx) : AM EIdx := do
     let un ← pinUInt8
     arrowConsts nt un
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1043-1054 byteArraySupported
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1051-1062 byteArraySupported
 con-leche: ConLeche/Kernel/DeclCheck.lean:83-93 byteArraySupportedF
 `byteLitSupported` but for `UInt8.ofNat`: the support constants the array
 operations' recurrences read.  The cited `&&` chain, short-circuiting (the Rust
@@ -1841,7 +1843,7 @@ def byteArraySupported (fe : IFEnv) : AM Bool := do
                   let cn ← pinListCons
                   listConsTyOk (fe.find? cn)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:602-616 byteLitSupported
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:610-624 byteLitSupported
 con-leche: ConLeche/Kernel/DeclCheck.lean:95-106 byteLitSupportedF
 `natLitSupported` plus `ByteArray`, `ByteArray.mk`, `Array`, `Array.mk`,
 `UInt8`, `UInt8.ofNat`, `List`, `List.nil` and `List.cons` stored with exactly
@@ -1855,7 +1857,7 @@ def byteLitSupported (fe : IFEnv) : AM Bool := do
     let un ← pinUInt8OfNat
     uint8OfNatTyOk (fe.find? un)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1056-1067 byteOpGuard
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1064-1075 byteOpGuard
 con-leche: ConLeche/Kernel/DeclCheck.lean:108-115 byteOpGuardF
 **A certified byte array operation's install guard**, read after it is stored:
 the byte array's support for `ByteArray.size`; that, `BitVec` and `Fin` for
@@ -1877,7 +1879,7 @@ def byteOpGuard (fe : IFEnv) (c : NIdx) : AM Bool := do
       let mo ← natModName
       pure (u && (fe.find? bv).isSome && (fe.find? fi).isSome && (fe.find? mo).isSome)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1069-1077 byteOpReads — the names a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1077-1085 byteOpReads — the names a
 byte array operation's install guard reads (`byteOpGuard`), in the cited order.
 The Rust splits the array operations' common eight off
 (`byte_op_reads_array`) for its nesting only. -/
@@ -1907,16 +1909,16 @@ def byteOpReads (c : NIdx) : AM (List NIdx) := do
     let mo ← natModName
     pure (out ++ [un, bv, fi, mo])
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1079-1083 byteOpStoredOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1087-1091 byteOpStoredOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:140-144 byteOpStoredOkF
-con-leche: ConLeche/Kernel/CoreDefs.lean:1040-1041 byteOpTyPinned
+con-leche: ConLeche/Kernel/CoreDefs.lean:1048-1049 byteOpTyPinned
 Byte operation `n` is stored as a level-monomorphic definition with the pinned
 type (`byteOpTyPinned`'s comparison inlined, as in the Rust). -/
 def byteOpStoredOk (fe : IFEnv) (n : NIdx) : AM Bool := do
   let t ← byteOpTy n
   pure (defnLpFreeTyIs (fe.find? n) t)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1085-1088 appOfConst — an
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1093-1096 appOfConst — an
 application of the level-free constant `n`, read off a projection's result
 type. -/
 def appOfConst (n : NIdx) (e : EIdx) : AM Bool := do
@@ -1933,7 +1935,7 @@ def appOfConst (n : NIdx) (e : EIdx) : AM Bool := do
       else pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1090-1098 structTypeValued
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1098-1106 structTypeValued
 con-leche: ConLeche/Kernel/DeclCheck.lean:117-124 structTypeValuedF
 The stored structure `t` is a type, not a proposition: its stored type ends in
 a sort that is not zero at every valuation. -/
@@ -1947,7 +1949,7 @@ def structTypeValued (fe : IFEnv) (t : NIdx) : AM Bool := do
     | none => pure false
   | _ => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1114 byteFieldOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
 The test `byteFieldOk` applies to the field's type: the cited `body : Expr →
 Bool` argument, which is always one of the two lambdas `appOfConst n` or
@@ -1957,7 +1959,7 @@ inductive FieldBody where
   | appOf (n : NIdx)
   | isConst (n : NIdx)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1114 byteFieldOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
 Apply a `FieldBody` to a field's type. -/
 def fieldBodyOk (body : FieldBody) (e : EIdx) : AM Bool := do
@@ -1967,7 +1969,7 @@ def fieldBodyOk (body : FieldBody) (e : EIdx) : AM Bool := do
     let c ← constE n
     pure (e == c)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1100-1106 byteFieldOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1114 byteFieldOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:126-131 byteFieldOkF
 Field 0 of the structure `t`: a level-free table of `np` parameters, the
 field's type satisfying `body`, and `t` a type. -/
@@ -1979,8 +1981,8 @@ def byteFieldOk (fe : IFEnv) (t : NIdx) (np : Nat) (body : FieldBody) : AM Bool 
     else pure false
   | none => pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk
-con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1116-1123 byteTowerOk
+con-leche: ConLeche/Kernel/CoreDefs.lean:1125-1133 charTowerOk
 The towers' common last two steps: field 0 of `BitVec` (one parameter) a
 `Fin`, field 0 of `Fin` (one parameter) the type `Nat`.  (The Rust's
 `bit_vec_fin_ok`; before `byteTowerOk` here, a definition preceding its use.) -/
@@ -1991,7 +1993,7 @@ def bitVecFinOk (fe : IFEnv) : AM Bool := do
     let nt ← pinNat
     byteFieldOk fe fi 1 (.isConst nt)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1108-1115 byteTowerOk — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1116-1123 byteTowerOk — **the
 projections `byteNat` reads** (`x.toBitVec.toFin.val`): field 0 of `UInt8` is a
 `BitVec`, field 0 of `BitVec w` (one parameter) a `Fin`, field 0 of `Fin n` (one
 parameter) a `Nat`; all three type-valued structures. -/
@@ -2000,7 +2002,7 @@ def byteTowerOk (fe : IFEnv) : AM Bool := do
   let bv ← pinBitVec
   if !(← byteFieldOk fe un 0 (.appOf bv)) then pure false else bitVecFinOk fe
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1117-1125 charTowerOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1125-1133 charTowerOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:419-424 charTowerOkF
 **The projections a character's code point is read through** (task #662,
 `c.val.toBitVec.toFin.val`): field 0 of `Char` is a `UInt32`, field 0 of
@@ -2012,7 +2014,7 @@ def charTowerOk (fe : IFEnv) : AM Bool := do
     let bv ← pinBitVec
     if !(← byteFieldOk fe u32n 0 (.appOf bv)) then pure false else bitVecFinOk fe
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1127-1129 charCode — a character's
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1135-1137 charCode — a character's
 code point, `c.val.toBitVec.toFin.val`, as four projections (task #662). -/
 def charCode (c : EIdx) : AM EIdx := do
   let ch ← pinChar
@@ -2024,14 +2026,14 @@ def charCode (c : EIdx) : AM EIdx := do
   let fi ← pinFin
   internE (.proj fi 0 p3)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1131-1133 byteOpTowerOk
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1139-1141 byteOpTowerOk
 con-leche: ConLeche/Kernel/DeclCheck.lean:133-138 byteOpTowerOkF
 The projections an operation's recurrences read: all but `ByteArray.size`'s. -/
 def byteOpTowerOk (fe : IFEnv) (c : NIdx) : AM Bool := do
   let sz ← pinByteArraySize
   if c == sz then pure true else byteTowerOk fe
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1135-1138 rawByteLit? — a byte array
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1143-1146 rawByteLit? — a byte array
 literal, as `reduceNat` reads its argument (official `is_byte_array_lit`): its
 bytes. -/
 def rawByteLit? (h : EIdx) : AM (Option ByteArray) := do
@@ -2042,7 +2044,7 @@ def rawByteLit? (h : EIdx) : AM (Option ByteArray) := do
     | some _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1140-1143 byteGetAsNat —
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1148-1151 byteGetAsNat —
 `ByteArray.getAsNat!` on a literal: the byte at `i` as a number, `0` out of
 bounds (official `reduce_byte_array_get_as_nat`). -/
 def byteGetAsNat (b : ByteArray) (i : Nat) : Nat :=
@@ -2203,7 +2205,7 @@ def iotaCertsFull (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (h : EIdx) (args : List EIdx) : AM Bool :=
   iotaCertsFullAux r fe depth h #[] args.toArray 0
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1145-1150 piResidual — peel a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1153-1158 piResidual — peel a
 ∀-telescope along an argument list. -/
 def piResidual : EIdx → List EIdx → AM (Option EIdx)
   | e, [] => pure (some e)
@@ -2297,7 +2299,7 @@ def propIrrel (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
       | _ => pure false
     else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1152-1156 etaProjs — the `.proj`
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1160-1164 etaProjs — the `.proj`
 spine, as a counted recursion (con-leche's `(List.range nF).map`). -/
 def projNodesGo (T : NIdx) (b : EIdx) : Nat → Nat → AM (List EIdx)
   | 0, _ => pure []
@@ -2306,7 +2308,7 @@ def projNodesGo (T : NIdx) (b : EIdx) : Nat → Nat → AM (List EIdx)
     let rest ← projNodesGo T b n (j + 1)
     pure (p :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1152-1156 etaProjs
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1160-1164 etaProjs
 con-leche: ConLeche/Cached/CoreC.lean:96-103 projNodesI — the fabricated
 projections of a structure-eta spine: the `.proj T j b` nodes, one per field
 of the family's projection table. -/
@@ -2319,7 +2321,7 @@ then handle equality, as everywhere else in this module. -/
 def reservedBasisNames : AM (List NIdx) :=
   pinReserved
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:777-782 litGuardNames — the names
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:785-790 litGuardNames — the names
 whose declarations `litShapeOk` pins: the `Nat` guard's three, `String`,
 `String.ofByteArray`, the `List` trio and the byte array literal's six, off the
 pin table (every one is pinned; the Rust splits the last six off,
@@ -2343,7 +2345,7 @@ def litGuardNames : AM (List NIdx) := do
   let q ← pinUInt8OfNat
   pure [a, b, c, d, f, g, h, i, j, k, l, m, o, q]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName — the last
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:792-807 reservedRecName — the last
 three disjuncts: `n == boolName || n == boolTrueName || n == boolFalseName`. -/
 def reservedRecBool (n : NIdx) : AM Bool := do
   let b ← pinBool
@@ -2355,7 +2357,7 @@ def reservedRecBool (n : NIdx) : AM Bool := do
       let f ← pinBoolFalse
       pure (n == f)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:784-799 reservedRecName — **a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:792-807 reservedRecName — **a
 name no block RECURSOR may take**: one a literal guard looks up, one of the
 certified `Nat` or byte array operations, one of the old string-literal rule's
 two names, or `Bool` and its two constructors, whose stored entries the
@@ -2431,7 +2433,7 @@ def structEtaCertWith (r : CoreFnsA) (fe : IFEnv)
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1158-1169 etaCtorShape — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1166-1177 etaCtorShape — the
 constructor shape official's `try_eta_struct_core` tests before inferring
 anything: the candidate's head is a stored constructor applied to exactly
 its parameters and fields. -/
@@ -2448,7 +2450,7 @@ def etaCtorShape (fe : IFEnv) (a : EIdx) : AM Bool := do
     | _ => pure false
   else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1171-1194 etaCtorPartial
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1179-1202 etaCtorPartial
 con-leche: ConLeche/Cached/StateC.lean:89-107 etaCtorPartialC — the family
 half of `etaCtorPartial`: the constructor's family (its record's `induct`,
 `T`) is a stored η family whose projection table's constructor is `c`.  One
@@ -2461,7 +2463,7 @@ def etaCtorPartialFam (fe : IFEnv) (c T : NIdx) : Bool :=
     | none => false
   | _ => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1171-1194 etaCtorPartial
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1179-1202 etaCtorPartial
 con-leche: ConLeche/Cached/StateC.lean:89-107 etaCtorPartialC — **a
 partially applied η constructor** (official's `try_eta_struct_core` since
 lean4#15373): the candidate's head is a stored constructor applied to fewer
@@ -2484,7 +2486,7 @@ def etaCtorPartial (fe : IFEnv) (a : EIdx) : AM (Option Nat) := do
     | _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1196-1210 recMajorEta — **does a
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1204-1218 recMajorEta — **does a
 recursor's major premise range over an η family?**  The single rule's
 constructor's family carries the η flag (`IIndCaps.eta`).  Two lookups, no
 walk. -/
@@ -2499,7 +2501,7 @@ def recMajorEta (fe : IFEnv) (rules : List IRecRule) : Bool :=
     | _ => false
   | _ => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1212-1228 recEtaPartial
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1220-1236 recEtaPartial
 con-leche: ConLeche/Cached/StateC.lean:109-119 recEtaPartialC — **a partially
 applied recursor that η-expands** (official's
 `eta_expand_iota_reduce_recursor` gate since lean4#15374): the candidate's
@@ -2524,7 +2526,7 @@ def recEtaPartial (fe : IFEnv) (e : EIdx) : AM (Option Nat) := do
     | _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1230-1248 ctorTarget
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1238-1256 ctorTarget
 con-leche: ConLeche/Cached/CoreC.lean:140-153 ctorTargetC — **the constructor
 shortcut's target** (`defeqBody`): `some c` when `e` is a closed application
 of the stored constructor `c` to exactly its parameters and fields, whose
@@ -2552,7 +2554,7 @@ def ctorTarget (fe : IFEnv) (e : EIdx) : AM (Option NIdx) := do
     | _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1250-1255 ctorTargetFor
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1258-1263 ctorTargetFor
 con-leche: ConLeche/Cached/CoreC.lean:155-157 ctorTargetForC — **the
 constructor shortcut's gate**: the target `e` (`ctorTarget`) when the other
 side `o`, the one to be head-normalised, is fvar-free or the eager flag is set
@@ -2562,7 +2564,7 @@ def ctorTargetFor (fe : IFEnv) (eager : Bool) (o e : EIdx) : AM (Option NIdx) :=
   else if ← hasFvarFast coreWalkFuel o then pure none
   else ctorTarget fe e
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1257-1267 ctorHeadAgainst
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1265-1275 ctorHeadAgainst
 con-leche: ConLeche/Cached/CoreC.lean:159-167 ctorHeadAgainstC — **a head
 normal form against the constructor `c`**: `some true` when its head is `c`,
 `some false` when it is another stored constructor, `none` otherwise. -/
@@ -2663,7 +2665,7 @@ def isPropType (r : CoreFnsA) (depth : Nat) (T : EIdx) : AM Bool := do
 /-- con-leche: ConLeche/Kernel/Core.lean:437-450 majorIsProof
 con-leche: ConLeche/Cached/CoreC.lean:826-835 majorIsProofI — **is a recursor's
 major premise a proof?** (official's `is_prop(infer_type(major))`,
-lean4#15371): the rules' family first (`rulesNeverZero`), then the head-symbol
+lean4#15371): the rules first (`rulesNeverZero`), then the head-symbol
 readers, then `isPropType` of the major's io-inferred type. -/
 def majorIsProof (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rules : List IRecRule)
     (m : EIdx) : AM Bool := do
@@ -2702,8 +2704,8 @@ budget of the unit-like test (`unitLikeLoop`).  Exhaustion is "not
 unit-like", which is always sound. -/
 @[noinline] def unitLikeFuel : Nat := 4611686018427387904  -- 2^62
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1277-1304 unitLikeShape
-con-leche: ConLeche/Kernel/CoreDefs.lean:1269-1275 unitFieldTele
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1285-1312 unitLikeShape
+con-leche: ConLeche/Kernel/CoreDefs.lean:1277-1283 unitFieldTele
 con-leche: ConLeche/Cached/CoreC.lean:105-126 unitLikeShapeF — the field
 telescope of an instance at its family's table: the table's constructor,
 stored, its type at the instance's levels `us`, the table's `nP` parameter
@@ -2720,7 +2722,7 @@ def unitLikeShapeAt (fe : IFEnv) (us : LsIdx) (targs : List EIdx) (tctor : NIdx)
       pure (some (tele, nF))
   | _ => pure none
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1277-1304 unitLikeShape
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1285-1312 unitLikeShape
 con-leche: ConLeche/Cached/CoreC.lean:105-126 unitLikeShapeF — **the shape of
 an instance in official's `is_unit_like`**, read off the stored records: `w`
 is an instance of a stored η family at its parameters (the table's count),
@@ -2893,7 +2895,7 @@ def iotaCase3At (r : CoreFnsA) (fe : IFEnv) (isK : Bool) (induct : NIdx)
         else pure true
     | none => pure true
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1502-1512 iotaNoCert — **a rule
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1510-1520 iotaNoCert — **a rule
 fires with no certificate, by the stored facts** (the ι case split's case 2
 read off the records): at a K recursor, or where the constructor's family
 (stored at its `induct`) records a sort that is never zero (`neverZero`) and
@@ -2906,7 +2908,7 @@ def iotaNoCert (fe : IFEnv) (isK : Bool) (induct : NIdx) (n : Nat) : Bool :=
     | some (.indInfo cvT caps) => caps.neverZero && cvT.levelParams.length == n
     | _ => false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1488-1494 recFireLevelCount — **how
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1496-1502 recFireLevelCount — **how
 many comparand levels a rule has** (`recFireLevels`' length, read without
 substituting). -/
 def recFireLevelCount (rl : IRecRule) (cvjLps : List NIdx) : Nat :=
@@ -2915,7 +2917,7 @@ def recFireLevelCount (rl : IRecRule) (cvjLps : List NIdx) : Nat :=
   | .plain => cvjLps.length
   | .levels lvls => lvls.length
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1306-1310 etaFabArgsE — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1314-1318 etaFabArgsE — the
 eta-rescue fabrication's argument spine: the major's type's arguments, then
 the major's projections (`etaProjs`). -/
 def etaFabArgsE (T : NIdx) (targs : List EIdx) (major : EIdx) (nF : Nat) :
@@ -2923,7 +2925,7 @@ def etaFabArgsE (T : NIdx) (targs : List EIdx) (major : EIdx) (nF : Nat) :
   let ps ← etaProjs T major nF
   pure (targs ++ ps)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1418-1434 etaRescueTable? — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1426-1442 etaRescueTable? — **the
 structure-η rescue's standing condition, at use**: the single rule's
 constructor `ctor` (stored as `cvj`) is the constructor of its family's
 projection table `tbl?` (the family `cvT` structure-like, `IIndCaps.eta`), and
@@ -3100,7 +3102,7 @@ def prepareMajor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       else pure vE
     else prepareMajorProof mode r fe depth recName isK rules vE
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1460-1482 recFireComparands — the
 nested rule's stored level comparands, substituted and re-interned
 (`lvls.map (Level.subst lps us)` as a named recursion). -/
 def substLevelsAt (ks : List ConLeche.Name) (vs : List Level) :
@@ -3112,7 +3114,7 @@ def substLevelsAt (ks : List ConLeche.Name) (vs : List Level) :
     let rest ← substLevelsAt ks vs us
     pure (h :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1460-1482 recFireComparands — the
 canonical rule's level comparands, `cvjLps.map fun p => Level.subst lps us
 (.param p)`, as a named recursion. -/
 def substParamLevels (ks : List ConLeche.Name) (vs : List Level) :
@@ -3124,7 +3126,7 @@ def substParamLevels (ks : List ConLeche.Name) (vs : List Level) :
     let rest ← substParamLevels ks vs ps
     pure (h :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1460-1482 recFireComparands — the
 nested rule's stored parameter pins, level-instantiated and instantiated at
 the recursor's leading-argument spine, as a named recursion. -/
 def instSpinePins (lps : List NIdx) (us : LsIdx) (args : List EIdx) (rP : Nat) :
@@ -3136,7 +3138,7 @@ def instSpinePins (lps : List NIdx) (us : LsIdx) (args : List EIdx) (rP : Nat) :
     let rest ← instSpinePins lps us args rP ps
     pure (s :: rest)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1460-1482 recFireComparands — the
 LEVEL comparands of a firing rule (`(recFireComparands …).1`), interned: a
 `.nested` or `.levels` rule's stored levels at the recursor's instantiation,
 a `.plain` rule's constructor level parameters linked to the recursor's.  The
@@ -3161,7 +3163,7 @@ def recFireLevels (rl : IRecRule) (lps : List NIdx) (us : LsIdx)
     let ls ← substLevelsAt ks vs lvls
     internLsNode ls
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1452-1474 recFireComparands — the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1460-1482 recFireComparands — the
 constructor-PARAMETER comparands of a firing rule (`(recFireComparands …).2`):
 a `.nested` rule's stored pins at the recursor's levels and leading-argument
 spine, a `.plain` or `.levels` rule's the recursor's leading `cnP` arguments
@@ -3577,7 +3579,7 @@ def whnfStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
 
 con-leche's `Core.lean`:1834-2074. -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1514-1523 ProjEntry.typeAt — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1522-1531 ProjEntry.typeAt — **the
 type of a `.proj` node at a tower-backed entry**: the stored body,
 level-instantiated at the subject type's levels, with the subject type's
 arguments and the subject substituted for its `numParams + 1` loose
@@ -3590,7 +3592,7 @@ def IProjEntry.typeAt (entry : IProjEntry) (us : LsIdx) (targs : List EIdx)
   -- ruling makes every substituting site look like.
   instantiateListFast coreWalkFuel b (targs.toArray.push pe) 0
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1312-1320 teleArityOk — **the
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1320-1328 teleArityOk — **the
 telescope check of a spine** (con-leche's task #342 L18): the telescope's
 syntactic arity, nothing else. -/
 def teleArityOk (ty : EIdx) (args : List EIdx) : AM Bool := do
@@ -3952,7 +3954,7 @@ def projGuardSort (r : CoreFnsA) (cvT : IConstantVal) (caps : IIndCaps)
       pure (if (Level.zeronessOf sl).isNever then none else some sl)
     | none => fail (.invalid "projection from a structure whose type reaches no sort")
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1322-1332 openPisAtFvars — open
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1330-1340 openPisAtFvars — open
 the first `n` `∀`-binders at fresh free variables `0..n-1` (each fvar's type
 is the binder domain, instantiated with the earlier fvars).  Structural on
 `n`, so no fuel of its own. -/
@@ -4010,8 +4012,8 @@ Record one answer for `(e, i)` in the memo the walk hands back. -/
     Bool × Std.HashMap (EIdx × Nat) Bool :=
   (r.1, r.2.insert (e, i) r.1)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1334-1347 Expr.hasLooseBVar
-con-leche: ConLeche/Kernel/CoreDefs.lean:1349-1367 Expr.hasLooseBVarB
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1342-1355 Expr.hasLooseBVar
+con-leche: ConLeche/Kernel/CoreDefs.lean:1357-1375 Expr.hasLooseBVarB
 con-leche: ConLeche/Cached/ExprOpsC.lean:1629-1696 hasLooseBVarBXP
 Does `bvar i` occur loose in `e`?  The packed-bound cutoff (`bvarB ≤ i`) and a
 per-call memo, as the cached walk has them: the cutoff stops the walk where
@@ -4116,7 +4118,7 @@ def hasLooseBVarIn (d w : Nat) (e : EIdx) : AM Bool := do
   if w == 0 then pure false
   else pure (← hasLooseBVarInGo ∅ w d coreWalkFuel e).1
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1369-1376 structUsedLater
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1377-1384 structUsedLater
 **Field `j` is used by a later field** — the official `infer_proj`'s
 `has_loose_bvars(binding_body(r))` at step `j`. -/
 def structUsedLater (cty : EIdx) (nP j : Nat) : AM Bool := do
@@ -4125,7 +4127,7 @@ def structUsedLater (cty : EIdx) (nP j : Nat) : AM Bool := do
   | none => pure false
 
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1378-1396 projGuardRowsGo
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1386-1404 projGuardRowsGo
 con-leche: ConLeche/Cached/ExprOpsC.lean:2363-2374 projGuardRowsGoC — **the
 rows of a projection's guard: the field loop of the official `infer_proj`.**
 `h` is the constructor telescope with its parameters and every field before the
@@ -4185,7 +4187,7 @@ def projGuardRowsAt (entry : IProjEntry) (acc : Array EIdx) (r : EIdx) :
     let r2 ← instantiateListFast coreWalkFuel r acc 0
     projGuardRowsGo entry.idx entry.numParams r2 #[]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1398-1416 projGuardRows
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1406-1424 projGuardRows
 con-leche: ConLeche/Cached/ExprOpsC.lean:2390-2405 projGuardRowsC
 con-leche: ConLeche/Cached/CoreC.lean:1809-1820 checkProjRowsI
 **What a `.proj` use on a structure that may be a proposition must show**:
