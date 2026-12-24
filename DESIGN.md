@@ -77501,8 +77501,8 @@ used, are gone (nothing here had ported them), and its theorems about runs that 
 from the pure run, which is what Theorem 1 gives.
 
 **Tests and numbers** (con-leche 08f2fe95).  `diff-e2e.sh`: 917 of 917 agree, at one worker and at four, the
-display gate 7/7 and the command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (partial
-evaluation of loops, the scheduler's log).  Speed, `instructions:u`, `--jobs=1`, one run each: `Init` 178.60 G
+display gate 7/7 and the command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the
+scheduler's log, its stack verdict and its memory limit).  Speed, `instructions:u`, `--jobs=1`, one run each: `Init` 178.60 G
 before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after.
 
 **Runs that allow axioms** (the second landing).  Four capstones with con-leche's statements:
@@ -77529,5 +77529,5 @@ before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after.
 33 are Theorem 2 of the axioms' check, whose first use is the second part.  So the two land together.  About a
 hundred lemmas that only the old proofs of the core used are gone (1,100 lines, `Core/Walks/Guards.lean` and
 `ExprOps/Walks.lean` as a whole); 21 rewriting lemmas of `sim` hold by `rfl`, leave no trace in a proof term, and
-are on the census's allowlist.  Lines before and after the task: `Bridge` 123,898 → 110490, of which `Core`
-26,421 → 11612; `Refine2` 150,373 → 151936; `MainTheorem` 10,715 → 11707; the twin 40,636 → 41155; the Rust 154,333 → 155922.
+are on the census's allowlist.  Lines before and after the task: `Bridge` 123,898 → 110,490, of which `Core`
+26,421 → 11,612; `Refine2` 150,373 → 151,936; `MainTheorem` 10,715 → 11,707; the twin 40,636 → 41,155; the Rust 154,333 → 155,922.

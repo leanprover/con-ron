@@ -371,26 +371,6 @@ theorem check_phase_olean_ok (hpool : PoolSound io) {s s' : S}
       have := olean_stepAt io.CheckerFsInst _ s x k r hk
       simpa using this
 
-/-- `check_phase_olean_ok` in a verified run that allows no axioms: the state is the index
-build's. -/
-theorem check_phase_olean_plain (hpool : PoolSound io) {s s' : S}
-    {pers st cfg ipins ds pk values sp sol jobs fr syn ix st'} (hver : ChecksAs cfg false)
-    (h : driver.check_main.check_phase_olean io s pers st cfg ipins ds pk values sp sol jobs fr
-      syn = ok (.Ok ix, s', st')) :
-    ∃ st1 tier frozen,
-      (do
-        let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index pers st e ds 0#usize) = ok (.Ok ix, st1) ∧
-      arena.checker.freeze_tier st1.store ix = ok (tier, frozen) ∧
-      ParallelAll ds.length (oleanWorkerInit st1.pins)
-        (oleanJobStepSol io.CheckerFsInst s tier .Verified ipins ds pk values sp sol) ∧
-      st' = st1 := by
-  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
-  obtain ⟨st1, tier, frozen, h6, h7, h8, src, src', -, hax⟩ := check_phase_olean_ok hpool h
-  rw [hm] at h8
-  rw [ha] at hax
-  exact ⟨st1, tier, frozen, h6, h7, h8, axiom_rule_off hax⟩
-
 /-- **What an exit 0 of `--olean` on a closure ran**: the step premises of
 `rust_stages_oleans_dec`, at the binary's start values, `--verified` and the embedded pins,
 the reader at one state of the instance and the pool at another, both snapshots of `fs`. -/

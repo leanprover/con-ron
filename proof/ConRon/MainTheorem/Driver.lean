@@ -731,24 +731,6 @@ theorem axiom_rule_off {V : Type} {inst : arena.axiom_rule.ValueSource V} {src s
   rw [arena.axiom_rule.axiom_rule, ite_eq_right (by simp)] at h
   exact (Prod.mk.inj (Prod.mk.inj (Result.ok_injective h)).2).2.symm
 
-/-- `check_phase_ok` in a verified run that allows no axioms: the state is the index build's. -/
-theorem check_phase_plain (hpool : PoolSound io) {s s' : S}
-    {pers st cfg ipins sol ds jobs fr syn ix st'} (hver : ChecksAs cfg false)
-    (h : driver.check_main.check_phase io s pers st cfg ipins sol ds jobs fr syn
-      = ok (.Ok ix, s', st')) :
-    ∃ st1 tier frozen,
-      (do
-        let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index pers st e ds 0#usize) = ok (.Ok ix, st1) ∧
-      arena.checker.freeze_tier st1.store ix = ok (tier, frozen) ∧
-      ParallelAll ds.length (arena.checker.worker_state st1.pins)
-        (jobStepSol tier .Verified ipins sol ds) ∧ st' = st1 := by
-  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
-  obtain ⟨st1, tier, frozen, h6, h7, h8, hax⟩ := check_phase_ok hpool h
-  rw [hm] at h8
-  rw [ha] at hax
-  exact ⟨st1, tier, frozen, h6, h7, h8, axiom_rule_off hax⟩
-
 /-- **A settled verdict that accepts is the phase's.** -/
 theorem settled_ok {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} {u : U}
     {pers st ds v ix st'} (h : driver.check_main.settled inst u pers st ds v = ok (.Ok ix, st')) :
