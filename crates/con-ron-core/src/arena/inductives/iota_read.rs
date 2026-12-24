@@ -666,44 +666,13 @@ pub fn top_name(pers: &PersTier, st: &mut AState, s: Vec<u32>) -> Result<NIdx, C
     }
 }
 
-/// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-128 annWitness
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove iota_read::ann_witness_refines, then delete this line
-/// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:334-352 annWitness` —
-/// **a type a stored constant inhabits**: `D` is a constant `n` at no levels
-/// and `n.missing` is stored at no levels with type `D`.
-pub fn ann_witness(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &EIdx) -> Result<bool, CheckError> {
-    if d.tag() == ETAG_CONST {
-        match view_const(pers, st, d) {
-            None => fail_dangling_e(),
-            Some((n, us)) => match view_ls_len(pers, st, &us) {
-                Some(0) => match intern_n_node(pers, st, NNodeView::Str(n, code_points(&MISSING))) {
-                    Err(e) => Err(e),
-                    Ok(m) => match env::ifenv_find(pers, fe, &m) {
-                        Some(c) => {
-                            let cv: IConstantVal = env::i_constant_info_to_constant_val(c);
-                            Ok(cv.ty.eq2(d) && cv.level_params.len() == 0)
-                        }
-                        None => Ok(false),
-                    },
-                },
-                Some(_) => Ok(false),
-                None => fail_dangling_ls(),
-            },
-        }
-    } else {
-        Ok(false)
-    }
-}
-
 /// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-125 annIdentVal
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove iota_read::ann_ident_val_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:384-403 annIdentVal` —
 /// `fun (α : Sort p) => α` at arity 1, `fun (α : Sort p) (_ : D) => α` at
-/// arity 2 with `D` either `α` or a type a stored constant inhabits.
+/// arity 2.
 pub fn ann_ident_val(
     pers: &PersTier,
     st: &mut AState,
-    fe: &IFEnv,
     lps: &Vec<NIdx>,
     arity: u64,
     v: &EIdx,
@@ -718,7 +687,7 @@ pub fn ann_ident_val(
                             None => fail_dangling_e(),
                             Some(u) => match view_l(pers, st, &u) {
                                 Err(e) => Err(e),
-                                Ok(LNodeView::Param(p2)) => ann_ident_body(pers, st, fe, &lps[0], &p2, arity, &b),
+                                Ok(LNodeView::Param(p2)) => ann_ident_body(pers, st, &lps[0], &p2, arity, &b),
                                 Ok(_) => Ok(false),
                             },
                         }
@@ -736,14 +705,12 @@ pub fn ann_ident_val(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-125 annIdentVal
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove iota_read::ann_ident_body_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:354-382 annIdentBody` —
 /// the value's body under `fun (α : Sort p')`, at the definition's level
 /// parameter `p` (a split for the tail-call rule).
 pub fn ann_ident_body(
     pers: &PersTier,
     st: &mut AState,
-    fe: &IFEnv,
     p: &NIdx,
     p2: &NIdx,
     arity: u64,
@@ -762,26 +729,11 @@ pub fn ann_ident_body(
         if b.tag() == ETAG_LAM {
             match view_bind(pers, st, b) {
                 None => fail_dangling_e(),
-                Some((d, c)) => {
+                Some((_, c)) => {
                     if c.tag() == ETAG_BVAR {
                         match view_bvar(pers, st, &c) {
                             None => fail_dangling_e(),
-                            Some(j) => {
-                                if j == 1 && p.eq2(p2) {
-                                    match intern_e_bvar(pers, st, 0) {
-                                        Err(e) => Err(e),
-                                        Ok(z) => {
-                                            if d.eq2(&z) {
-                                                Ok(true)
-                                            } else {
-                                                ann_witness(pers, st, fe, &d)
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    Ok(false)
-                                }
-                            }
+                            Some(j) => Ok(j == 1 && p.eq2(p2)),
                         }
                     } else {
                         Ok(false)
@@ -797,12 +749,11 @@ pub fn ann_ident_body(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:127-136 annIdent
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove iota_read::ann_ident_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/IotaRead.lean:405-411 annIdent` —
 /// **an annotation stored as the identity on its type argument**.
 pub fn ann_ident(pers: &PersTier, st: &mut AState, fe: &IFEnv, n: &NIdx, arity: u64) -> Result<bool, CheckError> {
     match env::ifenv_find(pers, fe, n) {
-        Some(IConstantInfo::DefnInfo(cv, v, _)) => ann_ident_val(pers, st, fe, &cv.level_params, arity, v),
+        Some(IConstantInfo::DefnInfo(cv, v, _)) => ann_ident_val(pers, st, &cv.level_params, arity, v),
         _ => Ok(false),
     }
 }

@@ -331,33 +331,10 @@ def topName (s : String) : AM NIdx := do
   let a ← internNNode .anonymous
   internNNode (.str a s)
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-128 annWitness
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove IotaRead.annWitness_bridge, then delete this line
-**A type a stored constant inhabits**: `D` is a constant type `n` at no levels
-and the constant `n.missing` is stored at no levels with type `D`. -/
-def annWitness (fe : IFEnv) (D : EIdx) : AM Bool := do
-  if D.tag == ETag.const then
-    match ← viewConst D with
-    | none => failDanglingE
-    | some (n, us) => do
-      match ← viewLsLen us with
-      | some 0 => do
-        let m ← internNNode (.str n "missing")
-        match fe.find? m with
-        | some c =>
-          if c.toConstantVal.type == D then pure (c.toConstantVal.levelParams.length == 0)
-          else pure false
-        | none => pure false
-      | some _ => pure false
-      | none => failDanglingLs
-  else pure false
-
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-125 annIdentVal
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove IotaRead.annIdentBody_bridge, then delete this line
 The value's body under `fun (α : Sort p')`, at the definition's level
-parameter `p`: `α` itself at arity 1, `fun (_ : D) => α` at arity 2 with `D`
-either `α` or a type a stored constant inhabits. -/
-def annIdentBody (fe : IFEnv) (p p' : NIdx) (arity : Nat) (b : EIdx) : AM Bool := do
+parameter `p`: `α` itself at arity 1, `fun (_ : D) => α` at arity 2. -/
+def annIdentBody (p p' : NIdx) (arity : Nat) (b : EIdx) : AM Bool := do
   if arity == 1 then
     if b.tag == ETag.bvar then
       match ← viewBVar b with
@@ -368,27 +345,21 @@ def annIdentBody (fe : IFEnv) (p p' : NIdx) (arity : Nat) (b : EIdx) : AM Bool :
     if b.tag == ETag.lam then
       match ← viewBind b with
       | none => failDanglingE
-      | some (D, c) =>
+      | some (_, c) =>
         if c.tag == ETag.bvar then
           match ← viewBVar c with
           | none => failDanglingE
           | some j =>
-            if j == 1 then
-              if p == p' then do
-                let z ← internBVarE 0
-                if D == z then pure true else annWitness fe D
-              else pure false
-            else pure false
+            if j == 1 then pure (p == p') else pure false
         else pure false
     else pure false
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:121-125 annIdentVal
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove IotaRead.annIdentVal_bridge, then delete this line
 `annIdent`'s test of the definition's level parameters and value: one level
 parameter `p`, the value `fun (α : Sort p') => …` with `annIdentBody`
 accepting the body. -/
-def annIdentVal (fe : IFEnv) (lps : List NIdx) (arity : Nat) (v : EIdx) : AM Bool := do
+def annIdentVal (lps : List NIdx) (arity : Nat) (v : EIdx) : AM Bool := do
   if lps.length == 1 then
     if v.tag == ETag.lam then
       match ← viewBind v with
@@ -399,19 +370,18 @@ def annIdentVal (fe : IFEnv) (lps : List NIdx) (arity : Nat) (v : EIdx) : AM Boo
           | none => failDanglingE
           | some u => do
             match ← viewL u with
-            | .param p' => annIdentBody fe (lps.getD 0 default) p' arity b
+            | .param p' => annIdentBody (lps.getD 0 default) p' arity b
             | _ => pure false
         else pure false
     else pure false
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:127-136 annIdent
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove IotaRead.annIdent_bridge, then delete this line
 **An annotation stored as the identity on its type argument**: `n` is a
 definition whose level parameters and value `annIdentVal` accepts. -/
 def annIdent (fe : IFEnv) (n : NIdx) (arity : Nat) : AM Bool := do
   match fe.find? n with
-  | some (.defnInfo cv v _) => annIdentVal fe cv.levelParams arity v
+  | some (.defnInfo cv v _) => annIdentVal cv.levelParams arity v
   | _ => pure false
 
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:138-149 annEq

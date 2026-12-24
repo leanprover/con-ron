@@ -249,60 +249,6 @@ theorem isEmpty_of_denoteNList {st : NStore} {hs : List NIdx}
 
 /-! ## 2. `rawNatLit?` -/
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:240-243 rawNatLit? — the function
-as ONE equation over the tag and the projections. -/
-theorem rawNatLit?_eq (x : Expr) : ConLeche.rawNatLit? x =
-    if exprTag x = ETag.lit then litNat? (exprLit x)
-    else if exprTag x = ETag.const ∧ exprConstLevels x = [] ∧
-        exprConstName x = ConLeche.natZeroName then some 0
-    else none := by
-  cases x with
-  | lit l => cases l <;> rfl
-  | const n ls =>
-    cases ls <;> simp [ConLeche.rawNatLit?, exprTag, exprConstLevels, exprConstName,
-      ETag.const, ETag.lit]
-  | _ => simp [ConLeche.rawNatLit?, exprTag, ETag.const, ETag.lit, ETag.bvar, ETag.fvar,
-      ETag.sort, ETag.app, ETag.lam, ETag.forallE, ETag.letE, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:240-243 rawNatLit? — the twin
-with its literal arm one constructor deep (`litNat?` reads the literal): the
-shape `vcgen` gives `grind` a usable fall-through for
-(`_tmp/corpus/vcgen-grind/nested-ctor-fallthrough-hyp.lean`). -/
-theorem rawNatLit?_split (h : EIdx) : ConRon.Arena.rawNatLit? h = (do
-    match ← view h with
-    | .lit l => pure (litNat? l)
-    | .const c us => do
-      let e ← emptyLevels
-      let nz ← pinNatZero
-      pure (if c == nz && us == e then some 0 else none)
-    | _ => pure none) := by
-  simp only [ConRon.Arena.rawNatLit?]
-  congr; funext v
-  cases v with
-  | lit l => cases l <;> rfl
-  | _ => rfl
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:269-274 rawNatLit? — **THEOREM 1
-for `rawNatLit?`**: the literal reading of a head normal form. -/
-theorem rawNatLit?_spec (s₀ : AState) (h : EIdx) (x : Expr)
-    (hok : CheckOK knot env fe s₀) (hden : denoteE s₀.store h = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.rawNatLit? h
-    ⦃fun r s' => s' = s₀ ∧ r = ConLeche.rawNatLit? x; ⊤⦄ := by
-  sym only [bridge_grind, rawNatLit?_eq] =>
-    vcgen [rawNatLit?_split, ConRon.Arena.emptyLevels, ConRon.Arena.pinNatZero, pinAt_specE] <;> finish
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:269-274 rawNatLit? — answer
-shape: the reading of whatever the handle denotes, as an equation through
-`Option.map`. -/
-theorem rawNatLit?_specA (s₀ : AState) (h : EIdx)
-    (hok : CheckOK knot env fe s₀) (hd : (denoteE s₀.store h).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.rawNatLit? h
-    ⦃fun r s' => s' = s₀ ∧ (denoteE s₀.store h).map ConLeche.rawNatLit? = some r; ⊤⦄ := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-  refine triple_mono (rawNatLit?_spec s₀ h x hok hx) ?_
-  rintro r s' ⟨h1, h2⟩
-  exact ⟨h1, by rw [hx, h2]; rfl⟩
-
 /-! ### `rawByteLit?` -/
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1136-1138 rawByteLit? — the function as ONE
@@ -339,41 +285,12 @@ theorem rawByteLit?_spec (s₀ : AState) (h : EIdx) (x : Expr)
   sym only [bridge_grind, rawByteLit?_eq] =>
     vcgen [rawByteLit?_split, ConRon.Arena.viewLit] <;> finish
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1136-1138 rawByteLit? — answer shape, as
-`rawNatLit?_specA`. -/
-theorem rawByteLit?_specA (s₀ : AState) (h : EIdx)
-    (hok : CheckOK knot env fe s₀) (hd : (denoteE s₀.store h).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.rawByteLit? h
-    ⦃fun r s' => s' = s₀ ∧ (denoteE s₀.store h).map ConLeche.rawByteLit? = some r; ⊤⦄ := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-  refine triple_mono (rawByteLit?_spec s₀ h x hok hx) ?_
-  rintro r s' ⟨h1, h2⟩
-  exact ⟨h1, by rw [hx, h2]; rfl⟩
-
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:1142-1143 byteGetAsNat — the twin's is
 con-leche's. -/
 @[bridge_grind =] theorem byteGetAsNat_eq (b : ByteArray) (i : Nat) :
     ConRon.Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
 
 /-! ## 3. The name test -/
-
-/-- con-leche: ConLeche/Kernel/Core.lean:168-209 reduceNat — the binary
-test, named. -/
-abbrev IsNatBinOp (c : ConLeche.Name) : Prop :=
-  c = ConLeche.natAddName ∨
-      c = ConLeche.natSubName ∨
-      c = ConLeche.natMulName ∨
-      c = ConLeche.natPowName ∨
-      c = ConLeche.natBeqName ∨
-      c = ConLeche.natBleName ∨
-      c = ConLeche.natDivName ∨
-      c = ConLeche.natModName ∨
-      c = ConLeche.natGcdName ∨
-      c = ConLeche.natLandName ∨
-      c = ConLeche.natLorName ∨
-      c = ConLeche.natXorName ∨
-      c = ConLeche.natShiftLeftName ∨
-      c = ConLeche.natShiftRightName
 
 /-- con-leche: ConLeche/Cached/StateC.lean:183-187 NatBinOp — the twin's
 operation is the cached tier's, constructor for constructor. -/
@@ -412,13 +329,6 @@ theorem natBinOpOfName?_spec (s₀ : AState) (c : NIdx) (nm : ConLeche.Name)
       ConRon.Arena.natXorName, ConRon.Arena.pinNatXor,
       ConRon.Arena.natShiftLeftName, ConRon.Arena.pinNatShiftLeft,
       ConRon.Arena.natShiftRightName, ConRon.Arena.pinNatShiftRight, pinAt_specE] <;> finish
-
-/-- con-leche: ConLeche/Verify/Cached/DiscC1.lean:432-483 NatBinOp.ofName?_some —
-a found operation's name is one of the fourteen. -/
-theorem isNatBinOp_of_ne_none {c : ConLeche.Name}
-    (h : ConLeche.Cached.NatBinOp.ofName? c ≠ none) : IsNatBinOp c := by
-  obtain ⟨op, hop⟩ := Option.ne_none_iff_exists'.mp h
-  exact (ConLeche.Cached.NatBinOp.ofName?_some hop).1
 
 /-! ## 4. `constE` and `natBinOpResult` -/
 
@@ -459,84 +369,6 @@ theorem constE_specA (s₀ : AState) (n : NIdx)
   refine triple_mono (constE_spec s₀ n nm hok hnm) ?_
   rintro r s' ⟨h1, h2, h3, h4⟩
   exact ⟨h1, h2, h3, by rw [h4, hnm]; rfl⟩
-
-/-- con-leche: ConLeche/Cached/StateC.lean:159-162 natSizeBytes — the size test
-against the run's maximum `Nat` size reads the state and leaves it.  Theorem 1
-needs nothing more of a refusal: it only ever throws, and the specification
-computes on (the cached core's exception postcondition is `⊤`). -/
-theorem natSizeRefused_spec (s₀ : AState) (n : Nat) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.natSizeRefused n ⦃fun _ s' => s' = s₀; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.natSizeRefused, ConRon.Arena.maxNatSizeM] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:178-195 natOpRefusal — `Nat.pow`'s
-refusal test reads the state and leaves it. -/
-theorem powRefused_spec (s₀ : AState) (a b : Nat) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.powRefused a b ⦃fun _ s' => s' = s₀; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.powRefused, ConRon.Arena.maxNatSizeM] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:178-195 natOpRefusal — `Nat.pow`'s
-guard: when it lets the operation compute, the state is as it was. -/
-theorem powGuard_spec (s₀ : AState) (a b : Nat) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.powGuard a b ⦃fun _ s' => s' = s₀; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.powGuard, powRefused_spec] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:178-195 natOpRefusal —
-`Nat.shiftLeft`'s refusal test reads the state and leaves it. -/
-theorem shiftLeftRefused_spec (s₀ : AState) (a b : Nat) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.shiftLeftRefused a b ⦃fun _ s' => s' = s₀; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.shiftLeftRefused, ConRon.Arena.maxNatSizeM] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:178-195 natOpRefusal —
-`Nat.shiftLeft`'s guard: when it lets the operation compute, the state is as it
-was. -/
-theorem shiftLeftGuard_spec (s₀ : AState) (a b : Nat) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.shiftLeftGuard a b ⦃fun _ s' => s' = s₀; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.shiftLeftGuard, shiftLeftRefused_spec] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:197-204 natResultRefused — a
-computed numeral, interned unless the maximum size refuses it: the literal. -/
-theorem litNatSized_spec (s₀ : AState) (n : Nat) (hok : CheckOK knot env fe s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.litNatSized n
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ denoteEO s'.store r = some (some (.lit (.natVal n))); ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.litNatSized, natSizeRefused_spec,
-      internE_specC (knot := knot) (env := env) (fe := fe)] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:217-232 NatBinOp.result — the
-reduct of an operation on two literals, the cached tier's `NatBinOp.result`. -/
-theorem natBinOpResult_specR (s₀ : AState) (op : ConRon.Arena.NatBinOp) (a b : Nat)
-    (hok : CheckOK knot env fe s₀) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.natBinOpResult op a b
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteEO s'.store r = some (some ((natBinOpSpec op).result a b)); ⊤⦄ := by
-  sym only [bridge_grind, natBinOpSpec, ConLeche.Cached.NatBinOp.result] =>
-    vcgen [ConRon.Arena.natBinOpResult,
-      ConRon.Arena.boolTrueName, ConRon.Arena.boolFalseName, ConRon.Arena.pinBoolTrue,
-      ConRon.Arena.pinBoolFalse, internE_specC (knot := knot) (env := env) (fe := fe),
-      litNatSized_spec (knot := knot) (env := env) (fe := fe), powGuard_spec,
-      shiftLeftGuard_spec,
-      constE_specA (knot := knot) (env := env) (fe := fe), pinAt_specE] <;> finish
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:578-603 natOpResult — **THEOREM 1
-for `natBinOpResult`**: at the operation the name test found, the reduct is
-the specification's `natOpResult` of the name (`NatBinOp.ofName?_some`). -/
-theorem natBinOpResult_spec (s₀ : AState) (op : ConRon.Arena.NatBinOp)
-    (nm : ConLeche.Name) (a b : Nat) (hok : CheckOK knot env fe s₀)
-    (hop : ConLeche.Cached.NatBinOp.ofName? nm = some (natBinOpSpec op)) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.natBinOpResult op a b
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteEO s'.store r = some (ConLeche.natOpResult nm a b); ⊤⦄ := by
-  refine triple_mono (natBinOpResult_specR s₀ op a b hok) ?_
-  rintro r s' ⟨h1, h2, h3, h4⟩
-  exact ⟨h1, h2, h3, by rw [h4, (ConLeche.Cached.NatBinOp.ofName?_some hop).2 a b]⟩
 
 /-! ## 5. `natLitSupported` — the three stored-declaration shapes
 
@@ -580,34 +412,11 @@ as ONE equation over the projections: a `∀` from `Nat` to `Nat`. -/
   | none | some (.axiomInfo _) | some (.defnInfo _ _ _) | some (.thmInfo _)
   | some (.indInfo _ _) | some (.recInfo _ _ _ _ _) => rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:48-56 Expr.isNatSuccApp — as one equation over
-the tags and the projections. -/
-theorem isNatSuccApp_eq (e : Expr) :
-    e.isNatSuccApp = (exprTag e == ETag.app && exprTag (exprFn e) == ETag.const &&
-      exprConstLevels (exprFn e) == [] && exprConstName (exprFn e) == ConLeche.natSuccName) := by
-  cases e <;> try rfl
-  rename_i f a
-  cases f <;> try rfl
-  rename_i c us
-  cases us <;> rfl
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:48-56 Expr.isNatSuccApp — **THEOREM 1 for
-`isNatSuccApp`**: an application of the level-free `Nat.succ`. -/
-theorem isNatSuccApp_spec (s₀ : AState) (a : EIdx) (x : Expr)
-    (hok : CheckOK knot env fe s₀) (hda : denoteE s₀.store a = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.isNatSuccApp a
-    ⦃fun r s' => s' = s₀ ∧ r = x.isNatSuccApp; ⊤⦄ := by
-  sym only [bridge_grind, isNatSuccApp_eq] =>
-    vcgen [ConRon.Arena.isNatSuccApp, ConRon.Arena.emptyLevels, ConRon.Arena.pinNatSucc,
-      pinAt_specE] <;> finish
-
 /-! ## 6. The axiom census -/
 
 section Census
 
-#print axioms rawNatLit?_spec
 #print axioms natBinOpOfName?_spec
-#print axioms natBinOpResult_spec
 #print axioms constE_spec
 
 end Census

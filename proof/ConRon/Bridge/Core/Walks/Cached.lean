@@ -394,45 +394,6 @@ theorem CheckOK.constTy_hit {st₀ : EStore} {n : NIdx} {us : LsIdx}
   obtain rfl := Option.some.inj (hf.symm.trans hf')
   exact hd
 
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a VALUE-cache HIT. -/
-theorem CheckOK.constVal_hit {st₀ : EStore} {n : NIdx} {us : LsIdx}
-    {nm : ConLeche.Name} {ls : List Level} {cv : ConstantVal} {val : Expr}
-    {hint : ReducibilityHint}
-    (hn : denoteN st₀.ns n = some nm) (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? nm = some (.defnInfo cv val hint)) {s : AState}
-    (h : CheckOK knot env fe s) (hx : st₀ ≤ s.store) :
-    Ans (fun i => denoteE s.store i = some (val.instantiateLevelParams cv.levelParams ls))
-      (s.caches.constValC[(n, us)]?) := fun i hhit => by
-  obtain ⟨nm', ls', cv', val', hint', hn', hus', hf', hd⟩ := h.caches.constVal _ i hhit
-  obtain rfl := Option.some.inj ((denoteN_ext hn hx).symm.trans hn')
-  obtain rfl := Option.some.inj ((denoteLs_ext hus hx).symm.trans hus')
-  rw [hf] at hf'
-  cases hf'
-  exact hd
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a rule-RHS-cache HIT. -/
-theorem CheckOK.ruleBody_hit {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
-    {rnv cnv : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
-    {mi rp : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
-    (hr : denoteN st₀.ns rn = some rnv) (hcn : denoteN st₀.ns cn = some cnv)
-    (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl) {s : AState}
-    (h : CheckOK knot env fe s) (hx : st₀ ≤ s.store) :
-    Ans (fun i => denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
-      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields))
-      (s.caches.ruleBodyC[(rn, cn, us)]?) := fun i hhit => by
-  obtain ⟨rn', cn', ls', cv', mi', rp', isK', rules', rl', hr', hc', hus', hf', hrl', hd⟩ :=
-    h.caches.ruleBody _ i hhit
-  obtain rfl := Option.some.inj ((denoteN_ext hr hx).symm.trans hr')
-  obtain rfl := Option.some.inj ((denoteN_ext hcn hx).symm.trans hc')
-  obtain rfl := Option.some.inj ((denoteLs_ext hus hx).symm.trans hus')
-  rw [hf] at hf'
-  cases hf'
-  rw [hrl] at hrl'
-  cases hrl'
-  exact hd
-
 /-! ## 2. `lvlEq?` — the tier's exemplar -/
 
 /-- con-leche: none — `CheckOK`'s level-readback table: the first
@@ -607,108 +568,6 @@ theorem constTyAt_spec (s₀ : AState) (cv : IConstantVal) (us : LsIdx)
       ExprOps.instLPFast_spec coreWalkFuel s₀ cv.levelParams us cv.type
         _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
         (by rw [hty]; rfl)] <;> finish
-
-/-- con-leche: none — **THEOREM 1 for `constValAt`** (the delta step's
-expensive half, and the reason `unfoldDefinition` is not free). -/
-theorem constValAt_spec (s₀ : AState) (n : NIdx) (lps : List NIdx)
-    (value : EIdx) (us : LsIdx) (nm : ConLeche.Name) (ls : List Level)
-    (cv : ConstantVal) (val : Expr) (hint : ReducibilityHint)
-    (hok : CheckOK knot env fe s₀)
-    (hn : denoteN s₀.store.ns n = some nm)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hlps : Frontend.denoteNList s₀.store.ns lps = some cv.levelParams)
-    (hval : denoteE s₀.store value = some val)
-    (hfd : env.find? nm = some (.defnInfo cv val hint)) :
-    ⦃fun s => s = s₀⦄ constValAt n lps value us
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r =
-          some (val.instantiateLevelParams cv.levelParams ls); ⊤⦄ := by
-  sym only [bridge_grind, CheckOK.insertConstVal (fe := fe) hn hus hfd,
-      → CheckOK.constVal_hit (fe := fe) hn hus hfd] =>
-    vcgen [constValAt,
-      ExprOps.instLPFast_spec coreWalkFuel s₀ lps us value
-        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
-        (by rw [hval]; rfl)] <;> finish
-
-/-- con-leche: none — `constValAt_spec` in ANSWER shape (the rule of `Walks/Owed.lean` §0: *a
-walk whose subject is another walk's answer must not take that answer's
-denotation as an explicit argument*).  The five denotations go IN as an
-existential and come OUT as a universal, so a caller that reaches the walk
-through `getAppFn`/`view` — `unfoldDefinition` — leaves no metavariable in the
-side goal.  Four lines over the unprimed form and the functionality of each
-denotation. -/
-theorem constValAt_spec' (s₀ : AState) (n : NIdx) (lps : List NIdx)
-    (value : EIdx) (us : LsIdx) (hok : CheckOK knot env fe s₀)
-    (hpre : ∃ nm ls cv val hint, denoteN s₀.store.ns n = some nm ∧
-      denoteLs s₀.store.lss us = some ls ∧
-      Frontend.denoteNList s₀.store.ns lps = some cv.levelParams ∧
-      denoteE s₀.store value = some val ∧
-      env.find? nm = some (.defnInfo cv val hint)) :
-    ⦃fun s => s = s₀⦄ constValAt n lps value us
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        ∀ nm ls cv val hint, denoteN s₀.store.ns n = some nm →
-          denoteLs s₀.store.lss us = some ls →
-          env.find? nm = some (.defnInfo cv val hint) →
-          denoteE s'.store r =
-            some (val.instantiateLevelParams cv.levelParams ls); ⊤⦄ := by
-  obtain ⟨nm, ls, cv, val, hint, hn, hus, hlps, hval, hfd⟩ := hpre
-  sym only [bridge_grind] =>
-    vcgen [constValAt_spec s₀ n lps value us nm ls cv val hint hok hn hus
-      hlps hval hfd] <;> finish
-
-/-- con-leche: ConLeche/Cached/StateC.lean:478-499 ruleBodyAtM — **THEOREM 1
-for `ruleBodyAt`** (an ι rule's body under its `rp + nfields` λs at the
-recursor's universe instantiation). -/
-theorem ruleBodyAt_spec (s₀ : AState) (recName ctor : NIdx) (lps : List NIdx)
-    (rhs : EIdx) (rP nf : Nat) (us : LsIdx) (rnv cnv : ConLeche.Name) (ls : List Level)
-    (cv : ConstantVal) (mi rp : Nat) (isK : Bool) (rules : List RecRule) (rl : RecRule)
-    (hok : CheckOK knot env fe s₀)
-    (hr : denoteN s₀.store.ns recName = some rnv)
-    (hc : denoteN s₀.store.ns ctor = some cnv)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hlps : Frontend.denoteNList s₀.store.ns lps = some cv.levelParams)
-    (hrhs : denoteE s₀.store rhs = some rl.rhs)
-    (hfr : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hk : rP = rp) (hnf : nf = rl.nfields) :
-    ⦃fun s => s = s₀⦄ ruleBodyAt recName ctor lps rhs rP nf us
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r =
-          some (Expr.foldPrefixP rnv ls rp
-            ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls)
-            rl.nfields); ⊤⦄ := by
-  subst hk hnf
-  sym only [bridge_grind, CheckOK.insertRuleBody (fe := fe) hr hc hus hfr hrl,
-      → CheckOK.ruleBody_hit (fe := fe) hr hc hus hfr hrl] =>
-    vcgen [ruleBodyAt,
-      ExprOps.lamBody_spec (rP + rl.nfields) s₀ rhs hok.state (by rw [hrhs]; rfl),
-      fun e hden => ExprOps.instLPFast_spec coreWalkFuel s₀ lps us e
-        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
-        hden,
-      fun s₁ b hok₁ hr₁ hus₁ hb => ExprOps.foldPrefixFast_spec coreWalkFuel recName us rP b
-        rl.nfields s₁ rnv ls hok₁ hr₁ hus₁ hb] <;> finish
-
-/-- con-leche: ConLeche/Cached/CoreC.lean:1072-1077 iotaRecI — the open-prefix
-branch's body: an ι rule's body under its `k` λs at the recursor's universe
-instantiation, unmemoized (`lamBody`, then `instLPFast`). -/
-theorem ruleBodyRaw_spec (s₀ : AState) (lps : List NIdx) (rhs : EIdx) (k : Nat) (us : LsIdx)
-    (ksv : List ConLeche.Name) (ls : List Level) (R : Expr)
-    (hok : CheckOK knot env fe s₀)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hlps : Frontend.denoteNList s₀.store.ns lps = some ksv)
-    (hrhs : denoteE s₀.store rhs = some R) :
-    ⦃fun s => s = s₀⦄ (lamBody k rhs >>= fun b => instLPFast coreWalkFuel lps us b)
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r = some ((R.lamBody k).instantiateLevelParams ksv ls); ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ExprOps.lamBody_spec k s₀ rhs hok.state (by rw [hrhs]; rfl),
-      fun e hden => ExprOps.instLPFast_spec coreWalkFuel s₀ lps us e
-        _ _ hok.state hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus
-        hden] <;> finish
 
 /-! ## 4b. `lvlEq?`'s FRAME, with no cache-content hypothesis
 
@@ -948,24 +807,7 @@ frame. -/
 #print axioms CacheOK.insertConstVal
 #print axioms CacheOK.insertRuleBody
 #print axioms constTyAt_spec
-#print axioms constValAt_spec
-#print axioms constValAt_spec'
-#print axioms ruleBodyAt_spec
 
 end Census
-
-/-- con-leche: ConLeche/Verify/EnvWF.lean ConstWF — a stored constant's type
-has no free variables, after any level instantiation (con-leche has no copy
-of its own — `Verify/InferLemmas.lean`'s `const_ty_hasFvar` is census-dead
-there; the bridge's walks read it at the projection certificate, the
-ι recursor's type and the η family's former). -/
-theorem const_ty_hasFvar {env : Env} (henv : ConLeche.EnvWF env)
-    {n : ConLeche.Name} {ci : ConstantInfo} (hf : env.find? n = some ci)
-    (us : List Level) :
-    (ci.toConstantVal.type.instantiateLevelParams ci.toConstantVal.levelParams
-      us).hasFvar = false := by
-  have hwf := henv.consts _ (List.mem_of_find?_eq_some hf)
-  rw [Expr.hasFvar_instantiateLevelParams]
-  exact hwf.1
 
 end ConRon.Bridge.Core

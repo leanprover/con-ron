@@ -200,17 +200,6 @@ theorem strLitOfList_spec (s₀ : AState) (str : String)
   simp only [denoteEView, denote_ext hsl hx16, denote_ext hspine15 hx16, opt2,
     ConLeche.strLitOfList, strSpineE]
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:432-440 strLitOfList — the
-constructor form mentions no free variable, so it is well-scoped at every
-depth. -/
-theorem strLitOfList_WScoped (str : String) (d : Nat) :
-    Expr.WScoped d (ConLeche.strLitOfList str) := by
-  apply Expr.WScoped.of_not_hasFvar
-  simp only [ConLeche.strLitOfList]
-  induction str.toList with
-  | nil => simp [Expr.hasFvar]
-  | cons c cs ih => simp_all [Expr.hasFvar]
-
 /-! ## A byte array literal's field
 
 `byteLitData` (official's `byte_array_lit_data`) is the reduct of a byte array literal's
@@ -299,25 +288,13 @@ theorem byteLitData_spec (s₀ : AState) (b : ByteArray) (hok : CheckOK knot env
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:496-505 byteLitData — the field mentions no
-free variable, so it is well-scoped at every depth. -/
-theorem byteLitData_WScoped (b : ByteArray) (d : Nat) :
-    Expr.WScoped d (ConLeche.byteLitData b) := by
-  apply Expr.WScoped.of_not_hasFvar
-  simp only [ConLeche.byteLitData]
-  induction b.data.toList with
-  | nil => simp [Expr.hasFvar]
-  | cons c cs ih => simp_all [Expr.hasFvar]
-
 section Census
 
 #print axioms internE_ok_spec
 #print axioms strLitConsSpine_spec
 #print axioms strLitOfList_spec
-#print axioms strLitOfList_WScoped
 #print axioms byteLitConsSpine_spec
 #print axioms byteLitData_spec
-#print axioms byteLitData_WScoped
 
 end Census
 

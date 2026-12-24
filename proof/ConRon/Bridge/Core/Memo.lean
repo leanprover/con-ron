@@ -223,22 +223,6 @@ theorem tag_view_bind_triple {α : Type} {s₀ : AState} {i : EIdx} {v : ENodeVi
   · rw [ite_eq_right ht, ← he (by rw [← EStore.tagOf_of_view hv]; simpa using ht)]
     exact h
 
-/-- con-leche: none — `tag_view_bind_triple` when the tag test's `else`
-branch is NOT the view match's own fallthrough (the `.proj` arm of
-a walk whose dangling view and non-constant head fail with different
-errors): each branch is given its own triple. -/
-theorem tag_view_bind_triple_else {α : Type} {s₀ : AState} {i : EIdx}
-    {v : ENodeView} {t : UInt32} (hv : s₀.store.view i = some v)
-    {f : ENodeView → AM α} {e : AM α} {Q : α → AState → Prop}
-    (h : ⦃fun s => s = s₀⦄ f v ⦃fun r s' => Q r s'; ⊤⦄)
-    (he : v.tagOf ≠ t → ⦃fun s => s = s₀⦄ e ⦃fun r s' => Q r s'; ⊤⦄) :
-    ⦃fun s => s = s₀⦄ (if i.tag == t then (view i >>= f) else e)
-      ⦃fun r s' => Q r s'; ⊤⦄ := by
-  by_cases ht : (i.tag == t) = true
-  · rw [ite_eq_left ht]; exact view_bind_triple hv h
-  · rw [ite_eq_right ht]
-    exact he (by rw [← EStore.tagOf_of_view hv]; simpa using ht)
-
 /-- con-leche: none — **the consequence rule at a pinned state**, for the
 same reason as `triple_seq`: a callee's published postcondition, read by
 name. -/
@@ -249,13 +233,6 @@ theorem triple_mono {α : Type} {x : AM α} {s₀ : AState}
     ⦃fun s => s = s₀⦄ x ⦃fun r s => Q' r s; ⊤⦄ := by
   exact ⟨Triple.entails_wp_of_post h hq⟩
 
-
-/-- con-leche: none — **a `pure` exit** at a pinned state. -/
-theorem triple_pure_post {α : Type} {s₀ : AState} {v : α}
-    {Q : α → AState → Prop} (h : Q v s₀) :
-    ⦃fun s => s = s₀⦄ (pure v : AM α) ⦃fun r s => Q r s; ⊤⦄ := by
-  vcgen
-  subst_vars; exact h
 
 /-- con-leche: none — **a failure claims nothing** (exception postcondition `⊤`), at any pinned
 state and any postcondition: every throwing exit of a staged arm is this. -/

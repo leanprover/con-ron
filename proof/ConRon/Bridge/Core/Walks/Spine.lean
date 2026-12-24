@@ -232,18 +232,6 @@ theorem RelEA.mapRel {F : Expr → List Expr → Expr} {st st' : EStore} {c : EI
   | some es => exact h e es hc ha
 grind_pattern [bridge_grind] RelEA.mapRel => ExprOps.RelEA F st c args st' r
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean mkAppN — `ExprOps/Spine.lean`'s
-`mkAppN_spec` at the tier's invariant (`CheckOK.mono`), so that `grind` need not
-re-derive `CheckOK` from `StateOK` at every pair of states. -/
-theorem mkAppN_specC (args : List EIdx) (s₀ : AState) (f : EIdx)
-    (hok : CheckOK knot env fe s₀) (hf : (denoteE s₀.store f).isSome = true)
-    (ha : (Frontend.denoteEList s₀.store args).isSome = true) :
-    ⦃fun s => s = s₀⦄ mkAppN f args
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-        ExprOps.RelEA Expr.mkAppN s₀.store f args s'.store r; ⊤⦄ :=
-  triple_mono (ExprOps.mkAppN_spec args s₀ f hok.state hf ha)
-    (fun _ _ ⟨hst, hx, _, hc, hp, hrel⟩ => ⟨hok.mono hst hx hc hp, hx, hp, hrel⟩)
-
 /-- con-leche: none — an optional term, if present, is well-scoped. -/
 def OptWScoped (d : Nat) : Option Expr → Prop
   | some y => Expr.WScoped d y
@@ -279,42 +267,6 @@ theorem ConstValPost.some {st : EStore} {r : EIdx} {nm : ConLeche.Name} {ls : Li
     denoteE st r = some ((cDefnValue (env.find? nm)).instantiateLevelParams
       (cDefnVal (env.find? nm)).levelParams ls) := H
 grind_pattern [bridge_grind] ConstValPost.some => ConstValPost env st r (some nm) (some ls)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:115-125 unfoldDefinition —
-`Walks/Cached.lean`'s `constValAt_spec'` with the index's projections as its
-precondition and `ConstValPost` as its answer (no `∃` to prove, no
-`∀` to instantiate). -/
-theorem constValAt_specA (s₀ : AState) (n : NIdx) (lps : List NIdx)
-    (value : EIdx) (us : LsIdx) (hok : CheckOK knot env fe s₀)
-    (hd : iDefn? (fe.find? n) = true) (hlps : (iDefnVal (fe.find? n)).levelParams = lps)
-    (hval : iDefnValue (fe.find? n) = value)
-    (hn : (denoteN s₀.store.ns n).isSome = true)
-    (hus : (denoteLs s₀.store.lss us).isSome = true) :
-    ⦃fun s => s = s₀⦄ constValAt n lps value us
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        ConstValPost env s'.store r (denoteN s₀.store.ns n) (denoteLs s₀.store.lss us); ⊤⦄ := by
-  obtain ⟨nm, hnm⟩ := Option.isSome_iff_exists.mp hn
-  obtain ⟨ls, hls⟩ := Option.isSome_iff_exists.mp hus
-  have hfa := indexAt hok n
-  rw [hnm] at hfa
-  obtain ⟨h1, -, h3, -⟩ := hfa
-  obtain ⟨hcv, hve⟩ := h3 hd
-  have hc := denoteCVAt s₀.store (iDefnVal (fe.find? n))
-  rw [hcv] at hc
-  obtain ⟨-, hlp, -, -⟩ := hc
-  have hcd : cDefn? (env.find? nm) = true := h1.trans hd
-  have hfe : env.find? nm = some (.defnInfo (cDefnVal (env.find? nm))
-      (cDefnValue (env.find? nm)) (cDefnHint (env.find? nm))) := by
-    revert hcd; generalize env.find? nm = o; intro hcd
-    match o, hcd with
-    | some (.defnInfo _ _ _), _ => rfl
-  refine triple_mono (constValAt_spec' s₀ n lps value us hok
-    ⟨nm, ls, _, _, _, hnm, hls, hlps ▸ hlp, hval ▸ hve, hfe⟩) ?_
-  rintro r s' ⟨h1, h2, h3, h4⟩
-  refine ⟨h1, h2, h3, ?_⟩
-  rw [hnm, hls]
-  exact h4 _ _ _ _ _ hnm hls hfe
 
 /-! ## 1. The three with an unfueled pure side
 
@@ -382,65 +334,6 @@ as ONE equation: the hint at the head constant's name, `opaque` elsewhere. -/
   simp only [ConLeche.headHint]
   generalize x.getAppFn = g
   cases g <;> rfl
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:157-170 unfoldableHead —
-**THEOREM 1 for `unfoldableHead`**: the delta step's DECISION, taken before
-the unfolding is materialized.  Six verification
-conditions — `getAppFn_spec`'s two preconditions, the dangling-level-list
-failure arm (free), the definition arm, the not-a-definition arm and the
-not-a-constant arm. -/
-theorem unfoldableHead_spec (s₀ : AState) (e : EIdx) (x : Expr)
-    (hok : CheckOK knot env fe s₀) (hden : denoteE s₀.store e = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.unfoldableHead fe e
-    ⦃fun b s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧ b = ConLeche.unfoldableHead env x; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.unfoldableHead, ExprOps.getAppFn_spec coreWalkFuel] <;> finish
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:136-155 unfoldDefinition —
-**THEOREM 1 for `unfoldDefinition`**: unfold the (application of a)
-definition at the head, one step.  The pure side takes no fuel, so the
-conclusion is an equation through `denoteEO` (`Bridge/Rel.lean`).
-
-The spine rules are the `ExprOps` tier's, the index facts are this module's,
-and the delta step's value is `constValAt_specA` — the ANSWER shape of
-`Walks/Cached.lean`'s `constValAt_spec`, because the constant's name and
-levels come out of `getAppFn`/`view`.
-
-**The precondition `EnvWF env` is needed.**  The postcondition promises the unfolding is well-scoped at `d`, and that is
-con-leche's `unfoldDefinition_WScoped` — whose own hypothesis is exactly
-`EnvWF` (the stored VALUE is closed).  Without it the statement is false: a
-definition whose stored value has a loose bound variable unfolds, in both
-tiers, to a term that is not well-scoped, and nothing in `CheckOK` rules such
-an environment out.  Its one caller, `Arms/Whnf.lean`'s `whnfBody_spec`,
-takes `EnvWF` too. -/
-theorem unfoldDefinition_spec (henv : ConLeche.EnvWF env) (s₀ : AState)
-    (d : Nat) (e : EIdx) (hok : CheckOK knot env fe s₀)
-    (hdw : ∃ x, denoteE s₀.store e = some x ∧ Expr.WScoped d x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.unfoldDefinition fe e
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        ∀ x, denoteE s₀.store e = some x →
-          denoteEO s'.store r = some (ConLeche.unfoldDefinition env x) ∧
-          ∀ y, ConLeche.unfoldDefinition env x = some y →
-            Expr.WScoped d y; ⊤⦄ := by
-  obtain ⟨x, hden, hwx⟩ := hdw
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.unfoldDefinition, ExprOps.getAppFn_spec coreWalkFuel,
-      ExprOps.getAppArgs_spec coreWalkFuel, mkAppN_specC (knot := knot) (env := env) (fe := fe),
-      constValAt_specA (knot := knot) (env := env) (fe := fe)] <;> finish
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:172-181 headHint — **THEOREM
-1 for `headHint`**: the reducibility hint of the constant at the head.
-The answer type is one both tiers share, so the
-relation is an equation, because con-leche's `headHint` takes no fuel.  Five verification conditions. -/
-theorem headHint_spec (s₀ : AState) (e : EIdx) (x : Expr)
-    (hok : CheckOK knot env fe s₀) (hden : denoteE s₀.store e = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.headHint fe e
-    ⦃fun h s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧ h = ConLeche.headHint env x; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.headHint, ExprOps.getAppFn_spec coreWalkFuel] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:183-192 sameConstHeads —
 **THEOREM 1 for `sameConstHeads`**: the lazy-delta same-head short-circuit.
@@ -522,21 +415,6 @@ rewrites the comparand with it and never splits the nested `match`. -/
   generalize f₂.getAppFn = g₂
   cases g₁ <;> cases g₂ <;> rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:183-192 sameConstHeads —
-**THEOREM 1 for `sameConstHeads`**: the lazy-delta same-head short-circuit.
-Thirteen verification conditions, the most of the three, because the walk
-peels two subjects.  The views and tags are `Bridge/Grind.lean` §6's
-equations, the comparand is
-`sameConstHeads_eq`, and the name guard is `idxOfName`'s congruence. -/
-theorem sameConstHeads_spec (s₀ : AState) (a b : EIdx) (x y : Expr)
-    (hok : CheckOK knot env fe s₀) (hda : denoteE s₀.store a = some x)
-    (hdb : denoteE s₀.store b = some y) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.sameConstHeads a b
-    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧ r = ConLeche.sameConstHeads x y; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.sameConstHeads, ExprOps.getAppFn_spec coreWalkFuel] <;> finish
-
 /-! ### `defeqSpine`
 
 Its callees are `getAppFn_spec` and `getAppArgs_spec` (the `ExprOps`
@@ -544,16 +422,6 @@ import, §0c), `lvlsEq?_specA` (at the equation, so at both signs), and
 `defEqList_goA` (above).  Twenty
 verification conditions, sixteen of them the four `StateOK`/`isSome`
 preconditions of the four spine reads. -/
-
-/-- con-leche: none — `beq_of_denoteN` as a propositional equivalence,
-which is what a guard written with `=` rather than `==` needs. -/
-theorem name_eq_iff_of_denoteN {st : NStore} (hwf : NStoreWF st)
-    {n₁ n₂ : NIdx} {nm₁ nm₂ : ConLeche.Name}
-    (h1 : denoteN st n₁ = some nm₁) (h2 : denoteN st n₂ = some nm₂) :
-    (n₁ = n₂) ↔ (nm₁ = nm₂) := by
-  constructor
-  · intro h; subst h; rw [h1] at h2; exact Option.some.inj h2
-  · intro h; subst h; exact denoteN_inj hwf h1 h2
 
 /-- con-leche: none — a handle list's denotation, reversed (`defeqSpine`
 compares the reversed spines). -/
@@ -572,85 +440,6 @@ element of the list is. -/
     AllWS d xs.reverse = AllWS d xs := by
   simp only [AllWS, List.mem_reverse]
 
-/-- con-leche: ConLeche/Verify/SimI.lean:244 SimAt —
-`Bridge/ExprOps/Inst1.lean`'s `instantiate1Fast_spec` with the substituted
-value's denotation moved out of the argument list: IN as an existential (here
-only `isSome`, since the walk does not need the value) and OUT as a
-universal.  Four lines, and without it a caller that INTERNS the value cannot
-apply the rule at all. -/
-theorem instantiate1Fast_specE (fuel : Nat) (s₀ : AState) (e v : EIdx)
-    (d : Nat) (hok : StateOK s₀) (hv : (denoteE s₀.store v).isSome = true)
-    (hden : (denoteE s₀.store e).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.instantiate1Fast fuel e v d
-    ⦃fun r s' => StateOK s' ∧ Ext s₀.store s'.store ∧
-        s'.caches = s₀.caches ∧ s'.pins = s₀.pins ∧
-        s'.memos.inst1C = ∅ ∧
-        ∀ ve, denoteE s₀.store v = some ve →
-          ExprOps.Inst1At ve d s₀.store e s'.store r; ⊤⦄ := by
-  obtain ⟨ve, hve⟩ := Option.isSome_iff_exists.mp hv
-  sym only [bridge_grind] =>
-    vcgen [ExprOps.instantiate1Fast_spec fuel s₀ e v d ve hok hve hden] <;> finish
-
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:176-178 instantiate1Fast —
-`instantiate1Fast_spec` at the tier's invariant (the `.letE` exit's ζ). -/
-theorem instantiate1Fast_ok_spec (s₀ : AState) (b w : EIdx) (B W : Expr)
-    (hok : CheckOK knot env fe s₀) (hdb : denoteE s₀.store b = some B)
-    (hdw : denoteE s₀.store w = some W) :
-    ⦃fun s => s = s₀⦄ instantiate1Fast coreWalkFuel b w 0
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ denoteE s'.store r = some (B.instantiate1 W); ⊤⦄ :=
-  triple_mono (ExprOps.instantiate1Fast_spec coreWalkFuel s₀ b w 0 W hok.state hdw
-      (by rw [hdb]; rfl))
-    (fun _ _ ⟨hst, hx, hc, hp, _, hrel⟩ =>
-      ⟨hok.mono hst hx hc hp, hx, hp, hrel B hdb⟩)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:36-45 Expr.ioNeutral — **THEOREM 1
-for `ioNeutral`**: read-only, and the answer is con-leche's test of the spine
-head's tag. -/
-theorem ioNeutral_spec (s₀ : AState) (b : EIdx) (y : Expr) (hok : CheckOK knot env fe s₀)
-    (hdy : denoteE s₀.store b = some y) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.ioNeutral b
-    ⦃fun r s' => s' = s₀ ∧ r = y.ioNeutral; ⊤⦄ := by
-  have tpure : ∀ {s : AState} {v : Bool} {Q : Bool → AState → Prop}, Q v s →
-      ⦃fun s' => s' = s⦄ (pure v : AM Bool) ⦃fun r s' => Q r s'; ⊤⦄ := by
-    intro s v Q h
-    vcgen
-    subst_vars; exact h
-  unfold ConRon.Arena.ioNeutral
-  refine triple_seq (ExprOps.getAppFn_spec coreWalkFuel s₀ b hok.state
-    (by rw [hdy]; rfl)) ?_
-  rintro hd s1 ⟨rfl, hrel⟩
-  have hh := hrel y hdy
-  obtain ⟨v, hv⟩ := denoteE_view hh
-  have htag := EStore.tagOf_of_view hv
-  rw [denoteE_view_eq hok.state.wf hv] at hh
-  unfold Expr.ioNeutral
-  generalize y.getAppFn = g at hh ⊢
-  cases v <;>
-    simp [htag, denoteEView, opt2_eq_some_iff, opt3_eq_some_iff,
-      Option.map_eq_some_iff, ENodeView.tagOf, ETag.bvar, ETag.fvar,
-      ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.forallE, ETag.letE,
-      ETag.lit, ETag.proj] at hh ⊢ <;>
-    first
-      | (obtain ⟨_, _, _, _, _, _, rfl⟩ := hh; exact tpure ⟨rfl, rfl⟩)
-      | (obtain ⟨_, _, _, _, rfl⟩ := hh; exact tpure ⟨rfl, rfl⟩)
-      | (obtain ⟨_, _, _, rfl⟩ := hh; exact tpure ⟨rfl, rfl⟩)
-      | (obtain ⟨_, _, rfl⟩ := hh; exact tpure ⟨rfl, rfl⟩)
-      | (obtain ⟨_, rfl⟩ := hh; exact tpure ⟨rfl, rfl⟩)
-      | (subst hh; exact tpure ⟨rfl, rfl⟩)
-      | exact tpure ⟨rfl, rfl⟩
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:36-45 Expr.ioNeutral —
-`ioNeutral_spec` at whatever the handle denotes. -/
-theorem ioNeutral_specA (s₀ : AState) (b : EIdx) (hok : CheckOK knot env fe s₀)
-    (hdb : (denoteE s₀.store b).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.ioNeutral b
-    ⦃fun r s' => s' = s₀ ∧ (denoteE s₀.store b).map Expr.ioNeutral = some r; ⊤⦄ := by
-  obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp hdb
-  refine triple_mono (ioNeutral_spec s₀ b y hok hy) ?_
-  rintro r s' ⟨h1, h2⟩
-  exact ⟨h1, by rw [hy, h2]; rfl⟩
-
 /-! ## 5. The axiom census -/
 
 section Census
@@ -662,17 +451,9 @@ section Census
 #print axioms denote_not_const
 #print axioms denote_not_app
 #print axioms beq_of_denoteN
-#print axioms name_eq_iff_of_denoteN
-#print axioms instantiate1Fast_specE
 /-! **The walks of this module.** -/
-#print axioms unfoldableHead_spec
-#print axioms headHint_spec
-#print axioms sameConstHeads_spec
 #print axioms denote_not_forallE
-#print axioms unfoldDefinition_spec
 /-! The restated callees and the equations. -/
-#print axioms constValAt_specA
-#print axioms mkAppN_specC
 #print axioms unfoldDefinition_eq
 #print axioms sameConstHeads_eq
 

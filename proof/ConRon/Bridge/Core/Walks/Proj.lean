@@ -92,11 +92,6 @@ grind_pattern [bridge_grind] ReadbackFrame.ofReadN =>
 attribute [bridge_grind →] ReadbackFrame.store ReadbackFrame.pins
 grind_pattern [bridge_grind] CheckOK.ofReadbackFrame => CheckOK knot env fe s, ReadbackFrame s s'
 
-/-- con-leche: none — the name-readback table's invariant off `CheckOK` (as
-`CheckOK.readL'`). -/
-theorem CheckOK.readN' {s : AState} (h : CheckOK knot env fe s) :
-    ReadNCacheOK s.caches.readNC s.store := h.caches.readN
-
 /-- con-leche: none — the denotation of an OPTIONAL projection entry, so that
 a lookup's answer is one equation (`denoteEO`'s shape). -/
 @[expose] def denoteProjEntryO (st : EStore) : Option IProjEntry → Option (Option ProjEntry)
@@ -175,56 +170,6 @@ theorem IFEnv.findProj?_spec {s : AState} (T : NIdx) (i : Nat)
 
 /-! ## 5. The two that stand on `ExprOps` -/
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:371-373 instantiateListFast —
-`ExprOps/Subst.lean`'s `instantiateListFast_spec` at the tier's invariant
-(`CheckOK.mono`, as `Core/Walks/Spine.lean`'s `mkAppN_specC`). -/
-theorem instantiateListFast_specC (fuel : Nat) (s₀ : AState) (e : EIdx)
-    (vs : Array EIdx) (d : Nat) (ws : List Expr) (hok : CheckOK knot env fe s₀)
-    (hvec : ExprOps.InstLVec s₀.store vs ws)
-    (hden : (denoteE s₀.store e).isSome = true) :
-    ⦃fun s => s = s₀⦄ instantiateListFast fuel e vs d
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
-        ExprOps.InstLAt ws d s₀.store e s'.store r; ⊤⦄ :=
-  triple_mono (ExprOps.instantiateListFast_spec fuel s₀ e vs d ws hok.state hvec hden)
-    (fun _ _ ⟨hst, hx, hc, hp, _, hrel⟩ => ⟨hok.mono hst hx hc hp, hx, hp, hrel⟩)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:970-979 ProjEntry.typeAt —
-**THEOREM 1 for the type of a `.proj` node at a tower-backed entry**: the
-stored body, level-instantiated at the subject type's levels, with the
-subject type's arguments and the subject substituted for its `numParams + 1`
-loose variables in ONE traversal.
-
-`instLPFast_spec` (with its cache frame) then
-`instantiateListFast_spec` on the push-order array `targs.toArray.push pe`
-(the accumulator ruling, DESIGN task #97-P6-15), whose `InstLVec` is exactly
-`pe :: targs.reverse`. -/
-theorem IProjEntry.typeAt_spec (s₀ : AState) (entry : IProjEntry) (us : LsIdx)
-    (targs : List EIdx) (pe : EIdx) (p : ProjEntry) (ls : List Level)
-    (xs : List Expr) (x : Expr) (hok : CheckOK knot env fe s₀)
-    (hden : denoteProjEntry s₀.store entry = some p)
-    (hus : denoteLs s₀.store.lss us = some ls)
-    (hargs : Frontend.denoteEList s₀.store targs = some xs)
-    (hpe : denoteE s₀.store pe = some x) :
-    ⦃fun s => s = s₀⦄ entry.typeAt us targs pe
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        denoteE s'.store r = some (p.typeAt ls xs x); ⊤⦄ := by
-  obtain ⟨_hs, hlps, _hc, hb, _hi, _hnp, _hnf⟩ :=
-    denoteProjEntry_inv hden
-  have hvec : ExprOps.InstLVec s₀.store (targs.toArray.push pe)
-      (x :: xs.reverse) := by
-    unfold ExprOps.InstLVec
-    simp only [Array.toList_push, List.reverse_cons,
-      List.reverse_reverse]
-    exact ExprOps.denoteEList_snoc hpe _ _ hargs
-  -- the push-order vector denotes `pe :: targs.reverse` (DESIGN, task #97-P6-15)
-  sym only [bridge_grind, ConLeche.ProjEntry.typeAt] =>
-    vcgen [ConRon.Arena.IProjEntry.typeAt,
-      ExprOps.instLPFast_spec coreWalkFuel s₀ entry.levelParams us entry.body _ _ hok.state
-        hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus (by rw [hb]; rfl),
-      fun (s : AState) (e : EIdx) => instantiateListFast_specC (knot := knot) (env := env)
-        (fe := fe) coreWalkFuel s e (targs.toArray.push pe) 0 (x :: xs.reverse)] <;> finish
-
 /-! ## 5a. `iotaCertsFull` — the batched full-grade telescope certificate
 
 `Arena/Core.lean`'s `iotaCertsFullAux` carries a PUSH-order accumulator of
@@ -235,17 +180,6 @@ two meet through `ExprOps/Subst.lean`'s `InstLVec`: at every step the arena's
 `(h, acc)` denotes con-leche's `tyx.instantiateList ws`.  This is con-leche's
 own cached-tier simulation, and the induction is its lexicographic measure
 `(args.size - i, acc.size)`. -/
-
-/-- con-leche: none — a denoting suffix of an argument array, peeled at its
-first index. -/
-theorem denoteEList_drop_cons {st : EStore} {args : Array EIdx} {i : Nat}
-    {xs : List Expr} (hi : i < args.size)
-    (h : Frontend.denoteEList st (args.toList.drop i) = some xs) :
-    ∃ x xs', xs = x :: xs' ∧ denoteE st args[i] = some x ∧
-      Frontend.denoteEList st (args.toList.drop (i + 1)) = some xs' := by
-  rw [List.drop_eq_getElem_cons (by simpa using hi)] at h
-  obtain ⟨x, xs', hx, hxs, rfl⟩ := denoteEList_cons_inv h
-  exact ⟨x, xs', rfl, by simpa using hx, hxs⟩
 
 /-- con-leche: none — the push-order accumulator, extended by one. -/
 theorem InstLVec.push {st : EStore} {acc : Array EIdx} {ws : List Expr}
@@ -265,42 +199,6 @@ theorem InstLVec.unique {st : EStore} {acc : Array EIdx} {ws ws' : List Expr}
 /-- con-leche: none — the empty accumulator denotes the empty list. -/
 theorem InstLVec.empty (st : EStore) : ExprOps.InstLVec st #[] [] := rfl
 
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:211 instantiateList — at a ∀. -/
-theorem instantiateList_forallE {t b : Expr}
-    {ws : List Expr} :
-    (Expr.forallE t b).instantiateList ws =
-      .forallE (t.instantiateList ws) (b.instantiateList ws 1) := by
-  simp [Expr.instantiateList]
-
-/-- con-leche: ConLeche/Kernel/ExprOps.lean:211 instantiateList — a head
-that is neither a ∀ nor a loose variable keeps its constructor, so it is not
-a ∀ afterwards either. -/
-theorem instantiateList_not_forallE {e : Expr} {ws : List Expr}
-    (hf : ∀ t b, e ≠ .forallE t b) (hb : ∀ k, e ≠ .bvar k) :
-    ∀ t b, e.instantiateList ws ≠ .forallE t b := by
-  cases e <;> simp_all [Expr.instantiateList]
-
-/-- con-leche: none — a handle whose VIEW is neither a ∀ nor a loose
-variable denotes neither. -/
-theorem denote_not_forallE_bvar {st : EStore} (hwf : StoreWF st) {h : EIdx}
-    {e : Expr} {v : ENodeView} (hv : st.view h = some v)
-    (he : denoteE st h = some e)
-    (hne : ∀ ty b, v = .forallE ty b → False)
-    (hnb : ∀ k, v = .bvar k → False) :
-    (∀ p q, e ≠ .forallE p q) ∧ ∀ k, e ≠ .bvar k := by
-  cases v with
-  | bvar i => exact absurd rfl (hnb i)
-  | fvar k t => obtain ⟨t', rfl, _⟩ := denote_fvar_inv hwf hv he; simp
-  | sort u => obtain ⟨l, rfl, _⟩ := denote_sort_inv hwf hv he; simp
-  | const n us => obtain ⟨p, q, rfl, _, _⟩ := denote_const_inv hwf hv he; simp
-  | app f a => obtain ⟨p, q, rfl, _, _⟩ := denote_app_inv hwf hv he; simp
-  | lam ty b => obtain ⟨p, q, rfl, _, _⟩ := denote_lam_inv hwf hv he; simp
-  | forallE ty b => exact absurd rfl (hne ty b)
-  | letE ty w b =>
-    obtain ⟨p, q, r, rfl, _, _, _⟩ := denote_letE_inv hwf hv he; simp
-  | lit l => rw [denote_lit_inv hwf hv he]; simp
-  | proj n i sub => obtain ⟨p, q, rfl, _, _⟩ := denote_proj_inv hwf hv he; simp
-
 /-- con-leche: none — a stored constructor denotes a constructor, with the
 same two counts. -/
 theorem denoteCI_ctorInfo_inv {st : EStore} {v : IConstantVal} {nP nF : Nat} {T : NIdx}
@@ -312,16 +210,6 @@ theorem denoteCI_ctorInfo_inv {st : EStore} {v : IConstantVal} {nP nF : Nat} {T 
   split at h
   · rename_i cv t hcv ht; cases h
     exact ⟨cv, hcv, by rw [ht]; rfl⟩
-  · cases h
-
-/-- con-leche: none — a denoting constructor record's family handle denotes. -/
-theorem denoteCI_ctorInfo_induct {st : EStore} {v : IConstantVal} {nP nF : Nat} {T : NIdx}
-    {c : ConstantInfo}
-    (h : Frontend.denoteCI st (.ctorInfo v nP nF T) = some c) :
-    denoteN st.ns T = some ((denoteN st.ns T).getD default) := by
-  simp only [Frontend.denoteCI] at h
-  split at h
-  · rename_i cv t hcv ht; rw [ht]; rfl
   · cases h
 
 /-- con-leche: none — and the other direction: a stored constant that
@@ -368,45 +256,6 @@ theorem env_find_name {n : ConLeche.Name} {ci : ConstantInfo}
   simp only [ConLeche.Env.find?] at h
   have := List.find?_some h
   simpa using this
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the index's HIT half at
-a constructor. -/
-theorem env_ctor_of_index {s : AState} (hok : CheckOK knot env fe s)
-    {c : NIdx} {nm : ConLeche.Name} {icv : IConstantVal} {nP nF : Nat} {T : NIdx}
-    (hn : denoteN s.store.ns c = some nm)
-    (hfd : fe.find? c = some (.ctorInfo icv nP nF T)) :
-    ∃ dcv, Frontend.denoteCV s.store icv = some dcv ∧
-      env.find? nm = some (.ctorInfo dcv nP nF ((denoteN s.store.ns T).getD default)) := by
-  obtain ⟨nm', cc, hn', hci, hfind⟩ := hok.ienv.hit c _ hfd
-  obtain rfl := Option.some.inj (hn'.symm.trans hn)
-  obtain ⟨dcv, hdcv, rfl⟩ := denoteCI_ctorInfo_inv hci
-  exact ⟨dcv, hdcv, hfind⟩
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a stored constructor's family
-handle denotes. -/
-theorem env_ctor_induct_of_index {s : AState} (hok : CheckOK knot env fe s)
-    {c : NIdx} {icv : IConstantVal} {nP nF : Nat} {T : NIdx}
-    (hfd : fe.find? c = some (.ctorInfo icv nP nF T)) :
-    denoteN s.store.ns T = some ((denoteN s.store.ns T).getD default) := by
-  obtain ⟨_, _, _, hci, _⟩ := hok.ienv.hit c _ hfd
-  exact denoteCI_ctorInfo_induct hci
-
-/-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the index's MISS half at
-a constructor. -/
-theorem env_not_ctor_of_index {s : AState} (hok : CheckOK knot env fe s)
-    {c : NIdx} {nm : ConLeche.Name} (hn : denoteN s.store.ns c = some nm)
-    (hnd : ∀ v nP nF T, fe.find? c ≠ some (.ctorInfo v nP nF T)) :
-    ∀ cv nP nF T, env.find? nm ≠ some (.ctorInfo cv nP nF T) := by
-  intro cv nP nF T hcon
-  cases hf : fe.find? c with
-  | none => rw [IFEnvOK.miss hok.state hok.ienv hn hf] at hcon; simp at hcon
-  | some ci =>
-    obtain ⟨nm', cc, hn', hci, hfind⟩ := hok.ienv.hit c ci hf
-    obtain rfl := Option.some.inj (hn'.symm.trans hn)
-    rw [hfind] at hcon
-    obtain rfl := Option.some.inj hcon
-    obtain ⟨v, T', rfl⟩ := denoteCI_ctor_inv hci
-    exact hnd v nP nF T' hf
 
 /-! ## 5b. The arity certificate -/
 
@@ -463,18 +312,6 @@ arity test's answer at the denotations of the type and the spine. -/
 @[bridge_grind =] theorem TeleArityPost.some_eq (T : Expr) (xs : List Expr) (r : Bool) :
     TeleArityPost (some T) (some xs) r = (r = ConLeche.teleArityOk T xs) := rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:752-753 teleArityOk — **THEOREM
-1 for `teleArityOk`**: read-only, and the syntactic arity test agrees
-(answer shape, `TeleArityPost`). -/
-theorem teleArityOk_spec (s₀ : AState) (hwf : StoreWF s₀.store) (ty : EIdx)
-    (args : List EIdx) (hT : (denoteE s₀.store ty).isSome = true)
-    (hxs : (Frontend.denoteEList s₀.store args).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.teleArityOk ty args
-    ⦃fun r s' => s' = s₀ ∧
-        TeleArityPost (denoteE s₀.store ty) (Frontend.denoteEList s₀.store args) r; ⊤⦄ := by
-  sym only [bridge_grind, ConLeche.teleArityOk] =>
-    vcgen [ConRon.Arena.teleArityOk, peelPis_specA] <;> finish
-
 /-- con-leche: ConLeche/Kernel/Core.lean:879-882 projCert — the function as
 ONE equation over the environment's constructor projections. -/
 @[bridge_grind =] theorem projCert_eq (cn : ConLeche.Name) (xs : List Expr) :
@@ -487,38 +324,6 @@ ONE equation over the environment's constructor projections. -/
   | some (.axiomInfo _) | some (.thmInfo _) | some (.indInfo _ _) | some (.defnInfo _ _ _)
   | some (.recInfo _ _ _ _ _) | none => rfl
 
-/-- con-leche: ConLeche/Kernel/Core.lean:879-883 projCert — **THEOREM 1 for
-the structural projection's certificate**: the constructor's stored type has
-the spine's arity (`teleArityOk`, con-leche's task #342 L18).  Read-only.
-`grind` reads the index through `IndexAt` and the type through `DenoteCV`. -/
-theorem projCert_spec (s₀ : AState) (hok : CheckOK knot env fe s₀)
-    (c : NIdx) (args : List EIdx) (cn : ConLeche.Name) (xs : List Expr)
-    (hc : denoteN s₀.store.ns c = some cn)
-    (hargs : Frontend.denoteEList s₀.store args = some xs) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.projCert fe c args
-    ⦃fun b s' => s' = s₀ ∧ b = ConLeche.projCert env cn xs; ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [ConRon.Arena.projCert, teleArityOk_spec] <;> finish
-
-/-- con-leche: ConLeche/Kernel/Core.lean:890-892 projCertAt — **THEOREM 1 for
-`projCertAt`**: the verified mode checks the arity, the trusted mode nothing.
-Read-only. -/
-theorem projCertAt_spec (s₀ : AState) (hok : CheckOK knot env fe s₀)
-    (verified : Bool) (c : NIdx) (args : List EIdx) (cn : ConLeche.Name)
-    (xs : List Expr) (hc : denoteN s₀.store.ns c = some cn)
-    (hargs : Frontend.denoteEList s₀.store args = some xs) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.projCertAt fe verified c args
-    ⦃fun b s' => s' = s₀ ∧ b = ConLeche.projCertAt env verified cn xs; ⊤⦄ := by
-  cases verified with
-  | true =>
-    simp only [ConRon.Arena.projCertAt, ConLeche.projCertAt, ite_true]
-    exact projCert_spec s₀ hok c args cn xs hc hargs
-  | false =>
-    simp only [ConRon.Arena.projCertAt, ConLeche.projCertAt, Bool.false_eq_true,
-      ite_false]
-    vcgen
-    all_goals simp_all
-
 /-! ## 6. The axiom census -/
 
 section Census
@@ -526,13 +331,8 @@ section Census
 #print axioms findTable?_at
 #print axioms findProjAt
 #print axioms IFEnv.findProj?_spec
-#print axioms instantiateListFast_specC
-#print axioms IProjEntry.typeAt_spec
 #print axioms peelPis_specA
 #print axioms peelPis_spec
-#print axioms teleArityOk_spec
-#print axioms projCert_spec
-#print axioms projCertAt_spec
 
 end Census
 

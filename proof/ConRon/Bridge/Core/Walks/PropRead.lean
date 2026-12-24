@@ -78,44 +78,6 @@ variable {mode : CheckMode} {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## 1. Facts the readers need and no tier had -/
 
-/-- con-leche: none — a handle whose view is not a `.sort` denotes no sort. -/
-theorem denote_not_sort {st : EStore} (hwf : StoreWF st) {h : EIdx}
-    {e : Expr} {v : ENodeView} (hv : st.view h = some v)
-    (he : denoteE st h = some e)
-    (hne : ∀ u, v = .sort u → False) : ∀ l, e ≠ .sort l := by
-  cases v with
-  | bvar i => rw [denote_bvar_inv hwf hv he]; simp
-  | fvar k t => obtain ⟨t', rfl, _⟩ := denote_fvar_inv hwf hv he; simp
-  | sort u => exact absurd rfl (hne u)
-  | const n us => obtain ⟨_, _, rfl, _, _⟩ := denote_const_inv hwf hv he; simp
-  | app f a => obtain ⟨p, q, rfl, _, _⟩ := denote_app_inv hwf hv he; simp
-  | lam ty b => obtain ⟨p, q, rfl, _, _⟩ := denote_lam_inv hwf hv he; simp
-  | forallE ty b =>
-    obtain ⟨p, q, rfl, _, _⟩ := denote_forallE_inv hwf hv he; simp
-  | letE ty w b =>
-    obtain ⟨p, q, r, rfl, _, _, _⟩ := denote_letE_inv hwf hv he; simp
-  | lit l => rw [denote_lit_inv hwf hv he]; simp
-  | proj n i sub => obtain ⟨p, q, rfl, _, _⟩ := denote_proj_inv hwf hv he; simp
-
-/-- con-leche: none — a handle whose view is not a `.lam` denotes no λ. -/
-theorem denote_not_lam {st : EStore} (hwf : StoreWF st) {h : EIdx}
-    {e : Expr} {v : ENodeView} (hv : st.view h = some v)
-    (he : denoteE st h = some e)
-    (hne : ∀ ty b, v = .lam ty b → False) : ∀ p q, e ≠ .lam p q := by
-  cases v with
-  | bvar i => rw [denote_bvar_inv hwf hv he]; simp
-  | fvar k t => obtain ⟨t', rfl, _⟩ := denote_fvar_inv hwf hv he; simp
-  | sort u => obtain ⟨l, rfl, _⟩ := denote_sort_inv hwf hv he; simp
-  | const n us => obtain ⟨_, _, rfl, _, _⟩ := denote_const_inv hwf hv he; simp
-  | app f a => obtain ⟨p, q, rfl, _, _⟩ := denote_app_inv hwf hv he; simp
-  | lam ty b => exact absurd rfl (hne ty b)
-  | forallE ty b =>
-    obtain ⟨p, q, rfl, _, _⟩ := denote_forallE_inv hwf hv he; simp
-  | letE ty w b =>
-    obtain ⟨p, q, r, rfl, _, _, _⟩ := denote_letE_inv hwf hv he; simp
-  | lit l => rw [denote_lit_inv hwf hv he]; simp
-  | proj n i sub => obtain ⟨p, q, rfl, _, _⟩ := denote_proj_inv hwf hv he; simp
-
 /-- con-leche: ConLeche/Kernel/Level.lean:203-205 Level.substPW — **the
 cutoff** of the arena's `substPWAt` (DESIGN, task #97-P6-10): a datum that names no
 parameter (`never`, or `ifAllZero []`) is its own substitution, so answering
@@ -129,13 +91,6 @@ theorem substPW_cutoff {ks : List ConLeche.Name} {vs : List Level}
     cases ps with
     | nil => rfl
     | cons a as => exact absurd rfl (h a as)
-
-/-- con-leche: none — **a `pure` exit** at a pinned state. -/
-theorem triple_pureR {α : Type} {s₀ : AState} {v : α}
-    {Q : α → AState → Prop} (h : Q v s₀) :
-    ⦃fun s => s = s₀⦄ (pure v : AM α) ⦃fun r s => Q r s; ⊤⦄ := by
-  vcgen
-  subst_vars; exact h
 
 /-- con-leche: none — `viewConstName` reads the store and moves nothing. -/
 theorem viewConstName_spec (s₀ : AState) (h : EIdx) :
@@ -226,15 +181,6 @@ theorem ProjFound.none {st : EStore} {o : Option ProjEntry} (H : ProjFound st no
   | some p => exact H.elim
 grind_pattern [bridge_grind] ProjFound.none => ProjFound st none o
 
-/-- con-leche: none — `readNamesM` at the tier's invariant (`CheckOK.ofReadbackFrame`). -/
-theorem readNamesM_specC (s₀ : AState) (hs : List NIdx) (hok : CheckOK knot env fe s₀) :
-    ⦃fun s => s = s₀⦄ readNamesM hs
-    ⦃fun xs s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
-        Frontend.denoteNList s₀.store.ns hs = some xs; ⊤⦄ :=
-  triple_mono (readNamesM_spec s₀ hs hok.caches.readN)
-    (fun _ _ ⟨hst, hm, hp, hc, hd, hN⟩ =>
-      ⟨CheckOK.ofReadbackFrame hok (ReadbackFrame.ofReadN hst hm hp hc hN), hst, hp, hd⟩)
-
 /-- con-leche: none — `readLevelsM` at the tier's invariant. -/
 theorem readLevelsM_specC (s₀ : AState) (h : LsIdx) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ readLevelsM h
@@ -274,37 +220,6 @@ grind_pattern [bridge_grind] substPW_of_noParams => Level.substPW ks vs pw
 
 One equation per function (per arm of its structural argument); each is
 recursive, so each is passed to the walk that unfolds it, not registered. -/
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:50-54 Expr.binderDom — the
-outermost binder's domain. -/
-theorem binderDom_zero_eq (x : Expr) : x.binderDom 0 =
-    if exprTag x = ETag.forallE then some (exprBinderType x) else none := by
-  cases x <;> simp [Expr.binderDom, exprTag, exprBinderType, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:50-54 Expr.binderDom — one binder
-deeper. -/
-theorem binderDom_succ_eq (k : Nat) (x : Expr) : x.binderDom (k + 1) =
-    if exprTag x = ETag.forallE then (exprBody x).binderDom k else none := by
-  cases x <;> simp [Expr.binderDom, exprTag, exprBody, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:58-61 Expr.numArgs — one
-application deeper. -/
-theorem numArgs_eq (x : Expr) : x.numArgs =
-    if exprTag x = ETag.app then (exprFn x).numArgs + 1 else 0 := by
-  cases x <;> simp [Expr.numArgs, exprTag, exprFn, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:65-71 residualPW — at a present
-residual. -/
-theorem residualPW_some_eq (x : Expr) : ConLeche.residualPW (some x) =
-    if exprTag x = ETag.sort then some (Level.zeronessOf (exprSort x)) else none := by
-  cases x <;> simp [ConLeche.residualPW, exprTag, exprSort, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:65-71 residualPW — no residual. -/
-theorem residualPW_none_eq : ConLeche.residualPW none = none := rfl
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:73-79 lamProj? — one λ deeper. -/
 theorem lamProj?_eq (k : Nat) (x : Expr) : ConLeche.lamProj? k x =
@@ -352,28 +267,6 @@ theorem unwrapIdDefs_succ_eq (f : ConLeche.Name → Option ConstantInfo) (n : Na
     | none => simp
     | some p => obtain ⟨k, j⟩ := p; simp [lpK, lpJ]
 
-/-- con-leche: ConLeche/Kernel/PropRead.lean:99-105 peelPisW — at no binder:
-the unwrapping. -/
-theorem peelPisW_zero_eq (f : ConLeche.Name → Option ConstantInfo) (e : Expr) :
-    ConLeche.peelPisW f 0 e = some (ConLeche.unwrapIdDefs f 4 e) := by
-  simp [ConLeche.peelPisW]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:99-105 peelPisW — one binder: a
-`∀`, or a `∀` once unwrapped. -/
-theorem peelPisW_succ_eq (f : ConLeche.Name → Option ConstantInfo) (k : Nat) (e : Expr) :
-    ConLeche.peelPisW f (k + 1) e =
-      if exprTag e = ETag.forallE then ConLeche.peelPisW f k (exprBody e)
-      else if exprTag (ConLeche.unwrapIdDefs f 4 e) = ETag.forallE then
-        ConLeche.peelPisW f k (exprBody (ConLeche.unwrapIdDefs f 4 e))
-      else none := by
-  cases e with
-  | forallE t b => simp [ConLeche.peelPisW, exprTag, exprBody]
-  | _ =>
-    simp only [ConLeche.peelPisW]
-    generalize ConLeche.unwrapIdDefs f 4 _ = u
-    cases u <;> simp [exprTag, exprBody, ETag.forallE, ETag.bvar, ETag.fvar, ETag.sort,
-      ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
 /-- con-leche: ConLeche/Kernel/PropRead.lean:112-131 headTypePW — the head
 reader as ONE equation over tags and projections (the lookup through
 `cValP`). -/
@@ -410,16 +303,6 @@ theorem headTypePW_eq (f : ConLeche.Name → Option ConstantInfo) (r : Expr) (d 
     · simp [hi]
   | _ => simp [ConLeche.headTypePW, exprTag, ETag.forallE, ETag.bvar, ETag.fvar, ETag.sort,
       ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:136-140 typeSortPWGo — one step of
-the telescope walk. -/
-theorem typeSortPWGo_eq (f : ConLeche.Name → Option ConstantInfo) (r x : Expr) (d : Nat) :
-    ConLeche.typeSortPWGo f r x d =
-      if exprTag x = ETag.forallE then ConLeche.typeSortPWGo f r (exprBody x) (d + 1)
-      else if exprTag x = ETag.sort then some .never
-      else ConLeche.headTypePW f r d x.getAppFn x.numArgs := by
-  cases x <;> simp [ConLeche.typeSortPWGo, exprTag, exprBody, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:156-183 headProofPW — the
 projection arm through `Env.findProj?` (the table, the field-count test, the
@@ -484,234 +367,14 @@ theorem headProofPW_eq (x : Expr) : ConLeche.headProofPW env.find? env.findTable
   | _ => simp [ConLeche.headProofPW, exprTag, exprFVarType, ETag.forallE, ETag.bvar,
       ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
 
-/-- con-leche: ConLeche/Kernel/PropRead.lean:185-196 proofPW — one step:
-through a λ, a `let` or an application, else the head. -/
-theorem proofPW_eq (f : ConLeche.Name → Option ConstantInfo)
-    (g : ConLeche.Name → Option ProjTable) (x : Expr) :
-    ConLeche.proofPW f g x =
-      if exprTag x = ETag.lam then ConLeche.proofPW f g (exprBody x)
-      else if exprTag x = ETag.letE then ConLeche.proofPW f g (exprBody x)
-      else if exprTag x = ETag.app then ConLeche.proofPW f g (exprFn x)
-      else ConLeche.headProofPW f g x := by
-  cases x <;> simp [ConLeche.proofPW, exprTag, exprBody, exprFn, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:204-209 notProofFast — at the
-datum. -/
-theorem notProofFast_eq (f : ConLeche.Name → Option ConstantInfo)
-    (g : ConLeche.Name → Option ProjTable) (x : Expr) :
-    ConLeche.notProofFast f g x = notPW (ConLeche.proofPW f g x) := by
-  unfold ConLeche.notProofFast; cases ConLeche.proofPW f g x <;> rfl
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:211-216 isProofFast — at the
-datum. -/
-theorem isProofFast_eq (f : ConLeche.Name → Option ConstantInfo)
-    (g : ConLeche.Name → Option ProjTable) (x : Expr) :
-    ConLeche.isProofFast f g x = isPW (ConLeche.proofPW f g x) := by
-  unfold ConLeche.isProofFast; cases ConLeche.proofPW f g x <;> rfl
-
 /-! ## 3. The view-only readers
 
 `peelPis` is `Walks/Proj.lean`'s `peelPis_spec` (the recursor's and the
 projection certificate's arity read it too). -/
 
-/-- con-leche: ConLeche/Kernel/PropRead.lean:50-54 Expr.binderDom — **THEOREM
-1 for `binderDom`**, in answer shape.  Read-only, structural on `k`. -/
-theorem binderDom_specA (k : Nat) : ∀ (s₀ : AState) (h : EIdx),
-    CheckOK knot env fe s₀ → (denoteE s₀.store h).isSome = true →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.binderDom k h
-    ⦃fun r s' => s' = s₀ ∧
-        denoteEO s₀.store r = (denoteE s₀.store h).map (Expr.binderDom k); ⊤⦄ := by
-  induction k with
-  | zero =>
-    intro s₀ h hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, binderDom_zero_eq] =>
-      vcgen [ConRon.Arena.binderDom] <;> finish
-  | succ k ih =>
-    intro s₀ h hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, binderDom_succ_eq] =>
-      vcgen [ConRon.Arena.binderDom, ih] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:58-61 Expr.numArgs — **THEOREM 1
-for `numArgs`**, in answer shape.  The arena's walk is fueled and FAILS at
-fuel `0`; `; ⊤` claims nothing of a failure, so the equation is unconditional
-on success. -/
-theorem numArgs_specA (fuel : Nat) : ∀ (s₀ : AState) (h : EIdx),
-    CheckOK knot env fe s₀ → (denoteE s₀.store h).isSome = true →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.numArgs fuel h
-    ⦃fun n s' => s' = s₀ ∧ (denoteE s₀.store h).map Expr.numArgs = some n; ⊤⦄ := by
-  induction fuel with
-  | zero =>
-    intro s₀ h _ _
-    vcgen [ConRon.Arena.numArgs]
-  | succ fuel ih =>
-    intro s₀ h hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, numArgs_eq] =>
-      vcgen [ConRon.Arena.numArgs, ih] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:65-71 residualPW — **THEOREM 1
-for `residualPW`**, in answer shape (the residual is `peelPisW`'s answer).
-The level is read back with `readLevel`, which leaves the state alone. -/
-theorem residualPW_specA (s₀ : AState) (r : Option EIdx)
-    (hok : CheckOK knot env fe s₀) (hd : (denoteEO s₀.store r).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.residualPW r
-    ⦃fun pw s' => s' = s₀ ∧ (denoteEO s₀.store r).map ConLeche.residualPW = some pw; ⊤⦄ := by
-  obtain ⟨ox, hox⟩ := Option.isSome_iff_exists.mp hd
-  sym only [bridge_grind, residualPW_some_eq, residualPW_none_eq] =>
-    vcgen [ConRon.Arena.residualPW] <;> finish
-
 /-! ## 3b. The identity-like wrappers (con-leche's task #342) -/
 
-/-- con-leche: ConLeche/Kernel/PropRead.lean:73-79 lamProj? — **THEOREM 1 for
-`lamProj?`**.  Read-only; the arena's walk is fueled and fails at fuel `0`. -/
-theorem lamProj?_specA (fuel : Nat) : ∀ (k : Nat) (s₀ : AState) (h : EIdx),
-    CheckOK knot env fe s₀ → (denoteE s₀.store h).isSome = true →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.lamProj? fuel k h
-    ⦃fun r s' => s' = s₀ ∧ (denoteE s₀.store h).map (ConLeche.lamProj? k) = some r; ⊤⦄ := by
-  induction fuel with
-  | zero =>
-    intro k s₀ h _ _
-    rw [ConRon.Arena.lamProj?]
-    exact triple_fail
-  | succ fuel ih =>
-    intro k s₀ h hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, lamProj?_eq] =>
-      vcgen [ConRon.Arena.lamProj?, ih] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:81-97 unwrapIdDefs — **THEOREM
-1 for `unwrapIdDefs`**, in answer shape: the answer denotes con-leche's
-unwrapping at the environment's lookup. -/
-theorem unwrapIdDefs_specA (fuel : Nat) : ∀ (n : Nat) (s₀ : AState) (e : EIdx),
-    CheckOK knot env fe s₀ → (denoteE s₀.store e).isSome = true →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.unwrapIdDefs fe fuel n e
-    ⦃fun r s' => s' = s₀ ∧
-        denoteE s₀.store r = (denoteE s₀.store e).map (ConLeche.unwrapIdDefs env.find? n); ⊤⦄ := by
-  intro n
-  induction n with
-  | zero =>
-    intro s₀ e _ hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, ConLeche.unwrapIdDefs] =>
-      vcgen [ConRon.Arena.unwrapIdDefs] <;> finish
-  | succ n ih =>
-    intro s₀ e hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, unwrapIdDefs_succ_eq] =>
-      vcgen [ConRon.Arena.unwrapIdDefs, ExprOps.getAppFn_spec fuel, viewConstName_spec,
-        lamProj?_specA (knot := knot) (env := env) (fe := fe) fuel,
-        ExprOps.getAppArgs_spec fuel, ih] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:99-105 peelPisW — **THEOREM 1
-for `peelPisW`**, in answer shape. -/
-theorem peelPisW_specA (fuel : Nat) : ∀ (k : Nat) (s₀ : AState) (e : EIdx),
-    CheckOK knot env fe s₀ → (denoteE s₀.store e).isSome = true →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.peelPisW fe fuel k e
-    ⦃fun r s' => s' = s₀ ∧
-        denoteEO s₀.store r = (denoteE s₀.store e).map (ConLeche.peelPisW env.find? k); ⊤⦄ := by
-  intro k
-  induction k with
-  | zero =>
-    intro s₀ e hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, peelPisW_zero_eq] =>
-      vcgen [ConRon.Arena.peelPisW,
-        unwrapIdDefs_specA (knot := knot) (env := env) (fe := fe) fuel] <;> finish
-  | succ k ih =>
-    intro s₀ e hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, peelPisW_succ_eq] =>
-      vcgen [ConRon.Arena.peelPisW,
-        unwrapIdDefs_specA (knot := knot) (env := env) (fe := fe) fuel, ih] <;> finish
-
-
 /-! ## 4. The head readers -/
-
-/-- con-leche: none — the twin's `substPWAt` with its nested-pattern cutoff
-as a `Bool` test (`pwHasParams`), the shape `vcgen` gives `grind` a usable
-fall-through for. -/
-theorem substPWAt_split (lps : List NIdx) (us : LsIdx) (pw : PropWhen) :
-    ConRon.Arena.substPWAt lps us pw =
-      if pwHasParams pw then (do
-        let ks ← readNamesM lps
-        let vs ← readLevelsM us
-        pure (some (Level.substPW ks vs pw)))
-      else pure (some pw) := by
-  cases pw with
-  | never => rfl
-  | ifAllZero ps => cases ps <;> rfl
-
-/-- con-leche: ConLeche/Kernel/Level.lean substPW — **THEOREM 1 for
-`substPWAt`**: `Level.substPW` at a stored constant's level parameters and a
-use's universe arguments, with the cutoff hoisted over the readbacks. -/
-theorem substPWAt_specX (s₀ : AState) (lps : List NIdx) (us : LsIdx)
-    (pw : PropWhen) (ks : List ConLeche.Name) (vs : List Level)
-    (hok : CheckOK knot env fe s₀)
-    (hks : Frontend.denoteNList s₀.store.ns lps = some ks)
-    (hvs : denoteLs s₀.store.lss us = some vs) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.substPWAt lps us pw
-    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧ r = some (Level.substPW ks vs pw); ⊤⦄ := by
-  sym only [bridge_grind] =>
-    vcgen [substPWAt_split, readNamesM_specC (knot := knot) (env := env) (fe := fe),
-      readLevelsM_specC (knot := knot) (env := env) (fe := fe)] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:112-131 headTypePW — **THEOREM 1
-for `headTypePW`** at the head's and the telescope root's denotations. -/
-theorem headTypePW_specX (fuel : Nat) (s₀ : AState) (root : EIdx) (rx : Expr) (d : Nat)
-    (h : EIdx) (x : Expr) (n : Nat) (hok : CheckOK knot env fe s₀)
-    (hroot : denoteE s₀.store root = some rx) (hx : denoteE s₀.store h = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.headTypePW fe fuel root d h n
-    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧ r = ConLeche.headTypePW env.find? rx d x n; ⊤⦄ := by
-  sym only [bridge_grind, headTypePW_eq, residualPW_none_eq] =>
-    vcgen [ConRon.Arena.headTypePW,
-      peelPisW_specA (knot := knot) (env := env) (fe := fe) fuel,
-      residualPW_specA (knot := knot) (env := env) (fe := fe),
-      substPWAt_specX (knot := knot) (env := env) (fe := fe)
-        (ks := (cValP (env.find? (exprConstName x))).levelParams) (vs := exprConstLevels x),
-      binderDom_specA (knot := knot) (env := env) (fe := fe)] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:136-140 typeSortPWGo — **THEOREM
-1 for `typeSortPWGo`**, by induction on the fuel, at the type's and the root's
-denotations. -/
-theorem typeSortPWGo_specX (root : EIdx) (rx : Expr) (fuel : Nat) : ∀ (s₀ : AState)
-    (R : EIdx) (x : Expr) (d : Nat), CheckOK knot env fe s₀ →
-    denoteE s₀.store R = some x → denoteE s₀.store root = some rx →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.typeSortPWGo fe root fuel R d
-    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧ r = ConLeche.typeSortPWGo env.find? rx x d; ⊤⦄ := by
-  induction fuel with
-  | zero =>
-    intro s₀ R x d _ _ _
-    rw [ConRon.Arena.typeSortPWGo]
-    exact triple_fail
-  | succ fuel ih =>
-    intro s₀ R x d hok hx hroot
-    -- the induction hypothesis at the body's denotation
-    have step := fun s₁ R₁ d₁ => ih s₁ R₁ (exprBody x) d₁
-    clear ih
-    sym only [bridge_grind, typeSortPWGo_eq] =>
-      vcgen [ConRon.Arena.typeSortPWGo, ExprOps.getAppFn_spec fuel,
-        numArgs_specA (knot := knot) (env := env) (fe := fe) fuel,
-        headTypePW_specX (knot := knot) (env := env) (fe := fe) fuel (rx := rx)
-          (x := x.getAppFn), step] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:148-150 typeSortPW — **THEOREM 1
-for `typeSortPW`**, in answer shape. -/
-theorem typeSortPW_specA (fuel : Nat) (s₀ : AState) (T : EIdx)
-    (hok : CheckOK knot env fe s₀) (hT : (denoteE s₀.store T).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.typeSortPW fe fuel T
-    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
-        s'.pins = s₀.pins ∧
-        (denoteE s₀.store T).map (ConLeche.typeSortPW env.find?) = some r; ⊤⦄ := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hT
-  sym only [bridge_grind, ConLeche.typeSortPW] =>
-    vcgen [ConRon.Arena.typeSortPW,
-      typeSortPWGo_specX (knot := knot) (env := env) (fe := fe) T x fuel (x := x)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:256-260 FEnv.findProj? —
 `findProjAt` with its answer as `ProjFound` (found together, and a found
@@ -751,79 +414,11 @@ theorem ProjFoundAt.some {st : EStore} {r : Option IProjEntry} {i : Nat}
     ProjFound st r (env.findProj? Tn i) := H
 grind_pattern [bridge_grind] ProjFoundAt.some => ProjFoundAt env st r i (some Tn)
 
-/-- con-leche: ConLeche/Kernel/PropRead.lean:156-183 headProofPW — **THEOREM 1
-for `headProofPW`** at the head's denotation. -/
-theorem headProofPW_specX (fuel : Nat) (s₀ : AState) (h : EIdx) (x : Expr)
-    (hok : CheckOK knot env fe s₀) (hx : denoteE s₀.store h = some x) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.headProofPW fe fuel h
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧ r = ConLeche.headProofPW env.find? env.findTable? x; ⊤⦄ := by
-  sym only [bridge_grind, headProofPW_eq] =>
-    vcgen [ConRon.Arena.headProofPW,
-      typeSortPW_specA (knot := knot) (env := env) (fe := fe) fuel,
-      substPWAt_specX (knot := knot) (env := env) (fe := fe)
-        (ks := (cValP (env.find? (exprConstName x))).levelParams) (vs := exprConstLevels x)] <;>
-      finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:124-134 proofPW — **THEOREM 1
-for `proofPW`**, in answer shape: `annotPwLam` calls it on the knot's
-`annotate` answer, and `notProofFast` / `isProofFast` on `propIrrel`'s
-subjects. -/
-theorem proofPW_specA (fuel : Nat) : ∀ (s₀ : AState) (a : EIdx),
-    CheckOK knot env fe s₀ → (denoteE s₀.store a).isSome = true →
-    ⦃fun s => s = s₀⦄ ConRon.Arena.proofPW fe fuel a
-    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        (denoteE s₀.store a).map (ConLeche.proofPW env.find? env.findTable?) = some r; ⊤⦄ := by
-  induction fuel with
-  | zero =>
-    intro s₀ a _ _
-    rw [ConRon.Arena.proofPW]
-    exact triple_fail
-  | succ fuel ih =>
-    intro s₀ a hok hd
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-    sym only [bridge_grind, proofPW_eq] =>
-      vcgen [ConRon.Arena.proofPW,
-        headProofPW_specX (knot := knot) (env := env) (fe := fe) fuel (x := x), ih] <;> finish
-
 /-! ## 5. The two arms
 
 Both decide a GUARD of `propIrrel`, so each states BOTH Bool outcomes: the
 answer is an equation with con-leche's `Bool`, which is the negative half as
 much as the positive one. -/
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:141-146 notProofFast — **THEOREM
-1 for `notProofFast`**, in answer shape (`propIrrel` calls it on its two
-subjects, which callers reach through `whnfCore` answers). -/
-theorem notProofFast_specA (fuel : Nat) (s₀ : AState) (a : EIdx)
-    (hok : CheckOK knot env fe s₀) (hd : (denoteE s₀.store a).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.notProofFast fe fuel a
-    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        (denoteE s₀.store a).map (ConLeche.notProofFast env.find? env.findTable?) = some b; ⊤⦄ := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-  sym only [bridge_grind, notProofFast_eq] =>
-    vcgen [ConRon.Arena.notProofFast,
-      proofPW_specA (knot := knot) (env := env) (fe := fe) fuel] <;> finish
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:148-153 isProofFast — **THEOREM
-1 for `isProofFast`**, in answer shape. -/
-theorem isProofFast_specA (fuel : Nat) (s₀ : AState) (a : EIdx)
-    (hok : CheckOK knot env fe s₀) (hd : (denoteE s₀.store a).isSome = true) :
-    ⦃fun s => s = s₀⦄ ConRon.Arena.isProofFast fe fuel a
-    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        (denoteE s₀.store a).map (ConLeche.isProofFast env.find? env.findTable?) = some b; ⊤⦄ := by
-  obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
-  sym only [bridge_grind, isProofFast_eq] =>
-    vcgen [ConRon.Arena.isProofFast,
-      proofPW_specA (knot := knot) (env := env) (fe := fe) fuel] <;> finish
-
-/-- con-leche: none — an answer through `Option.map` at a denoting subject. -/
-theorem map_eq_some_at {α β : Type} {o : Option α} {f : α → β} {r : β} {x : α}
-    (h : o.map f = some r) (ho : o = some x) : r = f x := by
-  rw [ho] at h; exact (Option.some.inj h).symm
 
 /-! ### `propIrrel`'s pure side at its five exits -/
 
@@ -833,24 +428,8 @@ theorem map_eq_some_at {α β : Type} {o : Option α} {f : α → β} {r : β} {
 
 section Census
 
-#print axioms denote_not_sort
-#print axioms denote_not_lam
 #print axioms substPW_cutoff
 /-! **The readers.** -/
-#print axioms binderDom_specA
-#print axioms numArgs_specA
-#print axioms residualPW_specA
-#print axioms lamProj?_specA
-#print axioms unwrapIdDefs_specA
-#print axioms peelPisW_specA
-#print axioms substPWAt_specX
-#print axioms headTypePW_specX
-#print axioms typeSortPWGo_specX
-#print axioms typeSortPW_specA
-#print axioms headProofPW_specX
-#print axioms proofPW_specA
-#print axioms notProofFast_specA
-#print axioms isProofFast_specA
 /-! **The walk that waited on them.** -/
 
 end Census

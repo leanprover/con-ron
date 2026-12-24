@@ -316,20 +316,6 @@ theorem litProj?_eq (sn : ConLeche.Name) (i : Nat) (x : Expr) :
   | lit l => cases l <;> rfl
   | _ => rfl
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:522-537 litProj? — a literal's projection
-mentions no free variable. -/
-theorem litProj?_WScoped {sn : ConLeche.Name} {i d : Nat} {x y : Expr}
-    (h : ConLeche.litProj? env sn i x = some y) : Expr.WScoped d y := by
-  unfold ConLeche.litProj? at h
-  split at h
-  · split at h
-    · cases h; simp [Expr.WScoped]
-    · cases h
-  · split at h
-    · cases h; exact byteLitData_WScoped _ d
-    · cases h
-  · cases h
-
 section LitProj
 
 /-! The structure name is compared against a pin: the name handles as `idxOfName`
@@ -364,7 +350,6 @@ section Census
 #print axioms byteTableOk_spec
 #print axioms ofListOn_spec
 #print axioms strOfListExpand_spec
-#print axioms litProj?_WScoped
 #print axioms litProj?_spec
 
 end Census

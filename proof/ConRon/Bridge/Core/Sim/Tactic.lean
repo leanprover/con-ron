@@ -560,7 +560,7 @@ def stepBindR (g : MVarId) : TacticM (Option (List MVarId)) := g.withContext do
 
 /-- con-leche: none — normalise the two programs, with the tags and the verdicts
 the branches have given. -/
-def simNorm (g : MVarId) : TacticM (List MVarId) := g.withContext do
+partial def simNorm (g : MVarId) : TacticM (List MVarId) := g.withContext do
   let mut facts : Array (TSyntax ``Parser.Tactic.simpLemma) := #[]
   let tests ← IO.mkRef (#[] : Array Expr)
   (← instantiateMVars (← g.getType)).forEach fun e => do
@@ -596,7 +596,11 @@ def simNorm (g : MVarId) : TacticM (List MVarId) := g.withContext do
     else if t.isAppOfArity ``Eq 3 && (t.appArg!.isConstOf ``Bool.true || t.appArg!.isConstOf ``Bool.false) then
       facts := facts.push (← `(Parser.Tactic.simpLemma| $(← Term.exprToSyntax d.toExpr):term))
   let saved ← saveState
-  try runAt (← `(tactic| simp only [sim_simp, $facts,*])) g
+  try
+    let gs ← runAt (← `(tactic| simp only [sim_simp, $facts,*])) g
+    -- a test under the pattern of a match is about a known handle once the match is reduced
+    if tests.any (·.hasLooseBVars) then return (← gs.mapM simNorm).flatten
+    return gs
   catch e =>
     let msg := e.toMessageData
     saved.restore

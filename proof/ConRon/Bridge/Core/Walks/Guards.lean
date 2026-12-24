@@ -48,14 +48,6 @@ open scoped Lean.Order
 
 variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
-/-- con-leche: none — `CheckOK` across a stage that moved nothing but the
-memos. -/
-theorem _root_.ConRon.Bridge.CheckOK.of_store_eq {knot : KnotInv} {env : Env} {fe : IFEnv}
-    {s s' : AState} (h : CheckOK knot env fe s) (hst : s'.store = s.store)
-    (hc : s'.caches = s.caches) (hp : s'.pins = s.pins) :
-    CheckOK knot env fe s' :=
-  h.mono ⟨by rw [hst]; exact h.state.wf⟩ (by rw [hst]; exact Ext.refl _) hc hp
-
 /-! ## The constructor shortcut's readers
 
 `ctorTarget`, `ctorTargetFor` and `ctorHeadAgainst` (con-leche task #592) read
