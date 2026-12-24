@@ -770,7 +770,7 @@ pub fn norm_le(a: &Vec<Piece>, b: &Vec<Piece>) -> bool {
     norm_le_from(a, b, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:311-315 simpleView
+/// con-leche: ConLeche/Kernel/Level.lean:301-305 simpleView
 /// `Level.simpleView`: a simple level as its parameter (none for `0`) and
 /// its constant.
 pub fn simple_view(l: &Level) -> (Option<Name>, u64) {
@@ -784,7 +784,7 @@ pub fn simple_view(l: &Level) -> (Option<Name>, u64) {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:317-323 simpleLe
+/// con-leche: ConLeche/Kernel/Level.lean:307-313 simpleLe
 /// `Level.simpleLe`: `≤` of simple levels at every assignment.
 pub fn simple_le(l: &Level, r: &Level) -> bool {
     let (x, k) = simple_view(l);
@@ -798,7 +798,7 @@ pub fn simple_le(l: &Level, r: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:334-335 Flat
+/// con-leche: ConLeche/Kernel/Level.lean:324-325 Flat
 /// One offset base `b + k` of the cheap reading of a level; a `Flat` is a
 /// `Vec<FlatPiece>` in the order of the cited `List`.
 pub struct FlatPiece {
@@ -831,7 +831,7 @@ pub fn is_zero_level(b: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:337-344 flatIns
+/// con-leche: ConLeche/Kernel/Level.lean:327-334 flatIns
 /// `flatIns e fs` from index `i`, `acc` holding the pieces before it: at an
 /// equal base the larger offset, else before the first base of a larger
 /// hash.  The hash is the port's (DESIGN.md §3.2), so the order of a `Flat`
@@ -857,7 +857,7 @@ pub fn flat_ins_from(e: FlatPiece, fs: &Vec<FlatPiece>, i: usize, acc: Vec<FlatP
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:346-347 flatUnion
+/// con-leche: ConLeche/Kernel/Level.lean:336-337 flatUnion
 /// `flatUnion`'s fold over `b`, from index `i`.
 pub fn flat_union_from(acc: Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> Vec<FlatPiece> {
     if i >= b.len() {
@@ -868,7 +868,7 @@ pub fn flat_union_from(acc: Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> Vec
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:349-355 flatPrune
+/// con-leche: ConLeche/Kernel/Level.lean:339-345 flatPrune
 /// The largest constant of `fs` from index `i` (`c` of `flatPrune`).
 pub fn flat_const_from(fs: &Vec<FlatPiece>, i: usize, c: u64) -> u64 {
     if i >= fs.len() {
@@ -880,7 +880,7 @@ pub fn flat_const_from(fs: &Vec<FlatPiece>, i: usize, c: u64) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:349-355 flatPrune
+/// con-leche: ConLeche/Kernel/Level.lean:339-345 flatPrune
 /// A non-constant piece of `fs` from index `i` with an offset of at least `c`.
 pub fn flat_above_from(fs: &Vec<FlatPiece>, i: usize, c: u64) -> bool {
     if i >= fs.len() {
@@ -892,7 +892,7 @@ pub fn flat_above_from(fs: &Vec<FlatPiece>, i: usize, c: u64) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:349-355 flatPrune
+/// con-leche: ConLeche/Kernel/Level.lean:339-345 flatPrune
 /// The non-constant pieces of `fs` from index `i`.
 pub fn flat_drop_consts_from(fs: &Vec<FlatPiece>, i: usize, acc: Vec<FlatPiece>) -> Vec<FlatPiece> {
     if i >= fs.len() {
@@ -906,7 +906,7 @@ pub fn flat_drop_consts_from(fs: &Vec<FlatPiece>, i: usize, acc: Vec<FlatPiece>)
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:349-355 flatPrune
+/// con-leche: ConLeche/Kernel/Level.lean:339-345 flatPrune
 /// `flatPrune`: drop the constants when another piece has an offset at
 /// least as large.
 pub fn flat_prune(fs: Vec<FlatPiece>) -> Vec<FlatPiece> {
@@ -918,7 +918,7 @@ pub fn flat_prune(fs: Vec<FlatPiece>) -> Vec<FlatPiece> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:357-359 flatSucc
+/// con-leche: ConLeche/Kernel/Level.lean:347-349 flatSucc
 /// `flatSucc`'s `map`, from index `i`.
 pub fn flat_succ_from(fs: Vec<FlatPiece>, i: usize) -> Vec<FlatPiece> {
     if i >= fs.len() {
@@ -930,7 +930,7 @@ pub fn flat_succ_from(fs: Vec<FlatPiece>, i: usize) -> Vec<FlatPiece> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:357-359 flatSucc
+/// con-leche: ConLeche/Kernel/Level.lean:347-349 flatSucc
 /// `flatSucc`: `l + 1` from `l`.
 pub fn flat_succ(fs: Vec<FlatPiece>) -> Vec<FlatPiece> {
     if fs.len() == 0 {
@@ -942,7 +942,7 @@ pub fn flat_succ(fs: Vec<FlatPiece>) -> Vec<FlatPiece> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:361-364 addOffset
+/// con-leche: ConLeche/Kernel/Level.lean:351-354 addOffset
 /// `addOffset`: `b + k` as a level.
 pub fn add_offset(b: &Level, k: u64) -> Level {
     if k == 0 {
@@ -952,7 +952,7 @@ pub fn add_offset(b: &Level, k: u64) -> Level {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:366-370 flatToLevel
+/// con-leche: ConLeche/Kernel/Level.lean:356-360 flatToLevel
 /// `flatToLevel` of the pieces from index `i`: their maximum as a level.
 pub fn flat_to_level_from(fs: &Vec<FlatPiece>, i: usize) -> Level {
     if i >= fs.len() {
@@ -964,7 +964,7 @@ pub fn flat_to_level_from(fs: &Vec<FlatPiece>, i: usize) -> Level {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:372-388 flat
+/// con-leche: ConLeche/Kernel/Level.lean:362-378 flat
 /// `fb.any (fun e => e.2 != 0)` of `flat`'s `imax` arm, from index `i`.
 pub fn flat_any_offset_from(fs: &Vec<FlatPiece>, i: usize) -> bool {
     if i >= fs.len() {
@@ -976,7 +976,7 @@ pub fn flat_any_offset_from(fs: &Vec<FlatPiece>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:372-388 flat
+/// con-leche: ConLeche/Kernel/Level.lean:362-378 flat
 /// `fa == fb` of `flat`'s `imax` arm (`List (Level × Nat)`'s `==`), from
 /// index `i`.
 pub fn flat_beq_from(a: &Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> bool {
@@ -991,7 +991,7 @@ pub fn flat_beq_from(a: &Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:372-388 flat
+/// con-leche: ConLeche/Kernel/Level.lean:362-378 flat
 /// `flat`: the cheap reading of a level.  `imax u v` is `max u v` where `v`
 /// has a piece with an offset, `0` where `v` has no piece, `v` where `u` has
 /// none, `u` where both read alike, and else an `imax` base.
@@ -1036,7 +1036,7 @@ pub fn flat(l: &Level) -> Vec<FlatPiece> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:390-393 flatLe
+/// con-leche: ConLeche/Kernel/Level.lean:380-383 flatLe
 /// `b.any …` of `flatLe` for the piece `e`, from index `j`.
 pub fn flat_any_le_from(e: &FlatPiece, b: &Vec<FlatPiece>, j: usize) -> bool {
     if j >= b.len() {
@@ -1048,7 +1048,7 @@ pub fn flat_any_le_from(e: &FlatPiece, b: &Vec<FlatPiece>, j: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:390-393 flatLe
+/// con-leche: ConLeche/Kernel/Level.lean:380-383 flatLe
 /// `flatLe`: every piece of `a`, from index `i`, is below a piece of `b`.
 pub fn flat_le_from(a: &Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> bool {
     if i >= a.len() {
@@ -1060,7 +1060,7 @@ pub fn flat_le_from(a: &Vec<FlatPiece>, b: &Vec<FlatPiece>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:397-400 leqNF
+/// con-leche: ConLeche/Kernel/Level.lean:387-390 leqNF
 /// con-leche: ConLeche/Kernel/Level.lean:198-199 Memo.empty
 /// `Level.leqNF`: `≤` through the normal forms (simple levels directly), one
 /// memo for both sides.
@@ -1074,14 +1074,14 @@ pub fn leq_nf(l: &Level, r: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:402-406 leq
+/// con-leche: ConLeche/Kernel/Level.lean:392-396 leq
 /// `Level.leq`: `l ≤ r` at every assignment — syntactic equality, the cheap
 /// stage, the normal forms.
 pub fn leq(l: &Level, r: &Level) -> bool {
     beq(l, r) || flat_le_from(&flat(l), &flat(r), 0) || leq_nf(l, r)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:408-416 isEquivNF
+/// con-leche: ConLeche/Kernel/Level.lean:398-406 isEquivNF
 /// `Level.isEquivNF`: `=` through the canonical forms; against `0` the
 /// zero-ness datum decides, two simple levels are equal only if equal.
 pub fn is_equiv_nf(l: &Level, r: &Level) -> bool {
@@ -1096,20 +1096,20 @@ pub fn is_equiv_nf(l: &Level, r: &Level) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:408-414 isEquiv
 /// `Level.isEquiv`: `l = r` at every assignment — syntactic equality, the
 /// cheap stage, the canonical forms.
 pub fn is_equiv(l: &Level, r: &Level) -> bool {
     beq(l, r) || flat_beq_from(&flat(l), &flat(r), 0) || is_equiv_nf(l, r)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList
 /// `Level.isEquivList`.
 pub fn is_equiv_list(ls: &Vec<Level>, rs: &Vec<Level>) -> bool {
     is_equiv_list_from(ls, rs, 0)
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList
 /// The index recursion the cited `List` recursion becomes; a length
 /// mismatch is `false`.
 pub fn is_equiv_list_from(ls: &Vec<Level>, rs: &Vec<Level>, i: usize) -> bool {
@@ -1124,7 +1124,7 @@ pub fn is_equiv_list_from(ls: &Vec<Level>, rs: &Vec<Level>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:292-302 zeronessOf
+/// con-leche: ConLeche/Kernel/Level.lean:282-292 zeronessOf
 /// `Level.zeronessOf`: the zero-ness datum of a level — a `max` is zero iff
 /// both sides are (`inter`), an `imax` iff its right side is.  Filled in at
 /// task #13: task #3 deferred it only because `PropWhen` did not exist yet.
@@ -1142,7 +1142,7 @@ pub fn zeroness_of(l: &Level) -> PropWhen {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:304-309 isAlwaysZero
+/// con-leche: ConLeche/Kernel/Level.lean:294-299 isAlwaysZero
 /// `Level.isAlwaysZero`: a level that is zero at every valuation (official's
 /// `is_zero` after normalising) — its zero-ness datum is `ifAllZero []`.
 pub fn is_always_zero(s: &Level) -> bool {
@@ -1164,7 +1164,7 @@ pub fn names_all_in_from(qs: &Vec<Name>, ps: &Vec<Name>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:433-440 zeroWhereZero
+/// con-leche: ConLeche/Kernel/Level.lean:423-430 zeroWhereZero
 /// `Level.zeroWhereZero`: is `u` zero at every valuation at which `s` is?
 /// Exact: the implication holds exactly when `u`'s parameters are among
 /// `s`'s, or `s` is never zero.
@@ -1199,7 +1199,7 @@ impl<'a> prop_when::NameToPw for SubstZ<'a> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:442-448 substPW
+/// con-leche: ConLeche/Kernel/Level.lean:432-438 substPW
 /// `Level.substPW`: push a level-parameter substitution through a zero-ness
 /// datum.  Canonical on output, because `PropWhen.bindZ` is.  Filled in at
 /// task #13 alongside `zeroness_of`; `crate::kernel::expr_ops`'s
@@ -1221,8 +1221,8 @@ pub fn subst_pw(ks: &Vec<Name>, vs: &Vec<Level>, pw: &PropWhen) -> PropWhen {
 
 /// con-leche: ConLeche/Kernel/Expr.lean:46-48 _
 /// The cited `instance : Hashable Level := ⟨Level.hashData⟩`, as the key
-/// dictionary of `crate::ron::hashmap` — this is what the `lnzC` and `eqvC` memo
-/// tables will probe with.
+/// dictionary of `crate::ron::hashmap` — this is what the `eqvC` memo
+/// table probes with.
 impl Hashable for Level {
     /// con-leche: ConLeche/Kernel/Expr.lean:46-48 _
         /// The stored word, an `O(1)` field read.

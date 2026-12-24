@@ -171,7 +171,7 @@ DESIGN §8.3: the level ALGORITHM runs on transient trees; what is cached
 is the VERDICT, keyed on the handles.  Both tables are per-declaration and
 both are dropped by `Caches.dropScratchEntries`. -/
 
-/-- con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv — `Level.isEquiv`
+/-- con-leche: ConLeche/Kernel/Level.lean:408-414 isEquiv — `Level.isEquiv`
 at two level HANDLES, with the verdict cached on the pair. -/
 def lvlEq? (u v : LIdx) : AM Bool := do
   let s ← get
@@ -187,7 +187,7 @@ def lvlEq? (u v : LIdx) : AM Bool := do
     set { s with caches := { s.caches with lvlEqC := mp.insert (u, v) r } }
     pure r
 
-/-- con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList — pairwise
+/-- con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList — pairwise
 `Level.isEquiv` at two universe-argument LIST handles, cached on the
 pair. -/
 def lvlsEq? (us vs : LsIdx) : AM Bool := do
@@ -243,7 +243,7 @@ def constValAt (n : NIdx) (lps : List NIdx) (value : EIdx) (us : LsIdx) :
     set { s with caches := { s.caches with constValC := mp.insert (n, us) r } }
     pure r
 
-/-- con-leche: ConLeche/Cached/StateC.lean:581-605 ruleBodyAtM — **the rule
+/-- con-leche: ConLeche/Cached/StateC.lean:580-604 ruleBodyAtM — **the rule
 read for its ι step**: the right-hand side's body under its `rP + nf` λs
 (`lamBody`; the install checks it has them), at the recursor's universe
 instantiation, with its induction hypotheses' prefix `recName.{us} #p₁ …
@@ -1437,7 +1437,7 @@ started 64 bits, and at least 8. -/
 def natSizeBytes (n : Nat) : Nat := 8 * (n.log2 / 64 + 1)
 
 /-- con-leche: ConLeche/Cached/StateC.lean:251-254 natSizeBytes
-con-leche: ConLeche/Cached/StateC.lean:426-430 maxNatSizeM — whether the numeral
+con-leche: ConLeche/Cached/StateC.lean:425-429 maxNatSizeM — whether the numeral
 `n` is above the run's maximum `Nat` size, `natSizeBytes n > maxNatSize`. -/
 def natSizeRefused (n : Nat) : AM Bool := do
   let m ← maxNatSizeM
@@ -4255,7 +4255,7 @@ its head: the same entries in the same order, and `stk[j]`'s index IS
 con-leche's `j`.  `fvs` is a push-order `Array` read by `instantiateList` from
 the end, which is the same convention the batched β already uses. -/
 
-/-- con-leche: ConLeche/Cached/StateC.lean:418-422 peelFuel — the telescope
+/-- con-leche: ConLeche/Cached/StateC.lean:417-421 peelFuel — the telescope
 loops' own step budget.  con-leche's note says the peel fuel is semantically
 transparent: on exhaustion the leaf phase hands the residual chain back to the
 knot, which is the chained spec's next step. -/
@@ -5214,7 +5214,7 @@ verdict at the ORDERED pair, both signs (con-leche's `defeqC` stores the
   let s := { s with caches := { s.caches with defeqC := ∅ } }
   set { s with caches := { s.caches with defeqC := mp.insert (a, b) r } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean:623-636 CState.enterEager — enter
+/-- con-leche: ConLeche/Cached/StateC.lean:622-635 CState.enterEager — enter
 the eager tower.  From a plain mode (`eager = false`): the plain memos move out
 (returned), the stored eager ones move into the six fields, and the eager slot
 is left empty.  From an eager mode the six fields already hold the eager set:
@@ -5231,7 +5231,7 @@ nothing moves. -/
                defeqC := em.defeqC, eagerMemos := ModeMemos.empty } }
     pure (some c.modeMemos)
 
-/-- con-leche: ConLeche/Cached/StateC.lean:638-648 CState.leaveEager — leave
+/-- con-leche: ConLeche/Cached/StateC.lean:637-647 CState.leaveEager — leave
 the eager tower: the six fields (now the eager tower's, with what the run
 added) are stored back as the eager set, and the plain memos `saved` return to
 the six fields; nothing moves when `enterEager` moved nothing. -/

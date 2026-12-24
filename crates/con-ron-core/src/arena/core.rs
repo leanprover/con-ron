@@ -502,7 +502,7 @@ pub fn const_e(pers: &PersTier, st: &mut AState, n: &NIdx) -> Result<EIdx, Check
 // The level verdicts, cached (`Core.lean:132-176`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:408-414 isEquiv
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -516,7 +516,7 @@ pub fn lvl_eq_probe(st: &AState, k: &LIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:408-414 isEquiv
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — `Level.isEquiv`
 /// at two level HANDLES, with the verdict cached on the pair.  The twin's
 /// detach-before-update (lesson 14) has no Rust counterpart: `&mut` IS the
@@ -544,7 +544,7 @@ pub fn lvl_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:418-424 isEquiv
+/// con-leche: ConLeche/Kernel/Level.lean:408-414 isEquiv
 /// Lean twin: `proof/ConRon/Arena/Core.lean:174-188 lvlEq?` — the record half
 /// of the probe.  No cap: con-leche's tables have none, and task #115
 /// removed the port's (`arena::core_state`'s module note).
@@ -552,7 +552,7 @@ pub fn lvl_eq_set(st: &mut AState, k: LIdxPair, r: bool) {
     let _ = st.caches.lvl_eq_c.insert(k, r);
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList
 /// Lean twin: `proof/ConRon/Arena/Core.lean:190-205 lvlsEq?` — the verdict probe, as
 /// its own function over a *shared* state borrow (task #97-P4a's rule, and
 /// `con_ron_core::cached::core_c::whnf_core_probe`'s reason): the table's
@@ -566,7 +566,7 @@ pub fn lvls_eq_probe(st: &AState, k: &LsIdxPair) -> Option<bool> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList
 /// Lean twin: `proof/ConRon/Arena/Core.lean:190-205 lvlsEq?` — pairwise
 /// `Level.isEquiv` at two universe-argument LIST handles, cached on the pair.
 pub fn lvls_eq(
@@ -592,7 +592,7 @@ pub fn lvls_eq(
     }
 }
 
-/// con-leche: ConLeche/Kernel/Level.lean:426-431 isEquivList
+/// con-leche: ConLeche/Kernel/Level.lean:416-421 isEquivList
 /// Lean twin: `proof/ConRon/Arena/Core.lean:190-205 lvlsEq?` — the record half.
 pub fn lvls_eq_set(st: &mut AState, k: LsIdxPair, r: bool) {
     let _ = st.caches.lvls_eq_c.insert(k, r);
@@ -683,7 +683,7 @@ pub fn const_val_set(st: &mut AState, k: NLsKey, r: &EIdx) {
     let _ = st.caches.const_val_c.insert(k, r.dup2());
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:581-605 ruleBodyAtM
+/// con-leche: ConLeche/Cached/StateC.lean:580-604 ruleBodyAtM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:246-268 ruleBodyAt` — the probe, as its own
 /// function over a *shared* state borrow (see `lvl_eq_probe`).
 pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
@@ -693,7 +693,7 @@ pub fn rule_body_probe(st: &AState, k: &NNLsKey) -> Option<EIdx> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:581-605 ruleBodyAtM
+/// con-leche: ConLeche/Cached/StateC.lean:580-604 ruleBodyAtM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:246-268 ruleBodyAt` — **the
 /// rule read for its ι step**: the right-hand side's body under its `r_p +
 /// nf` λs (`lam_body`; the install checks it has them), at the recursor's
@@ -735,7 +735,7 @@ pub fn rule_body_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:581-605 ruleBodyAtM
+/// con-leche: ConLeche/Cached/StateC.lean:580-604 ruleBodyAtM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:246-268 ruleBodyAt` — the record half.
 pub fn rule_body_set(st: &mut AState, k: NNLsKey, r: &EIdx) {
     let _ = st.caches.rule_body_c.insert(k, r.dup2());
@@ -3940,7 +3940,7 @@ pub fn lit_nat_sized(pers: &PersTier, st: &mut AState, n: Nat) -> Result<Option<
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:251-254 natSizeBytes
-/// con-leche: ConLeche/Cached/StateC.lean:426-430 maxNatSizeM
+/// con-leche: ConLeche/Cached/StateC.lean:425-429 maxNatSizeM
 /// Lean twin: `proof/ConRon/Arena/Core.lean:1439-1444 natSizeRefused` — whether the
 /// numeral `n` is above the run's maximum `Nat` size,
 /// `natSizeBytes n > maxNatSize`.
@@ -13067,7 +13067,7 @@ pub fn defeq_body(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:418-422 peelFuel
+/// con-leche: ConLeche/Cached/StateC.lean:417-421 peelFuel
 /// Lean twin: `proof/ConRon/Arena/Core.lean:4258-4262 peelFuel` — the fuel of
 /// the two telescope peels, con-leche's number verbatim. Exhaustion is not an
 /// error: the loop falls through to its leaf phase with the binders peeled so
@@ -13472,8 +13472,8 @@ pub fn knot_defeq(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:623-636 CState.enterEager
-/// con-leche: ConLeche/Cached/StateC.lean:619-621 CState.modeMemos
+/// con-leche: ConLeche/Cached/StateC.lean:622-635 CState.enterEager
+/// con-leche: ConLeche/Cached/StateC.lean:618-620 CState.modeMemos
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5217-5232 enterEager` — **enter the
 /// eager tower.**  With the flag clear (`eager` false) the plain memos move out
 /// (returned), the stored eager ones move into the six fields, and the eager
@@ -13500,8 +13500,8 @@ pub fn enter_eager(st: &mut AState, eager: bool) -> Option<ModeMemos> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:638-648 CState.leaveEager
-/// con-leche: ConLeche/Cached/StateC.lean:619-621 CState.modeMemos
+/// con-leche: ConLeche/Cached/StateC.lean:637-647 CState.leaveEager
+/// con-leche: ConLeche/Cached/StateC.lean:618-620 CState.modeMemos
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5234-5248 leaveEager` — **leave the
 /// eager tower**: the six fields (now the eager tower's, with what the
 /// comparison added) are stored back as the eager set, and the plain memos
@@ -13529,7 +13529,7 @@ pub fn leave_eager(st: &mut AState, saved: Option<ModeMemos>) {
 
 /// con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
 /// con-leche: ConLeche/Cached/CoreC.lean:2692-2698 defeqEI
-/// con-leche: ConLeche/Cached/StateC.lean:650-668 withEagerMemos
+/// con-leche: ConLeche/Cached/StateC.lean:649-667 withEagerMemos
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5250-5337 coreKnot` — **the eager slot**:
 /// definitional equality in the eager tower, `defeq_body` at `eager` true
 /// one level down (the flag holds for the comparison and everything it calls,
@@ -13678,7 +13678,7 @@ pub fn ensure_sort_core(
 // The per-declaration bracket (`Core.lean:2925-2958`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/StateC.lean:607-615 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:606-614 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/Core.lean:5396-5402 flushCaches` — **what
 /// the per-declaration bracket does to the caches**: it drops them whole,
 /// which is con-leche's own `flushC`, the operation its driver runs at exactly

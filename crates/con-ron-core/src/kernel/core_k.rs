@@ -13,7 +13,7 @@
 //! Task #18 ported `Kernel/Core.lean`'s *bodies* here and tied them with
 //! `Cached/CoreC.lean`'s wrappers.  `CoreC.lean` has its own twin of almost
 //! every one of those bodies, and it is the twins the executed checker runs:
-//! they read the level operations through `lnzC`/`eqvC`, the stored
+//! they read the level operations through `eqvC`, the stored
 //! constants through `ienv`/`constTyAt`/`constValAt`/`ruleBodyAt`, and the
 //! bulk instantiations through `instC`, and five of them are a different
 //! *algorithm* (bulk beta, the head-normalization loop, bulk telescope
