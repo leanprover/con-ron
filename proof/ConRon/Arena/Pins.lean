@@ -283,7 +283,7 @@ def internReservedPins : AM Unit := do
   let s ← get
   set { s with pins :=
     { names := hs.toArray, reserved := rs, emptyLevels := us,
-      zeroLevel := z, sortOne := s1, maxNatSize := maxNatSizeDefault } }
+      zeroLevel := z, sortOne := s1, maxNatSize := maxNatSizeDefault, allowAxioms := false } }
 
 /-! ## Reading the table -/
 
@@ -330,6 +330,12 @@ maximum `Nat` size, read off the record, which it leaves as it is. -/
 @[inline] def maxNatSizeM : AM Nat := do
   let s ← get
   pure s.pins.maxNatSize
+
+/-- con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs — whether the run installs the
+axioms its input declares, read off the record. -/
+@[inline] def allowAxiomsM : AM Bool := do
+  let s ← get
+  pure s.pins.allowAxioms
 
 /-! ## The sixty-three named readers, one per slot -/
 

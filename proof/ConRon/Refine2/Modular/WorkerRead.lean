@@ -98,7 +98,7 @@ theorem worker_reach_la {pers : arena.store.PersTier} (hRR : RecordReadsRel pers
   rw [worker_reach, Modular.workerReach]
   refine LA.rust fun u hu0 => ?_
   have hu : ConRon.Refine2.Frontend.UsedRel _ u _ pers := own_uses_used_rel (own_uses_of_rel hcs hu0) pers
-  refine LA.bind (own_holes_ok_la hu hrel hinv pk m x hx.symm wr.index ds
+  refine LA.bind (own_holes_ok_la hu hrel hinv pk m x hx.symm hwr.index hcs ds
       (fun st lst h1 h2 => LS.la (recs_loaded_ls h1 h2 hwr.index ds false)))
     (fun _ _ _ _ h => by simp at h) ?_
   rintro _ _ st1 lst1 _ hrel1 hinv1

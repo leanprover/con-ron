@@ -53,7 +53,7 @@ for p in json.load(open(sys.argv[1]))["packages"]:
     if p["name"].strip("«»") == "con-leche": print(p["rev"])
 PY
 )
-if [ ! -f "$W/.pin" ] || [ "$(cat "$W/.pin")" != "$PIN.np4" ]; then
+if [ ! -f "$W/.pin" ] || [ "$(cat "$W/.pin")" != "$PIN.np5" ]; then
   rm -rf "$W"; mkdir -p "$W/tests/mode" "$W/tmp"
   cp -r "$CL/tests/olean" "$W/tests/olean"
   cp "$CL/tests/olean.sh" "$W/tests/olean.sh"
@@ -88,6 +88,13 @@ subs = [
     ('  case_ "$desc" "$want" "$@"\n', '  case_ "$desc" "$want" "$@"\n  [ "$np" = 1 ] && return\n'),
     ('echo "OLEAN FAIL (--schedule: the stack log line)"; fail=1;',
      'echo "OLEAN NOT PORTED (--schedule: the stack log line)"; notported=$((${notported:-0}+1));'),
+    # what the log holds after a run (con-leche #683: a verdict is reused at its own configuration)
+    ('echo "OLEAN FAIL (--schedule: --trusted reused a --verified log)"; fail=1;',
+     'echo "OLEAN NOT PORTED (--schedule: --trusted reused a --verified log)"; notported=$((${notported:-0}+1));'),
+    ('echo "OLEAN FAIL (--schedule: --verified reused the log \\"$l\\")"; fail=1;',
+     'echo "OLEAN NOT PORTED (--schedule: --verified reused the log \\"$l\\")"; notported=$((${notported:-0}+1));'),
+    ('echo "OLEAN FAIL (--schedule: a log of another maximum Nat size reused)"; fail=1;',
+     'echo "OLEAN NOT PORTED (--schedule: a log of another maximum Nat size reused)"; notported=$((${notported:-0}+1));'),
     ('grep -qE "^/[^ ]*con-leche --', 'grep -qE "^/[^ ]*con-(leche|ron) --'),
     # a worded-differently message (OVERVIEW §1): the kernel's "type mismatch in theorem"
     # names the theorem in the line's bracket, not after the words (task #206)
@@ -104,7 +111,7 @@ for a, b in subs:
     s = s.replace(a, b)
 open(p, 'w').write(s)
 PY
-  echo "$PIN.np4" > "$W/.pin"
+  echo "$PIN.np5" > "$W/.pin"
 fi
 
 run() { # <bin> <cmp> <log>

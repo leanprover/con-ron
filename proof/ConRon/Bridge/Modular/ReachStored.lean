@@ -383,7 +383,7 @@ theorem clashPartners_eq (envC : ConLeche.Driver.ReachEnv ModelIO) (accC : Array
 theorem cpInner_run {cs : List (NIdx × ConRon.Arena.Frontend.Olean.StmtRec)}
     {csC : List (ConLeche.Name × ConstantVal)} {acc out : Array (NIdx × NIdx)}
     {accC : Array (ConLeche.Name × ConLeche.Name)} {s s' : AState}
-    (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+    (hok : ModOK s) (hoff : s.store.scratchOn = false)
     (hcs : ListRel (fun x y => denoteN s.store.ns x.1 = some y.1 ∧ denoteStmt s.store x.2 = some y.2) cs csC)
     (hr : ListRel (NN s.store) acc.toList accC.toList)
     (h : cs.foldlM (fun acc (x : NIdx × ConRon.Arena.Frontend.Olean.StmtRec) =>
@@ -412,7 +412,7 @@ the context stores**, onto the partners so far: upstream's partners followed by 
 theorem clashPartners_run {sp : Roots} {env : ConRon.Arena.Modular.ReachEnv}
     {envC : ConLeche.Driver.ReachEnv ModelIO} {ns : List NIdx} {nsC : List ConLeche.Name}
     {acc out : Array (NIdx × NIdx)} {accC : Array (ConLeche.Name × ConLeche.Name)} {s s' : AState}
-    (hok : DriverOK s) (hoff : s.store.scratchOn = false) (he : EnvRel sp s.store env envC)
+    (hok : ModOK s) (hoff : s.store.scratchOn = false) (he : EnvRel sp s.store env envC)
     (hns : ListRel (NR s.store) ns nsC) (hr : ListRel (NN s.store) acc.toList accC.toList)
     (h : ConRon.Arena.Modular.clashPartners env acc ns s = .ok (out, s')) :
     DStep s s' ∧ ListRel (NN s'.store) out.toList (accC ++ ConLeche.Driver.clashPartners envC nsC).toList := by

@@ -271,7 +271,9 @@ theorem run_args_graph_cmp (hfs : AnswersAs io fs)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, hcon, htp, hsp, hfl, hov⟩ :=
     parse_args_graph_cmp hv h0 h1 hTT hDD hE ha
-  simp only [hbad, hcg, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, ite_true] at h
   obtain ⟨f0', f1', hf', hf0', hf1'⟩ : ∃ f0' f1', a.files.val = [f0', f1'] ∧
       f0'.val = f0.val ∧ f1'.val = f1.val := by
     rcases hfv : a.files.val with _ | ⟨f0', _ | ⟨f1', _ | ⟨g, l⟩⟩⟩ <;> rw [hfv] at hfl <;>
@@ -365,7 +367,9 @@ theorem run_args_module_t (hfs : AnswersAs io fs) (hpool : PoolSound io)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, hcon, htp, hsp, hfl, hov⟩ :=
     parse_args_module_t hv h0 h1 hTT hDD hE ha
-  simp only [hbad, hcg, hol, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = f0.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩
@@ -382,7 +386,7 @@ theorem run_args_module_t (hfs : AnswersAs io fs) (hpool : PoolSound io)
 /-- **The compare worker, 0** (`compare_module::check_cmp_module`): the challenge walk answered
 none, and the worker of the challenge, the solution added, at the solution's lookup. -/
 theorem check_cmp_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true) (hov : a.olean_version = none)
+    {a : driver.cli.Args} (hver : ChecksAs a.config false) (hov : a.olean_version = none)
     {cn sn : kernel.name.Name} (hwfC : ConRon.Refine.NameWF cn)
     (hwfS : ConRon.Refine.NameWF sn) {c : Std.U8}
     (h : driver.compare_module.check_cmp_module io s a cn sn = ok (c, s')) (hc : c.val = 0) :
@@ -465,7 +469,9 @@ theorem run_args_module_cmp (hfs : AnswersAs io fs) (hpool : PoolSound io)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, hcon, htp, hsp, hfl, hov⟩ :=
     parse_args_module_cmp hv h0 h1 h2 hTT hDD hE ha
-  simp only [hbad, hcg, hol, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f0', f1', hf', hf0', hf1'⟩ : ∃ f0' f1', a.files.val = [f0', f1'] ∧
       f0'.val = f0.val ∧ f1'.val = f1.val := by
     rcases hfv : a.files.val with _ | ⟨f0', _ | ⟨f1', _ | ⟨g, l⟩⟩⟩ <;> rw [hfv] at hfl <;>
@@ -589,7 +595,7 @@ theorem step_sol_some {m root s : kernel.name.Name} (hm : ConRon.Refine.NameWF m
 the embedded pins): the compared graph check's calls, and at every module of it, its worker's,
 the challenge's the compare worker; and the challenge's walk (`ChalWalkStages`). -/
 theorem check_modular_cmp_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true) (hov : a.olean_version = none)
+    {a : driver.cli.Args} (hver : ChecksAs a.config false) (hov : a.olean_version = none)
     {roots : alloc.vec.Vec kernel.name.Name} {cName sName : kernel.name.Name}
     (hroots1 : roots.val = [cName]) (hwfC : ConRon.Refine.NameWF cName)
     (hwfS : ConRon.Refine.NameWF sName)
@@ -677,11 +683,11 @@ theorem check_modular_cmp_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) 
     scalar_tac
   rw [ite_eq_left hkl, ConRon.Args.vec_index_ok' (by rw [UScalar.ofNatCore_val_eq]; exact hk),
     bind_ok] at hc0
-  simp only [UScalar.ofNatCore_val_eq, hver] at hc0
+  simp only [UScalar.ofNatCore_val_eq] at hc0
   obtain ⟨o, ho, hc0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hc0
   have ho' := step_sol_some hwk hwfC ho
   subst ho'
-  refine check_module_in_zero (hfs io2) hbare hwk ?_ hc0 rfl
+  refine check_module_in_zero (hfs io2) hbare hwk ?_ hver hc0 rfl
   split <;> simp [hwfS]
 
 end OneCmp
@@ -964,7 +970,9 @@ theorem run_args_modular_cmp (hfs : AnswersAs io fs) (hcodes : CodesSound io)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, hcon, htp, hsp, hfl, hov⟩ :=
     parse_args_modular_cmp hv h0 h1 h2 hTT hDD hE ha
-  simp only [hbad, hcg, hol, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f0', f1', hf', hf0', hf1'⟩ : ∃ f0' f1', a.files.val = [f0', f1'] ∧
       f0'.val = f0.val ∧ f1'.val = f1.val := by
     rcases hfv : a.files.val with _ | ⟨f0', _ | ⟨f1', _ | ⟨g, l⟩⟩⟩ <;> rw [hfv] at hfl <;>

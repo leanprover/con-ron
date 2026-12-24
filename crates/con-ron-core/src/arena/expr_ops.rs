@@ -2924,7 +2924,7 @@ pub fn instantiate_lift_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC
+/// con-leche: ConLeche/Cached/ExprOpsC.lean:420-424 instantiateLiftC
 /// Lean twin: `proof/ConRon/Arena/ExprOps.lean:2079-2086 instantiateLiftFast` — the
 /// top-level entry: the memo cleared around the walk.
 pub fn instantiate_lift_fast(

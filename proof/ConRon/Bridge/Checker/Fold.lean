@@ -137,6 +137,7 @@ theorem Arena.checkDecl_bridge
   have hp1 : s1.pins = s.pins := by rw [o1.pins, c0.pins]
   have hd1 : Frontend.denoteDecl s1.store pd = some d := Frontend.denoteDecl_ext hx1 hd
   obtain ⟨env', hF, hie⟩ := o1.run
+  rw [c0.pins] at hF
   -- `String`'s table, after it
   obtain ⟨u2, s2, h3, h4⟩ := AM.bind_ok h2
   obtain ⟨rfl, hA⟩ := strGateAfter_bridge o1.state (hok.check.pins.mono hx1 hp1) hie hd1 h3

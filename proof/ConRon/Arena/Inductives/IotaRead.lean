@@ -325,7 +325,7 @@ def lvlEq : Nat → EIdx → EIdx → AM Bool
     else pure false
     else pure false
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:115-119 optParamName
+/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:115-116 optParamName
 A top-level name, interned: `.str .anonymous s`. -/
 def topName (s : String) : AM NIdx := do
   let a ← internNNode .anonymous
@@ -527,7 +527,6 @@ def recsRead (fe : IFEnv) : List IConstantInfo → AM Bool
     if ← recReads fe ci then recsRead fe rest else pure false
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove IotaRead.blockReadsAt_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:108-128 checkIndDeclC
 **The checker's rule, at a block** (`blockReadsOk`): every recursor the block
 installs reads, against the environment after the install — the index `fe`

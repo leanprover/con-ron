@@ -114,9 +114,9 @@ theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}
     (h : ConRon.CanGive ["--", file] fs 0) :
     ∃ b r, fs.file file = some b ∧ parseChunks [b] = .ok r ∧
       ∃ model, IsModel V model (· ∈ constantsOf r.decls.toList) :=
-  have ⟨b, hb, ⟨h1, h2, hreads, h3, h4, hpins, h5, h6, h7, h8, hcat⟩⟩ :=
+  have ⟨b, hb, ⟨h1, h2, hreads, h3, h4, hpins, h5, hcfg, h6, h7, h8, hcat⟩⟩ :=
     ConRon.json_stages_of_canGive h.conforming
-  have ⟨r, hp, hm⟩ := json_model_of_stages V h1 h2 hreads hcat h3 h4 hpins h5 h6 h7 h8
+  have ⟨r, hp, hm⟩ := json_model_of_stages V h1 h2 hreads hcat h3 h4 hpins h5 hcfg h6 h7 h8
   ⟨b, r, hb, hp, hm⟩
 
 open ConLeche ConLeche.Frontend in
@@ -126,10 +126,10 @@ open ConLeche ConLeche.Frontend in
 theorem main_no_False (V : Type w) [SetTheory V] {file : String} {fs : FS} {b : ByteArray}
     (h : ConRon.CanGive ["--", file] fs 0) (hb : fs.file file = some b)
     (hF : jsonWithTheoremFalse [b]) : False :=
-  have ⟨b', hb', ⟨h1, h2, hreads, h3, h4, hpins, h5, h6, h7, h8, hcat⟩⟩ :=
+  have ⟨b', hb', ⟨h1, h2, hreads, h3, h4, hpins, h5, hcfg, h6, h7, h8, hcat⟩⟩ :=
     ConRon.json_stages_of_canGive h.conforming
   have hbb : b' = b := Option.some.inj (hb'.symm.trans hb)
-  json_no_False_of_stages V (hbb ▸ hcat) hF h1 h2 hreads h3 h4 hpins h5 h6 h7 h8
+  json_no_False_of_stages V (hbb ▸ hcat) hF h1 h2 hreads h3 h4 hpins h5 hcfg h6 h7 h8
 
 open ConLeche ConLeche.Frontend in
 /-- con-leche: ConLeche/MainTheorem.lean:64-68 main_compare_json_model —
@@ -139,10 +139,10 @@ theorem main_compare_json_model (V : Type w) [SetTheory V] {c s : String} {fs : 
     (h : ConRon.CanGive ["--compare", "--", c, s] fs 0) :
     ∃ bC rC, fs.file c = some bC ∧ parseChunks [bC] = .ok rC ∧
       ∃ model, IsModel V model (· ∈ constantsOf rC.decls.toList) :=
-  have ⟨bC, hbC, ⟨h1, h2, hreadsC, hreadsS, hcat, h3, h3S, hdup, h4S, hpins, h5, h6S, h7S, h8S,
-    h4, hside, hsol, h6, h7, h8⟩⟩ := ConRon.compare_json_stages_of_canGive h.conforming
+  have ⟨bC, hbC, ⟨h1, h2, hreadsC, hreadsS, hcat, h3, h3S, hdup, h4S, hpins, h5, hcfg, h6S, h7S, h8S,
+    h4, hsorry, hside, hsol, hinst, h6, h7, h8⟩⟩ := ConRon.compare_json_stages_of_canGive h.conforming
   have ⟨rC, hp, hm⟩ := compare_json_model_of_stages V h1 h2 hreadsC hreadsS hcat h3 h3S hdup h4S
-    hpins h5 h6S h7S h8S h4 hside hsol h6 h7 h8
+    hpins h5 hcfg h6S h7S h8S h4 hsorry hside hsol hinst h6 h7 h8
   ⟨bC, rC, hbC, hp, hm⟩
 
 open ConLeche ConLeche.Frontend in

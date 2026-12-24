@@ -8,8 +8,11 @@
 //! when every module's is, else the code of the first module, in the graph's
 //! order, that is not.
 
+use crate::arena::axiom_rule::non_std_axiom_name;
+use crate::arena::config::Config;
 use crate::arena::monad;
 use crate::arena::monad::AState;
+use crate::arena::pins;
 use crate::arena::store::PersTier;
 use crate::driver::check_main;
 use crate::driver::check_main::Note;
@@ -22,17 +25,20 @@ use crate::frontend::checker_io::CheckerIo;
 use crate::frontend::checker_io::CodeStep;
 use crate::frontend::checker_io::WorkerNotes;
 use crate::frontend::modular::graph as mgraph;
+use crate::frontend::olean::files;
 use crate::frontend::olean::files::Roots;
+use crate::frontend::olean::reads::NamePosition;
+use crate::frontend::olean::spec;
 use crate::frontend::olean::spec::ImportRec;
+use crate::frontend::olean::view::OLeanLevel;
 use crate::frontend::pace::pace_on;
+use crate::kernel::core_types::CheckError;
 use crate::kernel::name;
 use crate::kernel::name::Name;
-use crate::ron::nat::Nat;
-use crate::ron::hashmap::Dup;
+use crate::ron::hashmap::{Dup, Eq2};
 use crate::arena::handle::NIdx;
 
 /// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::ModularStep_refines, then delete this line
 /// **A module of the run**: the worker at the module at a position of the
 /// graph's order.
 pub struct ModularStep<'a> {
@@ -44,23 +50,19 @@ pub struct ModularStep<'a> {
     pub root: &'a Name,
     /// a compared run's solution, whose challenge's step is the compare worker
     pub sol: Option<&'a Name>,
-    /// `--verified`
-    pub verified: bool,
-    /// `--max-nat-size`
-    pub max_nat_size: &'a Nat,
+    /// the run's configuration
+    pub cfg: &'a Config,
 }
 
 /// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::impl<'a, F: CheckerFs + WorkerNotes> CodeStep<F> for ModularStep<'a>_refines, then delete this line
 impl<'a, F: CheckerFs + WorkerNotes> CodeStep<F> for ModularStep<'a> {
     /// con-leche: ConLeche/Driver/Modular.lean:64-72 stepCode
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::code_refines, then delete this line
     /// The module's worker, to its exit code; at a compared run's challenge,
     /// the compare worker.
     fn code(&self, fs: &F, k: usize) -> u8 {
         if k < self.names.len() {
             let s = step_sol(&self.names[k], self.root, self.sol);
-            worker::check_module_in(fs, self.sp, &self.names[k], s, self.verified, self.max_nat_size)
+            worker::check_module_in(fs, self.sp, &self.names[k], s, self.cfg)
         } else {
             3
         }
@@ -68,7 +70,6 @@ impl<'a, F: CheckerFs + WorkerNotes> CodeStep<F> for ModularStep<'a> {
 }
 
 /// con-leche: ConLeche/Driver/Modular.lean:64-72 stepCode
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::step_sol_refines, then delete this line
 /// The solution a module's step adds: a compared run's, at its challenge
 /// `root`; none elsewhere.
 pub fn step_sol<'a>(m: &Name, root: &Name, sol: Option<&'a Name>) -> Option<&'a Name> {
@@ -86,7 +87,7 @@ pub fn step_sol<'a>(m: &Name, root: &Name, sol: Option<&'a Name>) -> Option<&'a 
 
 /// con-leche: none — the graph's modules, by name
 /// **The modules of a graph**, read back to names, in its order.
-pub fn graph_names(pers: &PersTier, st: &AState, c: &Vec<(NIdx, Vec<ImportRec>)>) -> Result<Vec<Name>, crate::kernel::core_types::CheckError> {
+pub fn graph_names(pers: &PersTier, st: &AState, c: &Vec<(NIdx, Vec<ImportRec>)>) -> Result<Vec<Name>, CheckError> {
     let mut out: Vec<Name> = Vec::new();
     let mut i = 0usize;
     while i < c.len() {
@@ -100,7 +101,6 @@ pub fn graph_names(pers: &PersTier, st: &AState, c: &Vec<(NIdx, Vec<ImportRec>)>
 }
 
 /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::first_failure_refines, then delete this line
 /// The first module, in the graph's order, whose code is not 0.
 pub fn first_failure(codes: &Vec<u8>) -> Option<usize> {
     let mut k = 0usize;
@@ -114,7 +114,6 @@ pub fn first_failure(codes: &Vec<u8>) -> Option<usize> {
 }
 
 /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::failures_refines, then delete this line
 /// How many modules' codes are not 0.
 pub fn failures(codes: &Vec<u8>) -> u64 {
     let mut n: u64 = 0;
@@ -128,26 +127,114 @@ pub fn failures(codes: &Vec<u8>) -> u64 {
     n
 }
 
+/// con-leche: ConLeche/Driver/Modular.lean:90-95 ModTables.nonStdAxioms
+/// **Whether the module `m` declares a non-standard axiom**, read off its
+/// private part's name positions; of a compared challenge's (`chal`) axioms,
+/// which are its holes, only `sorryAx` counts.
+pub fn module_axioms<F: CheckerFs>(fs: &F, sp: &Roots, m: &Name, chal: bool) -> Result<bool, CheckError> {
+    let mut st = AState::empty();
+    let pers = PersTier::empty();
+    match pins::intern_reserved_pins(&pers, &mut st) {
+        Err(e) => return Err(e),
+        Ok(()) => (),
+    }
+    let pk = match spec::olean_pins(&pers, &mut st.store) {
+        Err(e) => return Err(e),
+        Ok(pk) => pk,
+    };
+    let h = match monad::intern_name(&pers, &mut st, m) {
+        Err(e) => return Err(e),
+        Ok(h) => h,
+    };
+    let ns = match files::read_part_names(fs, &pk, &pers, &mut st.store, sp, &h, &OLeanLevel::Private) {
+        Err(e) => return Err(e),
+        Ok(ns) => ns,
+    };
+    match pins::pin_sorry_ax(&st) {
+        Err(e) => Err(e),
+        Ok(sa) => positions_axioms(&mut st, &sa, &ns.consts, chal),
+    }
+}
+
+/// con-leche: ConLeche/Driver/Modular.lean:90-95 ModTables.nonStdAxioms
+/// The cited `consts.any`; `sa`: `sorryAx`'s name.
+pub fn positions_axioms(st: &mut AState, sa: &NIdx, qs: &Vec<NamePosition>, chal: bool) -> Result<bool, CheckError> {
+    let mut i = 0usize;
+    while i < qs.len() {
+        match position_axiom(st, sa, &qs[i], chal) {
+            Err(e) => return Err(e),
+            Ok(true) => return Ok(true),
+            Ok(false) => (),
+        }
+        i += 1;
+    }
+    Ok(false)
+}
+
+/// con-leche: ConLeche/Driver/Modular.lean:90-95 ModTables.nonStdAxioms
+/// One name position: a non-standard axiom's; of a challenge's, `sorryAx`'s.
+pub fn position_axiom(st: &mut AState, sa: &NIdx, q: &NamePosition, chal: bool) -> Result<bool, CheckError> {
+    if q.tag != 0 || q.skipped {
+        return Ok(false);
+    }
+    if chal && !q.name.eq2(sa) {
+        return Ok(false);
+    }
+    non_std_axiom_name(st, &q.name)
+}
+
+/// con-leche: ConLeche/Driver/Modular.lean:90-95 ModTables.nonStdAxioms
+/// **Whether a module of the run declares a non-standard axiom**, asked where
+/// the run allows them (con-leche's `axiomNote`).  Deviation: con-leche reads the
+/// answer off the tables every module's step shares; here each module's names
+/// are read once more.
+pub fn modular_axioms<F: CheckerFs>(fs: &F, cfg: &Config, sp: &Roots, root: &Name, sol: Option<&Name>, names: &Vec<Name>) -> Result<bool, CheckError> {
+    if !cfg.allow_axioms {
+        return Ok(false);
+    }
+    let mut i = 0usize;
+    while i < names.len() {
+        let chal = match step_sol(&names[i], root, sol) {
+            Some(_) => true,
+            None => false,
+        };
+        match module_axioms(fs, sp, &names[i], chal) {
+            Err(e) => return Err(e),
+            Ok(true) => return Ok(true),
+            Ok(false) => (),
+        }
+        i += 1;
+    }
+    Ok(false)
+}
+
 /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::modular_verdict_refines, then delete this line
 /// **The run's verdict** off the modules' codes: the accept line and 0 when every
 /// one is 0, else the failure line and the code of the first in the graph's
-/// order that is not.
-pub fn modular_verdict<I: CheckerIo>(io: &mut I, codes: &Vec<u8>, names: &Vec<Name>, verified: bool) -> u8 {
+/// order that is not.  The accept line says whether a module declares
+/// non-standard axioms (`modular_axioms`); where the modules' names cannot be
+/// read once more, the run fails.
+pub fn modular_verdict<I: CheckerIo>(io: &mut I, a: &Args, sp: &Roots, root: &Name, sol: Option<&Name>, codes: &Vec<u8>, names: &Vec<Name>) -> u8 {
     match first_failure(codes) {
-        None => {
-            io.note(&Note::ModularAccepted(codes.len() as u64, verified));
-            0
-        }
+        None => match modular_axioms(&*io, &a.config, sp, root, sol, names) {
+            Err(e) => {
+                let c = check_main::exit_code(&e);
+                io.note(&Note::OtherValues(e));
+                c
+            }
+            Ok(found) => {
+                io.note(&Note::ModularAccepted(codes.len() as u64, found));
+                0
+            }
+        },
         Some(k) => {
-            io.note(&Note::ModularFailed(failures(codes), codes.len() as u64, name::dup(&names[k]), verified));
+            io.note(&Note::ModularFailed(failures(codes), codes.len() as u64, name::dup(&names[k])));
             codes[k]
         }
     }
 }
 
 /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::check_modular_refines, then delete this line
 /// **The one-process mode** (`--olean --modular`): the root's closure by the
 /// graph check through `sp`, then every module of it on the instance's code
 /// map, up to `--jobs` at a time (fewer where no more can be started), each its
@@ -187,7 +274,7 @@ pub fn check_modular<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, sp: 
                 None => (),
                 Some(e) => {
                     let code = check_main::exit_code(&e);
-                    io.note(&Note::GraphFailedMode(e, a.verified));
+                    io.note(&Note::GraphFailedMode(e));
                     return code;
                 }
             },
@@ -204,7 +291,7 @@ pub fn check_modular<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, sp: 
     let jobs: u64 = check_main::jobs_for_run(io, a);
     let threads = check_main::workers_for(jobs, n);
     let r = {
-        let step = ModularStep { names: &names, sp, root: &roots[0], sol, verified: a.verified, max_nat_size: &a.max_nat_size };
+        let step = ModularStep { names: &names, sp, root: &roots[0], sol, cfg: &a.config };
         io.par_map_codes(&step, n, threads)
     };
     let codes = match r {
@@ -217,5 +304,5 @@ pub fn check_modular<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, sp: 
     if pace_on(&a.progress) {
         io.note(&Note::ModularDone);
     }
-    modular_verdict(io, &codes, &names, a.verified)
+    modular_verdict(io, a, sp, &roots[0], sol, &codes, &names)
 }

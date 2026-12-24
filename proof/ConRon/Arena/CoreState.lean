@@ -138,7 +138,6 @@ def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅
 instance : Inhabited Caches := ⟨Caches.empty⟩
 
 /-- con-leche: ConLeche/Cached/StateC.lean:619-621 CState.modeMemos — the
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CoreState.Caches.modeMemos_bridge, then delete this line
 plain tower's mode memos, read out of the record. -/
 def Caches.modeMemos (c : Caches) : ModeMemos :=
   ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC⟩
@@ -179,10 +178,14 @@ structure Pins where
   `Arena/Checker.lean`'s `internAllPins` sets the run's value, and carried into
   every worker with the pins. -/
   maxNatSize : Nat
+  /-- **Whether the run installs the axioms its input declares** (con-leche's `Config.installs`):
+  `--allow-axioms`, but in a challenge checked with a solution, whose axioms are holes the solution
+  fills (`challengeInstalls`).  Set and copied as `maxNatSize` is. -/
+  allowAxioms : Bool
 
 /-- con-leche: none — the UNFILLED table: the initial state's value, and the
 one `pinAt` refuses. -/
-def Pins.empty : Pins := ⟨#[], [], ⟨0⟩, ⟨0⟩, ⟨0⟩, maxNatSizeDefault⟩
+def Pins.empty : Pins := ⟨#[], [], ⟨0⟩, ⟨0⟩, ⟨0⟩, maxNatSizeDefault, false⟩
 
 instance : Inhabited Pins := ⟨Pins.empty⟩
 

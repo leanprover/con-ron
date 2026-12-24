@@ -214,9 +214,7 @@ pub fn merge_results<E>(
 }
 
 /// con-leche: ConLeche/Driver/CheckPool.lean:140-157 collectFrom
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove pool::first_failure_refines, then delete this line
 /// con-leche: ConLeche/Driver/CheckPool.lean:159-163 collect
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove pool::first_failure_refines, then delete this line
 /// **The results, walked in index order.**  Slot `k` holds index `k`'s
 /// result; the walk stops at the first failure, so its answer is the
 /// sequential fold's whatever order the results were produced in.  (The
@@ -236,7 +234,6 @@ pub fn first_failure<E>(tab: Vec<Option<Result<(), E>>>) -> Result<(), ParallelE
 
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:532-558 parMapWorkersIO
 /// con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove pool::parallel_all_refines, then delete this line
 /// **`step` at every index of `0..n`, on a pool of `workers` threads** — the
 /// module note's trusted claim is this function's contract:
 ///

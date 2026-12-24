@@ -200,7 +200,7 @@ namespace ConRon.Bridge
 #print axioms checkDecl_axiom_std_pure
 #print axioms checkDecl_axiom_trust_pure
 #print axioms checkDecl_axiom_ofReduce_pure
-#print axioms checkDecl_axiom_sorryAx_pure
+#print axioms checkDecl_axiom_other_pure
 
 -- The index's spec (`IFEnvOK_of_denote`, `IFEnvOK_restrictTo`) and the
 -- recurrence certifier.

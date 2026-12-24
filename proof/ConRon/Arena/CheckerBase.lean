@@ -242,7 +242,6 @@ def unresolvedConstsErrorL (strOk : Bool) (where_ : String) (e : EIdx) :
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckerBase.checkConstantVal_bridge, then delete this line
 con-leche: ConLeche/Kernel/Basis/Names.lean:158-160 sorryAxNameAt
 Checks common to all declarations: fresh name, a certified operation's name
 only at a definition (`allowOp`), a compiler-trust name (`reduceOpNames`) only

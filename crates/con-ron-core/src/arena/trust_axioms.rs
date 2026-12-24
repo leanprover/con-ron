@@ -19,7 +19,7 @@
 //! So, since con-leche's task #342, are `reduceNatCvA`, `reduceBoolCvA`,
 //! `ofReduceNatA` and `ofReduceBoolA` (the raw pins at the two names).
 
-use crate::arena::env::IConstantVal;
+use crate::arena::env::{nidx_vec_contains, IConstantVal};
 use crate::arena::handle::{EIdx, NIdx};
 use crate::arena::intern::{intern_cv, intern_expr};
 use crate::arena::monad::{
@@ -96,8 +96,33 @@ pub fn reduce_op_names(st: &mut AState) -> Result<Vec<NIdx>, CheckError> {
     }
 }
 
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:212-217 computedName
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:52-60 computedName` — **the names
+/// whose constant the checker computes with**: a certified operation, a
+/// compiler-trust operation, `String`.  Such a constant is installed only by
+/// its own checks.
+pub fn computed_name(st: &mut AState, n: &NIdx) -> Result<bool, CheckError> {
+    match crate::arena::core::nat_op_name(st, n) {
+        Err(e) => Err(e),
+        Ok(true) => Ok(true),
+        Ok(false) => match reduce_op_names(st) {
+            Err(e) => Err(e),
+            Ok(rs) => {
+                if nidx_vec_contains(&rs, n) {
+                    Ok(true)
+                } else {
+                    match crate::arena::pins::pin_string(st) {
+                        Err(e) => Err(e),
+                        Ok(sn) => Ok(n.eq2(&sn)),
+                    }
+                }
+            }
+        },
+    }
+}
+
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:65-67 ofReduceOp
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:52-57 ofReduceOp` — the
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:62-67 ofReduceOp` — the
 /// reduce operation an `ofReduce*` axiom speaks about.  con-leche's
 /// `if n = ofReduceNatName` is a handle comparison here.
 pub fn of_reduce_op(st: &mut AState, n: &NIdx) -> Result<NIdx, CheckError> {
@@ -118,31 +143,31 @@ pub fn of_reduce_op(st: &mut AState, n: &NIdx) -> Result<NIdx, CheckError> {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:75-76 trueCvA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:61-62 trueCvA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:71-72 trueCvA`.
 pub fn true_cv_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::true_cv_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:78-79 trueIntroCvA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:63-64 trueIntroCvA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:73-74 trueIntroCvA`.
 pub fn true_intro_cv_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::true_intro_cv_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:81-82 trustCompilerA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:65-66 trustCompilerA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:75-76 trustCompilerA`.
 pub fn trust_compiler_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::trust_compiler_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:84-85 boolCvA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:67-68 boolCvA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:77-78 boolCvA`.
 pub fn bool_cv_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::bool_cv_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:87-89 reduceElemName
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:70-74 reduceElemName` — the
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:80-84 reduceElemName` — the
 /// element inductive of a reduce operation.
 pub fn reduce_elem_name(st: &mut AState, c: &NIdx) -> Result<NIdx, CheckError> {
     match reduce_nat_name(st) {
@@ -158,7 +183,7 @@ pub fn reduce_elem_name(st: &mut AState, c: &NIdx) -> Result<NIdx, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:91-93 reduceElemTy
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:76-79 reduceElemTy` — the
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:86-89 reduceElemTy` — the
 /// element type of a reduce operation, as the pinned constant.
 pub fn reduce_elem_ty(pers: &PersTier, st: &mut AState, c: &NIdx) -> Result<EIdx, CheckError> {
     match reduce_elem_name(st, c) {
@@ -168,32 +193,32 @@ pub fn reduce_elem_ty(pers: &PersTier, st: &mut AState, c: &NIdx) -> Result<EIdx
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:111-112 reduceNatCvA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:81-83 reduceNatCvA` — the
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:91-93 reduceNatCvA` — the
 /// pinned type of `Lean.reduceNat`.
 pub fn reduce_nat_cv_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::reduce_nat_cv_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:114-115 reduceBoolCvA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:84-85 reduceBoolCvA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:94-95 reduceBoolCvA`.
 pub fn reduce_bool_cv_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::reduce_bool_cv_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:117-118 ofReduceNatA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:86-87 ofReduceNatA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:96-97 ofReduceNatA`.
 pub fn of_reduce_nat_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::of_reduce_nat_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:120-121 ofReduceBoolA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:88-89 ofReduceBoolA`.
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:98-99 ofReduceBoolA`.
 pub fn of_reduce_bool_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &ctrust::of_reduce_bool_a())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:123-125 reduceOpCvA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:91-95 reduceOpCvA` — the
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:101-105 reduceOpCvA` — the
 /// pinned type of a reduce operation.
 pub fn reduce_op_cv_a(
     pers: &PersTier,
@@ -213,7 +238,7 @@ pub fn reduce_op_cv_a(
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:127-129 ofReducePinA
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:97-101 ofReducePinA` — the
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:107-111 ofReducePinA` — the
 /// pin an `ofReduce*` axiom is matched against.
 pub fn of_reduce_pin_a(
     pers: &PersTier,
@@ -237,21 +262,21 @@ pub fn of_reduce_pin_a(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Kernel/TrustPins.lean:42-43 reduceBoolDeclPin
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:105-107 reduceBoolDeclPin` —
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:115-117 reduceBoolDeclPin` —
 /// `Lean.reduceBool`'s pinned value, `fun (b : Bool) => b`.
 pub fn reduce_bool_decl_pin(pers: &PersTier, st: &mut AState) -> Result<EIdx, CheckError> {
     intern_expr(pers, st, &trust_pins::reduce_bool_decl_pin())
 }
 
 /// con-leche: ConLeche/Kernel/TrustPins.lean:45-46 reduceNatDeclPin
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:109-111 reduceNatDeclPin` —
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:119-121 reduceNatDeclPin` —
 /// `Lean.reduceNat`'s pinned value, `fun (n : Nat) => n`.
 pub fn reduce_nat_decl_pin(pers: &PersTier, st: &mut AState) -> Result<EIdx, CheckError> {
     intern_expr(pers, st, &trust_pins::reduce_nat_decl_pin())
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:180-185 reduceDeclPin
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:113-117 reduceDeclPin` —
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:123-127 reduceDeclPin` —
 /// the pinned defining expression of a reduce operation.
 pub fn reduce_decl_pin(pers: &PersTier, st: &mut AState, c: &NIdx) -> Result<EIdx, CheckError> {
     match reduce_nat_name(st) {
@@ -267,7 +292,7 @@ pub fn reduce_decl_pin(pers: &PersTier, st: &mut AState, c: &NIdx) -> Result<EId
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:193-196 reduceCertVar
-/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:119-122 reduceCertVar` —
+/// Lean twin: `proof/ConRon/Arena/TrustAxioms.lean:129-132 reduceCertVar` —
 /// the identity certificate's variable: `fvar 0` at the element type.
 pub fn reduce_cert_var(pers: &PersTier, st: &mut AState, c: &NIdx) -> Result<EIdx, CheckError> {
     match reduce_elem_ty(pers, st, c) {

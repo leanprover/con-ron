@@ -225,7 +225,6 @@ ConLeche/Kernel/ExprOps.lean wscopedB Ported only as the tree oracle of an arena
 ConLeche/Kernel/ExprOps.lean looseBVarsBounded Ported only as the tree oracle of an arena differential test; deleted with it, task #105.
 ConLeche/Kernel/ExprOps.lean hasFvar Ported only as the tree oracle of an arena differential test; deleted with it, task #105.
 ConLeche/Kernel/ExprOps.lean _root_.ConLeche.Expr.hasLevelParam Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
-ConLeche/Kernel/Level.lean isNonZero Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
 ConLeche/Kernel/Level.lean Expr.instantiateLevelParams Ported only as the tree oracle of an arena differential test; deleted with it, task #105.
 ConLeche/Kernel/PropWhen.lean holds Ported as `kernel::prop_when::holds`, used only as the tests' oracle for the `PropWhen` laws; now a private helper in that test module (tests are not provenance-scanned), task #105.
 ConLeche/Kernel/PropWhen.lean paramsDefined Read only by the binder datum's level-parameter guard (`allLevelParamsDefined`'s binder arm) until con-leche's task #342 removed the datum; it survives upstream for the proofs, and the Rust port had no other caller, so `kernel::prop_when::params_defined` was deleted with the datum (task #119).
@@ -325,10 +324,10 @@ ConLeche/Cached/IndPass.lean opSIxC The cached pass's parsed `ensureSort` operat
 ConLeche/Cached/ExprOpsC.lean liftLooseBVarsP The plain descent `liftLooseBVarsXP` carries its proof against; as `instantiate1P` (the port's walk is `expr_ops::lift_loose_bvars_go`, handle-keyed).
 ConLeche/Cached/ExprOpsC.lean enterLLP The child step of `liftLooseBVarsXP`; as `enter1P`.
 ConLeche/Cached/StateC.lean nameIsC Lean runtime engineering (task #152 lane C): the cached hash first, then the structural name test; a con-ron name is an interned handle, so `arena::core::nat_bin_op_of_name`'s comparison is already one word.
-ConLeche/Cached/CoreC.lean getAppArgsArr The arguments as an array filled from the back; the port's `expr_ops::get_app_args` already builds the `Vec` in one pass at its final capacity (task #152 lane B).
-ConLeche/Cached/CoreC.lean getAppArgsArrGo The cursor recursion of `getAppArgsArr`; as `getAppArgsArr` (`expr_ops::get_app_args_go`).
-ConLeche/Cached/CoreC.lean spineArg `args.getD i (.bvar 0)` on the array; the port reads its `Vec` with `get_d_eidx` (task #152 lane B).
-ConLeche/Cached/CoreC.lean mkAppRange A range application; the port's ranges run to the end of the spine and are `expr_ops::mk_app_n_from` (`whnf_app`, `beta_peel`, `whnf_stuck`).
+ConLeche/Cached/StateC.lean getAppArgsArr The arguments as an array filled from the back; the port's `expr_ops::get_app_args` already builds the `Vec` in one pass at its final capacity (task #152 lane B).
+ConLeche/Cached/StateC.lean getAppArgsArrGo The cursor recursion of `getAppArgsArr`; as `getAppArgsArr` (`expr_ops::get_app_args_go`).
+ConLeche/Cached/StateC.lean spineArg `args.getD i (.bvar 0)` on the array; the port reads its `Vec` with `get_d_eidx` (task #152 lane B).
+ConLeche/Cached/StateC.lean mkAppRange A range application; the port's ranges run to the end of the spine and are `expr_ops::mk_app_n_from` (`whnf_app`, `beta_peel`, `whnf_stuck`).
 ConLeche/Kernel/PtrDecEq.lean ptrDecEq Lean toolchain plumbing (task #153, upstream #578): one name for `withPtrEqDecEq`, whose calling convention differs between toolchains; con-ron's pointer-first equalities (`name::ptr_eq`, `level::ptr_eq`, `expr::pair_is`) are Rust address tests of their own.
 ConLeche/Kernel/NatHash.lean natHash Lean runtime engineering (task #161, upstream #598; since con-leche #675 the runtime's own `@[extern "lean_nat_hash"]`, lean4#16146): the `Nat` literal hash, a fix of lean4#15686 (`Hashable Nat` reads only the low 64 bits); con-ron's `nat::hash64` already reads every limb, and `expr::literal_hash` (citing `Literal.hash`) keeps it, the hash being a free function of the value (DESIGN.md §3.2).
 ConLeche/Kernel/ExprOps.lean usesSorry the --compare mode: task #165 (its executed reader is `Cached/Justify.lean`; `IsModel.lean`'s use is specification only; the flat checker's `sorryAx` test is `unresolvedConstsError`'s `mentionsAnyConst [sorryAxName]`, ported as `struct_parts::mentions_const`).
@@ -348,3 +347,53 @@ ConLeche/Kernel/Inductives/RecCheck.lean generatedRules A generated recursor's r
 ConLeche/Kernel/Inductives/RecCheck.lean blockRecInfosTF The generated recursors' records with their rules (task #204, upstream #645): read only by `consBlockRecsT`, i.e. by the model; the comparison runs at `cons_block_recs_bare_temp`.
 ConLeche/Kernel/Inductives/SumInstall.lean sumRules The generated recursors' stored rules (task #204, upstream #645): read only by the model since the stream's recursors are compared at the rule-less generated recursors (`block_tail::cons_block_recs_bare_temp`); upstream's plain-reach list lost it too.
 ConLeche/Cached/ExprOpsC.lean prefixNode The specification of `prefixNodeB`, not executed (task #214, upstream #670): the prefix node an induction hypothesis applies; the fold tests for it (`expr_ops::prefix_node_b`) and builds none, and Theorem 1 reads it through con-leche's `prefixNodeB_eq` (`Bridge/ExprOps/Prefix.lean`).
+
+# ---------------------------------------------------------------------------
+# The partial evaluation of loops (not in the port yet), and the order on core
+# functions
+# ---------------------------------------------------------------------------
+ConLeche/Cached/LoopSpec.lean * Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the specialised recursors and their bodies.
+ConLeche/Cached/StateC.lean LoopState Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the loops of a declaration, in the checker's state.
+ConLeche/Cached/StateC.lean SpecRec Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the loops of a declaration, in the checker's state.
+ConLeche/Cached/StateC.lean SpecRec.majorPos Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the loops of a declaration, in the checker's state.
+ConLeche/Cached/StateC.lean CoreAt Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): which head normalisation asks; without loops the port's `cheap: bool` (`arena::core::whnf_core`) tells the other two apart.
+ConLeche/Cached/StateC.lean CoreAt.isCheap Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): which head normalisation asks; without loops the port's `cheap: bool` (`arena::core::whnf_core`) tells the other two apart.
+ConLeche/Cached/StateC.lean CoreAt.inLoops Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): which head normalisation asks; without loops the port's `cheap: bool` (`arena::core::whnf_core`) tells the other two apart.
+ConLeche/Cached/StateC.lean CState.init A declaration's fresh state at its configuration; the port's configuration is in the pin record (`checker::intern_all_pins`), and the fresh state is `checker::worker_state`.
+ConLeche/Cached/StateC.lean iotaNumArgs Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the number of arguments an ι step takes, asked by the loop alone.
+ConLeche/Cached/CoreC.lean headNormalisedFirst Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean isAppliedLit Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean isOpenCtor Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean openMajorView Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean SpecRec.natVar Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean isWhnfAnswer Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean isHotM Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean LoopState.storeCore Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean LoopState.storeWhnf Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean lookupInM Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean storeInM Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean whnfArgI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean rescueInLoopI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean prepareInLoopI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean iotaInLoopI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean iotaAtI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean normBodyI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean normUnderLamsI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean normRuleI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean specRuleRootI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean specRuleI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean specIotaI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean specStepI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean loopIotaI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean hotValueI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean unfoldLoopI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean projInLoopI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean whnfEnterI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean whnfTopI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean whnfInI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean whnfRuleI Part of the partial evaluation of loops, which the port does not have yet (`cli::Bad::LoopPartialEvaluation`): the head normalisation inside `whnf`'s loop.
+ConLeche/Cached/CoreC.lean cachedFns The cached knot as a record of functions; the port has one knot of direct calls, `arena::core` (DESIGN.md §3.1).
+ConLeche/Cached/CoreOrderC.lean * The order on the records of core functions that makes the cached knot a least fixed point: proof-side structure, no code (the port's knot recurses on a fuel).
+ConLeche/Kernel/CheckMOrder.lean * The order on `CheckM` whose least fixed points the core is: proof-side structure, no code.
+ConLeche/Cached/AxiomRule.lean certNames The names `certReads` lists, as a specification; no code runs it.
+ConLeche/Cached/AxiomRule.lean declIndex Which record declares a name: the port's `nat_op_ground::hoist_name_index`, which the hoist has already (`arena::axiom_rule::axiom_rule`).

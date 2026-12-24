@@ -108,7 +108,7 @@ pub fn read_hole<F: CheckerFs, U: UsedConsts>(fs: &F, pk: &spec::OleanPins, pers
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:62-80 readHoles
-/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:51-75 readHoles` — **the
+/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:66-80 readHoles` — **the
 /// holes among the theorems of `ds`**: the references of the values that use
 /// `sorryAx` ([`read_hole`]).
 pub fn read_holes<F: CheckerFs, U: UsedConsts>(fs: &F, pk: &spec::OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, values: &Vec<ModRef>, u: &U, c: &mut ValueCache, ds: &Vec<IDeclaration>) -> Result<HashMap2<u64, bool>, CheckError> {
@@ -131,7 +131,7 @@ pub fn read_holes<F: CheckerFs, U: UsedConsts>(fs: &F, pk: &spec::OleanPins, per
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:82-89 holeRecord
-/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:77-91 holeRecord` — **a theorem
+/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:82-94 holeRecord` — **a theorem
 /// read as the hole it is** (`--olean --compare`): a theorem whose value is one
 /// of `holes` ([`read_holes`]) is the axiom of its statement; a theorem at a
 /// built-in axiom's name keeps its own check, and every other record is itself.
@@ -156,7 +156,7 @@ pub fn hole_record(holes: &HashMap2<u64, bool>, pers: &PersTier, st: &mut AState
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:153-159 chalRecords
-/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:93-101 holeRecordsGo` — the cited
+/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:96-103 holeRecordsGo` — the cited
 /// `recs.map (holeRecord holes)`: every record from cursor `i` through
 /// [`hole_record`], onto `out`.  A loop, one iteration per record
 /// (`arena::stream_index::build_index`'s reason).
@@ -178,7 +178,7 @@ pub fn hole_records(holes: &HashMap2<u64, bool>, pers: &PersTier, st: &mut AStat
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
-/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:103-107 otherCodes` — the
+/// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:105-109 otherCodes` — the
 /// cited `valueCodes.filter (!holeCodes.contains ·)`: the references the holes'
 /// reading has not read.
 pub fn other_codes(holes: &HashMap2<u64, bool>, codes: &Vec<u64>) -> Vec<u64> {

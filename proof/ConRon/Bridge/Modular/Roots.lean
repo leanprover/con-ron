@@ -722,7 +722,7 @@ theorem recordReadsTables_exact {s : AState} (hok : StateOK s) (hp : PinsOK s) :
 
 /-- con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads — **what a record reads, upstream's
 list**. -/
-theorem recordReads_exact {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem recordReads_exact {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {d : IDeclaration} {dC : Declaration} (hp : PersDecl d)
     (hd : ConRon.Arena.Frontend.denoteDecl s.store d = some dC) {ns : List NIdx}
     (h : ConRon.Arena.Modular.recordReads d s = .ok (ns, s')) :
@@ -739,7 +739,9 @@ theorem recordReads_exact {s s' : AState} (hok : DriverOK s) (hoff : s.store.scr
   obtain ⟨y, s₄, h4, k4⟩ := AM.bind_ok k3
   obtain ⟨rfl, o4⟩ := recordReadsTables_exact hok2.state hok2.pins ts _ _ _ o3 hts h4
   obtain ⟨rfl, rfl⟩ := AM.pure_ok k4
-  exact ⟨⟨hok2, hx1.trans hx2, hpins2.trans hpins1, hoff2⟩, o4.2⟩
+  rw [hok.noAxioms] at o4
+  have hp2 := hpins2.trans hpins1
+  exact ⟨⟨⟨hok2, by rw [hp2]; exact hok.noAxioms⟩, hx1.trans hx2, hp2, hoff2⟩, o4.2⟩
 
 /-! ## A certified operation's pin ground, exactly -/
 
@@ -1020,7 +1022,7 @@ theorem recordsRoots_go {ix : ConRon.Arena.Frontend.Olean.NameIndex} {fp : Std.H
     {firstC : Std.HashMap ConLeche.Name Copy} {fpC : Std.HashSet ConLeche.Name} :
     ∀ (l : List IDeclaration) {lC : List Declaration} (out : Array NIdx)
       (accU : Array ConLeche.Name) {s s' : AState} {r : Array NIdx},
-      DriverOK s → s.store.scratchOn = false → HMRel (· = ·) s.store ix.first firstC →
+      ModOK s → s.store.scratchOn = false → HMRel (· = ·) s.store ix.first firstC →
       SetRel s.store fp fpC → (∀ d ∈ l, PersDecl d) → denoteDecls s.store l = some lC →
       denoteNList s.store.ns out.toList = some (accU.toList.filter (RootPC firstC fpC)) →
       l.foldlM (m := AM) (fun out d => do
@@ -1148,7 +1150,7 @@ theorem groundRoots_go {pins : List INatOpPinSet} {pinsC : List NatOpPinSet}
 
 /-- con-leche: ConLeche/Driver/Worker.lean:68-85 ownRoots — **the reach's roots, upstream's
 list**, at the pin list the twin's interned pins denote. -/
-theorem ownRoots_exact {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem ownRoots_exact {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {pins : List INatOpPinSet} {pinsC : List NatOpPinSet} (hpins : PinsDenote s.store pins pinsC)
     {ix : ConRon.Arena.Frontend.Olean.NameIndex} {ixC : ConLeche.Frontend.Olean.NameIndex}
     (hf : HMRel (· = ·) s.store ix.first ixC.first) {cs : Array CEntry}
@@ -1194,7 +1196,7 @@ theorem ownRoots_exact {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratc
 theorem copiesNames_go {s : AState} :
     ∀ (l : List IDeclaration) {lC : List Declaration} (out : Array NIdx) {X : List ConLeche.Name}
       {s' : AState} {r : Array NIdx},
-      DriverOK s → s.store.scratchOn = false → (∀ d ∈ l, PersDecl d) →
+      ModOK s → s.store.scratchOn = false → (∀ d ∈ l, PersDecl d) →
       denoteDecls s.store l = some lC → denoteNList s.store.ns out.toList = some X →
       l.foldlM (m := AM) (fun out d => do pure (out ++ (← Arena.Modular.declNames d).toArray)) out s =
         .ok (r, s') →
@@ -1226,7 +1228,7 @@ theorem copiesNames_go {s : AState} :
 
 /-- con-leche: ConLeche/Driver/Worker.lean:143-153 rootsAt — **the reach's roots of a worker that
 adds the imports `x`, upstream's list**. -/
-theorem rootsAt_exact {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem rootsAt_exact {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {pins : List INatOpPinSet} {pinsC : List NatOpPinSet} (hpins : PinsDenote s.store pins pinsC)
     {x : Array (ConLeche.Frontend.Olean.ImportF NIdx)} {xC : Array ConLeche.Frontend.Olean.ImportRec}
     (hx : ImpsD s.store x xC) {ix : ConRon.Arena.Frontend.Olean.NameIndex}
@@ -1383,7 +1385,7 @@ theorem ownHoles_go {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
     {usesC : Declaration → Array ConLeche.Name} (hU : UsedRel st0 uses usesC)
     {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx} :
     ∀ (l : List IDeclaration) {lC : List Declaration} {s s' : AState},
-      Ext st0 s.store → DriverOK s → s.store.scratchOn = false →
+      Ext st0 s.store → ModOK s → s.store.scratchOn = false →
       denoteDecls s.store l = some lC →
       l.forM (Arena.Modular.ownHoleOk pk uses m) s = .ok ((), s') →
       DStep s s'
@@ -1415,27 +1417,70 @@ theorem ownHoles_go {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
           (denoteDecls_ext hst0'.ext _ _ hls) h2)
     · cases hl
 
+/-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk — what the records use, looked at:
+a step of the state. -/
+theorem anyUsesSorry_run {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
+    {usesC : Declaration → Array ConLeche.Name} (hU : UsedRel st0 uses usesC) {sa : NIdx} :
+    ∀ (l : List IDeclaration) {lC : List Declaration} {b : Bool} {s s' : AState},
+      Ext st0 s.store → StateOK s → s.store.scratchOn = false → denoteDecls s.store l = some lC →
+      Arena.Modular.anyUsesSorry uses sa l s = .ok (b, s') → ParseStep s s'
+  | [], _, _, _, _, _, hok, _, _, h => by
+    obtain ⟨-, rfl⟩ := AM.pure_ok h
+    exact ParseStep.refl hok
+  | d :: l, lC, b, s, s', hx, hok, hoff, hl, h => by
+    simp only [denoteDecls] at hl
+    split at hl
+    · rename_i dC lC' hd hls
+      cases hl
+      simp only [Arena.Modular.anyUsesSorry] at h
+      obtain ⟨b1, s1, h1, h2⟩ := AM.bind_ok h
+      simp only [usesSorryAx] at h1
+      obtain ⟨us, s2, g1, g2⟩ := AM.bind_ok h1
+      obtain ⟨hst1, -⟩ := hU hx hok hoff hd g1
+      obtain ⟨-, rfl⟩ := AM.pure_ok g2
+      rcases AM.ite_ok h2 with ⟨-, h2⟩ | ⟨-, h2⟩
+      · obtain ⟨-, rfl⟩ := AM.pure_ok h2
+        exact hst1
+      · exact hst1.trans (anyUsesSorry_run hU l (hx.trans hst1.ext) hst1.ok
+          (by rw [hst1.scratch]; exact hoff) (denoteDecls_ext hst1.ext _ _ hls) h2)
+    · cases hl
+
 /-- con-leche: ConLeche/Driver/Worker.lean:265-269 ownHolesOk — **no hole among a compared
 challenge's own records**: a step of the state; no theorem reads what it checks. -/
-theorem ownHolesOk_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+theorem ownHolesOk_run {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx}
     {uses : IDeclaration → AM (Array NIdx)} {usesC : Declaration → Array ConLeche.Name}
     (hU : UsedRel s.store uses usesC)
     {x : Array (ConLeche.Frontend.Olean.ImportF NIdx)} {xC : Array ConLeche.Frontend.Olean.ImportRec}
     (hx : ImpsD s.store x xC) {ix : ConRon.Arena.Frontend.Olean.NameIndex}
     {ixC : ConLeche.Frontend.Olean.NameIndex} (hix : HMRel (· = ·) s.store ix.first ixC.first)
-    {ds : Array IDeclaration} {dsC : Array Declaration} (hp : PersDecls ds)
+    {cs : Array CEntry} {ds : Array IDeclaration} {dsC : Array Declaration} (hp : PersDecls ds)
     (hd : denoteDeclArray s.store ds = some dsC)
-    (h : Arena.Modular.ownHolesOk pk uses m x ix ds s = .ok ((), s')) : DStep s s' := by
+    (h : Arena.Modular.ownHolesOk pk uses m x ix cs ds s = .ok ((), s')) : DStep s s' := by
   unfold Arena.Modular.ownHolesOk at h
   by_cases he : x.isEmpty = true
   · rw [ite_eq_left he] at h
     obtain ⟨-, rfl⟩ := AM.pure_ok h
     exact DStep.refl hok hoff
   · rw [ite_eq_right he] at h
+    obtain ⟨b, s0, h0, h⟩ := AM.bind_ok h
+    have hst0 : DStep s s0 := by
+      unfold Arena.Modular.undeclaredUse at h0
+      obtain ⟨sa, t, g1, g2⟩ := AM.bind_ok h0
+      obtain ⟨rfl, -⟩ := pinAt_run hok.pins pinNames_eq_sorryAxName g1
+      rcases AM.ite_ok g2 with ⟨-, g2⟩ | ⟨-, g2⟩
+      · obtain ⟨-, rfl⟩ := AM.pure_ok g2
+        exact DStep.refl hok hoff
+      · exact DStep.of_parse hok hoff (anyUsesSorry_run hU _ (Ext.refl _) hok.state hoff
+          (denoteDeclArray_iff.mp hd) g2)
+    rcases AM.ite_ok h with ⟨-, h⟩ | ⟨-, h⟩
+    · obtain ⟨_, _, h, -⟩ := AM.bind_ok h
+      exact absurd (AM.fail_ok h) (by simp)
     obtain ⟨own, s1, h1, h2⟩ := AM.bind_ok h
-    have h1' : Arena.Modular.ownRecs x ix ds s = .ok (own, s1) := by
+    have h1' : Arena.Modular.ownRecs x ix ds s0 = .ok (own, s1) := by
       unfold Arena.Modular.ownRecs; rw [ite_eq_right he]; exact h1
-    obtain ⟨hst1, hp1, hr1⟩ := ownRecs_run hok hoff hx hix hp hd h1'
+    obtain ⟨hst1, hp1, hr1⟩ := ownRecs_run hst0.ok hst0.scratch (hx.ext hst0.ext)
+      (hix.ext hst0.ext (fun _ _ h => h)) hp (denoteDeclArray_ext hst0.ext hd) h1'
+    have hst1 := hst0.trans hst1
     exact hst1.trans (ownHoles_go hU own.toList hst1.ext hst1.ok hst1.scratch
       (denoteDeclArray_iff.mp hr1) h2)

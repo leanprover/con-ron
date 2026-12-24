@@ -283,7 +283,7 @@ theorem init_rel {pers : arena.store.PersTier} {est : arena.store.EStore}
   subst hp'
   obtain ⟨hMR, hMI⟩ := memos_empty hm
   obtain ⟨hCR, hCI⟩ := caches_empty hc
-  exact ⟨⟨hSR, hMR, hCR, ⟨rfl, rfl, rfl, rfl, rfl, by rw [hnv]; rfl, hnwf⟩⟩,
+  exact ⟨⟨hSR, hMR, hCR, ⟨rfl, rfl, rfl, rfl, rfl, by rw [hnv]; rfl, hnwf, rfl⟩⟩,
     ⟨hSI, hMI, hCI⟩, hoff⟩
 
 /-- info: 'ConRon.Refine2.init_rel' depends on axioms: [propext, Classical.choice, Quot.sound] -/

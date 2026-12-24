@@ -250,7 +250,7 @@ literal names a byte array literal reads: the first twelve (the `Nat` trio and t
 byte array literal's nine, `strLitNames`' order). -/
 def BYTE_LIT_COUNT : Nat := 12
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:63-73 litFrom — **from which counter a
+/-- con-leche: ConLeche/Kernel/FEnv.lean:63-72 litFrom — **from which counter a
 view of the frozen layer holds all of `lits[i..stop]`**: one past the largest
 counter of their entries, `none` if one has no entry (or the list is short). -/
 def litFrom (idx : Std.HashMap NIdx (Nat × IConstantInfo)) (lits : List NIdx)
@@ -325,7 +325,7 @@ own layer, and on a miss the frozen base.  No overlay (the structure's note). -/
 def IFEnv.find? (fe : IFEnv) (n : NIdx) : Option IConstantInfo :=
   fe.lookup n
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy
+/-- con-leche: ConLeche/Kernel/FEnv.lean:124-127 natLitStoredBy
 con-leche: ConLeche/Kernel/FEnv.lean:137-140 strLitStoredBy — are the base's
 literal names `lits[i..stop]` all stored in `fe`, read through `find?`.  A list
 too short to hold them answers `false`. -/
@@ -338,7 +338,7 @@ def IFEnv.litsStored (fe : IFEnv) (i stop : Nat) : Bool :=
   else false
 termination_by stop - i
 
-/-- con-leche: ConLeche/Kernel/FEnv.lean:123-127 natLitStoredBy — **are `Nat`
+/-- con-leche: ConLeche/Kernel/FEnv.lean:124-127 natLitStoredBy — **are `Nat`
 literals expandable** in `fe`, by lookups: `Nat`, `Nat.zero` and `Nat.succ` are
 stored. -/
 def IFEnv.natLitStoredBy (fe : IFEnv) : Bool := fe.litsStored 0 NAT_LIT_COUNT

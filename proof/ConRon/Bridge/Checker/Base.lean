@@ -18,6 +18,7 @@ module
 
 public import ConRon.Bridge.Checker.Hyp
 import ConRon.Bridge.Checker.Names
+public import ConRon.Bridge.Checker.NatOpNames
 import ConRon.Bridge.ExprOps.Ranges
 public import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.Spine
@@ -231,20 +232,6 @@ theorem litShapeOk_run (s₀ : AState) (ci : IConstantInfo) (c : ConstantInfo)
 end Walks
 
 /-! ## The per-declaration constant check -/
-
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:70-71 reduceOpNames. -/
-theorem reduceOpNames_run {s s' : AState} {ns : List NIdx} (hp : PinsOK s)
-    (hr : reduceOpNames s = .ok (ns, s')) :
-    s' = s ∧ denoteNL s.store ns ConLeche.reduceOpNames := by
-  simp only [Arena.reduceOpNames] at hr
-  obtain ⟨h1, t1, g1, r1⟩ := AM.bind_ok hr
-  obtain ⟨e1, d1⟩ := pinAt_run (x := ConLeche.reduceNatName) hp rfl g1
-  rw [e1] at r1
-  obtain ⟨h2, t2, g2, r2⟩ := AM.bind_ok r1
-  obtain ⟨e2, d2⟩ := pinAt_run (x := ConLeche.reduceBoolName) hp rfl g2
-  rw [e2] at r2
-  obtain ⟨rfl, rfl⟩ := AM.pure_ok r2
-  exact ⟨rfl, d1, d2, trivial⟩
 
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:95-119 checkConstantVal —
 **THE declaration front door**, and what every arm of

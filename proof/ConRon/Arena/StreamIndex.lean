@@ -61,7 +61,6 @@ def insertTables (tbls : Std.HashMap NIdx (Nat × IProjTable)) (r : Nat) :
   | t :: Q => insertTables (tbls.insertIfNew t.structName (r, t)) r Q
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:57-62 StreamIndex.add — one record
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StreamIndex.IStreamIndex.add_bridge, then delete this line
 into the index.  An `AM` action, as the module note says: reading off what a record
 installs interns the terms it builds. -/
 def IStreamIndex.add (I : IStreamIndex) (pd : IDeclaration) : AM IStreamIndex := do
@@ -82,9 +81,7 @@ def IStreamIndex.freeze (I : IStreamIndex) : AM IStreamIndex := do
   pure { I with base := { I.base with lits }, natFrom := nf, strFrom := sf }
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StreamIndex.buildIndexGo_bridge, then delete this line
 con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build — **the frozen index of
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StreamIndex.buildIndexGo_bridge, then delete this line
 a stream** (con-leche's `Jobs` also holds a solution's index: the same build over the
 solution's records, `solutionOf`),
 as an explicit list recursion (DESIGN §3.4 has no closures), frozen past
@@ -103,7 +100,6 @@ def buildIndexGo (I : IStreamIndex) (k : Nat) :
     | .error e => .ok (.error (e, k), s)
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex — the index of the
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StreamIndex.buildIndex_bridge, then delete this line
 records, from the empty one. -/
 def buildIndex (ds : Array IDeclaration) : AM (Except (CheckError × Nat) IStreamIndex) :=
   buildIndexGo {} 0 ds.toList

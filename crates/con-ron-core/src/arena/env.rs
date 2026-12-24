@@ -706,7 +706,7 @@ pub fn str_lit_names_rest(
     }
 }
 
-/// con-leche: ConLeche/Kernel/FEnv.lean:63-73 litFrom
+/// con-leche: ConLeche/Kernel/FEnv.lean:63-72 litFrom
 /// Lean twin: `proof/ConRon/Arena/Env.lean:253-267 litFrom` — **from which counter a
 /// view of the frozen index holds all of `lits[i..stop]`**: one past the largest
 /// counter of their entries, `None` if one has no entry (or the list is short).

@@ -94,7 +94,6 @@ def checkBlockRec (mode : CheckMode) (fe : IFEnv) (p : BlockShape) (nested : Boo
   genRecCheck mode fe p nested params tbl rd ms block
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove BlockTail.consBlockRecsTemp_bridge, then delete this line
 **Constants consed TEMPORARILY**: the list pushed in place (`blockReadsAt`:
 the block's install, against which every recursor it installs reads).
 Returns the rows the pushes displaced (`idx[n]?` before each push), in push
@@ -205,7 +204,6 @@ def declinedAtDefinition : AM (List NIdx) := do
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
 con-leche: ConLeche/Cached/CheckerC.lean:259-270 reduceMemberS
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove BlockTail.reduceMember_bridge, then delete this line
 **A member's former at its telescope**, official's `whnf` loop where the
 declared type does not show it: the declared type checked, reduced, and the two
 compared; a member already at its telescope as it is. -/

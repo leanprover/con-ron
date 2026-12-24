@@ -309,10 +309,11 @@ theorem denoteStmt_pext {st st' : EStore} (hwf : StoreWF st) (hoff : st.scratchO
   rw [denoteNList_eq_mapM] at hl'
   simp [denoteStmt, hn', hl', ht']
 
-/-- A driver's state with empty caches at the run's pins is a `DriverOK` one. -/
+/-- A driver's state with empty caches at the run's pins is a `ModOK` one. -/
 theorem driverOK_of_worker {s₁ w : AState} (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
-    (hw : WorkerOK s₁ w) : DriverOK w :=
-  DriverOK.start hw.state (hpinsOK.pmono hpersPins hw.pext hw.pins) (CacheOK.of_empty hw.caches)
+    (hal : s₁.pins.allowAxioms = false) (hw : WorkerOK s₁ w) : ModOK w :=
+  ⟨DriverOK.start hw.state (hpinsOK.pmono hpersPins hw.pext hw.pins) (CacheOK.of_empty hw.caches),
+    by rw [hw.pins]; exact hal⟩
 
 section Infer
 
@@ -429,7 +430,7 @@ theorem firstOwnerGo_run :
     ∀ (ds : List IDeclaration) (dsC : List Declaration) (j : Nat)
       (M : Std.HashMap NIdx Nat) (MC : Std.HashMap ConLeche.Name Nat)
       {s s' : AState} {r : Std.HashMap NIdx Nat × Nat},
-      DriverOK s →
+      ModOK s →
       denoteDecls s.store ds = some dsC → HMRel (· = ·) s.store M MC →
       ds.foldlM (m := AM) (fun (acc : Std.HashMap NIdx Nat × Nat) d => do
         let ns ← ConRon.Arena.Modular.declNames d
@@ -464,7 +465,7 @@ theorem firstOwnerGo_run :
     exact ⟨c1.trans c2, hr₂⟩
 
 theorem firstOwner_run {s s' : AState} {ds : List IDeclaration} {dsC : List Declaration}
-    {M : Std.HashMap NIdx Nat} (hok : DriverOK s) (hd : denoteDecls s.store ds = some dsC)
+    {M : Std.HashMap NIdx Nat} (hok : ModOK s) (hd : denoteDecls s.store ds = some dsC)
     (h : ConRon.Arena.Modular.firstOwner ds s = .ok (M, s')) :
     CStep s s' ∧ HMRel (· = ·) s'.store M (firstOwnerC dsC 0 {}) := by
   simp only [ConRon.Arena.Modular.firstOwner] at h
@@ -498,7 +499,8 @@ statements — the inference con-ron supplies to upstream's `WorkerFacts.reach`,
 of the context. -/
 theorem inferFlags_run {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Declaration}
     (hk : CoreSpec Arena.checkFuel)
-    (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hwf₁ : StoreWF s₁.store)
+    (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
+    (hal : s₁.pins.allowAxioms = false) (hwf₁ : StoreWF s₁.store)
     (hoff₁ : s₁.store.scratchOn = false)
     (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false (ctxC ++ ownC).toArray))
     (hpI : PersIFBase I.base)
@@ -540,7 +542,7 @@ theorem inferFlags_run {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Decl
     obtain ⟨owner, s'⟩ := r
     rw [hfo] at h
     simp only at h
-    obtain ⟨c1, hown⟩ := firstOwner_run (driverOK_of_worker hpinsOK hpersPins hwj)
+    obtain ⟨c1, hown⟩ := firstOwner_run (driverOK_of_worker hpinsOK hpersPins hal hwj)
       (denoteDecls_pext' hxj hpd hctx) hfo
     have hdrop : dropScratch s' =
         .ok ((), AState.mk s'.store.dropScratch s'.memos Caches.empty s'.pins) := rfl

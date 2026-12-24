@@ -611,6 +611,10 @@ names, `sorryAx` nothing, any other axiom itself. -/
       (declConstantsAxiom (absIConstantVal cv)) := by
   rw [arena.install.decl_constants_axiom, declConstantsAxiom]
   lockstep
+  refine LS.allow_skip ?_
+  simp only [Bool.not_eq_true] at *
+  simp only [*, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+  lockstep
 
 open Lockstep in
 /-- `decl_constants` ⊑ `declConstants`, in the lockstep shape. -/

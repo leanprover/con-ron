@@ -28,7 +28,7 @@ open ConLeche.Frontend.Olean (Region Roots OLeanLevel ModFiles CEntryF CKindF Co
 twin's walk from a fresh state against upstream's: the needs walk's Theorem 1. -/
 @[expose] def NeedsExprHyp : Prop :=
   ∀ {s s' : AState} {e : EIdx} {eC : Expr} {x : ConRon.Arena.NeedsSt},
-    DriverOK s → s.store.scratchOn = false → denoteE s.store e = some eC →
+    ModOK s → s.store.scratchOn = false → denoteE s.store e = some eC →
     ConRon.Arena.NeedsSt.empty.expr e s = .ok (x, s') →
     DStep s s' ∧ denoteNList s'.store.ns x.acc = some (ConLeche.Cached.needsGo {} #[] eC).2.toList
 
@@ -232,7 +232,7 @@ theorem pushReads_rel {st : EStore} {hh : NIdx} {hC : ConLeche.Name} (hd : denot
 with a home, onto the partners: upstream's. -/
 theorem partnerReads_run (hN : NeedsExprHyp) {hh : NIdx} {hC : ConLeche.Name} {ty : EIdx}
     {tyC : Expr} {acc out : Array (NIdx × NIdx)} {accC : Array (ConLeche.Name × ConLeche.Name)}
-    {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
+    {s s' : AState} (hok : ModOK s) (hoff : s.store.scratchOn = false)
     (hd : denoteN s.store.ns hh = some hC) (ht : denoteE s.store ty = some tyC)
     (hr : ListRel (NN s.store) acc.toList accC.toList)
     (h : ConRon.Arena.Modular.partnerReads acc hh ty s = .ok (out, s')) :

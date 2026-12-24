@@ -26,6 +26,8 @@ module
 
 public import ConRon.Arena.Inductives.BlockInstall
 public import ConRon.Arena.Basis
+public import ConRon.Arena.TrustAxioms
+public import ConRon.Arena.StdAxioms
 
 @[expose] public section
 
@@ -114,7 +116,7 @@ def blockRecs (p : BlockShape) : List RecShape → AM (List IConstantInfo)
     pure (r :: (← blockRecs p rest))
 
 /-- con-leche: ConLeche/Kernel/Install.lean:59-70 blockTables
-con-leche: ConLeche/Cached/CheckerC.lean:43-55 blockTablesC
+con-leche: ConLeche/Cached/CheckerC.lean:44-55 blockTablesC
 **The projection tables**, in block order: one per structure-like member, its
 bodies read off its constructor's type (`structProjBodies`).  `none` where a
 structure-like member's constructor type is too short to read them
@@ -141,21 +143,20 @@ def blockConstants (p : BlockShape) : AM (List IConstantInfo) := do
   pure (fs ++ blockCtors p ++ (← blockRecs p p.recs))
 
 /-- con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Install.declConstantsAxiom_bridge, then delete this line
 The `.axiomDecl` arm: `Quot.sound` installs its pin at the record's names,
-`sorryAx` nothing, any other axiom itself. -/
+`sorryAx` nothing, unless the run allows axioms (`allowAxiomsM`), any other axiom itself. -/
 def declConstantsAxiom (cv : IConstantVal) : AM (List IConstantInfo) := do
   if cv.name == (← pinQuotSound) then pure [← quotAt .sound cv]
-  else if cv.name == (← pinSorryAx) then pure []
-  else pure [.axiomInfo cv]
+  else
+    let sa ← pinSorryAx
+    let allow ← allowAxiomsM
+    if cv.name == sa && !allow then pure [] else pure [.axiomInfo cv]
 
 /-- con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Install.declConstants_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:104-118 declConstantsC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Install.declConstants_bridge, then delete this line
 **The constants a declaration installs**, in push order.  A block `readBlock`
 cannot read installs nothing (its check rejects it), and `sorryAx` nothing
-(any use of it declines). -/
+(any use of it declines), unless the run allows axioms. -/
 def declConstants : IDeclaration → AM (List IConstantInfo)
   | .defnDecl cv value hint => pure [.defnInfo cv value hint]
   | .thmDecl cv _ => pure [.thmInfo cv]
@@ -181,5 +182,47 @@ def declTables : IDeclaration → AM (List IProjTable)
       | none => pure []
     | .error _ => pure []
   | _ => pure []
+
+/-! ## The constants the checker knows -/
+
+/-- con-leche: ConLeche/Kernel/Install.lean:145-151 certifiedNames — the cited list's operations. -/
+def certifiedOps : AM (List NIdx) := do
+  let a ← natOpNames
+  let b ← natDivModNames
+  let c ← byteOpNames
+  let d ← ofListGateNames
+  let f ← reduceOpNames
+  pure (a ++ b ++ c ++ d ++ f)
+
+/-- con-leche: ConLeche/Kernel/Install.lean:145-151 certifiedNames — the cited list's last five,
+pushed onto `out`: `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind`, `Quot.sound`. -/
+def certifiedQuots (out : List NIdx) : AM (List NIdx) := do
+  let a ← pinQuot
+  let b ← pinQuotMk
+  let c ← internName ConLeche.quotLiftName
+  let d ← internName ConLeche.quotIndName
+  let f ← pinQuotSound
+  pure (out ++ [a] ++ [b] ++ [c] ++ [d] ++ [f])
+
+/-- con-leche: ConLeche/Kernel/Install.lean:145-151 certifiedNames — **the constants the checker
+computes with, and those it takes at their usual statements only**: the operations, `String`, the
+standard axioms, the compiler-trust axioms, then the quotients. -/
+def certifiedNames : AM (List NIdx) := do
+  let out ← certifiedOps
+  let a ← pinString
+  let b ← propextName
+  let c ← choiceName
+  let d ← trustCompilerName
+  let f ← ofReduceNatName
+  let g ← ofReduceBoolName
+  certifiedQuots (out ++ [a] ++ [b] ++ [c] ++ [d] ++ [f] ++ [g])
+
+/-- con-leche: ConLeche/Kernel/Install.lean:153-155 builtinNames — **the constants the checker
+knows**: the certified ones, and the basis types it takes as pinned, which its prelude declares. -/
+def builtinNames : AM (List NIdx) := do
+  let out ← certifiedNames
+  let rs ← reservedBasisNames
+  let b ← boolName
+  pure (out ++ rs ++ [b])
 
 end ConRon.Arena

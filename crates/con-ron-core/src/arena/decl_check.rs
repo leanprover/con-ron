@@ -2564,7 +2564,6 @@ pub fn check_div_mod_cert_tail(
 /// con-leche: ConLeche/Kernel/Checker.lean:350-358 checkTypePins
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:326-333 checkTypePinsF
 /// con-leche: ConLeche/Cached/ParsedC.lean:162-168 checkTypePinsC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_type_pins_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:642-652 checkTypePins` — the type
 /// pins: each type-pinned constant's stored type against the variant's pinned
 /// one, by definitional equality; the cited list recursion as a cursor.
@@ -3179,7 +3178,6 @@ pub fn lit_cert_guard(
 /// con-leche: ConLeche/Kernel/Checker.lean:484-496 checkStrCerts
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:353-363 checkStrCertsF
 /// con-leche: ConLeche/Cached/ParsedC.lean:235-244 checkStrCertsC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_str_certs_refines, then delete this line
 /// Check the UTF-8 certificates: per certificate, the vendored proof applied
 /// to the statement's variables, its type inferred and compared with the pinned
 /// conclusion by definitional equality, at depth 4.  The cited two-list
@@ -3327,7 +3325,6 @@ pub fn utf8_encode_stored(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Resul
 /// con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:381-387 checkStrCertsAtF
 /// con-leche: ConLeche/Cached/ParsedC.lean:246-252 checkStrCertsAtC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_str_certs_at_refines, then delete this line
 /// One variant's attempt at the UTF-8 certificates: its type pins, the stored
 /// `List.utf8Encode` against its pin by definitional equality (a foreign
 /// variant fails here by a boolean `false`, before any certificate is
@@ -3798,7 +3795,6 @@ pub fn tele_applied(pers: &PersTier, st: &mut AState, e: &EIdx, tys: &Vec<EIdx>)
 /// con-leche: ConLeche/Kernel/Checker.lean:664-675 checkTeleCerts
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:431-441 checkTeleCertsF
 /// con-leche: ConLeche/Cached/ParsedC.lean:297-306 checkTeleCertsC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_tele_certs_refines, then delete this line
 /// Check telescope certificates: per certificate, the proof applied to its
 /// binders, its type inferred and compared with the pinned conclusion by
 /// definitional equality, at the depth of its binders.  Lists of different
@@ -3871,7 +3867,6 @@ pub fn of_list_proofs_at(
 /// con-leche: ConLeche/Kernel/Checker.lean:681-691 checkOfListCertsAt
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:443-452 checkOfListCertsAtF
 /// con-leche: ConLeche/Cached/ParsedC.lean:308-317 checkOfListCertsAtC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_of_list_certs_at_refines, then delete this line
 /// One variant's attempt at `c`'s certificates, at the substituted proofs
 /// `sps`: its type pins, for `String.ofList` the stored `List.utf8Encode`
 /// against its pin, its proofs.
@@ -4103,7 +4098,6 @@ pub fn of_list_bytes_eq(pers: &PersTier, st: &mut AState, v: &EIdx) -> Result<(E
 /// con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
 /// con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_of_list_gate_refines, then delete this line
 /// **The old string-literal rule's gate at a definition** (task #662): at the
 /// definition of `String.ofList` or `Char.ofNat`, its certificates at its
 /// stored value, in the environment `fe` before it; what they need absent, the
@@ -4177,7 +4171,6 @@ pub fn check_of_list_gate_at_fe2(
 /// con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
 /// con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_of_list_gate_at_refines, then delete this line
 /// The gate past the reads at `fe2`: the environment (`of_list_env_ok`), the
 /// stored value, for `String.ofList` its bytes (`of_list_bytes_eq`, at depth
 /// 1), then the variant loop.
@@ -4305,7 +4298,6 @@ pub fn defn_value(pers: &PersTier, fe: &IFEnv, c: &NIdx) -> Option<EIdx> {
 /// con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:550-569 checkReducePinF
 /// con-leche: ConLeche/Cached/ParsedC.lean:369-387 checkReducePinC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_reduce_pin_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1500-1520 checkReducePin` — the
 /// `Lean.reduceNat`/`Lean.reduceBool` gate, after the ordinary opaque check:
 /// the stored constant carries the pinned type (at `fe2`, the environment with
@@ -4696,7 +4688,6 @@ pub const M_QUOT_FORM: [u32; 72] = [
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::value_guards_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1622-1638 valueGuards` — the value's
 /// syntactic guards the three value checks spell alike (no loose bound
 /// variable, no free variable, declared universe parameters, resolving
@@ -4774,7 +4765,6 @@ pub fn value_guards_tail(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:30-47 checkDefnVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_defn_val_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1640-1653 checkDefnVal` — check a `def`
 /// declaration's value against its checked constant, returning the record to
 /// install, unpushed (the cached twin's shape: the caller certifies the pinned
@@ -4814,7 +4804,6 @@ pub fn check_defn_val(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:56-76 checkThmValCI
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_thm_val_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1655-1673 checkThmVal` — check a
 /// `theorem` declaration's value against its checked constant (whose type must
 /// additionally be a proposition), returning the record to install, unpushed.
@@ -4851,7 +4840,6 @@ pub fn check_thm_val(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:56-76 checkThmValCI
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_thm_val_witness_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1655-1673 checkThmVal` — the witness
 /// half: the value's guards, its inferred type against the statement, and the
 /// record `.thmInfo cv` — the statement only.
@@ -4883,7 +4871,6 @@ pub fn check_thm_val_witness(
 
 /// con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 /// con-leche: ConLeche/Cached/ParsedC.lean:78-94 checkOpaqueValCI
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove decl_check::check_opaque_val_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/DeclCheck.lean:1675-1687 checkOpaqueVal` — check an
 /// `opaque` declaration's value against its checked constant: exactly the
 /// theorem check without the is-a-proposition requirement, returning the record

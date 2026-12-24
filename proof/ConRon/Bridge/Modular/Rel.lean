@@ -13,6 +13,7 @@ module
 public import ConRon.Bridge.Frontend.Olean.Levels
 public import ConRon.Bridge.Frontend.Olean.Read
 public import ConRon.Bridge.Frontend.Rel
+public import ConRon.Bridge.Checker.Install
 public import ConRon.Arena.Modular.Worker
 public import ConLeche.Driver.Worker
 
@@ -25,6 +26,32 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Arena.Frontend ConRon.Bridge ConRon.Bridge.Frontend
 open ConRon.Bridge.Frontend.Olean
 open ConLeche.Frontend.Olean (Copy CKindF)
+
+/-- con-leche: ConLeche/Cached/Config.lean:24-36 Config — **a state of a modular run that installs
+no non-standard axiom**: the driver's state (`DriverOK`), with the run's flag off.  Con-leche's
+theorem about modular runs is of such runs (`WorkerAccepted` reads the driver's functions without
+the flag). -/
+structure ModOK (s : AState) : Prop extends CheckOK false Env.empty (driverFE s.pins) s where
+  noAxioms : s.pins.allowAxioms = false
+
+instance {s : AState} : CoeOut (ModOK s) (DriverOK s) := ⟨ModOK.toCheckOK⟩
+
+/-- con-leche: none — `ModOK` at a state with the same pins. -/
+theorem ModOK.of_check {s s' : AState} (h : CheckOK false Env.empty (driverFE s.pins) s')
+    (hp : s'.pins = s.pins) (hal : s.pins.allowAxioms = false) : ModOK s' :=
+  ⟨DriverOK.of_check h hp, by rw [hp]; exact hal⟩
+
+/-- con-leche: none — `ModOK` across a step that keeps the pins. -/
+theorem ModOK.of_pstep {s s' : AState} (h : ModOK s) (hp : Inductives.PStep s s') : ModOK s' :=
+  ⟨DriverOK.of_pstep h.toCheckOK hp, by rw [hp.pins]; exact h.noAxioms⟩
+
+/-- con-leche: none — `ModOK` across a renaming. -/
+theorem ModOK.of_rstep {s s' : AState} (h : ModOK s) (hr : RStep s s') : ModOK s' :=
+  ⟨DriverOK.of_rstep h.toCheckOK hr, by rw [hr.pins]; exact h.noAxioms⟩
+
+/-- con-leche: none — `ModOK` across a read of the files. -/
+theorem ModOK.of_parse {s s' : AState} (h : ModOK s) (hp : ParseStep s s') : ModOK s' :=
+  h.of_pstep ⟨hp.ok, hp.ext, hp.cframe, hp.pins⟩
 
 /-- con-leche: none — a statement over handles read back. -/
 @[expose] def denoteStmt (st : EStore) (s : ConRon.Arena.Frontend.Olean.StmtRec) :

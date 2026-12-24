@@ -28,286 +28,6 @@ namespace ConRon.Generated
 structure core.alloc.AllocatorClone (Self : Type _) where
   cloneCloneInst : core.clone.Clone Self
 
-mutual
-
-/-- [con_ron_core::kernel::name::NameKind]
-    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 26:0-30:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.name.NameKind where
-| Anonymous : kernel.name.NameKind
-| Str : kernel.name.Name → alloc.vec.Vec Std.U32 → kernel.name.NameKind
-| Num : kernel.name.Name → Std.U64 → kernel.name.NameKind
-
-/-- [con_ron_core::kernel::name::NameNode]
-    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 35:0-38:1
-    Visibility: public -/
-inductive kernel.name.NameNode where
-| mk : Std.U64 → kernel.name.NameKind → kernel.name.NameNode
-
-/-- [con_ron_core::kernel::name::Name]
-    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 43:0-43:33
-    Visibility: public -/
-inductive kernel.name.Name where
-| mk : alloc.sync.Arc kernel.name.NameNode → kernel.name.Name
-
-end
-
-def kernel.name.NameNode.hash (x : kernel.name.NameNode) :=
-  match x with | kernel.name.NameNode.mk x1 _ => x1
-
-def kernel.name.NameNode.kind (x : kernel.name.NameNode) :=
-  match x with | kernel.name.NameNode.mk _ x1 => x1
-
-@[simp]
-theorem kernel.name.NameNode.hash._simpLemma_ (hash : Std.U64) (kind :
-  kernel.name.NameKind) : (kernel.name.NameNode.mk hash kind).hash = hash :=
-  by rfl
-
-@[simp]
-theorem kernel.name.NameNode.kind._simpLemma_ (hash : Std.U64) (kind :
-  kernel.name.NameKind) : (kernel.name.NameNode.mk hash kind).kind = kind :=
-  by rfl
-
-def kernel.name.Name._0 (x : kernel.name.Name) :=
-  match x with | kernel.name.Name.mk x1 => x1
-
-@[simp]
-theorem kernel.name.Name._0._simpLemma_ (_0 : alloc.sync.Arc
-  kernel.name.NameNode) : (kernel.name.Name.mk _0)._0 = _0 := by rfl
-
-mutual
-
-/-- [con_ron_core::kernel::level::LevelKind]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 41:0-47:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.level.LevelKind where
-| Zero : kernel.level.LevelKind
-| Succ : kernel.level.Level → kernel.level.LevelKind
-| Max : kernel.level.Level → kernel.level.Level → kernel.level.LevelKind
-| Imax : kernel.level.Level → kernel.level.Level → kernel.level.LevelKind
-| Param : kernel.name.Name → kernel.level.LevelKind
-
-/-- [con_ron_core::kernel::level::LevelNode]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 52:0-55:1
-    Visibility: public -/
-inductive kernel.level.LevelNode where
-| mk : Std.U64 → kernel.level.LevelKind → kernel.level.LevelNode
-
-/-- [con_ron_core::kernel::level::Level]
-    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 59:0-59:35
-    Visibility: public -/
-inductive kernel.level.Level where
-| mk : alloc.sync.Arc kernel.level.LevelNode → kernel.level.Level
-
-end
-
-def kernel.level.LevelNode.hash (x : kernel.level.LevelNode) :=
-  match x with | kernel.level.LevelNode.mk x1 _ => x1
-
-def kernel.level.LevelNode.kind (x : kernel.level.LevelNode) :=
-  match x with | kernel.level.LevelNode.mk _ x1 => x1
-
-@[simp]
-theorem kernel.level.LevelNode.hash._simpLemma_ (hash : Std.U64) (kind :
-  kernel.level.LevelKind) : (kernel.level.LevelNode.mk hash kind).hash = hash
-  := by rfl
-
-@[simp]
-theorem kernel.level.LevelNode.kind._simpLemma_ (hash : Std.U64) (kind :
-  kernel.level.LevelKind) : (kernel.level.LevelNode.mk hash kind).kind = kind
-  := by rfl
-
-def kernel.level.Level._0 (x : kernel.level.Level) :=
-  match x with | kernel.level.Level.mk x1 => x1
-
-@[simp]
-theorem kernel.level.Level._0._simpLemma_ (_0 : alloc.sync.Arc
-  kernel.level.LevelNode) : (kernel.level.Level.mk _0)._0 = _0 := by rfl
-
-/-- [con_ron_core::ron::nat::Nat]
-    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 73:0-75:1
-    Visibility: public -/
-structure ron.nat.Nat where
-  limbs : alloc.vec.Vec Std.U64
-
-/-- [con_ron_core::kernel::expr::Literal]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 113:0-117:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.expr.Literal where
-| NatVal : alloc.sync.Arc ron.nat.Nat → kernel.expr.Literal
-| StrVal : alloc.sync.Arc (alloc.vec.Vec Std.U32) → kernel.expr.Literal
-| ByteArrayVal : alloc.sync.Arc (alloc.vec.Vec Std.U8) → kernel.expr.Literal
-
-mutual
-
-/-- [con_ron_core::kernel::expr::ExprKind]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 423:0-434:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.expr.ExprKind where
-| Bvar : Std.U64 → kernel.expr.ExprKind
-| Fvar : Std.U64 → kernel.expr.Expr → kernel.expr.ExprKind
-| «Sort» : kernel.level.Level → kernel.expr.ExprKind
-| Const :
-  kernel.name.Name →
-  alloc.sync.Arc (alloc.vec.Vec kernel.level.Level) →
-  kernel.expr.ExprKind
-| App : kernel.expr.Expr → kernel.expr.Expr → kernel.expr.ExprKind
-| Lam : kernel.expr.Expr → kernel.expr.Expr → kernel.expr.ExprKind
-| ForallE : kernel.expr.Expr → kernel.expr.Expr → kernel.expr.ExprKind
-| LetE :
-  kernel.expr.Expr →
-  kernel.expr.Expr →
-  kernel.expr.Expr →
-  kernel.expr.ExprKind
-| Lit : kernel.expr.Literal → kernel.expr.ExprKind
-| Proj :
-  kernel.name.Name →
-  Std.U64 →
-  kernel.expr.Expr →
-  kernel.expr.ExprKind
-
-/-- [con_ron_core::kernel::expr::ExprNode]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 440:0-443:1
-    Visibility: public -/
-inductive kernel.expr.ExprNode where
-| mk : Std.U64 → kernel.expr.ExprKind → kernel.expr.ExprNode
-
-/-- [con_ron_core::kernel::expr::Expr]
-    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 468:0-468:33
-    Visibility: public -/
-inductive kernel.expr.Expr where
-| mk : alloc.sync.Arc kernel.expr.ExprNode → kernel.expr.Expr
-
-end
-
-def kernel.expr.ExprNode.data (x : kernel.expr.ExprNode) :=
-  match x with | kernel.expr.ExprNode.mk x1 _ => x1
-
-def kernel.expr.ExprNode.kind (x : kernel.expr.ExprNode) :=
-  match x with | kernel.expr.ExprNode.mk _ x1 => x1
-
-@[simp]
-theorem kernel.expr.ExprNode.data._simpLemma_ (data : Std.U64) (kind :
-  kernel.expr.ExprKind) : (kernel.expr.ExprNode.mk data kind).data = data :=
-  by rfl
-
-@[simp]
-theorem kernel.expr.ExprNode.kind._simpLemma_ (data : Std.U64) (kind :
-  kernel.expr.ExprKind) : (kernel.expr.ExprNode.mk data kind).kind = kind :=
-  by rfl
-
-def kernel.expr.Expr._0 (x : kernel.expr.Expr) :=
-  match x with | kernel.expr.Expr.mk x1 => x1
-
-@[simp]
-theorem kernel.expr.Expr._0._simpLemma_ (_0 : alloc.sync.Arc
-  kernel.expr.ExprNode) : (kernel.expr.Expr.mk _0)._0 = _0 := by rfl
-
-/-- [con_ron_core::kernel::env::IndFlags]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 213:0-224:1
-    Visibility: public -/
-structure kernel.env.IndFlags where
-  is_impredicative : Bool
-  is_k : Bool
-  has_projections : Bool
-  has_eta : Bool
-  has_large_elim : Bool
-
-/-- [con_ron_core::kernel::env::IndCaps]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 252:0-271:1
-    Visibility: public -/
-structure kernel.env.IndCaps where
-  eta : Bool
-  all : alloc.vec.Vec kernel.name.Name
-  nparams : Std.U64
-  n_idx : Std.U64
-  ctors : alloc.vec.Vec kernel.name.Name
-  never_zero : Bool
-  flags : Option kernel.env.IndFlags
-
-/-- [con_ron_core::kernel::env::ReducibilityHint]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 137:0-141:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.env.ReducibilityHint where
-| Opaque : kernel.env.ReducibilityHint
-| Abbrev : kernel.env.ReducibilityHint
-| Regular : Std.U64 → kernel.env.ReducibilityHint
-
-/-- [con_ron_core::kernel::env::RecRuleFire]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 115:0-119:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.env.RecRuleFire where
-| Plain : kernel.env.RecRuleFire
-| Nested :
-  alloc.vec.Vec kernel.level.Level →
-  alloc.vec.Vec kernel.expr.Expr →
-  kernel.env.RecRuleFire
-| Levels : alloc.vec.Vec kernel.level.Level → kernel.env.RecRuleFire
-
-/-- [con_ron_core::kernel::env::RecRule]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 125:0-130:1
-    Visibility: public -/
-structure kernel.env.RecRule where
-  ctor : kernel.name.Name
-  nfields : Std.U64
-  fire : kernel.env.RecRuleFire
-  rhs : kernel.expr.Expr
-
-/-- [con_ron_core::kernel::env::ConstantVal]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 103:0-107:1
-    Visibility: public -/
-structure kernel.env.ConstantVal where
-  «name» : kernel.name.Name
-  level_params : alloc.vec.Vec kernel.name.Name
-  ty : kernel.expr.Expr
-
-/-- [con_ron_core::kernel::env::ConstantInfo]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 294:0-301:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.env.ConstantInfo where
-| AxiomInfo : kernel.env.ConstantVal → kernel.env.ConstantInfo
-| DefnInfo :
-  kernel.env.ConstantVal →
-  kernel.expr.Expr →
-  kernel.env.ReducibilityHint →
-  kernel.env.ConstantInfo
-| ThmInfo : kernel.env.ConstantVal → kernel.env.ConstantInfo
-| IndInfo :
-  kernel.env.ConstantVal →
-  kernel.env.IndCaps →
-  kernel.env.ConstantInfo
-| CtorInfo :
-  kernel.env.ConstantVal →
-  Std.U64 →
-  Std.U64 →
-  kernel.name.Name →
-  kernel.env.ConstantInfo
-| RecInfo :
-  kernel.env.ConstantVal →
-  Std.U64 →
-  Std.U64 →
-  Bool →
-  alloc.vec.Vec kernel.env.RecRule →
-  kernel.env.ConstantInfo
-
-/-- [con_ron_core::kernel::env::BasisKind]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 190:0-196:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.env.BasisKind where
-| EqK : kernel.env.BasisKind
-| NatK : kernel.env.BasisKind
-| EmptyK : kernel.env.BasisKind
-| FalseK : kernel.env.BasisKind
-| QuotK : kernel.env.BasisKind
-
 /-- [con_ron_core::kernel::core_types::CheckError]
     Source: 'crates/con-ron-core/src/kernel/core_types.rs', lines 86:0-91:1
     Visibility: public -/
@@ -342,11 +62,30 @@ structure ron.hashmap2.HashMap2 (K : Type _) (V : Type _) where
 structure arena.handle.NIdx where
   word : Std.U32
 
+/-- [con_ron_core::kernel::env::ReducibilityHint]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 137:0-141:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.env.ReducibilityHint where
+| Opaque : kernel.env.ReducibilityHint
+| Abbrev : kernel.env.ReducibilityHint
+| Regular : Std.U64 → kernel.env.ReducibilityHint
+
 /-- [con_ron_core::arena::handle::EIdx]
     Source: 'crates/con-ron-core/src/arena/handle.rs', lines 192:0-194:1
     Visibility: public -/
 structure arena.handle.EIdx where
   word : Std.U32
+
+/-- [con_ron_core::kernel::env::IndFlags]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 213:0-224:1
+    Visibility: public -/
+structure kernel.env.IndFlags where
+  is_impredicative : Bool
+  is_k : Bool
+  has_projections : Bool
+  has_eta : Bool
+  has_large_elim : Bool
 
 /-- [con_ron_core::arena::env::IIndCaps]
     Source: 'crates/con-ron-core/src/arena/env.rs', lines 278:0-301:1
@@ -457,6 +196,21 @@ structure arena.store.ProjNode where
   n : arena.handle.NIdx
   i : Std.U64
   e : arena.handle.EIdx
+
+/-- [con_ron_core::ron::nat::Nat]
+    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 73:0-75:1
+    Visibility: public -/
+structure ron.nat.Nat where
+  limbs : alloc.vec.Vec Std.U64
+
+/-- [con_ron_core::kernel::expr::Literal]
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 113:0-117:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.expr.Literal where
+| NatVal : alloc.sync.Arc ron.nat.Nat → kernel.expr.Literal
+| StrVal : alloc.sync.Arc (alloc.vec.Vec Std.U32) → kernel.expr.Literal
+| ByteArrayVal : alloc.sync.Arc (alloc.vec.Vec Std.U8) → kernel.expr.Literal
 
 /-- [con_ron_core::arena::store::LitNode]
     Source: 'crates/con-ron-core/src/arena/store.rs', lines 861:0-868:1
@@ -694,7 +448,7 @@ structure arena.store.EStore where
   scratch_on : Bool
 
 /-- [con_ron_core::arena::pins::Pins]
-    Source: 'crates/con-ron-core/src/arena/pins.rs', lines 272:0-294:1
+    Source: 'crates/con-ron-core/src/arena/pins.rs', lines 272:0-300:1
     Visibility: public -/
 structure arena.pins.Pins where
   names : alloc.vec.Vec arena.handle.NIdx
@@ -703,6 +457,7 @@ structure arena.pins.Pins where
   zero_level : arena.handle.LIdx
   sort_one : arena.handle.EIdx
   max_nat_size : ron.nat.Nat
+  allow_axioms : Bool
 
 /-- [con_ron_core::arena::monad::EIdxNat]
     Source: 'crates/con-ron-core/src/arena/monad.rs', lines 134:0-137:1
@@ -728,6 +483,104 @@ structure arena.monad.Memos where
   lp_def_c : ron.hashmap2.HashMap2 arena.handle.EIdx Bool
   crf_c : ron.hashmap2.HashMap2 arena.handle.EIdx Bool
   hlbi_c : ron.hashmap2.HashMap2 arena.monad.EIdxNat Bool
+
+mutual
+
+/-- [con_ron_core::kernel::name::NameKind]
+    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 26:0-30:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.name.NameKind where
+| Anonymous : kernel.name.NameKind
+| Str : kernel.name.Name → alloc.vec.Vec Std.U32 → kernel.name.NameKind
+| Num : kernel.name.Name → Std.U64 → kernel.name.NameKind
+
+/-- [con_ron_core::kernel::name::NameNode]
+    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 35:0-38:1
+    Visibility: public -/
+inductive kernel.name.NameNode where
+| mk : Std.U64 → kernel.name.NameKind → kernel.name.NameNode
+
+/-- [con_ron_core::kernel::name::Name]
+    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 43:0-43:33
+    Visibility: public -/
+inductive kernel.name.Name where
+| mk : alloc.sync.Arc kernel.name.NameNode → kernel.name.Name
+
+end
+
+def kernel.name.NameNode.hash (x : kernel.name.NameNode) :=
+  match x with | kernel.name.NameNode.mk x1 _ => x1
+
+def kernel.name.NameNode.kind (x : kernel.name.NameNode) :=
+  match x with | kernel.name.NameNode.mk _ x1 => x1
+
+@[simp]
+theorem kernel.name.NameNode.hash._simpLemma_ (hash : Std.U64) (kind :
+  kernel.name.NameKind) : (kernel.name.NameNode.mk hash kind).hash = hash :=
+  by rfl
+
+@[simp]
+theorem kernel.name.NameNode.kind._simpLemma_ (hash : Std.U64) (kind :
+  kernel.name.NameKind) : (kernel.name.NameNode.mk hash kind).kind = kind :=
+  by rfl
+
+def kernel.name.Name._0 (x : kernel.name.Name) :=
+  match x with | kernel.name.Name.mk x1 => x1
+
+@[simp]
+theorem kernel.name.Name._0._simpLemma_ (_0 : alloc.sync.Arc
+  kernel.name.NameNode) : (kernel.name.Name.mk _0)._0 = _0 := by rfl
+
+mutual
+
+/-- [con_ron_core::kernel::level::LevelKind]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 41:0-47:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.level.LevelKind where
+| Zero : kernel.level.LevelKind
+| Succ : kernel.level.Level → kernel.level.LevelKind
+| Max : kernel.level.Level → kernel.level.Level → kernel.level.LevelKind
+| Imax : kernel.level.Level → kernel.level.Level → kernel.level.LevelKind
+| Param : kernel.name.Name → kernel.level.LevelKind
+
+/-- [con_ron_core::kernel::level::LevelNode]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 52:0-55:1
+    Visibility: public -/
+inductive kernel.level.LevelNode where
+| mk : Std.U64 → kernel.level.LevelKind → kernel.level.LevelNode
+
+/-- [con_ron_core::kernel::level::Level]
+    Source: 'crates/con-ron-core/src/kernel/level.rs', lines 59:0-59:35
+    Visibility: public -/
+inductive kernel.level.Level where
+| mk : alloc.sync.Arc kernel.level.LevelNode → kernel.level.Level
+
+end
+
+def kernel.level.LevelNode.hash (x : kernel.level.LevelNode) :=
+  match x with | kernel.level.LevelNode.mk x1 _ => x1
+
+def kernel.level.LevelNode.kind (x : kernel.level.LevelNode) :=
+  match x with | kernel.level.LevelNode.mk _ x1 => x1
+
+@[simp]
+theorem kernel.level.LevelNode.hash._simpLemma_ (hash : Std.U64) (kind :
+  kernel.level.LevelKind) : (kernel.level.LevelNode.mk hash kind).hash = hash
+  := by rfl
+
+@[simp]
+theorem kernel.level.LevelNode.kind._simpLemma_ (hash : Std.U64) (kind :
+  kernel.level.LevelKind) : (kernel.level.LevelNode.mk hash kind).kind = kind
+  := by rfl
+
+def kernel.level.Level._0 (x : kernel.level.Level) :=
+  match x with | kernel.level.Level.mk x1 => x1
+
+@[simp]
+theorem kernel.level.Level._0._simpLemma_ (_0 : alloc.sync.Arc
+  kernel.level.LevelNode) : (kernel.level.Level.mk _0)._0 = _0 := by rfl
 
 /-- [con_ron_core::arena::core_state::EIdxPair]
     Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 72:0-75:1
@@ -777,7 +630,7 @@ structure arena.core_state.LIdxPair where
   b : arena.handle.LIdx
 
 /-- [con_ron_core::arena::core_state::Caches]
-    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 323:0-379:1
+    Source: 'crates/con-ron-core/src/arena/core_state.rs', lines 321:0-377:1
     Visibility: public -/
 structure arena.core_state.Caches where
   whnf_core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx
@@ -806,15 +659,6 @@ structure arena.monad.AState where
   memos : arena.monad.Memos
   caches : arena.core_state.Caches
   pins : arena.pins.Pins
-
-/-- [con_ron_core::arena::store::NNodeView]
-    Source: 'crates/con-ron-core/src/arena/store.rs', lines 528:0-532:1
-    Visibility: public -/
-@[discriminant isize]
-inductive arena.store.NNodeView where
-| Anonymous : arena.store.NNodeView
-| Str : arena.handle.NIdx → alloc.vec.Vec Std.U32 → arena.store.NNodeView
-| Num : arena.handle.NIdx → Std.U64 → arena.store.NNodeView
 
 /-- Trait declaration: [con_ron_core::ron::hashmap::Dup]
     Source: 'crates/con-ron-core/src/ron/hashmap.rs', lines 428:0-430:1
@@ -846,6 +690,333 @@ structure arena.store.DerDefault (Self : Type _) where
 structure arena.cons_map.ConsHandle (Self : Type _) where
   row : Self → Result Std.Usize
   vacant : Result Self
+
+/-- [con_ron_core::arena::nat_op_pin_set::INatOpPinSet]
+    Source: 'crates/con-ron-core/src/arena/nat_op_pin_set.rs', lines 42:0-78:1
+    Visibility: public -/
+structure arena.nat_op_pin_set.INatOpPinSet where
+  toolchain : alloc.vec.Vec Std.U32
+  div_pin : arena.handle.EIdx
+  mod_pin : arena.handle.EIdx
+  gcd_pin : arena.handle.EIdx
+  land_pin : arena.handle.EIdx
+  lor_pin : arena.handle.EIdx
+  xor_pin : arena.handle.EIdx
+  shift_left_pin : arena.handle.EIdx
+  shift_right_pin : arena.handle.EIdx
+  string_pin : arena.handle.EIdx
+  of_list_pin : arena.handle.EIdx
+  div_proofs : alloc.vec.Vec arena.handle.EIdx
+  mod_proofs : alloc.vec.Vec arena.handle.EIdx
+  gcd_proofs : alloc.vec.Vec arena.handle.EIdx
+  land_proofs : alloc.vec.Vec arena.handle.EIdx
+  lor_proofs : alloc.vec.Vec arena.handle.EIdx
+  xor_proofs : alloc.vec.Vec arena.handle.EIdx
+  shift_left_proofs : alloc.vec.Vec arena.handle.EIdx
+  shift_right_proofs : alloc.vec.Vec arena.handle.EIdx
+  string_proofs : alloc.vec.Vec arena.handle.EIdx
+  of_list_proofs : alloc.vec.Vec arena.handle.EIdx
+  char_of_nat_proofs : alloc.vec.Vec arena.handle.EIdx
+  div_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  mod_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  gcd_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  land_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  lor_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  xor_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  shift_left_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  shift_right_type_pins : alloc.vec.Vec (arena.handle.NIdx ×
+    arena.handle.EIdx)
+  string_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  of_list_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
+  char_of_nat_type_pins : alloc.vec.Vec (arena.handle.NIdx ×
+    arena.handle.EIdx)
+
+/-- [con_ron_core::arena::core::NatOpPins]
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 3365:0-3381:1
+    Visibility: public -/
+structure arena.core.NatOpPins where
+  pr : arena.handle.NIdx
+  ad : arena.handle.NIdx
+  su : arena.handle.NIdx
+  mu : arena.handle.NIdx
+  po : arena.handle.NIdx
+  be : arena.handle.NIdx
+  bl : arena.handle.NIdx
+  di : arena.handle.NIdx
+  mo : arena.handle.NIdx
+  gc : arena.handle.NIdx
+  la : arena.handle.NIdx
+  lo : arena.handle.NIdx
+  xo : arena.handle.NIdx
+  sl : arena.handle.NIdx
+  sr : arena.handle.NIdx
+
+/-- [con_ron_core::arena::store::ENodeView]
+    Source: 'crates/con-ron-core/src/arena/store.rs', lines 1183:0-1194:1
+    Visibility: public -/
+@[discriminant isize]
+inductive arena.store.ENodeView where
+| BVar : Std.U64 → arena.store.ENodeView
+| FVar : Std.U64 → arena.handle.EIdx → arena.store.ENodeView
+| «Sort» : arena.handle.LIdx → arena.store.ENodeView
+| Const : arena.handle.NIdx → arena.handle.LsIdx → arena.store.ENodeView
+| App : arena.handle.EIdx → arena.handle.EIdx → arena.store.ENodeView
+| Lam : arena.handle.EIdx → arena.handle.EIdx → arena.store.ENodeView
+| ForallE : arena.handle.EIdx → arena.handle.EIdx → arena.store.ENodeView
+| LetE :
+  arena.handle.EIdx →
+  arena.handle.EIdx →
+  arena.handle.EIdx →
+  arena.store.ENodeView
+| Lit : kernel.expr.Literal → arena.store.ENodeView
+| Proj :
+  arena.handle.NIdx →
+  Std.U64 →
+  arena.handle.EIdx →
+  arena.store.ENodeView
+
+/-- [con_ron_core::ron::nat::Cmp]
+    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 80:0-84:1
+    Visibility: public -/
+@[discriminant isize]
+inductive ron.nat.Cmp where
+| Lt : ron.nat.Cmp
+| Eq : ron.nat.Cmp
+| Gt : ron.nat.Cmp
+
+/-- [con_ron_core::arena::needs::NeedsSt]
+    Source: 'crates/con-ron-core/src/arena/needs.rs', lines 50:0-53:1
+    Visibility: public -/
+structure arena.needs.NeedsSt where
+  seen : ron.hashmap2.HashMap2 arena.handle.EIdx Bool
+  acc : alloc.vec.Vec arena.handle.NIdx
+
+/-- [con_ron_core::kernel::env::QuotKind]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 357:0-363:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.env.QuotKind where
+| «Type» : kernel.env.QuotKind
+| Ctor : kernel.env.QuotKind
+| Lift : kernel.env.QuotKind
+| Ind : kernel.env.QuotKind
+| Sound : kernel.env.QuotKind
+
+/-- [con_ron_core::arena::env::IDeclaration]
+    Source: 'crates/con-ron-core/src/arena/env.rs', lines 456:0-463:1
+    Visibility: public -/
+@[discriminant isize]
+inductive arena.env.IDeclaration where
+| AxiomDecl : arena.env.IConstantVal → arena.env.IDeclaration
+| DefnDecl :
+  arena.env.IConstantVal →
+  arena.handle.EIdx →
+  kernel.env.ReducibilityHint →
+  arena.env.IDeclaration
+| ThmDecl :
+  arena.env.IConstantVal →
+  arena.handle.EIdx →
+  arena.env.IDeclaration
+| OpaqueDecl :
+  arena.env.IConstantVal →
+  arena.handle.EIdx →
+  arena.env.IDeclaration
+| IndDecl :
+  alloc.vec.Vec arena.env.IConstantInfo →
+  Std.U64 →
+  arena.env.IDeclaration
+| QuotDecl :
+  kernel.env.QuotKind →
+  arena.env.IConstantVal →
+  arena.env.IDeclaration
+
+/-- Trait declaration: [con_ron_core::arena::axiom_rule::ValueSource]
+    Source: 'crates/con-ron-core/src/arena/axiom_rule.rs', lines 483:0-487:1
+    Visibility: public -/
+structure arena.axiom_rule.ValueSource (Self : Type _) where
+  value : Self → arena.store.PersTier → arena.monad.AState →
+    arena.handle.EIdx → Result ((core.result.Result arena.handle.EIdx
+    kernel.core_types.CheckError) × Self × arena.monad.AState)
+
+/-- [con_ron_core::arena::axiom_rule::StoredValues]
+    Source: 'crates/con-ron-core/src/arena/axiom_rule.rs', lines 492:0-492:24
+    Visibility: public -/
+@[reducible]
+def arena.axiom_rule.StoredValues := Unit
+
+/-- [con_ron_core::kernel::name::NameComponent]
+    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 600:0-603:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.name.NameComponent where
+| Str : alloc.vec.Vec Std.U32 → kernel.name.NameComponent
+| Num : Std.U64 → kernel.name.NameComponent
+
+/-- [con_ron_core::kernel::name::DisplayAcc]
+    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 349:0-354:1
+    Visibility: public -/
+structure kernel.name.DisplayAcc where
+  out : alloc.vec.Vec Std.U32
+  len : Std.U64
+  dropped : Std.U64
+  full : Bool
+
+/-- [con_ron_core::arena::store::NNodeView]
+    Source: 'crates/con-ron-core/src/arena/store.rs', lines 528:0-532:1
+    Visibility: public -/
+@[discriminant isize]
+inductive arena.store.NNodeView where
+| Anonymous : arena.store.NNodeView
+| Str : arena.handle.NIdx → alloc.vec.Vec Std.U32 → arena.store.NNodeView
+| Num : arena.handle.NIdx → Std.U64 → arena.store.NNodeView
+
+mutual
+
+/-- [con_ron_core::kernel::expr::ExprKind]
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 423:0-434:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.expr.ExprKind where
+| Bvar : Std.U64 → kernel.expr.ExprKind
+| Fvar : Std.U64 → kernel.expr.Expr → kernel.expr.ExprKind
+| «Sort» : kernel.level.Level → kernel.expr.ExprKind
+| Const :
+  kernel.name.Name →
+  alloc.sync.Arc (alloc.vec.Vec kernel.level.Level) →
+  kernel.expr.ExprKind
+| App : kernel.expr.Expr → kernel.expr.Expr → kernel.expr.ExprKind
+| Lam : kernel.expr.Expr → kernel.expr.Expr → kernel.expr.ExprKind
+| ForallE : kernel.expr.Expr → kernel.expr.Expr → kernel.expr.ExprKind
+| LetE :
+  kernel.expr.Expr →
+  kernel.expr.Expr →
+  kernel.expr.Expr →
+  kernel.expr.ExprKind
+| Lit : kernel.expr.Literal → kernel.expr.ExprKind
+| Proj :
+  kernel.name.Name →
+  Std.U64 →
+  kernel.expr.Expr →
+  kernel.expr.ExprKind
+
+/-- [con_ron_core::kernel::expr::ExprNode]
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 440:0-443:1
+    Visibility: public -/
+inductive kernel.expr.ExprNode where
+| mk : Std.U64 → kernel.expr.ExprKind → kernel.expr.ExprNode
+
+/-- [con_ron_core::kernel::expr::Expr]
+    Source: 'crates/con-ron-core/src/kernel/expr.rs', lines 468:0-468:33
+    Visibility: public -/
+inductive kernel.expr.Expr where
+| mk : alloc.sync.Arc kernel.expr.ExprNode → kernel.expr.Expr
+
+end
+
+def kernel.expr.ExprNode.data (x : kernel.expr.ExprNode) :=
+  match x with | kernel.expr.ExprNode.mk x1 _ => x1
+
+def kernel.expr.ExprNode.kind (x : kernel.expr.ExprNode) :=
+  match x with | kernel.expr.ExprNode.mk _ x1 => x1
+
+@[simp]
+theorem kernel.expr.ExprNode.data._simpLemma_ (data : Std.U64) (kind :
+  kernel.expr.ExprKind) : (kernel.expr.ExprNode.mk data kind).data = data :=
+  by rfl
+
+@[simp]
+theorem kernel.expr.ExprNode.kind._simpLemma_ (data : Std.U64) (kind :
+  kernel.expr.ExprKind) : (kernel.expr.ExprNode.mk data kind).kind = kind :=
+  by rfl
+
+def kernel.expr.Expr._0 (x : kernel.expr.Expr) :=
+  match x with | kernel.expr.Expr.mk x1 => x1
+
+@[simp]
+theorem kernel.expr.Expr._0._simpLemma_ (_0 : alloc.sync.Arc
+  kernel.expr.ExprNode) : (kernel.expr.Expr.mk _0)._0 = _0 := by rfl
+
+/-- [con_ron_core::kernel::env::IndCaps]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 252:0-271:1
+    Visibility: public -/
+structure kernel.env.IndCaps where
+  eta : Bool
+  all : alloc.vec.Vec kernel.name.Name
+  nparams : Std.U64
+  n_idx : Std.U64
+  ctors : alloc.vec.Vec kernel.name.Name
+  never_zero : Bool
+  flags : Option kernel.env.IndFlags
+
+/-- [con_ron_core::kernel::env::RecRuleFire]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 115:0-119:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.env.RecRuleFire where
+| Plain : kernel.env.RecRuleFire
+| Nested :
+  alloc.vec.Vec kernel.level.Level →
+  alloc.vec.Vec kernel.expr.Expr →
+  kernel.env.RecRuleFire
+| Levels : alloc.vec.Vec kernel.level.Level → kernel.env.RecRuleFire
+
+/-- [con_ron_core::kernel::env::RecRule]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 125:0-130:1
+    Visibility: public -/
+structure kernel.env.RecRule where
+  ctor : kernel.name.Name
+  nfields : Std.U64
+  fire : kernel.env.RecRuleFire
+  rhs : kernel.expr.Expr
+
+/-- [con_ron_core::kernel::env::ConstantVal]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 103:0-107:1
+    Visibility: public -/
+structure kernel.env.ConstantVal where
+  «name» : kernel.name.Name
+  level_params : alloc.vec.Vec kernel.name.Name
+  ty : kernel.expr.Expr
+
+/-- [con_ron_core::kernel::env::ConstantInfo]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 294:0-301:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.env.ConstantInfo where
+| AxiomInfo : kernel.env.ConstantVal → kernel.env.ConstantInfo
+| DefnInfo :
+  kernel.env.ConstantVal →
+  kernel.expr.Expr →
+  kernel.env.ReducibilityHint →
+  kernel.env.ConstantInfo
+| ThmInfo : kernel.env.ConstantVal → kernel.env.ConstantInfo
+| IndInfo :
+  kernel.env.ConstantVal →
+  kernel.env.IndCaps →
+  kernel.env.ConstantInfo
+| CtorInfo :
+  kernel.env.ConstantVal →
+  Std.U64 →
+  Std.U64 →
+  kernel.name.Name →
+  kernel.env.ConstantInfo
+| RecInfo :
+  kernel.env.ConstantVal →
+  Std.U64 →
+  Std.U64 →
+  Bool →
+  alloc.vec.Vec kernel.env.RecRule →
+  kernel.env.ConstantInfo
+
+/-- [con_ron_core::kernel::env::BasisKind]
+    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 190:0-196:1
+    Visibility: public -/
+@[discriminant isize]
+inductive kernel.env.BasisKind where
+| EqK : kernel.env.BasisKind
+| NatK : kernel.env.BasisKind
+| EmptyK : kernel.env.BasisKind
+| FalseK : kernel.env.BasisKind
+| QuotK : kernel.env.BasisKind
 
 /-- [con_ron_core::arena::store::LNodeView]
     Source: 'crates/con-ron-core/src/arena/store.rs', lines 685:0-691:1
@@ -902,78 +1073,6 @@ inductive kernel.expr.ExprView where
   kernel.expr.Expr →
   kernel.expr.ExprView
 
-/-- [con_ron_core::ron::nat::Cmp]
-    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 80:0-84:1
-    Visibility: public -/
-@[discriminant isize]
-inductive ron.nat.Cmp where
-| Lt : ron.nat.Cmp
-| Eq : ron.nat.Cmp
-| Gt : ron.nat.Cmp
-
-/-- [con_ron_core::arena::store::ENodeView]
-    Source: 'crates/con-ron-core/src/arena/store.rs', lines 1183:0-1194:1
-    Visibility: public -/
-@[discriminant isize]
-inductive arena.store.ENodeView where
-| BVar : Std.U64 → arena.store.ENodeView
-| FVar : Std.U64 → arena.handle.EIdx → arena.store.ENodeView
-| «Sort» : arena.handle.LIdx → arena.store.ENodeView
-| Const : arena.handle.NIdx → arena.handle.LsIdx → arena.store.ENodeView
-| App : arena.handle.EIdx → arena.handle.EIdx → arena.store.ENodeView
-| Lam : arena.handle.EIdx → arena.handle.EIdx → arena.store.ENodeView
-| ForallE : arena.handle.EIdx → arena.handle.EIdx → arena.store.ENodeView
-| LetE :
-  arena.handle.EIdx →
-  arena.handle.EIdx →
-  arena.handle.EIdx →
-  arena.store.ENodeView
-| Lit : kernel.expr.Literal → arena.store.ENodeView
-| Proj :
-  arena.handle.NIdx →
-  Std.U64 →
-  arena.handle.EIdx →
-  arena.store.ENodeView
-
-/-- [con_ron_core::kernel::env::QuotKind]
-    Source: 'crates/con-ron-core/src/kernel/env.rs', lines 357:0-363:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.env.QuotKind where
-| «Type» : kernel.env.QuotKind
-| Ctor : kernel.env.QuotKind
-| Lift : kernel.env.QuotKind
-| Ind : kernel.env.QuotKind
-| Sound : kernel.env.QuotKind
-
-/-- [con_ron_core::arena::env::IDeclaration]
-    Source: 'crates/con-ron-core/src/arena/env.rs', lines 456:0-463:1
-    Visibility: public -/
-@[discriminant isize]
-inductive arena.env.IDeclaration where
-| AxiomDecl : arena.env.IConstantVal → arena.env.IDeclaration
-| DefnDecl :
-  arena.env.IConstantVal →
-  arena.handle.EIdx →
-  kernel.env.ReducibilityHint →
-  arena.env.IDeclaration
-| ThmDecl :
-  arena.env.IConstantVal →
-  arena.handle.EIdx →
-  arena.env.IDeclaration
-| OpaqueDecl :
-  arena.env.IConstantVal →
-  arena.handle.EIdx →
-  arena.env.IDeclaration
-| IndDecl :
-  alloc.vec.Vec arena.env.IConstantInfo →
-  Std.U64 →
-  arena.env.IDeclaration
-| QuotDecl :
-  kernel.env.QuotKind →
-  arena.env.IConstantVal →
-  arena.env.IDeclaration
-
 /-- [con_ron_core::arena::env::IEnv]
     Source: 'crates/con-ron-core/src/arena/env.rs', lines 575:0-578:1
     Visibility: public -/
@@ -1000,46 +1099,6 @@ structure arena.env.IFEnv where
 inductive kernel.env.CheckMode where
 | Verified : kernel.env.CheckMode
 | Trusted : kernel.env.CheckMode
-
-/-- [con_ron_core::arena::nat_op_pin_set::INatOpPinSet]
-    Source: 'crates/con-ron-core/src/arena/nat_op_pin_set.rs', lines 42:0-78:1
-    Visibility: public -/
-structure arena.nat_op_pin_set.INatOpPinSet where
-  toolchain : alloc.vec.Vec Std.U32
-  div_pin : arena.handle.EIdx
-  mod_pin : arena.handle.EIdx
-  gcd_pin : arena.handle.EIdx
-  land_pin : arena.handle.EIdx
-  lor_pin : arena.handle.EIdx
-  xor_pin : arena.handle.EIdx
-  shift_left_pin : arena.handle.EIdx
-  shift_right_pin : arena.handle.EIdx
-  string_pin : arena.handle.EIdx
-  of_list_pin : arena.handle.EIdx
-  div_proofs : alloc.vec.Vec arena.handle.EIdx
-  mod_proofs : alloc.vec.Vec arena.handle.EIdx
-  gcd_proofs : alloc.vec.Vec arena.handle.EIdx
-  land_proofs : alloc.vec.Vec arena.handle.EIdx
-  lor_proofs : alloc.vec.Vec arena.handle.EIdx
-  xor_proofs : alloc.vec.Vec arena.handle.EIdx
-  shift_left_proofs : alloc.vec.Vec arena.handle.EIdx
-  shift_right_proofs : alloc.vec.Vec arena.handle.EIdx
-  string_proofs : alloc.vec.Vec arena.handle.EIdx
-  of_list_proofs : alloc.vec.Vec arena.handle.EIdx
-  char_of_nat_proofs : alloc.vec.Vec arena.handle.EIdx
-  div_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  mod_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  gcd_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  land_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  lor_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  xor_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  shift_left_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  shift_right_type_pins : alloc.vec.Vec (arena.handle.NIdx ×
-    arena.handle.EIdx)
-  string_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  of_list_type_pins : alloc.vec.Vec (arena.handle.NIdx × arena.handle.EIdx)
-  char_of_nat_type_pins : alloc.vec.Vec (arena.handle.NIdx ×
-    arena.handle.EIdx)
 
 /-- [con_ron_core::arena::inductives::block_shape::RecShape]
     Source: 'crates/con-ron-core/src/arena/inductives/block_shape.rs', lines 98:0-105:1
@@ -1149,7 +1208,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12611:0-12618:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12499:0-12506:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1157,7 +1216,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12340:0-12353:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12232:0-12245:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where
@@ -1167,7 +1226,7 @@ inductive arena.core.DeltaStepA where
 | Unknown : arena.core.DeltaStepA
 
 /-- [con_ron_core::arena::core::WhnfStep]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8773:0-8776:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8727:0-8730:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.WhnfStep where
@@ -1194,26 +1253,6 @@ inductive arena.core.NatBinOp where
 | ShiftLeft : arena.core.NatBinOp
 | ShiftRight : arena.core.NatBinOp
 
-/-- [con_ron_core::arena::core::NatOpPins]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 3365:0-3381:1
-    Visibility: public -/
-structure arena.core.NatOpPins where
-  pr : arena.handle.NIdx
-  ad : arena.handle.NIdx
-  su : arena.handle.NIdx
-  mu : arena.handle.NIdx
-  po : arena.handle.NIdx
-  be : arena.handle.NIdx
-  bl : arena.handle.NIdx
-  di : arena.handle.NIdx
-  mo : arena.handle.NIdx
-  gc : arena.handle.NIdx
-  la : arena.handle.NIdx
-  lo : arena.handle.NIdx
-  xo : arena.handle.NIdx
-  sl : arena.handle.NIdx
-  sr : arena.handle.NIdx
-
 /-- [con_ron_core::arena::core::MajorView]
     Source: 'crates/con-ron-core/src/arena/core.rs', lines 885:0-888:1
     Visibility: public -/
@@ -1230,25 +1269,8 @@ inductive arena.core.MajorView where
   arena.core.MajorView
 | Stuck : arena.handle.EIdx → arena.core.MajorView
 
-/-- [con_ron_core::kernel::name::NameComponent]
-    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 600:0-603:1
-    Visibility: public -/
-@[discriminant isize]
-inductive kernel.name.NameComponent where
-| Str : alloc.vec.Vec Std.U32 → kernel.name.NameComponent
-| Num : Std.U64 → kernel.name.NameComponent
-
-/-- [con_ron_core::kernel::name::DisplayAcc]
-    Source: 'crates/con-ron-core/src/kernel/name.rs', lines 349:0-354:1
-    Visibility: public -/
-structure kernel.name.DisplayAcc where
-  out : alloc.vec.Vec Std.U32
-  len : Std.U64
-  dropped : Std.U64
-  full : Bool
-
 /-- [con_ron_core::arena::inductives::positivity::NestFieldKind]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1188:0-1194:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1186:0-1192:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.inductives.positivity.NestFieldKind where
@@ -1259,7 +1281,7 @@ inductive arena.inductives.positivity.NestFieldKind where
 | Nested : Bool → arena.inductives.positivity.NestFieldKind
 
 /-- [con_ron_core::arena::inductives::positivity::NestCtorNf]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1275:0-1280:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1273:0-1278:1
     Visibility: public -/
 structure arena.inductives.positivity.NestCtorNf where
   ctor : arena.handle.NIdx
@@ -1342,7 +1364,7 @@ structure arena.inductives.gen_rec.ClassGen where
   pre : alloc.vec.Vec arena.handle.EIdx
 
 /-- [con_ron_core::arena::inductives::positivity::NestCtx]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1314:0-1324:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1312:0-1322:1
     Visibility: public -/
 structure arena.inductives.positivity.NestCtx where
   names : alloc.vec.Vec arena.handle.NIdx
@@ -1356,7 +1378,7 @@ structure arena.inductives.positivity.NestCtx where
   bound : Bool
 
 /-- [con_ron_core::arena::inductives::positivity::NestKey]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 969:0-973:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 967:0-971:1
     Visibility: public -/
 structure arena.inductives.positivity.NestKey where
   cname : arena.handle.NIdx
@@ -1364,7 +1386,7 @@ structure arena.inductives.positivity.NestKey where
   ds : alloc.vec.Vec arena.handle.EIdx
 
 /-- [con_ron_core::arena::inductives::positivity::NestHole]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1020:0-1024:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1018:0-1022:1
     Visibility: public -/
 structure arena.inductives.positivity.NestHole where
   key : arena.inductives.positivity.NestKey
@@ -1372,7 +1394,7 @@ structure arena.inductives.positivity.NestHole where
   n_idx : Std.U64
 
 /-- [con_ron_core::arena::inductives::positivity::HoleImgMap]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1595:0-1599:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1593:0-1597:1
     Visibility: public -/
 structure arena.inductives.positivity.HoleImgMap where
   ctx : arena.inductives.positivity.NestCtx
@@ -1380,7 +1402,7 @@ structure arena.inductives.positivity.HoleImgMap where
   n : Std.U64
 
 /-- [con_ron_core::arena::inductives::positivity::FvMap]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1607:0-1612:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1605:0-1610:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.inductives.positivity.FvMap where
@@ -1408,7 +1430,7 @@ structure arena.inductives.block_tail.BlockPass where
   tbl : alloc.vec.Vec arena.inductives.positivity.NestCtorNf
 
 /-- [con_ron_core::arena::inductives::positivity::NestState]
-    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1371:0-1375:1
+    Source: 'crates/con-ron-core/src/arena/inductives/positivity.rs', lines 1369:0-1373:1
     Visibility: public -/
 structure arena.inductives.positivity.NestState where
   keys : alloc.vec.Vec arena.inductives.positivity.NestKey
@@ -1429,7 +1451,7 @@ structure arena.core.NatEqCtx where
   b_f : arena.handle.EIdx
 
 /-- [con_ron_core::arena::core::ByteEqCtx]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 4530:0-4538:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 4529:0-4537:1
     Visibility: public -/
 structure arena.core.ByteEqCtx where
   x : arena.handle.EIdx
@@ -1441,7 +1463,7 @@ structure arena.core.ByteEqCtx where
   ba_l : arena.handle.EIdx
 
 /-- [con_ron_core::arena::core::FieldBody]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 5062:0-5065:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 5061:0-5064:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.FieldBody where
@@ -1475,7 +1497,7 @@ structure arena.decl_check.CertCtx where
   xor_n : arena.handle.NIdx
 
 /-- [con_ron_core::arena::decl_check::OfListCtx]
-    Source: 'crates/con-ron-core/src/arena/decl_check.rs', lines 3486:0-3496:1
+    Source: 'crates/con-ron-core/src/arena/decl_check.rs', lines 3483:0-3493:1
     Visibility: public -/
 structure arena.decl_check.OfListCtx where
   char_ty : arena.handle.EIdx
@@ -1488,15 +1510,8 @@ structure arena.decl_check.OfListCtx where
   valid_t : arena.handle.EIdx
   heq : arena.handle.EIdx
 
-/-- [con_ron_core::arena::needs::NeedsSt]
-    Source: 'crates/con-ron-core/src/arena/needs.rs', lines 50:0-53:1
-    Visibility: public -/
-structure arena.needs.NeedsSt where
-  seen : ron.hashmap2.HashMap2 arena.handle.EIdx Bool
-  acc : alloc.vec.Vec arena.handle.NIdx
-
 /-- [con_ron_core::arena::justify::Solution]
-    Source: 'crates/con-ron-core/src/arena/justify.rs', lines 408:0-411:1
+    Source: 'crates/con-ron-core/src/arena/justify.rs', lines 388:0-391:1
     Visibility: public -/
 structure arena.justify.Solution where
   ix : arena.stream_index.IStreamIndex
@@ -1541,21 +1556,22 @@ structure kernel.nat_op_pins.NatOpPinSet where
   of_list_type_pins : alloc.vec.Vec (kernel.name.Name × kernel.expr.Expr)
   char_of_nat_type_pins : alloc.vec.Vec (kernel.name.Name × kernel.expr.Expr)
 
+/-- [con_ron_core::arena::config::Config]
+    Source: 'crates/con-ron-core/src/arena/config.rs', lines 20:0-29:1
+    Visibility: public -/
+structure arena.config.Config where
+  mode : kernel.env.CheckMode
+  max_nat_size : ron.nat.Nat
+  allow_axioms : Bool
+
 /-- [con_ron_core::driver::check_main::Note]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 63:0-108:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 70:0-117:1
     Visibility: public -/
 @[discriminant isize]
 inductive driver.check_main.Note where
 | Synopsis : driver.check_main.Note
-| ReservedPins :
-  kernel.core_types.CheckError →
-  Bool →
-  driver.check_main.Note
-| Prelude :
-  kernel.core_types.CheckError →
-  Std.U64 →
-  Bool →
-  driver.check_main.Note
+| ReservedPins : kernel.core_types.CheckError → driver.check_main.Note
+| Prelude : kernel.core_types.CheckError → Std.U64 → driver.check_main.Note
 | ReadFailed :
   alloc.vec.Vec Std.U32 →
   alloc.vec.Vec Std.U32 →
@@ -1564,19 +1580,14 @@ inductive driver.check_main.Note where
   kernel.core_types.CheckError →
   Std.U64 →
   alloc.vec.Vec Std.U32 →
-  Bool →
   driver.check_main.Note
-| Frontend : kernel.core_types.CheckError → Bool → driver.check_main.Note
-| OtherValues :
-  kernel.core_types.CheckError →
-  Bool →
-  driver.check_main.Note
+| Frontend : kernel.core_types.CheckError → driver.check_main.Note
+| OtherValues : kernel.core_types.CheckError → driver.check_main.Note
 | Accepted : Std.U64 → Bool → driver.check_main.Note
 | OleanRead :
   kernel.core_types.CheckError →
   Std.U64 →
   alloc.vec.Vec kernel.name.Name →
-  Bool →
   driver.check_main.Note
 | GraphPins : kernel.core_types.CheckError → driver.check_main.Note
 | GraphFailed : kernel.core_types.CheckError → driver.check_main.Note
@@ -1588,22 +1599,17 @@ inductive driver.check_main.Note where
   Std.U64 →
   Std.U64 →
   kernel.name.Name →
-  Bool →
   driver.check_main.Note
-| GraphFailedMode :
-  kernel.core_types.CheckError →
-  Bool →
-  driver.check_main.Note
-| CompareWhy : alloc.vec.Vec Std.U32 → Bool → driver.check_main.Note
+| GraphFailedMode : kernel.core_types.CheckError → driver.check_main.Note
+| CompareWhy : alloc.vec.Vec Std.U32 → driver.check_main.Note
 | NotSolution :
   kernel.name.Name →
   kernel.name.Name →
-  Bool →
   driver.check_main.Note
 | ModNameRejected : alloc.vec.Vec Std.U32 → driver.check_main.Note
 
 /-- [con_ron_core::driver::check_main::JobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 139:0-152:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 147:0-160:1
     Visibility: public -/
 structure driver.check_main.JobStep where
   tier : arena.store.PersTier
@@ -1614,7 +1620,7 @@ structure driver.check_main.JobStep where
   ds : alloc.vec.Vec arena.env.IDeclaration
 
 /-- Trait declaration: [con_ron_core::frontend::checker_io::CheckerFs]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 56:0-88:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 57:0-89:1
     Visibility: public -/
 structure frontend.checker_io.CheckerFs (Self : Type _) where
   path_exists : Self → alloc.vec.Vec Std.U32 → Result (core.result.Result
@@ -1633,7 +1639,7 @@ structure frontend.checker_io.CheckerFs (Self : Type _) where
   read_notes_module_loaded : Self → Std.U64 → Std.U64 → Result Unit
 
 /-- Trait declaration: [con_ron_core::frontend::checker_io::Step]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 95:0-106:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 96:0-107:1
     Visibility: public -/
 structure frontend.checker_io.Step (Self : Type _) (F : Type _) (S : Type _)
   where
@@ -1929,7 +1935,7 @@ structure frontend.olean.records.ModRef where
   frontier : frontend.olean.sparse.Frontier
 
 /-- [con_ron_core::driver::check_main::OleanJobStep]
-    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 241:0-264:1
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 244:0-267:1
     Visibility: public -/
 structure driver.check_main.OleanJobStep where
   tier : arena.store.PersTier
@@ -1943,6 +1949,24 @@ structure driver.check_main.OleanJobStep where
   sol : Option arena.justify.Solution
   start : Std.Usize
   seed : frontend.olean.records.ValueCache
+
+/-- [con_ron_core::driver::check_main::OleanValues]
+    Source: 'crates/con-ron-core/src/driver/check_main.rs', lines 294:0-305:1
+    Visibility: public -/
+structure driver.check_main.OleanValues (F : Type _) where
+  fs : F
+  pk : frontend.olean.spec.OleanPins
+  values : alloc.vec.Vec frontend.olean.records.ModRef
+  sp : frontend.olean.files.Roots
+  cache : frontend.olean.records.ValueCache
+
+/-- Trait declaration: [con_ron_core::frontend::nat_op_ground::UsedConsts]
+    Source: 'crates/con-ron-core/src/frontend/nat_op_ground.rs', lines 271:0-275:1
+    Visibility: public -/
+structure frontend.nat_op_ground.UsedConsts (Self : Type _) where
+  used_consts : Self → arena.store.PersTier → arena.monad.AState →
+    arena.env.IDeclaration → Result ((core.result.Result (alloc.vec.Vec
+    arena.handle.NIdx) kernel.core_types.CheckError) × arena.monad.AState)
 
 /-- [con_ron_core::frontend::pace::Pace]
     Source: 'crates/con-ron-core/src/frontend/pace.rs', lines 19:0-24:1
@@ -2061,7 +2085,7 @@ structure frontend.olean.index.WorkerReads where
   clashes : alloc.vec.Vec frontend.olean.index.Clash
 
 /-- [con_ron_core::frontend::modular::reach::Reach]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2459:0-2466:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2434:0-2441:1
     Visibility: public -/
 structure frontend.modular.reach.Reach where
   ctx : alloc.vec.Vec arena.env.IDeclaration
@@ -2073,7 +2097,7 @@ structure frontend.modular.reach.Reach where
     frontend.olean.spec.StmtRec)
 
 /-- [con_ron_core::frontend::modular::worker::WorkerRead]
-    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 1065:0-1090:1
+    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 1089:0-1114:1
     Visibility: public -/
 structure frontend.modular.worker.WorkerRead where
   home : frontend.olean.lazy.Loaded
@@ -2089,14 +2113,13 @@ structure frontend.modular.worker.WorkerRead where
   start : Std.Usize
 
 /-- [con_ron_core::frontend::checker_io::WorkerNote]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 161:0-169:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 151:0-159:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.checker_io.WorkerNote where
 | Failed :
   kernel.name.Name →
   kernel.core_types.CheckError →
-  Bool →
   frontend.checker_io.WorkerNote
 | EmbeddedPins :
   kernel.core_types.CheckError →
@@ -2108,7 +2131,7 @@ inductive frontend.checker_io.WorkerNote where
   frontend.checker_io.WorkerNote
 
 /-- Trait declaration: [con_ron_core::frontend::checker_io::WorkerNotes]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 126:0-155:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 124:0-147:1
     Visibility: public -/
 structure frontend.checker_io.WorkerNotes (Self : Type _) where
   worker_note : Self → frontend.checker_io.WorkerNote → Result Unit
@@ -2121,7 +2144,7 @@ structure frontend.checker_io.WorkerNotes (Self : Type _) where
   worker_verdict_failure : Self → Option kernel.name.Name →
     arena.store.PersTier → arena.store.EStore → alloc.vec.Vec
     arena.env.IDeclaration → kernel.core_types.CheckError → Std.U64 →
-    Bool → Result Unit
+    Result Unit
   worker_copies : Self → Option kernel.name.Name → kernel.name.Name →
     arena.store.PersTier → arena.monad.AState → alloc.vec.Vec
     (frontend.olean.spec.ImportF arena.handle.NIdx) →
@@ -2129,17 +2152,18 @@ structure frontend.checker_io.WorkerNotes (Self : Type _) where
     kernel.core_types.CheckError) × arena.monad.AState)
 
 /-- Trait declaration: [con_ron_core::frontend::checker_io::CodeStep]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 113:0-118:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 113:0-117:1
     Visibility: public -/
 structure frontend.checker_io.CodeStep (Self : Type _) (F : Type _) where
   code : Self → F → Std.Usize → Result Std.U8
 
 /-- [con_ron_core::driver::cli::Bad]
-    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 86:0-144:1
+    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 94:0-154:1
     Visibility: public -/
 @[discriminant isize]
 inductive driver.cli.Bad where
 | JobsBare : driver.cli.Bad
+| LoopPartialEvaluation : driver.cli.Bad
 | ProgressValue : alloc.vec.Vec Std.U32 → driver.cli.Bad
 | JobsZero : driver.cli.Bad
 | JobsValue : alloc.vec.Vec Std.U32 → driver.cli.Bad
@@ -2169,14 +2193,13 @@ inductive driver.cli.Bad where
 | ScheduleArgs : driver.cli.Bad
 
 /-- [con_ron_core::driver::cli::Args]
-    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 151:0-191:1
+    Source: 'crates/con-ron-core/src/driver/cli.rs', lines 160:0-199:1
     Visibility: public -/
 structure driver.cli.Args where
   files : alloc.vec.Vec (alloc.vec.Vec Std.U32)
-  verified : Bool
+  config : arena.config.Config
   progress : frontend.pace.Pace
   jobs : Option Std.U64
-  max_nat_size : ron.nat.Nat
   olean : Bool
   search_path : alloc.vec.Vec (alloc.vec.Vec Std.U32)
   constants : alloc.vec.Vec (alloc.vec.Vec Std.U32)
@@ -2192,7 +2215,7 @@ structure driver.cli.Args where
   bad : Option driver.cli.Bad
 
 /-- Trait declaration: [con_ron_core::frontend::checker_io::CheckerIo]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 175:0-300:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 165:0-283:1
     Visibility: public -/
 structure frontend.checker_io.CheckerIo (Self : Type _) where
   CheckerFsInst : frontend.checker_io.CheckerFs Self
@@ -2216,6 +2239,7 @@ structure frontend.checker_io.CheckerIo (Self : Type _) where
     alloc.vec.Vec arena.env.IDeclaration → arena.justify.Solution → Result
     Self
   usage : Self → driver.cli.Bad → Result Unit
+  run_config : Self → arena.config.Config → Result Unit
   note : Self → driver.check_main.Note → Result Unit
   read_starts : Self → frontend.pace.Pace → alloc.vec.Vec Std.U32 →
     Result Unit
@@ -2234,10 +2258,10 @@ structure frontend.checker_io.CheckerIo (Self : Type _) where
     (frontend.olean.spec.ImportF arena.handle.NIdx))) → Result Unit
   verdict_failure : Self → arena.store.PersTier → arena.store.EStore →
     alloc.vec.Vec arena.env.IDeclaration → kernel.core_types.CheckError →
-    Std.U64 → Bool → Result Unit
+    Std.U64 → Result Unit
   solution_failure : Self → arena.store.PersTier → arena.store.EStore →
     alloc.vec.Vec arena.env.IDeclaration → kernel.core_types.CheckError →
-    Std.U64 → Bool → alloc.vec.Vec Std.U32 → Result Unit
+    Std.U64 → alloc.vec.Vec Std.U32 → Result Unit
   compare_accepted : Self → arena.store.PersTier → arena.store.EStore →
     alloc.vec.Vec arena.env.IDeclaration → alloc.vec.Vec Std.Usize →
     Std.Usize → alloc.vec.Vec Std.U32 → Std.Usize → Bool → Result Unit
@@ -2264,14 +2288,6 @@ structure frontend.prepare.Prepared where
     Visibility: public -/
 structure frontend.prepare.PreludeIx where
   decls : alloc.vec.Vec arena.env.IDeclaration
-
-/-- Trait declaration: [con_ron_core::frontend::nat_op_ground::UsedConsts]
-    Source: 'crates/con-ron-core/src/frontend/nat_op_ground.rs', lines 271:0-275:1
-    Visibility: public -/
-structure frontend.nat_op_ground.UsedConsts (Self : Type _) where
-  used_consts : Self → arena.store.PersTier → arena.monad.AState →
-    arena.env.IDeclaration → Result ((core.result.Result (alloc.vec.Vec
-    arena.handle.NIdx) kernel.core_types.CheckError) × arena.monad.AState)
 
 /-- [con_ron_core::frontend::scan_scanner::Key]
     Source: 'crates/con-ron-core/src/frontend/scan_scanner.rs', lines 175:0-248:1
@@ -2632,7 +2648,7 @@ structure frontend.export_c.ChunkSource (Self : Type _) where
   next_chunk : Self → Result ((alloc.vec.Vec Std.U8) × Self)
 
 /-- [con_ron_core::frontend::checker_io::FileChunks]
-    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 308:0-321:1
+    Source: 'crates/con-ron-core/src/frontend/checker_io.rs', lines 291:0-304:1
     Visibility: public -/
 structure frontend.checker_io.FileChunks (F : Type _) where
   fs : F
@@ -2714,6 +2730,13 @@ inductive frontend.modular.graph.CycleStep where
 | Repeat : Std.U64 → frontend.modular.graph.CycleStep
 | Next : Option Std.Usize → frontend.modular.graph.CycleStep
 
+/-- [con_ron_core::frontend::modular::worker::OwnUses]
+    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 376:0-379:1
+    Visibility: public -/
+structure frontend.modular.worker.OwnUses where
+  cs : alloc.vec.Vec frontend.olean.lazy.CEntry
+  «at» : ron.hashmap2.HashMap2 arena.handle.NIdx Std.U64
+
 /-- [con_ron_core::frontend::olean::levels::LvState]
     Source: 'crates/con-ron-core/src/frontend/olean/levels.rs', lines 88:0-97:1
     Visibility: public -/
@@ -2757,15 +2780,8 @@ structure frontend.olean.index.HeadTys where
 @[reducible]
 def frontend.olean.sparse.SparseRead := Unit
 
-/-- [con_ron_core::frontend::modular::worker::OwnUses]
-    Source: 'crates/con-ron-core/src/frontend/modular/worker.rs', lines 381:0-384:1
-    Visibility: public -/
-structure frontend.modular.worker.OwnUses where
-  cs : alloc.vec.Vec frontend.olean.lazy.CEntry
-  «at» : ron.hashmap2.HashMap2 arena.handle.NIdx Std.U64
-
 /-- [con_ron_core::frontend::modular::reach::ReachLog]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1867:0-1875:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 1860:0-1868:1
     Visibility: public -/
 structure frontend.modular.reach.ReachLog where
   seen : ron.hashmap2.HashMap2 arena.handle.NIdx Bool
@@ -2777,14 +2793,14 @@ structure frontend.modular.reach.ReachLog where
   sp : Std.Usize
 
 /-- [con_ron_core::frontend::modular::reach::SortSt]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2321:0-2324:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 2297:0-2300:1
     Visibility: public -/
 structure frontend.modular.reach.SortSt where
   order : alloc.vec.Vec Std.U64
   placed : ron.hashmap2.HashMap2 Std.U64 Bool
 
 /-- [con_ron_core::frontend::modular::reach::PartRead]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 502:0-507:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 495:0-500:1
     Visibility: public -/
 structure frontend.modular.reach.PartRead where
   files : frontend.olean.view.ModFiles
@@ -2793,21 +2809,21 @@ structure frontend.modular.reach.PartRead where
   memo : frontend.olean.sparse.SM
 
 /-- [con_ron_core::frontend::modular::reach::PartKey]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 411:0-414:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 404:0-407:1
     Visibility: public -/
 structure frontend.modular.reach.PartKey where
   module : arena.handle.NIdx
   level : frontend.olean.view.OLeanLevel
 
 /-- [con_ron_core::frontend::modular::reach::Spot]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 471:0-474:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 464:0-467:1
     Visibility: public -/
 structure frontend.modular.reach.Spot where
   part : frontend.modular.reach.PartKey
   pos : frontend.olean.reads.NamePosition
 
 /-- [con_ron_core::frontend::modular::reach::ReachCache]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 511:0-532:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 504:0-525:1
     Visibility: public -/
 structure frontend.modular.reach.ReachCache where
   tables : ron.hashmap2.HashMap2 frontend.modular.reach.PartKey
@@ -2834,7 +2850,7 @@ structure frontend.olean.reads.MemoRead where
   st : frontend.olean.sparse.SM
 
 /-- [con_ron_core::frontend::modular::reach::ProofStatus]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 968:0-972:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 961:0-965:1
     Visibility: public -/
 @[discriminant isize]
 inductive frontend.modular.reach.ProofStatus where
@@ -2843,7 +2859,7 @@ inductive frontend.modular.reach.ProofStatus where
 | Infer : frontend.modular.reach.ProofStatus
 
 /-- [con_ron_core::frontend::modular::reach::ReachEnv]
-    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 494:0-497:1
+    Source: 'crates/con-ron-core/src/frontend/modular/reach.rs', lines 487:0-490:1
     Visibility: public -/
 structure frontend.modular.reach.ReachEnv where
   module : arena.handle.NIdx
@@ -2859,15 +2875,14 @@ inductive frontend.olean.module.ExpoErr where
 | Err : kernel.core_types.CheckError → frontend.olean.module.ExpoErr
 
 /-- [con_ron_core::driver::modular::ModularStep]
-    Source: 'crates/con-ron-core/src/driver/modular.rs', lines 38:0-51:1
+    Source: 'crates/con-ron-core/src/driver/modular.rs', lines 44:0-55:1
     Visibility: public -/
 structure driver.modular.ModularStep where
   names : alloc.vec.Vec kernel.name.Name
   sp : frontend.olean.files.Roots
   root : kernel.name.Name
   sol : Option kernel.name.Name
-  verified : Bool
-  max_nat_size : ron.nat.Nat
+  cfg : arena.config.Config
 
 /-- [con_ron_core::frontend::olean::view::AllViews]
     Source: 'crates/con-ron-core/src/frontend/olean/view.rs', lines 184:0-188:1

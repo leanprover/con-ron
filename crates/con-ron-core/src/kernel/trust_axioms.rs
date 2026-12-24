@@ -313,22 +313,35 @@ pub const M_NONSTD_BY: [u32; 28] = [
 ];
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
-/// ``"` tactic; con-leche does not support such axioms at the moment"``, as
-/// code points: after the tactic.
-pub const M_NONSTD_TAC_END: [u32; 62] = [
-    96, 32, 116, 97, 99, 116, 105, 99, 59, 32, 99, 111, 110, 45, 108, 101, 99, 104, 101, 32, 100,
-    111, 101, 115, 32, 110, 111, 116, 32, 115, 117, 112, 112, 111, 114, 116, 32, 115, 117, 99,
-    104, 32, 97, 120, 105, 111, 109, 115, 32, 97, 116, 32, 116, 104, 101, 32, 109, 111, 109, 101,
-    110, 116,
+/// `"` tactic; con-leche accepts such axioms only with --allow-axioms"`, as code points.
+pub const M_NONSTD_TAC_END: [u32; 64] = [
+    96, 32, 116, 97, 99, 116, 105, 99, 59, 32, 99, 111, 110, 45, 108, 101, 99, 104, 101, 32, 97,
+    99, 99, 101, 112, 116, 115, 32, 115, 117, 99, 104, 32, 97, 120, 105, 111, 109, 115, 32, 111,
+    110, 108, 121, 32, 119, 105, 116, 104, 32, 45, 45, 97, 108, 108, 111, 119, 45, 97, 120, 105,
+    111, 109, 115,
 ];
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
-/// `"); con-leche does not support such axioms at the moment"`, as code
-/// points: after the name, when no tactic is recognised.
-pub const M_NONSTD_END: [u32; 55] = [
-    41, 59, 32, 99, 111, 110, 45, 108, 101, 99, 104, 101, 32, 100, 111, 101, 115, 32, 110, 111,
-    116, 32, 115, 117, 112, 112, 111, 114, 116, 32, 115, 117, 99, 104, 32, 97, 120, 105, 111, 109,
-    115, 32, 97, 116, 32, 116, 104, 101, 32, 109, 111, 109, 101, 110, 116,
+/// `"); con-leche accepts such axioms only with --allow-axioms"`, as code points.
+pub const M_NONSTD_END: [u32; 57] = [
+    41, 59, 32, 99, 111, 110, 45, 108, 101, 99, 104, 101, 32, 97, 99, 99, 101, 112, 116, 115,
+    32, 115, 117, 99, 104, 32, 97, 120, 105, 111, 109, 115, 32, 111, 110, 108, 121, 32, 119,
+    105, 116, 104, 32, 45, 45, 97, 108, 108, 111, 119, 45, 97, 120, 105, 111, 109, 115,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"axiom "`, as code points.
+pub const M_COMPUTED_PRE: [u32; 6] = [
+    97, 120, 105, 111, 109, 32,
+];
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `", a name the checker computes with; --allow-axioms does not cover it"`, as code points.
+pub const M_COMPUTED_END: [u32; 68] = [
+    44, 32, 97, 32, 110, 97, 109, 101, 32, 116, 104, 101, 32, 99, 104, 101, 99, 107, 101, 114,
+    32, 99, 111, 109, 112, 117, 116, 101, 115, 32, 119, 105, 116, 104, 59, 32, 45, 45, 97, 108,
+    108, 111, 119, 45, 97, 120, 105, 111, 109, 115, 32, 100, 111, 101, 115, 32, 110, 111, 116,
+    32, 99, 111, 118, 101, 114, 32, 105, 116,
 ];
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:198-210 nativeAxiomTactic?
@@ -364,7 +377,6 @@ pub fn native_axiom_tactic(n: &Name) -> Option<Vec<u32>> {
 }
 
 /// con-leche: ConLeche/Kernel/TrustAxioms.lean:223-231 nonStdAxiomMsg
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove trust_axioms::non_std_axiom_msg_refines, then delete this line
 /// **The decline message for an axiom that is none of the standard axioms,
 /// the compiler-trust family and `sorryAx`**: the axiom's name, and the
 /// tactic that apparently added it when `native_axiom_tactic` recognises one.
@@ -380,6 +392,16 @@ pub fn non_std_axiom_msg(n: &Name) -> Vec<u32> {
         ),
         None => text::cat(head, &core_types::code_points(&M_NONSTD_END)),
     }
+}
+
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:219-221 computedAxiomMsg
+/// **The decline message for an axiom at a name the checker computes with**.
+pub fn computed_axiom_msg(n: &Name) -> Vec<u32> {
+    text::cat3(
+        core_types::code_points(&M_COMPUTED_PRE),
+        &name::render(n),
+        &core_types::code_points(&M_COMPUTED_END),
+    )
 }
 
 #[cfg(test)]
@@ -420,17 +442,17 @@ mod tests {
         assert_eq!(
             s(&non_std_axiom_msg(&native_ax("nd", "native_decide", "ax_1_1"))),
             "non-standard axiom (nd._native.native_decide.ax_1_1), apparently added by the \
-             `native_decide` tactic; con-leche does not support such axioms at the moment"
+             `native_decide` tactic; con-leche accepts such axioms only with --allow-axioms"
         );
         assert_eq!(
             s(&non_std_axiom_msg(&name::mk_str(name::anonymous(), cp("myAxiom")))),
-            "non-standard axiom (myAxiom); con-leche does not support such axioms at the moment"
+            "non-standard axiom (myAxiom); con-leche accepts such axioms only with --allow-axioms"
         );
         // The `_native` tactic component is input too (DisplayTests.lean, task #365).
         assert_eq!(
             s(&non_std_axiom_msg(&native_ax("f", "evil\n::error::x", "ax_1"))),
             "non-standard axiom (f._native.«evil\\u{000A}::error::x».ax_1), apparently added by the \
-             `«evil\\u{000A}::error::x»` tactic; con-leche does not support such axioms at the moment"
+             `«evil\\u{000A}::error::x»` tactic; con-leche accepts such axioms only with --allow-axioms"
         );
     }
 }

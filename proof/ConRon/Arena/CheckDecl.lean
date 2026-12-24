@@ -39,9 +39,7 @@ open ConLeche
 /-! ## One declaration -/
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPinAtFe2_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:398-469 checkDeclKindC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPinAtFe2_bridge, then delete this line
 The `.defnDecl` arm's structural-`Nat` gate, its reads at `fe2` (the
 environment with the definition): `natOpGuard` and the operation's own pinned
 type (`natOpStoredOk`), then the stored value. -/
@@ -55,9 +53,7 @@ def checkStructuralNatPinAtFe2 (fe2 : IFEnv) (n : NIdx) : AM EIdx := do
   | _ => fail (.internal "structural Nat operation not stored")
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPin_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:398-469 checkDeclKindC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPin_bridge, then delete this line
 **The structural-`Nat` gate**: the reads at `fe2`, then `certifyEqs` (at depth 2) at `fe`,
 the environment without the definition, over the equations with the
 operation's self-references substituted.  Certifying with the definition
@@ -75,10 +71,26 @@ def checkStructuralNatPin (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo)
     fail (.notImplemented "nonstandard structural Nat operation")
   pure fe
 
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-36 checkOtherAxiom
+con-leche: ConLeche/Cached/ParsedC.lean:389-396 checkOtherAxiomC
+**A non-standard axiom's record**, in a run that allows axioms (`allowAxiomsM`) or not: in one that
+does, the axiom is installed as an opaque constant is, except at a name the checker computes with
+(`computedName`); in one that does not, the record declines, the message naming the axiom and the
+tactic that apparently added it (con-leche's own `nonStdAxiomMsg`, over the name read back from the
+store), but for `sorryAx`, which installs nothing: any use of it declines at the record that uses
+it. -/
+def checkOtherAxiom (fe : IFEnv) (cv : IConstantVal) : AM IFEnv := do
+  if ← allowAxiomsM then
+    if ← computedName cv.name then
+      fail (.notImplemented (ConLeche.computedAxiomMsg (← readNameM cv.name)))
+    else pure (fe.push (.axiomInfo cv))
+  else
+    let sa ← pinSorryAx
+    if cv.name == sa then pure fe
+    else fail (.notImplemented (ConLeche.nonStdAxiomMsg (← readNameM cv.name)))
+
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclKind_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:398-469 checkDeclKindC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclKind_bridge, then delete this line
 **A declaration's own checks**, by its kind, extending the environment on
 success.  A value arm checks the value returning the record unpushed, runs its
 pinned gates, and pushes last.  A block under a pinned basis block's names
@@ -139,16 +151,7 @@ def checkDeclKind (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
       else if cv.name == (← propextName) || cv.name == (← choiceName) then
         fail (.notImplemented
           "standard axiom shape mismatch")
-      else if cv.name == (← pinSorryAx) then
-        -- `sorryAx` is the one axiom the checker tolerates as a DECLARATION:
-        -- the record is skipped and the run continues, and any USE of the
-        -- name declines at the record that uses it.
-        pure fe
-      else
-        -- Every other axiom declines, the message naming it and the tactic
-        -- that apparently added it (con-leche's own `nonStdAxiomMsg`, over
-        -- the name read back from the store).
-        fail (.notImplemented (ConLeche.nonStdAxiomMsg (← readNameM cv.name)))
+      else checkOtherAxiom fe cv
   | .indDecl block nP => do
     -- The DECLARED parameter count first (task #228: official's own check,
     -- one-sided), then ONE ROUTE: the uniform route takes every block
@@ -186,9 +189,7 @@ def strGateAfter (fe₂ : IFEnv) (d : IDeclaration) : AM Unit := do
   else pure ()
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:202-215 checkDecl
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDecl_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:479-489 checkDeclC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDecl_bridge, then delete this line
 **Check a single declaration**: at the declaration storing `String`, its UTF-8
 certificates first (`strGateBefore`); its own checks (`checkDeclKind`); at the
 declaration storing `String`, the structure's table (`strGateAfter`); then the
@@ -209,18 +210,16 @@ def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 /-! ## The spec fold -/
 
 /-- con-leche: ConLeche/Cached/Decls.lean:42-48 declStep
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 The cited solution `J` is absent: `none` on this path (`checkRecordC … none` = `checkDeclStepC`).
 con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 **One record of the fold**: the record's check from a
 fresh memo state (`flushCaches`, an empty `Memos`: the cited `checkDeclStepC`'s
 `{}`).  The scratch tier stays OFF, so what the record pushes is persistent and
 crosses to the next record, which is all that crosses.  The position the cited
 step threads is the caller's (the fold's error is not tagged here).  The
-maximum `Nat` size the cited step puts in the fresh state
-(`{ maxNatSize := maxNatSize }`) is the interned pins' (`Pins.maxNatSize`, set
-once by `internAllPins`), which the flush and the fresh `Memos` leave alone. -/
+maximum `Nat` size the cited step puts in the fresh state (`CState.init`) is the
+interned pins' (`Pins.maxNatSize`, set once by `internAllPins`), which the flush
+and the fresh `Memos` leave alone. -/
 def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
     (d : IDeclaration) : AM IFEnv := do
   flushCaches
@@ -229,11 +228,8 @@ def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
   checkDecl mode pins fe d
 
 /-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
 con-leche: ConLeche/Cached/Decls.lean:74-96 checkDeclsWith
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
 con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
 The fold over a list of records, one `checkDeclStep` each: `checkDeclsWith … none`
 (no solution, so `sideRecords none ds = ds`).  con-leche's
 `ds.foldlM (declStep mode pins)` takes a closure, which DESIGN §3.4 forbids, so the fold
@@ -244,11 +240,8 @@ def checkDeclsPureGo (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv) 
   | d :: ds => do checkDeclsPureGo mode pins (← checkDeclStep mode pins fe d) ds
 
 /-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
 con-leche: ConLeche/Cached/Decls.lean:74-96 checkDeclsWith
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
 con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
 **The spec fold**: from the empty environment, without a solution (`checkDecls`). -/
 def checkDeclsPure (mode : CheckMode) (pins : List INatOpPinSet)
     (ds : List IDeclaration) : AM IFEnv := do

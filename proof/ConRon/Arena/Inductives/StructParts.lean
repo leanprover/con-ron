@@ -129,7 +129,7 @@ def structProjBodiesGo (T : NIdx) (vs : Array EIdx) : Nat → Nat → EIdx → A
     else pure none
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructParts.lean:112-115 structProjBodies
-con-leche: ConLeche/Cached/CheckerC.lean:36-41 structProjBodiesC
+con-leche: ConLeche/Cached/CheckerC.lean:37-42 structProjBodiesC
 The block's projection bodies, as the table stores them: the parameter binders
 skipped, then the fields' walk at the parameters' values (`structProjPs`,
 which in push order is con-leche's reversed list itself). -/

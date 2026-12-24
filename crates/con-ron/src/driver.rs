@@ -137,7 +137,6 @@ pub fn verdict_word(code: u8) -> &'static str {
 pub const JOBS_DEFAULT_CAP: u64 = 16;
 
 /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::default_jobs_refines, then delete this line
 /// The `--jobs` default, which con-leche reads in `run` off
 /// `System.Platform.Internal.getHardwareConcurrency` — "one worker per
 /// hardware thread", and one worker on a machine that reports none — capped
@@ -297,7 +296,6 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Driver/Run.lean:74-102 checkDeclsIO
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::PhaseObserver_refines, then delete this line
 /// What a caller wants to know between the steps of the run — the heartbeat's
 /// lines, with the store passed to every method because a handle is not a
 /// label until the store is asked.  Every method defaults to nothing, so a
@@ -307,12 +305,10 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 /// solution is checked against.
 pub trait PhaseObserver {
     /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&mut self) {}
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// The parse is done, the index built: `con-ron: parse done: …`.
     fn parse_done(&mut self, _pers: &PersTier, _ar: &EStore, _fold_records: usize) {}
 
@@ -345,7 +341,6 @@ pub trait PhaseObserver {
 pub const NO_POSITION: u64 = u64::MAX;
 
 /// con-leche: ConLeche/Driver/CheckPool.lean:159-163 collect
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::pool_verdict_refines, then delete this line
 /// The check phase's answer as a verdict: `parallel_all`'s first failing job,
 /// whose error carries its fold position, and the pool's own failures (a
 /// missing result, a panicked worker) as internal errors — exit 3, never a
@@ -408,7 +403,6 @@ pub struct Heartbeat {
 /// The heartbeat's own lines.
 impl Heartbeat {
     /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::new_refines, then delete this line
     /// A heartbeat at `pace`, starting now.
     pub fn new(pace: Pace, t0: Instant) -> Heartbeat {
         Heartbeat {
@@ -466,14 +460,12 @@ impl Heartbeat {
 /// The heartbeat as an observer of the run.
 impl PhaseObserver for Heartbeat {
     /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// `tIndex`.
     fn index_starts(&mut self) {
         self.t_index = self.now();
     }
 
     /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// `con-ron: parse done: …`: the parse and the index are done.  Records
     /// `t_parse`, so the summary can price the parse whatever happens next.
     fn parse_done(&mut self, pers: &PersTier, ar: &EStore, fold_records: usize) {
@@ -575,23 +567,18 @@ impl PhaseObserver for Heartbeat {
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::verdict_accept_refines, then delete this line
 /// **The accept line**, `crate::driver::verdict_accept`'s with this
 /// binary's name: `records` is the FILE's declaration-record count — what the
 /// parse produced — and nothing the preparation does moves it.  It is not the
 /// environment's constant count, which is a property of the representation
 /// and not of the input.  Printed on STDOUT, where a caller greps for a
 /// verdict.  The cited `who` (a module's worker's prefix) is `""` on this path.
-pub fn verdict_accept(records: u64, mode_tag: &str) -> u8 {
-    println!(
-        "con-ron: accepted {} declarations ({})",
-        records, mode_tag
-    );
+pub fn verdict_accept(records: u64, note: &str, tag: &str) -> u8 {
+    println!("con-ron: accepted {} declarations{} ({})", records, note, tag);
     0
 }
 
 /// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::verdict_failure_refines, then delete this line
 /// The failure line: the error, the declaration it names and its FOLD
 /// position, the mode, the elapsed time.  There is no second pass — the fold's
 /// error carries the position, so the label is read off the record array the

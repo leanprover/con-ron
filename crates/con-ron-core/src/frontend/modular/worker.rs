@@ -50,6 +50,7 @@ use crate::arena::store::{EStore, PersTier};
 use crate::arena::decl_check;
 use crate::arena::core::{nat_div_mod_names, CORE_WALK_FUEL};
 use crate::arena::inductives::positivity::mentions_any_const;
+use crate::driver::check_main;
 use crate::frontend::compare::{rec_key, rec_kind};
 use crate::frontend::modular::reach;
 use crate::frontend::modular::reach::Reach;
@@ -263,7 +264,6 @@ pub fn pin_ground(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, c:
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::footprints_refines, then delete this line
 /// `fp`: every name a loaded constant's fast path reads (`pin_footprint`).
 pub fn footprints(st: &mut AState, cs: &Vec<CEntry>) -> Result<HashMap2<NIdx, bool>, CheckError> {
     let mut s: HashMap2<NIdx, bool> = HashMap2::new();
@@ -285,7 +285,6 @@ pub fn footprints(st: &mut AState, cs: &Vec<CEntry>) -> Result<HashMap2<NIdx, bo
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::push_unpinned_refines, then delete this line
 /// `xs.filter (fun x => ix.first.contains x || !fp.contains x)` pushed onto `out`.
 pub fn push_unpinned(out: &mut Vec<NIdx>, ix: &NameIndex, fp: &HashMap2<NIdx, bool>, xs: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -298,7 +297,6 @@ pub fn push_unpinned(out: &mut Vec<NIdx>, ix: &NameIndex, fp: &HashMap2<NIdx, bo
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::push_loaded_refines, then delete this line
 /// `xs.filter ix.first.contains` pushed onto `out`.
 pub fn push_loaded(out: &mut Vec<NIdx>, ix: &NameIndex, xs: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -311,7 +309,6 @@ pub fn push_loaded(out: &mut Vec<NIdx>, ix: &NameIndex, xs: &Vec<NIdx>) {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::own_roots_refines, then delete this line
 /// **The reach's roots**: what each own record reads (`record_reads`), what
 /// each own constant's load read, and the pin ground of each own certified
 /// operation that a loaded module holds; an unsafe or partial own constant is
@@ -341,7 +338,6 @@ pub fn own_roots(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, ix:
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::records_roots_refines, then delete this line
 /// What each own record reads, filtered (`push_unpinned`).
 pub fn records_roots(pers: &PersTier, st: &mut AState, ix: &NameIndex, fp: &HashMap2<NIdx, bool>, ds: &Vec<IDeclaration>) -> Result<Vec<NIdx>, CheckError> {
     let mut out: Vec<NIdx> = Vec::new();
@@ -357,7 +353,6 @@ pub fn records_roots(pers: &PersTier, st: &mut AState, ix: &NameIndex, fp: &Hash
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::ground_roots_refines, then delete this line
 /// The pin ground of each own constant, filtered (`push_loaded`), onto `out`.
 pub fn ground_roots(pers: &PersTier, st: &mut AState, pins: &Vec<INatOpPinSet>, ix: &NameIndex, cs: &Vec<CEntry>, out: Vec<NIdx>) -> Result<Vec<NIdx>, CheckError> {
     let mut out = out;
@@ -454,7 +449,6 @@ pub fn names_nodup_go(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>, i: usize) ->
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::ctx_names_nodup_refines, then delete this line
 /// `namesNodupGo {} (r.ctx.toList.flatMap Modular.declNames)`.
 pub fn ctx_names_nodup(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>) -> Result<bool, CheckError> {
     let mut s: HashMap2<NIdx, bool> = HashMap2::new();
@@ -474,7 +468,6 @@ pub fn ctx_names_nodup(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:128-130 loadedRec
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::loaded_rec_refines, then delete this line
 /// **A record some name of which a loaded module stores.**
 pub fn loaded_rec(pers: &PersTier, st: &mut AState, ix: &NameIndex, d: &IDeclaration) -> Result<bool, CheckError> {
     match reach::decl_names(pers, st, d) {
@@ -484,7 +477,6 @@ pub fn loaded_rec(pers: &PersTier, st: &mut AState, ix: &NameIndex, d: &IDeclara
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:128-130 loadedRec
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::any_loaded_refines, then delete this line
 /// `ns.any ix.first.contains`.
 pub fn any_loaded(ix: &NameIndex, ns: &Vec<NIdx>) -> bool {
     let mut i = 0usize;
@@ -498,7 +490,6 @@ pub fn any_loaded(ix: &NameIndex, ns: &Vec<NIdx>) -> bool {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:132-136 ownRecs
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::recs_loaded_refines, then delete this line
 /// The emitted records some name of which is loaded (`want`), or none is.
 pub fn recs_loaded(pers: &PersTier, st: &mut AState, ix: &NameIndex, ds: &Vec<IDeclaration>, want: bool) -> Result<Vec<IDeclaration>, CheckError> {
     let mut out: Vec<IDeclaration> = Vec::new();
@@ -518,7 +509,6 @@ pub fn recs_loaded(pers: &PersTier, st: &mut AState, ix: &NameIndex, ds: &Vec<ID
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:132-136 ownRecs
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::own_recs_refines, then delete this line
 /// **The own records** of a worker that adds the imports `x`, before the
 /// hoist: every emitted record; at a compared challenge (`x` not empty), those
 /// no name of which is loaded.
@@ -531,7 +521,6 @@ pub fn own_recs(pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, ix: &NameI
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:138-142 copyRecs
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copy_recs_refines, then delete this line
 /// **The copies**: none, but at a compared challenge, the emitted records some
 /// name of which is loaded.
 pub fn copy_recs(pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, ix: &NameIndex, ds: &Vec<IDeclaration>) -> Result<Vec<IDeclaration>, CheckError> {
@@ -562,7 +551,6 @@ pub fn own_names_of(x: &Vec<ImportRec>, ix: &NameIndex, cs: &Vec<CEntry>) -> Has
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:150-160 rootsAt
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::unloaded_constants_refines, then delete this line
 /// `l.constants.filter (!ix.first.contains ·.name)`, copied.
 pub fn unloaded_constants(ix: &NameIndex, cs: &Vec<CEntry>) -> Vec<CEntry> {
     let mut out: Vec<CEntry> = Vec::new();
@@ -577,7 +565,6 @@ pub fn unloaded_constants(ix: &NameIndex, cs: &Vec<CEntry>) -> Vec<CEntry> {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:150-160 rootsAt
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::roots_at_refines, then delete this line
 /// **The reach's roots** of a worker that adds the imports `x`: what the own
 /// records read (`own_roots`); at a compared challenge, what the own records
 /// and the own constants read, and the copies' names.
@@ -738,7 +725,6 @@ pub fn block_read_b(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Resul
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:197-202 ctxConst
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::ctx_layer_refines, then delete this line
 /// **The context's constants, one layer** (upstream's `ctxConst` over
 /// `ownerMap`, whose names are distinct): every constant of every context
 /// record pushed, in order, over the empty base.
@@ -756,7 +742,6 @@ pub fn ctx_layer(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>) -> R
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:197-202 ctxConst
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::push_all_refines, then delete this line
 /// Every constant of `cs` pushed onto `fe`.
 pub fn push_all(pers: &PersTier, fe: IFEnv, cs: &Vec<IConstantInfo>) -> IFEnv {
     let mut fe = fe;
@@ -769,7 +754,6 @@ pub fn push_all(pers: &PersTier, fe: IFEnv, cs: &Vec<IConstantInfo>) -> IFEnv {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:204-216 copyReadsB
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copy_reads_b_refines, then delete this line
 /// **A copied block's recursors read their ι equations off their own types**
 /// (`iota_read::recs_read`, upstream's `Cached.blockReadsOkC`), against the
 /// context's constants (`fe`, `ctx_layer`); true for any other record.
@@ -788,7 +772,6 @@ pub fn copy_reads_b(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &IDeclarati
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::find_constant_refines, then delete this line
 /// `(declConstants e).find? (·.toConstantVal.name == n)`.
 pub fn find_constant(pers: &PersTier, st: &mut AState, e: &IDeclaration, n: &NIdx) -> Result<Option<IConstantInfo>, CheckError> {
     match install::decl_constants(pers, st, e) {
@@ -798,7 +781,6 @@ pub fn find_constant(pers: &PersTier, st: &mut AState, e: &IDeclaration, n: &NId
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::find_named_refines, then delete this line
 /// `cs.find? (·.toConstantVal.name == n)`, copied.
 pub fn find_named(cs: &Vec<IConstantInfo>, n: &NIdx) -> Option<IConstantInfo> {
     let mut i = 0usize;
@@ -812,7 +794,6 @@ pub fn find_named(cs: &Vec<IConstantInfo>, n: &NIdx) -> Option<IConstantInfo> {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copy_msg_refines, then delete this line
 /// `{n}: the constant of {h} is not of the statement of {m}'s {recKind d}`, and
 /// its two siblings: `{n}: {what} {h} {tail}`.
 pub fn copy_msg(pers: &PersTier, ar: &EStore, n: &NIdx, what: Vec<u32>, h: &NIdx, tail: &Vec<u32>) -> Vec<u32> {
@@ -821,7 +802,6 @@ pub fn copy_msg(pers: &PersTier, ar: &EStore, n: &NIdx, what: Vec<u32>, h: &NIdx
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copy_against_refines, then delete this line
 /// The comparison of a copy with the context's record `e` (at home `h`) that
 /// holds its name `n`, and that record's constant `ci` of it, past the name
 /// tests.
@@ -884,7 +864,6 @@ pub fn copy_against(pers: &PersTier, st: &mut AState, fe: &IFEnv, m: &NIdx, src:
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copy_ind_ok_refines, then delete this line
 /// A copied block: the context's record, read by the kernel's reader, its
 /// recursors reading their ι equations (`copy_rec_eq`, `block_read_b`,
 /// `copy_reads_b`, in order, each only where the last held).
@@ -900,7 +879,6 @@ pub fn copy_ind_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv, d: &IDeclaratio
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copy_check_refines, then delete this line
 /// **A copy against the loaded constants of its names** (`r`, the context;
 /// `owner`, the record of each of its names; `fe`, its constants, `ctx_layer`).
 #[allow(clippy::too_many_arguments)]
@@ -921,7 +899,7 @@ pub fn copy_check(pk: &OleanPins, pers: &PersTier, st: &mut AState, m: &NIdx, ld
         Err(e) => return Err(e),
         Ok(s) => s,
     };
-    if n.eq2(&qs) || n.eq2(&sa) {
+    if n.eq2(&qs) || (n.eq2(&sa) && !pins::allow_axioms(st)) {
         let what = if n.eq2(&qs) { { const M: [u32; 20] = [116, 104, 101, 32, 113, 117, 111, 116, 105, 101, 110, 116, 39, 115, 32, 97, 120, 105, 111, 109]; crate::kernel::core_types::code_points(&M) } } else { { const M: [u32; 21] = [116, 104, 101, 32, 112, 108, 97, 99, 101, 104, 111, 108, 100, 101, 114, 32, 97, 120, 105, 111, 109]; crate::kernel::core_types::code_points(&M) } };
         let t = text::cat3(view::name_text(pers, &st.store, &n), &{ const M: [u32; 12] = [58, 32, 97, 32, 104, 111, 108, 101, 32, 97, 116, 32]; crate::kernel::core_types::code_points(&M) }, &what);
         return Err(core_types::not_implemented(text::cat(t, &{ const M: [u32; 62] = [44, 32, 119, 104, 105, 99, 104, 32, 105, 110, 115, 116, 97, 108, 108, 115, 32, 110, 111, 32, 97, 120, 105, 111, 109, 32, 111, 102, 32, 105, 116, 115, 32, 111, 119, 110, 59, 32, 99, 111, 110, 45, 108, 101, 99, 104, 101, 32, 99, 97, 110, 110, 111, 116, 32, 102, 105, 108, 108, 32, 105, 116]; crate::kernel::core_types::code_points(&M) })));
@@ -989,7 +967,6 @@ pub fn own_hole_ok<U: UsedConsts>(pk: &OleanPins, uses: &U, pers: &PersTier, st:
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:270-275 copiesOk
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::any_ind_refines, then delete this line
 /// Some record of `ds` an inductive block.
 pub fn any_ind(ds: &Vec<IDeclaration>) -> bool {
     let mut i = 0usize;
@@ -1004,7 +981,6 @@ pub fn any_ind(ds: &Vec<IDeclaration>) -> bool {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:270-275 copiesOk
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::copies_ok_refines, then delete this line
 /// **Every copy against the loaded constants of its names** (`copy_check`).
 /// The context's layer is built only where a copy is an inductive block.
 #[allow(clippy::too_many_arguments)]
@@ -1037,13 +1013,61 @@ pub fn copies_ok(pk: &OleanPins, pers: &PersTier, st: &mut AState, m: &NIdx, x: 
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::own_holes_ok_refines, then delete this line
-/// **No hole among the own records** of a compared challenge (`own_hole_ok`);
-/// nothing to ask of any other worker's.
+/// The cited `l.constants.any (·.name == sorryAxName)`.
+pub fn declares_constant(cs: &Vec<CEntry>, n: &NIdx) -> bool {
+    let mut i = 0usize;
+    while i < cs.len() {
+        if cs[i].c.name.eq2(n) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+/// Whether a record of `ds` uses a `sorryAx` that neither the module's constants
+/// `cs` nor a loaded module declares.
+pub fn undeclared_use<U: UsedConsts>(uses: &U, pers: &PersTier, st: &mut AState, ix: &NameIndex, cs: &Vec<CEntry>, ds: &Vec<IDeclaration>) -> Result<bool, CheckError> {
+    let sa = match pins::pin_sorry_ax(st) {
+        Err(e) => return Err(e),
+        Ok(sa) => sa,
+    };
+    if ix.first.contains_key(&sa) || declares_constant(cs, &sa) {
+        return Ok(false);
+    }
+    any_uses_sorry(uses, pers, st, &sa, ds)
+}
+
+/// con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+/// The cited `ds.any`: whether a record of `ds` uses a `sorryAx` (`sa`).
+pub fn any_uses_sorry<U: UsedConsts>(uses: &U, pers: &PersTier, st: &mut AState, sa: &NIdx, ds: &Vec<IDeclaration>) -> Result<bool, CheckError> {
+    let mut i = 0usize;
+    while i < ds.len() {
+        match check_main::uses_sorry_ax(uses, pers, st, sa, &ds[i]) {
+            Err(e) => return Err(e),
+            Ok(true) => return Ok(true),
+            Ok(false) => (),
+        }
+        i += 1;
+    }
+    Ok(false)
+}
+
+/// con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+/// **No hole among the own records** of a compared challenge (`own_hole_ok`),
+/// and no record at all that uses a `sorryAx` neither it nor a loaded module
+/// declares (`undeclared_use`; `cs`, the challenge's constants); nothing to ask
+/// of any other worker's.
 #[allow(clippy::too_many_arguments)]
-pub fn own_holes_ok<U: UsedConsts>(pk: &OleanPins, uses: &U, pers: &PersTier, st: &mut AState, m: &NIdx, x: &Vec<ImportRec>, ix: &NameIndex, ds: &Vec<IDeclaration>) -> Result<(), CheckError> {
+pub fn own_holes_ok<U: UsedConsts>(pk: &OleanPins, uses: &U, pers: &PersTier, st: &mut AState, m: &NIdx, x: &Vec<ImportRec>, ix: &NameIndex, cs: &Vec<CEntry>, ds: &Vec<IDeclaration>) -> Result<(), CheckError> {
     if x.len() == 0 {
         return Ok(());
+    }
+    match undeclared_use(uses, pers, st, ix, cs, ds) {
+        Err(e) => return Err(e),
+        Ok(true) => return Err(check_main::undeclared_sorry()),
+        Ok(false) => {}
     }
     let own = match recs_loaded(pers, st, ix, ds, false) {
         Err(e) => return Err(e),
@@ -1090,7 +1114,6 @@ pub struct WorkerRead {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::home_values_refines, then delete this line
 /// The home's frontier, moved into the jobs' one value module.
 pub fn home_values(m: &NIdx, l: &mut Loaded) -> Vec<ModRef> {
     let fr = core::mem::replace(&mut l.frontier, sparse::frontier_empty());
@@ -1100,7 +1123,6 @@ pub fn home_values(m: &NIdx, l: &mut Loaded) -> Vec<ModRef> {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::worker_read_refines, then delete this line
 /// **Phases 1–4 of the worker at module `m`** (module note); `x` the imports a
 /// run adds to its header (a compared challenge's solution: its own records are
 /// those no loaded module stores, `own_recs`, and its copies are checked
@@ -1149,14 +1171,13 @@ pub fn worker_read<F: CheckerFs>(fs: &F, pers: &PersTier, st: &mut AState, sp: &
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::worker_reach_refines, then delete this line
 /// Phase 4 and the hoist, over the load's constants `cs` and the emitted
 /// records `ds`: the own holes, the reach, its names distinct, the copies, and
 /// the own records hoisted.
 #[allow(clippy::too_many_arguments)]
 pub fn worker_reach<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, pins: &Vec<INatOpPinSet>, m: &NIdx, x: &Vec<ImportRec>, wr: &WorkerReads, cs: &Vec<CEntry>, ds: &Vec<IDeclaration>) -> Result<(Reach, Vec<IDeclaration>, Vec<NIdx>), CheckError> {
     let uses = own_uses_of(cs);
-    match own_holes_ok(pk, &uses, pers, st, m, x, &wr.index, ds) {
+    match own_holes_ok(pk, &uses, pers, st, m, x, &wr.index, cs, ds) {
         Err(e) => return Err(e),
         Ok(()) => {}
     }
@@ -1188,7 +1209,6 @@ pub fn worker_reach<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::decls_dup_refines, then delete this line
 /// The emitted records, copied (`ownRecs` filters them; `emitted` keeps them).
 pub fn decls_dup(ds: &Vec<IDeclaration>) -> Vec<IDeclaration> {
     let mut out: Vec<IDeclaration> = Vec::with_capacity(ds.len());
@@ -1201,7 +1221,6 @@ pub fn decls_dup(ds: &Vec<IDeclaration>) -> Vec<IDeclaration> {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove worker::worker_decls_refines, then delete this line
 /// **The jobs' records**: the context's, then the own records
 /// (`w.reach.ctx ++ w.own`), copied.  The jobs are those from `w.start` on.
 pub fn worker_decls(w: &WorkerRead) -> Vec<IDeclaration> {

@@ -77,6 +77,7 @@ so the frontier below `apply_line_refines` is its real subtree.
 import ConRon.Refine2.Frontend.ExportCInd
 import ConRon.Refine2.Frontend.Scan.Spec
 import ConRon.Refine2.Frontend.PreludeText
+import ConRon.Refine2.Checker.BuiltinNames
 
 open Aeneas Aeneas.Std Result
 open ConRon.Generated
@@ -1378,6 +1379,73 @@ theorem parse_chunks_refines {pers rst lst chunks o}
 /-! `builtin_prelude_text_refines` — the 67 chunks are `preludeText` — is
 `Refine2/Frontend/PreludeText.lean`'s (task #97-P5-Front round 2). -/
 
+/-- `any_contained` is the cited `ns.any known.contains`. -/
+theorem any_contained_refines {ns known : alloc.vec.Vec arena.handle.NIdx} {v : Bool}
+    (h : frontend.prelude.any_contained ns known = ok v) :
+    v = (ns.val.map absNIdx).any (absNIdxList known).contains := by
+  have key : ∀ (i : Std.Usize) (_ : Unit) (v : Bool),
+      frontend.prelude.any_contained_loop ns known i = ok v →
+      v = ((ns.val.drop i.val).map absNIdx).any (absNIdxList known).contains := by
+    refine cursor_induction (fun i : Std.Usize => i.val) ns.val.length
+      (fun i _ => ∀ v, frontend.prelude.any_contained_loop ns known i = ok v →
+        v = ((ns.val.drop i.val).map absNIdx).any (absNIdxList known).contains) ?_ ?_
+    · intro i _ hn v h
+      rw [frontend.prelude.any_contained_loop.eq_def,
+        ite_eq_right (show ¬ i < alloc.vec.Vec.len ns by scalar_tac)] at h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le hn]; rfl
+    · intro i _ hi ih v h
+      rw [frontend.prelude.any_contained_loop.eq_def,
+        ite_eq_left (show i < alloc.vec.Vec.len ns by scalar_tac),
+        vec_index_ok_eq ns i hi, bind_ok] at h
+      obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      rw [List.drop_eq_getElem_cons hi, List.map_cons, List.any_cons,
+        ← Lockstep.nidx_vec_contains_spec known _ b hb]
+      split at h
+      · rename_i hbt
+        cases Result.ok_injective h
+        simp [hbt]
+      · rename_i hbf
+        obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        rw [ih i1 () (ConRon.Refine.Nat.uadd_val hi1) v h, ConRon.Refine.Nat.uadd_val hi1]
+        simp [hbf]
+  simpa using key 0#usize () v h
+
+/-- `all_builtin` is `allBuiltin`. -/
+theorem all_builtin_refines {ds : alloc.vec.Vec arena.env.IDeclaration}
+    {known : alloc.vec.Vec arena.handle.NIdx} {v : Bool}
+    (h : frontend.prelude.all_builtin ds known = ok v) :
+    v = allBuiltin (absNIdxList known) (ds.val.map absIDeclaration) := by
+  have key : ∀ (i : Std.Usize) (_ : Unit) (v : Bool),
+      frontend.prelude.all_builtin_loop ds known i = ok v →
+      v = allBuiltin (absNIdxList known) ((ds.val.drop i.val).map absIDeclaration) := by
+    refine cursor_induction (fun i : Std.Usize => i.val) ds.val.length
+      (fun i _ => ∀ v, frontend.prelude.all_builtin_loop ds known i = ok v →
+        v = allBuiltin (absNIdxList known) ((ds.val.drop i.val).map absIDeclaration)) ?_ ?_
+    · intro i _ hn v h
+      rw [frontend.prelude.all_builtin_loop.eq_def,
+        ite_eq_right (show ¬ i < alloc.vec.Vec.len ds by scalar_tac)] at h
+      cases Result.ok_injective h
+      rw [List.drop_eq_nil_of_le hn]; rfl
+    · intro i _ hi ih v h
+      rw [frontend.prelude.all_builtin_loop.eq_def,
+        ite_eq_left (show i < alloc.vec.Vec.len ds by scalar_tac),
+        vec_index_ok_eq ds i hi, bind_ok] at h
+      obtain ⟨ns, hns, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hbv := any_contained_refines hb
+      rw [i_declaration_names_abs hns] at hbv
+      rw [List.drop_eq_getElem_cons hi, List.map_cons, allBuiltin, List.all_cons, ← hbv]
+      split at h
+      · rename_i hbt
+        obtain ⟨i1, hi1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        rw [ih i1 () (ConRon.Refine.Nat.uadd_val hi1) v h, ConRon.Refine.Nat.uadd_val hi1, hbt]
+        rfl
+      · rename_i hbf
+        cases Result.ok_injective h
+        simp [hbf]
+  simpa using key 0#usize () v h
+
 /-- **`prelude::builtin_prelude_e` refines `builtinPreludeE`**
 (`Arena/Frontend/Prelude.lean:52-56`) — **the tier's second top statement**:
 the built-in prelude, parsed with the ORDINARY parser into the same store the
@@ -1404,12 +1472,38 @@ theorem builtin_prelude_e_refines {pers rst lst o}
   simp only [builtinPreludeE, am_run_bind']
   cases r with
   | Ok r1 =>
-    have ho := Result.ok_injective h; subst ho
-    obtain ⟨v, lst', hx, hR, hrel', hinv'⟩ := hP
-    refine ⟨absPreludeIx { decls := r1.decls }, lst', ?_, rfl, hrel', hinv'⟩
+    obtain ⟨v, lst1, hx, hR, hrel1, hinv1⟩ := hP
     rw [hx]
-    simp only [except_ok_bind, absPreludeIx, hR.decls]
-    rfl
+    simp only [except_ok_bind, am_run_bind']
+    obtain ⟨⟨r2, ar2⟩, hk, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have hK := Lockstep.LS.toSim₀ (A := absNIdxList) (builtin_names_ls hrel1 hinv1) hk
+    simp only [Sim₀] at hK
+    cases r2 with
+    | Err e =>
+      have ho := Result.ok_injective h; subst ho
+      exact StreamErrSim.of_throw hK
+    | Ok known =>
+      obtain ⟨lst2, hx2, hrel2, hinv2⟩ := hK
+      rw [hx2]
+      simp only [except_ok_bind]
+      obtain ⟨b, hb, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      have hbv := all_builtin_refines hb
+      have hd : v.decls.toList = r1.decls.val.map absIDeclaration := by
+        rw [hR.decls]; simp [absIDeclArr]
+      rw [hd, ← hbv]
+      cases b with
+      | true =>
+        have ho := Result.ok_injective h; subst ho
+        refine ⟨absPreludeIx { decls := r1.decls }, lst2, ?_, rfl, hrel2, hinv2⟩
+        simp only [↓reduceIte, absPreludeIx, hR.decls]
+        rfl
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte] at h
+        obtain ⟨s1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        obtain ⟨v1, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+        have ho := Result.ok_injective h; subst ho
+        intro k hk
+        exact Or.inl ⟨_, lst2, rfl, hk⟩
   | Err e =>
     have ho := Result.ok_injective h; subst ho
     exact StreamErrSim.bind hP _ (fun _ _ => rfl)

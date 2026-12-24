@@ -81,7 +81,6 @@ pub const M_TBL_TAKEN: [u32; 22] = [
 
 /// con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:30-49 checkStructDomsAt
 /// con-leche: ConLeche/Cached/IndBlock.lean:117-125 checkStructDomsAtC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove struct_install::check_struct_doms_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructInstall.lean:30-44 checkStructDomsAt`
 /// — the reference kernels' binder-domain comparisons, run binder by binder
 /// **at its own frame**: the `j`-th opened variable's annotation against the
@@ -262,9 +261,7 @@ pub fn eidx_contains(xs: &Vec<EIdx>, x: &EIdx, i: usize) -> bool {
 
 /// con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
 /// con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove struct_install::check_struct_field_sorts_i_refines, then delete this line
 /// con-leche: ConLeche/Cached/IndBlock.lean:127-142 checkStructFieldSortsC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove struct_install::check_struct_field_sorts_i_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructInstall.lean:72-95 checkStructFieldSortsI`
 /// — every field's domain has a sort over the opened constructor telescope,
 /// under the official per-field universe bound unless the family is
@@ -316,7 +313,6 @@ pub fn check_struct_field_sorts_i(
 
 /// con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
 /// con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove struct_install::field_sort_bound_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructInstall.lean:72-95 checkStructFieldSortsI`
 /// — one field's universe bound: official's `leq` against the family's sort at
 /// a non-propositional family, and the large eliminator's escape hatch

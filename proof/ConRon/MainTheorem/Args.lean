@@ -555,6 +555,18 @@ theorem w_compare_val : (Array.to_slice driver.cli.W_COMPARE).val = [45#u32, 45#
 theorem w_jobs_val : (Array.to_slice driver.cli.W_JOBS).val = [45#u32, 45#u32, 106#u32, 111#u32, 98#u32, 115#u32] := by
   simp [driver.cli.W_JOBS, Array.to_slice]
 
+theorem w_loop_pe_val : (Array.to_slice driver.cli.W_LOOP_PE).val = [45#u32, 45#u32, 108#u32, 111#u32, 111#u32, 112#u32, 45#u32, 112#u32, 97#u32, 114#u32, 116#u32, 105#u32, 97#u32, 108#u32, 45#u32, 101#u32, 118#u32, 97#u32, 108#u32, 117#u32, 97#u32, 116#u32, 105#u32, 111#u32, 110#u32] := by
+  simp [driver.cli.W_LOOP_PE, Array.to_slice]
+
+theorem w_no_loop_pe_val : (Array.to_slice driver.cli.W_NO_LOOP_PE).val = [45#u32, 45#u32, 110#u32, 111#u32, 45#u32, 108#u32, 111#u32, 111#u32, 112#u32, 45#u32, 112#u32, 97#u32, 114#u32, 116#u32, 105#u32, 97#u32, 108#u32, 45#u32, 101#u32, 118#u32, 97#u32, 108#u32, 117#u32, 97#u32, 116#u32, 105#u32, 111#u32, 110#u32] := by
+  simp [driver.cli.W_NO_LOOP_PE, Array.to_slice]
+
+theorem w_allow_axioms_val : (Array.to_slice driver.cli.W_ALLOW_AXIOMS).val = [45#u32, 45#u32, 97#u32, 108#u32, 108#u32, 111#u32, 119#u32, 45#u32, 97#u32, 120#u32, 105#u32, 111#u32, 109#u32, 115#u32] := by
+  simp [driver.cli.W_ALLOW_AXIOMS, Array.to_slice]
+
+theorem w_no_allow_axioms_val : (Array.to_slice driver.cli.W_NO_ALLOW_AXIOMS).val = [45#u32, 45#u32, 110#u32, 111#u32, 45#u32, 97#u32, 108#u32, 108#u32, 111#u32, 119#u32, 45#u32, 97#u32, 120#u32, 105#u32, 111#u32, 109#u32, 115#u32] := by
+  simp [driver.cli.W_NO_ALLOW_AXIOMS, Array.to_slice]
+
 theorem w_progress_eq_val : (Array.to_slice driver.cli.W_PROGRESS_EQ).val = [45#u32, 45#u32, 112#u32, 114#u32, 111#u32, 103#u32, 114#u32, 101#u32, 115#u32, 115#u32, 61#u32] := by
   simp [driver.cli.W_PROGRESS_EQ, Array.to_slice]
 
@@ -582,7 +594,7 @@ theorem w_worker_stack_size_eq_val : (Array.to_slice driver.cli.W_WORKER_STACK_S
 macro "parse_one_word" hs:term "," hv:term : tactic => `(tactic| (
   obtain ⟨hi, hx⟩ := List.getElem?_eq_some_iff.mp $hs
   rw [driver.cli.parse_one, ConRon.Args.vec_index_ok'' hi, hx]
-  simp only [bind_ok, lift, ConRon.Args.cps_beq_eq, $hv:term, w_end_val, w_help_val, w_verified_val, w_trusted_val, w_progress_val, w_olean_val, w_check_graph_val, w_module_val, w_modular_val, w_compare_val, w_jobs_val, w_progress_eq_val, w_jobs_eq_val, w_max_nat_size_eq_val, w_constant_eq_val, w_search_path_eq_val, w_trusted_search_path_eq_val, w_schedule_val, w_worker_stack_size_eq_val]
+  simp only [bind_ok, lift, ConRon.Args.cps_beq_eq, $hv:term, w_end_val, w_help_val, w_verified_val, w_trusted_val, w_progress_val, w_olean_val, w_check_graph_val, w_module_val, w_modular_val, w_compare_val, w_jobs_val, w_loop_pe_val, w_no_loop_pe_val, w_allow_axioms_val, w_no_allow_axioms_val, w_progress_eq_val, w_jobs_eq_val, w_max_nat_size_eq_val, w_constant_eq_val, w_search_path_eq_val, w_trusted_search_path_eq_val, w_schedule_val, w_worker_stack_size_eq_val]
   simp (config := { decide := true }) only [ite_true, ite_false]))
 
 variable {a : driver.cli.Args} {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {i : Std.Usize}
@@ -618,7 +630,7 @@ theorem parse_one_search {T : List Std.U32} (hs : argv.val[i.val]? = some s)
       ok { a with search_path := v }) := by
   obtain ⟨hi, hx⟩ := List.getElem?_eq_some_iff.mp hs
   rw [driver.cli.parse_one, ConRon.Args.vec_index_ok'' hi, hx]
-  simp only [bind_ok, lift, ConRon.Args.cps_beq_eq, hv, w_verified_val, w_trusted_val, w_progress_val, w_olean_val, w_check_graph_val, w_module_val, w_modular_val, w_compare_val, w_jobs_val, w_progress_eq_val, w_jobs_eq_val, w_max_nat_size_eq_val, w_constant_eq_val, w_search_path_eq_val, w_trusted_search_path_eq_val, w_schedule_val, w_worker_stack_size_eq_val, driver.cli.parse_valued,
+  simp only [bind_ok, lift, ConRon.Args.cps_beq_eq, hv, w_verified_val, w_trusted_val, w_progress_val, w_olean_val, w_check_graph_val, w_module_val, w_modular_val, w_compare_val, w_jobs_val, w_loop_pe_val, w_no_loop_pe_val, w_allow_axioms_val, w_no_allow_axioms_val, w_progress_eq_val, w_jobs_eq_val, w_max_nat_size_eq_val, w_constant_eq_val, w_search_path_eq_val, w_trusted_search_path_eq_val, w_schedule_val, w_worker_stack_size_eq_val, driver.cli.parse_valued,
     ConRon.Args.cps_starts_with_eq, List.cons_append, List.cons_beq_cons, List.take_succ_cons,
     List.length_cons, List.length_nil]
   simp

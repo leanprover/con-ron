@@ -684,7 +684,6 @@ pub fn unresolved_consts_fail<T>(
 /// con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 /// con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 /// con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_base::check_constant_val_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CheckerBase.lean:242-282 checkConstantVal` — checks
 /// common to all declarations: fresh name, a certified operation's name only at
 /// a definition (`allow_op`), a compiler-trust name (`Lean.reduceNat`,

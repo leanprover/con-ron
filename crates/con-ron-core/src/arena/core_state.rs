@@ -297,12 +297,10 @@ impl ModeMemos {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:607-615 CState.flushed
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove core_state::impl ModeMemos_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:73-75 ModeMemos.empty` — the
 /// per-declaration flush of a set, in place.
 impl ModeMemos {
     /// con-leche: ConLeche/Cached/StateC.lean:607-615 CState.flushed
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove core_state::reset_refines, then delete this line
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:73-75 ModeMemos.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);
@@ -515,13 +513,11 @@ pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
 }
 
 /// con-leche: ConLeche/Cached/StateC.lean:607-615 CState.flushed
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove core_state::impl Caches_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:134-136 Caches.empty` — the
 /// per-declaration flush, as an in-place reset of the tables rather
 /// than fresh records.  `Caches::empty` stays for `AState::init`.
 impl Caches {
     /// con-leche: ConLeche/Cached/StateC.lean:607-615 CState.flushed
-    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove core_state::reset_refines, then delete this line
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:134-136 Caches.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);

@@ -642,7 +642,6 @@ def checkDivModCerts (mode : CheckMode) (fe : IFEnv) (c : NIdx)
 /-- con-leche: ConLeche/Kernel/Checker.lean:350-358 checkTypePins
 con-leche: ConLeche/Kernel/DeclCheck.lean:326-333 checkTypePinsF
 con-leche: ConLeche/Cached/ParsedC.lean:162-168 checkTypePinsC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkTypePins_bridge, then delete this line
 The type pins: each type-pinned constant's stored type against the variant's
 pinned one, by definitional equality. -/
 def checkTypePins (mode : CheckMode) (fe : IFEnv) : List (NIdx × EIdx) → AM Bool
@@ -928,7 +927,6 @@ def litCertGuard (fe : IFEnv) (hyps : List EIdx) (concl proof : EIdx) : AM Bool 
 /-- con-leche: ConLeche/Kernel/Checker.lean:484-496 checkStrCerts
 con-leche: ConLeche/Kernel/DeclCheck.lean:353-363 checkStrCertsF
 con-leche: ConLeche/Cached/ParsedC.lean:235-244 checkStrCertsC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkStrCerts_bridge, then delete this line
 Check the UTF-8 certificates: per certificate, the vendored proof applied to the
 statement's variables, its type inferred and compared with the pinned
 conclusion by definitional equality, at depth 4.  Lists of different lengths
@@ -1019,7 +1017,6 @@ def utf8EncodeStored (fe : IFEnv) : AM EIdx := do
 /-- con-leche: ConLeche/Kernel/Checker.lean:518-526 checkStrCertsAt
 con-leche: ConLeche/Kernel/DeclCheck.lean:381-387 checkStrCertsAtF
 con-leche: ConLeche/Cached/ParsedC.lean:246-252 checkStrCertsAtC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkStrCertsAt_bridge, then delete this line
 One variant's attempt at the UTF-8 certificates: its type pins, the stored
 `List.utf8Encode` against its pin by definitional equality (a foreign variant
 fails here by a boolean `false`, before any certificate is inferred), then its
@@ -1239,7 +1236,6 @@ def teleApplied (e : EIdx) (i : Nat) : List EIdx → AM EIdx
 /-- con-leche: ConLeche/Kernel/Checker.lean:664-675 checkTeleCerts
 con-leche: ConLeche/Kernel/DeclCheck.lean:431-441 checkTeleCertsF
 con-leche: ConLeche/Cached/ParsedC.lean:297-306 checkTeleCertsC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkTeleCerts_bridge, then delete this line
 Check telescope certificates: per certificate, the proof applied to its binders,
 its type inferred and compared with the pinned conclusion by definitional
 equality, at the depth of its binders.  Lists of different lengths are
@@ -1272,7 +1268,6 @@ def ofListProofsAt (c : NIdx) (v : EIdx) : List EIdx → AM (List EIdx)
 /-- con-leche: ConLeche/Kernel/Checker.lean:681-691 checkOfListCertsAt
 con-leche: ConLeche/Kernel/DeclCheck.lean:443-452 checkOfListCertsAtF
 con-leche: ConLeche/Cached/ParsedC.lean:308-317 checkOfListCertsAtC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkOfListCertsAt_bridge, then delete this line
 One variant's attempt at `c`'s certificates, at the substituted proofs `sps`:
 its type pins, for `String.ofList` the stored `List.utf8Encode` against its
 pin, its proofs. -/
@@ -1386,7 +1381,6 @@ def checkOfListGateAtFe2 (fe2 : IFEnv) (c : NIdx) (isOfList : Bool) :
 /-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
 con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
 con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkOfListGateAt_bridge, then delete this line
 The gate past the reads at `fe2`: the environment (`ofListEnvOk`), the stored
 value, for `String.ofList` its bytes (`ofListBytesEq`, at depth 1), then the
 statements and the variant loop. -/
@@ -1417,7 +1411,6 @@ def checkOfListGateAt (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 /-- con-leche: ConLeche/Kernel/Checker.lean:746-762 checkOfListGate
 con-leche: ConLeche/Kernel/DeclCheck.lean:494-507 checkOfListGateF
 con-leche: ConLeche/Cached/ParsedC.lean:348-361 checkOfListGateC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkOfListGate_bridge, then delete this line
 **The old string-literal rule's gate at a definition** (task #662): at the
 definition of `String.ofList` or `Char.ofNat`, its certificates at its stored
 value, in the environment `fe` before it; what they need absent, the value
@@ -1480,7 +1473,6 @@ def checkDivModPin (mode : CheckMode) (pins : List INatOpPinSet)
 /-- con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
 con-leche: ConLeche/Kernel/DeclCheck.lean:550-569 checkReducePinF
 con-leche: ConLeche/Cached/ParsedC.lean:369-387 checkReducePinC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkReducePinPre_bridge, then delete this line
 The body at `fe`, the environment without the opaque: the element guard, the
 pin's own syntactic guards, the definitional comparison of the witness
 against the pin, and the identity certificate. -/
@@ -1508,7 +1500,6 @@ def checkReducePinPre (mode : CheckMode) (fe : IFEnv) (c : NIdx)
 /-- con-leche: ConLeche/Kernel/Checker.lean:798-833 checkReducePin
 con-leche: ConLeche/Kernel/DeclCheck.lean:550-569 checkReducePinF
 con-leche: ConLeche/Cached/ParsedC.lean:369-387 checkReducePinC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkReducePin_bridge, then delete this line
 The `Lean.reduceNat`/`Lean.reduceBool` gate, after the ordinary opaque check:
 the stored constant carries the pinned type (at `fe2`, the environment with
 it), then `checkReducePinPre` at `fe`.  The two guards short-circuit, as the
@@ -1632,7 +1623,6 @@ def checkByteOp (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo) (c : NIdx) 
 con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.valueGuards_bridge, then delete this line
 The value's syntactic guards the three value checks spell alike (no loose
 bound variable, no free variable, declared universe parameters, resolving
 constants), spelled once here. -/
@@ -1649,7 +1639,6 @@ def valueGuards (fe : IFEnv) (cv : IConstantVal) (value : EIdx) : AM Unit := do
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:30-47 checkDefnVal
 con-leche: ConLeche/Cached/ParsedC.lean:37-54 checkDefnValCI
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkDefnVal_bridge, then delete this line
 Check a `def` declaration's value against its checked constant, returning the
 record to install, unpushed (the cached twin's shape: the caller certifies the
 pinned operations against the environment with and without it, then pushes).
@@ -1665,7 +1654,6 @@ def checkDefnVal (mode : CheckMode) (fe : IFEnv) (cv : IConstantVal)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:49-78 checkThmVal
 con-leche: ConLeche/Cached/ParsedC.lean:56-76 checkThmValCI
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkThmVal_bridge, then delete this line
 Check a `theorem` declaration's value against its checked constant (whose
 type must additionally be a proposition), returning the record to install,
 unpushed.  **A theorem is stored by its statement only**: the checked value is
@@ -1686,7 +1674,6 @@ def checkThmVal (mode : CheckMode) (fe : IFEnv) (cv : IConstantVal)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:80-102 checkOpaqueVal
 con-leche: ConLeche/Cached/ParsedC.lean:78-94 checkOpaqueValCI
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove DeclCheck.checkOpaqueVal_bridge, then delete this line
 Check an `opaque` declaration's value against its checked constant: exactly
 the theorem check without the is-a-proposition requirement, returning the
 record to install, unpushed.  It is an `axiomInfo` — the checked value is a

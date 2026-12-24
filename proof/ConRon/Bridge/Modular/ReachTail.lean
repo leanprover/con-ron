@@ -220,7 +220,7 @@ theorem denoteDecls_length {st : EStore} :
 upstream's**, over the denoted records and reads: the same positions. -/
 theorem readOrder_run {s s' : AState} {ds : Array IDeclaration} {dsC : Array Declaration}
     {rds : Array (List NIdx)} {rdsC : Array (List ConLeche.Name)} {o : Array Nat}
-    (hok : DriverOK s) (hd : denoteDecls s.store ds.toList = some dsC.toList)
+    (hok : ModOK s) (hd : denoteDecls s.store ds.toList = some dsC.toList)
     (hrds : ListRel (fun (a : List NIdx) (b : List ConLeche.Name) => ListRel (NR s.store) a b)
       rds.toList rdsC.toList)
     (h : ConRon.Arena.Modular.readOrder ds rds s = .ok (o, s')) :

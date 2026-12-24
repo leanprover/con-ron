@@ -22,6 +22,7 @@
 //!
 //! The calls of the verified core are marked `ConRon.MainTheorem.Stages: <premise>`.
 
+use con_ron_core::arena::config::Config;
 use con_ron_core::arena::env as ienv;
 use con_ron_core::arena::env::IDeclaration;
 use con_ron_core::arena::handle::NIdx;
@@ -116,18 +117,31 @@ pub fn path_args(trusted: &str, dirs: &str) -> Vec<String> {
     }
 }
 
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:58-62 configArgs
+/// **The configuration's flags, as the workers get them.**  Upstream's
+/// `--no-loop-partial-evaluation` is not among them: a worker is this binary,
+/// which has no such evaluation.
+pub fn config_args(cfg: &Config) -> Vec<String> {
+    let mut v = vec![
+        crate::std_io::mode_flag(&cfg.mode).to_string(),
+        format!("--max-nat-size={}", con_ron_dump::natdec::to_decimal(&cfg.max_nat_size)),
+    ];
+    if cfg.allow_axioms {
+        v.push("--allow-axioms".to_string());
+    }
+    v
+}
+
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:67-73 workerArgs
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::worker_args_refines, then delete this line
 /// **A worker's arguments** at module `m`: `--olean --module`, `--jobs=T` where
-/// `jobs` is `Some(T)`, the mode, the numeral bound, the lookup's flags `paths`
-/// (`path_args`), then `--` and `spell m` last.
-pub fn worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: Option<u64>, m: &Name) -> Vec<String> {
+/// `jobs` is `Some(T)`, the configuration's flags (`config_args`), the lookup's
+/// flags `paths` (`path_args`), then `--` and `spell m` last.
+pub fn worker_args(config: &[String], paths: &[String], jobs: Option<u64>, m: &Name) -> Vec<String> {
     let mut v: Vec<String> = vec!["--olean".to_string(), "--module".to_string()];
     if let Some(t) = jobs {
         v.push(format!("--jobs={}", t));
     }
-    v.push(mode_tag.to_string());
-    v.push(format!("--max-nat-size={}", max_nat_size));
+    v.extend(config.iter().cloned());
     v.extend(paths.iter().cloned());
     v.push("--".to_string());
     v.push(spell(m));
@@ -135,17 +149,15 @@ pub fn worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: O
 }
 
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:75-81 cmpWorkerArgs
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::cmp_worker_args_refines, then delete this line
 /// **The compare worker's arguments** at challenge `c` and solution `s`:
 /// `--olean --module --compare`, as `worker_args`, then `--`, `spell c` and
 /// `spell s`.
-pub fn cmp_worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: Option<u64>, c: &Name, s: &Name) -> Vec<String> {
+pub fn cmp_worker_args(config: &[String], paths: &[String], jobs: Option<u64>, c: &Name, s: &Name) -> Vec<String> {
     let mut v: Vec<String> = vec!["--olean".to_string(), "--module".to_string(), "--compare".to_string()];
     if let Some(t) = jobs {
         v.push(format!("--jobs={}", t));
     }
-    v.push(mode_tag.to_string());
-    v.push(format!("--max-nat-size={}", max_nat_size));
+    v.extend(config.iter().cloned());
     v.extend(paths.iter().cloned());
     v.push("--".to_string());
     v.push(spell(c));
@@ -160,10 +172,10 @@ pub fn cmp_worker_args(mode_tag: &str, max_nat_size: &str, paths: &[String], job
 /// found by name equality, never by a rendering: `render::name_str` caps a
 /// long name, so two names that agree on the capped prefix render alike.
 #[allow(clippy::too_many_arguments)]
-pub fn args_at(mode_tag: &str, max_nat_size: &str, paths: &[String], jobs: Option<u64>, root: &Name, cmp: &Option<Name>, m: &Name) -> Vec<String> {
+pub fn args_at(config: &[String], paths: &[String], jobs: Option<u64>, root: &Name, cmp: &Option<Name>, m: &Name) -> Vec<String> {
     match cmp {
-        Some(s) if name::beq(m, root) => cmp_worker_args(mode_tag, max_nat_size, paths, jobs, root, s),
-        _ => worker_args(mode_tag, max_nat_size, paths, jobs, m),
+        Some(s) if name::beq(m, root) => cmp_worker_args(config, paths, jobs, root, s),
+        _ => worker_args(config, paths, jobs, m),
     }
 }
 
@@ -305,8 +317,17 @@ pub fn opts_parse(vs: &[String]) -> Result<Opts, String> {
     Ok(o)
 }
 
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:58-62 configArgs
+/// The run's configuration, as the scheduler uses it: what its verdict line
+/// names (`config_tag`), the flags its workers get (`config_args`), and whether
+/// the run allows axioms.
+pub struct WorkerConfig {
+    pub tag: String,
+    pub args: Vec<String>,
+    pub allow_axioms: bool,
+}
+
 /// con-leche: ConLeche/Driver/Dispatch.lean:26-59 Req
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::ScheduleReq_refines, then delete this line
 /// **A `--schedule` request**: the lookup (as the command line gave it), the
 /// root, the solution of a compared run, the `--schedule` values, and what the
 /// printed workers are run with.
@@ -316,8 +337,7 @@ pub struct ScheduleReq<'a> {
     pub root: Name,
     pub cmp: Option<Name>,
     pub opts: &'a [String],
-    pub mode_tag: &'a str,
-    pub max_nat_size: String,
+    pub config: WorkerConfig,
     pub pace: &'a Pace,
     pub jobs: Option<u64>,
     pub stack_kb: Option<u64>,
@@ -326,10 +346,8 @@ pub struct ScheduleReq<'a> {
 }
 
 /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::schedule_refines, then delete this line
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:638-648 printCommands
 /// con-leche: ConLeche/Driver/Schedule/Run.lean:618-636 runAll
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::schedule_refines, then delete this line
 /// **`--schedule[-OPT=V]`**: the settings read (without `--schedule-commands`,
 /// a log or a memory limit is a usage error: the simple scheduler runs neither);
 /// the root's closure by the graph check (through the solution's lookup at a
@@ -423,7 +441,7 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
     // the printed commands carry `--jobs` only where it is given; the run's
     // workers one thread each
     let wjobs = if o.commands { q.jobs } else { Some(1) };
-    let args = |m: &Name| -> Vec<String> { args_at(q.mode_tag, &q.max_nat_size, &paths, wjobs, &q.root, &q.cmp, m) };
+    let args = |m: &Name| -> Vec<String> { args_at(&q.config.args, &paths, wjobs, &q.root, &q.cmp, m) };
     let app = match std::env::current_exe() {
         Ok(p) => p.to_string_lossy().into_owned(),
         Err(e) => {
@@ -441,19 +459,16 @@ pub fn schedule(q: &ScheduleReq) -> u8 {
         let work: Vec<(String, Vec<String>)> = order.iter().map(|(_, m)| (render::name_str(m), args(m))).collect();
         let jobs = q.jobs.unwrap_or_else(driver::default_jobs);
         let res = crate::schedule::run(&app, &work, jobs, q.stack_kb, o.timeout);
-        let mut by_place: Vec<Option<(String, String)>> = vec![None; graph_order.len()];
+        let mut by_place: Vec<Option<crate::schedule::Finished>> = vec![None; graph_order.len()];
         for ((i, _), r) in order.iter().zip(res) {
             by_place[*i] = Some(r);
         }
-        let verdicts: Vec<(String, String, String)> = graph_order
+        let verdicts: Vec<(String, crate::schedule::Finished)> = graph_order
             .into_iter()
             .zip(by_place)
-            .map(|(m, r)| {
-                let (w, d) = r.unwrap_or_else(|| ("missing".to_string(), String::new()));
-                (m, w, d)
-            })
+            .map(|(m, r)| (m, r.unwrap_or_else(crate::schedule::Finished::missing)))
             .collect();
-        return crate::schedule::summary(&verdicts, q.mode_tag, q.stack_kb);
+        return crate::schedule::summary(&verdicts, &q.config, q.stack_kb);
     }
     let order = if o.shuffled { shuffle(mods, spell) } else { mods };
     for l in command_lines(&app, &paths, &q.root, &q.cmp, &order, &args, q.stack_kb) {
@@ -487,7 +502,6 @@ fn text(s: &[u32]) -> String {
 }
 
 /// con-leche: ConLeche/Driver/Worker.lean:377-388 copyLine
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::copy_line_refines, then delete this line
 /// **A copy, for the report** (`--compare`'s worker): a hole and the kind of what
 /// justifies it, or a constant the challenge restates, with the module it is read
 /// from.
@@ -550,9 +564,10 @@ mod tests {
         let (c, s) = (long("_1"), long("_2"));
         assert_eq!(render::name_str(&c), render::name_str(&s));
         let paths: Vec<String> = vec!["--search-path=.".to_string()];
-        let at = |m: &Name| args_at("--verified", "0", &paths, None, &c, &Some(name::dup(&s)), m);
-        assert_eq!(at(&c), cmp_worker_args("--verified", "0", &paths, None, &c, &s));
-        assert_eq!(at(&s), worker_args("--verified", "0", &paths, None, &s));
+        let conf = config_args(&con_ron_core::arena::config::config_default());
+        let at = |m: &Name| args_at(&conf, &paths, None, &c, &Some(name::dup(&s)), m);
+        assert_eq!(at(&c), cmp_worker_args(&conf, &paths, None, &c, &s));
+        assert_eq!(at(&s), worker_args(&conf, &paths, None, &s));
     }
 
     /// con-leche issue #28 and task #649: a safe module's spelling reads back as

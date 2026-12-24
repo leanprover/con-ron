@@ -723,7 +723,7 @@ record an `instantiateLift` answer. -/
   let s := { s with memos := { s.memos with inst1LC := ∅ } }
   set { s with memos := { s.memos with inst1LC := mp.insert k r } }
 
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:420-424 instantiateLiftC —
 drop the `instantiateLift` memo (it depends on the values). -/
 @[noinline] def inst1LClear : AM Unit := do
   let s ← get

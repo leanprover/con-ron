@@ -2076,7 +2076,7 @@ theorem instantiateLiftGo_succ (vs : Array EIdx) (fuel : Nat) (h : EIdx) (d : Na
         | .letE ty val body => instLiftArmLet vs fuel h d ty val body
         | .proj n i sub => instLiftArmProj vs fuel h d n i sub) := by
   rw [instantiateLiftGo]
-/-- con-leche: ConLeche/Cached/ExprOpsC.lean:419-423 instantiateLiftC —
+/-- con-leche: ConLeche/Cached/ExprOpsC.lean:420-424 instantiateLiftC —
 the top-level entry: the memo cleared around the walk. -/
 def instantiateLiftFast (fuel : Nat) (e : EIdx) (vs : Array EIdx) (d : Nat := 0) :
     AM EIdx := do

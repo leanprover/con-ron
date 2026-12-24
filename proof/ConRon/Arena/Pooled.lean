@@ -31,7 +31,6 @@ through the jobs its worker ran before it, whose specifications need the fold up
 to their own, smaller, positions. -/
 
 /-- con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool — **the pooled
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Pooled.PooledAccepts_bridge, then delete this line
 check, accepted** (the cited `Jobs ds justify` at `justify = none`, no solution):
 the index of `ds` built from `s`, ending in `s'`; and `parts`,
 one job list per worker, each drawn from the positions of `ds`, together covering
@@ -47,7 +46,6 @@ def PooledAccepts (mode : CheckMode) (pins : List INatOpPinSet)
     (∀ w ∈ parts, ∃ s'', checkJobList mode pins none I ds w s'.worker = .ok (.ok (), s''))
 
 /-- con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool — **the pooled check with a
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Pooled.PooledAcceptsJ_bridge, then delete this line
 solution, accepted**: `PooledAccepts` with every job at the solution `J` (the cited `Jobs ds
 justify`, `J.side`): a compared run's challenge, checked with its solution. -/
 def PooledAcceptsJ (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)

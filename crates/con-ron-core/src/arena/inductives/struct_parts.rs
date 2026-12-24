@@ -288,7 +288,7 @@ pub fn struct_proj_bodies_go(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/StructParts.lean:112-115 structProjBodies
-/// con-leche: ConLeche/Cached/CheckerC.lean:36-41 structProjBodiesC
+/// con-leche: ConLeche/Cached/CheckerC.lean:37-42 structProjBodiesC
 /// Lean twin: `proof/ConRon/Arena/Inductives/StructParts.lean:131-144 structProjBodies`
 /// — the block's projection bodies, as the table stores them: the parameter
 /// binders skipped, then the fields' walk at the parameters' values

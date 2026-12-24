@@ -61,8 +61,9 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
     (hroot : InternRoots emptyTier st1 (mName :: rest) (m :: hs) st2)
     {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-    {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {maxNatSize : ron.nat.Nat}
-    (h5 : arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3))
+    {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {cfg : arena.config.Config}
+    (h5 : arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3))
+    (hcfg : cfg.allow_axioms = false)
     {w : frontend.modular.worker.WorkerRead}
     (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 sp ipins m x
       = ok (.Ok w, st4))
@@ -138,7 +139,7 @@ theorem rust_worker_gen2 (hR : ConRon.Bridge.Modular.ReachRunHyp)
   exact ConRon.Bridge.Modular.workerStage_run ConRon.Bridge.CoreSpec.of_core
     ConRon.Bridge.Inductives.indSpec_of_bridge ConRon.Bridge.Modular.Home.homeHyp_holds hR hsp
     (names := rest.map ConRon.Refine.absName) (hs := hs.map absNIdx) hA
-    (by simpa only [List.map_cons] using hB) (fun h => hx _ h) hC hD hO' hP' hF
+    (by simpa only [List.map_cons] using hB) (fun h => hx _ h) hC hcfg hD hO' hP' hF
 
 
 end Worker2
@@ -417,15 +418,15 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
     {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {pers : arena.store.PersTier}
     {st st' : arena.monad.AState} {sp : frontend.olean.files.Roots} {m : arena.handle.NIdx}
     {mName : kernel.name.Name} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-    {maxNatSize : ron.nat.Nat} {verified : Bool} {who : Option kernel.name.Name}
+    {cfg : arena.config.Config} {who : Option kernel.name.Name}
     {pace : frontend.pace.Pace} {w : frontend.modular.worker.WorkerRead}
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
     {ds : alloc.vec.Vec arena.env.IDeclaration}
     {x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)}
-    (h : driver.worker.module_read finst wn fsv pers st sp m mName x pins maxNatSize verified who
-      pace = ok (.Ok (w, ipins, ds), st')) :
+    (h : driver.worker.module_read finst wn fsv pers st sp m mName x pins cfg who pace
+       = ok (.Ok (w, ipins, ds), st')) :
     ∃ st1 st2 codes vc vc' storeO,
-      arena.checker.intern_all_pins pers st pins maxNatSize = ok (.Ok ipins, st1) ∧
+      arena.checker.intern_all_pins pers st pins cfg = ok (.Ok ipins, st1) ∧
       frontend.modular.worker.worker_read finst fsv pers st1 sp ipins m x
         = ok (.Ok w, st2) ∧
       frontend.olean.lazy.loaded_value_codes pers st2.store w.home (alloc.vec.Vec.new _)
@@ -464,8 +465,8 @@ theorem module_read_ok {F : Type} {finst : frontend.checker_io.CheckerFs F}
   exact ⟨st1, st2, codes, vc, vc', storeO, h1, h2, hcodes, hvc, hother, hds, rfl⟩
 
 /-- A worker step's failure is never exit 0. -/
-theorem worker_failed_ne {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {m e v}
-    {c : Std.U8} (h : driver.worker.worker_failed wn fsv m e v = ok c) : c.val ≠ 0 := by
+theorem worker_failed_ne {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {m e}
+    {c : Std.U8} (h : driver.worker.worker_failed wn fsv m e = ok c) : c.val ≠ 0 := by
   rw [driver.worker.worker_failed] at h
   obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -475,10 +476,10 @@ theorem worker_failed_ne {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fs
 
 /-- `module_read`'s failure is never exit 0. -/
 theorem module_read_err {F : Type} {finst : frontend.checker_io.CheckerFs F}
-    {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {pers st sp m mName x pins maxNatSize
-      verified who pace} {c : Std.U8} {st' : arena.monad.AState}
-    (h : driver.worker.module_read finst wn fsv pers st sp m mName x pins maxNatSize verified who
-      pace = ok (.Err c, st')) : c.val ≠ 0 := by
+    {wn : frontend.checker_io.WorkerNotes F} {fsv : F} {pers st sp m mName x pins cfg
+      who pace} {c : Std.U8} {st' : arena.monad.AState}
+    (h : driver.worker.module_read finst wn fsv pers st sp m mName x pins cfg who pace
+       = ok (.Err c, st')) : c.val ≠ 0 := by
   rw [driver.worker.module_read] at h
   obtain ⟨⟨r, st1⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r with
@@ -510,8 +511,8 @@ theorem module_read_err {F : Type} {finst : frontend.checker_io.CheckerFs F}
 
 /-- The verdict of a worker, 0: its check phase accepted. -/
 theorem module_verdict_zero {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F}
-    {who pers st ds own v verified} {c : Std.U8}
-    (h : driver.worker.module_verdict wn fsv who pers st ds own v verified = ok c)
+    {cfg who pers st w ds v} {c : Std.U8} {st' : arena.monad.AState}
+    (h : driver.worker.module_verdict wn fsv cfg who pers st w ds v = ok (c, st'))
     (hc : c.val = 0) : ∃ ix, v = .Ok ix := by
   cases v with
   | Ok ix => exact ⟨ix, rfl⟩
@@ -519,9 +520,11 @@ theorem module_verdict_zero {F : Type} {wn : frontend.checker_io.WorkerNotes F} 
     exfalso
     obtain ⟨e, i⟩ := p
     rw [driver.worker.module_verdict] at h
+    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    obtain ⟨⟨e1, st1⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    rw [← Result.ok_injective h] at hc
+    rw [← (Prod.mk.inj (Result.ok_injective h)).1] at hc
     exact exit_code_ne hc0 hc
 
 /-- The jobs of a module's check phase: those from `start`. -/
@@ -653,7 +656,7 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
       {st1 st2 st3 st4 st5 : arena.monad.AState} {m : arena.handle.NIdx}
       {hs : List arena.handle.NIdx}
       {x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)}
-      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {maxNatSize : ron.nat.Nat}
+      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {cfg : arena.config.Config}
       {w : frontend.modular.worker.WorkerRead} {ds : alloc.vec.Vec arena.env.IDeclaration}
       {ix : arena.stream_index.IStreamIndex} {tier : arena.store.PersTier}
       {frozen : arena.store.EStore} {ws ws' : arena.monad.AState}
@@ -666,7 +669,8 @@ inductive WorkerStages (fs : ConLeche.FS) (sp : frontend.olean.files.Roots)
           (ConRon.Bridge.Frontend.Olean.NR st) (absNIdx m :: hs.map absNIdx)
           (ConRon.Refine.absName mName :: sol.toList.map ConRon.Refine.absName) →
         ConRon.Bridge.Frontend.Olean.ImpsD st (absImports x) (solX sol))
-      (h5 : arena.checker.intern_all_pins emptyTier st2 pins maxNatSize = ok (.Ok ipins, st3))
+      (h5 : arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3))
+      (hcfg : cfg.allow_axioms = false)
       (hwork : frontend.modular.worker.worker_read finst fsv emptyTier st3 sp ipins m x
         = ok (.Ok w, st4))
       {codes : alloc.vec.Vec Std.U64} {vc vc' : frontend.olean.records.ValueCache}
@@ -696,10 +700,10 @@ theorem WorkerStages.accepted {fs : ConLeche.FS} {sp : frontend.olean.files.Root
     ConLeche.Driver.WorkerAccepted (ConRon.Refine.absPins pins) (absRoots sp) fs
       (ConRon.Refine.absName mName) 1 (solX sol) := by
   cases h with
-  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8 =>
+  | intro hsnap hsnap' hpins hbare h1 hroot hx h5 hcfg hwork hcodes hvc hother hds h6 h7 hws hinfer h8 =>
     obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
     exact rust_worker_gen2 ConRon.Bridge.Modular.reachRunHyp_holds hsnap hsnap' hbare hx h1 hroot
-      hdec h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8
+      hdec h5 hcfg hwork hcodes hvc hother hds h6 h7 hws hinfer h8
 
 /-- A worker run's pins are the embedded ones. -/
 theorem WorkerStages.hpins {fs : ConLeche.FS} {sp : frontend.olean.files.Roots}
@@ -714,9 +718,9 @@ interned (`InternRoots` of `sol.toList`), and the imports what `solX` denotes wh
 module and the solution are read back. -/
 theorem added_imports_ok {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F}
     {pers : arena.store.PersTier} {st st' : arena.monad.AState} {mName : kernel.name.Name}
-    {sol : Option kernel.name.Name} (hwf : ∀ n ∈ sol.toList, ConRon.Refine.NameWF n) {v : Bool}
+    {sol : Option kernel.name.Name} (hwf : ∀ n ∈ sol.toList, ConRon.Refine.NameWF n)
     {x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)}
-    (h : driver.worker.added_imports wn fsv pers st mName sol v = ok (.Ok x, st')) :
+    (h : driver.worker.added_imports wn fsv pers st mName sol = ok (.Ok x, st')) :
     ∃ hs, InternRoots pers st sol.toList hs st' ∧
       ∀ (m : arena.handle.NIdx) (est : ConRon.Arena.EStore), ConRon.Bridge.Frontend.ListRel
           (ConRon.Bridge.Frontend.Olean.NR est) (absNIdx m :: hs.map absNIdx)
@@ -748,8 +752,8 @@ theorem added_imports_ok {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fs
 
 /-- `added_imports`' failure is never exit 0. -/
 theorem added_imports_err {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F}
-    {pers st mName sol v} {c : Std.U8} {st' : arena.monad.AState}
-    (h : driver.worker.added_imports wn fsv pers st mName sol v = ok (.Err c, st')) :
+    {pers st mName sol} {c : Std.U8} {st' : arena.monad.AState}
+    (h : driver.worker.added_imports wn fsv pers st mName sol = ok (.Err c, st')) :
     c.val ≠ 0 := by
   cases sol with
   | none => simp [driver.worker.added_imports] at h
@@ -768,8 +772,8 @@ theorem added_imports_err {F : Type} {wn : frontend.checker_io.WorkerNotes F} {f
 
 /-- **The copies' step, 0**: the verdict before it was 0. -/
 theorem module_copies_zero {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fsv : F}
-    {who mName pers st x w c v} {c1 : Std.U8} {st' : arena.monad.AState}
-    (h : driver.worker.module_copies wn fsv who mName pers st x w c v = ok (c1, st'))
+    {who mName pers st x w c} {c1 : Std.U8} {st' : arena.monad.AState}
+    (h : driver.worker.module_copies wn fsv who mName pers st x w c = ok (c1, st'))
     (hc : c1.val = 0) : c.val = 0 := by
   rw [driver.worker.module_copies] at h
   by_cases h0 : c != 0#u8
@@ -782,7 +786,7 @@ theorem module_copies_zero {F : Type} {wn : frontend.checker_io.WorkerNotes F} {
 /-- **The run's one module, 0** (`worker::check_module` at `--verified`, the embedded pins):
 its calls are a worker's (`WorkerStages`) at the lookup `sp`, `sol` added to its header. -/
 theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true)
+    {a : driver.cli.Args} (hver : ChecksAs a.config false)
     {sp : frontend.olean.files.Roots}
     (hbare : (absRoots sp).bare = absRoots sp)
     {mName : kernel.name.Name} (hwf : ConRon.Refine.NameWF mName)
@@ -791,7 +795,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     (h : driver.worker.check_module io s a sp mName sol = ok (c, s'))
     (hc : c.val = 0) : ∃ pins, WorkerStages fs sp mName sol pins := by
   rw [driver.worker.check_module] at h
-  simp only [hver, ite_true, bind_ok] at h
+  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r0 with
@@ -829,7 +833,7 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     module_read_ok hr2
   obtain ⟨⟨jobs, io2⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨verdict, io3, st5⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨c1, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨c1, st5v⟩, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨c2, st6⟩, hcp, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have hc2 : c2.val = 0 := by
     have := Result.ok_injective h
@@ -837,8 +841,9 @@ theorem check_module_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     rw [this.1]; exact hc
   obtain ⟨ix, rfl⟩ := module_verdict_zero hc1 (module_copies_zero hcp hc2)
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_ok hpool hph
+  rw [hm] at h8
   exact ⟨ps, WorkerStages.intro (hfs s) (hfs io2) hpins hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 ha hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 end Worker
 
@@ -1039,7 +1044,9 @@ theorem run_args_graph (hfs : AnswersAs io fs)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_graph hv h0 hT h2 ha
-  simp only [hbad, hcg, hcmp, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hcmp, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = w3.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩
@@ -1081,7 +1088,9 @@ theorem run_args_module (hfs : AnswersAs io fs) (hpool : PoolSound io)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_module hv h0 hm hT h2 ha
-  simp only [hbad, hcg, hol, hcmp, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, hcmp, hsch, hmod, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = w3.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩
@@ -1191,8 +1200,8 @@ theorem first_failure_some (codes : alloc.vec.Vec Std.U8) :
 
 /-- **The run's verdict, 0**: every module's code is 0. -/
 theorem modular_verdict_zero {s s' : S} {codes : alloc.vec.Vec Std.U8}
-    {names : alloc.vec.Vec kernel.name.Name} {v : Bool} {c : Std.U8}
-    (h : driver.modular.modular_verdict io s codes names v = ok (c, s')) (hc : c.val = 0) :
+    {names : alloc.vec.Vec kernel.name.Name} {a sp root sol} {c : Std.U8}
+    (h : driver.modular.modular_verdict io s a sp root sol codes names = ok (c, s')) (hc : c.val = 0) :
     ∀ j, (hj : j < codes.val.length) → codes.val[j] = 0#u8 := by
   rw [driver.modular.modular_verdict] at h
   obtain ⟨o, ho, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -1222,11 +1231,11 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
     {sp : frontend.olean.files.Roots} (hbare : (absRoots sp).bare = absRoots sp)
     {mName : kernel.name.Name} (hwf : ConRon.Refine.NameWF mName)
     {sol : Option kernel.name.Name} (hwfS : ∀ n ∈ sol.toList, ConRon.Refine.NameWF n)
-    {maxNatSize : ron.nat.Nat} {c : Std.U8}
-    (h : driver.worker.check_module_in finst wn fsv sp mName sol true maxNatSize = ok c)
+    {cfg : arena.config.Config} (hver : ChecksAs cfg false) {c : Std.U8}
+    (h : driver.worker.check_module_in finst wn fsv sp mName sol cfg = ok c)
     (hc : c.val = 0) : ∃ pins, WorkerStages fs sp mName sol pins := by
   rw [driver.worker.check_module_in] at h
-  simp only [ite_true, bind_ok] at h
+  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r0 with
@@ -1261,13 +1270,14 @@ theorem check_module_in_zero {F : Type} {finst : frontend.checker_io.CheckerFs F
   obtain ⟨st3', st4', codes, vc, vc', storeO, h5, hwork, hcodes, hvc, hother, hds, rfl⟩ :=
     module_read_ok hr3
   obtain ⟨⟨verdict, st5⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨c1, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨c1, st5v⟩, hc1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨c2, st6⟩, hcp, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have hc2 : c2.val = 0 := by rw [Result.ok_injective h]; exact hc
   obtain ⟨ix, rfl⟩ := module_verdict_zero hc1 (module_copies_zero hcp hc2)
   obtain ⟨ix0, st5', tier, frozen, ws, ws', h6, h7, hws, hinfer, h8⟩ := module_phase_in_ok hph
+  rw [hm] at h8
   exact ⟨ps, WorkerStages.intro hsnap hsnap hr2 hbare h1 ⟨hwf, st2, hr1, hirs⟩
-    (fun est hl => hx m est hl) h5 hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
+    (fun est hl => hx m est hl) h5 ha hwork hcodes hvc hother hds h6 h7 hws hinfer h8⟩
 
 /-- **What an exit 0 of `--olean --modular` ran**: the graph check's calls, its modules read
 back, and at every one of them, well formed, a worker's calls. -/
@@ -1292,7 +1302,7 @@ inductive ModularStages (fs : ConLeche.FS) (names : List kernel.name.Name)
 /-- **The one-process mode, 0** (`modular::check_modular` at `--verified`, the embedded pins):
 the graph check's calls, and at every module of it, its worker's. -/
 theorem check_modular_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true)
+    {a : driver.cli.Args} (hver : ChecksAs a.config false)
     {roots : alloc.vec.Vec kernel.name.Name} (hwf : ∀ n ∈ roots.val, ConRon.Refine.NameWF n)
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {c : Std.U8}
     (h : driver.modular.check_modular io s a roots ⟨dirs, alloc.vec.Vec.new _, none⟩ none = ok (c, s'))
@@ -1351,8 +1361,8 @@ theorem check_modular_zero (hfs : AnswersAs io fs) (hcodes : CodesSound io) {s s
     scalar_tac
   rw [ite_eq_left hkl, ConRon.Args.vec_index_ok' (by rw [UScalar.ofNatCore_val_eq]; exact hk),
     bind_ok] at hc0
-  simp only [UScalar.ofNatCore_val_eq, hver, driver.modular.step_sol, bind_ok] at hc0
-  exact check_module_in_zero (hfs io2) rfl hwk (by simp) hc0 rfl
+  simp only [UScalar.ofNatCore_val_eq, driver.modular.step_sol, bind_ok] at hc0
+  exact check_module_in_zero (hfs io2) rfl hwk (by simp) hver hc0 rfl
 
 /-- **`--olean --modular` on one root, at exit 0** (`cli::olean_args`, `modular_args`). -/
 theorem olean_args_modular {s s' : S} {a : driver.cli.Args} (hcmp : a.compare = false)
@@ -1427,7 +1437,9 @@ theorem run_args_modular (hfs : AnswersAs io fs) (hcodes : CodesSound io)
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_modular hv h0 hm hT h2 ha
-  simp only [hbad, hcg, hol, Bool.false_eq_true, ite_false, ite_true] at h
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, Bool.false_eq_true, ite_false, ite_true] at h
   obtain ⟨f', hf', hf'v⟩ : ∃ f', a.files.val = [f'] ∧ f'.val = w3.val := by
     rcases hfv : a.files.val with _ | ⟨f', _ | ⟨g, l⟩⟩ <;> rw [hfv] at hfl <;> simp at hfl
     exact ⟨f', rfl, hfl⟩

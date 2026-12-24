@@ -11,6 +11,7 @@ against one layer of every context constant (`ctxLayer`, upstream's `ctxConst`).
 -/
 module
 
+public import ConRon.Arena.Undeclared
 public import ConRon.Arena.Modular.Reach
 public import ConRon.Arena.Frontend.NatOpGround
 public import ConRon.Arena.Frontend.Olean.Records
@@ -99,33 +100,28 @@ def pinGround (pins : List INatOpPinSet) (c : NIdx) : AM (Array NIdx) := do
   pure (← pins.foldlM (fun x ps => groundVariant x ps c) x).2
 
 /-- con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.footprints_bridge, then delete this line
 `fp`: every name a loaded constant's fast path reads. -/
 def footprints (cs : Array CEntry) : AM (Std.HashSet NIdx) :=
   cs.foldlM (fun s c => do pure ((← pinFootprint c.c.name).foldl (fun s n => s.insert n) s)) {}
 
 /-- con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.pushUnpinned_bridge, then delete this line
 `xs.filter (fun x => ix.first.contains x || !fp.contains x)` pushed onto `out`. -/
 def pushUnpinned (out : Array NIdx) (ix : NameIndex) (fp : Std.HashSet NIdx) (xs : Array NIdx) :
     Array NIdx :=
   out ++ xs.filter fun x => ix.first.contains x || !fp.contains x
 
 /-- con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.pushLoaded_bridge, then delete this line
 `xs.filter ix.first.contains` pushed onto `out`. -/
 def pushLoaded (out : Array NIdx) (ix : NameIndex) (xs : Array NIdx) : Array NIdx :=
   out ++ xs.filter ix.first.contains
 
 /-- con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.recordsRoots_bridge, then delete this line
 What each own record reads, filtered (`pushUnpinned`). -/
 def recordsRoots (ix : NameIndex) (fp : Std.HashSet NIdx) (ds : Array IDeclaration) :
     AM (Array NIdx) :=
   ds.foldlM (fun out d => do pure (pushUnpinned out ix fp (← recordReads d).toArray)) #[]
 
 /-- con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.groundRoots_bridge, then delete this line
 The pin ground of each own constant, filtered (`pushLoaded`), onto `out`. -/
 def groundRoots (pins : List INatOpPinSet) (ix : NameIndex) (cs : Array CEntry) (out : Array NIdx) :
     AM (Array NIdx) :=
@@ -133,7 +129,6 @@ def groundRoots (pins : List INatOpPinSet) (ix : NameIndex) (cs : Array CEntry) 
     if c.skipped then pure out else pure (pushLoaded out ix (← pinGround pins c.c.name))) out
 
 /-- con-leche: ConLeche/Driver/Worker.lean:71-89 ownRoots
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.ownRoots_bridge, then delete this line
 **The reach's roots**: what each own record reads, what each own constant's load read, and the
 pin ground of each own certified operation that a loaded module holds.  `cs`: the load's
 constants. -/
@@ -181,7 +176,6 @@ def namesNodupGo (s : Std.HashSet NIdx) : List NIdx → Bool × Std.HashSet NIdx
   | n :: ns => if s.contains n then (false, s) else namesNodupGo (s.insert n) ns
 
 /-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.ctxNamesNodupGo_bridge, then delete this line
 `namesNodupGo {} (r.ctx.toList.flatMap Modular.declNames)`, record by record. -/
 def ctxNamesNodupGo (s : Std.HashSet NIdx) : List IDeclaration → AM Bool
   | [] => pure true
@@ -190,36 +184,30 @@ def ctxNamesNodupGo (s : Std.HashSet NIdx) : List IDeclaration → AM Bool
     if ok then ctxNamesNodupGo s ds else pure false
 
 /-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.ctxNamesNodup_bridge, then delete this line
 The context's names distinct. -/
 def ctxNamesNodup (ctx : Array IDeclaration) : AM Bool := ctxNamesNodupGo {} ctx.toList
 
 /-- con-leche: ConLeche/Driver/Worker.lean:128-130 loadedRec
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.anyLoaded_bridge, then delete this line
 `ns.any ix.first.contains`. -/
 def anyLoaded (ix : NameIndex) (ns : List NIdx) : Bool := ns.any ix.first.contains
 
 /-- con-leche: ConLeche/Driver/Worker.lean:128-130 loadedRec
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.loadedRec_bridge, then delete this line
 **A record some name of which a loaded module stores.** -/
 def loadedRec (ix : NameIndex) (d : IDeclaration) : AM Bool := do
   pure (anyLoaded ix (← declNames d))
 
 /-- con-leche: ConLeche/Driver/Worker.lean:132-136 ownRecs
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.recsLoaded_bridge, then delete this line
 The emitted records some name of which is loaded (`want`), or none is. -/
 def recsLoaded (ix : NameIndex) (ds : Array IDeclaration) (want : Bool) : AM (Array IDeclaration) :=
   ds.foldlM (fun out d => do if (← loadedRec ix d) == want then pure (out.push d) else pure out) #[]
 
 /-- con-leche: ConLeche/Driver/Worker.lean:132-136 ownRecs
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.ownRecs_bridge, then delete this line
 **The own records** of a worker that adds the imports `x`, before the hoist. -/
 def ownRecs (x : Array ImportRec) (ix : NameIndex) (ds : Array IDeclaration) :
     AM (Array IDeclaration) :=
   if x.isEmpty then pure ds else recsLoaded ix ds false
 
 /-- con-leche: ConLeche/Driver/Worker.lean:138-142 copyRecs
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.copyRecs_bridge, then delete this line
 **The copies**: none, but at a compared challenge, the emitted records some name of which is
 loaded. -/
 def copyRecs (x : Array ImportRec) (ix : NameIndex) (ds : Array IDeclaration) :
@@ -233,13 +221,11 @@ def ownNamesOf (x : Array ImportRec) (ix : NameIndex) (cs : Array CEntry) : Std.
   else cs.foldl (fun s c => if ix.first.contains c.c.name then s else s.insert c.c.name) {}
 
 /-- con-leche: ConLeche/Driver/Worker.lean:150-160 rootsAt
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.unloadedConstants_bridge, then delete this line
 `l.constants.filter (!ix.first.contains ·.name)`. -/
 def unloadedConstants (ix : NameIndex) (cs : Array CEntry) : Array CEntry :=
   cs.filter fun c => !ix.first.contains c.c.name
 
 /-- con-leche: ConLeche/Driver/Worker.lean:150-160 rootsAt
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.rootsAt_bridge, then delete this line
 **The reach's roots** of a worker that adds the imports `x`. -/
 def rootsAt (pins : List INatOpPinSet) (x : Array ImportRec) (ix : NameIndex) (cs : Array CEntry)
     (ds : Array IDeclaration) : AM (Array NIdx) := do
@@ -294,7 +280,6 @@ def blockReadB : IDeclaration → AM Bool
   | _ => pure true
 
 /-- con-leche: ConLeche/Driver/Worker.lean:197-202 ctxConst
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.ctxLayer_bridge, then delete this line
 **The context's constants, one layer**: every constant of every context record pushed, in
 order, over the empty base. -/
 def ctxLayer (ctx : Array IDeclaration) : AM IFEnv :=
@@ -302,7 +287,6 @@ def ctxLayer (ctx : Array IDeclaration) : AM IFEnv :=
     ⟨⟨[], []⟩, {}, {}, {}, false, false⟩
 
 /-- con-leche: ConLeche/Driver/Worker.lean:204-216 copyReadsB
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.copyReadsB_bridge, then delete this line
 **A copied block's recursors read their ι equations off their own types**, against the
 context's constants `fe`; true for any other record. -/
 def copyReadsB (fe : IFEnv) : IDeclaration → AM Bool
@@ -313,18 +297,15 @@ def copyReadsB (fe : IFEnv) : IDeclaration → AM Bool
   | _ => pure true
 
 /-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.findNamed_bridge, then delete this line
 `cs.find? (·.toConstantVal.name == n)`. -/
 def findNamed (cs : List IConstantInfo) (n : NIdx) : Option IConstantInfo := cs.find? (·.name == n)
 
 /-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.findConstant_bridge, then delete this line
 `(declConstants e).find? (·.toConstantVal.name == n)`. -/
 def findConstant (e : IDeclaration) (n : NIdx) : AM (Option IConstantInfo) := do
   pure (findNamed (← declConstants e) n)
 
 /-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.copyIndOk_bridge, then delete this line
 A copied block: the same record, read by the kernel's reader, its recursors reading. -/
 def copyIndOk (fe : IFEnv) (d e : IDeclaration) : AM Bool := do
   if !copyRecEq d e then return false
@@ -332,7 +313,6 @@ def copyIndOk (fe : IFEnv) (d e : IDeclaration) : AM Bool := do
   copyReadsB fe d
 
 /-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.copyAgainst_bridge, then delete this line
 The comparison of a copy with the context's record `e` (at home `h`) that holds its name `n`. -/
 def copyAgainst (fe : IFEnv) (m src n : NIdx) (e : IDeclaration) (h : NIdx) (d : IDeclaration) :
     AM Unit := do
@@ -366,7 +346,6 @@ def copyAgainst (fe : IFEnv) (m src n : NIdx) (e : IDeclaration) (h : NIdx) (d :
           module {← readName src} it loads stores")
 
 /-- con-leche: ConLeche/Driver/Worker.lean:218-251 copyCheck
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.copyCheck_bridge, then delete this line
 **A copy against the loaded constants of its names.** -/
 def copyCheck (pk : OleanPins) (m : NIdx) (ld : HeaderLoads) (ix : NameIndex) (r : Reach)
     (owner : Std.HashMap NIdx Nat) (fe : IFEnv) (d : IDeclaration) : AM Unit := do
@@ -376,7 +355,8 @@ def copyCheck (pk : OleanPins) (m : NIdx) (ld : HeaderLoads) (ix : NameIndex) (r
     | none => pk.anon
   let qs ← pinQuotSound
   let sa ← pinSorryAx
-  if n == qs || n == sa then
+  let allow ← allowAxiomsM
+  if n == qs || (n == sa && !allow) then
     let what := if n == qs then "the quotient's axiom" else "the placeholder axiom"
     fail (.notImplemented s!"{← readName n}: a hole at {what}, which installs no axiom of its \
       own; con-leche cannot fill it")
@@ -409,7 +389,6 @@ def ownHoleOk (pk : OleanPins) (uses : IDeclaration → AM (Array NIdx)) (m : NI
       module fills (the solution has no constant of this name)")
 
 /-- con-leche: ConLeche/Driver/Worker.lean:270-275 copiesOk
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.anyInd_bridge, then delete this line
 Some record an inductive block. -/
 def anyInd (ds : Array IDeclaration) : Bool :=
   ds.any fun d => match d with
@@ -417,7 +396,6 @@ def anyInd (ds : Array IDeclaration) : Bool :=
     | _ => false
 
 /-- con-leche: ConLeche/Driver/Worker.lean:270-275 copiesOk
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.copiesOk_bridge, then delete this line
 **Every copy against the loaded constants of its names**; the context's layer built only where
 a copy is an inductive block. -/
 def copiesOk (pk : OleanPins) (m : NIdx) (x : Array ImportRec) (wr : WorkerReads) (r : Reach)
@@ -428,11 +406,29 @@ def copiesOk (pk : OleanPins) (m : NIdx) (x : Array ImportRec) (wr : WorkerReads
   cs.toList.forM (copyCheck pk m wr.loads wr.index r owner fe)
 
 /-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.ownHolesOk_bridge, then delete this line
-**No hole among the own records** of a compared challenge. -/
+Whether a record of `ds` uses a `sorryAx` (`sa`): the cited `ds.any`. -/
+def anyUsesSorry (uses : IDeclaration → AM (Array NIdx)) (sa : NIdx) : List IDeclaration → AM Bool
+  | [] => pure false
+  | d :: ds => do
+    if ← usesSorryAx uses sa d then pure true else anyUsesSorry uses sa ds
+
+/-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+Whether a record of `ds` uses a `sorryAx` that neither the module's constants `cs` nor a loaded
+module declares. -/
+def undeclaredUse (uses : IDeclaration → AM (Array NIdx)) (ix : NameIndex) (cs : Array CEntry)
+    (ds : Array IDeclaration) : AM Bool := do
+  let sa ← pinSorryAx
+  if ix.first.contains sa || cs.toList.any (·.c.name == sa) then pure false
+  else anyUsesSorry uses sa ds.toList
+
+/-- con-leche: ConLeche/Driver/Worker.lean:277-286 ownHolesOk
+**No hole among the own records** of a compared challenge, and no record at all that uses a `sorryAx`
+neither it nor a loaded module declares. -/
 def ownHolesOk (pk : OleanPins) (uses : IDeclaration → AM (Array NIdx)) (m : NIdx)
-    (x : Array ImportRec) (ix : NameIndex) (ds : Array IDeclaration) : AM Unit := do
+    (x : Array ImportRec) (ix : NameIndex) (cs : Array CEntry) (ds : Array IDeclaration) :
+    AM Unit := do
   if x.isEmpty then return
+  if ← undeclaredUse uses ix cs ds then fail (.invalid "unknown constant sorryAx")
   (← recsLoaded ix ds false).toList.forM (ownHoleOk pk uses m)
 
 /-- con-leche: ConLeche/Driver/Worker.lean:288-306 WorkerRead
@@ -453,13 +449,12 @@ structure WorkerRead where
   start : Nat
 
 /-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.workerReach_bridge, then delete this line
 Phase 4 and the hoist, over the load's constants `cs` and the emitted records `ds`. -/
 def workerReach (fs : OleanFs) (pk : OleanPins) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
     (x : Array ImportRec) (wr : WorkerReads) (cs : Array CEntry) (ds : Array IDeclaration) :
     AM (Reach × Array IDeclaration × Array NIdx) := do
   let uses := ownUsesOf cs (ownUsesAt cs)
-  ownHolesOk pk uses m x wr.index ds
+  ownHolesOk pk uses m x wr.index cs ds
   let roots ← rootsAt pins x wr.index cs ds
   let r ← reach fs pk sp m wr (ownNamesOf x wr.index cs) roots
   if !(← ctxNamesNodup r.ctx) then
@@ -470,7 +465,6 @@ def workerReach (fs : OleanFs) (pk : OleanPins) (sp : Roots) (pins : List INatOp
   pure (r, own, hoisted)
 
 /-- con-leche: ConLeche/Driver/Worker.lean:317-363 workerRead
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.workerRead_bridge, then delete this line
 **Phases 1–4 of the worker at module `m`**; `x` the imports a run adds to its header; `pins`
 the run's interned pin variants.  A failure carries the position of the record it names. -/
 def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
@@ -495,7 +489,6 @@ def workerRead (fs : OleanFs) (sp : Roots) (pins : List INatOpPinSet) (m : NIdx)
                 start := r.ctx.size })
 
 /-- con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Worker.workerDecls_bridge, then delete this line
 **The jobs' records**: the context's, then the own records. -/
 def workerDecls (w : WorkerRead) : Array IDeclaration := w.reach.ctx ++ w.own
 

@@ -804,16 +804,17 @@ one link per bind, each a scratch-agnostic `IStepS` — the five basis blocks
 reads that leave the state alone —
 then `internPinSets_run` for the variants.  `PersPins` travels because the pin
 record is untouched and persistence is a fact about handles. -/
-theorem internAllPins_run {ps : List NatOpPinSet} {m : Nat} {r : List INatOpPinSet}
+theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
+    {r : List INatOpPinSet}
     {s s' : AState} (hok : StateOK s) (hpins : PinsOK s) (hpp : PersPins s)
     (hoff : s.store.scratchOn = false)
-    (hrun : internAllPins ps m s = .ok (r, s')) :
+    (hrun : internAllPins ps cfg s = .ok (r, s')) :
     StateOK s' ∧ Ext s.store s'.store ∧ PinsOK s' ∧ PersPins s' ∧
       PinsDenote s'.store r ps ∧ PersPinSets r ∧
       s'.store.scratchOn = false ∧
-      s'.caches = s.caches ∧ s'.memos = s.memos := by
+      s'.caches = s.caches ∧ s'.memos = s.memos ∧ s'.pins.allowAxioms = cfg.allowAxioms := by
   simp only [Arena.internAllPins] at hrun
-  -- the maximum `Nat` size into the pin record: the store, the memos, the
+  -- the maximum `Nat` size and the axioms' flag into the pin record: the store, the memos, the
   -- caches and every pinned handle stay
   obtain ⟨g, s0, g0, hrun⟩ := AM.bind_ok hrun
   obtain ⟨hg, hs0⟩ : g = s ∧ s0 = s := by
@@ -827,9 +828,11 @@ theorem internAllPins_run {ps : List NatOpPinSet} {m : Nat} {r : List INatOpPinS
     Except.ok.injEq, Prod.mk.injEq] at g1
   obtain ⟨-, rfl⟩ := g1
   revert hrun
-  generalize hs1 : { s with pins := { s.pins with maxNatSize := m } } = s1
+  generalize hs1 : { s with pins := { s.pins with
+    maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms } } = s1
   intro hrun
   have hst1 : s1.store = s.store := by rw [← hs1]
+  have hal1 : s1.pins.allowAxioms = cfg.allowAxioms := by rw [← hs1]
   have hca1 : s1.caches = s.caches := by rw [← hs1]
   have hme1 : s1.memos = s.memos := by rw [← hs1]
   have hpins1 : PinsOK s1 := by subst hs1; cases hpins; constructor <;> assumption
@@ -839,8 +842,10 @@ theorem internAllPins_run {ps : List NatOpPinSet} {m : Nat} {r : List INatOpPinS
   suffices H : StateOK s' ∧ Ext s1.store s'.store ∧ PinsOK s' ∧ PersPins s' ∧
       PinsDenote s'.store r ps ∧ PersPinSets r ∧
       s'.store.scratchOn = false ∧
-      s'.caches = s1.caches ∧ s'.memos = s1.memos by
-    rw [hst1, hca1, hme1] at H; exact H
+      s'.caches = s1.caches ∧ s'.memos = s1.memos ∧ s'.pins = s1.pins by
+    rw [hst1, hca1, hme1, ← hal1] at *; exact ⟨H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1,
+      H.2.2.2.2.2.1, H.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2.2.1,
+      by rw [H.2.2.2.2.2.2.2.2.2]⟩
   have a0 : Frontend.IStepS s1 s1 := Frontend.IStepS.refl hok1
   obtain ⟨_, u0, q0, w0⟩ := AM.bind_ok hrun
   have a1 := a0.trans (BasisKind.decls_sstep a0.ok q0)
@@ -911,7 +916,7 @@ theorem internAllPins_run {ps : List NatOpPinSet} {m : Nat} {r : List INatOpPinS
     internPinSets_run a34.ok (by rw [a34.scratch]; exact hoff1) w33
   have hpeq : s'.pins = s1.pins := by rw [hpe, a34.pins]
   refine ⟨hst', a34.ext.trans hx', hpins1.mono (a34.ext.trans hx') hpeq, ?_, hden,
-    hpps, hoff1', by rw [hce, a34.caches], by rw [hme, a34.memos]⟩
+    hpps, hoff1', by rw [hce, a34.caches], by rw [hme, a34.memos], hpeq⟩
   exact ⟨by rw [hpeq]; exact hpp1.names, by rw [hpeq]; exact hpp1.reserved,
     by rw [hpeq]; exact hpp1.emptyLevels, by rw [hpeq]; exact hpp1.zeroLevel,
     by rw [hpeq]; exact hpp1.sortOne⟩

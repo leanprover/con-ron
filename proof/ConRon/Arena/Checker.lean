@@ -29,6 +29,7 @@ the tier boundary.
 module
 
 public import ConRon.Arena.Justify
+public import ConLeche.Cached.Config
 
 @[expose] public section
 
@@ -39,7 +40,6 @@ open ConLeche
 /-! ## The check phase -/
 
 /-- con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.AState.abandoned_bridge, then delete this line
 (The cited `runAt`'s solution `J.side` is `none` on this path, and absent here.)
 **The state a FAILING job hands back**, and the reason it is not the pre-job
 state.
@@ -64,7 +64,6 @@ So the arm hands back the EMPTY state — which is what con-leche's arm means
 def AState.abandoned : AState := AState.init EStore.empty
 
 /-- con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool — **a worker's
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.AState.worker_bridge, then delete this line
 state** (the cited `Jobs ds justify` at `justify = none`: no solution on this path):
 the driver's state with the scratch tier closed and empty, and fresh memos
 and caches.  The Rust's `worker_state` builds the same thing over the FROZEN tier
@@ -75,7 +74,6 @@ def AState.worker (s : AState) : AState :=
            caches := Caches.empty }
 
 /-- con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt — **job `t`, run**: the
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.runJob_bridge, then delete this line
 record's job at its position, with the solution `J` (the cited `J.side`; `none`
 on a flat run), the error tagged with that position.  A position past
 the records is an internal error, never a verdict. -/
@@ -102,7 +100,6 @@ def checkJobList (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolu
     | .error e => .error e
 
 /-- con-leche: ConLeche/Driver/Run.lean:74-102 checkDeclsIO — **the check of a
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.checkStream_bridge, then delete this line
 stream, as one worker runs it** (`justify = none`, so `sideRecords none ds = ds`):
 the index of the records, then every record's job in
 fold order, from the worker's state.  The `× Nat` of the error is the failure's
@@ -115,7 +112,6 @@ def checkStream (mode : CheckMode) (pins : List INatOpPinSet)
   | .error e => .error e
 
 /-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls — the fold's
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.atDecl_bridge, then delete this line
 failure (`checkDeclsWith … none`), with its POSITION rendered into the message.
 con-leche's driver
 reports the declaration by indexing the record array it already holds
@@ -146,15 +142,15 @@ is the checker's pin-list parameter (con-leche's task #304).
 The standard-axiom and `ofReduce*` pins are con-leche's (`iffA` … `choiceA`,
 `ofReduceNatA`/`ofReduceBoolA`), compared by `matchesPin`'s plain equality.
 
-First, the run's maximum `Nat` size goes into the pin record
-(`Pins.maxNatSize`): con-leche threads it beside the pin list
-(`checkDecls mode pins maxNatSize`) into every declaration's fresh state
-(`{ maxNatSize := maxNatSize }`, `Cached.declStep`, `Cached.recordJob`); here
-every worker inherits it with the pins (`AState.worker`) and no job writes it. -/
-def internAllPins (pins : List NatOpPinSet) (maxNatSize : Nat) :
+First, what a check reads of the configuration goes into the pin record: the maximum `Nat` size
+(`Pins.maxNatSize`) and whether axioms are installed (`Pins.allowAxioms`).  con-leche hands the one to
+every declaration's fresh state (`CState.init`) and the other to the functions that read it
+(`Config.installs`); here every worker inherits both with the pins (`AState.worker`) and no job writes
+them. -/
+def internAllPins (pins : List NatOpPinSet) (cfg : ConLeche.Cached.Config) :
     AM (List INatOpPinSet) := do
   let s ← get
-  set { s with pins := { s.pins with maxNatSize := maxNatSize } }
+  set { s with pins := { s.pins with maxNatSize := cfg.maxNatSize, allowAxioms := cfg.allowAxioms } }
   let _ ← BasisKind.decls .eqK
   let _ ← BasisKind.decls .natK
   let _ ← BasisKind.decls .emptyK
@@ -171,5 +167,12 @@ def internAllPins (pins : List NatOpPinSet) (maxNatSize : Nat) :
   let _ ← natOpNames; let _ ← natDivModNames; let _ ← reduceOpNames
   let _ ← pinSorryAx; let _ ← pinQuotSound
   internPinSets pins
+
+/-- con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs — **a challenge installs no axiom
+of its input**, whatever the configuration: an axiom there is a hole the solution fills, and so is a
+`sorry`.  Run between the solution's check and the challenge's. -/
+def challengeInstalls : AM Unit := do
+  let s ← get
+  set { s with pins := { s.pins with allowAxioms := false } }
 
 end ConRon.Arena

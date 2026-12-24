@@ -850,3 +850,12 @@ theorem constsResolveFFast_run {env : Env} {fe : IFEnv}
     hck.pins hck.ienv CRMemoOK.empty hd g1
   obtain ⟨rfl, rfl⟩ := AM.pure_ok k1
   exact ⟨rfl, rfl, rfl, hb⟩
+
+/-- con-leche: none — a denoted list of handles extends by a denoted list. -/
+theorem denoteNL_append {st : EStore} {b : List NIdx} {y : List ConLeche.Name}
+    (hb : denoteNL st b y) :
+    ∀ {a : List NIdx} {x : List ConLeche.Name}, denoteNL st a x → denoteNL st (a ++ b) (x ++ y)
+  | [], [], _ => hb
+  | _ :: _, _ :: _, ⟨h1, h2⟩ => ⟨h1, denoteNL_append hb h2⟩
+  | [], _ :: _, h => h.elim
+  | _ :: _, [], h => h.elim

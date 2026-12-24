@@ -19,6 +19,10 @@
 //! | `stream_index` | `proof/ConRon/Arena/StreamIndex.lean` |
 //! | `needs` | `proof/ConRon/Arena/Needs.lean` |
 //! | `justify` | `proof/ConRon/Arena/Justify.lean` |
+//! | `axiom_rule` | `proof/ConRon/Arena/AxiomRule.lean` |
+//!
+//! `config` is con-leche's `Cached/Config.lean`, whose record the twin uses
+//! itself.
 //!
 //! `Denote.lean`, `WF.lean` and `WFProofs.lean` have no Rust counterpart and
 //! never will: they are the arena's own verification (DESIGN.md §8.6's P2a,
@@ -51,3 +55,5 @@ pub mod checker;
 pub mod check_decl;
 pub mod needs;
 pub mod justify;
+pub mod config;
+pub mod axiom_rule;

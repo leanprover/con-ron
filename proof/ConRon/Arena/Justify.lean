@@ -70,16 +70,13 @@ def sideRecordsGo (out : List IDeclaration) : List IDeclaration → AM (List IDe
     sideRecordsGo (out ++ [d']) ds
 
 /-- con-leche: ConLeche/Cached/Justify.lean:69-75 justifiable — **the statement a record offers to
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Justify.justifiable_bridge, then delete this line
-a solution**: an axiom's, other than a built-in one's, and not at a certified operation's, a
-compiler-trust operation's or `String`'s name (those are installed only by their own checks). -/
+a solution**: an axiom's, other than a built-in one's, and not at a name the checker computes with
+(`computedName`). -/
 def justifiable (pd : IDeclaration) : AM (Option IConstantVal) := do
   match pd with
   | .axiomDecl cv =>
     if ← builtinAxiomName cv.name then pure none
-    else if ← natOpName cv.name then pure none
-    else if (← reduceOpNames).contains cv.name then pure none
-    else if cv.name == (← pinString) then pure none
+    else if ← computedName cv.name then pure none
     else pure (some cv)
   | _ => pure none
 
@@ -174,7 +171,6 @@ def recordMatesGo (m : Std.HashMap NIdx (List NIdx)) :
 
 /-- con-leche: ConLeche/Cached/Justify.lean:142-144 solutionOf
 con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build — **the solution a fold over `ds`
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Justify.solutionOf_bridge, then delete this line
 reads**: the solution stream's frozen index `I` (the cited `mkFEnv e`), with the record mates of
 `ds`, the challenge's records as the fold checks them. -/
 def solutionOf (I : IStreamIndex) (ds : List IDeclaration) : ISolution :=
@@ -296,7 +292,6 @@ def declLabel (d : IDeclaration) : AM String := do
     else pure s!"inductive {ConLeche.Name.anonymous}"
 
 /-- con-leche: ConLeche/Cached/Justify.lean:198-215 checkRecordC — **the justification route**:
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Justify.checkJustified_bridge, then delete this line
 the statement `cv` justified by the solution (`justifyWhy`), its type checked (`checkConstantVal`,
 no reserved name allowed), the reserved names' check, and its axiom pushed.  The cited `flushC`
 is the job's bracket's (`recordJob`'s fresh caches). -/
@@ -310,7 +305,6 @@ def checkJustified (mode : CheckMode) (J : ISolution) (fe : IFEnv) (pd : IDeclar
     else fail (← basisNamesError pd)
 
 /-- con-leche: ConLeche/Cached/Justify.lean:198-215 checkRecordC — **the check of one record**,
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Justify.checkRecord_bridge, then delete this line
 with a solution or none.  A record that offers a statement (`justifiable`) takes the
 justification route where there is a solution; every other record, and every record without
 one, its own check (`checkDecl`, the cited `checkDeclStepC` past the bracket's flush). -/
@@ -326,7 +320,6 @@ def checkRecord (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolut
 /-! ## A record's job -/
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob — what the fold's step asks of
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Justify.recordCheck_bridge, then delete this line
 record `pd` at position `k`, with the solution `J` if any: the record's check
 at its view (`checkRecord`, the cited `checkRecordC`).  `recordJob` is this in its bracket. -/
 def recordCheck (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolution)
@@ -335,7 +328,6 @@ def recordCheck (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolut
   pure ()
 
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob — **record `pd`'s job, at
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Justify.recordJob_bridge, then delete this line
 position `k`**, with the solution `J` if any: `recordCheck` from fresh memos and an empty scratch
 tier (the cited `checkDeclStepC`'s fresh `{}`), the tier dropped after it.  Nothing the job
 builds outlives it. -/

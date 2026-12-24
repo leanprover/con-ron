@@ -31,21 +31,18 @@ deriving instance Hashable for ConLeche.Frontend.Olean.OLeanLevel
 /-! ## What a record reads -/
 
 /-- con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.recordReadsConsts_bridge, then delete this line
 The constants' laws' names, in order. -/
 def recordReadsConsts : NeedsSt → List IConstantInfo → AM NeedsSt
   | x, [] => pure x
   | x, c :: cs => do recordReadsConsts (← x.const c) cs
 
 /-- con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.recordReadsTables_bridge, then delete this line
 The tables' names, in order. -/
 def recordReadsTables : NeedsSt → List IProjTable → AM NeedsSt
   | x, [] => pure x
   | x, t :: ts => do recordReadsTables (← x.table t) ts
 
 /-- con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.recordReads_bridge, then delete this line
 **What a record reads**: its constants' laws' names and its tables'. -/
 def recordReads (d : IDeclaration) : AM (List NIdx) := do
   let cs ← declConstants d
@@ -55,7 +52,6 @@ def recordReads (d : IDeclaration) : AM (List NIdx) := do
   pure x.acc
 
 /-- con-leche: ConLeche/Modular.lean:97-99 declNames
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.declNames_bridge, then delete this line
 **The names a record installs**: its constants' names. -/
 def declNames (d : IDeclaration) : AM (List NIdx) := do
   pure ((← declConstants d).map (·.name))
@@ -151,7 +147,6 @@ def tableOk (t : IProjTable) : AM Bool := do
   exprsOk t.levelParams (t.numParams + 1) t.bodies.toList
 
 /-- con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.constsOk_bridge, then delete this line
 `(declConstants d).all (fun c => constOk c && litShapeOk c)`. -/
 def constsOk : List IConstantInfo → AM Bool
   | [] => pure true
@@ -161,7 +156,6 @@ def constsOk : List IConstantInfo → AM Bool
     constsOk cs
 
 /-- con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.tablesOk_bridge, then delete this line
 `(declTables d).all tableOk`. -/
 def tablesOk : List IProjTable → AM Bool
   | [] => pure true
@@ -170,7 +164,6 @@ def tablesOk : List IProjTable → AM Bool
     tablesOk ts
 
 /-- con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.recordOk_bridge, then delete this line
 **A record validated**. -/
 def recordOk (d : IDeclaration) : AM Bool := do
   let cs ← declConstants d
@@ -853,7 +846,6 @@ def pushNames (seen : Std.HashSet NIdx) (stack : List NIdx) : List NIdx → Std.
     else pushNames (seen.insert y) (y :: stack) ys
 
 /-- con-leche: ConLeche/Driver/Reach.lean:755-760 ReachLog.add
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.ReachLog.add_bridge, then delete this line
 **A record added**: its names `ns` stored, what it reads (`rd`) pushed. -/
 def ReachLog.add (L : ReachLog) (d : IDeclaration) (h : NIdx) (ns rd : List NIdx) : ReachLog :=
   let (seen, stack) := pushNames L.seen L.stack rd
@@ -901,12 +893,10 @@ def catchE {α : Type} (x : AM α) : AM (Except CheckError α) := fun s =>
   | .error e => .ok (.error e, s)
 
 /-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.anyStored_bridge, then delete this line
 Whether a record stores a name already stored. -/
 def anyStored (stored : Std.HashSet NIdx) (ns : List NIdx) : Bool := ns.any stored.contains
 
 /-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.reachPartners_bridge, then delete this line
 The worklist's step at an empty stack: the partners' reads checked and pushed. -/
 def reachPartners (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (L : ReachLog)
     (c : ReachCache) : AM (ReachLog × ReachCache) := do
@@ -916,7 +906,6 @@ def reachPartners (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) 
   pure ({ L with seen, stack }, c)
 
 /-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.reachRead_bridge, then delete this line
 The worklist's step at a name `x` popped (`L.stack` already without it). -/
 def reachRead (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (L : ReachLog)
     (c : ReachCache) (x : NIdx) : AM (ReachLog × ReachCache) := do
@@ -935,7 +924,6 @@ def reachRead (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) (L :
   pure (L, { c with partners := ← clashPartners env c.partners ns })
 
 /-- con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.reachGo_bridge, then delete this line
 **The reach's worklist**; each step spends one fuel. -/
 def reachGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) :
     Nat → ReachLog → ReachCache → AM (ReachLog × ReachCache)
@@ -958,7 +946,6 @@ def reachGo (fs : OleanFs) (pk : OleanPins) (sp : Roots) (env : ReachEnv) :
 /-! ## The validation and the flags -/
 
 /-- con-leche: ConLeche/Driver/Reach.lean:832-840 validateCtx
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.validateBad_bridge, then delete this line
 The malformed record named, with its home. -/
 def validateBad (d : IDeclaration) (h : Option NIdx) : AM CheckError := do
   match h with
@@ -969,7 +956,6 @@ def validateBad (d : IDeclaration) (h : Option NIdx) : AM CheckError := do
       bodies or a literal's shape)")
 
 /-- con-leche: ConLeche/Driver/Reach.lean:832-840 validateCtx
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.validateCtx_bridge, then delete this line
 **Every context record validated**, the first failure named. -/
 def validateCtx (ds : List IDeclaration) (hs : Array NIdx) (i : Nat) : AM Unit :=
   match ds with
@@ -979,7 +965,6 @@ def validateCtx (ds : List IDeclaration) (hs : Array NIdx) (i : Nat) : AM Unit :
     else fail (← validateBad d hs[i]?)
 
 /-- con-leche: ConLeche/Driver/Reach.lean:842-846 typeIsPropC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.typeIsPropC_bridge, then delete this line
 **Is a statement's type a proposition**, by the kernel's inference at `fe`. -/
 def typeIsPropC (fe : IFEnv) (cv : StmtRec) : AM Bool := do
   let jsty ← inferTypeCore .verified fe checkFuel 0 cv.type
@@ -988,7 +973,6 @@ def typeIsPropC (fe : IFEnv) (cv : StmtRec) : AM Bool := do
   lvlEq? u z
 
 /-- con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.firstOwner_bridge, then delete this line
 **Each context name's first record**, by its position. -/
 def firstOwner (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
   let (m, _) ← ds.foldlM (fun (acc : Std.HashMap NIdx Nat × Nat) d => do
@@ -998,12 +982,10 @@ def firstOwner (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
   pure m
 
 /-- con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.partPos_bridge, then delete this line
 The position whose view is the part of the context below `y`. -/
 def partPos (m : Std.HashMap NIdx Nat) (n : Nat) (y : NIdx) : Nat := m[y]?.getD n
 
 /-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.inferOne_bridge, then delete this line
 One recorded statement inferred. -/
 def inferOne (fe : IFEnv) (what : String) (y : NIdx) (cv : StmtRec) : AM Unit := do
   let ok ← if ← exprOk cv.levelParams 0 cv.type then constsResolveFFast fe cv.type else pure false
@@ -1014,7 +996,6 @@ def inferOne (fe : IFEnv) (what : String) (y : NIdx) (cv : StmtRec) : AM Unit :=
     (its type is not a proposition)")
 
 /-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.inferAll_bridge, then delete this line
 The recorded statements inferred, each in its own bracket. -/
 def inferAll (I : IStreamIndex) (owner : Std.HashMap NIdx Nat) (n : Nat) :
     List (String × NIdx × StmtRec) → AM Unit
@@ -1026,7 +1007,6 @@ def inferAll (I : IStreamIndex) (owner : Std.HashMap NIdx Nat) (n : Nat) :
     inferAll I owner n rest
 
 /-- con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.inferFlags_bridge, then delete this line
 **The inferred flags**, at the frozen index `I` of `ctx ++ own`. -/
 def inferFlags (I : IStreamIndex) (ctx : Array IDeclaration) (pending : Array (String × NIdx × StmtRec)) :
     AM Unit := do
@@ -1039,7 +1019,6 @@ def inferFlags (I : IStreamIndex) (ctx : Array IDeclaration) (pending : Array (S
 /-! ## The read order -/
 
 /-- con-leche: ConLeche/Driver/Reach.lean:874-877 ownerMap
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.ownerMap_bridge, then delete this line
 **Each context name's record**, by its position (the last record kept). -/
 def ownerMap (ds : List IDeclaration) : AM (Std.HashMap NIdx Nat) := do
   let (m, _) ← ds.foldlM (fun (acc : Std.HashMap NIdx Nat × Nat) d => do
@@ -1097,7 +1076,6 @@ def sortFrom (ds : Array IDeclaration) (rds : Array (List NIdx)) (owner : Std.Ha
     sortFrom ds rds owner fuel is st
 
 /-- con-leche: ConLeche/Driver/Reach.lean:919-924 readOrder
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.readOrder_bridge, then delete this line
 **The context's records in read order**. -/
 def readOrder (ds : Array IDeclaration) (rds : Array (List NIdx)) : AM (Array Nat) := do
   let owner ← ownerMap ds.toList
@@ -1117,13 +1095,11 @@ structure Reach where
   pending : Array (String × NIdx × StmtRec)
 
 /-- con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.reachRoots_bridge, then delete this line
 The roots and the clashing names, the own names left out. -/
 def reachRoots (own : Std.HashSet NIdx) (roots extra : Array NIdx) : List NIdx :=
   (roots ++ extra).toList.filter (!own.contains ·)
 
 /-- con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.inReadOrder_bridge, then delete this line
 The records at the read order's positions, with their homes. -/
 def inReadOrder (L : ReachLog) (o : Array Nat) : Array IDeclaration × Array NIdx :=
   o.foldl (fun (acc : Array IDeclaration × Array NIdx) j =>
@@ -1132,7 +1108,6 @@ def inReadOrder (L : ReachLog) (o : Array Nat) : Array IDeclaration × Array NId
     | _, _ => acc) (#[], #[])
 
 /-- con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Reach.reach_bridge, then delete this line
 **The reach of module `m`** from the names its own records read: upstream's `reachWith` up to
 its flags step, which is `inferFlags`, run after the worker's freeze. -/
 def reach (fs : OleanFs) (pk : OleanPins) (sp : Roots) (m : NIdx) (wr : WorkerReads)

@@ -56,7 +56,7 @@ use crate::kernel::name;
 use crate::kernel::name::Name;
 use crate::kernel::name::NameKind;
 
-/// con-leche: ConLeche/Frontend/Olean/Files.lean:28-34 modDir
+/// con-leche: ConLeche/Frontend/Olean/Files.lean:28-33 modDir
 /// **A module's directory below a directory**: its components appended one at
 /// a time (`join_name`).  Deviation: the cited recursion on the name is a loop
 /// over its components, root first (`component_list` holds them last first).

@@ -49,6 +49,16 @@ def reduceOpNames : AM (List NIdx) := do
   let b ← reduceBoolName
   pure [a, b]
 
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:212-217 computedName — **the names whose constant
+the checker computes with**: a certified operation, a compiler-trust operation, `String`.  Such a
+constant is installed only by its own checks. -/
+def computedName (n : NIdx) : AM Bool := do
+  if ← natOpName n then pure true
+  else if (← reduceOpNames).contains n then pure true
+  else
+    let sn ← pinString
+    pure (n == sn)
+
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:65-67 ofReduceOp — the reduce
 operation an `ofReduce*` axiom speaks about.  con-leche's `if n =
 ofReduceNatName` is a handle comparison here. -/

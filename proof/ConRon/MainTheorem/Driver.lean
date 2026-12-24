@@ -468,17 +468,24 @@ theorem str_copy_val {s t : alloc.vec.Vec Std.U32} (h : kernel.expr.str_copy s =
   rw [str_copy_from_loop_val s _ _ _ rfl h]
   simp
 
+/-- **The configuration a run checks with**: the verified mode, and whether it allows axioms. -/
+abbrev ChecksAs (cfg : arena.config.Config) (allow : Bool) : Prop :=
+  (cfg.mode, cfg.allow_axioms) = (.Verified, allow)
+
 /-- **The parse of `["--", f]`**: every default, and the one file `f`. -/
 theorem parse_args_end {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {d f}
     (hv : argv.val = [d, f]) (hd : d.val = [45#u32, 45#u32]) {a : driver.cli.Args}
     (h : driver.cli.parse_args argv = ok a) :
     a.bad = none ∧ a.check_graph = false ∧ a.olean = false ∧ a.compare = false ∧
       a.search_path.val = [] ∧ a.constants.val = [] ∧ a.module = false ∧ a.modular = false ∧
-      a.scheduled = false ∧ a.trusted_path.val = [] ∧ a.verified = true ∧
+      a.scheduled = false ∧ a.trusted_path.val = [] ∧ ChecksAs a.config false ∧
       ∃ f', a.files.val = [f'] ∧ f'.val = f.val := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨n, -, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
+  rw [arena.config.config_default] at hcfg0
+  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
+  cases Result.ok_injective hcfg0
   have ha0' := (Result.ok_injective ha0).symm
   subst ha0'
   rw [driver.cli.parse_args_loop] at h
@@ -541,8 +548,8 @@ theorem exit_code_ne {e : kernel.core_types.CheckError} {c : Std.U8}
     decide
 
 /-- **The verdict, 0**: the check phase accepted. -/
-theorem verdict_of_zero {s s' : S} {pers st ds v fr verified} {c : Std.U8}
-    (h : driver.check_main.verdict_of io s pers st ds v fr verified = ok (c, s'))
+theorem verdict_of_zero {s s' : S} {pers st ds v fr found} {c : Std.U8}
+    (h : driver.check_main.verdict_of io s pers st ds v fr found = ok (c, s'))
     (hc : c.val = 0) : ∃ ix, v = .Ok ix := by
   cases v with
   | Ok ix => exact ⟨ix, rfl⟩
@@ -570,10 +577,10 @@ theorem embedded_pins_ok {F : Type} {wn : frontend.checker_io.WorkerNotes F} {fs
 /-- **The check phase, accepted** (`check_main::check_phase`, with the solution `sol`): the
 staged lemmas' `h6`, `h7` and `h8` — the index from the empty one, the tier frozen, and the worker
 map's contract at the driver's job (`ParallelAll` at `jobStepSol`) — and the thaw hands back
-the index and the state the index build left (`freeze_tier_ok`). -/
+the index and the state the index build left (`freeze_tier_ok`), from which the axioms' check ran. -/
 theorem check_phase_ok (hpool : PoolSound io) {s s' : S}
-    {pers st mode ipins sol ds jobs fr syn ix st'}
-    (h : driver.check_main.check_phase io s pers st mode ipins sol ds jobs fr syn
+    {pers st cfg ipins sol ds jobs fr syn ix st'}
+    (h : driver.check_main.check_phase io s pers st cfg ipins sol ds jobs fr syn
       = ok (.Ok ix, s', st')) :
     ∃ st1 tier frozen,
       (do
@@ -581,7 +588,10 @@ theorem check_phase_ok (hpool : PoolSound io) {s s' : S}
         arena.stream_index.build_index pers st e ds 0#usize) = ok (.Ok ix, st1) ∧
       arena.checker.freeze_tier st1.store ix = ok (tier, frozen) ∧
       ParallelAll ds.length (arena.checker.worker_state st1.pins)
-        (jobStepSol tier mode ipins sol ds) ∧ st' = st1 := by
+        (jobStepSol tier cfg.mode ipins sol ds) ∧
+      arena.axiom_rule.axiom_rule
+        arena.axiom_rule.StoredValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource () pers st1
+        cfg.allow_axioms ipins ds = ok (.Ok (), (), st') := by
   rw [driver.check_main.check_phase] at h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ii, hii, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -608,21 +618,66 @@ theorem check_phase_ok (hpool : PoolSound io) {s s' : S}
       simp at this
     | Ok u =>
       obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      obtain ⟨⟨r2, src, st2⟩, hax, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+      cases r2 with
+      | Err e2 =>
+        have := Result.ok_injective h
+        simp at this
+      | Ok u2 =>
       have hres := Result.ok_injective h
       simp only [Prod.mk.injEq, core.result.Result.Ok.injEq] at hres
       obtain ⟨rfl, -, rfl⟩ := hres
-      refine ⟨st1, tier, frozen, by rw [hii, bind_ok]; exact hbi, hfz, ?_, rfl⟩
+      refine ⟨st1, tier, frozen, by rw [hii, bind_ok]; exact hbi, hfz, ?_, hax⟩
       have hpa := hpool _ _ s _ _ io1 hpar
       rw [alloc.vec.Vec.len_val] at hpa
       have hstep : stepAt (driver.check_main.JobStep.Insts.Con_ron_coreFrontendChecker_ioStepFAState
-          io.CheckerFsInst) { tier, mode, pins := ipins, apins := st1.pins, sol, ds } s
-          = jobStepSol tier mode ipins sol ds := by
+          io.CheckerFsInst) { tier, mode := cfg.mode, pins := ipins, apins := st1.pins, sol, ds } s
+          = jobStepSol tier cfg.mode ipins sol ds := by
         funext x k
         simp only [stepAt, jobStepSol,
           driver.check_main.JobStep.Insts.Con_ron_coreFrontendChecker_ioStepFAState.step,
           lift, bind_ok]
       rw [hstep] at hpa
       exact hpa
+
+/-- Where the run allows no axioms, the axioms' check looks at nothing. -/
+theorem axiom_rule_off {V : Type} {inst : arena.axiom_rule.ValueSource V} {src src' : V}
+    {pers st st' ipins ds r}
+    (h : arena.axiom_rule.axiom_rule inst src pers st false ipins ds = ok (r, src', st')) :
+    st' = st := by
+  rw [arena.axiom_rule.axiom_rule, ite_eq_right (by simp)] at h
+  exact (Prod.mk.inj (Prod.mk.inj (Result.ok_injective h)).2).2.symm
+
+/-- `check_phase_ok` in a verified run that allows no axioms: the state is the index build's. -/
+theorem check_phase_plain (hpool : PoolSound io) {s s' : S}
+    {pers st cfg ipins sol ds jobs fr syn ix st'} (hver : ChecksAs cfg false)
+    (h : driver.check_main.check_phase io s pers st cfg ipins sol ds jobs fr syn
+      = ok (.Ok ix, s', st')) :
+    ∃ st1 tier frozen,
+      (do
+        let e ← arena.stream_index.stream_index_empty
+        arena.stream_index.build_index pers st e ds 0#usize) = ok (.Ok ix, st1) ∧
+      arena.checker.freeze_tier st1.store ix = ok (tier, frozen) ∧
+      ParallelAll ds.length (arena.checker.worker_state st1.pins)
+        (jobStepSol tier .Verified ipins sol ds) ∧ st' = st1 := by
+  obtain ⟨hm, ha⟩ := Prod.mk.inj hver
+  obtain ⟨st1, tier, frozen, h6, h7, h8, hax⟩ := check_phase_ok hpool h
+  rw [hm] at h8
+  rw [ha] at hax
+  exact ⟨st1, tier, frozen, h6, h7, h8, axiom_rule_off hax⟩
+
+/-- **A settled verdict that accepts is the phase's.** -/
+theorem settled_ok {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} {u : U}
+    {pers st ds v ix st'} (h : driver.check_main.settled inst u pers st ds v = ok (.Ok ix, st')) :
+    v = .Ok ix := by
+  rw [driver.check_main.settled.eq_def] at h
+  cases v with
+  | Ok ix' => exact (Prod.mk.inj (Result.ok_injective h)).1
+  | Err p =>
+    obtain ⟨e, i⟩ := p
+    obtain ⟨⟨ce, st1⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+    have := (Prod.mk.inj (Result.ok_injective h)).1
+    simp at this
 
 /-- **What an exit 0 of `-- <file>` ran**: the staged lemmas' step premises, in the binary's order,
 at its start values and the embedded pins, with the chunks the reads returned concatenating to
@@ -634,7 +689,7 @@ inductive JsonStages (b : ByteArray) : Prop where
       {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)} {r : frontend.export_c.ParseResultD}
       {prepared : frontend.prepare.Prepared}
       {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {maxNatSize : ron.nat.Nat}
+      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet} {cfg : arena.config.Config}
       {ix : arena.stream_index.IStreamIndex} {tier : arena.store.PersTier}
       {frozen : arena.store.EStore}
       (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
@@ -645,7 +700,8 @@ inductive JsonStages (b : ByteArray) : Prop where
         frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts
         emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
       (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
-      (h5 : arena.checker.intern_all_pins emptyTier st4 pins maxNatSize = ok (.Ok ipins, st5))
+      (h5 : arena.checker.intern_all_pins emptyTier st4 pins cfg = ok (.Ok ipins, st5))
+      (hcfg : cfg.allow_axioms = false)
       (h6 : (do
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
@@ -672,13 +728,12 @@ theorem hoisted_bind {α β : Type} {c : Prop} [Decidable c] {m : Result Unit} {
 embedded pins): the file exists (`fileChunks_file`), and its calls are the staged lemmas' step
 premises (`JsonStages`) on its bytes. -/
 theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : a.verified = true)
+    {a : driver.cli.Args} (hver : ChecksAs a.config false)
     {file : alloc.vec.Vec Std.U32} {q : System.FilePath}
     (hq : PathRel file q) {c : Std.U8}
     (h : driver.check_main.check_main io s a file = ok (c, s')) (hc : c.val = 0) :
     ∃ b, fs.file q = some b ∧ JsonStages b := by
   rw [driver.check_main.check_main] at h
-  simp only [hver, ite_true, bind_ok] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r0 with
@@ -710,7 +765,9 @@ theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S
     obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
     exact (code_ne h (exit_code_ne hc0) hc).elim
   | Ok r =>
+  obtain ⟨⟨found, stF⟩, hfd, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨r2, st4⟩, h4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [axioms_found_state hfd] at h4
   cases r2 with
   | Err e =>
     obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -732,11 +789,13 @@ theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S
   | Ok ipins =>
   obtain ⟨⟨jobs, io2⟩, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨verdict, io3, st7⟩, hph, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨verdict1, st8'⟩, hst, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
-  obtain ⟨st8, tier, frozen, h6, h7, h8, -⟩ := check_phase_ok hpool hph
+  cases settled_ok hst
+  obtain ⟨st8, tier, frozen, h6, h7, h8, -⟩ := check_phase_plain hpool hver hph
   obtain ⟨b, hb⟩ := fileChunks_file hfs hq h3 rfl
   obtain ⟨chunks, hreads, hcat⟩ := fileChunks_parse hfs hq hb h3 rfl
-  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 h6 h7 h8 hcat⟩
+  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 (Prod.mk.inj hver).2 h6 h7 h8 hcat⟩
 
 end CheckMain
 
@@ -766,7 +825,9 @@ theorem run_args_json {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : Co
   have hfl := alloc.vec.Vec.len_val a.files
   have hfl1 : (alloc.vec.Vec.len a.files).val = 1 := by
     rw [hfl]; simp [alloc.vec.Vec.length, hfiles]
-  simp only [hbad, hcg, hol, hcmp, hmod, hmods, hsch, Bool.false_eq_true, ite_false,
+  simp only [hbad] at h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  simp only [hcg, hol, hcmp, hmod, hmods, hsch, Bool.false_eq_true, ite_false,
     ite_eq_right (hlen0 hsp), ite_eq_right (hlen0 hcon), ite_eq_right (hlen0 htp)] at h
   rw [ite_eq_right (by scalar_tac), ite_eq_right (by simp; scalar_tac),
     vec_index_some (x := f') (by simp [hfiles]), bind_ok] at h

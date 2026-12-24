@@ -31,6 +31,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {allowS : Bool}
+
 open ConLeche ConRon.Arena
 
 /-! ## The prefix -/
@@ -74,14 +76,14 @@ theorem MixedPrefix.step {pinsP : List NatOpPinSet} {JS : ConLeche.Cached.Soluti
 its index, built from `dsS` and persistent, read through its view past its last record, denotes
 the environment of `dsS`. -/
 theorem solView_ok {dsS : List Declaration} {J : ISolution} {s₁ s : AState}
-    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
+    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex allowS dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts allowS dsS).map (·.name)).Nodup)
     (hst : StateOK s) (hx : PExt s₁.store s.store) :
-    IFEnvOK (ConLeche.streamEnv dsS) (SolView J) s := by
+    IFEnvOK (ConLeche.streamEnv dsS (allowAxioms := allowS)) (SolView J) s := by
   have hIj := hIS.pmono hpIS hx
-  have hspec : ConLeche.Cached.IndexSpec false (dsS ++ [])
-      (ConLeche.Cached.buildIndex false dsS.toArray) := by
+  have hspec : ConLeche.Cached.IndexSpec allowS (dsS ++ [])
+      (ConLeche.Cached.buildIndex allowS dsS.toArray) := by
     simpa using ConLeche.Cached.buildIndex_spec dsS.toArray
   obtain ⟨hienv, -⟩ := view_ok hst hIj hspec hndS
   have hsz : J.idx.firsts.size = dsS.length := by
@@ -96,20 +98,22 @@ theorem job_specC
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)}
     {ds : Array IDeclaration} {dsP : List Declaration} {I : IStreamIndex} {s₁ w w' : AState}
     {k : Nat}
-    (hrec : RecordSpecC pins pinsP J (ConLeche.streamEnv dsS) matesU) (hpp : PersPinSets pins)
-    (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hpins : PinsDenote s₁.store pins pinsP)
+    (hrec : RecordSpecC pins pinsP J (ConLeche.streamEnv dsS (allowAxioms := allowS)) matesU)
+    (hpp : PersPinSets pins)
+    (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hal : s₁.pins.allowAxioms = false)
+    (hpins : PinsDenote s₁.store pins pinsP)
     (hpd : ∀ x ∈ ds.toList, PersDecl x)
     (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base)
-    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
+    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex allowS dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts allowS dsS).map (·.name)).Nodup)
     (hmates : MatesRel s₁.store J.mates matesU)
     (hw : WorkerOK s₁ w) (hk : k < ds.size) (hk' : k < dsP.length)
     (hdk : Frontend.denoteDecl s₁.store ds[k] = some dsP[k])
-    (hP : MixedPrefix pinsP ⟨mkFEnv (ConLeche.streamEnv dsS), matesU⟩ dsP k)
+    (hP : MixedPrefix pinsP ⟨mkFEnv (ConLeche.streamEnv dsS (allowAxioms := allowS)), matesU⟩ dsP k)
     (hjob : recordJob .verified pins (some J) I k ds[k] w = .ok ((), w')) :
-    WorkerOK s₁ w' ∧ ∃ env', Compare.MixedStep pinsP ⟨mkFEnv (ConLeche.streamEnv dsS), matesU⟩
+    WorkerOK s₁ w' ∧ ∃ env', Compare.MixedStep pinsP ⟨mkFEnv (ConLeche.streamEnv dsS (allowAxioms := allowS)), matesU⟩
       (ConLeche.streamEnv (dsP.take k)) dsP[k] env' := by
   simp only [recordJob, Bind.bind, StateT.bind, Except.bind] at hjob
   have henter : enterScratch w =
@@ -140,7 +144,7 @@ theorem job_specC
     have hdj := denoteDecl_pext hxj (hpd _ (Array.getElem_mem_toList hk)) hdk
     have hsolj := solView_ok hIS hpIS hndS hstj hxj
     have hmj := (hmates.pmono hxj).toDen hstj.wf
-    obtain ⟨hst', hx', hp', env', hstep⟩ := hrec hok hpinsj hdj hsolj hmj (by cases u; exact hrc)
+    obtain ⟨hst', hx', hp', env', hstep⟩ := hrec hok (hpj ▸ hal) hpinsj hdj hsolj hmj (by cases u; exact hrc)
     refine ⟨{ state := ⟨EStore.dropScratch_wf hst'.wf⟩
               pext := (hxj.trans (PExt.of_ext hx')).trans (PExt.dropScratch hst'.wf)
               caches := rfl
@@ -205,12 +209,12 @@ theorem Arena.pooledAcceptsJ_bridge
     {J : ISolution} {dsS : List Declaration}
     {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)}
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
-    (hst : DriverOK s) (hoff : s.store.scratchOn = false)
+    (hst : DriverOK s) (hoff : s.store.scratchOn = false) (hal : s.pins.allowAxioms = false)
     (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
     (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
-    (hIS : IndexDenotes s.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
+    (hIS : IndexDenotes s.store J.idx (ConLeche.Cached.buildIndex allowS dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts allowS dsS).map (·.name)).Nodup)
     (hmates : MatesRel s.store J.mates matesU)
     (hrun : ∃ (parts : List (List Nat)),
       buildIndex ds s = .ok (.ok I, s') ∧
@@ -219,11 +223,13 @@ theorem Arena.pooledAcceptsJ_bridge
       (∀ w ∈ parts, w.Pairwise (· < ·)) ∧
       (∀ w ∈ parts, ∃ s'', checkJobList .verified pins (some J) I ds w s'.worker =
         .ok (.ok (), s''))) :
-    Compare.MixedRun pinsP ⟨mkFEnv (ConLeche.streamEnv dsS), matesU⟩ dsP Env.empty
+    Compare.MixedRun pinsP ⟨mkFEnv (ConLeche.streamEnv dsS (allowAxioms := allowS)), matesU⟩ dsP Env.empty
       (ConLeche.streamEnv dsP) := by
   obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
+  rw [hal] at hI
+  have hal' : s'.pins.allowAxioms = false := by rw [hp', hal]
   have hx' := PExt.of_ext hx
   obtain ⟨hlen, hget⟩ := denoteDecls_getElem hden
   have hden' : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
@@ -231,19 +237,20 @@ theorem Arena.pooledAcceptsJ_bridge
     obtain ⟨hi', h⟩ := hget i (by simpa using hi)
     exact ⟨hi', Frontend.denoteDecl_ext hx (by simpa using h)⟩
   have hlen' : dsP.length = ds.size := by simpa using hlen
-  have hrec : RecordSpecC pins pinsP J (ConLeche.streamEnv dsS) matesU := recordSpecC hk hind
+  have hrec : RecordSpecC pins pinsP J (ConLeche.streamEnv dsS (allowAxioms := allowS)) matesU :=
+    recordSpecC hk hind
   have hpinsOK := hst.pins.pmono hpersPins hx' hp'
   have hpersPins' := hpersPins.mono hp'
   have hpins' := PinsDenote.mono hx pins pinsP hpins
   have hIS' := hIS.pmono hpIS hx'
   have hmates' := hmates.mono hx
   have hfin := pooled_foldP (Inv := WorkerOK s') (Run := RecordRunJ pins (some J) I ds)
-    (N := dsP.length) (P := MixedPrefix pinsP ⟨mkFEnv (ConLeche.streamEnv dsS), matesU⟩ dsP)
+    (N := dsP.length) (P := MixedPrefix pinsP ⟨mkFEnv (ConLeche.streamEnv dsS (allowAxioms := allowS)), matesU⟩ dsP)
     (MixedPrefix.zero _ _ _)
     (fun {k w w'} hkN hw hP hr => by
       obtain ⟨hk, hj⟩ := hr
       obtain ⟨hk', hdk⟩ := hden' k hk
-      obtain ⟨hw', env', hstep⟩ := job_specC hrec hpp hpinsOK hpersPins' hpins' hpd hI hpI
+      obtain ⟨hw', env', hstep⟩ := job_specC hrec hpp hpinsOK hpersPins' hal' hpins' hpd hI hpI
         hIS' hpIS hndS hmates' hw hk hk' hdk hP hj
       exact ⟨hw', MixedPrefix.step hk' hP hstep⟩)
     (fun {t w w'} hr => by obtain ⟨hk, -⟩ := hr; omega) parts

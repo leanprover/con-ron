@@ -29,7 +29,6 @@ open ConLeche
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:30-49 checkStructDomsAt
 con-leche: ConLeche/Cached/IndBlock.lean:117-125 checkStructDomsAtC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StructInstall.checkStructDomsAt_bridge, then delete this line
 The reference kernels' binder-domain comparisons, run binder by binder **at
 its own frame**: the `j`-th opened variable's annotation against the `j`-th
 expected domain, at frame `off + j`.  Walks from the last binder to the
@@ -72,9 +71,7 @@ def checkStructProjTable (t : IProjTable) (fe : IFEnv) : AM Unit := do
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:75-99 checkStructFieldSortsI
 con-leche: ConLeche/Cached/IndPositivity.lean:337-353 checkStructFieldSortsIC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 con-leche: ConLeche/Cached/IndBlock.lean:127-142 checkStructFieldSortsC
--- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove StructInstall.checkStructFieldSortsI_bridge, then delete this line
 Every field's domain has a sort over the opened constructor telescope, under
 the official per-field universe bound unless the family is propositional.
 Walks the fields from the last to the first. -/

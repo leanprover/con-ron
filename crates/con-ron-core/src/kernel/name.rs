@@ -223,7 +223,7 @@ pub fn display_in_range(v: u32, lo: u32, hi: u32) -> bool {
     lo <= v && v <= hi
 }
 
-/// con-leche: ConLeche/Kernel/Name.lean:142-153 Display.unsafeChar
+/// con-leche: ConLeche/Kernel/Name.lean:136-152 Display.unsafeChar
 /// The characters a display never prints raw: Unicode's control (Cc) and
 /// format (Cf, Unicode 15.1) characters, the line and paragraph separators
 /// (Zl, Zp) and every space separator (Zs) other than the ASCII space.

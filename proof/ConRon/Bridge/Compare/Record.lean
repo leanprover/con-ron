@@ -65,13 +65,14 @@ theorem checkJustified_run {env envS : Env} {fe fe' : IFEnv} {J : ISolution}
 /-- con-leche: ConLeche/Cached/StreamIndex.lean:95-104 recordJob
 con-leche: ConLeche/Cached/Justify.lean:200-216 checkRecordC — **a record's check at its view, with
 a solution, bridged**: from the invariant at the view and the solution's view denoting `envS`
-with the challenge's mates, the record's check accepting leaves the store invariant, an append
+with the challenge's mates, in a run that installs no axiom of the challenge (`challengeInstalls`),
+the record's check accepting leaves the store invariant, an append
 and the pins, and is one mixed step at the environment the view stands for. -/
 @[expose] def RecordSpecC (pins : List INatOpPinSet) (pinsP : List NatOpPinSet) (J : ISolution)
     (envS : Env) (matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)) : Prop :=
   ∀ {env : Env} {I : IStreamIndex} {k : Nat} {pd : IDeclaration} {d : Declaration}
     {s s' : AState},
-    FoldOK env (I.view k) s → PinsDenote s.store pins pinsP →
+    FoldOK env (I.view k) s → s.pins.allowAxioms = false → PinsDenote s.store pins pinsP →
     Frontend.denoteDecl s.store pd = some d →
     IFEnvOK envS (SolView J) s → MatesDen s.store J.mates matesU →
     recordCheck .verified pins (some J) I k pd s = .ok ((), s') →
@@ -84,7 +85,7 @@ record's route (`justifiable_run`): its own check (`Arena.checkDecl_bridge`) or 
 theorem recordSpecC {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {J : ISolution}
     {envS : Env} {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)}
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) : RecordSpecC pins pinsP J envS matesU := by
-  intro env I k pd d s s' hok hpins hd hsol hm hrun
+  intro env I k pd d s s' hok hal hpins hd hsol hm hrun
   simp only [recordCheck, checkRecord] at hrun
   obtain ⟨fe', s₂, hc, k3⟩ := AM.bind_ok hrun
   obtain ⟨-, rfl⟩ := AM.pure_ok k3
@@ -93,7 +94,7 @@ theorem recordSpecC {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {J : I
   cases o with
   | none =>
     obtain ⟨hst₂, hx₂, hp₂, env', hF⟩ := Arena.checkDecl_bridge hk hind hok hpins hd k4
-    exact ⟨hst₂, hx₂, hp₂, env', .inl ⟨hjn rfl, hF⟩⟩
+    exact ⟨hst₂, hx₂, hp₂, env', .inl ⟨hjn rfl, hal ▸ hF⟩⟩
   | some cv =>
     obtain ⟨-, c, hcv, -, hjc⟩ := hjs cv rfl
     obtain ⟨hst₂, hx₂, hp₂, hwhy, hb, hF⟩ := checkJustified_run hk hok

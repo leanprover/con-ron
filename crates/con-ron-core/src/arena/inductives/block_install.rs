@@ -255,7 +255,7 @@ pub fn pi_doms_mention_any(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:91-103 blockIsRec
-/// con-leche: ConLeche/Cached/CheckerC.lean:68-71 blockIsRecC
+/// con-leche: ConLeche/Cached/CheckerC.lean:65-69 blockIsRecC
 /// Lean twin: `ms.ctors.any fun c => c.1.type.piDomsMentionAny names`.
 pub fn ctors_mention_any(
     pers: &PersTier,
@@ -276,7 +276,7 @@ pub fn ctors_mention_any(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:91-103 blockIsRec
-/// con-leche: ConLeche/Cached/CheckerC.lean:68-71 blockIsRecC
+/// con-leche: ConLeche/Cached/CheckerC.lean:65-69 blockIsRecC
 /// Lean twin: `p.members.any fun ms => …` — from member `i` on.
 pub fn members_mention_any(
     pers: &PersTier,
@@ -297,7 +297,7 @@ pub fn members_mention_any(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:91-103 blockIsRec
-/// con-leche: ConLeche/Cached/CheckerC.lean:68-71 blockIsRecC
+/// con-leche: ConLeche/Cached/CheckerC.lean:65-69 blockIsRecC
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:102-108 blockIsRec` —
 /// **official's `is_rec`**: does SOME member of the block occur in SOME binder
 /// domain of the syntactic telescope of SOME DECLARED constructor type?
@@ -375,7 +375,6 @@ pub fn check_block_teles(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:129-143 checkBlockDomsAt
 /// con-leche: ConLeche/Cached/IndBlock.lean:76-84 checkBlockDomsAtC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove block_install::check_block_doms_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:138-152 checkBlockDomsAt` —
 /// **the parameter-domain agreement's comparison**: binder `j - 1`'s domain
 /// against member 0's, defeq at depth `off + j - 1`, from the last binder to

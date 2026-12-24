@@ -94,7 +94,6 @@ use crate::ron::hashmap2::HashMap2;
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::record_reads_consts_refines, then delete this line
 /// The constants' laws' names, in order.
 pub fn record_reads_consts(pers: &PersTier, st: &mut AState, x: NeedsSt, cs: &Vec<IConstantInfo>) -> Result<NeedsSt, CheckError> {
     let mut x = x;
@@ -110,7 +109,6 @@ pub fn record_reads_consts(pers: &PersTier, st: &mut AState, x: NeedsSt, cs: &Ve
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::record_reads_tables_refines, then delete this line
 /// The tables' names, in order.
 pub fn record_reads_tables(pers: &PersTier, st: &mut AState, x: NeedsSt, ts: &Vec<IProjTable>) -> Result<NeedsSt, CheckError> {
     let mut x = x;
@@ -126,7 +124,6 @@ pub fn record_reads_tables(pers: &PersTier, st: &mut AState, x: NeedsSt, ts: &Ve
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:90-94 recordReads
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::record_reads_refines, then delete this line
 /// **What a record reads**: its constants' laws' names and its tables', each
 /// expression's DAG walked once.
 pub fn record_reads(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<Vec<NIdx>, CheckError> {
@@ -148,7 +145,6 @@ pub fn record_reads(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Resul
 }
 
 /// con-leche: ConLeche/Modular.lean:97-99 declNames
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::decl_names_refines, then delete this line
 /// **The names a record installs**: its constants' names.
 pub fn decl_names(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<Vec<NIdx>, CheckError> {
     match decl_constants(pers, st, d) {
@@ -348,7 +344,6 @@ pub fn table_ok(pers: &PersTier, st: &mut AState, t: &IProjTable) -> Result<bool
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::consts_ok_refines, then delete this line
 /// `(declConstants d).all (fun c => constOk c && litShapeOk c)`.
 pub fn consts_ok(pers: &PersTier, st: &mut AState, cs: &Vec<IConstantInfo>) -> Result<bool, CheckError> {
     let mut i = 0usize;
@@ -369,7 +364,6 @@ pub fn consts_ok(pers: &PersTier, st: &mut AState, cs: &Vec<IConstantInfo>) -> R
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::tables_ok_refines, then delete this line
 /// `(declTables d).all tableOk`.
 pub fn tables_ok(pers: &PersTier, st: &mut AState, ts: &Vec<IProjTable>) -> Result<bool, CheckError> {
     let mut i = 0usize;
@@ -385,7 +379,6 @@ pub fn tables_ok(pers: &PersTier, st: &mut AState, ts: &Vec<IProjTable>) -> Resu
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:154-157 recordOk
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::record_ok_refines, then delete this line
 /// **A record validated**: every constant it installs and every table, with the
 /// shape a literal's name asks.
 pub fn record_ok(pers: &PersTier, st: &mut AState, d: &IDeclaration) -> Result<bool, CheckError> {
@@ -1913,7 +1906,6 @@ pub fn pair_seconds(ps: &Vec<(NIdx, NIdx)>) -> Vec<NIdx> {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:755-760 ReachLog.add
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::set_add_all_refines, then delete this line
 /// Some names into a set.
 pub fn set_add_all(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>) {
     let mut i = 0usize;
@@ -1924,7 +1916,6 @@ pub fn set_add_all(s: &mut HashMap2<NIdx, bool>, ns: &Vec<NIdx>) {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:755-760 ReachLog.add
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_log_add_refines, then delete this line
 /// **A record added**: its names `ns` stored, what it reads (`rd`) pushed.
 pub fn reach_log_add(l: &mut ReachLog, d: IDeclaration, h: NIdx, ns: &Vec<NIdx>, rd: Vec<NIdx>) {
     l.sp = push_names(&mut l.seen, &mut l.stack, l.sp, &rd);
@@ -2012,7 +2003,6 @@ pub fn in_record(pers: &PersTier, st: &AState, x: &NIdx, h: &NIdx, e: CheckError
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::any_stored_refines, then delete this line
 /// Whether a record stores a name already stored.
 pub fn any_stored(stored: &HashMap2<NIdx, bool>, ns: &Vec<NIdx>) -> bool {
     let mut i = 0usize;
@@ -2026,7 +2016,6 @@ pub fn any_stored(stored: &HashMap2<NIdx, bool>, ns: &Vec<NIdx>) -> bool {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_partners_refines, then delete this line
 /// The worklist's step at an empty stack: the partners' reads recorded so far
 /// capture-checked and pushed.
 pub fn reach_partners<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, l: &mut ReachLog, c: &mut ReachCache) -> Result<(), CheckError> {
@@ -2040,7 +2029,6 @@ pub fn reach_partners<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st:
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_read_refines, then delete this line
 /// The worklist's step at a name `x` popped: its record read, checked and
 /// added, unless a record stores it already.
 pub fn reach_read<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, l: &mut ReachLog, c: &mut ReachCache, x: &NIdx) -> Result<(), CheckError> {
@@ -2081,14 +2069,12 @@ pub fn reach_read<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mu
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_out_of_steps_refines, then delete this line
 /// `"the reach ran out of steps"`.
 pub fn reach_out_of_steps() -> CheckError {
     core_types::internal({ const M: [u32; 26] = [116, 104, 101, 32, 114, 101, 97, 99, 104, 32, 114, 97, 110, 32, 111, 117, 116, 32, 111, 102, 32, 115, 116, 101, 112, 115]; core_types::code_points(&M) })
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:791-828 reachGo
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_go_refines, then delete this line
 /// **The reach's worklist**: a name popped and read, or at an empty stack the
 /// partners' reads checked, until both are empty; each step spends one fuel.
 pub fn reach_go<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut AState, sp: &files::Roots, wr: &WorkerReads, own: &HashMap2<NIdx, bool>, env: &ReachEnv, l: &mut ReachLog, c: &mut ReachCache, fuel: u64) -> Result<(), CheckError> {
@@ -2120,7 +2106,6 @@ pub fn reach_go<F: CheckerFs>(fs: &F, pk: &OleanPins, pers: &PersTier, st: &mut 
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Driver/Reach.lean:832-840 validateCtx
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::validate_ctx_refines, then delete this line
 /// **Every context record validated** (`record_ok`), the first failure named.
 pub fn validate_ctx(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, hs: &Vec<NIdx>) -> Result<(), CheckError> {
     let mut i = 0usize;
@@ -2136,7 +2121,6 @@ pub fn validate_ctx(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, hs
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:832-840 validateCtx
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::validate_bad_refines, then delete this line
 /// The malformed record at position `i` named, with its home.
 pub fn validate_bad(pers: &PersTier, st: &mut AState, d: &IDeclaration, hs: &Vec<NIdx>, i: usize) -> CheckError {
     if i >= hs.len() {
@@ -2154,7 +2138,6 @@ pub fn validate_bad(pers: &PersTier, st: &mut AState, d: &IDeclaration, hs: &Vec
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:842-846 typeIsPropC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::type_is_prop_c_refines, then delete this line
 /// **Is a statement's type a proposition**, by the kernel's inference at `fe`
 /// (verified mode).
 pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &StmtRec) -> Result<bool, CheckError> {
@@ -2171,7 +2154,6 @@ pub fn type_is_prop_c(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, cv: &St
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::first_owner_refines, then delete this line
 /// **Each context name's first record**, by its position: the view of that
 /// position is the part of the context below the name.
 pub fn first_owner(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> Result<HashMap2<NIdx, u64>, CheckError> {
@@ -2188,7 +2170,6 @@ pub fn first_owner(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> 
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::first_owner_add_refines, then delete this line
 /// A record's names into the first-owner map, a name owned already kept.
 pub fn first_owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
     let mut i = 0usize;
@@ -2201,7 +2182,6 @@ pub fn first_owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:848-851 ctxPart
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::part_pos_refines, then delete this line
 /// The position whose view is the part of the context below `y`.
 pub fn part_pos(m: &HashMap2<NIdx, u64>, n: u64, y: &NIdx) -> u64 {
     match m.get(y) {
@@ -2222,7 +2202,6 @@ pub fn cps_dup(a: &Vec<u32>) -> Vec<u32> {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::infer_one_refines, then delete this line
 /// One recorded statement inferred, in its record's bracket: its names stored
 /// before it, its type a proposition.
 pub fn infer_one(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, what: &Vec<u32>, y: &NIdx, cv: &StmtRec) -> Result<(), CheckError> {
@@ -2250,7 +2229,6 @@ pub fn infer_one(pers: &PersTier, st: &mut AState, fe: &env::IFEnv, what: &Vec<u
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:853-870 inferFlags
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::infer_flags_refines, then delete this line
 /// **The inferred flags**: every recorded statement a proposition over the
 /// part of the context below its name, at the frozen index of `ctx ++ own`
 /// (`pers`): the view of the first record storing the name, else of the first
@@ -2288,7 +2266,6 @@ pub fn infer_flags(pers: &PersTier, st: &mut AState, ctx: &Vec<IDeclaration>, pe
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Driver/Reach.lean:874-877 ownerMap
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::owner_add_refines, then delete this line
 /// One record's names into the owner map, at position `j`.
 pub fn owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
     let mut i = 0usize;
@@ -2299,7 +2276,6 @@ pub fn owner_add(m: &mut HashMap2<NIdx, u64>, ns: &Vec<NIdx>, j: u64) {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:874-877 ownerMap
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::owner_map_refines, then delete this line
 /// **Each context name's record**, by its position (the last record storing a
 /// name kept).
 pub fn owner_map(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>) -> Result<HashMap2<NIdx, u64>, CheckError> {
@@ -2432,7 +2408,6 @@ pub fn sort_from(pers: &PersTier, st: &mut AState, ds: &Vec<IDeclaration>, rds: 
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:919-924 readOrder
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::read_order_refines, then delete this line
 /// **The context's records in read order**: their positions, each record after
 /// the records storing what it reads (`rds`); a cycle among their reads is
 /// malformed input.
@@ -2466,7 +2441,6 @@ pub struct Reach {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_roots_refines, then delete this line
 /// The roots and the clashing names, the own names left out.
 pub fn reach_roots(own: &HashMap2<NIdx, bool>, roots: &Vec<NIdx>, extra: &Vec<NIdx>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::with_capacity(roots.len() + extra.len());
@@ -2488,7 +2462,6 @@ pub fn reach_roots(own: &HashMap2<NIdx, bool>, roots: &Vec<NIdx>, extra: &Vec<NI
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::first_unloaded_refines, then delete this line
 /// The first root no loaded module holds.
 pub fn first_unloaded(wr: &WorkerReads, rs: &Vec<NIdx>) -> Option<usize> {
     let mut i = 0usize;
@@ -2502,7 +2475,6 @@ pub fn first_unloaded(wr: &WorkerReads, rs: &Vec<NIdx>) -> Option<usize> {
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::in_read_order_refines, then delete this line
 /// The records at the read order's positions, with their homes.
 pub fn in_read_order(l: &ReachLog, o: &Vec<u64>) -> (Vec<IDeclaration>, Vec<NIdx>) {
     let mut ctx: Vec<IDeclaration> = Vec::with_capacity(o.len());
@@ -2520,7 +2492,6 @@ pub fn in_read_order(l: &ReachLog, o: &Vec<u64>) -> (Vec<IDeclaration>, Vec<NIdx
 }
 
 /// con-leche: ConLeche/Driver/Reach.lean:943-974 reachWith
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove reach::reach_refines, then delete this line
 /// **The reach of module `m`** from the names its own records read (`roots`):
 /// the clash rule's keys, the worklist, the read order, the context's
 /// validation.  The inferred flags are `infer_flags`'s, after the freeze.

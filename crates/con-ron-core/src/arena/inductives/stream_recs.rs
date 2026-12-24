@@ -339,7 +339,6 @@ pub const M_FLAG_NEST_PROJ: [u32; 132] = [
 
 /// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:49-63 recDomsAt
 /// con-leche: ConLeche/Cached/IndTail.lean:62-72 recDomsAtC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_recs::rec_doms_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:41-57 recDomsAt` — **a
 /// record's type's domains against the generated one's**, binder by binder from
 /// binder `j` on (`k` of them): each stored domain `isDefEq` to the generated
@@ -376,7 +375,6 @@ pub fn rec_doms_at(
 
 /// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:65-78 recTyOpened
 /// con-leche: ConLeche/Cached/IndTail.lean:74-86 recTyOpenedC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_recs::rec_ty_opened_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:59-70 recTyOpened` — the
 /// record's and the generated type, opened `n` binders deep: the domains, then
 /// the residues.
@@ -407,10 +405,8 @@ pub fn rec_ty_opened(
 
 /// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:80-94 recTyCheck
 /// con-leche: ConLeche/Cached/IndTail.lean:88-100 recTyCheckC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_recs::stream_closed_refines, then delete this line
 /// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:96-117 ruleAgree
 /// con-leche: ConLeche/Cached/IndTail.lean:102-120 ruleAgreeC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_recs::stream_closed_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:72-83 streamClosed` — the
 /// test both open with: `s.looseBVarsBounded 0 && !s.hasFvar && !g.hasFvar`.
 pub fn stream_closed(pers: &PersTier, st: &mut AState, s: &EIdx, g: &EIdx) -> Result<bool, CheckError> {
@@ -430,7 +426,6 @@ pub fn stream_closed(pers: &PersTier, st: &mut AState, s: &EIdx, g: &EIdx) -> Re
 
 /// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:80-94 recTyCheck
 /// con-leche: ConLeche/Cached/IndTail.lean:88-100 recTyCheckC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_recs::rec_ty_check_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:85-102 recTyCheck` — **a
 /// record's type's check**: closed, at the record's level parameters `lps`,
 /// resolving, a type (inferred, a sort), and the generated one binder by binder
@@ -478,7 +473,6 @@ pub fn rec_ty_check(
 
 /// con-leche: ConLeche/Kernel/Inductives/StreamRecs.lean:96-117 ruleAgree
 /// con-leche: ConLeche/Cached/IndTail.lean:102-120 ruleAgreeC
-/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_recs::rule_agree_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/StreamRecs.lean:104-121 ruleAgree` — **one
 /// rule's check**: the record's right-hand side `s` is closed, at the
 /// record's level parameters `lps`, resolving; it and the generated `g` are
