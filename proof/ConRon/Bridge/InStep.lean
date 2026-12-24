@@ -210,6 +210,6 @@ any environment. -/
 theorem KnotInv.Holds.empty {env : Env} {st : EStore} :
     (KnotInv.backed false).Holds env st ModeMemos.empty ModeMemos.empty :=
   ⟨(Cached.CState.init { loopPartialEval := false }).flushed,
-    ⟨.empty, .empty, rfl, ⟨true, rfl⟩⟩, Cached.flushC_csok (Cached.CSOKF.fresh _)⟩
+    ⟨.empty, .empty, rfl, ⟨true, rfl⟩⟩, Cached.flushC_csok (Cached.LevelTablesOK.fresh _)⟩
 
 end ConRon.Bridge

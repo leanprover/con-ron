@@ -21,6 +21,7 @@ import ConRon.Bridge.SpecsL
 import ConLeche.Verify.Cached.DiscC3
 import ConLeche.Verify.Cached.OpsC
 public import ConLeche.Verify.EnvBound
+public import ConLeche.Verify.Cached.SimCEff
 
 public section
 
@@ -57,28 +58,16 @@ attribute [sim_simp] pure_bind bind_assoc ite_true ite_false Bool.false_eq_true 
   funext fun _ => mkFEnv_find? ..
 @[sim_simp] theorem mkFEnv_findTable?_fun : (mkFEnv env).findTable? = env.findTable? :=
   funext fun _ => mkFEnv_findTable? ..
-@[sim_simp] theorem instListRevM_eq (e : Expr) (vs : Array Expr) (d : Nat) :
-    Cached.instListRevM e vs d = pure (e.instantiateRev vs d) := rfl
-@[sim_simp] theorem inst1M_eq (e v : Expr) (d : Nat) :
-    Cached.inst1M e v d = pure (e.instantiate1 v d) := by rw [← Expr.instantiate1C_spec]; rfl
-@[sim_simp] theorem instSpineM_eq (as : List Expr) (t : Nat) (e : Expr) :
-    Cached.instSpineM as t e = pure (e.instSpine as t) := by rw [← Expr.instSpineC_spec]; rfl
 @[sim_simp] theorem substLevelTreesM_eq (ks : List ConLeche.Name) (us ls : List Level) :
     Cached.substLevelTreesM ks us ls = pure (ls.map (Level.subst ks us)) := rfl
-@[sim_simp] theorem piResidualM_eq (e : Expr) (as : List Expr) :
-    Cached.piResidualM e as = pure (ConLeche.piResidual e as) := by
-  have h := Expr.piResidual_spec (e := e) (args := as)
-  revert h
-  show Expr.OptEr _ _ → (pure _ : Cached.CheckCM _) = _
-  cases Expr.piResidual e as <;> cases ConLeche.piResidual e as <;> simp +contextual [Expr.OptEr]
+@[sim_simp] theorem instListRevM_rev (e : Expr) (vs : Array Expr) (d : Nat) :
+    Cached.instListRevM e vs d = pure (e.instantiateRev vs d) := rfl
+attribute [sim_simp] Cached.inst1M_eq Cached.instSpineM_eq Cached.piResidualM_eq
+  Cached.instLevelParamsM_eq Cached.abstract1M_eq Cached.abstractRangeM_eq
 @[sim_simp] theorem certAtI_eq (mode : CheckMode) (c : Cached.CheckCM Bool) :
     Cached.certAtI mode c = if mode.verifiedChecks then c else pure true := rfl
 @[sim_simp] theorem toConstantVal_ctor (cv : ConstantVal) (nP nF : Nat) (T : ConLeche.Name) :
     (ConstantInfo.ctorInfo cv nP nF T).toConstantVal = cv := rfl
-@[sim_simp] theorem instLevelParamsM_eq (ks : List ConLeche.Name) (us : List Level) (e : Expr) :
-    Cached.instLevelParamsM ks us e = pure (e.instantiateLevelParams ks us) := by
-  rw [← Expr.instLevelParams_spec]; rfl
-
 theorem DenCV.len {st : EStore} {c : IConstantVal} {c' : ConstantVal} (h : DenCV st c c') :
     c.levelParams.length = c'.levelParams.length := h.lps.length
 
@@ -367,7 +356,7 @@ end Levels
 /-! ## The memos of pure functions
 
 Neither side's table is related to the other's: each is correct for itself
-(`TwinPure`, `ConPure`), so a hit and a miss give the same answer. -/
+(`CacheOK`, con-leche's `PureTablesOK`), so a hit and a miss give the same answer. -/
 
 section PureMemo
 
@@ -481,96 +470,53 @@ theorem constTyAt_sim (hs : CRel env fe s cs) {cv : IConstantVal} {us : LsIdx}
       ruleBody := Core.RuleBodyCacheOK.insert hs'.twin.ruleBody (RelMono.mono h hc : DenN _ _ _)
         (RelMono.mono h hj : DenN _ _ _) (RelMono.mono h hus : DenLs _ _ _) hf hrl hx }
 
-/-- con-leche: none — the relation past a change of con-leche's pure tables. -/
-theorem CRel.setCon {cs' : Cached.CState} (h : CRel env fe s cs) (hc : ConPure env cs')
-    (hm : cs'.modeMemos = cs.modeMemos) (he : cs'.eagerMemos = cs.eagerMemos)
-    (hx : cs'.maxNatSize = cs.maxNatSize) : CRel env fe s cs' :=
-  have t := h.twin
-  ⟨⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
-      ⟨by rw [hm]; exact h.plain, by rw [he]; exact h.eager,
-        (congrArg Cached.ModeMemos.loops hm).trans h.loops, by rw [he]; exact h.eagerLoops⟩⟩,
-    h.pins, h.ienv⟩, hc, by rw [hx]; exact h.maxNat⟩
-
-/-- con-leche: none — a memo of con-leche's over a pure function. -/
-theorem Cn.memo {β : Type} {c : Cached.CheckCM β} {look : Option β} {b : β} {cs₁ : Cached.CState}
-    (hhit : ∀ x, look = some x → x = b ∧ c cs = .ok (x, cs))
-    (hmiss : look = none → c cs = .ok (b, cs₁) ∧ CRel env fe s cs₁)
-    (hs : CRel env fe s cs) : Cn env fe s cs c b := by
-  cases h : look with
-  | some x => obtain ⟨rfl, h1⟩ := hhit x h; exact ⟨cs, h1, hs⟩
-  | none => exact ⟨cs₁, hmiss h⟩
-
 end PureMemo
 
 /-! ### con-leche's -/
 
 section ConMemo
 
-/-- con-leche: none — the probes of a memo of con-leche's compute. -/
-macro "con_probe" : tactic => `(tactic| (intros; simp_all [bind, StateT.bind, Except.bind, modifyGet,
-  MonadStateOf.modifyGet, StateT.modifyGet, modify, Pure.pure, Except.pure, StateT.pure] <;> rfl))
+/-- con-leche: none — a reader of con-leche's memos of pure functions, from its triple. -/
+theorem Cn.of_triple {β : Type} {c : Cached.CheckCM β} {b : β} (hs : CRel env fe s cs)
+    (h : ⦃fun s => s = cs⦄ c ⦃fun v s' => Cached.PureFill env cs s' ∧ v = b; ⊥⦄) :
+    Cn env fe s cs c b := by
+  obtain ⟨v, cs', h1, h2, rfl⟩ := Cached.triple_bot_iff_run.mp h
+  exact ⟨cs', h1, hs.fill h2⟩
 
-/-- con-leche: none — the entry an insert adds. -/
-theorem getElem?_insert_inv {K V : Type} [BEq K] [LawfulBEq K] [Hashable K] [LawfulHashable K]
-    {t : Std.HashMap K V} {k k' : K} {v v' : V} (h : (t.insert k v)[k']? = some v') :
-    (k' = k ∧ v' = v) ∨ t[k']? = some v' := by
-  rw [Std.HashMap.getElem?_insert] at h
-  split at h
-  · rename_i hb; cases h; exact .inl ⟨(eq_of_beq hb).symm, rfl⟩
-  · exact .inr h
+@[sim] theorem isEquivLM_cn (hs : CRel env fe s cs) (l r : Level) :
+    Cn env fe s cs (Cached.isEquivLM l r) (Level.isEquiv l r) :=
+  .of_triple hs (Cached.isEquivLM_spec hs.con l r)
+
+@[sim] theorem isEquivListLM_cn (hs : CRel env fe s cs) (ls rs : List Level) :
+    Cn env fe s cs (Cached.isEquivListLM ls rs) (Level.isEquivList ls rs) :=
+  .of_triple hs (Cached.isEquivListLM_spec hs.con)
+
+@[sim] theorem instListM_cn (hs : CRel env fe s cs) (e : Expr) (vs : List Expr) (d : Nat) :
+    Cn env fe s cs (Cached.instListM e vs d) (e.instantiateList vs d) :=
+  .of_triple hs (Cached.instListM_spec hs.con e vs d)
 
 @[sim] theorem constTyAtM_cn (hs : CRel env fe s cs) {n₀ nm : ConLeche.Name} {ls : List Level}
     {ci : ConstantInfo} (hf : env.find? nm = some ci) :
     Cn env fe s cs (Cached.constTyAtM (mkFEnv env) n₀ nm ls)
       (ci.toConstantVal.type.instantiateLevelParams ci.toConstantVal.levelParams ls) := by
-  refine Cn.memo (look := cs.constTyAt[(nm, ls)]?) (cs₁ := { cs with
-    constTyAt := cs.constTyAt.insert (nm, ls)
-      (ci.toConstantVal.type.instantiateLevelParams ci.toConstantVal.levelParams ls) })
-    (fun x h => ?_) (fun h => ⟨?_, hs.setCon { hs.con with constTy := fun n us i hi => ?_ } rfl rfl rfl⟩) hs
-  · obtain ⟨ci', h1, rfl⟩ := hs.con.constTy _ _ _ h
-    cases h1.symm.trans hf
-    refine ⟨rfl, ?_⟩; unfold Cached.constTyAtM; con_probe
-  · unfold Cached.constTyAtM; simp only [instLevelParamsM_eq, mkFEnv_find?]; con_probe
-  · rcases getElem?_insert_inv hi with ⟨h, rfl⟩ | h
-    · cases h; exact ⟨ci, hf, rfl⟩
-    · exact hs.con.constTy n us i h
+  have h := Cached.constTyAtM_spec hs.con n₀ nm ls (by rw [hf]; rfl)
+  simp only [Cached.constTyOf, hf] at h
+  exact .of_triple hs h
 
 @[sim] theorem constValAtM_cn (hs : CRel env fe s cs) {n₀ nm : ConLeche.Name} {ls : List Level}
     {cv : ConstantVal} {val : Expr} {hint : ReducibilityHint}
     (hf : env.find? nm = some (.defnInfo cv val hint)) :
     Cn env fe s cs (Cached.constValAtM (mkFEnv env) n₀ nm ls)
-      (val.instantiateLevelParams cv.levelParams ls) := by
-  refine Cn.memo (look := cs.constValAt[(nm, ls)]?) (cs₁ := { cs with
-    constValAt := cs.constValAt.insert (nm, ls) (val.instantiateLevelParams cv.levelParams ls) })
-    (fun x h => ?_) (fun h => ⟨?_, hs.setCon { hs.con with constVal := fun n us i hi => ?_ } rfl rfl rfl⟩) hs
-  · obtain ⟨_, _, _, h1, rfl⟩ := hs.con.constVal _ _ _ h
-    cases h1.symm.trans hf
-    refine ⟨rfl, ?_⟩; unfold Cached.constValAtM; con_probe
-  · unfold Cached.constValAtM; simp only [instLevelParamsM_eq, mkFEnv_find?]; con_probe
-  · rcases getElem?_insert_inv hi with ⟨h, rfl⟩ | h
-    · cases h; exact ⟨cv, val, hint, hf, rfl⟩
-    · exact hs.con.constVal n us i h
+      (val.instantiateLevelParams cv.levelParams ls) :=
+  .of_triple hs (Cached.constValAtM_spec_of_find hs.con hf)
 
 @[sim] theorem ruleBodyAtM_cn (hs : CRel env fe s cs) {c₀ j₀ c j : ConLeche.Name} {ls : List Level}
     {cv : ConstantVal} {mI rP : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
     (hf : env.find? c = some (.recInfo cv mI rP isK rules))
     (hrl : rules.find? (fun r => r.ctor == j) = some rl) :
     Cn env fe s cs (Cached.ruleBodyAtM (mkFEnv env) c₀ j₀ c j ls)
-      (rl.foldedBody c cv.levelParams ls rP) := by
-  refine Cn.memo (look := cs.ruleBodyAt[(c, j, ls)]?) (cs₁ := { cs with
-    ruleBodyAt := cs.ruleBodyAt.insert (c, j, ls) (rl.foldedBody c cv.levelParams ls rP) })
-    (fun x h => ?_) (fun h => ⟨?_, hs.setCon { hs.con with ruleBody := fun c' j' us i hi => ?_ } rfl rfl rfl⟩) hs
-  · obtain ⟨_, _, _, _, _, _, h1, h2, rfl⟩ := hs.con.ruleBody _ _ _ _ h
-    cases h1.symm.trans hf
-    cases h2.symm.trans hrl
-    refine ⟨rfl, ?_⟩; unfold Cached.ruleBodyAtM; con_probe
-  · unfold Cached.ruleBodyAtM
-    simp only [instLevelParamsM_eq, mkFEnv_find?, Expr.foldPrefixC_eqP]
-    unfold RecRule.foldedBody
-    con_probe
-  · rcases getElem?_insert_inv hi with ⟨h, rfl⟩ | h
-    · cases h; exact ⟨cv, mI, rP, isK, rules, rl, hf, hrl, rfl⟩
-    · exact hs.con.ruleBody c' j' us i h
+      (rl.foldedBody c cv.levelParams ls rP) :=
+  .of_triple hs (Cached.ruleBodyAtM_spec_of_find hs.con hf hrl)
 
 /-! ### The loops' state, which is empty -/
 

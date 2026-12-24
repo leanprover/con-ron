@@ -18,32 +18,12 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
-/-- con-leche: ConLeche/Verify/Cached/SimC.lean CSOK — **con-leche's tables that
-memoise a pure function**, each correct for itself: `CSOK`'s clauses that do not
-mention the knot. -/
-structure ConPure (env : Env) (cs : Cached.CState) : Prop where
-  constTy : ∀ n us i, cs.constTyAt[(n, us)]? = some i → ∃ ci, env.find? n = some ci ∧
-    i = ci.toConstantVal.type.instantiateLevelParams ci.toConstantVal.levelParams us
-  constVal : ∀ n us i, cs.constValAt[(n, us)]? = some i → ∃ cv v h,
-    env.find? n = some (.defnInfo cv v h) ∧ i = v.instantiateLevelParams cv.levelParams us
-  ruleBody : ∀ c j us i, cs.ruleBodyAt[(c, j, us)]? = some i →
-    ∃ cv mI rP isK rules rl, env.find? c = some (.recInfo cv mI rP isK rules) ∧
-      rules.find? (fun r' => r'.ctor == j) = some rl ∧
-      i = rl.foldedBody c cv.levelParams us rP
-  eqv : ∀ l r b, cs.eqvC[(l, r)]? = some b → Level.isEquiv l r = b
-  instC : ∀ (k : Expr) (vs : List Expr) (d : Nat) (r : Expr),
-    cs.instC[(k, vs, d)]? = some r → r = Expr.instantiateList k vs d
-
-/-- con-leche: ConLeche/Verify/Cached/SimC.lean CSOK — `CSOK` gives them. -/
-theorem ConPure.of_csok {eager : Bool} {env : Env} {cs : Cached.CState}
-    (h : Cached.CSOK .verified eager env cs) : ConPure env cs :=
-  ⟨h.constTy, h.constVal, h.ruleBody, h.eqv, h.instC⟩
-
 /-- con-leche: none — **the state relation**. -/
 structure CRel (env : Env) (fe : IFEnv) (s : AState) (cs : Cached.CState) : Prop where
   /-- the twin's own invariant, its memos in step with `cs` -/
   checkOK : CheckOK (.inStep cs) env fe s
-  con : ConPure env cs
+  /-- con-leche's memos of pure functions are right -/
+  con : Cached.PureTablesOK env cs
   maxNat : s.pins.maxNatSize = cs.maxNatSize
 
 variable {env : Env} {fe : IFEnv} {s s' : AState} {cs cs' : Cached.CState}
@@ -106,7 +86,16 @@ theorem CRel.setModes {c' : Caches} (h : CRel env fe s cs)
     exact ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs, hk⟩)
   con := by
     rw [hcs]
-    exact ⟨h.con.constTy, h.con.constVal, h.con.ruleBody, h.con.eqv, h.con.instC⟩
+    exact ⟨⟨h.con.lnz, h.con.eqv⟩, h.con.constTy, h.con.constVal, h.con.ruleBody, h.con.instC⟩
   maxNat := by rw [hcs]; exact h.maxNat
+
+/-- con-leche: ConLeche/Verify/Cached/SimC.lean PureFill — past a reader of con-leche's memos of
+pure functions. -/
+theorem CRel.fill (h : CRel env fe s cs) (hf : Cached.PureFill env cs cs') : CRel env fe s cs' :=
+  have t := h.twin
+  ⟨⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
+      ⟨by rw [hf.modeMemos]; exact h.plain, by rw [hf.eagerMemos]; exact h.eager,
+        hf.loops.trans h.loops, by rw [hf.eagerMemos]; exact h.eagerLoops⟩⟩,
+    h.pins, h.ienv⟩, hf.tables, by rw [hf.maxNatSize]; exact h.maxNat⟩
 
 end ConRon.Bridge.Core

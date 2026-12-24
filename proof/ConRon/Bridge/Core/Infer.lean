@@ -51,12 +51,6 @@ theorem KnotRel.atIO (K : KnotRel env fe r rc) : KnotAt env fe true (CoreFnsA.io
 @[simrel] theorem singleArr_rel {st : EStore} {a : EIdx} {b : Expr} (h : DenE st a b) :
     ArrRel DenE st #[a] #[b] := .cons h .nil
 
-@[sim_simp] theorem abstract1M_eq (e : Expr) (d : Nat) :
-    Cached.abstract1M e d = pure (e.abstract1 d) := by rw [← Expr.abstract1C_spec]; rfl
-@[sim_simp] theorem abstractRangeM_eq (e : Expr) (d k : Nat) :
-    Cached.abstractRangeM e d k = pure (e.abstractRange d k) := by
-  rw [← Expr.abstractRangeC_spec]; rfl
-
 @[sim] theorem abstract1Fast_sim (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
     (he : DenE s.store e e') (d : Nat) :
     Sim env fe DenE s cs (abstract1Fast coreWalkFuel e d 0) (pure (e'.abstract1 d)) :=

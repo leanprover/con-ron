@@ -162,34 +162,6 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
 /-! ## Level verdicts -/
 
 /-- con-leche: ConLeche/Cached/StateC.lean:526-535 isEquivLM -/
-@[sim] theorem isEquivLM_cn (hs : CRel env fe s cs) (l r : Level) :
-    Cn env fe s cs (Cached.isEquivLM l r) (Level.isEquiv l r) := by
-  unfold Cached.isEquivLM
-  by_cases h : (l == r) = true
-  · rw [ite_eq_left h, Level.isEquiv_of_beq h]; exact ⟨cs, rfl, hs⟩
-  rw [ite_eq_right h]
-  refine Cn.memo (look := cs.eqvC[(l, r)]?)
-    (cs₁ := { cs with eqvC := cs.eqvC.insert (l, r) (Level.isEquiv l r) })
-    (fun x hx => ⟨(hs.con.eqv _ _ _ hx).symm, by con_probe⟩)
-    (fun hx => ⟨by con_probe, hs.setCon { hs.con with eqv := fun l' r' b hb => ?_ } rfl rfl rfl⟩) hs
-  rcases getElem?_insert_inv hb with ⟨h, rfl⟩ | h
-  · cases h; rfl
-  · exact hs.con.eqv _ _ _ h
-
-@[sim] theorem isEquivListLM_cn : ∀ (ls rs : List Level) {cs}, CRel env fe s cs →
-    Cn env fe s cs (Cached.isEquivListLM ls rs) (Level.isEquivList ls rs)
-  | [], [], cs, hs => ⟨cs, rfl, hs⟩
-  | [], _ :: _, cs, hs => ⟨cs, rfl, hs⟩
-  | _ :: _, [], cs, hs => ⟨cs, rfl, hs⟩
-  | l :: ls, r :: rs, cs, hs => by
-    obtain ⟨cs₁, h1, hs₁⟩ := isEquivLM_cn hs l r
-    obtain ⟨cs₂, h2, hs₂⟩ := isEquivListLM_cn ls rs hs₁
-    unfold Cached.isEquivListLM Level.isEquivList
-    simp only [Cn, bind, StateT.bind, Except.bind, h1]
-    cases Level.isEquiv l r with
-    | true => exact ⟨cs₂, h2, hs₂⟩
-    | false => exact ⟨cs₁, rfl, hs₁⟩
-
 @[sim] theorem lvlEq?_sim (hs : CRel env fe s cs) {u v : LIdx} {u' v' : Level}
     (hu : DenL s.store u u') (hv : DenL s.store v v') :
     Sim env fe EqV s cs (lvlEq? u v) (pure (Level.isEquiv u' v')) := by
@@ -227,30 +199,6 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
         (RelMono.mono h hv : DenLs _ _ _) hx.symm }
 
 /-! ## The constructor telescope's certificate -/
-
-@[sim] theorem instListM_cn (hs : CRel env fe s cs) (e : Expr) (vs : List Expr) (d : Nat) :
-    Cn env fe s cs (Cached.instListM e vs d) (e.instantiateList vs d) := by
-  unfold Cached.instListM
-  by_cases h : e.bvarB ≤ d
-  · refine ⟨cs, ?_, hs⟩
-    rw [Cached.instantiateList_of_bvarB h]
-    show Except.ok (if _ then _ else _) = _
-    rw [ite_eq_left h]
-  let t := if cs.instC.size < Cached.instCCapC then cs.instC else {}
-  refine Cn.memo (look := cs.instC[(e, vs, d)]?)
-    (cs₁ := { cs with instC := t.insert (e, vs, d) (e.instantiateList vs d) })
-    (fun x hx => ⟨hs.con.instC _ _ _ _ hx, ?_⟩)
-    (fun hx => ⟨?_, hs.setCon { hs.con with instC := fun k vs' d' r hr => ?_ } rfl rfl rfl⟩) hs
-  · show Except.ok (if _ then _ else _) = _
-    rw [ite_eq_right h, hx]
-  · show Except.ok (if _ then _ else _) = _
-    rw [ite_eq_right h, hx, ← Expr.instantiateListC_spec]
-  · rcases getElem?_insert_inv hr with ⟨h, rfl⟩ | h
-    · cases h; rfl
-    · simp only [t] at h
-      split at h
-      · exact hs.con.instC _ _ _ _ h
-      · simp at h
 
 @[sim] theorem instantiateListFast_simL (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
     {vs : Array EIdx} {ws : List Expr} (he : DenE s.store e e')
