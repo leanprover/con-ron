@@ -47,9 +47,25 @@ def holeCode (st : EStore) : IDeclaration → Option Nat
   | _ => none
 
 /-- con-leche: ConLeche/Driver/Compare.lean:62-80 readHoles
-**The holes among the theorems of `ds`**: the references of the values that use `sorryAx`.  What the
-theorem's file says its value uses (`used`, the read's used constants: `OleanRead.usedOf`) tells
-which values to read; the value read decides. -/
+One record of `readHoles`, a theorem at the reference `code`: whether its value uses `sorryAx`.
+What the theorem's file says its value uses (`used`, the read's used constants: `OleanRead.usedOf`)
+tells whether to read the value; the value read decides. -/
+def readHole (fs : Olean.OleanFs) (pk : Olean.OleanPins) (sp : ConLeche.Frontend.Olean.Roots)
+    (values : Array Olean.ModRef) (used : IDeclaration → AM (Array NIdx)) (c : Olean.ValueCache)
+    (d : IDeclaration) (code : Nat) : AM (Olean.ValueCache × Except CheckError Bool) := do
+  let us ← used d
+  let sa ← pinSorryAx
+  if us.contains sa then
+    match ← Olean.readValue fs pk sp values c code with
+    | (c, .error e) => pure (c, .error e)
+    | (c, .ok v) => do
+      let b ← mentionsConst sa v
+      pure (c, .ok b)
+  else pure (c, .ok false)
+
+/-- con-leche: ConLeche/Driver/Compare.lean:62-80 readHoles
+**The holes among the theorems of `ds`**: the references of the values that use `sorryAx`
+(`readHole`). -/
 def readHoles (fs : Olean.OleanFs) (pk : Olean.OleanPins) (sp : ConLeche.Frontend.Olean.Roots)
     (values : Array Olean.ModRef) (used : IDeclaration → AM (Array NIdx)) :
     Olean.ValueCache → List IDeclaration → Std.HashSet Nat →
@@ -59,15 +75,9 @@ def readHoles (fs : Olean.OleanFs) (pk : Olean.OleanPins) (sp : ConLeche.Fronten
     match holeCode (← get).store d with
     | none => readHoles fs pk sp values used c ds holes
     | some code =>
-      let us ← used d
-      let sa ← pinSorryAx
-      if us.contains sa then
-        match ← Olean.readValue fs pk sp values c code with
-        | (_, .error e) => pure (.error e)
-        | (c, .ok v) =>
-          if ← mentionsConst sa v then readHoles fs pk sp values used c ds (holes.insert code)
-          else readHoles fs pk sp values used c ds holes
-      else readHoles fs pk sp values used c ds holes
+      match ← readHole fs pk sp values used c d code with
+      | (_, .error e) => pure (.error e)
+      | (c, .ok b) => readHoles fs pk sp values used c ds (if b then holes.insert code else holes)
 
 /-- con-leche: ConLeche/Driver/Compare.lean:82-89 holeRecord
 **A theorem read as the hole it is** (`--olean --compare`): a theorem whose value is one of

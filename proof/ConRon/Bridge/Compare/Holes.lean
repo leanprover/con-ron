@@ -43,6 +43,43 @@ theorem holeCode_run {st : EStore} (hwf : StoreWF st) {d : IDeclaration} {dP : D
     exact ⟨c, rfl⟩
   · exact nomatch hd
 
+/-- con-leche: ConLeche/Driver/Compare.lean:62-80 readHoles — one record of `readHoles`: a step of
+the parse, and where the value uses `sorryAx`, it was read. -/
+theorem readHole_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPins}
+    {sp : ConLeche.Frontend.Olean.Roots} {values : Array ConRon.Arena.Frontend.Olean.ModRef}
+    {valuesP : Array ConLeche.Frontend.Olean.ModRef} (hsp : sp.bare = sp)
+    {st0 : EStore} {used : IDeclaration → AM (Array NIdx)}
+    {usedC : Declaration → Array ConLeche.Name} (hU : UsedRel st0 used usedC)
+    {d : IDeclaration} {dP : Declaration} {code : Nat} {b : Bool}
+    {c c' : ConRon.Arena.Frontend.Olean.ValueCache} {s s' : AState}
+    (hx0 : Ext st0 s.store) (hok : StateOK s) (hoff : s.store.scratchOn = false) (hp : PinsOK s)
+    (hnu : Olean.NullsRel s.store pk) (hv : Olean.ValuesRel sp F s.store values valuesP)
+    (hc : Olean.CacheOK sp F valuesP c)
+    (hd : ConRon.Arena.Frontend.denoteDecl s.store d = some dP)
+    (h : ConRon.Arena.Frontend.readHole (Olean.modelFs F) pk sp values used c d code s =
+      .ok ((c', .ok b), s')) :
+    ParseStep s s' ∧ Olean.CacheOK sp F valuesP c' ∧
+      (b = true → ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e) := by
+  unfold ConRon.Arena.Frontend.readHole at h
+  obtain ⟨us, s₂, h3, h4⟩ := AM.bind_ok h
+  obtain ⟨hst2, hus⟩ := hU hx0 hok hoff hd h3
+  obtain ⟨sa, s₃, h5, h6⟩ := AM.bind_ok h4
+  obtain ⟨rfl, hsa⟩ := pinAt_run (hp.mono hst2.ext hst2.pins) pinNames_eq_sorryAxName h5
+  rcases AM.ite_ok h6 with ⟨-, h6⟩ | ⟨-, h6⟩
+  · obtain ⟨⟨c₁, y⟩, s₄, h7, h8⟩ := AM.bind_ok h6
+    rcases y with e | v
+    · cases (AM.pure_ok h8).1
+    obtain ⟨hst3, hc1, x, hdx, hva⟩ := Olean.readValue_run hsp hst2.ok (hnu.ext hst2.ext)
+      (hv.ext hst2.ext) hc h7
+    obtain ⟨b', s₅, h9, h10⟩ := AM.bind_ok h8
+    obtain ⟨rfl, -⟩ := mentionsConst_run hst3.ok (denoteN_ext hsa hst3.ext) hdx h9
+    obtain ⟨h11, rfl⟩ := AM.pure_ok h10
+    cases h11
+    exact ⟨hst2.trans hst3, hc1, fun _ => ⟨x, hva⟩⟩
+  · obtain ⟨h7, rfl⟩ := AM.pure_ok h6
+    cases h7
+    exact ⟨hst2, hc, by simp⟩
+
 /-- con-leche: ConLeche/Verify/Driver/CompareRun.lean:102 readHoles_spec — **THEOREM 1 for
 `readHoles`**: the state moves as a parse step does, and every reference among the holes found
 holds a value of the files. -/
@@ -77,42 +114,22 @@ theorem readHoles_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanP
     | none => rw [hcode] at h2; exact readHoles_run hsp hU hx0 hok hoff hp hnu hv hc hxs h2
     | some code =>
     rw [hcode] at h2
-    obtain ⟨us, s₂, h3, h4⟩ := AM.bind_ok h2
-    obtain ⟨hst2, hus⟩ := hU hx0 hok hoff hx h3
-    obtain ⟨sa, s₃, h5, h6⟩ := AM.bind_ok h4
-    obtain ⟨rfl, hsa⟩ := pinAt_run (hp.mono hst2.ext hst2.pins) pinNames_eq_sorryAxName h5
-    have hoff2 : s₃.store.scratchOn = false := by rw [hst2.scratch]; exact hoff
-    have hx02 := hx0.trans hst2.ext
-    have hp2 := hp.mono hst2.ext hst2.pins
-    have hxs2 := denoteDecls_ext hst2.ext _ _ hxs
-    rcases AM.ite_ok h6 with ⟨-, h6⟩ | ⟨-, h6⟩
-    · obtain ⟨⟨c₁, y⟩, s₄, h7, h8⟩ := AM.bind_ok h6
-      rcases y with e | v
-      · cases (AM.pure_ok h8).1
-      obtain ⟨hst3, hc1, x, hdx, hva⟩ := Olean.readValue_run hsp hst2.ok (hnu.ext hst2.ext)
-        (hv.ext hst2.ext) hc h7
-      obtain ⟨b, s₅, h9, h10⟩ := AM.bind_ok h8
-      obtain ⟨rfl, -⟩ := mentionsConst_run hst3.ok (denoteN_ext hsa hst3.ext) hdx h9
-      have hoff3 : s₄.store.scratchOn = false := by rw [hst3.scratch]; exact hoff2
-      have hst := hst2.trans hst3
-      rcases AM.ite_ok h10 with ⟨-, h11⟩ | ⟨-, h11⟩
-      all_goals
-        obtain ⟨hst4, hall⟩ := readHoles_run hsp hU (hx02.trans hst3.ext) hst3.ok hoff3
-          (hp2.mono hst3.ext hst3.pins) ((hnu.ext hst2.ext).ext hst3.ext)
-          ((hv.ext hst2.ext).ext hst3.ext) hc1 (denoteDecls_ext hst3.ext _ _ hxs2) h11
-        refine ⟨hst.trans hst4, fun k hk => ?_⟩
-        rcases hall k hk with hk | hk
-        · first
-            | exact .inl hk
-            | (rw [Std.HashSet.contains_insert] at hk
-               rcases Bool.or_eq_true_iff.mp hk with hk | hk
-               · obtain rfl : code = k := by simpa using hk
-                 exact .inr ⟨x, hva⟩
-               · exact .inl hk)
-        · exact .inr hk
-    · obtain ⟨hst3, hall⟩ := readHoles_run hsp hU hx02 hst2.ok hoff2 hp2 (hnu.ext hst2.ext)
-        (hv.ext hst2.ext) hc hxs2 h6
-      exact ⟨hst2.trans hst3, hall⟩
+    obtain ⟨⟨c₁, y⟩, s₂, h3, h4⟩ := AM.bind_ok h2
+    rcases y with e | b
+    · cases (AM.pure_ok h4).1
+    obtain ⟨hst2, hc1, hva⟩ := readHole_run hsp hU hx0 hok hoff hp hnu hv hc hx h3
+    obtain ⟨hst3, hall⟩ := readHoles_run hsp hU (hx0.trans hst2.ext) hst2.ok
+      (by rw [hst2.scratch]; exact hoff) (hp.mono hst2.ext hst2.pins) (hnu.ext hst2.ext)
+      (hv.ext hst2.ext) hc1 (denoteDecls_ext hst2.ext _ _ hxs) h4
+    refine ⟨hst2.trans hst3, fun k hk => (hall k hk).elim (fun hk => ?_) .inr⟩
+    cases b with
+    | false => exact .inl hk
+    | true =>
+      rw [ite_eq_left rfl, Std.HashSet.contains_insert] at hk
+      rcases Bool.or_eq_true_iff.mp hk with hk | hk
+      · obtain rfl : code = k := by simpa using hk
+        exact .inr (hva rfl)
+      · exact .inl hk
 
 /-- con-leche: ConLeche/Driver/Compare.lean:82-89 holeRecord — **THEOREM 1 for `holeRecord`**:
 the state does not move, and the twin's record denotes con-leche's `holeRecord` of the denoted one

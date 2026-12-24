@@ -45,7 +45,7 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
     (hdec : kernel.pins_decode.decode text = ok (.Ok pins))
     {pers : arena.store.PersTier} {est : arena.store.EStore}
     (hfz : pers.frozen = false)
-    {st0 st1 st2 st4 st4h st5 st6 st7 st10 st11 : arena.monad.AState}
+    {st0 st1 st2 st4 st5 st6 st7 st10 st11 : arena.monad.AState}
     {pre : frontend.prepare.PreludeIx} {F : ConLeche.FS}
     (hest : arena.store.EStore.empty = ok est)
     (hst0 : arena.monad.AState.init est = ok st0)
@@ -72,30 +72,42 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts pers { stR with store := store3 } preC rdC.decls { rdC with decls := vC }
       = ok (.Ok prepC, st4))
     {holed : alloc.vec.Vec arena.env.IDeclaration}
-    (hhole : frontend.compare.hole_records frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts { rdC with decls := vC } pers st4 prepC.decls 0#usize (alloc.vec.Vec.new _)
-      = ok (.Ok holed, st4h))
-    (h3S : frontend.olean.records.read_oleans finst fsv pers st4h.store sr rootsS none true false
+    (h3S : frontend.olean.records.read_oleans finst fsv pers st4.store sr rootsS none true false
       = ok (.Ok rdS, store5))
     {prepS : frontend.prepare.Prepared}
-    (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts pers { st4h with store := store5 } pre rdS.decls { rdS with decls := vS }
+    (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts pers { st4 with store := store5 } pre rdS.decls { rdS with decls := vS }
       = ok (.Ok prepS, st5))
     {maxNatSize : ron.nat.Nat} {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
     (h5 : arena.checker.intern_all_pins pers st5 pins maxNatSize = ok (.Ok ipins, st6))
     {ixS ixC : arena.stream_index.IStreamIndex}
     (h6S : OleanPoolAccepts finst' fsv' pers st6 .Verified ipins prepS.decls rdS.pins rdS.values sr
       ixS st7)
+    {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
+    (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
+    (hotherS : frontend.olean.records.read_other_values finst'' fsv'' rdS.pins pers st7.store sr
+      rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
+    (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
+    {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
+    (hholes : frontend.compare.read_holes finst'' frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv'' rdC.pins
+      pers { st7 with store := storeS } cr rdC.values { rdC with decls := vC } vcH prepC.decls =
+        ok (.Ok holes, st8, vcH'))
+    (hhole : frontend.compare.hole_records holes pers st8 prepC.decls 0#usize
+      (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
     {recsC : alloc.vec.Vec arena.env.IDeclaration}
-    (hside : arena.justify.side_records pers st7 holed 0#usize (alloc.vec.Vec.new _) =
+    (hside : arena.justify.side_records pers st9 holed 0#usize (alloc.vec.Vec.new _) =
       ok (.Ok recsC, st10))
     {sol : arena.justify.Solution}
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
+    {codes : alloc.vec.Vec Std.U64}
+    (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
     (hother : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins pers st10.store cr rdC.values vc
-      recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+      recsC codes = ok (.Ok (), storeO, vc'))
     (h6 : OleanPoolAcceptsSol finst'' fsv'' pers { st10 with store := storeO } .Verified ipins recsC rdC.pins rdC.values cr
       (some sol) ixC st11) :
-    ∃ (sA sB sB₁ sB₂ sC sD sD' sC₂ sD₂ sE sF sH sH' sI : ConRon.Arena.AState)
+    ∃ (sA sB sB₁ sB₂ sC sD sC₂ sD₂ sE sF sF' sJ sD' sH sH' sI : ConRon.Arena.AState)
+      (holes' : Std.HashSet Nat)
       (rdC' rdS' : ConRon.Arena.Frontend.Olean.OleanRead) (IS IC : ConRon.Arena.IStreamIndex),
       ConRon.Arena.internReservedPins
           (ConRon.Arena.AState.init ConRon.Arena.EStore.empty) = .ok ((), sA) ∧
@@ -106,10 +118,8 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
           (absRoots cr) #[absNIdx ch] none true true sB₂ = .ok (.ok rdC', sC) ∧
       ConRon.Arena.Frontend.prepareD (absPreludeIx pre) rdC'.decls rdC'.usedOf sC
           = .ok (absPrepared prepC, sD) ∧
-      ConRon.Arena.Frontend.holeRecordsGo rdC'.usedOf [] (absPrepared prepC).decls.toList sD
-          = .ok (absIDeclL holed, sD') ∧
       ConRon.Arena.Frontend.Olean.readOleans (ConRon.Bridge.Frontend.Olean.modelFs F)
-          (absRoots sr) #[absNIdx sh] none true false sD' = .ok (.ok rdS', sC₂) ∧
+          (absRoots sr) #[absNIdx sh] none true false sD = .ok (.ok rdS', sC₂) ∧
       ConRon.Arena.Frontend.prepareD (absPreludeIx pre) rdS'.decls rdS'.usedOf sC₂
           = .ok (absPrepared prepS, sD₂) ∧
       ConRon.Arena.internAllPins (ConRon.Refine.absPins pins)
@@ -118,9 +128,18 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
       ConRon.Arena.PooledOleanAccepts (ConRon.Bridge.Frontend.Olean.modelFs F) rdS'.pins
           (absRoots sr) rdS'.values .verified (absINatOpPinSetL ipins)
           (absPrepared prepS).decls sE IS sF ∧
-      ConRon.Arena.sideRecordsGo [] (absIDeclL holed) sF = .ok (absIDeclL recsC, sH) ∧
       ConRon.Arena.Frontend.Olean.readOtherValues (ConRon.Bridge.Frontend.Olean.modelFs F)
-          rdC'.pins (absRoots cr) rdC'.values {} (absIDeclL recsC).toArray rdC'.valueCodes sH
+          rdS'.pins (absRoots sr) rdS'.values {} (absPrepared prepS).decls rdS'.valueCodes sF
+          = .ok (.ok (), sF') ∧
+      ConRon.Arena.Frontend.readHoles (ConRon.Bridge.Frontend.Olean.modelFs F) rdC'.pins
+          (absRoots cr) rdC'.values rdC'.usedOf {} (absPrepared prepC).decls.toList {} sF'
+          = .ok (.ok holes', sJ) ∧
+      ConRon.Arena.Frontend.holeRecordsGo holes' [] (absPrepared prepC).decls.toList sJ
+          = .ok (absIDeclL holed, sD') ∧
+      ConRon.Arena.sideRecordsGo [] (absIDeclL holed) sD' = .ok (absIDeclL recsC, sH) ∧
+      ConRon.Arena.Frontend.Olean.readOtherValues (ConRon.Bridge.Frontend.Olean.modelFs F)
+          rdC'.pins (absRoots cr) rdC'.values {} (absIDeclL recsC).toArray
+          (ConRon.Arena.Frontend.otherCodes holes' rdC'.valueCodes) sH
           = .ok (.ok (), sH') ∧
       ConRon.Arena.PooledOleanAcceptsJ (ConRon.Bridge.Frontend.Olean.modelFs F) rdC'.pins
           (absRoots cr) rdC'.values .verified (absINatOpPinSetL ipins)
@@ -144,12 +163,7 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
     (prepare_d_refines (olean_read_used_rel_dec hrdC vC) hrelC hinvC h4).apply
   have hdeclsC : absIDeclArr rdC.decls = rdC'.decls := by simp [absIDeclArr, hrdC.decls]
   rw [hdeclsC, prelude_ix_dup_abs hdup] at hD
-  obtain ⟨holedL, sD', hH, hholed, hrelD', hinvD'⟩ :=
-    hole_records_ls (olean_read_used_rel_dec hrdC vC) prepC.decls 0#usize st4 sD
-      (alloc.vec.Vec.new _) hrelD hinvD _ _ hhole
-  have hholed' : holedL = absIDeclL holed := hholed
-  subst hholed'
-  obtain ⟨rdS', sC₂, hCS, hrdS, hrelC₂, hinvC₂⟩ := hT2 hfs hrelD' hinvD' h3S
+  obtain ⟨rdS', sC₂, hCS, hrdS, hrelC₂, hinvC₂⟩ := hT2 hfs hrelD hinvD h3S
   rw [hrootsS] at hCS
   obtain ⟨sD₂, hDS, hrelD₂, hinvD₂⟩ :=
     (prepare_d_refines (olean_read_used_rel_dec hrdS vS) hrelC₂ hinvC₂ h4S).apply
@@ -165,28 +179,42 @@ theorem rust_stages_oleans_compare_dec (hT2 : ReadOleansRefines)
   have hinvF : AStateInv pers st7 := by
     obtain ⟨_, _, hB', -⟩ := h6S
     exact (build_index_empty_refines hrelE hinvE hB').choose_spec.choose_spec.2.2.1
+  obtain ⟨sF', hOS, hrelF', hinvF'⟩ :=
+    read_other_values_refines (fsRel_of_snapshot hsnap'') hrdS.values (value_cache_empty_rel hvcS)
+      (checked' := (absPrepared prepS).decls) (by simp [absPrepared, absIDeclArr]) hrdS.valueCodes
+      hrelF hinvF hotherS
+  rw [hrdS.pins] at hOS
+  obtain ⟨holes', sJ, hJH, hhs, hrelJ, hinvJ⟩ :=
+    read_holes_refines (fsRel_of_snapshot hsnap'') hrdC.values (olean_read_used_rel_dec hrdC vC)
+      (value_cache_empty_rel hvcH) hrelF' hinvF' hholes
+  rw [hrdC.pins] at hJH
+  obtain ⟨holedL, sD', hH, hholed, hrelD', hinvD'⟩ :=
+    hole_records_ls hhs prepC.decls 0#usize st8 sJ (alloc.vec.Vec.new _) hrelJ hinvJ _ _ hhole
+  have hholed' : holedL = absIDeclL holed := hholed
+  subst hholed'
   obtain ⟨recsL, sH, hSd, hrecs, hrelH, hinvH⟩ :=
-    side_records_ls holed 0#usize st7 sF (alloc.vec.Vec.new _) hrelF hinvF _ _ hside
+    side_records_ls holed 0#usize st9 sD' (alloc.vec.Vec.new _) hrelD' hinvD' _ _ hside
   have hrecs' : recsL = absIDeclL recsC := hrecs
   subst hrecs'
   have hJ : OptSolRel (some sol) (some (ConRon.Arena.solutionOf IS (absIDeclL recsC))) :=
     solution_of_rel hIS hsol
   obtain ⟨sH', hOC, hrelO, hinvO⟩ :=
     read_other_values_refines (fsRel_of_snapshot hsnap'') hrdC.values (value_cache_empty_rel hvc)
-      (checked' := (absIDeclL recsC).toArray) (by simp [absIDeclL]) hrdC.valueCodes hrelH hinvH hother
+      (checked' := (absIDeclL recsC).toArray) (by simp [absIDeclL]) (other_codes_rel hhs hrdC.valueCodes hcodes)
+      hrelH hinvH hother
   rw [hrdC.pins] at hOC
   obtain ⟨IC, sI, hI, -, -, -⟩ :=
     olean_pool_accepts_sol_refines (values' := rdC'.values) hJ (fsRel_of_snapshot hsnap'')
       hrdC.values hrelO hinvO hfz h6
   rw [hrdC.pins] at hI
-  exact ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA, hB,
-    hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, hrelH⟩
+  exact ⟨sA, sB, sB₁, sB₂, sC, sD, sC₂, sD₂, sE, sF, sF', sJ, sD', sH, sH', sI, holes', rdC', rdS', IS, IC, hA, hB,
+    hRC, hRS, hC, hD, hCS, hDS, hE, hF, hOS, hJH, hH, hSd, hOC, hI, hrelH⟩
 
 /-- `compare_model_of_stages` (lane C) at the driver's calls (`rust_stages_oleans_compare_dec`):
 the reads' records moved out before their preparations, the reads and the two pools each at a
 snapshot of `F` of its own. -/
 theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-    {st1 st2 st4 st4h st5 st6 st7 st10 st11 : arena.monad.AState}
+    {st1 st2 st4 st5 st6 st7 st10 st11 : arena.monad.AState}
     (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
     {pre : frontend.prepare.PreludeIx}
     (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
@@ -213,12 +241,10 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls { rdC with decls := vC }
       = ok (.Ok prepC, st4))
     {holed : alloc.vec.Vec arena.env.IDeclaration}
-    (hhole : frontend.compare.hole_records frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts { rdC with decls := vC } emptyTier st4 prepC.decls 0#usize (alloc.vec.Vec.new _)
-      = ok (.Ok holed, st4h))
-    (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4h.store sr rootsS none true false
+    (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
       = ok (.Ok rdS, store5))
     {prepS : frontend.prepare.Prepared}
-    (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4h with store := store5 } pre rdS.decls { rdS with decls := vS }
+    (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls { rdS with decls := vS }
       = ok (.Ok prepS, st5))
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
@@ -233,15 +259,28 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
     (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
     (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
       (oleanJobStep finst' fsv' tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
+    {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
+    (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
+    (hotherS : frontend.olean.records.read_other_values finst'' fsv'' rdS.pins emptyTier st7.store sr
+      rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
+    (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
+    {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
+    (hholes : frontend.compare.read_holes finst'' frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv'' rdC.pins
+      emptyTier { st7 with store := storeS } ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values { rdC with decls := vC } vcH prepC.decls =
+        ok (.Ok holes, st8, vcH'))
+    (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
+      (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
     {recsC : alloc.vec.Vec arena.env.IDeclaration}
-    (hside : arena.justify.side_records emptyTier st7 holed 0#usize (alloc.vec.Vec.new _) =
+    (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
       ok (.Ok recsC, st10))
     {sol : arena.justify.Solution}
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
+    {codes : alloc.vec.Vec Std.U64}
+    (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
     (hother : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins emptyTier st10.store
-      ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
@@ -260,14 +299,14 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA,
-      hB, hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, -⟩ :=
+  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sC₂, sD₂, sE, sF, sF', sJ, sD', sH, sH', sI, holes', rdC', rdS', IS, IC, hA,
+      hB, hRC, hRS, hC, hD, hCS, hDS, hE, hF, hOS, hJH, hH, hSd, hOC, hI, -⟩ :=
     rust_stages_oleans_compare_dec read_oleans_refines hdec rfl hest hst0 h1 h2 hwfC hwfS hnC hnS
-      hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 hhole h3S h4S h5
-      (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hother
+      hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 h3S h4S h5
+      (oleanPoolAccepts_intro h6S h7S h8S) hvcS hotherS hvcH hholes hhole hside hsol hvc hcodes hother
       (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_isModel V hk hind (crp := absSearchPath dirs) rfl
-    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hOC hI
+    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hcs hCS hDS hE hF hOS hJH hH hSd hOC hI
 
 /-! ## The walk of `compare::compare_oleans` -/
 
@@ -276,7 +315,7 @@ theorem compare_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : Con
 the challenge read through the directories `dirs` alone. -/
 inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
     (dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)) : Prop where
-  | intro {st1 st2 st4 st4h st5 st6 st7 st10 st11 stR1 stR : arena.monad.AState}
+  | intro {st1 st2 st4 st5 st6 st7 st10 st11 stR1 stR : arena.monad.AState}
       {pre : frontend.prepare.PreludeIx} {ch sh : arena.handle.NIdx}
       {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
       {Fs' : Type} {finst' : frontend.checker_io.CheckerFs Fs'} {fsv' : Fs'}
@@ -304,11 +343,9 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
       (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
       (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls { rdC with decls := vC }
         = ok (.Ok prepC, st4))
-      (hhole : frontend.compare.hole_records frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts { rdC with decls := vC } emptyTier st4 prepC.decls 0#usize (alloc.vec.Vec.new _)
-        = ok (.Ok holed, st4h))
-      (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4h.store sr rootsS none true false
+      (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
         = ok (.Ok rdS, store5))
-      (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4h with store := store5 } pre rdS.decls { rdS with decls := vS }
+      (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls { rdS with decls := vS }
         = ok (.Ok prepS, st5))
       (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
       (h5 : arena.checker.intern_all_pins emptyTier st5 pins maxNatSize = ok (.Ok ipins, st6))
@@ -318,13 +355,26 @@ inductive CmpOleanStages (fs : ConLeche.FS) (cName sName : kernel.name.Name)
       (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
       (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
         (oleanJobStep finst' fsv' tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
-      (hside : arena.justify.side_records emptyTier st7 holed 0#usize (alloc.vec.Vec.new _) =
+      {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
+      (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
+      (hotherS : frontend.olean.records.read_other_values finst'' fsv'' rdS.pins emptyTier st7.store sr
+        rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
+      (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
+      {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
+      (hholes : frontend.compare.read_holes finst'' frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv'' rdC.pins
+        emptyTier { st7 with store := storeS } ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values { rdC with decls := vC } vcH prepC.decls =
+          ok (.Ok holes, st8, vcH'))
+      (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
+        (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
+      (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
         ok (.Ok recsC, st10))
       (hsol : arena.justify.solution_of ixS recsC = ok sol)
       {vc vc' : frontend.olean.records.ValueCache} {storeO : arena.store.EStore}
       (hvc : frontend.olean.records.value_cache_empty = ok vc)
+      {codes : alloc.vec.Vec Std.U64}
+      (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
       (hother : frontend.olean.records.read_other_values finst'' fsv'' rdC.pins emptyTier st10.store
-        ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+        ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
       (h6 : (do
           let e ← arena.stream_index.stream_index_empty
           arena.stream_index.build_index emptyTier { st10 with store := storeO } e recsC 0#usize)
@@ -347,10 +397,10 @@ theorem CmpOleanStages.model (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.
       ∃ model, IsModel V model
         (closureConstants (absSearchPath dirs) fs' #[ConRon.Refine.absName cName]) := by
   cases h with
-  | intro h1 h2 hwfC hwfS hnC hnS hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 hhole h3S h4S hpins h5
-      h6S h7S h8S hside hsol hvc hother h6 h7 h8 =>
+  | intro h1 h2 hwfC hwfS hnC hnS hsnap hsnap' hsnap'' hrC hrS h3 hdup h4 h3S h4S hpins h5
+      h6S h7S h8S hvcS hotherS hvcH hholes hhole hside hsol hvc hcodes hother h6 h7 h8 =>
     exact compare_model_of_stages_dec V h1 h2 hwfC hwfS hcs hnC hnS hsnap hsnap' hsnap'' hrC hrS h3
-      hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol hvc hother h6 h7 h8
+      hdup h4 h3S h4S hpins h5 h6S h7S h8S hvcS hotherS hvcH hholes hhole hside hsol hvc hcodes hother h6 h7 h8
 
 section Walk
 
@@ -367,6 +417,17 @@ theorem one_root_val {h : arena.handle.NIdx} {v : alloc.vec.Vec arena.handle.NId
 theorem step_failed_ne {s s' : S} {e v} {c : Std.U8}
     (h : driver.compare.step_failed io s e v = ok (c, s')) : c.val ≠ 0 := by
   rw [driver.compare.step_failed] at h
+  obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have := Result.ok_injective h
+  simp only [Prod.mk.injEq] at this
+  rw [← this.1]
+  exact exit_code_ne hc0
+
+/-- A failed read of a value before a check phase is never exit 0. -/
+theorem other_values_failed_ne {s s' : S} {e v} {c : Std.U8}
+    (h : driver.compare.other_values_failed io s e v = ok (c, s')) : c.val ≠ 0 := by
+  rw [driver.compare.other_values_failed] at h
   obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have := Result.ok_injective h
@@ -531,10 +592,6 @@ theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s'
   cases r5 with
   | Err e => exact (step_failed_ne h hc).elim
   | Ok prepC =>
-  obtain ⟨⟨r6, st4h⟩, hhole, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  cases r6 with
-  | Err e => exact (step_failed_ne h hc).elim
-  | Ok holed =>
   simp only [bind_ok] at h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -580,26 +637,36 @@ theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s'
     exact (solution_failed_ne h hc).elim
   | Ok ixS =>
   obtain ⟨st7, tierS, frozenS, h6S, h7S, h8S, rfl⟩ := check_phase_olean_ok hpool hph
+  obtain ⟨vcS, hvcS, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨⟨rOS, storeS, vcS'⟩, hotherS, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rOS with
+  | Err e => exact (other_values_failed_ne h hc).elim
+  | Ok u =>
   have h := hoisted_bind h
+  obtain ⟨⟨rH, st8, vcH'⟩, hholes, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases rH with
+  | Err e => exact (other_values_failed_ne h hc).elim
+  | Ok holes =>
+  obtain ⟨⟨r6, st9⟩, hhole, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases r6 with
+  | Err e => exact (step_failed_ne h hc).elim
+  | Ok holed =>
   obtain ⟨⟨r10, st10⟩, hside, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r10 with
   | Err e => exact (step_failed_ne h hc).elim
   | Ok recsC =>
   obtain ⟨sol, hsol, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨vc, hvc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨codes, hcodes, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨rO, storeO, vc'⟩, hother, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases rO with
-  | Err e =>
-    obtain ⟨c0, hc0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-    exact (code_ne h (exit_code_ne hc0) hc).elim
+  | Err e => exact (other_values_failed_ne h hc).elim
   | Ok u =>
   obtain ⟨⟨verdict, io4, st14⟩, hph2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ixC, rfl⟩ := compare_verdict_zero h hc
   obtain ⟨st11', tierC, frozenC, h6, h7, h8, -⟩ := check_phase_olean_ok hpool hph2
   exact ⟨dirs, hdirs, CmpOleanStages.intro h1 h2 hwfC hwfS hnC hnS (hfs s) (hfs io2) (hfs io3)
-    (one_root_val hrC) (one_root_val hrS) h3 hdup h4 hhole h3S h4S hpins h5 h6S h7S h8S hside hsol
-    hvc hother h6 h7 h8⟩
+    (one_root_val hrC) (one_root_val hrS) h3 hdup h4 h3S h4S hpins h5 h6S h7S h8S hvcS hotherS hvcS hholes hhole hside hsol
+    hvcS hcodes hother h6 h7 h8⟩
 
 /-- Two roots of a parse. -/
 theorem two_roots {a : driver.cli.Args} {f0 f1 : alloc.vec.Vec Std.U32}

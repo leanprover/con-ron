@@ -270,7 +270,7 @@ of `C` read through `dirs` has its view, and the constants of the closure have a
 `rust_stages_oleans_compare` (Theorem 2), `stagesOC_isModel` (Theorem 1 + `compare_isModel`'s
 proof at the pure solution accept and the mixed challenge run). -/
 theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-    {st1 st2 st4 st4h st5 st6 st7 st10 st11 : arena.monad.AState}
+    {st1 st2 st4 st5 st6 st7 st10 st11 : arena.monad.AState}
     (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
     {pre : frontend.prepare.PreludeIx}
     (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
@@ -292,12 +292,10 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls rdC
       = ok (.Ok prepC, st4))
     {holed : alloc.vec.Vec arena.env.IDeclaration}
-    (hhole : frontend.compare.hole_records frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts rdC emptyTier st4 prepC.decls 0#usize (alloc.vec.Vec.new _)
-      = ok (.Ok holed, st4h))
-    (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4h.store sr rootsS none true false
+    (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
       = ok (.Ok rdS, store5))
     {prepS : frontend.prepare.Prepared}
-    (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4h with store := store5 } pre rdS.decls rdS
+    (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls rdS
       = ok (.Ok prepS, st5))
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
@@ -312,15 +310,28 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
     (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
     (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
       (oleanJobStep finst fsv tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
+    {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
+    (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
+    (hotherS : frontend.olean.records.read_other_values finst fsv rdS.pins emptyTier st7.store sr
+      rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
+    (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
+    {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
+    (hholes : frontend.compare.read_holes finst frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv rdC.pins
+      emptyTier { st7 with store := storeS } ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values rdC vcH prepC.decls =
+        ok (.Ok holes, st8, vcH'))
+    (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
+      (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
     {recsC : alloc.vec.Vec arena.env.IDeclaration}
-    (hside : arena.justify.side_records emptyTier st7 holed 0#usize (alloc.vec.Vec.new _) =
+    (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
       ok (.Ok recsC, st10))
     {sol : arena.justify.Solution}
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
     {storeO : arena.store.EStore}
+    {codes : alloc.vec.Vec Std.U64}
+    (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
     (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store
-      ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC rdC.value_codes = ok (.Ok (), storeO, vc'))
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
     {ixC : arena.stream_index.IStreamIndex}
     (h6 : (do
         let e ← arena.stream_index.stream_index_empty
@@ -339,12 +350,12 @@ theorem compare_model_of_stages (V : Type w) [ConLeche.SetTheory V] {F : ConLech
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sD', sC₂, sD₂, sE, sF, sH, sH', sI, rdC', rdS', IS, IC, hA,
-      hB, hRC, hRS, hC, hD, hH, hCS, hDS, hE, hF, hSd, hOC, hI, -⟩ :=
+  obtain ⟨sA, sB, sB₁, sB₂, sC, sD, sC₂, sD₂, sE, sF, sF', sJ, sD', sH, sH', sI, holes', rdC', rdS', IS, IC, hA,
+      hB, hRC, hRS, hC, hD, hCS, hDS, hE, hF, hOS, hJH, hH, hSd, hOC, hI, -⟩ :=
     rust_stages_oleans_compare read_oleans_refines hdec rfl hest hst0 h1 h2 hwfC hwfS hnC hnS
-      hsnap hrC hrS h3 hdup h4 hhole h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hside hsol hvc hother
+      hsnap hrC hrS h3 hdup h4 h3S h4S h5 (oleanPoolAccepts_intro h6S h7S h8S) hvcS hotherS hvcH hholes hhole hside hsol hvc hcodes hother
       (oleanPoolAcceptsSol_intro h6 h7 h8)
   exact ConRon.Bridge.stagesOC_isModel V hk hind (crp := absSearchPath dirs) rfl
-    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hH hcs hCS hDS hE hF hSd hOC hI
+    (pins := ConRon.Refine.absPins pins) hA hB hRC hRS hC hD hcs hCS hDS hE hF hOS hJH hH hSd hOC hI
 
 end ConRon.MainTheorem
