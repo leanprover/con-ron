@@ -77449,3 +77449,39 @@ rest.  The spike (`spike/cached-tier-2`) proved the knot from five open statemen
    prelude's names, the command line; extraction; twin; Theorem 1; Theorem 2;
 4. `--allow-axioms`: Rust, twin, theorems, command line, fixtures;
 5. provenance, OVERVIEW, measurement, pin, gates, landing.
+
+**State (2026-12-24, not landed).**  Steps 1 and 2 are done: `knot_spec` is proved from con-leche's
+cached core, with no hypothesis left, and no statement above `Bridge/Core` changed.
+`Bridge/Core` went from 26,421 lines to 12,409.  Of step 3 the parts that reach a theorem are done
+at con-leche aed04079 with `allowAxioms := false`: the whole of `ConRon`, `ConRonArena`,
+`ConRonBridge`, `ConRonRefine2` and `ConRonMainTheorem` builds, the extraction is current, and the capstones'
+statements are those of before.
+
+* **The holes of a compared `--olean` challenge** (con-leche's #683) are read: `readHoles` finds the
+  references of the values that use `sorryAx`, after the solution's check and the reading of its
+  other values, and `holeRecord` takes that set.  `challengeRecords_run` is the part of the pipeline
+  between the two check phases.
+* `mixed_model` rests on con-leche's `solvedRun_model` (`MixedRun.solved`), not on a copy of the
+  fold's proof.
+* `ownHolesOk_run` says only that the state moves as a step does; no theorem read more.
+
+**What is left**, in this order:
+
+1. The Rust: a `Config` record for `Args`' `verified` and `max_nat_size`; `Pins` gets `allow_axioms`
+   beside `max_nat_size` (set by `intern_all_pins`, which takes the record), so that
+   `declConstants`, `checkDeclKind` and everything built on them read it off the state and no signature
+   changes; it is set to `false` before a challenge's phase (con-leche's `Config.installs`).
+2. `arena::axiom_rule` (con-leche's `Cached/AxiomRule.lean`), called after a check phase where axioms
+   are allowed.
+3. The driver: a use of `sorryAx` that nothing declares is a reject (`checkFailure`,
+   `firstUndeclaredSorry`); the check of the prelude's names; the verdict lines' configuration and
+   `axiomNote`; `--no-loop-partial-evaluation`; the scheduler's log and worker arguments.  The twin's
+   `Args` has the record and the flags already.
+4. Theorem 1 at `allowAxioms`: `DriverOK` at the state's flag, `axiomRule` against con-leche's, then
+   the theorems for such runs (`IsModelWithAxioms`, `IsModelOfSolved`).
+5. The CHANGED markers, `scripts/provenance-skip.txt`, OVERVIEW, `scripts/bump-con-leche.sh
+   measure`, `pin`, the gates, `land`.
+
+`scripts/diff-e2e.sh` at this state: 874 of 917 agree; 36 of the 43 others are command lines with
+`--allow-axioms`, and 7 are undeclared uses of `sorryAx` (item 3): five where con-ron declines and
+con-leche rejects, two compared challenges that con-ron accepts and con-leche rejects.
