@@ -40,13 +40,6 @@ attribute [simrel] StepRel.done StepRel.cont
 @[expose] def RulesOK (env : Env) : Prop :=
   ∀ c cv mI rP isK rs, env.find? c = some (.recInfo cv mI rP isK rs) → ∀ rl ∈ rs, rP ≤ mI
 
-@[sim] theorem noLoop_cn {α : Type} (hs : CRel env fe s cs) (b : Bool)
-    (x : Unit → Cached.CheckCM (Option α)) :
-    Cn env fe s cs (if b = true then Cached.ifHypsM x else pure none) none := by
-  split
-  · exact ifHypsM_cn hs x
-  · exact ⟨cs, rfl, hs⟩
-
 /-! ## The stuck spine -/
 
 @[sim] theorem mkAppNFrom_sim (hs : CRel env fe s cs) {f : EIdx} {f' : Expr} {as : Array EIdx}
@@ -90,12 +83,6 @@ attribute [sim_grind =] Cached.getAppArgsArr_size Array.length_toList
 @[sim_simp] theorem mkAppRange_size (f : Expr) (A : Array Expr) (i : Nat) :
     Cached.mkAppRange f A i A.size = Expr.mkAppN f (A.toList.drop i) := by
   rw [Cached.mkAppRange_eq, List.take_of_length_le (by simp)]
-
-@[sim_simp] theorem mkAppRange_args (f e : Expr) (i : Nat) :
-    Cached.mkAppRange f (Cached.getAppArgsArr e) i e.getAppArgs.length =
-      Expr.mkAppN f (e.getAppArgs.drop i) := by
-  rw [Cached.mkAppRange_eq, Cached.getAppArgsArr_toList, List.take_length]
-
 
 @[sim] theorem whnfStuck_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
     (d : Nat) {at' : Cached.CoreAt} (hl : at'.inLoops = false) {h e : EIdx} {h' e' : Expr}

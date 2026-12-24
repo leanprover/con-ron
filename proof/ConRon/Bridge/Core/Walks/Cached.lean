@@ -241,33 +241,6 @@ theorem CacheOK.insertConstTy {s : AState} (hc : CacheOK knot env s)
       constTyC := s.caches.constTyC.insert (n, us) i } } :=
   { hc with constTy := ConstTyCacheOK.insert hc.constTy hn hus hf hi }
 
-/-- con-leche: none — `CacheOK` past the instantiated-constant VALUE cache's
-insert. -/
-theorem CacheOK.insertConstVal {s : AState} (hc : CacheOK knot env s)
-    {n : NIdx} {us : LsIdx} {i : EIdx} {nm : ConLeche.Name} {ls : List Level}
-    {cv : ConstantVal} {value : Expr} {hint : ReducibilityHint}
-    (hn : denoteN s.store.ns n = some nm) (hus : denoteLs s.store.lss us = some ls)
-    (hf : env.find? nm = some (.defnInfo cv value hint))
-    (hi : denoteE s.store i = some (value.instantiateLevelParams cv.levelParams ls)) :
-    CacheOK knot env { s with caches := { s.caches with
-      constValC := s.caches.constValC.insert (n, us) i } } :=
-  { hc with constVal := ConstValCacheOK.insert hc.constVal hn hus hf hi }
-
-/-- con-leche: none — `CacheOK` past the ι right-hand-side cache's insert. -/
-theorem CacheOK.insertRuleBody {s : AState} (hc : CacheOK knot env s)
-    {rn cn : NIdx} {us : LsIdx} {i : EIdx}
-    {rnv cnv : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
-    {mi rp : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
-    (hr : denoteN s.store.ns rn = some rnv) (hcn : denoteN s.store.ns cn = some cnv)
-    (hus : denoteLs s.store.lss us = some ls)
-    (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl)
-    (hi : denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
-      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
-    CacheOK knot env { s with caches := { s.caches with
-      ruleBodyC := s.caches.ruleBodyC.insert (rn, cn, us) i } } :=
-  { hc with ruleBody := RuleBodyCacheOK.insert hc.ruleBody hr hcn hus hf hrl hi }
-
 /-! ### The five caches' hit and insert, at `CheckOK`
 
 The arms of the five cache walks as `grind` lemmas (the shape of
@@ -320,36 +293,6 @@ theorem CheckOK.insertConstTy {st₀ : EStore} {n : NIdx} {us : LsIdx}
       constTyC := s.caches.constTyC.insert (n, us) i } } :=
   CheckOK.ofCache h (CacheOK.insertConstTy h.caches (denoteN_ext hn hx)
     (denoteLs_ext hus hx) hf hi) rfl rfl
-
-/-- con-leche: none — `CheckOK` past the instantiated-constant VALUE
-insert. -/
-theorem CheckOK.insertConstVal {st₀ : EStore} {n : NIdx} {us : LsIdx}
-    {nm : ConLeche.Name} {ls : List Level} {cv : ConstantVal} {value : Expr}
-    {hint : ReducibilityHint}
-    (hn : denoteN st₀.ns n = some nm) (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? nm = some (.defnInfo cv value hint)) {s : AState} {i : EIdx}
-    (h : CheckOK knot env fe s) (hx : st₀ ≤ s.store)
-    (hi : denoteE s.store i = some (value.instantiateLevelParams cv.levelParams ls)) :
-    CheckOK knot env fe { s with caches := { s.caches with
-      constValC := s.caches.constValC.insert (n, us) i } } :=
-  CheckOK.ofCache h (CacheOK.insertConstVal h.caches (denoteN_ext hn hx)
-    (denoteLs_ext hus hx) hf hi) rfl rfl
-
-/-- con-leche: none — `CheckOK` past the ι right-hand-side insert. -/
-theorem CheckOK.insertRuleBody {st₀ : EStore} {rn cn : NIdx} {us : LsIdx}
-    {rnv cnv : ConLeche.Name} {ls : List Level} {cv : ConstantVal}
-    {mi rp : Nat} {isK : Bool} {rules : List RecRule} {rl : RecRule}
-    (hr : denoteN st₀.ns rn = some rnv) (hcn : denoteN st₀.ns cn = some cnv)
-    (hus : denoteLs st₀.lss us = some ls)
-    (hf : env.find? rnv = some (.recInfo cv mi rp isK rules))
-    (hrl : rules.find? (fun r => r.ctor == cnv) = some rl) {s : AState} {i : EIdx}
-    (h : CheckOK knot env fe s) (hx : st₀ ≤ s.store)
-    (hi : denoteE s.store i = some (Expr.foldPrefixP rnv ls rp
-      ((rl.rhs.lamBody (rp + rl.nfields)).instantiateLevelParams cv.levelParams ls) rl.nfields)) :
-    CheckOK knot env fe { s with caches := { s.caches with
-      ruleBodyC := s.caches.ruleBodyC.insert (rn, cn, us) i } } :=
-  CheckOK.ofCache h (CacheOK.insertRuleBody h.caches (denoteN_ext hr hx)
-    (denoteN_ext hcn hx) (denoteLs_ext hus hx) hf hrl hi) rfl rfl
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a level-verdict HIT is
 `Level.isEquiv`'s verdict at the two denotations (the clause at the probe), as
@@ -775,7 +718,6 @@ section Census
 #print axioms CacheOK.ofReadbackFrame
 #print axioms CheckOK.ofReadbackFrame
 #print axioms ReadbackFrame.ofReadL
-#print axioms ReadbackFrame.ofReadN
 #print axioms ReadbackFrame.ofReadLs
 
 #print axioms LvlEqCacheOK.insert
@@ -804,8 +746,6 @@ frame. -/
 #print axioms CheckOK.ofInstLP
 #print axioms denoteCV_inv
 #print axioms CacheOK.insertConstTy
-#print axioms CacheOK.insertConstVal
-#print axioms CacheOK.insertRuleBody
 #print axioms constTyAt_spec
 
 end Census

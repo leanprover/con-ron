@@ -67,11 +67,6 @@ theorem Sim.pure {a : α} {b : β} (hs : CRel env fe s cs) (hab : dv s.store a b
 
 theorem Sim.fail {e : Arena.CheckError} {c : Cached.CheckCM β} :
     Sim env fe dv s cs (Arena.fail e) c := fun _ _ h => nomatch h
-theorem Sim.failE {c : Cached.CheckCM β} : Sim env fe dv s cs failDanglingE c :=
-  fun _ _ h => nomatch h
-theorem Sim.failLs {c : Cached.CheckCM β} : Sim env fe dv s cs failDanglingLs c :=
-  fun _ _ h => nomatch h
-
 theorem Sim.bind {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ} {g : β → Cached.CheckCM δ}
     (h : Sim env fe dv s cs m c)
     (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
@@ -184,16 +179,6 @@ theorem Sim.iteL {p q : Prop} [Decidable p] [Decidable q] {a b : AM α} {k : α 
     Sim env fe dw s cs ((if p then a else b) >>= k) (if q then c else d) := by
   have : ((if p then a else b) >>= k) = if p then a >>= k else b >>= k := by split <;> rfl
   rw [this]; exact Sim.ite h ht hf
-
-/-- con-leche: none — the answers' relation can be weakened. -/
-theorem Sim.mono {dv' : EStore → α → β → Prop} {m : AM α} {c : Cached.CheckCM β}
-    (h : Sim env fe dv s cs m c) (hd : ∀ st a b, dv st a b → dv' st a b) :
-    Sim env fe dv' s cs m c := fun r s' hr =>
-  let ⟨v, cs', h1, h2, h3, h4⟩ := h r s' hr; ⟨v, cs', h1, hd _ _ _ h2, h3, h4⟩
-
-/-- con-leche: none — a pure answer of con-leche's, restated. -/
-theorem Sim.congr {m : AM α} {c c' : Cached.CheckCM β} (h : Sim env fe dv s cs m c) (hc : c = c') :
-    Sim env fe dv s cs m c' := hc ▸ h
 
 /-! ### From the triples of `Bridge/**` -/
 

@@ -39,7 +39,7 @@ a walk module adds only what is about its own walk.
    only pattern is `some e`, which matches every `some` in the context; and a
    `fun` inside an atom is what `grind`'s `funext` splits on, which is why the
    relations are `MapRel`, not `Ans`.)  A `Bool` answer about two or three
-   subjects is `PairAns`/`TripleAns` of a named predicate on their
+   subjects is `PairAns` of a named predicate on their
    denotations (`Core/Knot.lean` has the knot slots' `SlotAns` and the
    `DenWS` precondition, which need the slots' `SimE`).
 4. **The state invariant** (`CheckOK → StateOK = StoreWF`), and small facts
@@ -72,15 +72,14 @@ a walk module adds only what is about its own walk.
    * the predicate arguments are named functions, never `fun`s;
    * a name store index is the inverse of `denoteN` (`idxOfName`), so "the
      handles are equal iff the names are" is congruence closure in both
-     directions (`nidx_eq_of_denote` the guarded rule, registered where a
-     walk compares name handles);
-   * a literal's three readings (`litNat?`, `litStr?`, `litBytes?`);
+     directions;
+   * a literal's readings (`litStr?`, `litBytes?`);
    * a view's constructor follows from its tag through the view projections
      (`ENodeView.tagOf_app`, …), which is what refutes a match's
      fall-through arm after a tag test;
    * a con-leche function the walk compares against is restated ONCE as an
-     unconditional equation over tags and projections (`sameConstHeads_eq`,
-     `Core/Walks/Spine.lean`), so `grind` never splits its `match`.
+     unconditional equation over tags and projections 
+     (`Core/Walks/Spine.lean`), so `grind` never splits its `match`.
 7. **Interning**: the binder record's faces, the capacity branch, a node's
    denotation from its view (one `fun`-free equation per constructor,
    `optProj` at a projection), its `ViewOK` side condition.
@@ -91,10 +90,8 @@ a walk module adds only what is about its own walk.
    definition's hint, record and value, a constructor's record and counts, an
    inductive's record, level parameters and capabilities, a recursor's
    record, rules and indices, any record's common data.  A lookup
-   that is a definition (an inductive, a constructor) IS one
-   (`iDefn?_eta`, …), which refutes a match's fall-through arm; the one case
-   split left is on "definition or not" where a walk needs the hint of a
-   lookup it did not match (`iDefnHint_cases`).
+   that is an inductive or a constructor IS one, which refutes a match's
+   fall-through arm.
 -/
 module
 
@@ -169,22 +166,6 @@ theorem denoteEList_le {st st' : EStore} {hs : List EIdx} (hx : st ≤ st')
   obtain ⟨xs, h⟩ := Option.ne_none_iff_exists'.mp hd
   rw [h]; exact denoteEList_ext hx _ _ h
 grind_pattern [bridge_grind] denoteEList_le => st ≤ st', Frontend.denoteEList st hs
-
-/-- con-leche: none — `denote_le` for a name-handle LIST. -/
-theorem denoteNList_le {st st' : EStore} {hs : List NIdx} (hx : st ≤ st')
-    (hd : Frontend.denoteNList st.ns hs ≠ none) :
-    Frontend.denoteNList st'.ns hs = Frontend.denoteNList st.ns hs := by
-  obtain ⟨xs, h⟩ := Option.ne_none_iff_exists'.mp hd
-  rw [h]; exact denoteNListE_ext hx _ _ h
-grind_pattern [bridge_grind] denoteNList_le => st ≤ st', Frontend.denoteNList st.ns hs
-
-/-- con-leche: none — `denote_le` for a level-handle LIST. -/
-theorem denoteLList_le {st st' : EStore} {hs : List LIdx} (hx : st ≤ st')
-    (hd : denoteLList st.ls hs ≠ none) :
-    denoteLList st'.ls hs = denoteLList st.ls hs := by
-  obtain ⟨xs, h⟩ := Option.ne_none_iff_exists'.mp hd
-  rw [h]; exact denoteLListE_ext hx _ _ h
-grind_pattern [bridge_grind] denoteLList_le => st ≤ st', denoteLList st.ls hs
 
 /-- con-leche: ConLeche/Kernel/ExprOps.lean:61-63 Inst1MemoInv — a memo
 invariant survives a store extension when the table stood still. -/
@@ -343,7 +324,7 @@ witness one generation deeper, and `finish` then fails in `ExprOps/Inst1`,
   Option.isSome_iff_exists.mp h
 
 /-! A `Bool` answer about two or three optional subjects, as a named predicate
-on their denotations (`PairAns`, `TripleAns`), with its equation at `some`
+on their denotations (`PairAns`), with its equation at `some`
 (`Core/Knot.lean` has the slot answers and the `DenWS` precondition). -/
 
 /-- con-leche: none — a `Bool` answer about two optional subjects, as a named
@@ -356,17 +337,6 @@ predicate `P` on their denotations (`P` a partial application, never a
 /-- con-leche: none — `PairAns` at denoting subjects. -/
 @[bridge_grind =] theorem PairAns.some_eq (P : Expr → Expr → Bool → Prop) (x y : Expr)
     (r : Bool) : PairAns P (some x) (some y) r = P x y r := rfl
-
-/-- con-leche: none — a `Bool` answer about three optional subjects, as a
-named predicate on their denotations. -/
-@[expose] def TripleAns (P : Expr → Expr → Expr → Bool → Prop) :
-    Option Expr → Option Expr → Option Expr → Bool → Prop
-  | some x, some y, some w, r => P x y w r
-  | _, _, _, _ => True
-
-/-- con-leche: none — `TripleAns` at denoting subjects. -/
-@[bridge_grind =] theorem TripleAns.some_eq (P : Expr → Expr → Expr → Bool → Prop)
-    (x y w : Expr) (r : Bool) : TripleAns P (some x) (some y) (some w) r = P x y w r := rfl
 
 /-! ## 4. The state invariant, and small facts -/
 
@@ -394,27 +364,12 @@ attribute [bridge_grind =] List.isEmpty_eq_len
 @[bridge_grind =] theorem opt3_some_some {α β γ δ : Type} (f : α → β → γ → δ) (a : α) (b : β)
     (c : γ) : opt3 f (some a) (some b) (some c) = some (f a b c) := rfl
 
-/-- con-leche: none — an optional handle that is `some` denotes a `some`
-(for term-mode callers that name it; `grind` reads `denoteEO_some_eq_inv`). -/
+/-- con-leche: none — an optional handle that is `some` denotes a `some`. -/
 theorem denoteEO_some_inv {st : EStore} {r : EIdx} {v : Option Expr}
     (h : denoteEO st (some r) = some v) : ∃ x, v = some x ∧ denoteE st r = some x := by
   simp only [denoteEO, Option.map_eq_some_iff] at h
   obtain ⟨x, hx, rfl⟩ := h
   exact ⟨x, rfl, hx⟩
-
-/-- con-leche: none — an optional handle that is `some`: the inner option IS
-the handle's denotation, and it is present (an equation and an `isSome`;
-`denote_some_of_isSome` names the value). -/
-@[bridge_grind →] theorem denoteEO_some_eq_inv {st : EStore} {r : EIdx} {v : Option Expr}
-    (h : denoteEO st (some r) = some v) :
-    denoteE st r = v ∧ (denoteE st r).isSome = true := by
-  obtain ⟨x, rfl, hx⟩ := denoteEO_some_inv h
-  exact ⟨hx, by rw [hx]; rfl⟩
-
-/-- con-leche: none — an absent handle's denotation is `none`. -/
-theorem denoteEO_none_inv {st : EStore} {v : Option Expr}
-    (h : denoteEO st none = some v) : v = none :=
-  (Option.some.inj h).symm
 
 /-- con-leche: none — the absent handle denotes `none`. -/
 @[bridge_grind =] theorem denoteEO_none_eq (st : EStore) : denoteEO st none = some none := rfl
@@ -490,23 +445,6 @@ denotation's `concat`. -/
     cases denoteE st j <;> cases Frontend.denoteEList st js <;> cases denoteE st a <;> rfl
 
 attribute [bridge_grind =] List.concat_eq_append
-
-/-- con-leche: none — a handle list's length is its denotation's. -/
-def EListLen (hs : List EIdx) : Option (List Expr) → Prop
-  | some xs => xs.length = hs.length
-  | none => True
-
-/-- con-leche: none — `denoteEList_len` at the denotation term. -/
-theorem eListLen (st : EStore) (hs : List EIdx) : EListLen hs (Frontend.denoteEList st hs) := by
-  cases h : Frontend.denoteEList st hs with
-  | none => trivial
-  | some xs => exact denoteEList_len h
-grind_pattern [bridge_grind] eListLen => Frontend.denoteEList st hs
-
-/-- con-leche: none — `EListLen` at a denoting list. -/
-theorem EListLen.some {hs : List EIdx} {xs : List Expr} (H : EListLen hs (some xs)) :
-    xs.length = hs.length := H
-grind_pattern [bridge_grind] EListLen.some => EListLen hs (some xs)
 
 /-- con-leche: none — a denoting NAME-handle list keeps its length.
 `Bridge/Rel.lean` has this at expression and level handles
@@ -666,9 +604,6 @@ slot constant is what a pin read's answer is stated over). -/
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
 `PIN_BOOL_TRUE` slot names `boolTrueName`. -/
 @[bridge_grind =] theorem pinNames_eq_boolTrueName : pinNames[PIN_BOOL_TRUE]? = some ConLeche.boolTrueName := rfl
-/-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
-`PIN_BOOL_FALSE` slot names `boolFalseName`. -/
-@[bridge_grind =] theorem pinNames_eq_boolFalseName : pinNames[PIN_BOOL_FALSE]? = some ConLeche.boolFalseName := rfl
 /-- con-leche: ConLeche/Kernel/Basis/Names.lean reservedBasisNames — the
 `PIN_STRING` slot names `stringName`. -/
 @[bridge_grind =] theorem pinNames_eq_stringName : pinNames[PIN_STRING]? = some ConLeche.stringName := rfl
@@ -869,11 +804,6 @@ def exprProjStruct : Expr → Expr | .proj _ _ s => s | e => e
 
 /-! A literal's three readings. -/
 
-/-- con-leche: none — a literal's `Nat`, if it is one. -/
-@[expose] def litNat? : Literal → Option Nat
-  | .natVal n => some n | .strVal _ => none | .byteArrayVal _ => none
-attribute [bridge_grind =] litNat?
-
 /-- con-leche: none — a literal's string, if it is one. -/
 @[expose] def litStr? : Literal → Option String
   | .strVal s => some s | .natVal _ => none | .byteArrayVal _ => none
@@ -971,16 +901,6 @@ theorem idxOfName_eq {st : NStore} (hwf : NStoreWF st) {n : NIdx} {nm : ConLeche
   have hex : ∃ n, denoteN st n = some nm := ⟨n, h⟩
   simp only [idxOfName, hex, dite_true]
   exact denoteN_inj hwf (Classical.choose_spec hex) h
-
-/-- con-leche: none — two name handles of one store with one denotation are one handle
-(`denoteN`'s injectivity).  Registered locally where a walk needs it (`grind_pattern …
-where guard denoteN st.ns a = denoteN st.ns b, a =/= b`): globally it costs the walks
-that never compare name handles, as the inverses below do. -/
-theorem nidx_eq_of_denote {st : EStore} (hwf : StoreWF st) {a b : NIdx}
-    (h : denoteN st.ns a = denoteN st.ns b) (hs : denoteN st.ns a ≠ none) : a = b := by
-  obtain ⟨x, hx⟩ := Option.ne_none_iff_exists'.mp hs
-  obtain ⟨rk, hrk⟩ := hwf
-  exact denoteN_inj hrk.nsWF hx (h ▸ hx)
 
 /-! **The handle inverses at the other stores** (`idxOfName` at the level-list
 and expression stores, and the name store's keyed by the denotation term).
@@ -1254,8 +1174,6 @@ grind_pattern [bridge_grind] ENodeView.tagOf_const => ENodeView.tagOf v where
 def nodeBinderType : ENodeView → EIdx | .forallE t _ => t | .lam t _ => t | _ => default
 /-- con-leche: none — the body handle of a `forallE`/`lam` view. -/
 def nodeBody : ENodeView → EIdx | .forallE _ b => b | .lam _ b => b | _ => default
-/-- con-leche: none — the literal of a `lit` view. -/
-@[expose] def nodeLit : ENodeView → Literal | .lit l => l | _ => .natVal 0
 /-- con-leche: none — the handle of an `fvar` view's type. -/
 def nodeFVarType : ENodeView → EIdx | .fvar _ t => t | _ => default
 /-- con-leche: none — the index of an `fvar` view. -/
@@ -1277,12 +1195,6 @@ theorem ENodeView.tagOf_forallE {v : ENodeView} (h : v.tagOf = ETag.forallE) :
   cases v <;> first | rfl | (simp only [ENodeView.tagOf] at h; exact absurd h (by decide))
 grind_pattern [bridge_grind] ENodeView.tagOf_forallE => ENodeView.tagOf v where
   guard ENodeView.tagOf v = ETag.forallE
-
-/-- con-leche: none — a view tagged `lit` IS a `lit` view. -/
-theorem ENodeView.tagOf_lit {v : ENodeView} (h : v.tagOf = ETag.lit) : v = .lit (nodeLit v) := by
-  cases v <;> first | rfl | (simp only [ENodeView.tagOf] at h; exact absurd h (by decide))
-grind_pattern [bridge_grind] ENodeView.tagOf_lit => ENodeView.tagOf v where
-  guard ENodeView.tagOf v = ETag.lit
 
 /-- con-leche: none — a view tagged `fvar` IS an `fvar` view. -/
 theorem ENodeView.tagOf_fvar {v : ENodeView} (h : v.tagOf = ETag.fvar) :
@@ -1344,22 +1256,6 @@ theorem view_of_viewConstName {st : EStore} {i : EIdx} {n : NIdx}
 
 grind_pattern [bridge_grind] view_of_viewSort => st.viewSort i, some u where
   guard st.viewSort i = some u
-/-- con-leche: none — the level-list handle of a `const` view (the
-universe-argument projection, `default` off a `const` view). -/
-def viewConstLevels (st : EStore) (i : EIdx) : LsIdx :=
-  match st.view i with
-  | some (.const _ us) => us
-  | _ => default
-
-/-- con-leche: none — `view_of_viewConstName` with the universe-argument
-handle as the named projection `viewConstLevels`: one equation. -/
-theorem view_of_viewConstName_eq {st : EStore} {i : EIdx} {n : NIdx}
-    (htg : i.tag = ETag.const) (h : st.viewConstName i = some n) :
-    st.view i = some (.const n (viewConstLevels st i)) := by
-  obtain ⟨us, hv⟩ := view_of_viewConstName htg h
-  simp only [viewConstLevels, hv]
-grind_pattern [bridge_grind] view_of_viewConstName_eq => st.viewConstName i, some n where
-  guard st.viewConstName i = some n
 grind_pattern [bridge_grind] view_of_viewApp => st.viewApp i, some (f, a) where
   guard st.viewApp i = some (f, a)
 grind_pattern [bridge_grind] view_of_viewConst => st.viewConst i, some (n, us) where
@@ -1634,33 +1530,6 @@ def iDefnHint : Option IConstantInfo → ReducibilityHint
 @[expose] def cDefnHint : Option ConstantInfo → ReducibilityHint
   | some (.defnInfo _ _ h) => h | _ => .opaque
 
-/-- con-leche: none — `iDefn?` at a definition. -/
-@[bridge_grind =] theorem iDefn?_defn (v : IConstantVal) (e : EIdx) (h : ReducibilityHint) :
-    iDefn? (some (.defnInfo v e h)) = true := rfl
-/-- con-leche: none — `iDefnVal` at a definition. -/
-@[bridge_grind =] theorem iDefnVal_defn (v : IConstantVal) (e : EIdx) (h : ReducibilityHint) :
-    iDefnVal (some (.defnInfo v e h)) = v := rfl
-/-- con-leche: none — `iDefnValue` at a definition. -/
-@[bridge_grind =] theorem iDefnValue_defn (v : IConstantVal) (e : EIdx) (h : ReducibilityHint) :
-    iDefnValue (some (.defnInfo v e h)) = e := rfl
-/-- con-leche: none — a lookup that is a definition IS one: what refutes a
-`match`'s fall-through arm. -/
-theorem iDefn?_eta {o : Option IConstantInfo} (h : iDefn? o = true) :
-    o = some (.defnInfo (iDefnVal o) (iDefnValue o) (iDefnHint o)) := by
-  match o, h with
-  | some (.defnInfo _ _ _), _ => rfl
-grind_pattern [bridge_grind] iDefn?_eta => iDefn? o
-
-/-- con-leche: none — **the one case split**: a lookup is a definition, or
-its hint is `opaque`. -/
-theorem iDefnHint_cases (o : Option IConstantInfo) :
-    iDefnHint o = if iDefn? o = true then iDefnHint o else .opaque := by
-  match o with
-  | some (.defnInfo _ _ _) => rfl
-  | some (.axiomInfo _) | some (.thmInfo _) | some (.indInfo _ _) | some (.ctorInfo _ _ _ _)
-  | some (.recInfo _ _ _ _ _) | none => rfl
-grind_pattern [bridge_grind] iDefnHint_cases => iDefnHint o
-
 /-! The same projections at the inductives and constructors. -/
 
 /-- con-leche: none — is a stored lookup an inductive. -/
@@ -1688,7 +1557,7 @@ def iCtorInduct : Option IConstantInfo → NIdx | some (.ctorInfo _ _ _ t) => t 
 /-- con-leche: none — a constructor's record. -/
 @[expose] def cCtorVal : Option ConstantInfo → ConstantVal | some (.ctorInfo v _ _ _) => v | _ => default
 
-/-! The projections at their own constructor, one equation each (as `iDefn?_defn`):
+/-! The projections at their own constructor, one equation each:
 the definitions' wildcard arms would reach `grind` as conditional equations it
 case-splits on. -/
 

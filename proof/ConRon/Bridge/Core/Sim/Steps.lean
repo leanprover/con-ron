@@ -567,13 +567,6 @@ theorem hasSpecsM_cn : Cn env fe s cs Cached.hasSpecsM false :=
   · exact hasSpecsM_cn hs
   · exact ⟨cs, rfl, hs⟩
 
-theorem ifHypsM_cn {α : Type} (x : Unit → Cached.CheckCM (Option α)) :
-    Cn env fe s cs (Cached.ifHypsM x) none :=
-  ⟨cs, by
-    show (if cs.loops.hyps.isEmpty then Pure.pure none else x ()) cs = _
-    rw [hs.loops, show ({ enabled := false } : Cached.LoopState).hyps.isEmpty = true from
-      Std.HashMap.isEmpty_emptyWithCapacity]; rfl, hs⟩
-
 @[sim] theorem markHypsM_cn (c : ConLeche.Name) (e : Expr) :
     Cn env fe s cs (Cached.markHypsM c e) () :=
   ⟨cs, by

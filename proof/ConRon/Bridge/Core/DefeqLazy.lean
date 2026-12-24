@@ -10,7 +10,6 @@ public import ConRon.Bridge.Core.Nat
 public import ConRon.Bridge.Core.Proj
 public import ConRon.Bridge.Core.Unfold
 import ConRon.Bridge.ExprOps.Ranges
-import ConRon.Bridge.ExprOps.Walks
 
 public section
 

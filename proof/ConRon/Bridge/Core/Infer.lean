@@ -11,7 +11,6 @@ import ConRon.Bridge.ExprOps.Owed
 import ConRon.Bridge.Specs
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Core.Walks.FvarB
-import ConRon.Bridge.Core.Walks.Guards
 import ConLeche.Verify.Cached.OpsC
 
 public section

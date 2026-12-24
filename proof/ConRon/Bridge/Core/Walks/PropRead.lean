@@ -98,48 +98,12 @@ theorem viewConstName_spec (s₀ : AState) (h : EIdx) :
     ⦃fun r s' => s' = s₀ ∧ r = s₀.store.viewConstName h; ⊤⦄ := by
   vcgen [viewConstName] with finish
 
-/-- con-leche: none — a denoting handle list read at an index with a
-denoting default. -/
-theorem denoteEList_getD {st : EStore} :
-    ∀ {hs : List EIdx} {xs : List Expr}, Frontend.denoteEList st hs = some xs →
-      ∀ (i : Nat) (e : EIdx) (x : Expr), denoteE st e = some x →
-        denoteE st (hs.getD i e) = some (xs.getD i x)
-  | [], xs, h, i, e, x, hx => by rw [denoteEList_nil_inv h]; simpa using hx
-  | a :: as, xs, h, i, e, x, hx => by
-    obtain ⟨y, ys, hy, hys, rfl⟩ := denoteEList_cons_inv h
-    cases i with
-    | zero => simpa using hy
-    | succ i => simpa using denoteEList_getD hys i e x hx
-
 /-! ## The readers' vocabulary
 
 The `view*` projections the readers read are `Bridge/Grind.lean` §6's
 (`view_of_view*`, guarded at the read).  Here: a stored
 projection entry's body; a handle list read at an index; the readbacks at the
 tier's invariant. -/
-
-/-- con-leche: none — a handle list read at an index, with a default. -/
-def GetDAt (st : EStore) (hs : List EIdx) (i : Nat) (e : EIdx) :
-    Option (List Expr) → Option Expr → Prop
-  | some xs, some x => denoteE st (hs.getD i e) = some (xs.getD i x)
-  | _, _ => True
-
-/-- con-leche: none — `denoteEList_getD` at the read. -/
-theorem getDAt (st : EStore) (hs : List EIdx) (i : Nat) (e : EIdx) :
-    GetDAt st hs i e (Frontend.denoteEList st hs) (denoteE st e) := by
-  cases h : Frontend.denoteEList st hs with
-  | none => trivial
-  | some xs =>
-  cases hx : denoteE st e with
-  | none => trivial
-  | some x => exact denoteEList_getD h i e x hx
-grind_pattern [bridge_grind] getDAt => List.getD hs i e, Frontend.denoteEList st hs, denoteE st e
-
-/-- con-leche: none — `GetDAt` at a denoting list and default. -/
-theorem GetDAt.some {st : EStore} {hs : List EIdx} {i : Nat} {e : EIdx} {xs : List Expr}
-    {x : Expr} (H : GetDAt st hs i e (some xs) (some x)) :
-    denoteE st (hs.getD i e) = some (xs.getD i x) := H
-grind_pattern [bridge_grind] GetDAt.some => GetDAt st hs i e (some xs) (some x)
 
 /-- con-leche: none — a stored projection entry's body denotes the entry's. -/
 def EntryAt (st : EStore) (en : IProjEntry) : Option ProjEntry → Prop
@@ -192,180 +156,10 @@ theorem readLevelsM_specC (s₀ : AState) (h : LsIdx) (hok : CheckOK knot env fe
 
 /-! ### `Option` readings of con-leche's answers -/
 
-/-- con-leche: ConLeche/Kernel/PropRead.lean:204-209 notProofFast — its verdict
-at a datum. -/
-def notPW : Option PropWhen → Bool | some pw => !pw.isProp | none => false
-/-- con-leche: ConLeche/Kernel/PropRead.lean:211-216 isProofFast — its verdict at
-a datum. -/
-def isPW : Option PropWhen → Bool | some pw => pw.isProp | none => false
-/-- con-leche: ConLeche/Kernel/PropRead.lean:164-176 headProofPW — the
-projection arm's answer at a datum: never-a-proposition only. -/
-def neverOnly : Option PropWhen → Option PropWhen
-  | some pw => if pw.isNever then some pw else none
-  | none => none
-attribute [bridge_grind =] notPW isPW neverOnly
-
-/-- con-leche: none — does a datum name a level parameter (the twin's
-`substPWAt` cutoff as a `Bool`). -/
-def pwHasParams : PropWhen → Bool | .ifAllZero (_ :: _) => true | _ => false
-
-/-- con-leche: ConLeche/Kernel/Level.lean substPW — the cutoff as an
-equation: a datum naming no parameter is its own substitution. -/
-theorem substPW_of_noParams {ks : List ConLeche.Name} {vs : List Level} {pw : PropWhen}
-    (h : pwHasParams pw = false) : Level.substPW ks vs pw = pw :=
-  substPW_cutoff (fun a as he => by subst he; simp [pwHasParams] at h)
-grind_pattern [bridge_grind] substPW_of_noParams => Level.substPW ks vs pw
-
 /-! ## 2. con-leche's readers as equations over tags and projections
 
 One equation per function (per arm of its structural argument); each is
 recursive, so each is passed to the walk that unfolds it, not registered. -/
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:73-79 lamProj? — one λ deeper. -/
-theorem lamProj?_eq (k : Nat) (x : Expr) : ConLeche.lamProj? k x =
-    if exprTag x = ETag.lam then ConLeche.lamProj? (k + 1) (exprBody x)
-    else if exprTag x = ETag.bvar then
-      (if exprBVar x < k then some (k, exprBVar x) else none)
-    else none := by
-  cases x <;> simp [ConLeche.lamProj?, exprTag, exprBody, exprBVar, ETag.forallE, ETag.bvar,
-    ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-    <;> rfl
-
-/-- con-leche: none — the arity of a `lamProj?` answer. -/
-def lpK : Option (Nat × Nat) → Nat | some (k, _) => k | none => 0
-/-- con-leche: none — the projected index of a `lamProj?` answer. -/
-def lpJ : Option (Nat × Nat) → Nat | some (_, j) => j | none => 0
-attribute [bridge_grind =] lpK lpJ
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:81-97 unwrapIdDefs — one
-unwrapping: an applied identity-like definition at its arity unfolds to the
-argument it projects. -/
-theorem unwrapIdDefs_succ_eq (f : ConLeche.Name → Option ConstantInfo) (n : Nat) (e : Expr) :
-    ConLeche.unwrapIdDefs f (n + 1) e =
-      if exprTag e.getAppFn = ETag.const ∧ cDefn? (f (exprConstName e.getAppFn)) = true ∧
-          (ConLeche.lamProj? 0 (cDefnValue (f (exprConstName e.getAppFn)))).isSome = true ∧
-          (lpK (ConLeche.lamProj? 0 (cDefnValue (f (exprConstName e.getAppFn)))) ≤
-              e.getAppArgs.length &&
-            e.getAppArgs.length ==
-              lpK (ConLeche.lamProj? 0 (cDefnValue (f (exprConstName e.getAppFn))))) = true
-      then ConLeche.unwrapIdDefs f n (e.getAppArgs.getD
-        (lpK (ConLeche.lamProj? 0 (cDefnValue (f (exprConstName e.getAppFn)))) - 1 -
-          lpJ (ConLeche.lamProj? 0 (cDefnValue (f (exprConstName e.getAppFn))))) e)
-      else e := by
-  simp only [ConLeche.unwrapIdDefs]
-  generalize e.getAppFn = g
-  cases g <;> simp [exprTag, ETag.forallE, ETag.bvar, ETag.fvar, ETag.sort, ETag.const,
-    ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-  rename_i c us
-  dsimp +instances only [exprConstName]
-  cases hf : f c with
-  | none => simp [cDefn?]
-  | some ci =>
-    cases ci <;> simp [cDefn?, cDefnValue]
-    rename_i cv v h
-    cases hl : ConLeche.lamProj? 0 v with
-    | none => simp
-    | some p => obtain ⟨k, j⟩ := p; simp [lpK, lpJ]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:112-131 headTypePW — the head
-reader as ONE equation over tags and projections (the lookup through
-`cValP`). -/
-theorem headTypePW_eq (f : ConLeche.Name → Option ConstantInfo) (r : Expr) (d : Nat)
-    (x : Expr) (n : Nat) : ConLeche.headTypePW f r d x n =
-      if exprTag x = ETag.const then
-        (if (f (exprConstName x)).isSome = true ∧
-            (exprConstLevels x).length = (cValP (f (exprConstName x))).levelParams.length then
-          (ConLeche.residualPW (ConLeche.peelPisW f n (cValP (f (exprConstName x))).type)).map
-            (Level.substPW (cValP (f (exprConstName x))).levelParams (exprConstLevels x))
-        else none)
-      else if exprTag x = ETag.fvar then
-        ConLeche.residualPW (ConLeche.peelPisW f n (exprFVarType x))
-      else if exprTag x = ETag.bvar then
-        (if exprBVar x < d then
-          ConLeche.residualPW ((r.binderDom (d - 1 - exprBVar x)).bind (ConLeche.peelPisW f n))
-        else none)
-      else none := by
-  cases x with
-  | const I us =>
-    simp only [ConLeche.headTypePW, exprTag, exprConstName, exprConstLevels, ite_true]
-    dsimp +instances only [exprTag, exprConstName, exprConstLevels]
-    cases hf : f I with
-    | none => simp [cValP]
-    | some ci => simp [cValP]
-  | fvar k ty =>
-    simp [ConLeche.headTypePW, exprTag, exprFVarType, ETag.fvar, ETag.const]
-  | bvar i =>
-    simp only [ConLeche.headTypePW, exprTag, exprBVar]
-    simp only [ETag.bvar, ETag.const, ETag.fvar]
-    by_cases hi : i < d
-    · simp only [hi, ite_true]
-      cases r.binderDom (d - 1 - i) <;> rfl
-    · simp [hi]
-  | _ => simp [ConLeche.headTypePW, exprTag, ETag.forallE, ETag.bvar, ETag.fvar, ETag.sort,
-      ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:156-183 headProofPW — the
-projection arm through `Env.findProj?` (the table, the field-count test, the
-entry), as a rewrite rule. -/
-theorem headProofPW_proj {S : ConLeche.Name} {i : Nat} {e : Expr} :
-    ConLeche.headProofPW env.find? env.findTable? (.proj S i e) =
-      match env.findProj? S i with
-      | some p =>
-        (match ConLeche.typeSortPW env.find? p.body with
-          | some pw => if pw.isNever then some pw else none
-          | none => none)
-      | none => none := by
-  simp only [ConLeche.headProofPW, ConLeche.Env.findProj?]
-  cases env.findTable? S with
-  | none => rfl
-  | some tbl =>
-    by_cases hi : i < tbl.numFields
-    · simp only [hi, ite_true]; rfl
-    · simp only [hi, ite_false]
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:164-176 headProofPW — the
-projection arm at the projection entry. -/
-def projPW (f : ConLeche.Name → Option ConstantInfo) : Option ProjEntry → Option PropWhen
-  | some p => neverOnly (ConLeche.typeSortPW f p.body)
-  | none => none
-attribute [bridge_grind =] projPW
-
-/-- con-leche: ConLeche/Kernel/PropRead.lean:156-183 headProofPW — the term
-head reader as ONE equation over tags and projections, at the environment's
-lookup (the projection arm through `Env.findProj?`, `headProofPW_proj`). -/
-theorem headProofPW_eq (x : Expr) : ConLeche.headProofPW env.find? env.findTable? x =
-    if exprTag x = ETag.const then
-      (if (env.find? (exprConstName x)).isSome = true ∧
-          (exprConstLevels x).length =
-            (cValP (env.find? (exprConstName x))).levelParams.length then
-        (ConLeche.typeSortPW env.find? (cValP (env.find? (exprConstName x))).type).map
-          (Level.substPW (cValP (env.find? (exprConstName x))).levelParams (exprConstLevels x))
-      else none)
-    else if exprTag x = ETag.fvar then ConLeche.typeSortPW env.find? (exprFVarType x)
-    else if exprTag x = ETag.sort ∨ exprTag x = ETag.forallE ∨ exprTag x = ETag.lit then
-      some .never
-    else if exprTag x = ETag.proj then
-      projPW env.find? (env.findProj? (exprProjName x) (exprProjIdx x))
-    else none := by
-  cases x with
-  | const I us =>
-    simp only [ConLeche.headProofPW, exprTag, exprConstName, exprConstLevels, ite_true]
-    dsimp +instances only [exprTag, exprConstName, exprConstLevels]
-    cases hf : env.find? I with
-    | none => simp [cValP]
-    | some ci => simp [cValP]
-  | proj S i e =>
-    rw [headProofPW_proj]
-    simp only [exprTag, exprProjName, exprProjIdx, ETag.proj, ETag.const, ETag.fvar,
-      ETag.sort, ETag.forallE, ETag.lit]
-    simp only [projPW]
-    cases env.findProj? S i with
-    | none => simp
-    | some p =>
-      simp only [neverOnly]
-      cases ConLeche.typeSortPW env.find? p.body <;> simp
-  | _ => simp [ConLeche.headProofPW, exprTag, exprFVarType, ETag.forallE, ETag.bvar,
-      ETag.fvar, ETag.sort, ETag.const, ETag.app, ETag.lam, ETag.letE, ETag.lit, ETag.proj]
 
 /-! ## 3. The view-only readers
 

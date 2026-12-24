@@ -46,7 +46,6 @@ import ConRon.Bridge.Inductives.StructParts
 public import ConLeche.Verify.Cached.GenRecC
 import ConRon.Bridge.Checker.Base
 import ConRon.Bridge.Checker.Names
-import ConRon.Bridge.Core.Walks.Guards
 import ConRon.Bridge.EnvDenote
 
 public section

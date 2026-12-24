@@ -117,8 +117,8 @@ and it names no fact anyone has to maintain.
 Add a line here when a new clash appears; the auxiliary's name in the error
 message says which matcher to force. -/
 
-/-- con-leche: none — `ConRon.Arena.isCtorApp`'s, which it shares with `isNatSuccApp`
-(`Core/Walks/Guards.lean` against `Core/Walks/Spine.lean`). -/
+/-- con-leche: none — `ConRon.Arena.isCtorApp`'s, which it shares with
+`isNatSuccApp`. -/
 theorem matchOwner_isCtorApp (x : ENodeView) :
     ConRon.Arena.isNatSuccApp.match_1 (motive := fun _ => Nat) x
       (fun _ _ => 1) (fun _ => 0) ≤ 1 := by
@@ -591,26 +591,6 @@ this is a case split over the two. -/
         s'.store.view h = some (.bvar i) ∧
         denoteE s'.store h = denoteEView s'.store (.bvar i); ⊤⦄ :=
   internE_spec s₀ (.bvar i) hwf viewOK_bvar
-
-@[spec] theorem internFVarE_spec (s₀ : AState) (idx : Nat) (ty : EIdx)
-    (hwf : StoreWF s₀.store) (hty : (denoteE s₀.store ty).isSome = true) :
-    ⦃fun s => s = s₀⦄ internFVarE idx ty
-    ⦃fun h s' => StoreWF s'.store ∧ Ext s₀.store s'.store ∧
-        s'.store.lss = s₀.store.lss ∧ s'.store.scratchOn = s₀.store.scratchOn ∧
-        s'.memos = s₀.memos ∧ s'.caches = s₀.caches ∧ s'.pins = s₀.pins ∧
-        s'.store.view h = some (.fvar idx ty) ∧
-        denoteE s'.store h = denoteEView s'.store (.fvar idx ty); ⊤⦄ :=
-  internE_spec s₀ (.fvar idx ty) hwf (viewOK_fvar hty)
-
-@[spec] theorem internSortE_spec (s₀ : AState) (u : LIdx)
-    (hwf : StoreWF s₀.store) (hu : (s₀.store.ls.view u).isSome = true) :
-    ⦃fun s => s = s₀⦄ internSortE u
-    ⦃fun h s' => StoreWF s'.store ∧ Ext s₀.store s'.store ∧
-        s'.store.lss = s₀.store.lss ∧ s'.store.scratchOn = s₀.store.scratchOn ∧
-        s'.memos = s₀.memos ∧ s'.caches = s₀.caches ∧ s'.pins = s₀.pins ∧
-        s'.store.view h = some (.sort u) ∧
-        denoteE s'.store h = denoteEView s'.store (.sort u); ⊤⦄ :=
-  internE_spec s₀ (.sort u) hwf (viewOK_sort hu)
 
 @[spec] theorem internAppE_spec (s₀ : AState) (f a : EIdx)
     (hwf : StoreWF s₀.store) (hf : (denoteE s₀.store f).isSome = true)

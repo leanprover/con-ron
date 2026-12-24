@@ -26,8 +26,8 @@ implications in the same structure, which is what makes `.trans` compose.
 
 The equation is a conjunct of `Bridge/Specs.lean`'s three readback specs, so
 the frame is read off the spec a walk already uses, with no body copy of the
-readback and no unfolding past its spec.  `ReadbackFrame.ofReadL` /
-`.ofReadN` / `.ofReadLs` below are one constructor per readback, taking the
+readback and no unfolding past its spec.  `ReadbackFrame.ofReadL` and
+`.ofReadLs` below are one constructor per readback, taking the
 spec's own conjuncts.
 -/
 module
@@ -117,27 +117,6 @@ theorem ReadbackFrame.ofReadL {s0 s1 : AState}
   readN := fun hn => by
     have hN : s1.caches.readNC = s0.caches.readNC := by rw [hc]
     rw [hN, hst]; exact hn
-  readLs := fun hn => by
-    have hLs : s1.caches.readLsC = s0.caches.readLsC := by rw [hc]
-    rw [hLs, hst]; exact hn
-
-/-- con-leche: none — the frame of a `readNameM` call. -/
-theorem ReadbackFrame.ofReadN {s0 s1 : AState}
-    (hst : s1.store = s0.store) (hm : s1.memos = s0.memos)
-    (hp : s1.pins = s0.pins)
-    (hc : s1.caches = { s0.caches with readNC := s1.caches.readNC })
-    (hN : ReadNCacheOK s1.caches.readNC s1.store) : ReadbackFrame s0 s1 where
-  store := hst
-  memos := hm
-  pins := hp
-  caches := by
-    have hL : s1.caches.readLC = s0.caches.readLC := by rw [hc]
-    have hLs : s1.caches.readLsC = s0.caches.readLsC := by rw [hc]
-    rw [hL, hLs]; exact hc
-  readL := fun hl => by
-    have hL : s1.caches.readLC = s0.caches.readLC := by rw [hc]
-    rw [hL, hst]; exact hl
-  readN := fun _ => hN
   readLs := fun hn => by
     have hLs : s1.caches.readLsC = s0.caches.readLsC := by rw [hc]
     rw [hLs, hst]; exact hn

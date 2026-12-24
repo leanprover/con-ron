@@ -131,17 +131,6 @@ theorem MixedRun.envWF {ds : List Declaration} {env env' : Env}
   | nil => exact hw
   | cons hs _ ih => exact ih (hs.envWF hw)
 
-/-- con-leche: ConLeche/Verify/Cached/Scoped.lean:771 declsRun_scoped — a step keeps the
-environment read-scoped. -/
-theorem MixedStep.scoped {env env' : Env} {pd : Declaration} (hw : EnvWF env) (hS : Scoped env)
-    (h : MixedStep pinsP JS env pd env') : Scoped env' := by
-  have hw₁ := h.envWF hw
-  rcases h with ⟨-, hF⟩ | ⟨cv, hj, rfl, -, -, hrun⟩
-  · exact checkDecl_scoped hw hS hF (checkDecl_pushes hF) (checkDecl_fresh hF).2
-  · obtain ⟨hop, hred, hstr⟩ := justifiable_names hj
-    exact hS.cons_of hw₁ (fun _ _ _ _ _ he => nomatch he) (fun _ _ he => nomatch he)
-      (footprint_of_nil hop hred hstr)
-
 /-! ## The push chain -/
 
 /-- con-leche: ConLeche/Verify/Cached/PushChain.lean:614 checkRecordC_push — **a step pushing

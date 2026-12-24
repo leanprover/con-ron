@@ -134,7 +134,6 @@ theorem CheckOK.ofCache {knot knot' : KnotInv} {env : Env} {fe : IFEnv}
     · exact h.ienv.tblCover
     · exact h.ienv.lits
 
-
 /-! ### The three arms of a memo wrapper, as lemmas
 
 Every wrapper of §5 has the same three exits — the stuck tag, the cache hit,
@@ -148,14 +147,6 @@ callee's own postcondition atom) instead of its parts, whose answer
 the table probe besides the answer.
 `row_of_run` is the depth-universal row from one run at the query's depth
 (the history report's lesson 8). -/
-
-/-- con-leche: ConLeche/Verify/SimI.lean:250 RelE — **a `SimE` answer, opened**:
-the answer handle's denotation, its scope and the run, for a
-caller that composes the answer with another walk's. -/
-theorem SimE.inv {op : Nat → Expr → CheckM Expr} {d : Nat} {e : Expr}
-    {st : EStore} {r : EIdx} (h : SimE op d e st r) :
-    ∃ v, denoteE st r = some v ∧ Expr.WScoped d v ∧ op d e = .ok v := h
-grind_pattern [bridge_grind] SimE.inv => SimE op d e st r
 
 /-! ## 4. The stuck-tag branch (DESIGN, task #97-P6-7)
 
@@ -191,7 +182,6 @@ theorem triple_seq {α β : Type} {x : AM α} {f : α → AM β} {s₀ : AState}
     ⦃fun s => s = s₀⦄ (x >>= f) ⦃fun b s => R b s; ⊤⦄ := by
   exact Triple.bind x f (fun a s => Q a s) hx fun a =>
     ⟨fun s hs => (hf a s hs).le_wp s rfl⟩
-
 
 /-- con-leche: none — **the `view` dispatch**: `view i` reads the store and
 touches nothing, so a triple for the arm the store selects is a triple for
@@ -233,7 +223,6 @@ theorem triple_mono {α : Type} {x : AM α} {s₀ : AState}
     ⦃fun s => s = s₀⦄ x ⦃fun r s => Q' r s; ⊤⦄ := by
   exact ⟨Triple.entails_wp_of_post h hq⟩
 
-
 /-- con-leche: none — **a failure claims nothing** (exception postcondition `⊤`), at any pinned
 state and any postcondition: every throwing exit of a staged arm is this. -/
 theorem triple_fail {α : Type} {s₀ : AState} {e : ConRon.Arena.CheckError}
@@ -248,7 +237,6 @@ theorem triple_failDanglingE {α : Type} {s₀ : AState}
     {Q : α → AState → Prop} :
     ⦃fun s => s = s₀⦄ (failDanglingE : AM α) ⦃fun r s => Q r s; ⊤⦄ :=
   triple_fail (Q := Q)
-
 
 /-! ### The eager slot (con-leche's `withEagerMemos`)
 

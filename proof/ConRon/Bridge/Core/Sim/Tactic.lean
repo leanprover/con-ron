@@ -523,7 +523,7 @@ def stepLeaf (g : MVarId) : TacticM (Option (List MVarId)) := g.withContext do
   if x.isAppOf ``Arena.fail || x.isAppOf ``Arena.failDanglingE || x.isAppOf ``Arena.failDanglingLs then
     let saved ← saveState
     try return some (← runAt (← `(tactic| first
-      | exact Sim.fail | exact Sim.failE | exact Sim.failLs
+      | exact Sim.fail
       | (intro r s' hr; exact nomatch hr))) g)
     catch _ => saved.restore; return none
   if sg.m.isAppOfArity ``Pure.pure 4 && sg.c.isAppOfArity ``Pure.pure 4 then

@@ -87,8 +87,6 @@ per-readback constructor keyed by the cache record as in
 table's optional entry as a denotation (`denoteProjEntryO`, `denoteEO`'s
 shape). -/
 
-grind_pattern [bridge_grind] ReadbackFrame.ofReadN =>
-  ({ s0.caches with readNC := s1.caches.readNC } : Caches)
 attribute [bridge_grind →] ReadbackFrame.store ReadbackFrame.pins
 grind_pattern [bridge_grind] CheckOK.ofReadbackFrame => CheckOK knot env fe s, ReadbackFrame s s'
 
@@ -189,16 +187,6 @@ theorem InstLVec.push {st : EStore} {acc : Array EIdx} {ws : List Expr}
   simp only [Array.toList_push, List.reverse_cons]
   exact ExprOps.denoteEList_snoc hx _ _ h
 
-/-- con-leche: none — the accumulator's denotation is functional. -/
-theorem InstLVec.unique {st : EStore} {acc : Array EIdx} {ws ws' : List Expr}
-    (h : ExprOps.InstLVec st acc ws) (h' : ExprOps.InstLVec st acc ws') :
-    ws = ws' := by
-  unfold ExprOps.InstLVec at h h'
-  exact List.reverse_inj.mp (Option.some.inj (h.symm.trans h'))
-
-/-- con-leche: none — the empty accumulator denotes the empty list. -/
-theorem InstLVec.empty (st : EStore) : ExprOps.InstLVec st #[] [] := rfl
-
 /-- con-leche: none — a stored constructor denotes a constructor, with the
 same two counts. -/
 theorem denoteCI_ctorInfo_inv {st : EStore} {v : IConstantVal} {nP nF : Nat} {T : NIdx}
@@ -211,43 +199,6 @@ theorem denoteCI_ctorInfo_inv {st : EStore} {v : IConstantVal} {nP nF : Nat} {T 
   · rename_i cv t hcv ht; cases h
     exact ⟨cv, hcv, by rw [ht]; rfl⟩
   · cases h
-
-/-- con-leche: none — and the other direction: a stored constant that
-denotes a constructor IS one (`projCert` decides a guard on it). -/
-theorem denoteCI_ctor_inv {st : EStore} {ci : IConstantInfo} {cv : ConstantVal}
-    {nP nF : Nat} {TP : ConLeche.Name}
-    (h : Frontend.denoteCI st ci = some (.ctorInfo cv nP nF TP)) :
-    ∃ v T, ci = .ctorInfo v nP nF T := by
-  cases ci with
-  | ctorInfo v nP' nF' T =>
-    obtain ⟨_, _, hc⟩ := denoteCI_ctorInfo_inv h
-    simp only [ConstantInfo.ctorInfo.injEq] at hc
-    obtain ⟨_, rfl, rfl, _⟩ := hc
-    exact ⟨v, T, rfl⟩
-  | axiomInfo v =>
-    simp only [Frontend.denoteCI, Option.map_eq_some_iff] at h
-    obtain ⟨_, _, hc⟩ := h; simp at hc
-  | defnInfo v e hi =>
-    obtain ⟨_, _, _, _, hc⟩ := denoteCI_defnInfo_inv h; simp at hc
-  | thmInfo v =>
-    simp only [Frontend.denoteCI, Option.map_eq_some_iff] at h
-    obtain ⟨_, _, hc⟩ := h; simp at hc
-  | indInfo v c =>
-    simp only [Frontend.denoteCI] at h
-    cases hv : Frontend.denoteCV st v with
-    | none => rw [hv] at h; simp at h
-    | some cvv =>
-      cases hc : Frontend.denoteCaps st c with
-      | none => rw [hv, hc] at h; simp at h
-      | some cc => rw [hv, hc] at h; simp at h
-  | recInfo v mI rP k rs =>
-    simp only [Frontend.denoteCI] at h
-    cases hv : Frontend.denoteCV st v with
-    | none => rw [hv] at h; simp at h
-    | some cvv =>
-      cases hr : Frontend.denoteRules st rs with
-      | none => rw [hv, hr] at h; simp at h
-      | some rr => rw [hv, hr] at h; simp at h
 
 /-- con-leche: ConLeche/Kernel/Env.lean:686 Env.find? — a lookup answers a
 constant carrying the name it was looked up at (the name search). -/
@@ -290,39 +241,6 @@ theorem peelPis_spec (s₀ : AState) (hwf : StoreWF s₀.store) :
       ⦃fun r s' => s' = s₀ ∧ denoteEO s₀.store r = some (Expr.peelPis k E); ⊤⦄ :=
   fun k h E hd => triple_mono (peelPis_specA k s₀ h hwf (by rw [hd]; rfl))
     (fun _ _ ⟨h1, h2⟩ => ⟨h1, h2 E hd⟩)
-
-/-- con-leche: none — an optional handle's `isSome` is its denotation's. -/
-theorem isSome_of_denoteEO {st : EStore} {r : Option EIdx} {v : Option Expr}
-    (h : denoteEO st r = some v) : r.isSome = v.isSome := by
-  cases r with
-  | none => simp only [denoteEO, Option.some.injEq] at h; subst h; rfl
-  | some j =>
-    simp only [denoteEO, Option.map_eq_some_iff] at h
-    obtain ⟨y, _, rfl⟩ := h; rfl
-grind_pattern [bridge_grind] isSome_of_denoteEO => denoteEO st r, some v where
-  guard denoteEO st r = some v
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:752-753 teleArityOk — the
-arity test's answer at the denotations of the type and the spine. -/
-@[expose] def TeleArityPost : Option Expr → Option (List Expr) → Bool → Prop
-  | some T, some xs, r => r = ConLeche.teleArityOk T xs
-  | _, _, _ => True
-
-/-- con-leche: none — `TeleArityPost` at denoting subjects. -/
-@[bridge_grind =] theorem TeleArityPost.some_eq (T : Expr) (xs : List Expr) (r : Bool) :
-    TeleArityPost (some T) (some xs) r = (r = ConLeche.teleArityOk T xs) := rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:879-882 projCert — the function as
-ONE equation over the environment's constructor projections. -/
-@[bridge_grind =] theorem projCert_eq (cn : ConLeche.Name) (xs : List Expr) :
-    ConLeche.projCert env cn xs =
-      (cCtor? (env.find? cn) && ConLeche.teleArityOk (cCtorVal (env.find? cn)).type xs) := by
-  simp only [ConLeche.projCert]
-  generalize env.find? cn = o
-  match o with
-  | some (.ctorInfo _ _ _ _) => rfl
-  | some (.axiomInfo _) | some (.thmInfo _) | some (.indInfo _ _) | some (.defnInfo _ _ _)
-  | some (.recInfo _ _ _ _ _) | none => rfl
 
 /-! ## 6. The axiom census -/
 

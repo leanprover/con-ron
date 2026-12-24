@@ -12,7 +12,7 @@ NOT are the memoised ones — `allLevelParamsDefined` and `constsResolveFFast`
 — which `Arena/CheckerBase.lean` carries because con-leche's own tree walks do
 not terminate on a shared DAG (con-leche's task #210 Part B).  Each is a
 memoised walk with an explicitly threaded table, so each needs its own memo
-invariant and its own fuel induction, in `Bridge/ExprOps/Walks.lean`'s shape.
+invariant and its own fuel induction, in `Bridge/ExprOps/Ranges.lean`'s shape.
 -/
 module
 
@@ -246,7 +246,7 @@ because the arena's acceptance has to imply con-leche's.
 
 Proved: the guards (`fe.find?` through `IFEnvOK`, the certified operations'
 names, the literal shapes, `nameNodup`,
-`looseBVarsBoundedFast` and `hasFvarFast` through `Bridge/ExprOps/Walks.lean`),
+`looseBVarsBoundedFast` and `hasFvarFast` through `Bridge/ExprOps/Ranges.lean`),
 then `allLevelParamsDefined_run`,
 `constsResolveFFast_run`, `KnotSpec.infer` and
 `EnsureSortSpec.ensureSort`, in that order.  All seven arms rest on it.

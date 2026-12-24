@@ -670,7 +670,6 @@ theorem FlagsOK.ofParts (env : IEnv) (idx : Std.HashMap NIdx IConstantInfo) (bas
   ⟨by simp [IFEnv.ofParts, IFEnv.natLitStoredBy], by
     simp [IFEnv.ofParts, IFEnv.strLitStoredBy, IFEnv.byteLitStoredBy, IFEnv.natLitStoredBy]⟩
 
-
 /-- con-leche: ConLeche/Kernel/FEnv.lean:78-100 FBase.fromLe_litFrom — **a view of the frozen
 layer holds the literal names exactly from `litFrom` on**: the threshold's comparison is the
 view's lookups. -/
@@ -877,12 +876,6 @@ structure CheckOK (k : KnotInv) (env : Env) (fe : IFEnv) (s : AState) :
   pins : PinsOK s
   ienv : IFEnvOK env fe s
 
-/-- con-leche: ConLeche/Verify/EnvBound.lean:96 mkFEnv_natLit — the index's
-`Nat`-literal flag, at a checking state: `natLitStored` of the environment. -/
-theorem CheckOK.natLitEq {k : KnotInv} {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK k env fe s) : fe.natLit = ConLeche.natLitStored env :=
-  h.ienv.natLit_eq h.state
-
 /-- con-leche: ConLeche/Verify/EnvBound.lean:102 mkFEnv_strLit — the index's
 string-literal flag, at a checking state: `strLitStored` of the environment. -/
 theorem CheckOK.strLitEq {k : KnotInv} {env : Env} {fe : IFEnv} {s : AState}
@@ -999,7 +992,6 @@ theorem PinsOK.mono {s s' : AState} (h : PinsOK s) (hx : Ext s.store s'.store)
   zeroLevel := by rw [hp]; exact denoteL_ext h.zeroLevel hx
   sortOne := by rw [hp]; exact denote_ext h.sortOne hx
   anon := denoteN_ext h.anon hx
-
 
 theorem IFEnvOK.mono {env : Env} {fe : IFEnv} {s s' : AState}
     (h : IFEnvOK env fe s) (hx : Ext s.store s'.store) : IFEnvOK env fe s' where
@@ -1203,7 +1195,6 @@ theorem denoteCV_name {st : EStore} {cv : IConstantVal} {c : ConstantVal}
         rw [hn, hl, ht] at h
         obtain rfl := Option.some.inj h
         rfl
-
 
 /-- con-leche: ConLeche/Kernel/Env.lean:506 ConstantInfo.name — **a stored
 constant is named by its own handle.**  Every constructor carries an

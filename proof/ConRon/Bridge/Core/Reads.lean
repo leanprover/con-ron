@@ -40,10 +40,6 @@ theorem _root_.ConRon.Bridge.DenE.beq_eq (hs : CRel env fe s cs) {a b : EIdx} {x
     (ha : DenN s.store a x) (hb : DenN s.store b y) : EqV s.store (a == b) (x == y) :=
   DenN.beq_eq hs ha hb
 
-@[simrel] theorem isLit_rel (hs : CRel env fe s cs) {a : EIdx} {x : Expr} (ha : DenE s.store a x) :
-    EqV s.store (a.tag == ETag.lit) x.isLit := by
-  simp only [ha.tag hs, EqV]; cases x <;> rfl
-
 @[simrel] theorem and_rel {st : EStore} {a b c d : Bool} (h : EqV st a b) (h' : EqV st c d) :
     EqV st (a && c) (b && d) := by cases h; cases h'; rfl
 

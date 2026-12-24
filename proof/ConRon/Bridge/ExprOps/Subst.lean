@@ -174,33 +174,6 @@ theorem denoteEList_length {st : EStore} :
         rw [← h]
         simp [ih ys has]
 
-/-- con-leche: none — a prefix of a denoting handle list denotes the prefix. -/
-theorem denoteEList_take {st : EStore} :
-    ∀ (k : Nat) (l : List EIdx) (es : List Expr),
-      Frontend.denoteEList st l = some es →
-        Frontend.denoteEList st (l.take k) = some (es.take k) := by
-  intro k
-  induction k with
-  | zero => intro l es _; simp [Frontend.denoteEList]
-  | succ k ih =>
-    intro l es h
-    cases l with
-    | nil =>
-      simp only [Frontend.denoteEList, Option.some.injEq] at h
-      simp [← h, Frontend.denoteEList]
-    | cons a as =>
-      simp only [Frontend.denoteEList] at h
-      cases ha : denoteE st a with
-      | none => rw [ha] at h; simp at h
-      | some y =>
-        cases has : Frontend.denoteEList st as with
-        | none => rw [ha, has] at h; simp at h
-        | some ys =>
-          rw [ha, has] at h
-          simp only [Option.some.injEq] at h
-          subst h
-          simp only [List.take_succ_cons, Frontend.denoteEList, ha, ih as ys has]
-
 /-- con-leche: none — and a suffix denotes the suffix. -/
 theorem denoteEList_drop {st : EStore} :
     ∀ (k : Nat) (l : List EIdx) (es : List Expr),

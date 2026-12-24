@@ -18,8 +18,7 @@ dispatching walk).  Read it before any of the others.
   and of `instLPGo`, and the two walks' fuel inductions;
 * `ExprOps/InstLP.lean` — the level helpers of `instantiateLevelParams`:
   `substLevelList` and the two level memos;
-* `ExprOps/Walks.lean`, `ExprOps/Ranges.lean`, `ExprOps/Leaves.lean`,
-  `ExprOps/Guards.lean` — the `Bool` and `Nat` walks, whose answers are
+* `ExprOps/Ranges.lean`, `ExprOps/Leaves.lean`, `ExprOps/Guards.lean` — the `Bool` and `Nat` walks, whose answers are
   representation-free and whose relation is therefore `RelV` with no target
   store at all (which is what makes them the cheapest group);
 * `ExprOps/Spine.lean` — the spine and telescope operations, most of which

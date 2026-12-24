@@ -77524,3 +77524,10 @@ before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after.
   `parse_loop_tail`).  The premises got the axioms' check after each check phase (`hrule`; `hruleS` and `hruleC` in
   a comparison).  `OleanStages.twin` and `CmpOleanStages.twin` are Theorem 2 for both, in place of
   `oleans_model_of_stages_dec` and `compare_model_of_stages_dec`.
+
+**One landing.**  The gates of the first part were green but for the census of unused declarations: 158, of which
+33 are Theorem 2 of the axioms' check, whose first use is the second part.  So the two land together.  About a
+hundred lemmas that only the old proofs of the core used are gone (1,100 lines, `Core/Walks/Guards.lean` and
+`ExprOps/Walks.lean` as a whole); 21 rewriting lemmas of `sim` hold by `rfl`, leave no trace in a proof term, and
+are on the census's allowlist.  Lines before and after the task: `Bridge` 123,898 → 110490, of which `Core`
+26,421 → 11612; `Refine2` 150,373 → 151936; `MainTheorem` 10,715 → 11707; the twin 40,636 → 41155; the Rust 154,333 → 155922.

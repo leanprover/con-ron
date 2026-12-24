@@ -105,18 +105,6 @@ theorem List.elem_cons_or {α : Type} [BEq α] (a b : α) (bs : List α) :
     (b :: bs).elem a = (a == b || bs.elem a) := by
   simp only [List.elem_cons]; cases a == b <;> rfl
 
-/-- con-leche: none — an application's argument is in scope where it is. -/
-theorem wscoped_exprArg {d : Nat} {x : Expr} (h : Expr.WScoped d x) :
-    Expr.WScoped d (exprArg x) := by
-  cases x <;> simp_all [Expr.WScoped, exprArg]
-grind_pattern [bridge_grind] wscoped_exprArg => Expr.WScoped d x, exprArg x
-
-/-- con-leche: none — an application's function is in scope where it is. -/
-theorem wscoped_exprFn {d : Nat} {x : Expr} (h : Expr.WScoped d x) :
-    Expr.WScoped d (exprFn x) := by
-  cases x <;> simp_all [Expr.WScoped, exprFn]
-grind_pattern [bridge_grind] wscoped_exprFn => Expr.WScoped d x, exprFn x
-
 /-- con-leche: none — `Bridge/Specs.lean`'s `internE_spec` at the tier's
 invariant (`CheckOK.mono`), so that `grind` need not re-derive `CheckOK`. -/
 theorem internE_specC (s₀ : AState) (w : ENodeView)
@@ -284,11 +272,6 @@ theorem rawByteLit?_spec (s₀ : AState) (h : EIdx) (x : Expr)
     ⦃fun r s' => s' = s₀ ∧ r = ConLeche.rawByteLit? x; ⊤⦄ := by
   sym only [bridge_grind, rawByteLit?_eq] =>
     vcgen [rawByteLit?_split, ConRon.Arena.viewLit] <;> finish
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:1142-1143 byteGetAsNat — the twin's is
-con-leche's. -/
-@[bridge_grind =] theorem byteGetAsNat_eq (b : ByteArray) (i : Nat) :
-    ConRon.Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
 
 /-! ## 3. The name test -/
 

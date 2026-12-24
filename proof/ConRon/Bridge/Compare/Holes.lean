@@ -28,21 +28,6 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge.Frontend
 
-/-- con-leche: none — a theorem's reference is upstream's: the value denotes `.bvar code`. -/
-theorem holeCode_run {st : EStore} (hwf : StoreWF st) {d : IDeclaration} {dP : Declaration}
-    {code : Nat} (hd : ConRon.Arena.Frontend.denoteDecl st d = some dP)
-    (h : ConRon.Arena.Frontend.holeCode st d = some code) :
-    ∃ cv, dP = .thmDecl cv (.bvar code) := by
-  cases d <;> simp only [ConRon.Arena.Frontend.holeCode, reduceCtorEq] at h
-  rename_i cv v
-  simp only [ConRon.Arena.Frontend.denoteDecl] at hd
-  split at hd
-  · next c e hc he =>
-    obtain rfl := Option.some.inj hd
-    obtain rfl := (refTest_iff hwf he code).mp h
-    exact ⟨c, rfl⟩
-  · exact nomatch hd
-
 /-- con-leche: ConLeche/Driver/Compare.lean:62-80 readHoles — one record of `readHoles`: a step of
 the parse, and where the value uses `sorryAx`, it was read. -/
 theorem readHole_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPins}

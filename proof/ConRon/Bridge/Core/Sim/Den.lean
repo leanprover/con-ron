@@ -243,14 +243,6 @@ theorem ListRel.get {as : List α} {bs : List β} (h : ListRel dv st as bs) {i :
     | zero => simpa using h1
     | succ i => simpa using ih (by simpa using hi)
 
-@[simrel] theorem ListRel.getD {as : List α} {bs : List β} (h : ListRel dv st as bs) {a : α} {b : β}
-    (hab : dv st a b) (i : Nat) : dv st (as.getD i a) (bs.getD i b) := by
-  induction h generalizing i with
-  | nil => simpa using hab
-  | cons h1 _ ih => cases i with
-    | zero => simpa using h1
-    | succ i => simpa using ih i
-
 attribute [simrel] DenMaj.stuck DenMaj.ctor ListRel.nil ListRel.cons OptRel.none OptRel.some
 
 end Lists

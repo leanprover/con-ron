@@ -6,8 +6,7 @@ about the `fvar` LEAVES of a term — `fvarLeaves` (`:730`), `fvarLeavesGo`
 (`:876`), `fvarLeavesFast` (`:906`) and `leafMem` (`:914`) — and the shared
 layer its companion `ExprOps/Guards.lean` (the two memoized guards
 `wscopedBGo`/`wscopedBFast` and `leavesSubGo`/`leafGuard`) is written
-against.  Both are companions of `ExprOps/Walks.lean` (the unmemoized
-`Bool`/`Nat` walks) and `ExprOps/Ranges.lean` (the packed range fields).
+against.  Both are companions of `ExprOps/Ranges.lean` (the packed range fields).
 
 ## What this file adds that `Bridge/Rel.lean` does not have
 
