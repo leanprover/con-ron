@@ -200,11 +200,14 @@ theorem compare_json_model_of_stages (V : Type w) [ConLeche.SetTheory V]
   have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
   obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sC, sC', sD, sE, sF, sG, sG', sH, sH', sI, rvC, rvS, IS, IC, hA, hB, hC, hCS,
-      hD, hE, hF, hG, hSo, hH, hIn, hI, -⟩ :=
+  obtain ⟨sA, sB, sC, sC', sD, sE, sF, sR, sG, sG', sH, sH', sI, sZ, rvC, rvS, IS, IC, hA, hB, hC, hCS, hD, hE,
+      hF, hR, hG, hSo, hH, hIn, hI, -, -⟩ :=
     rust_stages_compare hdec rfl hest hst0 h1 h2 hreadsC hreadsS h3 h3S hdup
       (prepare_prelude_of_prepare_d h4S) h5 (poolAccepts_intro h6S h7S h8S)
+      (axiom_rule_skips hcfg)
       (prepare_prelude_of_prepare_d h4) hsorry hside hsol hinst (poolAcceptsSol_intro h6 h7 h8)
+      (axiom_rule_skips hcfg)
+  obtain rfl := ConRon.Bridge.axiomRule_off_eq hcfg hR
   obtain ⟨r, hr, hm⟩ := ConRon.Bridge.stagesC_isModel V hk hind hA hB hC hCS hD hE hcfg hF hG hSo
     hH hIn hI
   exact ⟨r, ConLeche.Frontend.parseChunks_single_of_concat hbC hr, hm⟩

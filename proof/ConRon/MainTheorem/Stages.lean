@@ -15,6 +15,8 @@ import ConRon.Bridge.Compare.StagesOleans
 import ConRon.Refine2.Checker.Mates
 import ConRon.Refine2.Frontend.Compare
 import ConRon.Refine2.Frontend.Undeclared
+import ConRon.Refine2.Checker.AxiomRule
+import ConRon.Bridge.Compare.AxiomRule
 import ConRon.Bridge.Modular.Stages
 import ConRon.Refine2.Modular.Graph
 import ConRon.Bridge.Modular.Home
@@ -151,7 +153,7 @@ theorem rust_stages
           = .ok (absINatOpPinSetL ipins, sE) ∧
       ConRon.Arena.PooledAccepts .verified (absINatOpPinSetL ipins)
           (absIDeclL ds).toArray sE I sF ∧
-      AStateRel₀ pers st6 sF := by
+      AStateRel₀ pers st6 sF ∧ AStateInv pers st6 := by
   obtain ⟨hrel0, hinv0, -⟩ := init_rel (pers := pers) hfz hest hst0
   -- 1. the reserved pins
   obtain ⟨sA, hA, hrelA, hinvA⟩ :=
@@ -177,9 +179,18 @@ theorem rust_stages
       (ConRon.Refine.PinsWF.decode_wf_refine2 hdec) h5).dest
   -- 6. the check phase, as the binary runs it, pool and all
   obtain ⟨I, sF, hF, hrelF, -⟩ := pool_accepts_refines hrelE hinvE hfz h6
-  exact ⟨sA, sB, sC, sD, sE, sF, rv, I, hA, hB, hC, hD', hE, hF, hrelF⟩
+  have hinvF : AStateInv pers st6 := by
+    obtain ⟨_, _, hB', -⟩ := h6
+    exact (build_index_empty_refines hrelE hinvE hB').choose_spec.choose_spec.2.2.1
+  exact ⟨sA, sB, sC, sD, sE, sF, rv, I, hA, hB, hC, hD', hE, hF, hrelF, hinvF⟩
 
 end Rust
+
+/-- Where the run allows no axioms, the axioms' check passes and changes nothing. -/
+theorem axiom_rule_skips {V : Type} {inst : arena.axiom_rule.ValueSource V} {src : V}
+    {pers st ipins ds} {cfg : arena.config.Config} (hcfg : cfg.allow_axioms = false) :
+    arena.axiom_rule.axiom_rule inst src pers st cfg.allow_axioms ipins ds = ok (.Ok (), src, st) := by
+  rw [arena.axiom_rule.axiom_rule, hcfg, ite_eq_right (by simp)]
 
 /-! ## The `.olean` path at the Rust
 
@@ -627,7 +638,7 @@ theorem model_exists (V : Type w) [ConLeche.SetTheory V]
     ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec :=
     ConRon.Bridge.Inductives.indSpec_of_bridge
-  obtain ⟨sA, sB, sC, sD, sE, sF, rv, I, hA, hB, hC, hD, hE, hF, hrelF⟩ :=
+  obtain ⟨sA, sB, sC, sD, sE, sF, rv, I, hA, hB, hC, hD, hE, hF, hrelF, -⟩ :=
     rust_stages hpins rfl hest hst0 h1 h2 hreads h3 (prepare_prelude_of_prepare_d h4) h5
       (poolAccepts_intro h6 h7 h8)
   obtain ⟨hwfF, dsP, hden, ⟨hmod⟩⟩ := ConRon.Bridge.stages_model V hk hind hA hB hC hD hE hcfg hF
@@ -934,7 +945,8 @@ open ConRon.Refine2 ConRon.Refine2.Frontend
 /-- **The compared run's Rust pipeline, walked into the twin**: `rust_stages` with the second
 parse, the solution's check phase, the challenge's preparation at the prelude's copy
 (`prelude_ix_dup_abs`), its side records (`side_records_ls`), the solution
-(`solution_of_rel`) and its check phase at it (`pool_accepts_sol_refines`). -/
+(`solution_of_rel`) and its check phase at it (`pool_accepts_sol_refines`), each check phase with the
+axioms' check after it (`axiom_rule_refines`). -/
 theorem rust_stages_compare
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     {text : Slice Std.U8}
@@ -942,7 +954,7 @@ theorem rust_stages_compare
     {chunksC chunksS : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
     {pers : arena.store.PersTier} {est : arena.store.EStore}
     (hfz : pers.frozen = false)
-    {st0 st1 st2 st3 st4 st5 st6 st7 st9 stS st10 stH st11 : arena.monad.AState}
+    {st0 st1 st2 st3 st4 st5 st6 st7 st7r st9 stS st10 stH st11 st12 : arena.monad.AState}
     {pre preC : frontend.prepare.PreludeIx} {rC rS : frontend.export_c.ParseResultD}
     {dsS dsC recsC : alloc.vec.Vec arena.env.IDeclaration}
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -960,7 +972,10 @@ theorem rust_stages_compare
     {cfg : arena.config.Config}
     (h5 : arena.checker.intern_all_pins pers st5 pins cfg = ok (.Ok ipins, st6))
     (h6S : PoolAccepts pers st6 .Verified ipins dsS ixS st7)
-    (h4 : frontend.prepare.prepare_prelude pers st7 preC rC.decls = ok (.Ok dsC, st9))
+    (hruleS : arena.axiom_rule.axiom_rule
+      arena.axiom_rule.StoredValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource () pers st7
+      cfg.allow_axioms ipins dsS = ok (.Ok (), (), st7r))
+    (h4 : frontend.prepare.prepare_prelude pers st7r preC rC.decls = ok (.Ok dsC, st9))
     (hsorry : driver.check_main.first_undeclared_sorry
       frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts () pers st9 dsC =
         ok (.Ok none, stS))
@@ -968,8 +983,11 @@ theorem rust_stages_compare
       ok (.Ok recsC, st10))
     (hsol : arena.justify.solution_of ixS recsC = ok sol)
     (hinst : arena.checker.challenge_installs st10 = ok stH)
-    (h6 : PoolAcceptsSol pers stH .Verified ipins (some sol) recsC ixC st11) :
-    ∃ (sA sB sC sC' sD sE sF sG sG' sH sH' sI : ConRon.Arena.AState)
+    (h6 : PoolAcceptsSol pers stH .Verified ipins (some sol) recsC ixC st11)
+    (hruleC : arena.axiom_rule.axiom_rule
+      arena.axiom_rule.StoredValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource () pers st11
+      cfg.allow_axioms ipins recsC = ok (.Ok (), (), st12)) :
+    ∃ (sA sB sC sC' sD sE sF sR sG sG' sH sH' sI sZ : ConRon.Arena.AState)
       (rvC rvS : ConRon.Arena.Frontend.ParseResultD) (IS IC : ConRon.Arena.IStreamIndex),
       ConRon.Arena.internReservedPins
           (ConRon.Arena.AState.init ConRon.Arena.EStore.empty) = .ok ((), sA) ∧
@@ -983,7 +1001,9 @@ theorem rust_stages_compare
           = .ok (absINatOpPinSetL ipins, sE) ∧
       ConRon.Arena.PooledAccepts .verified (absINatOpPinSetL ipins)
           (absIDeclL dsS).toArray sE IS sF ∧
-      ConRon.Arena.Frontend.preparePrelude (absPreludeIx pre) rvC.decls sF
+      ConRon.Arena.axiomRule ConRon.Arena.storedValue () (absConfig cfg).allowAxioms
+          (absINatOpPinSetL ipins) (absIDeclL dsS).toArray sF = .ok ((), sR) ∧
+      ConRon.Arena.Frontend.preparePrelude (absPreludeIx pre) rvC.decls sR
           = .ok ((absIDeclL dsC).toArray, sG) ∧
       ConRon.Arena.firstUndeclaredSorry ConRon.Arena.Frontend.IDeclaration.usedConsts
           (absIDeclL dsC).toArray sG = .ok (none, sG') ∧
@@ -992,6 +1012,8 @@ theorem rust_stages_compare
       ConRon.Arena.PooledAcceptsJ .verified (absINatOpPinSetL ipins)
           (some (ConRon.Arena.solutionOf IS (absIDeclL recsC))) (absIDeclL recsC).toArray
           sH' IC sI ∧
+      ConRon.Arena.axiomRule ConRon.Arena.storedValue () (absConfig cfg).allowAxioms
+          (absINatOpPinSetL ipins) (absIDeclL recsC).toArray sI = .ok ((), sZ) ∧
       AStateRel₀ pers st10 sH := by
   obtain ⟨hrel0, hinv0, -⟩ := init_rel (pers := pers) hfz hest hst0
   -- 1. the reserved pins, 2. the prelude
@@ -1019,10 +1041,12 @@ theorem rust_stages_compare
   have hinvF : AStateInv pers st7 := by
     obtain ⟨_, _, hB', -⟩ := h6S
     exact (build_index_empty_refines hrelE hinvE hB').choose_spec.choose_spec.2.2.1
+  obtain ⟨sR, hR, hrelF, hinvF⟩ := axiom_rule_refines (val := ConRon.Arena.storedValue) (c := ())
+      stored_value_rel trivial hrelF hinvF hruleS
   -- 7. the challenge's preparation, at the prelude's copy
   obtain ⟨sG, hG, hrelG, hinvG⟩ :=
     (prepare_prelude_refines hrelF hinvF h4).apply
-  have hG' : ConRon.Arena.Frontend.preparePrelude (absPreludeIx pre) rvC.decls sF
+  have hG' : ConRon.Arena.Frontend.preparePrelude (absPreludeIx pre) rvC.decls sR
       = .ok ((absIDeclL dsC).toArray, sG) := by
     rw [← prelude_ix_dup_abs hdup, hrvC.decls]; exact hG
   obtain ⟨_, sG', hSo, rfl, hrelS, hinvS⟩ :=
@@ -1038,9 +1062,11 @@ theorem rust_stages_compare
     solution_of_rel hIS hsol
   -- 10. the challenge's check phase, at the solution
   obtain ⟨sH', hIn, hrelI, hinvI⟩ := challenge_installs_refines hrelH hinvH hinst
-  obtain ⟨IC, sI, hI, -, -, -⟩ := pool_accepts_sol_refines hJ hrelI hinvI hfz h6
-  exact ⟨sA, sB, sC, sC', sD, sE, sF, sG, sG', sH, sH', sI, rvC, rvS, IS, IC, hA, hB, hC, hCS, hD',
-    hE, hF, hG', hSo, hH', hIn, hI, hrelH⟩
+  obtain ⟨IC, sI, hI, hrelZ, hinvZ, -⟩ := pool_accepts_sol_refines hJ hrelI hinvI hfz h6
+  obtain ⟨sZ, hZ, -, -⟩ := axiom_rule_refines (val := ConRon.Arena.storedValue) (c := ())
+      stored_value_rel trivial hrelZ hinvZ hruleC
+  exact ⟨sA, sB, sC, sC', sD, sE, sF, sR, sG, sG', sH, sH', sI, sZ, rvC, rvS, IS, IC, hA, hB, hC, hCS,
+    hD', hE, hF, hR, hG', hSo, hH', hIn, hI, hZ, hrelH⟩
 
 end Compare
 
@@ -1301,11 +1327,14 @@ theorem model_exists_compare (V : Type w) [ConLeche.SetTheory V]
     ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec :=
     ConRon.Bridge.Inductives.indSpec_of_bridge
-  obtain ⟨sA, sB, sC, sC', sD, sE, sF, sG, sG', sH, sH', sI, rvC, rvS, IS, IC, hA, hB, hC, hCS, hD, hE,
-      hF, hG, hSo, hH, hIn, hI, hrelH⟩ :=
+  obtain ⟨sA, sB, sC, sC', sD, sE, sF, sR, sG, sG', sH, sH', sI, sZ, rvC, rvS, IS, IC, hA, hB, hC, hCS, hD, hE,
+      hF, hR, hG, hSo, hH, hIn, hI, -, hrelH⟩ :=
     rust_stages_compare hpins rfl hest hst0 h1 h2 hreadsC hreadsS h3 h3S hdup
       (prepare_prelude_of_prepare_d h4S) h5 (poolAccepts_intro h6S h7S h8S)
+      (axiom_rule_skips hcfg)
       (prepare_prelude_of_prepare_d h4) hsorry hside hsol hinst (poolAcceptsSol_intro h6 h7 h8)
+      (axiom_rule_skips hcfg)
+  obtain rfl := ConRon.Bridge.axiomRule_off_eq hcfg hR
   obtain ⟨hwfH, rcC, preCU, dsP, -, -, hden, ⟨hmod⟩, -⟩ :=
     ConRon.Bridge.stagesC_model V hk hind hA hB hC hCS hD hE hcfg hF hG
       hSo hH hIn hI
@@ -1373,11 +1402,14 @@ theorem no_False_compare (V : Type w) [ConLeche.SetTheory V]
     ConRon.Bridge.CoreSpec.of_core
   have hind : ConRon.Bridge.IndSpec :=
     ConRon.Bridge.Inductives.indSpec_of_bridge
-  obtain ⟨sA, sB, sC, sC', sD, sE, sF, sG, sG', sH, sH', sI, rvC, rvS, IS, IC, hA, hB, hC, hCS, hD, hE,
-      hF, hG, hSo, hH, hIn, hI, -⟩ :=
+  obtain ⟨sA, sB, sC, sC', sD, sE, sF, sR, sG, sG', sH, sH', sI, sZ, rvC, rvS, IS, IC, hA, hB, hC, hCS, hD, hE,
+      hF, hR, hG, hSo, hH, hIn, hI, -, -⟩ :=
     rust_stages_compare hpins rfl hest hst0 h1 h2 hreadsC hreadsS h3 h3S hdup
       (prepare_prelude_of_prepare_d h4S) h5 (poolAccepts_intro h6S h7S h8S)
+      (axiom_rule_skips hcfg)
       (prepare_prelude_of_prepare_d h4) hsorry hside hsol hinst (poolAcceptsSol_intro h6 h7 h8)
+      (axiom_rule_skips hcfg)
+  obtain rfl := ConRon.Bridge.axiomRule_off_eq hcfg hR
   exact ConRon.Bridge.stagesC_no_False V hk hind (pins := ConRon.Refine.absPins pins) hfalse
     hA hB hC hCS hD hE hcfg hF hG hSo hH hIn hI
 

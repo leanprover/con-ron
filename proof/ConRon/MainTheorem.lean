@@ -6,12 +6,14 @@ import ConRon.MainTheorem.Modular
 import ConRon.MainTheorem.Conclusions
 import ConRon.MainTheorem.CompareOleans
 import ConRon.MainTheorem.CompareModular
+import ConRon.MainTheorem.AxiomRuns
 
 /-!
 # `ConRon.MainTheorem` — the main theorems about the binary (task #171, DESIGN.md §3.9)
 
 The twin of `ConLeche/MainTheorem.lean`: the same theorem names, in the same order, with the
-same statements word for word, but con-leche's run premise `ModelIO.CanGive (Driver.runArgs
+same statements word for word, and after them those of con-leche's four theorems about runs that
+allow axioms, but con-leche's run premise `ModelIO.CanGive (Driver.runArgs
 args) fs 0` is con-ron's `ConRon.CanGive args fs 0` (`MainTheorem/Model.lean`): the extracted
 driver `driver::cli::run_args` exits 0 on the argument list `args` at the MODEL instance of the
 trait `CheckerIo`, `Model.snapshotIo fs`, from some oracle.  The model is con-ron's `ModelIO`:
@@ -89,10 +91,17 @@ turns the staged conclusions into con-leche's words with con-leche's own soundne
 |---|---|---|
 | `main_json_model`, `main_no_False` | `json_stages_of_canGive` | `json_model_of_stages`, `json_no_False_of_stages` |
 | `main_compare_json_model` | `compare_json_stages_of_canGive` | `compare_json_model_of_stages` |
-| `main_oleans` | `oleans_of_canGive` | `oleans_model_of_stages_dec` |
-| `main_compare_model` | `compare_of_canGive` | `compare_model_of_stages_dec` |
+| `main_oleans` | `run_args_oleans`, `OleanStages.twin` | `stagesO_isModel` |
+| `main_compare_model` | `run_args_cmp`, `CmpOleanStages.twin` | `stagesOC_isModel` |
 | `main_modular`, `main_modular_one` | `modular_of_canGive`, `modular_one_of_canGive` | `Stages.model_modular_of` |
 | `main_modular_compare`, `main_modular_compare_one`, `main_modular_compare_no_False` | `modular_cmp_facts_of_canGive`, `modular_cmp_one_of_canGive` | `cmp_family`, `cmp_no_False` |
+| `main_json_withAxioms` | `json_stages_of_canGive` | `stages_isModelWithAxioms` |
+| `main_compare_json_solved` | `compare_json_stages_of_canGive` | `stagesC_isModelOfSolved` |
+| `main_oleans_withAxioms` | `run_args_oleans`, `OleanStages.twin` | `stagesO_isModelWithAxioms` |
+| `main_compare_solved` | `run_args_cmp`, `CmpOleanStages.twin` | `stagesOC_isModelOfSolved` |
+
+A run with `--allow-axioms` has the walk and the stages of the run without it (the flag is a parameter,
+`allow`), and after each check phase the axioms' check (`hrule`).
 
 The proofs use the axioms `propext`, `Classical.choice` and `Quot.sound`, and no other (the
 census at the end of this file).  The embedded pin text `PINS_TEXT` is an opaque constant of the
@@ -114,8 +123,8 @@ theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}
     (h : ConRon.CanGive ["--", file] fs 0) :
     ∃ b r, fs.file file = some b ∧ parseChunks [b] = .ok r ∧
       ∃ model, IsModel V model (· ∈ constantsOf r.decls.toList) :=
-  have ⟨b, hb, ⟨h1, h2, hreads, h3, h4, hpins, h5, hcfg, h6, h7, h8, hcat⟩⟩ :=
-    ConRon.json_stages_of_canGive h.conforming
+  have ⟨b, hb, ⟨h1, h2, hreads, h3, h4, hpins, h5, hcfg, h6, h7, h8, _, hcat⟩⟩ :=
+    ConRon.json_stages_of_canGive (allow := false) h.conforming
   have ⟨r, hp, hm⟩ := json_model_of_stages V h1 h2 hreads hcat h3 h4 hpins h5 hcfg h6 h7 h8
   ⟨b, r, hb, hp, hm⟩
 
@@ -126,8 +135,8 @@ open ConLeche ConLeche.Frontend in
 theorem main_no_False (V : Type w) [SetTheory V] {file : String} {fs : FS} {b : ByteArray}
     (h : ConRon.CanGive ["--", file] fs 0) (hb : fs.file file = some b)
     (hF : jsonWithTheoremFalse [b]) : False :=
-  have ⟨b', hb', ⟨h1, h2, hreads, h3, h4, hpins, h5, hcfg, h6, h7, h8, hcat⟩⟩ :=
-    ConRon.json_stages_of_canGive h.conforming
+  have ⟨b', hb', ⟨h1, h2, hreads, h3, h4, hpins, h5, hcfg, h6, h7, h8, _, hcat⟩⟩ :=
+    ConRon.json_stages_of_canGive (allow := false) h.conforming
   have hbb : b' = b := Option.some.inj (hb'.symm.trans hb)
   json_no_False_of_stages V (hbb ▸ hcat) hF h1 h2 hreads h3 h4 hpins h5 hcfg h6 h7 h8
 
@@ -138,12 +147,15 @@ read the file `c` as records that have a model in every set theory. -/
 theorem main_compare_json_model (V : Type w) [SetTheory V] {c s : String} {fs : FS}
     (h : ConRon.CanGive ["--compare", "--", c, s] fs 0) :
     ∃ bC rC, fs.file c = some bC ∧ parseChunks [bC] = .ok rC ∧
-      ∃ model, IsModel V model (· ∈ constantsOf rC.decls.toList) :=
-  have ⟨bC, hbC, ⟨h1, h2, hreadsC, hreadsS, hcat, h3, h3S, hdup, h4S, hpins, h5, hcfg, h6S, h7S, h8S,
-    h4, hsorry, hside, hsol, hinst, h6, h7, h8⟩⟩ := ConRon.compare_json_stages_of_canGive h.conforming
-  have ⟨rC, hp, hm⟩ := compare_json_model_of_stages V h1 h2 hreadsC hreadsS hcat h3 h3S hdup h4S
-    hpins h5 hcfg h6S h7S h8S h4 hsorry hside hsol hinst h6 h7 h8
-  ⟨bC, rC, hbC, hp, hm⟩
+      ∃ model, IsModel V model (· ∈ constantsOf rC.decls.toList) := by
+  obtain ⟨bC, bS, hbC, -, h⟩ := ConRon.compare_json_stages_of_canGive (allow := false) h.conforming
+  cases h with
+  | intro h1 h2 hreadsC hreadsS hcat _ h3 h3S hdup h4S hpins h5 hcfg h6S h7S h8S hruleS h4 hsorry hside
+      hsol hinst h6 h7 h8 _ =>
+    obtain rfl := axiom_rule_off (hcfg ▸ hruleS)
+    obtain ⟨rC, hp, hm⟩ := compare_json_model_of_stages V h1 h2 hreadsC hreadsS hcat h3 h3S hdup h4S
+      hpins h5 hcfg h6S h7S h8S h4 hsorry hside hsol hinst h6 h7 h8
+    exact ⟨bC, rC, hbC, hp, hm⟩
 
 open ConLeche ConLeche.Frontend in
 /-- con-leche: ConLeche/MainTheorem.lean:79-85 main_oleans —
@@ -301,6 +313,67 @@ theorem main_modular_compare_no_False (V : Type w) [SetTheory V] {T D c s : Stri
       (fun m hm hne => (hwork m hm hne).imp fun _ h => ⟨h.1, h.2.conforming⟩) hcmp.conforming
   cmp_no_False good hC edges inj hhdr acc V (.root (by simp)) hci hty
 
+/-! ## Runs that allow axioms (`--allow-axioms`)
+
+con-leche states its theorems about such runs beside its main theorems (`Model/IsModelJson.lean` and its
+siblings); these are the same statements about con-ron's runs.  No theorem covers `--allow-axioms` with
+the modular modes, there or here. -/
+
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/Model/IsModelJson.lean:63 json_isModelWithAxioms — **An accepted file, axioms
+allowed, has a model as far as its axioms allow**: an exit 0 of `--allow-axioms -- <file>` read the file
+as records with a model, in every set theory, in which every declaration holds whose non-standard axioms
+all have non-empty types. -/
+theorem main_json_withAxioms (V : Type w) [SetTheory V] {file : String} {fs : FS}
+    (h : ConRon.CanGive ["--allow-axioms", "--", file] fs 0) :
+    ∃ b r, fs.file file = some b ∧ parseChunks [b] = .ok r ∧
+      ∃ model, IsModelWithAxioms V model (· ∈ r.decls.toList) :=
+  json_withAxioms_of_canGive V h.conforming
+
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/Model/IsModelOlean.lean:118 oleans_isModelWithAxioms — **An accepted module's
+closure, axioms allowed, has a model as far as its axioms allow**: every exit 0 of `--allow-axioms --olean
+--search-path=<dirs> -- <root>` has every module of the closure with its view, and a model of every
+constant of those views all of whose non-standard axioms have non-empty types in it. -/
+theorem main_oleans_withAxioms (V : Type w) [SetTheory V] {dirs root : String} {r : Name} {fs : FS}
+    (hr : Olean.parseModName root = some r)
+    (h : ConRon.CanGive ["--allow-axioms", "--olean", "--search-path=" ++ dirs, "--", root] fs 0) :
+    (∀ m, Olean.InClosure (Driver.searchPathOf dirs) fs #[r] m →
+      ∃ d, Olean.ViewOf (Driver.searchPathOf dirs) fs m d) ∧
+    ∃ model, EntriesModelWithAxioms V model
+      (Olean.ClosureEntry (Driver.searchPathOf dirs) fs #[r]) :=
+  oleans_withAxioms_of_canGive V hr h.conforming
+
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/Model/IsModelCompare.lean:72 compare_json_isModelOfSolved — **An accepted
+comparison, axioms allowed**: an exit 0 of `--allow-axioms --compare -- <c> <s>` read both files; the
+solution has a model as far as its axioms allow, and the challenge one as far as the axioms behind its
+holes do. -/
+theorem main_compare_json_solved (V : Type w) [SetTheory V] {c s : String} {fs : FS}
+    (h : ConRon.CanGive ["--allow-axioms", "--compare", "--", c, s] fs 0) :
+    ∃ bC rC bS rS, fs.file c = some bC ∧ parseChunks [bC] = .ok rC ∧
+      fs.file s = some bS ∧ parseChunks [bS] = .ok rS ∧
+      ∃ modelS model, IsModelWithAxioms V modelS (· ∈ rS.decls.toList) ∧
+        IsModelOfSolved V modelS model (· ∈ rS.decls.toList) (· ∈ rC.decls.toList) :=
+  compare_json_solved_of_canGive V h.conforming
+
+open ConLeche ConLeche.Frontend in
+/-- con-leche: ConLeche/Model/IsModelCompareOlean.lean:227 compare_oleans_isModelOfSolved — **An accepted
+`.olean` comparison, axioms allowed**: every module of both closures has its view, the solution's constants
+have a model as far as their axioms allow, and the challenge's as far as the axioms behind their holes do.
+The challenge is read through its own directories, the solution through these and the search path. -/
+theorem main_compare_solved (V : Type w) [SetTheory V] {T D c s : String} {C S : Name} {fs : FS}
+    (hc : Olean.parseModName c = some C) (hs : Olean.parseModName s = some S)
+    (h : ConRon.CanGive ["--allow-axioms", "--olean", "--compare", "--trusted-search-path=" ++ T,
+      "--search-path=" ++ D, "--", c, s] fs 0) :
+    let r : Driver.CmpReq := ⟨C, S, Driver.searchPathOf T, Driver.searchPathOf D, none, none⟩
+    (∀ m, Olean.InClosure r.chalRoots fs #[C] m → ∃ d, Olean.ViewOf r.chalRoots fs m d) ∧
+    (∀ m, Olean.InClosure r.solRoots fs #[S] m → ∃ d, Olean.ViewOf r.solRoots fs m d) ∧
+    ∃ modelS model, EntriesModelWithAxioms V modelS (Olean.ClosureEntry r.solRoots fs #[S]) ∧
+      EntriesModelOfSolved V modelS model (Olean.ClosureEntry r.solRoots fs #[S])
+        (Olean.ClosureEntry r.chalRoots fs #[C]) :=
+  compare_solved_of_canGive V hc hs h.conforming
+
 end ConRon.MainTheorem
 
 /-! ## The census: con-leche's three axioms -/
@@ -334,3 +407,15 @@ end ConRon.MainTheorem
 
 /-- info: 'ConRon.MainTheorem.main_modular_compare_no_False' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms ConRon.MainTheorem.main_modular_compare_no_False
+
+/-- info: 'ConRon.MainTheorem.main_json_withAxioms' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ConRon.MainTheorem.main_json_withAxioms
+
+/-- info: 'ConRon.MainTheorem.main_oleans_withAxioms' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ConRon.MainTheorem.main_oleans_withAxioms
+
+/-- info: 'ConRon.MainTheorem.main_compare_json_solved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ConRon.MainTheorem.main_compare_json_solved
+
+/-- info: 'ConRon.MainTheorem.main_compare_solved' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms ConRon.MainTheorem.main_compare_solved

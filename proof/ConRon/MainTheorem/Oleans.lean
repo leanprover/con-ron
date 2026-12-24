@@ -8,11 +8,13 @@ import ConRon.MainTheorem.Conclusions
 **Task #171, slice 2** (DESIGN.md §3.9).  An exit 0 of `run_args` at
 `["--olean", "--search-path=" ++ dirs, "--", root]` is every step premise of the `--olean`
 staged lemma (`OleanStages`), the root the module `parseModName root` names and the lookup
-`searchPathOf dirs`; lane C's conclusion then gives con-leche's `main_oleans`.
+`searchPathOf dirs`; Theorem 2 gives the twin's run of them (`OleanStages.twin`), and Theorem 1's
+`stagesO_isModel` con-leche's `main_oleans`.  With `--allow-axioms` in front (`allow`) the walk is the same,
+and the axioms' check follows the check phase.
 
 | lemma | what it walks |
 |---|---|
-| `rust_stages_oleans_dec`, `oleans_model_of_stages_dec` | `Stages.rust_stages_oleans`, lane C's `oleans_model_of_stages` with the preparation's `UsedConsts` the read with its records moved out, and the reads and the pool at two instances' states |
+| `rust_stages_oleans_dec`, `OleanStages.twin` | `Stages.rust_stages_oleans` with the preparation's `UsedConsts` the read with its records moved out, the reads, the pool and the axioms' check each at an instance's state of its own |
 | `olean_job_sol`, `olean_stepAt` | `check_main::olean_job`, `OleanJobStep`'s step: `oleanJobStepSol` |
 | `parallelAll_mono`, `check_phase_olean_ok` | `check_main::check_phase_olean`: the pool's contract at `oleanJobStep` |
 | `intern_names_roots`, `intern_consts_nil` | `check_main::intern_names`, `intern_consts` |
@@ -45,14 +47,14 @@ theorem olean_read_used_rel_dec {pers : arena.store.PersTier} {rd : frontend.ole
 
 /-- `Stages.rust_stages_oleans` with the preparation's `UsedConsts` the read with its records
 moved out (`core::mem::replace(&mut rd.decls, Vec::new())`, `check_main::check_oleans`): what a
-theorem mentions is the merged constants', which the move leaves. -/
+theorem mentions is the merged constants', which the move leaves; and with the axioms' check. -/
 theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
     {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
     {text : Slice Std.U8}
     (hdec : kernel.pins_decode.decode text = ok (.Ok pins))
     {pers : arena.store.PersTier} {est : arena.store.EStore}
     (hfz : pers.frozen = false)
-    {st0 st1 st2 st4 st5 st6 : arena.monad.AState}
+    {st0 st1 st2 st4 st5 st6 st7 : arena.monad.AState}
     {pre : frontend.prepare.PreludeIx} {rd : frontend.olean.records.OleanRead}
     {prepared : frontend.prepare.Prepared}
     {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
@@ -79,8 +81,15 @@ theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
       ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
     {cfg : arena.config.Config}
     (h5 : arena.checker.intern_all_pins pers { st4 with store := storeO } pins cfg = ok (.Ok ipins, st5))
-    (h6 : OleanPoolAccepts finst' fsv' pers st5 .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩ ix st6) :
-    ∃ (sA sB sB' sC sD sD' sE sF : ConRon.Arena.AState) (rd' : ConRon.Arena.Frontend.Olean.OleanRead)
+    (h6 : OleanPoolAccepts finst' fsv' pers st5 .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩ ix st6)
+    {Fr : Type} {finstR : frontend.checker_io.CheckerFs Fr} {fsvR : Fr}
+    (hsnapR : SnapshotOf finstR fsvR F) {srcV srcV' : driver.check_main.OleanValues Fr}
+    (hsrc : driver.check_main.olean_values finstR fsvR rd.pins rd.values
+      ⟨dirs, alloc.vec.Vec.new _, none⟩ = ok srcV)
+    (hrule : arena.axiom_rule.axiom_rule
+        (driver.check_main.OleanValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource finstR)
+      srcV pers st6 cfg.allow_axioms ipins prepared.decls = ok (.Ok (), srcV', st7)) :
+    ∃ (sA sB sB' sC sD sD' sE sF sZ : ConRon.Arena.AState) (rd' : ConRon.Arena.Frontend.Olean.OleanRead)
       (I : ConRon.Arena.IStreamIndex),
       ConRon.Arena.internReservedPins
           (ConRon.Arena.AState.init ConRon.Arena.EStore.empty) = .ok ((), sA) ∧
@@ -100,7 +109,9 @@ theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
       ConRon.Arena.PooledOleanAccepts (ConRon.Bridge.Frontend.Olean.modelFs F) rd'.pins
           (absSearchPath dirs) rd'.values .verified (absINatOpPinSetL ipins)
           (absIDeclL prepared.decls).toArray sE I sF ∧
-      AStateRel₀ pers st6 sF := by
+      ConRon.Arena.axiomRule (ConRon.Arena.oleanValue (ConRon.Bridge.Frontend.Olean.modelFs F) rd'.pins (absSearchPath dirs) rd'.values)
+          {} (absConfig cfg).allowAxioms (absINatOpPinSetL ipins) (absIDeclL prepared.decls).toArray sF
+          = .ok ((), sZ) := by
   obtain ⟨hrel0, hinv0, -⟩ := init_rel (pers := pers) hfz hest hst0
   obtain ⟨sA, hA, hrelA, hinvA⟩ :=
     (intern_reserved_pins_refines hrel0 hinv0 h1).dest
@@ -126,63 +137,13 @@ theorem rust_stages_oleans_dec (hT2 : ReadOleansRefines)
   obtain ⟨I, sF, hF, hrelF, -⟩ :=
     olean_pool_accepts_refines (values' := rd'.values) (fsRel_of_snapshot hsnap') hrd.values hrelE hinvE hfz h6
   rw [hrd.pins] at hF
-  exact ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, hrelF⟩
-
-
-/-- `oleans_model_of_stages` at the driver's preparation (`rust_stages_oleans_dec`): its
-`UsedConsts` the read with its records moved out. -/
-theorem oleans_model_of_stages_dec (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-    {names : List kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
-    {st1 st2 stR st4 st5 st6 : arena.monad.AState}
-    (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-    {pre : frontend.prepare.PreludeIx}
-    (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-    {roots : alloc.vec.Vec arena.handle.NIdx}
-    (hroots : InternRoots emptyTier st2 names roots.val stR)
-    {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
-    (hsnap : SnapshotOf finst fsv F)
-    {Fs' : Type} {finst' : frontend.checker_io.CheckerFs Fs'} {fsv' : Fs'}
-    (hsnap' : SnapshotOf finst' fsv' F)
-    {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-    (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
-      = ok (.Ok rd, store3))
-    {prepared : frontend.prepare.Prepared}
-    {v : alloc.vec.Vec arena.env.IDeclaration}
-    (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls { rd with decls := v }
-      = ok (.Ok prepared, st4))
-    {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
-    {storeO : arena.store.EStore}
-    (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-      ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
-    {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-    (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
-    {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-    {cfg : arena.config.Config}
-    (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins cfg = ok (.Ok ipins, st5))
-    (hcfg : cfg.allow_axioms = false)
-    {ix : arena.stream_index.IStreamIndex}
-    (h6 : (do
-        let e ← arena.stream_index.stream_index_empty
-        arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-    {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-    (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-    (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-      (oleanJobStep finst' fsv' tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
-    (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F
-        (names.map ConRon.Refine.absName).toArray m →
-      ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
-    ∃ model, IsModel V model
-      (closureConstants (absSearchPath dirs) F (names.map ConRon.Refine.absName).toArray) := by
-  obtain ⟨est, hest, hst0⟩ := startState_init
-  have hk : ConRon.Bridge.CoreSpec ConRon.Arena.checkFuel := ConRon.Bridge.CoreSpec.of_core
-  have hind : ConRon.Bridge.IndSpec := ConRon.Bridge.Inductives.indSpec_of_bridge
-  obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
-  obtain ⟨sA, sB, sB', sC, sD, sD', sE, sF, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, -⟩ :=
-    rust_stages_oleans_dec read_oleans_refines hdec rfl hest hst0 h1 h2 hroots hsnap hsnap' h3 h4 hvc hother
-      h5      (oleanPoolAccepts_intro h6 h7 h8)
-  exact ConRon.Bridge.stagesO_isModel V hk hind (pins := ConRon.Refine.absPins pins)
-    hA hB hR hC hD hO' hE hcfg hF
-
+  have hinvF : AStateInv pers st6 := by
+    obtain ⟨_, _, hB', -⟩ := h6
+    exact (build_index_empty_refines hrelE hinvE hB').choose_spec.choose_spec.2.2.1
+  obtain ⟨sZ, hZ, -, -⟩ := axiom_rule_refines
+    (olean_value_rel (fsRel_of_snapshot hsnapR) hrd.values) (olean_src_rel hsrc) hrelF hinvF hrule
+  rw [hrd.pins] at hZ
+  exact ⟨sA, sB, sB', sC, sD, sD', sE, sF, sZ, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, hZ⟩
 
 
 /-! ## The `.olean` job -/
@@ -205,11 +166,6 @@ theorem parallelAll_mono {S E : Type} {n : Nat} {init init' : Result S}
   obtain ⟨hs, s₀, h0, hf⟩ := hparts w hw
   exact ⟨hs, s₀, hi ▸ h0, foldAllOk_mono h s₀ w hf⟩
 
-
-/-- Two binds of one computation agree where their continuations do. -/
-theorem bind_ext {α β : Type} {m : Result α} {f g : α → Result β} (h : ∀ x, f x = g x) :
-    m >>= f = m >>= g := by
-  rw [funext h]
 
 /-- **`check_main::olean_job` is `oleanJobStepSol`** at its solution, the job's position a
 `usize`. -/
@@ -235,7 +191,7 @@ theorem olean_job_sol {F : Type} (inst : frontend.checker_io.CheckerFs F) (fsv :
       scalar_tac
     rw [ite_eq_left hk, hn]
     simp only [Std.bind_assoc]
-    refine bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
+    refine ConRon.Args.bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
   · have hlt : k.val < ds.val.length := by
       have := alloc.vec.Vec.len_val ds
       scalar_tac
@@ -245,27 +201,27 @@ theorem olean_job_sol {F : Type} (inst : frontend.checker_io.CheckerFs F) (fsv :
     cases d with
     | ThmDecl cv v =>
       simp only [Std.bind_assoc]
-      refine bind_ext (fun t => ?_)
+      refine ConRon.Args.bind_ext (fun t => ?_)
       by_cases ht : t = arena.handle.ETAG_BVAR
       · simp only [ht, ite_true, Std.bind_assoc]
-        refine bind_ext (fun code => ?_)
+        refine ConRon.Args.bind_ext (fun code => ?_)
         rcases code with _ | code
         · simp only [Std.bind_assoc, Aeneas.Std.bind_ok, uncurry]
-          refine bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
+          refine ConRon.Args.bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
         · simp only [Std.bind_assoc, Aeneas.Std.bind_ok, uncurry]
-          refine bind_ext (fun st1 => ?_)
-          refine bind_ext (fun q => ?_); rcases q with ⟨r, ar, c1⟩
+          refine ConRon.Args.bind_ext (fun st1 => ?_)
+          refine ConRon.Args.bind_ext (fun q => ?_); rcases q with ⟨r, ar, c1⟩
           rcases r with v1 | e1
           · simp only [Std.bind_assoc, Aeneas.Std.bind_ok, uncurry]
-            refine bind_ext (fun cv' => ?_)
-            refine bind_ext (fun q => ?_); rcases q with ⟨r2, st3⟩
+            refine ConRon.Args.bind_ext (fun cv' => ?_)
+            refine ConRon.Args.bind_ext (fun q => ?_); rcases q with ⟨r2, st3⟩
             rcases r2 with _ | e2 <;> simp
           · simp
       · simp only [ht, ite_false, Std.bind_assoc, Aeneas.Std.bind_ok, uncurry]
-        refine bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
+        refine ConRon.Args.bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
     | _ =>
       simp only [Std.bind_assoc]
-      refine bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
+      refine ConRon.Args.bind_ext (fun p => ?_); rcases p with ⟨_, _⟩; simp
 /-- **A job of the `.olean` pool, at a `Nat` position, is `oleanJobStepSol`** from the step's
 first position: wherever the extracted step answers, the twin-facing step answers the same. -/
 theorem olean_stepAt {I : Type} (inst : frontend.checker_io.CheckerFs I)
@@ -436,11 +392,11 @@ theorem check_phase_olean_plain (hpool : PoolSound io) {s s' : S}
   exact ⟨st1, tier, frozen, h6, h7, h8, axiom_rule_off hax⟩
 
 /-- **What an exit 0 of `--olean` on a closure ran**: the step premises of
-`oleans_model_of_stages_dec`, at the binary's start values, `--verified` and the embedded pins,
+`rust_stages_oleans_dec`, at the binary's start values, `--verified` and the embedded pins,
 the reader at one state of the instance and the pool at another, both snapshots of `fs`. -/
-inductive OleanStages (fs : ConLeche.FS) (names : List kernel.name.Name)
+inductive OleanStages (allow : Bool) (fs : ConLeche.FS) (names : List kernel.name.Name)
     (dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)) : Prop where
-  | intro {st1 st2 stR st4 st5 st6 : arena.monad.AState} {pre : frontend.prepare.PreludeIx}
+  | intro {st1 st2 stR st4 st5 st6 st7 : arena.monad.AState} {pre : frontend.prepare.PreludeIx}
       {roots : alloc.vec.Vec arena.handle.NIdx}
       {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
       {Fs' : Type} {finst' : frontend.checker_io.CheckerFs Fs'} {fsv' : Fs'}
@@ -468,15 +424,54 @@ inductive OleanStages (fs : ConLeche.FS) (names : List kernel.name.Name)
       (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
       (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins cfg
         = ok (.Ok ipins, st5))
-    (hcfg : cfg.allow_axioms = false)
+      (hcfg : cfg.allow_axioms = allow)
       (h6 : (do
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
       (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
       (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
         (oleanJobStep finst' fsv' tier .Verified ipins prepared.decls rd.pins rd.values
-          ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
-      OleanStages fs names dirs
+          ⟨dirs, alloc.vec.Vec.new _, none⟩))
+      {Fr : Type} {finstR : frontend.checker_io.CheckerFs Fr} {fsvR : Fr}
+      (hsnapR : SnapshotOf finstR fsvR fs) {srcV srcV' : driver.check_main.OleanValues Fr}
+      (hsrc : driver.check_main.olean_values finstR fsvR rd.pins rd.values
+        ⟨dirs, alloc.vec.Vec.new _, none⟩ = ok srcV)
+      (hrule : arena.axiom_rule.axiom_rule
+        (driver.check_main.OleanValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource finstR)
+        srcV emptyTier st6 cfg.allow_axioms ipins prepared.decls = ok (.Ok (), srcV', st7)) :
+      OleanStages allow fs names dirs
+
+/-- **The twin's run of the stages** (Theorem 2, `rust_stages_oleans_dec`), as Theorem 1 takes it. -/
+theorem OleanStages.twin {allow : Bool} {F : ConLeche.FS} {names : List kernel.name.Name}
+    {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} (h : OleanStages allow F names dirs) :
+    ∃ (pins : List ConLeche.NatOpPinSet) (cfg : ConLeche.Cached.Config) (roots : List ConRon.Arena.NIdx)
+      (pre : ConRon.Arena.Frontend.PreludeIx) (prep : ConRon.Arena.Frontend.Prepared)
+      (ipins : List ConRon.Arena.INatOpPinSet) (sA sB sB' sC sD sD' sE sF sZ : ConRon.Arena.AState)
+      (rd : ConRon.Arena.Frontend.Olean.OleanRead) (I : ConRon.Arena.IStreamIndex),
+      cfg.allowAxioms = allow ∧
+      ConRon.Arena.internReservedPins
+          (ConRon.Arena.AState.init ConRon.Arena.EStore.empty) = .ok ((), sA) ∧
+      ConRon.Arena.Frontend.builtinPreludeE sA = .ok (.ok pre, sB) ∧
+      (names.map ConRon.Refine.absName).mapM ConRon.Arena.internName sB = .ok (roots, sB') ∧
+      ConRon.Arena.Frontend.Olean.readOleans (ConRon.Bridge.Frontend.Olean.modelFs F)
+          (absSearchPath dirs) roots.toArray none false false sB' = .ok (.ok rd, sC) ∧
+      ConRon.Arena.Frontend.prepareD pre rd.decls rd.usedOf sC = .ok (prep, sD) ∧
+      ConRon.Arena.Frontend.Olean.readOtherValues (ConRon.Bridge.Frontend.Olean.modelFs F) rd.pins
+          (absSearchPath dirs) rd.values {} prep.decls rd.valueCodes sD = .ok (.ok (), sD') ∧
+      ConRon.Arena.internAllPins pins cfg sD' = .ok (ipins, sE) ∧
+      ConRon.Arena.PooledOleanAccepts (ConRon.Bridge.Frontend.Olean.modelFs F) rd.pins
+          (absSearchPath dirs) rd.values .verified ipins prep.decls sE I sF ∧
+      ConRon.Arena.axiomRule (ConRon.Arena.oleanValue (ConRon.Bridge.Frontend.Olean.modelFs F) rd.pins (absSearchPath dirs) rd.values)
+          {} cfg.allowAxioms ipins prep.decls sF = .ok ((), sZ) := by
+  cases h with
+  | intro h1 h2 hroots hsnap hsnap' h3 h4 hvc hother hpins h5 hcfg h6 h7 h8 hsnapR hsrc hrule =>
+  obtain ⟨est, hest, hst0⟩ := startState_init
+  obtain ⟨_, hdec⟩ := decode_of_decode_embedded hpins
+  obtain ⟨sA, sB, sB', sC, sD, sD', sE, sF, sZ, rd', I, hA, hB, hR, hC, hD, hO', hE, hF, hZ⟩ :=
+    rust_stages_oleans_dec read_oleans_refines hdec rfl hest hst0 h1 h2 hroots hsnap hsnap' h3 h4
+      hvc hother h5 (oleanPoolAccepts_intro h6 h7 h8) hsnapR hsrc hrule
+  exact ⟨_, _, _, _, _, _, sA, sB, sB', sC, sD, sD', sE, sF, sZ, rd', I, hcfg, hA, hB, hR, hC, hD, hO',
+    hE, hF, hZ⟩
 
 /-- `intern_consts` of no constant: none, the state as it was. -/
 theorem intern_consts_nil {pers : arena.store.PersTier} {st : arena.monad.AState}
@@ -503,12 +498,12 @@ theorem oleans_failed_ne {s s' : S} {e line roots} {c : Std.U8}
 /-- **The check of a closure, 0** (`check_main::check_oleans` at `--verified`, the embedded
 pins, no `--constant`): its calls are the step premises (`OleanStages`). -/
 theorem check_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : ChecksAs a.config false)
+    {a : driver.cli.Args} {allow : Bool} (hver : ChecksAs a.config allow)
     {roots cs : alloc.vec.Vec kernel.name.Name} (hcs : cs.val = [])
     (hwf : ∀ n ∈ roots.val, ConRon.Refine.NameWF n)
     {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {c : Std.U8}
     (h : driver.check_main.check_oleans io s a roots cs ⟨dirs, alloc.vec.Vec.new _, none⟩ = ok (c, s'))
-    (hc : c.val = 0) : OleanStages fs roots.val dirs := by
+    (hc : c.val = 0) : OleanStages allow fs roots.val dirs := by
   rw [driver.check_main.check_oleans] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -575,10 +570,11 @@ theorem check_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨⟨verdict1, st9⟩, hst, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
   cases settled_ok hst
-  obtain ⟨st6, tier, frozen, h6, h7, h8, -⟩ := check_phase_olean_plain hpool hver hph
+  obtain ⟨st6, tier, frozen, h6, h7, h8, srcV, srcV', hsrc, hrule⟩ := check_phase_olean_ok hpool hph
+  rw [(Prod.mk.inj hver).1] at h8
   exact OleanStages.intro h1 h2 (intern_names_roots hwf hr2) (hfs s) (hfs io2) h3 h4 hvc hother
     hpins h5 (Prod.mk.inj hver).2
-    h6 h7 h8
+    h6 h7 h8 (hfs io3) hsrc hrule
 
 end Walk
 
@@ -695,20 +691,13 @@ theorem parse_args_oleans {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
     (h0 : w0.val = [45#u32, 45#u32, 111#u32, 108#u32, 101#u32, 97#u32, 110#u32])
     (h1 : w1.val = [45#u32, 45#u32, 115#u32, 101#u32, 97#u32, 114#u32, 99#u32, 104#u32, 45#u32,
       112#u32, 97#u32, 116#u32, 104#u32, 61#u32] ++ T)
-    (h2 : w2.val = [45#u32, 45#u32]) {a : driver.cli.Args}
-    (h : driver.cli.parse_args argv = ok a) :
+    (h2 : w2.val = [45#u32, 45#u32]) {cfg : arena.config.Config}
+    {a : driver.cli.Args} (h : driver.cli.parse_args_loop argv (argsFrom cfg) 0#usize = ok a) :
     a.bad = none ∧ a.check_graph = false ∧ a.olean = true ∧ a.compare = false ∧
       a.scheduled = false ∧ a.modular = false ∧ a.module = false ∧
-      ChecksAs a.config false ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
+      a.config = cfg ∧ a.trusted_path.val = [] ∧ a.constants.val = [] ∧
       driver.cli.push_dirs (alloc.vec.Vec.new _) w1 14#usize = ok a.search_path ∧
       a.files.val.map (·.val) = [w3.val] ∧ a.olean_version = none := by
-  rw [driver.cli.parse_args, driver.cli.args_default] at h
-  obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
-  rw [arena.config.config_default] at hcfg0
-  obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
-  cases Result.ok_injective hcfg0
-  cases Result.ok_injective ha0
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
   have g1 : argv.val[(1#usize : Std.Usize).val]? = some w1 := by simp [hv]
   have g2 : argv.val[(2#usize : Std.Usize).val]? = some w2 := by simp [hv]
@@ -835,12 +824,13 @@ theorem argv_oleans {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {dirs root : 
 root is a module name the Rust parsed, the search path `dirs`'s directories, and the run's
 calls the step premises (`OleanStages`). -/
 theorem run_args_oleans (hfs : AnswersAs io fs) (hpool : PoolSound io)
-    {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {dirs root : String}
-    (hargv : ArgvOf argv ["--olean", "--search-path=" ++ dirs, "--", root]) {s s' : S}
-    {c : Std.U8} (h : driver.cli.run_args io s argv = ok (c, s')) (hc : c.val = 0) :
+    {argv0 : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {allow : Bool} {dirs root : String}
+    (hargv0 : ArgvOf argv0 (allowArg allow ["--olean", "--search-path=" ++ dirs, "--", root])) {s s' : S}
+    {c : Std.U8} (h : driver.cli.run_args io s argv0 = ok (c, s')) (hc : c.val = 0) :
     ∃ (nm : kernel.name.Name) (dv : alloc.vec.Vec (alloc.vec.Vec Std.U32)),
       ConLeche.Frontend.Olean.parseModName root = some (ConRon.Refine.absName nm) ∧
-      absSearchPath dv = ConLeche.Driver.searchPathOf dirs ∧ OleanStages fs [nm] dv := by
+      absSearchPath dv = ConLeche.Driver.searchPathOf dirs ∧ OleanStages allow fs [nm] dv := by
+  obtain ⟨argv, hfront, hargv⟩ := front_of hargv0
   obtain ⟨w0, w1, w2, w3, hv, h0, h1, h2, h3⟩ := argv_oleans hargv
   obtain ⟨T, hT⟩ := search_word h1
   have g0 : argv.val[(0#usize : Std.Usize).val]? = some w0 := by simp [hv]
@@ -851,10 +841,11 @@ theorem run_args_oleans (hfs : AnswersAs io fs) (hpool : PoolSound io)
       ConRon.Args.help_word g0 (by rw [h0]; simp) (by rw [h0]; simp) (usize_add_lit (b := 1#usize) rfl),
       ConRon.Args.help_word g1 (by rw [hT]; simp) (by rw [hT]; simp) (usize_add_lit (b := 2#usize) rfl),
       ConRon.Args.help_end g2 h2]
-  rw [driver.cli.run_args, hhelp, bind_ok] at h
+  rw [driver.cli.run_args, front_help hfront, hhelp, bind_ok] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hver, htp, hcon, hsp, hfl, hov⟩ :=
+  obtain ⟨cfg, hver, ha⟩ := front_parse hfront ha
+  obtain ⟨hbad, hcg, hol, hcmp, hsch, hmod, hmo, hcfg, htp, hcon, hsp, hfl, hov⟩ :=
     parse_args_oleans hv h0 hT h2 ha
   simp only [hbad] at h
   obtain ⟨_, -, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -866,7 +857,7 @@ theorem run_args_oleans (hfs : AnswersAs io fs) (hpool : PoolSound io)
     olean_args_oleans hcmp hsch hmod hmo htp hcon hov hf' h hc
   have hf3 : f'.val.map UScalar.val = root.toList.map Char.toNat := by rw [hf'v]; exact h3
   obtain ⟨hwf, hpm⟩ := ConRon.Args.parse_mod_name_some hf3 hnm
-  have hst := check_oleans_zero hfs hpool hver hcs
+  have hst := check_oleans_zero hfs hpool (hcfg ▸ hver) hcs
     (by rw [hroots]; intro n hn; simp at hn; subst hn; exact hwf) hck hc
   rw [hroots] at hst
   refine ⟨nm, dv, hpm, ?_, hst⟩
@@ -885,12 +876,14 @@ theorem oleans_of_canGive (V : Type w) [ConLeche.SetTheory V] {dirs root : Strin
       ∃ d, ConLeche.Frontend.Olean.ViewOf (ConLeche.Driver.searchPathOf dirs) fs m d) ∧
     ∃ model, IsModel V model (closureConstants (ConLeche.Driver.searchPathOf dirs) fs #[r]) := by
   obtain ⟨S, io, s, s', argv, c, hfs, hpool, -, hargv, hrun, hc⟩ := h
-  obtain ⟨nm, dv, hp, hsp, hst⟩ := run_args_oleans hfs hpool hargv hrun (by simpa using hc)
+  obtain ⟨nm, dv, hp, hsp, hst⟩ := run_args_oleans (allow := false) hfs hpool hargv hrun
+    (by simpa using hc)
   have hnm : ConRon.Refine.absName nm = r := Option.some.inj (hp.symm.trans hr)
-  cases hst with
-  | intro h1 h2 hroots hsnap hsnap' h3 h4 hvc hother hpins h5 hcfg h6 h7 h8 =>
-    have := oleans_model_of_stages_dec V h1 h2 hroots hsnap hsnap' h3 h4 hvc hother hpins h5 hcfg h6 h7 h8
-    rw [hsp] at this
-    simpa [hnm] using this
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hcfg, hA, hB, hR, hC, hD, hO, hE, hF, -⟩ :=
+    hst.twin
+  have := ConRon.Bridge.stagesO_isModel V ConRon.Bridge.CoreSpec.of_core
+    ConRon.Bridge.Inductives.indSpec_of_bridge hA hB hR hC hD hO hE hcfg hF
+  rw [hsp] at this
+  simpa [hnm] using this
 
 end ConRon.MainTheorem

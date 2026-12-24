@@ -1,4 +1,5 @@
 import ConRon.MainTheorem.Stages
+import ConRon.MainTheorem.Args
 
 /-!
 # `ConRon.MainTheorem.Driver` — the walk of the extracted driver at `-- <file>`
@@ -472,22 +473,104 @@ theorem str_copy_val {s t : alloc.vec.Vec Std.U32} (h : kernel.expr.str_copy s =
 abbrev ChecksAs (cfg : arena.config.Config) (allow : Bool) : Prop :=
   (cfg.mode, cfg.allow_axioms) = (.Verified, allow)
 
-/-- **The parse of `["--", f]`**: every default, and the one file `f`. -/
-theorem parse_args_end {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {d f}
-    (hv : argv.val = [d, f]) (hd : d.val = [45#u32, 45#u32]) {a : driver.cli.Args}
-    (h : driver.cli.parse_args argv = ok a) :
-    a.bad = none ∧ a.check_graph = false ∧ a.olean = false ∧ a.compare = false ∧
-      a.search_path.val = [] ∧ a.constants.val = [] ∧ a.module = false ∧ a.modular = false ∧
-      a.scheduled = false ∧ a.trusted_path.val = [] ∧ ChecksAs a.config false ∧
-      ∃ f', a.files.val = [f'] ∧ f'.val = f.val := by
+/-! ### A run with `--allow-axioms`
+
+The theorems are about two command lines each, with the flag in front and without it. -/
+
+/-- The flag, where axioms are allowed. -/
+abbrev allowArg (allow : Bool) (l : List String) : List String :=
+  if allow then "--allow-axioms" :: l else l
+
+/-- The code points of `--allow-axioms`. -/
+abbrev cpsAllow : List Std.U32 :=
+  [45#u32, 45#u32, 97#u32, 108#u32, 108#u32, 111#u32, 119#u32, 45#u32, 97#u32, 120#u32, 105#u32,
+    111#u32, 109#u32, 115#u32]
+
+/-- **`argv` is `rest`, after the flag where axioms are allowed**. -/
+def Front (argv rest : alloc.vec.Vec (alloc.vec.Vec Std.U32)) (allow : Bool) : Prop :=
+  if allow then ∃ w : alloc.vec.Vec Std.U32, argv.val = w :: rest.val ∧ w.val = cpsAllow
+  else argv = rest
+
+/-- An argument list with the flag in front is one. -/
+theorem front_of {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {allow : Bool} {l : List String}
+    (h : ArgvOf argv (allowArg allow l)) : ∃ rest, Front argv rest allow ∧ ArgvOf rest l := by
+  cases allow with
+  | false => exact ⟨argv, rfl, h⟩
+  | true =>
+    unfold ArgvOf at h
+    rcases hv : argv.val with _ | ⟨w, t⟩ <;> rw [hv] at h <;>
+      simp only [allowArg, ite_true, List.map_cons, List.map_nil, List.cons.injEq, List.nil_eq,
+        reduceCtorEq] at h
+    have ht : t.length ≤ Std.Usize.max := by
+      have := argv.property; rw [hv] at this; simp only [List.length_cons] at this; omega
+    exact ⟨alloc.vec.Vec.from t ht, ⟨w, by rw [alloc.vec.Vec.from_val]; exact hv, vals_eq (h.1.trans (by decide))⟩,
+      by unfold ArgvOf; rw [alloc.vec.Vec.from_val]; exact h.2⟩
+
+/-- **`--help` is not before the flag**: it is asked of the rest. -/
+theorem front_help {argv rest : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {allow : Bool}
+    (hf : Front argv rest allow) : driver.cli.help_wanted argv = driver.cli.help_wanted rest := by
+  cases allow with
+  | false => rw [show argv = rest from hf]
+  | true =>
+    obtain ⟨w, hv, hw⟩ := hf
+    obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := 0#usize) (y := 1#usize)
+      (by scalar_tac))
+    rw [driver.cli.help_wanted, driver.cli.help_wanted,
+      ConRon.Args.help_word (s := w) (by simp [hv]) (by rw [hw]; simp) (by rw [hw]; simp) hi]
+    exact ConRon.Args.help_loop_tail hv _ 0#usize i rfl (by scalar_tac)
+
+/-- The parse's start: every default, and the configuration `cfg`. -/
+abbrev argsFrom (cfg : arena.config.Config) : driver.cli.Args where
+  files := alloc.vec.Vec.new _
+  config := cfg
+  progress := frontend.pace.Pace.Off
+  jobs := none
+  olean := false
+  search_path := alloc.vec.Vec.new _
+  constants := alloc.vec.Vec.new _
+  check_graph := false
+  module := false
+  modular := false
+  schedule := alloc.vec.Vec.new _
+  scheduled := false
+  compare := false
+  trusted_path := alloc.vec.Vec.new _
+  worker_stack := none
+  olean_version := none
+  bad := none
+
+/-- **The parse, past the flag**: the rest is parsed from a verified configuration that allows axioms
+where the flag stands. -/
+theorem front_parse {argv rest : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {allow : Bool}
+    (hf : Front argv rest allow) {a : driver.cli.Args} (h : driver.cli.parse_args argv = ok a) :
+    ∃ cfg, ChecksAs cfg allow ∧ driver.cli.parse_args_loop rest (argsFrom cfg) 0#usize = ok a := by
   rw [driver.cli.parse_args, driver.cli.args_default] at h
   obtain ⟨a0, ha0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨cfg0, hcfg0, ha0⟩ := ConRon.Refine.bind_eq_ok_iff.mp ha0
   rw [arena.config.config_default] at hcfg0
   obtain ⟨n, -, hcfg0⟩ := ConRon.Refine.bind_eq_ok_iff.mp hcfg0
   cases Result.ok_injective hcfg0
-  have ha0' := (Result.ok_injective ha0).symm
-  subst ha0'
+  cases Result.ok_injective ha0
+  cases allow with
+  | false => exact ⟨_, rfl, by rw [← show argv = rest from hf]; exact h⟩
+  | true =>
+    obtain ⟨w, hv, hw⟩ := hf
+    obtain ⟨i, hi, hiv⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := 0#usize) (y := 1#usize)
+      (by scalar_tac))
+    rw [ConRon.Args.loop_word (s := w) (by simp [hv]) (by rw [hw]; simp)
+      (ConRon.Args.parse_one_allow (by simp [hv]) hw) hi,
+      ConRon.Args.parse_loop_tail hv _ _ 0#usize i rfl (by scalar_tac)] at h
+    exact ⟨_, rfl, h⟩
+
+/-- **The parse of `["--", f]`**: every default, and the one file `f`. -/
+theorem parse_args_end {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {d f}
+    (hv : argv.val = [d, f]) (hd : d.val = [45#u32, 45#u32]) {cfg : arena.config.Config}
+    {a : driver.cli.Args}
+    (h : driver.cli.parse_args_loop argv (argsFrom cfg) 0#usize = ok a) :
+    a.bad = none ∧ a.check_graph = false ∧ a.olean = false ∧ a.compare = false ∧
+      a.search_path.val = [] ∧ a.constants.val = [] ∧ a.module = false ∧ a.modular = false ∧
+      a.scheduled = false ∧ a.trusted_path.val = [] ∧ a.config = cfg ∧
+      ∃ f', a.files.val = [f'] ∧ f'.val = f.val := by
   rw [driver.cli.parse_args_loop] at h
   have hl := alloc.vec.Vec.len_val argv
   have hlen : (alloc.vec.Vec.len argv).val = 2 := by rw [hl]; simp [alloc.vec.Vec.length, hv]
@@ -683,8 +766,8 @@ theorem settled_ok {U : Type} {inst : frontend.nat_op_ground.UsedConsts U} {u : 
 at its start values and the embedded pins, with the chunks the reads returned concatenating to
 the file's bytes `b` — every premise of `ConRon.MainTheorem.Stages.model_exists` and
 `no_False_declaration` (the pins through `decode_of_decode_embedded`). -/
-inductive JsonStages (b : ByteArray) : Prop where
-  | intro {st1 st2 st3 st4 st5 st6 : arena.monad.AState} {pre : frontend.prepare.PreludeIx}
+inductive JsonStages (allow : Bool) (b : ByteArray) : Prop where
+  | intro {st1 st2 st3 st4 st5 st6 st7 : arena.monad.AState} {pre : frontend.prepare.PreludeIx}
       {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
       {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)} {r : frontend.export_c.ParseResultD}
       {prepared : frontend.prepare.Prepared}
@@ -701,15 +784,17 @@ inductive JsonStages (b : ByteArray) : Prop where
         emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
       (hpins : kernel.pins_decode.decode_embedded = ok (.Ok pins))
       (h5 : arena.checker.intern_all_pins emptyTier st4 pins cfg = ok (.Ok ipins, st5))
-      (hcfg : cfg.allow_axioms = false)
+      (hcfg : cfg.allow_axioms = allow)
       (h6 : (do
         let e ← arena.stream_index.stream_index_empty
         arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
       (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
       (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
         (jobStep tier .Verified ipins prepared.decls))
+      (hrule : arena.axiom_rule.axiom_rule
+        arena.axiom_rule.StoredValues.Insts.Con_ron_coreArenaAxiom_ruleValueSource () emptyTier st6 cfg.allow_axioms ipins prepared.decls = ok (.Ok (), (), st7))
       (hcat : ConLeche.Frontend.concatBytes (absChunks chunks) = b) :
-      JsonStages b
+      JsonStages allow b
 
 /-- The hoist's receipt changes no state: past it, the run goes on from the same state. -/
 theorem hoisted_bind {α β : Type} {c : Prop} [Decidable c] {m : Result Unit} {st : α}
@@ -728,11 +813,11 @@ theorem hoisted_bind {α β : Type} {c : Prop} [Decidable c] {m : Result Unit} {
 embedded pins): the file exists (`fileChunks_file`), and its calls are the staged lemmas' step
 premises (`JsonStages`) on its bytes. -/
 theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S}
-    {a : driver.cli.Args} (hver : ChecksAs a.config false)
+    {a : driver.cli.Args} {allow : Bool} (hver : ChecksAs a.config allow)
     {file : alloc.vec.Vec Std.U32} {q : System.FilePath}
     (hq : PathRel file q) {c : Std.U8}
     (h : driver.check_main.check_main io s a file = ok (c, s')) (hc : c.val = 0) :
-    ∃ b, fs.file q = some b ∧ JsonStages b := by
+    ∃ b, fs.file q = some b ∧ JsonStages allow b := by
   rw [driver.check_main.check_main] at h
   rw [startState_eq, bind_ok, emptyTier_eq, bind_ok] at h
   obtain ⟨⟨r0, st1⟩, h1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
@@ -792,10 +877,11 @@ theorem check_main_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' : S
   obtain ⟨⟨verdict1, st8'⟩, hst, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨ix, rfl⟩ := verdict_of_zero h hc
   cases settled_ok hst
-  obtain ⟨st8, tier, frozen, h6, h7, h8, -⟩ := check_phase_plain hpool hver hph
+  obtain ⟨st8, tier, frozen, h6, h7, h8, hrule⟩ := check_phase_ok hpool hph
+  rw [(Prod.mk.inj hver).1] at h8
   obtain ⟨b, hb⟩ := fileChunks_file hfs hq h3 rfl
   obtain ⟨chunks, hreads, hcat⟩ := fileChunks_parse hfs hq hb h3 rfl
-  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 (Prod.mk.inj hver).2 h6 h7 h8 hcat⟩
+  exact ⟨b, hb, JsonStages.intro h1 h2 hreads h3 h4 hpins h5 (Prod.mk.inj hver).2 h6 h7 h8 hrule hcat⟩
 
 end CheckMain
 
@@ -806,16 +892,19 @@ end CheckMain
 step premises with the chunks read concatenating to its bytes. -/
 theorem run_args_json {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : ConLeche.FS}
     (hfs : AnswersAs io fs) (hpool : PoolSound io) {argv : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
-    {file : String} (hargv : ArgvOf argv ["--", file]) {s s' : S} {c : Std.U8}
+    {file : String} {allow : Bool} (hargv : ArgvOf argv (allowArg allow ["--", file])) {s s' : S} {c : Std.U8}
     (h : driver.cli.run_args io s argv = ok (c, s')) (hc : c.val = 0) :
-    ∃ b, fs.file file = some b ∧ JsonStages b := by
-  obtain ⟨d, f, hv, hd, hf⟩ := argv_end hargv
+    ∃ b, fs.file file = some b ∧ JsonStages allow b := by
+  obtain ⟨rest, hfront, hrest⟩ := front_of hargv
+  obtain ⟨d, f, hv, hd, hf⟩ := argv_end hrest
   rw [driver.cli.run_args] at h
   obtain ⟨hw, hhw, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  rw [front_help hfront] at hhw
   rw [help_wanted_end hv hd hhw] at h
   simp only [Bool.false_eq_true, ite_false] at h
   obtain ⟨a, ha, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  obtain ⟨hbad, hcg, hol, hcmp, hsp, hcon, hmod, hmods, hsch, htp, hver, f', hfiles, hf'⟩ :=
+  obtain ⟨cfg, hver, ha⟩ := front_parse hfront ha
+  obtain ⟨hbad, hcg, hol, hcmp, hsp, hcon, hmod, hmods, hsch, htp, hcfg, f', hfiles, hf'⟩ :=
     parse_args_end hv hd ha
   have hlen0 : ∀ {α : Type} {v : alloc.vec.Vec α}, v.val = [] → ¬ alloc.vec.Vec.len v > 0#usize := by
     intro α v hv0 hgt
@@ -839,12 +928,13 @@ theorem run_args_json {S : Type} {io : frontend.checker_io.CheckerIo S} {fs : Co
     rw [show f.val.map (fun c => Char.ofNat c.val) = (f.val.map UScalar.val).map Char.ofNat by
       simp, hf, List.map_map]
     simp [Function.comp_def, Char.ofNat_toNat]
-  exact check_main_zero hfs hpool hver hq h hc
+  exact check_main_zero hfs hpool (hcfg ▸ hver) hq h hc
 
-/-- **The run premise, unpacked**: every exit 0 of con-ron at `["--", file]` read an existing
-file, and is one of `JsonStages`'s, on the file's bytes. -/
-theorem json_stages_of_canGive {file : String} {fs : ConLeche.FS}
-    (h : CanGiveConforming ["--", file] fs 0) : ∃ b, fs.file file = some b ∧ JsonStages b := by
+/-- **The run premise, unpacked**: every exit 0 of con-ron at `["--", file]`, with
+`--allow-axioms` in front or without, read an existing file, and is one of `JsonStages`'s, on the file's bytes. -/
+theorem json_stages_of_canGive {allow : Bool} {file : String} {fs : ConLeche.FS}
+    (h : CanGiveConforming (allowArg allow ["--", file]) fs 0) :
+    ∃ b, fs.file file = some b ∧ JsonStages allow b := by
   obtain ⟨S, io, s, s', argv, c, hfs, hpool, -, hargv, hrun, hc⟩ := h
   exact run_args_json hfs hpool hargv hrun (by simpa using hc)
 

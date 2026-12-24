@@ -24,6 +24,7 @@ public import ConLeche.Verify.Frontend.Olean.Emit
 public import ConRon.Bridge.Frontend.Prepare
 public import ConRon.Bridge.Frontend.Compare
 public import ConRon.Bridge.Frontend.Olean.Covers
+public import ConLeche.Driver.CheckMain
 
 public section
 
@@ -246,6 +247,12 @@ load read off the file, any other record what its expressions mention. -/
   match d with
   | .thmDecl cv _ => (mgC.map[cv.name]?.map (·.uses.toArray)).getD d.usedConsts
   | _ => d.usedConsts
+
+/-- con-leche: ConLeche/Driver/CheckMain.lean:103 usedOf — what a read's records mention, by its merged
+constants. -/
+theorem usedOf_eq (sp : ConLeche.Frontend.Olean.Roots) (rd : ConLeche.Frontend.Olean.OleanRead) :
+    ConLeche.Driver.usedOf (some (sp, rd)) = usedOfC rd.merged :=
+  funext fun d => by cases d <;> rfl
 
 /-- con-leche: none — `denoteNList` is the `mapM` of `denoteN`. -/
 theorem denoteNList_eq_mapM (st : NStore) :
@@ -618,18 +625,19 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
     (h : ConRon.Arena.Frontend.Olean.readOleans (modelFs F) sp roots none lenient homes s =
       .ok (.ok rd, s')) :
     ParseStep s s' ∧ PersDecls rd.decls ∧ PinsRel s'.store rd.pins ∧
-      (∃ usedC, UsedRel s'.store rd.usedOf usedC) ∧
-      ∃ valuesP ds, ValuesRel sp F s'.store rd.values valuesP ∧
-      denoteDeclArray s'.store rd.decls = some ds ∧
+      ∃ rdP : ConLeche.Frontend.Olean.OleanRead,
+      UsedRel s'.store rd.usedOf (ConLeche.Driver.usedOf (some (sp, rdP))) ∧
+      ValuesRel sp F s'.store rd.values rdP.values ∧
+      denoteDeclArray s'.store rd.decls = some rdP.decls ∧
       (∀ {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded} {c : CEntryF ConLeche.Name Expr}
         {v : Expr} {all : List ConLeche.Name}, InClosure sp F rootsC m → ViewOf sp F m d →
         c ∈ d.constants → c.kind = .thm v all →
-        ∃ code, Declaration.thmDecl ⟨c.name, c.levelParams, c.type⟩ (.bvar code) ∈ ds) ∧
+        ∃ code, Declaration.thmDecl ⟨c.name, c.levelParams, c.type⟩ (.bvar code) ∈ rdP.decls) ∧
       (∀ r, ConLeche.Frontend.Olean.closureConstants sp F rootsC r →
-        ConLeche.Frontend.Olean.CoveredBy ds r) ∧
-      (∀ {cv : ConstantVal} {code : Nat} {x : Expr}, Declaration.thmDecl cv (.bvar code) ∈ ds →
-        ConLeche.Frontend.Olean.ValueAt sp F valuesP code x →
-        ∃ md f r a sk loc c all, valuesP[ConLeche.Frontend.Olean.refModule code]? = some md ∧
+        ConLeche.Frontend.Olean.CoveredBy rdP.decls r) ∧
+      (∀ {cv : ConstantVal} {code : Nat} {x : Expr}, Declaration.thmDecl cv (.bvar code) ∈ rdP.decls →
+        ConLeche.Frontend.Olean.ValueAt sp F rdP.values code x →
+        ∃ md f r a sk loc c all, rdP.values[ConLeche.Frontend.Olean.refModule code]? = some md ∧
           ModelIO.Gives (ConLeche.Frontend.Olean.readFiles sp md.name .private : ModelIO _) F (.ok f) ∧
           f.viewRegion .private = some (r, a) ∧ ConLeche.Frontend.Olean.moduleSkel r a = some sk ∧
           loc ∈ sk.consts ∧ ConLeche.Frontend.Olean.constSpec r loc = some c ∧ c.kind = .thm x all ∧
@@ -644,8 +652,10 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
           (if homes then ConLeche.Frontend.Olean.homesOf lsC.toArray else {}) ∧
         rd.valueCodes = lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes ∧
         ((∀ code ∈ lsC.toArray.flatMap ConLeche.Frontend.Olean.Loaded.valueCodes,
-            ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e) →
-          ∀ m, InClosure sp F rootsC m → ∃ d, ViewOf sp F m d) := by
+            ∃ e, ConLeche.Frontend.Olean.ValueAt sp F rdP.values code e) →
+          ∀ m, InClosure sp F rootsC m → ∃ d, ViewOf sp F m d) ∧
+        ((∀ m, InClosure sp F rootsC m → ∃ d, ViewOf sp F m d) →
+          ConLeche.Frontend.Olean.ClosureRead sp F rootsC rdP) := by
   unfold ConRon.Arena.Frontend.Olean.readOleans at h
   obtain ⟨pk, s₁, h1, h⟩ := AM.bind_ok h
   obtain ⟨hst1, hp1⟩ := oleanPins_run hok hoff h1
@@ -689,10 +699,13 @@ theorem readOleans_run {F : FS} {sp : Roots} {roots : Array NIdx}
       ConLeche.Frontend.Olean.CoveredBy ds r := fun r hr =>
     covers_of_merge ⟨hN, hk3, hk4, hb, hds⟩ (entry_of_loads hsp ho hnames hloads hm) hr
   refine ⟨(hst1.trans hst2).trans hst3, hpers, hp2.ext hst3.ext,
-    ⟨usedOfC mgC, UsedRel.mono hst3.ext (usedRel_usedOf hmr.strip)⟩,
-    (lsC.map fun l => (⟨l.name, l.frontier⟩ : ConLeche.Frontend.Olean.ModRef)).toArray, ds, ?_, hden,
-    ?_, hcov, fun hd hv => filled_of hnames hloads hm hds hd hv, orderC, R', lsC, ho, hnames, hloads,
-    ?_, ?_, ?_⟩
+    ⟨ds, (lsC.map fun l => (⟨l.name, l.frontier⟩ : ConLeche.Frontend.Olean.ModRef)).toArray, mgC,
+      sp, {}, #[]⟩,
+    by rw [usedOf_eq]; exact UsedRel.mono hst3.ext (usedRel_usedOf hmr.strip), ?_, hden, ?_, hcov, fun hd hv => filled_of hnames hloads hm hds hd hv, orderC, R', lsC, ho, hnames, hloads,
+    ?_, ?_, ?_, fun hv =>
+      ⟨⟨hN, hk3, hk4, hb, hds⟩, fun ⟨_, _, hcl, hd, hc⟩ =>
+        entry_of_loads hsp ho hnames hloads hm hcl hd hc,
+        fun he => source_of_loads hsp ho hnames hloads hm hv he⟩⟩
   · have := valuesRel_of_loads (ListRel.mono' (fun _ _ h => h.ext hst3.ext) hlsR)
       (ListRel.mono' (fun _ _ h => ModFront.ext h hst3.ext) hfront) (sp := sp) (F := F)
     simp only [ValuesRel, hmls]

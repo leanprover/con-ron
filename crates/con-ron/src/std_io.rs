@@ -95,8 +95,8 @@ pub fn mode_flag(m: &CheckMode) -> &'static str {
 
 /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
 /// **The configuration as the verdict lines name it**: the mode's flag, and
-/// `--allow-axioms` where it is set, so that a run no theorem covers is never
-/// read as one that is covered.
+/// `--allow-axioms` where it is set, so that such a run is never read as one
+/// whose accept shows that the whole input has a model.
 pub fn config_tag(cfg: &Config) -> String {
     format!("{}{}", mode_flag(&cfg.mode), if cfg.allow_axioms { " --allow-axioms" } else { "" })
 }

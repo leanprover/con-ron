@@ -59,7 +59,8 @@ theorem readHole_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPi
     (h : ConRon.Arena.Frontend.readHole (Olean.modelFs F) pk sp values used c d code s =
       .ok ((c', .ok b), s')) :
     ParseStep s s' ∧ Olean.CacheOK sp F valuesP c' ∧
-      (b = true → ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e) := by
+      (b = true → ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e ∧
+        Expr.mentionsAnyConstC [ConLeche.sorryAxName] e = true) := by
   unfold ConRon.Arena.Frontend.readHole at h
   obtain ⟨us, s₂, h3, h4⟩ := AM.bind_ok h
   obtain ⟨hst2, hus⟩ := hU hx0 hok hoff hd h3
@@ -72,17 +73,17 @@ theorem readHole_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPi
     obtain ⟨hst3, hc1, x, hdx, hva⟩ := Olean.readValue_run hsp hst2.ok (hnu.ext hst2.ext)
       (hv.ext hst2.ext) hc h7
     obtain ⟨b', s₅, h9, h10⟩ := AM.bind_ok h8
-    obtain ⟨rfl, -⟩ := mentionsConst_run hst3.ok (denoteN_ext hsa hst3.ext) hdx h9
+    obtain ⟨rfl, hb⟩ := mentionsConst_run hst3.ok (denoteN_ext hsa hst3.ext) hdx h9
     obtain ⟨h11, rfl⟩ := AM.pure_ok h10
     cases h11
-    exact ⟨hst2.trans hst3, hc1, fun _ => ⟨x, hva⟩⟩
+    exact ⟨hst2.trans hst3, hc1, fun h => ⟨x, hva, hb ▸ h⟩⟩
   · obtain ⟨h7, rfl⟩ := AM.pure_ok h6
     cases h7
     exact ⟨hst2, hc, by simp⟩
 
 /-- con-leche: ConLeche/Verify/Driver/CompareRun.lean:102 readHoles_spec — **THEOREM 1 for
 `readHoles`**: the state moves as a parse step does, and every reference among the holes found
-holds a value of the files. -/
+holds a value of the files that uses `sorryAx`. -/
 theorem readHoles_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPins}
     {sp : ConLeche.Frontend.Olean.Roots} {values : Array ConRon.Arena.Frontend.Olean.ModRef}
     {valuesP : Array ConLeche.Frontend.Olean.ModRef} (hsp : sp.bare = sp)
@@ -96,7 +97,8 @@ theorem readHoles_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanP
       ConRon.Arena.Frontend.readHoles (Olean.modelFs F) pk sp values used c ds holes s =
         .ok (.ok H, s') →
       ParseStep s s' ∧ ∀ code, H.contains code = true → holes.contains code = true ∨
-        ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e
+        ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e ∧
+          Expr.mentionsAnyConstC [ConLeche.sorryAxName] e = true
   | [], dsP, c, holes, H, s, s', _, hok, _, _, _, _, _, _, h => by
     rw [ConRon.Arena.Frontend.readHoles] at h
     obtain ⟨h1, rfl⟩ := AM.pure_ok h

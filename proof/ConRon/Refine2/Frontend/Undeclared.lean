@@ -201,6 +201,17 @@ def OleanSrcRel {F : Type} (fsv : F) (pk : frontend.olean.spec.OleanPins)
     (src : driver.check_main.OleanValues F) (c : ConRon.Arena.Frontend.Olean.ValueCache) : Prop :=
   src.fs = fsv ∧ src.pk = pk ∧ src.values = values ∧ src.sp = sp ∧ Olean.VCRel src.cache c
 
+/-- The driver's source starts with no region kept. -/
+theorem olean_src_rel {F : Type} {inst : frontend.checker_io.CheckerFs F} {fsv : F}
+    {pk : frontend.olean.spec.OleanPins} {values : alloc.vec.Vec frontend.olean.records.ModRef}
+    {sp : frontend.olean.files.Roots} {src : driver.check_main.OleanValues F}
+    (h : driver.check_main.olean_values inst fsv pk values sp = ok src) :
+    OleanSrcRel fsv pk values sp src {} := by
+  rw [driver.check_main.olean_values] at h
+  obtain ⟨vc, hvc, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  cases Result.ok_injective h
+  exact ⟨rfl, rfl, rfl, rfl, Olean.value_cache_empty_rel hvc⟩
+
 /-- **`OleanValues` is `oleanValue`**, at an accepted read. -/
 theorem olean_value_rel {F : Type} {inst : frontend.checker_io.CheckerFs F} {fsv : F}
     {fs : ConRon.Arena.Frontend.Olean.OleanFs} {pers : arena.store.PersTier}

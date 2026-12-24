@@ -148,8 +148,9 @@ theorem stagesC_isModel (V : Type w) [ConLeche.SetTheory V]
         recsC.toArray w sI.worker = .ok (.ok (), s''))) :
     ∃ rcC, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
       ∃ model, IsModel V model (· ∈ constantsOf rcC.decls.toList) := by
-  obtain ⟨-, rcC, rcS, preC, hclC, -, -, hpure, -, hrun⟩ :=
-    stagesC_runs hk hind hA hB hC hCS hDS hE hFS hDC hsorry hside hinst hFC
+  obtain ⟨-, rcC, rcS, preC, hclC, -, -, hpure, -, hrun, -⟩ :=
+    stagesC_runs hk hind hA hB hC hCS hDS hE hFS (axiomRule_off hcfg) hDC hsorry hside hinst hFC
+      (axiomRule_off hcfg)
   rw [show cfg.allowAxioms = false from hcfg] at hpure hrun
   obtain ⟨m⟩ := Compare.mixed_model (pinsP := pins) V hpure hrun
   obtain ⟨model, hI⟩ : ∃ model, IsModel V model (· ∈ constantsOf
@@ -193,7 +194,7 @@ theorem stagesO_isModel (V : Type w) [ConLeche.SetTheory V]
     (∀ m, ConLeche.Frontend.Olean.InClosure sp F names.toArray m →
       ∃ d, ConLeche.Frontend.Olean.ViewOf sp F m d) ∧
     ∃ model, IsModel V model (ConLeche.Frontend.Olean.closureConstants sp F names.toArray) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
+  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, preC, rdP,
     hvals, hden, -, hcov, hother, hviews, -⟩ := stagesO_frame hA hB hR hC hD hO hE
   obtain ⟨hpure, hvf⟩ := Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF
@@ -206,8 +207,8 @@ theorem stagesO_isModel (V : Type w) [ConLeche.SetTheory V]
     · exact hv
   have hrun := PureRun.of_foldlM (pins := pins) _ hpure
   obtain ⟨m⟩ := ((ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) hpure).1.elim fun _ h => h.nonempty)
-  exact isModel_of_envModelS' m (inputStored_of_covered hcov (pre := preC) (used := usedC)
-    (g := fillDecl (fillRef (valueOf sp F valuesP))) (pureRun_recordsStored hrun)
+  exact isModel_of_envModelS' m (inputStored_of_covered hcov (pre := preC) (used := ConLeche.Driver.usedOf (some (sp, rdP)))
+    (g := fillDecl (fillRef (valueOf sp F rdP.values))) (pureRun_recordsStored hrun)
     (fun d hd => List.mem_map_of_mem (Array.mem_toList_iff.mpr hd)) hrun.basisNamesOk
     (fillDecl_basisNamesOk _) (fun d c hc => ⟨c, (fillDecl_constants _ d).symm ▸ hc,
       StoredAs.refl c⟩))
@@ -256,17 +257,18 @@ theorem stagesOC_isModel (V : Type w) [ConLeche.SetTheory V]
       (∀ m, ConLeche.Frontend.Olean.InClosure crp fs' #[c] m →
         ∃ d, ConLeche.Frontend.Olean.ViewOf crp fs' m d) ∧
       ∃ model, IsModel V model (ConLeche.Frontend.Olean.closureConstants crp fs' #[c]) := by
-  obtain ⟨-, preC, dsR, dsRS, usedC, usedS, valC, valS, -, hcov, hviews, -, hpure, -, hrun⟩ :=
-    stagesOC_runs hk hind (cr := crp) rfl hsr hA hB hRC hRS hC hD hCS hDS hE hFS hotherS hsorry
-      hholes hhole hside hOC hinst hFC
+  obtain ⟨-, preC, rdPC, rdPS, -, hcov, hviews, -, -, -, -, -, hpure, -, hrun, -⟩ :=
+    stagesOC_runs hk hind (cr := crp) rfl hsr hA hB hRC hRS hC hD hCS hDS hE hFS (axiomRule_off hcfg)
+      hotherS hsorry hholes hhole hside hOC hinst hFC (axiomRule_off hcfg)
   rw [show cfg.allowAxioms = false from hcfg] at hpure hrun
   obtain ⟨m⟩ := Compare.mixed_model (pinsP := pins) V hpure hrun
   have hstored : RecordsStored (ConLeche.Frontend.Olean.closureConstants crp F #[c])
-      (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
+      (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC rdPC.decls
+        (ConLeche.Driver.usedOf (some ((crp : ConLeche.Frontend.Olean.Roots), rdPC)))).decls.toList.map
         (ConLeche.Driver.holeRecord holes)).map ConLeche.Cached.sideRecord).map
-        (ConLeche.Cached.fillDecl (fillRef valC)))) :=
-    inputStored_of_covered hcov (pre := preC) (used := usedC)
-      (g := fun d => fillDecl (fillRef valC)
+        (ConLeche.Cached.fillDecl (fillRef (valueOf crp F rdPC.values))))) :=
+    inputStored_of_covered hcov (pre := preC) (used := ConLeche.Driver.usedOf (some (crp, rdPC)))
+      (g := fun d => fillDecl (fillRef (valueOf crp F rdPC.values))
         (sideRecord (ConLeche.Driver.holeRecord holes d)))
       (mixedRun_recordsStored hrun rfl)
       (fun d hd => List.mem_map_of_mem (List.mem_map_of_mem (List.mem_map_of_mem

@@ -492,7 +492,7 @@ def helpText : String := String.intercalate "\n" [
   "  --max-nat-size=N    Largest Nat numeral in bytes (default 134217728)",
   "  --no-loop-partial-evaluation",
   "                      No partial evaluation of loops; con-ron has none yet",
-  "  --[no-]allow-axioms Accept non-standard axioms; no theorem yet (off)",
+  "  --[no-]allow-axioms Accept non-standard axioms; weaker theorem (off)",
   "  --progress[=PACE]   Progress on stderr; PACE is N declarations, P% or Ss",
   "  --compare           Check SOLUTION, then CHALLENGE with its axioms and",
   "                      sorry-holes justified by SOLUTION",

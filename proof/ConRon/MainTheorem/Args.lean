@@ -685,6 +685,115 @@ theorem help_end (hs : argv.val[i.val]? = some s) (hv : s.val = [45#u32, 45#u32]
   rw [ite_eq_right hlt, ConRon.Args.vec_index_ok'' hi, hx]
   simp only [bind_ok, lift, ConRon.Args.cps_beq_eq, w_end_val, hv, beq_self_eq_true, ite_true]
 
+/-- `--allow-axioms` sets its flag. -/
+theorem parse_one_allow (hs : argv.val[i.val]? = some s)
+    (hv : s.val = [45#u32, 45#u32, 97#u32, 108#u32, 108#u32, 111#u32, 119#u32, 45#u32, 97#u32, 120#u32,
+      105#u32, 111#u32, 109#u32, 115#u32]) :
+    driver.cli.parse_one a argv i = ok { a with config := { a.config with allow_axioms := true } } := by
+  parse_one_word hs, hv
+
+/-! ### An argument list without its first word -/
+
+/-- Two binds of one computation agree where their continuations do. -/
+theorem bind_ext {α β : Type} {m : Result α} {f g : α → Result β} (h : ∀ x, f x = g x) :
+    m >>= f = m >>= g := by
+  rw [funext h]
+
+/-- `parse_one` reads the word at its index alone. -/
+theorem parse_one_index {argv' : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {j : Std.Usize}
+    (h : alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice _) argv j =
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice _) argv' i) :
+    driver.cli.parse_one a argv j = driver.cli.parse_one a argv' i := by
+  rw [driver.cli.parse_one, driver.cli.parse_one, h]
+
+variable {rest : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
+
+theorem index_tail (hv : argv.val = s :: rest.val) {j : Std.Usize} (hj : j.val = i.val + 1)
+    (hi : i.val < rest.val.length) :
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice _) argv j =
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice _) rest i := by
+  rw [ConRon.Args.vec_index_ok'' (v := argv) (by simp [hv, hj]; exact hi), ConRon.Args.vec_index_ok'' hi]
+  simp only [hv, hj, List.getElem_cons_succ]
+
+theorem push_files_tail (hv : argv.val = s :: rest.val) : ∀ (k : Nat) (out) (i j : Std.Usize),
+    rest.val.length - i.val = k → j.val = i.val + 1 →
+    driver.cli.push_files_loop argv out j = driver.cli.push_files_loop rest out i := by
+  have hl := alloc.vec.Vec.len_val argv
+  have hl' := alloc.vec.Vec.len_val rest
+  have hlen : argv.val.length = rest.val.length + 1 := by simp [hv]
+  intro k
+  induction k with
+  | zero =>
+    intro out i j hk hj
+    rw [driver.cli.push_files_loop, driver.cli.push_files_loop.eq_def rest]
+    rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac)]
+  | succ k ih =>
+    intro out i j hk hj
+    have hi : i.val < rest.val.length := by omega
+    rw [driver.cli.push_files_loop, driver.cli.push_files_loop.eq_def rest]
+    rw [ite_eq_left (by scalar_tac), ite_eq_left (by scalar_tac), index_tail hv hj hi]
+    refine bind_ext fun v => bind_ext fun v1 => bind_ext fun out1 => ?_
+    obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := i) (y := 1#usize)
+      (by have := rest.property; scalar_tac))
+    obtain ⟨j2, hj2, hj2v⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := j) (y := 1#usize)
+      (by have := argv.property; scalar_tac))
+    rw [hi2, hj2, Aeneas.Std.bind_ok, Aeneas.Std.bind_ok]
+    exact ih out1 i2 j2 (by scalar_tac) (by scalar_tac)
+
+/-- **The parse's loop, one word further in, is the tail's.** -/
+theorem parse_loop_tail (hv : argv.val = s :: rest.val) : ∀ (k : Nat) (a) (i j : Std.Usize),
+    rest.val.length - i.val = k → j.val = i.val + 1 →
+    driver.cli.parse_args_loop argv a j = driver.cli.parse_args_loop rest a i := by
+  have hl := alloc.vec.Vec.len_val argv
+  have hl' := alloc.vec.Vec.len_val rest
+  have hlen : argv.val.length = rest.val.length + 1 := by simp [hv]
+  intro k
+  induction k with
+  | zero =>
+    intro a i j hk hj
+    rw [driver.cli.parse_args_loop, driver.cli.parse_args_loop.eq_def rest]
+    rw [ite_eq_left (by scalar_tac), ite_eq_left (by scalar_tac)]
+  | succ k ih =>
+    intro a i j hk hj
+    have hi : i.val < rest.val.length := by omega
+    obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := i) (y := 1#usize)
+      (by have := rest.property; scalar_tac))
+    obtain ⟨j2, hj2, hj2v⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := j) (y := 1#usize)
+      (by have := argv.property; scalar_tac))
+    rw [driver.cli.parse_args_loop, driver.cli.parse_args_loop.eq_def rest]
+    rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac), index_tail hv hj hi,
+      parse_one_index (index_tail hv hj hi)]
+    simp only [hi2, hj2, Aeneas.Std.bind_ok, driver.cli.push_files]
+    rw [push_files_tail hv _ a.files i2 j2 rfl (by scalar_tac)]
+    refine bind_ext fun v => bind_ext fun s => bind_ext fun b => ?_
+    split
+    · rfl
+    · exact bind_ext fun a1 => ih a1 i2 j2 (by scalar_tac) (by scalar_tac)
+
+theorem help_loop_tail (hv : argv.val = s :: rest.val) : ∀ (k : Nat) (i j : Std.Usize),
+    rest.val.length - i.val = k → j.val = i.val + 1 →
+    driver.cli.help_wanted_loop argv j = driver.cli.help_wanted_loop rest i := by
+  have hl := alloc.vec.Vec.len_val argv
+  have hl' := alloc.vec.Vec.len_val rest
+  have hlen : argv.val.length = rest.val.length + 1 := by simp [hv]
+  intro k
+  induction k with
+  | zero =>
+    intro i j hk hj
+    rw [driver.cli.help_wanted_loop, driver.cli.help_wanted_loop.eq_def rest]
+    rw [ite_eq_left (by scalar_tac), ite_eq_left (by scalar_tac)]
+  | succ k ih =>
+    intro i j hk hj
+    have hi : i.val < rest.val.length := by omega
+    obtain ⟨i2, hi2, hi2v⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := i) (y := 1#usize)
+      (by have := rest.property; scalar_tac))
+    obtain ⟨j2, hj2, hj2v⟩ := WP.spec_imp_exists (Std.Usize.add_spec (x := j) (y := 1#usize)
+      (by have := argv.property; scalar_tac))
+    rw [driver.cli.help_wanted_loop, driver.cli.help_wanted_loop.eq_def rest]
+    rw [ite_eq_right (by scalar_tac), ite_eq_right (by scalar_tac), index_tail hv hj hi]
+    simp only [hi2, hj2, Aeneas.Std.bind_ok]
+    rw [ih i2 j2 (by scalar_tac) (by scalar_tac)]
+
 /-- **`--search-path=DIRS` in the loop**: the directories pushed, then the loop goes on. -/
 theorem loop_search {T : List Std.U32} (hs : argv.val[i.val]? = some s)
     (hv : s.val = [45#u32, 45#u32, 115#u32, 101#u32, 97#u32, 114#u32, 99#u32, 104#u32, 45#u32,

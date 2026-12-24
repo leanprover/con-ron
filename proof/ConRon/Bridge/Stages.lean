@@ -229,24 +229,29 @@ theorem stagesO_frame {F : FS} {sp : ConLeche.Frontend.Olean.SearchPath}
       (∀ x ∈ prep.decls.toList, PersDecl x) ∧
       StoreWF sC.store ∧ sC.store.scratchOn = false ∧ PExt sC.store sE.store ∧
       Olean.NullsRel sC.store rd.pins ∧
-      ∃ valuesP dsR preC usedC, Olean.ValuesRel sp F sC.store rd.values valuesP ∧
+      ∃ preC rdP, Olean.ValuesRel sp F sC.store rd.values rdP.values ∧
         denoteDecls sE.store prep.decls.toList =
-          some (ConLeche.Frontend.prepareD preC dsR usedC).decls.toList ∧
+          some (ConLeche.Frontend.prepareD preC rdP.decls
+            (ConLeche.Driver.usedOf (some (sp, rdP)))).decls.toList ∧
         (∀ {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
           {c : ConLeche.Frontend.Olean.CEntryF ConLeche.Name Expr} {v : Expr}
           {all : List ConLeche.Name}, ConLeche.Frontend.Olean.InClosure sp F names.toArray m →
           ConLeche.Frontend.Olean.ViewOf sp F m d → c ∈ d.constants → c.kind = .thm v all →
-          ∃ code, Declaration.thmDecl ⟨c.name, c.levelParams, c.type⟩ (.bvar code) ∈ dsR) ∧
+          ∃ code, Declaration.thmDecl ⟨c.name, c.levelParams, c.type⟩ (.bvar code) ∈ rdP.decls) ∧
         (∀ r, ConLeche.Frontend.Olean.closureConstants sp F names.toArray r →
-          ConLeche.Frontend.Olean.CoveredBy dsR r) ∧
+          ConLeche.Frontend.Olean.CoveredBy rdP.decls r) ∧
         (∀ code ∈ rd.valueCodes,
           (∃ cv, Declaration.thmDecl cv (.bvar code) ∈
-            (ConLeche.Frontend.prepareD preC dsR usedC).decls.toList) ∨
-          ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e) ∧
-        ((∀ code ∈ rd.valueCodes, ∃ e, ConLeche.Frontend.Olean.ValueAt sp F valuesP code e) →
+            (ConLeche.Frontend.prepareD preC rdP.decls
+            (ConLeche.Driver.usedOf (some (sp, rdP)))).decls.toList) ∨
+          ∃ e, ConLeche.Frontend.Olean.ValueAt sp F rdP.values code e) ∧
+        ((∀ code ∈ rd.valueCodes, ∃ e, ConLeche.Frontend.Olean.ValueAt sp F rdP.values code e) →
           ∀ m, ConLeche.Frontend.Olean.InClosure sp F names.toArray m →
             ∃ d, ConLeche.Frontend.Olean.ViewOf sp F m d) ∧
-        ∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames := by
+        (∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames) ∧
+        ((∀ m, ConLeche.Frontend.Olean.InClosure sp F names.toArray m →
+            ∃ d, ConLeche.Frontend.Olean.ViewOf sp F m d) →
+          ConLeche.Frontend.Olean.ClosureRead sp F names.toArray rdP) := by
   have hok0 : StateOK (AState.init EStore.empty) := ⟨EStore.empty_wf⟩
   have hoff0 : (AState.init EStore.empty).store.scratchOn = false := rfl
   have hc0 : (AState.init EStore.empty).caches = Caches.empty := rfl
@@ -255,8 +260,8 @@ theorem stagesO_frame {F : FS} {sp : ConLeche.Frontend.Olean.SearchPath}
   have hoffB : sB.store.scratchOn = false := by rw [hstep1.scratch]; exact hoffA
   obtain ⟨hstR, hnr⟩ := internNames_run hstep1.ok hoffB names hR
   have hoffB' : sB'.store.scratchOn = false := by rw [hstR.scratch]; exact hoffB
-  obtain ⟨hstC, hpersR, hpk, ⟨usedC, hU⟩, valuesP, dsR, hvals, hdenR, hthm, hcovR, -, _, _, _, -,
-    -, -, -, hcodesEq, hviewsI⟩ :=
+  obtain ⟨hstC, hpersR, hpk, rdP, hU, hvals, hdenR, hthm, hcovR, -, _, _, _, -,
+    -, -, -, hcodesEq, hviewsI, hread⟩ :=
     Olean.readOleans_run (roots := roots.toArray) (rootsC := names.toArray) rfl hstR.ok hoffB'
       (hpinsA.mono (hstep1.trans hstR).ext (hstep1.trans hstR).pins) (by simpa using hnr) hC
   have hstep2 := hstR.trans hstC
@@ -268,7 +273,7 @@ theorem stagesO_frame {F : FS} {sp : ConLeche.Frontend.Olean.SearchPath}
       (denoteDeclArray_ext hstep2.ext hrelPre) hpersPre hdenR hpersR hU hD
   -- the values no check reads
   obtain ⟨hstO, hother⟩ := Olean.readOtherValues_run rfl hstepP.ok (hpk.nulls.ext hstepP.ext)
-    (Olean.ValuesRel.ext hvals hstepP.ext) (Olean.CacheOK.empty _ F valuesP)
+    (Olean.ValuesRel.ext hvals hstepP.ext) (Olean.CacheOK.empty _ F rdP.values)
     (denoteDeclArray_iff.mp hclPrep) hO
   have hstep3 := hstepP.trans hstO
   have hclPrep' := denoteDeclArray_ext hstO.ext hclPrep
@@ -285,9 +290,9 @@ theorem stagesO_frame {F : FS} {sp : ConLeche.Frontend.Olean.SearchPath}
             ((hstep1.cframe.trans hstep2.cframe).trans hstep3.cframe)).mono
         hxP hcachesP),
     hppP, halP, hipins, hpps, fun x hx => hpersDs x (by simpa using hx), hstC.ok.wf, hoffC,
-    PExt.of_ext (hstep3.ext.trans hxP), hpk.nulls, valuesP, dsR, preC, usedC, hvals,
+    PExt.of_ext (hstep3.ext.trans hxP), hpk.nulls, preC, rdP, hvals,
     denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrep'), hthm, hcovR, hother,
-    fun hv => hviewsI (by rw [← hcodesEq]; exact hv), hknown⟩
+    fun hv => hviewsI (by rw [← hcodesEq]; exact hv), hknown, hread⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:161 main_oleans_no_False — **a check phase accepting a
 closure that holds a `False` theorem is impossible, at (B)**: the reader puts the theorem in the
@@ -319,14 +324,14 @@ theorem stagesO_no_False (V : Type w) [ConLeche.SetTheory V]
     (hF : Arena.PooledOleanAccepts (Olean.modelFs F) rd.pins sp rd.values .verified ipins
       prep.decls sE I sF) :
     False := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
+  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, preC, rdP,
     hvals, hden, hthm, -⟩ := stagesO_frame hA hB hR hC hD hO hE
   have hpure := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF).1
   rw [hal, hcfg] at hpure
   obtain ⟨code, hd⟩ := hthm hcl hv hmem hkind
-  have hm := List.mem_map_of_mem (f := ConLeche.Cached.fillDecl (fillRef (valueOf sp F valuesP)))
-    (Array.mem_toList_iff.mpr (ConLeche.Frontend.mem_prepareD (pre := preC) (used := usedC) hd))
+  have hm := List.mem_map_of_mem (f := ConLeche.Cached.fillDecl (fillRef (valueOf sp F rdP.values)))
+    (Array.mem_toList_iff.mpr (ConLeche.Frontend.mem_prepareD (pre := preC) (used := ConLeche.Driver.usedOf (some (sp, rdP))) hd))
   exact no_False_theorem_accepted_pure V (cv := ⟨c.name, c.levelParams, c.type⟩) hm hty hpure
 
 /-- con-leche: ConLeche/Model/Fold.lean:821 checkDeclsPure_inv — **the model at (B), on
@@ -356,14 +361,14 @@ theorem stagesO_model (V : Type w) [ConLeche.SetTheory V]
     StoreWF sF.store ∧ ∃ (dsP : List Declaration) (val : Nat → Expr), denoteDecls sF.store prep.decls.toList = some dsP ∧
       Nonempty (ConLeche.Model.EnvModel V
         (ConLeche.streamEnv (dsP.map (ConLeche.Cached.fillDecl (fillRef val))))) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, valuesP, dsR, preC, usedC,
+  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hwfC, hoffC, hxC, hnu, preC, rdP,
     hvals, hden, -⟩ := stagesO_frame hA hB hR hC hD hO hE
   have hpure := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpd
     hden hwfC hoffC hxC hvals hnu rfl hF).1
   rw [hal, hcfg] at hpure
   obtain ⟨parts, hidx, -⟩ := hF
   obtain ⟨hst', hx, -⟩ := buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
-  exact ⟨hst'.state.wf, _, valueOf sp F valuesP, denoteDecls_ext hx _ _ hden,
+  exact ⟨hst'.state.wf, _, valueOf sp F rdP.values, denoteDecls_ext hx _ _ hden,
     ((ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) hpure).1.elim fun _ h => h.nonempty)⟩
 
 end ConRon.Bridge
