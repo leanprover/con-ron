@@ -77499,3 +77499,8 @@ scheduler's log were counted as failures although con-ron does not write that lo
 **con-leche's #688** is a change this sync asked for: `CState.lnzC` and `Level.isNonZero`, which nothing
 used, are gone (nothing here had ported them), and its theorems about runs that allow axioms are stated
 from the pure run, which is what Theorem 1 gives.
+
+**Tests and numbers** (con-leche 08f2fe95).  `diff-e2e.sh`: 917 of 917 agree, at one worker and at four, the
+display gate 7/7 and the command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (partial
+evaluation of loops, the scheduler's log).  Speed, `instructions:u`, `--jobs=1`, one run each: `Init` 178.60 G
+before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after.

@@ -1640,7 +1640,7 @@ field carry control sequences, run with `--progress=1`: no raw control, bidi
 or zero-width character and no line starting with `::` may reach the
 output).  This covers what the proof does not: the driver and the pool.  CI
 runs it (`.github/workflows/ci.yml`).  `scripts/diff-olean.sh` runs con-leche's
-`.olean` table (`tests/olean.sh`, 801 cases, of which 18 test what con-ron does not
+`.olean` table (`tests/olean.sh`, 801 cases, of which 22 test what con-ron does not
 have, on fixtures compiled by its
 `tests/olean/build.sh` under `_tmp/`) against the binary, and CI runs that too;
 with `--compare` it also compares the reader's records with lean4export's, on
