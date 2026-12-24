@@ -77504,3 +77504,23 @@ from the pure run, which is what Theorem 1 gives.
 display gate 7/7 and the command lines 18/18.  `diff-olean.sh`: 779 of 801, the other 22 not ported (partial
 evaluation of loops, the scheduler's log).  Speed, `instructions:u`, `--jobs=1`, one run each: `Init` 178.60 G
 before and after (+0.0001 %), `grind-ring-5` 7.0804 G before, 7.0805 G after.
+
+**Runs that allow axioms** (the second landing).  Four capstones with con-leche's statements:
+`main_json_withAxioms`, `main_oleans_withAxioms` (`IsModelWithAxioms`), `main_compare_json_solved`,
+`main_compare_solved` (`IsModelOfSolved`).  As in con-leche, none covers the flag with the modular modes.
+
+* **The axioms' check** (`Bridge/Compare/AxiomRule.lean`).  The twin's walk visits the constants in another
+  order than con-leche's, so no step-by-step relation is stated.  `WalkInv` says what the walk has read: a set
+  of names closed under what their records mention, none a non-standard axiom's.  con-leche's
+  `not_axiomOf_of_closed` turns it into `NoAxiomBehind`, the conclusion of its own `axiomRule_sound`.  One proof
+  for both sources of values (`ValueSpec`: the record's, or the file's).
+* **The pure run and the check together** are con-leche's `RuledRun` and `RuledChallenge` (`Bridge/Ruled.lean`),
+  from which its theorems follow (`MainTheorem/AxiomStored.lean`).
+* **The reader.**  con-leche's theorems for `.olean` runs need more of a read than those without axioms: that
+  every merged constant is one of the closure (`source_of_loads`, `ClosureRead`), and that a hole's value uses
+  `sorryAx` (`readHoles_run`).
+* **The walks of the driver** are those of the runs without the flag, with a parameter `allow`: an argument list
+  with `--allow-axioms` in front parses as its rest from a configuration that allows axioms (`front_parse`,
+  `parse_loop_tail`).  The premises got the axioms' check after each check phase (`hrule`; `hruleS` and `hruleC` in
+  a comparison).  `OleanStages.twin` and `CmpOleanStages.twin` are Theorem 2 for both, in place of
+  `oleans_model_of_stages_dec` and `compare_model_of_stages_dec`.

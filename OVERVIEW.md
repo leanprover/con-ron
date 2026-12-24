@@ -12,7 +12,7 @@ checker whose consistency is proved in Lean, and it is proved, through
 [Aeneas](https://github.com/AeneasVerif/aeneas), to accept only what
 con-leche accepts.  A file that con-ron accepts therefore has con-leche's
 guarantee: its environment has a model, and it proves no theorem of type
-`False`.
+`False`.  With `--allow-axioms` the guarantee is a conditional one (§3.6).
 
 The point is diversity.  con-leche's proof covers con-leche's Lean source,
 not the Lean compiler, runtime and bignum library that execute it.  con-ron
@@ -80,8 +80,6 @@ the same verdict lines, with these exceptions:
   default; con-ron does not have this, so a proof by reflection can take it longer.
   The verdict should be the same either way.  `--no-loop-partial-evaluation` is
   accepted, and `--loop-partial-evaluation` is a usage error.
-* **No theorem of con-ron covers `--allow-axioms`** (§2.1).  con-leche has theorems
-  about such runs, for one input and for a comparison.
 * **The input is parsed on one thread** (§6.2).  con-leche parses a
   lean4export file and loads `.olean` modules in parallel; con-ron's store has one
   writer.  On a 61.6 GB export that is about 440 s against con-leche's 36 s.
@@ -147,8 +145,8 @@ message and a pointer to `--help`, and exits 3.
   operations depend on an axiom of the input is declined (§6.4).  The flag goes
   with every mode; the modular ones do not make this last check.  In a comparison it
   is the solution that may use axioms: the challenge's own stay holes, which the
-  solution must fill.  **No theorem covers a run with `--allow-axioms`.**  Default: off
-  (`--no-allow-axioms`).
+  solution must fill.  What an accept shows of a declaration then depends on the axioms
+  behind it (§3.6).  Default: off (`--no-allow-axioms`).
 * **`--no-loop-partial-evaluation`** is accepted and changes nothing;
   `--loop-partial-evaluation` is a usage error (§1.1).
 * **`--progress[=PACE]`** prints a heartbeat on stderr.  `PACE` is `N` (a line
@@ -329,7 +327,7 @@ was built with.
 ## 3. What is proved
 
 The main theorems are in
-[`proof/ConRon/MainTheorem.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L10-L100).
+[`proof/ConRon/MainTheorem.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L11-L109).
 They are con-leche's main theorems
 ([`ConLeche/MainTheorem.lean`](https://github.com/leanprover/con-leche/blob/master/ConLeche/MainTheorem.lean)),
 under the same names and in the same order, and each says word for word what
@@ -342,7 +340,7 @@ end of the file keeps it that way.  The embedded pin text is an opaque
 constant in the model (§8.1): the theorems hold whatever its content is.
 
 **A lean4export file**
-([`main_json_model`, `main_no_False`, `main_compare_json_model`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L113-L141)):
+([`main_json_model`, `main_no_False`, `main_compare_json_model`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L122-L150)):
 
 ```lean
 theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}
@@ -370,7 +368,7 @@ definition what its value denotes, every recursor computing by its rules
 and axioms justified by the solution `s`.
 
 **The `.olean` modes**
-([`main_oleans` … `main_modular_one`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L153-L222)):
+([`main_oleans` … `main_modular_one`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L165-L234)):
 
 ```lean
 theorem main_oleans (V : Type w) [SetTheory V] {dirs root : String} {r : Name} {fs : FS}
@@ -433,7 +431,7 @@ own constants, and the models agree on what the modules see of each other.  `mai
 one `--olean --modular` process.
 
 **The compared modular runs**
-([`main_modular_compare`, `main_modular_compare_one`, `main_modular_compare_no_False`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L232-L298))
+([`main_modular_compare`, `main_modular_compare_one`, `main_modular_compare_no_False`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L244-L310))
 give `main_modular`'s views, parts and family for the challenge's closure, read through the
 challenge's directories, when every command `--schedule-commands --compare`
 prints exits 0 (the compared graph check, a worker at every module but the
@@ -477,7 +475,7 @@ of it is one of the model's is §3.1.
    `searchPathOf`, `trustedOr`), the reads to the snapshot, every stage's
    `Ok`;
 2. **the staged lemmas**
-   ([`proof/ConRon/MainTheorem/Stages.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L27-L97),
+   ([`proof/ConRon/MainTheorem/Stages.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L29-L99),
    below and §3.2–§3.5): one premise per verified call, concluding that
    con-leche's pure checker accepts what the Rust checked; inside them
    **Theorem 2** (§7.4: the Rust refines the twin, stage by stage) and
@@ -500,7 +498,7 @@ every Rust slice is), so on every line its answer is con-leche's
 and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1129-L1135)).
 
 **The staged lemma of a lean4export file**
-([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L646-L673)),
+([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L657-L684)),
 which `main_no_False` is proved from, with the implicit arguments left out:
 
 ```lean
@@ -543,7 +541,7 @@ frozen tier, and the worker map's accept, `ParallelAll`: lists of record
 positions, one per worker, that together cover every record, each in
 increasing order, each worker's fold of the verified `run_job` over its list
 accepting.  `model_exists`
-([here](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L597-L623))
+([here](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L608-L634))
 takes the same premises without `hfalse` and concludes
 
 ```lean
@@ -551,7 +549,7 @@ takes the same premises without `hfalse` and concludes
 ```
 
 where
-[`RustDenotes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L488-L492)
+[`RustDenotes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L499-L503)
 says that the records the Rust checked, read in a twin state related to the
 Rust's final state, denote a con-leche stream, and that `env` is that stream's
 environment.  The statement goes through the twin because the Rust store is
@@ -599,9 +597,9 @@ non-determinism is an oracle in the instance's state (Aeneas models a trait meth
 function), and the stream is read by positional reads where con-leche reads a handle forward.
 
 A run with `--trusted` or `--constant` is outside the theorems, whose
-argument lists have neither, and so it is in con-leche.  A run with
-`--allow-axioms` is outside them too; con-leche has theorems about such runs, of
-which con-ron has no counterpart.  `--olean --schedule`
+argument lists have neither, and so it is in con-leche.  §3.6 has the theorems
+about runs with `--allow-axioms`; none covers that flag with the modular modes, as in
+con-leche.  `--olean --schedule`
 has no main theorem of its own: it runs exactly the commands
 `--schedule-commands` prints, and its accept means each of them exited 0,
 which is `main_modular`'s premise.
@@ -609,9 +607,9 @@ which is `main_modular`'s premise.
 ### 3.2 The `.olean` path
 
 `main_oleans` is proved from the `--olean` staged lemmas,
-[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L810-L852)
+[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L821-L863)
 and
-[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L861-L895),
+[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L872-L906),
 on the same three axioms.  They take the calls of §3's staged lemma with the stream's two
 replaced by the `.olean` reader's: `hroots`, the roots' names interned one by
 one, and `h3`, the whole read of their import closure.  Soundness, with the
@@ -658,7 +656,7 @@ same premises without `hcl` … `hty` and concludes as `model_exists` does, at
 (con-leche states no model theorem for `--olean`).
 
 The one new trust premise is
-[`hsnap : SnapshotOf finst fsv F`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L198-L211):
+[`hsnap : SnapshotOf finst fsv F`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L209-L222):
 every answer the file operations give (does the path exist, is it a
 directory, its real path, its bytes, a byte range of it, its size) is the
 answer of one snapshot `F` of the file system, at the paths the reader asks:
@@ -686,9 +684,9 @@ challenge's jobs run with the solution (`justify::solution_of`, `run_job` at
 statement, up to a renaming of the level parameters, and everything its type
 reads is the same constant in both files up to that renaming (con-leche's
 `justifyWhy`).  `main_compare_json_model` is proved from two staged lemmas,
-[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1250-L1298)
+[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1276-L1324)
 and
-[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1321-L1370),
+[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1350-L1399),
 on the same three axioms.  Their premises are the calls of the verified
 driver's `compare_json::compare_json`, one each, in its order (the module note
 of §4b in `MainTheorem/Stages.lean` maps each to its call): §3's calls, with a second `parse_source` (`h3S`, the solution's file, into the
@@ -732,9 +730,9 @@ the challenge's lookup (the trusted path when there is one) and the solution
 `S`'s at the solution's, and checks them as §3.3 does, after reading each
 theorem the challenge's file marks as a hole as the axiom of its statement
 (`compare::hole_records`).  Its two theorems,
-[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1625-L1707)
+[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1657-L1739)
 and
-[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1713-L1788),
+[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1745-L1820),
 take the premises of §3.2 with the one read replaced by the compared run's
 calls (the names `C` and `S` interned, the challenge's read with its homes,
 its preparation and holes, the solution's read, preparation and check phase,
@@ -758,7 +756,7 @@ each module's worker (`worker::check_module`, one process per module under
 each from fresh start values) reads what Lean loads for the module, its own
 records and the context the reach takes from the loaded modules, and checks
 the own records against the context.
-[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2630-L2683)
+[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2662-L2715)
 takes one premise per call of the graph check and, for every module of the
 headers' closure, one per call of its worker, all on one snapshot `F` of the
 files (`SnapshotOf`), and concludes con-leche's family of models over the
@@ -788,8 +786,8 @@ establishes.
 
 `--modular --compare` and `--module --compare` check a challenge `C` with
 its solution `S` loaded whole (`import all S` added to `C`'s header):
-[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2689-L2794) and
-[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2801-L2883) take the compared
+[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2721-L2826) and
+[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2833-L2915) take the compared
 graph check's calls, a plain worker's at every module but `C` and the
 compare worker's at `C` (with the compare worker's walk of `C`'s closure
 through the trusted path, `compare_module::chal_walk`), and conclude
@@ -800,6 +798,40 @@ form: upstream asks for the run of the challenge's walk in con-leche's IO
 model, con-ron's Theorem 1 of the graph check gives its facts, and the proof
 uses the walk only to read a module's files through the trusted path as the
 solution's lookup reads them.
+
+### 3.6 Runs that allow axioms
+
+An axiom of the input can be false, so an input accepted with `--allow-axioms`
+need not have a model as a whole.  con-leche's theorems about such runs speak of
+each declaration and the axioms it depends on, which are those that Lean's
+`#print axioms` lists, and con-ron has the same statements about its own runs
+([`MainTheorem.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem.lean#L327-L375)):
+
+```lean
+theorem main_json_withAxioms (V : Type w) [SetTheory V] {file : String} {fs : FS}
+    (h : ConRon.CanGive ["--allow-axioms", "--", file] fs 0) :
+    ∃ b r, fs.file file = some b ∧ parseChunks [b] = .ok r ∧
+      ∃ model, IsModelWithAxioms V model (· ∈ r.decls.toList)
+```
+
+`IsModelWithAxioms` says that a declaration holds in the model if the type of
+every non-standard axiom it depends on is non-empty there.  Such an axiom is
+assumed to have some value, and nothing else is assumed of it.  An input whose
+non-standard axioms all have non-empty types has a model in the sense of
+`main_json_model`, and of a declaration that uses `sorryAx` nothing is claimed.
+
+* `main_oleans_withAxioms` is the same for the closure of an `.olean` run.
+* `main_compare_json_solved` and `main_compare_solved` are about a comparison
+  (`IsModelOfSolved`): the solution has a model as far as its axioms allow, and a
+  declaration of the challenge holds if the axioms behind the holes it depends on
+  have non-empty types in the solution's model.
+
+The proofs use the walks and stages of the runs without the flag.  What is new is
+the axioms' check after each check phase (§6.4): an accept of it gives that nothing
+the checker computes with depends on a non-standard axiom
+([`axiomRule_run`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/AxiomRule.lean#L770-L777)),
+which con-leche's proof needs of a run.  No theorem covers `--allow-axioms` with the
+modular modes, which do not make this check.
 
 ## 4. The expression representation
 
@@ -1506,7 +1538,7 @@ fuel `0` directly, fuel `f + 1` from the six function bodies at fuel `f`.
 
 ### 7.6 The composition
 
-[`MainTheorem/Stages.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L27-L97)
+[`MainTheorem/Stages.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L29-L99)
 contains no new mathematics, only glue:
 
 1. **Theorem 2, stage by stage**: each of `h1`…`h5` becomes a twin run from
