@@ -151,13 +151,18 @@ theorem iotaRecAt_sim (K : KnotRel env fe r rc) (hprep : PrepRel mode env fe r r
     {args : Array Expr}
     (hc : DenN s.store c c') (hus : DenLs s.store us us') (hcv : DenCV s.store cv cv')
     (hrs : ListRel DenRule s.store rs rs') (he : DenE s.store e e')
-    (hf : env.find? c' = some (.recInfo cv' mI rP isK rs')) (hrP : rP ≤ mI)
+    (hf : env.find? c' = some (.recInfo cv' mI rP isK rs')) (hrP : ∀ rl ∈ rs', rP ≤ mI)
     (ha : ListRel DenE s.store sargs.toList (args.toList.take (mI + 1)))
     (hn : sargs.toList.length = mI + 1) :
     Sim env fe (OptRel DenE) s cs
       (Arena.iotaRecAt mode r fe d c us cv mI rP isK rs e args.size sargs)
       (Cached.iotaRecI mode (mkFEnv env) rc d c' us' cv' mI rP isK rs' e' args) := by
-  unfold Arena.iotaRecAt Cached.iotaRecI
-  sim
+  by_cases hrP : rP ≤ mI
+  · unfold Arena.iotaRecAt Cached.iotaRecI; sim
+  · -- no rules: no constructor's rule is found
+    obtain rfl := List.eq_nil_iff_forall_not_mem.mpr fun rl h => hrP (‹∀ rl ∈ rs', rP ≤ mI› rl h)
+    cases hrs
+    have none : ∀ c, Arena.findRule [] c = none := fun _ => rfl
+    unfold Arena.iotaRecAt Cached.iotaRecI; simp only [none, List.find?_nil]; sim
 
 end ConRon.Bridge.Core

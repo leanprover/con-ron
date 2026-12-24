@@ -6,7 +6,7 @@ projection, ζ) and the loop with its memo policy.
 -/
 module
 
-public import ConRon.Bridge.Core.Major
+public import ConRon.Bridge.Core.Proj
 import ConRon.Bridge.ExprOps.Spine
 import ConRon.Bridge.ExprOps.Subst
 import ConLeche.Verify.Cached.DiscC3
@@ -38,7 +38,7 @@ attribute [simrel] StepRel.done StepRel.cont
 /-- con-leche: none — the one fact about the environment the ι step needs
 (`EnvWF.rules`): a rule's prefix ends before the major premise. -/
 @[expose] def RulesOK (env : Env) : Prop :=
-  ∀ c cv mI rP isK rs, env.find? c = some (.recInfo cv mI rP isK rs) → rP ≤ mI
+  ∀ c cv mI rP isK rs, env.find? c = some (.recInfo cv mI rP isK rs) → ∀ rl ∈ rs, rP ≤ mI
 
 @[sim] theorem noLoop_cn {α : Type} (hs : CRel env fe s cs) (b : Bool)
     (x : Unit → Cached.CheckCM (Option α)) :
@@ -282,11 +282,6 @@ theorem getAppSpine_rd (hs : CRel env fe s cs) {h : EIdx} {e : Expr} (hd : DenE 
     Rd s (getAppSpine coreWalkFuel h) (SpineOK s.store e) :=
   .of_triple (getAppSpine_spec coreWalkFuel s h e hs.state hd) fun _ h => h
 
-theorem headAndArgs_rd (hs : CRel env fe s cs) {h : EIdx} {e : Expr} (hd : DenE s.store h e) :
-    Rd s (headAndArgs h) (fun r => DenE s.store r.1 e.getAppFn ∧
-      ListRel DenE s.store r.2.toList e.getAppArgs) :=
-  .of_triple (headAndArgs_spec s h e hs.state hd) fun _ h => ⟨h.1, denEs_iff.mpr h.2⟩
-
 /-- con-leche: ConLeche/Cached/CoreC.lean:1597-1598 whnfCoreStepI — the head normalised, the
 argument loop entered. -/
 theorem whnfCoreStepApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
@@ -309,15 +304,9 @@ theorem whnfCoreStepApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : C
   · obtain rfl := eq_of_beq h
     exact DenE.fun _ _ _ hv (RelMono.mono hx (h1 : DenE _ _ _))
 
-/-- con-leche: none — the projection rule on a reduced scrutinee, outside the knot. -/
-abbrev ProjRel (mode : CheckMode) (env : Env) (fe : IFEnv) : Prop :=
-  ∀ {s cs sn sn' c c'} (i : Nat), CRel env fe s cs → DenN s.store sn sn' → DenE s.store c c' →
-    Sim env fe (OptRel DenE) s cs (Arena.reduceProjCore mode fe sn i c)
-      (pure (Cached.reduceProjCoreF (mkFEnv env) mode.verifiedChecks sn' i c'))
-
 /-- con-leche: ConLeche/Cached/CoreC.lean:1569-1619 whnfCoreStepI — **one head-normalisation
 step**. -/
-theorem whnfCoreStep_sim (hR : RulesOK env) (hP : ProjRel mode env fe) (K : KnotRel env fe r rc)
+theorem whnfCoreStep_sim (hR : RulesOK env) (K : KnotRel env fe r rc)
     (hs : CRel env fe s cs)
     (d : Nat) {cheap : Bool} {at' : Cached.CoreAt} (hc : at'.isCheap = cheap)
     (hl : at'.inLoops = false) {h e : EIdx} {e' : Expr} (hh : DenE s.store h e'.getAppFn)

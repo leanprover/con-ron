@@ -3,8 +3,7 @@
 -/
 module
 
-public import ConRon.Bridge.Core.DefeqLazy
-public import ConRon.Bridge.Core.Infer
+public import ConRon.Bridge.Core.Major
 import ConRon.Bridge.Core.Walks.ProjLit
 public import ConRon.Bridge.Core.Walks.ProjGuard
 import ConRon.Bridge.Specs
@@ -22,23 +21,6 @@ open scoped Lean.Order
 
 variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC} {mode : CheckMode} {io : Bool}
-
-/-- con-leche: none — a call of the twin whose theorem is over the whole state invariant. -/
-theorem Sim.of_check {α β : Type} {dv : EStore → α → β → Prop} {m : AM α} {v : β}
-    {Q : α → AState → Prop}
-    (ht : ⦃fun t => t = s⦄ m ⦃fun r s' => CheckOK (.inStep cs) env fe s' ∧ Ext s.store s'.store ∧
-      s'.pins = s.pins ∧ Q r s'; ⊤⦄) (hs : CRel env fe s cs)
-    (h : ∀ r s', Q r s' → dv s'.store r v) : Sim env fe dv s cs m (Pure.pure v) :=
-  fun _ _ hr => let ⟨h1, h2, h3, h4⟩ := run_of_triple ht hr
-    ⟨v, cs, rfl, h _ _ h4, hs.ofCheck h1 h3, h2⟩
-
-theorem optDenE {st : EStore} {o : Option EIdx} {o' : Option Expr} (h : denoteEO st o = some o') :
-    OptRel DenE st o o' := by
-  cases o with
-  | none => cases h; exact .none
-  | some i =>
-    obtain ⟨e, rfl, he⟩ := denoteEO_some_inv h
-    exact .some he
 
 /-! ## Literals -/
 
@@ -65,21 +47,6 @@ theorem optDenE {st : EStore} {o : Option EIdx} {o' : Option Expr} (h : denoteEO
   .of_triple (byteTableOk_spec s hs.checkOK) fun _ h => h.trans (byteTableOkF_eq env).symm
 
 /-! ## The projection tables' entries -/
-
-@[simrel] theorem isSome_rel {st : EStore} {o : Option EIdx} {o' : Option Expr}
-    (h : OptRel DenE st o o') : EqV st o.isSome o'.isSome := by cases h <;> rfl
-
-@[simrel] theorem getD_rel {st : EStore} {as : List EIdx} {bs : List Expr}
-    (h : ListRel DenE st as bs) {a : EIdx} {b : Expr} (hab : DenE st a b) (i : Nat) :
-    DenE st (as.getD i a) (bs.getD i b) := by
-  induction h generalizing i with
-  | nil => simpa using hab
-  | cons h1 _ ih =>
-    cases i with
-    | zero => simpa using h1
-    | succ i => simpa using ih i
-
-attribute [sim_simp] Expr.mkBvar_eq
 
 @[sim_grind →] theorem DenTbl.lps_len {st : EStore} {t : IProjTable} {t' : ProjTable}
     (h : DenTbl st t t') : t.levelParams.length = t'.levelParams.length := by
@@ -109,8 +76,10 @@ attribute [sim_simp] Expr.mkBvar_eq
     ConLeche.teleArityOk
   sim
 
-theorem reduceProjCore_sim : ProjRel mode env fe := by
-  intro s cs sn sn' c c' i hs hn hc
+@[sim] theorem reduceProjCore_sim (hs : CRel env fe s cs) (i : Nat) {sn : NIdx} {sn' : ConLeche.Name}
+    (hn : DenN s.store sn sn') {c : EIdx} {c' : Expr} (hc : DenE s.store c c') :
+    Sim env fe (OptRel DenE) s cs (Arena.reduceProjCore mode fe sn i c)
+      (pure (Cached.reduceProjCoreF (mkFEnv env) mode.verifiedChecks sn' i c')) := by
   unfold Arena.reduceProjCore Cached.reduceProjCoreF
   sim
 
@@ -198,7 +167,7 @@ theorem projGuardRows_sim (hs : CRel env fe s cs) {e : IProjEntry} {p : ProjEntr
       (Arena.projGuardRows fe e us) (pure (ConLeche.projGuardRows env.find? p us')) := by
   intro o s' hr
   obtain ⟨h1, h2, h3, h4⟩ := projGuardRows_run s s' e p us us' o hs.checkOK he hu hr
-  refine ⟨_, cs, rfl, ?_, hs.ofCheck h1 h3, h2⟩
+  refine ⟨_, cs, rfl, ?_, hs.ofCheck h1 h3, ⟨h2, h3⟩⟩
   cases o with
   | none => rw [← Option.some.inj h4]; exact .none
   | some a =>
@@ -266,7 +235,7 @@ theorem projGuardRows_sim (hs : CRel env fe s cs) {e : IProjEntry} {p : ProjEntr
   sim
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:2000-2025 inferBodyI — the `.proj` clause. -/
-theorem inferProj_sim (K : KnotAt env fe io r rc) (hs : CRel env fe s cs) (d : Nat)
+@[sim] theorem inferProj_sim (K : KnotAt env fe io r rc) (hs : CRel env fe s cs) (d : Nat)
     {n : NIdx} {n' : ConLeche.Name} (hn : DenN s.store n n') (i : Nat) {e : EIdx} {e' : Expr}
     (he : DenE s.store e e') : Sim env fe DenE s cs (Arena.inferProj r fe d n i e)
       (Cached.inferBodyI (mkFEnv env) rc io d (.proj n' i e')) := by

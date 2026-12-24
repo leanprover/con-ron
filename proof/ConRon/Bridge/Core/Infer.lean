@@ -2,12 +2,11 @@
 # `ConRon.Bridge.Core.Infer` — the two inference bodies
 
 Both grades of con-leche's `inferBodyI` by one statement: the twin's record read at the
-grade (`CoreFnsA.ioView`) is the grade's `KnotAt`.  What is left as a hypothesis is the
-projection's guard and the clause of the literals (`InferLeaves`).
+grade (`CoreFnsA.ioView`) is the grade's `KnotAt`.
 -/
 module
 
-public import ConRon.Bridge.Core.DefeqLazy
+public import ConRon.Bridge.Core.Proj
 import ConRon.Bridge.ExprOps.Owed
 import ConRon.Bridge.Specs
 import ConRon.Bridge.SpecsL
@@ -23,112 +22,10 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
-/-- con-leche: none — the entry points an inference body uses, at the grade `io`. -/
-structure KnotAt (env : Env) (fe : IFEnv) (io : Bool) (r : CoreFnsA) (rc : Cached.CoreFnsC) :
-    Prop where
-  whnf : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
-    Sim env fe DenE s cs (r.whnf d i) (rc.whnf d e)
-  infer : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
-    Sim env fe DenE s cs (r.infer d i) (rc.infer io d e)
-  inferIO : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
-    Sim env fe DenE s cs (r.inferIO d i) (rc.infer true d e)
-  defeq : ∀ {s cs i e j f} (d : Nat), CRel env fe s cs → DenE s.store i e → DenE s.store j f →
-    Sim env fe EqV s cs (r.defeq d i j) (rc.defeq d e f)
-  defeqE : ∀ {s cs i e j f} (d : Nat), CRel env fe s cs → DenE s.store i e → DenE s.store j f →
-    Sim env fe EqV s cs (r.defeqE d i j) (rc.defeqE d e f)
-
-attribute [sim] KnotAt.whnf KnotAt.infer KnotAt.inferIO KnotAt.defeq KnotAt.defeqE
-
 variable {n : Nat} {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC} {mode : CheckMode} {io : Bool}
 
-theorem KnotRel.atFull (K : KnotRel env fe r rc) : KnotAt env fe false r rc :=
-  ⟨K.whnf, K.infer, K.inferIO, K.defeq, K.defeqE⟩
-
-theorem KnotRel.atIO (K : KnotRel env fe r rc) : KnotAt env fe true (CoreFnsA.ioView r) rc :=
-  ⟨K.whnf, K.inferIO, K.inferIO, K.defeq, K.defeqE⟩
-
 /-! ## Leaves -/
-
-@[simrel] theorem singleArr_rel {st : EStore} {a : EIdx} {b : Expr} (h : DenE st a b) :
-    ArrRel DenE st #[a] #[b] := .cons h .nil
-
-@[sim] theorem abstract1Fast_sim (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
-    (he : DenE s.store e e') (d : Nat) :
-    Sim env fe DenE s cs (abstract1Fast coreWalkFuel e d 0) (pure (e'.abstract1 d)) :=
-  .of_triple (ExprOps.abstract1Fast_spec Core.fvarBSpec coreWalkFuel s e d 0 hs.state
-      (by rw [he]; rfl)) hs
-    fun _ _ ⟨h1, h2, h3, h4, _, h5⟩ => ⟨h1, h2, h3, h4, h5 _ he⟩
-
-@[sim] theorem abstractRangeFast_sim (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
-    (he : DenE s.store e e') (d k : Nat) :
-    Sim env fe DenE s cs (abstractRangeFast coreWalkFuel e d k 0) (pure (e'.abstractRange d k)) :=
-  .of_triple (ExprOps.abstractRangeFast_spec Core.fvarBSpec coreWalkFuel s e d k 0 hs.state
-      (by rw [he]; rfl)) hs
-    fun _ _ ⟨h1, h2, h3, h4, _, h5⟩ => ⟨h1, h2, h3, h4, h5 _ he⟩
-
-@[sim] theorem internSort_sim (hs : CRel env fe s cs) {u : LIdx} {u' : Level}
-    (hu : DenL s.store u u') : Sim env fe DenE s cs (internE (.sort u)) (pure (.sort u')) :=
-  internE_sim hs (viewOK_sort (lview_isSome (by rw [hu]; rfl))) fun _ hx => by
-    simp only [denoteEView, show denoteL _ _ = _ from denoteL_ext hu hx, Option.map_some]
-
-@[sim] theorem internSortE_sim (hs : CRel env fe s cs) {u : LIdx} {u' : Level}
-    (hu : DenL s.store u u') : Sim env fe DenE s cs (internSortE u) (pure (.sort u')) :=
-  internSort_sim hs hu
-
-@[sim] theorem internForallEE_sim (hs : CRel env fe s cs) {t b : EIdx} {t' b' : Expr}
-    (ht : DenE s.store t t') (hb : DenE s.store b b') :
-    Sim env fe DenE s cs (internForallEE t b) (pure (.forallE t' b')) :=
-  .of_triple (internForallEE_spec s t b hs.state.wf (by rw [ht]; rfl) (by rw [hb]; rfl)) hs
-    fun _ _ ⟨h1, h2, _, _, _, h6, h7, _, h9⟩ => ⟨⟨h1⟩, h2, h6, h7, by
-      rw [DenE, h9]; simp only [denoteEView, show denoteE _ _ = _ from h2.expr _ _ ht,
-        show denoteE _ _ = _ from h2.expr _ _ hb, opt2]⟩
-
-theorem internLNode_sim (hs : CRel env fe s cs) {v : LNodeView} {u : Level}
-    (hv : s.store.ls.ViewOK v) (h : ∀ st, Ext s.store st → denoteLView st.ls v = some u) :
-    Sim env fe DenL s cs (internLNode v) (pure u) :=
-  .of_triple (internLNode_spec s v hs.state.wf hv) hs
-    fun _ _ ⟨h1, h2, _, _, _, _, h7, h8, _, h10⟩ => ⟨⟨h1⟩, h2, h7, h8, h10.trans (h _ h2)⟩
-
-@[sim] theorem internImax_sim (hs : CRel env fe s cs) {u v : LIdx} {u' v' : Level}
-    (hu : DenL s.store u u') (hv : DenL s.store v v') :
-    Sim env fe DenL s cs (internLNode (.imax u v)) (pure (.imax u' v')) :=
-  internLNode_sim hs (lviewOK_imax (by rw [hu]; rfl) (by rw [hv]; rfl)) fun _ hx => by
-    simp only [denoteLView, show denoteL _ _ = _ from denoteL_ext hu hx,
-      show denoteL _ _ = _ from denoteL_ext hv hx, opt2]
-
-@[sim] theorem internSucc_sim (hs : CRel env fe s cs) {u : LIdx} {u' : Level}
-    (hu : DenL s.store u u') :
-    Sim env fe DenL s cs (internLNode (.succ u)) (pure (.succ u')) :=
-  internLNode_sim hs ⟨by
-      intro c hc; simp only [LNodeView.lchildren, List.mem_cons, List.not_mem_nil, or_false] at hc
-      subst hc; exact lview_isSome (by rw [hu]; rfl),
-    by intro c hc; simp [LNodeView.nchildren] at hc⟩ fun _ hx => by
-    simp only [denoteLView, show denoteL _ _ = _ from denoteL_ext hu hx, Option.map_some]
-
-@[sim] theorem eagerReduceName_rd (hs : CRel env fe s cs) :
-    Rd s Arena.eagerReduceName (fun r => DenN s.store r ConLeche.eagerReduceName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-@[sim] theorem pinNat_rd (hs : CRel env fe s cs) :
-    Rd s pinNat (fun r => DenN s.store r natName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-@[sim] theorem pinString_rd (hs : CRel env fe s cs) :
-    Rd s pinString (fun r => DenN s.store r stringName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-@[sim] theorem pinByteArray_rd (hs : CRel env fe s cs) :
-    Rd s pinByteArray (fun r => DenN s.store r byteArrayName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-
-@[sim] theorem natSizeRefused_rd :
-    Rd s (natSizeRefused n) (fun r => r = decide (natSizeBytes n > s.pins.maxNatSize)) := by
-  intro r s' h; cases h; exact ⟨rfl, rfl⟩
-
-@[sim] theorem constTyAt_ci_sim (hs : CRel env fe s cs) {ci : IConstantInfo} {ci' : ConstantInfo}
-    {us : LsIdx} {ls : List Level} {nm : ConLeche.Name} (hc : DenCI s.store ci ci')
-    (hf : env.find? nm = some ci') (hus : DenLs s.store us ls) :
-    Sim env fe DenE s cs (constTyAt ci.toConstantVal us)
-      (pure (ci'.toConstantVal.type.instantiateLevelParams ci'.toConstantVal.levelParams ls)) :=
-  constTyAt_sim hs hc.toCV hf rfl hus
 
 @[sim] theorem ensureSort_sim (K : KnotAt env fe io r rc) (hs : CRel env fe s cs) (d : Nat)
     {a : EIdx} {a' : Expr} (ha : DenE s.store a a') :
@@ -323,40 +220,6 @@ theorem StackRel.pop {α β : Type} [Inhabited α] {dv : EStore → α → β �
 
 /-! ## The bodies -/
 
-/-- con-leche: none — a twin that computes its error first. -/
-@[sim] theorem unknownConstError_rd (hs : CRel env fe s cs) {n : NIdx} :
-    Rd s (Arena.unknownConstError n) (fun _ => True) := by
-  intro r s' h
-  unfold Arena.unknownConstError at h
-  simp only [bind, StateT.bind] at h
-  cases hp : pinSorryAx s with
-  | error => simp only [hp, Except.bind, reduceCtorEq] at h
-  | ok v =>
-    have hv := (run_of_triple (pinAt_spec s _ hs.pins) hp).1
-    simp only [hp, Except.bind] at h
-    split at h <;> cases h <;> exact ⟨hv, trivial⟩
-
-@[simrel] theorem strLit_rel (hs : CRel env fe s cs) :
-    EqV s.store fe.strLit (mkFEnv env).strLit := by
-  rw [hs.ienv.strLit_eq hs.state, mkFEnv_strLit]; rfl
-
-@[simrel] theorem byteLit_rel (hs : CRel env fe s cs) :
-    EqV s.store fe.byteLitStoredBy (byteLitStoredBy (mkFEnv env).find?) := by
-  rw [hs.ienv.byteLit_eq hs.state, mkFEnv_find?_fun]; rfl
-
-/-- con-leche: none — what this spike leaves of the inference arms: the readers that decide
-whether a literal's type is the expected structure, and the projection's guard with the
-type a projection table gives. -/
-structure InferLeaves (env : Env) (fe : IFEnv) : Prop where
-  str : ∀ {s cs}, CRel env fe s cs →
-    Rd s (Arena.strTableOk fe) (fun r => r = strTableOkF (mkFEnv env))
-  byte : ∀ {s cs}, CRel env fe s cs →
-    Rd s (Arena.byteTableOk fe) (fun r => r = byteTableOkF (mkFEnv env))
-  proj : ∀ {io r rc s cs} (d : Nat) {n : NIdx} {n' : ConLeche.Name} (i : Nat) {e : EIdx} {e' : Expr},
-    KnotAt env fe io r rc → CRel env fe s cs → DenN s.store n n' → DenE s.store e e' →
-    Sim env fe DenE s cs (Arena.inferProj r fe d n i e)
-      (Cached.inferBodyI (mkFEnv env) rc io d (.proj n' i e'))
-
 @[sim] theorem inferApp_sim (K : KnotAt env fe io r rc) (hs : CRel env fe s cs) (d : Nat)
     {f a : Expr} {e : EIdx} (he : DenE s.store e (.app f a)) :
     Sim env fe DenE s cs (Arena.inferApp r fe d e)
@@ -366,16 +229,13 @@ structure InferLeaves (env : Env) (fe : IFEnv) : Prop where
   refine Sim.read (headAndArgs_rd hs he) fun hv ⟨h1, h2⟩ => ?_
   sim
 
-theorem inferBody_sim (L : InferLeaves env fe) (K : KnotAt env fe io r rc) (hs : CRel env fe s cs)
+theorem inferBody_sim (K : KnotAt env fe io r rc) (hs : CRel env fe s cs)
     (d : Nat) {e : EIdx} {e' : Expr} (he : DenE s.store e e') :
     Sim env fe DenE s cs (Arena.inferBody r fe d e) (Cached.inferBodyI (mkFEnv env) rc io d e') := by
-  have hstr := @L.str
-  have hbyte := @L.byte
-  have hproj := @InferLeaves.proj _ _ L
   unfold Arena.inferBody
   refine Sim.read (view_rd hs he) fun v hv => ?_
   cases hv
-  case proj hn he' => exact hproj d _ K hs hn he'
+  case proj hn he' => exact inferProj_sim K hs d hn _ he'
   all_goals unfold Cached.inferBodyI
   case lit l =>
     cases l <;> dsimp only
@@ -387,15 +247,13 @@ theorem inferBody_sim (L : InferLeaves env fe) (K : KnotAt env fe io r rc) (hs :
   case forallE => unfold Arena.inferForall; dsimp only; sim
   all_goals (dsimp only; sim)
 
-theorem inferBodyIO_sim (L : InferLeaves env fe) (K : KnotAt env fe true r rc)
+theorem inferBodyIO_sim (K : KnotAt env fe true r rc)
     (hs : CRel env fe s cs) (d : Nat) {e : EIdx} {e' : Expr} (he : DenE s.store e e') :
     Sim env fe DenE s cs (Arena.inferBodyIO r fe d e) (Cached.inferBodyIOI (mkFEnv env) rc d e') := by
-  have hstr := @L.str
-  have hbyte := @L.byte
   unfold Arena.inferBodyIO
   refine Sim.read (view_rd hs he) fun v hv => ?_
   cases hv <;> unfold Cached.inferBodyIOI
-  case proj hn he' => exact L.proj d _ K hs hn he'
+  case proj hn he' => exact inferProj_sim K hs d hn _ he'
   case lit l =>
     unfold Cached.inferBodyI
     cases l <;> dsimp only

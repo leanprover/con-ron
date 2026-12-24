@@ -3,8 +3,11 @@
 -/
 module
 
-public import ConRon.Bridge.Core.Defeq
+public import ConRon.Bridge.Core.DefeqLazy
+public import ConRon.Bridge.Core.Infer
+public import ConRon.Bridge.Core.WhnfCore
 import ConRon.Bridge.Specs
+import ConLeche.Verify.PropRead
 
 public section
 
@@ -16,6 +19,27 @@ open ConLeche ConRon.Arena ConRon.Bridge
 
 variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC} {mode : CheckMode}
+
+/-! ## η for a λ; proof irrelevance -/
+
+@[sim] theorem ioNeutral_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
+    (ha : DenE s.store a a') : Sim env fe EqV s cs (Arena.ioNeutral a) (pure a'.ioNeutral) := by
+  unfold Arena.ioNeutral Expr.ioNeutral; sim
+
+@[sim] theorem etaCert_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
+    {t b c : EIdx} {t' b' c' : Expr} (ht : DenE s.store t t') (hb : DenE s.store b b')
+    (hc : DenE s.store c c') :
+    Sim env fe EqV s cs (Arena.etaCert mode r fe d t b c) (Cached.etaCertI mode rc d t' b' c') := by
+  unfold Arena.etaCert Cached.etaCertI; sim
+
+@[sim] theorem propIrrel_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
+    {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :
+    Sim env fe EqV s cs (Arena.propIrrel r fe d a b)
+      (Cached.propIrrelI (mkFEnv env) rc d a' b') := by
+  unfold Arena.propIrrel Cached.propIrrelI; sim
+
+@[sim_simp] theorem numArgs_length (e : Expr) : e.numArgs = e.getAppArgs.length :=
+  Expr.numArgs_eq_length e
 
 /-! ## The gates, off the stored records -/
 
@@ -181,14 +205,6 @@ theorem unitLikeFuel_eq : Arena.unitLikeFuel = ConLeche.unitLikeFuel := rfl
   have hsz : args.size = a'.getAppArgs.length := by rw [← h2.length, Array.length_toList]
   sim
 
-@[sim] theorem internLamE_sim (hs : CRel env fe s cs) {t b : EIdx} {t' b' : Expr}
-    (ht : DenE s.store t t') (hb : DenE s.store b b') :
-    Sim env fe DenE s cs (internLamE t b) (pure (.lam t' b')) :=
-  .of_triple (internLamE_spec s t b hs.state.wf (by rw [ht]; rfl) (by rw [hb]; rfl)) hs
-    fun _ _ ⟨h1, h2, _, _, _, h6, h7, _, h9⟩ => ⟨⟨h1⟩, h2, h6, h7, by
-      rw [DenE, h9]; simp only [denoteEView, show denoteE _ _ = _ from h2.expr _ _ ht,
-        show denoteE _ _ = _ from h2.expr _ _ hb, opt2]⟩
-
 @[sim] theorem recEtaTele_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (n : Nat) :
     ∀ {d : Nat} {f t : EIdx} {f' t' : Expr} {s cs}, CRel env fe s cs → DenE s.store f f' →
       DenE s.store t t' →
@@ -205,8 +221,10 @@ theorem unitLikeFuel_eq : Arena.unitLikeFuel = ConLeche.unitLikeFuel := rfl
       (Cached.recEtaCertI mode (mkFEnv env) rc d a' b') := by
   unfold Arena.recEtaCert Cached.recEtaCertI; sim
 
-theorem stuckIrrel_sim (hR : RulesOK env) (K : KnotRel env fe r rc) : StuckRel mode env fe r rc := by
-  intro s cs a b a' b' d hs ha hb
+@[sim] theorem stuckIrrel_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
+    (d : Nat) {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :
+    Sim env fe EqV s cs (Arena.stuckIrrel mode r fe d a b)
+      (Cached.stuckIrrelI mode (mkFEnv env) rc d a' b') := by
   unfold Arena.stuckIrrel Cached.stuckIrrelI; sim
 
 end ConRon.Bridge.Core

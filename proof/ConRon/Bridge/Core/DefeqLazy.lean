@@ -6,7 +6,9 @@ binder telescopes to the two loops, over any two related records.
 -/
 module
 
-public import ConRon.Bridge.Core.WhnfCore
+public import ConRon.Bridge.Core.Nat
+public import ConRon.Bridge.Core.Proj
+public import ConRon.Bridge.Core.Unfold
 import ConRon.Bridge.ExprOps.Ranges
 import ConRon.Bridge.ExprOps.Walks
 
@@ -43,39 +45,6 @@ attribute [simrel] DeltaRel.cont DeltaRel.eq DeltaRel.diff DeltaRel.unknown Lazy
   LazyRel.unknown
 
 /-! ## Equality of terms, by handle -/
-
-theorem _root_.ConRon.Bridge.DenE.beq_eq (hs : CRel env fe s cs) {a b : EIdx} {x y : Expr} (ha : DenE s.store a x)
-    (hb : DenE s.store b y) : (a == b) = (x == y) := by
-  rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]; exact DenE.eq_iff hs ha hb
-
-@[simrel] theorem beqE_rel (hs : CRel env fe s cs) {a b : EIdx} {x y : Expr} (ha : DenE s.store a x)
-    (hb : DenE s.store b y) : EqV s.store (a == b) (x == y) := DenE.beq_eq hs ha hb
-
-@[simrel] theorem beqN_rel (hs : CRel env fe s cs) {a b : NIdx} {x y : ConLeche.Name}
-    (ha : DenN s.store a x) (hb : DenN s.store b y) : EqV s.store (a == b) (x == y) :=
-  DenN.beq_eq hs ha hb
-
-@[simrel] theorem isLit_rel (hs : CRel env fe s cs) {a : EIdx} {x : Expr} (ha : DenE s.store a x) :
-    EqV s.store (a.tag == ETag.lit) x.isLit := by
-  simp only [ha.tag hs, EqV]; cases x <;> rfl
-
-@[simrel] theorem and_rel {st : EStore} {a b c d : Bool} (h : EqV st a b) (h' : EqV st c d) :
-    EqV st (a && c) (b && d) := by cases h; cases h'; rfl
-
-theorem tagNe (hs : CRel env fe s cs) {a b : EIdx} {x y : Expr} (ha : DenE s.store a x)
-    (hb : DenE s.store b y) : (a.tag != b.tag) = !(exprTag x == exprTag y) := by
-  rw [ha.tag hs, hb.tag hs]; rfl
-
-/-- con-leche: none — the `unless … do return false` of a last test. -/
-@[sim_simp] theorem ite_pure_bool {m : Type → Type} [Monad m] (b : Bool) :
-    (if b = true then (pure true : m Bool) else pure false) = pure b := by cases b <;> rfl
-
-@[sim] theorem hasFvarFast_sim (hs : CRel env fe s cs) {e : EIdx} {e' : Expr}
-    (he : DenE s.store e e') :
-    Sim env fe EqV s cs (hasFvarFast coreWalkFuel e) (pure e'.hasFvar) :=
-  .of_triple (ExprOps.hasFvarFast_spec coreWalkFuel s e hs.state (by rw [he]; rfl)) hs
-    fun _ _ ⟨h1, h2, h3, h4⟩ =>
-      ⟨⟨by rw [h1]; exact hs.state.wf⟩, by rw [h1]; exact .refl _, h2, h3, h4 _ he⟩
 
 /-! ## Spines and heads -/
 
@@ -135,13 +104,6 @@ theorem tagNe (hs : CRel env fe s cs) {a b : EIdx} {x y : Expr} (ha : DenE s.sto
       (pure (Expr.binderPair? lam a' b')) := by
   cases lam <;> unfold Arena.binderPair? Expr.binderPair? <;> sim
 
-@[simrel] theorem pushArr_rel {st : EStore} {as : Array EIdx} {A : Array Expr} {a : EIdx} {b : Expr}
-    (h : ArrRel DenE st as A) (hab : DenE st a b) : ArrRel DenE st (as.push a) (A.push b) := by
-  unfold ArrRel; rw [Array.toList_push, Array.toList_push]
-  exact ListRel.append h (.cons hab .nil)
-
-@[simrel] theorem emptyArr_rel {st : EStore} : ArrRel DenE st #[] #[] := .nil
-
 @[sim] theorem defeqBindersInner_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (lam : Bool)
     (d : Nat) {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :
     Sim env fe EqV s cs (Arena.defeqBindersInner mode r lam d a b)
@@ -154,10 +116,6 @@ theorem tagNe (hs : CRel env fe s cs) {a b : EIdx} {x y : Expr} (ha : DenE s.sto
     (hc : DenE s.store c c') :
     Sim env fe EqV s cs (Arena.defeqDomain r d fvs a b c) (Cached.defeqDomainI rc d fvs' a' b' c') := by
   unfold Arena.defeqDomain Cached.defeqDomainI; sim
-
-@[sim] theorem internFVarE_sim (hs : CRel env fe s cs) {t : EIdx} {t' : Expr}
-    (ht : DenE s.store t t') (k : Nat) :
-    Sim env fe DenE s cs (internFVarE k t) (pure (.fvar k t')) := internFVar_sim hs ht k
 
 @[sim] theorem defeqBinders_sim (K : KnotRel env fe r rc) (lam : Bool) (n : Nat) :
     ∀ {d : Nat} {fvs : Array EIdx} {fvs' : Array Expr} {t₁ b₁ t₂ b₂ : EIdx}
@@ -192,14 +150,7 @@ theorem bindersFuel_eq : Arena.bindersFuel = ConLeche.bindersFuel := rfl
 
 /-! ## The step and the loops -/
 
-/-- con-leche: none — a string literal against a `String.ofList` application, outside the
-knot. -/
-abbrev StrRel (env : Env) (fe : IFEnv) : Prop :=
-  ∀ {s cs a b a' b'}, CRel env fe s cs → DenE s.store a a' → DenE s.store b b' →
-    Sim env fe (OptRel DenE) s cs (Arena.strOfListExpand fe a b)
-      (pure (strOfListExpandF (mkFEnv env) a' b'))
-
-@[sim] theorem lazyDeltaStep_sim (hS : StrRel env fe) (K : KnotRel env fe r rc)
+@[sim] theorem lazyDeltaStep_sim (K : KnotRel env fe r rc)
     (hs : CRel env fe s cs) (d : Nat)
     {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :
     Sim env fe DeltaRel s cs (Arena.lazyDeltaStep mode r fe d a b)
@@ -212,8 +163,7 @@ abbrev StrRel (env : Env) (fe : IFEnv) : Prop :=
       (pure (eager || (!Expr.hasFvar a' && !Expr.hasFvar b'))) := by
   unfold Arena.lazyFoldOk Arena.defeqNoFvars; sim
 
-theorem lazyDeltaReduction_sim (hS : StrRel env fe) (hN : NatRel env fe r rc)
-    (K : KnotRel env fe r rc) (eager : Bool) (d : Nat) (n : Nat) :
+theorem lazyDeltaReduction_sim (K : KnotRel env fe r rc) (eager : Bool) (d : Nat) (n : Nat) :
     ∀ {a b : EIdx} {a' b' : Expr} {s cs}, CRel env fe s cs → DenE s.store a a' → DenE s.store b b' →
     Sim env fe LazyRel s cs (Arena.lazyDeltaReduction mode eager r fe d n a b)
       (Cached.lazyDeltaReductionI mode (mkFEnv env) eager rc d a' b') := by
@@ -224,8 +174,7 @@ theorem lazyDeltaReduction_sim (hS : StrRel env fe) (hN : NatRel env fe r rc)
     rw [Cached.lazyDeltaReductionI.eq_def, Arena.lazyDeltaReduction]
     sim
 
-theorem lazyDeltaProjReduction_sim (hS : StrRel env fe) (hP : ProjRel mode env fe)
-    (K : KnotRel env fe r rc) (d : Nat) {sn : NIdx} {sn' : ConLeche.Name} (i n : Nat) :
+theorem lazyDeltaProjReduction_sim (K : KnotRel env fe r rc) (d : Nat) {sn : NIdx} {sn' : ConLeche.Name} (i n : Nat) :
     ∀ {a b : EIdx} {a' b' : Expr} {s cs}, CRel env fe s cs → DenN s.store sn sn' →
       DenE s.store a a' → DenE s.store b b' →
     Sim env fe EqV s cs (Arena.lazyDeltaProjReduction mode r fe d sn i n a b)

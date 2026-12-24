@@ -1,16 +1,14 @@
 /-
-# `ConRon.Bridge.Core.WhnfCoreLoop` — the head-normalisation loop, the eager
-swap, and the knot
+# `ConRon.Bridge.Core.WhnfCoreLoop` — the head-normalisation loop
 
-* `whnfCoreLoop_sim`: the loop reads the memo at every step and stores the whole
-  chain at its end, in both modes' tables; the two sides store the chain's keys in
-  opposite orders, all with the chain's one answer (`insertMany`);
-* `defeqE_sim`: the eager slot swaps the eager tower's tables in and out;
-* `knot_rel`: the induction, from the bodies that are left (`BodyRel`).
+The loop reads the memo at every step and stores the whole chain at its end, in both modes'
+tables; the two sides store the chain's keys in opposite orders, all with the chain's one answer
+(`insertMany`).
 -/
 module
 
 public import ConRon.Bridge.Core.WhnfCore
+import ConRon.Bridge.Core.Memos
 import ConRon.Bridge.Core.Memo
 
 public section
@@ -189,7 +187,7 @@ stored on both sides**. -/
         whnfCoreStoreCheapKeys_run kc r _ 0 _ rfl, List.drop_zero] at hx
       cases hx
       refine ⟨(), _, rfl, rfl, hs.setModes rfl rfl { hs.plain with whnfCore := ?_, whnfCoreCheap := ?_ }
-        hs.eager hs.loops hs.eagerLoops, .refl _⟩
+        hs.eager hs.loops hs.eagerLoops, .of_store rfl rfl⟩
       · exact insertMany hs.state.wf hs.plain.whnfCore hk hr
           (fun i => foldl_insert_getElem? _ _ _ _) (fun e => foldl_insert_getElem? _ _ _ _)
       · exact insertMany hs.state.wf hs.plain.whnfCoreCheap hkc hr
@@ -253,7 +251,7 @@ end Policy
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1643-1666 whnfCoreLoopI — **the
 head-normalisation loop with its memo policy**. -/
-theorem whnfCoreLoop_sim (hR : RulesOK env) (hP : ProjRel mode env fe) (K : KnotRel env fe r rc)
+theorem whnfCoreLoop_sim (hR : RulesOK env) (K : KnotRel env fe r rc)
     (d : Nat) {cheap : Bool} {at' : Cached.CoreAt} (hc : at'.isCheap = cheap)
     (hl : at'.inLoops = false) :
     ∀ n {s cs i e ks kc es ec}, CRel env fe s cs → DenE s.store i e → KeysRel s.store ks es →
@@ -266,7 +264,7 @@ theorem whnfCoreLoop_sim (hR : RulesOK env) (hP : ProjRel mode env fe) (K : Knot
   | succ n ih =>
     intro s cs i e ks kc es ec hs hi hk hkc
     rw [Cached.whnfCoreLoopI.eq_def, Arena.whnfCoreLoop]
-    have hstep := fun {s cs h e e'} hs hh he => @whnfCoreStep_sim env fe s cs r rc mode hR hP K hs d
+    have hstep := fun {s cs h e e'} hs hh he => @whnfCoreStep_sim env fe s cs r rc mode hR K hs d
       cheap at' hc hl h e e' hh he
     refine Sim.ite (by rw [show whnfCoreStuckTag i = _ from stuckTag_rel hs hi]) (fun _ _ => by sim)
       fun _ _ => ?_
@@ -275,108 +273,5 @@ theorem whnfCoreLoop_sim (hR : RulesOK env) (hP : ProjRel mode env fe) (K : Knot
     simp only [hkey, hsafe]
     cases cheap <;> simp only [hc, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
       Bool.false_eq_true, ite_true, ite_false, pure_bind] <;> sim
-
-/-! ## The eager slot -/
-
-/-- con-leche: ConLeche/Cached/StateC.lean:629-636 CState.enterEager — what is saved on entry:
-nothing on both sides, or the two plain sets, in step. -/
-abbrev SavedRel : EStore → Option Arena.ModeMemos → Option Cached.ModeMemos → Prop :=
-  OptRel fun st m c => ModeRel st m c ∧ c.loops = { enabled := false }
-
-instance : RelMono (fun st m c => ModeRel st m c ∧ c.loops = { enabled := false }) :=
-  ⟨fun hx h => ⟨h.1.mono hx, h.2⟩⟩
-
-@[sim] theorem enterEager_sim (hs : CRel env fe s cs) :
-    Sim env fe SavedRel s cs (Arena.enterEager eager)
-      (modifyGet (Cached.CState.enterEager eager)) := by
-  cases eager with
-  | true => intro r s' hr; cases hr; exact ⟨none, cs, rfl, .none, hs, .refl _⟩
-  | false =>
-    intro r s' hr
-    cases hr
-    obtain ⟨b, hb⟩ := hs.eagerLoops
-    exact ⟨some cs.modeMemos, _, rfl, .some ⟨hs.plain, hs.loops⟩,
-      hs.setModes rfl rfl ⟨hs.eager.whnfCore, hs.eager.whnfCoreCheap, hs.eager.whnf,
-        hs.eager.infer, hs.eager.inferIO, hs.eager.defeq⟩ ModeRel.empty
-        (by simp [hb, hs.loops]) ⟨true, rfl⟩, .refl _⟩
-
-/-- con-leche: ConLeche/Cached/StateC.lean:642-648 CState.leaveEager -/
-@[sim] theorem leaveEager_sim (hs : CRel env fe s cs) {o : Option Arena.ModeMemos}
-    {co : Option Cached.ModeMemos} (h : SavedRel s.store o co) :
-    Sim env fe EqV s cs (Arena.leaveEager o) (modify (·.leaveEager co)) := by
-  intro r s' hr
-  cases h with
-  | none => cases hr; exact ⟨(), _, rfl, rfl, hs, .refl _⟩
-  | some h =>
-    cases hr
-    exact ⟨(), _, rfl, rfl, hs.setModes rfl rfl
-      ⟨h.1.whnfCore, h.1.whnfCoreCheap, h.1.whnf, h.1.infer, h.1.inferIO, h.1.defeq⟩ hs.plain h.2
-      ⟨false, hs.loops⟩, .refl _⟩
-
-/-! ## The knot -/
-
-/-- con-leche: none — **the bodies that this spike leaves**, over any two related
-records: the literal acceleration, the projection rule, inference and comparison. -/
-structure BodyRel (mode : CheckMode) (env : Env) (fe : IFEnv) : Prop where
-  nat : ∀ {r rc}, KnotRel env fe r rc → NatRel env fe r rc
-  proj : ProjRel mode env fe
-  infer : ∀ {r rc s cs i e} (d : Nat), KnotRel env fe r rc → CRel env fe s cs → DenE s.store i e →
-    Sim env fe DenE s cs (Arena.inferBody r fe d i) (Cached.inferBodyI (mkFEnv env) rc false d e)
-  inferIO : ∀ {r rc s cs i e} (d : Nat), KnotRel env fe r rc → CRel env fe s cs →
-    DenE s.store i e → Sim env fe DenE s cs (Arena.inferBodyIO (CoreFnsA.ioView r) fe d i)
-      (Cached.inferBodyIOI (mkFEnv env) rc d e)
-  defeq : ∀ {r rc s cs i e j f} (eager : Bool) (d : Nat), KnotRel env fe r rc → CRel env fe s cs →
-    DenE s.store i e → DenE s.store j f →
-    Sim env fe EqV s cs (Arena.defeqBody mode eager r fe d i j)
-      (Cached.defeqBodyI mode (mkFEnv env) eager rc d e f)
-
-/-- con-leche: ConLeche/Cached/CoreC.lean:2596-2709 the knot — **the twin's knot at every
-fuel against con-leche's least fixed point**, in both towers. -/
-theorem knot_rel (hR : RulesOK env) (B : BodyRel mode env fe) : ∀ (f : Nat) (eager : Bool),
-    KnotRel env fe (coreKnot mode eager fe id f) (Cached.cachedFns mode (mkFEnv env) eager) := by
-  intro f
-  induction f with
-  | zero => intro eager; constructor <;> intros <;> exact Sim.fail
-  | succ f ih =>
-    intro eager
-    have K := ih eager
-    have KE := ih true
-    have htop := fun n {s cs i e} (d : Nat) hs hi => whnfTop_sim K (B.nat K) d n (s := s) (cs := cs)
-      (i := i) (e := e) hs hi
-    have hinfer := @BodyRel.infer _ _ _ B
-    have hio := @BodyRel.inferIO _ _ _ B
-    have hdefeq := @BodyRel.defeq _ _ _ B
-    -- the knot's own equations spell the record out
-    dsimp only [Cached.cachedFns] at K KE htop
-    constructor
-    · intro s cs i e cheap at' d hc hl hs hi
-      show Sim _ _ _ _ _ _ (Cached.whnfCoreI mode (mkFEnv env) eager at' d e)
-      rw [coreKnot_whnfCore_succ, Cached.whnfCoreI]
-      exact whnfCoreLoop_sim hR B.proj K d hc hl _ hs hi .empty .empty
-    · intro s cs i e d hs hi
-      show Sim _ _ _ _ _ _ (Cached.whnfI mode (mkFEnv env) eager d e)
-      rw [coreKnot_whnf_succ, Cached.whnfI]
-      simp only [Cached.memoEI, Arena.whnfBody]
-      sim
-    · intro s cs i e d hs hi
-      show Sim _ _ _ _ _ _ (Cached.inferI mode (mkFEnv env) eager false d e)
-      rw [coreKnot_infer_succ, Cached.inferI]
-      simp only [Cached.memoEI]
-      sim
-    · intro s cs i e d hs hi
-      show Sim _ _ _ _ _ _ (Cached.inferI mode (mkFEnv env) eager true d e)
-      rw [coreKnot_inferIO_succ, Cached.inferI]
-      simp only [Cached.memoEI]
-      sim
-    · intro s cs i e j g d hs hi hj
-      show Sim _ _ _ _ _ _ (Cached.defeqI mode (mkFEnv env) eager d e g)
-      rw [coreKnot_defeq_succ, Cached.defeqI]
-      simp only [Cached.memoBI]
-      sim
-    · intro s cs i e j g d hs hi hj
-      show Sim _ _ _ _ _ _ (Cached.defeqEI mode (mkFEnv env) eager d e g)
-      rw [coreKnot_defeqE_succ, Cached.defeqEI, Cached.withEagerMemos, Cached.defeqI]
-      simp only [Cached.memoBI]
-      sim
 
 end ConRon.Bridge.Core

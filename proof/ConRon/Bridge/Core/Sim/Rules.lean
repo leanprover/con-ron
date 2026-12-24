@@ -25,13 +25,27 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
+/-- con-leche: none — what a step may do to the twin's state beside the caches: the store grows,
+the pins stay. -/
+structure Grow (s s' : AState) : Prop where
+  ext : Ext s.store s'.store
+  pins : s'.pins = s.pins
+
+theorem Grow.refl (s : AState) : Grow s s := ⟨.refl _, rfl⟩
+
+theorem Grow.of_store {s s' : AState} (h : s'.store = s.store) (hp : s'.pins = s.pins) : Grow s s' :=
+  ⟨by rw [h]; exact .refl _, hp⟩
+
+theorem Grow.trans {a b c : AState} (h : Grow a b) (h' : Grow b c) : Grow a c :=
+  ⟨h.ext.trans h'.ext, h'.pins.trans h.pins⟩
+
 /-- con-leche: none — **the twin's program against con-leche's cached one**: if
 `m` answers from `s`, then `c` answers from `cs`, the answers related by `dv`
-over the final store, the states by `CRel`, and the store only extended. -/
+over the final store, the states by `CRel`, and the store only extended (`Grow`). -/
 @[expose] def Sim {α β : Type} (env : Env) (fe : IFEnv) (dv : EStore → α → β → Prop)
     (s : AState) (cs : Cached.CState) (m : AM α) (c : Cached.CheckCM β) : Prop :=
   ∀ r s', m s = .ok (r, s') →
-    ∃ v cs', c cs = .ok (v, cs') ∧ dv s'.store r v ∧ CRel env fe s' cs' ∧ Ext s.store s'.store
+    ∃ v cs', c cs = .ok (v, cs') ∧ dv s'.store r v ∧ CRel env fe s' cs' ∧ Grow s s'
 
 /-- con-leche: none — a step of the twin alone that only reads. -/
 @[expose] def Rd {α : Type} (s : AState) (m : AM α) (P : α → Prop) : Prop :=
@@ -71,7 +85,7 @@ theorem Sim.bind {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ} {g : β 
     obtain ⟨a, s₁⟩ := p
     rw [hm] at hr
     obtain ⟨b, cs₁, hc, hd, hs₁, hx₁⟩ := h a s₁ hm
-    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a b s₁ cs₁ hd hs₁ hx₁ r s' hr
+    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a b s₁ cs₁ hd hs₁ hx₁.ext r s' hr
     exact ⟨v, cs', by simp only [hc]; exact hv, hd', hs', hx₁.trans hx'⟩
 
 /-- con-leche: none — a branching step on both sides, its answer related as its
@@ -97,7 +111,7 @@ theorem Sim.twin {m : AM α} {v : β} {f : α → AM γ} {c : Cached.CheckCM δ}
     rw [hm] at hr
     obtain ⟨b, cs₁, hc, hd, hs₁, hx₁⟩ := h a s₁ hm
     cases hc
-    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a s₁ hd hs₁ hx₁ r s' hr
+    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a s₁ hd hs₁ hx₁.ext r s' hr
     exact ⟨v, cs', hv, hd', hs', hx₁.trans hx'⟩
 
 /-- con-leche: none — a step of the twin that reads. -/
@@ -200,7 +214,7 @@ theorem Sim.of_triple {m : AM α} {v : β} {Q : α → AState → Prop}
     (h : ∀ r s', Q r s' → StateOK s' ∧ Ext s.store s'.store ∧ s'.caches = s.caches ∧
       s'.pins = s.pins ∧ dv s'.store r v) : Sim env fe dv s cs m (Pure.pure v) :=
   fun _ _ hr => let ⟨h1, h2, h3, h4, h5⟩ := h _ _ (run_of_triple ht hr)
-    ⟨v, cs, rfl, h5, hs.mono h1 h2 h3 h4, h2⟩
+    ⟨v, cs, rfl, h5, hs.mono h1 h2 h3 h4, ⟨h2, h4⟩⟩
 
 end Rules
 

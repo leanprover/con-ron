@@ -7,7 +7,7 @@ walks, over any two related records of entry points.
 -/
 module
 
-public import ConRon.Bridge.Core.Whnf
+public import ConRon.Bridge.Core.Reads
 import ConRon.Bridge.ExprOps.Subst
 import ConRon.Bridge.ExprOps.Spine
 import ConRon.Bridge.ExprOps.Owed
@@ -169,7 +169,7 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
     (m := do let lu ← readLevelM u; let lv ← readLevelM v; pure (Level.isEquiv lu lv))
     (upd := fun s r => { s with caches := { s.caches with
       lvlEqC := s.caches.lvlEqC.insert (u, v) r } })
-    ?_ ?_ hs (fun x hx => ?_) (by sim) fun x s' hx hs' h => ⟨rfl, ?_⟩
+    ?_ ?_ hs (fun x hx => ?_) (by sim) fun x s' hx hs' h => ⟨rfl, rfl, ?_⟩
   · unfold lvlEq?; twin_probe
   · intro h; unfold lvlEq?; simp only [bind_assoc, pure_bind]; twin_probe
   · obtain ⟨u₀, v₀, h1, h2, h3⟩ := hs.twin.lvlEq _ _ hx
@@ -187,7 +187,7 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
     (m := do let lu ← readLevelsM u; let lv ← readLevelsM v; pure (Level.isEquivList lu lv))
     (upd := fun s r => { s with caches := { s.caches with
       lvlsEqC := s.caches.lvlsEqC.insert (u, v) r } })
-    ?_ ?_ hs (fun x hx => ?_) (by sim) fun x s' hx hs' h => ⟨rfl, ?_⟩
+    ?_ ?_ hs (fun x hx => ?_) (by sim) fun x s' hx hs' h => ⟨rfl, rfl, ?_⟩
   · unfold lvlsEq?; twin_probe
   · intro h; unfold lvlsEq?; simp only [bind_assoc, pure_bind]; twin_probe
   · obtain ⟨u₀, v₀, h1, h2, h3⟩ := hs.twin.lvlsEq _ _ hx
@@ -269,11 +269,6 @@ theorem iotaCertsFullAux_sim (K : KnotRel env fe r rc) (d : Nat) (args : Array E
     unfold Arena.formerZ ConLeche.formerZ; sim
   unfold Arena.formerNeverZero ConLeche.formerNeverZero
   sim
-
-@[sim] theorem internFVar_sim (hs : CRel env fe s cs) {t : EIdx} {t' : Expr} (ht : DenE s.store t t')
-    (k : Nat) : Sim env fe DenE s cs (internE (.fvar k t)) (pure (.fvar k t')) :=
-  internE_sim hs (viewOK_fvar (by rw [ht]; rfl)) fun _ hx => by
-    simp only [denoteEView, show denoteE _ _ = _ from hx.expr _ _ ht, Option.map_some]
 
 /-- con-leche: ConLeche/Cached/CoreC.lean formerSortLoopI — at any records whose `whnf` belongs
 together. -/

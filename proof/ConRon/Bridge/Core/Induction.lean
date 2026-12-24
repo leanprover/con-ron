@@ -1,46 +1,24 @@
 /-
-# `ConRon.Bridge.Core.Induction` — the induction on the twin's fuel, and the tier's axiom
-census
+# `ConRon.Bridge.Core.Induction` — the knot: against con-leche's cached core, and against its
+pure checker
 
-DESIGN §8.2, and the third of the three pieces
-`_tmp/t97/conleche-arena-history.md` §2.3 names ("one walk per twin body,
-five memo wrapper steps, **one knot induction**").  con-leche's is
-`Verify/Cached/KnotC.lean:530 ssimC`; this is the same term.
+`knot_rel`: the twin's knot at every fuel runs in step with con-leche's cached core, in both
+towers.  The induction is on the twin's fuel alone: con-leche's knot is a least fixed point, whose
+equation is used once per level.
 
-```lean
-theorem knot_spec … : ∀ f, KnotSpec mode eager env fe f
-  | 0     => knotSpec_zero …
-  | f + 1 => { whnfCore := fun … => memoWhnfCore_step … (whnfCoreBody_spec … (knot_spec … f)) …
-               … }
-```
-
-Each slot at `f + 1` is its memo wrapper applied to its body walk applied to
-the induction hypothesis at `f`.  Nothing else is in it — which is the point
-of splitting the tower this way: the wrappers are `Bridge/Core/Memo.lean`'s,
-the induction is here, and the six body walks are
-`Bridge/Core/Arms/*.lean`'s.
-
-## What the Checker tier gets
-
-`knot_spec … checkFuel : KnotSpec eager env fe ConRon.Arena.checkFuel` — the
-hypothesis DESIGN §8.2's per-declaration bridge is written against, and the
-reason `Bridge/Checker/**` depends on the core only through a `KnotSpec`
-hypothesis.  `checkFuel` is con-leche's cached knot's number, twinned verbatim
-(DESIGN `### Task #97c`); con-leche's PURE knot, the comparand here, has no fuel
-since its fuel-free tier, and the statement is at an arbitrary `f`.
+`knot_spec`: con-leche proves of its cached core that its answers are the pure checker's (`ssimC`),
+between states that satisfy its invariant (`CSOK`).  The two together are Theorem 1 of the core
+(`KnotSpec`, `Core/Knot.lean`), which is all that the rest of `Bridge` reads.
 -/
 module
 
-import ConRon.Bridge.Core.Arms.WhnfCore
-import ConRon.Bridge.Core.Arms.Whnf
-import ConRon.Bridge.Core.Arms.Infer
-import ConRon.Bridge.Core.Arms.InferIO
-import ConRon.Bridge.Core.Arms.Defeq
-import ConRon.Bridge.Core.Memo
 public import ConRon.Bridge.Core.Knot
 public import ConLeche.Verify.EnvWF
-import ConRon.Bridge.Core.Walks.ProjCore -- shake: keep (`#print axioms` names it; no proof term does)
-import ConRon.Bridge.Core.Arms.DefeqBinders -- shake: keep (`#print axioms` names it; no proof term does)
+import ConRon.Bridge.Core.Defeq
+import ConRon.Bridge.Core.Memos
+import ConRon.Bridge.Core.Whnf
+import ConRon.Bridge.Core.WhnfCoreLoop
+import ConLeche.Verify.Cached.KnotC
 
 public section
 
@@ -48,55 +26,231 @@ namespace ConRon.Bridge.Core
 
 set_option autoImplicit false
 
-open ConLeche ConRon.Arena ConRon.Bridge
+open ConLeche ConRon.Arena ConRon.Bridge Std.WP
+open scoped Lean.Order
 
-/-! ## The induction -/
+/-! ## The slots, unfolded once -/
 
-/-- con-leche: ConLeche/Verify/Cached/KnotC.lean:530 ssimC
-con-leche: ConLeche/Verify/SimIKnot.lean ssimI
-**THEOREM 1 AT EVERY TWIN FUEL AND BOTH FLAGS.**  The arena's memoized knot
-refines con-leche's entry points on inputs that denote and are well scoped.
+/-- con-leche: ConLeche/Cached/CoreC.lean:1918-1923 whnfCoreI — the
+`whnfCore` slot at `fuel + 1`: the loop itself, which reads and writes the
+memo (`Arms/WhnfCore.lean`). -/
+theorem coreKnot_whnfCore_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel : Nat)
+    (c : Bool) (d : Nat) (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).whnfCore c d i =
+      whnfCoreBody mode (coreKnot mode eager fe id fuel) fe c d i := by
+  rw [ConRon.Arena.coreKnot]; rfl
 
-The induction is on the TWIN's level only: con-leche's pure knot is a least
-fixed point without fuel, and each body walk relates the twin's body at level
-`f + 1` to con-leche's entry point through its unfolding equation
-(`*_unfold`).  Level zero throws everywhere, and at `f + 1` each slot is
-`memo_<slot>_step` applied to `<body>_spec` applied to the induction
-hypothesis.  The induction runs over both flags at once: the eager slot at any
-flag is the body at `eager := true` over the knot at `eager := true` one level
-down. -/
-theorem knot_spec_all {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) :
-    ∀ f {eager : Bool}, KnotSpec eager env fe f
-  | 0, eager => knotSpec_zero eager env fe
-  | f + 1, _ =>
-    { whnfCore := fun {c} s₀ d i e hok hden hw =>
-        memoWhnfCore_step
-          (fun c => whnfCoreBody_spec henv (knot_spec_all henv f) c) (c := c)
-          s₀ d i e hok hden hw
-      whnf := fun s₀ d i e hok hden hw =>
-        memoWhnf_step henv
-          (whnfBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-      infer := fun s₀ d i e hok hden hw =>
-        memoInfer_step henv
-          (inferBody_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw
-      defeq := fun s₀ d i j a b hok hda hdb hwa hwb =>
-        memoDefeq_step henv
-          (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-          hdb hwa hwb
-      defeqE := fun s₀ d i j a b hok hda hdb hwa hwb =>
-        memoDefeqE_step henv
-          (defeqBody_spec henv (knot_spec_all henv f)) s₀ d i j a b hok hda
-          hdb hwa hwb
-      inferIO := fun s₀ d i e hok hden hw =>
-        memoInferIO_step henv
-          (inferBodyIO_spec henv (knot_spec_all henv f)) s₀ d i e hok hden hw }
+/-- con-leche: ConLeche/Cached/CoreC.lean:1916-1979 coreKnotI — the `whnf`
+slot at `fuel + 1`. -/
+theorem coreKnot_whnf_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).whnf d i =
+      (do
+        if whnfStuckTag i then pure i
+        else
+        match (← get).caches.whnfC[i]? with
+        | some x => pure x
+        | none => do
+          let x ← whnfBody (coreKnot mode eager fe id fuel) fe d i
+          whnfSet i x
+          pure x) := rfl
 
-/-- con-leche: ConLeche/Verify/Cached/KnotC.lean:530 ssimC — `knot_spec_all` at
-one flag. -/
-theorem knot_spec {eager : Bool} {env : Env} {fe : IFEnv}
-    (henv : ConLeche.EnvWF env) :
-    ∀ f, KnotSpec eager env fe f :=
-  fun f => knot_spec_all henv f
+/-- con-leche: ConLeche/Cached/CoreC.lean:1916-1979 coreKnotI — the `infer`
+slot at `fuel + 1`. -/
+theorem coreKnot_infer_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).infer d i =
+      (do
+        match (← get).caches.inferC[i]? with
+        | some x => pure x
+        | none => do
+          let x ← inferBody (coreKnot mode eager fe id fuel) fe d i
+          inferSet i x
+          pure x) := rfl
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1893-1906 memoBI — the `defeq` slot
+at `fuel + 1`, keyed on the ORDERED pair with the verdict. -/
+theorem coreKnot_defeq_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (a b : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).defeq d a b =
+      (do
+        match (← get).caches.defeqC[(a, b)]? with
+        | some x => pure x
+        | none => do
+          let x ← defeqBody mode eager (coreKnot mode eager fe id fuel) fe d a b
+          defeqSet a b x
+          pure x) := rfl
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1488-1561 coreKnotI — the eager
+slot at `fuel + 1`: the `defeq` memo at `eager := true` over the knot at
+`eager := true` one level down, between entering the eager tower's memos and
+leaving them (con-leche's `withEagerMemos`). -/
+theorem coreKnot_defeqE_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (a b : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).defeqE d a b =
+      (do
+        let saved ← enterEager eager
+        match (← get).caches.defeqC[(a, b)]? with
+        | some x => do
+          leaveEager saved
+          pure x
+        | none => do
+          let x ← defeqBody mode true (coreKnot mode true fe id fuel) fe d a b
+          defeqSet a b x
+          leaveEager saved
+          pure x) := rfl
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1966-1979 coreKnotI — the `inferIO`
+slot at `fuel + 1`: the io body under the io-grade view of the knot one
+level down, at every mode (con-leche task #346). -/
+theorem coreKnot_inferIO_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
+    (i : EIdx) :
+    (coreKnot mode eager fe id (fuel + 1)).inferIO d i =
+      (do
+        match (← get).caches.inferIOC[i]? with
+        | some x => pure x
+        | none => do
+          let x ← inferBodyIO (CoreFnsA.ioView (coreKnot mode eager fe id fuel)) fe d i
+          inferIOSet i x
+          pure x) := rfl
+
+/-! ## In step with the cached core -/
+
+variable {env : Env} {fe : IFEnv} {mode : CheckMode}
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:2596-2709 the knot — **the twin's knot at every
+fuel against con-leche's least fixed point**, in both towers. -/
+private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
+    KnotRel env fe (coreKnot mode eager fe id f) (Cached.cachedFns mode (mkFEnv env) eager) := by
+  intro f
+  induction f with
+  | zero => intro eager; constructor <;> intros <;> exact Sim.fail
+  | succ f ih =>
+    intro eager
+    have K := ih eager
+    have KE := ih true
+    have htop := fun n {s cs i e} (d : Nat) hs hi => whnfTop_sim K d n (s := s) (cs := cs)
+      (i := i) (e := e) hs hi
+    -- the knot's own equations spell the record out
+    dsimp only [Cached.cachedFns] at K KE htop
+    constructor
+    · intro s cs i e cheap at' d hc hl hs hi
+      show Sim _ _ _ _ _ _ (Cached.whnfCoreI mode (mkFEnv env) eager at' d e)
+      rw [coreKnot_whnfCore_succ, Cached.whnfCoreI]
+      exact whnfCoreLoop_sim hR K d hc hl _ hs hi .empty .empty
+    · intro s cs i e d hs hi
+      show Sim _ _ _ _ _ _ (Cached.whnfI mode (mkFEnv env) eager d e)
+      rw [coreKnot_whnf_succ, Cached.whnfI]
+      simp only [Cached.memoEI, Arena.whnfBody]
+      sim
+    · intro s cs i e d hs hi
+      show Sim _ _ _ _ _ _ (Cached.inferI mode (mkFEnv env) eager false d e)
+      rw [coreKnot_infer_succ, Cached.inferI]
+      simp only [Cached.memoEI]
+      have hb := fun {s cs i e} (hs : CRel env fe s cs) (hi : DenE s.store i e) => inferBody_sim K.atFull hs d hi
+      sim
+    · intro s cs i e d hs hi
+      show Sim _ _ _ _ _ _ (Cached.inferI mode (mkFEnv env) eager true d e)
+      rw [coreKnot_inferIO_succ, Cached.inferI]
+      simp only [Cached.memoEI]
+      have hb := fun {s cs i e} (hs : CRel env fe s cs) (hi : DenE s.store i e) => inferBodyIO_sim K.atIO hs d hi
+      sim
+    · intro s cs i e j g d hs hi hj
+      show Sim _ _ _ _ _ _ (Cached.defeqI mode (mkFEnv env) eager d e g)
+      rw [coreKnot_defeq_succ, Cached.defeqI]
+      simp only [Cached.memoBI]
+      have hb := fun {s cs i e j g} (hs : CRel env fe s cs) (hi : DenE s.store i e) (hj : DenE s.store j g) => defeqBody_sim (mode := mode) hR K hs eager d hi hj
+      sim
+    · intro s cs i e j g d hs hi hj
+      show Sim _ _ _ _ _ _ (Cached.defeqEI mode (mkFEnv env) eager d e g)
+      rw [coreKnot_defeqE_succ, Cached.defeqEI, Cached.withEagerMemos, Cached.defeqI]
+      simp only [Cached.memoBI]
+      have hb := fun {s cs i e j g} (hs : CRel env fe s cs) (hi : DenE s.store i e) (hj : DenE s.store j g) => defeqBody_sim (mode := mode) hR KE hs true d hi hj
+      sim
+
+/-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean — a stored recursor's prefix ends before
+its major premise. -/
+private theorem RulesOK.of_envWF (henv : EnvWF env) : RulesOK env :=
+  fun _ _ _ _ _ _ h rl hrl => (henv.rules _ (Env.find?_mem h) _ _ _ _ _ rfl rl hrl).1
+
+/-! ## The pure checker -/
+
+section Compose
+
+variable {eager : Bool} {r : CoreFnsA}
+
+/-- con-leche: none — between two calls, the state invariant is a con-leche state in step that
+satisfies con-leche's invariant. -/
+private theorem crel_of_checkOK {s : AState} (h : CheckOK eager env fe s) :
+    ∃ cs, CRel env fe s cs ∧ Cached.CSOK .verified eager env cs := by
+  obtain ⟨cs, h1, h2⟩ := h.caches.knot
+  -- the maximum `Nat` size is no part of the invariant
+  refine ⟨{ cs with maxNatSize := s.pins.maxNatSize }, ⟨⟨h.state, ⟨h.caches.lvlEq, h.caches.lvlsEq,
+    h.caches.constTy, h.caches.constVal, h.caches.ruleBody, h.caches.readL, h.caches.readN,
+    h.caches.readLs, ⟨h1.plain, h1.eager, h1.loops, h1.eagerLoops⟩⟩, h.pins, h.ienv⟩, ?_, rfl⟩, ?_⟩
+  · exact ⟨⟨h2.lnz, h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩
+  · exact ⟨⟨⟨h2.lnz, h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩, h2.plain, h2.eager⟩
+
+private theorem checkOK_of_crel {s : AState} {cs : Cached.CState} (h : CRel env fe s cs)
+    (h2 : Cached.CSOK .verified eager env cs) : CheckOK eager env fe s :=
+  have t := h.twin
+  ⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
+    ⟨cs, h.inStep, h2⟩⟩, h.pins, h.ienv⟩
+
+/-- con-leche: none — a slot that answers a term, from its two halves. -/
+private theorem slotE {s₀ : AState} {d : Nat} {e : Expr} {m : AM EIdx}
+    {c : Cached.CheckCM Expr} {op : Nat → Expr → CheckM Expr} (hok : CheckOK eager env fe s₀)
+    (h : ∀ {cs}, CRel env fe s₀ cs → Sim env fe DenE s₀ cs m c)
+    (hc : ∀ {cs}, Cached.CSOK .verified eager env cs →
+      Cached.SimC .verified eager env cs (Cached.RelEC d) c (op d e)) :
+    ⦃fun s => s = s₀⦄ m
+    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+        SimE op d e s'.store r; ⊤⦄ :=
+  AM.triple_of_run (P := fun s => s = s₀) (by
+    rintro s r s' rfl hr
+    obtain ⟨cs, h1, h2⟩ := crel_of_checkOK hok
+    obtain ⟨e', cs', h3, h4, h5, h6⟩ := h h1 _ _ hr
+    obtain ⟨h7, v, ⟨rfl, h8⟩, h9⟩ := hc h2 _ _ h3
+    exact ⟨checkOK_of_crel h5 h7, h6.ext, h6.pins, _, h4, h8, h9⟩)
+
+/-- con-leche: none — a slot that answers a verdict. -/
+private theorem slotV {s₀ : AState} {d : Nat} {a b : Expr} {m : AM Bool}
+    {c : Cached.CheckCM Bool} {op : Nat → Expr → Expr → CheckM Bool} (hok : CheckOK eager env fe s₀)
+    (h : ∀ {cs}, CRel env fe s₀ cs → Sim env fe EqV s₀ cs m c)
+    (hc : ∀ {cs}, Cached.CSOK .verified eager env cs →
+      Cached.SimC .verified eager env cs Cached.RelVC c (op d a b)) :
+    ⦃fun s => s = s₀⦄ m
+    ⦃fun x s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+        SimV op d a b x; ⊤⦄ :=
+  AM.triple_of_run (P := fun s => s = s₀) (by
+    rintro s r s' rfl hr
+    obtain ⟨cs, h1, h2⟩ := crel_of_checkOK hok
+    obtain ⟨_, cs', h3, rfl, h5, h6⟩ := h h1 _ _ hr
+    obtain ⟨h7, _, rfl, h9⟩ := hc h2 _ _ h3
+    exact ⟨checkOK_of_crel h5 h7, h6.ext, h6.pins, h9⟩)
+
+end Compose
+
+/-- con-leche: ConLeche/Verify/Cached/KnotC.lean ssimC — **THEOREM 1 AT EVERY TWIN FUEL AND BOTH
+FLAGS**: the knot in step with con-leche's cached core, whose answers are the pure checker's. -/
+theorem knot_spec {eager : Bool} {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) (f : Nat) :
+    KnotSpec eager env fe f :=
+  have K : KnotRel env fe _ _ := knot_rel (.of_envWF henv) f eager
+  have C := Cached.ssimC (eager := eager) env henv
+  { whnfCore := fun {c} _ d _ _ hok hi hw => slotE hok
+      (fun hs => K.whnfCore (at' := .ofCheap c) d (Cached.CoreAt.ofCheap_isCheap c)
+        (Cached.CoreAt.ofCheap_inLoops c) hs hi)
+      (op := fun d e => ConLeche.whnfCore .verified eager env d e c)
+      fun hs => C.whnfCore hs rfl hw
+    whnf := fun _ d _ _ hok hi hw => slotE hok (fun hs => K.whnf d hs hi) fun hs => C.whnf hs rfl hw
+    infer := fun _ d _ _ hok hi hw =>
+      slotE hok (fun hs => K.infer d hs hi) fun hs => C.infer hs rfl hw
+    inferIO := fun _ d _ _ hok hi hw =>
+      slotE hok (fun hs => K.inferIO d hs hi) fun hs => C.inferIO hs rfl hw
+    defeq := fun _ d _ _ _ _ hok hi hj ha hb =>
+      slotV hok (fun hs => K.defeq d hs hi hj) fun hs => C.defeq hs rfl rfl ha hb
+    defeqE := fun _ d _ _ _ _ hok hi hj ha hb =>
+      slotV hok (fun hs => K.defeqE d hs hi hj) fun hs => C.defeqE hs rfl rfl ha hb }
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1960-1963 checkFuel — **what the
 Checker tier takes as its hypothesis**: the knot at the fuel the seven entry
@@ -106,117 +260,9 @@ theorem knot_spec_checkFuel {eager : Bool} {env : Env} {fe : IFEnv}
     KnotSpec eager env fe ConRon.Arena.checkFuel :=
   knot_spec henv _
 
-/-! ## The axiom census
-
-DESIGN §8's gate for every tier of this library: `#print axioms` at the three
-standard axioms on every theorem.  The three come in through
-`Std.HashMap`, `Classical` in `Option`'s lemmas and `Quot` in `String`, which
-is what every tier of this repository already carries. -/
-
 section Census
 
-/-! ### The statement layer -/
-
-#print axioms knotSpec_zero
-
-/-! ### The knot's slots, unfolded -/
-
-#print axioms coreKnot_whnfCore_succ
-#print axioms coreKnot_whnf_succ
-#print axioms coreKnot_infer_succ
-#print axioms coreKnot_defeq_succ
-#print axioms coreKnot_defeqE_succ
-#print axioms coreKnot_inferIO_succ
-
-/-! ### The cache setters and the cache-insert lemmas -/
-
-#print axioms whnfCoreSet_spec
-#print axioms whnfSet_spec
-#print axioms inferSet_spec
-#print axioms inferIOSet_spec
-#print axioms defeqSet_spec
-#print axioms EntryCacheOK.insert
-#print axioms DefeqCacheOK.insert
-#print axioms CacheOK.insertWhnfCore
-#print axioms CacheOK.insertWhnf
-#print axioms CacheOK.insertInfer
-#print axioms CacheOK.insertInferIO
-#print axioms CacheOK.insertDefeq
-#print axioms CheckOK.ofCache
-
-/-! ### The stuck-tag branch -/
-
-#print axioms whnfCoreStuckTag_ne
-#print axioms whnfStuckTag_eq
-#print axioms denote_stuck_of_whnfCoreStuckTag
-#print axioms denote_stuck_of_whnfStuckTag
-#print axioms whnfCore_of_stuck
-#print axioms whnf_of_stuck
-
-/-! ### **The five memo wrappers.**  This is the tier's own result: the whole
-memo layer of Theorem 1's Core tier, at the three standard axioms. -/
-
-#print axioms memoWhnfCore_step
-#print axioms memoWhnf_step
-#print axioms memoInfer_step
-#print axioms memoInferIO_step
-#print axioms memoDefeq_step
-#print axioms memoDefeqE_step
-#print axioms enterEager_ok_spec
-#print axioms leaveEager_ok_spec
-
-/-! ### The per-arm step lemmas -/
-
-#print axioms mStep_app
-#print axioms mStep_proj_none
-#print axioms mStep_proj_some
-#print axioms reduceProjCore_eq
-
-#print axioms whnfLoop_reduceNat_eq
-#print axioms whnfLoop_delta_eq
-#print axioms whnfLoop_done
-#print axioms whnf_of_loop
-
-#print axioms infer_sort
-#print axioms infer_fvar
-#print axioms infer_const
-#print axioms infer_natLit
-#print axioms infer_strLit
-#print axioms infer_proj
-#print axioms checkProjGuard_spec
-
-#print axioms infer_letE
-#print axioms inferIO_lam
-#print axioms inferIO_letE
-
-#print axioms defeqBody_syntactic
-#print axioms defeqBody_rightT
-#print axioms defeqBody_leftT
-#print axioms defeqBody_lazy
-#print axioms defeqLazy_quick
-#print axioms defeqLazy_propIrrel
-#print axioms defeqLazy_verdict
-#print axioms defeqLazy_unknown
-
-/-! ### The body walks, the batched-clause carries and the knot
-
-The six body walks, the batched-clause carries and the port-side peel (DESIGN
-§8's task section `### Task #97-P3-Core` gives each one's structure), and
-`knot_spec` over them; each prints the three standard axioms only. -/
-
-#print axioms betaPeel_carry
-#print axioms whnfApp_carry
-#print axioms whnfCoreStep_spec
-#print axioms whnfCoreLoop_spec
-#print axioms whnfCoreBody_spec
-#print axioms whnfBody_spec
-#print axioms inferBody_app_batched
-#print axioms inferBody_binders_batched
-#print axioms inferBody_spec
-#print axioms inferBodyIO_spec
-#print axioms defeqBinders_spec
-#print axioms defeqBody_spec
-#print axioms knot_spec_all
+#print axioms knot_rel
 #print axioms knot_spec
 #print axioms knot_spec_checkFuel
 

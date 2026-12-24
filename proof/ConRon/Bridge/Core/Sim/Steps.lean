@@ -248,7 +248,7 @@ theorem CRel.ofRead {s' : AState} (h : CRel env fe s cs)
   let ⟨h1, h2, h3, h4, h5, h6, h7, _, h9⟩ := run_of_triple
     (ExprOps.instLPFast_spec coreWalkFuel s ks us e _ _ hs.state hs.twin.readN hs.twin.readL
       hs.twin.readLs (denNs_iff.mp hks) hus (by rw [he]; rfl)) hr
-  ⟨_, _, rfl, h9 _ he, hs.ofRead h1 h2 h3 h4 h5 h6 h7, h2⟩
+  ⟨_, _, rfl, h9 _ he, hs.ofRead h1 h2 h3 h4 h5 h6 h7, ⟨h2, h7⟩⟩
 
 @[sim] theorem lamBody_rd (hs : CRel env fe s cs) {e : EIdx} (he : DenE s.store e e') (k : Nat) :
     Rd s (lamBody k e) (fun r => DenE s.store r (e'.lamBody k)) :=
@@ -350,28 +350,28 @@ theorem readNamesM_sim (hs : CRel env fe s cs) {ns : List NIdx} {nms : List ConL
   let ⟨h1, _, h3, h4, h5, h6⟩ := run_of_triple (readNamesM_spec s ns hs.twin.readN) hr
   ⟨_, _, rfl, Option.some.inj (h5.symm.trans (denNs_iff.mp hn)),
     hs.ofReadback h1 h3 (by rw [h4]) (by rw [h4, h1]; exact hs.twin.readL)
-      (by rw [h4, h1]; exact hs.twin.readLs) h6, by rw [h1]; exact .refl _⟩
+      (by rw [h4, h1]; exact hs.twin.readLs) h6, Grow.of_store h1 h3⟩
 
 theorem readNameM_sim (hs : CRel env fe s cs) {n : NIdx} {nm : ConLeche.Name}
     (hn : DenN s.store n nm) : Sim env fe EqV s cs (readNameM n) (pure nm) := fun _ _ hr =>
   let ⟨h1, _, h3, h4, h5, h6⟩ := run_of_triple (readNameM_spec s n hs.twin.readN) hr
   ⟨_, _, rfl, Option.some.inj (h5.symm.trans hn),
     hs.ofReadback h1 h3 (by rw [h4]) (by rw [h4, h1]; exact hs.twin.readL)
-      (by rw [h4, h1]; exact hs.twin.readLs) h6, by rw [h1]; exact .refl _⟩
+      (by rw [h4, h1]; exact hs.twin.readLs) h6, Grow.of_store h1 h3⟩
 
 theorem readLevelM_sim (hs : CRel env fe s cs) {u : LIdx} {u' : Level}
     (hu : DenL s.store u u') : Sim env fe EqV s cs (readLevelM u) (pure u') := fun _ _ hr =>
   let ⟨h1, _, h3, h4, h5, h6⟩ := run_of_triple (readLevelM_spec s u hs.twin.readL) hr
   ⟨_, _, rfl, Option.some.inj (h5.symm.trans hu),
     hs.ofReadback h1 h3 (by rw [h4]) h6 (by rw [h4, h1]; exact hs.twin.readLs)
-      (by rw [h4, h1]; exact hs.twin.readN), by rw [h1]; exact .refl _⟩
+      (by rw [h4, h1]; exact hs.twin.readN), Grow.of_store h1 h3⟩
 
 theorem readLevelsM_sim (hs : CRel env fe s cs) {us : LsIdx} {us' : List Level}
     (hu : DenLs s.store us us') : Sim env fe EqV s cs (readLevelsM us) (pure us') := fun _ _ hr =>
   let ⟨h1, _, h3, h4, h5, h6⟩ := run_of_triple (readLevelsM_spec s us hs.twin.readLs) hr
   ⟨_, _, rfl, Option.some.inj (h5.symm.trans hu),
     hs.ofReadback h1 h3 (by rw [h4]) (by rw [h4, h1]; exact hs.twin.readL) h6
-      (by rw [h4, h1]; exact hs.twin.readN), by rw [h1]; exact .refl _⟩
+      (by rw [h4, h1]; exact hs.twin.readN), Grow.of_store h1 h3⟩
 
 theorem internLevel_sim (hs : CRel env fe s cs) (u : Level) :
     Sim env fe DenL s cs (internLevel u) (pure u) :=
@@ -405,7 +405,7 @@ theorem pureMemo_sim {tm m : AM α} {v : β} {look : Option α} {upd : AState �
     (hs : CRel env fe s cs) (hhit : ∀ x, look = some x → dv s.store x v)
     (hbody : Sim env fe dv s cs m (pure v))
     (hupd : ∀ x s', dv s'.store x v → CRel env fe s' cs → Ext s.store s'.store →
-      (upd s' x).store = s'.store ∧ CRel env fe (upd s' x) cs) :
+      (upd s' x).store = s'.store ∧ (upd s' x).pins = s'.pins ∧ CRel env fe (upd s' x) cs) :
     Sim env fe dv s cs tm (pure v) := by
   cases h : look with
   | some x => intro r s' hr; rw [thit x h] at hr; cases hr; exact ⟨v, cs, rfl, hhit _ h, hs, .refl _⟩
@@ -413,9 +413,9 @@ theorem pureMemo_sim {tm m : AM α} {v : β} {look : Option α} {upd : AState �
     intro r s' hr
     rw [tmiss h] at hr
     refine Sim.twin (dw := dv) hbody (fun a s₁ ha hs₁ hx => ?_) r s' hr
-    obtain ⟨h1, h2⟩ := hupd a s₁ ha hs₁ hx
+    obtain ⟨h1, h3, h2⟩ := hupd a s₁ ha hs₁ hx
     intro r s' hr; cases hr
-    exact ⟨v, cs, rfl, by rw [h1]; exact ha, h2, by rw [h1]; exact .refl _⟩
+    exact ⟨v, cs, rfl, by rw [h1]; exact ha, h2, Grow.of_store h1 h3⟩
 
 /-- con-leche: none — the probes of a twin memo compute. -/
 macro "twin_probe" : tactic => `(tactic| (intros; simp_all only [bind, StateT.bind, Except.bind, get,
@@ -434,7 +434,7 @@ theorem constTyAt_sim (hs : CRel env fe s cs) {cv : IConstantVal} {us : LsIdx}
     (m := instLPFast coreWalkFuel cv.levelParams us cv.type)
     (upd := fun s r => { s with caches := { s.caches with
       constTyC := s.caches.constTyC.insert (cv.name, us) r } })
-    ?_ ?_ hs (fun x hx => ?_) (instLPFast_sim hs hcv.lps hus hcv.type) fun x s' hx hs' h => ⟨rfl, ?_⟩
+    ?_ ?_ hs (fun x hx => ?_) (instLPFast_sim hs hcv.lps hus hcv.type) fun x s' hx hs' h => ⟨rfl, rfl, ?_⟩
   · unfold constTyAt; twin_probe
   · unfold constTyAt; twin_probe
   · obtain ⟨nm', ls', ci', h1, h2, h3, h4⟩ := hs.twin.constTy _ _ hx
@@ -464,7 +464,7 @@ theorem constTyAt_sim (hs : CRel env fe s cs) {cv : IConstantVal} {us : LsIdx}
     (m := instLPFast coreWalkFuel lps us value)
     (upd := fun s r => { s with caches := { s.caches with
       constValC := s.caches.constValC.insert (n, us) r } })
-    ?_ ?_ hs (fun x hx => ?_) (instLPFast_sim hs hlps hus hv) fun x s' hx hs' h => ⟨rfl, ?_⟩
+    ?_ ?_ hs (fun x hx => ?_) (instLPFast_sim hs hlps hus hv) fun x s' hx hs' h => ⟨rfl, rfl, ?_⟩
   · unfold constValAt; twin_probe
   · unfold constValAt; twin_probe
   · obtain ⟨nm', ls', cv', val', hint', h1, h2, h3, h4⟩ := hs.twin.constVal _ _ hx
@@ -492,7 +492,7 @@ theorem constTyAt_sim (hs : CRel env fe s cs) {cv : IConstantVal} {us : LsIdx}
              foldPrefixFast coreWalkFuel c us rP b rl.nfields)
     (upd := fun s r => { s with caches := { s.caches with
       ruleBodyC := s.caches.ruleBodyC.insert (c, j, us) r } })
-    ?_ ?_ hs (fun x hx => ?_) (by unfold RecRule.foldedBody; sim) fun x s' hx hs' h => ⟨rfl, ?_⟩
+    ?_ ?_ hs (fun x hx => ?_) (by unfold RecRule.foldedBody; sim) fun x s' hx hs' h => ⟨rfl, rfl, ?_⟩
   · unfold ruleBodyAt; twin_probe
   · intro h; unfold ruleBodyAt; simp only [bind_assoc]; twin_probe
   · obtain ⟨cn', jn', ls', cv', mi, rp, k, rs, rl', h1, h2, h3, h4, h5, h6⟩ := hs.twin.ruleBody _ _ hx

@@ -3,7 +3,7 @@
 -/
 module
 
-public import ConRon.Bridge.Core.Proj
+public import ConRon.Bridge.Core.Major
 public import ConRon.Bridge.Core.Walks.Nat
 import ConRon.Bridge.Specs
 public import ConLeche.Verify.Cached.DiscC1
@@ -15,9 +15,6 @@ namespace ConRon.Bridge.Core
 set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
-
-@[sim] theorem amaxNatSizeM_rd {s : AState} : Rd s Arena.maxNatSizeM (fun n => n = s.pins.maxNatSize) := by
-  intro r s' h; cases h; exact ⟨rfl, rfl⟩
 
 variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC}
@@ -40,19 +37,6 @@ attribute [sim_simp] Cached.nameIsC_eq
   cases ConLeche.rawByteLit? a' with
   | none => exact .none
   | some b => exact .some rfl
-
-@[sim] theorem boolTrueName_rd (hs : CRel env fe s cs) :
-    Rd s Arena.boolTrueName (fun r => DenN s.store r ConLeche.boolTrueName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-@[sim] theorem boolFalseName_rd (hs : CRel env fe s cs) :
-    Rd s Arena.boolFalseName (fun r => DenN s.store r ConLeche.boolFalseName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-@[sim] theorem byteArraySizeName_rd (hs : CRel env fe s cs) :
-    Rd s Arena.byteArraySizeName (fun r => DenN s.store r ConLeche.byteArraySizeName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
-@[sim] theorem byteArrayGetAsNatName_rd (hs : CRel env fe s cs) :
-    Rd s Arena.byteArrayGetAsNatName (fun r => DenN s.store r ConLeche.byteArrayGetAsNatName) :=
-  .of_triple (pinAt_spec s _ hs.pins) fun _ h => h _ rfl
 
 @[sim_simp] theorem natCountMax_eq : Cached.natCountMax = 4294967295 := rfl
 @[sim_simp] theorem shiftRight_three (b : Nat) : b.shiftRight 3 = b / 8 := Nat.shiftRight_eq_div_pow b 3
@@ -97,8 +81,10 @@ theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : 
 @[sim_simp] theorem byteGetAsNat_eq' (b : ByteArray) (i : Nat) :
     Arena.byteGetAsNat b i = ConLeche.byteGetAsNat b i := rfl
 
-theorem reduceNat_sim (K : KnotRel env fe r rc) : NatRel env fe r rc := by
-  intro s cs i e d hs hi
+@[sim] theorem reduceNat_sim (K : KnotRel env fe r rc) (d : Nat) (hs : CRel env fe s cs) {i : EIdx}
+    {e : Expr} (hi : DenE s.store i e) :
+    Sim env fe (OptRel DenE) s cs (Arena.reduceNat r fe d i)
+      (Cached.reduceNatI (mkFEnv env) rc .full d e) := by
   unfold Arena.reduceNat Cached.reduceNatI Arena.reduceNatByteSize Arena.reduceNatByteGet
   rw [← show fe.natLit = _ from natLit_rel hs, ← show fe.byteLitStoredBy = _ from byteLit_rel hs]
   sim
