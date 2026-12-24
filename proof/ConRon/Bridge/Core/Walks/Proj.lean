@@ -73,7 +73,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {mode : CheckMode} {eager : Bool} {env : Env} {fe : IFEnv}
+variable {mode : CheckMode} {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## 0. The readback frame and the projection table, as `grind` reads them
 
@@ -90,11 +90,11 @@ shape). -/
 grind_pattern [bridge_grind] ReadbackFrame.ofReadN =>
   ({ s0.caches with readNC := s1.caches.readNC } : Caches)
 attribute [bridge_grind →] ReadbackFrame.store ReadbackFrame.pins
-grind_pattern [bridge_grind] CheckOK.ofReadbackFrame => CheckOK eager env fe s, ReadbackFrame s s'
+grind_pattern [bridge_grind] CheckOK.ofReadbackFrame => CheckOK knot env fe s, ReadbackFrame s s'
 
 /-- con-leche: none — the name-readback table's invariant off `CheckOK` (as
 `CheckOK.readL'`). -/
-theorem CheckOK.readN' {s : AState} (h : CheckOK eager env fe s) :
+theorem CheckOK.readN' {s : AState} (h : CheckOK knot env fe s) :
     ReadNCacheOK s.caches.readNC s.store := h.caches.readN
 
 /-- con-leche: none — the denotation of an OPTIONAL projection entry, so that
@@ -110,7 +110,7 @@ lookups, side by side: a hit denotes the environment's table and is well
 shaped (`IFEnvOK.tblHit`); a miss is a miss (`IFEnvOK.tblCover` through
 `denoteN_inj`). -/
 theorem findTable?_at {s : AState} {T : NIdx} {Tn : ConLeche.Name}
-    (hck : CheckOK eager env fe s) (hT : denoteN s.store.ns T = some Tn) :
+    (hck : CheckOK knot env fe s) (hT : denoteN s.store.ns T = some Tn) :
     (∀ t, fe.findTable? T = some t → ∃ pt, Frontend.denoteProjTable s.store t = some pt ∧
       env.findTable? Tn = some pt ∧ IProjTableOK t) ∧
     (fe.findTable? T = none → env.findTable? Tn = none) := by
@@ -132,7 +132,7 @@ con-leche's.  The table lookups (`findTable?_at`), and `Bridge/Rel.lean`'s
 `denoteProjTable_entry` in range — which `IProjTableOK`'s sizes make the two
 `numFields` tests one. -/
 theorem findProjAt {s : AState} {T : NIdx} {Tn : ConLeche.Name} {i : Nat}
-    (hck : CheckOK eager env fe s) (hT : denoteN s.store.ns T = some Tn) :
+    (hck : CheckOK knot env fe s) (hT : denoteN s.store.ns T = some Tn) :
     denoteProjEntryO s.store (fe.findProj? T i) = some (env.findProj? Tn i) := by
   obtain ⟨hhit, hmiss⟩ := findTable?_at hck hT
   simp only [ConRon.Arena.IFEnv.findProj?, ConLeche.Env.findProj?]
@@ -149,7 +149,7 @@ theorem findProjAt {s : AState} {T : NIdx} {Tn : ConLeche.Name} {i : Nat}
         denoteProjTable_entry hpt (by rw [hok.bodies]; exact hlt)]
     · rfl
 grind_pattern [bridge_grind] findProjAt =>
-  CheckOK eager env fe s, fe.findProj? T i, env.findProj? Tn i where
+  CheckOK knot env fe s, fe.findProj? T i, env.findProj? Tn i where
   guard denoteN s.store.ns T = some Tn
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:256-260 FEnv.findProj? — **THEOREM 1
@@ -157,7 +157,7 @@ for the indexed projection-table lookup**, `findProjAt` read off: the entry the
 arena answers with denotes the entry con-leche's environment answers with, and
 a miss is a miss. -/
 theorem IFEnv.findProj?_spec {s : AState} (T : NIdx) (i : Nat)
-    (Tn : ConLeche.Name) (hok : CheckOK eager env fe s)
+    (Tn : ConLeche.Name) (hok : CheckOK knot env fe s)
     (hT : denoteN s.store.ns T = some Tn) :
     (∀ e, fe.findProj? T i = some e → ∃ p, denoteProjEntry s.store e = some p ∧
       env.findProj? Tn i = some p) ∧
@@ -179,11 +179,11 @@ theorem IFEnv.findProj?_spec {s : AState} (T : NIdx) (i : Nat)
 `ExprOps/Subst.lean`'s `instantiateListFast_spec` at the tier's invariant
 (`CheckOK.mono`, as `Core/Walks/Spine.lean`'s `mkAppN_specC`). -/
 theorem instantiateListFast_specC (fuel : Nat) (s₀ : AState) (e : EIdx)
-    (vs : Array EIdx) (d : Nat) (ws : List Expr) (hok : CheckOK eager env fe s₀)
+    (vs : Array EIdx) (d : Nat) (ws : List Expr) (hok : CheckOK knot env fe s₀)
     (hvec : ExprOps.InstLVec s₀.store vs ws)
     (hden : (denoteE s₀.store e).isSome = true) :
     ⦃fun s => s = s₀⦄ instantiateListFast fuel e vs d
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         ExprOps.InstLAt ws d s₀.store e s'.store r; ⊤⦄ :=
   triple_mono (ExprOps.instantiateListFast_spec fuel s₀ e vs d ws hok.state hvec hden)
     (fun _ _ ⟨hst, hx, hc, hp, _, hrel⟩ => ⟨hok.mono hst hx hc hp, hx, hp, hrel⟩)
@@ -200,13 +200,13 @@ loose variables in ONE traversal.
 `pe :: targs.reverse`. -/
 theorem IProjEntry.typeAt_spec (s₀ : AState) (entry : IProjEntry) (us : LsIdx)
     (targs : List EIdx) (pe : EIdx) (p : ProjEntry) (ls : List Level)
-    (xs : List Expr) (x : Expr) (hok : CheckOK eager env fe s₀)
+    (xs : List Expr) (x : Expr) (hok : CheckOK knot env fe s₀)
     (hden : denoteProjEntry s₀.store entry = some p)
     (hus : denoteLs s₀.store.lss us = some ls)
     (hargs : Frontend.denoteEList s₀.store targs = some xs)
     (hpe : denoteE s₀.store pe = some x) :
     ⦃fun s => s = s₀⦄ entry.typeAt us targs pe
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         denoteE s'.store r = some (p.typeAt ls xs x); ⊤⦄ := by
   obtain ⟨_hs, hlps, _hc, hb, _hi, _hnp, _hnf⟩ :=
@@ -222,7 +222,7 @@ theorem IProjEntry.typeAt_spec (s₀ : AState) (entry : IProjEntry) (us : LsIdx)
     vcgen [ConRon.Arena.IProjEntry.typeAt,
       ExprOps.instLPFast_spec coreWalkFuel s₀ entry.levelParams us entry.body _ _ hok.state
         hok.caches.readN hok.caches.readL hok.caches.readLs hlps hus (by rw [hb]; rfl),
-      fun (s : AState) (e : EIdx) => instantiateListFast_specC (eager := eager) (env := env)
+      fun (s : AState) (e : EIdx) => instantiateListFast_specC (knot := knot) (env := env)
         (fe := fe) coreWalkFuel s e (targs.toArray.push pe) 0 (x :: xs.reverse)] <;> finish
 
 /-! ## 5a. `iotaCertsFull` — the batched full-grade telescope certificate
@@ -235,47 +235,6 @@ two meet through `ExprOps/Subst.lean`'s `InstLVec`: at every step the arena's
 `(h, acc)` denotes con-leche's `tyx.instantiateList ws`.  This is con-leche's
 own cached-tier simulation, and the induction is its lexicographic measure
 `(args.size - i, acc.size)`. -/
-
-/-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — the spine
-ran out: certified. -/
-theorem iotaCertsFullP_nil {d : Nat} {ty : Expr} :
-    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d ty [] = .ok true := by
-  simp only [ConLeche.iotaCertsFull]; rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — a certified
-slot: the argument's FULL-grade type agrees with the domain, and the walk
-continues. -/
-theorem iotaCertsFullP_cert {d : Nat} {t b : Expr} {x ta : Expr}
-    {xs : List Expr}
-    (h1 : ConLeche.inferTypeCore mode eager env d x = .ok ta)
-    (h2 : ConLeche.isDefEqCore mode eager env d ta t = .ok true) :
-    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d (.forallE t b) (x :: xs) =
-      ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d (b.instantiate1 x) xs := by
-  have e1 : (ConLeche.pureFns mode eager env).infer d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env).defeq d ta t = .ok true := h2
-  simp only [ConLeche.iotaCertsFull, e1, e2,
-    bind, Except.bind, ite_true]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — a slot
-whose argument's type does not agree: declined. -/
-theorem iotaCertsFullP_fail {d : Nat} {t b : Expr} {x ta : Expr}
-    {xs : List Expr}
-    (h1 : ConLeche.inferTypeCore mode eager env d x = .ok ta)
-    (h2 : ConLeche.isDefEqCore mode eager env d ta t = .ok false) :
-    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d (.forallE t b) (x :: xs) =
-      .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env).infer d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env).defeq d ta t = .ok false := h2
-  simp only [ConLeche.iotaCertsFull, e1, e2,
-    bind, Except.bind]
-  rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — arguments
-left over and no binder to take them: declined. -/
-theorem iotaCertsFullP_notpi {d : Nat} {ty x : Expr}
-    {xs : List Expr} (h : ∀ t b, ty ≠ .forallE t b) :
-    ConLeche.iotaCertsFull (ConLeche.pureFns mode eager env) env d ty (x :: xs) = .ok false := by
-  cases ty <;> simp_all [ConLeche.iotaCertsFull] <;> rfl
 
 /-- con-leche: none — a denoting suffix of an argument array, peeled at its
 first index. -/
@@ -341,180 +300,6 @@ theorem denote_not_forallE_bvar {st : EStore} (hwf : StoreWF st) {h : EIdx}
     obtain ⟨p, q, r, rfl, _, _, _⟩ := denote_letE_inv hwf hv he; simp
   | lit l => rw [denote_lit_inv hwf hv he]; simp
   | proj n i sub => obtain ⟨p, q, rfl, _, _⟩ := denote_proj_inv hwf hv he; simp
-
-/-- con-leche: ConLeche/Verify/Cached/DiscC1.lean iotaCertsFullCAux_sim —
-**the induction**, in ∃/∀ shape (the recursive calls' subjects are answers
-of `instantiateListFast` and of the accumulator push). -/
-theorem iotaCertsFullAux_go {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (d : Nat) (args : Array EIdx) :
-    ∀ (k m : Nat) (h : EIdx) (acc : Array EIdx) (i : Nat) (s₀ : AState),
-      args.size - i = k → acc.size = m → CheckOK eager env fe s₀ →
-      (∃ tyx ws xs, denoteE s₀.store h = some tyx ∧
-        ExprOps.InstLVec s₀.store acc ws ∧
-        Expr.WScoped d (tyx.instantiateList ws) ∧
-        Frontend.denoteEList s₀.store (args.toList.drop i) = some xs ∧
-        ∀ x ∈ xs, Expr.WScoped d x) →
-      ⦃fun s => s = s₀⦄
-        ConRon.Arena.iotaCertsFullAux (coreKnot .verified eager fe id fuel) fe d h acc
-          args i
-      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-          s'.pins = s₀.pins ∧
-          ∀ tyx ws xs, denoteE s₀.store h = some tyx →
-            ExprOps.InstLVec s₀.store acc ws →
-            Frontend.denoteEList s₀.store (args.toList.drop i) = some xs →
-            SimBOp (ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d
-              (tyx.instantiateList ws) xs) r; ⊤⦄ := by
-  have tpure : ∀ {s : AState} {v : Bool} {Q : Bool → AState → Prop}, Q v s →
-      ⦃fun s' => s' = s⦄ (pure v : AM Bool) ⦃fun r s' => Q r s'; ⊤⦄ := by
-    intro s v Q h
-    vcgen
-    subst_vars; exact h
-  intro k
-  induction k using Nat.strongRecOn with
-  | _ k ihk =>
-  intro m
-  induction m using Nat.strongRecOn with
-  | _ m ihm =>
-  intro h acc i s₀ hk hm hok hpre
-  obtain ⟨tyx, ws, xs, hh, hacc, hwty, hxs, hwxs⟩ := hpre
-  have hwf := hok.state.wf
-  -- the postcondition's three subjects are functional
-  suffices key : ⦃fun s => s = s₀⦄
-      ConRon.Arena.iotaCertsFullAux (coreKnot .verified eager fe id fuel) fe d h acc args i
-      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        SimBOp (ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d
-          (tyx.instantiateList ws) xs) r; ⊤⦄ by
-    refine triple_mono key ?_
-    rintro r s' ⟨h1, h2, h3, h4⟩
-    refine ⟨h1, h2, h3, fun tyx' ws' xs' e1 e2 e3 => ?_⟩
-    obtain rfl := Option.some.inj (e1.symm.trans hh)
-    obtain rfl := InstLVec.unique e2 hacc
-    obtain rfl := Option.some.inj (e3.symm.trans hxs)
-    exact h4
-  rw [ConRon.Arena.iotaCertsFullAux]
-  by_cases hi : i < args.size
-  · rw [dite_eq_left hi]
-    obtain ⟨x, xs', rfl, hx, hxs'⟩ := denoteEList_drop_cons hi hxs
-    have hwx : Expr.WScoped d x := hwxs x (by simp)
-    have hwxs' : ∀ z ∈ xs', Expr.WScoped d z :=
-      fun z hz => hwxs z (by simp [hz])
-    obtain ⟨v, hv⟩ := denoteE_view hh
-    refine view_bind_triple hv ?_
-    cases v
-    case forallE ty b =>
-      obtain ⟨p, q, rfl, hp, hq⟩ := denote_forallE_inv hwf hv hh
-      rw [instantiateList_forallE]
-      simp only [instantiateList_forallE, Expr.WScoped] at hwty
-      dsimp only
-      refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s₀ ty
-        acc 0 ws hok.state hacc (by rw [hp]; rfl)) ?_
-      rintro ty2 s1 ⟨hst1, hx1, hc1, hp1, _, hrel1⟩
-      have hok1 := hok.mono hst1 hx1 hc1 hp1
-      have hty2 : denoteE s1.store ty2 = some (p.instantiateList ws) :=
-        hrel1 _ hp
-      refine triple_seq (hsim.infer s1 d args[i] x hok1 (denote_ext hx hx1)
-        hwx) ?_
-      rintro ta s2 ⟨hok2, hx2, hp2, vta, hvta, hwvta, hF1⟩
-      refine triple_seq (hsim.defeq s2 d ta ty2 vta _ hok2 hvta
-        (denote_ext hty2 hx2) hwvta hwty.1) ?_
-      rintro bb s3 ⟨hok3, hx3, hp3, hF2⟩
-      have hx03 : Ext s₀.store s3.store := hx1.trans (hx2.trans hx3)
-      cases bb
-      · simp only [Bool.false_eq_true, ite_false]
-        exact tpure ⟨hok3, hx03, by rw [hp3, hp2, hp1],           iotaCertsFullP_fail (hF1)
-            (hF2)⟩
-      · simp only [ite_true]
-        have hwq : Expr.WScoped d (q.instantiateList (x :: ws)) := by
-          rw [Expr.instantiateList_cons]
-          exact Expr.WScoped.instantiate1_gen hwx 0 hwty.2
-        refine triple_mono (ihk (args.size - (i + 1)) (by omega)
-          (acc.push args[i]).size b (acc.push args[i]) (i + 1) s3 rfl rfl hok3
-          ⟨q, x :: ws, xs', denote_ext hq hx03,
-            InstLVec.push (hacc.ext hx03) (denote_ext hx hx03), hwq,
-            denoteEList_ext hx03 _ _ hxs', hwxs'⟩) ?_
-        rintro r s4 ⟨hok4, hx4, hp4, hr⟩
-        have hF3 := hr q (x :: ws) xs' (denote_ext hq hx03)
-          (InstLVec.push (hacc.ext hx03) (denote_ext hx hx03))
-          (denoteEList_ext hx03 _ _ hxs')
-        refine ⟨hok4, hx03.trans hx4, by rw [hp4, hp3, hp2, hp1],
-          ?_⟩
-        show ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d _ _ = _
-        rw [iotaCertsFullP_cert (hF1)
-          (hF2),
-          ← Expr.instantiateList_cons]
-        exact hF3
-    case bvar k0 =>
-      dsimp only
-      by_cases hz : acc.size = 0
-      · rw [ite_eq_left hz]
-        have hws : ws = [] := by
-          have h0 : acc = #[] := Array.eq_empty_of_size_eq_zero hz
-          subst h0
-          exact InstLVec.unique hacc (InstLVec.empty _)
-        subst hws
-        refine tpure ⟨hok, Ext.refl _, rfl, ?_⟩
-        rw [denote_bvar_inv hwf hv hh, ConLeche.Expr.instantiateList_nil]
-        exact iotaCertsFullP_notpi (by simp)
-      · rw [ite_eq_right hz]
-        refine triple_seq (ExprOps.instantiateListFast_spec coreWalkFuel s₀ h
-          acc 0 ws hok.state hacc (by rw [hh]; rfl)) ?_
-        rintro ty2 s1 ⟨hst1, hx1, hc1, hp1, _, hrel1⟩
-        have hok1 := hok.mono hst1 hx1 hc1 hp1
-        have hty2 : denoteE s1.store ty2 = some (tyx.instantiateList ws) :=
-          hrel1 _ hh
-        refine triple_mono (ihm 0 (by omega) ty2 #[] i s1 hk rfl hok1
-          ⟨_, [], x :: xs', hty2, InstLVec.empty _,
-            by rw [ConLeche.Expr.instantiateList_nil]; exact hwty,
-            denoteEList_ext hx1 _ _ hxs, hwxs⟩) ?_
-        rintro r s4 ⟨hok4, hx4, hp4, hr⟩
-        refine ⟨hok4, hx1.trans hx4, by rw [hp4, hp1], ?_⟩
-        have := hr _ [] (x :: xs') hty2 (InstLVec.empty _)
-          (denoteEList_ext hx1 _ _ hxs)
-        rwa [ConLeche.Expr.instantiateList_nil] at this
-    all_goals
-      dsimp only
-      obtain ⟨hne, hnb⟩ := denote_not_forallE_bvar hwf hv hh
-        (fun _ _ h => nomatch h) (fun _ h => nomatch h)
-      exact tpure ⟨hok, Ext.refl _, rfl, 
-        iotaCertsFullP_notpi (instantiateList_not_forallE hne hnb)⟩
-  · rw [dite_eq_right hi]
-    have hnil : xs = [] := by
-      have h0 : args.toList.drop i = [] :=
-        List.drop_eq_nil_of_le (by simp; omega)
-      rw [h0] at hxs
-      exact denoteEList_nil_inv hxs
-    subst hnil
-    exact tpure ⟨hok, Ext.refl _, rfl, iotaCertsFullP_nil⟩
-
-/-- con-leche: ConLeche/Kernel/Core.lean:251-259 iotaCertsFull — **THEOREM 1
-for `iotaCertsFull`**, the empty-accumulator entry of `iotaCertsFullAux_go`,
-in answer shape (its subject is `constTyAt`'s answer at its caller). -/
-theorem iotaCertsFull_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (d : Nat) (h : EIdx) (args : List EIdx) (s₀ : AState)
-    (hok : CheckOK eager env fe s₀)
-    (hpre : ∃ tyx xs, denoteE s₀.store h = some tyx ∧ Expr.WScoped d tyx ∧
-      Frontend.denoteEList s₀.store args = some xs ∧
-      ∀ x ∈ xs, Expr.WScoped d x) :
-    ⦃fun s => s = s₀⦄
-      ConRon.Arena.iotaCertsFull (coreKnot .verified eager fe id fuel) fe d h args
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        ∀ tyx xs, denoteE s₀.store h = some tyx →
-          Frontend.denoteEList s₀.store args = some xs →
-          SimBOp (ConLeche.iotaCertsFull (ConLeche.pureFns .verified eager env) env d tyx xs)
-            r; ⊤⦄ := by
-  obtain ⟨tyx, xs, hh, hw, hxs, hwxs⟩ := hpre
-  have hg := iotaCertsFullAux_go hsim d args.toArray _ _ h #[] 0 s₀
-    rfl rfl hok ⟨tyx, [], xs, hh, InstLVec.empty _,
-      by rw [ConLeche.Expr.instantiateList_nil]; exact hw,
-      by simpa using hxs, hwxs⟩
-  unfold ConRon.Arena.iotaCertsFull
-  refine triple_mono hg ?_
-  rintro r s' ⟨h1, h2, h3, h4⟩
-  refine ⟨h1, h2, h3, fun tyx' xs' e1 e2 => ?_⟩
-  have := h4 tyx' [] xs' e1 (InstLVec.empty _) (by simpa using e2)
-  rwa [ConLeche.Expr.instantiateList_nil] at this
 
 /-- con-leche: none — a stored constructor denotes a constructor, with the
 same two counts. -/
@@ -586,7 +371,7 @@ theorem env_find_name {n : ConLeche.Name} {ci : ConstantInfo}
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the index's HIT half at
 a constructor. -/
-theorem env_ctor_of_index {s : AState} (hok : CheckOK eager env fe s)
+theorem env_ctor_of_index {s : AState} (hok : CheckOK knot env fe s)
     {c : NIdx} {nm : ConLeche.Name} {icv : IConstantVal} {nP nF : Nat} {T : NIdx}
     (hn : denoteN s.store.ns c = some nm)
     (hfd : fe.find? c = some (.ctorInfo icv nP nF T)) :
@@ -599,7 +384,7 @@ theorem env_ctor_of_index {s : AState} (hok : CheckOK eager env fe s)
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — a stored constructor's family
 handle denotes. -/
-theorem env_ctor_induct_of_index {s : AState} (hok : CheckOK eager env fe s)
+theorem env_ctor_induct_of_index {s : AState} (hok : CheckOK knot env fe s)
     {c : NIdx} {icv : IConstantVal} {nP nF : Nat} {T : NIdx}
     (hfd : fe.find? c = some (.ctorInfo icv nP nF T)) :
     denoteN s.store.ns T = some ((denoteN s.store.ns T).getD default) := by
@@ -608,7 +393,7 @@ theorem env_ctor_induct_of_index {s : AState} (hok : CheckOK eager env fe s)
 
 /-- con-leche: ConLeche/Verify/SimI.lean:54 ISOK — the index's MISS half at
 a constructor. -/
-theorem env_not_ctor_of_index {s : AState} (hok : CheckOK eager env fe s)
+theorem env_not_ctor_of_index {s : AState} (hok : CheckOK knot env fe s)
     {c : NIdx} {nm : ConLeche.Name} (hn : denoteN s.store.ns c = some nm)
     (hnd : ∀ v nP nF T, fe.find? c ≠ some (.ctorInfo v nP nF T)) :
     ∀ cv nP nF T, env.find? nm ≠ some (.ctorInfo cv nP nF T) := by
@@ -706,7 +491,7 @@ ONE equation over the environment's constructor projections. -/
 the structural projection's certificate**: the constructor's stored type has
 the spine's arity (`teleArityOk`, con-leche's task #342 L18).  Read-only.
 `grind` reads the index through `IndexAt` and the type through `DenoteCV`. -/
-theorem projCert_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem projCert_spec (s₀ : AState) (hok : CheckOK knot env fe s₀)
     (c : NIdx) (args : List EIdx) (cn : ConLeche.Name) (xs : List Expr)
     (hc : denoteN s₀.store.ns c = some cn)
     (hargs : Frontend.denoteEList s₀.store args = some xs) :
@@ -718,7 +503,7 @@ theorem projCert_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
 /-- con-leche: ConLeche/Kernel/Core.lean:890-892 projCertAt — **THEOREM 1 for
 `projCertAt`**: the verified mode checks the arity, the trusted mode nothing.
 Read-only. -/
-theorem projCertAt_spec (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem projCertAt_spec (s₀ : AState) (hok : CheckOK knot env fe s₀)
     (verified : Bool) (c : NIdx) (args : List EIdx) (cn : ConLeche.Name)
     (xs : List Expr) (hc : denoteN s₀.store.ns c = some cn)
     (hargs : Frontend.denoteEList s₀.store args = some xs) :
@@ -743,8 +528,6 @@ section Census
 #print axioms IFEnv.findProj?_spec
 #print axioms instantiateListFast_specC
 #print axioms IProjEntry.typeAt_spec
-#print axioms iotaCertsFullAux_go
-#print axioms iotaCertsFull_spec
 #print axioms peelPis_specA
 #print axioms peelPis_spec
 #print axioms teleArityOk_spec

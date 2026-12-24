@@ -15,7 +15,7 @@ stand on it (`propIrrel`, `annotPwPi`, `annotPwLam`).
 * **The four that read a constant's stored type** (`headTypePW`,
   `typeSortPW`, `headProofPW`, `proofPW`) and the two arms above them may
   run `readNamesM` / `readLevelsM`, which move the two readback memos — so
-  their postcondition is `CheckOK mode eager env fe s' ∧ s'.store = s₀.store ∧
+  their postcondition is `CheckOK mode knot env fe s' ∧ s'.store = s₀.store ∧
   s'.pins = s₀.pins`, the frame `Walks/Frame.lean`'s `ReadbackFrame`
   delivers.  The store EQUATION is stronger than `Ext` and is what these
   readers actually satisfy (nothing is interned: `toConstantVal` is pure).
@@ -74,7 +74,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {mode : CheckMode} {eager : Bool} {env : Env} {fe : IFEnv}
+variable {mode : CheckMode} {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## 1. Facts the readers need and no tier had -/
 
@@ -227,18 +227,18 @@ theorem ProjFound.none {st : EStore} {o : Option ProjEntry} (H : ProjFound st no
 grind_pattern [bridge_grind] ProjFound.none => ProjFound st none o
 
 /-- con-leche: none — `readNamesM` at the tier's invariant (`CheckOK.ofReadbackFrame`). -/
-theorem readNamesM_specC (s₀ : AState) (hs : List NIdx) (hok : CheckOK eager env fe s₀) :
+theorem readNamesM_specC (s₀ : AState) (hs : List NIdx) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ readNamesM hs
-    ⦃fun xs s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun xs s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
         Frontend.denoteNList s₀.store.ns hs = some xs; ⊤⦄ :=
   triple_mono (readNamesM_spec s₀ hs hok.caches.readN)
     (fun _ _ ⟨hst, hm, hp, hc, hd, hN⟩ =>
       ⟨CheckOK.ofReadbackFrame hok (ReadbackFrame.ofReadN hst hm hp hc hN), hst, hp, hd⟩)
 
 /-- con-leche: none — `readLevelsM` at the tier's invariant. -/
-theorem readLevelsM_specC (s₀ : AState) (h : LsIdx) (hok : CheckOK eager env fe s₀) :
+theorem readLevelsM_specC (s₀ : AState) (h : LsIdx) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ readLevelsM h
-    ⦃fun us s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun us s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
         denoteLs s₀.store.lss h = some us; ⊤⦄ :=
   triple_mono (readLevelsM_spec s₀ h hok.caches.readLs)
     (fun _ _ ⟨hst, hm, hp, hc, hd, hLs⟩ =>
@@ -518,7 +518,7 @@ projection certificate's arity read it too). -/
 /-- con-leche: ConLeche/Kernel/PropRead.lean:50-54 Expr.binderDom — **THEOREM
 1 for `binderDom`**, in answer shape.  Read-only, structural on `k`. -/
 theorem binderDom_specA (k : Nat) : ∀ (s₀ : AState) (h : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store h).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store h).isSome = true →
     ⦃fun s => s = s₀⦄ ConRon.Arena.binderDom k h
     ⦃fun r s' => s' = s₀ ∧
         denoteEO s₀.store r = (denoteE s₀.store h).map (Expr.binderDom k); ⊤⦄ := by
@@ -539,7 +539,7 @@ for `numArgs`**, in answer shape.  The arena's walk is fueled and FAILS at
 fuel `0`; `; ⊤` claims nothing of a failure, so the equation is unconditional
 on success. -/
 theorem numArgs_specA (fuel : Nat) : ∀ (s₀ : AState) (h : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store h).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store h).isSome = true →
     ⦃fun s => s = s₀⦄ ConRon.Arena.numArgs fuel h
     ⦃fun n s' => s' = s₀ ∧ (denoteE s₀.store h).map Expr.numArgs = some n; ⊤⦄ := by
   induction fuel with
@@ -556,7 +556,7 @@ theorem numArgs_specA (fuel : Nat) : ∀ (s₀ : AState) (h : EIdx),
 for `residualPW`**, in answer shape (the residual is `peelPisW`'s answer).
 The level is read back with `readLevel`, which leaves the state alone. -/
 theorem residualPW_specA (s₀ : AState) (r : Option EIdx)
-    (hok : CheckOK eager env fe s₀) (hd : (denoteEO s₀.store r).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hd : (denoteEO s₀.store r).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.residualPW r
     ⦃fun pw s' => s' = s₀ ∧ (denoteEO s₀.store r).map ConLeche.residualPW = some pw; ⊤⦄ := by
   obtain ⟨ox, hox⟩ := Option.isSome_iff_exists.mp hd
@@ -568,7 +568,7 @@ theorem residualPW_specA (s₀ : AState) (r : Option EIdx)
 /-- con-leche: ConLeche/Kernel/PropRead.lean:73-79 lamProj? — **THEOREM 1 for
 `lamProj?`**.  Read-only; the arena's walk is fueled and fails at fuel `0`. -/
 theorem lamProj?_specA (fuel : Nat) : ∀ (k : Nat) (s₀ : AState) (h : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store h).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store h).isSome = true →
     ⦃fun s => s = s₀⦄ ConRon.Arena.lamProj? fuel k h
     ⦃fun r s' => s' = s₀ ∧ (denoteE s₀.store h).map (ConLeche.lamProj? k) = some r; ⊤⦄ := by
   induction fuel with
@@ -586,7 +586,7 @@ theorem lamProj?_specA (fuel : Nat) : ∀ (k : Nat) (s₀ : AState) (h : EIdx),
 1 for `unwrapIdDefs`**, in answer shape: the answer denotes con-leche's
 unwrapping at the environment's lookup. -/
 theorem unwrapIdDefs_specA (fuel : Nat) : ∀ (n : Nat) (s₀ : AState) (e : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store e).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store e).isSome = true →
     ⦃fun s => s = s₀⦄ ConRon.Arena.unwrapIdDefs fe fuel n e
     ⦃fun r s' => s' = s₀ ∧
         denoteE s₀.store r = (denoteE s₀.store e).map (ConLeche.unwrapIdDefs env.find? n); ⊤⦄ := by
@@ -602,13 +602,13 @@ theorem unwrapIdDefs_specA (fuel : Nat) : ∀ (n : Nat) (s₀ : AState) (e : EId
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
     sym only [bridge_grind, unwrapIdDefs_succ_eq] =>
       vcgen [ConRon.Arena.unwrapIdDefs, ExprOps.getAppFn_spec fuel, viewConstName_spec,
-        lamProj?_specA (eager := eager) (env := env) (fe := fe) fuel,
+        lamProj?_specA (knot := knot) (env := env) (fe := fe) fuel,
         ExprOps.getAppArgs_spec fuel, ih] <;> finish
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:99-105 peelPisW — **THEOREM 1
 for `peelPisW`**, in answer shape. -/
 theorem peelPisW_specA (fuel : Nat) : ∀ (k : Nat) (s₀ : AState) (e : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store e).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store e).isSome = true →
     ⦃fun s => s = s₀⦄ ConRon.Arena.peelPisW fe fuel k e
     ⦃fun r s' => s' = s₀ ∧
         denoteEO s₀.store r = (denoteE s₀.store e).map (ConLeche.peelPisW env.find? k); ⊤⦄ := by
@@ -619,13 +619,13 @@ theorem peelPisW_specA (fuel : Nat) : ∀ (k : Nat) (s₀ : AState) (e : EIdx),
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
     sym only [bridge_grind, peelPisW_zero_eq] =>
       vcgen [ConRon.Arena.peelPisW,
-        unwrapIdDefs_specA (eager := eager) (env := env) (fe := fe) fuel] <;> finish
+        unwrapIdDefs_specA (knot := knot) (env := env) (fe := fe) fuel] <;> finish
   | succ k ih =>
     intro s₀ e hok hd
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
     sym only [bridge_grind, peelPisW_succ_eq] =>
       vcgen [ConRon.Arena.peelPisW,
-        unwrapIdDefs_specA (eager := eager) (env := env) (fe := fe) fuel, ih] <;> finish
+        unwrapIdDefs_specA (knot := knot) (env := env) (fe := fe) fuel, ih] <;> finish
 
 
 /-! ## 4. The head readers -/
@@ -649,40 +649,40 @@ theorem substPWAt_split (lps : List NIdx) (us : LsIdx) (pw : PropWhen) :
 use's universe arguments, with the cutoff hoisted over the readbacks. -/
 theorem substPWAt_specX (s₀ : AState) (lps : List NIdx) (us : LsIdx)
     (pw : PropWhen) (ks : List ConLeche.Name) (vs : List Level)
-    (hok : CheckOK eager env fe s₀)
+    (hok : CheckOK knot env fe s₀)
     (hks : Frontend.denoteNList s₀.store.ns lps = some ks)
     (hvs : denoteLs s₀.store.lss us = some vs) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.substPWAt lps us pw
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧ r = some (Level.substPW ks vs pw); ⊤⦄ := by
   sym only [bridge_grind] =>
-    vcgen [substPWAt_split, readNamesM_specC (eager := eager) (env := env) (fe := fe),
-      readLevelsM_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+    vcgen [substPWAt_split, readNamesM_specC (knot := knot) (env := env) (fe := fe),
+      readLevelsM_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:112-131 headTypePW — **THEOREM 1
 for `headTypePW`** at the head's and the telescope root's denotations. -/
 theorem headTypePW_specX (fuel : Nat) (s₀ : AState) (root : EIdx) (rx : Expr) (d : Nat)
-    (h : EIdx) (x : Expr) (n : Nat) (hok : CheckOK eager env fe s₀)
+    (h : EIdx) (x : Expr) (n : Nat) (hok : CheckOK knot env fe s₀)
     (hroot : denoteE s₀.store root = some rx) (hx : denoteE s₀.store h = some x) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.headTypePW fe fuel root d h n
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.headTypePW env.find? rx d x n; ⊤⦄ := by
   sym only [bridge_grind, headTypePW_eq, residualPW_none_eq] =>
     vcgen [ConRon.Arena.headTypePW,
-      peelPisW_specA (eager := eager) (env := env) (fe := fe) fuel,
-      residualPW_specA (eager := eager) (env := env) (fe := fe),
-      substPWAt_specX (eager := eager) (env := env) (fe := fe)
+      peelPisW_specA (knot := knot) (env := env) (fe := fe) fuel,
+      residualPW_specA (knot := knot) (env := env) (fe := fe),
+      substPWAt_specX (knot := knot) (env := env) (fe := fe)
         (ks := (cValP (env.find? (exprConstName x))).levelParams) (vs := exprConstLevels x),
-      binderDom_specA (eager := eager) (env := env) (fe := fe)] <;> finish
+      binderDom_specA (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:136-140 typeSortPWGo — **THEOREM
 1 for `typeSortPWGo`**, by induction on the fuel, at the type's and the root's
 denotations. -/
 theorem typeSortPWGo_specX (root : EIdx) (rx : Expr) (fuel : Nat) : ∀ (s₀ : AState)
-    (R : EIdx) (x : Expr) (d : Nat), CheckOK eager env fe s₀ →
+    (R : EIdx) (x : Expr) (d : Nat), CheckOK knot env fe s₀ →
     denoteE s₀.store R = some x → denoteE s₀.store root = some rx →
     ⦃fun s => s = s₀⦄ ConRon.Arena.typeSortPWGo fe root fuel R d
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.typeSortPWGo env.find? rx x d; ⊤⦄ := by
   induction fuel with
   | zero =>
@@ -696,28 +696,28 @@ theorem typeSortPWGo_specX (root : EIdx) (rx : Expr) (fuel : Nat) : ∀ (s₀ : 
     clear ih
     sym only [bridge_grind, typeSortPWGo_eq] =>
       vcgen [ConRon.Arena.typeSortPWGo, ExprOps.getAppFn_spec fuel,
-        numArgs_specA (eager := eager) (env := env) (fe := fe) fuel,
-        headTypePW_specX (eager := eager) (env := env) (fe := fe) fuel (rx := rx)
+        numArgs_specA (knot := knot) (env := env) (fe := fe) fuel,
+        headTypePW_specX (knot := knot) (env := env) (fe := fe) fuel (rx := rx)
           (x := x.getAppFn), step] <;> finish
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:148-150 typeSortPW — **THEOREM 1
 for `typeSortPW`**, in answer shape. -/
 theorem typeSortPW_specA (fuel : Nat) (s₀ : AState) (T : EIdx)
-    (hok : CheckOK eager env fe s₀) (hT : (denoteE s₀.store T).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hT : (denoteE s₀.store T).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.typeSortPW fe fuel T
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧
         s'.pins = s₀.pins ∧
         (denoteE s₀.store T).map (ConLeche.typeSortPW env.find?) = some r; ⊤⦄ := by
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hT
   sym only [bridge_grind, ConLeche.typeSortPW] =>
     vcgen [ConRon.Arena.typeSortPW,
-      typeSortPWGo_specX (eager := eager) (env := env) (fe := fe) T x fuel (x := x)] <;> finish
+      typeSortPWGo_specX (knot := knot) (env := env) (fe := fe) T x fuel (x := x)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/FEnv.lean:256-260 FEnv.findProj? —
 `findProjAt` with its answer as `ProjFound` (found together, and a found
 entry's body denotes the environment's). -/
 theorem projFoundAt {s : AState} {T : NIdx} {i : Nat} {Tn : ConLeche.Name}
-    (hok : CheckOK eager env fe s) (hT : denoteN s.store.ns T = some Tn) :
+    (hok : CheckOK knot env fe s) (hT : denoteN s.store.ns T = some Tn) :
     ProjFound s.store (fe.findProj? T i) (env.findProj? Tn i) := by
   obtain ⟨hsome, hnone⟩ := IFEnv.findProj?_spec T i Tn hok hT
   cases hr : fe.findProj? T i with
@@ -738,12 +738,12 @@ def ProjFoundAt (env : Env) (st : EStore) (r : Option IProjEntry) (i : Nat) :
 
 /-- con-leche: none — `projFoundAt` keyed by the invariant and the arena's
 lookup. -/
-theorem projFoundAt' {s : AState} (hok : CheckOK eager env fe s) (T : NIdx) (i : Nat) :
+theorem projFoundAt' {s : AState} (hok : CheckOK knot env fe s) (T : NIdx) (i : Nat) :
     ProjFoundAt env s.store (fe.findProj? T i) i (denoteN s.store.ns T) := by
   cases hT : denoteN s.store.ns T with
   | none => trivial
   | some Tn => exact projFoundAt hok hT
-grind_pattern [bridge_grind] projFoundAt' => CheckOK eager env fe s, fe.findProj? T i
+grind_pattern [bridge_grind] projFoundAt' => CheckOK knot env fe s, fe.findProj? T i
 
 /-- con-leche: none — `ProjFoundAt` at a denoting handle. -/
 theorem ProjFoundAt.some {st : EStore} {r : Option IProjEntry} {i : Nat}
@@ -754,14 +754,14 @@ grind_pattern [bridge_grind] ProjFoundAt.some => ProjFoundAt env st r i (some Tn
 /-- con-leche: ConLeche/Kernel/PropRead.lean:156-183 headProofPW — **THEOREM 1
 for `headProofPW`** at the head's denotation. -/
 theorem headProofPW_specX (fuel : Nat) (s₀ : AState) (h : EIdx) (x : Expr)
-    (hok : CheckOK eager env fe s₀) (hx : denoteE s₀.store h = some x) :
+    (hok : CheckOK knot env fe s₀) (hx : denoteE s₀.store h = some x) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.headProofPW fe fuel h
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ r = ConLeche.headProofPW env.find? env.findTable? x; ⊤⦄ := by
   sym only [bridge_grind, headProofPW_eq] =>
     vcgen [ConRon.Arena.headProofPW,
-      typeSortPW_specA (eager := eager) (env := env) (fe := fe) fuel,
-      substPWAt_specX (eager := eager) (env := env) (fe := fe)
+      typeSortPW_specA (knot := knot) (env := env) (fe := fe) fuel,
+      substPWAt_specX (knot := knot) (env := env) (fe := fe)
         (ks := (cValP (env.find? (exprConstName x))).levelParams) (vs := exprConstLevels x)] <;>
       finish
 
@@ -770,9 +770,9 @@ for `proofPW`**, in answer shape: `annotPwLam` calls it on the knot's
 `annotate` answer, and `notProofFast` / `isProofFast` on `propIrrel`'s
 subjects. -/
 theorem proofPW_specA (fuel : Nat) : ∀ (s₀ : AState) (a : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store a).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store a).isSome = true →
     ⦃fun s => s = s₀⦄ ConRon.Arena.proofPW fe fuel a
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         (denoteE s₀.store a).map (ConLeche.proofPW env.find? env.findTable?) = some r; ⊤⦄ := by
   induction fuel with
@@ -785,7 +785,7 @@ theorem proofPW_specA (fuel : Nat) : ∀ (s₀ : AState) (a : EIdx),
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
     sym only [bridge_grind, proofPW_eq] =>
       vcgen [ConRon.Arena.proofPW,
-        headProofPW_specX (eager := eager) (env := env) (fe := fe) fuel (x := x), ih] <;> finish
+        headProofPW_specX (knot := knot) (env := env) (fe := fe) fuel (x := x), ih] <;> finish
 
 /-! ## 5. The two arms
 
@@ -797,28 +797,28 @@ much as the positive one. -/
 1 for `notProofFast`**, in answer shape (`propIrrel` calls it on its two
 subjects, which callers reach through `whnfCore` answers). -/
 theorem notProofFast_specA (fuel : Nat) (s₀ : AState) (a : EIdx)
-    (hok : CheckOK eager env fe s₀) (hd : (denoteE s₀.store a).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hd : (denoteE s₀.store a).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.notProofFast fe fuel a
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         (denoteE s₀.store a).map (ConLeche.notProofFast env.find? env.findTable?) = some b; ⊤⦄ := by
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
   sym only [bridge_grind, notProofFast_eq] =>
     vcgen [ConRon.Arena.notProofFast,
-      proofPW_specA (eager := eager) (env := env) (fe := fe) fuel] <;> finish
+      proofPW_specA (knot := knot) (env := env) (fe := fe) fuel] <;> finish
 
 /-- con-leche: ConLeche/Kernel/PropRead.lean:148-153 isProofFast — **THEOREM
 1 for `isProofFast`**, in answer shape. -/
 theorem isProofFast_specA (fuel : Nat) (s₀ : AState) (a : EIdx)
-    (hok : CheckOK eager env fe s₀) (hd : (denoteE s₀.store a).isSome = true) :
+    (hok : CheckOK knot env fe s₀) (hd : (denoteE s₀.store a).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.isProofFast fe fuel a
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         (denoteE s₀.store a).map (ConLeche.isProofFast env.find? env.findTable?) = some b; ⊤⦄ := by
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hd
   sym only [bridge_grind, isProofFast_eq] =>
     vcgen [ConRon.Arena.isProofFast,
-      proofPW_specA (eager := eager) (env := env) (fe := fe) fuel] <;> finish
+      proofPW_specA (knot := knot) (env := env) (fe := fe) fuel] <;> finish
 
 /-- con-leche: none — an answer through `Option.map` at a denoting subject. -/
 theorem map_eq_some_at {α β : Type} {o : Option α} {f : α → β} {r : β} {x : α}
@@ -827,249 +827,7 @@ theorem map_eq_some_at {α β : Type} {o : Option α} {f : α → β} {r : β} {
 
 /-! ### `propIrrel`'s pure side at its five exits -/
 
-/-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the "not a
-proof" arm refuses, at any fuel. -/
-theorem propIrrel_no {d : Nat} {x y : Expr}
-    (h : (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) = true) :
-    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok false := by
-  simp only [ConLeche.propIrrel, h, ite_true, pure,
-    Except.pure]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the "yes" arm
-(the squash-regime licence), at any fuel. -/
-theorem propIrrel_yes {d : Nat} {x y : Expr}
-    (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) = false)
-    (h : (ConLeche.isProofFast env.find? env.findTable? x &&
-      ConLeche.isProofFast env.find? env.findTable? y) = true) :
-    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok true := by
-  simp only [ConLeche.propIrrel, hn, h,
-    Bool.false_eq_true, ite_false, ite_true, pure, Except.pure]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path:
-the first subject's type's type does not reduce to a sort. -/
-theorem propIrrel_slow_a {d : Nat} {x y ta tta w : Expr}
-    (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) = false)
-    (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
-      ConLeche.isProofFast env.find? env.findTable? y) = false)
-    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
-    (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
-    (h3 : ConLeche.whnf mode eager env d tta = .ok w)
-    (hw : ∀ l, w ≠ .sort l) :
-    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
-  have e3 : (ConLeche.pureFns mode eager env).whnf d tta = .ok w := h3
-  simp only [ConLeche.propIrrel, hn, hi,
-    Bool.false_eq_true, ite_false, e1, e2, e3, bind, Except.bind]
-  rfl
-
-/-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path:
-the first subject's side is a sort, the second's type's type does not reduce
-to one. -/
-theorem propIrrel_slow_b {d : Nat} {x y ta tta tb ttb w : Expr} {uT : Level}
-    (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) = false)
-    (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
-      ConLeche.isProofFast env.find? env.findTable? y) = false)
-    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
-    (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
-    (h3 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
-    (h5 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
-    (h6 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
-    (h7 : ConLeche.whnf mode eager env d ttb = .ok w)
-    (hw : ∀ l, w ≠ .sort l) :
-    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok false := by
-  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
-  have e3 : (ConLeche.pureFns mode eager env).whnf d tta = .ok (.sort uT) := h3
-  have e5 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h5
-  have e6 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h6
-  have e7 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok w := h7
-  simp only [ConLeche.propIrrel, hn, hi,
-    Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7,
-    bind, Except.bind, pure, Except.pure]
-
-/-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — the slow path
-to its end: both sides are sorts, and the verdict is the two level
-comparisons' conjunction. -/
-theorem propIrrel_slow {d : Nat} {x y ta tta tb ttb : Expr} {uT vT : Level}
-    {okA okB : Bool}
-    (hn : (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) = false)
-    (hi : (ConLeche.isProofFast env.find? env.findTable? x &&
-      ConLeche.isProofFast env.find? env.findTable? y) = false)
-    (h1 : ConLeche.inferTypeIO mode eager env d x = .ok ta)
-    (h2 : ConLeche.inferTypeIO mode eager env d ta = .ok tta)
-    (h3 : ConLeche.whnf mode eager env d tta = .ok (.sort uT))
-    (h4 : Level.isEquiv uT Level.zero = okA)
-    (h5 : ConLeche.inferTypeIO mode eager env d y = .ok tb)
-    (h6 : ConLeche.inferTypeIO mode eager env d tb = .ok ttb)
-    (h7 : ConLeche.whnf mode eager env d ttb = .ok (.sort vT))
-    (h8 : Level.isEquiv vT Level.zero = okB) :
-    ConLeche.propIrrel (ConLeche.pureFns mode eager env) env d x y = .ok (okA && okB) := by
-  have e1 : (ConLeche.pureFns mode eager env).inferIO d x = .ok ta := h1
-  have e2 : (ConLeche.pureFns mode eager env).inferIO d ta = .ok tta := h2
-  have e3 : (ConLeche.pureFns mode eager env).whnf d tta = .ok (.sort uT) := h3
-  have e5 : (ConLeche.pureFns mode eager env).inferIO d y = .ok tb := h5
-  have e6 : (ConLeche.pureFns mode eager env).inferIO d tb = .ok ttb := h6
-  have e7 : (ConLeche.pureFns mode eager env).whnf d ttb = .ok (.sort vT) := h7
-  simp only [ConLeche.propIrrel, hn, hi,
-    Bool.false_eq_true, ite_false, e1, e2, e3, e5, e6, e7,
-    h4, h8, bind, Except.bind, pure, Except.pure]
-
 /-! ### `propIrrel` -/
-
-/-- con-leche: ConLeche/Kernel/Core.lean:307-349 propIrrel — **THEOREM 1 for
-`propIrrel`**, the hoisted proof-irrelevance test.  The two fast arms are
-`notProofFast_specA` / `isProofFast_specA` at both subjects — equations, so
-both Bool outcomes of each guard transfer — and the slow path is
-the `inferIO` slot twice and `KnotSpec.whnf'` once per side, the zero pin
-and `lvlEq?_spec`, over a six-way fuel merge. -/
-theorem propIrrel_spec {fuel : Nat} (hsim : KnotSpec eager env fe fuel)
-    (s₀ : AState) (d : Nat) (a b : EIdx) (x y : Expr)
-    (hok : CheckOK eager env fe s₀) (hda : denoteE s₀.store a = some x)
-    (hdb : denoteE s₀.store b = some y)
-    (hwa : Expr.WScoped d x) (hwb : Expr.WScoped d y) :
-    ⦃fun s => s = s₀⦄
-      ConRon.Arena.propIrrel (coreKnot .verified eager fe id fuel) fe d a b
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-        s'.pins = s₀.pins ∧
-        SimBOp (ConLeche.propIrrel (ConLeche.pureFns .verified eager env) env d x y) r; ⊤⦄ := by
-  have hwf := hok.state.wf
-  unfold ConRon.Arena.propIrrel
-  -- the two fast arms
-  refine triple_seq (notProofFast_specA coreWalkFuel s₀ a hok (by rw [hda]; rfl)) ?_
-  rintro na s1 ⟨hok1, hx1, hp1, hna⟩
-  refine triple_seq (notProofFast_specA coreWalkFuel s1 b hok1
-    (by rw [denote_ext hdb hx1]; rfl)) ?_
-  rintro nb s2 ⟨hok2, hx2, hp2, hnb⟩
-  have hx02 := hx1.trans hx2
-  have hp02 : s2.pins = s₀.pins := hp2.trans hp1
-  have hN : (na || nb) = (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) := by
-    rw [map_eq_some_at hna hda, map_eq_some_at hnb (denote_ext hdb hx1)]
-  by_cases hNT : (na || nb) = true
-  · rw [ite_eq_left hNT]
-    exact triple_pureR ⟨hok2, hx02, hp02, propIrrel_no (hN ▸ hNT)⟩
-  rw [ite_eq_right hNT]
-  have hNF : (ConLeche.notProofFast env.find? env.findTable? x ||
-      ConLeche.notProofFast env.find? env.findTable? y) = false := by
-    rw [← hN]; simpa using hNT
-  refine triple_seq (isProofFast_specA coreWalkFuel s2 a hok2
-    (by rw [denote_ext hda hx02]; rfl)) ?_
-  rintro ia s3 ⟨hok3, hx3, hp3, hia⟩
-  refine triple_seq (isProofFast_specA coreWalkFuel s3 b hok3
-    (by rw [denote_ext hdb (hx02.trans hx3)]; rfl)) ?_
-  rintro ib s4 ⟨hok4, hx4, hp4, hib⟩
-  have hx04 := (hx02.trans hx3).trans hx4
-  have hp04 : s4.pins = s₀.pins := hp4.trans (hp3.trans hp02)
-  have hI : (ia && ib) = (ConLeche.isProofFast env.find? env.findTable? x &&
-      ConLeche.isProofFast env.find? env.findTable? y) := by
-    rw [map_eq_some_at hia (denote_ext hda hx02),
-      map_eq_some_at hib (denote_ext hdb (hx02.trans hx3))]
-  by_cases hIT : (ia && ib) = true
-  · rw [ite_eq_left hIT]
-    exact triple_pureR ⟨hok4, hx04, hp04, propIrrel_yes hNF (hI ▸ hIT)⟩
-  rw [ite_eq_right hIT]
-  have hIF : (ConLeche.isProofFast env.find? env.findTable? x &&
-      ConLeche.isProofFast env.find? env.findTable? y) = false := by
-    rw [← hI]; simpa using hIT
-  -- the slow path: the first side's type's type
-  refine triple_seq (hsim.inferIO s4 d a x hok4 (denote_ext hda hx04) hwa) ?_
-  rintro ta s5 ⟨hok5, hx5, hp5, vta, hvta, hwvta, hF1⟩
-  refine triple_seq (hsim.inferIO s5 d ta vta hok5 hvta hwvta) ?_
-  rintro tta s6 ⟨hok6, hx6, hp6, vtta, hvtta, hwvtta, hF2⟩
-  refine triple_seq (hsim.whnf s6 d tta vtta hok6 hvtta hwvtta) ?_
-  rintro hh s7 ⟨hok7, hx7, hp7, vw, hvw, _, hF3⟩
-  have hx07 := ((hx04.trans hx5).trans hx6).trans hx7
-  have hp07 : s7.pins = s₀.pins := hp7.trans (hp6.trans (hp5.trans hp04))
-  obtain ⟨vv, hvv⟩ := denoteE_view hvw
-  refine tag_view_bind_triple_else hvv ?_ (fun hne => ?_)
-  rotate_left
-  · -- not a sort
-    have hns := denote_not_sort hok7.state.wf hvv hvw
-      (fun u hh => hne (by rw [hh]; rfl))
-    exact triple_pureR ⟨hok7, hx07, hp07, propIrrel_slow_a hNF hIF
-      (hF1)
-      (hF2)
-      (hF3) hns⟩
-  cases vv
-  case sort uT =>
-    obtain ⟨lT, rfl, hlT⟩ := denote_sort_inv hok7.state.wf hvv hvw
-    dsimp only
-    unfold ConRon.Arena.zeroLevel
-    refine triple_seq (pinZeroLevel_spec s7 hok7.pins) ?_
-    rintro z s8 ⟨hs8, hz⟩
-    subst s8
-    refine triple_seq (lvlEq?_spec s7 uT z hok7) ?_
-    rintro q s9 ⟨hok9, hst9, hp9, lu, lv, hlu, hlv, hq⟩
-    rw [hlT] at hlu; rw [hz] at hlv
-    obtain rfl := Option.some.inj hlu
-    obtain rfl := Option.some.inj hlv
-    have hx09 : Ext s₀.store s9.store := hx07.trans (by rw [hst9]; exact Ext.refl _)
-    have hp09 : s9.pins = s₀.pins := hp9.trans hp07
-    -- the second side
-    refine triple_seq (hsim.inferIO s9 d b y hok9 (denote_ext hdb hx09) hwb) ?_
-    rintro tb s10 ⟨hok10, hx10, hp10, vtb, hvtb, hwvtb, hF4⟩
-    refine triple_seq (hsim.inferIO s10 d tb vtb hok10 hvtb hwvtb) ?_
-    rintro ttb s11 ⟨hok11, hx11, hp11, vttb, hvttb, hwvttb, hF5⟩
-    refine triple_seq (hsim.whnf s11 d ttb vttb hok11 hvttb hwvttb) ?_
-    rintro hh2 s12 ⟨hok12, hx12, hp12, vw2, hvw2, _, hF6⟩
-    have hx012 := ((hx09.trans hx10).trans hx11).trans hx12
-    have hp012 : s12.pins = s₀.pins := hp12.trans (hp11.trans (hp10.trans hp09))
-    obtain ⟨vv2, hvv2⟩ := denoteE_view hvw2
-    refine tag_view_bind_triple_else hvv2 ?_ (fun hne => ?_)
-    rotate_left
-    · have hns := denote_not_sort hok12.state.wf hvv2 hvw2
-        (fun u hh => hne (by rw [hh]; rfl))
-      exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
-          (hF1)
-          (hF2)
-          (hF3)
-          (hF4)
-          (hF5)
-          (hF6) hns⟩
-    cases vv2
-    case sort vT =>
-      obtain ⟨lV, rfl, hlV⟩ := denote_sort_inv hok12.state.wf hvv2 hvw2
-      dsimp only
-      refine triple_seq (pinZeroLevel_spec s12 hok12.pins) ?_
-      rintro z2 s13 ⟨hs13, hz2⟩
-      subst s13
-      refine triple_seq (lvlEq?_spec s12 vT z2 hok12) ?_
-      rintro q2 s14 ⟨hok14, hst14, hp14, lu2, lv2, hlu2, hlv2, hq2⟩
-      rw [hlV] at hlu2; rw [hz2] at hlv2
-      obtain rfl := Option.some.inj hlu2
-      obtain rfl := Option.some.inj hlv2
-      exact triple_pureR ⟨hok14,
-        hx012.trans (by rw [hst14]; exact Ext.refl _), hp14.trans hp012,
-        propIrrel_slow hNF hIF
-          (hF1)
-          (hF2)
-          (hF3) hq.symm
-          (hF4)
-          (hF5)
-          (hF6) hq2.symm⟩
-    all_goals
-      dsimp only
-      exact triple_pureR ⟨hok12, hx012, hp012,           propIrrel_slow_b hNF hIF
-          (hF1)
-          (hF2)
-          (hF3)
-          (hF4)
-          (hF5)
-          (hF6)
-          (denote_not_sort hok12.state.wf hvv2 hvw2 (fun _ h => nomatch h))⟩
-  all_goals
-    dsimp only
-    exact triple_pureR ⟨hok7, hx07, hp07, propIrrel_slow_a hNF hIF
-      (hF1)
-      (hF2)
-      (hF3)
-      (denote_not_sort hok7.state.wf hvv hvw (fun _ h => nomatch h))⟩
 
 /-! ## 6. The axiom census -/
 
@@ -1094,8 +852,6 @@ section Census
 #print axioms notProofFast_specA
 #print axioms isProofFast_specA
 /-! **The walk that waited on them.** -/
-#print axioms propIrrel_slow
-#print axioms propIrrel_spec
 
 end Census
 

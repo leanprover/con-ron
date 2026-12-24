@@ -1120,12 +1120,6 @@ whole content of the flush's soundness: a dropped row is a cache miss and
 nothing else. -/
 theorem CacheOK.of_empty {env : Env} {s : AState}
     (h : s.caches = Caches.empty) : CacheOK false env s where
-  whnfCore := by intro i j hk; rw [h] at hk; simp [Caches.empty] at hk
-  whnfCoreCheap := by intro i j hk; rw [h] at hk; simp [Caches.empty] at hk
-  whnf := by intro i j hk; rw [h] at hk; simp [Caches.empty] at hk
-  infer := by intro i j hk; rw [h] at hk; simp [Caches.empty] at hk
-  inferIO := by intro i j hk; rw [h] at hk; simp [Caches.empty] at hk
-  defeq := by intro k r hk; rw [h] at hk; simp [Caches.empty] at hk
   lvlEq := by intro k r hk; rw [h] at hk; simp [Caches.empty] at hk
   lvlsEq := by intro k r hk; rw [h] at hk; simp [Caches.empty] at hk
   constTy := by intro k i hk; rw [h] at hk; simp [Caches.empty] at hk
@@ -1134,10 +1128,7 @@ theorem CacheOK.of_empty {env : Env} {s : AState}
   readL := by intro k u hk; rw [h] at hk; simp [Caches.empty] at hk
   readN := by intro k x hk; rw [h] at hk; simp [Caches.empty] at hk
   readLs := by intro k us hk; rw [h] at hk; simp [Caches.empty] at hk
-  eager := by
-    rw [h]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      (intro k r hk; simp [Caches.empty, ModeMemos.empty] at hk)
+  knot := by rw [h]; exact .empty
 
 /-! ## The pin table (task #97-P6-4a)
 

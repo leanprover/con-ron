@@ -35,7 +35,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {eager : Bool} {env : Env} {fe : IFEnv}
+variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## 1. A stored constant's common data -/
 
@@ -59,9 +59,9 @@ attribute [local bridge_grind =] ETag.bvar ETag.fvar ETag.sort ETag.const ETag.a
 
 /-- con-leche: none — `internLNode` at the tier's invariant. -/
 theorem internLNode_okS (s₀ : AState) (w : LNodeView)
-    (hok : CheckOK eager env fe s₀) (hv : s₀.store.ls.ViewOK w) :
+    (hok : CheckOK knot env fe s₀) (hv : s₀.store.ls.ViewOK w) :
     ⦃fun s => s = s₀⦄ internLNode w
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ s'.store.ls.view h = some w ∧
         denoteL s'.store.ls h = denoteLView s'.store.ls w; ⊤⦄ :=
   triple_mono (internLNode_spec s₀ w hok.state.wf hv)
@@ -99,7 +99,7 @@ term: the environment's answer IS the stored record's denotation, present. -/
     exact ⟨_, (h1.symm.trans h2), h2⟩
 
 grind_pattern [bridge_grind] optCI_find => OptCI s.store (fe.find? n) (env.find? nm),
-  CheckOK eager env fe s
+  CheckOK knot env fe s
 
 /-- con-leche: ConLeche/Kernel/Env.lean:502-504 ConstantInfo.toConstantVal —
 **Theorem 1 for `toConstantVal`**, at the two fields the shape guards read
@@ -119,10 +119,10 @@ grind_pattern [bridge_grind] cvFieldsAt => Frontend.denoteCI st ci, ci.toConstan
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:301-307 stringTyOk — **THEOREM 1
 for `stringTyOk`**. -/
 theorem stringTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.stringTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.stringTyOk oc'; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.stringTyOk] =>
     vcgen [ConRon.Arena.stringTyOk, ConRon.Arena.sortOne] <;> finish
@@ -130,10 +130,10 @@ theorem stringTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:309-315 charTyOk — **THEOREM 1
 for `charTyOk`**. -/
 theorem charTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.charTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.charTyOk oc'; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.charTyOk] =>
     vcgen [ConRon.Arena.charTyOk, ConRon.Arena.stringTyOk, ConRon.Arena.sortOne] <;> finish
@@ -322,9 +322,9 @@ theorem triple_pureS {α : Type} {s₀ : AState} {v : α}
 
 /-- con-leche: none — `internLsNode` at the tier's invariant. -/
 theorem internLsNode_okS (s₀ : AState) (w : LsNodeView)
-    (hok : CheckOK eager env fe s₀) (hv : s₀.store.lss.ViewOK w) :
+    (hok : CheckOK knot env fe s₀) (hv : s₀.store.lss.ViewOK w) :
     ⦃fun s => s = s₀⦄ internLsNode w
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ s'.store.lss.view h = some w ∧
         denoteLs s'.store.lss h = denoteLsView s'.store.lss w; ⊤⦄ :=
   triple_mono (internLsNode_spec s₀ w hok.state.wf hv)
@@ -333,9 +333,9 @@ theorem internLsNode_okS (s₀ : AState) (w : LsNodeView)
 
 /-- con-leche: none — `internE` at the tier's invariant. -/
 theorem internE_okS (s₀ : AState) (w : ENodeView)
-    (hok : CheckOK eager env fe s₀) (hv : s₀.store.ViewOK w) :
+    (hok : CheckOK knot env fe s₀) (hv : s₀.store.ViewOK w) :
     ⦃fun s => s = s₀⦄ internE w
-    ⦃fun h s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun h s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ s'.store.view h = some w ∧
         denoteE s'.store h = denoteEView s'.store w; ⊤⦄ :=
   triple_mono (internE_spec s₀ w hok.state.wf hv)
@@ -343,7 +343,7 @@ theorem internE_okS (s₀ : AState) (w : ENodeView)
       ⟨hok.mono ⟨hwf'⟩ hx' hc' hp', hx', hp', hv', hd⟩)
 
 /-- con-leche: none — a pinned name, off the table. -/
-theorem pinAt_okS (s₀ : AState) (i : Nat) (hok : CheckOK eager env fe s₀) :
+theorem pinAt_okS (s₀ : AState) (i : Nat) (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ pinAt i
     ⦃fun n s' => s' = s₀ ∧ ∀ x, pinNames[i]? = some x →
         denoteN s₀.store.ns n = some x; ⊤⦄ :=
@@ -352,10 +352,10 @@ theorem pinAt_okS (s₀ : AState) (i : Nat) (hok : CheckOK eager env fe s₀) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:317-328 listTyOk — **THEOREM 1
 for `listTyOk`**. -/
 theorem listTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.listTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.listTyOk oc'; ⊤⦄ := by
   cases oc with
   | none =>
@@ -434,10 +434,10 @@ theorem StoreWF.lssWF' {st : EStore} (h : StoreWF st) : LsStoreWF st.lss := by
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:330-341 listNilTyOk — **THEOREM
 1 for `listNilTyOk`**. -/
 theorem listNilTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.listNilTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.listNilTyOk oc'; ⊤⦄ := by
   cases oc with
   | none =>
@@ -491,7 +491,7 @@ theorem listNilTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
     have hwf5 := hok5.state.wf
     have hfalse : ∀ (b : Bool), b = ConLeche.listNilTyOk (some c) →
         ⦃fun s => s = s5⦄ (pure b : AM Bool)
-        ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧ r = ConLeche.listNilTyOk (some c); ⊤⦄ :=
       fun b hb => triple_pureS ⟨hok5, hx05, hp05, hb⟩
     obtain ⟨v, hv⟩ := denoteE_view hty5
@@ -618,10 +618,10 @@ theorem listConsR2_of_not {P : ConLeche.Name} {R : Expr}
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:343-360 listConsTyOk — **THEOREM
 1 for `listConsTyOk`**. -/
 theorem listConsTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.listConsTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.listConsTyOk oc'; ⊤⦄ := by
   cases oc with
   | none =>
@@ -711,7 +711,7 @@ theorem listConsTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
     have hty' := denote_ext hty hx111
     have hret : ∀ (b : Bool), b = ConLeche.listConsTyOk (some c) →
         ⦃fun s => s = s11⦄ (pure b : AM Bool)
-        ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+        ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧ r = ConLeche.listConsTyOk (some c); ⊤⦄ :=
       fun b hb => triple_pureS ⟨hok11, hx011, hp011, hb⟩
     obtain ⟨v, hv⟩ := denoteE_view hty'
@@ -853,15 +853,15 @@ theorem isValidUTF8TyOk_eq (oc : Option ConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:381-387 isValidUTF8TyOk — **THEOREM 1 for
 `isValidUTF8TyOk`**. -/
 theorem isValidUTF8TyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.isValidUTF8TyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.isValidUTF8TyOk oc'; ⊤⦄ := by
   sym only [bridge_grind, isValidUTF8TyOk_eq, Option.getD_some] =>
     vcgen [ConRon.Arena.isValidUTF8TyOk, ConRon.Arena.pinByteArray, ConRon.Arena.zeroLevel,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk — as `lpFreeOn`. -/
 theorem stringOfByteArrayTyOk_eq (oc : Option ConstantInfo) :
@@ -874,16 +874,16 @@ theorem stringOfByteArrayTyOk_eq (oc : Option ConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:389-397 stringOfByteArrayTyOk — **THEOREM 1
 for `stringOfByteArrayTyOk`**. -/
 theorem stringOfByteArrayTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.stringOfByteArrayTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.stringOfByteArrayTyOk oc'; ⊤⦄ := by
   sym only [bridge_grind, stringOfByteArrayTyOk_eq, Option.getD_some] =>
     vcgen [ConRon.Arena.stringOfByteArrayTyOk, ConRon.Arena.pinByteArray,
       ConRon.Arena.pinByteArrayIsValidUtf8, ConRon.Arena.pinString,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the comparand's nodes' denotations carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -900,10 +900,10 @@ theorem uint8TyOk_eq_stringTyOk : ConLeche.uint8TyOk = ConLeche.stringTyOk := by
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:539-544 byteArrayTyOk — **THEOREM 1 for
 `byteArrayTyOk`**. -/
 theorem byteArrayTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteArrayTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.byteArrayTyOk oc'; ⊤⦄ := by
   rw [byteArrayTyOk_eq_stringTyOk]
   exact stringTyOk_spec s₀ oc oc' hok hrel
@@ -911,10 +911,10 @@ theorem byteArrayTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:546-551 uint8TyOk — **THEOREM 1 for
 `uint8TyOk`**. -/
 theorem uint8TyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.uint8TyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.uint8TyOk oc'; ⊤⦄ := by
   rw [uint8TyOk_eq_stringTyOk]
   exact stringTyOk_spec s₀ oc oc' hok hrel
@@ -926,10 +926,10 @@ theorem arrayTyOk_eq_listTyOk : ConLeche.arrayTyOk = ConLeche.listTyOk := by
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:553-564 arrayTyOk — **THEOREM 1 for
 `arrayTyOk`**. -/
 theorem arrayTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.arrayTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.arrayTyOk oc'; ⊤⦄ := by
   rw [arrayTyOk_eq_listTyOk]
   exact listTyOk_spec s₀ oc oc' hok hrel
@@ -953,18 +953,18 @@ theorem byteArrayMkTyOk_eq (oc : Option ConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:581-590 byteArrayMkTyOk — **THEOREM 1 for
 `byteArrayMkTyOk`**. -/
 theorem byteArrayMkTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.byteArrayMkTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.byteArrayMkTyOk oc'; ⊤⦄ := by
   sym only [bridge_grind, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
       viewOK_const_of_denote, byteArrayMkTyOk_eq, Option.getD_some] =>
     vcgen [ConRon.Arena.byteArrayMkTyOk, ConRon.Arena.pinArray, ConRon.Arena.pinUInt8,
       ConRon.Arena.pinByteArray, ConRon.Arena.constEZero, ConRon.Arena.zeroLevel,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the comparand's nodes' denotations carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -987,16 +987,16 @@ theorem uint8OfNatTyOk_eq (oc : Option ConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:592-600 uint8OfNatTyOk — **THEOREM 1 for
 `uint8OfNatTyOk`**. -/
 theorem uint8OfNatTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.uint8OfNatTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.uint8OfNatTyOk oc'; ⊤⦄ := by
   sym only [bridge_grind, uint8OfNatTyOk_eq, Option.getD_some] =>
     vcgen [ConRon.Arena.uint8OfNatTyOk, ConRon.Arena.pinNat, ConRon.Arena.pinUInt8,
       ConRon.Arena.arrowConsts,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk — as `defnLpFreeOn`. -/
 theorem charOfNatOk_eq (oc : Option ConstantInfo) :
@@ -1009,16 +1009,16 @@ theorem charOfNatOk_eq (oc : Option ConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:452-457 charOfNatOk — **THEOREM 1 for
 `charOfNatOk`**. -/
 theorem charOfNatOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.charOfNatOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.charOfNatOk oc'; ⊤⦄ := by
   sym only [bridge_grind, charOfNatOk_eq, Option.getD_some] =>
     vcgen [ConRon.Arena.charOfNatOk, ConRon.Arena.pinNat, ConRon.Arena.pinChar,
       ConRon.Arena.arrowConsts,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk — as `defnLpFreeOn`. -/
 theorem stringOfListOk_eq (oc : Option ConstantInfo) :
@@ -1032,19 +1032,19 @@ theorem stringOfListOk_eq (oc : Option ConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:459-464 stringOfListOk — **THEOREM 1 for
 `stringOfListOk`**. -/
 theorem stringOfListOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.stringOfListOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.stringOfListOk oc'; ⊤⦄ := by
   sym only [bridge_grind, denoteLsView_eq, ConRon.Arena.denoteLList, ← lsViewOK_single,
       viewOK_const_of_denote, stringOfListOk_eq, Option.getD_some] =>
     vcgen [ConRon.Arena.stringOfListOk, ConRon.Arena.listCharTy, ConRon.Arena.pinList,
       ConRon.Arena.pinChar, ConRon.Arena.pinString, ConRon.Arena.constEZero,
       ConRon.Arena.zeroLevel,
-      pinAt_specE, constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      pinAt_specE, constE_specA (knot := knot) (env := env) (fe := fe),
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the comparand's nodes' denotations carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -1120,17 +1120,17 @@ theorem arrayMkTyOk_split (ci : IConstantInfo) :
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:566-579 arrayMkTyOk — the comparand's interning
 denotes `arrayMkTy`. -/
 theorem arrayMkTyE_spec (s₀ : AState) (p : NIdx) (P : ConLeche.Name)
-    (hok : CheckOK eager env fe s₀) (hdp : denoteN s₀.store.ns p = some P) :
+    (hok : CheckOK knot env fe s₀) (hdp : denoteN s₀.store.ns p = some P) :
     ⦃fun s => s = s₀⦄ arrayMkTyE p
-    ⦃fun t s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun t s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store t = some (arrayMkTy P); ⊤⦄ := by
   sym only [bridge_grind, arrayMkTy, denoteLsView_eq, ConRon.Arena.denoteLList,
       ← lsViewOK_single, viewOK_const_of_denote, lviewOK_param hdp, ← lviewOK_succ_of,
       → denoteLView_param_ofE] =>
     vcgen [arrayMkTyE, ConRon.Arena.pinList, ConRon.Arena.pinArray, pinAt_specE,
-      internLNode_okS (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      internLNode_okS (knot := knot) (env := env) (fe := fe),
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: fourteen interns, each node's denotation carried along
     -- the extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -1139,10 +1139,10 @@ theorem arrayMkTyE_spec (s₀ : AState) (p : NIdx) (P : ConLeche.Name)
 `arrayMkTyOk`**: at one level parameter the twin interns `arrayMkTy` and compares the
 stored type with it. -/
 theorem arrayMkTyOk_spec (s₀ : AState) (oc : Option IConstantInfo)
-    (oc' : Option ConstantInfo) (hok : CheckOK eager env fe s₀)
+    (oc' : Option ConstantInfo) (hok : CheckOK knot env fe s₀)
     (hrel : OptCI s₀.store oc oc') :
     ⦃fun s => s = s₀⦄ ConRon.Arena.arrayMkTyOk oc
-    ⦃fun b s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun b s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ b = ConLeche.arrayMkTyOk oc'; ⊤⦄ := by
   cases oc with
   | none =>

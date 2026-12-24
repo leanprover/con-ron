@@ -42,7 +42,7 @@ set_option maxHeartbeats 1000000
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {mode : CheckMode} {eager : Bool} {env : Env} {fe : IFEnv}
+variable {mode : CheckMode} {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## 1. con-leche's `reduceProjCore` as one equation
 
@@ -160,7 +160,7 @@ certificate at optional subjects (one equation at `some`). -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:890-892 projCertAt — `projCertAt_spec`
 in answer shape: the certificate at whatever the handles denote. -/
-theorem projCertAt_specA (s₀ : AState) (hok : CheckOK eager env fe s₀)
+theorem projCertAt_specA (s₀ : AState) (hok : CheckOK knot env fe s₀)
     (verified : Bool) (c : NIdx) (args : List EIdx)
     (hc : (denoteN s₀.store.ns c).isSome = true)
     (hargs : (Frontend.denoteEList s₀.store args).isSome = true) :
@@ -186,18 +186,18 @@ local grind_pattern [bridge_grind] NameIdx.some => NameIdx st n (some nm)
 in answer shape (`ProjCoreAns`). -/
 theorem reduceProjCore_specA (s₀ : AState) (d : Nat) (sn : NIdx) (k : Nat) (c : EIdx)
     (nm : Name) (ce : Expr)
-    (hok : CheckOK eager env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
+    (hok : CheckOK knot env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
     (hden : denoteE s₀.store c = some ce) (hw : Expr.WScoped d ce) :
     ⦃fun s => s = s₀⦄
       ConRon.Arena.reduceProjCore .verified fe sn k c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ ProjCoreAns .verified env d nm k ce s'.store r; ⊤⦄ := by
   sym only [bridge_grind, Option.getD_some] =>
     vcgen [ConRon.Arena.reduceProjCore,
-      litProj?_spec (eager := eager) (env := env) (fe := fe) (nm := nm) (x := ce),
+      litProj?_spec (knot := knot) (env := env) (fe := fe) (nm := nm) (x := ce),
       ExprOps.getAppFn_spec, ExprOps.getAppArgs_spec, viewLsLen_spec,
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      projCertAt_specA (eager := eager) (env := env) (fe := fe)] <;>
+      internE_specC (knot := knot) (env := env) (fe := fe),
+      projCertAt_specA (knot := knot) (env := env) (fe := fe)] <;>
     -- `ematch := 8`: the certificate's head name is read behind the literal projection's
     -- run and the spine's, past the default e-matching rounds
     finish (ematch := 8)
@@ -215,11 +215,11 @@ selected field, well-scoped.  Outside the knot, as con-leche's.  The walk both
 theorem reduceProjCore_spec
     (s₀ : AState) (d : Nat) (sn : NIdx) (k : Nat) (c : EIdx)
     (nm : Name) (ce : Expr)
-    (hok : CheckOK eager env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
+    (hok : CheckOK knot env fe s₀) (hsn : denoteN s₀.store.ns sn = some nm)
     (hden : denoteE s₀.store c = some ce) (hw : Expr.WScoped d ce) :
     ⦃fun s => s = s₀⦄
       ConRon.Arena.reduceProjCore .verified fe sn k c
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         SimOOp (.ok (ConLeche.reduceProjCore .verified env nm k ce)) d s'.store r; ⊤⦄ :=
   reduceProjCore_specA s₀ d sn k c nm ce hok hsn hden hw

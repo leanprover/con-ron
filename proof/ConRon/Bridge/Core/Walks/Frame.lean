@@ -73,15 +73,9 @@ structure ReadbackFrame (s₀ s' : AState) : Prop where
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:51 CSOK.insertWhnfCoreC (the
 frame half) — **the ten clauses that did not move**, recovered from the
 one equation, plus the three that did, carried by the frame itself. -/
-theorem CacheOK.ofReadbackFrame {eager : Bool} {env : Env} {s s' : AState}
-    (h : CacheOK eager env s) (hf : ReadbackFrame s s') : CacheOK eager env s'
+theorem CacheOK.ofReadbackFrame {knot : KnotInv} {env : Env} {s s' : AState}
+    (h : CacheOK knot env s) (hf : ReadbackFrame s s') : CacheOK knot env s'
     where
-  whnfCore := by rw [hf.caches, hf.store]; exact h.whnfCore
-  whnfCoreCheap := by rw [hf.caches, hf.store]; exact h.whnfCoreCheap
-  whnf := by rw [hf.caches, hf.store]; exact h.whnf
-  infer := by rw [hf.caches, hf.store]; exact h.infer
-  inferIO := by rw [hf.caches, hf.store]; exact h.inferIO
-  defeq := by rw [hf.caches, hf.store]; exact h.defeq
   lvlEq := by rw [hf.caches, hf.store]; exact h.lvlEq
   lvlsEq := by rw [hf.caches, hf.store]; exact h.lvlsEq
   constTy := by rw [hf.caches, hf.store]; exact h.constTy
@@ -90,14 +84,14 @@ theorem CacheOK.ofReadbackFrame {eager : Bool} {env : Env} {s s' : AState}
   readL := hf.readL h.readL
   readN := hf.readN h.readN
   readLs := hf.readLs h.readLs
-  eager := by rw [hf.caches, hf.store]; exact h.eager
+  knot := by rw [hf.caches, hf.store]; exact h.knot
 
 /-- con-leche: none — **`CheckOK` across a readback frame**: the store, the
 pins and the environment index did not move, so only the cache clause has
 content.  This is the theorem every non-slot walk of the tier ends on. -/
-theorem CheckOK.ofReadbackFrame {eager : Bool} {env : Env} {fe : IFEnv}
-    {s s' : AState} (h : CheckOK eager env fe s) (hf : ReadbackFrame s s') :
-    CheckOK eager env fe s' :=
+theorem CheckOK.ofReadbackFrame {knot : KnotInv} {env : Env} {fe : IFEnv}
+    {s s' : AState} (h : CheckOK knot env fe s) (hf : ReadbackFrame s s') :
+    CheckOK knot env fe s' :=
   CheckOK.ofCache h (CacheOK.ofReadbackFrame h.caches hf) hf.store hf.pins
 
 /-! ## 3. The frame from `Bridge/Specs.lean`'s three readback specs
