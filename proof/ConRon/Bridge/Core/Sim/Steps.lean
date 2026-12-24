@@ -46,10 +46,6 @@ attribute [sim_simp] pure_bind bind_assoc ite_true ite_false Bool.false_eq_true 
 @[sim_simp] theorem pure_ite {α : Type} {p : Prop} [Decidable p] (a b : α) :
     (pure (if p then a else b) : Cached.CheckCM α) = if p then pure a else pure b := by
   split <;> rfl
-@[sim_simp] theorem findProj?_eq (fe : IFEnv) (T : NIdx) (i : Nat) : fe.findProj? T i =
-    match fe.findTable? T with
-    | some tbl => if i < tbl.numFields then some (tbl.entry i) else none
-    | none => none := rfl
 @[sim_simp] theorem tag_bne {k : IdxKind} (h : Idx k) (t : UInt32) :
     (h.tag != t) = !(h.tag == t) := rfl
 @[sim_simp] theorem mkAppNM_eq (f : Expr) (as : List Expr) :
@@ -89,6 +85,46 @@ attribute [sim_grind →] DenN.eq_iff DenNs.eq_iff DenLs.eq_iff
 attribute [sim_grind →] DenCI.len ListRel.length ArrRel.size DenCV.len DenRule.nfields DenTbl.numParams
   DenTbl.numFields DenTbl.ctor DenCV.lps DenCaps.eta DenCaps.nparams DenCaps.nIdx DenCaps.neverZero
 attribute [simrel] DenCV.name DenCV.lps DenCV.type DenRule.ctor DenRule.rhs DenRule.fire DenTbl.ctor
+
+/-! ## The projection tables' entries -/
+
+/-- con-leche: none — two projections of related tables. -/
+inductive EntryRel (st : EStore) : IProjEntry → ProjEntry → Prop
+  | mk {t : IProjTable} {t' : ProjTable} {i : Nat} : DenTbl st t t' → i < t.numFields →
+      EntryRel st (t.entry i) (t'.entry i)
+
+@[simrel] theorem findProj?_rel (hs : CRel env fe s cs) {T : NIdx} {T' : ConLeche.Name}
+    (hT : DenN s.store T T') (i : Nat) :
+    OptRel EntryRel s.store (fe.findProj? T i) ((mkFEnv env).findProj? T' i) := by
+  rw [mkFEnv_findProj?, show fe.findProj? T i = match fe.findTable? T with
+    | some tbl => if i < tbl.numFields then some (tbl.entry i) else none
+    | none => none from rfl, show env.findProj? T' i = match env.findTable? T' with
+    | some tbl => if i < tbl.numFields then some (tbl.entry i) else none
+    | none => none from rfl]
+  have h := findTable?_rel hs hT
+  generalize fe.findTable? T = a at h ⊢; generalize env.findTable? T' = b at h ⊢
+  cases h with
+  | none => exact .none
+  | some h =>
+    dsimp only; rw [← h.numFields]
+    split
+    · exact .some (.mk h ‹_›)
+    · exact .none
+
+@[sim_simp] theorem ientry_ctor (t : IProjTable) (i : Nat) : (t.entry i).ctor = t.ctor := rfl
+@[sim_simp] theorem ientry_numParams (t : IProjTable) (i : Nat) :
+    (t.entry i).numParams = t.numParams := rfl
+@[sim_simp] theorem ientry_numFields (t : IProjTable) (i : Nat) :
+    (t.entry i).numFields = t.numFields := rfl
+@[sim_simp] theorem ientry_levelParams (t : IProjTable) (i : Nat) :
+    (t.entry i).levelParams = t.levelParams := rfl
+@[sim_simp] theorem entry_ctor (t : ProjTable) (i : Nat) : (t.entry i).ctor = t.ctor := rfl
+@[sim_simp] theorem entry_numParams (t : ProjTable) (i : Nat) :
+    (t.entry i).numParams = t.numParams := rfl
+@[sim_simp] theorem entry_numFields (t : ProjTable) (i : Nat) :
+    (t.entry i).numFields = t.numFields := rfl
+@[sim_simp] theorem entry_levelParams (t : ProjTable) (i : Nat) :
+    (t.entry i).levelParams = t.levelParams := rfl
 
 /-! ## Reading the store -/
 

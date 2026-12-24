@@ -898,6 +898,19 @@ results and at `Bridge/Core/Walks/Frame.lean`'s (which it imports): the three
 standard axioms and no `sorryAx`.  The three come in through `Std.HashMap`,
 `Classical` in `Option`'s lemmas and `Quot` in `String`. -/
 
+/-- con-leche: none — `instLPFast` at the tier's invariant (`CheckOK.ofInstLP`). -/
+theorem instLPFast_specC (s₀ : AState) (ks : List NIdx) (us : LsIdx) (e : EIdx)
+    (ksv : List ConLeche.Name) (usv : List Level) (x : Expr)
+    (hok : CheckOK knot env fe s₀) (hks : Frontend.denoteNList s₀.store.ns ks = some ksv)
+    (hus : denoteLs s₀.store.lss us = some usv) (he : denoteE s₀.store e = some x) :
+    ⦃fun s => s = s₀⦄ instLPFast coreWalkFuel ks us e
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+        denoteE s'.store r = some (x.instantiateLevelParams ksv usv); ⊤⦄ :=
+  triple_mono (ExprOps.instLPFast_spec coreWalkFuel s₀ ks us e ksv usv hok.state
+      hok.caches.readN hok.caches.readL hok.caches.readLs hks hus (by rw [he]; rfl))
+    (fun _ _ ⟨hst, hx, hL, hLs, hN, hc, hp, _, hr⟩ =>
+      ⟨CheckOK.ofInstLP hok hst hx hL hLs hN hc hp, hx, hp, hr x he⟩)
+
 section Census
 
 #print axioms CacheOK.ofReadbackFrame

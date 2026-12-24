@@ -30,21 +30,23 @@ structure KnotAt (env : Env) (fe : IFEnv) (io : Bool) (r : CoreFnsA) (rc : Cache
     Sim env fe DenE s cs (r.whnf d i) (rc.whnf d e)
   infer : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
     Sim env fe DenE s cs (r.infer d i) (rc.infer io d e)
+  inferIO : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
+    Sim env fe DenE s cs (r.inferIO d i) (rc.infer true d e)
   defeq : ∀ {s cs i e j f} (d : Nat), CRel env fe s cs → DenE s.store i e → DenE s.store j f →
     Sim env fe EqV s cs (r.defeq d i j) (rc.defeq d e f)
   defeqE : ∀ {s cs i e j f} (d : Nat), CRel env fe s cs → DenE s.store i e → DenE s.store j f →
     Sim env fe EqV s cs (r.defeqE d i j) (rc.defeqE d e f)
 
-attribute [sim] KnotAt.whnf KnotAt.infer KnotAt.defeq KnotAt.defeqE
+attribute [sim] KnotAt.whnf KnotAt.infer KnotAt.inferIO KnotAt.defeq KnotAt.defeqE
 
 variable {n : Nat} {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFnsA}
   {rc : Cached.CoreFnsC} {mode : CheckMode} {io : Bool}
 
 theorem KnotRel.atFull (K : KnotRel env fe r rc) : KnotAt env fe false r rc :=
-  ⟨K.whnf, K.infer, K.defeq, K.defeqE⟩
+  ⟨K.whnf, K.infer, K.inferIO, K.defeq, K.defeqE⟩
 
 theorem KnotRel.atIO (K : KnotRel env fe r rc) : KnotAt env fe true (CoreFnsA.ioView r) rc :=
-  ⟨K.whnf, K.inferIO, K.defeq, K.defeqE⟩
+  ⟨K.whnf, K.inferIO, K.inferIO, K.defeq, K.defeqE⟩
 
 /-! ## Leaves -/
 

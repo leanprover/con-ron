@@ -14,7 +14,7 @@ module
 public import ConRon.Bridge.Checker.StrCertStmts
 public import ConRon.Bridge.Checker.DivMod
 import ConRon.Bridge.Checker.ByteOpCore
-import ConRon.Bridge.Core.Walks.Former
+import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.SpecsL
 import ConRon.Bridge.Specs
@@ -34,7 +34,7 @@ open scoped Lean.Order
 
 variable {eager : Bool} {env : Env} {fe : IFEnv}
 
-attribute [local bridge_grind =] denoteEView_fvar_eq
+attribute [local bridge_grind =] denoteEView_fvar_eq optFVar_some
 attribute [local bridge_grind ←] viewOK_fvar
 attribute [local bridge_grind →] opt2_isSome_inv
 

@@ -275,13 +275,21 @@ theorem iotaCertsFullAux_sim (K : KnotRel env fe r rc) (d : Nat) (args : Array E
   internE_sim hs (viewOK_fvar (by rw [ht]; rfl)) fun _ hx => by
     simp only [denoteEView, show denoteE _ _ = _ from hx.expr _ _ ht, Option.map_some]
 
-@[sim] theorem formerSortLoop_sim (K : KnotRel env fe r rc) (n : Nat) :
+/-- con-leche: ConLeche/Cached/CoreC.lean formerSortLoopI — at any records whose `whnf` belongs
+together. -/
+theorem formerSortLoop_whnf (hw : ∀ {s cs i e} (d : Nat), CRel env fe s cs → DenE s.store i e →
+    Sim env fe DenE s cs (r.whnf d i) (rc.whnf d e)) (n : Nat) :
     ∀ {d : Nat} {h : EIdx} {e : Expr} {s cs}, CRel env fe s cs → DenE s.store h e →
       Sim env fe (OptRel DenL) s cs (Arena.formerSortLoop r d n h)
         (Cached.formerSortLoopI rc d n e) := by
   induction n with
   | zero => intro d h e s cs hs hd; unfold Arena.formerSortLoop Cached.formerSortLoopI; sim
   | succ n ih => intro d h e s cs hs hd; unfold Arena.formerSortLoop Cached.formerSortLoopI; sim
+
+@[sim] theorem formerSortLoop_sim (K : KnotRel env fe r rc) (n : Nat) {d : Nat} {h : EIdx} {e : Expr}
+    (hs : CRel env fe s cs) (he : DenE s.store h e) :
+    Sim env fe (OptRel DenL) s cs (Arena.formerSortLoop r d n h)
+      (Cached.formerSortLoopI rc d n e) := formerSortLoop_whnf K.whnf n hs he
 
 @[sim] theorem formerNeverZeroAt_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs)
     {cv : IConstantVal} {cv' : ConstantVal} {cp : IIndCaps} {cp' : IndCaps} {us : LsIdx}

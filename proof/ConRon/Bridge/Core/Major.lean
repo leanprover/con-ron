@@ -176,7 +176,11 @@ by
 @[sim] theorem headProofPW_sim (fuel : Nat) (hs : CRel env fe s cs) {h : EIdx} {e : Expr}
     (hd : DenE s.store h e) : Sim env fe EqV s cs (Arena.headProofPW fe fuel h)
       (pure (ConLeche.headProofPW env.find? env.findTable? e)) := by
-  unfold Arena.headProofPW; cases e <;> unfold ConLeche.headProofPW <;> sim
+  -- con-leche's reader looks the table up itself
+  have ht : ∀ (T : NIdx) (i : Nat), fe.findProj? T i = match fe.findTable? T with
+    | some tbl => if i < tbl.numFields then some (tbl.entry i) else none
+    | none => none := fun _ _ => rfl
+  unfold Arena.headProofPW; simp only [ht]; cases e <;> unfold ConLeche.headProofPW <;> sim
 
 @[sim] theorem viewLet_rd (hs : CRel env fe s cs) {h : EIdx} {t v b : Expr}
     (hd : DenE s.store h (.letE t v b)) : Rd s (viewLet h) (fun r => ∃ t' v' b',

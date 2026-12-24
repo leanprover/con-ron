@@ -12,7 +12,7 @@ for those walks and for `checkProjGuard`, which `inferProj`
 -/
 module
 
-public import ConRon.Bridge.Core.Walks.Former
+public import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.IotaLeaves
 public import ConRon.Bridge.Core.Walks.Telescope
 public import ConLeche.Verify.ProjGuard
@@ -43,6 +43,16 @@ open scoped Lean.Order
 variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## The rows, read off the opened constructor telescope -/
+
+/-- con-leche: none — a denoting projection entry's denotation transports. -/
+theorem denoteProjEntry_ext {st st' : EStore} {e : IProjEntry} {p : ProjEntry}
+    (h : denoteProjEntry st e = some p) (hx : Ext st st') :
+    denoteProjEntry st' e = some p := by
+  obtain ⟨h1, h2, h3, h4, -, -, -⟩ := denoteProjEntry_inv h
+  simp only [denoteProjEntry] at h ⊢
+  rw [denoteN_ext h1 hx, denoteNListE_ext hx _ _ h2, denoteN_ext h3 hx, denote_ext h4 hx]
+  rw [h1, h2, h3, h4] at h
+  exact h
 
 /-- con-leche: none — the denotation of a row list: each row's depth, and its
 term's denotation. -/

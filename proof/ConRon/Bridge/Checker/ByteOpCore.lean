@@ -23,7 +23,7 @@ public import ConRon.Bridge.Core.Walks.StrLit
 import ConRon.Bridge.Core.Walks.ProjLit
 public import ConRon.Bridge.Core.Walks.PropRead
 import ConRon.Bridge.Core.Walks.IotaLeaves
-import ConRon.Bridge.Core.Walks.Former
+import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Walks.Spine
 import ConRon.Bridge.Core.Walks.Cached
 import ConRon.Bridge.Core.Memo

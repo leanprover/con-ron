@@ -1582,6 +1582,18 @@ with a `fun` (`grind`'s `funext` would split on it). -/
   simp only [denoteEView]
   cases denoteN st.ns n <;> cases denoteE st e <;> rfl
 
+/-- con-leche: none — an `fvar` node's denotation, from its annotation's. -/
+@[expose] def optFVar (k : Nat) : Option Expr → Option Expr
+  | some t => some (.fvar k t)
+  | none => none
+
+theorem optFVar_some (k : Nat) (t : Expr) : optFVar k (some t) = some (.fvar k t) := rfl
+
+/-- con-leche: none — `denoteEView` at an `fvar` view (registered where a walk needs it). -/
+theorem denoteEView_fvar_eq (st : EStore) (k : Nat) (ty : EIdx) :
+    denoteEView st (.fvar k ty) = optFVar k (denoteE st ty) := by
+  simp only [denoteEView]; cases denoteE st ty <;> rfl
+
 attribute [bridge_grind ←] viewOK_bvar viewOK_lit viewOK_sort viewOK_app viewOK_lam
   viewOK_forallE viewOK_letE viewOK_proj
 
