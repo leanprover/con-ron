@@ -86,7 +86,7 @@ theorem CRel.setModes {c' : Caches} (h : CRel env fe s cs)
     exact ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs, hk⟩)
   con := by
     rw [hcs]
-    exact ⟨⟨h.con.lnz, h.con.eqv⟩, h.con.constTy, h.con.constVal, h.con.ruleBody, h.con.instC⟩
+    exact ⟨⟨h.con.eqv⟩, h.con.constTy, h.con.constVal, h.con.ruleBody, h.con.instC⟩
   maxNat := by rw [hcs]; exact h.maxNat
 
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean PureFill — past a reader of con-leche's memos of

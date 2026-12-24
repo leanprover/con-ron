@@ -188,8 +188,8 @@ private theorem crel_of_checkOK {s : AState} (h : CheckOK eager env fe s) :
   refine ⟨{ cs with maxNatSize := s.pins.maxNatSize }, ⟨⟨h.state, ⟨h.caches.lvlEq, h.caches.lvlsEq,
     h.caches.constTy, h.caches.constVal, h.caches.ruleBody, h.caches.readL, h.caches.readN,
     h.caches.readLs, ⟨h1.plain, h1.eager, h1.loops, h1.eagerLoops⟩⟩, h.pins, h.ienv⟩, ?_, rfl⟩, ?_⟩
-  · exact ⟨⟨h2.lnz, h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩
-  · exact ⟨⟨⟨h2.lnz, h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩, h2.plain, h2.eager⟩
+  · exact ⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩
+  · exact ⟨⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩, h2.plain, h2.eager⟩
 
 private theorem checkOK_of_crel {s : AState} {cs : Cached.CState} (h : CRel env fe s cs)
     (h2 : Cached.CSOK .verified eager env cs) : CheckOK eager env fe s :=
