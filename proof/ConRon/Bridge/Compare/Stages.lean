@@ -45,10 +45,10 @@ universe w
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:290 streamEnv_consts — **an accepted pure
 fold's stream has distinct names**: its push chain from the empty environment. -/
 theorem pure_nodup {pinsP : List NatOpPinSet} {ds : List Declaration}
-    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP ds =
+    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pinsP ds =
       .ok (ConLeche.streamEnv ds)) :
-    ((ConLeche.Cached.recsConsts ds).map (·.name)).Nodup := by
-  have h' : ds.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP)
+    ((ConLeche.Cached.recsConsts false ds).map (·.name)).Nodup := by
+  have h' : ds.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) false pinsP)
       Env.empty = .ok (ConLeche.streamEnv ds) := h
   have hch := (ConLeche.PureRun.of_foldlM (pins := pinsP) ds h').chain (ConLeche.Cached.PushChain.refl Env.empty)
   have hnd : ConLeche.NodupNames (ConLeche.streamEnv ds) := by

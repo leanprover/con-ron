@@ -165,7 +165,7 @@ theorem typePinStored_spec (s₀ : AState) (n : NIdx) (nm : ConLeche.Name)
         denoteE s'.store r = some (ConLeche.typePinStored env nm); ⊤⦄ := by
   sym only [bridge_grind, typePinStored_eq, denoteCV_type] =>
     vcgen [Arena.typePinStored, Arena.zeroLevel, pinZeroLevel_spec s₀ hok.pins,
-      internE_specC (eager := false) (env := env) (fe := fe)] <;> finish
+      internE_specC (knot := false) (env := env) (fe := fe)] <;> finish
 
 /-! ## The guard -/
 
@@ -180,7 +180,7 @@ theorem typePinGuard_spec (s₀ : AState) (n : NIdx) (ty : EIdx) (nm : ConLeche.
   sym only [bridge_grind, TypePinGuardP] =>
     vcgen [Arena.typePinGuard, typePinStored_spec s₀ n nm hok hn,
       hasFvarFast_specC (env := env) (fe := fe),
-      looseBVarsBoundedFast_specC (eager := false) (env := env) (fe := fe),
+      looseBVarsBoundedFast_specC (knot := false) (env := env) (fe := fe),
       constsResolveFFast_specC (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:311-321 divModPinGuard — the

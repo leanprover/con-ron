@@ -192,7 +192,7 @@ theorem indParamsOk_spec (nP : Nat) (block : List IConstantInfo)
 theorem checkDecl_ind_route {μ : CheckMode} {pins : List NatOpPinSet} {env : Env}
     {b : List ConstantInfo} {nP : Nat}
     (hparams : ConLeche.indParamsOk nP b = true) :
-    ConLeche.checkDeclKind (pureOps μ) pins env (.indDecl b nP)
+    ConLeche.checkDeclKind (pureOps μ) false pins env (.indDecl b nP)
       = (match ConLeche.readBlock nP b with
          | .ok p => do
            let env' ← ConLeche.checkBlock (pureOps μ) env b p
@@ -224,7 +224,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : checkIndRoute fe block nP s = .ok (fe', s')) :
     IndOut s s' (∃ env',
-      ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
+      ConLeche.checkDeclKind (ConLeche.pureOps .verified) false pinsP env (.indDecl b nP)
         = .ok env' ∧ IFEnvOK env' fe' s') := by
   simp only [checkIndRoute] at hrun
   -- the parameter-count gate

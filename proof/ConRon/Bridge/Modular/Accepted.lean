@@ -203,7 +203,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
   unfold ConRon.Arena.Modular.workerReach at h8
   -- the holes
   obtain ⟨u, s₉, h9, h⟩ := AM.bind_ok h8
-  obtain ⟨hst9, -⟩ := ownHolesOk_run (mC := mC) hok7 hoff7 (usedRel_ownUses hl7) hx7
+  have hst9 := ownHolesOk_run hok7 hoff7 (usedRel_ownUses hl7) hx7
     hwr7.index.first hpds hds h9
   have hx9 := hx7.ext hst9.ext
   have hw9 := nsWF_of_StateOK hst9.ok.state
@@ -284,7 +284,7 @@ theorem workerRead_run (hH : HomeHyp) (hR : ReachRunHyp) {F : FS} {sp : Roots} (
 
 /-- The names of a list of records, as the consts of their records. -/
 theorem recsConsts_names (ds : List Declaration) :
-    (ConLeche.Cached.recsConsts ds).map (·.name) = ds.flatMap ConLeche.Modular.declNames := by
+    (ConLeche.Cached.recsConsts false ds).map (·.name) = ds.flatMap ConLeche.Modular.declNames := by
   simp only [ConLeche.Cached.recsConsts, List.map_flatMap]
   rfl
 
@@ -339,7 +339,7 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
   -- the context, from the reach under any inference (the trivial one)
   obtain ⟨_, _, hr0⟩ := hw.reach (fun _ _ => .ok ()) rfl
   obtain ⟨hord, -, -, hwfC, -⟩ := ConLeche.Driver.reach_ok hr0
-  have hndC : ((ConLeche.Cached.recsConsts wC.reach.ctx.toList).map (·.name)).Nodup := by
+  have hndC : ((ConLeche.Cached.recsConsts false wC.reach.ctx.toList).map (·.name)).Nodup := by
     rw [recsConsts_names]; exact hw.nodup
   -- the inferred flags, at the frozen index
   have hP' := hP
@@ -348,7 +348,7 @@ theorem workerAccepted_run (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hH 
     buildIndex_run constsSpec tablesSpec hst.ok hpp' hst.scratch hpd hden hbuild
   have hpre : ∀ k ≤ wC.reach.ctx.toList.length,
       ConLeche.EnvWF (ConLeche.streamEnv (wC.reach.ctx.toList.take k)) ∧
-        ((ConLeche.Cached.recsConsts (wC.reach.ctx.toList.take k)).map (·.name)).Nodup := by
+        ((ConLeche.Cached.recsConsts false (wC.reach.ctx.toList.take k)).map (·.name)).Nodup := by
     intro k _
     refine ⟨ConLeche.Driver.envWF_prefix hord hwfC, ?_⟩
     rw [recsConsts_names]

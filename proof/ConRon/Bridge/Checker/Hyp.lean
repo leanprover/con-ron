@@ -272,7 +272,7 @@ structure IndSpec : Prop where
     checkIndRoute fe block nP s = .ok (fe', s') →
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ∃ env',
-        ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.indDecl b nP)
+        ConLeche.checkDeclKind (ConLeche.pureOps .verified) false pinsP env (.indDecl b nP)
           = .ok env' ∧ IFEnvOK env' fe' s'
 
 end ConRon.Bridge

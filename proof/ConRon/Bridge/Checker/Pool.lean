@@ -97,7 +97,7 @@ theorem Arena.pooledAccepts_bridge
     (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
     (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
     (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP dsP
+    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pinsP dsP
       = .ok (ConLeche.streamEnv dsP) := by
   obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
   obtain ⟨hst', hx, hp', -, hI, hpI⟩ := buildIndex_run constsSpec tablesSpec hst hpersPins hoff hpd hden hidx
@@ -134,7 +134,7 @@ theorem Arena.pooledOleanAccepts_bridge
     (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
     (hrun : Arena.PooledOleanAccepts (Frontend.Olean.modelFs F) pk sp values .verified pins ds s
       I s') :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP
+    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pinsP
       (fillStream sp F valuesP dsP) =
         .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) ∧
       ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by

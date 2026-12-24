@@ -397,7 +397,7 @@ theorem filled_of {sp : Roots} {F : FS} {orderC : Array ConLeche.Name}
       ConLeche.Frontend.Olean.entryDecl E = some (.thmDecl cv (.bvar code)) := by
     rcases ConLeche.Frontend.Olean.declsOf_from hN hds hd with h' | ⟨ts, cts, rcs, -, hb⟩
     · exact h'
-    · exact (ConLeche.Frontend.Olean.declOfF_ind_thm hb).elim
+    · exact (ConLeche.Frontend.Olean.declOfF_ind_thm hb.2).elim
   obtain ⟨all, hkE, hcv⟩ : ∃ all, E.kind = .thm (.bvar code) all ∧
       cv = ⟨E.name, E.levelParams, E.type⟩ := by
     unfold ConLeche.Frontend.Olean.entryDecl at hE

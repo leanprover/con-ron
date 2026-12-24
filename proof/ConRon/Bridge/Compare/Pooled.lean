@@ -41,13 +41,13 @@ denote, its names distinct. -/
 @[expose] def MixedPrefix (pinsP : List NatOpPinSet) (JS : ConLeche.Cached.Solution)
     (dsP : List Declaration) (k : Nat) : Prop :=
   Compare.MixedRun pinsP JS (dsP.take k) Env.empty (ConLeche.streamEnv (dsP.take k)) ∧
-    ((ConLeche.Cached.recsConsts (dsP.take k)).map (·.name)).Nodup
+    ((ConLeche.Cached.recsConsts false (dsP.take k)).map (·.name)).Nodup
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — the empty prefix. -/
 theorem MixedPrefix.zero (pinsP : List NatOpPinSet) (JS : ConLeche.Cached.Solution)
     (dsP : List Declaration) : MixedPrefix pinsP JS dsP 0 := by
-  have h0 : (ConLeche.Cached.recsConsts ([] : List Declaration)).length = 0 := by
-    have := (ConLeche.Cached.buildIndex_spec (#[] : Array Declaration)).next
+  have h0 : (ConLeche.Cached.recsConsts false ([] : List Declaration)).length = 0 := by
+    have := (ConLeche.Cached.buildIndex_spec (allow := false) (#[] : Array Declaration)).next
     simpa [ConLeche.Cached.buildIndex] using this.symm
   refine ⟨by rw [List.take_zero]; exact Compare.MixedRun.nil _, ?_⟩
   rw [List.take_zero, List.eq_nil_of_length_eq_zero h0]
@@ -74,14 +74,14 @@ theorem MixedPrefix.step {pinsP : List NatOpPinSet} {JS : ConLeche.Cached.Soluti
 its index, built from `dsS` and persistent, read through its view past its last record, denotes
 the environment of `dsS`. -/
 theorem solView_ok {dsS : List Declaration} {J : ISolution} {s₁ s : AState}
-    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex dsS.toArray))
+    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
     (hst : StateOK s) (hx : PExt s₁.store s.store) :
     IFEnvOK (ConLeche.streamEnv dsS) (SolView J) s := by
   have hIj := hIS.pmono hpIS hx
-  have hspec : ConLeche.Cached.IndexSpec (dsS ++ [])
-      (ConLeche.Cached.buildIndex dsS.toArray) := by
+  have hspec : ConLeche.Cached.IndexSpec false (dsS ++ [])
+      (ConLeche.Cached.buildIndex false dsS.toArray) := by
     simpa using ConLeche.Cached.buildIndex_spec dsS.toArray
   obtain ⟨hienv, -⟩ := view_ok hst hIj hspec hndS
   have hsz : J.idx.firsts.size = dsS.length := by
@@ -99,11 +99,11 @@ theorem job_specC
     (hrec : RecordSpecC pins pinsP J (ConLeche.streamEnv dsS) matesU) (hpp : PersPinSets pins)
     (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hpins : PinsDenote s₁.store pins pinsP)
     (hpd : ∀ x ∈ ds.toList, PersDecl x)
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex dsP.toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base)
-    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex dsS.toArray))
+    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
     (hmates : MatesRel s₁.store J.mates matesU)
     (hw : WorkerOK s₁ w) (hk : k < ds.size) (hk' : k < dsP.length)
     (hdk : Frontend.denoteDecl s₁.store ds[k] = some dsP[k])
@@ -208,9 +208,9 @@ theorem Arena.pooledAcceptsJ_bridge
     (hst : DriverOK s) (hoff : s.store.scratchOn = false)
     (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
     (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
-    (hIS : IndexDenotes s.store J.idx (ConLeche.Cached.buildIndex dsS.toArray))
+    (hIS : IndexDenotes s.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
     (hmates : MatesRel s.store J.mates matesU)
     (hrun : ∃ (parts : List (List Nat)),
       buildIndex ds s = .ok (.ok I, s') ∧

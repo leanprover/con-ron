@@ -122,14 +122,14 @@ theorem covers_of_merge {F : FS} {sp : Roots} {rootsC : Array Name} {mg : Merged
   obtain ⟨m, hcl, f, d, c, hf, hd, hc, hrc⟩ := hr
   obtain ⟨e', he, hst⟩ := hentry hcl ⟨f, hf, hd⟩ hc
   by_cases ht : c.kind.tag < 5
-  · exact covers_entry hF he hst ht hrc
+  · exact (covers_entry hF he hst ht hrc).by
   · have hec : e'.toCEntryF = c := by
       rcases hst with hec | ⟨-, -, hc2⟩
       · exact hec
       · exfalso; apply ht
         rcases hc2 with hc2 | hc2 <;> rw [hc2] <;> decide
     subst hec
-    obtain ⟨d', hd', c', hc', hst'⟩ := covers_block hF he (by omega) hrc
-    exact ⟨d', hd', fun _ => ⟨c', hc', hst'⟩⟩
+    obtain ⟨_, _, hd', c', hc', hst'⟩ := covers_block hF he (by omega) hrc
+    exact ⟨_, hd', fun _ => ⟨c', hc', hst'⟩⟩
 
 end ConRon.Bridge.Frontend.Olean

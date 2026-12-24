@@ -13,7 +13,7 @@ states — free of arm-specific hypotheses.
 
 `DeclOut` has four clauses; the fourth is §8.2's:
 
-    ∃ env', ConLeche.checkDecl .verified (pureOps .verified) pinsP env d = .ok env'
+    ∃ env', ConLeche.checkDecl .verified (pureOps .verified) false pinsP env d = .ok env'
 
 The three before it are what the next job on the same worker needs: the store
 invariant survives, the arena only grew, the pin table is untouched.  The
@@ -199,7 +199,7 @@ structure DeclOut (pinsP : List NatOpPinSet) (env : Env)
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDecl .verified (ConLeche.pureOps .verified) pinsP env d = .ok env'
+    ConLeche.checkDecl .verified (ConLeche.pureOps .verified) false pinsP env d = .ok env'
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — **what an
 arm concludes**: `DeclOut`'s clauses at the declaration's own checks
@@ -214,7 +214,7 @@ structure DeclKindOut (pinsP : List NatOpPinSet) (env : Env)
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env d = .ok env' ∧
+    ConLeche.checkDeclKind (ConLeche.pureOps .verified) false pinsP env d = .ok env' ∧
       (ConLeche.declStoresString d = true → IFEnvOK env' fe' s')
 
 end ConRon.Bridge

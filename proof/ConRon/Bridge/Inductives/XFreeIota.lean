@@ -659,22 +659,17 @@ theorem XFree.topName (s : String) : XFree (Arena.topName s) := by
   have nn := XFree.internNNode
   unfold Arena.topName; xfree_walk [nn]
 
-theorem XFree.annWitness (fe : IFEnv) (D : EIdx) : XFree (Arena.annWitness fe D) := by
-  have nn := XFree.internNNode
-  unfold Arena.annWitness; xfree_walk [nn]
+theorem XFree.annIdentBody (p p' : NIdx) (arity : Nat) (b : EIdx) :
+    XFree (Arena.annIdentBody p p' arity b) := by
+  unfold Arena.annIdentBody; xfree_walk []
 
-theorem XFree.annIdentBody (fe : IFEnv) (p p' : NIdx) (arity : Nat) (b : EIdx) :
-    XFree (Arena.annIdentBody fe p p' arity b) := by
-  have aw := XFree.annWitness fe
-  unfold Arena.annIdentBody; xfree_walk [aw]
-
-theorem XFree.annIdentVal (fe : IFEnv) (lps : List NIdx) (arity : Nat) (v : EIdx) :
-    XFree (Arena.annIdentVal fe lps arity v) := by
-  have ab := XFree.annIdentBody fe
+theorem XFree.annIdentVal (lps : List NIdx) (arity : Nat) (v : EIdx) :
+    XFree (Arena.annIdentVal lps arity v) := by
+  have ab := XFree.annIdentBody
   unfold Arena.annIdentVal; xfree_walk [ab]
 
 theorem XFree.annIdent (fe : IFEnv) (n : NIdx) (arity : Nat) : XFree (Arena.annIdent fe n arity) := by
-  have av := XFree.annIdentVal fe
+  have av := XFree.annIdentVal
   unfold Arena.annIdent; xfree_walk [av]
 
 theorem XFree.annEq (fe : IFEnv) : ∀ (fuel : Nat) (a b : EIdx), XFree (Arena.annEq fe fuel a b)

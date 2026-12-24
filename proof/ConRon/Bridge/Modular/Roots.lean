@@ -1381,17 +1381,17 @@ theorem isHoleRec_run {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
 
 theorem ownHoles_go {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
     {usesC : Declaration → Array ConLeche.Name} (hU : UsedRel st0 uses usesC)
-    {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx} {mC : ConLeche.Name} :
+    {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx} :
     ∀ (l : List IDeclaration) {lC : List Declaration} {s s' : AState},
       Ext st0 s.store → DriverOK s → s.store.scratchOn = false →
       denoteDecls s.store l = some lC →
       l.forM (Arena.Modular.ownHoleOk pk uses m) s = .ok ((), s') →
-      DStep s s' ∧ lC.forM (ConLeche.Driver.ownHoleOk mC usesC) = .ok ()
+      DStep s s'
   | [], lC, s, s', _, hok, hoff, hl, h => by
     simp only [denoteDecls, Option.some.injEq] at hl
     subst hl
     obtain ⟨-, rfl⟩ := AM.pure_ok h
-    exact ⟨DStep.refl hok hoff, rfl⟩
+    exact DStep.refl hok hoff
   | d :: l, lC, s, s', hx, hok, hoff, hl, h => by
     simp only [denoteDecls] at hl
     split at hl
@@ -1400,7 +1400,7 @@ theorem ownHoles_go {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
       obtain ⟨u, s1, h1, h2⟩ := AM.bind_ok h
       simp only [Arena.Modular.ownHoleOk] at h1
       obtain ⟨b, s0, g0, g1⟩ := AM.bind_ok h1
-      obtain ⟨hst0, hb⟩ := isHoleRec_run hU hx hok.state hok.pins hoff hd g0
+      obtain ⟨hst0, -⟩ := isHoleRec_run hU hx hok.state hok.pins hoff hd g0
       cases b with
       | true =>
         simp only [↓reduceIte] at g1
@@ -1411,18 +1411,14 @@ theorem ownHoles_go {st0 : EStore} {uses : IDeclaration → AM (Array NIdx)}
         simp only [Bool.false_eq_true, ↓reduceIte] at g1
         obtain ⟨-, rfl⟩ := AM.pure_ok g1
         have hst0' := DStep.of_parse hok hoff hst0
-        obtain ⟨hst, hr⟩ := ownHoles_go hU l (hx.trans hst0'.ext) hst0'.ok hst0'.scratch
-          (denoteDecls_ext hst0'.ext _ _ hls) h2
-        refine ⟨hst0'.trans hst, ?_⟩
-        show (do ConLeche.Driver.ownHoleOk mC usesC dC; lC'.forM (ConLeche.Driver.ownHoleOk mC usesC)) = .ok ()
-        simp only [ConLeche.Driver.ownHoleOk, ← hb, Bool.false_eq_true, ↓reduceIte]
-        exact hr
+        exact hst0'.trans (ownHoles_go hU l (hx.trans hst0'.ext) hst0'.ok hst0'.scratch
+          (denoteDecls_ext hst0'.ext _ _ hls) h2)
     · cases hl
 
 /-- con-leche: ConLeche/Driver/Worker.lean:265-269 ownHolesOk — **no hole among a compared
-challenge's own records, upstream's accept**. -/
+challenge's own records**: a step of the state; no theorem reads what it checks. -/
 theorem ownHolesOk_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratchOn = false)
-    {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx} {mC : ConLeche.Name}
+    {pk : ConRon.Arena.Frontend.Olean.OleanPins} {m : NIdx}
     {uses : IDeclaration → AM (Array NIdx)} {usesC : Declaration → Array ConLeche.Name}
     (hU : UsedRel s.store uses usesC)
     {x : Array (ConLeche.Frontend.Olean.ImportF NIdx)} {xC : Array ConLeche.Frontend.Olean.ImportRec}
@@ -1430,25 +1426,16 @@ theorem ownHolesOk_run {s s' : AState} (hok : DriverOK s) (hoff : s.store.scratc
     {ixC : ConLeche.Frontend.Olean.NameIndex} (hix : HMRel (· = ·) s.store ix.first ixC.first)
     {ds : Array IDeclaration} {dsC : Array Declaration} (hp : PersDecls ds)
     (hd : denoteDeclArray s.store ds = some dsC)
-    (h : Arena.Modular.ownHolesOk pk uses m x ix ds s = .ok ((), s')) :
-    DStep s s' ∧ ConLeche.Driver.ownHolesOk mC xC usesC ixC dsC = .ok () := by
+    (h : Arena.Modular.ownHolesOk pk uses m x ix ds s = .ok ((), s')) : DStep s s' := by
   unfold Arena.Modular.ownHolesOk at h
-  unfold ConLeche.Driver.ownHolesOk
-  rw [← (ImpsD.isEmpty hx)]
   by_cases he : x.isEmpty = true
-  · rw [ite_eq_left he] at h ⊢
+  · rw [ite_eq_left he] at h
     obtain ⟨-, rfl⟩ := AM.pure_ok h
-    exact ⟨DStep.refl hok hoff, rfl⟩
-  · rw [ite_eq_right he] at h ⊢
+    exact DStep.refl hok hoff
+  · rw [ite_eq_right he] at h
     obtain ⟨own, s1, h1, h2⟩ := AM.bind_ok h
     have h1' : Arena.Modular.ownRecs x ix ds s = .ok (own, s1) := by
       unfold Arena.Modular.ownRecs; rw [ite_eq_right he]; exact h1
     obtain ⟨hst1, hp1, hr1⟩ := ownRecs_run hok hoff hx hix hp hd h1'
-    unfold ConLeche.Driver.ownRecs at hr1
-    rw [ite_eq_right (by rw [← (ImpsD.isEmpty hx)]; exact he)] at hr1
-    obtain ⟨hst2, hr⟩ := ownHoles_go hU own.toList hst1.ext hst1.ok hst1.scratch
-      (denoteDeclArray_iff.mp hr1) h2
-    refine ⟨hst1.trans hst2, ?_⟩
-    unfold ConLeche.Driver.ownRecs
-    rw [ite_eq_right (by rw [← (ImpsD.isEmpty hx)]; exact he)]
-    exact hr
+    exact hst1.trans (ownHoles_go hU own.toList hst1.ext hst1.ok hst1.scratch
+      (denoteDeclArray_iff.mp hr1) h2)

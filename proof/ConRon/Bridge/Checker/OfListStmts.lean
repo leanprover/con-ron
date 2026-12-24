@@ -32,7 +32,7 @@ set_option experimental.vcgen true
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
-variable {eager : Bool} {env : Env} {fe : IFEnv}
+variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 attribute [local bridge_grind =] denoteEView_fvar_eq optFVar_some
 attribute [local bridge_grind ←] viewOK_fvar
@@ -181,46 +181,46 @@ theorem denoteEList_length_eq {st : EStore} {l : List EIdx} {es : List Expr}
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:449-450 listCharTy — **THEOREM 1 for
 `listCharTy`**. -/
 theorem listCharTy_spec (s₀ : AState)
-    (hok : CheckOK eager env fe s₀) :
+    (hok : CheckOK knot env fe s₀) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.listCharTy
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteE s'.store r = some ConLeche.listCharTy; ⊤⦄ := by
   sym only [bridge_grind, ConLeche.listCharTy, Option.getD_some, denoteLsView_eq,
       ConRon.Arena.denoteLList, ← lsViewOK_single, viewOK_const_of_denote] =>
     vcgen [ConRon.Arena.listCharTy, ConRon.Arena.pinChar, ConRon.Arena.pinList,
       ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe)] <;>
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
 `ofBA`**. -/
-theorem ofBA_spec (s₀ : AState) (bs h : EIdx) (hok : CheckOK eager env fe s₀)
+theorem ofBA_spec (s₀ : AState) (bs h : EIdx) (hok : CheckOK knot env fe s₀)
     (hbs : (denoteE s₀.store bs).isSome = true) (hh : (denoteE s₀.store h).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ofBA bs h
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         denoteE s'.store r = opt2 ofBAE (denoteE s₀.store bs) (denoteE s₀.store h); ⊤⦄ := by
   sym only [bridge_grind, ofBAE] =>
     vcgen [ConRon.Arena.ofBA, ConRon.Arena.pinStringOfByteArray, pinAt_specE,
-      byteArrayOfList_spec (eager := eager) (env := env) (fe := fe),
-      natAp2_spec (eager := eager) (env := env) (fe := fe)] <;> finish
+      byteArrayOfList_spec (knot := knot) (env := env) (fe := fe),
+      natAp2_spec (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
 `eqStr`**. -/
-theorem eqStr_spec (s₀ : AState) (a b : EIdx) (hok : CheckOK eager env fe s₀)
+theorem eqStr_spec (s₀ : AState) (a b : EIdx) (hok : CheckOK knot env fe s₀)
     (ha : (denoteE s₀.store a).isSome = true) (hb : (denoteE s₀.store b).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.eqStr a b
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         denoteE s'.store r = opt2 eqStrE (denoteE s₀.store a) (denoteE s₀.store b); ⊤⦄ := by
   sym only [bridge_grind, eqStrE] =>
     vcgen [ConRon.Arena.eqStr, ConRon.Arena.pinString, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      eqAt1_spec (eager := eager) (env := env) (fe := fe)] <;>
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      eqAt1_spec (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the nodes' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -245,21 +245,21 @@ grind_pattern [bridge_grind] OfListCtxOK.le => st ≤ st', OfListCtxOK st V cx
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
 `ofListCtx`**: the `let` prefix. -/
-theorem ofListCtx_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (hok : CheckOK eager env fe s₀)
+theorem ofListCtx_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (hok : CheckOK knot env fe s₀)
     (hV : denoteE s₀.store ofl = some V) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ofListCtx ofl
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ OfListCtxOK s'.store V r; ⊤⦄ := by
   sym only [bridge_grind, OfListCtxOK, charTyE, olCE, olLE, olTE, olHeqE, eqStrE, ofBAE] =>
     vcgen [ConRon.Arena.ofListCtx, ConRon.Arena.pinChar, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      charCode_spec (eager := eager) (env := env) (fe := fe),
-      listCharTy_spec (eager := eager) (env := env) (fe := fe),
-      listU8Ty_spec (eager := eager) (env := env) (fe := fe),
-      utf8Valid_spec (eager := eager) (env := env) (fe := fe),
-      ofBA_spec (eager := eager) (env := env) (fe := fe),
-      eqStr_spec (eager := eager) (env := env) (fe := fe)] <;>
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe),
+      charCode_spec (knot := knot) (env := env) (fe := fe),
+      listCharTy_spec (knot := knot) (env := env) (fe := fe),
+      listU8Ty_spec (knot := knot) (env := env) (fe := fe),
+      utf8Valid_spec (knot := knot) (env := env) (fe := fe),
+      ofBA_spec (knot := knot) (env := env) (fe := fe),
+      eqStr_spec (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: nine handles' denotations carried along the interns'
     -- extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -267,12 +267,12 @@ theorem ofListCtx_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (hok : CheckOK ea
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
 `ofListStep`**: one range's statement. -/
 theorem ofListStep_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtxA)
-    (hyps bs : List EIdx) (Hs Bs : List Expr) (hok : CheckOK eager env fe s₀)
+    (hyps bs : List EIdx) (Hs Bs : List Expr) (hok : CheckOK knot env fe s₀)
     (hV : denoteE s₀.store ofl = some V) (hcx : OfListCtxOK s₀.store V cx)
     (hhs : Frontend.denoteEList s₀.store hyps = some Hs)
     (hbs : Frontend.denoteEList s₀.store bs = some Bs) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ofListStep ofl cx hyps bs
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteTeleOne s'.store r = some (ofListStepE V Hs Bs); ⊤⦄ := by
   have hlen : hyps.length = Hs.length := denoteEList_length_eq hhs
   simp only [OfListCtxOK] at hcx
@@ -282,12 +282,12 @@ theorem ofListStep_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtxA
       viewOK_const_of_denote, denoteEList_append_eq] =>
     vcgen [ConRon.Arena.ofListStep, ConRon.Arena.pinListCons, ConRon.Arena.constEZero,
       ConRon.Arena.zeroLevel, pinAt_specE,
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      bytesOnto_spec (eager := eager) (env := env) (fe := fe),
-      utf8Valid_spec (eager := eager) (env := env) (fe := fe),
-      ofBA_spec (eager := eager) (env := env) (fe := fe),
-      eqStr_spec (eager := eager) (env := env) (fe := fe)] <;>
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe),
+      bytesOnto_spec (knot := knot) (env := env) (fe := fe),
+      utf8Valid_spec (knot := knot) (env := env) (fe := fe),
+      ofBA_spec (knot := knot) (env := env) (fe := fe),
+      eqStr_spec (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the context's handles' denotations carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)
@@ -295,12 +295,12 @@ theorem ofListStep_spec (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtxA
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — `ofListStep_spec`,
 answer-shaped (`opt2` over the handle lists' denotations). -/
 theorem ofListStep_specA (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtxA)
-    (hyps bs : List EIdx) (hok : CheckOK eager env fe s₀)
+    (hyps bs : List EIdx) (hok : CheckOK knot env fe s₀)
     (hV : denoteE s₀.store ofl = some V) (hcx : OfListCtxOK s₀.store V cx)
     (hhs : (Frontend.denoteEList s₀.store hyps).isSome = true)
     (hbs : (Frontend.denoteEList s₀.store bs).isSome = true) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ofListStep ofl cx hyps bs
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
         denoteTeleOne s'.store r = opt2 (ofListStepE V) (Frontend.denoteEList s₀.store hyps)
           (Frontend.denoteEList s₀.store bs); ⊤⦄ := by
@@ -314,10 +314,10 @@ theorem ofListStep_specA (s₀ : AState) (ofl : EIdx) (V : Expr) (cx : OfListCtx
 `ofListStepsGo`**: the range statements onto `out`. -/
 theorem ofListStepsGo_spec (ofl : EIdx) (V : Expr) (cx : OfListCtxA) :
     ∀ (rest : List (List EIdx × List EIdx)) (out : List (List EIdx × EIdx)) (s₀ : AState),
-      CheckOK eager env fe s₀ → denoteE s₀.store ofl = some V → OfListCtxOK s₀.store V cx →
+      CheckOK knot env fe s₀ → denoteE s₀.store ofl = some V → OfListCtxOK s₀.store V cx →
       (denoteTele s₀.store out).isSome = true → (denotePairs s₀.store rest).isSome = true →
       ⦃fun s => s = s₀⦄ ConRon.Arena.ofListStepsGo ofl cx out rest
-      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+      ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
           s'.pins = s₀.pins ∧
           denoteTele s'.store r = opt2 (ofListStepsGoE V) (denoteTele s₀.store out)
             (denotePairs s₀.store rest); ⊤⦄ := by
@@ -332,30 +332,30 @@ theorem ofListStepsGo_spec (ofl : EIdx) (V : Expr) (cx : OfListCtxA) :
     intro out s₀ hok hV hcx hout hrest
     sym only [bridge_grind] =>
       vcgen [ConRon.Arena.ofListStepsGo, ih,
-        ofListStep_specA (eager := eager) (env := env) (fe := fe) (V := V)] <;> finish
+        ofListStep_specA (knot := knot) (env := env) (fe := fe) (V := V)] <;> finish
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:575-622 ofListCertStmts — **THEOREM 1 for
 `ofListCertStmts`**: the interned statements denote con-leche's, over the term `V`
 standing for `String.ofList`. -/
 theorem ofListCertStmts_spec (s₀ : AState) (ofl : EIdx) (V : Expr)
-    (hok : CheckOK eager env fe s₀) (hV : denoteE s₀.store ofl = some V) :
+    (hok : CheckOK knot env fe s₀) (hV : denoteE s₀.store ofl = some V) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.ofListCertStmts ofl
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteTele s'.store r = some (ConLeche.ofListCertStmts V); ⊤⦄ := by
   sym only [bridge_grind, ofListCertStmts_eq, ofListFirstE, OfListCtxOK, eqStrE, ofBAE,
       charTyE, Option.getD_some, denoteLsView_eq, ConRon.Arena.denoteLList,
       ← lsViewOK_single, viewOK_const_of_denote] =>
     vcgen [ConRon.Arena.ofListCertStmts, ConRon.Arena.ofListSteps, ConRon.Arena.pinListNil,
       ConRon.Arena.constEZero, ConRon.Arena.zeroLevel, pinAt_specE,
-      internLsNode_okS (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      ofListCtx_spec (eager := eager) (env := env) (fe := fe) (V := V),
-      byteListNil_spec (eager := eager) (env := env) (fe := fe),
-      utf8Valid_spec (eager := eager) (env := env) (fe := fe),
-      ofBA_spec (eager := eager) (env := env) (fe := fe),
-      eqStr_spec (eager := eager) (env := env) (fe := fe),
-      utf8Ranges_spec (eager := eager) (env := env) (fe := fe),
-      ofListStepsGo_spec (eager := eager) (env := env) (fe := fe) (V := V)] <;>
+      internLsNode_okS (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe),
+      ofListCtx_spec (knot := knot) (env := env) (fe := fe) (V := V),
+      byteListNil_spec (knot := knot) (env := env) (fe := fe),
+      utf8Valid_spec (knot := knot) (env := env) (fe := fe),
+      ofBA_spec (knot := knot) (env := env) (fe := fe),
+      eqStr_spec (knot := knot) (env := env) (fe := fe),
+      utf8Ranges_spec (knot := knot) (env := env) (fe := fe),
+      ofListStepsGo_spec (knot := knot) (env := env) (fe := fe) (V := V)] <;>
     -- `gen := 16`, `ematch := 10`: the first statement's parts carried along the
     -- interns' extension chain to the steps
     finish (gen := 16) (ematch := 10)
@@ -363,18 +363,18 @@ theorem ofListCertStmts_spec (s₀ : AState) (ofl : EIdx) (V : Expr)
 /-- con-leche: ConLeche/Kernel/Checker.lean:624-638 charOfNatCertStmts — **THEOREM 1 for
 `charOfNatCertStmts`**, over the term `V` standing for `Char.ofNat`. -/
 theorem charOfNatCertStmts_spec (s₀ : AState) (ofn : EIdx) (V : Expr)
-    (hok : CheckOK eager env fe s₀) (hV : denoteE s₀.store ofn = some V) :
+    (hok : CheckOK knot env fe s₀) (hV : denoteE s₀.store ofn = some V) :
     ⦃fun s => s = s₀⦄ ConRon.Arena.charOfNatCertStmts ofn
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧ denoteTele s'.store r = some (ConLeche.charOfNatCertStmts V); ⊤⦄ := by
   sym only [bridge_grind, ConLeche.charOfNatCertStmts, leqE, geqE, bleTrueE, litKE] =>
     vcgen [ConRon.Arena.charOfNatCertStmts, ConRon.Arena.pinNat, pinAt_specE,
-      constE_specA (eager := eager) (env := env) (fe := fe),
-      internE_specC (eager := eager) (env := env) (fe := fe),
-      charCode_spec (eager := eager) (env := env) (fe := fe),
-      eqAt1_spec (eager := eager) (env := env) (fe := fe),
-      utf8Leq_spec (eager := eager) (env := env) (fe := fe),
-      utf8Geq_spec (eager := eager) (env := env) (fe := fe)] <;>
+      constE_specA (knot := knot) (env := env) (fe := fe),
+      internE_specC (knot := knot) (env := env) (fe := fe),
+      charCode_spec (knot := knot) (env := env) (fe := fe),
+      eqAt1_spec (knot := knot) (env := env) (fe := fe),
+      utf8Leq_spec (knot := knot) (env := env) (fe := fe),
+      utf8Geq_spec (knot := knot) (env := env) (fe := fe)] <;>
     -- `gen := 16`, `ematch := 10`: the code point and the bounds carried along the
     -- interns' extension chain to the last store
     finish (gen := 16) (ematch := 10)

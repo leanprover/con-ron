@@ -510,11 +510,11 @@ def helpText : String := String.intercalate "\n" [
 The parsed command line.  `progress = .off` is "no flag given"; `jobs = none`
 is "no flag given", one worker per hardware thread. -/
 structure Args where
-  mode : CheckMode := .verified
+  /-- `--verified`/`--trusted`, `--max-nat-size=<n>`, `--[no-]allow-axioms`; con-ron does not
+  specialise recursors that loop, `--no-loop-partial-evaluation`. -/
+  config : ConLeche.Cached.Config := { loopPartialEval := false }
   progress : Pace := .off
   jobs : Option Nat := none
-  /-- The maximum `Nat` size in bytes (`--max-nat-size=<n>`). -/
-  maxNatSize : Nat := maxNatSizeDefault
   /-- `--olean`: the positional arguments are root module names. -/
   olean : Bool := false
   /-- `--search-path=DIR:DIR…`: where `--olean` looks for the files. -/
@@ -579,8 +579,13 @@ the heartbeat, `=`-carrying spellings after the bare ones, an unknown
 def parseArgs : List String → Args → Args
   | [], a => a.closed
   | "--" :: rest, a => { a with files := a.files ++ rest.toArray }.closed
-  | "--verified" :: rest, a => parseArgs rest { a with mode := .verified }
-  | "--trusted" :: rest, a => parseArgs rest { a with mode := .trusted }
+  | "--verified" :: rest, a => parseArgs rest { a with config.mode := .verified }
+  | "--trusted" :: rest, a => parseArgs rest { a with config.mode := .trusted }
+  | "--loop-partial-evaluation" :: _, a =>
+    { a with bad := some "--loop-partial-evaluation is not supported yet" }
+  | "--no-loop-partial-evaluation" :: rest, a => parseArgs rest a
+  | "--allow-axioms" :: rest, a => parseArgs rest { a with config.allowAxioms := true }
+  | "--no-allow-axioms" :: rest, a => parseArgs rest { a with config.allowAxioms := false }
   | "--progress" :: rest, a => parseArgs rest { a with progress := .every 1 }
   | "--olean" :: rest, a => parseArgs rest { a with olean := true }
   | "--check-graph" :: rest, a => parseArgs rest { a with checkGraph := true }
@@ -598,7 +603,7 @@ def parseArgs : List String → Args → Args
       | .error msg => { a with bad := some msg }
     else if s.startsWith "--max-nat-size=" then
       match maxNatSizeArg (s.drop "--max-nat-size=".length).toString with
-      | .ok n => parseArgs rest { a with maxNatSize := n }
+      | .ok n => parseArgs rest { a with config.maxNatSize := n }
       | .error msg => { a with bad := some msg }
     else if s == "--jobs" then
       { a with bad := some "--jobs takes a worker count: --jobs=<n>; omit the \
@@ -822,7 +827,6 @@ def compareOleanPipeline (trusted path : List System.FilePath) (ov : Option Stri
       | some why => pure (.reject why)
       | none =>
         let dsC := (← Frontend.prepareD pre rdC.decls rdC.usedOf).decls
-        let holed := (← Frontend.holeRecordsGo rdC.usedOf [] dsC.toList).toArray
         let need := cs.map fun _ => dsC.filterMap Frontend.recKey
         match ← Frontend.Olean.readOleans stdFs sr #[sh] need true false with
         | .error (e, n) => pure (.failed (Frontend.atLine e n))
@@ -835,10 +839,19 @@ def compareOleanPipeline (trusted path : List System.FilePath) (ov : Option Stri
             match ← checkOleansJ stdFs rdS.pins sr rdS.values mode ipins none dsS with
             | .error (e, n) => pure (.solution (atDecl e n))
             | .ok IS =>
-              let recsC := (← sideRecordsGo [] holed.toList).toArray
-              -- the values no check of the challenge reads, read once (upstream task #651)
+              -- the solution's values no check reads
+              match ← Frontend.Olean.readOtherValues stdFs rdS.pins sr rdS.values {} dsS
+                  rdS.valueCodes with
+              | .error e => pure (.failed e)
+              | .ok () =>
+              match ← Frontend.readHoles stdFs rdC.pins cr rdC.values rdC.usedOf {} dsC.toList {} with
+              | .error e => pure (.failed e)
+              | .ok holes =>
+              let holed ← Frontend.holeRecordsGo holes [] dsC.toList
+              let recsC := (← sideRecordsGo [] holed).toArray
+              -- the challenge's values that neither a check nor the holes' reading reads
               match ← Frontend.Olean.readOtherValues stdFs rdC.pins cr rdC.values {} recsC
-                  rdC.valueCodes with
+                  (Frontend.otherCodes holes rdC.valueCodes) with
               | .error e => pure (.failed e)
               | .ok () =>
               match ← checkOleansJ stdFs rdC.pins cr rdC.values mode ipins
@@ -1030,10 +1043,10 @@ def scheduleMain (a : Args) (root : Name) (cmp : Option Name) : IO UInt8 := do
         | none => paths
       let args (m : Name) : Array String :=
         match cmp with
-        | some s => if m == root then ConLeche.Driver.Schedule.cmpWorkerArgs a.mode a.maxNatSize
+        | some s => if m == root then ConLeche.Driver.Schedule.cmpWorkerArgs a.config
             paths a.jobs root s
-          else ConLeche.Driver.Schedule.workerArgs a.mode a.maxNatSize paths a.jobs m
-        | none => ConLeche.Driver.Schedule.workerArgs a.mode a.maxNatSize paths a.jobs m
+          else ConLeche.Driver.Schedule.workerArgs a.config paths a.jobs m
+        | none => ConLeche.Driver.Schedule.workerArgs a.config paths a.jobs m
       let app ← IO.appPath
       let order := if o.shuffled then ConLeche.Driver.Schedule.shuffle
           ConLeche.Driver.Schedule.spell mods.toList else mods.toList
@@ -1159,7 +1172,7 @@ run's challenge's) closure walked through the trusted path alone where one is gi
 each its worker from fresh start values (`workerMain`, the challenge's the compare worker); the
 run's verdict: 0 when every module's is, else the first failing module's code. -/
 def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO UInt8 := do
-  let modeTag : String := match a.mode with
+  let modeTag : String := match a.config.mode with
     | .verified => "--verified"
     | .trusted => "--trusted"
   let pins := ConLeche.natOpPinSets
@@ -1183,10 +1196,10 @@ def modularMain (a : Args) (root : Name) (cmp : Option Name) (all : Bool) : IO U
     IO.eprintln s!"con-ron-lean: graph: {e.message}"
     return e.exitCode
   | .ok (mods, _) =>
-    if !all then return ← workerMain sr root cmp a.mode pins a.maxNatSize true
+    if !all then return ← workerMain sr root cmp a.config.mode pins a.config.maxNatSize true
     let mut failed : Array (Name × UInt8) := #[]
     for m in mods do
-      let c ← workerMain sr m (if m == root then cmp else none) a.mode pins a.maxNatSize false
+      let c ← workerMain sr m (if m == root then cmp else none) a.config.mode pins a.config.maxNatSize false
       if c != 0 then failed := failed.push (m, c)
     match failed[0]? with
     | none =>
@@ -1277,8 +1290,8 @@ def main (args : List String) : IO UInt8 := do
           return ← scheduleMain a c (some s)
         let cs := if a.constants.isEmpty then none
           else some (a.constants.filterMap Frontend.Olean.parseConstName)
-        return ← compareOleanMain a.trustedPath a.searchPath a.oleanVersion c s cs a.mode pins
-          a.maxNatSize
+        return ← compareOleanMain a.trustedPath a.searchPath a.oleanVersion c s cs a.config.mode pins
+          a.config.maxNatSize
       | _ => return ← usageError "--compare takes two module names, a challenge and its solution"
     if !a.trustedPath.isEmpty && (!a.module || a.modular || a.scheduled) then
       return ← usageError "--trusted-search-path takes --compare or --module"
@@ -1297,8 +1310,8 @@ def main (args : List String) : IO UInt8 := do
       return ← modularMain a roots[0]! none false
     let cs := if a.constants.isEmpty then none
       else some (a.constants.filterMap Frontend.Olean.parseConstName)
-    return ← checkMainOlean { path := a.searchPath, oleanVersion := a.oleanVersion } roots cs a.mode
-      pins a.maxNatSize
+    return ← checkMainOlean { path := a.searchPath, oleanVersion := a.oleanVersion } roots cs a.config.mode
+      pins a.config.maxNatSize
   if a.compare then
     if !a.searchPath.isEmpty || !a.constants.isEmpty || a.module || a.modular || a.scheduled ||
         !a.trustedPath.isEmpty then
@@ -1308,7 +1321,7 @@ def main (args : List String) : IO UInt8 := do
     | [c, s] =>
       if c == s then
         return ← usageError "--compare takes two different files, a challenge and its solution"
-      return ← compareJsonMain c s a.mode pins a.maxNatSize
+      return ← compareJsonMain c s a.config.mode pins a.config.maxNatSize
     | _ => return ← usageError "--compare takes two files, a challenge and its solution"
   if !a.searchPath.isEmpty || !a.constants.isEmpty || a.module || a.modular || a.scheduled ||
       !a.trustedPath.isEmpty then
@@ -1316,7 +1329,7 @@ def main (args : List String) : IO UInt8 := do
       and --schedule take --olean"
   match a.files.toList with
   | [file] =>
-    checkMain file a.mode pins a.maxNatSize a.progress
+    checkMain file a.config.mode pins a.config.maxNatSize a.progress
   | [] =>
     IO.eprintln synopsis
     IO.eprintln tryHelp

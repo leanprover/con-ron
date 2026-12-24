@@ -100,10 +100,6 @@ pub const OUT_PARAM: [u32; 8] = [111, 117, 116, 80, 97, 114, 97, 109];
 /// Lean twin: `"semiOutParam"`.
 pub const SEMI_OUT_PARAM: [u32; 12] = [115, 101, 109, 105, 79, 117, 116, 80, 97, 114, 97, 109];
 
-/// con-leche: none — the name part `missing`, as code points
-/// Lean twin: `"missing"`.
-pub const MISSING: [u32; 7] = [109, 105, 115, 115, 105, 110, 103];
-
 // ---------------------------------------------------------------------------
 // The recursor's own type (`IotaEq.lean`)
 // ---------------------------------------------------------------------------

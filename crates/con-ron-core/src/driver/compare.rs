@@ -8,17 +8,18 @@
 //! read and prepared into the ONE store of the run.  The solution's closure is
 //! checked as an `--olean` run checks one; its thawed index is the solution
 //! (`justify::solution_of`) of the challenge's check, in which the challenge's
-//! holes (its theorems whose file marks a `sorryAx`, `hole_records`; its axioms
+//! holes (its theorems whose value uses `sorryAx`, `read_holes`, `hole_records`; its axioms
 //! and its definitions using `sorryAx`, `side_records`) take the justification
 //! route.
 //!
 //! ```text
 //! intern_reserved_pins → builtin_prelude_e → intern_name (C, S)
 //!   → read_oleans (C, the challenge's lookup, lenient, homes) → prelude_ix_dup
-//!   → prepare_d (C) → hole_records → read_oleans (S, the solution's lookup)
+//!   → prepare_d (C) → read_oleans (S, the solution's lookup)
 //!   → prepare_d (S) → decode_embedded → intern_all_pins
-//!   → check_phase_olean (S, no solution) → side_records → solution_of
-//!   → check_phase_olean (C, with the solution)
+//!   → check_phase_olean (S, no solution) → read_other_values (S)
+//!   → read_holes → hole_records → side_records → solution_of
+//!   → read_other_values (C) → check_phase_olean (C, with the solution)
 //! ```
 //!
 //! — one call per step premise of `ConRon.MainTheorem.Stages.rust_stages_oleans_compare`,
@@ -211,6 +212,15 @@ pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u
 }
 
 /// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
+/// A value read before the check phase that does not decode: its line and its
+/// exit code.
+pub fn other_values_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u8 {
+    let c = check_main::exit_code(&e);
+    io.note(&Note::OtherValues(e, verified));
+    c
+}
+
+/// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
 /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::holds_module_refines, then delete this line
 /// **Whether a closure's modules hold `c`**: a solution importing its
 /// challenge is no solution.
@@ -247,10 +257,11 @@ pub fn one_name(n: &Name) -> Vec<Name> {
 /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::compare_oleans_refines, then delete this line
 /// **The compared run** (module note): the challenge's closure read through
 /// the trusted lookup alone, its homes with it, `--constant` names checked to be
-/// its own, prepared and its theorem holes read as axioms (`hole_records`); the
+/// its own, and prepared; the
 /// solution's closure read through the solution's lookup (from the constants
 /// the challenge's records install, under `--constant`), prepared and checked;
-/// then the challenge's records read with the solution (`side_records`) and
+/// then the challenge's holes found and read as axioms (`read_holes`,
+/// `hole_records`), its records read with the solution (`side_records`) and
 /// checked with it; the exit code.
 pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name: &Name, cs: &Vec<Name>) -> u8 {
     let verified = a.verified;
@@ -324,13 +335,6 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
         Err(e) => return step_failed(io, e, verified),
         Ok(p) => p,
     };
-    // ConRon.MainTheorem.Stages: hhole
-    let holed_c: Vec<IDeclaration> = match fcompare::hole_records(&rd_c, &pers, &mut st, &prep_c.decls, 0, Vec::new()) {
-        Err(e) => return step_failed(io, e, verified),
-        Ok(v) => v,
-    };
-    // what the challenge's check keeps of its read: the reader's pins and the values' modules
-    let OleanRead { decls: _, values: values_c, merged: _, homes: _, pins: pk_c, value_codes: codes_c } = rd_c;
     // THE SOLUTION'S CLOSURE, from the constants the challenge's records install, or all of it.
     let need: Option<Vec<NIdx>> = match &consts {
         None => None,
@@ -359,7 +363,7 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
         Err(e) => return step_failed(io, e, verified),
         Ok(p) => p,
     };
-    let OleanRead { decls: _, values: values_s, merged: _, homes: _, pins: pk_s, value_codes: _ } = rd_s;
+    let OleanRead { decls: _, values: values_s, merged: _, homes: _, pins: pk_s, value_codes: codes_s } = rd_s;
     if prep_s.hoisted.len() > 0 {
         io.hoisted(&pers, &st.store, &prep_s.hoisted);
     }
@@ -380,10 +384,27 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
         Err((e, i)) => return compare_json::solution_failed(io, &pers, st, prep_s.decls, e, i, &s_text, verified),
         Ok(ix) => ix,
     };
+    // ConRon.MainTheorem.Stages: hotherS — the solution's values no check reads
+    match records::read_other_values(&*io, &pk_s, &pers, &mut st.store, &sr, &values_s, &mut records::value_cache_empty(), &prep_s.decls, &codes_s) {
+        Err(e) => return other_values_failed(io, e, verified),
+        Ok(()) => (),
+    }
     // THE CHALLENGE'S CLOSURE, checked with the solution.
     if prep_c.hoisted.len() > 0 {
         io.hoisted(&pers, &st.store, &prep_c.hoisted);
     }
+    // ConRon.MainTheorem.Stages: hholes — which of its theorems are holes
+    let holes = match fcompare::read_holes(&*io, &rd_c.pins, &pers, &mut st, &cr, &rd_c.values, &rd_c, &mut records::value_cache_empty(), &prep_c.decls) {
+        Err(e) => return other_values_failed(io, e, verified),
+        Ok(h) => h,
+    };
+    // ConRon.MainTheorem.Stages: hhole
+    let holed_c: Vec<IDeclaration> = match fcompare::hole_records(&holes, &pers, &mut st, &prep_c.decls, 0, Vec::new()) {
+        Err(e) => return step_failed(io, e, verified),
+        Ok(v) => v,
+    };
+    // what the challenge's check keeps of its read: the reader's pins and the values' modules
+    let OleanRead { decls: _, values: values_c, merged: _, homes: _, pins: pk_c, value_codes: codes_c } = rd_c;
     // ConRon.MainTheorem.Stages: hside
     let recs_c: Vec<IDeclaration> = match justify::side_records(&pers, &mut st, &holed_c, 0, Vec::new()) {
         Err(e) => return step_failed(io, e, verified),
@@ -391,14 +412,11 @@ pub fn compare_oleans<I: CheckerIo>(io: &mut I, a: &Args, c_name: &Name, s_name:
     };
     // ConRon.MainTheorem.Stages: hsol
     let sol: Solution = justify::solution_of(ix_s, &recs_c);
-    // ConRon.MainTheorem.Stages: hother — the values no check of the challenge
-    // reads (its holes, a second copy), read once (upstream task #651)
-    match records::read_other_values(&*io, &pk_c, &pers, &mut st.store, &cr, &values_c, &mut records::value_cache_empty(), &recs_c, &codes_c) {
-        Err(e) => {
-            let c = check_main::exit_code(&e);
-            io.note(&Note::OtherValues(e, verified));
-            return c;
-        }
+    // ConRon.MainTheorem.Stages: hother — the challenge's values that neither a
+    // check nor the holes' reading reads (upstream task #651)
+    let codes: Vec<u64> = fcompare::other_codes(&holes, &codes_c);
+    match records::read_other_values(&*io, &pk_c, &pers, &mut st.store, &cr, &values_c, &mut records::value_cache_empty(), &recs_c, &codes) {
+        Err(e) => return other_values_failed(io, e, verified),
         Ok(()) => (),
     }
     // ConRon.MainTheorem.Stages: h6, h7, h8

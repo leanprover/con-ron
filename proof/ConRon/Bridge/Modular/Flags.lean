@@ -273,16 +273,16 @@ a position up to the records' count (the view of the whole stream too). -/
 theorem view_foldOK'
     {dsP : List Declaration} {I : IStreamIndex} {s₁ s : AState}
     {k : Nat} (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex dsP.toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base) (hk : k ≤ dsP.length)
     (hwf : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k)))
-    (hnd : ((ConLeche.Cached.recsConsts (dsP.take k)).map (·.name)).Nodup)
+    (hnd : ((ConLeche.Cached.recsConsts false (dsP.take k)).map (·.name)).Nodup)
     (hst : StateOK s) (hx : PExt s₁.store s.store)
     (hc : CacheOK false (ConLeche.streamEnv (dsP.take k)) s) (hp : s.pins = s₁.pins) :
     FoldOK (ConLeche.streamEnv (dsP.take k)) (I.view k) s := by
   have hIj := hI.pmono hpI hx
-  have hspec : ConLeche.Cached.IndexSpec (dsP.take k ++ dsP.drop k)
-      (ConLeche.Cached.buildIndex dsP.toArray) := by
+  have hspec : ConLeche.Cached.IndexSpec false (dsP.take k ++ dsP.drop k)
+      (ConLeche.Cached.buildIndex false dsP.toArray) := by
     rw [List.take_append_drop]
     simpa using ConLeche.Cached.buildIndex_spec dsP.toArray
   have hlen : (dsP.take k).length = k := by simp; omega
@@ -320,10 +320,10 @@ variable {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Declaration}
   (hk : CoreSpec Arena.checkFuel)
   (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hwf₁ : StoreWF s₁.store)
   (hoff₁ : s₁.store.scratchOn = false)
-  (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex (ctxC ++ ownC).toArray))
+  (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false (ctxC ++ ownC).toArray))
   (hpI : PersIFBase I.base)
   (hpre : ∀ k ≤ ctxC.length, ConLeche.EnvWF (ConLeche.streamEnv (ctxC.take k)) ∧
-    ((ConLeche.Cached.recsConsts (ctxC.take k)).map (·.name)).Nodup)
+    ((ConLeche.Cached.recsConsts false (ctxC.take k)).map (·.name)).Nodup)
 include hk hpinsOK hpersPins hwf₁ hoff₁ hI hpI hpre
 
 /-- con-leche: ConLeche/Driver/Reach.lean:850-865 inferFlags — **the recorded statements,
@@ -500,10 +500,10 @@ theorem inferFlags_run {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Decl
     (hk : CoreSpec Arena.checkFuel)
     (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hwf₁ : StoreWF s₁.store)
     (hoff₁ : s₁.store.scratchOn = false)
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex (ctxC ++ ownC).toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false (ctxC ++ ownC).toArray))
     (hpI : PersIFBase I.base)
     (hpre : ∀ k ≤ ctxC.length, ConLeche.EnvWF (ConLeche.streamEnv (ctxC.take k)) ∧
-      ((ConLeche.Cached.recsConsts (ctxC.take k)).map (·.name)).Nodup)
+      ((ConLeche.Cached.recsConsts false (ctxC.take k)).map (·.name)).Nodup)
     {ctx : Array IDeclaration} (hpd : ∀ d ∈ ctx.toList, PersDecl d)
     (hctx : denoteDecls s₁.store ctx.toList = some ctxC)
     {pending : Array (String × NIdx × ConRon.Arena.Frontend.Olean.StmtRec)}

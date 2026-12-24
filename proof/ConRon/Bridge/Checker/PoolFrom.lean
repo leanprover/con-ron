@@ -40,14 +40,14 @@ open ConLeche ConRon.Arena
 a run of the pure fold from the environment of the first `start`. -/
 @[expose] def FromOK (pinsP : List NatOpPinSet) (dsP : List Declaration) (start k : Nat) : Prop :=
   EnvWF (streamEnv (dsP.take k)) ∧
-    ((ConLeche.Cached.recsConsts (dsP.take k)).map (·.name)).Nodup ∧
-    PureRun pinsP ((dsP.take k).drop start) (streamEnv (dsP.take start)) (streamEnv (dsP.take k))
+    ((ConLeche.Cached.recsConsts false (dsP.take k)).map (·.name)).Nodup ∧
+    PureRun false pinsP ((dsP.take k).drop start) (streamEnv (dsP.take start)) (streamEnv (dsP.take k))
 
 /-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — the empty run at
 `start`. -/
 theorem FromOK.start {pinsP : List NatOpPinSet} {dsP : List Declaration} {start : Nat}
     (hwf : EnvWF (streamEnv (dsP.take start)))
-    (hnd : ((ConLeche.Cached.recsConsts (dsP.take start)).map (·.name)).Nodup) :
+    (hnd : ((ConLeche.Cached.recsConsts false (dsP.take start)).map (·.name)).Nodup) :
     FromOK pinsP dsP start start := by
   refine ⟨hwf, hnd, ?_⟩
   rw [List.drop_eq_nil_of_le (by rw [List.length_take]; exact Nat.min_le_left _ _)]
@@ -58,7 +58,7 @@ theorem FromOK.start {pinsP : List NatOpPinSet} {dsP : List Declaration} {start 
 theorem FromOK.step {pinsP : List NatOpPinSet} {dsP : List Declaration} {start k : Nat}
     (hpush : KernelPushes pinsP) (hs : start ≤ k) (hk : k < dsP.length)
     (h : FromOK pinsP dsP start k) {env' : Env}
-    (hd : checkDecl .verified (pureOps .verified) pinsP (streamEnv (dsP.take k)) dsP[k] =
+    (hd : checkDecl .verified (pureOps .verified) false pinsP (streamEnv (dsP.take k)) dsP[k] =
       .ok env') :
     FromOK pinsP dsP start (k + 1) := by
   obtain ⟨hwf, hnd, hrun⟩ := h
@@ -119,14 +119,14 @@ theorem pooled_from_oleans
     (hpd : ∀ x ∈ ds.toList, PersDecl x) (hlen : dsP.length = ds.size)
     (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
       Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex dsP.toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base)
     (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s₁.store)
     (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
     (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
     {start : Nat} (hsl : start ≤ ds.size)
     (hwfC : EnvWF (streamEnv (dsP.take start)))
-    (hndC : ((ConLeche.Cached.recsConsts (dsP.take start)).map (·.name)).Nodup)
+    (hndC : ((ConLeche.Cached.recsConsts false (dsP.take start)).map (·.name)).Nodup)
     (parts : List (List Nat))
     (hcov : ∀ t, start ≤ t → t < ds.size → ∃ w ∈ parts, t ∈ w)
     (hrng : ∀ w ∈ parts, ∀ t ∈ w, start ≤ t ∧ t < ds.size)
@@ -135,7 +135,7 @@ theorem pooled_from_oleans
     (hseed : Frontend.Olean.CacheOK sp F valuesP seed)
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
       .verified pins I ds w seed s₁.worker = .ok (.ok (), s'')) :
-    PureRun pinsP ((fillStream sp F valuesP dsP).drop start) (streamEnv (dsP.take start))
+    PureRun false pinsP ((fillStream sp F valuesP dsP).drop start) (streamEnv (dsP.take start))
       (streamEnv (fillStream sp F valuesP dsP)) ∧
       ∀ t, start ≤ t → ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
   have hlenF : (fillStream sp F valuesP dsP).length = ds.size := by simp [fillStream, hlen]
@@ -145,8 +145,8 @@ theorem pooled_from_oleans
     simp [fillStream, List.map_take]
   have henvF : ∀ k, streamEnv ((fillStream sp F valuesP dsP).take k) = streamEnv (dsP.take k) := fun k => by
     rw [htakeF]; exact ConLeche.Cached.streamEnv_fill _ _ _
-  have hrecsF : ∀ k, ConLeche.Cached.recsConsts ((fillStream sp F valuesP dsP).take k) =
-      ConLeche.Cached.recsConsts (dsP.take k) := fun k => by
+  have hrecsF : ∀ k, ConLeche.Cached.recsConsts false ((fillStream sp F valuesP dsP).take k) =
+      ConLeche.Cached.recsConsts false (dsP.take k) := fun k => by
     rw [htakeF]
     unfold ConLeche.Cached.recsConsts
     generalize dsP.take k = l
@@ -235,12 +235,12 @@ theorem Arena.pooledOleanAcceptsFrom_bridge
     (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
     (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
     (hwfC : EnvWF (streamEnv ctxC))
-    (hndC : ((ConLeche.Cached.recsConsts ctxC).map (·.name)).Nodup)
+    (hndC : ((ConLeche.Cached.recsConsts false ctxC).map (·.name)).Nodup)
     {seed : ConRon.Arena.Frontend.Olean.ValueCache}
     (hseed : Frontend.Olean.CacheOK sp F valuesP seed)
     (hrun : Arena.PooledOleanAcceptsFromJ (Frontend.Olean.modelFs F) pk sp values .verified pins
       none ctxC.length seed ds s I s') :
-    PureRun pinsP (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
+    PureRun false pinsP (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
       (streamEnv ctxC)
       (streamEnv (ownC.map (ConLeche.Cached.fillDecl (ConLeche.Driver.fillOf sp F valuesP)))
         (streamEnv ctxC)) ∧

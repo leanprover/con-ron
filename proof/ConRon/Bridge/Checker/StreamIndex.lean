@@ -154,8 +154,8 @@ answers as the environment of the records before it**, once those records' names
 its own view the prefix's index; this moves the two lookups across `IndexDenotes`. -/
 theorem view_ok {s : AState} {I : IStreamIndex} {J : ConLeche.Cached.StreamIndex}
     {pre rest : List Declaration} (hst : StateOK s) (hI : IndexDenotes s.store I J)
-    (hJ : ConLeche.Cached.IndexSpec (pre ++ rest) J)
-    (hnd : ((ConLeche.Cached.recsConsts pre).map (·.name)).Nodup) :
+    (hJ : ConLeche.Cached.IndexSpec false (pre ++ rest) J)
+    (hnd : ((ConLeche.Cached.recsConsts false pre).map (·.name)).Nodup) :
     IFEnvOK (ConLeche.streamEnv pre) (I.view pre.length) s ∧
       TblGate (I.view pre.length) := by
   obtain ⟨rk, hrk⟩ := hst.wf
@@ -255,16 +255,16 @@ theorem view_ok {s : AState} {I : IStreamIndex} {J : ConLeche.Cached.StreamIndex
     have htabs : (ConLeche.streamEnv pre).tables = (pre.flatMap declTables).reverse := by
       simpa [Env.empty] using ConLeche.Cached.streamEnv_tables pre Env.empty
     have hcons : (ConLeche.streamEnv pre).consts =
-        (ConLeche.Cached.recsConsts pre).reverse := by
+        (ConLeche.Cached.recsConsts false pre).reverse := by
       simpa [Env.empty] using ConLeche.Cached.streamEnv_consts pre Env.empty
     rw [htabs, List.mem_reverse] at hmem
-    have hmn : nm ∈ (ConLeche.Cached.recsConsts pre).map (·.name) :=
+    have hmn : nm ∈ (ConLeche.Cached.recsConsts false pre).map (·.name) :=
       (ConLeche.Cached.recsTables_sublist pre).subset
         (List.mem_map.mpr ⟨pt, hmem, hn⟩)
     obtain ⟨c, hc', hcn⟩ := List.mem_map.mp hmn
     unfold Env.find?
     rw [hcons]
-    cases hfe : (ConLeche.Cached.recsConsts pre).reverse.find? (·.name == nm) with
+    cases hfe : (ConLeche.Cached.recsConsts false pre).reverse.find? (·.name == nm) with
     | some _ => rfl
     | none =>
       have := List.find?_eq_none.mp hfe c (List.mem_reverse.mpr hc')

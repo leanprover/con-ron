@@ -84,7 +84,7 @@ theorem checkDecl_thm_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal} {x : Expr}
     (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c = .ok ())
     (h2 : ConLeche.checkThmVal (ConLeche.pureOps μ) env c x = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.thmDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.thmDecl c x)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, h1, h2, bind, Except.bind]
 
@@ -95,7 +95,7 @@ theorem checkDecl_opaque_pure {μ : CheckMode}
     (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
     (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = false) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, Bool.false_eq_true, ite_false, bind,
     Except.bind, pure, Except.pure]
@@ -109,7 +109,7 @@ theorem checkDecl_opaque_pin_pure {μ : CheckMode}
     (h3 : ConLeche.reduceOpNames.contains c.name = true)
     (h4 : ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 c.name x
       = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_true, bind, Except.bind,
     pure, Except.pure]
@@ -133,7 +133,7 @@ theorem checkDecl_defn_pure {pinsP : List NatOpPinSet} {env env2 : Env}
     (h5 : ConLeche.natDivModNames.contains c.name = true →
       ConLeche.checkDivModPin (ConLeche.pureOps .verified) pinsP env env2 c.name = .ok ())
     (h6 : ConLeche.checkOfListGate (ConLeche.pureOps .verified) pinsP env env2 c.name = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.pureOps .verified) pinsP env (.defnDecl c x hint)
+    ConLeche.checkDeclKind (ConLeche.pureOps .verified) false pinsP env (.defnDecl c x hint)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, bind, Except.bind, h6]
   cases hn : ConLeche.natOpNames.contains c.name <;>
@@ -153,7 +153,7 @@ theorem checkDecl_axiom_quotSound_pure {μ : CheckMode}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal}
     (hnm : c.name = ConLeche.quotSoundName)
     (h : ConLeche.checkQuotRecord (m := CheckM) env .sound c = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.axiomDecl c)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, hnm, ite_true]; exact h
 
@@ -164,7 +164,7 @@ theorem checkDecl_axiom_std_pure {μ : CheckMode}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
     (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, ite_true, bind, Except.bind,
     pure, Except.pure]
@@ -178,7 +178,7 @@ theorem checkDecl_axiom_trust_pure {μ : CheckMode}
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : c.name = ConLeche.trustCompilerName)
     (h4 : ConLeche.trustCompilerOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   have hnm' : ¬ (ConLeche.trustCompilerName = ConLeche.quotSoundName) := h3 ▸ hnm
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_eq_right hnm', Bool.false_eq_true,
@@ -195,7 +195,7 @@ theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode}
     (h4 : c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName)
     (h5 : ConLeche.ofReduceAxOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, h5, Bool.false_eq_true,
     ite_false, ite_true, ite_eq_right h3, ite_eq_left h4, bind, Except.bind, pure,
@@ -214,10 +214,11 @@ theorem checkDecl_axiom_sorryAx_pure {μ : CheckMode}
       c.name = ConLeche.ofReduceBoolName))
     (h5 : ¬ (c.name = ConLeche.propextName ∨ c.name = ConLeche.choiceName))
     (h6 : c.name = ConLeche.sorryAxName) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps μ) false pinsP env (.axiomDecl c)
       = .ok env := by
-  simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, Bool.false_eq_true,
-    ite_false, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5, ite_eq_left h6, bind, Except.bind,
+  simp only [ConLeche.checkDeclKind, ConLeche.checkOtherAxiom, ite_eq_right hnm, h1, h2,
+    Bool.false_eq_true, ite_false, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5,
+    ite_eq_left h6, bind, Except.bind,
     pure, Except.pure]
 
 /-! ## The arms -/

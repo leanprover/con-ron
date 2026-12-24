@@ -161,7 +161,7 @@ theorem oleanJob_spec
     (hpd : ∀ x ∈ ds.toList, PersDecl x)
     (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
       Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex dsP.toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base)
     (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s₁.store)
     (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
@@ -173,7 +173,7 @@ theorem oleanJob_spec
   obtain ⟨hk, hjob⟩ := hrun
   obtain ⟨hkP, hdk⟩ := hden k hk
   have hI' : IndexDenotes s₁.store I
-      (ConLeche.Cached.buildIndex (fillStream sp F valuesP dsP).toArray) := by
+      (ConLeche.Cached.buildIndex false (fillStream sp F valuesP dsP).toArray) := by
     simp only [fillStream, ← List.map_toArray, ConLeche.Cached.buildIndex_fill]; exact hI
   have hFk : (fillStream sp F valuesP dsP)[k]'hkF =
       ConLeche.Cached.fillDecl (fillRef (valueOf sp F valuesP)) (dsP[k]'hkP) := by
@@ -437,7 +437,7 @@ theorem pooled_fold_oleans
     (hpd : ∀ x ∈ ds.toList, PersDecl x) (hlen : dsP.length = ds.size)
     (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
       Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex dsP.toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base)
     (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s₁.store)
     (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
@@ -446,7 +446,7 @@ theorem pooled_fold_oleans
     (hinc : ∀ w ∈ parts, w.Pairwise (· < ·))
     (hacc : ∀ w ∈ parts, ∃ s'', checkOleanJobList (Frontend.Olean.modelFs F) pk sp values
       .verified pins I ds w {} s₁.worker = .ok (.ok (), s'')) :
-    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) pinsP
+    ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) false pinsP
       (fillStream sp F valuesP dsP) =
         .ok (ConLeche.streamEnv (fillStream sp F valuesP dsP)) ∧
       ∀ t, ConLeche.Driver.ValueFact sp F valuesP dsP.toArray t := by
@@ -470,15 +470,15 @@ theorem pooled_fold_oleans
     hspec hrange hpush parts (fun t ht => hcov t (by omega)) hinc hacc',
     fun t => ?_⟩
   -- every job ran from a worker's state, at the accepted prefixes
-  have h0 : (ConLeche.Cached.recsConsts ([] : List Declaration)).length = 0 := by
-    have := (ConLeche.Cached.buildIndex_spec (#[] : Array Declaration)).next
+  have h0 : (ConLeche.Cached.recsConsts false ([] : List Declaration)).length = 0 := by
+    have := (ConLeche.Cached.buildIndex_spec (allow := false) (#[] : Array Declaration)).next
     simpa [ConLeche.Cached.buildIndex] using this.symm
   obtain ⟨-, hreach⟩ := pooled_foldP_reach
     (Inv := fun w => WorkerOK s₁ w.1 ∧ Frontend.Olean.CacheOK sp F valuesP w.2)
     (Run := OleanRun (Frontend.Olean.modelFs F) pk sp values pins I ds)
     (N := (fillStream sp F valuesP dsP).length)
     (P := fun t => PrefixOK pinsP (fillStream sp F valuesP dsP) t ∧
-      ((ConLeche.Cached.recsConsts ((fillStream sp F valuesP dsP).take t)).map (·.name)).Nodup)
+      ((ConLeche.Cached.recsConsts false ((fillStream sp F valuesP dsP).take t)).map (·.name)).Nodup)
     ⟨rfl, by rw [List.take_zero, List.eq_nil_of_length_eq_zero h0]; exact List.nodup_nil⟩
     (fun hk hw hP hr => by
       obtain ⟨hw', env', hF⟩ := hspec hk hw hP.1.envWF hP.2 hr

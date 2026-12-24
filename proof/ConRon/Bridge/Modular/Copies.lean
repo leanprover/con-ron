@@ -702,19 +702,8 @@ section Congr
 variable {fe fe' : IFEnv} (hf : ∀ n, fe.find? n = fe'.find? n)
 include hf
 
-theorem annWitness_congr (D : EIdx) : ConRon.Arena.annWitness fe D = ConRon.Arena.annWitness fe' D := by
-  simp only [ConRon.Arena.annWitness, hf]
-
-theorem annIdentBody_congr (p p' : NIdx) (arity : Nat) (b : EIdx) :
-    ConRon.Arena.annIdentBody fe p p' arity b = ConRon.Arena.annIdentBody fe' p p' arity b := by
-  simp only [ConRon.Arena.annIdentBody, annWitness_congr hf]
-
-theorem annIdentVal_congr (lps : List NIdx) (arity : Nat) (v : EIdx) :
-    ConRon.Arena.annIdentVal fe lps arity v = ConRon.Arena.annIdentVal fe' lps arity v := by
-  simp only [ConRon.Arena.annIdentVal, annIdentBody_congr hf]
-
 theorem annIdent_congr (n : NIdx) (arity : Nat) : ConRon.Arena.annIdent fe n arity = ConRon.Arena.annIdent fe' n arity := by
-  simp only [ConRon.Arena.annIdent, hf, annIdentVal_congr hf]
+  simp only [ConRon.Arena.annIdent, hf]
 
 theorem annEq_congr : ∀ (fuel : Nat) (a b : EIdx), ConRon.Arena.annEq fe fuel a b = ConRon.Arena.annEq fe' fuel a b
   | 0, _, _ => rfl
@@ -1443,7 +1432,7 @@ theorem copyCheck_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPin
     simpa using hnq
   have hs' : (ConLeche.Driver.recKey dC == ConLeche.sorryAxName) = false := by
     simpa using hns
-  simp only [ConLeche.Driver.copyCheck, hq', hs', Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+  simp only [ConLeche.Driver.copyCheck, hq', hs', Bool.or_false, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
     hbasis, Bool.not_true]
   cases hk : owner[(ConRon.Arena.Frontend.recKey d).getD pk.anon]? with
   | none => rw [hk] at h; simp only at h; no_accept h

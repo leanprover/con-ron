@@ -58,7 +58,7 @@ theorem piTele_spec : ∀ (fuel : Nat) (s₀ : AState) (h : EIdx),
     intro s₀ h hok hden
     sym only [bridge_grind, piTele_eq] => vcgen [piTele, ih] <;> finish
 
-variable {eager : Bool} {env : Env} {fe : IFEnv}
+variable {knot : KnotInv} {env : Env} {fe : IFEnv}
 
 /-! ## `lvlEq` -/
 
@@ -112,10 +112,10 @@ theorem lvlEq_eq (x y : Expr) : x.lvlEq y =
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:99-112 Expr.lvlEq —
 **THEOREM 1** for `lvlEq`: equal up to equivalent universe levels. -/
 theorem lvlEq_spec : ∀ (fuel : Nat) (s₀ : AState) (a b : EIdx),
-    CheckOK eager env fe s₀ → (denoteE s₀.store a).isSome = true →
+    CheckOK knot env fe s₀ → (denoteE s₀.store a).isSome = true →
     (denoteE s₀.store b).isSome = true →
     ⦃fun s => s = s₀⦄ lvlEq fuel a b
-    ⦃fun r s' => CheckOK eager env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun r s' => CheckOK knot env fe s' ∧ s'.store = s₀.store ∧ s'.pins = s₀.pins ∧
         PairAns LvlEqA (denoteE s₀.store a) (denoteE s₀.store b) r; ⊤⦄ := by
   intro fuel
   induction fuel with
@@ -125,8 +125,8 @@ theorem lvlEq_spec : ∀ (fuel : Nat) (s₀ : AState) (a b : EIdx),
   | succ fuel ih =>
     intro s₀ a b hok ha hb
     sym only [bridge_grind, lvlEq_eq, LvlEqA] =>
-      vcgen [lvlEq, ih, Core.readLevelM_specC (eager := eager) (env := env) (fe := fe),
-        Core.readLevelsM_specC (eager := eager) (env := env) (fe := fe)] <;> finish
+      vcgen [lvlEq, ih, Core.readLevelM_specC (knot := knot) (env := env) (fe := fe),
+        Core.readLevelsM_specC (knot := knot) (env := env) (fe := fe)] <;> finish
 
 /-! ## con-leche's side, decomposed
 
@@ -741,7 +741,7 @@ theorem iotaPartsAt_run {s s' : AState} {cvj : IConstantVal} {cvjP : ConstantVal
   have c12 := c1.trans c2
   obtain ⟨ty, s₃, h5, h6⟩ := AM.bind_ok h4
   obtain ⟨q1, q2, q3, hty3⟩ := AM.of_run (P := fun t => t = s₂) rfl h5
-    (Core.instLPFast_specC (eager := false) (env := env) (fe := fe) s₂ cvj.levelParams lvls
+    (Core.instLPFast_specC (knot := false) (env := env) (fe := fe) s₂ cvj.levelParams lvls
       cvj.type _ _ _ c2.ok (denoteNList_ext c12.ext.lss.ls.ns _ _ hlp)
       (denoteLs_ext hlvls c2.ext) (denote_ext hty c12.ext))
   have c3 : CoreStep env fe s₂ s₃ := ⟨q1, q2, q3⟩
@@ -907,77 +907,16 @@ section Ann
 
 variable {E : Env} {feR : IFEnv}
 
-/-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:120-127 annWitness — an
-accepting walk is con-leche's verdict. -/
-theorem annWitness_run {s s' : AState} {D : EIdx} {DP : Expr} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
-    (hD : denoteE s.store D = some DP)
-    (hrun : Arena.annWitness feR D s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ConLeche.annWitness E.find? DP = true) := by
-  simp only [Arena.annWitness] at hrun
-  by_cases htc : (D.tag == ETag.const) = true
-  · rw [ite_eq_left htc] at hrun
-    obtain ⟨o, s₁, h1, h2⟩ := AM.bind_ok hrun
-    obtain ⟨rfl, ho⟩ := viewConst_run h1
-    cases o with
-    | none => exact absurd h2 (fun hc => failDanglingE_ok hc)
-    | some q =>
-    obtain ⟨n, us⟩ := q
-    obtain ⟨nm, ls, rfl, hn, hus⟩ := denote_const_inv hok.state.wf
-      (view_of_viewConst (by simpa using htc) ho.symm) hD
-    dsimp only at h2
-    obtain ⟨o2, s₂, h3, h4⟩ := AM.bind_ok h2
-    obtain ⟨rfl, ho2⟩ := viewLsLen_run h3
-    rw [Core.viewLen_of_denoteLs hus] at ho2
-    subst ho2
-    rcases ls with _ | ⟨l, ls'⟩
-    · simp only [List.length_nil] at h4
-      obtain ⟨m, s₃, h5, h6⟩ := AM.bind_ok h4
-      obtain ⟨p3, hm⟩ := internStrN_run hok.state hn h5
-      have c3 := p3.toCore hok
-      have hfr := IFEnvOK.findRel c3.ok.state (hE.mono c3.ext) hm
-      cases hfc : feR.find? m with
-      | none =>
-        rw [hfc] at h6
-        obtain ⟨rfl, rfl⟩ := AM.pure_ok h6
-        exact ⟨c3, by simp⟩
-      | some c =>
-        rw [hfc] at h6 hfr
-        rcases hfr with ⟨h, -⟩ | ⟨ci, cP, hci, hcP, hden⟩
-        · exact absurd h (by simp)
-        obtain rfl := Option.some.inj hci
-        dsimp only at h6
-        by_cases ht : (c.toConstantVal.type == D) = true
-        · rw [ite_eq_left ht] at h6
-          obtain ⟨rfl, rfl⟩ := AM.pure_ok h6
-          refine ⟨c3, fun hr => ?_⟩
-          obtain ⟨-, hlp, hty⟩ := denoteCV_inv (denoteCI_toConstantVal hden)
-          rw [beq_iff_eq.mp ht, denote_ext hD c3.ext] at hty
-          have hlen := denoteNList_length _ _ hlp
-          have hr' : c.toConstantVal.levelParams.length = 0 := by simpa using hr
-          rw [hr'] at hlen
-          simp [ConLeche.annWitness, hcP, ← Option.some.inj hty,
-            List.eq_nil_of_length_eq_zero hlen.symm]
-        · rw [ite_eq_right ht] at h6
-          obtain ⟨rfl, rfl⟩ := AM.pure_ok h6
-          exact ⟨c3, by simp⟩
-    · have h4' : (pure false : AM Bool) _ = .ok (r, s') := h4
-      obtain ⟨rfl, rfl⟩ := AM.pure_ok h4'
-      exact ⟨CoreStep.refl hok, by simp⟩
-  · rw [ite_eq_right htc] at hrun
-    obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
-    exact ⟨CoreStep.refl hok, by simp⟩
-
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal —
 the body under `fun (α : Sort p')`. -/
 theorem annIdentBody_run {s s' : AState} {p p' : NIdx} {pN p'N : ConLeche.Name}
     {arity : Nat} {b : EIdx} {bP : Expr} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK false env fe s)
     (hp : denoteN s.store.ns p = some pN) (hp' : denoteN s.store.ns p' = some p'N)
     (hb : denoteE s.store b = some bP)
-    (hrun : Arena.annIdentBody feR p p' arity b s = .ok (r, s')) :
+    (hrun : Arena.annIdentBody p p' arity b s = .ok (r, s')) :
     CoreStep env fe s s' ∧
-      (r = true → ConLeche.annIdentVal E.find? [pN] arity (.lam (.sort (.param p'N)) bP) = true) := by
+      (r = true → ConLeche.annIdentVal [pN] arity (.lam (.sort (.param p'N)) bP) = true) := by
   simp only [Arena.annIdentBody] at hrun
   by_cases ha1 : (arity == 1) = true
   · rw [ite_eq_left ha1] at hrun
@@ -1032,29 +971,10 @@ theorem annIdentBody_run {s s' : AState} {p p' : NIdx} {pN p'N : ConLeche.Name}
           by_cases hj : (j == 1) = true
           · rw [ite_eq_left hj] at h4
             obtain rfl : j = 1 := by simpa using hj
-            by_cases hpp : (p == p') = true
-            · rw [ite_eq_left hpp] at h4
-              obtain rfl := nidx_eq_of_beq hpp hp hp'
-              obtain ⟨z, s₃, h5, h6⟩ := AM.bind_ok h4
-              obtain ⟨p5, hz⟩ := internBVarE_run hok.state h5
-              have c5 := p5.toCore hok
-              by_cases hDz : (D == z) = true
-              · rw [ite_eq_left hDz] at h6
-                obtain ⟨rfl, rfl⟩ := AM.pure_ok h6
-                refine ⟨c5, fun _ => ?_⟩
-                have hDP : DP = .bvar 0 := by
-                  rw [beq_iff_eq.mp hDz] at hD
-                  have := denote_ext hD c5.ext
-                  rw [hz] at this; exact (Option.some.inj this).symm
-                simp [ConLeche.annIdentVal, hDP]
-              · rw [ite_eq_right hDz] at h6
-                obtain ⟨c6, hw⟩ := annWitness_run c5.ok (hE.mono c5.ext)
-                  (denote_ext hD c5.ext) h6
-                refine ⟨c5.trans c6, fun hr => ?_⟩
-                simp [ConLeche.annIdentVal, hw hr]
-            · rw [ite_eq_right hpp] at h4
-              obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
-              exact ⟨CoreStep.refl hok, by simp⟩
+            obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
+            refine ⟨CoreStep.refl hok, fun hr => ?_⟩
+            obtain rfl := nidx_eq_of_beq hr hp hp'
+            simp [ConLeche.annIdentVal]
           · rw [ite_eq_right hj] at h4
             obtain ⟨rfl, rfl⟩ := AM.pure_ok h4
             exact ⟨CoreStep.refl hok, by simp⟩
@@ -1071,11 +991,11 @@ theorem annIdentBody_run {s s' : AState} {p p' : NIdx} {pN p'N : ConLeche.Name}
 /-- con-leche: ConLeche/Kernel/Inductives/IotaRead.lean:129-134 annIdentVal. -/
 theorem annIdentVal_run {s s' : AState} {lps : List NIdx} {lpsP : List ConLeche.Name}
     {arity : Nat} {v : EIdx} {vP : Expr} {r : Bool}
-    (hok : CheckOK false env fe s) (hE : IFEnvOK E feR s)
+    (hok : CheckOK false env fe s)
     (hlps : Frontend.denoteNList s.store.ns lps = some lpsP)
     (hv : denoteE s.store v = some vP)
-    (hrun : Arena.annIdentVal feR lps arity v s = .ok (r, s')) :
-    CoreStep env fe s s' ∧ (r = true → ConLeche.annIdentVal E.find? lpsP arity vP = true) := by
+    (hrun : Arena.annIdentVal lps arity v s = .ok (r, s')) :
+    CoreStep env fe s s' ∧ (r = true → ConLeche.annIdentVal lpsP arity vP = true) := by
   simp only [Arena.annIdentVal] at hrun
   by_cases h1 : (lps.length == 1) = true
   · rw [ite_eq_left h1] at hrun
@@ -1115,7 +1035,7 @@ theorem annIdentVal_run {s s' : AState} {lps : List NIdx} {lpsP : List ConLeche.
         | param p' =>
           obtain ⟨p'N, rfl, hp'⟩ := denoteL_param_inv hrk.lsWF hw hl
           dsimp only at h7
-          exact annIdentBody_run hok hE hp0 hp' hb h7
+          exact annIdentBody_run hok hp0 hp' hb h7
         | zero => obtain ⟨rfl, rfl⟩ := AM.pure_ok h7; exact ⟨CoreStep.refl hok, by simp⟩
         | succ a => obtain ⟨rfl, rfl⟩ := AM.pure_ok h7; exact ⟨CoreStep.refl hok, by simp⟩
         | max a b => obtain ⟨rfl, rfl⟩ := AM.pure_ok h7; exact ⟨CoreStep.refl hok, by simp⟩
@@ -1160,7 +1080,7 @@ theorem annIdent_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {arity : Na
       | some vP =>
       rw [hcv, hv] at hden
       obtain rfl := (Option.some.inj hden).symm
-      obtain ⟨c, hr⟩ := annIdentVal_run hok hE (denoteCV_inv hcv).2.1 hv hrun
+      obtain ⟨c, hr⟩ := annIdentVal_run hok (denoteCV_inv hcv).2.1 hv hrun
       exact ⟨c, fun h' => by simp [ConLeche.annIdent, hcP, hr h']⟩
     | axiomInfo _ => obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun; exact ⟨CoreStep.refl hok, by simp⟩
     | thmInfo _ => obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun; exact ⟨CoreStep.refl hok, by simp⟩

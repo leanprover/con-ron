@@ -141,7 +141,7 @@ theorem stages_model (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨parts, hidx, -⟩ := hF
   obtain ⟨hst', hx, -⟩ := buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
   exact ⟨hst'.state.wf, _, denoteDecls_ext hx _ _ hden,
-    (ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) ConLeche.Model.indTier hpure).nonempty⟩
+    ((ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) hpure).1.elim fun _ h => h.nonempty)⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:112 no_False_declaration — **a check phase accepting a
 file that declares a `False` theorem is impossible, at (B)**: the parse puts the theorem in the
@@ -352,6 +352,6 @@ theorem stagesO_model (V : Type w) [ConLeche.SetTheory V]
   obtain ⟨parts, hidx, -⟩ := hF
   obtain ⟨hst', hx, -⟩ := buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hden hidx
   exact ⟨hst'.state.wf, _, valueOf sp F valuesP, denoteDecls_ext hx _ _ hden,
-    (ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) ConLeche.Model.indTier hpure).nonempty⟩
+    ((ConLeche.Model.checkDeclsPure_inv (V := V) (pins := pins) hpure).1.elim fun _ h => h.nonempty)⟩
 
 end ConRon.Bridge

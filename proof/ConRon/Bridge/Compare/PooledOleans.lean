@@ -124,11 +124,11 @@ theorem oleanJobJ_spec
     (hpd : ∀ x ∈ ds.toList, PersDecl x)
     (hden : ∀ (i : Nat) (hi : i < ds.size), ∃ hi' : i < dsP.length,
       Frontend.denoteDecl s₁.store ds[i] = some dsP[i])
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex dsP.toArray))
+    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
     (hpI : PersIFBase I.base)
-    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex dsS.toArray))
+    (hIS : IndexDenotes s₁.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
     (hmates : MatesRel s₁.store J.mates matesU)
     (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s₁.store)
     (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
@@ -145,7 +145,7 @@ theorem oleanJobJ_spec
   obtain ⟨hk, hjob⟩ := hrun
   obtain ⟨hkP, hdk⟩ := hden k hk
   have hI' : IndexDenotes s₁.store I
-      (ConLeche.Cached.buildIndex (fillStream sp F valuesP dsP).toArray) := by
+      (ConLeche.Cached.buildIndex false (fillStream sp F valuesP dsP).toArray) := by
     simp only [fillStream, ← List.map_toArray, ConLeche.Cached.buildIndex_fill]; exact hI
   have hFk : (fillStream sp F valuesP dsP)[k]'hkF =
       ConLeche.Cached.fillDecl (fillRef (valueOf sp F valuesP)) (dsP[k]'hkP) := by
@@ -295,9 +295,9 @@ theorem Arena.pooledOleanAcceptsJ_bridge
     (hwf₀ : StoreWF s₀.store) (hoff₀ : s₀.store.scratchOn = false) (hx₀ : PExt s₀.store s.store)
     (hv₀ : Frontend.Olean.ValuesRel sp F s₀.store values valuesP)
     (hnu₀ : Frontend.Olean.NullsRel s₀.store pk) (hsp : sp.bare = sp)
-    (hIS : IndexDenotes s.store J.idx (ConLeche.Cached.buildIndex dsS.toArray))
+    (hIS : IndexDenotes s.store J.idx (ConLeche.Cached.buildIndex false dsS.toArray))
     (hpIS : PersIFBase J.idx.base)
-    (hndS : ((ConLeche.Cached.recsConsts dsS).map (·.name)).Nodup)
+    (hndS : ((ConLeche.Cached.recsConsts false dsS).map (·.name)).Nodup)
     (hmates : MatesRel s.store J.mates matesU)
     (hrun : Arena.PooledOleanAcceptsJ (Frontend.Olean.modelFs F) pk sp values .verified pins
       (some J) ds s I s') :

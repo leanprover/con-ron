@@ -79,8 +79,8 @@ theorem FOk.ensureSort {μ : CheckMode} {env : Env} {d : Nat} {e : Expr} {v : Le
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean checkDeclKind — the tier's
 conclusion in the shape `IndSpec` states. -/
 theorem FOk.checkDeclKind {μ : CheckMode} {pins : List NatOpPinSet} {env env' : Env}
-    {d : Declaration} (h : FOk (ConLeche.checkDeclKind (pureOps μ) pins env d) env') :
-    ConLeche.checkDeclKind (pureOps μ) pins env d = .ok env' := h
+    {d : Declaration} (h : FOk (ConLeche.checkDeclKind (pureOps μ) false pins env d) env') :
+    ConLeche.checkDeclKind (pureOps μ) false pins env d = .ok env' := h
 
 /-! ## A generic list denotation, and its transport -/
 

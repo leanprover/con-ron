@@ -109,14 +109,14 @@ theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declar
     rcases AM.ite_ok k1 with ⟨hy1, k1⟩ | ⟨hn1, k1⟩
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok k1
       refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
-      simp [ConLeche.Cached.justifiable, ← hb1, hy1]
+      simp [ConLeche.Cached.justifiable, ConLeche.computedName, ← hb1, hy1]
     obtain ⟨b2, s₂, h2, k2⟩ := AM.bind_ok k1
     obtain ⟨rfl, hb2⟩ := AM.of_run (P := fun t => t = s₁) rfl h2
       (natOpName_run s₁ cv.name c.name hck hn)
     rcases AM.ite_ok k2 with ⟨hy2, k2⟩ | ⟨hn2, k2⟩
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
       refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
-      simp [ConLeche.Cached.justifiable, ← hb1, ← hb2, hy2]
+      simp [ConLeche.Cached.justifiable, ConLeche.computedName, ← hb1, ← hb2, hy2]
     obtain ⟨ns, s₃, h3, k3⟩ := AM.bind_ok k2
     obtain ⟨rfl, hns⟩ := reduceOpNames_run hck.pins h3
     have hcont : ns.contains cv.name = ConLeche.reduceOpNames.contains c.name :=
@@ -126,7 +126,7 @@ theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declar
       refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
       have h3 : c.name ∈ ConLeche.reduceOpNames := by
         have := hcont ▸ hy3; simpa using this
-      simp [ConLeche.Cached.justifiable, h3]
+      simp [ConLeche.Cached.justifiable, ConLeche.computedName, h3]
     obtain ⟨sn, s₄, h4, k4⟩ := AM.bind_ok k3
     obtain ⟨rfl, hsn⟩ := pinAt_run hck.pins pinNames_eq_stringName h4
     have hbs := denoteN_beqS hck.state.wf hn hsn
@@ -137,7 +137,7 @@ theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declar
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok k4
       refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
       rw [hbs] at hy4
-      simp [ConLeche.Cached.justifiable, hy4]
+      simp [ConLeche.Cached.justifiable, ConLeche.computedName, hy4]
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok k4
       refine ⟨rfl, ?_, ?_⟩
       · intro h; exact nomatch h
@@ -146,7 +146,7 @@ theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declar
       refine ⟨rfl, c, hc, rfl, ?_⟩
       rw [hbs] at hn4
       simp only [Bool.not_eq_true] at hn1 hn2 hn4
-      simp [ConLeche.Cached.justifiable, ← hb1, ← hb2, hr3, hn1, hn2, hn4]
+      simp [ConLeche.Cached.justifiable, ConLeche.computedName, ← hb1, ← hb2, hr3, hn1, hn2, hn4]
   | defnDecl v e h | thmDecl v e | opaqueDecl v e =>
     simp only [Arena.justifiable] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
