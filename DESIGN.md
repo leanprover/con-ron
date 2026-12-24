@@ -77422,7 +77422,7 @@ each, 61 002 accepted by both): master `9cadf631` 178 131 011 477; this branch (
 **For con-agua.**  The sixth pin variant (con-agua's scripts that hard-code the variant count
 need 6, as after #214).
 
-### Task #223 — Theorem 1 of the core against con-leche's cached core; con-leche sync 2605918cd → (its #682–#687) (2026-12-24)
+### Task #223 — Theorem 1 of the core against con-leche's cached core; con-leche sync 2605918cd → (its #682–#688) (2026-12-24)
 
 **Why.**  `Bridge/Core` proved the twin's type checker against con-leche's PURE checker.  So every
 change of con-leche's cached core was proved twice: there, and here on handles.  Con-leche's cached
@@ -77450,12 +77450,9 @@ rest.  The spike (`spike/cached-tier-2`) proved the knot from five open statemen
 4. `--allow-axioms`: Rust, twin, theorems, command line, fixtures;
 5. provenance, OVERVIEW, measurement, pin, gates, landing.
 
-**State (2026-12-24, not landed).**  Steps 1 and 2 are done: `knot_spec` is proved from con-leche's
-cached core, with no hypothesis left, and no statement above `Bridge/Core` changed.
-`Bridge/Core` went from 26,421 lines to 12,409.  Of step 3 the parts that reach a theorem are done
-at con-leche aed04079 with `allowAxioms := false`: the whole of `ConRon`, `ConRonArena`,
-`ConRonBridge`, `ConRonRefine2` and `ConRonMainTheorem` builds, the extraction is current, and the capstones'
-statements are those of before.
+**Theorem 1 of the core.**  `knot_spec` is proved from con-leche's cached core, with no
+hypothesis left, and no statement above `Bridge/Core` changed.  `Bridge/Core` went from 26,421
+lines to 12,409.
 
 * **The holes of a compared `--olean` challenge** (con-leche's #683) are read: `readHoles` finds the
   references of the values that use `sorryAx`, after the solution's check and the reading of its
@@ -77465,23 +77462,40 @@ statements are those of before.
   fold's proof.
 * `ownHolesOk_run` says only that the state moves as a step does; no theorem read more.
 
-**What is left**, in this order:
+**The configuration.**  `arena::config::Config` is mode, maximum `Nat` size and `allow_axioms`.
+`intern_all_pins` takes it and stores the last two in the pin record, which the workers copy, so no
+signature of the checker changed: `declConstants`, `checkDeclKind` and what is built on them read
+the flag off the state.  `challenge_installs` clears it before a challenge's check phase
+(con-leche's `Config.installs`), after the challenge's side records, because the holes are read
+with the run's own flag.
 
-1. The Rust: a `Config` record for `Args`' `verified` and `max_nat_size`; `Pins` gets `allow_axioms`
-   beside `max_nat_size` (set by `intern_all_pins`, which takes the record), so that
-   `declConstants`, `checkDeclKind` and everything built on them read it off the state and no signature
-   changes; it is set to `false` before a challenge's phase (con-leche's `Config.installs`).
-2. `arena::axiom_rule` (con-leche's `Cached/AxiomRule.lean`), called after a check phase where axioms
-   are allowed.
-3. The driver: a use of `sorryAx` that nothing declares is a reject (`checkFailure`,
-   `firstUndeclaredSorry`); the check of the prelude's names; the verdict lines' configuration and
-   `axiomNote`; `--no-loop-partial-evaluation`; the scheduler's log and worker arguments.  The twin's
-   `Args` has the record and the flags already.
-4. Theorem 1 at `allowAxioms`: `DriverOK` at the state's flag, `axiomRule` against con-leche's, then
-   the theorems for such runs (`IsModelWithAxioms`, `IsModelOfSolved`).
-5. The CHANGED markers, `scripts/provenance-skip.txt`, OVERVIEW, `scripts/bump-con-leche.sh
-   measure`, `pin`, the gates, `land`.
+**An undeclared `sorryAx`.**  Con-ron accepted two compared challenges that con-leche rejects.  The
+reason: `side_records` and `read_holes` take every value that mentions `sorryAx` for a hole, and the
+solution then justified the hole's statement, so that nobody ever looked the name up.  A
+`sorryAx` that no earlier record declares is an unknown constant, not a hole.  This was a difference
+in the verdict, not in soundness: the hole's axiom was justified, so the model was there.  Now a
+challenge is searched first (`first_undeclared_sorry`), and in a flat run a decline at such
+a record is a reject (`check_failure`).  The fixtures are con-leche's own, which con-ron runs: the
+`sorry_*` streams and pairs of `tests/e2e-expected.txt` (`diff-e2e.sh`) and the `sorryAx:` cases of
+`tests/olean.sh` (`diff-olean.sh`).
 
-`scripts/diff-e2e.sh` at this state: 874 of 917 agree; 36 of the 43 others are command lines with
-`--allow-axioms`, and 7 are undeclared uses of `sorryAx` (item 3): five where con-ron declines and
-con-leche rejects, two compared challenges that con-ron accepts and con-leche rejects.
+**Differences from con-leche**, all in what is printed or read twice, none in a verdict:
+
+* the I/O instance is told the configuration once (`run_config`) instead of a tag with every line;
+* `axiom_rule` walks breadth first, con-leche's depth first: where several axioms are behind an
+  operation, the message can name another one;
+* the note about axioms of `--modular` reads each module's names again;
+* `check_failure` of an `.olean` run reads one value again.
+
+**Theorem 2** covers all of the new Rust, `axiom_rule` included.  **Theorem 1 and the capstones** are
+at `allow_axioms = false` (`hcfg`): their statements are unchanged.  The staged premises of a
+compared run got two: the search for an undeclared `sorryAx` (`hsorry`) and `challenge_installs`
+(`hinst`).
+
+**What failed first.**  `diff-olean.sh` agreed on 768 of 801 at the first run (the flag did not reach
+the workers, and the modular worker did not know the undeclared `sorryAx`), and four cases about the
+scheduler's log were counted as failures although con-ron does not write that log (NOT PORTED now).
+
+**con-leche's #688** is a change this sync asked for: `CState.lnzC` and `Level.isNonZero`, which nothing
+used, are gone (nothing here had ported them), and its theorems about runs that allow axioms are stated
+from the pure run, which is what Theorem 1 gives.
