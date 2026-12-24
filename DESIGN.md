@@ -77421,3 +77421,31 @@ each, 61 002 accepted by both): master `9cadf631` 178 131 011 477; this branch (
 
 **For con-agua.**  The sixth pin variant (con-agua's scripts that hard-code the variant count
 need 6, as after #214).
+
+### Task #223 — Theorem 1 of the core against con-leche's cached core; con-leche sync 2605918cd → (its #682–#687) (2026-12-24)
+
+**Why.**  `Bridge/Core` proved the twin's type checker against con-leche's PURE checker.  So every
+change of con-leche's cached core was proved twice: there, and here on handles.  Con-leche's cached
+core is a least fixed point without fuel now (its #684), so the twin can be proved against it, in
+step, state against state, and con-leche's own theorem about its cached core (`ssimC`) gives the
+rest.  The spike (`spike/cached-tier-2`) proved the knot from five open statements with a sixth of the lines.
+
+**Decisions (maintainer, 2026-12-24).**
+
+* `KnotSpec` stays: it is what the rest of `Bridge` reads, and it speaks of the pure checker.  How it is
+  proved changes.
+* con-ron runs without the partial evaluation of loops (con-leche's #682) until its own task: the
+  relation is to con-leche at `loopPartialEval := false`; `--no-loop-partial-evaluation` is accepted
+  and `--loop-partial-evaluation` is a usage error.  `--allow-axioms` (con-leche's #683) is ported.
+* The configuration is one record in the twin and in the Rust, as in con-leche.
+
+**Steps**, each building what it says and committed on its own:
+
+1. the cache clause of `CacheOK` about the knot's memos becomes "in step with a con-leche state"
+   (`Bridge/InStep.lean`, `KnotInv`); the leaf theorems under `Core/Walks` keep their statements;
+2. the simulation: the judgement, the tactic `sim`, the arms, the knot (`Bridge/Core/*`), the five
+   open leaves included; `knot_spec` from it; the old arms and walks deleted;
+3. the sync, Rust first: the configuration record, `annIdent` without its witness, the check of the
+   prelude's names, the command line; extraction; twin; Theorem 1; Theorem 2;
+4. `--allow-axioms`: Rust, twin, theorems, command line, fixtures;
+5. provenance, OVERVIEW, measurement, pin, gates, landing.
