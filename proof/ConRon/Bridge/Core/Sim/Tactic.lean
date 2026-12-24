@@ -161,7 +161,13 @@ partial def absorb (g : MVarId) : MetaM MVarId := do
     let ty := if ty.isAppOf ``EqV then
         mkAppN (mkConst ``Eq [Level.one]) #[ty.getAppArgs[0]!, ty.appFn!.appArg!, ty.appArg!]
       else ty
-    if ty.isAppOf ``And || ty.isAppOf ``Exists then
+    -- (a relation given by one constructor: the data have that shape)
+    let e ← getEnv
+    let single := match ty.getAppFn.constName?.bind e.find? with
+      | some (.inductInfo i) => i.ctors.length == 1 && i.name != ``Eq && ty.getAppNumArgs ≥ 3 &&
+          !isStructure e i.name
+      | _ => false
+    if ty.isAppOf ``And || ty.isAppOf ``Exists || single then
       let #[c] ← g.cases fv | throwError "sim: cases"
       -- the fields are introduced by `cases`; put them back to look at them
       let (_, g) ← c.mvarId.revert (c.fields.filterMap fun e => e.fvarId?)
@@ -263,7 +269,8 @@ def tryLemma (g : MVarId) (thm : Expr) (tailOK : Bool) : TacticM (Option (List M
 
 /-- con-leche: none — the lemmas filed under a program, the context's first. -/
 def lemmasFor (p : Expr) : MetaM (Array Expr) := do
-  let some k := p.getAppFn.constName? | return #[]
+  let hd := p.getAppFn
+  unless hd.isConst || hd.isFVar do return #[]
   let mut out := #[]
   for d in (← getLCtx) do
     if d.isImplementationDetail then continue
@@ -271,8 +278,10 @@ def lemmasFor (p : Expr) : MetaM (Array Expr) := do
     unless ← isProp t do continue
     if ← withReducible <| forallTelescopeReducing t fun _ concl => do
         let some q := simProgram? concl.consumeMData | return false
-        return q.headBeta.getAppFn.constName? == some k then
+        let q := q.headBeta.getAppFn
+        return q == hd || (q.isConst && q.constName? == hd.constName?) then
       out := out.push d.toExpr
+  let some k := hd.constName? | return out
   for n in ((simExt.getState (← getEnv)).getD k #[]).reverse do
     out := out.push (← mkConstWithFreshMVarLevels n)
   return out
@@ -324,6 +333,7 @@ partial def branches (p : Expr) : MetaM (Array Expr) := do
   let p := (nextAction p).1
   let p := if p.isAppOfArity ``Pure.pure 4 then p.appArg!.headBeta else p
   if p.isAppOf ``ite || p.isAppOf ``dite then return #[p.getAppArgs[1]!]
+  if p.isAppOfArity ``Option.map 4 then return ← stuckOn p.appArg!
   if let some info := isMatcherAppCore? (← getEnv) p then
     let args := p.getAppArgs
     -- the discriminants themselves before what is inside of them
@@ -578,6 +588,11 @@ def simNorm (g : MVarId) : TacticM (List MVarId) := g.withContext do
             let pf ← mkEqTrans (← mkCongrFun (← mkCongrArg e.appFn!.appFn! htag) e.appArg!)
               (← mkDecideProof p)
             facts := facts.push (← `(Parser.Tactic.simpLemma| $(← Term.exprToSyntax pf):term))
+    else if t.isAppOfArity ``DenTbl 3 then
+      -- the counts of two related projection tables
+      for n in [``DenTbl.numParams, ``DenTbl.numFields] do
+        facts := facts.push (← `(Parser.Tactic.simpLemma|
+          $(← Term.exprToSyntax (← mkAppM n #[d.toExpr])):term))
     else if t.isAppOfArity ``Eq 3 && (t.appArg!.isConstOf ``Bool.true || t.appArg!.isConstOf ``Bool.false) then
       facts := facts.push (← `(Parser.Tactic.simpLemma| $(← Term.exprToSyntax d.toExpr):term))
   let saved ← saveState

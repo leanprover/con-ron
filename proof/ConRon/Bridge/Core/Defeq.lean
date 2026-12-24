@@ -29,7 +29,6 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
     (hc : DenE s.store c c') :
     Sim env fe EqV s cs (Arena.etaCert mode r fe d t b c) (Cached.etaCertI mode rc d t' b' c') := by
   unfold Arena.etaCert Cached.etaCertI; sim
-  rw [bind_pure]; sim
 
 @[sim] theorem propIrrel_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
     {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :

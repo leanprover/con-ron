@@ -98,7 +98,7 @@ theorem DenLs.eq_iff (hs : CRel env fe s cs) {a b : LsIdx} {x y : List Level}
 attribute [sim_grind →] DenN.eq_iff DenNs.eq_iff DenLs.eq_iff
 
 attribute [sim_grind →] DenCI.len ListRel.length ArrRel.size DenCV.len DenRule.nfields DenTbl.numParams
-  DenTbl.numFields DenCaps.eta DenCaps.nparams DenCaps.nIdx DenCaps.neverZero
+  DenTbl.numFields DenTbl.ctor DenCV.lps DenCaps.eta DenCaps.nparams DenCaps.nIdx DenCaps.neverZero
 attribute [simrel] DenCV.name DenCV.lps DenCV.type DenRule.ctor DenRule.rhs DenRule.fire DenTbl.ctor
 
 /-! ## Reading the store -/

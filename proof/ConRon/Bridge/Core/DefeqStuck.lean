@@ -4,6 +4,7 @@
 module
 
 public import ConRon.Bridge.Core.Defeq
+import ConRon.Bridge.Specs
 
 public section
 
@@ -26,17 +27,47 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
 @[sim] theorem etaCtorPartial_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
     (ha : DenE s.store a a') : Sim env fe (OptRel EqV) s cs (Arena.etaCtorPartial fe a)
       (pure (Cached.etaCtorPartialC (mkFEnv env) a')) := by
-  unfold Arena.etaCtorPartial Cached.etaCtorPartialC Arena.etaCtorPartialFam; sim
+  unfold Arena.etaCtorPartial Cached.etaCtorPartialC Arena.etaCtorPartialFam
+  sim
 
 @[simrel] theorem recMajorEta_rel (hs : CRel env fe s cs) {rs : List IRecRule} {rs' : List RecRule}
     (h : ListRel DenRule s.store rs rs') :
     EqV s.store (Arena.recMajorEta fe rs) (ConLeche.recMajorEta env.find? rs') := by
-  unfold Arena.recMajorEta ConLeche.recMajorEta; sorry
+  cases h with
+  | nil => rfl
+  | cons h1 h' =>
+  cases h' with
+  | cons _ _ => rfl
+  | nil =>
+    unfold Arena.recMajorEta ConLeche.recMajorEta
+    dsimp only
+    have h2 := find?_rel hs h1.ctor
+    generalize fe.find? _ = a at h2 ⊢; generalize env.find? _ = b at h2 ⊢
+    cases h2 with
+    | none => rfl
+    | some h2 =>
+      cases h2 with
+      | ctorInfo _ hT =>
+        dsimp only
+        have h3 := find?_rel hs hT
+        generalize fe.find? _ = a at h3 ⊢; generalize env.find? _ = b at h3 ⊢
+        cases h3 with
+        | none => rfl
+        | some h3 =>
+          cases h3 with
+          | indInfo _ hc => exact hc.eta
+          | _ => rfl
+      | _ => rfl
 
 @[sim] theorem recEtaPartial_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
     (ha : DenE s.store a a') : Sim env fe (OptRel EqV) s cs (Arena.recEtaPartial fe a)
       (pure (Cached.recEtaPartialC (mkFEnv env) a')) := by
-  unfold Arena.recEtaPartial Cached.recEtaPartialC; sim
+  have test : ∀ {p : Prop} [Decidable p] (k m : Bool) (x : Option Nat),
+      (if p ∧ (k = true ∨ m = true) then x else none) =
+        if p then if k = true then x else if m = true then x else none else none := by
+    intro p _ k m x; by_cases p <;> cases k <;> cases m <;> simp_all
+  unfold Arena.recEtaPartial Cached.recEtaPartialC
+  simp only [test]; sim
 
 /-! ## Structure η -/
 
@@ -59,6 +90,15 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
       (Cached.structEtaFullI (mkFEnv env) rc d a' b') := by
   unfold Arena.structEtaFullAt Cached.structEtaFullI; sim
 
+@[sim] theorem structEtaFull_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
+    {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :
+    Sim env fe EqV s cs (Arena.structEtaFull r fe d a b)
+      (Cached.structEtaFullI (mkFEnv env) rc d a' b') := by
+  unfold Arena.structEtaFull
+  cases h : Cached.etaCtorShapeC (mkFEnv env) a' with
+  | true => sim
+  | false => unfold Cached.structEtaFullI; sim
+
 @[sim] theorem structEtaExpand_sim (K : KnotRel env fe r rc) (n : Nat) :
     ∀ {d : Nat} {a b t : EIdx} {a' b' t' : Expr} {s cs}, CRel env fe s cs → DenE s.store a a' →
       DenE s.store b b' → DenE s.store t t' →
@@ -67,7 +107,7 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
   induction n with
   | zero =>
     intro d a b t a' b' t' s cs hs ha hb ht
-    unfold Arena.structEtaExpand Cached.structEtaExpandI Arena.structEtaFull; sorry
+    unfold Arena.structEtaExpand Cached.structEtaExpandI; sim
   | succ n ih =>
     intro d a b t a' b' t' s cs hs ha hb ht
     unfold Arena.structEtaExpand Cached.structEtaExpandI; sim
@@ -80,9 +120,17 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
 
 /-! ## Unit-like types -/
 
+/-- con-leche: none — a field telescope and the number of its fields. -/
+inductive TeleRel (st : EStore) : EIdx × Nat → Expr × Nat → Prop
+  | mk {t : EIdx} {t' : Expr} {n : Nat} : DenE st t t' → TeleRel st (t, n) (t', n)
+attribute [simrel] TeleRel.mk
+
+@[simrel] theorem toArray_rel {st : EStore} {as : List EIdx} {bs : List Expr}
+    (h : ListRel DenE st as bs) : ArrRel DenE st as.toArray bs.toArray := h
+
 @[sim] theorem unitLikeShape_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
     (ha : DenE s.store a a') :
-    Sim env fe (OptRel fun st p p' => DenE st p.1 p'.1 ∧ p.2 = p'.2) s cs (Arena.unitLikeShape fe a)
+    Sim env fe (OptRel TeleRel) s cs (Arena.unitLikeShape fe a)
       (pure (Cached.unitLikeShapeF (mkFEnv env) a')) := by
   unfold Arena.unitLikeShape Cached.unitLikeShapeF Arena.unitLikeShapeAt; sim
 
@@ -108,11 +156,18 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
     have hf := fun {n d t t' s cs} => @unitLikeFields_sim env fe r rc K _ _ (fun d => @ih d _ _ _ _) n d t t' s cs
     unfold Arena.unitLikeLoop Cached.unitLikeLoopI Arena.unitLikeStruct Cached.unitLikeStructI; sim
 
+@[sim_simp] theorem isForallE_tag (w : EIdx) : Arena.isForallE w = (w.tag == ETag.forallE) := rfl
+attribute [sim_simp] Expr.isForallE
+
+unseal ConLeche.unitLikeFuel in
+theorem unitLikeFuel_eq : Arena.unitLikeFuel = ConLeche.unitLikeFuel := rfl
+
 @[sim] theorem structUnitCert_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
     {a b : EIdx} {a' b' : Expr} (ha : DenE s.store a a') (hb : DenE s.store b b') :
     Sim env fe EqV s cs (Arena.structUnitCert r fe d a b)
       (Cached.structUnitCertI (mkFEnv env) rc d a' b') := by
-  unfold Arena.structUnitCert Cached.structUnitCertI; sim
+  unfold Arena.structUnitCert Cached.structUnitCertI
+  rw [unitLikeFuel_eq]; sim
 
 /-! ## Recursor η -/
 
@@ -120,7 +175,19 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
     (hs : CRel env fe s cs) (d : Nat) {a : EIdx} {a' : Expr} (ha : DenE s.store a a') :
     Sim env fe (OptRel DenE) s cs (Arena.iotaRecSpine mode r fe d a)
       (Cached.iotaRecAtI mode (mkFEnv env) rc d a') := by
-  unfold Arena.iotaRecSpine Cached.iotaRecAtI Arena.whnfAppIota; sim
+  unfold Arena.iotaRecSpine Cached.iotaRecAtI Arena.whnfAppIota
+  refine Sim.read (headAndArgs_rd hs ha) fun ⟨hd, args⟩ ⟨h1, h2⟩ => ?_
+  dsimp only at h1 h2 ⊢
+  have hsz : args.size = a'.getAppArgs.length := by rw [← h2.length, Array.length_toList]
+  sim
+
+@[sim] theorem internLamE_sim (hs : CRel env fe s cs) {t b : EIdx} {t' b' : Expr}
+    (ht : DenE s.store t t') (hb : DenE s.store b b') :
+    Sim env fe DenE s cs (internLamE t b) (pure (.lam t' b')) :=
+  .of_triple (internLamE_spec s t b hs.state.wf (by rw [ht]; rfl) (by rw [hb]; rfl)) hs
+    fun _ _ ⟨h1, h2, _, _, _, h6, h7, _, h9⟩ => ⟨⟨h1⟩, h2, h6, h7, by
+      rw [DenE, h9]; simp only [denoteEView, show denoteE _ _ = _ from h2.expr _ _ ht,
+        show denoteE _ _ = _ from h2.expr _ _ hb, opt2]⟩
 
 @[sim] theorem recEtaTele_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (n : Nat) :
     ∀ {d : Nat} {f t : EIdx} {f' t' : Expr} {s cs}, CRel env fe s cs → DenE s.store f f' →

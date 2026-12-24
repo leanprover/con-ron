@@ -147,7 +147,6 @@ theorem tagNe (hs : CRel env fe s cs) {a b : EIdx} {x y : Expr} (ha : DenE s.sto
     Sim env fe EqV s cs (Arena.defeqBindersInner mode r lam d a b)
       (Cached.defeqBindersInnerI mode rc lam d a' b') := by
   unfold Arena.defeqBindersInner Cached.defeqBindersInnerI; sim
-  rw [bind_pure]; sim
 
 @[sim] theorem defeqDomain_sim (K : KnotRel env fe r rc) (hs : CRel env fe s cs) (d : Nat)
     {fvs : Array EIdx} {fvs' : Array Expr} (hv : ArrRel DenE s.store fvs fvs')
