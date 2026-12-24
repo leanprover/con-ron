@@ -66,6 +66,7 @@ pub fn chal_walk<F: CheckerFs>(fs: &F, trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u
 }
 
 /// con-leche: ConLeche/Driver/CompareModule.lean:49-59 checkCmpModuleG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_module::check_cmp_module_refines, then delete this line
 /// **The compare worker** (`--olean --module --compare`): the challenge's
 /// closure walked through the trusted path alone (`chal_walk`), then the worker
 /// of `c_name` with the solution `s_name` added to its header, every module read

@@ -359,8 +359,10 @@ pub fn block_constants(pers: &PersTier, st: &mut AState, p: &BlockShape) -> Resu
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
+/// con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove install::decl_constants_refines, then delete this line
 /// con-leche: ConLeche/Cached/CheckerC.lean:104-118 declConstantsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove install::decl_constants_refines, then delete this line
 /// **The constants a declaration installs**, in push order.  A block
 /// `readBlock` cannot read installs nothing (its check rejects it), and
 /// `sorryAx` nothing (any use of it declines).
@@ -398,7 +400,8 @@ pub fn decl_constants(pers: &PersTier, st: &mut AState, pd: &IDeclaration) -> Re
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
+/// con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove install::decl_constants_axiom_refines, then delete this line
 /// The `.axiomDecl` arm: `Quot.sound` installs its pin at the record's names,
 /// `sorryAx` nothing, any other axiom itself.
 pub fn decl_constants_axiom(pers: &PersTier, st: &mut AState, cv: &IConstantVal) -> Result<Vec<IConstantInfo>, CheckError> {
@@ -432,7 +435,7 @@ pub fn decl_constants_axiom(pers: &PersTier, st: &mut AState, cv: &IConstantVal)
     }
 }
 
-/// con-leche: ConLeche/Kernel/Install.lean:93-99 declTables
+/// con-leche: ConLeche/Kernel/Install.lean:95-101 declTables
 /// con-leche: ConLeche/Cached/CheckerC.lean:57-63 declTablesC
 /// **The projection tables a declaration installs**: those of the members
 /// that may have projections (`block_shape::proj_members`) of an inductive

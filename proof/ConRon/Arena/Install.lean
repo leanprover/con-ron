@@ -140,7 +140,8 @@ def blockConstants (p : BlockShape) : AM (List IConstantInfo) := do
   let fs ← blockFormers p isRec
   pure (fs ++ blockCtors p ++ (← blockRecs p p.recs))
 
-/-- con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
+/-- con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Install.declConstantsAxiom_bridge, then delete this line
 The `.axiomDecl` arm: `Quot.sound` installs its pin at the record's names,
 `sorryAx` nothing, any other axiom itself. -/
 def declConstantsAxiom (cv : IConstantVal) : AM (List IConstantInfo) := do
@@ -148,8 +149,10 @@ def declConstantsAxiom (cv : IConstantVal) : AM (List IConstantInfo) := do
   else if cv.name == (← pinSorryAx) then pure []
   else pure [.axiomInfo cv]
 
-/-- con-leche: ConLeche/Kernel/Install.lean:77-91 declConstants
+/-- con-leche: ConLeche/Kernel/Install.lean:77-93 declConstants
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Install.declConstants_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:104-118 declConstantsC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Install.declConstants_bridge, then delete this line
 **The constants a declaration installs**, in push order.  A block `readBlock`
 cannot read installs nothing (its check rejects it), and `sorryAx` nothing
 (any use of it declines). -/
@@ -164,7 +167,7 @@ def declConstants : IDeclaration → AM (List IConstantInfo)
     | .ok p => blockConstants p
     | .error _ => pure []
 
-/-- con-leche: ConLeche/Kernel/Install.lean:93-99 declTables
+/-- con-leche: ConLeche/Kernel/Install.lean:95-101 declTables
 con-leche: ConLeche/Cached/CheckerC.lean:57-63 declTablesC
 **The projection tables a declaration installs**: those of the members that
 may have projections (`BlockShape.projMembers`) of an inductive block

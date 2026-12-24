@@ -38,7 +38,8 @@ open ConLeche
 
 /-! ## The check phase -/
 
-/-- con-leche: ConLeche/Driver/CheckPool.lean:127-134 runAt
+/-- con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.AState.abandoned_bridge, then delete this line
 (The cited `runAt`'s solution `J.side` is `none` on this path, and absent here.)
 **The state a FAILING job hands back**, and the reason it is not the pre-job
 state.
@@ -62,7 +63,8 @@ So the arm hands back the EMPTY state — which is what con-leche's arm means
 `&mut` state the caller stops using).  Nothing on the error path reads it. -/
 def AState.abandoned : AState := AState.init EStore.empty
 
-/-- con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool — **a worker's
+/-- con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool — **a worker's
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.AState.worker_bridge, then delete this line
 state** (the cited `Jobs ds justify` at `justify = none`: no solution on this path):
 the driver's state with the scratch tier closed and empty, and fresh memos
 and caches.  The Rust's `worker_state` builds the same thing over the FROZEN tier
@@ -72,7 +74,8 @@ def AState.worker (s : AState) : AState :=
   { s with store := s.store.dropScratch, memos := Memos.empty,
            caches := Caches.empty }
 
-/-- con-leche: ConLeche/Driver/CheckPool.lean:127-134 runAt — **job `t`, run**: the
+/-- con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt — **job `t`, run**: the
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.runJob_bridge, then delete this line
 record's job at its position, with the solution `J` (the cited `J.side`; `none`
 on a flat run), the error tagged with that position.  A position past
 the records is an internal error, never a verdict. -/
@@ -98,7 +101,8 @@ def checkJobList (mode : CheckMode) (pins : List INatOpPinSet) (J : Option ISolu
     | .ok (.error e, s') => .ok (.error e, s')
     | .error e => .error e
 
-/-- con-leche: ConLeche/Driver/Run.lean:74-99 checkDeclsIO — **the check of a
+/-- con-leche: ConLeche/Driver/Run.lean:74-102 checkDeclsIO — **the check of a
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.checkStream_bridge, then delete this line
 stream, as one worker runs it** (`justify = none`, so `sideRecords none ds = ds`):
 the index of the records, then every record's job in
 fold order, from the worker's state.  The `× Nat` of the error is the failure's
@@ -110,7 +114,8 @@ def checkStream (mode : CheckMode) (pins : List INatOpPinSet)
   | .ok (.error e, s₁) => .ok (.error e, s₁)
   | .error e => .error e
 
-/-- con-leche: ConLeche/Cached/Decls.lean:95-98 checkDecls — the fold's
+/-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls — the fold's
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Checker.atDecl_bridge, then delete this line
 failure (`checkDeclsWith … none`), with its POSITION rendered into the message.
 con-leche's driver
 reports the declaration by indexing the record array it already holds

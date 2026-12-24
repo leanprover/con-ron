@@ -42,7 +42,8 @@ public import ConRon.Arena.Frontend.ExportC
 
 namespace ConRon.Arena.Frontend
 
-/-- con-leche: ConLeche/Frontend/Prelude.lean:59-63 builtinPreludeE — the
+/-- con-leche: ConLeche/Frontend/Prelude.lean:60-68 builtinPreludeE — the
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove Prelude.builtinPreludeE_bridge, then delete this line
 parsed, indexed prelude: an error channel because a committed file can in
 principle be corrupted, and a prelude that does not parse must be a loud error
 rather than a silently empty prelude.

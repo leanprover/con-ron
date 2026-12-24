@@ -191,7 +191,8 @@ fn text(s: &[u32]) -> String {
 
 /// con-leche: ConLeche/Frontend/CheckerIO.lean:561-577 instCheckerIOIO
 impl WorkerNotes for StdIo {
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::worker_note_refines, then delete this line
     fn worker_note(&self, n: &WorkerNote) {
         match n {
             WorkerNote::Failed(m, e, v) => eprintln!(
@@ -207,7 +208,8 @@ impl WorkerNotes for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::module_starts_refines, then delete this line
     fn module_starts(&self, pace: &Pace, m: &Name) {
         let label = format!("module {}", render::name_str(m));
         self.with_hb(|hb| {
@@ -216,7 +218,8 @@ impl WorkerNotes for StdIo {
         });
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::worker_read_done_refines, then delete this line
     /// The heartbeat's three lines about what the worker read, at a pace that is
     /// on: the home, the loads, the reach.
     fn worker_read_done(&self, pace: &Pace, m: &Name, w: &WorkerRead) {
@@ -249,7 +252,8 @@ impl WorkerNotes for StdIo {
         ));
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::worker_hoisted_refines, then delete this line
     fn worker_hoisted(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -260,12 +264,14 @@ impl WorkerNotes for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::worker_verdict_failure_refines, then delete this line
     fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
         let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, &who_text(who));
     }
 
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::worker_copies_refines, then delete this line
     /// The copies' lines, all made before any is printed (`copyRecs`, the
     /// reach's owner map, `copyLine`).
     fn worker_copies(&self, who: &Option<Name>, m: &Name, pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, w: &WorkerRead) -> Option<CheckError> {
@@ -335,7 +341,8 @@ impl CheckerIo for StdIo {
         driver::pool_verdict(r)
     }
 
-    /// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+    /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::par_map_codes_refines, then delete this line
     /// The modules on up to `threads` threads of `driver::stack_bytes` each,
     /// each claiming the next until none is left (fewer threads where no more
     /// can be started; at least one, whatever `threads` says); every module run.
@@ -390,12 +397,14 @@ impl CheckerIo for StdIo {
         Ok(out)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::print_help_refines, then delete this line
         fn print_help(&mut self) -> u8 {
         (self.hooks.help)()
     }
 
     /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::run_schedule_refines, then delete this line
         /// The scheduler (`crate::modular::schedule`) on the request off the
     /// parsed arguments: the lookup, the settings, what the workers are run
     /// with (`--max-nat-size` as a decimal, `--worker-stack-size` in KiB).
@@ -423,7 +432,8 @@ impl CheckerIo for StdIo {
         modular::schedule(&q)
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::hardware_jobs_refines, then delete this line
         fn hardware_jobs(&mut self) -> u64 {
         driver::default_jobs()
     }
@@ -442,7 +452,8 @@ impl CheckerIo for StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::usage_refines, then delete this line
         /// A usage error in the binary's words: the flag values' messages are
     /// `driver`'s own functions', so the two parses cannot drift apart.
     fn usage(&self, b: &Bad) {
@@ -654,7 +665,8 @@ impl CheckerIo for StdIo {
         println!("con-ron: graph: acyclic: {} modules, {} import edges", c.len(), edges);
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::hoisted_refines, then delete this line
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>) {
         let ns: Vec<String> = names.iter().map(|n| driver::name_of(pers, ar, n)).collect();
         eprintln!(
@@ -665,12 +677,14 @@ impl CheckerIo for StdIo {
         );
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::index_starts_refines, then delete this line
     fn index_starts(&self) {
         self.with_hb(|hb| hb.index_starts());
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::parse_done_refines, then delete this line
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64) {
         self.with_hb(|hb| {
             hb.file_records = file;
@@ -689,12 +703,14 @@ impl CheckerIo for StdIo {
         self.with_hb(|hb| hb.check_done(m, *failure));
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::verdict_failure_refines, then delete this line
     fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool) {
         let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, "");
     }
 
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::solution_failure_refines, then delete this line
     fn solution_failure(
         &self,
         pers: &PersTier,
@@ -709,7 +725,8 @@ impl CheckerIo for StdIo {
         let _ = driver::verdict_failure(pers, ar, ds, e, i, mode_tag(verified), self.t0, &who);
     }
 
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove std_io::compare_accepted_refines, then delete this line
     fn compare_accepted(
         &self,
         pers: &PersTier,

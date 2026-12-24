@@ -575,6 +575,7 @@ pub fn close_telescope(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:65-88 whnfTelescope
 /// con-leche: ConLeche/Cached/IndPositivity.lean:129-145 whnfTelescopeC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::whnf_telescope_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:186-211 whnfTelescope` —
 /// **official's telescope loop** (`check_inductive_types`): peel `n` Π
 /// binders off `e`, reducing the residual to weak head normal form before each
@@ -687,6 +688,7 @@ pub fn family_telescope(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:105-116 checkSpineAt
 /// con-leche: ConLeche/Cached/IndPositivity.lean:161-172 checkSpineAtC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::check_spine_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:235-252 checkSpineAt` — **the
 /// arguments `as_[i..]` of an application against the telescope `t`**: each
 /// argument's type definitionally equal to its binder's domain (at depth
@@ -2421,6 +2423,7 @@ pub fn nest_ctor_nf(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_u4_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — U4: some
 /// field `i ≥ i0` that is not ordinary is read by a later field or by the
 /// result (`structUsedLater` on the walked telescope; the kind is tested
@@ -2455,6 +2458,7 @@ pub fn nest_u4(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_ctors_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — **a
 /// frame's constructors**, the root frame's (`root`: each constructor walked
 /// at the input-derived fuel of its instantiated type) and every container
@@ -2508,6 +2512,7 @@ pub fn nest_ctors(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_ctors_typed_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — the
 /// crest typed at the frame's context, and its fields walked.
 #[allow(clippy::too_many_arguments)]
@@ -2559,6 +2564,7 @@ pub fn nest_ctors_typed(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_ctors_walk_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — the
 /// fields walked at the constructor's fuel `fuel_c` (`rec crest`: the root's
 /// input-derived one, a frame's enclosing one).  Its own function so the two
@@ -2598,6 +2604,7 @@ pub fn nest_ctors_walk(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_ctors_done_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` — U4, the
 /// result's head and indices, the normal form recorded, and the rest of the
 /// constructors.
@@ -2654,6 +2661,7 @@ pub fn nest_ctors_done(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:677-741 nestCtors
 /// con-leche: ConLeche/Cached/IndPositivity.lean:286-327 nestCtorsC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_res_ok_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1020-1072 nestCtors` —
 /// official's "invalid return type" on the instantiated constructor: its
 /// result is headed by its hole and its indices are hole-free below `hi` (the
@@ -3405,6 +3413,7 @@ pub fn nest_cont_params(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:915-968 nestPos
 /// con-leche: ConLeche/Cached/IndPositivity.lean:431-467 nestPosC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_pos_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1185-1243 nestPos` — **the
 /// positivity function**: the domain `e` at depth `dep`, `kb` `Π` binders
 /// into the field, `prog` the instantiations in progress.  The reduct (the
@@ -3446,6 +3455,7 @@ pub fn nest_pos(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:915-968 nestPos
 /// con-leche: ConLeche/Cached/IndPositivity.lean:431-467 nestPosC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_pos_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1185-1243 nestPos` — the reduct
 /// `w` mentions a member or a hole: a `Π` whose domain is hole-free (`pi`, the
 /// codomain walked one binder in), a hole application (`holeApp`), a stored
@@ -3516,6 +3526,7 @@ pub fn nest_pos_at(
 
 /// con-leche: ConLeche/Kernel/Inductives/Positivity.lean:915-968 nestPos
 /// con-leche: ConLeche/Cached/IndPositivity.lean:431-467 nestPosC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove positivity::nest_pos_hole_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/Positivity.lean:1185-1243 nestPos` — the
 /// `holeApp` case: a hole standing for its entry's whole application to the
 /// parameters, applied to hole-free indices, exactly its entry's index count

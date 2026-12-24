@@ -27,29 +27,29 @@ open ConLeche
 
 /-! ## The reserved names, interned -/
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:49-50 trueName -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:50-51 trueName -/
 def trueName : AM NIdx := pinTrue
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:52-53 trueIntroName -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:53-54 trueIntroName -/
 def trueIntroName : AM NIdx := pinTrueIntro
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:55-56 trustCompilerName -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:170-171 trustCompilerName -/
 def trustCompilerName : AM NIdx := pinTrustCompiler
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:58-59 reduceNatName -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:56-57 reduceNatName -/
 def reduceNatName : AM NIdx := pinReduceNat
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:61-62 reduceBoolName -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:59-60 reduceBoolName -/
 def reduceBoolName : AM NIdx := pinReduceBool
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:64-65 ofReduceNatName -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:173-174 ofReduceNatName -/
 def ofReduceNatName : AM NIdx := pinOfReduceNat
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:67-68 ofReduceBoolName -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:176-177 ofReduceBoolName -/
 def ofReduceBoolName : AM NIdx := pinOfReduceBool
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:70-71 reduceOpNames — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:62-63 reduceOpNames — the
 reduce operations pinned at their `opaque` install. -/
 def reduceOpNames : AM (List NIdx) := do
   let a ← reduceNatName
   let b ← reduceBoolName
   pure [a, b]
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:73-75 ofReduceOp — the reduce
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:65-67 ofReduceOp — the reduce
 operation an `ofReduce*` axiom speaks about.  con-leche's `if n =
 ofReduceNatName` is a handle comparison here. -/
 def ofReduceOp (n : NIdx) : AM NIdx := do
@@ -58,43 +58,43 @@ def ofReduceOp (n : NIdx) : AM NIdx := do
 
 /-! ## The pinned shapes -/
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:83-84 trueCvA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:75-76 trueCvA -/
 def trueCvA : AM IConstantVal := internCV ConLeche.trueCvA
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:86-87 trueIntroCvA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:78-79 trueIntroCvA -/
 def trueIntroCvA : AM IConstantVal := internCV ConLeche.trueIntroCvA
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:89-90 trustCompilerA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:81-82 trustCompilerA -/
 def trustCompilerA : AM IConstantVal := internCV ConLeche.trustCompilerA
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:92-93 boolCvA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:84-85 boolCvA -/
 def boolCvA : AM IConstantVal := internCV ConLeche.boolCvA
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:95-97 reduceElemName — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:87-89 reduceElemName — the
 element inductive of a reduce operation. -/
 def reduceElemName (c : NIdx) : AM NIdx := do
   let rn ← reduceNatName
   if c == rn then pinNat else boolName
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:99-101 reduceElemTy — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:91-93 reduceElemTy — the
 element type of a reduce operation, as the pinned constant. -/
 def reduceElemTy (c : NIdx) : AM EIdx := do
   constE (← reduceElemName c)
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:119-120 reduceNatCvA — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:111-112 reduceNatCvA — the
 pinned type of `Lean.reduceNat`. -/
 def reduceNatCvA : AM IConstantVal := internCV ConLeche.reduceNatCvA
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:122-123 reduceBoolCvA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:114-115 reduceBoolCvA -/
 def reduceBoolCvA : AM IConstantVal := internCV ConLeche.reduceBoolCvA
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:125-126 ofReduceNatA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:117-118 ofReduceNatA -/
 def ofReduceNatA : AM IConstantVal := internCV ConLeche.ofReduceNatA
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:128-129 ofReduceBoolA -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:120-121 ofReduceBoolA -/
 def ofReduceBoolA : AM IConstantVal := internCV ConLeche.ofReduceBoolA
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:131-133 reduceOpCvA — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:123-125 reduceOpCvA — the
 pinned type of a reduce operation. -/
 def reduceOpCvA (c : NIdx) : AM IConstantVal := do
   let rn ← reduceNatName
   if c == rn then reduceNatCvA else reduceBoolCvA
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:135-137 ofReducePinA — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:127-129 ofReducePinA — the
 pin an `ofReduce*` axiom is matched against. -/
 def ofReducePinA (n : NIdx) : AM IConstantVal := do
   let orn ← ofReduceNatName
@@ -110,13 +110,13 @@ def reduceBoolDeclPin : AM EIdx := internExpr ConLeche.reduceBoolDeclPin
 `Lean.reduceNat`'s pinned value, `fun (n : Nat) => n`. -/
 def reduceNatDeclPin : AM EIdx := internExpr ConLeche.reduceNatDeclPin
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:188-193 reduceDeclPin — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:180-185 reduceDeclPin — the
 pinned defining expression of a reduce operation. -/
 def reduceDeclPin (c : NIdx) : AM EIdx := do
   let rn ← reduceNatName
   if c == rn then reduceNatDeclPin else reduceBoolDeclPin
 
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:201-204 reduceCertVar — the
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:193-196 reduceCertVar — the
 identity certificate's variable: `fvar 0` at the element type. -/
 def reduceCertVar (c : NIdx) : AM EIdx := do
   internE (.fvar 0 (← reduceElemTy c))

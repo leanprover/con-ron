@@ -125,7 +125,7 @@ def NeedsSt.rules (x : NeedsSt) : List IRecRule → AM NeedsSt
     let x2 ← x.rule r
     x2.rules rs
 
-/-- con-leche: ConLeche/Kernel/Install.lean:106-111 strFootprint — **what a string literal's
+/-- con-leche: ConLeche/Kernel/Install.lean:109-114 strFootprint — **what a string literal's
 meaning reads**, beyond `String` (task #657), pushed onto `xs`: the byte array literal's
 constants (`strLitNames`' first `BYTE_LIT_COUNT`), `String.ofByteArray` and
 `ByteArray.IsValidUTF8`. -/
@@ -135,7 +135,7 @@ def strFootprint (xs : List NIdx) : AM (List NIdx) := do
   let iv ← pinByteArrayIsValidUtf8
   pure (nidxAppend xs ns 0 BYTE_LIT_COUNT ++ [ob] ++ [iv])
 
-/-- con-leche: ConLeche/Kernel/Install.lean:113-123 ofListFootprint — **what a certificate of the
+/-- con-leche: ConLeche/Kernel/Install.lean:116-126 ofListFootprint — **what a certificate of the
 old string-literal rule reads** (task #662), at `String.ofList` or `Char.ofNat`, pushed onto
 `xs`: `Char` and the projections of its code point (`Char`, `UInt32`, `BitVec`, `Fin`), the `Nat`
 basis, `Nat.ble`, `Eq` and `Bool`, `Bool.true`; at `String.ofList` also `String`,
@@ -164,13 +164,13 @@ def ofListFootprint (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
     pure (xs ++ [ad] ++ [di] ++ [mo] ++ [ue])
   else pure xs
 
-/-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — the second summand, pushed
+/-- con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint — the second summand, pushed
 onto `xs`: a compiler-trust operation's element type. -/
 def pinFootprintReduce (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
   if (← reduceOpNames).contains n then pure (xs ++ [← reduceElemName n])
   else pure xs
 
-/-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — the first summand: the
+/-- con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint — the first summand: the
 operation's dependencies, the `Nat` basis, and `Bool` for `Nat.beq`, `Nat.ble` and the division
 (`dms`, the cited `natDivModNames`). -/
 def pinFootprintNat (n : NIdx) (dms : List NIdx) : AM (List NIdx) := do
@@ -186,7 +186,7 @@ def pinFootprintNat (n : NIdx) (dms : List NIdx) : AM (List NIdx) := do
     pure (xs ++ [b] ++ [bt] ++ [bf])
   else pure xs
 
-/-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — the last three summands,
+/-- con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint — the last three summands,
 pushed onto `xs`: a byte array operation's reads (`byteOpReads`), `String`'s footprint
 (`strFootprint`), the old string-literal rule's names' footprints (`ofListFootprint`). -/
 def pinFootprintLits (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
@@ -200,7 +200,7 @@ def pinFootprintLits (n : NIdx) (xs : List NIdx) : AM (List NIdx) := do
   let gs ← ofListGateNames
   if gs.contains n then ofListFootprint n xs else pure xs
 
-/-- con-leche: ConLeche/Kernel/Install.lean:125-140 pinFootprint — **the names a pinned
+/-- con-leche: ConLeche/Kernel/Install.lean:128-143 pinFootprint — **the names a pinned
 constant's fast path reads**: a certified `Nat` operation's dependencies and the `Nat` basis (and
 `Bool` for the comparisons and the division), a compiler-trust operation's element type, then the
 literal summands (`pinFootprintLits`), in the cited summands' order. -/

@@ -104,7 +104,7 @@ pub struct BlockPass {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:44-62 checkBlockPass
-/// con-leche: ConLeche/Cached/CheckerC.lean:216-230 checkBlockPassS
+/// con-leche: ConLeche/Cached/CheckerC.lean:218-232 checkBlockPassS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:64-83 checkBlockPass` — **one
 /// pass over the formers, the constructors and the classes** at the block's
 /// `is_rec` verdict: the formers (and the flush entering the environment
@@ -131,7 +131,7 @@ pub fn check_block_pass(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:44-62 checkBlockPass
-/// con-leche: ConLeche/Cached/CheckerC.lean:216-230 checkBlockPassS
+/// con-leche: ConLeche/Cached/CheckerC.lean:218-232 checkBlockPassS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:64-83 checkBlockPass` — the
 /// walk's context, the classes, the root frame and the seeds.
 pub fn check_block_pass_classes(
@@ -171,7 +171,7 @@ pub fn check_block_pass_classes(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:64-77 checkBlockRec
-/// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+/// con-leche: ConLeche/Cached/CheckerC.lean:234-257 checkBlockTailS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:85-94 checkBlockRec` — **the
 /// installer's recursor stage**: the GENERATED recursor stage at the
 /// constructors' environment, on the stream's own recursor family (the raw
@@ -194,7 +194,8 @@ pub fn check_block_rec(
     gen_rec::gen_rec_check(pers, st, mode, fe, p, nested, params, tbl, rd, ms, block)
 }
 
-/// con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
+/// con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove block_tail::cons_block_recs_temp_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:96-107 consBlockRecsTemp` —
 /// **constants consed TEMPORARILY**: `infos` from `i` on, pushed in place
 /// (`iota_read::block_reads_at`: the block's install, against which every
@@ -304,7 +305,7 @@ pub fn check_block_tables(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+/// con-leche: ConLeche/Cached/CheckerC.lean:234-257 checkBlockTailS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:158-193 checkBlockTail` —
 /// **the stream's recursors against the generated ones**: the K flags, then
 /// the generated family pushed WITHOUT its rules (`cons_block_recs_bare_temp`:
@@ -354,7 +355,7 @@ pub fn check_block_tail_stream(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+/// con-leche: ConLeche/Cached/CheckerC.lean:234-257 checkBlockTailS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:158-193 checkBlockTail` — **the
 /// checks after the pass**: the index binders' sorts, the constructors consed
 /// (and the flush entering that environment), the generated recursors, the
@@ -379,7 +380,7 @@ pub fn check_block_tail(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+/// con-leche: ConLeche/Cached/CheckerC.lean:234-257 checkBlockTailS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:146-156 checkBlockFlags` — the
 /// declared feature flags validated (`stream_recs::block_flags_check`, at
 /// official's `is_rec` of the pass's record, its classes and the formers'
@@ -395,7 +396,7 @@ pub fn check_block_flags(pers: &PersTier, st: &mut AState, q: &BlockPass) -> Res
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:106-125 checkBlockTail
-/// con-leche: ConLeche/Cached/CheckerC.lean:232-255 checkBlockTailS
+/// con-leche: ConLeche/Cached/CheckerC.lean:234-257 checkBlockTailS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:158-193 checkBlockTail` — from
 /// the index binders' sorts on: the constructors consed (and the flush
 /// entering that environment), the generated recursors, and the stream's
@@ -469,7 +470,8 @@ pub fn declined_at_definition(st: &AState) -> Result<Vec<NIdx>, CheckError> {
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
-/// con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
+/// con-leche: ConLeche/Cached/CheckerC.lean:259-270 reduceMemberS
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove block_tail::reduce_member_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:205-222 reduceMember` — **a
 /// member's former at its telescope**, official's `whnf` loop where the
 /// declared type does not show it: the declared type checked, reduced, and
@@ -499,7 +501,8 @@ pub fn reduce_member(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:140-152 reduceMember
-/// con-leche: ConLeche/Cached/CheckerC.lean:257-268 reduceMemberS
+/// con-leche: ConLeche/Cached/CheckerC.lean:259-270 reduceMemberS
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove block_tail::reduce_member_checked_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:205-222 reduceMember` — the inner
 /// `do` block: the constant check, the reduct (`reducedFormer`) and the
 /// definitional comparison of the two types.
@@ -530,7 +533,7 @@ pub fn reduce_member_checked(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:154-161 reduceMembers
-/// con-leche: ConLeche/Cached/CheckerC.lean:270-277 reduceMembersS
+/// con-leche: ConLeche/Cached/CheckerC.lean:272-279 reduceMembersS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:224-234 reduceMembers` — the members
 /// from `i` on, each at its telescope, a flush before each (the cached
 /// twin's).
@@ -560,7 +563,7 @@ pub fn reduce_members(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:163-179 checkBlock
-/// con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
+/// con-leche: ConLeche/Cached/CheckerC.lean:281-293 checkBlockKS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:236-266 checkBlock` — **check
 /// an inductive block and install it**: the distinct names, no member at a
 /// `Bool` constructor's name, each former reduced to its telescope once
@@ -600,7 +603,7 @@ pub fn check_block(
 }
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockTail.lean:163-179 checkBlock
-/// con-leche: ConLeche/Cached/CheckerC.lean:279-291 checkBlockKS
+/// con-leche: ConLeche/Cached/CheckerC.lean:281-293 checkBlockKS
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockTail.lean:236-266 checkBlock` — after the
 /// name checks: the members reduced, the flush, the pass, the projection
 /// tables read off the block's `proj_members` once (an internal error where a constructor is

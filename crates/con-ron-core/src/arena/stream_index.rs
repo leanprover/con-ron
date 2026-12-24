@@ -144,6 +144,7 @@ pub fn insert_tables(ix: IStreamIndex, r: u64, ts: Vec<IProjTable>, i: usize) ->
 }
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:57-62 StreamIndex.add
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_index::stream_index_add_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/StreamIndex.lean:63-72 IStreamIndex.add` — one
 /// record into the index: its first counter, its constants, its tables at its
 /// position.
@@ -169,7 +170,9 @@ pub fn stream_index_add(
 }
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:64-66 buildIndex
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_index::build_index_refines, then delete this line
 /// con-leche: ConLeche/Driver/CheckPool.lean:57-75 Jobs.build
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_index::build_index_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/StreamIndex.lean:102-105 buildIndex` — **the frozen
 /// index of a stream**, the records folded in order from `i` on and the index
 /// frozen past the last (`stream_index_freeze`, con-leche's `Jobs.build`).  An
@@ -243,6 +246,7 @@ pub fn stream_index_view(pers: &PersTier, k: u64) -> IFEnv {
 }
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_index::record_check_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:324-330 recordCheck` — what the
 /// fold's step asks of record `pd` at position `k`, with the solution `sol` if
 /// any: the record's check at its view
@@ -265,6 +269,7 @@ pub fn record_check(
 }
 
 /// con-leche: ConLeche/Cached/StreamIndex.lean:95-101 recordJob
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove stream_index::record_job_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:332-340 recordJob` — **record `pd`'s
 /// job, at position `k`**, with the solution `sol` if any: `record_check` from
 /// fresh caches and an empty scratch tier (`enter_record`, the cited

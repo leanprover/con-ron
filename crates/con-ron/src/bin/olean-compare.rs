@@ -56,9 +56,11 @@ struct OleanRequest {
     constants: Vec<con_ron_core::kernel::name::Name>,
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove olean-compare::impl OleanRequest_refines, then delete this line
 impl OleanRequest {
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove olean-compare::new_refines, then delete this line
     /// The names of the command line, or the usage error.
     fn new(search_path: &[String], modules: &[String], constants: &[String]) -> Result<OleanRequest, String> {
         let mut roots = Vec::new();

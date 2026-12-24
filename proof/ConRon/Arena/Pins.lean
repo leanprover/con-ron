@@ -325,7 +325,7 @@ def pinSortOne : AM EIdx := do
   if pinsReady s then pure s.pins.sortOne
   else fail (.internal "arena: reserved-name pins not interned")
 
-/-- con-leche: ConLeche/Cached/StateC.lean:328-332 maxNatSizeM — the run's
+/-- con-leche: ConLeche/Cached/StateC.lean:426-430 maxNatSizeM — the run's
 maximum `Nat` size, read off the record, which it leaves as it is. -/
 @[inline] def maxNatSizeM : AM Nat := do
   let s ← get
@@ -395,35 +395,35 @@ def pinBool : AM NIdx := pinAt PIN_BOOL
 def pinBoolTrue : AM NIdx := pinAt PIN_BOOL_TRUE
 /-- con-leche: ConLeche/Kernel/CoreDefs.lean:706 boolFalseName — off the table. -/
 def pinBoolFalse : AM NIdx := pinAt PIN_BOOL_FALSE
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:34 propextName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:165 propextName — off the table. -/
 def pinPropext : AM NIdx := pinAt PIN_PROPEXT
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:37 choiceName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:168 choiceName — off the table. -/
 def pinChoice : AM NIdx := pinAt PIN_CHOICE
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:40 iffName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:34 iffName — off the table. -/
 def pinIff : AM NIdx := pinAt PIN_IFF
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:43 iffIntroName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:37 iffIntroName — off the table. -/
 def pinIffIntro : AM NIdx := pinAt PIN_IFF_INTRO
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:46 iffRecName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:40 iffRecName — off the table. -/
 def pinIffRec : AM NIdx := pinAt PIN_IFF_REC
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:49 nonemptyName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:43 nonemptyName — off the table. -/
 def pinNonempty : AM NIdx := pinAt PIN_NONEMPTY
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:52 nonemptyIntroName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:46 nonemptyIntroName — off the table. -/
 def pinNonemptyIntro : AM NIdx := pinAt PIN_NONEMPTY_INTRO
-/-- con-leche: ConLeche/Kernel/StdAxioms.lean:55 nonemptyRecName — off the table. -/
+/-- con-leche: ConLeche/Kernel/StdAxioms.lean:49 nonemptyRecName — off the table. -/
 def pinNonemptyRec : AM NIdx := pinAt PIN_NONEMPTY_REC
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:50 trueName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:51 trueName — off the table. -/
 def pinTrue : AM NIdx := pinAt PIN_TRUE
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:53 trueIntroName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:54 trueIntroName — off the table. -/
 def pinTrueIntro : AM NIdx := pinAt PIN_TRUE_INTRO
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:56 trustCompilerName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:171 trustCompilerName — off the table. -/
 def pinTrustCompiler : AM NIdx := pinAt PIN_TRUST_COMPILER
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:59 reduceNatName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:57 reduceNatName — off the table. -/
 def pinReduceNat : AM NIdx := pinAt PIN_REDUCE_NAT
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:62 reduceBoolName — off the table. -/
+/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:60 reduceBoolName — off the table. -/
 def pinReduceBool : AM NIdx := pinAt PIN_REDUCE_BOOL
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:65 ofReduceNatName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:174 ofReduceNatName — off the table. -/
 def pinOfReduceNat : AM NIdx := pinAt PIN_OF_REDUCE_NAT
-/-- con-leche: ConLeche/Kernel/TrustAxioms.lean:68 ofReduceBoolName — off the table. -/
+/-- con-leche: ConLeche/Kernel/Basis/Names.lean:177 ofReduceBoolName — off the table. -/
 def pinOfReduceBool : AM NIdx := pinAt PIN_OF_REDUCE_BOOL
 /-- con-leche: none — the arena's own pin table; `quotName`'s handle, off the
 table (task #105: the positivity check's `n == quotName`). -/

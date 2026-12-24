@@ -37,49 +37,49 @@ use crate::arena::store::PersTier;
 // The reserved names, interned (`StdAxioms.lean:34-51` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:33-34 propextName
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:164-165 propextName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:36-37 propextName`.
 pub fn propext_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_propext(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:36-37 choiceName
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:167-168 choiceName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:38-39 choiceName`.
 pub fn choice_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_choice(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:39-40 iffName
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:33-34 iffName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:40-41 iffName`.
 pub fn iff_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_iff(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:42-43 iffIntroName
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:36-37 iffIntroName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:42-43 iffIntroName`.
 pub fn iff_intro_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_iff_intro(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:45-46 iffRecName
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:39-40 iffRecName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:44-45 iffRecName`.
 pub fn iff_rec_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_iff_rec(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:48-49 nonemptyName
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:42-43 nonemptyName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:46-47 nonemptyName`.
 pub fn nonempty_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_nonempty(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:51-52 nonemptyIntroName
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:45-46 nonemptyIntroName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:48-49 nonemptyIntroName`.
 pub fn nonempty_intro_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_nonempty_intro(st)
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:54-55 nonemptyRecName
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:48-49 nonemptyRecName
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:50-51 nonemptyRecName`.
 pub fn nonempty_rec_name(st: &mut AState) -> Result<NIdx, CheckError> {
     crate::arena::pins::pin_nonempty_rec(st)
@@ -89,7 +89,7 @@ pub fn nonempty_rec_name(st: &mut AState) -> Result<NIdx, CheckError> {
 // The shape comparison (`StdAxioms.lean:52-59` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:57-91 ConstantVal.matchesPin
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:51-85 ConstantVal.matchesPin
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:55-63 IConstantVal.matchesPin`
 /// — shape comparison for the standard pins: exact name, level parameters and
 /// type.  Since con-leche's task #342 this is plain equality, and over handles
@@ -107,49 +107,49 @@ pub fn i_constant_val_matches_pin(
 // The pins (`StdAxioms.lean:61-91` of the twin)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:93-95 iffA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:87-89 iffA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:70-71 iffA`.
 pub fn iff_a(pers: &PersTier, st: &mut AState) -> Result<IConstantInfo, CheckError> {
     intern_ci(pers, st, &cstd::iff_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:97-105 iffIntroA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:91-99 iffIntroA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:72-73 iffIntroA`.
 pub fn iff_intro_a(pers: &PersTier, st: &mut AState) -> Result<IConstantInfo, CheckError> {
     intern_ci(pers, st, &cstd::iff_intro_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:114-124 iffRecA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:108-118 iffRecA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:74-75 iffRecA`.
 pub fn iff_rec_a(pers: &PersTier, st: &mut AState) -> Result<IConstantInfo, CheckError> {
     intern_ci(pers, st, &cstd::iff_rec_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:126-133 propextA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:120-127 propextA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:76-77 propextA`.
 pub fn propext_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &cstd::propext_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:135-137 nonemptyA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:129-131 nonemptyA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:78-79 nonemptyA`.
 pub fn nonempty_a(pers: &PersTier, st: &mut AState) -> Result<IConstantInfo, CheckError> {
     intern_ci(pers, st, &cstd::nonempty_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:139-145 nonemptyIntroA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:133-139 nonemptyIntroA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:80-81 nonemptyIntroA`.
 pub fn nonempty_intro_a(pers: &PersTier, st: &mut AState) -> Result<IConstantInfo, CheckError> {
     intern_ci(pers, st, &cstd::nonempty_intro_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:147-159 nonemptyRecA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:141-153 nonemptyRecA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:82-83 nonemptyRecA`.
 pub fn nonempty_rec_a(pers: &PersTier, st: &mut AState) -> Result<IConstantInfo, CheckError> {
     intern_ci(pers, st, &cstd::nonempty_rec_a())
 }
 
-/// con-leche: ConLeche/Kernel/StdAxioms.lean:161-166 choiceA
+/// con-leche: ConLeche/Kernel/StdAxioms.lean:155-160 choiceA
 /// Lean twin: `proof/ConRon/Arena/StdAxioms.lean:84-85 choiceA`.
 pub fn choice_a(pers: &PersTier, st: &mut AState) -> Result<IConstantVal, CheckError> {
     intern_cv(pers, st, &cstd::choice_a())

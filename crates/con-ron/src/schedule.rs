@@ -32,7 +32,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:137-143 signalName
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:141-147 signalName
 /// The usual signals' names.
 fn signal_name(n: i32) -> Option<&'static str> {
     match n {
@@ -66,7 +66,7 @@ fn exit_signal(_st: &std::process::ExitStatus) -> Option<i32> {
     None
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:145-158 exitVerdict
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:149-162 exitVerdict
 /// **A worker's verdict** from how it ended and its stderr `diag`: `0` to `3` as
 /// they are, `exit N` for another code; ended by a signal, `stack` (SIGABRT and
 /// a stack overflow's message: Lean's, or Rust's), else `signal N (NAME)`.  No
@@ -89,14 +89,14 @@ pub fn exit_verdict(st: &std::process::ExitStatus, diag: &str) -> String {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:225-228 passedOn
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:233-236 passedOn
 /// The lines of a worker's stderr worth passing on: all but the empty ones and
 /// its statistics.
 fn passed_on(msg: &str) -> Vec<&str> {
     msg.lines().filter(|l| !l.is_empty() && !l.contains(": stats:")).collect()
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:230-236 stackHint
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:238-244 stackHint
 /// The hint after a `stack` verdict: the stack size the worker ran at.
 fn stack_hint(m: &str, stack_kb: Option<u64>) -> String {
     let now = match stack_kb {
@@ -179,7 +179,8 @@ fn finish_text(done: usize, total: usize, ms: u128, w: &str, m: &str) -> String 
     format!("[{}/{}]  t={:>7}s  {}{}", done, total, crate::driver::ms_secs(ms), mark, m)
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:210-584 run
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:212-590 run
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove schedule::run_refines, then delete this line
 /// **The workers**: `work[i]` is the module `i` of the start order (its
 /// spelling for the lines, its worker's arguments), run by `jobs` threads, each
 /// taking the next unstarted module.  Each one's verdict and stderr, by index.
@@ -218,7 +219,8 @@ pub fn run(app: &str, work: &[(String, Vec<String>)], jobs: u64, stack_kb: Optio
     res
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Run.lean:586-609 summary
+/// con-leche: ConLeche/Driver/Schedule/Run.lean:592-616 summary
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove schedule::summary_refines, then delete this line
 /// **The run's verdict**, the modules `mods` in the graph's order with their
 /// verdicts and stderr: each failing one's verdict and last stderr line on
 /// stderr (the stack hint after a `stack`), then 0 and the accept line where

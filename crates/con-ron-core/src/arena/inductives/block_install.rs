@@ -375,6 +375,7 @@ pub fn check_block_teles(
 
 /// con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:129-143 checkBlockDomsAt
 /// con-leche: ConLeche/Cached/IndBlock.lean:76-84 checkBlockDomsAtC
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove block_install::check_block_doms_at_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Inductives/BlockInstall.lean:138-152 checkBlockDomsAt` —
 /// **the parameter-domain agreement's comparison**: binder `j - 1`'s domain
 /// against member 0's, defeq at depth `off + j - 1`, from the last binder to

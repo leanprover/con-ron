@@ -51,7 +51,8 @@ use crate::kernel::env::CheckMode;
 use crate::kernel::expr::str_copy;
 use crate::kernel::nat_op_pins::NatOpPinSet;
 
-/// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_json::read_export_refines, then delete this line
 /// **One lean4export file, read and parsed** into the run's store: the
 /// stream parse over the file's positional reads (`FileChunks`).  A failed
 /// read is reported in place of what the parse of the truncated input said
@@ -85,7 +86,8 @@ pub fn read_export<I: CheckerIo>(
     }
 }
 
-/// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_json::justified_refines, then delete this line
 /// **The justified records**: the positions `k < n` whose checked record
 /// `checked[k]` offers a statement (`justify::justifiable`), so that the
 /// record the challenge declares at `k` took the justification route.
@@ -103,7 +105,8 @@ pub fn justified(st: &mut AState, checked: &Vec<IDeclaration>, n: usize) -> Resu
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_json::compare_verdict_refines, then delete this line
 /// **The verdict on the challenge**: its failure line and exit code, or the
 /// accept line, one line per justified record (labelled as the challenge
 /// declares it, `prepared`), and 0.  The heap goes to the instance (con-leche
@@ -153,7 +156,8 @@ pub fn compare_verdict<I: CheckerIo>(
     }
 }
 
-/// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_json::solution_failed_refines, then delete this line
 /// **The solution failed its check**: the failure line, as the solution's, and
 /// its exit code; the heap goes to the instance.
 pub fn solution_failed<I: CheckerIo>(
@@ -172,7 +176,8 @@ pub fn solution_failed<I: CheckerIo>(
     c
 }
 
-/// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+/// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_json::compare_json_refines, then delete this line
 /// **A lean4export file checked with a solution** (module note): the
 /// challenge's file and the solution's parsed into one store, the solution
 /// prepared and checked, then the challenge prepared, its records read with
@@ -277,7 +282,8 @@ pub fn compare_json<I: CheckerIo>(io: &mut I, a: &Args, challenge: &Vec<u32>, so
     compare_verdict(io, &pers, st, prep_s.decls, prep_c.decls, recs_c, sol, verdict, records_c, solution, records_s, verified)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare_json::compare_args_refines, then delete this line
 /// **`--compare` on two lean4export files, from the parsed arguments**:
 /// con-leche's usage checks of the mode in its order (no flag of `--olean`'s,
 /// two files, two different ones), then the run.

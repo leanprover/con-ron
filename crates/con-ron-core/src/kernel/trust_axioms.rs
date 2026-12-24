@@ -50,13 +50,13 @@ use std::vec::Vec;
 // The pinned names (`TrustAxioms.lean:49-75`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:49-50 trueName
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:50-51 trueName
 /// The name `True`.
 pub fn true_name() -> Name {
     name::mk_str(name::anonymous(), { const S: [u32; 4] = [84, 114, 117, 101]; core_types::code_points(&S) })
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:52-53 trueIntroName
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:53-54 trueIntroName
 /// The name `True.intro`.
 pub fn true_intro_name() -> Name {
     name::mk_str(true_name(), { const S: [u32; 5] = [105, 110, 116, 114, 111]; core_types::code_points(&S) })
@@ -73,7 +73,7 @@ pub fn lean_ns() -> Name {
     name::mk_str(name::anonymous(), { const S: [u32; 4] = [76, 101, 97, 110]; core_types::code_points(&S) })
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:55-56 trustCompilerName
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:170-171 trustCompilerName
 /// The name `Lean.trustCompiler`.
 pub fn trust_compiler_name() -> Name {
     name::mk_str(
@@ -82,7 +82,7 @@ pub fn trust_compiler_name() -> Name {
     )
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:58-59 reduceNatName
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:56-57 reduceNatName
 /// The name `Lean.reduceNat`.
 pub fn reduce_nat_name() -> Name {
     name::mk_str(
@@ -91,7 +91,7 @@ pub fn reduce_nat_name() -> Name {
     )
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:61-62 reduceBoolName
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:59-60 reduceBoolName
 /// The name `Lean.reduceBool`.
 pub fn reduce_bool_name() -> Name {
     name::mk_str(
@@ -100,7 +100,7 @@ pub fn reduce_bool_name() -> Name {
     )
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:64-65 ofReduceNatName
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:173-174 ofReduceNatName
 /// The name `Lean.ofReduceNat`.
 pub fn of_reduce_nat_name() -> Name {
     name::mk_str(
@@ -109,7 +109,7 @@ pub fn of_reduce_nat_name() -> Name {
     )
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:67-68 ofReduceBoolName
+/// con-leche: ConLeche/Kernel/Basis/Names.lean:176-177 ofReduceBoolName
 /// The name `Lean.ofReduceBool`.
 pub fn of_reduce_bool_name() -> Name {
     name::mk_str(
@@ -118,7 +118,7 @@ pub fn of_reduce_bool_name() -> Name {
     )
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:73-75 ofReduceOp
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:65-67 ofReduceOp
 /// The reduce operation an `ofReduce*` axiom speaks about.
 pub fn of_reduce_op(n: &Name) -> Name {
     if name::beq(n, &of_reduce_nat_name()) {
@@ -132,7 +132,7 @@ pub fn of_reduce_op(n: &Name) -> Name {
 // The pinned shapes (`TrustAxioms.lean:77-152`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:83-84 trueCvA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:75-76 trueCvA
 /// Pinned `True` (shape only; capabilities are not pinned).
 pub fn true_cv_a() -> ConstantVal {
     ConstantVal {
@@ -142,7 +142,7 @@ pub fn true_cv_a() -> ConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:86-87 trueIntroCvA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:78-79 trueIntroCvA
 /// Pinned `True.intro`.
 pub fn true_intro_cv_a() -> ConstantVal {
     ConstantVal {
@@ -152,7 +152,7 @@ pub fn true_intro_cv_a() -> ConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:89-90 trustCompilerA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:81-82 trustCompilerA
 /// Pinned `Lean.trustCompiler`.
 pub fn trust_compiler_a() -> ConstantVal {
     ConstantVal {
@@ -162,7 +162,7 @@ pub fn trust_compiler_a() -> ConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:92-93 boolCvA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:84-85 boolCvA
 /// Pinned `Bool` (shape only).
 pub fn bool_cv_a() -> ConstantVal {
     ConstantVal {
@@ -173,7 +173,7 @@ pub fn bool_cv_a() -> ConstantVal {
 }
 
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:99-101 reduceElemTy
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:91-93 reduceElemTy
 /// The element type of a reduce operation, as the pinned constant.
 pub fn reduce_elem_ty(c: &Name) -> Expr {
     if name::beq(c, &reduce_nat_name()) {
@@ -183,7 +183,7 @@ pub fn reduce_elem_ty(c: &Name) -> Expr {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:103-105 reduceOpRaw
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:95-97 reduceOpRaw
 /// Raw pinned type of `Lean.reduceNat` / `Lean.reduceBool`: `∀ (n : τ), τ`.
 pub fn reduce_op_raw(c: &Name) -> ConstantVal {
     ConstantVal {
@@ -193,7 +193,7 @@ pub fn reduce_op_raw(c: &Name) -> ConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:107-117 ofReduceRaw
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:99-109 ofReduceRaw
 /// Raw pinned type of `Lean.ofReduceNat` / `Lean.ofReduceBool`:
 /// `∀ (a b : τ), reduce a = b → a = b` at `τ = Nat` / `Bool`.
 pub fn of_reduce_raw(n: &Name) -> ConstantVal {
@@ -221,7 +221,7 @@ pub fn of_reduce_raw(n: &Name) -> ConstantVal {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:107-117 ofReduceRaw
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:99-109 ofReduceRaw
 /// `ofReduceRaw`'s local `eqApp` — `Eq.{1} τ x y` at the operation's element
 /// type.  A local lambda in the Lean, a named function here (DESIGN.md §3.4
 /// forbids closures; task #18's point 5).
@@ -234,25 +234,25 @@ pub fn eq_app(c: &Name, x: Expr, y: Expr) -> Expr {
     )
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:119-120 reduceNatCvA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:111-112 reduceNatCvA
 /// Pinned `Lean.reduceNat`.
 pub fn reduce_nat_cv_a() -> ConstantVal {
     reduce_op_raw(&reduce_nat_name())
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:122-123 reduceBoolCvA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:114-115 reduceBoolCvA
 /// Pinned `Lean.reduceBool`.
 pub fn reduce_bool_cv_a() -> ConstantVal {
     reduce_op_raw(&reduce_bool_name())
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:125-126 ofReduceNatA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:117-118 ofReduceNatA
 /// Pinned `Lean.ofReduceNat`.
 pub fn of_reduce_nat_a() -> ConstantVal {
     of_reduce_raw(&of_reduce_nat_name())
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:128-129 ofReduceBoolA
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:120-121 ofReduceBoolA
 /// Pinned `Lean.ofReduceBool`.
 pub fn of_reduce_bool_a() -> ConstantVal {
     of_reduce_raw(&of_reduce_bool_name())
@@ -331,7 +331,7 @@ pub const M_NONSTD_END: [u32; 55] = [
     115, 32, 97, 116, 32, 116, 104, 101, 32, 109, 111, 109, 101, 110, 116,
 ];
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:206-218 nativeAxiomTactic?
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:198-210 nativeAxiomTactic?
 /// **The tactic that apparently added an axiom, read off its name.**
 /// `Lean.Meta.nativeEqTrue` (the basis of `native_decide`, `decide +native`
 /// and `bv_decide`) asserts the result of a compiled computation as an axiom
@@ -363,7 +363,8 @@ pub fn native_axiom_tactic(n: &Name) -> Option<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/TrustAxioms.lean:220-228 nonStdAxiomMsg
+/// con-leche: ConLeche/Kernel/TrustAxioms.lean:223-231 nonStdAxiomMsg
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove trust_axioms::non_std_axiom_msg_refines, then delete this line
 /// **The decline message for an axiom that is none of the standard axioms,
 /// the compiler-trust family and `sorryAx`**: the axiom's name, and the
 /// tactic that apparently added it when `native_axiom_tactic` recognises one.

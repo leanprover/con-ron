@@ -33,7 +33,7 @@ use crate::ron::hashmap::Dup;
 use crate::ron::hashmap::Eq2;
 use crate::ron::hashmap2::HashMap2;
 
-/// con-leche: ConLeche/Driver/Compare.lean:48-52 recKey
+/// con-leche: ConLeche/Driver/Compare.lean:47-51 recKey
 /// **The name a record is found under**: its constant's, an inductive block's
 /// first (`None` for a block with no type, module note).
 pub fn rec_key(d: &IDeclaration) -> Option<NIdx> {
@@ -53,7 +53,7 @@ pub fn rec_key(d: &IDeclaration) -> Option<NIdx> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:54-61 recKind
+/// con-leche: ConLeche/Driver/Compare.lean:53-60 recKind
 /// A record's kind, for the messages.
 pub fn rec_kind(d: &IDeclaration) -> Vec<u32> {
     match d {
@@ -66,7 +66,8 @@ pub fn rec_kind(d: &IDeclaration) -> Vec<u32> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:63-70 holeRecord
+/// con-leche: ConLeche/Driver/Compare.lean:82-89 holeRecord
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::hole_record_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:41-53 holeRecord` — **a theorem
 /// read as the hole it is** (`--olean --compare`): a theorem whose file says its
 /// value uses `sorryAx` (`u`, the read's used constants: `OleanRead`'s
@@ -95,7 +96,8 @@ pub fn hole_record<U: UsedConsts>(u: &U, pers: &PersTier, st: &mut AState, d: &I
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:134-140 chalRecords
+/// con-leche: ConLeche/Driver/Compare.lean:153-159 chalRecords
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::hole_records_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Frontend/Compare.lean:55-62 holeRecordsGo` — the cited
 /// `recs.map (holeRecord uses)`: every record from cursor `i` through
 /// [`hole_record`], onto `out`.  A loop, one iteration per record
@@ -124,7 +126,7 @@ pub fn hole_records<U: UsedConsts>(
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
+/// con-leche: ConLeche/Driver/Compare.lean:124-131 foreignConstant
 /// `homes[c]? != some challenge`: `c` is not a declaration of the challenge module.
 pub fn foreign_at(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, c: &NIdx) -> bool {
     match homes.get(c) {
@@ -133,7 +135,7 @@ pub fn foreign_at(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, c: &NIdx) -> b
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
+/// con-leche: ConLeche/Driver/Compare.lean:124-131 foreignConstant
 /// `cs.find? (homes[·]? != some challenge)`, as a position (`cs.len()`: none).
 pub fn first_foreign(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, cs: &Vec<NIdx>) -> usize {
     let mut i = 0usize;
@@ -146,7 +148,7 @@ pub fn first_foreign(homes: &HashMap2<NIdx, NIdx>, challenge: &NIdx, cs: &Vec<NI
     i
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:105-112 foreignConstant
+/// con-leche: ConLeche/Driver/Compare.lean:124-131 foreignConstant
 /// **A `--constant` name that is no declaration of the challenge module**, and
 /// why; `homes` the challenge closure's (`records::homes_of`).
 pub fn foreign_constant(pers: &PersTier, ar: &EStore, constants: &Option<Vec<NIdx>>, challenge: &NIdx, homes: &HashMap2<NIdx, NIdx>) -> Option<Vec<u32>> {

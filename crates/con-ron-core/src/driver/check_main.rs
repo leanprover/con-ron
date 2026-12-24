@@ -119,7 +119,7 @@ pub fn exit_code(e: &CheckError) -> u8 {
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:208-218 poolName
+/// con-leche: ConLeche/Driver/CheckPool.lean:215-225 poolName
 /// The worker count a run reports and the pool spawns: `max 1 (min jobs m)`.
 pub fn workers_for(jobs: u64, m: usize) -> usize {
     let j = jobs as usize;
@@ -131,7 +131,8 @@ pub fn workers_for(jobs: u64, m: usize) -> usize {
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:128-135 runAt
+/// con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::JobStep_refines, then delete this line
 /// **A job of the check phase**: `checker::run_job` at a record position, on
 /// the frozen tier, from `checker::worker_state` of the driver's pins, with
 /// the solution a compared run's challenge is checked with.
@@ -150,27 +151,31 @@ pub struct JobStep<'a> {
     pub ds: &'a Vec<IDeclaration>,
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:128-135 runAt
+/// con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::impl<'a, F: CheckerFs> Step<F, AState> for JobStep<'a>_refines, then delete this line
 impl<'a, F: CheckerFs> Step<F, AState> for JobStep<'a> {
-    /// con-leche: ConLeche/Driver/CheckPool.lean:128-135 runAt
+    /// con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::init_refines, then delete this line
     /// A worker's state: a frozen store over the tier, the driver's pins.
     fn init(&self) -> AState {
         checker::worker_state(self.apins)
     }
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:128-135 runAt
+    /// con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::step_refines, then delete this line
     /// The record's job at its position, with the solution.
     fn step(&self, _fs: &F, s: &mut AState, k: usize) -> Result<(), (CheckError, u64)> {
         checker::run_job(self.tier, s, self.mode, self.pins, self.sol, self.ds, k as u64)
     }
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:101-111 jobLabel
+    /// con-leche: ConLeche/Driver/CheckPool.lean:104-114 jobLabel
     fn view<'b>(&'b self, s: &'b AState) -> (&'b PersTier, &'b EStore, &'b Vec<IDeclaration>, usize) {
         (self.tier, &s.store, self.ds, 0)
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+/// con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::olean_job_refines, then delete this line
 /// **One job of an `.olean` run**, from the module region the worker kept
 /// (`cache`): a theorem whose value is still in its file (`.thmDecl cv (.bvar
 /// code)`, a reference) reads it into the worker's scratch tier and is checked
@@ -226,7 +231,8 @@ pub fn olean_job<F: CheckerFs>(
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+/// con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::OleanJobStep_refines, then delete this line
 /// **A job of an `.olean` run's check phase**: `olean_job` at position
 /// `start + k`, on the frozen tier, from `checker::worker_state` of the driver's
 /// pins and the region `seed` kept (con-leche's `OleanWorker`, `cache := seed`):
@@ -257,22 +263,25 @@ pub struct OleanJobStep<'a> {
     pub seed: &'a ValueCache,
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+/// con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::impl<'a, F: CheckerFs> Step<F, (AState, ValueCache)> for OleanJobStep<'a>_refines, then delete this line
 impl<'a, F: CheckerFs> Step<F, (AState, ValueCache)> for OleanJobStep<'a> {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+    /// con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::init_refines, then delete this line
     /// A worker's state: a frozen store over the tier, the driver's pins, the
     /// region the seed kept, shared.
     fn init(&self) -> (AState, ValueCache) {
         (checker::worker_state(self.apins), records::value_cache_dup(self.seed))
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:121-135 oleanJobRun
+    /// con-leche: ConLeche/Driver/CheckMain.lean:122-137 oleanJobRun
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::step_refines, then delete this line
     /// The record's job at position `start + k`.
     fn step(&self, fs: &F, s: &mut (AState, ValueCache), k: usize) -> Result<(), (CheckError, u64)> {
         olean_job(fs, self.tier, &mut s.0, &mut s.1, self.mode, self.pins, self.ds, self.pk, self.values, self.sp, self.sol, self.start + k)
     }
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:101-111 jobLabel
+    /// con-leche: ConLeche/Driver/CheckPool.lean:104-114 jobLabel
     fn view<'b>(&'b self, s: &'b (AState, ValueCache)) -> (&'b PersTier, &'b EStore, &'b Vec<IDeclaration>, usize) {
         (self.tier, &s.0.store, self.ds, self.start)
     }
@@ -294,7 +303,7 @@ pub fn intern_names(pers: &PersTier, st: &mut AState, ns: &Vec<Name>) -> Result<
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:313-315 Args.rootConstants
+/// con-leche: ConLeche/Driver/Cli.lean:321-323 Args.rootConstants
 /// The constants to start from, interned: none where none is named (every
 /// constant of the closure).
 pub fn intern_consts(pers: &PersTier, st: &mut AState, cs: &Vec<Name>) -> Result<Option<Vec<NIdx>>, CheckError> {
@@ -307,8 +316,10 @@ pub fn intern_consts(pers: &PersTier, st: &mut AState, cs: &Vec<Name>) -> Result
     }
 }
 
-/// con-leche: ConLeche/Driver/Run.lean:85-106 checkDeclsIO
-/// con-leche: ConLeche/Driver/CheckPool.lean:220-242 checkPool
+/// con-leche: ConLeche/Driver/Run.lean:74-102 checkDeclsIO
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::check_phase_refines, then delete this line
+/// con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::check_phase_refines, then delete this line
 /// **The check phase**: the stream's index, built once from the records alone
 /// (`stream_index::build_index`), the tier frozen with it, every record's job
 /// on the worker map with the solution `sol`, the tier thawed.  On `Ok` the
@@ -352,7 +363,8 @@ pub fn check_phase<I: CheckerIo>(
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:155-178 checkOleansG
+/// con-leche: ConLeche/Driver/CheckMain.lean:158-182 checkOleansG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::check_phase_olean_refines, then delete this line
 /// **The check phase of an `.olean` run**: `check_phase` with every record's job
 /// `olean_job` (`OleanJobStep` from 0), a theorem's value read from its file
 /// through the lookup `sp`.
@@ -413,7 +425,8 @@ pub fn embedded_pins<F: WorkerNotes>(fs: &F) -> Option<Vec<NatOpPinSet>> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::jobs_for_run_refines, then delete this line
 /// The worker count: `--jobs=<n>`, or the instance's hardware default.
 pub fn jobs_for_run<I: CheckerIo>(io: &mut I, a: &Args) -> u64 {
     match a.jobs {
@@ -422,7 +435,8 @@ pub fn jobs_for_run<I: CheckerIo>(io: &mut I, a: &Args) -> u64 {
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
+/// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::verdict_of_refines, then delete this line
 /// **The verdict**: the accept line (the FILE's record count, which nothing the
 /// preparation does moves) and 0, or the failure line and its exit code; the
 /// heap goes to the instance (con-leche task #336).
@@ -450,7 +464,8 @@ pub fn verdict_of<I: CheckerIo>(
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::check_main_refines, then delete this line
 /// **The check of one lean4export file**, step for step: the reserved pins,
 /// the heartbeat's first line, the prelude, the streaming parse over the
 /// file's reads, the preparation and its receipt, the pin list, the pin walk,
@@ -533,7 +548,8 @@ pub fn check_main<I: CheckerIo>(io: &mut I, a: &Args, file: &Vec<u32>) -> u8 {
     verdict_of(io, &pers, st, prepared.decls, verdict, file_records, verified)
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::oleans_failed_refines, then delete this line
 /// The failure of an `.olean` read: its line, and its exit code.
 pub fn oleans_failed<I: CheckerIo>(io: &mut I, e: CheckError, line: u64, roots: &Vec<Name>, verified: bool) -> u8 {
     let c = exit_code(&e);
@@ -552,7 +568,8 @@ pub fn name_vec_dup(ns: &Vec<Name>) -> Vec<Name> {
     out
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+/// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove check_main::check_oleans_refines, then delete this line
 /// con-leche: ConLeche/Driver/CheckMain.lean:88-99 readInputG
 /// **The check of the closure of root modules** (`--olean`): `check_main` with
 /// the stream's parse replaced by the roots interned and the `.olean` reader

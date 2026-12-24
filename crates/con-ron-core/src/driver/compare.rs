@@ -62,7 +62,7 @@ use crate::kernel::nat_op_pins::NatOpPinSet;
 use crate::ron::hashmap::Dup;
 use crate::ron::hashmap::Eq2;
 
-/// con-leche: ConLeche/Driver/Compare.lean:49-52 recKey
+/// con-leche: ConLeche/Driver/Compare.lean:48-51 recKey
 /// The names the records are found under (`recKey`), those that have one.
 pub fn rec_keys(ds: &Vec<IDeclaration>) -> Vec<NIdx> {
     let mut out: Vec<NIdx> = Vec::new();
@@ -77,7 +77,7 @@ pub fn rec_keys(ds: &Vec<IDeclaration>) -> Vec<NIdx> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:83-86 CmpReq.solRoots
+/// con-leche: ConLeche/Driver/Compare.lean:102-105 CmpReq.solRoots
 /// **The solution's lookup** of the directories: the trusted path first, then
 /// the search path; the search path alone where no trusted path is given; read
 /// as the Lean version `ov` (`--olean-version`).
@@ -89,7 +89,7 @@ pub fn sol_roots_of(trusted: &Vec<Vec<u32>>, path: &Vec<Vec<u32>>, ov: &Option<V
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
+/// con-leche: ConLeche/Driver/Compare.lean:107-122 fallbackOnly
 /// The directories of a path, `:`-separated, as the message shows them.
 pub fn dirs_text(ds: &Vec<Vec<u32>>) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
@@ -104,7 +104,7 @@ pub fn dirs_text(ds: &Vec<Vec<u32>>) -> Vec<u32> {
     out
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
+/// con-leche: ConLeche/Driver/Compare.lean:107-122 fallbackOnly
 /// The message: the module `n`, the trusted path, the directory `d` of the
 /// search path that holds it.
 pub fn fallback_text(n: &Name, trusted: &Vec<Vec<u32>>, d: &Vec<u32>) -> Vec<u32> {
@@ -113,7 +113,7 @@ pub fn fallback_text(n: &Name, trusted: &Vec<Vec<u32>>, d: &Vec<u32>) -> Vec<u32
     text::cat3(t, d, &{ const M: [u32; 51] = [44, 32, 111, 110, 32, 116, 104, 101, 32, 115, 101, 97, 114, 99, 104, 32, 112, 97, 116, 104, 44, 32, 119, 104, 105, 99, 104, 32, 111, 110, 108, 121, 32, 116, 104, 101, 32, 115, 111, 108, 117, 116, 105, 111, 110, 32, 114, 101, 97, 100, 115]; crate::kernel::core_types::code_points(&M) })
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
+/// con-leche: ConLeche/Driver/Compare.lean:107-122 fallbackOnly
 /// One module of the walk: the message where only the search path holds its
 /// root, none where the trusted path does (or neither).
 pub fn fallback_at<F: CheckerFs>(
@@ -138,7 +138,7 @@ pub fn fallback_at<F: CheckerFs>(
     }
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
+/// con-leche: ConLeche/Driver/Compare.lean:107-122 fallbackOnly
 /// **Why a challenge module is not on the trusted path**, where it is on the
 /// search path: the challenge's closure walked through the solution's lookup,
 /// and the first module whose root only the search path holds.  Only after the
@@ -169,7 +169,7 @@ pub fn fallback_only<F: CheckerFs>(
     fallback_scan(fs, pers, st, trusted, &sr, &order)
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:88-103 fallbackOnly
+/// con-leche: ConLeche/Driver/Compare.lean:107-122 fallbackOnly
 /// The walk's modules in order, to the first whose root only the search path
 /// holds; none at a failed read of a name.  (A loop without an early return:
 /// the scan goes on, doing nothing, past the module it stopped at.)
@@ -200,7 +200,8 @@ pub fn fallback_scan<F: CheckerFs>(
     found
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::step_failed_refines, then delete this line
 /// A step after the reads failed (the preparation, the pin walk, the holes,
 /// `side_records`): its line and its exit code.
 pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u8 {
@@ -209,7 +210,8 @@ pub fn step_failed<I: CheckerIo>(io: &mut I, e: CheckError, verified: bool) -> u
     c
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::holds_module_refines, then delete this line
 /// **Whether a closure's modules hold `c`**: a solution importing its
 /// challenge is no solution.
 pub fn holds_module(values: &Vec<ModRef>, c: &NIdx) -> bool {
@@ -223,7 +225,8 @@ pub fn holds_module(values: &Vec<ModRef>, c: &NIdx) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::one_root_refines, then delete this line
 /// One name, as the list of roots a read and its lines take.
 pub fn one_root(h: &NIdx) -> Vec<NIdx> {
     let mut v: Vec<NIdx> = Vec::new();
@@ -231,7 +234,8 @@ pub fn one_root(h: &NIdx) -> Vec<NIdx> {
     v
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::one_name_refines, then delete this line
 /// One module's name, as the list of roots a read's lines name.
 pub fn one_name(n: &Name) -> Vec<Name> {
     let mut v: Vec<Name> = Vec::new();
@@ -239,7 +243,8 @@ pub fn one_name(n: &Name) -> Vec<Name> {
     v
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:142-216 compareG
+/// con-leche: ConLeche/Driver/Compare.lean:161-250 compareG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove compare::compare_oleans_refines, then delete this line
 /// **The compared run** (module note): the challenge's closure read through
 /// the trusted lookup alone, its homes with it, `--constant` names checked to be
 /// its own, prepared and its theorem holes read as axioms (`hole_records`); the

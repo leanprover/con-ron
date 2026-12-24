@@ -137,6 +137,7 @@ def checkBlockTeles (mode : CheckMode) (fe : IFEnv) (nP : Nat) :
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:129-143 checkBlockDomsAt
 con-leche: ConLeche/Cached/IndBlock.lean:76-84 checkBlockDomsAtC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove BlockInstall.checkBlockDomsAt_bridge, then delete this line
 **The parameter-domain agreement's comparison**: binder `j - 1`'s domain
 against member 0's, defeq at depth `off + j - 1`, from the last binder to the
 first; a mismatch is official's REJECT. -/

@@ -119,7 +119,8 @@ pub fn pins_dup(p: &Pins) -> Pins {
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
+/// con-leche: ConLeche/Driver/CheckPool.lean:218-246 checkPool
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker::worker_state_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:65-73 AState.worker` — the twin's
 /// worker reads the persistent tier where it is.
 /// **A worker's start state** (the cited `init`): the empty store, FROZEN
@@ -136,7 +137,8 @@ pub fn worker_state(pins: &Pins) -> AState {
     st
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:127-134 runAt
+/// con-leche: ConLeche/Driver/CheckPool.lean:130-138 runAt
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker::run_job_refines, then delete this line
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:75-87 runJob` — **job `k`, run**: the
 /// record's job at its position (`stream_index::record_job`), a failure tagged
 /// with that position.  A position past the records is an internal error, never

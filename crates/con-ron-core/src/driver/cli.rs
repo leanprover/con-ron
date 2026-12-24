@@ -79,7 +79,8 @@ const W_OLEAN_VERSION_EQ: [u32; 16] = [45, 45, 111, 108, 101, 97, 110, 45, 118, 
 const W_WORKER_STACK_SIZE_EQ: [u32; 20] =
     [45, 45, 119, 111, 114, 107, 101, 114, 45, 115, 116, 97, 99, 107, 45, 115, 105, 122, 101, 61];
 
-/// con-leche: ConLeche/Driver/Cli.lean:178-222 Args
+/// con-leche: ConLeche/Driver/Cli.lean:180-224 Args
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::Bad_refines, then delete this line
 /// **A usage error**, as a structured event: which one, and the argument it is
 /// about.  The instance renders each in the binary's words (`StdIo::usage`).
 pub enum Bad {
@@ -142,7 +143,8 @@ pub enum Bad {
     ScheduleArgs,
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:178-222 Args
+/// con-leche: ConLeche/Driver/Cli.lean:180-224 Args
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::Args_refines, then delete this line
 /// What the command line asked for: the binary's `Args`, field for field.  The
 /// values only the scheduler reads (`--schedule`'s settings,
 /// `--worker-stack-size`'s size) are kept as given, for it to read.
@@ -188,7 +190,8 @@ pub struct Args {
     pub bad: Option<Bad>,
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:178-222 Args
+/// con-leche: ConLeche/Driver/Cli.lean:180-224 Args
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::args_default_refines, then delete this line
 /// The arguments before any is read: every default.
 pub fn args_default() -> Args {
     Args {
@@ -353,7 +356,7 @@ pub fn max_nat_size_arg(v: &Vec<u32>) -> Result<Nat, Bad> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Schedule/Worker.lean:87-99 parseSize
+/// con-leche: ConLeche/Driver/Schedule/Worker.lean:91-103 parseSize
 /// Whether `v` is a `--worker-stack-size=` value: a POSITIVE size with a unit,
 /// `K`, `M`, `G` or `T` (either case), the number before it as `is_nat` reads
 /// one.
@@ -384,7 +387,7 @@ pub fn size_positive(v: &Vec<u32>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:228-231 helpWanted
+/// con-leche: ConLeche/Driver/Cli.lean:230-233 helpWanted
 /// `--help` before any `--`: after a `--` every argument is a file.
 pub fn help_wanted(argv: &Vec<Vec<u32>>) -> bool {
     let mut i = 0usize;
@@ -402,7 +405,7 @@ pub fn help_wanted(argv: &Vec<Vec<u32>>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:239-242 searchPathOf
+/// con-leche: ConLeche/Driver/Cli.lean:241-244 searchPathOf
 /// The nonempty `:`-separated directories of `v` from `from`, after `out`.
 pub fn push_dirs(out: Vec<Vec<u32>>, v: &Vec<u32>, from: usize) -> Vec<Vec<u32>> {
     let mut out = out;
@@ -425,7 +428,8 @@ pub fn push_dirs(out: Vec<Vec<u32>>, v: &Vec<u32>, from: usize) -> Vec<Vec<u32>>
     out
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+/// con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::push_files_refines, then delete this line
 /// Every argument of `argv` from `i`, as files, after `out`.
 pub fn push_files(out: Vec<Vec<u32>>, argv: &Vec<Vec<u32>>, i: usize) -> Vec<Vec<u32>> {
     let mut out = out;
@@ -437,7 +441,8 @@ pub fn push_files(out: Vec<Vec<u32>>, argv: &Vec<Vec<u32>>, i: usize) -> Vec<Vec
     out
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+/// con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::with_bad_refines, then delete this line
 /// The first bad argument is the one reported.
 pub fn with_bad(a: Args, b: Bad) -> Args {
     let mut a = a;
@@ -448,7 +453,7 @@ pub fn with_bad(a: Args, b: Bad) -> Args {
     a
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:242-249 Args.closed
+/// con-leche: ConLeche/Driver/Cli.lean:244-251 Args.closed
 /// The arguments once all are read: `--worker-stack-size` without
 /// `--schedule` is a usage error (no other run starts a worker), and so is
 /// `--olean-version` without `--olean` or `--check-graph`.
@@ -462,7 +467,8 @@ pub fn closed(a: Args) -> Args {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+/// con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::parse_valued_refines, then delete this line
 /// A word with a value after a prefix (`--jobs=8`): the `=`-carrying flags, in
 /// the binary's order, then an unknown `-`-leading word, then a file.
 pub fn parse_valued(a: Args, s: &Vec<u32>) -> Args {
@@ -513,7 +519,8 @@ pub fn parse_valued(a: Args, s: &Vec<u32>) -> Args {
     a
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+/// con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::parse_one_refines, then delete this line
 /// One argument, `argv[i]` (not `--`).
 pub fn parse_one(a: Args, argv: &Vec<Vec<u32>>, i: usize) -> Args {
     let mut a = a;
@@ -542,7 +549,8 @@ pub fn parse_one(a: Args, argv: &Vec<Vec<u32>>, i: usize) -> Args {
     a
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:251-307 parseArgs
+/// con-leche: ConLeche/Driver/Cli.lean:253-315 parseArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::parse_args_refines, then delete this line
 /// **The argument parse**, clause for clause as the binary's: the mode flags in
 /// either order with the heartbeat, `=`-carrying spellings after the bare
 /// ones, an unknown `-`-leading word a usage error, everything else a file,
@@ -563,7 +571,8 @@ pub fn parse_args(argv: &Vec<Vec<u32>>) -> Args {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::parse_mod_names_refines, then delete this line
 /// The module names of the command line, parsed (`parseModName`); the first
 /// that does not parse.
 pub fn parse_mod_names(fs: &Vec<Vec<u32>>) -> Result<Vec<Name>, Vec<u32>> {
@@ -579,7 +588,7 @@ pub fn parse_mod_names(fs: &Vec<Vec<u32>>) -> Result<Vec<Name>, Vec<u32>> {
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:313-315 Args.rootConstants
+/// con-leche: ConLeche/Driver/Cli.lean:321-323 Args.rootConstants
 /// The constants' names of the command line, parsed (`parseConstName`); the
 /// first that does not parse.
 pub fn parse_const_names(cs: &Vec<Vec<u32>>) -> Result<Vec<Name>, Vec<u32>> {
@@ -595,14 +604,14 @@ pub fn parse_const_names(cs: &Vec<Vec<u32>>) -> Result<Vec<Name>, Vec<u32>> {
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:83-86 CmpReq.solRoots
+/// con-leche: ConLeche/Driver/Compare.lean:102-105 CmpReq.solRoots
 /// **A worker's lookup**: the trusted path first, then the search path; the
 /// search path alone where no trusted path is given.
 pub fn sol_roots(a: &Args) -> Roots {
     compare::sol_roots_of(&a.trusted_path, &a.search_path, &a.olean_version)
 }
 
-/// con-leche: ConLeche/Driver/Compare.lean:78-81 CmpReq.chalRoots
+/// con-leche: ConLeche/Driver/Compare.lean:97-100 CmpReq.chalRoots
 /// **The challenge's lookup**: the trusted path, never anything else; the
 /// search path where no trusted path is given.
 pub fn chal_roots(a: &Args) -> Roots {
@@ -613,7 +622,7 @@ pub fn chal_roots(a: &Args) -> Roots {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:224-226 Args.roots
+/// con-leche: ConLeche/Driver/Cli.lean:226-228 Args.roots
 /// **The search path the arguments name**, read as the Lean version
 /// `--olean-version` names.
 pub fn args_roots(a: &Args) -> Roots {
@@ -628,7 +637,8 @@ pub fn ov_dup(ov: &Option<Vec<u32>>) -> Option<Vec<u32>> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::check_graph_flags_bad_refines, then delete this line
 /// `--check-graph` with a flag it does not take: `--olean`, `--module`, a
 /// `--constant`, or `--trusted-search-path` without `--compare`.
 pub fn check_graph_flags_bad(a: &Args) -> bool {
@@ -647,7 +657,8 @@ pub fn check_graph_flags_bad(a: &Args) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::no_roots_or_path_refines, then delete this line
 /// No module name, or no lookup (neither `--search-path` nor
 /// `--trusted-search-path`).
 pub fn no_roots_or_path(a: &Args) -> bool {
@@ -660,7 +671,8 @@ pub fn no_roots_or_path(a: &Args) -> bool {
     a.trusted_path.len() == 0
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::trusted_misplaced_refines, then delete this line
 /// `--trusted-search-path` where it is not taken: without `--module`, or with
 /// `--modular` or `--schedule`.
 pub fn trusted_misplaced(a: &Args) -> bool {
@@ -676,7 +688,8 @@ pub fn trusted_misplaced(a: &Args) -> bool {
     a.scheduled
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::cmp_mode_refines, then delete this line
 /// `--compare` with a mode of its modular run: `--module`, `--modular` or
 /// `--schedule`.
 pub fn cmp_mode(a: &Args) -> bool {
@@ -689,7 +702,8 @@ pub fn cmp_mode(a: &Args) -> bool {
     a.scheduled
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::cmp_mode_bad_refines, then delete this line
 /// `--compare` with a mode it does not take with the others: a `--constant`,
 /// or more than one of `--module`, `--modular` and `--schedule`.
 pub fn cmp_mode_bad(a: &Args, cs: &Vec<Name>) -> bool {
@@ -708,7 +722,8 @@ pub fn cmp_mode_bad(a: &Args, cs: &Vec<Name>) -> bool {
     false
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::check_graph_args_refines, then delete this line
 /// **`--check-graph`** (without `--compare`): con-leche's usage checks in its
 /// order, then the graph check of the roots along the search path.
 pub fn check_graph_args<I: CheckerIo>(io: &mut I, a: &Args) -> u8 {
@@ -740,7 +755,8 @@ pub fn check_graph_args<I: CheckerIo>(io: &mut I, a: &Args) -> u8 {
     graph::check_graph(io, &sp, &roots)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::check_graph_cmp_args_refines, then delete this line
 /// **`--check-graph --compare`**: two module names, two different ones; then
 /// the compared graph check.
 pub fn check_graph_cmp_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>) -> u8 {
@@ -755,7 +771,8 @@ pub fn check_graph_cmp_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name
     compare_module::check_graph_cmp(io, a, &roots[0], &roots[1])
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::compare_olean_args_refines, then delete this line
 /// **`--olean --compare`**: two module names, two different ones; with
 /// `--module`, `--modular` or `--schedule` one of them and no `--constant`;
 /// then the compare worker, the one-process modular comparison, the
@@ -788,7 +805,8 @@ pub fn compare_olean_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>,
     compare::compare_oleans(io, a, &roots[0], &roots[1], cs)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::olean_args_refines, then delete this line
 /// **`--olean`**: con-leche's usage checks in its order, then `--compare`,
 /// `--schedule`, `--modular`, `--module`, or the check of the roots' closure.
 pub fn olean_args<I: CheckerIo>(io: &mut I, a: &Args) -> u8 {
@@ -836,7 +854,8 @@ pub fn olean_args<I: CheckerIo>(io: &mut I, a: &Args) -> u8 {
     check_main::check_oleans(io, a, &roots, &cs, &sp)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::schedule_args_refines, then delete this line
 /// **`--olean --schedule`**: one module name, no `--constant`, neither
 /// `--module` nor `--modular`; then the scheduler (`CheckerIo::run_schedule`).
 pub fn schedule_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: &Vec<Name>) -> u8 {
@@ -847,7 +866,8 @@ pub fn schedule_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: 
     io.run_schedule(a, &roots[0], None)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::modular_args_refines, then delete this line
 /// **`--olean --modular`**: one module name, no `--constant`, no `--module`;
 /// then the one-process mode.
 pub fn modular_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: &Vec<Name>) -> u8 {
@@ -859,7 +879,8 @@ pub fn modular_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: &
     modular::check_modular(io, a, roots, &sp, None)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::module_args_refines, then delete this line
 /// **`--olean --module`**: one module name, no `--constant`; then its worker.
 pub fn module_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: &Vec<Name>) -> u8 {
     if roots.len() != 1 || cs.len() > 0 {
@@ -870,7 +891,8 @@ pub fn module_args<I: CheckerIo>(io: &mut I, a: &Args, roots: &Vec<Name>, cs: &V
     worker::check_module(io, a, &sp, &roots[0], None)
 }
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove cli::run_args_refines, then delete this line
 /// **The run of an argument list, to its exit code**: `--help`, the parse and
 /// its usage error, then the request: `--check-graph`, `--olean` (whose
 /// `--schedule` is the instance's scheduler), two lean4export files with

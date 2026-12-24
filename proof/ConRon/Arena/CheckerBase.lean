@@ -113,7 +113,7 @@ only callers; the memo is threaded explicitly — the census's own twin column
 — because the answer depends on `fe` and `Memos` is the per-CALL record. -/
 
 /-- con-leche: ConLeche/Kernel/DeclCheck.lean:30-47 Expr.constsResolveF
-con-leche: ConLeche/Cached/StateC.lean:592-646 constsResolveFXP
+con-leche: ConLeche/Cached/StateC.lean:719-773 constsResolveFXP
 The memoized walk.  The leaf clauses are `Arena/Core.lean`'s `constsResolve`
 at one node, exactly as con-leche's `…Go` calls the pure walk at its four
 non-recursive constructors.  The node is viewed ONCE and the miss arm
@@ -152,7 +152,7 @@ def constsResolveFGo (fe : IFEnv) (memo : Std.HashMap EIdx Bool) :
           | _ => pure (← constsResolve fe coreWalkFuel h, memo)
         pure (p.1, p.2.insert h p.1)
 
-/-- con-leche: ConLeche/Cached/StateC.lean:648-650 constsResolveFC
+/-- con-leche: ConLeche/Cached/StateC.lean:775-777 constsResolveFC
 The executed `constsResolve` (one memoized DAG walk), which is what every
 front door below calls. -/
 def constsResolveFFast (fe : IFEnv) (e : EIdx) : AM Bool := do
@@ -242,6 +242,7 @@ def unresolvedConstsErrorL (strOk : Bool) (where_ : String) (e : EIdx) :
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean:98-127 checkConstantVal
 con-leche: ConLeche/Kernel/DeclCheck.lean:277-302 checkConstantValF
 con-leche: ConLeche/Cached/IndPass.lean:36-63 checkConstantValC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckerBase.checkConstantVal_bridge, then delete this line
 con-leche: ConLeche/Kernel/Basis/Names.lean:158-160 sorryAxNameAt
 Checks common to all declarations: fresh name, a certified operation's name
 only at a definition (`allowOp`), a compiler-trust name (`reduceOpNames`) only

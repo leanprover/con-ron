@@ -31,7 +31,8 @@ use crate::ron::nat::Nat;
 use crate::ron::hashmap::Dup;
 use crate::arena::handle::NIdx;
 
-/// con-leche: ConLeche/Driver/Modular.lean:74-80 modularStep
+/// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::ModularStep_refines, then delete this line
 /// **A module of the run**: the worker at the module at a position of the
 /// graph's order.
 pub struct ModularStep<'a> {
@@ -49,9 +50,11 @@ pub struct ModularStep<'a> {
     pub max_nat_size: &'a Nat,
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:74-80 modularStep
+/// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::impl<'a, F: CheckerFs + WorkerNotes> CodeStep<F> for ModularStep<'a>_refines, then delete this line
 impl<'a, F: CheckerFs + WorkerNotes> CodeStep<F> for ModularStep<'a> {
-    /// con-leche: ConLeche/Driver/Modular.lean:64-73 stepCode
+    /// con-leche: ConLeche/Driver/Modular.lean:64-72 stepCode
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::code_refines, then delete this line
     /// The module's worker, to its exit code; at a compared run's challenge,
     /// the compare worker.
     fn code(&self, fs: &F, k: usize) -> u8 {
@@ -64,7 +67,8 @@ impl<'a, F: CheckerFs + WorkerNotes> CodeStep<F> for ModularStep<'a> {
     }
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:64-73 stepCode
+/// con-leche: ConLeche/Driver/Modular.lean:64-72 stepCode
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::step_sol_refines, then delete this line
 /// The solution a module's step adds: a compared run's, at its challenge
 /// `root`; none elsewhere.
 pub fn step_sol<'a>(m: &Name, root: &Name, sol: Option<&'a Name>) -> Option<&'a Name> {
@@ -95,7 +99,8 @@ pub fn graph_names(pers: &PersTier, st: &AState, c: &Vec<(NIdx, Vec<ImportRec>)>
     Ok(out)
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+/// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::first_failure_refines, then delete this line
 /// The first module, in the graph's order, whose code is not 0.
 pub fn first_failure(codes: &Vec<u8>) -> Option<usize> {
     let mut k = 0usize;
@@ -108,7 +113,8 @@ pub fn first_failure(codes: &Vec<u8>) -> Option<usize> {
     None
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+/// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::failures_refines, then delete this line
 /// How many modules' codes are not 0.
 pub fn failures(codes: &Vec<u8>) -> u64 {
     let mut n: u64 = 0;
@@ -122,7 +128,8 @@ pub fn failures(codes: &Vec<u8>) -> u64 {
     n
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+/// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::modular_verdict_refines, then delete this line
 /// **The run's verdict** off the modules' codes: the accept line and 0 when every
 /// one is 0, else the failure line and the code of the first in the graph's
 /// order that is not.
@@ -139,7 +146,8 @@ pub fn modular_verdict<I: CheckerIo>(io: &mut I, codes: &Vec<u8>, names: &Vec<Na
     }
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+/// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove modular::check_modular_refines, then delete this line
 /// **The one-process mode** (`--olean --modular`): the root's closure by the
 /// graph check through `sp`, then every module of it on the instance's code
 /// map, up to `--jobs` at a time (fewer where no more can be started), each its

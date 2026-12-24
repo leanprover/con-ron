@@ -99,53 +99,63 @@ pub trait Step<F: CheckerFs, S> {
     /// con-leche: ConLeche/Frontend/CheckerIO.lean:163-222 CheckerIO
     /// The job at position `k`, on the worker's state.
     fn step(&self, fs: &F, s: &mut S, k: usize) -> Result<(), (CheckError, u64)>;
-    /// con-leche: ConLeche/Driver/CheckPool.lean:101-111 jobLabel
+    /// con-leche: ConLeche/Driver/CheckPool.lean:104-114 jobLabel
     /// What the heartbeat reads a job's label off: the tier, the worker's
     /// store, the records, and the position of job 0 among them.
     fn view<'a>(&'a self, s: &'a S) -> (&'a PersTier, &'a EStore, &'a Vec<IDeclaration>, usize);
 }
 
-/// con-leche: ConLeche/Driver/Modular.lean:74-80 modularStep
+/// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::CodeStep_refines, then delete this line
 /// **A job of the code map** (`parMapWorkers` at a stateless step that never
 /// fails, as `--olean --modular`'s): the exit code of the job at position `k`,
 /// which may read files and notify through the instance.
 pub trait CodeStep<F> {
-    /// con-leche: ConLeche/Driver/Modular.lean:74-80 modularStep
+    /// con-leche: ConLeche/Driver/Modular.lean:74-79 modularStep
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::code_refines, then delete this line
     /// The job at position `k`, to its exit code.
     fn code(&self, fs: &F, k: usize) -> u8;
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+/// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::WorkerNotes_refines, then delete this line
 /// **A module worker's lines** (`checkModuleG`'s `diagLine`s and `outLine`s), as
 /// structured events: the notifications of a worker that may run inside the
 /// code map, where it has the instance's file operations and these, nothing
 /// else.  The instance renders each in the binary's words.
 pub trait WorkerNotes {
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::worker_note_refines, then delete this line
     /// A line of the worker that reads no store.
     fn worker_note(&self, n: &WorkerNote);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::module_starts_refines, then delete this line
     /// A module's worker, the run's one check, starts: the heartbeat at `pace`.
     fn module_starts(&self, pace: &Pace, m: &Name);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::worker_read_done_refines, then delete this line
     /// A module's worker, the run's one check, has read what it checks: the
     /// heartbeat's lines about it, at `pace`.
     fn worker_read_done(&self, pace: &Pace, m: &Name, w: &WorkerRead);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::worker_hoisted_refines, then delete this line
     /// The ground hoist's receipt, the module named unless it is the run's one
     /// check (`who`).
     fn worker_hoisted(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::worker_verdict_failure_refines, then delete this line
     /// The failure line, the module named unless it is the run's one check.
     fn worker_verdict_failure(&self, who: &Option<Name>, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool);
-    /// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+    /// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::worker_copies_refines, then delete this line
     /// After a compare worker's accept: its copies (`copyRecs` over the imports
     /// `x` the run added), one line each (`copyLine`), the module named unless
     /// it is the run's one check; the error that kept the lines from being made.
     fn worker_copies(&self, who: &Option<Name>, m: &Name, pers: &PersTier, st: &mut AState, x: &Vec<ImportRec>, w: &WorkerRead) -> Option<CheckError>;
 }
 
-/// con-leche: ConLeche/Driver/Worker.lean:374-423 checkModuleG
+/// con-leche: ConLeche/Driver/Worker.lean:390-439 checkModuleG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::WorkerNote_refines, then delete this line
 /// **A worker's line that reads no store**; `bool` is the mode (`true`:
 /// `--verified`).
 pub enum WorkerNote {
@@ -175,25 +185,30 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
         n: usize,
         workers: usize,
     ) -> Result<(), (CheckError, u64)>;
-    /// con-leche: ConLeche/Driver/Modular.lean:90-137 checkModularG
+    /// con-leche: ConLeche/Driver/Modular.lean:97-143 checkModularG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::par_map_codes_refines, then delete this line
     /// **The code map** (`parMapWorkers` at `modularStep`): `st`'s jobs at
     /// `0..n` on up to `threads` threads, every one run, and their exit codes
     /// in position order; a failure to run them, its message.  Its contract is
     /// `CodesSound` (`proof/ConRon/MainTheorem/Driver.lean`): each answer is the
     /// step's at its position.
     fn par_map_codes<St: CodeStep<Self> + Sync>(&mut self, st: &St, n: usize, threads: usize) -> Result<Vec<u8>, Vec<u32>>;
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::print_help_refines, then delete this line
     /// `--help`: the help text on stdout; the exit code (3 when the write fails).
     fn print_help(&mut self) -> u8;
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::run_schedule_refines, then delete this line
     /// con-leche: ConLeche/Driver/Schedule.lean:56-119 scheduleG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::run_schedule_refines, then delete this line
     /// **`--olean --schedule`** (con-leche's `liftIO`): the scheduler's run of
     /// `root`'s closure, one worker process per module, a compared run's
     /// solution `sol`; its exit code.  The verified driver has made the usage
     /// checks; the settings (`a.schedule`, `a.worker_stack`) are the scheduler's
     /// to read.
     fn run_schedule(&mut self, a: &Args, root: &Name, sol: Option<&Name>) -> u8;
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::hardware_jobs_refines, then delete this line
     /// The `--jobs` default: one worker per hardware thread, capped
     /// (`System.Platform.Internal.getHardwareConcurrency`).
     fn hardware_jobs(&mut self) -> u64;
@@ -204,7 +219,8 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// what a compared run builds besides its store: the solution's records, the
     /// challenge's as prepared, and the solution.
     fn keep_solution(&mut self, ds_s: Vec<IDeclaration>, ds_c: Vec<IDeclaration>, sol: Solution);
-    /// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+    /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::usage_refines, then delete this line
     /// A usage error's two lines.
     fn usage(&self, b: &Bad);
     /// con-leche: ConLeche/Driver/CheckMain.lean:71-76 diagLine
@@ -213,14 +229,17 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// con-leche: ConLeche/Driver/Run.lean:33-36 readStarts
     /// The heartbeat at `pace` starts, with what the run reads.
     fn read_starts(&self, pace: &Pace, path: &Vec<u32>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::hoisted_refines, then delete this line
     /// The ground hoist's receipt: the records moved ahead of the pinned `Nat`
     /// operations they ground.
     fn hoisted(&self, pers: &PersTier, ar: &EStore, names: &Vec<NIdx>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&self);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::parse_done_refines, then delete this line
     /// The parse and the index are done: `fold` records, `file` of them the
     /// file's, `synthesised` the prelude's.
     fn parse_done(&self, pers: &PersTier, ar: &EStore, fold: usize, file: usize, synthesised: u64);
@@ -244,10 +263,12 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// con-leche: ConLeche/Driver/Graph.lean:240-251 checkGraphG
     /// The graph check's accept line: the graph's modules and import edges.
     fn graph_accepted(&self, c: &Vec<(NIdx, Vec<ImportRec>)>);
-    /// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::verdict_failure_refines, then delete this line
     /// The failure line: the error, the record at its fold position, the mode.
     fn verdict_failure(&self, pers: &PersTier, ar: &EStore, ds: &Vec<IDeclaration>, e: &CheckError, i: u64, verified: bool);
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::solution_failure_refines, then delete this line
     /// A compared run's solution failed its check: the failure line, as the
     /// solution's (the file `solution`).
     fn solution_failure(
@@ -260,7 +281,8 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
         verified: bool,
         solution: &Vec<u32>,
     );
-    /// con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG
+    /// con-leche: ConLeche/Driver/CompareJson.lean:36-91 compareJsonG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove checker_io::compare_accepted_refines, then delete this line
     /// A compared run's accept: the challenge's `records` and the solution's
     /// `records_s`, and one line per justified record, `ds[k]` for each `k` of
     /// `holes`, labelled as the challenge declares it.

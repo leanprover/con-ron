@@ -75,7 +75,7 @@ pub fn message(e: &CheckError) -> String {
         .collect()
 }
 
-/// con-leche: ConLeche/Cached/ParsedC.lean:487-489 msSecs
+/// con-leche: ConLeche/Cached/ParsedC.lean:493-495 msSecs
 /// Milliseconds as seconds.  Also a deliberate skip in the core, for
 /// `declCLabel`'s reason.  Deviation: three decimals rather than con-leche's
 /// one.
@@ -136,7 +136,8 @@ pub fn verdict_word(code: u8) -> &'static str {
 /// (`pool`'s module note), tens of MB.
 pub const JOBS_DEFAULT_CAP: u64 = 16;
 
-/// con-leche: ConLeche/Driver/Cli.lean:317-546 runArgs
+/// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::default_jobs_refines, then delete this line
 /// The `--jobs` default, which con-leche reads in `run` off
 /// `System.Platform.Internal.getHardwareConcurrency` — "one worker per
 /// hardware thread", and one worker on a machine that reports none — capped
@@ -255,7 +256,7 @@ pub fn progress_pace(v: &str) -> Result<Pace, String> {
 // Rendering: the labels the arena has to read back
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/ParsedC.lean:491-500 declCLabel
+/// con-leche: ConLeche/Cached/ParsedC.lean:497-506 declCLabel
 /// con-leche: ConLeche/Driver/CheckMain.lean:48-52 declCName
 /// A record's display label, the cited six arms with the names READ BACK out
 /// of the store: a handle is not a name until the store is asked, which is the
@@ -295,7 +296,8 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 // The check phase (`Driver/CheckPool.lean`, `Driver/Run.lean`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/Run.lean:74-99 checkDeclsIO
+/// con-leche: ConLeche/Driver/Run.lean:74-102 checkDeclsIO
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::PhaseObserver_refines, then delete this line
 /// What a caller wants to know between the steps of the run — the heartbeat's
 /// lines, with the store passed to every method because a handle is not a
 /// label until the store is asked.  Every method defaults to nothing, so a
@@ -304,11 +306,13 @@ pub fn name_of(pers: &PersTier, ar: &EStore, h: &con_ron_core::arena::handle::NI
 /// `checkDeclsIO` is at `justify = none` on this path (`hds` is `rfl`): no
 /// solution is checked against.
 pub trait PhaseObserver {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// The index build is about to start (`tIndex`).
     fn index_starts(&mut self) {}
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// The parse is done, the index built: `con-ron: parse done: …`.
     fn parse_done(&mut self, _pers: &PersTier, _ar: &EStore, _fold_records: usize) {}
 
@@ -316,7 +320,7 @@ pub trait PhaseObserver {
     /// The check phase starts: `m` jobs on `workers` workers.
     fn check_starts(&mut self, _m: usize, _workers: usize) {}
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:177-182 jobBegin
+    /// con-leche: ConLeche/Driver/CheckPool.lean:183-188 jobBegin
     /// Does this observer print a line per check?  The driver asks ONCE, before
     /// the pool spawns: off, no worker touches the completed-count or the
     /// observer lock at all, which is the difference between a plain run and
@@ -325,7 +329,7 @@ pub trait PhaseObserver {
         false
     }
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:106-125 checkHeartbeat
+    /// con-leche: ConLeche/Driver/CheckPool.lean:109-128 checkHeartbeat
     /// After the `done`-th of `m` jobs completed, job `k` the one just done;
     /// `m` is the cited `total`, the phase's job count.
     fn check_after(&mut self, _pers: &PersTier, _ar: &EStore, _done: usize, _m: usize, _ds: &Vec<IDeclaration>, _k: usize) {}
@@ -340,7 +344,8 @@ pub trait PhaseObserver {
 /// The fold position of a failure that has none: a worker that panicked.
 pub const NO_POSITION: u64 = u64::MAX;
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:154-157 collect
+/// con-leche: ConLeche/Driver/CheckPool.lean:159-163 collect
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::pool_verdict_refines, then delete this line
 /// The check phase's answer as a verdict: `parallel_all`'s first failing job,
 /// whose error carries its fold position, and the pool's own failures (a
 /// missing result, a panicked worker) as internal errors — exit 3, never a
@@ -362,7 +367,7 @@ pub fn pool_verdict(r: Result<(), ParallelError<(CheckError, u64)>>) -> Result<(
 // ---------------------------------------------------------------------------
 
 /// con-leche: ConLeche/Driver/Run.lean:26-30 beat
-/// con-leche: ConLeche/Driver/CheckPool.lean:106-125 checkHeartbeat
+/// con-leche: ConLeche/Driver/CheckPool.lean:109-128 checkHeartbeat
 /// **The heartbeat**, con-leche's line shapes with `con-ron: ` for the prefix:
 ///
 /// ```text
@@ -402,7 +407,8 @@ pub struct Heartbeat {
 /// con-leche: ConLeche/Driver/Run.lean:26-30 beat
 /// The heartbeat's own lines.
 impl Heartbeat {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::new_refines, then delete this line
     /// A heartbeat at `pace`, starting now.
     pub fn new(pace: Pace, t0: Instant) -> Heartbeat {
         Heartbeat {
@@ -455,17 +461,19 @@ impl Heartbeat {
     }
 }
 
-/// con-leche: ConLeche/Driver/CheckPool.lean:106-125 checkHeartbeat
+/// con-leche: ConLeche/Driver/CheckPool.lean:109-128 checkHeartbeat
 /// con-leche: ConLeche/Driver/Run.lean:48-52 checkStarts
 /// The heartbeat as an observer of the run.
 impl PhaseObserver for Heartbeat {
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::index_starts_refines, then delete this line
     /// `tIndex`.
     fn index_starts(&mut self) {
         self.t_index = self.now();
     }
 
-    /// con-leche: ConLeche/Driver/CheckMain.lean:234-389 checkMainG
+    /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
+    /// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::parse_done_refines, then delete this line
     /// `con-ron: parse done: …`: the parse and the index are done.  Records
     /// `t_parse`, so the summary can price the parse whatever happens next.
     fn parse_done(&mut self, pers: &PersTier, ar: &EStore, fold_records: usize) {
@@ -498,13 +506,13 @@ impl PhaseObserver for Heartbeat {
         ));
     }
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:177-182 jobBegin
+    /// con-leche: ConLeche/Driver/CheckPool.lean:183-188 jobBegin
     /// The heartbeat prints check lines exactly when it is on.
     fn wants_check_lines(&self) -> bool {
         pace_on(&self.pace)
     }
 
-    /// con-leche: ConLeche/Driver/CheckPool.lean:106-125 checkHeartbeat
+    /// con-leche: ConLeche/Driver/CheckPool.lean:109-128 checkHeartbeat
     /// `con-ron: check <n> (<p>%)[ <decl>] t=<s>s`, after the check, when the
     /// pace says a line is due; `m` is the cited `total` (every record here).
     fn check_after(&mut self, pers: &PersTier, ar: &EStore, done: usize, m: usize, ds: &Vec<IDeclaration>, k: usize) {
@@ -566,7 +574,8 @@ impl PhaseObserver for Heartbeat {
 // The verdict lines
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
+/// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::verdict_accept_refines, then delete this line
 /// **The accept line**, `crate::driver::verdict_accept`'s with this
 /// binary's name: `records` is the FILE's declaration-record count — what the
 /// parse produced — and nothing the preparation does moves it.  It is not the
@@ -581,7 +590,8 @@ pub fn verdict_accept(records: u64, mode_tag: &str) -> u8 {
     0
 }
 
-/// con-leche: ConLeche/Driver/CheckMain.lean:180-232 verdictG
+/// con-leche: ConLeche/Driver/CheckMain.lean:243-298 verdictG
+/// con-leche: CHANGED since 2605918c — re-port, re-test, re-prove driver::verdict_failure_refines, then delete this line
 /// The failure line: the error, the declaration it names and its FOLD
 /// position, the mode, the elapsed time.  There is no second pass — the fold's
 /// error carries the position, so the label is read off the record array the

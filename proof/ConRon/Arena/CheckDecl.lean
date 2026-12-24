@@ -38,8 +38,10 @@ open ConLeche
 
 /-! ## One declaration -/
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPinAtFe2_bridge, then delete this line
+con-leche: ConLeche/Cached/ParsedC.lean:398-469 checkDeclKindC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPinAtFe2_bridge, then delete this line
 The `.defnDecl` arm's structural-`Nat` gate, its reads at `fe2` (the
 environment with the definition): `natOpGuard` and the operation's own pinned
 type (`natOpStoredOk`), then the stored value. -/
@@ -52,8 +54,10 @@ def checkStructuralNatPinAtFe2 (fe2 : IFEnv) (n : NIdx) : AM EIdx := do
   | some (.defnInfo _ value' _) => pure value'
   | _ => fail (.internal "structural Nat operation not stored")
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPin_bridge, then delete this line
+con-leche: ConLeche/Cached/ParsedC.lean:398-469 checkDeclKindC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkStructuralNatPin_bridge, then delete this line
 **The structural-`Nat` gate**: the reads at `fe2`, then `certifyEqs` (at depth 2) at `fe`,
 the environment without the definition, over the equations with the
 operation's self-references substituted.  Certifying with the definition
@@ -71,8 +75,10 @@ def checkStructuralNatPin (mode : CheckMode) (fe : IFEnv) (ci : IConstantInfo)
     fail (.notImplemented "nonstandard structural Nat operation")
   pure fe
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-179 checkDeclKind
-con-leche: ConLeche/Cached/ParsedC.lean:389-463 checkDeclKindC
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:38-189 checkDeclKind
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclKind_bridge, then delete this line
+con-leche: ConLeche/Cached/ParsedC.lean:398-469 checkDeclKindC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclKind_bridge, then delete this line
 **A declaration's own checks**, by its kind, extending the environment on
 success.  A value arm checks the value returning the record unpushed, runs its
 pinned gates, and pushes last.  A block under a pinned basis block's names
@@ -163,14 +169,14 @@ def checkDeclKind (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
       | .error e => fail e
   | .quotDecl k cv => checkQuotRecord fe k cv
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:181-185 strGateBefore — the string
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:191-195 strGateBefore — the string
 literal's gate before the declaration that stores `String`: its UTF-8
 certificates, in the environment before it (task #657). -/
 def strGateBefore (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
     (d : IDeclaration) : AM Unit := do
   if ← declStoresString d then checkStrCertPin mode pins fe else pure ()
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:187-190 strGateAfter — the string
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:197-200 strGateAfter — the string
 literal's gate after the declaration that stores `String`: `String` is the
 structure the literal is a value of, whose constants are stored (`strGateOk`,
 task #657). -/
@@ -179,8 +185,10 @@ def strGateAfter (fe₂ : IFEnv) (d : IDeclaration) : AM Unit := do
     if ← strGateOk fe₂ then pure () else fail strTableError
   else pure ()
 
-/-- con-leche: ConLeche/Kernel/CheckDecl.lean:192-205 checkDecl
-con-leche: ConLeche/Cached/ParsedC.lean:473-483 checkDeclC
+/-- con-leche: ConLeche/Kernel/CheckDecl.lean:202-215 checkDecl
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDecl_bridge, then delete this line
+con-leche: ConLeche/Cached/ParsedC.lean:479-489 checkDeclC
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDecl_bridge, then delete this line
 **Check a single declaration**: at the declaration storing `String`, its UTF-8
 certificates first (`strGateBefore`); its own checks (`checkDeclKind`); at the
 declaration storing `String`, the structure's table (`strGateAfter`); then the
@@ -200,9 +208,11 @@ def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 
 /-! ## The spec fold -/
 
-/-- con-leche: ConLeche/Cached/Decls.lean:44-50 declStep
+/-- con-leche: ConLeche/Cached/Decls.lean:42-48 declStep
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 The cited solution `J` is absent: `none` on this path (`checkRecordC … none` = `checkDeclStepC`).
-con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
+con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 **One record of the fold**: the record's check from a
 fresh memo state (`flushCaches`, an empty `Memos`: the cited `checkDeclStepC`'s
 `{}`).  The scratch tier stays OFF, so what the record pushes is persistent and
@@ -218,9 +228,12 @@ def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
   set { s with memos := Memos.empty }
   checkDecl mode pins fe d
 
-/-- con-leche: ConLeche/Cached/Decls.lean:95-98 checkDecls
-con-leche: ConLeche/Cached/Decls.lean:76-93 checkDeclsWith
-con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
+/-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
+con-leche: ConLeche/Cached/Decls.lean:74-96 checkDeclsWith
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
+con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
 The fold over a list of records, one `checkDeclStep` each: `checkDeclsWith … none`
 (no solution, so `sideRecords none ds = ds`).  con-leche's
 `ds.foldlM (declStep mode pins)` takes a closure, which DESIGN §3.4 forbids, so the fold
@@ -230,9 +243,12 @@ def checkDeclsPureGo (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv) 
   | [] => pure fe
   | d :: ds => do checkDeclsPureGo mode pins (← checkDeclStep mode pins fe d) ds
 
-/-- con-leche: ConLeche/Cached/Decls.lean:95-98 checkDecls
-con-leche: ConLeche/Cached/Decls.lean:76-93 checkDeclsWith
-con-leche: ConLeche/Kernel/CheckDecl.lean:207-211 checkDeclsPure
+/-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
+con-leche: ConLeche/Cached/Decls.lean:74-96 checkDeclsWith
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
+con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
+-- con-leche: CHANGED since 2605918c — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
 **The spec fold**: from the empty environment, without a solution (`checkDecls`). -/
 def checkDeclsPure (mode : CheckMode) (pins : List INatOpPinSet)
     (ds : List IDeclaration) : AM IFEnv := do

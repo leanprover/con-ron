@@ -35,7 +35,7 @@ namespace ConRon.Arena
 open ConLeche
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
-con-leche: ConLeche/Kernel/Core.lean:138-144 CoreFns.ioView — **the io
+con-leche: ConLeche/Kernel/Core.lean:143-149 CoreFns.ioView — **the io
 knot** (the leaf lane).  Its own `inferIO` slot is the io body again: the io
 grade is idempotent, there being nothing below io to select. -/
 def coreKnotIO (mode : CheckMode) (eager : Bool) (fe : IFEnv) : Nat → CoreFnsA
