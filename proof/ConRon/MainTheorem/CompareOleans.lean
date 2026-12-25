@@ -633,7 +633,7 @@ theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s'
     exact (solution_failed_ne h hc).elim
   | Ok ixS =>
   obtain ⟨st7, tierS, frozenS, h6S, h7S, h8S, srcS, srcS', hsrcS, hruleS⟩ := check_phase_olean_ok hpool hph
-  rw [(Prod.mk.inj hver).1] at h8S
+  rw [(Prod.mk.inj hver.1).1] at h8S
   obtain ⟨vcS, hvcS, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨⟨rOS, storeS, vcS'⟩, hotherS, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases rOS with
@@ -673,10 +673,10 @@ theorem compare_oleans_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s'
   cases settled_ok hst
   obtain ⟨st11', tierC, frozenC, h6, h7, h8, srcC, srcC', hsrcC, hruleC⟩ :=
     check_phase_olean_ok hpool hph2
-  rw [(Prod.mk.inj hver).1] at h8
+  rw [(Prod.mk.inj hver.1).1] at h8
   exact ⟨dirs, sr, hdirs, hsr, CmpOleanStages.intro h1 h2 hwfC hwfS hnC hnS (hfs s) (hfs io2) (hfs io3)
     (one_root_val hrC) (one_root_val hrS) h3 hdup h4 h3S h4S hpins h5
-    (Prod.mk.inj hver).2 h6S h7S h8S hsrcS hruleS hvcS hotherS hvcS hsorry hholes hhole hside
+    (Prod.mk.inj hver.1).2 h6S h7S h8S hsrcS hruleS hvcS hotherS hvcS hsorry hholes hhole hside
     hsol hvcS hcodes hother hinst h6 h7 h8 (hfs io4) hsrcC hruleC⟩
 
 /-- Two roots of a parse. -/

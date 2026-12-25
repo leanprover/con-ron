@@ -39,6 +39,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+variable {lim : Nat}
+
 /-! ## Opened telescopes' variable types -/
 
 /-- con-leche: ConLeche/Verify/IndFrame.lean:246 openPisAtFvars_typeWScoped —
@@ -135,16 +137,16 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
     (s : LIdx) (sP : Level) (nP : Nat) (fvs idxArgs : List EIdx)
     (fvsP idxArgsP : List Expr) (j : Nat)
     (hws : ∀ i, i < j → ∀ a, fvsP[i]? = some a → Expr.WScoped (nP + i) a.fvarTypeD) :
-    CSpec env fe
+    CSpec lim env fe
       (fun st => denoteL st.ls s = some sP ∧
         Frontend.denoteEList st fvs = some fvsP ∧
         Frontend.denoteEList st idxArgs = some idxArgsP)
       (Arena.checkStructFieldSortsI .verified fe isProp large s nP fvs idxArgs j)
       (fun _ _ =>
-        ConLeche.checkStructFieldSortsI (ConLeche.pureOps .verified) env isProp
+        ConLeche.checkStructFieldSortsI (ConLeche.pureOps (.verified lim)) env isProp
           large sP nP fvsP idxArgsP j = .ok ()) := by
-  have hknot := hk.knot env fe henv
-  have hsort := hk.sort env fe henv
+  have hknot := hk.knot lim env fe henv
+  have hsort := hk.sort lim env fe henv
   induction j with
   | zero =>
     intro s₀ s' r hok _ hrun
@@ -170,26 +172,26 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
     have hwsa := hws j (Nat.lt_succ_self j) aP haP
     obtain ⟨ty, s3, k3, z3⟩ := AM.bind_ok z2
     obtain ⟨hok3, hx3, hp3, hsim3⟩ := AM.of_run (P := fun u => u = s₀)
-      (Q := fun r u => CheckOK false env fe u ∧ Ext s₀.store u.store ∧
+      (Q := fun r u => CheckOK lim env fe u ∧ Ext s₀.store u.store ∧
         u.pins = s₀.pins ∧
-        Core.SimE (ConLeche.inferTypeCore .verified false env) (nP + j) aP.fvarTypeD u.store r)
+        Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) (nP + j) aP.fvarTypeD u.store r)
       rfl k3 (hknot.infer s₀ (nP + j) t aP.fvarTypeD hok ht hwsa)
-    have c3 : CoreStep env fe s₀ s3 := ⟨hok3, hx3, hp3⟩
+    have c3 : CoreStep lim env fe s₀ s3 := ⟨hok3, hx3, hp3⟩
     obtain ⟨tyP, htyP, hwsty, hF1⟩ := hsim3
     obtain ⟨u, s4, k4, z4⟩ := AM.bind_ok z3
     obtain ⟨hok4, hx4, hp4, hsim4⟩ := AM.of_run (P := fun u => u = s3)
-      (Q := fun r u => CheckOK false env fe u ∧ Ext s3.store u.store ∧
+      (Q := fun r u => CheckOK lim env fe u ∧ Ext s3.store u.store ∧
         u.pins = s3.pins ∧
-        SimL (ConLeche.ensureSortCore .verified false env) (nP + j) tyP u.store r)
+        SimL (ConLeche.ensureSortCore (.verified lim) false env) (nP + j) tyP u.store r)
       rfl k4 (hsort s3 (nP + j) ty tyP hok3 htyP hwsty)
-    have c4 : CoreStep env fe s₀ s4 := c3.trans ⟨hok4, hx4, hp4⟩
+    have c4 : CoreStep lim env fe s₀ s4 := c3.trans ⟨hok4, hx4, hp4⟩
     obtain ⟨uP, huP, hF2⟩ := hsim4
     -- the common tail: the recursive call
-    have tail : ∀ (s5 : AState), CoreStep env fe s4 s5 →
+    have tail : ∀ (s5 : AState), CoreStep lim env fe s4 s5 →
         Arena.checkStructFieldSortsI .verified fe isProp large s nP fvs idxArgs j s5
           = .ok (r, s') →
-        CoreStep env fe s₀ s' ∧
-          ConLeche.checkStructFieldSortsI (ConLeche.pureOps .verified) env isProp
+        CoreStep lim env fe s₀ s' ∧
+          ConLeche.checkStructFieldSortsI (ConLeche.pureOps (.verified lim)) env isProp
             large sP nP fvsP idxArgsP j = .ok () := by
       intro s5 c5 z5
       have c05 := c4.trans c5
@@ -202,10 +204,10 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
       simp only [Bool.not_false, ite_true] at z4
       obtain ⟨lu, s5, k5, z5⟩ := AM.bind_ok z4
       have hlu := (Core.readLevelM_denote hok4.caches.readL k5).1
-      have c5 : CoreStep env fe s4 s5 := (readLevelM_pstep hok4.state k5).toCore hok4
+      have c5 : CoreStep lim env fe s4 s5 := (readLevelM_pstep hok4.state k5).toCore hok4
       obtain ⟨ls, s6, k6, z6⟩ := AM.bind_ok z5
       have hls := (Core.readLevelM_denote c5.ok.caches.readL k6).1
-      have c6 : CoreStep env fe s5 s6 := (readLevelM_pstep c5.ok.state k6).toCore c5.ok
+      have c6 : CoreStep lim env fe s5 s6 := (readLevelM_pstep c5.ok.state k6).toCore c5.ok
       have hlu' : lu = uP := Option.some.inj (hlu.symm.trans huP)
       have hls' : ls = sP :=
         Option.some.inj (hls.symm.trans (denoteL_ext hs (c4.ext.trans c5.ext)))
@@ -251,7 +253,7 @@ theorem checkStructFieldSortsI_spec {env : Env} (fe : IFEnv)
       have hlu' : lu = uP := Option.some.inj (hlu.symm.trans huP)
       have hlz' : lz = .zero := Option.some.inj (hlz.symm.trans hz)
       subst hlu' hlz'
-      have c6 : CoreStep env fe s4 s6 := ⟨hok6, by rw [hst6]; exact Ext.refl _, hp6⟩
+      have c6 : CoreStep lim env fe s4 s6 := ⟨hok6, by rw [hst6]; exact Ext.refl _, hp6⟩
       have hcont : idxArgs.contains fv = idxArgsP.contains aP :=
         denoteEList_contains hok4.state.wf (denoteEList_ext c4.ext _ _ hidx)
           (denote_ext hda c4.ext)
@@ -311,7 +313,7 @@ theorem fvarTypeDs_run : ∀ (xs : List EIdx) (xsP : List Expr) {s₀ s' : AStat
 `xs.all fun x => x.fvarTypeD.constsResolve env₀` at the pre-block index. -/
 theorem fieldDomsResolve_spec {env₀ : Env} {fe₀ : IFEnv} :
     ∀ (xs : List EIdx) (xsP : List Expr) {s₀ s' : AState} {b : Bool},
-    ReadOK env₀ fe₀ s₀ → Frontend.denoteEList s₀.store xs = some xsP →
+    ReadOK lim env₀ fe₀ s₀ → Frontend.denoteEList s₀.store xs = some xsP →
     Arena.fieldDomsResolve fe₀ xs s₀ = .ok (b, s') →
     PStep s₀ s' ∧ b = xsP.all fun x => x.fvarTypeD.constsResolve env₀
   | [], xsP, s₀, s', b, hok, hx, hrun => by
@@ -352,7 +354,7 @@ theorem fieldDomsResolve_spec {env₀ : Env} {fe₀ : IFEnv} :
 `es.all fun e => e.constsResolve env₀` at the pre-block index. -/
 theorem idxArgsResolve_spec {env₀ : Env} {fe₀ : IFEnv} :
     ∀ (es : List EIdx) (esP : List Expr) {s₀ s' : AState} {b : Bool},
-    ReadOK env₀ fe₀ s₀ → Frontend.denoteEList s₀.store es = some esP →
+    ReadOK lim env₀ fe₀ s₀ → Frontend.denoteEList s₀.store es = some esP →
     Arena.idxArgsResolve fe₀ es s₀ = .ok (b, s') →
     PStep s₀ s' ∧ b = esP.all fun e => e.constsResolve env₀
   | [], esP, s₀, s', b, hok, hx, hrun => by
@@ -402,7 +404,7 @@ theorem checkSumCtor_spec {env : Env} (fe₀ fe : IFEnv)
     (cvC : IConstantVal) (cvCP : ConstantVal) (nF : Nat)
     (cvTa : IConstantVal) (cvTaP : ConstantVal) (env₀ : Env)
     (hws : Expr.WScoped 0 cvTaP.type) :
-    CSpec env fe
+    CSpec lim env fe
       (fun st => denoteN st.ns T = some TP ∧
         Frontend.denoteNList st.ns lps = some lpsP ∧
         denoteL st.ls resSort = some resSortP ∧
@@ -411,7 +413,7 @@ theorem checkSumCtor_spec {env : Env} (fe₀ fe : IFEnv)
         IFEnvOKS env₀ fe₀ st)
       (Arena.checkSumCtor .verified fe₀ fe T lps nP nIdx resSort isProp large cvC nF cvTa)
       (fun _ _ =>
-        ConLeche.checkSumCtor (ConLeche.pureOps .verified) env₀ env TP lpsP nP
+        ConLeche.checkSumCtor (ConLeche.pureOps (.verified lim)) env₀ env TP lpsP nP
           nIdx resSortP isProp large cvCP nF cvTaP = .ok ()) := by
   intro s₀ s' r hck hpre hrun
   obtain ⟨hT, hlps, hrs, hcvC, hcvTa, hok₀⟩ := hpre
@@ -534,8 +536,8 @@ theorem checkSumCtor_spec {env : Env} (fe₀ fe : IFEnv)
     show xargs.length = xrestP.getAppArgs.length from
       (ExprOps.denoteEList_length _ _ hxargs).symm] at hg1
   -- the fields' domains resolve before the block
-  have hread₀ : ReadOK env₀ fe₀ s₁₅ :=
-    ⟨c15.ok.state, c15.ok.pins, hok₀.mono c15.ext s₁₅ rfl⟩
+  have hread₀ : ReadOK lim env₀ fe₀ s₁₅ :=
+    ⟨c15.ok.state, c15.ok.pins, hok₀.mono c15.ext s₁₅ rfl, c15.ok.limit⟩
   obtain ⟨b20, s₂₀, k20, z20⟩ := AM.bind_ok z19
   obtain ⟨p20, hb20⟩ := fieldDomsResolve_spec xq.1 xfvsP hread₀
     (denoteEList_ext x12_15 _ _ hxfvs) k20
@@ -583,7 +585,7 @@ theorem checkSumCtors_spec {env : Env} (fe₀ fe : IFEnv)
     (cvTa : IConstantVal) (cvTaP : ConstantVal) (env₀ : Env)
     (cs : List (IConstantVal × Nat)) (csP : List (ConstantVal × Nat))
     (hws : Expr.WScoped 0 cvTaP.type) :
-    CSpec env fe
+    CSpec lim env fe
       (fun st => denoteN st.ns T = some TP ∧
         Frontend.denoteNList st.ns lps = some lpsP ∧
         denoteL st.ls resSort = some resSortP ∧
@@ -592,7 +594,7 @@ theorem checkSumCtors_spec {env : Env} (fe₀ fe : IFEnv)
         IFEnvOKS env₀ fe₀ st)
       (Arena.checkSumCtors .verified fe₀ fe T lps nP nIdx resSort isProp large cvTa cs)
       (fun _ _ =>
-        ConLeche.checkSumCtors (ConLeche.pureOps .verified) env₀ env TP lpsP nP
+        ConLeche.checkSumCtors (ConLeche.pureOps (.verified lim)) env₀ env TP lpsP nP
           nIdx resSortP isProp large cvTaP csP = .ok ()) := by
   induction cs generalizing csP with
   | nil =>
@@ -667,8 +669,8 @@ theorem consSumCtors_spec (st : EStore) (nP : Nat) {T : NIdx} {TP : ConLeche.Nam
 The uniform route's con-leche stages are written over a `CheckerOps m`, and
 its consumers (`checkBlockTele`, `checkBlockCtors`, `checkBlockIdxSorts`,
 `ConLeche/Kernel/Inductives/BlockInstall.lean`) run them at the pure
-operations `pureOps .verified`.  Each statement above concludes the pure
-side's run at `pureOps .verified`; the forms below restate it as a
+operations `pureOps (.verified lim)`.  Each statement above concludes the pure
+side's run at `pureOps (.verified lim)`; the forms below restate it as a
 `CSpecF` against the `CheckM` function.  The scoping hypotheses are stated as
 con-leche's cached template states them (`ConLeche/Verify/Cached/
 BridgeCS3.lean`'s `checkSumTeleS_spec`, `checkSumCtorsS_spec`;
@@ -681,7 +683,7 @@ scope: the former is returned as it is. -/
 theorem checkSumTele_specF {env : Env} (fe : IFEnv)
     (n : Nat) (cvTa₀ : IConstantVal) (cvTa₀P : ConstantVal)
     (hws : Expr.WScoped 0 cvTa₀P.type) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => Frontend.denoteCV st cvTa₀ = some cvTa₀P)
       (Arena.checkSumTele n cvTa₀)
       (fun st r v => Frontend.denoteCV st r.1 = some v.1 ∧ denoteL st.ls r.2 = some v.2 ∧
@@ -695,20 +697,20 @@ theorem checkSumTele_specF {env : Env} (fe : IFEnv)
 /-- con-leche: ConLeche/Kernel/Inductives/SumInstall.lean:75-100 checkStructFieldSortsI
 con-leche: ConLeche/Kernel/Inductives/SumInstallF.lean:32-48 checkStructFieldSortsIF
 con-leche: ConLeche/Kernel/Inductives/SumInstallF.lean:50-68 checkStructFieldSortsIFA
-`checkStructFieldSortsI_spec` against `checkStructFieldSortsI (pureOps .verified)`,
+`checkStructFieldSortsI_spec` against `checkStructFieldSortsI (pureOps (.verified lim))`,
 the field scopes stated as `checkStructFieldSortsIS_sim`'s `hfvs`. -/
 theorem checkStructFieldSortsI_specF {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (isProp large : Bool)
     (s : LIdx) (sP : Level) (nP : Nat) (fvs idxArgs : List EIdx)
     (fvsP idxArgsP : List Expr) (j : Nat)
     (hfvs : ∀ (i : Nat) (x : Expr), fvsP[i]? = some x → Expr.WScoped (nP + i) x.fvarTypeD) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => denoteL st.ls s = some sP ∧
         Frontend.denoteEList st fvs = some fvsP ∧
         Frontend.denoteEList st idxArgs = some idxArgsP)
       (Arena.checkStructFieldSortsI .verified fe isProp large s nP fvs idxArgs j)
       (fun _ _ _ => True)
-      (ConLeche.checkStructFieldSortsI (pureOps .verified) env isProp large sP nP fvsP idxArgsP j) := by
+      (ConLeche.checkStructFieldSortsI (pureOps (.verified lim)) env isProp large sP nP fvsP idxArgsP j) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hstep, hF⟩ := checkStructFieldSortsI_spec fe hk henv isProp large s sP nP
     fvs idxArgs fvsP idxArgsP j (fun i _ a ha => hfvs i a ha) s₀ s' r hok hpre hrun
@@ -716,7 +718,7 @@ theorem checkStructFieldSortsI_specF {env : Env} (fe : IFEnv)
 
 /-- con-leche: ConLeche/Kernel/Inductives/SumInstall.lean:149-161 checkSumCtors
 con-leche: ConLeche/Kernel/Inductives/SumInstallF.lean:102-112 checkSumCtorsF
-`checkSumCtors_spec` against `checkSumCtors (pureOps .verified)` — the form the
+`checkSumCtors_spec` against `checkSumCtors (pureOps (.verified lim))` — the form the
 uniform route's constructor stage (`checkBlockCtors`, run at the formers'
 environment `env` with the pre-block `env₀`) consumes. -/
 theorem checkSumCtors_specF {env : Env} (fe₀ fe : IFEnv)
@@ -726,7 +728,7 @@ theorem checkSumCtors_specF {env : Env} (fe₀ fe : IFEnv)
     (cvTa : IConstantVal) (cvTaP : ConstantVal) (env₀ : Env)
     (cs : List (IConstantVal × Nat)) (csP : List (ConstantVal × Nat))
     (hTf : cvTaP.type.hasFvar = false) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => denoteN st.ns T = some TP ∧
         Frontend.denoteNList st.ns lps = some lpsP ∧
         denoteL st.ls resSort = some resSortP ∧
@@ -735,7 +737,7 @@ theorem checkSumCtors_specF {env : Env} (fe₀ fe : IFEnv)
         IFEnvOKS env₀ fe₀ st)
       (Arena.checkSumCtors .verified fe₀ fe T lps nP nIdx resSort isProp large cvTa cs)
       (fun _ _ _ => True)
-      (ConLeche.checkSumCtors (pureOps .verified) env₀ env TP lpsP nP nIdx resSortP isProp large
+      (ConLeche.checkSumCtors (pureOps (.verified lim)) env₀ env TP lpsP nP nIdx resSortP isProp large
         cvTaP csP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hstep, hF⟩ := checkSumCtors_spec fe₀ fe hk henv T TP

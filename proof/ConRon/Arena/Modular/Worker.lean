@@ -322,7 +322,7 @@ def copyAgainst (fe : IFEnv) (m src n : NIdx) (e : IDeclaration) (h : NIdx) (d :
   | some cv =>
     match ci with
     | some ci =>
-      if ← ConRon.Arena.sameCvUpToLevels cv ci.toConstantVal then pure ()
+      if ← ConRon.Arena.sameStatement cv ci.toConstantVal then pure ()
       else fail (.invalid s!"{← readName n}: the constant of {← readName h} is not of the \
         statement of {← readName m}'s {recKind d}")
     | none => fail (.internal s!"{← readName n}: the context's record does not declare it")

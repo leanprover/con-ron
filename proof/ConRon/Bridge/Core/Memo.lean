@@ -113,8 +113,8 @@ invariant follows from the cache clause alone. -/
 
 /-- con-leche: none — `CheckOK` from `CacheOK` at a state whose store, pins
 and index are the old ones. -/
-theorem CheckOK.ofCache {knot knot' : KnotInv} {env : Env} {fe : IFEnv}
-    {s s' : AState} (h : CheckOK knot' env fe s) (hc : CacheOK knot env s')
+theorem CheckOK.ofCache {knot : KnotInv} {env : Env} {fe : IFEnv}
+    {s s' : AState} (h : CheckOK knot env fe s) (hc : CacheOK knot env s')
     (hst : s'.store = s.store) (hp : s'.pins = s.pins) :
     CheckOK knot env fe s' where
   state := ⟨hst ▸ h.state.wf⟩
@@ -133,6 +133,7 @@ theorem CheckOK.ofCache {knot knot' : KnotInv} {env : Env} {fe : IFEnv}
     · exact h.ienv.tblHit
     · exact h.ienv.tblCover
     · exact h.ienv.lits
+  limit := hp ▸ h.limit
 
 /-! ### The three arms of a memo wrapper, as lemmas
 

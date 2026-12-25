@@ -463,6 +463,7 @@ theorem CheckOK.ofInstLP {s₀ s' : AState} (hok : CheckOK knot env fe s₀)
       knot := by rw [hc]; exact hok.caches.knot.mono hx }
   pins := hok.pins.mono hx hp
   ienv := hok.ienv.mono hx
+  limit := hp ▸ hok.limit
 grind_pattern [bridge_grind] CheckOK.ofInstLP =>
   CheckOK knot env fe s₀, ReadNCacheOK s'.caches.readNC s'.store
 

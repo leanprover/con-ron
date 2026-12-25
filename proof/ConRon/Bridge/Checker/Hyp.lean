@@ -30,7 +30,7 @@ points, at `CheckOK`/`Ext` with the `SimE`/`SimV` answer relations and the
    it.
 
 **What the Core tier's frame does not say, and this tier needs.**
-`KnotSpec`'s postcondition is `CheckOK false env fe s' ∧ Ext s₀.store s'.store`.
+`KnotSpec`'s postcondition is `CheckOK lim env fe s' ∧ Ext s₀.store s'.store`.
 `CheckOK` carries `PinsOK s'`, so the pin table still DENOTES — but the fold
 also needs `PersPins s'` (the pin handles are persistent), and that is
 transported by `s'.pins = s₀.pins` and nothing else.  No core entry writes
@@ -65,6 +65,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## What a core call leaves behind
 
 Every clause of the Core tier's `KnotSpec` has the same frame: the invariant
@@ -75,19 +77,19 @@ note explains. -/
 /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — what a core entry
 point leaves behind: the invariant at the same environment, an append, and an
 untouched pin table. -/
-structure CoreStep (env : Env) (fe : IFEnv) (s s' : AState) :
+structure CoreStep (lim : Nat) (env : Env) (fe : IFEnv) (s s' : AState) :
     Prop where
-  ok : CheckOK false env fe s'
+  ok : CheckOK lim env fe s'
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
 
 theorem CoreStep.refl {env : Env} {fe : IFEnv} {s : AState}
-    (h : CheckOK false env fe s) : CoreStep env fe s s :=
+    (h : CheckOK lim env fe s) : CoreStep lim env fe s s :=
   ⟨h, Ext.refl _, rfl⟩
 
 theorem CoreStep.trans {env : Env} {fe : IFEnv} {a b c : AState}
-    (h₁ : CoreStep env fe a b) (h₂ : CoreStep env fe b c) :
-    CoreStep env fe a c :=
+    (h₁ : CoreStep lim env fe a b) (h₂ : CoreStep lim env fe b c) :
+    CoreStep lim env fe a c :=
   ⟨h₂.ok, h₁.ext.trans h₂.ext, by rw [h₂.pins, h₁.pins]⟩
 
 /-! ## The overlay's inverse
@@ -151,17 +153,17 @@ theorem IFEnvOK.congr_find {env : Env} {fe fe' : IFEnv} {s : AState}
 
 /-- con-leche: none — so does the whole checker invariant. -/
 theorem CheckOK.congr_find {env : Env} {fe fe' : IFEnv}
-    {s : AState} (h : CheckOK false env fe s) (hf : ∀ n, fe'.find? n = fe.find? n)
+    {s : AState} (h : CheckOK lim env fe s) (hf : ∀ n, fe'.find? n = fe.find? n)
     (ht : fe'.tbls = fe.tbls) (hb : fe'.base = fe.base) (hfl : FlagsOK fe') :
-    CheckOK false env fe' s :=
-  ⟨h.state, h.caches, h.pins, h.ienv.congr_find hf ht hb hfl⟩
+    CheckOK lim env fe' s :=
+  ⟨h.state, h.caches, h.pins, h.ienv.congr_find hf ht hb hfl, h.limit⟩
 
 /-- con-leche: none — and so does a core step's frame. -/
 theorem CoreStep.congr_find {env : Env} {fe fe' : IFEnv}
-    {s s' : AState} (h : CoreStep env fe s s')
+    {s s' : AState} (h : CoreStep lim env fe s s')
     (hf : ∀ n, fe'.find? n = fe.find? n) (ht : fe'.tbls = fe.tbls)
     (hb : fe'.base = fe.base) (hfl : FlagsOK fe') :
-    CoreStep env fe' s s' :=
+    CoreStep lim env fe' s s' :=
   ⟨h.ok.congr_find hf ht hb hfl, h.ext, h.pins⟩
 
 /-! ## The seventh entry point -/
@@ -180,15 +182,15 @@ the declaration front door calls it at every constant, so this tier needs it.
 
 Stated in `BodySpec`'s shape — a `Std.WP` triple — like everything else the
 Core tier owns. -/
-@[expose] def EnsureSortSpec (env : Env) (fe : IFEnv) (f : Nat) :
+@[expose] def EnsureSortSpec (lim : Nat) (env : Env) (fe : IFEnv) (f : Nat) :
     Prop :=
   ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-    CheckOK false env fe s₀ → denoteE s₀.store i = some e →
+    CheckOK lim env fe s₀ → denoteE s₀.store i = some e →
     Expr.WScoped d e →
     ⦃fun s => s = s₀⦄ Arena.ensureSortCore .verified fe f d i
-    ⦃fun r s' => CheckOK false env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK lim env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimL (ConLeche.ensureSortCore .verified false env) d e s'.store r; ⊤⦄
+        SimL (ConLeche.ensureSortCore (.verified lim) false env) d e s'.store r; ⊤⦄
 
 /-! ## The Core tier's theorem, as this tier uses it -/
 
@@ -200,8 +202,8 @@ entry point.
 The quantification is the fold's: its environment changes at every
 declaration while `Bridge/Core/Induction.lean`'s `knot_spec` fixes one. -/
 structure CoreSpec (f : Nat) : Prop where
-  knot : ∀ (env : Env) (fe : IFEnv), EnvWF env → Core.KnotSpec false env fe f
-  sort : ∀ (env : Env) (fe : IFEnv), EnvWF env → EnsureSortSpec env fe f
+  knot : ∀ (lim : Nat) (env : Env) (fe : IFEnv), EnvWF env → Core.KnotSpec lim false env fe f
+  sort : ∀ (lim : Nat) (env : Env) (fe : IFEnv), EnvWF env → EnsureSortSpec lim env fe f
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:530 ssimC — **the Core
 tier's half, discharged**: `Bridge/Core/Induction.lean`'s
@@ -210,18 +212,18 @@ Core tier is `EnsureSortSpec` and nothing else.
 
 The Core tier's statement and this tier's hypothesis are the same statement,
 and one line joins them. -/
-theorem CoreSpec.of_knot (hs : ∀ (env : Env) (fe : IFEnv), EnvWF env →
-      EnsureSortSpec env fe Arena.checkFuel) :
+theorem CoreSpec.of_knot (hs : ∀ (lim : Nat) (env : Env) (fe : IFEnv), EnvWF env →
+      EnsureSortSpec lim env fe Arena.checkFuel) :
     CoreSpec Arena.checkFuel :=
-  ⟨fun _ _ henv => Core.knot_spec_checkFuel henv, hs⟩
+  ⟨fun _ _ _ henv => Core.knot_spec_checkFuel henv, hs⟩
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:56-58 ensureSortCore — **the
 seventh entry point, discharged**: `Bridge/Core/EnsureSort.lean`'s
 `ensureSortCore_spec` IS this statement.  `SimL` there and `SimL` here are the
 same definition, which is why this is one term. -/
 theorem ensureSortSpec_of_knot {env : Env} {fe : IFEnv}
-    {f : Nat} (hsim : Core.KnotSpec false env fe f) :
-    EnsureSortSpec env fe f :=
+    {f : Nat} (hsim : Core.KnotSpec lim false env fe f) :
+    EnsureSortSpec lim env fe f :=
   fun s₀ d i e hok hden hw => Core.ensureSortCore_spec hsim s₀ d i e hok hden hw
 
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean:530 ssimC — **`CoreSpec`
@@ -230,7 +232,7 @@ capstone's Core-tier hypothesis is discharged outright. -/
 theorem CoreSpec.of_core :
     CoreSpec Arena.checkFuel :=
   CoreSpec.of_knot
-    (fun _ _ henv => ensureSortSpec_of_knot (Core.knot_spec_checkFuel henv))
+    (fun _ _ _ henv => ensureSortSpec_of_knot (Core.knot_spec_checkFuel henv))
 
 /-! ## The inductive install -/
 
@@ -265,14 +267,14 @@ its own view of the stream's index.  No fold theorem reads `IndSpec`; they pass
 it down to `checkDeclKind_bridge_ind`, and `Bridge/Inductives/Decl.lean`'s
 `indSpec_of_bridge` discharges it. -/
 structure IndSpec : Prop where
-  run : ∀ {env : Env} {fe fe' : IFEnv} {s s' : AState}
+  run : ∀ {lim : Nat} {env : Env} {fe fe' : IFEnv} {s s' : AState}
       {block : List IConstantInfo} {b : List ConstantInfo} {nP : Nat}
       {allow : Bool} {pinsP : List NatOpPinSet},
-    FoldOK env fe s → Frontend.denoteCIList s.store block = some b →
+    FoldOK lim env fe s → Frontend.denoteCIList s.store block = some b →
     checkIndRoute fe block nP s = .ok (fe', s') →
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ∃ env',
-        ConLeche.checkDeclKind (ConLeche.pureOps .verified) allow pinsP env (.indDecl b nP)
+        ConLeche.checkDeclKind (ConLeche.pureOps (.verified lim)) allow pinsP env (.indDecl b nP)
           = .ok env' ∧ IFEnvOK env' fe' s'
 
 end ConRon.Bridge

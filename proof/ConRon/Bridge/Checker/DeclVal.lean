@@ -56,6 +56,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## The value's guards
 
 `valueGuards_bridge` is what the three value checks below BEGIN with
@@ -71,14 +73,14 @@ The value's four guards the three value checks spell alike:
 call, so the frame is the core frame with no core step in it. -/
 theorem valueGuards_bridge {env : Env} {fe : IFEnv}
     {cv : IConstantVal} {c : ConstantVal} {value : EIdx} {x : Expr}
-    {s s' : AState} (hck : CheckOK false env fe s)
+    {s s' : AState} (hck : CheckOK lim env fe s)
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : valueGuards fe cv value s = .ok ((), s')) :
-    CoreStep env fe s s' ∧ x.looseBVarsBounded 0 = true ∧ x.hasFvar = false ∧
+    CoreStep lim env fe s s' ∧ x.looseBVarsBounded 0 = true ∧ x.hasFvar = false ∧
       x.allLevelParamsDefined c.levelParams = true ∧ x.constsResolve env = true := by
   obtain ⟨hnm, hlps, -⟩ := denoteCV_inv hcv
-  have hck0 : CheckOK false env fe s := hck
+  have hck0 : CheckOK lim env fe s := hck
   simp only [Arena.valueGuards] at hrun
   -- 1. the loose-bound-variable guard
   obtain ⟨b5, s5, g5r, r7⟩ := AM.bind_ok hrun
@@ -90,7 +92,7 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
   obtain ⟨hlbb, r8⟩ := AM.dunless_ok AM.Never.fail_any r7
   have hlbbP : x.looseBVarsBounded 0 = true := by
     rw [← h5r x hv]; exact hlbb
-  have hck5 : CheckOK false env fe s5 :=
+  have hck5 : CheckOK lim env fe s5 :=
     hck0.mono ⟨by rw [h5st]; exact hck0.state.wf⟩ (by rw [h5st]; exact Ext.refl _)
       h5c h5p
   have hv5 : denoteE s5.store value = some x := by rw [h5st]; exact hv
@@ -109,7 +111,7 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
     cases hb : b6 with
     | false => rfl
     | true => rw [hb] at hfv; exact absurd rfl hfv
-  have hck6 : CheckOK false env fe s6 :=
+  have hck6 : CheckOK lim env fe s6 :=
     hck5.mono ⟨by rw [h6st]; exact hck5.state.wf⟩ (by rw [h6st]; exact Ext.refl _)
       h6c h6p
   have hv6 : denoteE s6.store value = some x := by rw [h6st]; exact hv5
@@ -122,7 +124,7 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
   obtain ⟨hlpd, r13⟩ := AM.dunless_ok AM.Never.fail_any r12
   have hlpdP : x.allLevelParamsDefined c.levelParams = true := by
     rw [← h8r]; exact hlpd
-  have hck8 : CheckOK false env fe s8 :=
+  have hck8 : CheckOK lim env fe s8 :=
     hck6.mono ⟨by rw [h8st]; exact hck6.state.wf⟩ (by rw [h8st]; exact Ext.refl _)
       h8c h8p
   have hv8 : denoteE s8.store value = some x := by rw [h8st]; exact hv6
@@ -133,7 +135,7 @@ theorem valueGuards_bridge {env : Env} {fe : IFEnv}
   obtain ⟨hcr, r15⟩ := AM.dunless_ok
     (AM.Never.bind fun _ => AM.Never.bind fun _ => AM.Never.fail _) r14
   have hcrP : x.constsResolve env = true := by rw [← h9r]; exact hcr
-  have hck9 : CheckOK false env fe s9 :=
+  have hck9 : CheckOK lim env fe s9 :=
     hck8.mono ⟨by rw [h9st]; exact hck8.state.wf⟩ (by rw [h9st]; exact Ext.refl _)
       h9c h9p
   -- 5. the answer
@@ -202,9 +204,9 @@ theorem CVTypeWF.cons {env : Env} {cv : ConstantVal} {c : ConstantInfo}
 con-leche: ConLeche/Verify/Extend/Inversions.lean:122 checkConstantVal_litShapeAt
 **The type clauses of a CHECKED constant**, off con-leche's own inversions:
 four guards on the type as stored, and the literal shape. -/
-theorem checkConstantVal_typeWF {μ : CheckMode} {env : Env}
+theorem checkConstantVal_typeWF {cfg : CoreConfig} {env : Env}
     {cv : ConstantVal} {a b c : Bool}
-    (h : ConLeche.checkConstantVal (ConLeche.pureOps μ) env cv a b c = .ok ()) :
+    (h : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env cv a b c = .ok ()) :
     CVTypeWF env cv := by
   obtain ⟨-, -, hlbt, hitf, _, _, htp, htr, -, -⟩ :=
     ConLeche.checkConstantVal_inv h
@@ -250,31 +252,31 @@ accepted check is one `simp` over its guards and its two core verdicts. -/
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:33-46 checkDefnVal — the pure side
 of an accepted check, . -/
-theorem checkDefnVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkDefnVal_pure {cfg : CoreConfig} {env : Env} {c : ConstantVal}
     {x vt : Expr} {hint : ReducibilityHint}
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
-    (hI : ConLeche.inferTypeCore μ false env 0 x = .ok vt)
-    (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
-    ConLeche.checkDefnVal (ConLeche.pureOps μ) env c x hint
+    (hI : ConLeche.inferTypeCore cfg false env 0 x = .ok vt)
+    (hD : ConLeche.isDefEqCore cfg false env 0 vt c.type = .ok true) :
+    ConLeche.checkDefnVal (ConLeche.pureOps cfg) env c x hint
       = .ok ⟨.defnInfo c x hint :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDefnVal, ConLeche.pureOps, gb, gf, gl, gr, hI, hD,
     Bool.false_eq_true, ite_false, ite_true, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:58-78 checkThmVal — the pure side
 of an accepted check. -/
-theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkThmVal_pure {cfg : CoreConfig} {env : Env} {c : ConstantVal}
     {x sty vt : Expr} {u : Level}
-    (hs : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
-    (hu : ConLeche.ensureSortCore μ false env 0 sty = .ok u)
+    (hs : ConLeche.inferTypeCore cfg false env 0 c.type = .ok sty)
+    (hu : ConLeche.ensureSortCore cfg false env 0 sty = .ok u)
     (he : ConLeche.Level.isEquiv u .zero = true)
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
-    (hI : ConLeche.inferTypeCore μ false env 0 x = .ok vt)
-    (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
-    ConLeche.checkThmVal (ConLeche.pureOps μ) env c x
+    (hI : ConLeche.inferTypeCore cfg false env 0 x = .ok vt)
+    (hD : ConLeche.isDefEqCore cfg false env 0 vt c.type = .ok true) :
+    ConLeche.checkThmVal (ConLeche.pureOps cfg) env c x
       = .ok ⟨.thmInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkThmVal, ConLeche.pureOps, hs, hu, he,
     gb, gf, gl, gr, hI, hD, Bool.false_eq_true, ite_false, ite_true, bind, Except.bind,
@@ -282,14 +284,14 @@ theorem checkThmVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — the pure
 side of an accepted check. -/
-theorem checkOpaqueVal_pure {μ : CheckMode} {env : Env} {c : ConstantVal}
+theorem checkOpaqueVal_pure {cfg : CoreConfig} {env : Env} {c : ConstantVal}
     {x vt : Expr}
     (gb : x.looseBVarsBounded 0 = true) (gf : x.hasFvar = false)
     (gl : x.allLevelParamsDefined c.levelParams = true)
     (gr : x.constsResolve env = true)
-    (hI : ConLeche.inferTypeCore μ false env 0 x = .ok vt)
-    (hD : ConLeche.isDefEqCore μ false env 0 vt c.type = .ok true) :
-    ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x
+    (hI : ConLeche.inferTypeCore cfg false env 0 x = .ok vt)
+    (hD : ConLeche.isDefEqCore cfg false env 0 vt c.type = .ok true) :
+    ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkOpaqueVal, ConLeche.pureOps, gb, gf, gl, gr, hI, hD,
     Bool.false_eq_true, ite_false, ite_true, bind, Except.bind, pure, Except.pure]
@@ -311,17 +313,17 @@ theorem checkDefnVal_bridge {env : Env}
     {fe : IFEnv} {cv : IConstantVal} {c : ConstantVal} {value : EIdx}
     {x : Expr} {hint : ReducibilityHint} {ci : IConstantInfo} {s s' : AState}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
     (htw : CVTypeWF env c)
     (hv : denoteE s.store value = some x)
     (hrun : checkDefnVal .verified fe cv value hint s = .ok (ci, s')) :
-    CoreStep env fe s s' ∧ ci = .defnInfo cv value hint ∧
+    CoreStep lim env fe s s' ∧ ci = .defnInfo cv value hint ∧
       Frontend.denoteCI s'.store ci = some (.defnInfo c x hint) ∧
       ConstWF ⟨.defnInfo c x hint :: env.consts, env.tables⟩ (.defnInfo c x hint) ∧
       ConLeche.litShapeOk (.defnInfo c x hint) = true ∧
-      ConLeche.checkDefnVal (ConLeche.pureOps .verified) env c x hint
+      ConLeche.checkDefnVal (ConLeche.pureOps (.verified lim)) env c x hint
         = .ok ⟨.defnInfo c x hint :: env.consts, env.tables⟩ := by
-  have hknot := hk.knot env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
   simp only [Arena.checkDefnVal] at hrun
   -- 1. the value's guards
   obtain ⟨u1, s1, g1, r1⟩ := AM.bind_ok hrun
@@ -332,9 +334,9 @@ theorem checkDefnVal_bridge {env : Env}
   -- 2. the inference, of the value as declared
   obtain ⟨vtype, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hsim2⟩ := AM.of_run (P := fun t => t = s1)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s1.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s1.store t.store ∧
       t.pins = s1.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) 0 x t.store r)
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 0 x t.store r)
     rfl g2 (hknot.infer s1 0 value x hstep1.ok hy1 hwsy)
   obtain ⟨vt, hvt2, hwsvt, hF2⟩ := hsim2
   -- 3. the conversion
@@ -343,9 +345,9 @@ theorem checkDefnVal_bridge {env : Env}
   obtain ⟨-, -, hty2⟩ := denoteCV_inv hcv2
   obtain ⟨b3, s3, g3, r3⟩ := AM.bind_ok r2
   obtain ⟨hck3, hx3, hp3, hsim3⟩ := AM.of_run (P := fun t => t = s2)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s2.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s2.store t.store ∧
       t.pins = s2.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) 0 vt c.type r)
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 0 vt c.type r)
     rfl g3 (hknot.defeq s2 0 vtype cv.type vt c.type hck2 hvt2 hty2 hwsvt
       (ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar))
   have hF3 := hsim3
@@ -378,18 +380,18 @@ theorem checkThmVal_bridge {env : Env}
     {fe : IFEnv} {cv : IConstantVal} {c : ConstantVal} {value : EIdx}
     {x : Expr} {ci : IConstantInfo} {s s' : AState}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
     (htw : CVTypeWF env c)
     (hv : denoteE s.store value = some x)
     (hrun : checkThmVal .verified fe cv value s = .ok (ci, s')) :
-    CoreStep env fe s s' ∧ ci = .thmInfo cv ∧
+    CoreStep lim env fe s s' ∧ ci = .thmInfo cv ∧
       Frontend.denoteCI s'.store ci = some (.thmInfo c) ∧
       ConstWF ⟨.thmInfo c :: env.consts, env.tables⟩ (.thmInfo c) ∧
       ConLeche.litShapeOk (.thmInfo c) = true ∧
-      ConLeche.checkThmVal (ConLeche.pureOps .verified) env c x
+      ConLeche.checkThmVal (ConLeche.pureOps (.verified lim)) env c x
         = .ok ⟨.thmInfo c :: env.consts, env.tables⟩ := by
-  have hknot := hk.knot env fe hok.envWF
-  have hsortS := hk.sort env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
+  have hsortS := hk.sort lim env fe hok.envWF
   have hwsty : ConLeche.Expr.WScoped 0 c.type :=
     ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar
   obtain ⟨-, -, hty0⟩ := denoteCV_inv hcv
@@ -397,17 +399,17 @@ theorem checkThmVal_bridge {env : Env}
   -- 1. the type's own inference
   obtain ⟨stype, s1, ga, ra⟩ := AM.bind_ok hrun
   obtain ⟨hcka, hxa, hpa, hsima⟩ := AM.of_run (P := fun t => t = s)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s.store t.store ∧
       t.pins = s.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) 0 c.type t.store r)
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 0 c.type t.store r)
     rfl ga (hknot.infer s 0 cv.type c.type hok.check hty0 hwsty)
   obtain ⟨sty, hsty, hwssty, hFa⟩ := hsima
   -- 2. the sort
   obtain ⟨u, s2, gb, rb⟩ := AM.bind_ok ra
   obtain ⟨hckb, hxb, hpb, hsimb⟩ := AM.of_run (P := fun t => t = s1)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s1.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s1.store t.store ∧
       t.pins = s1.pins ∧
-      SimL (ConLeche.ensureSortCore .verified false env) 0 sty t.store r)
+      SimL (ConLeche.ensureSortCore (.verified lim) false env) 0 sty t.store r)
     rfl gb (hsortS s1 0 stype sty hcka hsty hwssty)
   obtain ⟨uu, huu, hFb⟩ := hsimb
   -- 3. the pinned zero level — a pin read moves nothing
@@ -420,7 +422,7 @@ theorem checkThmVal_bridge {env : Env}
   obtain ⟨o, s4, gd, rd⟩ := AM.bind_ok rc
   obtain ⟨hckd, hstd, hpd, lu, lv, hlu, hlv, hod⟩ := AM.of_run
     (P := fun t => t = s2)
-    (Q := fun r t => CheckOK false env fe t ∧ t.store = s2.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ t.store = s2.store ∧
       t.pins = s2.pins ∧ ∃ lu lv, denoteL s2.store.ls u = some lu ∧
         denoteL s2.store.ls z = some lv ∧ r = ConLeche.Level.isEquiv lu lv)
     rfl gd (Core.lvlEq?_spec s2 u z hckb)
@@ -443,9 +445,9 @@ theorem checkThmVal_bridge {env : Env}
   -- 7. the witness's inference
   obtain ⟨vtype, s7, gg, rh⟩ := AM.bind_ok rg
   obtain ⟨hck7, hx7, hp7, hsim7⟩ := AM.of_run (P := fun t => t = s6)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s6.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s6.store t.store ∧
       t.pins = s6.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) 0 x t.store r)
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 0 x t.store r)
     rfl gg (hknot.infer s6 0 value x hstep6.ok hy6 hwsy)
   obtain ⟨vt, hvt7, hwsvt, hF2⟩ := hsim7
   -- 8. the conversion
@@ -454,9 +456,9 @@ theorem checkThmVal_bridge {env : Env}
   obtain ⟨-, -, hty7⟩ := denoteCV_inv hcv7
   obtain ⟨b8, s8, gi, ri⟩ := AM.bind_ok rh
   obtain ⟨hck8, hx8, hp8, hsim8⟩ := AM.of_run (P := fun t => t = s7)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s7.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s7.store t.store ∧
       t.pins = s7.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) 0 vt c.type r)
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 0 vt c.type r)
     rfl gi (hknot.defeq s7 0 vtype cv.type vt c.type hck7 hvt7 hty7 hwsvt hwsty)
   have hF3 := hsim8
   obtain ⟨hb, rj⟩ := AM.dunless_ok AM.Never.fail_any ri
@@ -487,17 +489,17 @@ theorem checkOpaqueVal_bridge {env : Env}
     {fe : IFEnv} {cv : IConstantVal} {c : ConstantVal} {value : EIdx}
     {x : Expr} {ci : IConstantInfo} {s s' : AState}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
     (htw : CVTypeWF env c)
     (hv : denoteE s.store value = some x)
     (hrun : checkOpaqueVal .verified fe cv value s = .ok (ci, s')) :
-    CoreStep env fe s s' ∧ ci = .axiomInfo cv ∧
+    CoreStep lim env fe s s' ∧ ci = .axiomInfo cv ∧
       Frontend.denoteCI s'.store ci = some (.axiomInfo c) ∧
       ConstWF ⟨.axiomInfo c :: env.consts, env.tables⟩ (.axiomInfo c) ∧
       ConLeche.litShapeOk (.axiomInfo c) = true ∧
-      ConLeche.checkOpaqueVal (ConLeche.pureOps .verified) env c x
+      ConLeche.checkOpaqueVal (ConLeche.pureOps (.verified lim)) env c x
         = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
-  have hknot := hk.knot env fe hok.envWF
+  have hknot := hk.knot lim env fe hok.envWF
   simp only [Arena.checkOpaqueVal] at hrun
   obtain ⟨u1, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, gb, gf, gl, gr⟩ := valueGuards_bridge hok.check hcv hv g1
@@ -506,9 +508,9 @@ theorem checkOpaqueVal_bridge {env : Env}
   have hy1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨vtype, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hck2, hx2, hp2, hsim2⟩ := AM.of_run (P := fun t => t = s1)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s1.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s1.store t.store ∧
       t.pins = s1.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) 0 x t.store r)
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 0 x t.store r)
     rfl g2 (hknot.infer s1 0 value x hstep1.ok hy1 hwsy)
   obtain ⟨vt, hvt2, hwsvt, hF2⟩ := hsim2
   have hcv2 : Frontend.denoteCV s2.store cv = some c :=
@@ -516,9 +518,9 @@ theorem checkOpaqueVal_bridge {env : Env}
   obtain ⟨-, -, hty2⟩ := denoteCV_inv hcv2
   obtain ⟨b3, s3, g3, r3⟩ := AM.bind_ok r2
   obtain ⟨hck3, hx3, hp3, hsim3⟩ := AM.of_run (P := fun t => t = s2)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s2.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s2.store t.store ∧
       t.pins = s2.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) 0 vt c.type r)
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 0 vt c.type r)
     rfl g3 (hknot.defeq s2 0 vtype cv.type vt c.type hck2 hvt2 hty2 hwsvt
       (ConLeche.Expr.WScoped.of_not_hasFvar htw.fvar))
   have hF3 := hsim3
@@ -619,11 +621,11 @@ theorem EqPairsDenote.mono {st st' : EStore} (hx : Ext st st') :
 /-- con-leche: ConLeche/Kernel/Checker.lean:103-111 certifyEqs — the cons
 step, on the pure side: an accepted head and an accepted tail are an accepted
 list. -/
-theorem certifyEqs_cons_pure {μ : CheckMode} {env : Env} {d : Nat}
+theorem certifyEqs_cons_pure {cfg : CoreConfig} {env : Env} {d : Nat}
     {q : Expr × Expr} {qs : List (Expr × Expr)}
-    (h1 : (ConLeche.pureOps μ).isDefEq env d q.1 q.2 = .ok true)
-    (h2 : ConLeche.certifyEqs ((ConLeche.pureOps μ).isDefEq env) d qs = .ok true) :
-    ConLeche.certifyEqs ((ConLeche.pureOps μ).isDefEq env) d (q :: qs) = .ok true := by
+    (h1 : (ConLeche.pureOps cfg).isDefEq env d q.1 q.2 = .ok true)
+    (h2 : ConLeche.certifyEqs ((ConLeche.pureOps cfg).isDefEq env) d qs = .ok true) :
+    ConLeche.certifyEqs ((ConLeche.pureOps cfg).isDefEq env) d (q :: qs) = .ok true := by
   simp only [ConLeche.certifyEqs, h1, h2, ite_true, bind, Except.bind]
 
 /-! ## The structural-`Nat` guard, link by link
@@ -1519,13 +1521,13 @@ independent of how the pinned terms were built. -/
 theorem certifyEqs_bridge_aux {env : Env} {fe : IFEnv}
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (d : Nat) :
     ∀ (eqs : List (EIdx × EIdx)) (xs : List (Expr × Expr)) (r : Bool)
-      (s s' : AState), CheckOK false env fe s → EqPairsDenote s.store eqs xs →
+      (s s' : AState), CheckOK lim env fe s → EqPairsDenote s.store eqs xs →
       (∀ q ∈ xs, Expr.WScoped d q.1 ∧ Expr.WScoped d q.2) →
       certifyEqs .verified fe d eqs s = .ok (r, s') →
-      CoreStep env fe s s' ∧
-        (r = true → ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) d xs
+      CoreStep lim env fe s s' ∧
+        (r = true → ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) d xs
           = .ok true) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro eqs
   induction eqs with
   | nil =>
@@ -1546,9 +1548,9 @@ theorem certifyEqs_bridge_aux {env : Env} {fe : IFEnv}
       simp only [Arena.certifyEqs] at hrun
       obtain ⟨b1, s1, g1, r1⟩ := AM.bind_ok hrun
       obtain ⟨hok1, hx1, hp1, hsim1⟩ := AM.of_run (P := fun u => u = s)
-        (Q := fun x u => CheckOK false env fe u ∧ Ext s.store u.store ∧
+        (Q := fun x u => CheckOK lim env fe u ∧ Ext s.store u.store ∧
           u.pins = s.pins ∧
-          Core.SimV (ConLeche.isDefEqCore .verified false env) d q.1 q.2 x)
+          Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) d q.1 q.2 x)
         rfl g1 (hknot.defeq s d e.1 e.2 q.1 q.2 hok hd1 hd2 hw1 hw2)
       have hF1 := hsim1
       rcases AM.ite_ok r1 with ⟨hb, r2⟩ | ⟨hb, r2⟩
@@ -1564,13 +1566,13 @@ theorem certifyEqs_bridge_aux {env : Env} {fe : IFEnv}
 
 theorem certifyEqs_bridge {env : Env} {d : Nat}
     {fe : IFEnv} {eqs : List (EIdx × EIdx)} {xs : List (Expr × Expr)}
-    {r : Bool} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s)
+    {r : Bool} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK lim env fe s)
     (henv : EnvWF env)
     (hden : EqPairsDenote s.store eqs xs)
     (hws : ∀ q ∈ xs, Expr.WScoped d q.1 ∧ Expr.WScoped d q.2)
     (hrun : certifyEqs .verified fe d eqs s = .ok (r, s')) :
-    CoreStep env fe s s' ∧
-      (r = true → ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) d xs
+    CoreStep lim env fe s s' ∧
+      (r = true → ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) d xs
         = .ok true) :=
   certifyEqs_bridge_aux hk henv d eqs xs r s s' hck hden hws hrun
 
@@ -1708,14 +1710,14 @@ The conclusion is the three premises of con-leche's taken branch: the guard,
 the stored definition, the certification. -/
 theorem checkStructuralNatPin_bridge {env env2 : Env} {fe fe' : IFEnv}
     {ci : IConstantInfo} {cn : NIdx} {nm : ConLeche.Name} {s s' : AState}
-    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s) (henv : EnvWF env)
+    (hk : CoreSpec Arena.checkFuel) (hck : CheckOK lim env fe s) (henv : EnvWF env)
     (hok2 : StepOK env2 (fe.push ci) s) (hcn : ci.name = cn)
     (hn : denoteN s.store.ns cn = some nm)
     (hrun : checkStructuralNatPin .verified fe ci cn s = .ok (fe', s')) :
-    CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
+    CoreStep lim env fe s s' ∧ IFEnv.SameView fe' fe ∧
       (ConLeche.natOpGuard env2 nm && ConLeche.natOpStoredOk env2 nm) = true ∧
       ∃ cv' v' hint', env2.find? nm = some (.defnInfo cv' v' hint') ∧
-        ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
+        ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 2
           ((ConLeche.natOpEquations 0 nm).map fun eq =>
             (Expr.substConst0 nm v' eq.1, Expr.substConst0 nm v' eq.2)) = .ok true := by
   subst hcn
@@ -1724,17 +1726,17 @@ theorem checkStructuralNatPin_bridge {env env2 : Env} {fe fe' : IFEnv}
   obtain ⟨v, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hst1, hx1, hc1, hp1, hgP, cv', v', hint', hfindP, hv1⟩ :=
     checkStructuralNatPinAtFe2_bridge hck.state hck.pins hok2 hn g1
-  have hck1 : CheckOK false env fe s1 := hck.mono hst1 hx1 hc1 hp1
+  have hck1 : CheckOK lim env fe s1 := hck.mono hst1 hx1 hc1 hp1
   have hn1 : denoteN s1.store.ns ci.name = some nm := denoteN_ext hn hx1
   obtain ⟨eqs, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hst2, hx2, hc2, hp2, hdeq⟩ :=
     natOpEquations_run hst1 hck1.pins hn1 g2
-  have hck2 : CheckOK false env fe s2 := hck1.mono hst2 hx2 hc2 hp2
+  have hck2 : CheckOK lim env fe s2 := hck1.mono hst2 hx2 hc2 hp2
   obtain ⟨ps, s3, g3, r3⟩ := AM.bind_ok r2
   obtain ⟨hst3, hx3, hc3, hp3, hdps⟩ :=
     substConst0Pairs_run hst2 hck2.pins (denoteN_ext hn1 hx2)
       (denote_ext hv1 hx2) hdeq g3
-  have hck3 : CheckOK false env fe s3 := hck2.mono hst3 hx3 hc3 hp3
+  have hck3 : CheckOK lim env fe s3 := hck2.mono hst3 hx3 hc3 hp3
   obtain ⟨okb, s4, g4, r4⟩ := AM.bind_ok r3
   obtain ⟨hstepC, hcertOf⟩ :=
     certifyEqs_bridge hk (hck3.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)) henv
@@ -1811,18 +1813,18 @@ con-leche's `Bool`s at the pin's denotation; `reducePinGuard_run` and
 `divModPinGuard_run` both end in it. -/
 theorem pinGuardWalk_run {env : Env} {fe : IFEnv}
     {p : EIdx} {E : Expr} {r : Bool} {s s1 s' : AState}
-    (hck1 : CheckOK false env fe s1) (hs1x : Ext s.store s1.store)
+    (hck1 : CheckOK lim env fe s1) (hs1x : Ext s.store s1.store)
     (hs1p : s1.pins = s.pins) (hpd : denoteE s1.store p = some E)
     (r1 : (do
         if !(← looseBVarsBoundedFast coreWalkFuel 0 p) then pure false
         else if ← hasFvarFast coreWalkFuel p then pure false
         else if !(← allLevelParamsDefined [] p) then pure false
         else constsResolveFFast fe p : AM Bool) s1 = .ok (r, s')) :
-    CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
+    CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       r = (E.looseBVarsBounded 0 && (!E.hasFvar &&
         (E.allLevelParamsDefined [] && E.constsResolve env))) := by
   have frame : ∀ {t : AState}, t.store = s1.store → t.caches = s1.caches →
-      t.pins = s1.pins → CheckOK false env fe t ∧ Ext s.store t.store ∧
+      t.pins = s1.pins → CheckOK lim env fe t ∧ Ext s.store t.store ∧
         t.pins = s.pins := fun h1 h2 h3 =>
     ⟨hck1.mono ⟨by rw [h1]; exact hck1.state.wf⟩ (by rw [h1]; exact Ext.refl _)
       h2 h3, by rw [h1]; exact hs1x, by rw [h3, hs1p]⟩
@@ -1887,37 +1889,37 @@ pin's syntactic guards are con-leche's.  `reduceDeclPin_run`, then
 `pinGuardWalk_run`. -/
 theorem reducePinGuard_run {env : Env} {fe : IFEnv}
     {cH : NIdx} {cn : ConLeche.Name} {r : Bool} {s s' : AState}
-    (hck : CheckOK false env fe s) (hd : denoteN s.store.ns cH = some cn)
+    (hck : CheckOK lim env fe s) (hd : denoteN s.store.ns cH = some cn)
     (hrun : Arena.reducePinGuard fe cH s = .ok (r, s')) :
-    CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
+    CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       r = ConLeche.reducePinGuard env cn := by
   simp only [Arena.reducePinGuard] at hrun
   obtain ⟨p, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hs1, hpd⟩ := reduceDeclPin_run hck.state hck.pins hd g1
-  have hck1 : CheckOK false env fe s1 :=
+  have hck1 : CheckOK lim env fe s1 :=
     hck.mono hs1.ok hs1.ext hs1.caches hs1.pins
   simp only [ConLeche.reducePinGuard, Bool.and_assoc]
   exact pinGuardWalk_run hck1 hs1.ext hs1.pins hpd r1
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:445-461 checkReducePin — the pure
 side of an accepted gate. -/
-theorem checkReducePin_pure {μ : CheckMode} {env env2 : Env}
+theorem checkReducePin_pure {cfg : CoreConfig} {env env2 : Env}
     {nm : ConLeche.Name} {x : Expr}
     (h0 : ConLeche.reduceStoredOk env2 nm = true)
     (h1 : ConLeche.reduceElemOk env nm = true)
     (h2 : ConLeche.reducePinGuard env nm = true)
-    (h5 : ConLeche.isDefEqCore μ false env 0 x (ConLeche.reduceDeclPin nm) = .ok true)
-    (h6 : ConLeche.isDefEqCore μ false env 1 (.app x (ConLeche.reduceCertVar nm))
+    (h5 : ConLeche.isDefEqCore cfg false env 0 x (ConLeche.reduceDeclPin nm) = .ok true)
+    (h6 : ConLeche.isDefEqCore cfg false env 1 (.app x (ConLeche.reduceCertVar nm))
       (ConLeche.reduceCertVar nm) = .ok true) :
-    ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 nm x = .ok () := by
+    ConLeche.checkReducePin (ConLeche.pureOps cfg) env env2 nm x = .ok () := by
   simp only [ConLeche.checkReducePin, ConLeche.pureOps, h0, h1, h2, h5, h6,
     Bool.and_self, ite_true, bind, Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/Checker.lean:89-102 checkOpaqueVal — an
 accepted opaque's raw value has no free variable (the second guard). -/
-theorem checkOpaqueVal_noFvar {μ : CheckMode} {env env' : Env}
+theorem checkOpaqueVal_noFvar {cfg : CoreConfig} {env env' : Env}
     {c : ConstantVal} {x : Expr}
-    (h : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env') :
+    (h : ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x = .ok env') :
     x.hasFvar = false := by
   cases hb : x.hasFvar with
   | false => rfl
@@ -1936,21 +1938,21 @@ Proved: `reduceElemOk` / `reducePinGuard` through `IFEnvOK`, then
 `KnotSpec.defeq` twice. -/
 theorem checkReducePinPre_bridge {env : Env}
     {fe : IFEnv} {cn : NIdx} {nm : ConLeche.Name} {value : EIdx}
-    {x : Expr} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s)
+    {x : Expr} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK lim env fe s)
     (henv : EnvWF env)
     (hn : denoteN s.store.ns cn = some nm)
     (hv : denoteE s.store value = some x) (hws : Expr.WScoped 0 x)
     (hrun : checkReducePinPre .verified fe cn value s = .ok ((), s')) :
-    CoreStep env fe s s' ∧ ConLeche.reduceElemOk env nm = true ∧
+    CoreStep lim env fe s s' ∧ ConLeche.reduceElemOk env nm = true ∧
       ConLeche.reducePinGuard env nm = true ∧
-        ConLeche.isDefEqCore .verified false env 0 x (ConLeche.reduceDeclPin nm) = .ok true ∧
-        ConLeche.isDefEqCore .verified false env 1 (.app x (ConLeche.reduceCertVar nm))
+        ConLeche.isDefEqCore (.verified lim) false env 0 x (ConLeche.reduceDeclPin nm) = .ok true ∧
+        ConLeche.isDefEqCore (.verified lim) false env 1 (.app x (ConLeche.reduceCertVar nm))
           (ConLeche.reduceCertVar nm) = .ok true := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   simp only [Arena.checkReducePinPre] at hrun
   obtain ⟨b2, s2, g2, r2⟩ := AM.bind_ok hrun
   obtain ⟨hs2, rfl⟩ := reduceElemOk_run hck.state hck.pins hck.ienv hn _ _ g2
-  have hck2 : CheckOK false env fe s2 :=
+  have hck2 : CheckOK lim env fe s2 :=
     hck.mono hs2.ok hs2.ext hs2.caches hs2.pins
   rcases AM.ite_ok r2 with ⟨hc1, r3⟩ | ⟨-, r3⟩
   rotate_left
@@ -1967,7 +1969,7 @@ theorem checkReducePinPre_bridge {env : Env}
   obtain ⟨p, s5, g5, r7⟩ := AM.bind_ok r5
   obtain ⟨hs5, hpd⟩ := reduceDeclPin_run hck3.state hck3.pins
     (denoteN_ext hn hx03) g5
-  have hck5 : CheckOK false env fe s5 := hck3.mono hs5.ok hs5.ext hs5.caches hs5.pins
+  have hck5 : CheckOK lim env fe s5 := hck3.mono hs5.ok hs5.ext hs5.caches hs5.pins
   have hwsP : Expr.WScoped 0 (ConLeche.reduceDeclPin nm) := by
     refine ConLeche.Expr.WScoped.of_not_hasFvar ?_
     simp only [ConLeche.reducePinGuard, Bool.and_eq_true, Bool.not_eq_true'] at hc2
@@ -1975,9 +1977,9 @@ theorem checkReducePinPre_bridge {env : Env}
   -- the pin comparison
   obtain ⟨ok1, s7, g7, r9⟩ := AM.bind_ok r7
   obtain ⟨hck7, hx7, hp7, hsim7⟩ := AM.of_run (P := fun t => t = s5)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s5.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s5.store t.store ∧
       t.pins = s5.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) 0 x (ConLeche.reduceDeclPin nm) r)
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 0 x (ConLeche.reduceDeclPin nm) r)
     rfl g7 (hknot.defeq s5 0 value p x _ hck5 (denote_ext hx3v hs5.ext) hpd hws hwsP)
   have hF7 := hsim7
   rcases AM.ite_ok r9 with ⟨hc7, r10⟩ | ⟨-, r10⟩
@@ -1990,7 +1992,7 @@ theorem checkReducePinPre_bridge {env : Env}
   obtain ⟨xv, s8, g8, r11⟩ := AM.bind_ok r10
   obtain ⟨hs8, hxv⟩ := reduceCertVar_run hck7.state hck7.pins
     (denoteN_ext hn (hx03.trans hx37)) g8
-  have hck8 : CheckOK false env fe s8 := hck7.mono hs8.ok hs8.ext hs8.caches hs8.pins
+  have hck8 : CheckOK lim env fe s8 := hck7.mono hs8.ok hs8.ext hs8.caches hs8.pins
   have hw8 : denoteE s8.store value = some x := denote_ext hx3v (hx37.trans hs8.ext)
   obtain ⟨ax, s9, g9, r12⟩ := AM.bind_ok r11
   obtain ⟨hs9, hax⟩ := Frontend.internE_sstep hck8.state
@@ -1999,7 +2001,7 @@ theorem checkReducePinPre_bridge {env : Env}
       = some (.app x (ConLeche.reduceCertVar nm)) := by
     rw [hax]
     simp only [denoteEView, denote_ext hw8 hs9.ext, denote_ext hxv hs9.ext, opt2]
-  have hck9 : CheckOK false env fe s9 := hck8.mono hs9.ok hs9.ext hs9.caches hs9.pins
+  have hck9 : CheckOK lim env fe s9 := hck8.mono hs9.ok hs9.ext hs9.caches hs9.pins
   have hwsC : Expr.WScoped 1 (ConLeche.reduceCertVar nm) := by
     unfold ConLeche.reduceCertVar ConLeche.reduceElemTy
     split <;> simp [Expr.WScoped]
@@ -2008,9 +2010,9 @@ theorem checkReducePinPre_bridge {env : Env}
     exact ⟨ConLeche.Expr.WScoped.mono (by omega) hws, hwsC⟩
   obtain ⟨ok2, s10, g10, r13⟩ := AM.bind_ok r12
   obtain ⟨hck10, hx10, hp10, hsim10⟩ := AM.of_run (P := fun t => t = s9)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s9.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s9.store t.store ∧
       t.pins = s9.pins ∧
-      Core.SimV (ConLeche.isDefEqCore .verified false env) 1 (.app x (ConLeche.reduceCertVar nm))
+      Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) 1 (.app x (ConLeche.reduceCertVar nm))
         (ConLeche.reduceCertVar nm) r)
     rfl g10 (hknot.defeq s9 1 ax xv _ _ hck9 hax' (denote_ext hxv hs9.ext)
       hwsA hwsC)
@@ -2035,14 +2037,14 @@ The returned index is `fe`'s view (`IFEnv.SameView`), and the core ran at
 `fe`'s invariant. -/
 theorem checkReducePin_bridge {env env2 : Env}
     {fe fe' : IFEnv} {ci : IConstantInfo} {cn : NIdx} {nm : ConLeche.Name} {value : EIdx}
-    {x : Expr} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK false env fe s)
+    {x : Expr} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hck : CheckOK lim env fe s)
     (henv : EnvWF env)
     (hok2 : StepOK env2 (fe.push ci) s) (hcn : ci.name = cn)
     (hn : denoteN s.store.ns cn = some nm)
     (hv : denoteE s.store value = some x) (hws : Expr.WScoped 0 x)
     (hrun : checkReducePin .verified fe ci cn value s = .ok (fe', s')) :
-    CoreStep env fe s s' ∧ IFEnv.SameView fe' fe ∧
-      ConLeche.checkReducePin (ConLeche.pureOps .verified) env env2 nm x
+    CoreStep lim env fe s s' ∧ IFEnv.SameView fe' fe ∧
+      ConLeche.checkReducePin (ConLeche.pureOps (.verified lim)) env env2 nm x
         = .ok () := by
   subst hcn
   have hsv := IFEnv.sameView_popTemp fe ci
@@ -2052,7 +2054,7 @@ theorem checkReducePin_bridge {env env2 : Env}
   rcases AM.ite_ok r1 with ⟨hc0, r1'⟩ | ⟨-, r1'⟩
   rotate_left
   · exact absurd r1' (by first | exact AM.Never.fail _ _ _ _ | exact AM.Never.fail_any _ _ _)
-  have hck1 : CheckOK false env fe s1 := hck.mono hs1.ok hs1.ext hs1.caches hs1.pins
+  have hck1 : CheckOK lim env fe s1 := hck.mono hs1.ok hs1.ext hs1.caches hs1.pins
   obtain ⟨u, s2, g2, r2⟩ := AM.bind_ok r1'
   obtain ⟨hstep2, he, hg, h5, h6⟩ :=
     checkReducePinPre_bridge hk (hck1.congr_find hsv.find hsv.tbls hsv.base (hsv.flags hck.ienv.flags)) henv

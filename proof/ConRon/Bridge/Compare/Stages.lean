@@ -10,25 +10,30 @@ The binary's `--compare -- C S` runs, on one state from the driver's start,
         and its axioms' check
 
 (`crates/con-ron/src/compare.rs`, the twin's `Arena/Main.lean` `compareJsonTail`).
-`stagesC_model`: the challenge's checked records (`sideRecord` of each prepared record) have an
-environment with a model; `stagesC_no_False`: a challenge file declaring a theorem of type
-`False` is not accepted.  Nothing about the solution is concluded.
+`stagesC_accept`: con-leche's specification accepts the solution's prepared stream (`checkDeclsPure`),
+and the challenge's with the solution (`checkChallengePure`).  `stagesC_model`: the challenge's checked
+records (`sideRecord` of each prepared record) have an environment with a model; `stagesC_no_False`: a
+challenge file declaring a theorem of type `False` is not accepted.  Nothing about the solution is
+concluded.
 
-The solution's check phase is `Bridge/Checker/Pool.lean`'s `Arena.pooledAccepts_bridge` (the
-pure fold accepting the solution stream), the challenge's `Compare/Pooled.lean`'s
-`Arena.pooledAcceptsJ_bridge` (a mixed run against that solution), and con-leche's comparison
-soundness restated over them, `Compare/Model.lean`'s `mixed_model`.
+Both check phases are `Bridge/Checker/Pool.lean`'s `Arena.pooledAccepts_bridge`, the challenge's at the
+solution, and the model is con-leche's of what its comparison accepts (`Model/Solution.lean`).
 -/
 module
 
 public import ConRon.Bridge.Compare.Undeclared
-public import ConRon.Bridge.Compare.Pooled
+public import ConRon.Bridge.Checker.Pool
 public import ConRon.Bridge.Compare.Side
 public import ConRon.Bridge.Compare.AxiomRule
 public import ConRon.Bridge.Stages
 import ConRon.Bridge.Specs
-import ConLeche.Verify.Cached.PureRun
+import ConLeche.Verify.CheckDecls
 import ConLeche.Verify.CheckerF
+import ConLeche.Verify.Cached.Cone
+import ConLeche.Verify.Cached.DeclsComplete
+import ConLeche.Verify.Cached.PureRun
+import ConLeche.Model.Solution
+import ConLeche.Model.Solution.Run
 import ConRon.Bridge.Checker.Install
 import ConLeche.Verify.Frontend.FileFalse
 import ConLeche.Verify.Frontend.Prepare
@@ -46,34 +51,38 @@ open ConRon.Bridge.Frontend
 
 universe w
 
-/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:290 streamEnv_consts — **an accepted pure
-fold's stream has distinct names**: its push chain from the empty environment. -/
-theorem pure_nodup {allow : Bool} {pinsP : List NatOpPinSet} {ds : List Declaration}
-    (h : ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) allow pinsP ds =
-      .ok (ConLeche.streamEnv ds (allowAxioms := allow))) :
+/-- con-leche: ConLeche/Model/Solution/Run.lean SolvedRun.keep — **an accepting run stores distinct
+names**, with a solution or none: its steps push fresh ones. -/
+theorem _root_.ConLeche.CheckRun.nodup {cfg : CheckConfig} (hv : cfg.mode = .verified)
+    {pins : List NatOpPinSet} {S : Option ConLeche.Solution} {ds : List Declaration} {E : Env}
+    (h : CheckRun cfg pins S ds Env.empty E) : ConLeche.NodupNames E := by
+  have h0 : (Env.empty.consts.map (·.name)).Nodup := List.nodup_nil
+  cases S with
+  | none => exact (((checkRun_none hv).mp h).chain (ConLeche.Cached.PushChain.refl _)).2.2.1 h0
+  | some S => exact (h.solvedRun hv).keep.2.2.1 h0
+
+/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:290 streamEnv_consts — the names of the
+constants a stream of records installs are distinct, where its environment's are. -/
+theorem recsConsts_nodup {allow : Bool} {ds : List Declaration}
+    (hnd : ConLeche.NodupNames (ConLeche.streamEnv ds (allowAxioms := allow))) :
     ((ConLeche.Cached.recsConsts allow ds).map (·.name)).Nodup := by
-  have h' : ds.foldlM (ConLeche.checkDecl .verified (ConLeche.pureOps .verified) allow pinsP)
-      Env.empty = .ok (ConLeche.streamEnv ds (allowAxioms := allow)) := h
-  have hch := (ConLeche.PureRun.of_foldlM (pins := pinsP) ds h').chain (ConLeche.Cached.PushChain.refl Env.empty)
-  have hnd : ConLeche.NodupNames (ConLeche.streamEnv ds (allowAxioms := allow)) := by
-    have := hch.2.2.1 List.nodup_nil
-    rwa [mkFEnv_env] at this
   unfold ConLeche.NodupNames at hnd
   rw [ConLeche.Cached.streamEnv_consts] at hnd
   have he : (Env.empty).consts = [] := rfl
   rw [he, List.append_nil, List.map_reverse] at hnd
   exact (List.pairwise_reverse.mp hnd).imp fun h e => h e.symm
 
-/-- con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs — **the challenge's setting**: the
+/-- con-leche: ConLeche/Kernel/Env.lean:108-115 CheckConfig.installs — **the challenge's setting**: the
 driver's state with the flag off, and nothing else changed. -/
 theorem challengeInstalls_run {s s' : AState} (h : challengeInstalls s = .ok ((), s'))
     (hst : DriverOK s) :
     DriverOK s' ∧ s'.store = s.store ∧ s'.pins.names = s.pins.names ∧
-      s'.pins.allowAxioms = false ∧ (PersPins s → PersPins s') := by
+      s'.pins.allowAxioms = false ∧ s'.pins.maxNatSize = s.pins.maxNatSize ∧
+      (PersPins s → PersPins s') := by
   cases h
   exact ⟨⟨⟨hst.state.wf⟩, hst.caches.mono (Ext.refl _) rfl,
     ⟨hst.pins.ready, hst.pins.names, hst.pins.reserved, hst.pins.emptyLevels, hst.pins.zeroLevel,
-      hst.pins.sortOne, hst.pins.anon⟩, hst.ienv.mono (Ext.refl _)⟩, rfl, rfl, rfl,
+      hst.pins.sortOne, hst.pins.anon⟩, hst.ienv.mono (Ext.refl _), rfl⟩, rfl, rfl, rfl, rfl,
     fun h => ⟨h.names, h.reserved, h.emptyLevels, h.zeroLevel, h.sortOne⟩⟩
 
 /-- con-leche: ConLeche/Driver/CompareJson.lean:38-90 compareJsonG — **the compared run's frame,
@@ -91,7 +100,7 @@ theorem stagesC_frame {chunksC chunksS : List ByteArray} {pins : List NatOpPinSe
     (hDS : preparePrelude pre rS.decls sC' = .ok (dsS, sD))
     (hE : internAllPins pins cfg sD = .ok (ipins, sE)) :
     sE.store.scratchOn = false ∧ DriverOK sE ∧ PersPins sE ∧
-      sE.pins.allowAxioms = cfg.allowAxioms ∧
+      sE.pins.allowAxioms = cfg.allowAxioms ∧ sE.pins.maxNatSize = cfg.maxNatSize ∧
       PinsDenote sE.store ipins pins ∧ PersPinSets ipins ∧
       (∀ x ∈ dsS.toList, PersDecl x) ∧ PersPreludeIx pre ∧ PersDecls rC.decls ∧
       ∃ rcC rcS preC, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
@@ -124,7 +133,7 @@ theorem stagesC_frame {chunksC chunksS : List ByteArray} {pins : List NatOpPinSe
       hrelS.decls hpersRS hDS
   have h13 := h12.trans hstep3
   have hoff3 : sD.store.scratchOn = false := by rw [h13.scratch]; exact hoffA
-  obtain ⟨hokP, hxP, hpinsP, hppP, hipins, hpps, hoffP, hcachesP, -, halP⟩ :=
+  obtain ⟨hokP, hxP, hpinsP, hppP, hipins, hpps, hoffP, hcachesP, -, halP, hlimP⟩ :=
     internAllPins_run hstep3.ok
       (hpinsA.mono h13.ext h13.pins)
       (hppA.mono h13.pins) hoff3 hE
@@ -132,19 +141,18 @@ theorem stagesC_frame {chunksC chunksS : List ByteArray} {pins : List NatOpPinSe
   refine ⟨hoffP, DriverOK.start hokP hpinsP
       (((CacheOK.of_empty (s := sA) (by rw [hcachesA]; exact hc0)).monoF
             h13.ext h13.cframe).mono hxP hcachesP),
-    hppP, halP, hipins, hpps, fun x hx => hpersDs x (by simpa using hx), hpersPre,
+    hppP, halP, hlimP, hipins, hpps, fun x hx => hpersDs x (by simpa using hx), hpersPre,
     hpersRC, rcC, rcS, preC, hclC, hclS,
     denoteDeclArray_ext ((hstep2.ext.trans hstep2'.ext).trans (hstep3.ext.trans hxP)) hrelPre,
     denoteDeclArray_ext hx2E hrelC.decls,
     denoteDeclArray_iff.mp (denoteDeclArray_ext hxP hclPrep), hknown⟩
 
-/-- con-leche: ConLeche/Model/IsModelCompare.lean:61 compare_json_isModelOfSolved — **the two runs of
-a compared run, as pure facts**: the pure fold accepts the solution's prepared stream, at the
-run's configuration; and the challenge's checked records (each prepared record through
-`sideRecord`), which the twin's records denote at its end state, are a run with that solution, in
-which no axiom of the challenge is installed.  Where axioms are allowed, nothing the checker computes
-with rests on one, in either stream.  Every record of the prelude is of a constant the checker knows. -/
-theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
+/-- con-leche: ConLeche/Kernel/CheckDecls.lean:49-51 checkChallengePure — **THEOREM 1 at the compared
+run's pipeline**: con-leche's specification accepts the solution's prepared stream, and the
+challenge's with the solution, each with the environment it denotes; the challenge's checked
+records (`sideRecord` of each prepared record) are what the twin's records denote at its end state.
+Every record of the prelude is of a constant the checker knows. -/
+theorem stagesC_accept (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     {chunksC chunksS : List ByteArray} {pins : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
     {sA sB sC sC' sD sE sF sR sG sG' sH sH' sI sZ : AState} {pre : PreludeIx} {rC rS : ParseResultD}
     {dsS dsC : Array IDeclaration} {recsC : List IDeclaration} {ipins : List INatOpPinSet}
@@ -172,30 +180,22 @@ theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     StoreWF sH.store ∧ ∃ rcC rcS preC, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
       ConLeche.Frontend.parseChunks chunksS = .ok rcS ∧
       (∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames) ∧
-      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) cfg.allowAxioms pins
+      denoteDecls sH.store recsC = some ((ConLeche.Frontend.preparePrelude preC
+        rcC.decls).toList.map ConLeche.sideRecord) ∧
+      ConLeche.checkDeclsPure (verifiedCfg cfg).toCheckConfig pins
           (ConLeche.Frontend.preparePrelude preC rcS.decls).toList =
         .ok (ConLeche.streamEnv (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
           (allowAxioms := cfg.allowAxioms)) ∧
-      denoteDecls sH.store recsC = some ((ConLeche.Frontend.preparePrelude preC
-        rcC.decls).toList.map ConLeche.Cached.sideRecord) ∧
-      Compare.MixedRun pins
-        ⟨mkFEnv (ConLeche.streamEnv (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
-            (allowAxioms := cfg.allowAxioms)),
-          ConLeche.Cached.recordMates ((ConLeche.Frontend.preparePrelude preC
-            rcC.decls).toList.map ConLeche.Cached.sideRecord).toArray⟩
-        ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.Cached.sideRecord)
-        Env.empty (ConLeche.streamEnv ((ConLeche.Frontend.preparePrelude preC
-          rcC.decls).toList.map ConLeche.Cached.sideRecord)) ∧
-      (cfg.allowAxioms = true →
-        NoAxiomBehind pins (ConLeche.Frontend.preparePrelude preC rcS.decls).toList ∧
-        NoAxiomBehind pins ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-          ConLeche.Cached.sideRecord)) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpd, hpersPre, hpersRC, rcC, rcS, preC, hclC, hclS,
+      checkChallengePure (verifiedCfg cfg).toCheckConfig pins
+          (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
+          (ConLeche.Frontend.preparePrelude preC rcC.decls).toList =
+        .ok (ConLeche.streamEnv ((ConLeche.Frontend.preparePrelude preC
+          rcC.decls).toList.map ConLeche.sideRecord)) := by
+  obtain ⟨hoff, hst, hpp, hal, hlim, hipins, hpps, hpd, hpersPre, hpersRC, rcC, rcS, preC, hclC, hclS,
     hrelPre, hrelC, hdenS, hknown⟩ := stagesC_frame hA hB hC hCS hDS hE
-  -- the solution: the pure fold accepts it
-  have hpure :=
-    Arena.pooledAccepts_bridge hk hind hst hoff hpp hpps hipins hpd hdenS hFS
-  rw [hal] at hpure
+  -- the solution's check phase
+  have hrunS := Arena.pooledAccepts_bridge (cfg := (verifiedCfg cfg).toCheckConfig) (J := none)
+    (S := none) hk hind rfl hlim hal hst hoff hpp hpps hipins trivial hpd hdenS hFS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpp hoff hpd hdenS hidxS
@@ -227,33 +227,33 @@ theorem stagesC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
   -- the challenge's check phase
   have hstG : DriverOK sG' := DriverOK.of_check
     (hstF.monoF hstepG.ok hstepG.ext hstepG.cframe hstepG.pins) hstepG.pins
-  obtain ⟨hstH, hsH, -, halH, hppH⟩ := challengeInstalls_run hinst hstG
+  obtain ⟨hstH, hsH, -, halH, hlimH, hppH⟩ := challengeInstalls_run hinst hstG
   have hxEG : Ext sE.store sH'.store := by rw [hsH]; exact hxF.trans hstepG.ext
-  have hrun := Arena.pooledAcceptsJ_bridge (pinsP := pins) (dsS :=
-      (ConLeche.Frontend.preparePrelude preC rcS.decls).toList)
-    (matesU := ConLeche.Cached.recordMates
-      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-        ConLeche.Cached.sideRecord).toArray)
-    hk hind hstH (by rw [hsH, hstepG.scratch]; exact hoffF) halH
+  have hrunC := Arena.pooledAccepts_bridge (cfg := (verifiedCfg cfg).toCheckConfig)
+    (J := some (Arena.solutionOf IS recsC)) (S := some ⟨streamEnv
+      (ConLeche.Frontend.preparePrelude preC rcS.decls).toList (allowAxioms := cfg.allowAxioms),
+      (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.sideRecord⟩)
+    hk hind rfl (by rw [hlimH, hstepG.pins, hpF]; exact hlim) halH hstH
+    (by rw [hsH, hstepG.scratch]; exact hoffF)
     (hppH (hpp.mono (by rw [hstepG.pins, hpF]))) hpps (PinsDenote.mono hxEG ipins pins hipins)
-    (by simpa using hpR) (by rw [hsH]; simpa using hdenR)
-    (hIS.pmono hpIS (PExt.of_ext (by rw [hsH]; exact hstepG.ext))) hpIS (pure_nodup hpure)
-    (by rw [hsH]; exact solutionOf_mates hstepG.ok.wf hdenR hpR) hFC
+    ⟨⟨_, _, rfl, hIS.pmono hpIS (PExt.of_ext (by rw [hsH]; exact hstepG.ext)), hpIS,
+      recsConsts_nodup (hrunS.nodup rfl)⟩, by rw [hsH]; exact solutionOf_mates hstepG.ok.wf _ hdenR hpR⟩
+    (by simpa using hpR) (by rw [hsH]; simpa using hdenR) hFC
   -- the axioms' check of the challenge
   obtain ⟨_, hidxC, -⟩ := hFC
   have hoffH : sH'.store.scratchOn = false := by rw [hsH, hstepG.scratch]; exact hoffF
   have hppH' := hppH (hpp.mono (by rw [hstepG.pins, hpF]))
   have hdenH : denoteDecls sH'.store recsC.toArray.toList = some
-      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.Cached.sideRecord) := by
+      ((ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map ConLeche.sideRecord) := by
     rw [hsH]; simpa using hdenR
   obtain ⟨hstI, hxI, -, hoffI, -, -⟩ := buildIndex_run constsSpec tablesSpec hstH hppH' hoffH
     (by simpa using hpR) hdenH hidxC
   obtain ⟨-, haxC⟩ := axiomRule_run (storedValue_spec sI.store) trivial (Ext.refl _) hstI.state
     hoffI hstI.pins (PinsDenote.mono (hxEG.trans hxI) _ _ hipins)
     (denoteDecls_ext hxI _ _ hdenH) hruleC
-  exact ⟨hstepG.ok.wf, rcC, rcS, preC, hclC, hclS, hknown, hpure, hdenR, hrun, fun ha =>
-    ⟨by have h := haxS ha; rwa [fillDecl_id, List.map_id] at h,
-      by have h := haxC ha; rwa [fillDecl_id, List.map_id] at h⟩⟩
+  rw [fillDecl_id, List.map_id] at haxS haxC
+  exact ⟨hstepG.ok.wf, rcC, rcS, preC, hclC, hclS, hknown, hdenR,
+    checkDeclsPureWith_ok.mpr ⟨hrunS, haxS⟩, checkDeclsPureWith_ok.mpr ⟨hrunC, haxC⟩⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model
 con-leche: ConLeche/Model/PureChecker.lean:43 solution_model_exists — **the compared run's
@@ -288,16 +288,17 @@ theorem stagesC_model (V : Type w) [ConLeche.SetTheory V]
         recsC.toArray w sI.worker = .ok (.ok (), s''))) :
     StoreWF sH.store ∧ ∃ rcC preC dsP, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
       dsP = (ConLeche.Frontend.preparePrelude preC rcC.decls).toList.map
-        ConLeche.Cached.sideRecord ∧
+        ConLeche.sideRecord ∧
       denoteDecls sH.store recsC = some dsP ∧
       Nonempty (ConLeche.Model.EnvModel V (ConLeche.streamEnv dsP)) ∧
       ConLeche.NodupNames (ConLeche.streamEnv dsP) := by
-  obtain ⟨hwf, rcC, rcS, preC, hclC, -, -, hpure, hden, hrun, -⟩ :=
-    stagesC_runs hk hind hA hB hC hCS hDS hE hFS (axiomRule_off hcfg) hDC hsorry hside hinst hFC
+  obtain ⟨hwf, rcC, rcS, preC, hclC, -, -, hden, hS, hC⟩ :=
+    stagesC_accept hk hind hA hB hC hCS hDS hE hFS (axiomRule_off hcfg) hDC hsorry hside hinst hFC
       (axiomRule_off hcfg)
-  rw [hcfg] at hpure hrun
-  exact ⟨hwf, rcC, preC, _, hclC, rfl, hden,
-    Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
+  exact ⟨hwf, rcC, preC, _, hclC, rfl, hden, ConLeche.Model.Solution.solution_envModel
+      (cfg := verifiedCfg cfg) rfl hcfg ((ConLeche.Cached.checkDecls_iff rfl).mpr hS)
+      ((ConLeche.Cached.checkDeclsWith_iff rfl).mpr hC),
+    (checkDeclsPureWith_ok.mp hC).1.nodup rfl⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:64 main_compare_json_model — **a compared run accepting
 a challenge file that declares a theorem of type `False` is impossible**: the theorem is in the
@@ -338,24 +339,24 @@ theorem stagesC_no_False (V : Type w) [ConLeche.SetTheory V]
       (ConLeche.Frontend.preparePrelude preC rcC.decls).toList := by
     simpa using ConLeche.Frontend.mem_preparePrelude (pre := preC) hmem
   -- the checked record installs a constant of the theorem's type
-  have hc : ∃ c ∈ ConLeche.declConstants (ConLeche.Cached.sideRecord (.thmDecl cv vl)),
+  have hc : ∃ c ∈ ConLeche.declConstants (ConLeche.sideRecord (.thmDecl cv vl)),
       c.toConstantVal.type = .const falseName [] := by
-    simp only [ConLeche.Cached.sideRecord]
+    simp only [ConLeche.sideRecord]
     split
     · next hb =>
-      have hbi : ConLeche.Cached.builtinAxiomName cv.name = false := by
+      have hbi : ConLeche.builtinAxiomName cv.name = false := by
         simp only [Bool.and_eq_true, Bool.not_eq_true'] at hb; exact hb.1
       have hq : cv.name ≠ quotSoundName := fun h => by
-        simp [ConLeche.Cached.builtinAxiomName, h] at hbi
+        simp [ConLeche.builtinAxiomName, h] at hbi
       have hs : cv.name ≠ sorryAxName := fun h => by
-        simp [ConLeche.Cached.builtinAxiomName, h] at hbi
+        simp [ConLeche.builtinAxiomName, h] at hbi
       exact ⟨.axiomInfo cv, by simp [ConLeche.declConstants, hq, hs], hty⟩
     · exact ⟨.thmInfo cv, by simp [ConLeche.declConstants], hty⟩
   obtain ⟨c, hcd, hcty⟩ := hc
   have hcs : c ∈ (ConLeche.streamEnv ((ConLeche.Frontend.preparePrelude preC
-      rcC.decls).toList.map ConLeche.Cached.sideRecord)).consts :=
+      rcC.decls).toList.map ConLeche.sideRecord)).consts :=
     (ConLeche.Driver.mem_streamEnv_consts _ _).2
       (.inl ⟨_, List.mem_map_of_mem hmem', hcd⟩)
-  exact ConLeche.Model.no_constant_of_False mp (ConLeche.Driver.find?_of_nodup hnd hcs) hcty
+  exact no_False_constant mp hnd hcs hcty
 
 end ConRon.Bridge

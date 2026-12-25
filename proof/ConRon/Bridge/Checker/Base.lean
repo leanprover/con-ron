@@ -36,6 +36,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## The name-shape guards
 
 Pure tests on handles.  Each is a handle comparison where con-leche has a
@@ -255,7 +257,7 @@ then `allLevelParamsDefined_run`,
 Inductives tier: the inductive routes call it at an index that already holds
 a scratch constant, where `FoldOK`'s `PersIFEnv` is false, and the proof
 does not read `PersIFEnv`.  The arms use `checkConstantVal_bridge_of_fold`. -/
-theorem checkConstantVal_pure {μ : CheckMode} {env : Env}
+theorem checkConstantVal_pure {cfg : CoreConfig} {env : Env}
     {c : ConstantVal} {a ar aq : Bool} {sty : Expr} {u : Level}
     (h1 : env.find? c.name = none)
     (h3 : (ConLeche.natOpName c.name && !a) = false)
@@ -267,9 +269,9 @@ theorem checkConstantVal_pure {μ : CheckMode} {env : Env}
     (h6 : c.type.hasFvar = false)
     (h8 : c.type.allLevelParamsDefined c.levelParams = true)
     (h9 : c.type.constsResolve env = true)
-    (h10 : ConLeche.inferTypeCore μ false env 0 c.type = .ok sty)
-    (h11 : ConLeche.ensureSortCore μ false env 0 sty = .ok u) :
-    ConLeche.checkConstantVal (ConLeche.pureOps μ) env c a ar aq = .ok () := by
+    (h10 : ConLeche.inferTypeCore cfg false env 0 c.type = .ok sty)
+    (h11 : ConLeche.ensureSortCore cfg false env 0 sty = .ok u) :
+    ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c a ar aq = .ok () := by
   simp only [ConLeche.checkConstantVal, ConLeche.pureOps, h1, h3, h3r, h3q, h3s, h4, h5,
     h6, h8, h9, h10, h11, Option.isSome_none, Bool.false_eq_true, ite_false,
     ite_true, bind, Except.bind, pure, Except.pure]
@@ -277,15 +279,15 @@ theorem checkConstantVal_pure {μ : CheckMode} {env : Env}
 theorem checkConstantVal_bridge {env : Env}
     {fe : IFEnv} {cv : IConstantVal} {c : ConstantVal} {s s' : AState}
     (hk : CoreSpec Arena.checkFuel)
-    (hck0 : CheckOK false env fe s) (henv : EnvWF env)
+    (hck0 : CheckOK lim env fe s) (henv : EnvWF env)
     (hcv : Frontend.denoteCV s.store cv = some c) {allowOp allowReduce allowSorry : Bool}
     (hrun : checkConstantVal .verified fe cv allowOp allowReduce allowSorry s = .ok ((), s')) :
-    CoreStep env fe s s' ∧
-      ConLeche.checkConstantVal (ConLeche.pureOps .verified) env c allowOp allowReduce
+    CoreStep lim env fe s s' ∧
+      ConLeche.checkConstantVal (ConLeche.pureOps (.verified lim)) env c allowOp allowReduce
         allowSorry = .ok () := by
   obtain ⟨hnm, hlps, hty⟩ := denoteCV_inv hcv
-  have hknot := hk.knot env fe henv
-  have hsortS := hk.sort env fe henv
+  have hknot := hk.knot lim env fe henv
+  have hsortS := hk.sort lim env fe henv
   have hnever : ∀ {α β γ : Type} {x : AM α} {f : α → Arena.CheckError}
       {g : γ → AM β}, AM.Never (x >>= fun a => ((Arena.fail (f a) : AM γ) >>= g)) :=
     fun {_ _ _ _ _ _} => AM.Never.bind fun _ => AM.Never.fail_any
@@ -298,7 +300,7 @@ theorem checkConstantVal_bridge {env : Env}
     | some ci => rw [hf] at hdup; exact absurd rfl hdup
   have hfindP : env.find? c.name = none :=
     IFEnvOK.miss hck0.state hck0.ienv hnm hfind
-  have hck1 : CheckOK false env fe s := hck0
+  have hck1 : CheckOK lim env fe s := hck0
   have hnm1 : denoteN s.store.ns cv.name = some c.name := hnm
   -- 2a. the certified-operation-name guard: a pin read moves nothing
   obtain ⟨bo, sO, gO, rO⟩ := AM.bind_ok r1
@@ -351,7 +353,7 @@ theorem checkConstantVal_bridge {env : Env}
     simp only [Frontend.denoteCI, hcv, Option.map_some]
   obtain ⟨bl, s2, gL, rL⟩ := AM.bind_ok rO2
   obtain ⟨hck2, hxL, hpL, hbl⟩ := AM.of_run (P := fun t => t = s)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s.store t.store ∧
       t.pins = s.pins ∧ r = ConLeche.litShapeOk (.axiomInfo c))
     rfl gL (litShapeOk_run s (.axiomInfo cv) (.axiomInfo c) hck1 hciA)
   obtain ⟨hshape, r3⟩ := AM.dunless_ok AM.Never.fail_any rL
@@ -377,7 +379,7 @@ theorem checkConstantVal_bridge {env : Env}
   obtain ⟨hlbb, r8⟩ := AM.dunless_ok AM.Never.fail_any r7
   have hlbbP : c.type.looseBVarsBounded 0 = true := by
     rw [← h5r c.type hty2]; exact hlbb
-  have hck5 : CheckOK false env fe s5 :=
+  have hck5 : CheckOK lim env fe s5 :=
     hck2.mono ⟨by rw [h5st]; exact hck2.state.wf⟩ (by rw [h5st]; exact Ext.refl _)
       h5c h5p
   have hnm5 : denoteN s5.store.ns cv.name = some c.name := by rw [h5st]; exact hnm2
@@ -397,7 +399,7 @@ theorem checkConstantVal_bridge {env : Env}
     cases hb : b6 with
     | false => rfl
     | true => rw [hb] at hfv; exact absurd rfl hfv
-  have hck6 : CheckOK false env fe s6 :=
+  have hck6 : CheckOK lim env fe s6 :=
     hck5.mono ⟨by rw [h6st]; exact hck5.state.wf⟩ (by rw [h6st]; exact Ext.refl _)
       h6c h6p
   have hnm6 : denoteN s6.store.ns cv.name = some c.name := by rw [h6st]; exact hnm5
@@ -412,7 +414,7 @@ theorem checkConstantVal_bridge {env : Env}
   obtain ⟨hlpd, r13⟩ := AM.dunless_ok AM.Never.fail_any r12
   have hlpdP : c.type.allLevelParamsDefined c.levelParams = true := by
     rw [← h8r]; exact hlpd
-  have hck8 : CheckOK false env fe s8 :=
+  have hck8 : CheckOK lim env fe s8 :=
     hck6.mono ⟨by rw [h8st]; exact hck6.state.wf⟩ (by rw [h8st]; exact Ext.refl _)
       h8c h8p
   have hty8 : denoteE s8.store cv.type = some c.type := by rw [h8st]; exact hty6
@@ -423,24 +425,24 @@ theorem checkConstantVal_bridge {env : Env}
   obtain ⟨hcr, r15⟩ := AM.dunless_ok
     (AM.Never.bind fun _ => AM.Never.bind fun _ => AM.Never.fail_any) r14
   have hcrP : c.type.constsResolve env = true := by rw [← h9r]; exact hcr
-  have hck9 : CheckOK false env fe s9 :=
+  have hck9 : CheckOK lim env fe s9 :=
     hck8.mono ⟨by rw [h9st]; exact hck8.state.wf⟩ (by rw [h9st]; exact Ext.refl _)
       h9c h9p
   have hty9 : denoteE s9.store cv.type = some c.type := by rw [h9st]; exact hty8
   -- 8. the inference, of the type AS STORED
   obtain ⟨stype, s10, g10r, r16⟩ := AM.bind_ok r15
   obtain ⟨hck10, hx10, hp10, hsim10⟩ := AM.of_run (P := fun t => t = s9)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s9.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s9.store t.store ∧
       t.pins = s9.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) 0 c.type t.store r)
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 0 c.type t.store r)
     rfl g10r (hknot.infer s9 0 cv.type c.type hck9 hty9 hws)
   obtain ⟨w, hw10, hwsw, hF10⟩ := hsim10
   -- 9. the sort test
   obtain ⟨u, s11, g11r, r17⟩ := AM.bind_ok r16
   obtain ⟨hck11, hx11, hp11, hsim11⟩ := AM.of_run (P := fun t => t = s10)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s10.store t.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s10.store t.store ∧
       t.pins = s10.pins ∧
-      SimL (ConLeche.ensureSortCore .verified false env) 0 w t.store r)
+      SimL (ConLeche.ensureSortCore (.verified lim) false env) 0 w t.store r)
     rfl g11r (hsortS s10 0 stype w hck10 hw10 hwsw)
   obtain ⟨uu, huu, hF11⟩ := hsim11
   -- 10. the answer: the run ENDS at the sort test
@@ -462,11 +464,11 @@ arms hold. -/
 theorem checkConstantVal_bridge_of_fold {env : Env}
     {fe : IFEnv} {cv : IConstantVal} {c : ConstantVal} {s s' : AState}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
     {allowOp allowReduce allowSorry : Bool}
     (hrun : checkConstantVal .verified fe cv allowOp allowReduce allowSorry s = .ok ((), s')) :
-    CoreStep env fe s s' ∧
-      ConLeche.checkConstantVal (ConLeche.pureOps .verified) env c allowOp allowReduce
+    CoreStep lim env fe s s' ∧
+      ConLeche.checkConstantVal (ConLeche.pureOps (.verified lim)) env c allowOp allowReduce
         allowSorry = .ok () :=
   checkConstantVal_bridge hk hok.check hok.envWF hcv hrun
 

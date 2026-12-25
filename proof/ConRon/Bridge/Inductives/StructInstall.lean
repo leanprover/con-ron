@@ -33,6 +33,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+variable {lim : Nat}
+
 /-! ## The parameter domains, pinned definitionally -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/StructInstall.lean:31-50 checkStructDomsAt
@@ -56,13 +58,13 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
     (fvs doms : List EIdx) (fvsP domsP : List Expr) (j : Nat)
     (hws : ∀ i, i < j → ∀ a b, fvsP[i]? = some a → domsP[i]? = some b →
       Expr.WScoped (off + i) a.fvarTypeD ∧ Expr.WScoped (off + i) b) :
-    CSpec env fe
+    CSpec lim env fe
       (fun st => Frontend.denoteEList st fvs = some fvsP ∧
         Frontend.denoteEList st doms = some domsP)
       (Arena.checkStructDomsAt .verified fe off fvs doms j)
-      (fun _ _ => ConLeche.checkStructDomsAt (ConLeche.pureOps .verified)
+      (fun _ _ => ConLeche.checkStructDomsAt (ConLeche.pureOps (.verified lim))
         env off fvsP domsP j = (.ok () : CheckM Unit)) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   induction j with
   | zero =>
     intro s₀ s' r hok _ hrun
@@ -97,9 +99,9 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
     obtain ⟨c, s4, k4, hz4⟩ := AM.bind_ok hz3
     obtain ⟨hws1, hws2⟩ := hws j (Nat.lt_succ_self j) aP bP haP hbP
     obtain ⟨hok4, hx4, hp4, hsim⟩ := AM.of_run (P := fun u => u = s₀)
-      (Q := fun r u => CheckOK false env fe u ∧ Ext s₀.store u.store ∧
+      (Q := fun r u => CheckOK lim env fe u ∧ Ext s₀.store u.store ∧
         u.pins = s₀.pins ∧
-        Core.SimV (ConLeche.isDefEqCore .verified false env) (off + j) aP.fvarTypeD bP r)
+        Core.SimV (ConLeche.isDefEqCore (.verified lim) false env) (off + j) aP.fvarTypeD bP r)
       rfl k4 (hknot.defeq s₀ (off + j) t b aP.fvarTypeD bP hok ht hdb hws1 hws2)
     have hF1 := hsim
     obtain ⟨hc, hz5⟩ := AM.dunless_ok AM.Never.fail_any hz4
@@ -107,7 +109,7 @@ theorem checkStructDomsAt_spec {env : Env} (fe : IFEnv)
     obtain ⟨hstep, hF2⟩ := ih (fun i hi => hws i (Nat.lt_succ_of_lt hi)) s4 s' r
       hok4 ⟨denoteEList_ext hx4 _ _ hfvs, denoteEList_ext hx4 _ _ hdoms⟩ hz5
     refine ⟨⟨hstep.ok, hx4.trans hstep.ext, by rw [hstep.pins, hp4]⟩, ?_⟩
-    have h1 : ConLeche.isDefEqCore .verified false env (off + j) aP.fvarTypeD bP = .ok true := hF1
+    have h1 : ConLeche.isDefEqCore (.verified lim) false env (off + j) aP.fvarTypeD bP = .ok true := hF1
     simp only [ConLeche.checkStructDomsAt, haP, hbP, ConLeche.unwrapOr,
       ConLeche.pureOps, bind, Except.bind, pure, Except.pure, h1, ite_true]
     exact hF2
@@ -147,7 +149,7 @@ theorem checkStructProjTable_run (fe : IFEnv) (env : Env)
   intro s₀ s' r hok hpins hpre hrun
   obtain ⟨ht, hienvS⟩ := hpre
   obtain ⟨TP, lpsP, cP, bodiesP, rfl, hT, hlps, hbodies⟩ := denoteProjTable_inv ht
-  have hread : ReadOK env fe s₀ := ⟨hok, hpins, hienvS s₀ rfl⟩
+  have hread : ReadOK _ env fe s₀ := ⟨hok, hpins, hienvS s₀ rfl, rfl⟩
   have hnever : ∀ {α β : Type} {e : Arena.CheckError} {g : α → AM β},
       AM.Never ((Arena.fail e : AM α) >>= g) := fun {_ _ _ _} => AM.Never.fail_any
   simp only [Arena.checkStructProjTable] at hrun
@@ -196,7 +198,7 @@ theorem checkStructProjTable_run (fe : IFEnv) (env : Env)
       rw [hb1 eP he, hb2, hb3, hb4 eP he3])
     t.bodies.toList bodiesP.toList s₀ s₃ sc hread hlps hbl k3
   obtain ⟨hg1, z4⟩ := AM.dunless_ok hnever z3
-  have hread₃ : ReadOK env fe s₃ := hread.mono p3.ok p3.ext p3.pins
+  have hread₃ : ReadOK _ env fe s₃ := hread.mono p3.ok p3.ext p3.pins
   have hT₃ : denoteN s₃.store.ns t.structName = some TP := denoteN_ext hT p3.ext
   -- the structure is stored, and its table is not taken
   obtain ⟨hg2, z5⟩ := AM.dunless_ok hnever z4

@@ -6,7 +6,7 @@
 of `Bridge/Frontend/Olean/*` (one theorem per twin function, its state step `CStep`): the
 records' names through `constsD_run` (`declNames_cstep`), the owner map against upstream's
 (`ownerMap_run`, `HMRel`), each copy's comparison through the existing tests' theorems
-(`sameCvUpToLevels_run`, `IConstantInfo.atLps_run`, `readBlock_run`, `recsRead_bridge`).  A copied
+(`sameStatement_run`, `IConstantInfo.atLps_run`, `readBlock_run`, `recsRead_bridge`).  A copied
 block's recursors read against one layer of the context's constants (the twin's `ctxLayer`);
 upstream reads them off the record `ownerMap` names (`ctxConst`): one lookup, as the context's
 names are distinct (`hnd`, upstream's `WorkerFacts.nodup`).
@@ -21,6 +21,7 @@ public import ConRon.Bridge.Inductives.BlockShape
 public import ConRon.Bridge.Inductives.XFreeIota
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Checker.NatOpNames
+import ConLeche.Verify.Cached.Cone
 import ConLeche.Verify.Cached.IndWalksC
 import ConLeche.Verify.Cached.IotaReadC
 import ConLeche.Verify.Cached.DeclNames
@@ -1297,7 +1298,7 @@ theorem copyStmt_run {s s' : AState} {d : IDeclaration} {dC : Declaration}
     exact ⟨CStep.refl hok, .none⟩
 
 /-- con-leche: ConLeche/Driver/Worker.lean:164-169 sameDefUpToLevels — **the definition test is
-upstream's** (as `copyB_run`). -/
+upstream's** (as `copyOf_run`). -/
 theorem sameDefUpToLevels_run {ci ci' : IConstantInfo} {c c' : ConstantInfo} {r : Bool}
     {s s' : AState} (hok : StateOK s) (hr : ReadOK s)
     (hc : Frontend.denoteCI s.store ci = some c) (hc' : Frontend.denoteCI s.store ci' = some c')
@@ -1536,13 +1537,13 @@ theorem copyCheck_run {s s' : AState} {pk : ConRon.Arena.Frontend.Olean.OleanPin
     rw [hci2, hcs2]
     simp only at h
     have hb := AM.bind_ok h; clear h; obtain ⟨bi, s₈, g8, h⟩ := hb
-    obtain ⟨hr8, hb8⟩ := sameCvUpToLevels_run c47.ok.state c47.ok.readOK hcs3
+    obtain ⟨hr8, hb8⟩ := sameStatement_run c47.ok.state c47.ok.readOK hcs3
       (denoteCI_toConstantVal (denoteCI_ext hci3 c7.ext)) g8
     split at h
     · obtain ⟨-, rfl⟩ := AM.pure_ok h
       rename_i hbi
       refine ⟨c47.trans (CStep.of_rstep c47.ok hr8), ?_⟩
-      simp only [← hb8, hbi, ↓reduceIte]
+      simp only [ConLeche.Cached.sameStatementC_eq, ← hb8, hbi, ↓reduceIte]
     no_accept h
 
 /-! ## Every copy -/

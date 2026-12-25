@@ -48,6 +48,8 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
+variable {lim : Nat}
+
 /-! ## The capability record -/
 
 /-- con-leche: ConLeche/Kernel/Inductives/BlockInstall.lean:49-82 blockCapsAt —
@@ -1270,7 +1272,7 @@ theorem XFree.readBlock (nPd : Nat) (block : List IConstantInfo) :
 `readBlock_run` with the scratch flag framed. -/
 theorem readBlock_installS {env : Env} {fe : IFEnv} {nP : Nat}
     {block : List IConstantInfo} {b : List ConstantInfo} {s s' : AState}
-    {r : Except Arena.CheckError Arena.BlockShape} (hc : CheckOK false env fe s)
+    {r : Except Arena.CheckError Arena.BlockShape} (hc : CheckOK lim env fe s)
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : Arena.readBlock nP block s = .ok (r, s')) :
     PStep s s' ∧ s'.store.scratchOn = s.store.scratchOn ∧

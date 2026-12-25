@@ -44,7 +44,7 @@ pub const M_FUEL_NEEDS: [u32; 23] = [
     100, 115, 71, 111,
 ];
 
-/// con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt
+/// con-leche: ConLeche/Cached/Needs.lean:53-54 NeedsSt
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:24-28 NeedsSt` — the walk's state through
 /// several expressions: the compound nodes walked, and the names so far.
 pub struct NeedsSt {
@@ -52,7 +52,7 @@ pub struct NeedsSt {
     pub acc: Vec<NIdx>,
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt
+/// con-leche: ConLeche/Cached/Needs.lean:53-54 NeedsSt
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:30-32 NeedsSt.empty` — the state of a
 /// fresh walk, con-leche's `({}, #[])`.
 pub fn needs_st_empty() -> NeedsSt {
@@ -75,7 +75,7 @@ pub fn nidx_append(acc: Vec<NIdx>, ns: &Vec<NIdx>, i: usize, stop: usize) -> Vec
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:24-32 litNeeds
+/// con-leche: ConLeche/Kernel/Reads.lean:19-27 litNeeds
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:39-49 litNeeds` — **the names a literal
 /// reads**, pushed onto `acc`: the `Nat` basis, for a byte array the
 /// byte-array-support constants, for a string those and `String`,
@@ -97,8 +97,8 @@ pub fn lit_needs(st: &AState, l: &Literal, acc: Vec<NIdx>) -> Result<Vec<NIdx>, 
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:45-72 needsGo
-/// con-leche: ConLeche/Cached/Needs.lean:34-43 _root_.ConLeche.Expr.needs
+/// con-leche: ConLeche/Cached/Needs.lean:24-51 needsGo
+/// con-leche: ConLeche/Kernel/Reads.lean:29-38 _root_.ConLeche.Expr.needs
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:51-87 needsGo` — **`Expr.needs`, one
 /// memoised walk of the DAG**: `seen` the compound nodes walked, `acc` the
 /// names so far.  A node is recorded after its children.  The fuel bounds the
@@ -142,7 +142,7 @@ pub fn needs_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:45-72 needsGo
+/// con-leche: ConLeche/Cached/Needs.lean:24-51 needsGo
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:51-87 needsGo` — the walk's compound
 /// arms, split off so that the `view`'s loans are dead at the memo's join
 /// (extraction rule 5).
@@ -184,7 +184,7 @@ pub fn needs_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:77-78 NeedsSt.expr
+/// con-leche: ConLeche/Cached/Needs.lean:56-57 NeedsSt.expr
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:89-92 NeedsSt.expr` — one more
 /// expression's names.
 pub fn needs_expr(pers: &PersTier, st: &mut AState, x: NeedsSt, e: &EIdx) -> Result<NeedsSt, CheckError> {
@@ -194,7 +194,7 @@ pub fn needs_expr(pers: &PersTier, st: &mut AState, x: NeedsSt, e: &EIdx) -> Res
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:80-81 NeedsSt.names
+/// con-leche: ConLeche/Cached/Needs.lean:59-60 NeedsSt.names
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:94-96 NeedsSt.names` — some names.
 pub fn needs_names(x: NeedsSt, ns: &Vec<NIdx>) -> NeedsSt {
     let k: usize = ns.len();
@@ -204,7 +204,7 @@ pub fn needs_names(x: NeedsSt, ns: &Vec<NIdx>) -> NeedsSt {
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:80-81 NeedsSt.names
+/// con-leche: ConLeche/Cached/Needs.lean:59-60 NeedsSt.names
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:98-101 NeedsSt.name` — one name,
 /// con-leche's `x.names [n]`.
 pub fn needs_name(x: NeedsSt, n: &NIdx) -> NeedsSt {
@@ -213,7 +213,7 @@ pub fn needs_name(x: NeedsSt, n: &NIdx) -> NeedsSt {
     NeedsSt { seen: x.seen, acc }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:83-88 NeedsSt.rule
+/// con-leche: ConLeche/Cached/Needs.lean:62-67 NeedsSt.rule
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:103-109 NeedsSt.exprs` — the cited
 /// `pins.foldl NeedsSt.expr`, from cursor `i`.
 pub fn needs_exprs(
@@ -233,7 +233,7 @@ pub fn needs_exprs(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:83-88 NeedsSt.rule
+/// con-leche: ConLeche/Cached/Needs.lean:62-67 NeedsSt.rule
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:111-118 NeedsSt.rule` — **what a
 /// recursor rule reads**: its right-hand side, its constructor, a nested
 /// datum's pins.
@@ -250,7 +250,7 @@ pub fn needs_rule(pers: &PersTier, st: &mut AState, x: NeedsSt, r: &IRecRule) ->
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const
+/// con-leche: ConLeche/Cached/Needs.lean:69-77 NeedsSt.const
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:120-126 NeedsSt.rules` — the cited
 /// `rules.foldl NeedsSt.rule`, from cursor `i`.
 pub fn needs_rules(
@@ -542,7 +542,7 @@ pub fn pin_footprint_reduce(st: &mut AState, n: &NIdx, xs: Vec<NIdx>) -> Result<
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const
+/// con-leche: ConLeche/Cached/Needs.lean:69-77 NeedsSt.const
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:217-228 NeedsSt.const` — **what a
 /// constant's laws read**: its type, a definition's value, a recursor's rules,
 /// a type former's block, and its pin's fast-path names.
@@ -576,7 +576,7 @@ pub fn needs_const(
     }
 }
 
-/// con-leche: ConLeche/Cached/Needs.lean:100-102 NeedsSt.table
+/// con-leche: ConLeche/Cached/Needs.lean:79-81 NeedsSt.table
 /// Lean twin: `proof/ConRon/Arena/Needs.lean:230-233 NeedsSt.table` — **what a table
 /// reads**: its structure, its constructor, its bodies.
 pub fn needs_table(

@@ -491,21 +491,21 @@ pub fn pin_at(st: &AState, i: usize) -> Result<NIdx, CheckError> {
     }
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:21-22 maxNatSizeDefault
+/// con-leche: ConLeche/Kernel/Env.lean:83-84 maxNatSizeDefault
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:245-247 maxNatSizeDefault` — the
 /// official kernel's default maximum `Nat` size, 128 MiB.
 pub fn max_nat_size_default() -> Nat {
     nat::from_u64(134217728)
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:429-433 maxNatSizeM
+/// con-leche: ConLeche/Cached/StateC.lean:407-411 maxNatSizeM
 /// Lean twin: `proof/ConRon/Arena/Pins.lean:329-333 maxNatSizeM` — the run's maximum
 /// `Nat` size, read off the record, which it leaves as it is.
 pub fn max_nat_size(st: &AState) -> &Nat {
     &st.pins.max_nat_size
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs
+/// con-leche: ConLeche/Kernel/Env.lean:108-115 CheckConfig.installs
 /// Lean twin: `proof/ConRon/Arena/Pins.lean:335-339 allowAxiomsM` — whether the run
 /// installs the axioms its input declares, read off the record.
 pub fn allow_axioms(st: &AState) -> bool {

@@ -450,7 +450,7 @@ fn run_reach(sp: &[String], m: &str, list: bool) -> u8 {
         Ok(ix) => ix,
     };
     let tier: PersTier = checker::freeze_tier(&mut st.store, ix);
-    let mut fws: AState = checker::worker_state(&st.pins);
+    let mut fws: AState = reach::flags_state(&st.pins);
     let inferred = reach::infer_flags(&tier, &mut fws, &r.ctx, &r.pending);
     let _ = checker::thaw_tier(&mut st.store, tier);
     if let Err(e) = inferred {

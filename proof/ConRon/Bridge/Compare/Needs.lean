@@ -2,16 +2,12 @@
 # `ConRon.Bridge.Compare.Needs` — the justification's name walks, covered
 
 Theorem 1 for the twin's `Arena/Needs.lean` walks and `Arena/Justify.lean`'s `entryNeeds`, at
-SET level: every name con-leche's walk lists (`ConLeche/Cached/Needs.lean`'s `needsGo`,
-`NeedsSt.*`, `ConLeche/Cached/Justify.lean`'s `entryNeeds`) is denoted by a name the twin's walk
-lists (`NamesCover`).  The justification reads these lists only as sets (the cone walk visits
-every name of them), so no list simulation is needed, and the twin's memo keyed by handle and
-con-leche's keyed by expression need not agree:
-
-* con-leche's walk only adds the names of a specification list (`needsGoU_sub` … `entryNeedsU_sub`:
-  `Expr.needs`, `specRule`, `specConst`, `specTable`, `specEntry`);
-* the twin's walk covers that list and keeps what it was handed (`needsGo_cov` … `const_runT`,
-  `table_runT`), its memo holding only nodes whose names are already listed (`NeedsInvT`).
+SET level: every name con-leche's specification lists (`ConLeche/Kernel/Reads.lean`'s `Expr.needs`,
+`RecRule.needs`, `ConstantInfo.needs`, `ProjTable.needs`, `ConLeche/Kernel/Justify.lean`'s
+`Solution.entryNeeds`) is denoted by a name the twin's walk lists (`NamesCover`).  The justification
+reads these lists only as sets (the cone walk visits every name of them), so the order in which a walk
+lists them does not matter.  A walk covers the list and keeps what it was handed (`needsGo_cov` …
+`const_runT`, `table_runT`), its memo holding only nodes whose names are already listed (`NeedsInvT`).
 
 `justifyNeeds_run` (a statement's type) and `entryNeeds_run` (a constant's entry) are what the
 cone walk's bridge reads.  The walks are in the Checker tier's run form (`AM.bind_ok` per bind).
@@ -36,6 +32,8 @@ namespace ConRon.Bridge
 set_option autoImplicit false
 
 open ConLeche ConRon.Arena
+
+variable {lim : Nat}
 
 /-- con-leche: none — **every name of `L` is denoted by a handle of `hs`**. -/
 @[expose] def NamesCover (st : EStore) (hs : List NIdx) (L : List ConLeche.Name) : Prop :=
@@ -162,7 +160,7 @@ theorem strLitNames_den {s s' : AState} {L : List NIdx} (hp : PinsOK s)
 table. -/
 theorem litNeeds_run {s s' : AState} {l : Literal} {acc r : List NIdx} (hp : PinsOK s)
     (hrun : Arena.litNeeds l acc s = .ok (r, s')) :
-    s' = s ∧ (∀ k ∈ acc, k ∈ r) ∧ NamesCover s.store r (ConLeche.Cached.litNeeds l) := by
+    s' = s ∧ (∀ k ∈ acc, k ∈ r) ∧ NamesCover s.store r (ConLeche.litNeeds l) := by
   simp only [Arena.litNeeds] at hrun
   obtain ⟨ns, s1, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨hs1, hns⟩ := strLitNames_den hp h1
@@ -727,235 +725,6 @@ theorem pinFootprint_run {n : NIdx} {nm : ConLeche.Name} {r : List NIdx}
     have := (c3.sub hsub4).append c4
     simpa only [List.append_assoc] using this
 
-/-! ## upstream -/
-
-/-- con-leche: ConLeche/Cached/Needs.lean:42-69 needsGo — con-leche's walk only adds names of
-`Expr.needs`. -/
-theorem needsGoU_sub : ∀ (t : Expr) (seen : Std.HashSet Expr) (acc : Array Name) (m : Name),
-    m ∈ (ConLeche.Cached.needsGo seen acc t).2 → m ∈ acc ∨ m ∈ t.needs := by
-  intro t
-  induction t with
-  | bvar i => intro seen acc m h; simp [ConLeche.Cached.needsGo] at h; exact .inl h
-  | sort u => intro seen acc m h; simp [ConLeche.Cached.needsGo] at h; exact .inl h
-  | lit l => intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h; rw [← Array.mem_toList_iff] at h ⊢; simpa [Expr.needs] using h
-  | const n us => intro seen acc m h; simp [ConLeche.Cached.needsGo] at h; simpa [Expr.needs] using h
-  | fvar k ty ih =>
-    intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h
-    split at h
-    · exact .inl h
-    · rcases ih _ _ m h with h | h <;> simp_all [Expr.needs]
-  | app f a ihf iha =>
-    intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h
-    split at h
-    · exact .inl h
-    · rcases iha _ _ m h with h | h
-      · rcases ihf _ _ m h with h | h <;> simp_all [Expr.needs]
-      · simp_all [Expr.needs]
-  | lam ty b iht ihb =>
-    intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h
-    split at h
-    · exact .inl h
-    · rcases ihb _ _ m h with h | h
-      · rcases iht _ _ m h with h | h <;> simp_all [Expr.needs]
-      · simp_all [Expr.needs]
-  | forallE ty b iht ihb =>
-    intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h
-    split at h
-    · exact .inl h
-    · rcases ihb _ _ m h with h | h
-      · rcases iht _ _ m h with h | h <;> simp_all [Expr.needs]
-      · simp_all [Expr.needs]
-  | letE ty v b iht ihv ihb =>
-    intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h
-    split at h
-    · exact .inl h
-    · rcases ihb _ _ m h with h | h
-      · rcases ihv _ _ m h with h | h
-        · rcases iht _ _ m h with h | h <;> simp_all [Expr.needs]
-        · simp_all [Expr.needs]
-      · simp_all [Expr.needs]
-  | proj s i x ih =>
-    intro seen acc m h; simp only [ConLeche.Cached.needsGo] at h
-    split at h
-    · exact .inl h
-    · rcases ih _ _ m h with h | h
-      · simp at h; rcases h with h | h <;> simp_all [Expr.needs]
-      · simp_all [Expr.needs]
-
-/-- con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt.expr — the same over a list of
-expressions. -/
-theorem foldExprsU_sub : ∀ (es : List Expr) (x : ConLeche.Cached.NeedsSt) (m : ConLeche.Name),
-    m ∈ (es.foldl ConLeche.Cached.NeedsSt.expr x).2 → m ∈ x.2 ∨ m ∈ es.flatMap Expr.needs
-  | [], x, m, h => .inl h
-  | e :: es, x, m, h => by
-    rcases foldExprsU_sub es (x.expr e) m h with h | h
-    · rcases needsGoU_sub e x.1 x.2 m h with h | h
-      · exact .inl h
-      · exact .inr (List.mem_append_left _ h)
-    · exact .inr (List.mem_append_right _ h)
-
-/-- con-leche: ConLeche/Cached/Needs.lean:80-85 NeedsSt.rule — the names a rule reads. -/
-@[expose] def specRule (r : RecRule) : List ConLeche.Name :=
-  r.rhs.needs ++ [r.ctor] ++
-    (match r.fire with | .nested _ pins => pins.flatMap Expr.needs | _ => [])
-
-/-- con-leche: ConLeche/Cached/Needs.lean:87-95 NeedsSt.const — the names a constant's laws read. -/
-@[expose] def specConst (c : ConstantInfo) : List ConLeche.Name :=
-  c.toConstantVal.type.needs ++
-    (match c with
-      | .defnInfo _ v _ => v.needs
-      | .recInfo _ _ _ _ rules => rules.flatMap specRule
-      | .indInfo _ caps => caps.all
-      | _ => []) ++ ConLeche.pinFootprint c.toConstantVal.name
-
-/-- con-leche: ConLeche/Cached/Needs.lean:97-99 NeedsSt.table — the names a table reads. -/
-@[expose] def specTable (t : ProjTable) : List ConLeche.Name :=
-  [t.structName, t.ctor] ++ t.bodies.toList.flatMap Expr.needs
-
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — the names a table lookup's answer
-reads. -/
-@[expose] def specOptTable : Option ProjTable → List ConLeche.Name
-  | some t => specTable t
-  | none => []
-
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — **the names `entryNeeds` lists**, as a list:
-the laws', a type former's constructors and recursors, the mates, the table's. -/
-@[expose] def specEntry (mates : Std.HashMap ConLeche.Name (Array ConLeche.Name))
-    (findT : ConLeche.Name → Option ProjTable) (c : ConstantInfo) : List ConLeche.Name :=
-  specConst c ++
-    (match c with
-      | .indInfo _ caps => caps.ctors ++ caps.all.map (fun m : ConLeche.Name => m.str "rec")
-      | _ => []) ++ (mates.getD c.toConstantVal.name #[]).toList ++
-    specOptTable (findT c.toConstantVal.name)
-
-/-- con-leche: ConLeche/Cached/Needs.lean:77-78 NeedsSt.names — the names added are the names
-given. -/
-theorem namesU_sub (x : ConLeche.Cached.NeedsSt) (ns : List ConLeche.Name) (m : ConLeche.Name)
-    (h : m ∈ (x.names ns).2) : m ∈ x.2 ∨ m ∈ ns := by
-  simp only [ConLeche.Cached.NeedsSt.names] at h
-  rw [← Array.mem_toList_iff] at h ⊢
-  simpa using h
-
-/-- con-leche: ConLeche/Cached/Needs.lean:80-85 NeedsSt.rule — a rule adds only `specRule`'s
-names. -/
-theorem ruleU_sub (x : ConLeche.Cached.NeedsSt) (r : RecRule) (m : ConLeche.Name)
-    (h : m ∈ (x.rule r).2) : m ∈ x.2 ∨ m ∈ specRule r := by
-  have step : ∀ m, m ∈ ((x.expr r.rhs).names [r.ctor]).2 → m ∈ x.2 ∨ m ∈ r.rhs.needs ++ [r.ctor] := by
-    intro m hm
-    rcases namesU_sub _ _ m hm with hm | hm
-    · rcases needsGoU_sub r.rhs x.1 x.2 m hm with hm | hm
-      · exact .inl hm
-      · exact .inr (List.mem_append_left _ hm)
-    · exact .inr (List.mem_append_right _ hm)
-  unfold ConLeche.Cached.NeedsSt.rule at h
-  unfold specRule
-  split at h
-  · next pins hf =>
-    rw [hf]
-    rcases foldExprsU_sub pins _ m h with hm | hm
-    · rcases step m hm with hm | hm
-      · exact .inl hm
-      · exact .inr (List.mem_append_left _ hm)
-    · exact .inr (List.mem_append_right _ hm)
-  · next hf =>
-    rcases step m h with hm | hm
-    · exact .inl hm
-    · refine .inr (List.mem_append_left _ hm)
-
-/-- con-leche: ConLeche/Cached/Needs.lean:87-95 NeedsSt.const — the rules' fold. -/
-theorem foldRulesU_sub : ∀ (rs : List RecRule) (x : ConLeche.Cached.NeedsSt) (m : ConLeche.Name),
-    m ∈ (rs.foldl ConLeche.Cached.NeedsSt.rule x).2 → m ∈ x.2 ∨ m ∈ rs.flatMap specRule
-  | [], x, m, h => .inl h
-  | r :: rs, x, m, h => by
-    rcases foldRulesU_sub rs (x.rule r) m h with h | h
-    · rcases ruleU_sub x r m h with h | h
-      · exact .inl h
-      · exact .inr (List.mem_append_left _ h)
-    · exact .inr (List.mem_append_right _ h)
-
-/-- con-leche: ConLeche/Cached/Needs.lean:87-95 NeedsSt.const — a constant adds only `specConst`'s
-names. -/
-theorem constU_sub (x : ConLeche.Cached.NeedsSt) (c : ConstantInfo) (m : ConLeche.Name)
-    (h : m ∈ (x.const c).2) : m ∈ x.2 ∨ m ∈ specConst c := by
-  unfold ConLeche.Cached.NeedsSt.const at h
-  rcases namesU_sub _ _ m h with h | h
-  · have hty : ∀ m, m ∈ (x.expr c.toConstantVal.type).2 → m ∈ x.2 ∨ m ∈ specConst c := by
-      intro m hm
-      rcases needsGoU_sub _ x.1 x.2 m hm with hm | hm
-      · exact .inl hm
-      · exact .inr (List.mem_append_left _ (List.mem_append_left _ hm))
-    cases c with
-    | defnInfo cv v hint =>
-      rcases needsGoU_sub v _ _ m h with h | h
-      · exact hty m h
-      · exact .inr (List.mem_append_left _ (List.mem_append_right _ h))
-    | recInfo cv mI rP isK rules =>
-      rcases foldRulesU_sub rules _ m h with h | h
-      · exact hty m h
-      · exact .inr (List.mem_append_left _ (List.mem_append_right _ h))
-    | indInfo cv caps =>
-      rcases namesU_sub _ _ m h with h | h
-      · exact hty m h
-      · exact .inr (List.mem_append_left _ (List.mem_append_right _ h))
-    | axiomInfo cv => exact hty m h
-    | thmInfo cv => exact hty m h
-    | ctorInfo cv a b T => exact hty m h
-  · exact .inr (List.mem_append_right _ h)
-
-/-- con-leche: ConLeche/Cached/Needs.lean:97-99 NeedsSt.table — a table adds only `specTable`'s
-names. -/
-theorem tableU_sub (x : ConLeche.Cached.NeedsSt) (t : ProjTable) (m : ConLeche.Name)
-    (h : m ∈ (x.table t).2) : m ∈ x.2 ∨ m ∈ specTable t := by
-  unfold ConLeche.Cached.NeedsSt.table at h
-  rcases foldExprsU_sub _ _ m h with h | h
-  · rcases namesU_sub _ _ m h with h | h
-    · exact .inl h
-    · exact .inr (List.mem_append_left _ h)
-  · exact .inr (List.mem_append_right _ h)
-
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — the mates and the table. -/
-theorem entryTailU_sub (x : ConLeche.Cached.NeedsSt) (A : List ConLeche.Name)
-    (hx : ∀ m, m ∈ x.2 → m ∈ A) (ms : List ConLeche.Name) (o : Option ProjTable)
-    (m : ConLeche.Name)
-    (h : m ∈ (match o with
-      | some t => ((x.names ms).table t).2
-      | none => (x.names ms).2)) :
-    m ∈ A ++ ms ++ specOptTable o := by
-  cases o with
-  | some t =>
-    rcases tableU_sub _ t m h with h | h
-    · rcases namesU_sub _ _ m h with h | h
-      · exact List.mem_append_left _ (List.mem_append_left _ (hx m h))
-      · exact List.mem_append_left _ (List.mem_append_right _ h)
-    · exact List.mem_append_right _ h
-  | none =>
-    rcases namesU_sub _ _ m h with h | h
-    · exact List.mem_append_left _ (List.mem_append_left _ (hx m h))
-    · exact List.mem_append_left _ (List.mem_append_right _ h)
-
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — **con-leche's entry lists only
-`specEntry`'s names**. -/
-theorem entryNeedsU_sub (mates : Std.HashMap ConLeche.Name (Array ConLeche.Name))
-    (findT : ConLeche.Name → Option ProjTable) (c : ConstantInfo) (m : ConLeche.Name)
-    (h : m ∈ (ConLeche.Cached.entryNeeds mates findT c).toList) : m ∈ specEntry mates findT c := by
-  rw [Array.mem_toList_iff] at h
-  have h0 : ∀ m, m ∈ (ConLeche.Cached.NeedsSt.const ({}, #[]) c).2 → m ∈ specConst c := by
-    intro m hm
-    rcases constU_sub _ c m hm with hm | hm
-    · simp at hm
-    · exact hm
-  cases c
-  case indInfo cv caps =>
-    simp only [ConLeche.Cached.entryNeeds, specEntry] at h ⊢
-    refine entryTailU_sub _ _ (fun m hm => ?_) _ _ m h
-    rcases namesU_sub _ _ m hm with hm | hm
-    · exact List.mem_append_left _ (h0 _ hm)
-    · exact List.mem_append_right _ hm
-  all_goals
-    simp only [ConLeche.Cached.entryNeeds, specEntry] at h ⊢
-    exact entryTailU_sub _ _ (fun m hm => List.mem_append_left _ (h0 _ hm)) _ _ m h
-
-
 /-! ## The twin's walks over several expressions -/
 
 /-- con-leche: none — one twin step's result: the memo's invariant, the names so far kept, `L`
@@ -967,6 +736,11 @@ covered. -/
 theorem TOut.trans {st : EStore} {x y z : Arena.NeedsSt} {L L' : List ConLeche.Name}
     (h : TOut st x y L) (h' : TOut st y z L') : TOut st x z (L ++ L') :=
   ⟨h'.1, fun k hk => h'.2.1 k (h.2.1 k hk), (h.2.2.sub h'.2.1).append h'.2.2⟩
+
+/-- con-leche: none — a step covers any list with the same names. -/
+theorem TOut.of_mem {st : EStore} {x y : Arena.NeedsSt} {L L' : List ConLeche.Name}
+    (h : TOut st x y L) (hsub : ∀ m ∈ L', m ∈ L) : TOut st x y L' :=
+  ⟨h.1, h.2.1, fun m hm => h.2.2 m (hsub m hm)⟩
 
 /-- con-leche: none — no step. -/
 theorem TOut.refl {st : EStore} {x : Arena.NeedsSt} (h : NeedsInvT st x.seen x.acc) :
@@ -1048,14 +822,22 @@ theorem exprs_runT {s : AState} (hok : StateOK s) (hp : PinsOK s) :
 theorem rule_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Arena.NeedsSt}
     {r : IRecRule} {R : RecRule} (hx : NeedsInvT s.store x.seen x.acc)
     (hR : Frontend.denoteRule s.store r = some R) (hrun : x.rule r s = .ok (y, s')) :
-    s' = s ∧ TOut s.store x y (specRule R) := by
+    s' = s ∧ TOut s.store x y R.needs := by
+  suffices h : s' = s ∧ TOut s.store x y (R.rhs.needs ++ [R.ctor] ++
+      match R.fire with | .nested _ pins => pins.flatMap Expr.needs | _ => []) from
+    ⟨h.1, h.2.of_mem fun m hm => by
+      simp only [RecRule.needs, List.cons_append, List.mem_cons, List.mem_append,
+        List.not_mem_nil, or_false] at hm ⊢
+      rcases hm with hm | hm | hm
+      · exact .inl (.inr hm)
+      · exact .inl (.inl hm)
+      · exact .inr hm⟩
   obtain ⟨hc, hf, hrhs, -⟩ := denoteRule_inv hR
   simp only [Arena.NeedsSt.rule] at hrun
   obtain ⟨x1, s1, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨hs1, o1⟩ := expr_runT hok hp hx hrhs h1
   subst s1
   have o2 := o1.trans (name_runT o1.1 hc)
-  unfold specRule
   cases hfr : r.fire with
   | nested lvls pins =>
     rw [hfr] at h2 hf
@@ -1091,7 +873,7 @@ theorem rules_runT {s : AState} (hok : StateOK s) (hp : PinsOK s) :
     ∀ (rs : List IRecRule) (Rs : List RecRule) (x : Arena.NeedsSt) {y : Arena.NeedsSt}
       {s' : AState},
       NeedsInvT s.store x.seen x.acc → Frontend.denoteRules s.store rs = some Rs →
-      x.rules rs s = .ok (y, s') → s' = s ∧ TOut s.store x y (Rs.flatMap specRule)
+      x.rules rs s = .ok (y, s') → s' = s ∧ TOut s.store x y (Rs.flatMap RecRule.needs)
   | [], Rs, x, y, s', hx, hRs, hrun => by
     simp only [Frontend.denoteRules, Option.some.injEq] at hRs
     subst hRs
@@ -1126,14 +908,14 @@ covered**. -/
 theorem const_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Arena.NeedsSt}
     {ci : IConstantInfo} {c : ConstantInfo} (hx : NeedsInvT s.store x.seen x.acc)
     (hc : Frontend.denoteCI s.store ci = some c) (hrun : x.const ci s = .ok (y, s')) :
-    s' = s ∧ TOut s.store x y (specConst c) := by
+    s' = s ∧ TOut s.store x y c.needs := by
   obtain ⟨-, -, hty⟩ := denoteCV_inv (denoteCI_toConstantVal hc)
   have hn := denoteCI_name hc
   simp only [Arena.NeedsSt.const] at hrun
   obtain ⟨x1, s1, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨hs1, o1⟩ := expr_runT hok hp hx hty h1
   subst s1
-  unfold specConst
+  unfold ConstantInfo.needs
   cases ci with
   | defnInfo v e hint =>
     obtain ⟨cv, xv, rfl, -, hxv⟩ := denoteCI_defn_inv hc
@@ -1190,7 +972,7 @@ theorem const_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Aren
 theorem table_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Arena.NeedsSt}
     {t : IProjTable} {pt : ProjTable} (hx : NeedsInvT s.store x.seen x.acc)
     (ht : Frontend.denoteProjTable s.store t = some pt) (hrun : x.table t s = .ok (y, s')) :
-    s' = s ∧ TOut s.store x y (specTable pt) := by
+    s' = s ∧ TOut s.store x y pt.needs := by
   rw [denoteProjTable_opt, denoteEArray_map] at ht
   simp only [opt2, opt3] at ht
   split at ht
@@ -1205,7 +987,7 @@ theorem table_runT {s s' : AState} (hok : StateOK s) (hp : PinsOK s) {x y : Aren
       have o1 := (name_runT hx hsn).trans (name_runT (name_runT hx hsn).1 hc)
       obtain ⟨hs1, o2⟩ := exprs_runT hok hp t.bodies.toList bs _ o1.1 hbs hrun
       refine ⟨hs1, ?_⟩
-      unfold specTable
+      unfold ProjTable.needs
       simpa using o1.trans o2
     · exact absurd hab (by simp)
   · exact absurd ht (by simp)
@@ -1248,20 +1030,18 @@ theorem recNames_runT {s : AState} (hok : StateOK s) :
 
 /-! ## A constant's entry -/
 
-/-- con-leche: ConLeche/Cached/Justify.lean:135-142 recordMates — the twin's record mates denote
-con-leche's: at every denoting key, the twin's mates cover
-con-leche's; and every name con-leche's mates map to something is denoted -/
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.mates — **the twin's record mates cover `M`**: at
+every denoting key its mates cover the names `M` gives, and every name `M` gives something for is
+denoted. -/
 @[expose] def MatesDen (st : EStore) (mates : Std.HashMap NIdx (List NIdx))
-    (matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)) : Prop :=
-  (∀ n nm, denoteN st.ns n = some nm →
-    NamesCover st ((mates[n]?).getD []) (matesU.getD nm #[]).toList) ∧
-  ∀ nm m, m ∈ (matesU.getD nm #[]).toList → ∃ n, denoteN st.ns n = some nm
+    (M : ConLeche.Name → List ConLeche.Name) : Prop :=
+  (∀ n nm, denoteN st.ns n = some nm → NamesCover st ((mates[n]?).getD []) (M nm)) ∧
+  ∀ nm m, m ∈ M nm → ∃ n, denoteN st.ns n = some nm
 
-/-- con-leche: none — the mates' denotation survives a store extension. -/
+/-- con-leche: none — the mates' cover survives a store extension. -/
 theorem MatesDen.mono {st st' : EStore} {mates : Std.HashMap NIdx (List NIdx)}
-    {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)}
-    (h : MatesDen st mates matesU) (hwf : StoreWF st') (hx : Ext st st') :
-    MatesDen st' mates matesU := by
+    {M : ConLeche.Name → List ConLeche.Name}
+    (h : MatesDen st mates M) (hwf : StoreWF st') (hx : Ext st st') : MatesDen st' mates M := by
   refine ⟨fun n nm hn m hm => ?_, fun nm m hm => ?_⟩
   · obtain ⟨n0, hn0⟩ := h.2 nm m hm
     have he := denoteN_injS hwf (denoteN_ext hn0 hx) hn
@@ -1287,7 +1067,7 @@ theorem mates_runT {st : EStore} {mates : Std.HashMap NIdx (List NIdx)}
 
 /-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — the mates' state, then the
 projection table, at the environment's table lookup. -/
-theorem entryTail_runT {env : Env} {fe : IFEnv} {s s' : AState} (hck : CheckOK false env fe s)
+theorem entryTail_runT {env : Env} {fe : IFEnv} {s s' : AState} (hck : CheckOK lim env fe s)
     {y x3 : Arena.NeedsSt} {L : List ConLeche.Name} {n : NIdx} {nm : ConLeche.Name}
     {ns : List NIdx} (hn : denoteN s.store.ns n = some nm) (hx : TOut s.store y x3 L)
     (hrun : (match fe.findTable? n with
@@ -1295,7 +1075,8 @@ theorem entryTail_runT {env : Env} {fe : IFEnv} {s s' : AState} (hck : CheckOK f
         let x4 ← x3.table t
         pure x4.acc
       | none => pure x3.acc : AM (List NIdx)) s = .ok (ns, s')) :
-    s' = s ∧ (∀ k ∈ y.acc, k ∈ ns) ∧ NamesCover s.store ns (L ++ specOptTable (env.findTable? nm)) := by
+    s' = s ∧ (∀ k ∈ y.acc, k ∈ ns) ∧ NamesCover s.store ns (L ++
+      match env.findTable? nm with | some t => t.needs | none => []) := by
   have hok := hck.state
   have hp := hck.pins
   cases hf : fe.findTable? n with
@@ -1326,7 +1107,7 @@ theorem entryTail_runT {env : Env} {fe : IFEnv} {s s' : AState} (hck : CheckOK f
         rw [denoteN_injS hok.wf hn' hn, hf] at hf'
         exact nomatch hf'
     rw [henv]
-    exact ⟨rfl, hx.2.1, by simpa [specOptTable] using hx.2.2⟩
+    exact ⟨rfl, hx.2.1, by simpa using hx.2.2⟩
 
 /-- con-leche: none — only a type former denotes a type former. -/
 theorem denoteCI_ind_of {st : EStore} {ci : IConstantInfo} {cv : ConstantVal} {caps : IndCaps}
@@ -1334,26 +1115,19 @@ theorem denoteCI_ind_of {st : EStore} {ci : IConstantInfo} {cv : ConstantVal} {c
     ∃ v cap, ci = .indInfo v cap := by
   cases ci <;> simp only [Frontend.denoteCI] at h <;> (try split at h) <;> simp_all
 
-/-- con-leche: ConLeche/Cached/Justify.lean:148-161 entryNeeds — **what the justification
-follows from a constant, covered**: every name con-leche's `entryNeeds` lists (at the
-environment's table lookup and con-leche's record mates) is denoted by a name the twin's
-lists. -/
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.entryNeeds — **what the justification
+follows from a constant, covered**: every name the specification lists (at the environment's
+table lookup) is denoted by a name the twin's lists. -/
 theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantInfo}
-    {c : ConstantInfo} {mates : Std.HashMap NIdx (List NIdx)}
-    {matesU : Std.HashMap ConLeche.Name (Array ConLeche.Name)} {ns : List NIdx}
-    (hck : CheckOK false env fe s)
-    (hc : Frontend.denoteCI s.store ci = some c) (hm : MatesDen s.store mates matesU)
+    {c : ConstantInfo} {mates : Std.HashMap NIdx (List NIdx)} {S : Solution} {ns : List NIdx}
+    (hck : CheckOK lim env fe s)
+    (hc : Frontend.denoteCI s.store ci = some c) (hm : MatesDen s.store mates S.mates)
     (hrun : Arena.entryNeeds mates fe ci s = .ok (ns, s')) :
-    RStep s s' ∧
-      NamesCover s'.store ns (ConLeche.Cached.entryNeeds matesU env.findTable? c).toList := by
+    RStep s s' ∧ NamesCover s'.store ns (S.entryNeeds env.findTable? c) := by
   have hok := hck.state
   have hp := hck.pins
   have hr0 := hck.readOK
   have hn : denoteN s.store.ns ci.name = some c.toConstantVal.name := denoteCI_name hc
-  have hcov : ∀ {s' : AState}, RStep s s' → NamesCover s'.store ns (specEntry matesU env.findTable? c) →
-      RStep s s' ∧
-        NamesCover s'.store ns (ConLeche.Cached.entryNeeds matesU env.findTable? c).toList :=
-    fun hst h => ⟨hst, fun m hm' => h m (entryNeedsU_sub _ _ _ m hm')⟩
   simp only [Arena.entryNeeds] at hrun
   obtain ⟨x0, s1, h1, h2⟩ := AM.bind_ok hrun
   have hinv0 : NeedsInvT s.store Arena.NeedsSt.empty.seen Arena.NeedsSt.empty.acc :=
@@ -1381,9 +1155,10 @@ theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantI
       have o3 := o2.trans (mates_runT (hmc.mono hx2) o2.1)
       obtain ⟨hs4, -, hfin⟩ := entryTail_runT hck2 (denoteN_ext hn hx2) o3 h6
       subst hs4
-      refine hcov hst2 ?_
-      unfold specEntry
-      simpa [List.append_assoc] using hfin
+      refine ⟨hst2, ?_⟩
+      unfold Solution.entryNeeds
+      generalize env.findTable? _ = o at hfin ⊢
+      cases o <;> simpa [List.append_assoc] using hfin
     · exact absurd hd (by simp)
   all_goals
     obtain ⟨y, s3, h5, h6⟩ := AM.bind_ok h2
@@ -1392,28 +1167,26 @@ theorem entryNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {ci : IConstantI
     have o3 := o0.trans (mates_runT hmc o0.1)
     obtain ⟨hs4, -, hfin⟩ := entryTail_runT hck hn o3 h6
     subst hs4
-    refine hcov (RStep.refl hok hr0) ?_
-    unfold specEntry
+    refine ⟨RStep.refl hok hr0, ?_⟩
+    unfold Solution.entryNeeds
     cases c
     case indInfo cv caps =>
       obtain ⟨_, _, h⟩ := denoteCI_ind_of hc
       exact nomatch h
-    all_goals simpa [List.append_assoc] using hfin
+    all_goals
+      generalize env.findTable? _ = o at hfin ⊢
+      cases o <;> simpa [List.append_assoc] using hfin
 
-/-- con-leche: ConLeche/Cached/Justify.lean:185-196 justifyWhy — **the names a statement's type
-reads, covered**: the twin's walk of the type from scratch lists a name denoting each name
-con-leche's walk lists. -/
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.justifies — **the names a statement's type
+reads, covered** by the twin's walk of the type from scratch. -/
 theorem justifyNeeds_run {env : Env} {fe : IFEnv} {s s' : AState} {e : EIdx} {t : Expr}
-    {seen : Std.HashMap EIdx Bool} {ns : List NIdx} (hck : CheckOK false env fe s)
+    {seen : Std.HashMap EIdx Bool} {ns : List NIdx} (hck : CheckOK lim env fe s)
     (he : denoteE s.store e = some t)
     (hrun : Arena.needsGo ∅ [] coreWalkFuel e s = .ok ((seen, ns), s')) :
-    RStep s s' ∧ NamesCover s'.store ns (ConLeche.Cached.needsGo {} #[] t).2.toList := by
+    RStep s s' ∧ NamesCover s'.store ns t.needs := by
   have hinv0 : NeedsInvT s.store ∅ [] := fun k b hk => by simp at hk
   obtain ⟨hs, -, -, hc⟩ := needsGo_cov s hck.state hck.pins _ e ∅ [] hinv0 he hrun
   subst hs
-  refine ⟨RStep.refl hck.state hck.readOK, fun m hm => hc m ?_⟩
-  rcases needsGoU_sub t {} #[] m (Array.mem_toList_iff.mp hm) with h | h
-  · simp at h
-  · exact h
+  exact ⟨RStep.refl hck.state hck.readOK, hc⟩
 
 end ConRon.Bridge

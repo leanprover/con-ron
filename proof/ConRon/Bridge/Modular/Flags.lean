@@ -35,15 +35,18 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Arena.Frontend ConRon.Bridge ConRon.Bridge.Frontend
 open ConRon.Bridge.Frontend.Olean ConRon.Bridge.Inductives
 
+variable {lim : Nat}
+
 /-! ## The inference con-ron supplies -/
 
 /-- con-leche: ConLeche/Driver/Reach.lean:935 FlagInfer — **the sound flag inference**: it
 accepts exactly when every recorded statement resolves and is a proposition over the part of
-the context below its name, the condition upstream's `FlagsOk` asks of an accept. -/
+the context below its name, at the default maximum `Nat` size: the condition upstream's `FlagsOk` asks
+of an accept. -/
 noncomputable def soundFlags : ConLeche.Driver.FlagInfer := fun ctx ps =>
   open Classical in
   if ∀ p ∈ ps, p.2.2.type.constsResolve (streamEnv (ConLeche.Driver.ctxPart ctx p.2.1)) = true ∧
-      ConLeche.Modular.TypeIsProp .verified (streamEnv (ConLeche.Driver.ctxPart ctx p.2.1)) p.2.2.type
+      ConLeche.Modular.TypeIsProp (.verified ConLeche.maxNatSizeDefault) (streamEnv (ConLeche.Driver.ctxPart ctx p.2.1)) p.2.2.type
   then .ok () else .error (.internal "a recorded statement is not a proposition below its name")
 
 /-- con-leche: ConLeche/Verify/Driver/PropPart.lean:130 FlagsOk — `soundFlags` is sound. -/
@@ -57,7 +60,7 @@ theorem soundFlags_ok : ConLeche.Driver.FlagsOk soundFlags := by
 /-- `soundFlags` accepts where every statement holds its condition. -/
 theorem soundFlags_of {ctx : List Declaration} {ps : List (String × ConLeche.Name × ConstantVal)}
     (h : ∀ p ∈ ps, p.2.2.type.constsResolve (streamEnv (ConLeche.Driver.ctxPart ctx p.2.1)) = true ∧
-      ConLeche.Modular.TypeIsProp .verified (streamEnv (ConLeche.Driver.ctxPart ctx p.2.1)) p.2.2.type) :
+      ConLeche.Modular.TypeIsProp (.verified ConLeche.maxNatSizeDefault) (streamEnv (ConLeche.Driver.ctxPart ctx p.2.1)) p.2.2.type) :
     soundFlags ctx ps = .ok () := by
   unfold soundFlags
   split
@@ -147,13 +150,13 @@ is-a-proposition test answering `true` is `TypeIsProp`**, at the environment the
 denotes: the inference, the sort, the pinned zero and the level verdict, as
 `checkThmVal_bridge`'s test. -/
 theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Olean.StmtRec}
-    {c : ConstantVal} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hok : FoldOK env fe s)
+    {c : ConstantVal} {s s' : AState} (hk : CoreSpec Arena.checkFuel) (hok : FoldOK lim env fe s)
     (hcv : denoteStmt s.store cv = some c) (hfv : c.type.hasFvar = false)
     (h : ConRon.Arena.Modular.typeIsPropC fe cv s = .ok (true, s')) :
-    CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-      ConLeche.Modular.TypeIsProp .verified env c.type := by
-  have hknot := hk.knot env fe hok.envWF
-  have hsortS := hk.sort env fe hok.envWF
+    CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
+      ConLeche.Modular.TypeIsProp (.verified lim) env c.type := by
+  have hknot := hk.knot lim env fe hok.envWF
+  have hsortS := hk.sort lim env fe hok.envWF
   have hwsty : ConLeche.Expr.WScoped 0 c.type := ConLeche.Expr.WScoped.of_not_hasFvar hfv
   have hty0 : denoteE s.store cv.type = some c.type := by
     simp only [denoteStmt] at hcv
@@ -163,14 +166,14 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
   simp only [ConRon.Arena.Modular.typeIsPropC, Arena.zeroLevel] at h
   obtain ⟨stype, s1, ga, ra⟩ := AM.bind_ok h
   obtain ⟨hcka, hxa, hpa, hsima⟩ := AM.of_run (P := fun t => t = s)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s.store t.store ∧ t.pins = s.pins ∧
-      Core.SimE (ConLeche.inferTypeCore .verified false env) 0 c.type t.store r)
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s.store t.store ∧ t.pins = s.pins ∧
+      Core.SimE (ConLeche.inferTypeCore (.verified lim) false env) 0 c.type t.store r)
     rfl ga (hknot.infer s 0 cv.type c.type hok.check hty0 hwsty)
   obtain ⟨sty, hsty, hwssty, hFa⟩ := hsima
   obtain ⟨u, s2, gb, rb⟩ := AM.bind_ok ra
   obtain ⟨hckb, hxb, hpb, hsimb⟩ := AM.of_run (P := fun t => t = s1)
-    (Q := fun r t => CheckOK false env fe t ∧ Ext s1.store t.store ∧ t.pins = s1.pins ∧
-      SimL (ConLeche.ensureSortCore .verified false env) 0 sty t.store r)
+    (Q := fun r t => CheckOK lim env fe t ∧ Ext s1.store t.store ∧ t.pins = s1.pins ∧
+      SimL (ConLeche.ensureSortCore (.verified lim) false env) 0 sty t.store r)
     rfl gb (hsortS s1 0 stype sty hcka hsty hwssty)
   obtain ⟨uu, huu, hFb⟩ := hsimb
   obtain ⟨z, s3, gc, rc⟩ := AM.bind_ok rb
@@ -180,7 +183,7 @@ theorem typeIsPropC_run {env : Env} {fe : IFEnv} {cv : ConRon.Arena.Frontend.Ole
   rw [hs3] at rc
   obtain ⟨hckd, hstd, hpd, lu, lv, hlu, hlv, hod⟩ := AM.of_run
     (P := fun t => t = s2)
-    (Q := fun r t => CheckOK false env fe t ∧ t.store = s2.store ∧
+    (Q := fun r t => CheckOK lim env fe t ∧ t.store = s2.store ∧
       t.pins = s2.pins ∧ ∃ lu lv, denoteL s2.store.ls u = some lu ∧
         denoteL s2.store.ls z = some lv ∧ r = ConLeche.Level.isEquiv lu lv)
     rfl rc (Core.lvlEq?_spec s2 u z hckb)
@@ -205,11 +208,11 @@ inferred**: its syntactic clauses, its resolution and `TypeIsProp`, at the envir
 the view denotes. -/
 theorem inferOne_run {env : Env} {fe : IFEnv} {what : String} {y : NIdx}
     {cv : ConRon.Arena.Frontend.Olean.StmtRec} {c : ConstantVal} {s s' : AState}
-    (hk : CoreSpec Arena.checkFuel) (hok : FoldOK env fe s)
+    (hk : CoreSpec Arena.checkFuel) (hok : FoldOK lim env fe s)
     (hcv : denoteStmt s.store cv = some c)
     (h : ConRon.Arena.Modular.inferOne fe what y cv s = .ok ((), s')) :
-    CheckOK false env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
-      c.type.constsResolve env = true ∧ ConLeche.Modular.TypeIsProp .verified env c.type := by
+    CheckOK lim env fe s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
+      c.type.constsResolve env = true ∧ ConLeche.Modular.TypeIsProp (.verified lim) env c.type := by
   obtain ⟨hl, ht, -⟩ := denoteStmt_parts3 hcv
   unfold ConRon.Arena.Modular.inferOne at h
   generalize hE : ConRon.Arena.Modular.exprOk cv.levelParams 0 cv.type = E at h
@@ -218,7 +221,7 @@ theorem inferOne_run {env : Env} {fe : IFEnv} {what : String} {y : NIdx}
   obtain ⟨eb, s2, k3, k4⟩ := AM.bind_ok h
   rw [← hE] at k3
   obtain ⟨e2, c2, p2, hb⟩ := exprOk_run hok.check.state hl ht k3
-  have hok2 : FoldOK env fe s2 :=
+  have hok2 : FoldOK lim env fe s2 :=
     hok.step (hok.check.mono ⟨by rw [e2]; exact hok.check.state.wf⟩ (by rw [e2]; exact Ext.refl _)
       c2 p2) p2
   cases eb with
@@ -240,7 +243,7 @@ theorem inferOne_run {env : Env} {fe : IFEnv} {what : String} {y : NIdx}
   obtain ⟨b, s1, k5, k2⟩ := AM.bind_ok k4
   rw [← hR] at k5
   obtain ⟨e3, c3, p3, hr⟩ := constsResolveFFast_run hok2.check (by rw [e2]; exact ht) k5
-  have hok3 : FoldOK env fe s1 :=
+  have hok3 : FoldOK lim env fe s1 :=
     hok2.step (hok2.check.mono ⟨by rw [e3]; exact hok2.check.state.wf⟩
       (by rw [e3]; exact Ext.refl _) c3 p3) p3
   cases b with
@@ -268,34 +271,6 @@ theorem inferOne_run {env : Env} {fe : IFEnv} {what : String} {y : NIdx}
   obtain ⟨hck5, hx5, hp5, hprop⟩ := typeIsPropC_run hk hok3 hcv1 hfv k7
   refine ⟨hck5, by rw [e3, e2] at hx5; exact hx5, by rw [hp5, p3, p2], hr.symm, hprop⟩
 
-/-- con-leche: ConLeche/Verify/Cached/StreamIndex.lean:461 jobs_run_from — `view_foldOK`, at
-a position up to the records' count (the view of the whole stream too). -/
-theorem view_foldOK'
-    {dsP : List Declaration} {I : IStreamIndex} {s₁ s : AState}
-    {k : Nat} (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
-    (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false dsP.toArray))
-    (hpI : PersIFBase I.base) (hk : k ≤ dsP.length)
-    (hwf : ConLeche.EnvWF (ConLeche.streamEnv (dsP.take k)))
-    (hnd : ((ConLeche.Cached.recsConsts false (dsP.take k)).map (·.name)).Nodup)
-    (hst : StateOK s) (hx : PExt s₁.store s.store)
-    (hc : CacheOK false (ConLeche.streamEnv (dsP.take k)) s) (hp : s.pins = s₁.pins) :
-    FoldOK (ConLeche.streamEnv (dsP.take k)) (I.view k) s := by
-  have hIj := hI.pmono hpI hx
-  have hspec : ConLeche.Cached.IndexSpec false (dsP.take k ++ dsP.drop k)
-      (ConLeche.Cached.buildIndex false dsP.toArray) := by
-    rw [List.take_append_drop]
-    simpa using ConLeche.Cached.buildIndex_spec dsP.toArray
-  have hlen : (dsP.take k).length = k := by simp; omega
-  obtain ⟨hienv, hgate⟩ := view_ok hst hIj hspec hnd
-  rw [hlen] at hienv hgate
-  exact
-    { check := ⟨hst, hc, hpinsOK.pmono hpersPins hx hp, hienv⟩
-      envWF := hwf
-      tblShape := fun t ht => by simp [IStreamIndex.view] at ht
-      persPins := hpersPins.mono hp
-      coh := ⟨fun _ => rfl, fun _ => rfl⟩
-      gate := hgate }
-
 /-! ## The statements, each in its bracket -/
 
 /-- A statement denoting on a closed store denotes past a persistent extension. -/
@@ -320,12 +295,12 @@ section Infer
 variable {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Declaration}
   (hk : CoreSpec Arena.checkFuel)
   (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁) (hwf₁ : StoreWF s₁.store)
-  (hoff₁ : s₁.store.scratchOn = false)
+  (hoff₁ : s₁.store.scratchOn = false) (hlim : s₁.pins.maxNatSize = ConLeche.maxNatSizeDefault)
   (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false (ctxC ++ ownC).toArray))
   (hpI : PersIFBase I.base)
   (hpre : ∀ k ≤ ctxC.length, ConLeche.EnvWF (ConLeche.streamEnv (ctxC.take k)) ∧
     ((ConLeche.Cached.recsConsts false (ctxC.take k)).map (·.name)).Nodup)
-include hk hpinsOK hpersPins hwf₁ hoff₁ hI hpI hpre
+include hk hpinsOK hpersPins hwf₁ hoff₁ hlim hI hpI hpre
 
 /-- con-leche: ConLeche/Driver/Reach.lean:850-865 inferFlags — **the recorded statements,
 each inferred in its own bracket** at the view of the part of the context below its name: each
@@ -340,7 +315,7 @@ theorem inferAll_run {owner : Std.HashMap NIdx Nat} {n : Nat}
       ConRon.Arena.Modular.inferAll I owner n ps w = .ok ((), w') →
       WorkerOK s₁ w' ∧ ∀ p ∈ psC,
         p.2.2.type.constsResolve (streamEnv (ConLeche.Driver.ctxPart ctxC p.2.1)) = true ∧
-        ConLeche.Modular.TypeIsProp .verified (streamEnv (ConLeche.Driver.ctxPart ctxC p.2.1))
+        ConLeche.Modular.TypeIsProp (.verified ConLeche.maxNatSizeDefault) (streamEnv (ConLeche.Driver.ctxPart ctxC p.2.1))
           p.2.2.type
   | [], psC, w, w', hw, hps, h => by
     cases hps
@@ -376,8 +351,8 @@ theorem inferAll_run {owner : Std.HashMap NIdx Nat} {n : Nat}
       have hpj : sj.pins = s₁.pins := by rw [← hsj]; exact hw.pins
       have hcj : sj.caches = Caches.empty := by rw [← hsj]; exact hw.caches
       obtain ⟨hwfk, hndk⟩ := hpre k hkle
-      have hok := view_foldOK' (dsP := ctxC ++ ownC) hpinsOK hpersPins hI hpI
-        (Nat.le_trans hkle (by simp)) (by rw [htake]; exact hwfk) (by rw [htake]; exact hndk) hstj hxj
+      have hok := view_foldOK (dsP := ctxC ++ ownC) hpinsOK hpersPins hI hpI
+        (Nat.le_trans hkle (by simp)) (by rw [htake]; exact hwfk) (by rw [htake]; exact hndk) hlim hstj hxj
         (CacheOK.of_empty hcj) hpj
       rw [htake] at hok
       obtain ⟨hck', hx', hp', hres, hprop⟩ :=
@@ -500,7 +475,8 @@ of the context. -/
 theorem inferFlags_run {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Declaration}
     (hk : CoreSpec Arena.checkFuel)
     (hpinsOK : PinsOK s₁) (hpersPins : PersPins s₁)
-    (hal : s₁.pins.allowAxioms = false) (hwf₁ : StoreWF s₁.store)
+    (hal : s₁.pins.allowAxioms = false)
+    (hlim : s₁.pins.maxNatSize = ConLeche.maxNatSizeDefault) (hwf₁ : StoreWF s₁.store)
     (hoff₁ : s₁.store.scratchOn = false)
     (hI : IndexDenotes s₁.store I (ConLeche.Cached.buildIndex false (ctxC ++ ownC).toArray))
     (hpI : PersIFBase I.base)
@@ -562,7 +538,7 @@ theorem inferFlags_run {s₁ : AState} {I : IStreamIndex} {ctxC ownC : List Decl
         denoteN_ext (denoteN_pext hxj (Frontend.PersN_of_denote hwf₁ hoff₁ hy) hy) c1.ext
       simp only [ConRon.Arena.Modular.partPos]
       rw [hown.get_eq (nsWF_of_StateOK c1.ok.state) hy', hlen, firstOwnerC_getD]
-    obtain ⟨hw', hall⟩ := inferAll_run hk hpinsOK hpersPins hwf₁ hoff₁ hI hpI hpre hpos hw2
+    obtain ⟨hw', hall⟩ := inferAll_run hk hpinsOK hpersPins hwf₁ hoff₁ hlim hI hpI hpre hpos hw2
       hpend h
     exact ⟨hw', soundFlags_of hall⟩
 

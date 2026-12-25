@@ -17,7 +17,6 @@ point about its two).  The capstones are printed in the last sections below.
 -/
 module -- shake: keep-all (`#print axioms` stores no constant shake can see)
 
-public import ConRon.Bridge.Frontend.Capstone
 import ConRon.Bridge.Frontend.Rel
 import ConRon.Bridge.EnvDenote
 import ConRon.Bridge.Frontend.Lines
@@ -170,19 +169,6 @@ real work, ten constructors — `parseExprEntryD_run`. -/
 
 #print axioms parseChunksC_eq
 #print axioms parseChunks_eq
-
-/-! ## The pure fold's stream ingredient
-
-`checkDeclsPure_thmDecl_const` and `no_False_theorem_accepted_pure` are the
-one part of the capstone's path that is a con-leche-tier lemma: the stored
-type is the declared one (con-leche's `ConstantValRun`) and
-`checkDeclsPure_prefix` replaces con-leche's cached-tier `PushChain` half
-outright (`Bridge/Frontend/Capstone.lean` §2).  The upstream ask is the
-RE-STATEMENT (the prefix form), not the proof. -/
-
-#print axioms checkDeclsPure_prefix
-#print axioms checkDeclsPure_thmDecl_const
-#print axioms no_False_theorem_accepted_pure
 
 /-! ## `validateIndD_run`
 

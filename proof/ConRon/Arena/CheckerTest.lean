@@ -34,12 +34,12 @@ kernel-reduced, so a disagreement is a build failure.
 module -- shake: keep-all (a `#guard` stores no constant shake can see)
 
 public import ConRon.Arena.Checker
-public import ConLeche.Kernel.CheckDecl
+public import ConLeche.Kernel.CheckDecls
 /- The `#guard`s below are EVALUATED, so the constants they name have to be
 reachable from meta code too; a module needed at both levels is imported
 twice. -/
 meta import ConRon.Arena.Checker
-meta import ConLeche.Kernel.CheckDecl
+meta import ConLeche.Kernel.CheckDecls
 
 @[expose] public section
 
@@ -55,7 +55,7 @@ private def MU : CheckMode := .verified
 
 /-- con-leche: none — con-leche's entry point record (its pure knot has no
 fuel). -/
-private def OPS : ConLeche.CheckerOps ConLeche.CheckM := ConLeche.pureOps MU
+private def OPS : ConLeche.CheckerOps ConLeche.CheckM := ConLeche.pureOps { mode := MU }
 
 /-- con-leche: none — the arena's error against con-leche's: same
 constructor; the message is not compared (DESIGN §3.1: the twin declines with
@@ -89,7 +89,7 @@ whole outcome: the same environment, constant for constant, or the same
 error. -/
 private def chkDecl (envCL : ConLeche.Env) (dCL : Declaration) : Bool :=
   match (do internReservedPins; runDecl envCL dCL).run (AState.init EStore.empty),
-      ConLeche.checkDecl MU OPS false [] envCL dCL with
+      ConLeche.checkDecl { mode := MU } OPS false [] envCL dCL with
   | .ok (fe, s'), .ok env =>
     Frontend.denoteCIList s'.store fe.env.consts == some env.consts
   | .error a, .error b => errEq a b
@@ -105,7 +105,7 @@ private def runDecls (dsCL : List Declaration) : AM IFEnv := do
 the whole outcome. -/
 private def chkDecls (dsCL : List Declaration) : Bool :=
   match (do internReservedPins; runDecls dsCL).run (AState.init EStore.empty),
-      ConLeche.checkDeclsPure MU OPS false [] dsCL with
+      ConLeche.checkDeclsPure { mode := MU } [] dsCL with
   | .ok (fe, s'), .ok env =>
     Frontend.denoteCIList s'.store fe.env.consts == some env.consts
   | .error a, .error b => errEq a b
@@ -127,7 +127,7 @@ fold's by con-leche's `checkDecls_of_jobs`, and this is that agreement,
 measured. -/
 private def chkJobs (dsCL : List Declaration) : Bool :=
   match (do internReservedPins; runJobs dsCL).run (AState.init EStore.empty),
-      ConLeche.checkDeclsPure MU OPS false [] dsCL with
+      ConLeche.checkDeclsPure { mode := MU } [] dsCL with
   | .ok (.ok (), _), .ok _ => true
   | .ok (.error (a, _), _), .error b => errKindEq a b
   | _, _ => false
@@ -311,19 +311,19 @@ private def dsDup : List Declaration := basisPrefix ++ [dTwo, dTwo]
 agree.  These lines pin con-leche's own outcome by hand, so that the
 differential below is evidence of something. -/
 
-#guard okSize (ConLeche.checkDeclsPure MU OPS false [] basisPrefix) 7
-#guard okSize (ConLeche.checkDeclsPure MU OPS false [] dsGood) 10
-#guard okSize (ConLeche.checkDeclsPure MU OPS false [] dsQuot) 8
-#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] dsQuotBad)
+#guard okSize (ConLeche.checkDeclsPure { mode := MU } [] basisPrefix) 7
+#guard okSize (ConLeche.checkDeclsPure { mode := MU } [] dsGood) 10
+#guard okSize (ConLeche.checkDeclsPure { mode := MU } [] dsQuot) 8
+#guard failsWith (ConLeche.checkDeclsPure { mode := MU } [] dsQuotBad)
   (.invalid "quotient declaration before what it needs")
-#guard okSize (ConLeche.checkDeclsPure MU OPS false [] dsQuotLifted) 8
-#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] dsQuotMixed)
+#guard okSize (ConLeche.checkDeclsPure { mode := MU } [] dsQuotLifted) 8
+#guard failsWith (ConLeche.checkDeclsPure { mode := MU } [] dsQuotMixed)
   (.invalid "Quot.sound's equation is at another universe than the stored Quot's type")
-#guard okSize (ConLeche.checkDeclsPure MU OPS false [] [dEqOther]) 3
-#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] [dEqSwapped])
+#guard okSize (ConLeche.checkDeclsPure { mode := MU } [] [dEqOther]) 3
+#guard failsWith (ConLeche.checkDeclsPure { mode := MU } [] [dEqSwapped])
   (.invalid "target rec: the recursor's major premise is not the member at its parameters and \
     its index binders")
-#guard failsWith (ConLeche.checkDeclsPure MU OPS false [] dsDup)
+#guard failsWith (ConLeche.checkDeclsPure { mode := MU } [] dsDup)
   (.invalid "duplicate declaration two")
 
 /-! ## The differential: `checkDeclsPure` -/
@@ -361,7 +361,7 @@ same environment and the check is about the STEP. -/
 /-- con-leche: none — the environment `basisPrefix` installs, on con-leche's
 side; the arena's is its interning. -/
 private def envBasis : ConLeche.Env :=
-  match ConLeche.checkDeclsPure MU OPS false [] basisPrefix with
+  match ConLeche.checkDeclsPure { mode := MU } [] basisPrefix with
   | .ok env => env
   | .error _ => ⟨[], []⟩
 

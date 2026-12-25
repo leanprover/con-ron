@@ -951,7 +951,7 @@ theorem coreKnot_succ_whnfCoreIn_eq (mode eager lfe f d e) :
 
 theorem coreKnot_succ_whnfRule_eq (mode eager lfe f d e) :
     (coreKnot mode eager lfe id (f + 1)).whnfRule d e
-      = whnfBodyIn (coreKnot mode eager lfe id f) lfe d e := by
+      = whnfRuleBody (coreKnot mode eager lfe id f) lfe d e := by
   rw [coreKnot]; rfl
 
 theorem coreKnot_succ_whnfIn_eq (mode eager lfe f d e) :
@@ -1005,7 +1005,7 @@ theorem knotRel_succ_whnfRule {f : Nat} (hb : BodyRel f)
     · rw [hio, laneKnot_io, (coreKnotIO_succ_loops _ _ _ _ _ _).2.2]
     · rw [laneKnot_of_ne _ _ _ _ hio]
   obtain ⟨i, hi, hrun⟩ := ConRon.Refine.bind_eq_ok_iff.mp hrun
-  have hbody := hb.whnfBodyIn hrel hinv hctx (absU_pred hf hi) hrun
+  have hbody := hb.whnfRuleBody hrel hinv hctx (absU_pred hf hi) hrun
   rw [laneKnot_full] at hbody
   rw [htwin, coreKnot_succ_whnfRule_eq]
   exact hbody

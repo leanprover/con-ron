@@ -734,7 +734,7 @@ theorem cmp_family (V : Type w) [ConLeche.SetTheory V] {fs : ConLeche.FS}
           ConLeche.Frontend.Olean.Sees (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs' m n m' →
           model m n = model m' n) := by
   obtain ⟨pins0, m0, sol0, sp0, hm0, hsp0, hx0, hw0⟩ := hacc C hC
-  refine compare_sees_isModel_files (pins := ConRon.Refine.absPins pins0) V hCs Cg rk
+  refine compare_sees_isModel_files (lim := ConLeche.maxNatSizeDefault) (pins := ConRon.Refine.absPins pins0) V hCs Cg rk
     good hC edges inj hhdr (fun M hM => ?_) (fun _ hm _ _ hf => chalWalk_files_of hwalk hm hf)
   obtain ⟨pins, mName, sol, sp, hmn, hsp, hx, hw⟩ := hacc M hM
   have hpe : pins = pins0 := by
@@ -766,7 +766,7 @@ theorem cmp_no_False {fs : ConLeche.FS} {C S : ConLeche.Name}
     (hci : ConLeche.Frontend.Olean.InModulePart (ConLeche.Driver.trustedOr T D : ConLeche.Frontend.Olean.Roots) fs m .private ci)
     (hty : ci.type = .const ConLeche.falseName []) : False := by
   obtain ⟨pins0, m0, sol0, sp0, hm0, hsp0, hx0, hw0⟩ := hacc C hC
-  refine ConLeche.Driver.Compose.compare_no_False (pins := ConRon.Refine.absPins pins0) V Cg rk
+  refine ConLeche.Driver.Compose.compare_no_False (lim := ConLeche.maxNatSizeDefault) (pins := ConRon.Refine.absPins pins0) V Cg rk
     good hC edges inj hhdr (fun M hM => ?_) hcl hci hty
   obtain ⟨pins, mName, sol, sp, hmn, hsp, hx, hw⟩ := hacc M hM
   have hpe : pins = pins0 := by

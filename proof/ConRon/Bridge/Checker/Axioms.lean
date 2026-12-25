@@ -399,14 +399,16 @@ hypotheses of the statement. -/
 #print axioms checkTypePins_spec
 
 -- the check phase (`Bridge/Checker/Pooled.lean`, `PooledOleans.lean`, `Pool.lean`)
-#print axioms pooled_fold
-#print axioms pooled_fold_records
-#print axioms pooled_fold_oleans
+#print axioms pooled_run
+#print axioms recordSpec
 #print axioms Arena.pooledAccepts_bridge
 #print axioms Arena.pooledOleanAccepts_bridge
+#print axioms Arena.pooledOleanAcceptsFrom_bridge
 -- the twin's pipeline (`Bridge/Stages.lean`)
+#print axioms stages_accept
 #print axioms stages_model
 #print axioms stages_no_False
+#print axioms stagesO_accept
 #print axioms stagesO_model
 #print axioms stagesO_no_False
 

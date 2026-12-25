@@ -60,27 +60,27 @@ theorem FOk.unwrapOr {α : Type} {a : α} {e : ConLeche.CheckError} :
 /-- con-leche: ConLeche/Kernel/CheckerBase.lean pureOps — a knot call's
 answer, as the Core tier's `SimE` states it, IS an `FOk` of the pure
 operation. -/
-theorem FOk.whnf {μ : CheckMode} {env : Env} {d : Nat} {e v : Expr}
-    (h : ConLeche.whnf μ false env d e = .ok v) :
-    FOk ((pureOps μ).whnf env d e) v := h
+theorem FOk.whnf {cfg : CoreConfig} {env : Env} {d : Nat} {e v : Expr}
+    (h : ConLeche.whnf cfg false env d e = .ok v) :
+    FOk ((pureOps cfg).whnf env d e) v := h
 
-theorem FOk.inferType {μ : CheckMode} {env : Env} {d : Nat} {e v : Expr}
-    (h : ConLeche.inferTypeCore μ false env d e = .ok v) :
-    FOk ((pureOps μ).inferType env d e) v := h
+theorem FOk.inferType {cfg : CoreConfig} {env : Env} {d : Nat} {e v : Expr}
+    (h : ConLeche.inferTypeCore cfg false env d e = .ok v) :
+    FOk ((pureOps cfg).inferType env d e) v := h
 
-theorem FOk.isDefEq {μ : CheckMode} {env : Env} {d : Nat} {a b : Expr} {v : Bool}
-    (h : ConLeche.isDefEqCore μ false env d a b = .ok v) :
-    FOk ((pureOps μ).isDefEq env d a b) v := h
+theorem FOk.isDefEq {cfg : CoreConfig} {env : Env} {d : Nat} {a b : Expr} {v : Bool}
+    (h : ConLeche.isDefEqCore cfg false env d a b = .ok v) :
+    FOk ((pureOps cfg).isDefEq env d a b) v := h
 
-theorem FOk.ensureSort {μ : CheckMode} {env : Env} {d : Nat} {e : Expr} {v : Level}
-    (h : ConLeche.ensureSortCore μ false env d e = .ok v) :
-    FOk ((pureOps μ).ensureSort env d e) v := h
+theorem FOk.ensureSort {cfg : CoreConfig} {env : Env} {d : Nat} {e : Expr} {v : Level}
+    (h : ConLeche.ensureSortCore cfg false env d e = .ok v) :
+    FOk ((pureOps cfg).ensureSort env d e) v := h
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean checkDeclKind — the tier's
 conclusion in the shape `IndSpec` states. -/
-theorem FOk.checkDeclKind {μ : CheckMode} {allow : Bool} {pins : List NatOpPinSet} {env env' : Env}
-    {d : Declaration} (h : FOk (ConLeche.checkDeclKind (pureOps μ) allow pins env d) env') :
-    ConLeche.checkDeclKind (pureOps μ) allow pins env d = .ok env' := h
+theorem FOk.checkDeclKind {cfg : CoreConfig} {allow : Bool} {pins : List NatOpPinSet} {env env' : Env}
+    {d : Declaration} (h : FOk (ConLeche.checkDeclKind (pureOps cfg) allow pins env d) env') :
+    ConLeche.checkDeclKind (pureOps cfg) allow pins env d = .ok env' := h
 
 /-! ## A generic list denotation, and its transport -/
 

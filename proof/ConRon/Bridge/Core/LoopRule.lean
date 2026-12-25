@@ -185,23 +185,6 @@ constructor. -/
 
 instance : RelMono DenFired := ⟨fun hx h => ⟨RelMono.mono hx h.1, RelMono.mono hx h.2⟩⟩
 
-theorem viewLit_rd (hs : CRel env fe s cs) {h : EIdx} {l : ConLeche.Literal}
-    (hd : DenE s.store h (.lit l)) : Rd s (viewLit h) (fun r => r = some l) := by
-  intro r s' hr; cases hr
-  refine ⟨rfl, ?_⟩
-  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp (view_isSome_of_denote hd)
-  have h1 := ViewRel.of_view hs hd hv
-  cases h1 with
-  | lit =>
-    have key : ∀ t : ETables, t.get h = some (.lit l) → t.getLit h = some l := by
-      intro t h
-      simp only [ETables.get] at h
-      repeat' split at h
-      all_goals grind [ETables.getLit, Option.map_eq_some_iff]
-    simp only [EStore.view, EStore.viewLit, EStore.persGetLit] at hv ⊢
-    repeat' split at hv
-    all_goals simp_all
-
 @[sim] theorem ruleAtMajor_sim (hs : CRel env fe s cs) {sr : ISpecRec} {sr' : Cached.SpecRec}
     (hr : DenSpec s.store sr sr') {i : EIdx} {e : Expr} (hi : DenE s.store i e) :
     Sim env fe (OptRel DenFired) s cs (Arena.ruleAtMajor sr i) (pure (Cached.ruleAtMajor sr' e)) := by

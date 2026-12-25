@@ -781,7 +781,7 @@ theorem reservedBasisNames_sstep {s s' : AState} {hs : List NIdx}
 a stream record against, and hands back the interned pin list.  Its
 postcondition is the fold's precondition — `PinsOK`, `PersPins`,
 `PinsDenote`, `PersPinSets` — which is why the fold theorems
-(`Arena.installThenCheck_bridge`, `Arena.pooledAccepts_bridge`) can take them
+(`Arena.pooledAccepts_bridge`) can take them
 as hypotheses and the driver tier can discharge all four here.
 
 **`internAllPins` does NOT establish `PinsOK`** — `internReservedPins` does,
@@ -792,9 +792,8 @@ are hypotheses here and travel through: the walk only appends, and
 **The per-call frame** (asked for by the Frontend tier, task
 #97-P3-Checker-2): the walk touches the four stores and the pin record and
 NOTHING else, so `s'.caches = s.caches` and `s'.memos = s.memos` come out
-with the rest.  `Bridge/Frontend/Capstone.lean`'s
-`no_False_declaration_pipeline` needs them for the `internAllPins` call
-`runPipelineM` makes between `preparePrelude` and `installThenCheck`.
+with the rest.  `Bridge/Stages.lean`'s `stages_frame` needs them for the
+`internAllPins` call between `preparePrelude` and the check phase.
 
 **Proof**, relative to `internPinSets_run`:
 one link per bind, each a scratch-agnostic `IStepS` — the five basis blocks
@@ -812,7 +811,8 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
     StateOK s' ∧ Ext s.store s'.store ∧ PinsOK s' ∧ PersPins s' ∧
       PinsDenote s'.store r ps ∧ PersPinSets r ∧
       s'.store.scratchOn = false ∧
-      s'.caches = s.caches ∧ s'.memos = s.memos ∧ s'.pins.allowAxioms = cfg.allowAxioms := by
+      s'.caches = s.caches ∧ s'.memos = s.memos ∧ s'.pins.allowAxioms = cfg.allowAxioms ∧
+      s'.pins.maxNatSize = cfg.maxNatSize := by
   simp only [Arena.internAllPins] at hrun
   -- the maximum `Nat` size and the axioms' flag into the pin record: the store, the memos, the
   -- caches and every pinned handle stay
@@ -834,6 +834,7 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
   intro hrun
   have hst1 : s1.store = s.store := by rw [← hs1]
   have hal1 : s1.pins.allowAxioms = cfg.allowAxioms := by rw [← hs1]
+  have hlim1 : s1.pins.maxNatSize = cfg.maxNatSize := by rw [← hs1]
   have hca1 : s1.caches = s.caches := by rw [← hs1]
   have hme1 : s1.memos = s.memos := by rw [← hs1]
   have hpins1 : PinsOK s1 := by subst hs1; cases hpins; constructor <;> assumption
@@ -844,9 +845,9 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
       PinsDenote s'.store r ps ∧ PersPinSets r ∧
       s'.store.scratchOn = false ∧
       s'.caches = s1.caches ∧ s'.memos = s1.memos ∧ s'.pins = s1.pins by
-    rw [hst1, hca1, hme1, ← hal1] at *; exact ⟨H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1,
+    rw [hst1, hca1, hme1, ← hal1, ← hlim1] at *; exact ⟨H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1,
       H.2.2.2.2.2.1, H.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2.2.1,
-      by rw [H.2.2.2.2.2.2.2.2.2]⟩
+      by rw [H.2.2.2.2.2.2.2.2.2], by rw [H.2.2.2.2.2.2.2.2.2]⟩
   have a0 : Frontend.IStepS s1 s1 := Frontend.IStepS.refl hok1
   obtain ⟨_, u0, q0, w0⟩ := AM.bind_ok hrun
   have a1 := a0.trans (BasisKind.decls_sstep a0.ok q0)

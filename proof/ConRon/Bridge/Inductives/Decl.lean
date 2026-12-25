@@ -46,6 +46,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+variable {lim : Nat}
+
 /-! ## The declared parameter count -/
 
 /-- con-leche: ConLeche/Kernel/Env.lean:614-621 indParamsOk — official's own
@@ -188,14 +190,14 @@ theorem indParamsOk_spec (nP : Nat) (block : List IConstantInfo)
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.indDecl` arm) — at a block whose declared parameter count checks out,
-`checkDeclKind` IS the reader's dispatch.  Stated at `pureOps .verified`. -/
-theorem checkDecl_ind_route {μ : CheckMode} {allow : Bool} {pins : List NatOpPinSet} {env : Env}
+`checkDeclKind` IS the reader's dispatch.  Stated at `pureOps (.verified lim)`. -/
+theorem checkDecl_ind_route {cfg : CoreConfig} {allow : Bool} {pins : List NatOpPinSet} {env : Env}
     {b : List ConstantInfo} {nP : Nat}
     (hparams : ConLeche.indParamsOk nP b = true) :
-    ConLeche.checkDeclKind (pureOps μ) allow pins env (.indDecl b nP)
+    ConLeche.checkDeclKind (pureOps cfg) allow pins env (.indDecl b nP)
       = (match ConLeche.readBlock nP b with
          | .ok p => do
-           let env' ← ConLeche.checkBlock (pureOps μ) env b p
+           let env' ← ConLeche.checkBlock (pureOps cfg) env b p
            match ConLeche.blockReadsOk env'.find? p with
            | .ok _ => pure env'
            | .error e => throw e
@@ -220,11 +222,11 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
     {s s' : AState} {block : List IConstantInfo} {b : List ConstantInfo}
     {nP : Nat} {allow : Bool} {pinsP : List NatOpPinSet}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s)
+    (hok : FoldOK lim env fe s)
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : checkIndRoute fe block nP s = .ok (fe', s')) :
     IndOut s s' (∃ env',
-      ConLeche.checkDeclKind (ConLeche.pureOps .verified) allow pinsP env (.indDecl b nP)
+      ConLeche.checkDeclKind (ConLeche.pureOps (.verified lim)) allow pinsP env (.indDecl b nP)
         = .ok env' ∧ IFEnvOK env' fe' s') := by
   simp only [checkIndRoute] at hrun
   -- the parameter-count gate
@@ -280,7 +282,7 @@ theorem checkIndRoute_bridge {env : Env} {fe fe' : IFEnv}
 record projection of `checkIndRoute_bridge` (`IndOut`'s clauses are
 `IndSpec.run`'s), the Core tier's hypothesis supplied by `CoreSpec.of_core`. -/
 theorem indSpec_of_bridge : IndSpec := by
-  refine ⟨fun {env fe fe' s s' block b nP allow pinsP} hok hb hrun => ?_⟩
+  refine ⟨fun {lim env fe fe' s s' block b nP allow pinsP} hok hb hrun => ?_⟩
   have out := checkIndRoute_bridge (allow := allow) (pinsP := pinsP) CoreSpec.of_core hok hb hrun
   exact ⟨out.state, out.ext, out.pins, out.run⟩
 

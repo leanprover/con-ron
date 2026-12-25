@@ -21,13 +21,13 @@ namespace ConRon.Arena
 
 open ConLeche
 
-/-- con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt — the walk's state through several
+/-- con-leche: ConLeche/Cached/Needs.lean:53-54 NeedsSt — the walk's state through several
 expressions: the compound nodes walked, and the names so far. -/
 structure NeedsSt where
   seen : Std.HashMap EIdx Bool
   acc : List NIdx
 
-/-- con-leche: ConLeche/Cached/Needs.lean:74-75 NeedsSt — the state of a fresh walk,
+/-- con-leche: ConLeche/Cached/Needs.lean:53-54 NeedsSt — the state of a fresh walk,
 con-leche's `({}, #[])`. -/
 def NeedsSt.empty : NeedsSt := ⟨∅, []⟩
 
@@ -36,7 +36,7 @@ cursor append. -/
 def nidxAppend (acc ns : List NIdx) (i stop : Nat) : List NIdx :=
   acc ++ (ns.drop i).take (stop - i)
 
-/-- con-leche: ConLeche/Cached/Needs.lean:24-32 litNeeds — **the names a literal reads**, pushed
+/-- con-leche: ConLeche/Kernel/Reads.lean:19-27 litNeeds — **the names a literal reads**, pushed
 onto `acc`: the `Nat` basis, for a byte array the byte-array-support constants, for a string those
 and `String`, `String.ofByteArray`.  They are the literal names in `strLitNames`' order (the cited
 lists' order): a numeral's are the first `NAT_LIT_COUNT`, a byte array's the first
@@ -48,8 +48,8 @@ def litNeeds (l : ConLeche.Literal) (acc : List NIdx) : AM (List NIdx) := do
   | .byteArrayVal _ => pure (nidxAppend acc ns 0 BYTE_LIT_COUNT)
   | .strVal _ => pure (nidxAppend acc ns 0 ns.length)
 
-/-- con-leche: ConLeche/Cached/Needs.lean:45-72 needsGo
-con-leche: ConLeche/Cached/Needs.lean:34-43 _root_.ConLeche.Expr.needs — **`Expr.needs`, one
+/-- con-leche: ConLeche/Cached/Needs.lean:24-51 needsGo
+con-leche: ConLeche/Kernel/Reads.lean:29-38 _root_.ConLeche.Expr.needs — **`Expr.needs`, one
 memoised walk of the DAG**: `seen` the compound nodes walked, `acc` the names so far.  A node is
 recorded after its children.  The fuel bounds the depth. -/
 def needsGo (seen : Std.HashMap EIdx Bool) (acc : List NIdx) :
@@ -86,21 +86,21 @@ def needsGo (seen : Std.HashMap EIdx Bool) (acc : List NIdx) :
           | _ => pure (seen, acc)
         pure (s.insert h true, a)
 
-/-- con-leche: ConLeche/Cached/Needs.lean:77-78 NeedsSt.expr — one more expression's names. -/
+/-- con-leche: ConLeche/Cached/Needs.lean:56-57 NeedsSt.expr — one more expression's names. -/
 def NeedsSt.expr (x : NeedsSt) (e : EIdx) : AM NeedsSt := do
   let (seen, acc) ← needsGo x.seen x.acc coreWalkFuel e
   pure ⟨seen, acc⟩
 
-/-- con-leche: ConLeche/Cached/Needs.lean:80-81 NeedsSt.names — some names. -/
+/-- con-leche: ConLeche/Cached/Needs.lean:59-60 NeedsSt.names — some names. -/
 def NeedsSt.names (x : NeedsSt) (ns : List NIdx) : NeedsSt :=
   ⟨x.seen, nidxAppend x.acc ns 0 ns.length⟩
 
-/-- con-leche: ConLeche/Cached/Needs.lean:80-81 NeedsSt.names — one name, con-leche's
+/-- con-leche: ConLeche/Cached/Needs.lean:59-60 NeedsSt.names — one name, con-leche's
 `x.names [n]`. -/
 def NeedsSt.name (x : NeedsSt) (n : NIdx) : NeedsSt :=
   ⟨x.seen, x.acc ++ [n]⟩
 
-/-- con-leche: ConLeche/Cached/Needs.lean:83-88 NeedsSt.rule — the cited
+/-- con-leche: ConLeche/Cached/Needs.lean:62-67 NeedsSt.rule — the cited
 `pins.foldl NeedsSt.expr`. -/
 def NeedsSt.exprs (x : NeedsSt) : List EIdx → AM NeedsSt
   | [] => pure x
@@ -108,7 +108,7 @@ def NeedsSt.exprs (x : NeedsSt) : List EIdx → AM NeedsSt
     let x2 ← x.expr e
     x2.exprs es
 
-/-- con-leche: ConLeche/Cached/Needs.lean:83-88 NeedsSt.rule — **what a recursor rule reads**:
+/-- con-leche: ConLeche/Cached/Needs.lean:62-67 NeedsSt.rule — **what a recursor rule reads**:
 its right-hand side, its constructor, a nested datum's pins. -/
 def NeedsSt.rule (x : NeedsSt) (r : IRecRule) : AM NeedsSt := do
   let x1 ← x.expr r.rhs
@@ -117,7 +117,7 @@ def NeedsSt.rule (x : NeedsSt) (r : IRecRule) : AM NeedsSt := do
   | .nested _ pins => x2.exprs pins
   | _ => pure x2
 
-/-- con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const — the cited
+/-- con-leche: ConLeche/Cached/Needs.lean:69-77 NeedsSt.const — the cited
 `rules.foldl NeedsSt.rule`. -/
 def NeedsSt.rules (x : NeedsSt) : List IRecRule → AM NeedsSt
   | [] => pure x
@@ -214,7 +214,7 @@ def pinFootprint (n : NIdx) : AM (List NIdx) := do
     else pinFootprintReduce n []
   pinFootprintLits n xs
 
-/-- con-leche: ConLeche/Cached/Needs.lean:90-98 NeedsSt.const — **what a constant's laws read**:
+/-- con-leche: ConLeche/Cached/Needs.lean:69-77 NeedsSt.const — **what a constant's laws read**:
 its type, a definition's value, a recursor's rules, a type former's block, and its pin's
 fast-path names. -/
 def NeedsSt.const (x : NeedsSt) (ci : IConstantInfo) : AM NeedsSt := do
@@ -227,7 +227,7 @@ def NeedsSt.const (x : NeedsSt) (ci : IConstantInfo) : AM NeedsSt := do
   let fp ← pinFootprint ci.name
   pure (x2.names fp)
 
-/-- con-leche: ConLeche/Cached/Needs.lean:100-102 NeedsSt.table — **what a table reads**: its
+/-- con-leche: ConLeche/Cached/Needs.lean:79-81 NeedsSt.table — **what a table reads**: its
 structure, its constructor, its bodies. -/
 def NeedsSt.table (x : NeedsSt) (t : IProjTable) : AM NeedsSt :=
   ((x.name t.structName).name t.ctor).exprs t.bodies.toList

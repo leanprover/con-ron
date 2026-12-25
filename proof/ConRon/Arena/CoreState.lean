@@ -55,7 +55,7 @@ open ConLeche
 
 /-! ## Recursor rules -/
 
-/-- con-leche: ConLeche/Kernel/Env.lean:90-122 RecRuleFire — how a stored
+/-- con-leche: ConLeche/Kernel/Env.lean:124-156 RecRuleFire — how a stored
 recursor rule fires.  `.nested`'s and `.levels`'s lists become handle lists;
 the parse writes the placeholder `.plain`. -/
 inductive IRecRuleFire where
@@ -64,7 +64,7 @@ inductive IRecRuleFire where
   | levels (lvls : List LIdx)
   deriving DecidableEq, Repr, Inhabited
 
-/-- con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule — one iota rule of a
+/-- con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule — one iota rule of a
 recursor: the record's three fields and `fire`, read off the recursor's record
 (the parse placeholder `.plain`), exactly as con-leche's. -/
 structure IRecRule where
@@ -169,7 +169,7 @@ structure ModeMemos where
 (each of con-leche's six fields defaults to `{}`). -/
 def ModeMemos.empty : ModeMemos := ⟨∅, ∅, ∅, ∅, ∅, ∅, ILoopState.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:364-406 CState — the
+/-- con-leche: ConLeche/Cached/StateC.lean:342-384 CState — the
 per-declaration caches of the arena checker, in one record beside
 `Monad.lean`'s per-call `Memos`.  Keeping the two apart is deliberate: the
 per-call clear (`inst1Clear` and its ten siblings) and the per-declaration
@@ -228,21 +228,21 @@ structure Caches where
   /-- The declaration's loops (con-leche `CState.loops`). -/
   loops : ILoopState
 
-/-- con-leche: ConLeche/Cached/StateC.lean:364-406 CState — the empty
+/-- con-leche: ConLeche/Cached/StateC.lean:342-384 CState — the empty
 cache set: what a fresh run and every declaration start from. -/
 def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ModeMemos.empty,
   ILoopState.empty⟩
 
 instance : Inhabited Caches := ⟨Caches.empty⟩
 
-/-- con-leche: ConLeche/Cached/StateC.lean:622-624 CState.modeMemos — the
+/-- con-leche: ConLeche/Cached/StateC.lean:600-602 CState.modeMemos — the
 plain tower's mode memos, read out of the record. -/
 def Caches.modeMemos (c : Caches) : ModeMemos :=
   ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC, c.loops⟩
 
 /-! ## The pin table (task #97-P6-4a) -/
 
-/-- con-leche: ConLeche/Cached/Config.lean:21-22 maxNatSizeDefault — the
+/-- con-leche: ConLeche/Kernel/Env.lean:83-84 maxNatSizeDefault — the
 official kernel's default maximum `Nat` size, 128 MiB. -/
 def maxNatSizeDefault : Nat := 134217728
 

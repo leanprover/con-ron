@@ -5,24 +5,21 @@
 # or its text changed: re-read the paragraph that cites it, fix the link
 # or the prose, then regenerate.
 
-== con-leche/ConLeche/Model/PureChecker.lean#L30-L39
-    30  -/
-    31  
-    32  namespace ConLeche
-    33  
-    34  open SetTheory
-    35  open ConLeche.Cached (checkDecls checkChallenge)
-    36  
-    37  universe w
-    38  
-    39  /-- **Every stream the checker accepts without allowing axioms has a model in every set theory.** -/
+== con-leche/ConLeche/Model/PureChecker.lean#L41-L47
+    41  /-- **Every stream the checker accepts without allowing axioms has a model in every set theory.** -/
+    42  theorem model_exists (V : Type w) [SetTheory V]
+    43      (cfg : Cached.Config) (hv : cfg.mode = .verified) (ha : cfg.allowAxioms = false)
+    44      (pins : List NatOpPinSet)
+    45      (ds : Array Declaration)
+    46      (accepted : (checkDecls cfg pins ds).isOk) :
+    47      ∃ model, IsModel V model (· ∈ constantsOf ds.toList) := by
 
-== con-leche/ConLeche/Verify/Cached/MainC.lean#L44-L48
-    44      (h : checkDecls cfg pins ds = .ok env') :
-    45      (∃ M : Name → List Nat → V, FoldInv V env' M) ∧ (env'.consts.map (·.name)).Nodup := by
-    46    obtain ⟨n, fe, r, -, rfl⟩ := checkDecls_run cfg h
-    47    have run := (DeclsRun.pureRun hv r rfl EnvWF.empty).1
-    48    rw [ha] at run
+== con-leche/ConLeche/Verify/Cached/MainC.lean#L41-L45
+    41  theorem checkDecls_inv (ha : cfg.allowAxioms = false) {ds : Array Declaration} {env' : Env}
+    42      (h : checkDecls cfg pins ds = .ok env') :
+    43      (∃ M : Name → List Nat → V, FoldInv V env' M) ∧ (env'.consts.map (·.name)).Nodup :=
+    44    ConLeche.Model.checkDeclsPure_inv (cfg := cfg.toCheckConfig) hv ha ((checkDecls_iff hv).mp h)
+    45  
 
 == proof/ConRon/MainTheorem.lean#L122-L125
    122  theorem main_json_model (V : Type w) [SetTheory V] {file : String} {fs : FS}
@@ -511,32 +508,32 @@
     71     into twin runs from the twin's own start state `AState.init EStore.empty`,
     72     related at every step (`AStateRel₀`/`AStateInv`: lockstep); `rust_stages`;
     73  2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
-    74     `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
-    75     fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-    76  3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
-    77     and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
-    78  
-    79  ## The named hypotheses
-    80  
-    81  The lemmas start from the binary's own start values (`startState` =
-    82  `AState::empty()`, `emptyTier` = `PersTier::empty()`) and name the call the
-    83  driver makes at each step.  Beside `[ConLeche.SetTheory V]`, the file's shape
-    84  `hfalse` and the one premise per call (`h1`…`h5`, `hpins`, `h6`…`h8`), what
-    85  they assume is exactly:
-    86  
-    87  * `hreads : ReadsAs sinst src chunks.val` — the reads are the chunks: the driver
-    88    parses with the verified reader loop `parse_source` over `FileChunks`, and
-    89    `Refine2/Frontend/Source.lean`'s `parse_source_eq` makes that `parse_chunks` over
-    90    the chunks the reads hand out; the walk proves the reads are the file's bytes in
-    91    the snapshot (`fileChunks_loop`);
-    92  * on `--olean`, `hsnap : SnapshotOf finst fsv F` — the file instance answers as
-    93    one snapshot `F`.
-    94  
-    95  `hpins` is the premise for the binary's pin step: the pin list is what the verified
-    96  decoder read, at any text (as con-leche's theorems hold at every pin list).  The binary's
-    97  own call, `decode_embedded`, is `decode` of the embedded `PINS_TEXT`, an opaque constant of the
-    98  model (task #199); `decode_of_decode_embedded` turns it into this premise.
-    99  -/
+    74     `Arena.pooledAccepts_bridge` makes the check phase's accept an accept of the
+    75     denoted stream by con-leche's specification `checkDeclsPure`, at `streamEnv` of it;
+    76  3. **con-leche** — its checker accepts what the specification does
+    77     (`checkDecls_iff`), so its theorems give the model, in which no constant has
+    78     the type `False`.
+    79  
+    80  ## The named hypotheses
+    81  
+    82  The lemmas start from the binary's own start values (`startState` =
+    83  `AState::empty()`, `emptyTier` = `PersTier::empty()`) and name the call the
+    84  driver makes at each step.  Beside `[ConLeche.SetTheory V]`, the file's shape
+    85  `hfalse` and the one premise per call (`h1`…`h5`, `hpins`, `h6`…`h8`), what
+    86  they assume is exactly:
+    87  
+    88  * `hreads : ReadsAs sinst src chunks.val` — the reads are the chunks: the driver
+    89    parses with the verified reader loop `parse_source` over `FileChunks`, and
+    90    `Refine2/Frontend/Source.lean`'s `parse_source_eq` makes that `parse_chunks` over
+    91    the chunks the reads hand out; the walk proves the reads are the file's bytes in
+    92    the snapshot (`fileChunks_loop`);
+    93  * on `--olean`, `hsnap : SnapshotOf finst fsv F` — the file instance answers as
+    94    one snapshot `F`.
+    95  
+    96  `hpins` is the premise for the binary's pin step: the pin list is what the verified
+    97  decoder read, at any text (as con-leche's theorems hold at every pin list).  The binary's
+    98  own call, `decode_embedded`, is `decode` of the embedded `PINS_TEXT`, an opaque constant of the
+    99  model (task #199); `decode_of_decode_embedded` turns it into this premise.
 
 == proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1120-L1124
   1120  theorem scan_line_fwd_total (b : Slice Std.U8) (i : Std.Usize)
@@ -554,35 +551,35 @@
   1134    exact ⟨o, h, scan_line_fwd_refines ConRon.Refine2.Frontend.utf8_decode_spec
   1135      ConRon.Refine2.Frontend.unescape_spec h⟩
 
-== proof/ConRon/MainTheorem/Stages.lean#L666-L693
-   666  theorem no_False_declaration (V : Type w) [ConLeche.SetTheory V]
-   667      {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
-   668      (hfalse : ConLeche.jsonWithTheoremFalse (absChunks chunks))
-   669      {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
-   670      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-   671      {pre : frontend.prepare.PreludeIx}
-   672      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-   673      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
-   674      (hreads : ReadsAs sinst src chunks.val)
-   675      {r : frontend.export_c.ParseResultD}
-   676      (h3 : frontend.export_c.parse_source sinst emptyTier st2 src = ok (.Ok r, st3, src'))
-   677      {prepared : frontend.prepare.Prepared}
-   678      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
-   679      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-   680      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-   681      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-   682      {cfg : arena.config.Config}
-   683      (h5 : arena.checker.intern_all_pins emptyTier st4 pins cfg = ok (.Ok ipins, st5))
-   684      (hcfg : cfg.allow_axioms = false)
-   685      {ix : arena.stream_index.IStreamIndex}
-   686      (h6 : (do
-   687          let e ← arena.stream_index.stream_index_empty
-   688          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-   689      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-   690      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-   691      (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
-   692        (jobStep tier .Verified ipins prepared.decls)) :
-   693      False := by
+== proof/ConRon/MainTheorem/Stages.lean#L676-L703
+   676  theorem no_False_declaration (V : Type w) [ConLeche.SetTheory V]
+   677      {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
+   678      (hfalse : ConLeche.jsonWithTheoremFalse (absChunks chunks))
+   679      {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
+   680      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+   681      {pre : frontend.prepare.PreludeIx}
+   682      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+   683      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
+   684      (hreads : ReadsAs sinst src chunks.val)
+   685      {r : frontend.export_c.ParseResultD}
+   686      (h3 : frontend.export_c.parse_source sinst emptyTier st2 src = ok (.Ok r, st3, src'))
+   687      {prepared : frontend.prepare.Prepared}
+   688      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
+   689      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+   690      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+   691      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+   692      {cfg : arena.config.Config}
+   693      (h5 : arena.checker.intern_all_pins emptyTier st4 pins cfg = ok (.Ok ipins, st5))
+   694      (hcfg : cfg.allow_axioms = false)
+   695      {ix : arena.stream_index.IStreamIndex}
+   696      (h6 : (do
+   697          let e ← arena.stream_index.stream_index_empty
+   698          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
+   699      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
+   700      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
+   701      (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
+   702        (jobStep tier .Verified ipins prepared.decls)) :
+   703      False := by
 
 == crates/con-ron-core/src/driver/check_main.rs#L645-L726
    645  /// con-leche: ConLeche/Driver/CheckMain.lean:300-454 checkMainG
@@ -668,57 +665,60 @@
    725      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, found)
    726  }
 
-== crates/con-ron-core/src/arena/config.rs#L17-L30
-    17  pub struct Config {
-    18      /// the check mode (`--verified`, `--trusted`)
-    19      pub mode: CheckMode,
-    20      /// the largest `Nat` numeral, in bytes, the core takes in or computes
-    21      /// (`--max-nat-size`)
-    22      pub max_nat_size: Nat,
-    23      /// evaluate loops partially (`--[no-]loop-partial-evaluation`): the core
-    24      /// specialises a recursor that loops to its prefix, and head-normalises its
-    25      /// rules once.  Verdicts do not depend on it
-    26      pub loop_partial_eval: bool,
+== crates/con-ron-core/src/arena/config.rs#L18-L34
+    18  /// con-leche: ConLeche/Kernel/Env.lean:86-94 CoreConfig
+    19  /// con-leche: ConLeche/Kernel/Env.lean:100-106 CheckConfig
+    20  /// **The checker's configuration.**
+    21  pub struct Config {
+    22      /// the check mode (`--verified`, `--trusted`)
+    23      pub mode: CheckMode,
+    24      /// the largest `Nat` numeral, in bytes, the core takes in or computes
+    25      /// (`--max-nat-size`)
+    26      pub max_nat_size: Nat,
     27      /// accept every well-formed axiom, `sorryAx` among them, as an ordinary
     28      /// constant (`--allow-axioms`): for a caller that checks the axioms itself
     29      pub allow_axioms: bool,
-    30  }
+    30      /// evaluate loops partially (`--[no-]loop-partial-evaluation`): the core
+    31      /// specialises a recursor that loops to its prefix, and head-normalises its
+    32      /// rules once.  Verdicts do not depend on it
+    33      pub loop_partial_eval: bool,
+    34  }
 
-== proof/ConRon/MainTheorem/Stages.lean#L617-L643
-   617  theorem model_exists (V : Type w) [ConLeche.SetTheory V]
-   618      {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
-   619      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-   620      {pre : frontend.prepare.PreludeIx}
-   621      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-   622      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
-   623      {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
-   624      (hreads : ReadsAs sinst src chunks.val)
-   625      {r : frontend.export_c.ParseResultD}
-   626      (h3 : frontend.export_c.parse_source sinst emptyTier st2 src = ok (.Ok r, st3, src'))
-   627      {prepared : frontend.prepare.Prepared}
-   628      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
-   629      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-   630      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-   631      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-   632      {cfg : arena.config.Config}
-   633      (h5 : arena.checker.intern_all_pins emptyTier st4 pins cfg = ok (.Ok ipins, st5))
-   634      (hcfg : cfg.allow_axioms = false)
-   635      {ix : arena.stream_index.IStreamIndex}
-   636      (h6 : (do
-   637          let e ← arena.stream_index.stream_index_empty
-   638          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-   639      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-   640      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-   641      (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
-   642        (jobStep tier .Verified ipins prepared.decls)) :
-   643      ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
+== proof/ConRon/MainTheorem/Stages.lean#L627-L653
+   627  theorem model_exists (V : Type w) [ConLeche.SetTheory V]
+   628      {st1 st2 st3 st4 st5 st6 : arena.monad.AState}
+   629      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+   630      {pre : frontend.prepare.PreludeIx}
+   631      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+   632      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {src src' : Sc}
+   633      {chunks : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
+   634      (hreads : ReadsAs sinst src chunks.val)
+   635      {r : frontend.export_c.ParseResultD}
+   636      (h3 : frontend.export_c.parse_source sinst emptyTier st2 src = ok (.Ok r, st3, src'))
+   637      {prepared : frontend.prepare.Prepared}
+   638      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st3 pre r.decls () = ok (.Ok prepared, st4))
+   639      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+   640      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+   641      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+   642      {cfg : arena.config.Config}
+   643      (h5 : arena.checker.intern_all_pins emptyTier st4 pins cfg = ok (.Ok ipins, st5))
+   644      (hcfg : cfg.allow_axioms = false)
+   645      {ix : arena.stream_index.IStreamIndex}
+   646      (h6 : (do
+   647          let e ← arena.stream_index.stream_index_empty
+   648          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
+   649      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
+   650      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
+   651      (h8 : ParallelAll prepared.decls.length (arena.checker.worker_state st6.pins)
+   652        (jobStep tier .Verified ipins prepared.decls)) :
+   653      ∃ env, RustDenotes prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
 
-== proof/ConRon/MainTheorem/Stages.lean#L508-L512
-   508  def RustDenotes (ds : alloc.vec.Vec arena.env.IDeclaration) (st : arena.monad.AState)
-   509      (env : ConLeche.Env) : Prop :=
-   510    ∃ (lst : ConRon.Arena.AState) (dsP : List ConLeche.Declaration),
-   511      AStateRel emptyTier st lst ∧ ConRon.Bridge.denoteDecls lst.store (absIDeclL ds) = some dsP ∧
-   512        env = ConLeche.streamEnv dsP
+== proof/ConRon/MainTheorem/Stages.lean#L518-L522
+   518  def RustDenotes (ds : alloc.vec.Vec arena.env.IDeclaration) (st : arena.monad.AState)
+   519      (env : ConLeche.Env) : Prop :=
+   520    ∃ (lst : ConRon.Arena.AState) (dsP : List ConLeche.Declaration),
+   521      AStateRel emptyTier st lst ∧ ConRon.Bridge.denoteDecls lst.store (absIDeclL ds) = some dsP ∧
+   522        env = ConLeche.streamEnv dsP
 
 == crates/con-ron/src/std_io.rs#L1-L12
      1  //! `std_io` — the binary's instance of the core's `CheckerIo` (DESIGN.md §3.9,
@@ -774,627 +774,672 @@
    188      }
    189  }
 
-== proof/ConRon/MainTheorem/Stages.lean#L830-L872
-   830  theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-   831      {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
-   832      {c : ConLeche.Frontend.Olean.CEntryF ConLeche.Name ConLeche.Expr} {v : ConLeche.Expr}
-   833      {all : List ConLeche.Name}
-   834      {names : List kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
-   835      (hcl : ConLeche.Frontend.Olean.InClosure (ConRon.Refine2.Frontend.Olean.absSearchPath dirs) F
-   836        (names.map ConRon.Refine.absName).toArray m)
-   837      (hv : ConLeche.Frontend.Olean.ViewOf (ConRon.Refine2.Frontend.Olean.absSearchPath dirs) F m d)
-   838      (hmem : c ∈ d.constants) (hk : c.kind = .thm v all)
-   839      (hty : c.type = .const ConLeche.falseName [])
-   840      {st1 st2 stR st4 st5 st6 : arena.monad.AState}
-   841      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-   842      {pre : frontend.prepare.PreludeIx}
-   843      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-   844      {roots : alloc.vec.Vec arena.handle.NIdx}
-   845      (hroots : InternRoots emptyTier st2 names roots.val stR)
-   846      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
-   847      (hsnap : SnapshotOf finst fsv F)
-   848      {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-   849      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
-   850        = ok (.Ok rd, store3))
-   851      {prepared : frontend.prepare.Prepared}
-   852      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
-   853        = ok (.Ok prepared, st4))
-   854      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
-   855      {storeO : arena.store.EStore}
-   856      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-   857        ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
-   858      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-   859      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-   860      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-   861      {cfg : arena.config.Config}
-   862      (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins cfg = ok (.Ok ipins, st5))
-   863      (hcfg : cfg.allow_axioms = false)
-   864      {ix : arena.stream_index.IStreamIndex}
-   865      (h6 : (do
-   866          let e ← arena.stream_index.stream_index_empty
-   867          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-   868      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-   869      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-   870      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-   871        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
-   872      False :=
+== proof/ConRon/MainTheorem/Stages.lean#L840-L882
+   840  theorem no_False_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
+   841      {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
+   842      {c : ConLeche.Frontend.Olean.CEntryF ConLeche.Name ConLeche.Expr} {v : ConLeche.Expr}
+   843      {all : List ConLeche.Name}
+   844      {names : List kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
+   845      (hcl : ConLeche.Frontend.Olean.InClosure (ConRon.Refine2.Frontend.Olean.absSearchPath dirs) F
+   846        (names.map ConRon.Refine.absName).toArray m)
+   847      (hv : ConLeche.Frontend.Olean.ViewOf (ConRon.Refine2.Frontend.Olean.absSearchPath dirs) F m d)
+   848      (hmem : c ∈ d.constants) (hk : c.kind = .thm v all)
+   849      (hty : c.type = .const ConLeche.falseName [])
+   850      {st1 st2 stR st4 st5 st6 : arena.monad.AState}
+   851      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+   852      {pre : frontend.prepare.PreludeIx}
+   853      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+   854      {roots : alloc.vec.Vec arena.handle.NIdx}
+   855      (hroots : InternRoots emptyTier st2 names roots.val stR)
+   856      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
+   857      (hsnap : SnapshotOf finst fsv F)
+   858      {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
+   859      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
+   860        = ok (.Ok rd, store3))
+   861      {prepared : frontend.prepare.Prepared}
+   862      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
+   863        = ok (.Ok prepared, st4))
+   864      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+   865      {storeO : arena.store.EStore}
+   866      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+   867        ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+   868      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+   869      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+   870      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+   871      {cfg : arena.config.Config}
+   872      (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins cfg = ok (.Ok ipins, st5))
+   873      (hcfg : cfg.allow_axioms = false)
+   874      {ix : arena.stream_index.IStreamIndex}
+   875      (h6 : (do
+   876          let e ← arena.stream_index.stream_index_empty
+   877          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
+   878      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
+   879      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
+   880      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
+   881        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
+   882      False :=
 
-== proof/ConRon/MainTheorem/Stages.lean#L881-L915
-   881  theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-   882      {names : List kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
-   883      {st1 st2 stR st4 st5 st6 : arena.monad.AState}
-   884      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-   885      {pre : frontend.prepare.PreludeIx}
-   886      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-   887      {roots : alloc.vec.Vec arena.handle.NIdx}
-   888      (hroots : InternRoots emptyTier st2 names roots.val stR)
-   889      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
-   890      (hsnap : SnapshotOf finst fsv F)
-   891      {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
-   892      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
-   893        = ok (.Ok rd, store3))
-   894      {prepared : frontend.prepare.Prepared}
-   895      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
-   896        = ok (.Ok prepared, st4))
-   897      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
-   898      {storeO : arena.store.EStore}
-   899      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
-   900        ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
-   901      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-   902      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-   903      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-   904      {cfg : arena.config.Config}
-   905      (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins cfg = ok (.Ok ipins, st5))
-   906      (hcfg : cfg.allow_axioms = false)
-   907      {ix : arena.stream_index.IStreamIndex}
-   908      (h6 : (do
-   909          let e ← arena.stream_index.stream_index_empty
-   910          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
-   911      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
-   912      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
-   913      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
-   914        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
-   915      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
+== proof/ConRon/MainTheorem/Stages.lean#L891-L925
+   891  theorem model_exists_oleans (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
+   892      {names : List kernel.name.Name} {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)}
+   893      {st1 st2 stR st4 st5 st6 : arena.monad.AState}
+   894      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+   895      {pre : frontend.prepare.PreludeIx}
+   896      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+   897      {roots : alloc.vec.Vec arena.handle.NIdx}
+   898      (hroots : InternRoots emptyTier st2 names roots.val stR)
+   899      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
+   900      (hsnap : SnapshotOf finst fsv F)
+   901      {rd : frontend.olean.records.OleanRead} {store3 : arena.store.EStore}
+   902      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store ⟨dirs, alloc.vec.Vec.new _, none⟩ roots none false false
+   903        = ok (.Ok rd, store3))
+   904      {prepared : frontend.prepare.Prepared}
+   905      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } pre rd.decls rd
+   906        = ok (.Ok prepared, st4))
+   907      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+   908      {storeO : arena.store.EStore}
+   909      (hother : frontend.olean.records.read_other_values finst fsv rd.pins emptyTier st4.store
+   910        ⟨dirs, alloc.vec.Vec.new _, none⟩ rd.values vc prepared.decls rd.value_codes = ok (.Ok (), storeO, vc'))
+   911      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+   912      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+   913      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+   914      {cfg : arena.config.Config}
+   915      (h5 : arena.checker.intern_all_pins emptyTier { st4 with store := storeO } pins cfg = ok (.Ok ipins, st5))
+   916      (hcfg : cfg.allow_axioms = false)
+   917      {ix : arena.stream_index.IStreamIndex}
+   918      (h6 : (do
+   919          let e ← arena.stream_index.stream_index_empty
+   920          arena.stream_index.build_index emptyTier st5 e prepared.decls 0#usize) = ok (.Ok ix, st6))
+   921      {tier : arena.store.PersTier} {frozen : arena.store.EStore}
+   922      (h7 : arena.checker.freeze_tier st6.store ix = ok (tier, frozen))
+   923      (h8 : ParallelAll prepared.decls.length (oleanWorkerInit st6.pins)
+   924        (oleanJobStep finst fsv tier .Verified ipins prepared.decls rd.pins rd.values ⟨dirs, alloc.vec.Vec.new _, none⟩)) :
+   925      ∃ env, RustDenotesFilled prepared.decls st6 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
-== proof/ConRon/MainTheorem/Stages.lean#L209-L222
-   209  structure SnapshotOf {Fs : Type} (inst : frontend.checker_io.CheckerFs Fs) (fsv : Fs)
-   210      (F : ConLeche.FS) : Prop where
-   211    path_exists : ∀ {p q}, PathRel p q → ∀ b, inst.path_exists fsv p = ok (.Ok b) →
-   212      b = (F.real q).isSome
-   213    is_dir : ∀ {p q}, PathRel p q → ∀ b, inst.is_dir fsv p = ok (.Ok b) → b = F.dir q
-   214    real_path : ∀ {p q}, PathRel p q → ∀ r, inst.real_path fsv p = ok (.Ok r) →
-   215      F.real q = some ⟨ConRon.Refine.absString r⟩ ∧ ConRon.Refine.StrWF r
-   216    read_bin_file : ∀ {p q}, PathRel p q → ∀ b, inst.read_bin_file fsv p = ok (.Ok b) →
-   217      F.file q = some (absBytes (alloc.vec.Vec.deref b))
-   218    read_range : ∀ {p q}, PathRel p q → ∀ off len b, inst.read_range fsv p off len = ok (.Ok b) →
-   219      ∃ whole, F.file q = some whole ∧ absBytes (alloc.vec.Vec.deref b) =
-   220        whole.extract off.val (min (off.val + len.val) whole.size)
-   221    file_size : ∀ {p q}, PathRel p q → ∀ s, inst.file_size fsv p = ok (.Ok s) →
-   222      ∃ whole, F.file q = some whole ∧ s.val = whole.size
+== proof/ConRon/MainTheorem/Stages.lean#L210-L223
+   210  structure SnapshotOf {Fs : Type} (inst : frontend.checker_io.CheckerFs Fs) (fsv : Fs)
+   211      (F : ConLeche.FS) : Prop where
+   212    path_exists : ∀ {p q}, PathRel p q → ∀ b, inst.path_exists fsv p = ok (.Ok b) →
+   213      b = (F.real q).isSome
+   214    is_dir : ∀ {p q}, PathRel p q → ∀ b, inst.is_dir fsv p = ok (.Ok b) → b = F.dir q
+   215    real_path : ∀ {p q}, PathRel p q → ∀ r, inst.real_path fsv p = ok (.Ok r) →
+   216      F.real q = some ⟨ConRon.Refine.absString r⟩ ∧ ConRon.Refine.StrWF r
+   217    read_bin_file : ∀ {p q}, PathRel p q → ∀ b, inst.read_bin_file fsv p = ok (.Ok b) →
+   218      F.file q = some (absBytes (alloc.vec.Vec.deref b))
+   219    read_range : ∀ {p q}, PathRel p q → ∀ off len b, inst.read_range fsv p off len = ok (.Ok b) →
+   220      ∃ whole, F.file q = some whole ∧ absBytes (alloc.vec.Vec.deref b) =
+   221        whole.extract off.val (min (off.val + len.val) whole.size)
+   222    file_size : ∀ {p q}, PathRel p q → ∀ s, inst.file_size fsv p = ok (.Ok s) →
+   223      ∃ whole, F.file q = some whole ∧ s.val = whole.size
 
-== proof/ConRon/MainTheorem/Stages.lean#L1285-L1333
-  1285  theorem model_exists_compare (V : Type w) [ConLeche.SetTheory V]
-  1286      {st1 st2 st3 st4 st5 st6 st7 st9 stS st10 stH st11 : arena.monad.AState}
-  1287      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-  1288      {pre : frontend.prepare.PreludeIx}
-  1289      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-  1290      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {srcC srcC' srcS srcS' : Sc}
-  1291      {chunksC chunksS : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
-  1292      (hreadsC : ReadsAs sinst srcC chunksC.val) (hreadsS : ReadsAs sinst srcS chunksS.val)
-  1293      {rC rS : frontend.export_c.ParseResultD}
-  1294      (h3 : frontend.export_c.parse_source sinst emptyTier st2 srcC = ok (.Ok rC, st3, srcC'))
-  1295      (h3S : frontend.export_c.parse_source sinst emptyTier st3 srcS = ok (.Ok rS, st4, srcS'))
-  1296      {preC : frontend.prepare.PreludeIx}
-  1297      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
-  1298      {prepS : frontend.prepare.Prepared}
-  1299      (h4S : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st4 pre rS.decls () = ok (.Ok prepS, st5))
-  1300      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  1301      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  1302      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-  1303      {cfg : arena.config.Config}
-  1304      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
-  1305      (hcfg : cfg.allow_axioms = false)
-  1306      {ixS : arena.stream_index.IStreamIndex}
-  1307      (h6S : (do
-  1308          let e ← arena.stream_index.stream_index_empty
-  1309          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
-  1310      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
-  1311      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
-  1312      (h8S : ParallelAll prepS.decls.length (arena.checker.worker_state st7.pins)
-  1313        (jobStep tierS .Verified ipins prepS.decls))
-  1314      {prepC : frontend.prepare.Prepared}
-  1315      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st7 preC rC.decls () = ok (.Ok prepC, st9))
-  1316      {recsC : alloc.vec.Vec arena.env.IDeclaration}
-  1317      (hsorry : driver.check_main.first_undeclared_sorry
-  1318        frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts () emptyTier st9 prepC.decls =
-  1319          ok (.Ok none, stS))
-  1320      (hside : arena.justify.side_records emptyTier stS prepC.decls 0#usize (alloc.vec.Vec.new _) =
-  1321        ok (.Ok recsC, st10))
-  1322      {sol : arena.justify.Solution}
-  1323      (hsol : arena.justify.solution_of ixS recsC = ok sol)
-  1324      (hinst : arena.checker.challenge_installs st10 = ok stH)
-  1325      {ixC : arena.stream_index.IStreamIndex}
-  1326      (h6 : (do
-  1327          let e ← arena.stream_index.stream_index_empty
-  1328          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
-  1329      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
-  1330      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
-  1331      (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
-  1332        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
-  1333      ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
+== proof/ConRon/MainTheorem/Stages.lean#L1295-L1343
+  1295  theorem model_exists_compare (V : Type w) [ConLeche.SetTheory V]
+  1296      {st1 st2 st3 st4 st5 st6 st7 st9 stS st10 stH st11 : arena.monad.AState}
+  1297      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+  1298      {pre : frontend.prepare.PreludeIx}
+  1299      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+  1300      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {srcC srcC' srcS srcS' : Sc}
+  1301      {chunksC chunksS : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
+  1302      (hreadsC : ReadsAs sinst srcC chunksC.val) (hreadsS : ReadsAs sinst srcS chunksS.val)
+  1303      {rC rS : frontend.export_c.ParseResultD}
+  1304      (h3 : frontend.export_c.parse_source sinst emptyTier st2 srcC = ok (.Ok rC, st3, srcC'))
+  1305      (h3S : frontend.export_c.parse_source sinst emptyTier st3 srcS = ok (.Ok rS, st4, srcS'))
+  1306      {preC : frontend.prepare.PreludeIx}
+  1307      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
+  1308      {prepS : frontend.prepare.Prepared}
+  1309      (h4S : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st4 pre rS.decls () = ok (.Ok prepS, st5))
+  1310      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  1311      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  1312      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+  1313      {cfg : arena.config.Config}
+  1314      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
+  1315      (hcfg : cfg.allow_axioms = false)
+  1316      {ixS : arena.stream_index.IStreamIndex}
+  1317      (h6S : (do
+  1318          let e ← arena.stream_index.stream_index_empty
+  1319          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
+  1320      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
+  1321      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
+  1322      (h8S : ParallelAll prepS.decls.length (arena.checker.worker_state st7.pins)
+  1323        (jobStep tierS .Verified ipins prepS.decls))
+  1324      {prepC : frontend.prepare.Prepared}
+  1325      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st7 preC rC.decls () = ok (.Ok prepC, st9))
+  1326      {recsC : alloc.vec.Vec arena.env.IDeclaration}
+  1327      (hsorry : driver.check_main.first_undeclared_sorry
+  1328        frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts () emptyTier st9 prepC.decls =
+  1329          ok (.Ok none, stS))
+  1330      (hside : arena.justify.side_records emptyTier stS prepC.decls 0#usize (alloc.vec.Vec.new _) =
+  1331        ok (.Ok recsC, st10))
+  1332      {sol : arena.justify.Solution}
+  1333      (hsol : arena.justify.solution_of ixS recsC = ok sol)
+  1334      (hinst : arena.checker.challenge_installs st10 = ok stH)
+  1335      {ixC : arena.stream_index.IStreamIndex}
+  1336      (h6 : (do
+  1337          let e ← arena.stream_index.stream_index_empty
+  1338          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
+  1339      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
+  1340      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
+  1341      (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
+  1342        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
+  1343      ∃ env, RustDenotes recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) := by
 
-== proof/ConRon/MainTheorem/Stages.lean#L1359-L1408
-  1359  theorem no_False_compare (V : Type w) [ConLeche.SetTheory V]
-  1360      {chunksC chunksS : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
-  1361      (hfalse : ConLeche.jsonWithTheoremFalse (absChunks chunksC))
-  1362      {st1 st2 st3 st4 st5 st6 st7 st9 stS st10 stH st11 : arena.monad.AState}
-  1363      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-  1364      {pre : frontend.prepare.PreludeIx}
-  1365      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-  1366      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {srcC srcC' srcS srcS' : Sc}
-  1367      (hreadsC : ReadsAs sinst srcC chunksC.val) (hreadsS : ReadsAs sinst srcS chunksS.val)
-  1368      {rC rS : frontend.export_c.ParseResultD}
-  1369      (h3 : frontend.export_c.parse_source sinst emptyTier st2 srcC = ok (.Ok rC, st3, srcC'))
-  1370      (h3S : frontend.export_c.parse_source sinst emptyTier st3 srcS = ok (.Ok rS, st4, srcS'))
-  1371      {preC : frontend.prepare.PreludeIx}
-  1372      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
-  1373      {prepS : frontend.prepare.Prepared}
-  1374      (h4S : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st4 pre rS.decls () = ok (.Ok prepS, st5))
-  1375      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  1376      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  1377      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-  1378      {cfg : arena.config.Config}
-  1379      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
-  1380      (hcfg : cfg.allow_axioms = false)
-  1381      {ixS : arena.stream_index.IStreamIndex}
-  1382      (h6S : (do
-  1383          let e ← arena.stream_index.stream_index_empty
-  1384          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
-  1385      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
-  1386      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
-  1387      (h8S : ParallelAll prepS.decls.length (arena.checker.worker_state st7.pins)
-  1388        (jobStep tierS .Verified ipins prepS.decls))
-  1389      {prepC : frontend.prepare.Prepared}
-  1390      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st7 preC rC.decls () = ok (.Ok prepC, st9))
-  1391      {recsC : alloc.vec.Vec arena.env.IDeclaration}
-  1392      (hsorry : driver.check_main.first_undeclared_sorry
-  1393        frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts () emptyTier st9 prepC.decls =
-  1394          ok (.Ok none, stS))
-  1395      (hside : arena.justify.side_records emptyTier stS prepC.decls 0#usize (alloc.vec.Vec.new _) =
-  1396        ok (.Ok recsC, st10))
-  1397      {sol : arena.justify.Solution}
-  1398      (hsol : arena.justify.solution_of ixS recsC = ok sol)
-  1399      (hinst : arena.checker.challenge_installs st10 = ok stH)
-  1400      {ixC : arena.stream_index.IStreamIndex}
-  1401      (h6 : (do
-  1402          let e ← arena.stream_index.stream_index_empty
-  1403          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
-  1404      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
-  1405      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
-  1406      (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
-  1407        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
-  1408      False := by
+== proof/ConRon/MainTheorem/Stages.lean#L1369-L1418
+  1369  theorem no_False_compare (V : Type w) [ConLeche.SetTheory V]
+  1370      {chunksC chunksS : alloc.vec.Vec (alloc.vec.Vec Std.U8)}
+  1371      (hfalse : ConLeche.jsonWithTheoremFalse (absChunks chunksC))
+  1372      {st1 st2 st3 st4 st5 st6 st7 st9 stS st10 stH st11 : arena.monad.AState}
+  1373      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+  1374      {pre : frontend.prepare.PreludeIx}
+  1375      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+  1376      {Sc : Type} {sinst : frontend.export_c.ChunkSource Sc} {srcC srcC' srcS srcS' : Sc}
+  1377      (hreadsC : ReadsAs sinst srcC chunksC.val) (hreadsS : ReadsAs sinst srcS chunksS.val)
+  1378      {rC rS : frontend.export_c.ParseResultD}
+  1379      (h3 : frontend.export_c.parse_source sinst emptyTier st2 srcC = ok (.Ok rC, st3, srcC'))
+  1380      (h3S : frontend.export_c.parse_source sinst emptyTier st3 srcS = ok (.Ok rS, st4, srcS'))
+  1381      {preC : frontend.prepare.PreludeIx}
+  1382      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
+  1383      {prepS : frontend.prepare.Prepared}
+  1384      (h4S : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st4 pre rS.decls () = ok (.Ok prepS, st5))
+  1385      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  1386      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  1387      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+  1388      {cfg : arena.config.Config}
+  1389      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
+  1390      (hcfg : cfg.allow_axioms = false)
+  1391      {ixS : arena.stream_index.IStreamIndex}
+  1392      (h6S : (do
+  1393          let e ← arena.stream_index.stream_index_empty
+  1394          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
+  1395      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
+  1396      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
+  1397      (h8S : ParallelAll prepS.decls.length (arena.checker.worker_state st7.pins)
+  1398        (jobStep tierS .Verified ipins prepS.decls))
+  1399      {prepC : frontend.prepare.Prepared}
+  1400      (h4 : frontend.prepare.prepare_d frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier st7 preC rC.decls () = ok (.Ok prepC, st9))
+  1401      {recsC : alloc.vec.Vec arena.env.IDeclaration}
+  1402      (hsorry : driver.check_main.first_undeclared_sorry
+  1403        frontend.nat_op_ground.DeclUsedConsts.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts () emptyTier st9 prepC.decls =
+  1404          ok (.Ok none, stS))
+  1405      (hside : arena.justify.side_records emptyTier stS prepC.decls 0#usize (alloc.vec.Vec.new _) =
+  1406        ok (.Ok recsC, st10))
+  1407      {sol : arena.justify.Solution}
+  1408      (hsol : arena.justify.solution_of ixS recsC = ok sol)
+  1409      (hinst : arena.checker.challenge_installs st10 = ok stH)
+  1410      {ixC : arena.stream_index.IStreamIndex}
+  1411      (h6 : (do
+  1412          let e ← arena.stream_index.stream_index_empty
+  1413          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
+  1414      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
+  1415      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
+  1416      (h8 : ParallelAll recsC.length (arena.checker.worker_state st11.pins)
+  1417        (jobStepSol tierC .Verified ipins (some sol) recsC)) :
+  1418      False := by
 
-== proof/ConRon/Bridge/Compare/Model.lean#L68-L74
-    68  @[expose] def MixedStep (pinsP : List NatOpPinSet) (JS : Solution) (env : Env) (pd : Declaration)
-    69      (env' : Env) : Prop :=
-    70    (justifiable pd = none ∧
-    71      ConLeche.checkDecl .verified (pureOps .verified) false pinsP env pd = .ok env') ∨
-    72    (∃ cv, justifiable pd = some cv ∧ env' = ⟨.axiomInfo cv :: env.consts, env.tables⟩ ∧
-    73      justifyWhy JS (mkFEnv env) cv = none ∧ basisNamesOk pd = true ∧
-    74      ConstantValRun env cv cv.type)
+== proof/ConRon/Bridge/Compare/Stages.lean#L155-L193
+   155  theorem stagesC_accept (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
+   156      {chunksC chunksS : List ByteArray} {pins : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
+   157      {sA sB sC sC' sD sE sF sR sG sG' sH sH' sI sZ : AState} {pre : PreludeIx} {rC rS : ParseResultD}
+   158      {dsS dsC : Array IDeclaration} {recsC : List IDeclaration} {ipins : List INatOpPinSet}
+   159      {IS IC : IStreamIndex}
+   160      (hA : internReservedPins (AState.init EStore.empty) = .ok ((), sA))
+   161      (hB : builtinPreludeE sA = .ok (.ok pre, sB))
+   162      (hC : parseChunks chunksC sB = .ok (.ok rC, sC))
+   163      (hCS : parseChunks chunksS sC = .ok (.ok rS, sC'))
+   164      (hDS : preparePrelude pre rS.decls sC' = .ok (dsS, sD))
+   165      (hE : internAllPins pins cfg sD = .ok (ipins, sE))
+   166      (hFS : Arena.PooledAccepts .verified ipins dsS sE IS sF)
+   167      (hruleS : axiomRule storedValue () cfg.allowAxioms ipins dsS sF = .ok ((), sR))
+   168      (hDC : preparePrelude pre rC.decls sR = .ok (dsC, sG))
+   169      (hsorry : firstUndeclaredSorry IDeclaration.usedConsts dsC sG = .ok (none, sG'))
+   170      (hside : sideRecordsGo [] dsC.toList sG' = .ok (recsC, sH))
+   171      (hinst : challengeInstalls sH = .ok ((), sH'))
+   172      (hFC : ∃ (parts : List (List Nat)),
+   173        buildIndex recsC.toArray sH' = .ok (.ok IC, sI) ∧
+   174        (∀ t < recsC.toArray.size, ∃ w ∈ parts, t ∈ w) ∧
+   175        (∀ w ∈ parts, ∀ t ∈ w, t < recsC.toArray.size) ∧
+   176        (∀ w ∈ parts, w.Pairwise (· < ·)) ∧
+   177        (∀ w ∈ parts, ∃ s'', checkJobList .verified ipins (some (solutionOf IS recsC)) IC
+   178          recsC.toArray w sI.worker = .ok (.ok (), s'')))
+   179      (hruleC : axiomRule storedValue () cfg.allowAxioms ipins recsC.toArray sI = .ok ((), sZ)) :
+   180      StoreWF sH.store ∧ ∃ rcC rcS preC, ConLeche.Frontend.parseChunks chunksC = .ok rcC ∧
+   181        ConLeche.Frontend.parseChunks chunksS = .ok rcS ∧
+   182        (∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames) ∧
+   183        denoteDecls sH.store recsC = some ((ConLeche.Frontend.preparePrelude preC
+   184          rcC.decls).toList.map ConLeche.sideRecord) ∧
+   185        ConLeche.checkDeclsPure (verifiedCfg cfg).toCheckConfig pins
+   186            (ConLeche.Frontend.preparePrelude preC rcS.decls).toList =
+   187          .ok (ConLeche.streamEnv (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
+   188            (allowAxioms := cfg.allowAxioms)) ∧
+   189        checkChallengePure (verifiedCfg cfg).toCheckConfig pins
+   190            (ConLeche.Frontend.preparePrelude preC rcS.decls).toList
+   191            (ConLeche.Frontend.preparePrelude preC rcC.decls).toList =
+   192          .ok (ConLeche.streamEnv ((ConLeche.Frontend.preparePrelude preC
+   193            rcC.decls).toList.map ConLeche.sideRecord)) := by
 
-== proof/ConRon/MainTheorem/Stages.lean#L1666-L1748
-  1666  theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-  1667      {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
-  1668      {cc : ConLeche.Frontend.Olean.CEntryF ConLeche.Name ConLeche.Expr} {v : ConLeche.Expr}
-  1669      {all : List ConLeche.Name} {c : kernel.name.Name} {cr : frontend.olean.files.Roots}
-  1670      (hcl : ConLeche.Frontend.Olean.InClosure (absRoots cr) F #[ConRon.Refine.absName c] m)
-  1671      (hv : ConLeche.Frontend.Olean.ViewOf (absRoots cr) F m d)
-  1672      (hmem : cc ∈ d.constants) (hk : cc.kind = .thm v all)
-  1673      (hty : cc.type = .const ConLeche.falseName [])
-  1674      {st1 st2 st4 st5 st6 st7 stS st10 stH st11 : arena.monad.AState}
-  1675      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-  1676      {pre : frontend.prepare.PreludeIx}
-  1677      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-  1678      {s : kernel.name.Name} {ch sh : arena.handle.NIdx} {stR1 stR : arena.monad.AState}
-  1679      (hwfC : ConRon.Refine.NameWF c) (hwfS : ConRon.Refine.NameWF s)
-  1680      (hnC : arena.monad.intern_name emptyTier st2 c = ok (.Ok ch, stR1))
-  1681      (hnS : arena.monad.intern_name emptyTier stR1 s = ok (.Ok sh, stR))
-  1682      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
-  1683      (hsnap : SnapshotOf finst fsv F)
-  1684      {sr : frontend.olean.files.Roots} {rootsC rootsS : alloc.vec.Vec arena.handle.NIdx}
-  1685      (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
-  1686      {rdC rdS : frontend.olean.records.OleanRead} {store3 store5 : arena.store.EStore}
-  1687      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store cr rootsC none true true
-  1688        = ok (.Ok rdC, store3))
-  1689      {preC : frontend.prepare.PreludeIx}
-  1690      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
-  1691      {prepC : frontend.prepare.Prepared}
-  1692      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls rdC
-  1693        = ok (.Ok prepC, st4))
-  1694      {holed : alloc.vec.Vec arena.env.IDeclaration}
-  1695      (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
-  1696        = ok (.Ok rdS, store5))
-  1697      {prepS : frontend.prepare.Prepared}
-  1698      (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls rdS
-  1699        = ok (.Ok prepS, st5))
-  1700      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  1701      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  1702      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-  1703      {cfg : arena.config.Config}
-  1704      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
-  1705      (hcfg : cfg.allow_axioms = false)
-  1706      {ixS : arena.stream_index.IStreamIndex}
-  1707      (h6S : (do
-  1708          let e ← arena.stream_index.stream_index_empty
-  1709          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
-  1710      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
-  1711      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
-  1712      (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
-  1713        (oleanJobStep finst fsv tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
-  1714      {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
-  1715      (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
-  1716      (hotherS : frontend.olean.records.read_other_values finst fsv rdS.pins emptyTier st7.store sr
-  1717        rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
-  1718      (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
-  1719      {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
-  1720      (hsorry : driver.check_main.first_undeclared_sorry
-  1721        frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts rdC emptyTier
-  1722        { st7 with store := storeS } prepC.decls = ok (.Ok none, stS))
-  1723      (hholes : frontend.compare.read_holes finst frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv rdC.pins
-  1724        emptyTier stS cr rdC.values rdC vcH prepC.decls =
-  1725          ok (.Ok holes, st8, vcH'))
-  1726      (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
-  1727        (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
-  1728      {recsC : alloc.vec.Vec arena.env.IDeclaration}
-  1729      (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
-  1730        ok (.Ok recsC, st10))
-  1731      {sol : arena.justify.Solution}
-  1732      (hsol : arena.justify.solution_of ixS recsC = ok sol)
-  1733      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
-  1734      {storeO : arena.store.EStore}
-  1735      {codes : alloc.vec.Vec Std.U64}
-  1736      (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
-  1737      (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
-  1738        rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
-  1739      (hinst : arena.checker.challenge_installs { st10 with store := storeO } = ok stH)
-  1740      {ixC : arena.stream_index.IStreamIndex}
-  1741      (h6 : (do
-  1742          let e ← arena.stream_index.stream_index_empty
-  1743          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
-  1744      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
-  1745      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
-  1746      (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
-  1747        (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
-  1748      False :=
+== proof/ConRon/Bridge/Compare/Cone.lean#L270-L275
+   270  theorem justifyWhy_run {env : Env} {fe : IFEnv} {J : ISolution} {S : ConLeche.Solution}
+   271      {cv : IConstantVal} {c : ConstantVal} {s s' : AState} (hck : CheckOK lim env fe s)
+   272      (hsol : IFEnvOK S.env (SolView J) s) (hm : MatesDen s.store J.mates S.mates)
+   273      (hc : Frontend.denoteCV s.store cv = some c)
+   274      (hrun : Arena.justifyWhy J fe cv s = .ok (none, s')) :
+   275      RStep s s' ∧ S.justifies env c = true := by
 
-== proof/ConRon/MainTheorem/Stages.lean#L1754-L1829
-  1754  theorem model_exists_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
-  1755      {st1 st2 st4 st5 st6 st7 stS st10 stH st11 : arena.monad.AState}
-  1756      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
-  1757      {pre : frontend.prepare.PreludeIx}
-  1758      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
-  1759      {c s : kernel.name.Name} {ch sh : arena.handle.NIdx} {stR1 stR : arena.monad.AState}
-  1760      (hwfC : ConRon.Refine.NameWF c) (hwfS : ConRon.Refine.NameWF s)
-  1761      (hnC : arena.monad.intern_name emptyTier st2 c = ok (.Ok ch, stR1))
-  1762      (hnS : arena.monad.intern_name emptyTier stR1 s = ok (.Ok sh, stR))
-  1763      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
-  1764      (hsnap : SnapshotOf finst fsv F)
-  1765      {cr sr : frontend.olean.files.Roots} {rootsC rootsS : alloc.vec.Vec arena.handle.NIdx}
-  1766      (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
-  1767      {rdC rdS : frontend.olean.records.OleanRead} {store3 store5 : arena.store.EStore}
-  1768      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store cr rootsC none true true
-  1769        = ok (.Ok rdC, store3))
-  1770      {preC : frontend.prepare.PreludeIx}
-  1771      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
-  1772      {prepC : frontend.prepare.Prepared}
-  1773      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls rdC
-  1774        = ok (.Ok prepC, st4))
-  1775      {holed : alloc.vec.Vec arena.env.IDeclaration}
-  1776      (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
-  1777        = ok (.Ok rdS, store5))
-  1778      {prepS : frontend.prepare.Prepared}
-  1779      (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls rdS
-  1780        = ok (.Ok prepS, st5))
-  1781      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  1782      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  1783      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
-  1784      {cfg : arena.config.Config}
-  1785      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
-  1786      (hcfg : cfg.allow_axioms = false)
-  1787      {ixS : arena.stream_index.IStreamIndex}
-  1788      (h6S : (do
-  1789          let e ← arena.stream_index.stream_index_empty
-  1790          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
-  1791      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
-  1792      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
-  1793      (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
-  1794        (oleanJobStep finst fsv tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
-  1795      {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
-  1796      (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
-  1797      (hotherS : frontend.olean.records.read_other_values finst fsv rdS.pins emptyTier st7.store sr
-  1798        rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
-  1799      (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
-  1800      {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
-  1801      (hsorry : driver.check_main.first_undeclared_sorry
-  1802        frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts rdC emptyTier
-  1803        { st7 with store := storeS } prepC.decls = ok (.Ok none, stS))
-  1804      (hholes : frontend.compare.read_holes finst frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv rdC.pins
-  1805        emptyTier stS cr rdC.values rdC vcH prepC.decls =
-  1806          ok (.Ok holes, st8, vcH'))
-  1807      (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
-  1808        (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
-  1809      {recsC : alloc.vec.Vec arena.env.IDeclaration}
-  1810      (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
-  1811        ok (.Ok recsC, st10))
-  1812      {sol : arena.justify.Solution}
-  1813      (hsol : arena.justify.solution_of ixS recsC = ok sol)
-  1814      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
-  1815      {storeO : arena.store.EStore}
-  1816      {codes : alloc.vec.Vec Std.U64}
-  1817      (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
-  1818      (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
-  1819        rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
-  1820      (hinst : arena.checker.challenge_installs { st10 with store := storeO } = ok stH)
-  1821      {ixC : arena.stream_index.IStreamIndex}
-  1822      (h6 : (do
-  1823          let e ← arena.stream_index.stream_index_empty
-  1824          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
-  1825      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
-  1826      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
-  1827      (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
-  1828        (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
-  1829      ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
+== proof/ConRon/MainTheorem/Stages.lean#L1676-L1758
+  1676  theorem no_False_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
+  1677      {m : ConLeche.Name} {d : ConLeche.Frontend.Olean.ModDecoded}
+  1678      {cc : ConLeche.Frontend.Olean.CEntryF ConLeche.Name ConLeche.Expr} {v : ConLeche.Expr}
+  1679      {all : List ConLeche.Name} {c : kernel.name.Name} {cr : frontend.olean.files.Roots}
+  1680      (hcl : ConLeche.Frontend.Olean.InClosure (absRoots cr) F #[ConRon.Refine.absName c] m)
+  1681      (hv : ConLeche.Frontend.Olean.ViewOf (absRoots cr) F m d)
+  1682      (hmem : cc ∈ d.constants) (hk : cc.kind = .thm v all)
+  1683      (hty : cc.type = .const ConLeche.falseName [])
+  1684      {st1 st2 st4 st5 st6 st7 stS st10 stH st11 : arena.monad.AState}
+  1685      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+  1686      {pre : frontend.prepare.PreludeIx}
+  1687      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+  1688      {s : kernel.name.Name} {ch sh : arena.handle.NIdx} {stR1 stR : arena.monad.AState}
+  1689      (hwfC : ConRon.Refine.NameWF c) (hwfS : ConRon.Refine.NameWF s)
+  1690      (hnC : arena.monad.intern_name emptyTier st2 c = ok (.Ok ch, stR1))
+  1691      (hnS : arena.monad.intern_name emptyTier stR1 s = ok (.Ok sh, stR))
+  1692      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
+  1693      (hsnap : SnapshotOf finst fsv F)
+  1694      {sr : frontend.olean.files.Roots} {rootsC rootsS : alloc.vec.Vec arena.handle.NIdx}
+  1695      (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
+  1696      {rdC rdS : frontend.olean.records.OleanRead} {store3 store5 : arena.store.EStore}
+  1697      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store cr rootsC none true true
+  1698        = ok (.Ok rdC, store3))
+  1699      {preC : frontend.prepare.PreludeIx}
+  1700      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
+  1701      {prepC : frontend.prepare.Prepared}
+  1702      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls rdC
+  1703        = ok (.Ok prepC, st4))
+  1704      {holed : alloc.vec.Vec arena.env.IDeclaration}
+  1705      (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
+  1706        = ok (.Ok rdS, store5))
+  1707      {prepS : frontend.prepare.Prepared}
+  1708      (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls rdS
+  1709        = ok (.Ok prepS, st5))
+  1710      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  1711      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  1712      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+  1713      {cfg : arena.config.Config}
+  1714      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
+  1715      (hcfg : cfg.allow_axioms = false)
+  1716      {ixS : arena.stream_index.IStreamIndex}
+  1717      (h6S : (do
+  1718          let e ← arena.stream_index.stream_index_empty
+  1719          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
+  1720      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
+  1721      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
+  1722      (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
+  1723        (oleanJobStep finst fsv tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
+  1724      {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
+  1725      (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
+  1726      (hotherS : frontend.olean.records.read_other_values finst fsv rdS.pins emptyTier st7.store sr
+  1727        rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
+  1728      (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
+  1729      {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
+  1730      (hsorry : driver.check_main.first_undeclared_sorry
+  1731        frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts rdC emptyTier
+  1732        { st7 with store := storeS } prepC.decls = ok (.Ok none, stS))
+  1733      (hholes : frontend.compare.read_holes finst frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv rdC.pins
+  1734        emptyTier stS cr rdC.values rdC vcH prepC.decls =
+  1735          ok (.Ok holes, st8, vcH'))
+  1736      (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
+  1737        (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
+  1738      {recsC : alloc.vec.Vec arena.env.IDeclaration}
+  1739      (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
+  1740        ok (.Ok recsC, st10))
+  1741      {sol : arena.justify.Solution}
+  1742      (hsol : arena.justify.solution_of ixS recsC = ok sol)
+  1743      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+  1744      {storeO : arena.store.EStore}
+  1745      {codes : alloc.vec.Vec Std.U64}
+  1746      (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
+  1747      (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
+  1748        rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
+  1749      (hinst : arena.checker.challenge_installs { st10 with store := storeO } = ok stH)
+  1750      {ixC : arena.stream_index.IStreamIndex}
+  1751      (h6 : (do
+  1752          let e ← arena.stream_index.stream_index_empty
+  1753          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
+  1754      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
+  1755      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
+  1756      (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
+  1757        (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
+  1758      False :=
 
-== proof/ConRon/MainTheorem/Stages.lean#L2671-L2724
-  2671  theorem model_modular (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
-  2672      {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
-  2673      {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {rName : kernel.name.Name}
-  2674      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
-  2675      {pk : frontend.olean.spec.OleanPins} {groots : alloc.vec.Vec arena.handle.NIdx}
-  2676      {c : alloc.vec.Vec (arena.handle.NIdx × alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx))}
-  2677      (h1g : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), g1))
-  2678      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
-  2679      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [rName] groots.val gR)
-  2680      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
-  2681        ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3))
-  2682      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  2683      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  2684      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absSearchPath dirs) F
-  2685          [ConRon.Refine.absName rName] m' →
-  2686        ∃ (mName : kernel.name.Name), ConRon.Refine.absName mName = m' ∧
-  2687        ∃ (st1 st2 st3 st4 st5 : arena.monad.AState) (m : arena.handle.NIdx)
-  2688          (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet) (cfg : arena.config.Config)
-  2689          (w : frontend.modular.worker.WorkerRead) (codes : alloc.vec.Vec Std.U64)
-  2690          (vc vc' : frontend.olean.records.ValueCache) (storeO : arena.store.EStore)
-  2691          (ds : alloc.vec.Vec arena.env.IDeclaration)
-  2692          (ix : arena.stream_index.IStreamIndex) (tier : arena.store.PersTier)
-  2693          (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
-  2694          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
-  2695          InternRoots emptyTier st1 [mName] [m] st2 ∧
-  2696          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
-  2697          frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _, none⟩
-  2698            ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
-  2699          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
-  2700            = ok codes ∧
-  2701          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
-  2702          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store
-  2703            ⟨dirs, alloc.vec.Vec.new _, none⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
-  2704          frontend.modular.worker.worker_decls w = ok ds ∧
-  2705          (do
-  2706            let e ← arena.stream_index.stream_index_empty
-  2707            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
-  2708            = ok (.Ok ix, st5) ∧
-  2709          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
-  2710          arena.checker.worker_state st5.pins = ok ws ∧
-  2711          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-  2712          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
-  2713            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-  2714              ⟨dirs, alloc.vec.Vec.new _, none⟩ none c (w.start.val + k))) :
-  2715      (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
-  2716        ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
-  2717      (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
-  2718        ConLeche.Frontend.Olean.Loads (absSearchPath dirs) F m m' p →
-  2719        ∃ d, ConLeche.Frontend.Olean.PartOf (absSearchPath dirs) F m' p d) ∧
-  2720      ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
-  2721        (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
-  2722          ConLeche.IsModel V (model m) (ConLeche.Frontend.Olean.moduleConstants (absSearchPath dirs) F m)) ∧
-  2723        (∀ m n m', ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
-  2724          ConLeche.Frontend.Olean.Sees (absSearchPath dirs) F m n m' → model m n = model m' n) :=
+== proof/ConRon/MainTheorem/Stages.lean#L1764-L1839
+  1764  theorem model_exists_oleans_compare (V : Type w) [ConLeche.SetTheory V] {F : ConLeche.FS}
+  1765      {st1 st2 st4 st5 st6 st7 stS st10 stH st11 : arena.monad.AState}
+  1766      (h1 : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1))
+  1767      {pre : frontend.prepare.PreludeIx}
+  1768      (h2 : frontend.prelude.builtin_prelude_e emptyTier st1 = ok (.Ok pre, st2))
+  1769      {c s : kernel.name.Name} {ch sh : arena.handle.NIdx} {stR1 stR : arena.monad.AState}
+  1770      (hwfC : ConRon.Refine.NameWF c) (hwfS : ConRon.Refine.NameWF s)
+  1771      (hnC : arena.monad.intern_name emptyTier st2 c = ok (.Ok ch, stR1))
+  1772      (hnS : arena.monad.intern_name emptyTier stR1 s = ok (.Ok sh, stR))
+  1773      {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs} {fsv : Fs}
+  1774      (hsnap : SnapshotOf finst fsv F)
+  1775      {cr sr : frontend.olean.files.Roots} {rootsC rootsS : alloc.vec.Vec arena.handle.NIdx}
+  1776      (hrC : rootsC.val = [ch]) (hrS : rootsS.val = [sh])
+  1777      {rdC rdS : frontend.olean.records.OleanRead} {store3 store5 : arena.store.EStore}
+  1778      (h3 : frontend.olean.records.read_oleans finst fsv emptyTier stR.store cr rootsC none true true
+  1779        = ok (.Ok rdC, store3))
+  1780      {preC : frontend.prepare.PreludeIx}
+  1781      (hdup : frontend.prepare.prelude_ix_dup pre = ok preC)
+  1782      {prepC : frontend.prepare.Prepared}
+  1783      (h4 : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { stR with store := store3 } preC rdC.decls rdC
+  1784        = ok (.Ok prepC, st4))
+  1785      {holed : alloc.vec.Vec arena.env.IDeclaration}
+  1786      (h3S : frontend.olean.records.read_oleans finst fsv emptyTier st4.store sr rootsS none true false
+  1787        = ok (.Ok rdS, store5))
+  1788      {prepS : frontend.prepare.Prepared}
+  1789      (h4S : frontend.prepare.prepare_d frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts emptyTier { st4 with store := store5 } pre rdS.decls rdS
+  1790        = ok (.Ok prepS, st5))
+  1791      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  1792      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  1793      {ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet}
+  1794      {cfg : arena.config.Config}
+  1795      (h5 : arena.checker.intern_all_pins emptyTier st5 pins cfg = ok (.Ok ipins, st6))
+  1796      (hcfg : cfg.allow_axioms = false)
+  1797      {ixS : arena.stream_index.IStreamIndex}
+  1798      (h6S : (do
+  1799          let e ← arena.stream_index.stream_index_empty
+  1800          arena.stream_index.build_index emptyTier st6 e prepS.decls 0#usize) = ok (.Ok ixS, st7))
+  1801      {tierS : arena.store.PersTier} {frozenS : arena.store.EStore}
+  1802      (h7S : arena.checker.freeze_tier st7.store ixS = ok (tierS, frozenS))
+  1803      (h8S : ParallelAll prepS.decls.length (oleanWorkerInit st7.pins)
+  1804        (oleanJobStep finst fsv tierS .Verified ipins prepS.decls rdS.pins rdS.values sr))
+  1805      {vcS vcS' vcH vcH' : frontend.olean.records.ValueCache} {storeS : arena.store.EStore}
+  1806      (hvcS : frontend.olean.records.value_cache_empty = ok vcS)
+  1807      (hotherS : frontend.olean.records.read_other_values finst fsv rdS.pins emptyTier st7.store sr
+  1808        rdS.values vcS prepS.decls rdS.value_codes = ok (.Ok (), storeS, vcS'))
+  1809      (hvcH : frontend.olean.records.value_cache_empty = ok vcH)
+  1810      {holes : ron.hashmap2.HashMap2 Std.U64 Bool} {st8 st9 : arena.monad.AState}
+  1811      (hsorry : driver.check_main.first_undeclared_sorry
+  1812        frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts rdC emptyTier
+  1813        { st7 with store := storeS } prepC.decls = ok (.Ok none, stS))
+  1814      (hholes : frontend.compare.read_holes finst frontend.olean.records.OleanRead.Insts.Con_ron_coreFrontendNat_op_groundUsedConsts fsv rdC.pins
+  1815        emptyTier stS cr rdC.values rdC vcH prepC.decls =
+  1816          ok (.Ok holes, st8, vcH'))
+  1817      (hhole : frontend.compare.hole_records holes emptyTier st8 prepC.decls 0#usize
+  1818        (alloc.vec.Vec.new _) = ok (.Ok holed, st9))
+  1819      {recsC : alloc.vec.Vec arena.env.IDeclaration}
+  1820      (hside : arena.justify.side_records emptyTier st9 holed 0#usize (alloc.vec.Vec.new _) =
+  1821        ok (.Ok recsC, st10))
+  1822      {sol : arena.justify.Solution}
+  1823      (hsol : arena.justify.solution_of ixS recsC = ok sol)
+  1824      {vc vc' : frontend.olean.records.ValueCache} (hvc : frontend.olean.records.value_cache_empty = ok vc)
+  1825      {storeO : arena.store.EStore}
+  1826      {codes : alloc.vec.Vec Std.U64}
+  1827      (hcodes : frontend.compare.other_codes holes rdC.value_codes = ok codes)
+  1828      (hother : frontend.olean.records.read_other_values finst fsv rdC.pins emptyTier st10.store cr
+  1829        rdC.values vc recsC codes = ok (.Ok (), storeO, vc'))
+  1830      (hinst : arena.checker.challenge_installs { st10 with store := storeO } = ok stH)
+  1831      {ixC : arena.stream_index.IStreamIndex}
+  1832      (h6 : (do
+  1833          let e ← arena.stream_index.stream_index_empty
+  1834          arena.stream_index.build_index emptyTier stH e recsC 0#usize) = ok (.Ok ixC, st11))
+  1835      {tierC : arena.store.PersTier} {frozenC : arena.store.EStore}
+  1836      (h7 : arena.checker.freeze_tier st11.store ixC = ok (tierC, frozenC))
+  1837      (h8 : ParallelAll recsC.length (oleanWorkerInit st11.pins)
+  1838        (oleanJobStepSol finst fsv tierC .Verified ipins recsC rdC.pins rdC.values cr (some sol))) :
+  1839      ∃ env, RustDenotesFilled recsC st10 env ∧ Nonempty (ConLeche.Model.EnvModel V env) :=
 
-== proof/ConRon/MainTheorem/Stages.lean#L2730-L2835
-  2730  theorem model_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
-  2731      {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
-  2732      {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
-  2733      (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
-  2734      {spR : frontend.olean.files.Roots}
-  2735      (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-  2736        absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
-  2737      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
-  2738      {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
-  2739      {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
-  2740      {cg : alloc.vec.Vec (arena.handle.NIdx × alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx))}
-  2741      (h1g : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), g1))
-  2742      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
-  2743      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [cName, sName] [gc, gs] gR)
-  2744      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store spR groots
-  2745        (some (gc, gs)) = ok (.Ok cg, gstore3))
-  2746      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  2747      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  2748      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absRoots spR) F
-  2749          [ConRon.Refine.absName cName, ConRon.Refine.absName sName] m' →
-  2750        m' ≠ ConRon.Refine.absName cName →
-  2751        ∃ (mName : kernel.name.Name), ConRon.Refine.absName mName = m' ∧
-  2752        ∃ (m : arena.handle.NIdx) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
-  2753          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
-  2754          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
-  2755          (storeO : arena.store.EStore)
-  2756          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
-  2757          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
-  2758          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
-  2759          InternRoots emptyTier st1 [mName] [m] st2 ∧
-  2760          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
-  2761          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
-  2762          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
-  2763            = ok codes ∧
-  2764          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
-  2765          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
-  2766            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
-  2767          frontend.modular.worker.worker_decls w = ok ds ∧
-  2768          (do
-  2769            let e ← arena.stream_index.stream_index_empty
-  2770            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
-  2771            = ok (.Ok ix, st5) ∧
-  2772          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
-  2773          arena.checker.worker_state st5.pins = ok ws ∧
-  2774          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-  2775          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
-  2776            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-  2777              spR none c (w.start.val + k)))
-  2778      (hcmp : ∃ (c sH : arena.handle.NIdx) (xi : frontend.olean.spec.ImportF arena.handle.NIdx)
-  2779          (x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
-  2780          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
-  2781          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
-  2782          (storeO : arena.store.EStore)
-  2783          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
-  2784          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
-  2785          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
-  2786          InternRoots emptyTier st1 [cName, sName] [c, sH] st2 ∧
-  2787          frontend.modular.graph.solution_import sH = ok xi ∧ x.val = [xi] ∧
-  2788          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
-  2789          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins c x = ok (.Ok w, st4) ∧
-  2790          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
-  2791            = ok codes ∧
-  2792          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
-  2793          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
-  2794            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
-  2795          frontend.modular.worker.worker_decls w = ok ds ∧
-  2796          (do
-  2797            let e ← arena.stream_index.stream_index_empty
-  2798            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
-  2799            = ok (.Ok ix, st5) ∧
-  2800          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
-  2801          arena.checker.worker_state st5.pins = ok ws ∧
-  2802          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-  2803          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
-  2804            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-  2805              spR none c (w.start.val + k)))
-  2806      (hwalk : ChalWalkStages F tdirs cName) :
-  2807      ∀ fs', ConLeche.FS.AgreeUnder (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs))
-  2808          F fs' →
-  2809        (∀ m, ConLeche.Frontend.Olean.InClosure
-  2810            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2811            fs' #[ConRon.Refine.absName cName] m →
-  2812          ∃ d, ConLeche.Frontend.Olean.ViewOf
-  2813            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2814            fs' m d) ∧
-  2815        (∀ m m' p, ConLeche.Frontend.Olean.InClosure
-  2816            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2817            fs' #[ConRon.Refine.absName cName] m →
-  2818          ConLeche.Frontend.Olean.Loads
-  2819            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2820            fs' m m' p →
-  2821          ∃ d, ConLeche.Frontend.Olean.PartOf
-  2822            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2823            fs' m' p d) ∧
-  2824        ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
-  2825          (∀ m, ConLeche.Frontend.Olean.InClosure
-  2826              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2827              fs' #[ConRon.Refine.absName cName] m →
-  2828            ConLeche.IsModel V (model m) (ConLeche.Frontend.Olean.moduleConstants
-  2829              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots) fs' m)) ∧
-  2830          (∀ m n m', ConLeche.Frontend.Olean.InClosure
-  2831              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2832              fs' #[ConRon.Refine.absName cName] m →
-  2833            ConLeche.Frontend.Olean.Sees
-  2834              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2835              fs' m n m' → model m n = model m' n) :=
+== proof/ConRon/MainTheorem/Stages.lean#L2688-L2742
+  2688  theorem model_modular {lim : Nat} (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
+  2689      {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
+  2690      {dirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {rName : kernel.name.Name}
+  2691      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
+  2692      {pk : frontend.olean.spec.OleanPins} {groots : alloc.vec.Vec arena.handle.NIdx}
+  2693      {c : alloc.vec.Vec (arena.handle.NIdx × alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx))}
+  2694      (h1g : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), g1))
+  2695      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
+  2696      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [rName] groots.val gR)
+  2697      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store
+  2698        ⟨dirs, alloc.vec.Vec.new _, none⟩ groots none = ok (.Ok c, gstore3))
+  2699      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  2700      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  2701      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absSearchPath dirs) F
+  2702          [ConRon.Refine.absName rName] m' →
+  2703        ∃ (mName : kernel.name.Name), ConRon.Refine.absName mName = m' ∧
+  2704        ∃ (st1 st2 st3 st4 st5 : arena.monad.AState) (m : arena.handle.NIdx)
+  2705          (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet) (cfg : arena.config.Config)
+  2706          (w : frontend.modular.worker.WorkerRead) (codes : alloc.vec.Vec Std.U64)
+  2707          (vc vc' : frontend.olean.records.ValueCache) (storeO : arena.store.EStore)
+  2708          (ds : alloc.vec.Vec arena.env.IDeclaration)
+  2709          (ix : arena.stream_index.IStreamIndex) (tier : arena.store.PersTier)
+  2710          (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
+  2711          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
+  2712          InternRoots emptyTier st1 [mName] [m] st2 ∧
+  2713          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
+  2714          (absConfig cfg).maxNatSize = lim ∧
+  2715          frontend.modular.worker.worker_read finst fsv emptyTier st3 ⟨dirs, alloc.vec.Vec.new _, none⟩
+  2716            ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
+  2717          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
+  2718            = ok codes ∧
+  2719          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
+  2720          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store
+  2721            ⟨dirs, alloc.vec.Vec.new _, none⟩ w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+  2722          frontend.modular.worker.worker_decls w = ok ds ∧
+  2723          (do
+  2724            let e ← arena.stream_index.stream_index_empty
+  2725            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
+  2726            = ok (.Ok ix, st5) ∧
+  2727          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
+  2728          frontend.modular.reach.flags_state st5.pins = ok ws ∧
+  2729          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
+  2730          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
+  2731            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
+  2732              ⟨dirs, alloc.vec.Vec.new _, none⟩ none c (w.start.val + k))) :
+  2733      (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
+  2734        ∃ d, ConLeche.Frontend.Olean.ViewOf (absSearchPath dirs) F m d) ∧
+  2735      (∀ m m' p, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
+  2736        ConLeche.Frontend.Olean.Loads (absSearchPath dirs) F m m' p →
+  2737        ∃ d, ConLeche.Frontend.Olean.PartOf (absSearchPath dirs) F m' p d) ∧
+  2738      ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
+  2739        (∀ m, ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
+  2740          ConLeche.IsModel V (model m) (ConLeche.Frontend.Olean.moduleConstants (absSearchPath dirs) F m)) ∧
+  2741        (∀ m n m', ConLeche.Frontend.Olean.InClosure (absSearchPath dirs) F #[ConRon.Refine.absName rName] m →
+  2742          ConLeche.Frontend.Olean.Sees (absSearchPath dirs) F m n m' → model m n = model m' n) :=
 
-== proof/ConRon/MainTheorem/Stages.lean#L2842-L2924
-  2842  theorem no_False_modular_compare (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
-  2843      {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
-  2844      {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
-  2845      {spR : frontend.olean.files.Roots}
-  2846      (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
-  2847        absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
-  2848      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
-  2849      {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
-  2850      {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
-  2851      {cg : alloc.vec.Vec (arena.handle.NIdx × alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx))}
-  2852      (h1g : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), g1))
-  2853      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
-  2854      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [cName, sName] [gc, gs] gR)
-  2855      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store spR groots
-  2856        (some (gc, gs)) = ok (.Ok cg, gstore3))
-  2857      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
-  2858      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
-  2859      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absRoots spR) F
-  2860          [ConRon.Refine.absName cName, ConRon.Refine.absName sName] m' →
-  2861        m' ≠ ConRon.Refine.absName cName →
-  2862        ∃ (mName : kernel.name.Name), ConRon.Refine.absName mName = m' ∧
-  2863        ∃ (m : arena.handle.NIdx) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
-  2864          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
-  2865          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
-  2866          (storeO : arena.store.EStore)
-  2867          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
-  2868          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
-  2869          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
-  2870          InternRoots emptyTier st1 [mName] [m] st2 ∧
-  2871          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
-  2872          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
-  2873          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
-  2874            = ok codes ∧
-  2875          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
-  2876          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
-  2877            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
-  2878          frontend.modular.worker.worker_decls w = ok ds ∧
-  2879          (do
-  2880            let e ← arena.stream_index.stream_index_empty
-  2881            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
-  2882            = ok (.Ok ix, st5) ∧
-  2883          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
-  2884          arena.checker.worker_state st5.pins = ok ws ∧
-  2885          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-  2886          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
-  2887            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-  2888              spR none c (w.start.val + k)))
-  2889      (hcmp : ∃ (c sH : arena.handle.NIdx) (xi : frontend.olean.spec.ImportF arena.handle.NIdx)
-  2890          (x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
-  2891          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
-  2892          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
-  2893          (storeO : arena.store.EStore)
-  2894          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
-  2895          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
-  2896          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
-  2897          InternRoots emptyTier st1 [cName, sName] [c, sH] st2 ∧
-  2898          frontend.modular.graph.solution_import sH = ok xi ∧ x.val = [xi] ∧
-  2899          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
-  2900          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins c x = ok (.Ok w, st4) ∧
-  2901          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
-  2902            = ok codes ∧
-  2903          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
-  2904          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
-  2905            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
-  2906          frontend.modular.worker.worker_decls w = ok ds ∧
-  2907          (do
-  2908            let e ← arena.stream_index.stream_index_empty
-  2909            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
-  2910            = ok (.Ok ix, st5) ∧
-  2911          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
-  2912          arena.checker.worker_state st5.pins = ok ws ∧
-  2913          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
-  2914          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
-  2915            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
-  2916              spR none c (w.start.val + k)))
-  2917      {m : ConLeche.Name} {ci : ConLeche.ConstantInfo}
-  2918      (hcl : ConLeche.Frontend.Olean.InClosure
-  2919        (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2920        F #[ConRon.Refine.absName cName] m)
-  2921      (hci : ConLeche.Frontend.Olean.InModulePart
-  2922        (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
-  2923        F m .private ci)
-  2924      (hty : ci.type = .const ConLeche.falseName []) : False :=
+== proof/ConRon/MainTheorem/Stages.lean#L2748-L2855
+  2748  theorem model_modular_compare {lim : Nat} (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
+  2749      {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
+  2750      {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
+  2751      (hCs : ConLeche.Frontend.Olean.safeModName (ConRon.Refine.absName cName) = true)
+  2752      {spR : frontend.olean.files.Roots}
+  2753      (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
+  2754        absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+  2755      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
+  2756      {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
+  2757      {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
+  2758      {cg : alloc.vec.Vec (arena.handle.NIdx × alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx))}
+  2759      (h1g : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), g1))
+  2760      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
+  2761      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [cName, sName] [gc, gs] gR)
+  2762      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store spR groots
+  2763        (some (gc, gs)) = ok (.Ok cg, gstore3))
+  2764      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  2765      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  2766      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absRoots spR) F
+  2767          [ConRon.Refine.absName cName, ConRon.Refine.absName sName] m' →
+  2768        m' ≠ ConRon.Refine.absName cName →
+  2769        ∃ (mName : kernel.name.Name), ConRon.Refine.absName mName = m' ∧
+  2770        ∃ (m : arena.handle.NIdx) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
+  2771          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
+  2772          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
+  2773          (storeO : arena.store.EStore)
+  2774          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
+  2775          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
+  2776          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
+  2777          InternRoots emptyTier st1 [mName] [m] st2 ∧
+  2778          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
+  2779          (absConfig cfg).maxNatSize = lim ∧
+  2780          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
+  2781          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
+  2782            = ok codes ∧
+  2783          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
+  2784          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
+  2785            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+  2786          frontend.modular.worker.worker_decls w = ok ds ∧
+  2787          (do
+  2788            let e ← arena.stream_index.stream_index_empty
+  2789            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
+  2790            = ok (.Ok ix, st5) ∧
+  2791          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
+  2792          frontend.modular.reach.flags_state st5.pins = ok ws ∧
+  2793          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
+  2794          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
+  2795            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
+  2796              spR none c (w.start.val + k)))
+  2797      (hcmp : ∃ (c sH : arena.handle.NIdx) (xi : frontend.olean.spec.ImportF arena.handle.NIdx)
+  2798          (x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
+  2799          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
+  2800          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
+  2801          (storeO : arena.store.EStore)
+  2802          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
+  2803          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
+  2804          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
+  2805          InternRoots emptyTier st1 [cName, sName] [c, sH] st2 ∧
+  2806          frontend.modular.graph.solution_import sH = ok xi ∧ x.val = [xi] ∧
+  2807          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
+  2808          (absConfig cfg).maxNatSize = lim ∧
+  2809          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins c x = ok (.Ok w, st4) ∧
+  2810          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
+  2811            = ok codes ∧
+  2812          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
+  2813          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
+  2814            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+  2815          frontend.modular.worker.worker_decls w = ok ds ∧
+  2816          (do
+  2817            let e ← arena.stream_index.stream_index_empty
+  2818            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
+  2819            = ok (.Ok ix, st5) ∧
+  2820          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
+  2821          frontend.modular.reach.flags_state st5.pins = ok ws ∧
+  2822          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
+  2823          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
+  2824            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
+  2825              spR none c (w.start.val + k)))
+  2826      (hwalk : ChalWalkStages F tdirs cName) :
+  2827      ∀ fs', ConLeche.FS.AgreeUnder (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs))
+  2828          F fs' →
+  2829        (∀ m, ConLeche.Frontend.Olean.InClosure
+  2830            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2831            fs' #[ConRon.Refine.absName cName] m →
+  2832          ∃ d, ConLeche.Frontend.Olean.ViewOf
+  2833            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2834            fs' m d) ∧
+  2835        (∀ m m' p, ConLeche.Frontend.Olean.InClosure
+  2836            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2837            fs' #[ConRon.Refine.absName cName] m →
+  2838          ConLeche.Frontend.Olean.Loads
+  2839            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2840            fs' m m' p →
+  2841          ∃ d, ConLeche.Frontend.Olean.PartOf
+  2842            (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2843            fs' m' p d) ∧
+  2844        ∃ model : ConLeche.Name → (ConLeche.Name → List Nat → V),
+  2845          (∀ m, ConLeche.Frontend.Olean.InClosure
+  2846              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2847              fs' #[ConRon.Refine.absName cName] m →
+  2848            ConLeche.IsModel V (model m) (ConLeche.Frontend.Olean.moduleConstants
+  2849              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots) fs' m)) ∧
+  2850          (∀ m n m', ConLeche.Frontend.Olean.InClosure
+  2851              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2852              fs' #[ConRon.Refine.absName cName] m →
+  2853            ConLeche.Frontend.Olean.Sees
+  2854              (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2855              fs' m n m' → model m n = model m' n) :=
+
+== proof/ConRon/MainTheorem/Stages.lean#L2862-L2946
+  2862  theorem no_False_modular_compare {lim : Nat} (V : Type w) [ConLeche.SetTheory V] {Fs : Type} {finst : frontend.checker_io.CheckerFs Fs}
+  2863      {fsv : Fs} {F : ConLeche.FS} (hsnap : SnapshotOf finst fsv F)
+  2864      {tdirs ddirs : alloc.vec.Vec (alloc.vec.Vec Std.U32)} {cName sName : kernel.name.Name}
+  2865      {spR : frontend.olean.files.Roots}
+  2866      (hsr : absRoots spR = (⟨ConRon.Refine.absName cName, ConRon.Refine.absName sName,
+  2867        absSearchPath tdirs, absSearchPath ddirs, none, none⟩ : ConLeche.Driver.CmpReq).solRoots)
+  2868      {g1 gR : arena.monad.AState} {gstore2 gstore3 : arena.store.EStore}
+  2869      {pk : frontend.olean.spec.OleanPins} {gc gs : arena.handle.NIdx}
+  2870      {groots : alloc.vec.Vec arena.handle.NIdx} (hgr : groots.val = [gc])
+  2871      {cg : alloc.vec.Vec (arena.handle.NIdx × alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx))}
+  2872      (h1g : arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), g1))
+  2873      (hpk : frontend.olean.spec.olean_pins emptyTier g1.store = ok (.Ok pk, gstore2))
+  2874      (hroots : InternRoots emptyTier { g1 with store := gstore2 } [cName, sName] [gc, gs] gR)
+  2875      (hgraph : frontend.modular.graph.graph_of finst fsv pk emptyTier gR.store spR groots
+  2876        (some (gc, gs)) = ok (.Ok cg, gstore3))
+  2877      {pinText : Slice Std.U8} {pins : alloc.vec.Vec kernel.nat_op_pins.NatOpPinSet}
+  2878      (hpins : kernel.pins_decode.decode pinText = ok (.Ok pins))
+  2879      (hwork : ∀ m', ConLeche.Frontend.Olean.HdrClosure (absRoots spR) F
+  2880          [ConRon.Refine.absName cName, ConRon.Refine.absName sName] m' →
+  2881        m' ≠ ConRon.Refine.absName cName →
+  2882        ∃ (mName : kernel.name.Name), ConRon.Refine.absName mName = m' ∧
+  2883        ∃ (m : arena.handle.NIdx) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
+  2884          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
+  2885          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
+  2886          (storeO : arena.store.EStore)
+  2887          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
+  2888          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
+  2889          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
+  2890          InternRoots emptyTier st1 [mName] [m] st2 ∧
+  2891          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
+  2892          (absConfig cfg).maxNatSize = lim ∧
+  2893          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins m (alloc.vec.Vec.new _) = ok (.Ok w, st4) ∧
+  2894          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
+  2895            = ok codes ∧
+  2896          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
+  2897          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
+  2898            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+  2899          frontend.modular.worker.worker_decls w = ok ds ∧
+  2900          (do
+  2901            let e ← arena.stream_index.stream_index_empty
+  2902            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
+  2903            = ok (.Ok ix, st5) ∧
+  2904          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
+  2905          frontend.modular.reach.flags_state st5.pins = ok ws ∧
+  2906          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
+  2907          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
+  2908            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
+  2909              spR none c (w.start.val + k)))
+  2910      (hcmp : ∃ (c sH : arena.handle.NIdx) (xi : frontend.olean.spec.ImportF arena.handle.NIdx)
+  2911          (x : alloc.vec.Vec (frontend.olean.spec.ImportF arena.handle.NIdx)) (st1 st2 st3 st4 st5 : arena.monad.AState) (ipins : alloc.vec.Vec arena.nat_op_pin_set.INatOpPinSet)
+  2912          (cfg : arena.config.Config) (w : frontend.modular.worker.WorkerRead)
+  2913          (codes : alloc.vec.Vec Std.U64) (vc vc' : frontend.olean.records.ValueCache)
+  2914          (storeO : arena.store.EStore)
+  2915          (ds : alloc.vec.Vec arena.env.IDeclaration) (ix : arena.stream_index.IStreamIndex)
+  2916          (tier : arena.store.PersTier) (frozen : arena.store.EStore) (ws ws' : arena.monad.AState),
+  2917          arena.pins.intern_reserved_pins emptyTier startState = ok (.Ok (), st1) ∧
+  2918          InternRoots emptyTier st1 [cName, sName] [c, sH] st2 ∧
+  2919          frontend.modular.graph.solution_import sH = ok xi ∧ x.val = [xi] ∧
+  2920          arena.checker.intern_all_pins emptyTier st2 pins cfg = ok (.Ok ipins, st3) ∧ cfg.allow_axioms = false ∧
+  2921          (absConfig cfg).maxNatSize = lim ∧
+  2922          frontend.modular.worker.worker_read finst fsv emptyTier st3 spR ipins c x = ok (.Ok w, st4) ∧
+  2923          frontend.olean.lazy.loaded_value_codes emptyTier st4.store w.home (alloc.vec.Vec.new _)
+  2924            = ok codes ∧
+  2925          frontend.olean.records.value_cache_dup w.cache = ok vc ∧
+  2926          frontend.olean.records.read_other_values finst fsv w.pins emptyTier st4.store spR
+  2927            w.values vc w.own codes = ok (.Ok (), storeO, vc') ∧
+  2928          frontend.modular.worker.worker_decls w = ok ds ∧
+  2929          (do
+  2930            let e ← arena.stream_index.stream_index_empty
+  2931            arena.stream_index.build_index emptyTier { st4 with store := storeO } e ds 0#usize)
+  2932            = ok (.Ok ix, st5) ∧
+  2933          arena.checker.freeze_tier st5.store ix = ok (tier, frozen) ∧
+  2934          frontend.modular.reach.flags_state st5.pins = ok ws ∧
+  2935          frontend.modular.reach.infer_flags tier ws w.reach.ctx w.reach.pending = ok (.Ok (), ws') ∧
+  2936          ParallelAll (ds.length - w.start.val) (oleanWorkerInit st5.pins w.cache)
+  2937            (fun c k => oleanJobStepSol finst fsv tier .Verified ipins ds w.pins w.values
+  2938              spR none c (w.start.val + k)))
+  2939      {m : ConLeche.Name} {ci : ConLeche.ConstantInfo}
+  2940      (hcl : ConLeche.Frontend.Olean.InClosure
+  2941        (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2942        F #[ConRon.Refine.absName cName] m)
+  2943      (hci : ConLeche.Frontend.Olean.InModulePart
+  2944        (ConLeche.Driver.trustedOr (absSearchPath tdirs) (absSearchPath ddirs) : ConLeche.Frontend.Olean.Roots)
+  2945        F m .private ci)
+  2946      (hty : ci.type = .const ConLeche.falseName []) : False :=
 
 == proof/ConRon/MainTheorem.lean#L327-L375
    327  theorem main_json_withAxioms (V : Type w) [SetTheory V] {file : String} {fs : FS}
@@ -1447,19 +1492,19 @@
    374          (Olean.ClosureEntry r.chalRoots fs #[C]) :=
    375    compare_solved_of_canGive V hc hs h.conforming
 
-== proof/ConRon/Bridge/Compare/AxiomRule.lean#L770-L777
-   770  theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
-   771      {dsP : List Declaration} {ps : List INatOpPinSet} {psP : List NatOpPinSet} {c : σ}
-   772      {allow : Bool} {s s' : AState} (hc : Inv c) (hx : Ext st0 s.store) (hok : StateOK s)
-   773      (hoff : s.store.scratchOn = false) (hp : PinsOK s) (hps : PinsDenote s.store ps psP)
-   774      (hds : denoteDecls s.store ds.toList = some dsP)
-   775      (h : Arena.axiomRule val c allow ps ds s = .ok ((), s')) :
-   776      ParseStep s s' ∧ (allow = true →
-   777        NoAxiomBehind psP (dsP.map (ConLeche.Cached.fillDecl f))) := by
+== proof/ConRon/Bridge/Compare/AxiomRule.lean#L780-L787
+   780  theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
+   781      {dsP : List Declaration} {ps : List INatOpPinSet} {psP : List NatOpPinSet} {c : σ}
+   782      {allow : Bool} {s s' : AState} (hc : Inv c) (hx : Ext st0 s.store) (hok : StateOK s)
+   783      (hoff : s.store.scratchOn = false) (hp : PinsOK s) (hps : PinsDenote s.store ps psP)
+   784      (hds : denoteDecls s.store ds.toList = some dsP)
+   785      (h : Arena.axiomRule val c allow ps ds s = .ok ((), s')) :
+   786      ParseStep s s' ∧ (allow = true →
+   787        axiomBehind psP (dsP.map (ConLeche.Cached.fillDecl f)) = none) := by
 
 == crates/con-ron-core/src/arena/monad.rs#L298-L320
    298  
-   299  /// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+   299  /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
    300  /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
    301  /// state of (C): the arena, the per-call memo tables and — since task
    302  /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -1711,27 +1756,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L16435-L16454
- 16435  /// its eleven journals — P3 needs it to state that flushing is sound.
- 16436  pub fn flush_caches(st: &mut AState) {
- 16437      st.caches.reset();
- 16438  }
- 16439  
- 16440  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 16441  /// Lean twin: `proof/ConRon/Arena/Core.lean:4304-4312 dropScratch` —
- 16442  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 16443  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 16444  /// worker's store is frozen for its whole life, so between two jobs it is
- 16445  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 16446  /// is interned there.
- 16447  pub fn leave_record(st: &mut AState) {
- 16448      flush_caches(st);
- 16449      st.store.clear_scratch();
- 16450  }
- 16451  
- 16452  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 16453  /// Lean twin: `proof/ConRon/Arena/Core.lean:4314-4321 enterScratch` —
- 16454  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L16532-L16551
+ 16532  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 16533  pub fn flush_caches(st: &mut AState) {
+ 16534      st.caches.reset();
+ 16535  }
+ 16536  
+ 16537  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 16538  /// Lean twin: `proof/ConRon/Arena/Core.lean:4322-4330 dropScratch` —
+ 16539  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 16540  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 16541  /// worker's store is frozen for its whole life, so between two jobs it is
+ 16542  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 16543  /// is interned there.
+ 16544  pub fn leave_record(st: &mut AState) {
+ 16545      flush_caches(st);
+ 16546      st.store.clear_scratch();
+ 16547  }
+ 16548  
+ 16549  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 16550  /// Lean twin: `proof/ConRon/Arena/Core.lean:4332-4339 enterScratch` —
+ 16551  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L66-L89
     66  
@@ -1940,7 +1985,7 @@
    687  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    688  
    689  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
-   690  /// con-leche: ConLeche/Cached/StateC.lean:778-780 constsResolveFC
+   690  /// con-leche: ConLeche/Cached/StateC.lean:756-758 constsResolveFC
    691  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    692  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
    693  /// **the parked walk memo, moved out of the state and emptied** (task
@@ -1984,7 +2029,7 @@
    731  }
 
 == crates/con-ron-core/src/arena/core_state.rs#L530-L594
-   530  /// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+   530  /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
    531  /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-229 Caches` — the
    532  /// per-declaration caches of the arena checker, in one record beside
    533  /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:
@@ -2056,13 +2101,13 @@
    448  // ---------------------------------------------------------------------------
    449  
    450  /// con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
-   451  /// Lean twin: `proof/ConRon/Arena/Core.lean:4134-4237 coreKnot` — **the
+   451  /// Lean twin: `proof/ConRon/Arena/Core.lean:4152-4255 coreKnot` — **the
    452  /// executed knot**: the memoized one, `pureFnsA`'s (con-leche's knot is the
    453  /// mutual block `whnfCore` … `isDefEqCore` heads).
    454  pub const LANE_FULL: u32 = 0;
    455  
    456  /// con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
-   457  /// con-leche: ConLeche/Kernel/Core.lean:143-149 CoreFns.ioView
+   457  /// con-leche: ConLeche/Kernel/Core.lean:141-147 CoreFns.ioView
    458  /// Lean twin: `proof/ConRon/Arena/CoreIO.lean:37-61 coreKnotIO` — the io knot
    459  /// (the leaf lane): `infer` and `inferIO` are `inferBodyIO` tied to this knot,
    460  /// unmemoized; every other slot is the full knot's.
@@ -2763,7 +2808,7 @@
    294      }
 
 == crates/con-ron-core/src/arena/axiom_rule.rs#L702-L727
-   702  /// con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule
+   702  /// con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule
    703  /// con-leche: ConLeche/Driver/CheckMain.lean:197-206 axiomRuleG
    704  /// Lean twin: `proof/ConRon/Arena/AxiomRule.lean:221-230 axiomRule` — **no constant the
    705  /// checker computes with, and none its certificates read, depends on a
@@ -2916,33 +2961,35 @@
    277    lss : LsExt st.lss st'.lss
    278    expr : ∀ i e, denoteE st i = some e → denoteE st' i = some e
 
-== proof/ConRon/Bridge/Checker/Fold.lean#L119-L126
-   119  theorem Arena.checkDecl_bridge
-   120      {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env}
-   121      {fe fe' : IFEnv} {s s' : AState} {pd : IDeclaration} {d : Declaration}
-   122      (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
-   123      (hok : FoldOK env fe s) (hpins : PinsDenote s.store pins pinsP)
-   124      (hd : Frontend.denoteDecl s.store pd = some d)
-   125      (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
-   126      DeclOut pinsP env d s s' := by
+== proof/ConRon/Bridge/Checker/Fold.lean#L121-L128
+   121  theorem Arena.checkDecl_bridge
+   122      {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env}
+   123      {fe fe' : IFEnv} {s s' : AState} {pd : IDeclaration} {d : Declaration}
+   124      (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
+   125      (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
+   126      (hd : Frontend.denoteDecl s.store pd = some d)
+   127      (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
+   128      DeclOut lim pinsP env d s s' := by
 
-== proof/ConRon/Bridge/Checker/Pool.lean#L86-L101
-    86  /-- con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
-    87  con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **THEOREM 1 at the
-    88  check phase the driver runs**: from an accepting `Arena.PooledAccepts`, con-leche's pure fold
-    89  `checkDeclsPure` accepts the denoted stream, at the environment its records denote.  Each
-    90  prefix's environment is well formed by con-leche's model-free `foldlM_checkDecl_envWF`
-    91  (`ConLeche/Semantics/DeclWF.lean`); no set theory is involved. -/
-    92  theorem Arena.pooledAccepts_bridge
-    93      {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
-    94      {ds : Array IDeclaration} {dsP : List Declaration} {s s' : AState} {I : IStreamIndex}
-    95      (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
-    96      (hst : DriverOK s) (hoff : s.store.scratchOn = false)
-    97      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
-    98      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
-    99      (hrun : Arena.PooledAccepts .verified pins ds s I s') :
-   100      ConLeche.checkDeclsPure .verified (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP dsP
-   101        = .ok (ConLeche.streamEnv dsP (allowAxioms := s.pins.allowAxioms)) := by
+== proof/ConRon/Bridge/Checker/Pool.lean#L164-L181
+   164  /-- con-leche: ConLeche/Driver/CheckPool.lean:211-239 checkPool
+   165  con-leche: ConLeche/Verify/Cached/StreamIndex.lean:527 checkDecls_of_jobs — **THEOREM 1 at the
+   166  check phase the driver runs**: from an accepting `Arena.PooledAcceptsJ`, at a solution or none
+   167  (`SolRel`), the denoted records have an accepting run of the specification from the empty environment
+   168  to the one they denote.  The configuration is the state's: its maximum `Nat` size, and whether the
+   169  run installs the axioms its input declares. -/
+   170  theorem Arena.pooledAccepts_bridge
+   171      {pins : List INatOpPinSet}
+   172      {ds : Array IDeclaration} {dsP : List Declaration} {s s' : AState} {I : IStreamIndex}
+   173      (hk : CoreSpec Arena.checkFuel) (hind : IndSpec) (hv : cfg.mode = .verified)
+   174      (hlim : s.pins.maxNatSize = cfg.maxNatSize) (hal : s.pins.allowAxioms = cfg.installs S)
+   175      (hst : DriverOK s) (hoff : s.store.scratchOn = false)
+   176      (hpersPins : PersPins s) (hpp : PersPinSets pins) (hpins : PinsDenote s.store pins pinsP)
+   177      (hsol : SolRel s.store J S)
+   178      (hpd : ∀ x ∈ ds.toList, PersDecl x) (hden : denoteDecls s.store ds.toList = some dsP)
+   179      (hrun : Arena.PooledAcceptsJ .verified pins J ds s I s') :
+   180      CheckRun cfg pinsP S dsP Env.empty (streamEnv dsP (allowAxioms := cfg.installs S)) := by
+   181    obtain ⟨parts, hidx, hcov, -, hinc, hacc⟩ := hrun
 
 == proof/ConRon/Bridge/Specs.lean#L1-L31
      1  /-
@@ -2996,25 +3043,25 @@
     75    ∀ (s₀ s' : AState) (r : α), StateOK s₀ → P s₀.store → c s₀ = .ok (r, s') →
     76      PStep s₀ s' ∧ R s'.store r
 
-== proof/ConRon/Bridge/Inductives/Rel.lean#L61-L78
-    61  /-! ## The core grade -/
-    62  
-    63  /-- con-leche: none — **the bridge between the two grades**: a pure step
-    64  preserves the whole checking invariant, by `Bridge/StateOK.lean`'s
-    65  `CheckOK.mono`.  This is what lets a core-grade function call a pure-grade one
-    66  and keep its own hypothesis. -/
-    67  theorem PStep.toCore {env : Env} {fe : IFEnv} {s s' : AState}
-    68      (h : PStep s s') (hc : CheckOK false env fe s) : CoreStep env fe s s' :=
-    69    ⟨hc.monoF h.ok h.ext h.cframe h.pins, h.ext, h.pins⟩
-    70  
-    71  /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — **the CORE grade's
-    72  statement**: the same at a function that calls the knot, so the invariant is
-    73  `CheckOK` and the frame is `CoreStep`.  The pure side's equation lives
-    74  inside `R`, as `Bridge/Core/Knot.lean`'s `SimE` has it. -/
-    75  @[expose] def CSpec (env : Env) (fe : IFEnv) {α : Type}
-    76      (P : EStore → Prop) (c : AM α) (R : EStore → α → Prop) : Prop :=
-    77    ∀ (s₀ s' : AState) (r : α), CheckOK false env fe s₀ → P s₀.store →
-    78      c s₀ = .ok (r, s') → CoreStep env fe s₀ s' ∧ R s'.store r
+== proof/ConRon/Bridge/Inductives/Rel.lean#L63-L80
+    63  /-! ## The core grade -/
+    64  
+    65  /-- con-leche: none — **the bridge between the two grades**: a pure step
+    66  preserves the whole checking invariant, by `Bridge/StateOK.lean`'s
+    67  `CheckOK.mono`.  This is what lets a core-grade function call a pure-grade one
+    68  and keep its own hypothesis. -/
+    69  theorem PStep.toCore {env : Env} {fe : IFEnv} {s s' : AState}
+    70      (h : PStep s s') (hc : CheckOK lim env fe s) : CoreStep lim env fe s s' :=
+    71    ⟨hc.monoF h.ok h.ext h.cframe h.pins, h.ext, h.pins⟩
+    72  
+    73  /-- con-leche: ConLeche/Verify/Cached/SimC.lean:366 SimC — **the CORE grade's
+    74  statement**: the same at a function that calls the knot, so the invariant is
+    75  `CheckOK` and the frame is `CoreStep`.  The pure side's equation lives
+    76  inside `R`, as `Bridge/Core/Knot.lean`'s `SimE` has it. -/
+    77  @[expose] def CSpec (lim : Nat) (env : Env) (fe : IFEnv) {α : Type}
+    78      (P : EStore → Prop) (c : AM α) (R : EStore → α → Prop) : Prop :=
+    79    ∀ (s₀ s' : AState) (r : α), CheckOK lim env fe s₀ → P s₀.store →
+    80      c s₀ = .ok (r, s') → CoreStep lim env fe s₀ s' ∧ R s'.store r
 
 == proof/ConRon/Bridge/Inductives/StructParts.lean#L128-L174
    128  /-! ## The spines -/
@@ -3065,11 +3112,11 @@
    173    refine ⟨hstep, ?_⟩
    174    simpa only [ConLeche.structPsAt, Nat.zero_add] using hd
 
-== proof/ConRon/Bridge/Core/Induction.lean#L151-L154
-   151  /-- con-leche: ConLeche/Cached/CoreC.lean:2596-2709 the knot — **the twin's knot at every
-   152  fuel against con-leche's least fixed point**, in both towers. -/
-   153  private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
-   154      KnotRel env fe (coreKnot mode eager fe id f) (Cached.cachedFns mode (mkFEnv env) eager) := by
+== proof/ConRon/Bridge/Core/Induction.lean#L153-L156
+   153  /-- con-leche: ConLeche/Cached/CoreC.lean:2596-2709 the knot — **the twin's knot at every
+   154  fuel against con-leche's least fixed point**, in both towers. -/
+   155  private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
+   156      KnotRel env fe (coreKnot mode eager fe id f) (Cached.cachedFns mode (mkFEnv env) eager) := by
 
 == proof/ConRon/Bridge/InStep.lean#L1-L28
      1  /-
@@ -3122,47 +3169,47 @@
     18  -/
     19  module
 
-== proof/ConRon/Bridge/Core/Knot.lean#L111-L128
-   111  list like any other `@[spec]` theorem (DESIGN `### Task #97s`,
-   112  rule 8 — "the record of knot hypotheses costs nothing"). -/
-   113  structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
-   114      Prop where
-   115    /-- Head normalization without delta, in either mode (`c` is the official
-   116    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
-   117    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   118      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   119      Expr.WScoped d e →
-   120      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
-   121      ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
-   122          s'.pins = s₀.pins ∧
-   123          SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄
-   124    /-- The full reduction loop. -/
-   125    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-   126      CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
-   127      Expr.WScoped d e →
-   128      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
+== proof/ConRon/Bridge/Core/Knot.lean#L113-L130
+   113  list like any other `@[spec]` theorem (DESIGN `### Task #97s`,
+   114  rule 8 — "the record of knot hypotheses costs nothing"). -/
+   115  structure KnotSpec (lim : Nat) (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
+   116      Prop where
+   117    /-- Head normalization without delta, in either mode (`c` is the official
+   118    kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
+   119    whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   120      CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some e →
+   121      Expr.WScoped d e →
+   122      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
+   123      ⦃fun r s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
+   124          s'.pins = s₀.pins ∧
+   125          SimE (fun d e => ConLeche.whnfCore (.verified lim) eager env d e c) d e s'.store r; ⊤⦄
+   126    /-- The full reduction loop. -/
+   127    whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
+   128      CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some e →
+   129      Expr.WScoped d e →
+   130      ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
 
 == proof/ConRon/Bridge/Core/Induction.lean#L285-L305
    285  /-- con-leche: ConLeche/Verify/Cached/KnotC.lean ssimC — **THEOREM 1 AT EVERY TWIN FUEL AND BOTH
    286  FLAGS**: the knot in step with con-leche's cached core, whose answers are the pure checker's. -/
    287  theorem knot_spec {eager : Bool} {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) (f : Nat) :
-   288      KnotSpec eager env fe f :=
+   288      KnotSpec lim eager env fe f :=
    289    have K : KnotRel env fe _ _ := knot_rel (.of_envWF henv) f eager
    290    have C := Cached.ssimC (eager := eager) env henv
    291    { whnfCore := fun {c} _ d _ _ hok hi hw => slotE hok
    292        (fun hs => K.whnfCore (at' := .ofCheap c) d (Cached.CoreAt.ofCheap_isCheap c)
    293          (Cached.CoreAt.ofCheap_inLoops c) hs hi)
-   294        (op := fun d e => ConLeche.whnfCore .verified eager env d e c)
-   295        fun hs => C.whnfCore hs rfl hw
-   296      whnf := fun _ d _ _ hok hi hw => slotE hok (fun hs => K.whnf d hs hi) fun hs => C.whnf hs rfl hw
+   294        (op := fun d e => ConLeche.whnfCore (.verified lim) eager env d e c)
+   295        fun hs => C.whnfCore_sim hs rfl hw
+   296      whnf := fun _ d _ _ hok hi hw => slotE hok (fun hs => K.whnf d hs hi) fun hs => C.whnf_sim hs rfl hw
    297      infer := fun _ d _ _ hok hi hw =>
-   298        slotE hok (fun hs => K.infer d hs hi) fun hs => C.infer hs rfl hw
+   298        slotE hok (fun hs => K.infer d hs hi) fun hs => C.infer_sim hs rfl hw
    299      inferIO := fun _ d _ _ hok hi hw =>
-   300        slotE hok (fun hs => K.inferIO d hs hi) fun hs => C.inferIO hs rfl hw
+   300        slotE hok (fun hs => K.inferIO d hs hi) fun hs => C.inferIO_sim hs rfl hw
    301      defeq := fun _ d _ _ _ _ hok hi hj ha hb =>
-   302        slotV hok (fun hs => K.defeq d hs hi hj) fun hs => C.defeq hs rfl rfl ha hb
+   302        slotV hok (fun hs => K.defeq d hs hi hj) fun hs => C.defeq_sim hs rfl rfl ha hb
    303      defeqE := fun _ d _ _ _ _ hok hi hj ha hb =>
-   304        slotV hok (fun hs => K.defeqE d hs hi hj) fun hs => C.defeqE hs rfl rfl ha hb }
+   304        slotV hok (fun hs => K.defeqE d hs hi hj) fun hs => C.defeqE_sim hs rfl rfl ha hb }
    305  
 
 == proof/ConRon/Refine2/AbsState.lean#L460-L474
@@ -3399,32 +3446,32 @@
     71     into twin runs from the twin's own start state `AState.init EStore.empty`,
     72     related at every step (`AStateRel₀`/`AStateInv`: lockstep); `rust_stages`;
     73  2. **Theorem 1** — `Bridge/Stages.lean` takes the twin runs:
-    74     `Arena.pooledAccepts_bridge` makes the check phase's accept con-leche's pure
-    75     fold `checkDeclsPure` accepting the denoted stream at `streamEnv` of it;
-    76  3. **con-leche** — `checkDeclsPure_inv` turns the pure accept into a model,
-    77     and `no_proof_of_False_pure` refutes a `False` theorem in the stream.
-    78  
-    79  ## The named hypotheses
-    80  
-    81  The lemmas start from the binary's own start values (`startState` =
-    82  `AState::empty()`, `emptyTier` = `PersTier::empty()`) and name the call the
-    83  driver makes at each step.  Beside `[ConLeche.SetTheory V]`, the file's shape
-    84  `hfalse` and the one premise per call (`h1`…`h5`, `hpins`, `h6`…`h8`), what
-    85  they assume is exactly:
-    86  
-    87  * `hreads : ReadsAs sinst src chunks.val` — the reads are the chunks: the driver
-    88    parses with the verified reader loop `parse_source` over `FileChunks`, and
-    89    `Refine2/Frontend/Source.lean`'s `parse_source_eq` makes that `parse_chunks` over
-    90    the chunks the reads hand out; the walk proves the reads are the file's bytes in
-    91    the snapshot (`fileChunks_loop`);
-    92  * on `--olean`, `hsnap : SnapshotOf finst fsv F` — the file instance answers as
-    93    one snapshot `F`.
-    94  
-    95  `hpins` is the premise for the binary's pin step: the pin list is what the verified
-    96  decoder read, at any text (as con-leche's theorems hold at every pin list).  The binary's
-    97  own call, `decode_embedded`, is `decode` of the embedded `PINS_TEXT`, an opaque constant of the
-    98  model (task #199); `decode_of_decode_embedded` turns it into this premise.
-    99  -/
+    74     `Arena.pooledAccepts_bridge` makes the check phase's accept an accept of the
+    75     denoted stream by con-leche's specification `checkDeclsPure`, at `streamEnv` of it;
+    76  3. **con-leche** — its checker accepts what the specification does
+    77     (`checkDecls_iff`), so its theorems give the model, in which no constant has
+    78     the type `False`.
+    79  
+    80  ## The named hypotheses
+    81  
+    82  The lemmas start from the binary's own start values (`startState` =
+    83  `AState::empty()`, `emptyTier` = `PersTier::empty()`) and name the call the
+    84  driver makes at each step.  Beside `[ConLeche.SetTheory V]`, the file's shape
+    85  `hfalse` and the one premise per call (`h1`…`h5`, `hpins`, `h6`…`h8`), what
+    86  they assume is exactly:
+    87  
+    88  * `hreads : ReadsAs sinst src chunks.val` — the reads are the chunks: the driver
+    89    parses with the verified reader loop `parse_source` over `FileChunks`, and
+    90    `Refine2/Frontend/Source.lean`'s `parse_source_eq` makes that `parse_chunks` over
+    91    the chunks the reads hand out; the walk proves the reads are the file's bytes in
+    92    the snapshot (`fileChunks_loop`);
+    93  * on `--olean`, `hsnap : SnapshotOf finst fsv F` — the file instance answers as
+    94    one snapshot `F`.
+    95  
+    96  `hpins` is the premise for the binary's pin step: the pin list is what the verified
+    97  decoder read, at any text (as con-leche's theorems hold at every pin list).  The binary's
+    98  own call, `decode_embedded`, is `decode` of the embedded `PINS_TEXT`, an opaque constant of the
+    99  model (task #199); `decode_of_decode_embedded` turns it into this premise.
 
 == proof/ConRon/Refine2/Checker/Phased.lean#L291-L300
    291          (absIDeclL ds).toArray ks lst = .ok (.ok (), s'')

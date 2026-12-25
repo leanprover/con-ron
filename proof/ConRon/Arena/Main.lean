@@ -1145,8 +1145,10 @@ def workerPipeline (sp : ConLeche.Frontend.Olean.Roots) (m : Name) (cmp : Option
     match ← buildIndex ds with
     | .error (e, n) => pure (.jobs (atDecl e n))
     | .ok I =>
-      Modular.inferFlags I w.reach.ctx w.reach.pending
       let s₀ ← get
+      set (Modular.flagsState s₀)
+      Modular.inferFlags I w.reach.ctx w.reach.pending
+      set s₀
       match ← (fun s => checkOleanJobListJ stdFs w.pins sp w.values cfg.mode ipins none I ds
           (List.range' w.start (ds.size - w.start)) w.cache s) with
       | .error (e, n) => pure (.jobs (← checkFailure s₀

@@ -298,6 +298,14 @@ structure BodyRel (f : Nat) : Prop where
     Sim₀ absEIdx pers lst o
       (whnfBodyIn (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
         (absU depth) (absEIdx e))
+  /-- The reduction loop on a body that is stored. -/
+  whnfRuleBody : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    absU fu = f →
+    arena.core.whnf_rule_body pers st mode eager lane fu fe depth e = ok o →
+    Sim₀ absEIdx pers lst o
+      (whnfRuleBody (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+        (absU depth) (absEIdx e))
   /-- The memo of `whnf` inside its loop: no knot call, but tests of an open term, which are
   walks. -/
   whnfLookupIn : ∀ {pers st e lst o},

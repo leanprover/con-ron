@@ -14,7 +14,7 @@ use crate::arena::handle::{EIdx, LIdx, NIdx};
 use crate::kernel::env as cenv;
 use crate::ron::hashmap::Eq2;
 
-/// con-leche: ConLeche/Kernel/Env.lean:90-122 RecRuleFire
+/// con-leche: ConLeche/Kernel/Env.lean:124-156 RecRuleFire
 /// con-leche: ConLeche/Kernel/Canon.lean:42-47 RecRuleFire.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4); equality of a
 /// rule's firing mode (the comparands by handle, which is `Expr`'s `==` and
@@ -82,7 +82,7 @@ pub fn nidx_vec_beq(a: &Vec<NIdx>, b: &Vec<NIdx>, i: usize) -> bool {
 // equality it decides are one function here; Rust has no derive (§3.4).
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:83-88 ConstantVal
+/// con-leche: ConLeche/Kernel/Env.lean:117-122 ConstantVal
 /// con-leche: ConLeche/Kernel/Canon.lean:31-33 ConstantVal.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4); field by
 /// field.
@@ -98,7 +98,7 @@ pub fn i_rec_rule_eq_but_rhs(r: &IRecRule, r2: &IRecRule) -> bool {
     r.ctor.eq2(&r2.ctor) && r.nfields == r2.nfields && i_rec_rule_fire_beq(&r.fire, &r2.fire)
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule
+/// con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule
 /// con-leche: ConLeche/Kernel/Canon.lean:52-54 RecRule.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4);
 /// `i_rec_rule_eq_but_rhs` and the right-hand side.
@@ -106,7 +106,7 @@ pub fn i_rec_rule_beq(a: &IRecRule, b: &IRecRule) -> bool {
     i_rec_rule_eq_but_rhs(a, b) && a.rhs.eq2(&b.rhs)
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule
+/// con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule
 /// con-leche: ConLeche/Kernel/Canon.lean:17-21 listBeqBy
 /// `listBeqBy RecRule.beqP`: a rule list compared elementwise.
 pub fn i_rec_rules_beq(a: &Vec<IRecRule>, b: &Vec<IRecRule>, i: usize) -> bool {
@@ -121,7 +121,7 @@ pub fn i_rec_rules_beq(a: &Vec<IRecRule>, b: &Vec<IRecRule>, i: usize) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:196-242 IndCaps
+/// con-leche: ConLeche/Kernel/Env.lean:230-276 IndCaps
 /// Lean twin: `proof/ConRon/Arena/Env.lean:64-88 IIndCaps` — the cited `deriving
 /// DecidableEq`, the `decide (c = c')` of `ConstantInfo.beqP`'s `.indInfo` arm.
 pub fn i_ind_caps_beq(a: &IIndCaps, b: &IIndCaps) -> bool {
@@ -134,7 +134,7 @@ pub fn i_ind_caps_beq(a: &IIndCaps, b: &IIndCaps) -> bool {
         && cenv::ind_flags_opt_beq(&a.flags, &b.flags)
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:303-327 ConstantInfo
+/// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
 /// con-leche: ConLeche/Kernel/Canon.lean:63-73 ConstantInfo.beqP
 /// Lean twin: none — the twin's derived `DecidableEq` (`==`), which Rust cannot derive (§3.4); **`ConstantInfo`
 /// equality**, constructor for constructor: what a pinned block's record is

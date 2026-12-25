@@ -140,9 +140,9 @@ attribute [sim_simp] Cached.nameIsC_eq
   | some op => exact .some rfl
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:488-501 isPendingLitOp -/
-@[sim] theorem isPendingLitOp_sim (hs : CRel env fe s cs) (opn : Bool) {n : NIdx} {n' : ConLeche.Name}
+@[sim] theorem isPendingLitOp_sim (hs : CRel env fe s cs) (body opn : Bool) {n : NIdx} {n' : ConLeche.Name}
     (hn : DenN s.store n n') (k : Nat) :
-    Sim env fe EqV s cs (Arena.isPendingLitOp opn n k) (pure (Cached.isPendingLitOp opn n' k)) := by
+    Sim env fe EqV s cs (Arena.isPendingLitOp body opn n k) (pure (Cached.isPendingLitOp body opn n' k)) := by
   unfold Arena.isPendingLitOp Arena.litOpArity? Cached.isPendingLitOp Cached.litOpArity?
   sim
 

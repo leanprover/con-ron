@@ -18,6 +18,7 @@ public import ConLeche.Driver.Compare
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Frontend.Olean.Records
 import ConRon.Bridge.Checker.Names
+import ConLeche.Verify.Cached.IndWalksC
 import ConRon.Bridge.Frontend.Rel
 
 public section
@@ -61,7 +62,7 @@ theorem readHole_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPi
     obtain ⟨rfl, hb⟩ := mentionsConst_run hst3.ok (denoteN_ext hsa hst3.ext) hdx h9
     obtain ⟨h11, rfl⟩ := AM.pure_ok h10
     cases h11
-    exact ⟨hst2.trans hst3, hc1, fun h => ⟨x, hva, hb ▸ h⟩⟩
+    exact ⟨hst2.trans hst3, hc1, fun h => ⟨x, hva, by rw [Expr.mentionsAnyConstC_spec, ← hb]; exact h⟩⟩
   · obtain ⟨h7, rfl⟩ := AM.pure_ok h6
     cases h7
     exact ⟨hst2, hc, by simp⟩
@@ -139,7 +140,7 @@ theorem holeRecord_run {holes : Std.HashSet Nat}
       simp only [ConRon.Arena.Frontend.holeRecord] at hrun
       obtain ⟨b, s₁, h1, k1⟩ := AM.bind_ok hrun
       obtain ⟨rfl, hb⟩ := builtinAxiomName_run hok hp hn h1
-      have hkeep : (∀ code, e = .bvar code → (!ConLeche.Cached.builtinAxiomName c.name &&
+      have hkeep : (∀ code, e = .bvar code → (!ConLeche.builtinAxiomName c.name &&
           holes.contains code) = false) →
           ConLeche.Driver.holeRecord holes (.thmDecl c e) = .thmDecl c e := by
         intro h
@@ -158,7 +159,7 @@ theorem holeRecord_run {holes : Std.HashSet Nat}
           rcases AM.ite_ok k2 with ⟨hy3, k⟩ | ⟨hn3, k⟩
           · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
             refine ⟨rfl, ?_, fun h => h.1⟩
-            have hb' : ConLeche.Cached.builtinAxiomName c.name = false := by
+            have hb' : ConLeche.builtinAxiomName c.name = false := by
               rw [← hb]; simpa using hn1
             simp only [ConLeche.Driver.holeRecord, hb', hy3, Bool.not_false, Bool.and_self,
               ↓reduceIte, ConRon.Arena.Frontend.denoteDecl, hc, Option.map_some]

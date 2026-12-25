@@ -188,7 +188,6 @@ ConLeche/Kernel/Inductives/SumParts.lean InductiveShape A block member read as o
 # ported" as the rest of the already-uncovered `Cached/*.lean` tier this
 # ledger shows.
 
-ConLeche/Cached/CoreC.lean litToCtorIfNatI Was the second citation on `kernel/core_k.rs`'s `lit_to_ctor_if_nat` (deleted, task #105 sweep: dead, the retired `cached` checker's only caller is gone).
 ConLeche/Cached/ExprOpsC.lean MemoXP.insert Was the citation on `kernel/expr_ops.rs`'s `memo1_insert_if`/`memo_e_record` (deleted, task #105 sweep, as `MemoXP` above).
 ConLeche/Cached/ExprOpsC.lean MemoXP.shared Was the citation on `kernel/expr_ops.rs`'s `memo1_get_if`/`memo_e_probe` (deleted, task #105 sweep, as `MemoXP` above).
 ConLeche/Cached/ExprOpsC.lean MemoXP0 Was the citation on `kernel/expr_ops.rs`'s `memo_e_probe` (deleted, task #105 sweep, as `MemoXP` above).
@@ -206,7 +205,6 @@ ConLeche/Cached/StateC.lean etaCtorShapeC Was the second citation on `kernel/cor
 ConLeche/Kernel/DeclCheck.lean natOpCodF Was `kernel/core_k.rs`'s `nat_op_deps` (deleted, task #105 sweep, as `whnfCoreLoopFuel` above).
 ConLeche/Kernel/DeclCheck.lean natOpTyPinnedF Was `kernel/core_k.rs`'s `nat_op_ty_pinned` (deleted, task #105 sweep, as `whnfCoreLoopFuel` above).
 ConLeche/Kernel/DeclCheck.lean natOpStoredOkF Was `kernel/core_k.rs`'s `nat_op_stored_ok` (deleted, task #105 sweep, as `whnfCoreLoopFuel` above).
-ConLeche/Kernel/CheckDecl.lean checkDeclsPure Was `arena/check_decl.rs`'s `check_decls_pure` (and its `_go` fold), the one-step-per-record spec fold whose refinement theorem task #105 SW-R2 deleted as dead; the binary runs the two-phase driver (`crates/con-ron/src/driver.rs`), so with the theorem gone the Rust had no caller either (deleted, task #105 R-SWEEP2).
 ConLeche/Kernel/CheckDecl.lean PureRun A specification (a chain of accepting `checkDecl` steps, a `Prop`), not executed: the binary runs the two-phase driver, and Theorem 1 proves a module's own jobs from `start` one (`Bridge/Modular`), as upstream's `WorkerAccepted` states.
 ConLeche/Kernel/Env.lean find? Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
 ConLeche/Kernel/Env.lean findProj? Ported, but used only by its own unit test (dead in the binary and in every proof); deleted with it, task #105.
@@ -365,5 +363,47 @@ ConLeche/Cached/StateC.lean CState.init A declaration's fresh state at its confi
 ConLeche/Cached/CoreC.lean cachedFns The cached knot as a record of functions; the port has one knot of direct calls, `arena::core` (DESIGN.md §3.1).
 ConLeche/Cached/CoreOrderC.lean * The order on the records of core functions that makes the cached knot a least fixed point: proof-side structure, no code (the port's knot recurses on a fuel).
 ConLeche/Kernel/CheckMOrder.lean * The order on `CheckM` whose least fixed points the core is: proof-side structure, no code.
-ConLeche/Cached/AxiomRule.lean certNames The names `certReads` lists, as a specification; no code runs it.
 ConLeche/Cached/AxiomRule.lean declIndex Which record declares a name: the port's `nat_op_ground::hoist_name_index`, which the hoist has already (`arena::axiom_rule::axiom_rule`).
+
+# ---------------------------------------------------------------------------
+# The limit on the size of `Nat` numerals in the specification (task #225,
+# con-leche's #690)
+# ---------------------------------------------------------------------------
+ConLeche/Kernel/CoreDefs.lean natNameRefusal The refusal before computing, stated by the operation's name for the specification (task #225, upstream #690); the port runs the cached core's form over the operation (`natOpRefusal`: `arena::core::pow_guard`, `shift_left_guard`), which con-leche proves equal.
+ConLeche/Kernel/CoreDefs.lean natNameResultRefused The refusal after computing, by name, for the specification (task #225, upstream #690); the port's is the cached core's `natResultRefused` (`arena::core::lit_nat_sized`).
+ConLeche/Kernel/Env.lean CoreConfig.verified The verified configuration at a limit: the theorems about the specification are about it (task #225, upstream #690); the port reads the mode and the limit apart.
+
+# ---------------------------------------------------------------------------
+# The specification of the whole checker (task #225, con-leche's #693): Theorem 1
+# ends at it, and the port runs the cached form of each (`ConLeche/Cached/*`)
+# ---------------------------------------------------------------------------
+ConLeche/Kernel/AxiomRule.lean certReads Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/AxiomRule.lean certNames Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/AxiomRule.lean declOf Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/AxiomRule.lean declReadsOf Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/AxiomRule.lean dependsOn Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/AxiomRule.lean axiomBehind Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/AxiomRule.lean checkAxiomRule Specification: the axioms' check as a closure and a test; the port runs `Cached/AxiomRule.lean`'s walk (`arena::axiom_rule`).
+ConLeche/Kernel/CheckDecls.lean checkRecord Specification: the check of a declaration, of a file and of a challenge; the port runs `recordJob` over the index (`arena::stream_index`).
+ConLeche/Kernel/CheckDecls.lean checkDeclsPureWith Specification: the check of a declaration, of a file and of a challenge; the port runs `recordJob` over the index (`arena::stream_index`).
+ConLeche/Kernel/CheckDecls.lean checkDeclsPure Specification: the check of a declaration, of a file and of a challenge; the port runs `recordJob` over the index (`arena::stream_index`).
+ConLeche/Kernel/CheckDecls.lean checkChallengePure Specification: the check of a declaration, of a file and of a challenge; the port runs `recordJob` over the index (`arena::stream_index`).
+ConLeche/Kernel/CheckDecls.lean CheckRun Specification: the check of a declaration, of a file and of a challenge; the port runs `recordJob` over the index (`arena::stream_index`).
+ConLeche/Kernel/Justify.lean sideRecord Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean sideRecords Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean sameStatement Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean copyOf Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean refines Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean Solution Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean solutionOf Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean Solution.mates Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean Solution.entryNeeds Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean Solution.follows Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean Solution.shares Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Justify.lean Solution.justifies Specification: the justification by a solution; the port runs `Cached/Justify.lean`'s form (`arena::justify`).
+ConLeche/Kernel/Reads.lean RecRule.needs Specification: the names a constant and a declaration read, as lists; the port runs the memoized walks (`arena::needs`, `arena::axiom_rule`).
+ConLeche/Kernel/Reads.lean ConstantInfo.needs Specification: the names a constant and a declaration read, as lists; the port runs the memoized walks (`arena::needs`, `arena::axiom_rule`).
+ConLeche/Kernel/Reads.lean ProjTable.needs Specification: the names a constant and a declaration read, as lists; the port runs the memoized walks (`arena::needs`, `arena::axiom_rule`).
+ConLeche/Kernel/Reads.lean ConstantInfo.reads Specification: the names a constant and a declaration read, as lists; the port runs the memoized walks (`arena::needs`, `arena::axiom_rule`).
+ConLeche/Kernel/Reads.lean Declaration.reads Specification: the names a constant and a declaration read, as lists; the port runs the memoized walks (`arena::needs`, `arena::axiom_rule`).
+ConLeche/Kernel/Reads.lean closeNames Specification: the names a constant and a declaration read, as lists; the port runs the memoized walks (`arena::needs`, `arena::axiom_rule`).

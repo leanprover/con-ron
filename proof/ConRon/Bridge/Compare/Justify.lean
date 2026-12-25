@@ -1,10 +1,10 @@
 /-
 # `ConRon.Bridge.Compare.Justify` — the justification's tests denote con-leche's
 
-The twin's `Arena/Justify.lean` against con-leche's `ConLeche/Cached/Justify.lean`, one theorem
+The twin's `Arena/Justify.lean` against con-leche's specification `ConLeche/Kernel/Justify.lean`, one theorem
 per test: which records offer a statement (`builtinAxiomName_run`, `justifiable_run`) and the
 comparisons of a challenge constant with the solution's (`levelsRenaming_eq`,
-`sameCvUpToLevels_run`, `tableBeqP_eq`, `copyB_run`, `refinesB_run`).  Every comparison is a
+`sameStatement_run`, `tableBeqP_eq`, `copyOf_run`, `refines_run`).  Every comparison is a
 handle comparison in the twin and a pointer-first `beqP` upstream; at a well-formed store the
 two agree by injectivity (`denoteCI_inj`, `denoteCV_inj`), and a renaming of level parameters is
 `IConstantInfo.atLps_run` against `atLpsC`.
@@ -22,6 +22,7 @@ import ConRon.Bridge.Checker.Readback
 import ConRon.Bridge.Checker.Names
 import ConRon.Bridge.Core.Walks.Nat
 import ConLeche.Verify.Cached.DeclNames
+import ConLeche.Verify.Cached.Cone
 
 public section
 
@@ -32,6 +33,8 @@ set_option experimental.vcgen true
 
 open ConLeche ConRon.Arena Std.WP ConRon.Bridge.Core
 open scoped Lean.Order
+
+variable {lim : Nat}
 
 /-! ## Which records offer a statement -/
 
@@ -64,7 +67,7 @@ answer con-leche's test at a denoted name; the state does not move. -/
 theorem builtinAxiomName_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {r : Bool}
     (hok : StateOK s) (hp : PinsOK s) (hn : denoteN s.store.ns n = some nm)
     (hrun : Arena.builtinAxiomName n s = .ok (r, s')) :
-    s' = s ∧ r = ConLeche.Cached.builtinAxiomName nm := by
+    s' = s ∧ r = ConLeche.builtinAxiomName nm := by
   simp only [Arena.builtinAxiomName, Arena.propextName, Arena.pinPropext, Arena.choiceName,
     Arena.pinChoice, Arena.pinQuotSound, Arena.pinSorryAx, Arena.trustCompilerName,
     Arena.pinTrustCompiler, Arena.ofReduceNatName, Arena.pinOfReduceNat,
@@ -85,7 +88,7 @@ theorem builtinAxiomName_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {r 
   obtain ⟨rfl, hh⟩ := pinAt_run hp pinNames_eq_ofReduceBoolName h7
   obtain ⟨rfl, rfl⟩ := AM.pure_ok k7
   refine ⟨rfl, ?_⟩
-  simp only [ConLeche.Cached.builtinAxiomName, denoteN_beqS hok.wf hn ha,
+  simp only [ConLeche.builtinAxiomName, denoteN_beqS hok.wf hn ha,
     denoteN_beqS hok.wf hn hb, denoteN_beqS hok.wf hn hc, denoteN_beqS hok.wf hn hd,
     denoteN_beqS hok.wf hn hf, denoteN_beqS hok.wf hn hg, denoteN_beqS hok.wf hn hh]
 
@@ -93,12 +96,12 @@ theorem builtinAxiomName_run {s s' : AState} {n : NIdx} {nm : ConLeche.Name} {r 
 con-leche's**: none where con-leche offers none, and an axiom record's own statement, denoting
 con-leche's, where it offers one.  The state does not move. -/
 theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declaration}
-    {r : Option IConstantVal} {s s' : AState} (hck : CheckOK false env fe s)
+    {r : Option IConstantVal} {s s' : AState} (hck : CheckOK lim env fe s)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.justifiable pd s = .ok (r, s')) :
-    s' = s ∧ (r = none → ConLeche.Cached.justifiable d = none) ∧
+    s' = s ∧ (r = none → ConLeche.justifiable d = none) ∧
       ∀ cv, r = some cv → pd = .axiomDecl cv ∧ ∃ c, Frontend.denoteCV s.store cv = some c ∧
-        d = .axiomDecl c ∧ ConLeche.Cached.justifiable d = some c := by
+        d = .axiomDecl c ∧ ConLeche.justifiable d = some c := by
   cases pd with
   | axiomDecl cv =>
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
@@ -110,18 +113,18 @@ theorem justifiable_run {env : Env} {fe : IFEnv} {pd : IDeclaration} {d : Declar
     rcases AM.ite_ok k1 with ⟨hy1, k1⟩ | ⟨hn1, k1⟩
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok k1
       refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
-      simp [ConLeche.Cached.justifiable, ConLeche.computedName, ← hb1, hy1]
+      simp [ConLeche.justifiable, ConLeche.computedName, ← hb1, hy1]
     obtain ⟨b2, s₂, h2, k2⟩ := AM.bind_ok k1
     obtain ⟨rfl, hb2⟩ := computedName_run hck hn h2
     rcases AM.ite_ok k2 with ⟨hy2, k2⟩ | ⟨hn2, k2⟩
     · obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
       refine ⟨rfl, fun _ => ?_, fun _ h => nomatch h⟩
-      simp [ConLeche.Cached.justifiable, ← hb1, ← hb2, hy2]
+      simp [ConLeche.justifiable, ← hb1, ← hb2, hy2]
     obtain ⟨rfl, rfl⟩ := AM.pure_ok k2
     refine ⟨rfl, (fun h => nomatch h), fun _ h => ?_⟩
     cases h
     refine ⟨rfl, c, hc, rfl, ?_⟩
-    simp [ConLeche.Cached.justifiable, ← hb1, ← hb2, hn1, hn2]
+    simp [ConLeche.justifiable, ← hb1, ← hb2, hn1, hn2]
   | defnDecl v e h | thmDecl v e | opaqueDecl v e =>
     simp only [Arena.justifiable] at hrun
     obtain ⟨rfl, rfl⟩ := AM.pure_ok hrun
@@ -144,7 +147,7 @@ con-leche's, on the read-back names. -/
 theorem levelsRenaming_eq {st : EStore} (hwf : StoreWF st) {ps ps' : List NIdx}
     {xs xs' : List ConLeche.Name} (h : Frontend.denoteNList st.ns ps = some xs)
     (h' : Frontend.denoteNList st.ns ps' = some xs') :
-    Arena.levelsRenaming ps ps' = ConLeche.Cached.levelsRenaming xs xs' := by
+    Arena.levelsRenaming ps ps' = ConLeche.levelsRenaming xs xs' := by
   have hnd : ∀ ys : List ConLeche.Name, ConLeche.Name.nodup ys = decide ys.Nodup := by
     intro ys
     induction ys with
@@ -152,7 +155,7 @@ theorem levelsRenaming_eq {st : EStore} (hwf : StoreWF st) {ps ps' : List NIdx}
     | cons y ys ih =>
       rw [ConLeche.Name.nodup, ih]
       by_cases hy : y ∈ ys <;> simp [hy, List.nodup_cons]
-  simp only [Arena.levelsRenaming, ConLeche.Cached.levelsRenaming,
+  simp only [Arena.levelsRenaming, ConLeche.levelsRenaming,
     nameNodup_denote hwf _ _ h, nameNodup_denote hwf _ _ h', hnd,
     denoteNList_length _ _ h, denoteNList_length _ _ h']
 
@@ -162,19 +165,20 @@ theorem denoteNList_beq {st : EStore} (hwf : StoreWF st) {ps ps' : List NIdx}
     (h' : Frontend.denoteNList st.ns ps' = some xs') : (ps == ps') = (xs == xs') :=
   beq_of_denote_inj (fun {i j x} hi hj => denoteNList_inj hwf i j x hi hj) h h'
 
-/-- con-leche: ConLeche/Cached/Justify.lean:85-91 sameCvUpToLevels — **the statement test is
+/-- con-leche: ConLeche/Cached/Justify.lean:85-91 sameStatement — **the statement test is
 con-leche's**: the handle comparison at equal level-parameter names, else the renaming
 (`IConstantVal.atLps_run`, con-leche's `atLpsC`). -/
-theorem sameCvUpToLevels_run {cv cv' : IConstantVal} {c c' : ConstantVal} {r : Bool}
+theorem sameStatement_run {cv cv' : IConstantVal} {c c' : ConstantVal} {r : Bool}
     {s s' : AState} (hok : StateOK s) (hr : ReadOK s)
     (hc : Frontend.denoteCV s.store cv = some c) (hc' : Frontend.denoteCV s.store cv' = some c')
-    (hrun : Arena.sameCvUpToLevels cv cv' s = .ok (r, s')) :
-    RStep s s' ∧ r = ConLeche.Cached.sameCvUpToLevels c c' := by
+    (hrun : Arena.sameStatement cv cv' s = .ok (r, s')) :
+    RStep s s' ∧ r = ConLeche.sameStatement c c' := by
+  rw [← ConLeche.Cached.sameStatementC_eq]
   have hl := (denoteCV_inv hc).2.1
   have hl' := (denoteCV_inv hc').2.1
   have hlb := denoteNList_beq hok.wf hl hl'
-  simp only [Arena.sameCvUpToLevels] at hrun
-  simp only [ConLeche.Cached.sameCvUpToLevels]
+  simp only [Arena.sameStatement] at hrun
+  simp only [ConLeche.Cached.sameStatementC]
   rcases AM.ite_ok hrun with ⟨hy, k⟩ | ⟨hn, k⟩
   · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
     have hy' : (c.levelParams == c'.levelParams) = true := by rw [← hlb]; simpa using hy
@@ -207,20 +211,21 @@ theorem isStmtKind_denote {st : EStore} {ci : IConstantInfo} {c : ConstantInfo}
   | ctorInfo v nP nF T => obtain ⟨cv, rfl, -⟩ := denoteCI_ctor_inv h; rfl
   | recInfo v mI rP k rs => obtain ⟨cv, Rs, rfl, -, -⟩ := denoteCI_rec_inv h; rfl
 
-/-- con-leche: ConLeche/Cached/Justify.lean:105-115 copyB — **the copy test is con-leche's**: the
+/-- con-leche: ConLeche/Cached/Justify.lean:105-115 copyOf — **the copy test is con-leche's**: the
 handle comparison at equal level-parameter names; else, for a definition, theorem or axiom at an
 unreserved name, the solution's constant at the input's names (`IConstantInfo.atLps_run`, the
 cited `atLpsC`) compared. -/
-theorem copyB_run {ci' ci : IConstantInfo} {c' c : ConstantInfo} {r : Bool} {s s' : AState}
+theorem copyOf_run {ci' ci : IConstantInfo} {c' c : ConstantInfo} {r : Bool} {s s' : AState}
     (hok : StateOK s) (hr : ReadOK s) (hp : PinsOK s)
     (hc' : Frontend.denoteCI s.store ci' = some c') (hc : Frontend.denoteCI s.store ci = some c)
-    (hrun : Arena.copyB ci' ci s = .ok (r, s')) :
-    RStep s s' ∧ r = ConLeche.Cached.copyB c' c := by
+    (hrun : Arena.copyOf ci' ci s = .ok (r, s')) :
+    RStep s s' ∧ r = ConLeche.copyOf c' c := by
+  rw [← ConLeche.Cached.copyOfC_eq]
   have hv := denoteCV_inv (denoteCI_toConstantVal hc)
   have hv' := denoteCV_inv (denoteCI_toConstantVal hc')
   have hlb := denoteNList_beq hok.wf hv.2.1 hv'.2.1
-  simp only [Arena.copyB] at hrun
-  simp only [ConLeche.Cached.copyB]
+  simp only [Arena.copyOf] at hrun
+  simp only [ConLeche.Cached.copyOfC]
   rcases AM.ite_ok hrun with ⟨hy, k⟩ | ⟨hn, k⟩
   · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
     have hy' : (c.toConstantVal.levelParams == c'.toConstantVal.levelParams) = true := by
@@ -255,21 +260,21 @@ theorem copyB_run {ci' ci : IConstantInfo} {c' c : ConstantInfo} {r : Bool} {s s
       simp only [Bool.not_eq_true] at hn2
       exact ⟨RStep.refl hok hr, by rw [hn2]; rfl⟩
 
-/-- con-leche: ConLeche/Cached/Justify.lean:117-126 refinesB — **the refinement test is
+/-- con-leche: ConLeche/Cached/Justify.lean:117-126 refines — **the refinement test is
 con-leche's**: a copy, or an axiom copying the statement of a solution definition, theorem or
 axiom at a name no compiler-trust operation has. -/
-theorem refinesB_run {ci ci' : IConstantInfo} {c c' : ConstantInfo} {r : Bool} {s s' : AState}
+theorem refines_run {ci ci' : IConstantInfo} {c c' : ConstantInfo} {r : Bool} {s s' : AState}
     (hok : StateOK s) (hr : ReadOK s) (hp : PinsOK s)
     (hc : Frontend.denoteCI s.store ci = some c) (hc' : Frontend.denoteCI s.store ci' = some c')
-    (hrun : Arena.refinesB ci ci' s = .ok (r, s')) :
-    RStep s s' ∧ r = ConLeche.Cached.refinesB c c' := by
-  simp only [Arena.refinesB] at hrun
+    (hrun : Arena.refines ci ci' s = .ok (r, s')) :
+    RStep s s' ∧ r = ConLeche.refines c c' := by
+  simp only [Arena.refines] at hrun
   obtain ⟨b, s₁, h1, k1⟩ := AM.bind_ok hrun
-  obtain ⟨hs1, hb⟩ := copyB_run hok hr hp hc' hc h1
+  obtain ⟨hs1, hb⟩ := copyOf_run hok hr hp hc' hc h1
   have hc₁ := denoteCI_ext hc hs1.ext
   have hc₁' := denoteCI_ext hc' hs1.ext
   have hp₁ : PinsOK s₁ := hp.mono hs1.ext hs1.pins
-  unfold ConLeche.Cached.refinesB
+  unfold ConLeche.refines
   rw [← hb]
   rcases AM.ite_ok k1 with ⟨hy, k⟩ | ⟨hn, k⟩
   · obtain ⟨rfl, rfl⟩ := AM.pure_ok k
@@ -299,7 +304,7 @@ theorem refinesB_run {ci ci' : IConstantInfo} {c c' : ConstantInfo} {r : Bool} {
           refine ⟨hs1, ?_⟩
           have h3 : ConLeche.reduceOpNames.contains c'.toConstantVal.name = true := hcont ▸ hy3
           rw [hy2, h3]; rfl
-        · obtain ⟨hs3, hb3⟩ := copyB_run hs1.ok hs1.read hp₁ hax hc₁ k2
+        · obtain ⟨hs3, hb3⟩ := copyOf_run hs1.ok hs1.read hp₁ hax hc₁ k2
           refine ⟨hs1.trans hs3, ?_⟩
           have h3 : ConLeche.reduceOpNames.contains c'.toConstantVal.name = false := by
             rw [← hcont]; simpa using hn3
@@ -328,11 +333,11 @@ denoting table at its denotation. -/
 @[expose] def OptTbl (st : EStore) (a : Option IProjTable) (x : Option ProjTable) : Prop :=
   (a = none ∧ x = none) ∨ ∃ t pt, a = some t ∧ x = some pt ∧ Frontend.denoteProjTable st t = some pt
 
-/-- con-leche: ConLeche/Cached/Justify.lean:99-103 tableBeqP — **equal handles give con-leche's
-`true`**: the same table, read back the same, is equal to itself. -/
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.shares — **equal handles stand for the same
+table**. -/
 theorem tableBeqP_true {st : EStore} {a b : Option IProjTable} {x y : Option ProjTable}
     (ha : OptTbl st a x) (hb : OptTbl st b y) (h : Arena.tableBeqP a b = true) :
-    ConLeche.Cached.tableBeqP x y = true := by
+    x = y := by
   rcases ha with ⟨rfl, rfl⟩ | ⟨t, pt, rfl, rfl, ht⟩ <;>
     rcases hb with ⟨rfl, rfl⟩ | ⟨u, pu, rfl, rfl, hu⟩
   · rfl
@@ -340,8 +345,6 @@ theorem tableBeqP_true {st : EStore} {a b : Option IProjTable} {x y : Option Pro
   · exact nomatch h
   · simp only [Arena.tableBeqP, beq_iff_eq] at h
     subst h
-    rw [ht] at hu
-    obtain rfl := Option.some.inj hu
-    simp [ConLeche.Cached.tableBeqP, ConLeche.ProjTable.beqP]
+    rw [← ht, ← hu]
 
 end ConRon.Bridge

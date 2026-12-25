@@ -31,7 +31,7 @@ open ConLeche
 
 /-! ## The names to start from -/
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:31-39 certExprs — the cited `typePins`: each type
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean:47-55 certExprs — the cited `typePins`: each type
 pin's constant and its type, pushed onto `out`. -/
 def typePinExprs : List (NIdx × EIdx) → List EIdx → AM (List EIdx)
   | [], out => pure out
@@ -39,7 +39,7 @@ def typePinExprs : List (NIdx × EIdx) → List EIdx → AM (List EIdx)
     let c ← constE p.1
     typePinExprs l (out ++ [c] ++ [p.2])
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:31-39 certExprs — **what a pin set holds for `op`**:
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean:47-55 certExprs — **what a pin set holds for `op`**:
 its pin, its certificates and its type pins. -/
 def certExprs (ps : INatOpPinSet) (op : NIdx) : AM (List EIdx) := do
   if (← natDivModNames).contains op then
@@ -54,7 +54,7 @@ def certExprs (ps : INatOpPinSet) (op : NIdx) : AM (List EIdx) := do
     typePinExprs (ofListTypePinsOf ps b) ([ps.ofListPin] ++ ofListProofsOf ps b)
   else pure []
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:41-47 certFootprint — **what the check at `op` looks
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean:57-63 certFootprint — **what the check at `op` looks
 up beside its pins**. -/
 def certFootprint (op : NIdx) : AM (List NIdx) := do
   if op == (← propextName) then
@@ -77,7 +77,7 @@ def certFootprint (op : NIdx) : AM (List NIdx) := do
     pure [a, b]
   else pinFootprint op
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:49-52 certReads — the cited
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:22-25 certReadsC — the cited
 `(pins.flatMap (certExprs · op)).foldl NeedsSt.expr`. -/
 def certNeeds (op : NIdx) : List INatOpPinSet → NeedsSt → AM NeedsSt
   | [], x => pure x
@@ -86,7 +86,7 @@ def certNeeds (op : NIdx) : List INatOpPinSet → NeedsSt → AM NeedsSt
     let x2 ← x.exprs es
     certNeeds op rest x2
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:49-52 certReads — **the names the checker reads for
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:22-25 certReadsC — **the names the checker reads for
 `op`**, itself among them. -/
 def certReads (pins : List INatOpPinSet) (op : NIdx) : AM (List NIdx) := do
   let fp ← certFootprint op
@@ -95,7 +95,7 @@ def certReads (pins : List INatOpPinSet) (op : NIdx) : AM (List NIdx) := do
 
 /-! ## The walk -/
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:59-61 nonStdAxiomName — **a non-standard axiom's
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean:36-38 nonStdAxiomName — **a non-standard axiom's
 name**: other than Lean's standard ones and the compiler-trust family; `sorryAx` is one. -/
 def nonStdAxiomName (n : NIdx) : AM Bool := do
   if ← builtinAxiomName n then
@@ -103,14 +103,14 @@ def nonStdAxiomName (n : NIdx) : AM Bool := do
     pure (n == sa)
   else pure true
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:63-66 nonStdAxiom — **a non-standard axiom's
+/-- con-leche: ConLeche/Kernel/AxiomRule.lean:40-43 nonStdAxiom — **a non-standard axiom's
 record**. -/
 def nonStdAxiom (d : IDeclaration) : AM Bool :=
   match d with
   | .axiomDecl cv => nonStdAxiomName cv.name
   | _ => pure false
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:68-73 NeedsSt.record — the cited `rules.foldl`: each
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:29-34 NeedsSt.record — the cited `rules.foldl`: each
 rule's right-hand side, then its constructor. -/
 def NeedsSt.recordRules (x : NeedsSt) : List IRecRule → AM NeedsSt
   | [] => pure x
@@ -118,7 +118,7 @@ def NeedsSt.recordRules (x : NeedsSt) : List IRecRule → AM NeedsSt
     let x1 ← x.expr r.rhs
     (x1.name r.ctor).recordRules rs
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:68-73 NeedsSt.record — **what a constant of an
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:29-34 NeedsSt.record — **what a constant of an
 inductive block mentions**. -/
 def NeedsSt.record (x : NeedsSt) (ci : IConstantInfo) : AM NeedsSt := do
   let x1 ← x.expr ci.toConstantVal.type
@@ -126,7 +126,7 @@ def NeedsSt.record (x : NeedsSt) (ci : IConstantInfo) : AM NeedsSt := do
   | .recInfo _ _ _ _ rules => x1.recordRules rules
   | _ => pure x1
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads — the cited
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads — the cited
 `block.foldl NeedsSt.record`. -/
 def NeedsSt.records (x : NeedsSt) : List IConstantInfo → AM NeedsSt
   | [] => pure x
@@ -134,14 +134,14 @@ def NeedsSt.records (x : NeedsSt) : List IConstantInfo → AM NeedsSt
     let x1 ← x.record ci
     x1.records cs
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads — a value record's arm: its type's
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads — a value record's arm: its type's
 names, then its value's. -/
 def declReadsVal (ty v : EIdx) : AM (List NIdx) := do
   let x ← NeedsSt.empty.expr ty
   let x2 ← x.expr v
   pure x2.acc
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads — the arm of an axiom and of a
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads — the arm of an axiom and of a
 quotient constant: its type's names. -/
 def declReadsType (ty : EIdx) : AM (List NIdx) := do
   let x ← NeedsSt.empty.expr ty
@@ -153,13 +153,13 @@ section Walk
 the value its record holds as a handle, read from a state `σ` (the Rust's `ValueSource`). -/
 abbrev ValueOf (σ : Type) := σ → EIdx → AM (σ × EIdx)
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule — every value as the record holds
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule — every value as the record holds
 it. -/
 def storedValue : ValueOf Unit := fun u v => pure (u, v)
 
 variable {σ : Type} (val : ValueOf σ)
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:80-85 declReads — **what a record mentions**, one
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:41-46 declReads — **what a record mentions**, one
 memoised walk; a theorem's value read through `val`. -/
 def declReads (c : σ) (d : IDeclaration) : AM (σ × List NIdx) := do
   match d with
@@ -174,7 +174,7 @@ def declReads (c : σ) (d : IDeclaration) : AM (σ × List NIdx) := do
     let x ← NeedsSt.empty.records block
     pure (c, x.acc)
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:94-97 axiomRuleError — **the decline**: `op` rests
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:55-58 axiomRuleError — **the decline**: `op` rests
 on the axiom `a`. -/
 def axiomRuleError (op a : NIdx) : AM CheckError := do
   let o ← readNameM op
@@ -182,13 +182,13 @@ def axiomRuleError (op a : NIdx) : AM CheckError := do
   pure (.notImplemented s!"the checker computes with or relies on {o}, whose definition or \
     certificates depend on the axiom {x}; --allow-axioms does not cover it")
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:103-123 axiomWalk — one record of the walk, `d`,
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:64-84 axiomWalk — one record of the walk, `d`,
 reached as `n`: no non-standard axiom, and the names it mentions. -/
 def axiomWalkAt (c : σ) (op n : NIdx) (d : IDeclaration) : AM (σ × List NIdx) := do
   if ← nonStdAxiom d then fail (← axiomRuleError op n)
   else declReads val c d
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:103-123 axiomWalk — **the walk**: every constant
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:64-84 axiomWalk — **the walk**: every constant
 reached from `ns`, each read once (`seen`: those read so far), none a non-standard axiom.  `idx`
 says which record declares a name; a name nothing declares is passed over.  The fuel bounds the
 names looked at. -/
@@ -208,7 +208,7 @@ def axiomWalk (idx : Std.HashMap NIdx Nat) (ds : Array IDeclaration) (op : NIdx)
           let (c, rs) ← axiomWalkAt val c op n d
           axiomWalk idx ds op fuel c (ns ++ rs) (seen.insert n true)
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:125-133 axiomRuleGo — the walk from what the checker
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:86-94 axiomRuleGo — the walk from what the checker
 reads for every name of the list. -/
 def axiomRuleGo (idx : Std.HashMap NIdx Nat) (pins : List INatOpPinSet) (ds : Array IDeclaration) :
     List NIdx → σ → Std.HashMap NIdx Bool → AM Unit
@@ -218,7 +218,7 @@ def axiomRuleGo (idx : Std.HashMap NIdx Nat) (pins : List INatOpPinSet) (ds : Ar
     let (c, seen) ← axiomWalk val idx ds op coreWalkFuel c ns seen
     axiomRuleGo idx pins ds ops c seen
 
-/-- con-leche: ConLeche/Cached/AxiomRule.lean:137-145 axiomRule
+/-- con-leche: ConLeche/Cached/AxiomRule.lean:98-106 axiomRule
 con-leche: ConLeche/Driver/CheckMain.lean:197-206 axiomRuleG — **no constant the checker computes
 with, and none its certificates read, depends on a non-standard axiom**; asked of a run that allows
 axioms (`allow`). -/

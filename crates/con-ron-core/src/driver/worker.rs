@@ -233,7 +233,7 @@ pub fn module_phase<I: CheckerIo>(
     // ConRon.MainTheorem.Stages: h7
     let tier: PersTier = checker::freeze_tier(&mut st.store, ix);
     // ConRon.MainTheorem.Stages: hws, hinfer
-    let mut fws: AState = checker::worker_state(&st.pins);
+    let mut fws: AState = reach::flags_state(&st.pins);
     match reach::infer_flags(&tier, &mut fws, &w.reach.ctx, &w.reach.pending) {
         Err(e) => {
             let _ = checker::thaw_tier(&mut st.store, tier);
@@ -312,7 +312,7 @@ pub fn module_phase_in<F: CheckerFs>(
     // ConRon.MainTheorem.Stages: h7
     let tier: PersTier = checker::freeze_tier(&mut st.store, ix);
     // ConRon.MainTheorem.Stages: hws, hinfer
-    let mut fws: AState = checker::worker_state(&st.pins);
+    let mut fws: AState = reach::flags_state(&st.pins);
     match reach::infer_flags(&tier, &mut fws, &w.reach.ctx, &w.reach.pending) {
         Err(e) => {
             let _ = checker::thaw_tier(&mut st.store, tier);

@@ -19,10 +19,6 @@ The modules, in dependency order:
 * `Bridge/Frontend/Chunks.lean` — **the parser's exactness**: `feedChunk`,
   `chunkStep`, `chunkFinish`, `parseBytes`, `parseChunks`;
 * `Bridge/Frontend/Prepare.lean` — the two permuting passes and the prelude;
-* `Bridge/Frontend/Capstone.lean` — **`no_False_theorem_accepted_pure`**,
-  the letter at the pure fold (a stream that declares a theorem of type
-  `False` is never accepted), with the stream lemmas `ConRon/MainTheorem/Stages.lean`'s
-  byte-level capstones are assembled from;
 * `Bridge/Frontend/Axioms.lean` — the trust census;
 * `Bridge/Frontend/Olean/*` — **the `.olean` reader**, on the record of one file system snapshot
   (`modelFs`): `Nodes`, `Fast`, `Read`, `Parse` (a view is the specification's `decodeModuleSpec`),
@@ -50,13 +46,6 @@ so there is no `absErrKind` and no `ParseErrSim`: every theorem here is
 one-directional — *the twin accepting implies con-leche accepting* — which is
 the only direction the capstone consumes, and a twin failure claims nothing,
 exactly as `Bridge/Checker`'s arms claim nothing about a `native` decline.
-
-## The import rule
-
-`Bridge/Frontend/Capstone.lean` adds **two** imports to the library's rule:
-con-leche's `Semantics/Bridge/DeclRun` and `Model/IndTier`, for
-`Semantics.declThmRun_of` and `Model.no_proof_of_False_pure`.  Both are
-prebuilt in con-leche's `.lake`, so neither costs elaboration.
 -/
 module
 
@@ -65,7 +54,6 @@ public import ConRon.Bridge.Frontend.Shared
 public import ConRon.Bridge.Frontend.Lines
 public import ConRon.Bridge.Frontend.Chunks
 public import ConRon.Bridge.Frontend.Prepare
-public import ConRon.Bridge.Frontend.Capstone
 public import ConRon.Bridge.Frontend.Axioms
 public import ConRon.Bridge.Frontend.Olean.Records
 public import ConRon.Bridge.Frontend.Olean.Value

@@ -4,10 +4,10 @@
 DESIGN.md §8.2's per-declaration statement:
 
     theorem Arena.checkDecl_bridge
-        (hok : FoldOK env fe s) (hpins : PinsDenote s.store pins pinsP)
+        (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
         (hd : Frontend.denoteDecl s.store pd = some d)
         (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
-        DeclOut pinsP env d s s'
+        DeclOut lim pinsP env d s s'
 
 `DeclOut`'s last clause is con-leche's `checkDecl` accepting the denoted record at
 `env`, the environment the index `fe` answers for (`IFEnvOK`).  It is the string
@@ -34,6 +34,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## Running an `AM` do-block
 
 Three `rfl` equations; the bind's inversion (`AM.bind_ok`) lives in
@@ -50,10 +52,10 @@ theorem Arena.checkDeclKind_bridge
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env}
     {fe fe' : IFEnv} {s s' : AState} {pd : IDeclaration} {d : Declaration}
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
-    (hok : FoldOK env fe s) (hpins : PinsDenote s.store pins pinsP)
+    (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.checkDeclKind .verified pins fe pd s = .ok (fe', s')) :
-    DeclKindOut pinsP env d fe' s s' := by
+    DeclKindOut lim pinsP env d fe' s s' := by
   cases pd with
   | axiomDecl v =>
     simp only [Frontend.denoteDecl, Option.map_eq_some_iff] at hd
@@ -120,15 +122,15 @@ theorem Arena.checkDecl_bridge
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env}
     {fe fe' : IFEnv} {s s' : AState} {pd : IDeclaration} {d : Declaration}
     (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
-    (hok : FoldOK env fe s) (hpins : PinsDenote s.store pins pinsP)
+    (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hd : Frontend.denoteDecl s.store pd = some d)
     (hrun : Arena.checkDecl .verified pins fe pd s = .ok (fe', s')) :
-    DeclOut pinsP env d s s' := by
+    DeclOut lim pinsP env d s s' := by
   simp only [Arena.checkDecl] at hrun
   -- the UTF-8 certificates, before the declaration storing `String`
   obtain ⟨u0, s0, h0, k0⟩ := AM.bind_ok hrun
   obtain ⟨c0, hB⟩ := strGateBefore_bridge hk hok.envWF hok.check hpins hd h0
-  have hok0 : FoldOK env fe s0 := hok.ofCore c0
+  have hok0 : FoldOK lim env fe s0 := hok.ofCore c0
   -- the declaration's own checks
   obtain ⟨fe₂, s1, h1, h2⟩ := AM.bind_ok k0
   have o1 := Arena.checkDeclKind_bridge hk hind hok0 (PinsDenote.mono c0.ext _ _ hpins)

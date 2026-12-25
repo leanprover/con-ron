@@ -20,10 +20,10 @@ one knot induction**.  `KnotSpec` is `SSimC` with
 
 | con-leche | here |
 |---|---|
-| `CSOK mode eager env s` | `CheckOK eager env fe s` (`Bridge/StateOK.lean`) |
+| `CSOK mode eager env s` | `CheckOK (.backed lim eager) env fe s` (`Bridge/StateOK.lean`) |
 | `RelC i e` (the cached tier's erasure) | `denoteE s₀.store i = some e` |
 | `SimC mode env s₀ (RelEC d) c p` | the `Std.WP` triple `⦃fun s => s = s₀⦄ c ⦃fun r s' => …; ⊤⦄` |
-| `(pureFns .verified eager env).whnfCore d e` | `ConLeche.whnfCore .verified eager env d e = .ok v` |
+| `(pureFns .verified eager env).whnfCore d e` | `ConLeche.whnfCore (.verified lim) eager env d e = .ok v` |
 
 Only the twin has fuel.  con-leche's pure knot is a least fixed point
 (`ConLeche/Kernel/TypeChecker.lean`, unfolded by `Verify/Knot.lean`'s
@@ -39,7 +39,7 @@ Theorem 1 is an implication out of `= .ok …`.
 
 ## Why the pure side is an equation
 
-DESIGN §8.2: the bridge delivers `ConLeche.checkDecl .verified (pureOps .verified) … = .ok …`,
+DESIGN §8.2: the bridge delivers `ConLeche.checkDecl (.verified lim) (pureOps (.verified lim)) … = .ok …`,
 and `checkDeclsPure_inv` consumes it.  Until con-leche's fuel-free pure tier
 the answer relations carried an `∃ F`, merged by `max` and fuel monotonicity
 wherever a walk combined two answers; now an answer is the equation
@@ -63,6 +63,8 @@ set_option experimental.vcgen true
 
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
+
+variable {lim : Nat}
 
 /-! ## The answer relations
 
@@ -110,62 +112,62 @@ The record is what makes the arms writable: a body's theorem takes
 `KnotSpec f` as a hypothesis and `hsim.whnfCore` goes into `vcgen`'s spec
 list like any other `@[spec]` theorem (DESIGN `### Task #97s`,
 rule 8 — "the record of knot hypotheses costs nothing"). -/
-structure KnotSpec (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
+structure KnotSpec (lim : Nat) (eager : Bool) (env : Env) (fe : IFEnv) (f : Nat) :
     Prop where
   /-- Head normalization without delta, in either mode (`c` is the official
   kernel's `cheap_proj`; con-leche's claims generalize the same way). -/
   whnfCore : ∀ {c : Bool} (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-    CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+    CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some e →
     Expr.WScoped d e →
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnfCore c d i
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimE (fun d e => ConLeche.whnfCore .verified eager env d e c) d e s'.store r; ⊤⦄
+        SimE (fun d e => ConLeche.whnfCore (.verified lim) eager env d e c) d e s'.store r; ⊤⦄
   /-- The full reduction loop. -/
   whnf : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-    CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+    CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some e →
     Expr.WScoped d e →
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).whnf d i
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimE (ConLeche.whnf .verified eager env) d e s'.store r; ⊤⦄
+        SimE (ConLeche.whnf (.verified lim) eager env) d e s'.store r; ⊤⦄
   /-- Full-grade type inference. -/
   infer : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-    CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+    CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some e →
     Expr.WScoped d e →
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).infer d i
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimE (ConLeche.inferTypeCore .verified eager env) d e s'.store r; ⊤⦄
+        SimE (ConLeche.inferTypeCore (.verified lim) eager env) d e s'.store r; ⊤⦄
   /-- Definitional equality, at the ORDERED pair the memo is keyed by. -/
   defeq : ∀ (s₀ : AState) (d : Nat) (i j : EIdx) (a b : Expr),
-    CheckOK eager env fe s₀ → denoteE s₀.store i = some a →
+    CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some a →
     denoteE s₀.store j = some b →
     Expr.WScoped d a → Expr.WScoped d b →
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).defeq d i j
-    ⦃fun x s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun x s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimV (ConLeche.isDefEqCore .verified eager env) d a b x; ⊤⦄
+        SimV (ConLeche.isDefEqCore (.verified lim) eager env) d a b x; ⊤⦄
   /-- The eager slot: definitional equality in the eager tower, i.e. the knot
   at `eager := true` (con-leche's `defeqE_def`: the slot IS the eager tower's
   `isDefEqCore`), run on the eager tower's own memos and leaving the
   caller's invariant at its flag. -/
   defeqE : ∀ (s₀ : AState) (d : Nat) (i j : EIdx) (a b : Expr),
-    CheckOK eager env fe s₀ → denoteE s₀.store i = some a →
+    CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some a →
     denoteE s₀.store j = some b →
     Expr.WScoped d a → Expr.WScoped d b →
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).defeqE d i j
-    ⦃fun x s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun x s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimV (ConLeche.isDefEqCore .verified true env) d a b x; ⊤⦄
+        SimV (ConLeche.isDefEqCore (.verified lim) true env) d a b x; ⊤⦄
   /-- The io grade (con-leche's task #170): its own body, its own table. -/
   inferIO : ∀ (s₀ : AState) (d : Nat) (i : EIdx) (e : Expr),
-    CheckOK eager env fe s₀ → denoteE s₀.store i = some e →
+    CheckOK (.backed lim eager) env fe s₀ → denoteE s₀.store i = some e →
     Expr.WScoped d e →
     ⦃fun s => s = s₀⦄ (coreKnot .verified eager fe id f).inferIO d i
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧
+    ⦃fun r s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧
         s'.pins = s₀.pins ∧
-        SimE (ConLeche.inferTypeIO .verified eager env) d e s'.store r; ⊤⦄
+        SimE (ConLeche.inferTypeIO (.verified lim) eager env) d e s'.store r; ⊤⦄
 
 /-! ## The base case
 

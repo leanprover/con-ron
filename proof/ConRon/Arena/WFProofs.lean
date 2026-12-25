@@ -5701,9 +5701,8 @@ end ConRon.Arena
 /-! ## The EMPTY arena is well formed (task #97-P3-Frontend-2, round 2)
 
 `Arena/Main.lean`'s `runPipeline` starts at `AState.init EStore.empty`, so the
-byte-level capstone at the SEAM (`Bridge/Frontend/Capstone.lean`'s
-`Arena.no_False_declaration_pipeline`) needs the invariant there and nowhere
-else.  Every clause is vacuous: no tier holds a node, so `view` is `none` at
+byte-level theorem (`Bridge/Stages.lean`'s `stages_accept`) needs the
+invariant there and nowhere else.  Every clause is vacuous: no tier holds a node, so `view` is `none` at
 every handle and `find?` is `none` at every node view, and the counters, the
 capacities and the `Sized` clauses are about empty arrays.
 -/
@@ -5768,7 +5767,7 @@ theorem LsStore.empty_wf : LsStoreWF LsStore.empty := by
 
 /-- con-leche: none — arena infrastructure; **the empty arena is well
 formed**.  This is the invariant `Arena/Main.lean`'s `runPipeline` starts
-from, and the one `Bridge/Frontend/Capstone.lean`'s seam letter needs. -/
+from, and the one `Bridge/Stages.lean` needs. -/
 @[simp] theorem EStore.persFind?_empty (v : ENodeView) :
     (EStore.empty).persFind? v = none := by
   simp only [EStore.persFind?, EStore.pers_empty, ETables.find?_empty]

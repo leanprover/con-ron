@@ -34,9 +34,9 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
   | none => exact .none
   | some b => exact .some rfl
 
-@[sim_simp] theorem natCountMax_eq : Cached.natCountMax = 4294967295 := rfl
+@[sim_simp] theorem natCountMax_eq : ConLeche.natCountMax = 4294967295 := rfl
 @[sim_simp] theorem shiftRight_three (b : Nat) : b.shiftRight 3 = b / 8 := Nat.shiftRight_eq_div_pow b 3
-@[sim_simp] theorem natSizeBytes_eq (n : Nat) : Arena.natSizeBytes n = Cached.natSizeBytes n := rfl
+@[sim_simp] theorem natSizeBytes_eq (n : Nat) : Arena.natSizeBytes n = ConLeche.natSizeBytes n := rfl
 
 @[sim_simp] theorem litNatSized_eq (n : Nat) : Arena.litNatSized n = (do
     if ← Arena.natSizeRefused n then
@@ -52,7 +52,7 @@ theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : 
         | some err => throw err
         | none => if Cached.natResultRefused s.pins.maxNatSize (natBinOpSpec op)
               ((natBinOpSpec op).result a b) then do
-                let _ ← (throw Cached.natNumeralTooBig : Cached.CheckCM PUnit)
+                let _ ← (throw ConLeche.natNumeralTooBig : Cached.CheckCM PUnit)
                 pure (some ((natBinOpSpec op).result a b))
             else pure (some ((natBinOpSpec op).result a b))) := by
   cases op <;> unfold Arena.natBinOpResult natBinOpSpec Cached.natOpRefusal Cached.natResultRefused

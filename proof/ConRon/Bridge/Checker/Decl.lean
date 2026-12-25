@@ -13,7 +13,7 @@ states — free of arm-specific hypotheses.
 
 `DeclOut` has four clauses; the fourth is §8.2's:
 
-    ∃ env', ConLeche.checkDecl .verified (pureOps .verified) s.pins.allowAxioms pinsP env d = .ok env'
+    ∃ env', ConLeche.checkDecl (.verified lim) (pureOps (.verified lim)) s.pins.allowAxioms pinsP env d = .ok env'
 
 The three before it are what the next job on the same worker needs: the store
 invariant survives, the arena only grew, the pin table is untouched.  The
@@ -62,6 +62,8 @@ namespace ConRon.Bridge
 set_option autoImplicit false
 
 open ConLeche ConRon.Arena
+
+variable {lim : Nat}
 
 /-! ## The interned pin variants denote -/
 
@@ -193,13 +195,13 @@ con-leche's pure `checkDecl` accepts the denoted declaration.
 What the environment becomes is not here: con-leche's `checkDecl` pushes what
 the declaration says (con-leche's `checkDecl_pushes`, `Verify/Cached/PureRun.lean`), and the next record's view
 is read off the stream's index, not off this run's environment. -/
-structure DeclOut (pinsP : List NatOpPinSet) (env : Env)
+structure DeclOut (lim : Nat) (pinsP : List NatOpPinSet) (env : Env)
     (d : Declaration) (s : AState) (s' : AState) : Prop where
   state : StateOK s'
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDecl .verified (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP env d =
+    ConLeche.checkDecl (.verified lim) (ConLeche.pureOps (.verified lim)) s.pins.allowAxioms pinsP env d =
       .ok env'
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — **what an
@@ -209,13 +211,13 @@ literal's gates around it and the reserved names' check after it.  At the
 declaration that stores `String` the arm also says that the index it hands back
 answers the environment con-leche's step built (`IFEnvOK`): the gate after it
 (`strGateAfter`) reads `String`'s table there. -/
-structure DeclKindOut (pinsP : List NatOpPinSet) (env : Env)
+structure DeclKindOut (lim : Nat) (pinsP : List NatOpPinSet) (env : Env)
     (d : Declaration) (fe' : IFEnv) (s : AState) (s' : AState) : Prop where
   state : StateOK s'
   ext : Ext s.store s'.store
   pins : s'.pins = s.pins
   run : ∃ env',
-    ConLeche.checkDeclKind (ConLeche.pureOps .verified) s.pins.allowAxioms pinsP env d = .ok env' ∧
+    ConLeche.checkDeclKind (ConLeche.pureOps (.verified lim)) s.pins.allowAxioms pinsP env d = .ok env' ∧
       (ConLeche.declStoresString d = true → IFEnvOK env' fe' s')
 
 end ConRon.Bridge

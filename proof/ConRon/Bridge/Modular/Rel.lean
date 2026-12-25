@@ -31,13 +31,13 @@ open ConLeche.Frontend.Olean (Copy CKindF)
 no non-standard axiom**: the driver's state (`DriverOK`), with the run's flag off.  Con-leche's
 theorem about modular runs is of such runs (`WorkerAccepted` reads the driver's functions without
 the flag). -/
-structure ModOK (s : AState) : Prop extends CheckOK false Env.empty (driverFE s.pins) s where
+structure ModOK (s : AState) : Prop extends DriverOK s where
   noAxioms : s.pins.allowAxioms = false
 
 instance {s : AState} : CoeOut (ModOK s) (DriverOK s) := ⟨ModOK.toCheckOK⟩
 
 /-- con-leche: none — `ModOK` at a state with the same pins. -/
-theorem ModOK.of_check {s s' : AState} (h : CheckOK false Env.empty (driverFE s.pins) s')
+theorem ModOK.of_check {s s' : AState} (h : CheckOK s.pins.maxNatSize Env.empty (driverFE s.pins) s')
     (hp : s'.pins = s.pins) (hal : s.pins.allowAxioms = false) : ModOK s' :=
   ⟨DriverOK.of_check h hp, by rw [hp]; exact hal⟩
 

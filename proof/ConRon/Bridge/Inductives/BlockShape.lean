@@ -44,6 +44,8 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
+variable {lim : Nat}
+
 /-! ## `Option`'s `mapM`, the record lists' shape -/
 
 /-! ## The record's projections -/
@@ -267,7 +269,7 @@ verdict is `Level.isEquiv sP .zero` under `CheckOK` (the cache licence),
 carried along the pure steps before the call. -/
 theorem lvlEqZero_run {env : Env} {fe : IFEnv}
     {s₀ s s₁ s' : AState} {y z : LIdx} {sP : Level} {v : Bool}
-    (hc : CheckOK false env fe s₀) (q : PStep s₀ s) (hy : denoteL s.store.ls y = some sP)
+    (hc : CheckOK lim env fe s₀) (q : PStep s₀ s) (hy : denoteL s.store.ls y = some sP)
     (hz : Arena.zeroLevel s = .ok (z, s₁)) (hr : Arena.lvlEq? y z s₁ = .ok (v, s')) :
     PStep s₀ s' ∧ v = Level.isEquiv sP .zero := by
   obtain ⟨rfl, hzl⟩ := zeroLevel_run (hc.pins.mono q.ext q.pins) hz
@@ -284,7 +286,7 @@ The record completed with the former stage's result sort.  **CORE grade**:
 tier's `withSort_spec` argument). -/
 theorem BlockShape.withSort_spec {env : Env} (fe : IFEnv)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape) (s : LIdx) (sP : Level) :
-    CSpec env fe (fun st => dShape st p = some pP ∧ denoteL st.ls s = some sP)
+    CSpec lim env fe (fun st => dShape st p = some pP ∧ denoteL st.ls s = some sP)
       (Arena.BlockShape.withSort p s)
       (fun st r => dShape st r = some (pP.withSort sP)) := by
   intro s₀ s' r hok hpre hrun
@@ -1663,7 +1665,7 @@ theorem shapeTail_run {env : Env} {fe : IFEnv} (nPd : Nat)
     (csP : List (ConstantVal × Nat × Nat)) (rs : List (IConstantVal × Nat × Nat × Bool × List IRecRule))
     (rsP : List (ConstantVal × Nat × Nat × Bool × List RecRule)) (nIdxs : List Nat) (y : LIdx)
     {s₀ s s' : AState} {r : Except Arena.CheckError Arena.BlockShape}
-    (hc : CheckOK false env fe s₀) (q : PStep s₀ s)
+    (hc : CheckOK lim env fe s₀) (q : PStep s₀ s)
     (hT0 : Frontend.denoteCV s.store cvT0 = some cvT0P)
     (hR0 : Frontend.denoteCV s.store cvR0 = some cvR0P)
     (hTs : cvTs.mapM (Frontend.denoteCV s.store) = some cvTsP)
@@ -1813,7 +1815,7 @@ sort's three arms, each into `shapeTail_run`.  The answers agree as `Option`s:
 the same record, or both an error. -/
 theorem readBlockShape_run {env : Env} {fe : IFEnv} (nPd : Nat)
     (block : List IConstantInfo) (blockP : List ConstantInfo) (s₀ s' : AState)
-    (r : Except Arena.CheckError Arena.BlockShape) (hc : CheckOK false env fe s₀)
+    (r : Except Arena.CheckError Arena.BlockShape) (hc : CheckOK lim env fe s₀)
     (hb : Frontend.denoteCIList s₀.store block = some blockP)
     (hrun : Arena.readBlockShape nPd block s₀ = .ok (r, s')) :
     PStep s₀ s' ∧
@@ -2033,7 +2035,7 @@ theorem dShape_setFlags {st : EStore} {p : Arena.BlockShape} {pP : ConLeche.Bloc
 flags, the twin's and con-leche's the same list (`blockFlagRecs_denote`). -/
 theorem readBlock_run {env : Env} {fe : IFEnv} (nPd : Nat)
     (block : List IConstantInfo) (blockP : List ConstantInfo) (s₀ s' : AState)
-    (r : Except Arena.CheckError Arena.BlockShape) (hc : CheckOK false env fe s₀)
+    (r : Except Arena.CheckError Arena.BlockShape) (hc : CheckOK lim env fe s₀)
     (hb : Frontend.denoteCIList s₀.store block = some blockP)
     (hrun : Arena.readBlock nPd block s₀ = .ok (r, s')) :
     PStep s₀ s' ∧
@@ -2073,7 +2075,7 @@ soundness of the route choice.  CORE grade: `isProp` is `lvlEq?`'s cached
 verdict. -/
 theorem readBlock_spec {env : Env} (fe : IFEnv) (nP : Nat)
     (block : List IConstantInfo) (b : List ConstantInfo) :
-    CSpec env fe (fun st => Frontend.denoteCIList st block = some b)
+    CSpec lim env fe (fun st => Frontend.denoteCIList st block = some b)
       (Arena.readBlock nP block)
       (fun st r => ROp (fun q st p => dShape st p = some q) (ConLeche.readBlock nP b).toOption
         st r.toOption) := by

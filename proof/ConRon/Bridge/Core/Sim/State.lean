@@ -53,11 +53,12 @@ theorem CRel.mono (h : CRel env fe s cs) (hwf : StateOK s') (hx : Ext s.store s'
   h.ofCheck (h.checkOK.mono hwf hx hc hp) hp
 
 /-- con-leche: none — the invariants of the twin that do not look at the caches. -/
-theorem checkOK_caches {k k' : KnotInv} (h : CheckOK k env fe s) {c' : Caches}
-    (hc : CacheOK k' env { s with caches := c' }) : CheckOK k' env fe { s with caches := c' } :=
+theorem checkOK_caches {cs cs' : Cached.CState} (h : CheckOK (.inStep cs) env fe s) {c' : Caches}
+    (hc : CacheOK (.inStep cs') env { s with caches := c' }) :
+    CheckOK (.inStep cs') env fe { s with caches := c' } :=
   ⟨⟨h.state.wf⟩, hc, ⟨h.pins.ready, h.pins.names, h.pins.reserved, h.pins.emptyLevels,
     h.pins.zeroLevel, h.pins.sortOne, h.pins.anon⟩,
-    ⟨h.ienv.hit, h.ienv.cover, h.ienv.tblHit, h.ienv.tblCover, h.ienv.flags, h.ienv.lits⟩⟩
+    ⟨h.ienv.hit, h.ienv.cover, h.ienv.tblHit, h.ienv.tblCover, h.ienv.flags, h.ienv.lits⟩, trivial⟩
 
 /-- con-leche: none — the relation past a change of the twin's caches. -/
 theorem CRel.setTwin {c' : Caches} (h : CRel env fe s cs)
@@ -102,7 +103,7 @@ theorem CRel.fill (h : CRel env fe s cs) (hf : Cached.PureFill env cs cs') : CRe
   have t := h.twin
   ⟨⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
       ⟨by rw [hf.modeMemos]; exact h.plain, by rw [hf.eagerMemos]; exact h.eager⟩⟩,
-    h.pins, h.ienv⟩, hf.tables, by rw [hf.maxNatSize]; exact h.maxNat,
+    h.pins, h.ienv, trivial⟩, hf.tables, by rw [hf.maxNatSize]; exact h.maxNat,
     by rw [hf.loops]; exact h.flag⟩
 
 end ConRon.Bridge.Core

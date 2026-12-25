@@ -49,6 +49,8 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## The interned literals -/
 
 /-- con-leche: ConLeche/Kernel/Basis.lean:38-44 BasisKind.decls — the pinned
@@ -472,6 +474,7 @@ theorem RStep.checkOK {knot : KnotInv} {env : Env} {fe : IFEnv} {s s' : AState}
   caches := hc.caches.monoF h.ext h.frame
   pins := hc.pins.mono h.ext h.pins
   ienv := hc.ienv.mono h.ext
+  limit := h.pins ▸ hc.limit
 
 /-! ## The readers and interns `atLps` runs, in run form -/
 
@@ -1485,7 +1488,7 @@ names (`quotAt_run`).  It serves `checkDecl`'s `.quotDecl`
 arm and the `Quot.sound` record of its `.axiomDecl` arm. -/
 theorem checkQuotRecord_bridge {env : Env} {fe fe' : IFEnv} {k : QuotKind}
     {v : IConstantVal} {cv : ConstantVal} {s s' : AState}
-    (hok : FoldOK env fe s) (hv : Frontend.denoteCV s.store v = some cv)
+    (hok : FoldOK lim env fe s) (hv : Frontend.denoteCV s.store v = some cv)
     (hrun : checkQuotRecord fe k v s = .ok (fe', s')) :
     StateOK s' ∧ Ext s.store s'.store ∧ s'.pins = s.pins ∧
       ∃ env', ConLeche.checkQuotRecord (m := CheckM) env k cv = .ok env' := by
@@ -1529,9 +1532,9 @@ theorem checkQuotRecord_bridge {env : Env} {fe fe' : IFEnv} {k : QuotKind}
 theorem checkDeclKind_bridge_quot {pins : List INatOpPinSet} {pinsP : List NatOpPinSet}
     {env : Env} {fe fe' : IFEnv} {k : QuotKind} {v : IConstantVal}
     {cv : ConstantVal} {s s' : AState}
-    (hok : FoldOK env fe s) (hv : Frontend.denoteCV s.store v = some cv)
+    (hok : FoldOK lim env fe s) (hv : Frontend.denoteCV s.store v = some cv)
     (hrun : Arena.checkDeclKind .verified pins fe (.quotDecl k v) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.quotDecl k cv) fe' s s' := by
+    DeclKindOut lim pinsP env (.quotDecl k cv) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨h1, h2, h3, env', h4⟩ := checkQuotRecord_bridge hok hv hrun
   exact { state := h1, ext := h2, pins := h3,
@@ -2236,7 +2239,7 @@ per index lookup, `matchesPin_run` per shape
 comparison, and `eqStored_run` for the `Eq` presence test. -/
 theorem stdAxiomOk_run {env : Env} {fe : IFEnv}
     {cvA : IConstantVal} {c : ConstantVal} {r : Bool} {s s' : AState}
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cvA = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cvA = some c)
     (hrun : stdAxiomOk fe cvA s = .ok (r, s')) :
     StateOK s' ∧ Ext s.store s'.store ∧ s'.caches = s.caches ∧
       s'.pins = s.pins ∧
@@ -2303,7 +2306,7 @@ theorem stdAxiomOk_run {env : Env} {fe : IFEnv}
 **Proof:** exactly as `stdAxiomOk_run`. -/
 theorem trustCompilerOk_run {env : Env} {fe : IFEnv}
     {cvA : IConstantVal} {c : ConstantVal} {r : Bool} {s s' : AState}
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cvA = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cvA = some c)
     (hrun : trustCompilerOk fe cvA s = .ok (r, s')) :
     StateOK s' ∧ Ext s.store s'.store ∧ s'.caches = s.caches ∧
       s'.pins = s.pins ∧
@@ -2334,7 +2337,7 @@ theorem trustCompilerOk_run {env : Env} {fe : IFEnv}
 test, then `reduceElemOk_run` / `reduceStoredOk_run` and the pinned type. -/
 theorem ofReduceAxOk_run {env : Env} {fe : IFEnv}
     {cvA : IConstantVal} {c : ConstantVal} {r : Bool} {s s' : AState}
-    (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cvA = some c)
+    (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cvA = some c)
     (hrun : ofReduceAxOk fe cvA s = .ok (r, s')) :
     StateOK s' ∧ Ext s.store s'.store ∧ s'.caches = s.caches ∧
       s'.pins = s.pins ∧

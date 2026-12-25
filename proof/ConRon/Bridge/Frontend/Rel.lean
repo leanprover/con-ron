@@ -57,8 +57,7 @@ module uses exactly three names of the checker tier — `FoldOK`, `denoteDecls`
 and `denoteDecl_pext` — and all three are in `Inv.lean`, the BOTTOM of that
 tier.  Importing the whole checker tier here would put
 `Bridge/Frontend/Shared.lean`'s intern exactness ABOVE every module that needs
-to read it; as it is, `Bridge/Checker/Pins.lean` imports `Shared.lean`, and
-only `Bridge/Frontend/Capstone.lean` imports the checker tier whole.
+to read it; as it is, `Bridge/Checker/Pins.lean` imports `Shared.lean`.
 -/
 module
 

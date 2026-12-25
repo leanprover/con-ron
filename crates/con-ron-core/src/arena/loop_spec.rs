@@ -171,7 +171,7 @@ pub fn inst_rev_range_at(
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:458-462 mkAppRange
+/// con-leche: ConLeche/Cached/StateC.lean:436-440 mkAppRange
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:66-72 mkAppRange` — `f` applied to `args[i..j]`.
 pub fn mk_app_range(
     pers: &PersTier,
@@ -2168,19 +2168,21 @@ pub fn lit_op_arity(st: &mut AState, c: &NIdx) -> Result<Option<u64>, CheckError
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:494-500 isPendingLitOp
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:916-921 isPendingLitOp` — an operation the core computes on
-/// literals that is not to be unfolded yet in a loop's rule.
-pub fn is_pending_lit_op(st: &mut AState, opn: bool, c: &NIdx, nargs: u64) -> Result<bool, CheckError> {
+/// con-leche: ConLeche/Cached/LoopSpec.lean:494-501 isPendingLitOp
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:916-923 isPendingLitOp` — an operation the core computes on
+/// literals that is not to be unfolded: an argument is a variable (`opn`) or missing, and can be a literal
+/// later.  At the head of a body (`body`), which may be applied to further arguments, one at its number of
+/// arguments is left alone too: only its instance is computed, or unfolded.
+pub fn is_pending_lit_op(st: &mut AState, body: bool, opn: bool, c: &NIdx, nargs: u64) -> Result<bool, CheckError> {
     match lit_op_arity(st, c) {
         Err(er) => Err(er),
-        Ok(Some(n)) => Ok(opn || nargs < n),
+        Ok(Some(n)) => Ok(opn || nargs < n || (body && nargs == n)),
         Ok(None) => Ok(false),
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:925-941 calleesGo` — add the definitions `e` mentions to
+/// con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:927-943 calleesGo` — add the definitions `e` mentions to
 /// `out` (a memoised walk, `seen` the nodes seen).
 pub fn callees_go(
     pers: &PersTier,
@@ -2216,8 +2218,8 @@ pub fn callees_go(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:925-941 calleesGo` — the walk's memo, read.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:927-943 calleesGo` — the walk's memo, read.
 pub fn seen_get(seen: &HashMap<EIdx, bool>, e: &EIdx) -> bool {
     match seen.get(e) {
         Some(_) => true,
@@ -2225,8 +2227,8 @@ pub fn seen_get(seen: &HashMap<EIdx, bool>, e: &EIdx) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:943-963 calleesNode` — the arms, past the probe.
+/// con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:945-965 calleesNode` — the arms, past the probe.
 pub fn callees_node(
     pers: &PersTier,
     st: &AState,
@@ -2283,8 +2285,8 @@ pub fn callees_node(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:967-971 callees` — the definitions `e` mentions, after
+/// con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:969-973 callees` — the definitions `e` mentions, after
 /// `out`.
 pub fn callees(
     pers: &PersTier,
@@ -2297,8 +2299,8 @@ pub fn callees(
     callees_go(pers, st, fe, &mut seen, CORE_WALK_FUEL, e, out)
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:528-545 hotClosure
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:973-990 hotClosure` — the names `work[i..]` become hot,
+/// con-leche: ConLeche/Cached/LoopSpec.lean:529-546 hotClosure
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:975-992 hotClosure` — the names `work[i..]` become hot,
 /// and with a definition without λs the definitions in its value, transitively: `work` grows.
 pub fn hot_closure(
     pers: &PersTier,
@@ -2336,8 +2338,8 @@ pub fn hot_closure(
     }
 }
 
-/// con-leche: ConLeche/Cached/LoopSpec.lean:547-551 markHotM
-/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:992-996 markHot` — the definitions a normalised body
+/// con-leche: ConLeche/Cached/LoopSpec.lean:548-552 markHotM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:994-998 markHot` — the definitions a normalised body
 /// mentions are hot.
 pub fn mark_hot(pers: &PersTier, st: &mut AState, fe: &IFEnv, e: &EIdx) -> Result<(), CheckError> {
     match callees(pers, st, fe, e, Vec::new()) {

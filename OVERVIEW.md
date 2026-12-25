@@ -126,7 +126,8 @@ message and a pointer to `--help`, and exits 3.
   The verdict, and the declaration a rejection names, are the same at every
   `n`.
 * **`--max-nat-size=N`** sets the largest `Nat` numeral, in bytes, that the
-  checker takes in or computes; a larger one rejects its declaration.  `N` is a
+  checker takes in, computes, or takes for a constructor application where a
+  recursor needs one; a larger one rejects its declaration.  `N` is a
   decimal numeral (`_` allowed between digits), and the default is 134 217 728
   (128 MiB), the official kernel's.  The theorems hold at every value.
 * **`--allow-axioms`** accepts every well-formed axiom, whatever it states, and
@@ -481,7 +482,7 @@ of it is one of the model's is §3.1.
    `checkDeclsPure`);
 3. **con-leche**: `MainTheorem/Conclusions.lean` turns the pure accept into
    the conclusion in con-leche's words, with con-leche's own theorems
-   (`checkDeclsPure_inv`, `model_exists`, `closure_sees_isModel`, …).
+   (`model_exists`, `solution_model_exists`, `closure_sees_isModel`, …).
 
 The theorems are **partial correctness**.  The Rust has one error kind
 con-leche does not, `Native` (§6.5), raised at resource limits such as a full
@@ -496,7 +497,7 @@ every Rust slice is), so on every line its answer is con-leche's
 and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1129-L1135)).
 
 **The staged lemma of a lean4export file**
-([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L666-L693)),
+([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L676-L703)),
 which `main_no_False` is proved from, with the implicit arguments left out:
 
 ```lean
@@ -532,7 +533,7 @@ proves it of the positional reads over the snapshot.  `hpins` holds at every
 pin text, as con-leche's theorems hold at every pin list; the main theorems
 apply it at the embedded `PINS_TEXT`, which is what the driver decodes (an
 opaque constant of the model, §8.1).  `cfg` is the run's configuration
-([`Config`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/config.rs#L17-L30)):
+([`Config`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/config.rs#L18-L34)):
 the lemma holds at every maximum `Nat` size, with and without the partial
 evaluation of loops, and for a run that allows no axioms
 (`hcfg`).  `h6`, `h7` and `h8` are the check phase: the stream's index, the
@@ -540,7 +541,7 @@ frozen tier, and the worker map's accept, `ParallelAll`: lists of record
 positions, one per worker, that together cover every record, each in
 increasing order, each worker's fold of the verified `run_job` over its list
 accepting.  `model_exists`
-([here](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L617-L643))
+([here](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L627-L653))
 takes the same premises without `hfalse` and concludes
 
 ```lean
@@ -548,7 +549,7 @@ takes the same premises without `hfalse` and concludes
 ```
 
 where
-[`RustDenotes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L508-L512)
+[`RustDenotes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L518-L522)
 says that the records the Rust checked, read in a twin state related to the
 Rust's final state, denote a con-leche stream, and that `env` is that stream's
 environment.  The statement goes through the twin because the Rust store is
@@ -606,9 +607,9 @@ which is `main_modular`'s premise.
 ### 3.2 The `.olean` path
 
 `main_oleans` is proved from the `--olean` staged lemmas,
-[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L830-L872)
+[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L840-L882)
 and
-[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L881-L915),
+[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L891-L925),
 on the same three axioms.  They take the calls of §3's staged lemma with the stream's two
 replaced by the `.olean` reader's: `hroots`, the roots' names interned one by
 one, and `h3`, the whole read of their import closure.  Soundness, with the
@@ -655,7 +656,7 @@ same premises without `hcl` … `hty` and concludes as `model_exists` does, at
 (con-leche states no model theorem for `--olean`).
 
 The one new trust premise is
-[`hsnap : SnapshotOf finst fsv F`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L209-L222):
+[`hsnap : SnapshotOf finst fsv F`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L210-L223):
 every answer the file operations give (does the path exist, is it a
 directory, its real path, its bytes, a byte range of it, its size) is the
 answer of one snapshot `F` of the file system, at the paths the reader asks:
@@ -682,10 +683,10 @@ challenge's jobs run with the solution (`justify::solution_of`, `run_job` at
 `Some(&sol)`).  An axiom is accepted when `S` holds a constant of its name and
 statement, up to a renaming of the level parameters, and everything its type
 reads is the same constant in both files up to that renaming (con-leche's
-`justifyWhy`).  `main_compare_json_model` is proved from two staged lemmas,
-[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1285-L1333)
+`Solution.justifies`).  `main_compare_json_model` is proved from two staged lemmas,
+[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1295-L1343)
 and
-[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1359-L1408),
+[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1369-L1418),
 on the same three axioms.  Their premises are the calls of the verified
 driver's `compare_json::compare_json`, one each, in its order (the module note
 of §4b in `MainTheorem/Stages.lean` maps each to its call): §3's calls, with a second `parse_source` (`h3S`, the solution's file, into the
@@ -711,16 +712,15 @@ says that if `C`'s bytes declare a theorem of type `False`, the calls cannot
 all succeed, whatever `S` is.  The solution's run is a premise like any other
 call; nothing is concluded about `S`.
 
-Theorem 1 states the challenge's accept as a *mixed run*
-([`Compare.MixedStep`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Model.lean#L68-L74)):
-each record either a `checkDecl` step of con-leche's pure checker, or the
-justification route (the statement justified, its type's front door, the
-reserved names' check, its axiom pushed).  A mixed run is one of con-leche's
-`SolvedRun`s, and con-leche's theorem about those (`solvedRun_model`) gives the
-model.  The twin's walk over
-what a justified type reads is related to a closed set of shared names, not
-to con-leche's walk, so the two walks' fuels need not agree
-(`justifyWhy_of_cone`).
+Theorem 1 states both accepts as con-leche's specification does
+([`stagesC_accept`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Stages.lean#L155-L193)):
+`checkDeclsPure` accepts the solution, and `checkChallengePure` the challenge with
+it.  The two check phases are one theorem (§7.3), at no solution and at `S`.
+con-leche's `solution_model_exists` gives the model.  The specification asks that
+every constant reachable from what a justified type reads be shared, in no
+particular order, so the order and the fuel of the twin's walk play no part: an
+accepting walk leaves a closed set of shared names that covers what the type reads
+([`justifyWhy_run`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/Cone.lean#L270-L275)).
 
 ### 3.4 The compared `.olean` run
 
@@ -729,9 +729,9 @@ the challenge's lookup (the trusted path when there is one) and the solution
 `S`'s at the solution's, and checks them as §3.3 does, after reading each
 theorem the challenge's file marks as a hole as the axiom of its statement
 (`compare::hole_records`).  Its two theorems,
-[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1666-L1748)
+[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1676-L1758)
 and
-[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1754-L1829),
+[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1764-L1839),
 take the premises of §3.2 with the one read replaced by the compared run's
 calls (the names `C` and `S` interned, the challenge's read with its homes,
 its preparation and holes, the solution's read, preparation and check phase,
@@ -755,7 +755,7 @@ each module's worker (`worker::check_module`, one process per module under
 each from fresh start values) reads what Lean loads for the module, its own
 records and the context the reach takes from the loaded modules, and checks
 the own records against the context.
-[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2671-L2724)
+[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2688-L2742)
 takes one premise per call of the graph check and, for every module of the
 headers' closure, one per call of its worker, all on one snapshot `F` of the
 files (`SnapshotOf`), and concludes con-leche's family of models over the
@@ -778,15 +778,16 @@ The worker's Theorem 1 relates each of its phases to con-leche's: the home
 (`ReachRunHyp`), the copies, and the check phase from `start`
 (`pooledOleanAcceptsFrom_bridge`: a `PureRun` of the own records from the
 context's environment).  The reach's flags are inferred after the worker's
-freeze, on the frozen index (`inferFlags_run`); con-leche states its reach
+freeze, on the frozen index (`inferFlags_run`), at the default maximum `Nat`
+size as in con-leche (`flags_state`); con-leche states its reach
 over any sound inference (`reachWith`, `FlagsOk`), and con-ron's is the
 classical `soundFlags`, whose accept is what the twin's inference
 establishes.
 
 `--modular --compare` and `--module --compare` check a challenge `C` with
 its solution `S` loaded whole (`import all S` added to `C`'s header):
-[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2730-L2835) and
-[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2842-L2924) take the compared
+[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2748-L2855) and
+[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2862-L2946) take the compared
 graph check's calls, a plain worker's at every module but `C` and the
 compare worker's at `C` (with the compare worker's walk of `C`'s closure
 through the trusted path, `compare_module::chal_walk`), and conclude
@@ -826,10 +827,11 @@ non-standard axioms all have non-empty types has a model in the sense of
   have non-empty types in the solution's model.
 
 The proofs use the walks and stages of the runs without the flag.  What is new is
-the axioms' check after each check phase (§6.4): an accept of it gives that nothing
-the checker computes with depends on a non-standard axiom
-([`axiomRule_run`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/AxiomRule.lean#L770-L777)),
-which con-leche's proof needs of a run.  No theorem covers `--allow-axioms` with the
+the axioms' check after each check phase (§6.4), which is part of con-leche's
+specification: an accept of it gives that `axiomBehind` finds no non-standard axiom
+behind what the checker computes with
+([`axiomRule_run`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/AxiomRule.lean#L780-L787)).
+No theorem covers `--allow-axioms` with the
 modular modes, which do not make this check.
 
 ## 4. The expression representation
@@ -921,7 +923,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16435-L16454)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16532-L16551)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves
@@ -1012,7 +1014,9 @@ These are con-leche's memo tables:
 **The tables of the loops.**  A recursor that fires repeatedly on its own
 induction hypotheses is a loop.  Inside `whnf`, con-leche specialises such a
 recursor to its parameters, motives and minor premises, normalises its rules once
-and fires those, and con-ron does the same at the same steps.  The record
+and fires those, and con-ron does the same at the same steps.  A normalised
+rule may be applied to further arguments when it fires, so an operation on literals
+at its head is left alone: the rule's instance computes it, or unfolds it.  The record
 `LoopState` in the per-declaration caches holds what this needs: the specialised
 recursors and their normalised rules, the induction hypotheses that ι steps have
 produced, the definitions that the rules call with their normalised values, and
@@ -1188,8 +1192,9 @@ comparison and popped (`stream_recs`), each recursor's K flag compared with the
 recomputed condition; what the block adds is what `decl_constants` reads off its
 records.  A block the recogniser does not read is declined.
 
-con-leche proves that every job passing is an accept of its pure fold
-(`checkDecls_of_jobs`).
+con-leche proves that every job passing is an accept of its checker
+(`checkDecls_of_jobs`), and that its checker accepts what its specification does
+(`checkDecls_iff`).
 
 ### 6.4 The worker pool
 
@@ -1317,16 +1322,17 @@ Two definitions connect it to con-leche:
 proves that every twin function computes, on denotations, what the
 corresponding con-leche function computes.  The per-declaration statement
 is
-[`Arena.checkDecl_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Fold.lean#L119-L126),
+[`Arena.checkDecl_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Fold.lean#L121-L128),
 and
-[`Arena.pooledAccepts_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Pool.lean#L86-L101)
+[`Arena.pooledAccepts_bridge`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Checker/Pool.lean#L164-L181)
 lifts it to the check phase the driver runs: the index built from the records
-denotes con-leche's index of the denoted stream, and every job accepting is
-the pure fold accepting that stream.  The proof is an induction
-in fold order: a job runs at the frozen index's view of its position, which is
-the environment of the records before it, and the jobs before it (each worker's
-claims are increasing) give that the fold accepted them.  That environment is
-well formed by con-leche's model-free `foldlM_checkDecl_envWF`
+denotes con-leche's index of the denoted stream, and every job accepting, with a
+solution or without one, is an accepting run of con-leche's specification over
+that stream (`CheckRun`).  The proof is an induction
+in the order of the records: a job runs at the frozen index's view of its position,
+which is the environment of the records before it, and the jobs before it (each
+worker's claims are increasing) give a run to there.  That environment is
+well formed by con-leche's model-free `checkRecord_envWF`
 (`ConLeche/Semantics/DeclWF.lean`), so Theorem 1 takes no set theory: `[SetTheory V]`
 enters only at step 3 below, where con-leche's soundness builds the model.  Theorem 1 owns every invariant of the twin's state,
 `StoreWF` included.
@@ -1349,7 +1355,7 @@ graded ones below.
 
 **Spec grades.**  A twin function's statement has one of two grades
 ([`Bridge/Inductives/Run.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Inductives/Run.lean#L60-L76),
-[`Rel.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Inductives/Rel.lean#L61-L78)):
+[`Rel.lean`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Inductives/Rel.lean#L63-L80)):
 
 * **pure grade** (`PSpec`), for functions that do not call the type
   checker: invariant `StateOK` (the store is well-formed), frame `PStep`
@@ -1382,7 +1388,7 @@ number of nodes left, composing `internBVarE`'s spec with `PStep.trans`.
 The type checker itself is proved in two steps, because it is the one part whose
 con-leche counterpart has caches of its own.  First, the twin runs **in step with
 con-leche's cached type checker**
-([`knot_rel`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L151-L154)):
+([`knot_rel`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L153-L156)):
 the two make the same calls in the same order, and their memo tables hold the
 same entries, handles against terms
 ([`InStep`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/InStep.lean#L1-L28)).
@@ -1393,7 +1399,7 @@ cached type checker (`ssimC`) says that its answers are the pure checker's.
 Together they give one statement, indexed by the twin's fuel and the eager flag,
 about the pure knot of `whnfCore`, `whnf`, `infer`, `inferIO`, `defeq` and the
 eager tower's `defeqE`,
-[`KnotSpec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Knot.lean#L111-L128),
+[`KnotSpec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Knot.lean#L113-L130),
 in [`knot_spec`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Core/Induction.lean#L285-L305).
 The induction is on the twin's fuel alone: con-leche's knot is a least fixed point
 with no fuel.  The rest of Theorem 1 reads only this statement.
@@ -1560,11 +1566,12 @@ contains no new mathematics, only glue:
    (`h6`…`h8`, assembled by `poolAccepts_intro`) goes through
    [`pool_accepts_refines`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Checker/Phased.lean#L291-L300).
 2. **Theorem 1** (`Bridge/Stages.lean`): the twin runs feed
-   `Arena.pooledAccepts_bridge`, so con-leche's pure fold accepts the denoted
-   stream at `streamEnv` of it.  Theorem 1 also supplies the one twin-side fact
+   `Arena.pooledAccepts_bridge`, so con-leche's specification accepts the denoted
+   stream (`checkDeclsPure`), at `streamEnv` of it.  Theorem 1 also supplies the one twin-side fact
    the headline relation needs: `StoreWF` of the final twin store.
-3. **con-leche**: `checkDeclsPure_inv` turns the pure accept into a
-   model, and `no_proof_of_False_pure` rules out the `False` theorem.
+3. **con-leche**: its checker accepts what the specification accepts
+   (`checkDecls_iff`), so `checkDecls_sound` gives a model of the environment, in
+   which no constant has the type `False`.
 
 ### 7.7 The leaf tier
 

@@ -15,7 +15,7 @@ recursor records' pins, node agreement (`targetCtorAt`, `targetK53`,
 
 * The twin calls the core at the `IFEnv` it is handed; the specification
   takes a `CheckerOps`, so every core-grade statement here is `CSpecF`
-  against the con-leche function at `pureOps .verified`
+  against the con-leche function at `pureOps (.verified lim)`
   (`Bridge/Inductives/Rel.lean`).
 * `targetAbs` is ONE memoised walk; its statement is the STRUCTURAL
   `ConLeche.targetAbs` (con-leche runs its cached `targetAbsC`), with the memo invariant `TAMemoOK` at handle keys, as
@@ -62,6 +62,8 @@ namespace ConRon.Bridge.Inductives
 set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
+
+variable {lim : Nat}
 
 /-! ## The class record, denoted -/
 
@@ -541,16 +543,16 @@ namespace RC
 /-- con-leche: none — a pure-grade `PSpecP` step taken at the core grade. -/
 theorem pspecP_core {env : Env} {fe : IFEnv} {α : Type}
     {P : EStore → Prop} {c : AM α} {R : EStore → α → Prop} (h : PSpecP P c R)
-    {s₀ s' : AState} {r : α} (hok : CheckOK false env fe s₀) (hp : P s₀.store)
-    (hrun : c s₀ = .ok (r, s')) : CoreStep env fe s₀ s' ∧ R s'.store r := by
+    {s₀ s' : AState} {r : α} (hok : CheckOK lim env fe s₀) (hp : P s₀.store)
+    (hrun : c s₀ = .ok (r, s')) : CoreStep lim env fe s₀ s' ∧ R s'.store r := by
   obtain ⟨hs, hr⟩ := h s₀ s' r hok.state hok.pins hp hrun
   exact ⟨hs.toCore hok, hr⟩
 
 /-- con-leche: none — and a `PSpec` one. -/
 theorem pspec_core {env : Env} {fe : IFEnv} {α : Type}
     {P : EStore → Prop} {c : AM α} {R : EStore → α → Prop} (h : PSpec P c R)
-    {s₀ s' : AState} {r : α} (hok : CheckOK false env fe s₀) (hp : P s₀.store)
-    (hrun : c s₀ = .ok (r, s')) : CoreStep env fe s₀ s' ∧ R s'.store r := by
+    {s₀ s' : AState} {r : α} (hok : CheckOK lim env fe s₀) (hp : P s₀.store)
+    (hrun : c s₀ = .ok (r, s')) : CoreStep lim env fe s₀ s' ∧ R s'.store r := by
   obtain ⟨hs, hr⟩ := h s₀ s' r hok.state hp hrun
   exact ⟨hs.toCore hok, hr⟩
 
@@ -668,10 +670,10 @@ theorem dCtorNf_inv {st : EStore} {n : Arena.NestCtorNf} {nP : ConLeche.NestCtor
 /-- con-leche: none — `lvlsEq?` in run form at the core grade. -/
 theorem lvlsEq?_run {env : Env} {fe : IFEnv} {s₀ s' : AState}
     {us vs : LsIdx} {usP vsP : List Level} {r : Bool}
-    (hok : CheckOK false env fe s₀) (hu : denoteLs s₀.store.lss us = some usP)
+    (hok : CheckOK lim env fe s₀) (hu : denoteLs s₀.store.lss us = some usP)
     (hv : denoteLs s₀.store.lss vs = some vsP)
     (hrun : Arena.lvlsEq? us vs s₀ = .ok (r, s')) :
-    CoreStep env fe s₀ s' ∧ r = Level.isEquivList usP vsP := by
+    CoreStep lim env fe s₀ s' ∧ r = Level.isEquivList usP vsP := by
   obtain ⟨h1, h2, h3, lus, lvs, hu', hv', hr⟩ := AM.of_run (P := fun t => t = s₀) rfl hrun
     (Core.lvlsEq?_spec s₀ us vs hok)
   rw [hu] at hu'; rw [hv] at hv'
@@ -686,7 +688,7 @@ end RC
 /-- con-leche: ConLeche/Kernel/Inductives/RecCheck.lean:310-329 targetParamsDefEq
 **Per-component parameter defeq**: both sides closed over the openers, moved
 to them and member-abstracted, then syntactically equal or inferred and
-defeq; the answer is con-leche's at `pureOps .verified`, with `absM` the
+defeq; the answer is con-leche's at `pureOps (.verified lim)`, with `absM` the
 structural `targetAbs` at the denoted names, levels and holes.
 
 The scoping hypotheses are the cached bridge's (`targetParamsDefEqS_sim`,
@@ -699,15 +701,15 @@ theorem targetParamsDefEq_spec {env : Env} (fe : IFEnv)
     (habs : ∀ e, Expr.WScoped d e → Expr.WScoped d (ConLeche.targetAbs namesP lvlsP holesP e))
     (hp : ∀ x ∈ pfvsP, Expr.WScoped d x) :
     ∀ (as bs : List EIdx) (asP bsP : List Expr),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => TAArgs names lvls holes namesP lvlsP holesP st ∧
         Frontend.denoteEList st pfvs = some pfvsP ∧
         Frontend.denoteEList st as = some asP ∧ Frontend.denoteEList st bs = some bsP)
       (Arena.targetParamsDefEq .verified fe d names lvls holes pfvs as bs)
       (fun _ r v => r = v)
-      (ConLeche.targetParamsDefEq (pureOps .verified) env d
+      (ConLeche.targetParamsDefEq (pureOps (.verified lim)) env d
         (ConLeche.targetAbs namesP lvlsP holesP) pfvsP asP bsP) := by
-  have hknot := hk.knot env fe henv
+  have hknot := hk.knot lim env fe henv
   intro as
   induction as with
   | nil =>
@@ -837,14 +839,14 @@ theorem targetClassMatch_spec {env : Env} (fe : IFEnv)
     (us lvls : LsIdx) (usP lvlsP : List Level) (ds eds : List EIdx) (dsP edsP : List Expr)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t)
     (hp : ∀ x ∈ pfvsP, Expr.WScoped pfvsP.length x) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         Frontend.denoteEList st pfvs = some pfvsP ∧ denoteLs st.lss us = some usP ∧
         Frontend.denoteEList st ds = some dsP ∧ denoteLs st.lss lvls = some lvlsP ∧
         Frontend.denoteEList st eds = some edsP)
       (Arena.targetClassMatch .verified fe p formerTys pfvs us ds lvls eds)
       (fun _ r v => r = v)
-      (ConLeche.targetClassMatch (pureOps .verified) env pP formerTysP pfvsP usP dsP lvlsP edsP) := by
+      (ConLeche.targetClassMatch (pureOps (.verified lim)) env pP formerTysP pfvsP usP dsP lvlsP edsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hft, hpf, hus, hds, hlv, heds⟩ := hpre
   simp only [Arena.targetClassMatch] at hrun
@@ -894,14 +896,14 @@ theorem targetMajorNfs_spec {env : Env} (fe : IFEnv)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t)
     (hp : ∀ x ∈ pfvsP, Expr.WScoped pfvsP.length x) :
     ∀ (es : List Arena.NestCtorNf) (esP : List ConLeche.NestCtorNf),
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         Frontend.denoteEList st pfvs = some pfvsP ∧ denoteLs st.lss us = some usP ∧
         Frontend.denoteEList st ds = some dsP ∧ dCtors st ctors = some ctorsP ∧
         es.mapM (dCtorNf st) = some esP)
       (Arena.targetMajorNfs .verified fe p formerTys pfvs us ds ctors es)
       (fun st r v => r.mapM (dCtorNf st) = some v)
-      (ConLeche.targetMajorNfs (pureOps .verified) env pP formerTysP pfvsP usP dsP ctorsP esP) := by
+      (ConLeche.targetMajorNfs (pureOps (.verified lim)) env pP formerTysP pfvsP usP dsP ctorsP esP) := by
   intro es
   induction es with
   | nil =>
@@ -970,7 +972,7 @@ reads through the three readback caches `CheckOK` keeps sound. -/
 theorem targetCtorAt_spec {env : Env} (fe : IFEnv)
     (M : Arena.TargetMajor) (MP : ConLeche.TargetMajor) (c : IConstantVal)
     (cP : ConstantVal) :
-    CSpec env fe (fun st => dMajor st M = some MP ∧ Frontend.denoteCV st c = some cP)
+    CSpec lim env fe (fun st => dMajor st M = some MP ∧ Frontend.denoteCV st c = some cP)
       (Arena.targetCtorAt M c) (RE (ConLeche.targetCtorAt MP cP)) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hM, hc⟩ := hpre
@@ -1060,9 +1062,9 @@ scoping hypothesis is the cached bridge's (`targetPinTysS_sim`). -/
 theorem targetPinTys_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (d : Nat) :
     ∀ (xs : List EIdx) (xsP : List Expr), (∀ x ∈ xsP, Expr.WScoped d x) →
-    CSpecF env fe (fun st => Frontend.denoteEList st xs = some xsP)
+    CSpecF lim env fe (fun st => Frontend.denoteEList st xs = some xsP)
       (Arena.targetPinTys .verified fe d xs) (fun _ _ _ => True)
-      (ConLeche.targetPinTys (pureOps .verified) env d xsP) := by
+      (ConLeche.targetPinTys (pureOps (.verified lim)) env d xsP) := by
   intro xs
   induction xs with
   | nil =>
@@ -1091,9 +1093,9 @@ theorem targetMajorPins_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env) (rP : Nat)
     (M : Arena.TargetMajor) (MP : ConLeche.TargetMajor)
     (hds : MP.member = none → ∀ x ∈ MP.ds, Expr.WScoped rP x) :
-    CSpecF env fe (fun st => dMajor st M = some MP)
+    CSpecF lim env fe (fun st => dMajor st M = some MP)
       (Arena.targetMajorPins .verified fe rP M) (fun _ _ _ => True)
-      (ConLeche.targetMajorPins (pureOps .verified) (mkFEnv env) rP MP) := by
+      (ConLeche.targetMajorPins (pureOps (.verified lim)) (mkFEnv env) rP MP) := by
   intro s₀ s' r hok hM hrun
   obtain ⟨hind, hlv, hdsd, -, -, -, hmem, -, -⟩ := dMajor_inv hM
   simp only [Arena.targetMajorPins] at hrun
@@ -1124,12 +1126,12 @@ theorem targetOutsideInst_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (I : NIdx) (IP : ConLeche.Name) (us : LsIdx) (usP : List Level) (ds : List EIdx)
     (dsP : List Expr) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => denoteN st.ns I = some IP ∧ denoteLs st.lss us = some usP ∧
         Frontend.denoteEList st ds = some dsP)
       (Arena.targetOutsideInst .verified fe I us ds)
       (fun st r v => r.1 = v.1 ∧ denoteL st.ls r.2 = some v.2)
-      (ConLeche.targetOutsideInst (pureOps .verified) (mkFEnv env) IP usP dsP) := by
+      (ConLeche.targetOutsideInst (pureOps (.verified lim)) (mkFEnv env) IP usP dsP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hI, hus, hds⟩ := hpre
   simp only [Arena.targetOutsideInst] at hrun
@@ -1453,12 +1455,12 @@ theorem targetK53_spec {env : Env} (fe : IFEnv)
     (tele : List EIdx) (teleP : List Expr)
     (majDom f : EIdx) (majDomP fP : Expr)
     (hformer : ∀ t ∈ formerTysP, Expr.WScoped 0 t) (hMc : Cached.TargetMajScoped McP) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧ Frontend.denoteEList st formerTys = some formerTysP ∧
         dMajor st Mc = some McP ∧ Frontend.denoteEList st tele = some teleP ∧
         denoteE st majDom = some majDomP ∧ denoteE st f = some fP)
       (Arena.targetK53 .verified fe p formerTys Mc tele majDom f) (fun _ r v => r = v)
-      (ConLeche.targetK53 (pureOps .verified) env pP formerTysP McP teleP majDomP fP) := by
+      (ConLeche.targetK53 (pureOps (.verified lim)) env pP formerTysP McP teleP majDomP fP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hft, hMc', htele, hmd, hf⟩ := hpre
   obtain ⟨-, hMlv, hMds, hMnpc, -, -, -, -, hMpf⟩ := dMajor_inv hMc'
@@ -2015,13 +2017,13 @@ theorem targetMajorOf_spec {env : Env} (fe : IFEnv)
     (hk : CoreSpec Arena.checkFuel) (henv : EnvWF env)
     (p : Arena.BlockShape) (pP : ConLeche.BlockShape)
     (pfvs fvs : List EIdx) (pfvsP fvsP : List Expr) (mty : EIdx) (mtyP : Expr) :
-    CSpecF env fe
+    CSpecF lim env fe
       (fun st => dShape st p = some pP ∧
         Frontend.denoteEList st pfvs = some pfvsP ∧ Frontend.denoteEList st fvs = some fvsP ∧
         denoteE st mty = some mtyP)
       (Arena.targetMajorOf .verified fe p pfvs fvs mty)
       (fun st r v => dMajor st r = some v)
-      (ConLeche.targetMajorOf (pureOps .verified) (mkFEnv env) pP pfvsP fvsP mtyP) := by
+      (ConLeche.targetMajorOf (pureOps (.verified lim)) (mkFEnv env) pP pfvsP fvsP mtyP) := by
   intro s₀ s' r hok hpre hrun
   obtain ⟨hsh, hpf, hfv, hmty⟩ := hpre
   obtain ⟨hmems, -, hnP, -, hres, -⟩ := dShape_inv hsh

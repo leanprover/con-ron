@@ -386,6 +386,10 @@ which is only meaningful because these hold. -/
 bridge is stated at. -/
 private def MU : CheckMode := .verified
 
+/-- con-leche: none — con-leche's configuration at that mode, and at the default maximum `Nat` size,
+which is the fixture's too. -/
+private def CU : CoreConfig := { mode := MU }
+
 /-- con-leche: none — the knot fuel and the ambient depth.  The fixture's
 deepest reduction is a handful of knot levels; 60 is a comfortable margin,
 and a smaller number than `checkFuel` keeps the kernel reduction of these
@@ -448,70 +452,70 @@ private def okB : ConLeche.CheckM Bool → Bool → Bool
   | .ok a, b => a == b
   | .error _, _ => false
 
-#guard okE (ConLeche.whnf MU false envCL 0 tTwo) (.lit (.natVal 2))
-#guard okE (ConLeche.whnf MU false envCL 0 tBetaSucc) (.lit (.natVal 4))
-#guard okE (ConLeche.inferTypeCore MU false envCL 0 tLit7) natTy
-#guard okE (ConLeche.inferTypeCore MU false envCL 0 tIdNat) tPiNat
-#guard okB (ConLeche.isDefEqCore MU false envCL 0 tPfA tPfB) true
-#guard okB (ConLeche.isDefEqCore MU false envCL 0 tTwo tLit7) false
-#guard okE (ConLeche.inferTypeCore MU false envCL 0 tLetTwo) natTy
+#guard okE (ConLeche.whnf CU false envCL 0 tTwo) (.lit (.natVal 2))
+#guard okE (ConLeche.whnf CU false envCL 0 tBetaSucc) (.lit (.natVal 4))
+#guard okE (ConLeche.inferTypeCore CU false envCL 0 tLit7) natTy
+#guard okE (ConLeche.inferTypeCore CU false envCL 0 tIdNat) tPiNat
+#guard okB (ConLeche.isDefEqCore CU false envCL 0 tPfA tPfB) true
+#guard okB (ConLeche.isDefEqCore CU false envCL 0 tTwo tLit7) false
+#guard okE (ConLeche.inferTypeCore CU false envCL 0 tLetTwo) natTy
 
 /-! ## `whnf` — twelve subjects
 
 Each line is "the arena's `whnf` and con-leche's `whnf` agree on this term",
 with the con-leche side computed from the denotation. -/
 
-#guard chkE (whnf MU FX.fe F 0 FX.two) (ConLeche.whnf MU false envCL 0 tTwo)
-#guard chkE (whnf MU FX.fe F 0 FX.ax) (ConLeche.whnf MU false envCL 0 tAx)
-#guard chkE (whnf MU FX.fe F 0 FX.lit7) (ConLeche.whnf MU false envCL 0 tLit7)
-#guard chkE (whnf MU FX.fe F 0 FX.succ3) (ConLeche.whnf MU false envCL 0 tSucc3)
-#guard chkE (whnf MU FX.fe F 0 FX.betaTwo) (ConLeche.whnf MU false envCL 0 tBetaTwo)
-#guard chkE (whnf MU FX.fe F 0 FX.betaSucc) (ConLeche.whnf MU false envCL 0 tBetaSucc)
-#guard chkE (whnf MU FX.fe F 0 FX.piNat) (ConLeche.whnf MU false envCL 0 tPiNat)
-#guard chkE (whnf MU FX.fe F 0 FX.sort0) (ConLeche.whnf MU false envCL 0 tSort0)
-#guard chkE (whnf MU FX.fe F 1 FX.fv0) (ConLeche.whnf MU false envCL 1 tFv0)
-#guard chkE (whnf MU FX.fe F 0 FX.idNat) (ConLeche.whnf MU false envCL 0 tIdNat)
-#guard chkE (whnf MU FX.fe F 0 FX.appAx) (ConLeche.whnf MU false envCL 0 tAppAx)
-#guard chkE (whnf MU FX.fe F 0 FX.nat) (ConLeche.whnf MU false envCL 0 natTy)
+#guard chkE (whnf MU FX.fe F 0 FX.two) (ConLeche.whnf CU false envCL 0 tTwo)
+#guard chkE (whnf MU FX.fe F 0 FX.ax) (ConLeche.whnf CU false envCL 0 tAx)
+#guard chkE (whnf MU FX.fe F 0 FX.lit7) (ConLeche.whnf CU false envCL 0 tLit7)
+#guard chkE (whnf MU FX.fe F 0 FX.succ3) (ConLeche.whnf CU false envCL 0 tSucc3)
+#guard chkE (whnf MU FX.fe F 0 FX.betaTwo) (ConLeche.whnf CU false envCL 0 tBetaTwo)
+#guard chkE (whnf MU FX.fe F 0 FX.betaSucc) (ConLeche.whnf CU false envCL 0 tBetaSucc)
+#guard chkE (whnf MU FX.fe F 0 FX.piNat) (ConLeche.whnf CU false envCL 0 tPiNat)
+#guard chkE (whnf MU FX.fe F 0 FX.sort0) (ConLeche.whnf CU false envCL 0 tSort0)
+#guard chkE (whnf MU FX.fe F 1 FX.fv0) (ConLeche.whnf CU false envCL 1 tFv0)
+#guard chkE (whnf MU FX.fe F 0 FX.idNat) (ConLeche.whnf CU false envCL 0 tIdNat)
+#guard chkE (whnf MU FX.fe F 0 FX.appAx) (ConLeche.whnf CU false envCL 0 tAppAx)
+#guard chkE (whnf MU FX.fe F 0 FX.nat) (ConLeche.whnf CU false envCL 0 natTy)
 
 /-! ## `whnfCore` — the delta-free head normal form
 
 The same subjects: `whnfCore` must NOT unfold `two`, where `whnf` does. -/
 
-#guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.two) (ConLeche.whnfCore MU false envCL 0 tTwo)
+#guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.two) (ConLeche.whnfCore CU false envCL 0 tTwo)
 #guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.betaTwo)
-  (ConLeche.whnfCore MU false envCL 0 tBetaTwo)
+  (ConLeche.whnfCore CU false envCL 0 tBetaTwo)
 #guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.succ3)
-  (ConLeche.whnfCore MU false envCL 0 tSucc3)
-#guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.piPi) (ConLeche.whnfCore MU false envCL 0 tPiPi)
+  (ConLeche.whnfCore CU false envCL 0 tSucc3)
+#guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.piPi) (ConLeche.whnfCore CU false envCL 0 tPiPi)
 
 /-! ## `infer` — twelve subjects, the last two failures -/
 
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.sort0)
-  (ConLeche.inferTypeCore MU false envCL 0 tSort0)
+  (ConLeche.inferTypeCore CU false envCL 0 tSort0)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.sort1)
-  (ConLeche.inferTypeCore MU false envCL 0 tSort1)
+  (ConLeche.inferTypeCore CU false envCL 0 tSort1)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.lit7)
-  (ConLeche.inferTypeCore MU false envCL 0 tLit7)
+  (ConLeche.inferTypeCore CU false envCL 0 tLit7)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.two)
-  (ConLeche.inferTypeCore MU false envCL 0 tTwo)
+  (ConLeche.inferTypeCore CU false envCL 0 tTwo)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.ax)
-  (ConLeche.inferTypeCore MU false envCL 0 tAx)
+  (ConLeche.inferTypeCore CU false envCL 0 tAx)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.pfA)
-  (ConLeche.inferTypeCore MU false envCL 0 tPfA)
+  (ConLeche.inferTypeCore CU false envCL 0 tPfA)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.succ3)
-  (ConLeche.inferTypeCore MU false envCL 0 tSucc3)
+  (ConLeche.inferTypeCore CU false envCL 0 tSucc3)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.idNat)
-  (ConLeche.inferTypeCore MU false envCL 0 tIdNat)
+  (ConLeche.inferTypeCore CU false envCL 0 tIdNat)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.piNat)
-  (ConLeche.inferTypeCore MU false envCL 0 tPiNat)
+  (ConLeche.inferTypeCore CU false envCL 0 tPiNat)
 #guard chkE (inferTypeCore MU FX.fe F 1 FX.fv0)
-  (ConLeche.inferTypeCore MU false envCL 1 tFv0)
+  (ConLeche.inferTypeCore CU false envCL 1 tFv0)
 -- the two failure shapes: an unknown constant, and an out-of-scope `fvar`
 #guard chkEKind (inferTypeCore MU FX.fe F 0 FX.unknown)
-  (ConLeche.inferTypeCore MU false envCL 0 tUnknown)
+  (ConLeche.inferTypeCore CU false envCL 0 tUnknown)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.fv0)
-  (ConLeche.inferTypeCore MU false envCL 0 tFv0)
+  (ConLeche.inferTypeCore CU false envCL 0 tFv0)
 
 /-! ## `inferIO` — the io grade, under its own memo
 
@@ -520,38 +524,38 @@ what this checks is the weaker, necessary condition — the two grades agree on
 the fixture, which they must at `.verified`. -/
 
 #guard chkE ((pureFnsA MU false FX.fe F).inferIO 0 FX.two)
-  (ConLeche.inferTypeIO MU false envCL 0 tTwo)
+  (ConLeche.inferTypeIO CU false envCL 0 tTwo)
 #guard chkE ((pureFnsA MU false FX.fe F).inferIO 0 FX.idNat)
-  (ConLeche.inferTypeIO MU false envCL 0 tIdNat)
+  (ConLeche.inferTypeIO CU false envCL 0 tIdNat)
 #guard chkE ((pureFnsA MU false FX.fe F).inferIO 0 FX.succ3)
-  (ConLeche.inferTypeIO MU false envCL 0 tSucc3)
+  (ConLeche.inferTypeIO CU false envCL 0 tSucc3)
 
 /-! ## `defeq` — twelve pairs, both verdicts -/
 
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.two FX.two)
-  (ConLeche.isDefEqCore MU false envCL 0 tTwo tTwo)
+  (ConLeche.isDefEqCore CU false envCL 0 tTwo tTwo)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.two FX.lit7)
-  (ConLeche.isDefEqCore MU false envCL 0 tTwo tLit7)
+  (ConLeche.isDefEqCore CU false envCL 0 tTwo tLit7)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.zero FX.zero)
-  (ConLeche.isDefEqCore MU false envCL 0 zeroE zeroE)
+  (ConLeche.isDefEqCore CU false envCL 0 zeroE zeroE)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.pfA FX.pfB)
-  (ConLeche.isDefEqCore MU false envCL 0 tPfA tPfB)
+  (ConLeche.isDefEqCore CU false envCL 0 tPfA tPfB)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.pfA FX.pfA)
-  (ConLeche.isDefEqCore MU false envCL 0 tPfA tPfA)
+  (ConLeche.isDefEqCore CU false envCL 0 tPfA tPfA)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.sort0 FX.sort1)
-  (ConLeche.isDefEqCore MU false envCL 0 tSort0 tSort1)
+  (ConLeche.isDefEqCore CU false envCL 0 tSort0 tSort1)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.sort0 FX.sort0)
-  (ConLeche.isDefEqCore MU false envCL 0 tSort0 tSort0)
+  (ConLeche.isDefEqCore CU false envCL 0 tSort0 tSort0)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.idNat FX.idNat)
-  (ConLeche.isDefEqCore MU false envCL 0 tIdNat tIdNat)
+  (ConLeche.isDefEqCore CU false envCL 0 tIdNat tIdNat)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.piNat FX.piNat)
-  (ConLeche.isDefEqCore MU false envCL 0 tPiNat tPiNat)
+  (ConLeche.isDefEqCore CU false envCL 0 tPiNat tPiNat)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.ax FX.two)
-  (ConLeche.isDefEqCore MU false envCL 0 tAx tTwo)
+  (ConLeche.isDefEqCore CU false envCL 0 tAx tTwo)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.betaTwo FX.succ3)
-  (ConLeche.isDefEqCore MU false envCL 0 tBetaTwo tSucc3)
+  (ConLeche.isDefEqCore CU false envCL 0 tBetaTwo tSucc3)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.nat FX.sort0)
-  (ConLeche.isDefEqCore MU false envCL 0 natTy tSort0)
+  (ConLeche.isDefEqCore CU false envCL 0 natTy tSort0)
 
 /-! ## `let` — official's `infer_let` (con-leche's task #342), and `whnf`'s ζ
 
@@ -559,14 +563,14 @@ A let whose value fits its type infers its body at the value; a let whose
 value does not is rejected; `whnfCore` reduces the `let`. -/
 
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.letTwo)
-  (ConLeche.inferTypeCore MU false envCL 0 tLetTwo)
+  (ConLeche.inferTypeCore CU false envCL 0 tLetTwo)
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.letBad)
-  (ConLeche.inferTypeCore MU false envCL 0 tLetBad)
+  (ConLeche.inferTypeCore CU false envCL 0 tLetBad)
 #guard chkE ((pureFnsA MU false FX.fe F).inferIO 0 FX.letTwo)
-  (ConLeche.inferTypeIO MU false envCL 0 tLetTwo)
+  (ConLeche.inferTypeIO CU false envCL 0 tLetTwo)
 #guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.letTwo)
-  (ConLeche.whnfCore MU false envCL 0 tLetTwo)
-#guard chkE (whnf MU FX.fe F 0 FX.letTwo) (ConLeche.whnf MU false envCL 0 tLetTwo)
+  (ConLeche.whnfCore CU false envCL 0 tLetTwo)
+#guard chkE (whnf MU FX.fe F 0 FX.letTwo) (ConLeche.whnf CU false envCL 0 tLetTwo)
 
 /-! ## The batched walks, against con-leche's own chained bodies
 
@@ -578,28 +582,28 @@ against `ConLeche`'s chained body on the denotation. -/
 
 -- `inferPis` / `inferPisOut`'s `imax` fold, three binders deep
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.pi3)
-  (ConLeche.inferTypeCore MU false envCL 0 tPi3)
+  (ConLeche.inferTypeCore CU false envCL 0 tPi3)
 -- `inferLams` / `inferLamsLeaf` / `inferLamsOut`, two binders deep
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.lam2)
-  (ConLeche.inferTypeCore MU false envCL 0 tLam2)
+  (ConLeche.inferTypeCore CU false envCL 0 tLam2)
 -- `whnfApp` / `betaPeel`: a two-argument β redex peeled in ONE group
 #guard chkE ((pureFnsA MU false FX.fe F).whnfCore false 0 FX.beta2)
-  (ConLeche.whnfCore MU false envCL 0 tBeta2)
-#guard chkE (whnf MU FX.fe F 0 FX.beta2) (ConLeche.whnf MU false envCL 0 tBeta2)
+  (ConLeche.whnfCore CU false envCL 0 tBeta2)
+#guard chkE (whnf MU FX.fe F 0 FX.beta2) (ConLeche.whnf CU false envCL 0 tBeta2)
 -- `inferApp` / `inferSpine`: the same spine, inferred head-first
 #guard chkE (inferTypeCore MU FX.fe F 0 FX.beta2)
-  (ConLeche.inferTypeCore MU false envCL 0 tBeta2)
+  (ConLeche.inferTypeCore CU false envCL 0 tBeta2)
 #guard chkE ((pureFnsA MU false FX.fe F).inferIO 0 FX.beta2)
-  (ConLeche.inferTypeIO MU false envCL 0 tBeta2)
+  (ConLeche.inferTypeIO CU false envCL 0 tBeta2)
 -- `defeqBinders` (∀ and λ): two telescopes descended together
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.pi3 FX.pi3)
-  (ConLeche.isDefEqCore MU false envCL 0 tPi3 tPi3)
+  (ConLeche.isDefEqCore CU false envCL 0 tPi3 tPi3)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.pi3 FX.piPi)
-  (ConLeche.isDefEqCore MU false envCL 0 tPi3 tPiPi)
+  (ConLeche.isDefEqCore CU false envCL 0 tPi3 tPiPi)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.lam2 FX.lam2)
-  (ConLeche.isDefEqCore MU false envCL 0 tLam2 tLam2)
+  (ConLeche.isDefEqCore CU false envCL 0 tLam2 tLam2)
 #guard chkB (isDefEqCore MU FX.fe F 0 FX.lam2 FX.idNat)
-  (ConLeche.isDefEqCore MU false envCL 0 tLam2 tIdNat)
+  (ConLeche.isDefEqCore CU false envCL 0 tLam2 tIdNat)
 
 /-! ## `ensureSort` -/
 
@@ -612,11 +616,11 @@ private def chkL (c : AM LIdx) (expect : ConLeche.CheckM Level) : Bool :=
   | _, _ => false
 
 #guard chkL (ensureSortCore MU FX.fe F 0 FX.nat)
-  (ConLeche.ensureSortCore MU false envCL 0 natTy)
+  (ConLeche.ensureSortCore CU false envCL 0 natTy)
 #guard chkL (ensureSortCore MU FX.fe F 0 FX.sort0)
-  (ConLeche.ensureSortCore MU false envCL 0 tSort0)
+  (ConLeche.ensureSortCore CU false envCL 0 tSort0)
 #guard chkL (ensureSortCore MU FX.fe F 0 FX.two)
-  (ConLeche.ensureSortCore MU false envCL 0 tTwo)
+  (ConLeche.ensureSortCore CU false envCL 0 tTwo)
 
 /-! ## The memo: the second call hits, and answers identically
 
@@ -718,5 +722,101 @@ reused by the next declaration. -/
   dropScratch
   let after := (← get).caches.whnfC.contains h
   pure (inside && scratch && !after))
+
+/-! ## Operations on literals and the loops
+
+con-leche's `CheckerIOTests.lean` (`MajorConversion`, `LoopRuleFurther`): a literal over the maximum size is
+refused where it becomes a constructor, and an operation on literals at the head of a loop's rule is not
+computed there, because the loop's result may be applied to further arguments. -/
+
+section Literals
+
+/-- con-leche: none — `x` at the empty store's reserved names, with the maximum size `limit` and the
+loops evaluated partially or not. -/
+private def runLit {α : Type} (limit : Nat) (loops : Bool) (x : AM α) : Except CheckError (α × AState) :=
+  (do
+    internReservedPins
+    modify fun (s : AState) => { s with pins := { s.pins with maxNatSize := limit, loopPartialEval := loops } }
+    x).run (AState.init EStore.empty)
+
+/-- con-leche: none — an environment that stores the literal support. -/
+private def litCL : ConLeche.Env :=
+  ⟨[ .axiomInfo ⟨ConLeche.natName, [], .sort .zero⟩, .axiomInfo ⟨ConLeche.natZeroName, [], .sort .zero⟩,
+     .axiomInfo ⟨ConLeche.natSuccName, [], .sort .zero⟩ ], []⟩
+
+/-- con-leche: none — the twin converts the literal `n` as con-leche's specification does. -/
+private def convAgrees (limit n : Nat) : Bool :=
+  let e : ConLeche.Expr := .lit (.natVal n)
+  let run := runLit limit true do
+    let fe ← mkIFEnvLits ⟨← internConsts litCL.consts, []⟩
+    litToCtorIfNat fe (← internExprT e)
+  match run, ConLeche.natMajorToCtor { maxNatSize := limit } litCL e with
+  | .ok (r, s), .ok v => denoteE s.store r == some v
+  | .error a, .error b => errEq a b
+  | _, _ => false
+
+#guard [0, 1, 2 ^ 64 - 1, 2 ^ 64, 2 ^ 130].all fun n => [8, 16, 24, 134217728].all (convAgrees · n)
+
+/-- con-leche: none — `refuseBigMajor` alone accepts the literal `n`. -/
+private def majorOk (limit n : Nat) : Bool :=
+  (runLit limit true do
+    let fe ← mkIFEnvLits ⟨← internConsts litCL.consts, []⟩
+    refuseBigMajor fe (← internExprT (.lit (.natVal n)))).toOption.isSome
+
+#guard majorOk 8 (2 ^ 64 - 1)
+#guard !majorOk 8 (2 ^ 64)
+#guard majorOk 16 (2 ^ 64)
+
+/-- con-leche: none — `f` applied to `as`. -/
+private def appsT (f : ConLeche.Expr) (as : List ConLeche.Expr) : ConLeche.Expr := as.foldl .app f
+
+/-- con-leche: none — a literal. -/
+private def numT (n : Nat) : ConLeche.Expr := .lit (.natVal n)
+
+/-- con-leche: none — `Nat.rec` at a constant motive; `s` is the step under its two variables. -/
+private def natRecT (z s m : ConLeche.Expr) : ConLeche.Expr :=
+  appsT (.const (ConLeche.natName.str "rec") [.succ .zero])
+    [.lam natTy natTy, z, .lam natTy (.lam natTy s), m]
+
+/-- con-leche: none — the basis of `Nat`, never a proposition as an install finds it (a loop over it is
+specialised only then), and a `Nat.mul` by recursion on its second argument. -/
+private def mulCL : ConLeche.Env :=
+  ⟨.defnInfo ⟨ConLeche.natMulName, [], .forallE natTy (.forallE natTy natTy)⟩
+      (.lam natTy (.lam natTy (natRecT zeroE (.bvar 0) (.bvar 0)))) .abbrev ::
+    ConLeche.natBasis.map fun
+      | .indInfo cv caps => .indInfo cv { caps with neverZero := true }
+      | c => c, []⟩
+
+/-- con-leche: none — an operation that is refused when it is computed. -/
+private def refusedT : ConLeche.Expr := appsT (.const ConLeche.natPowName []) [numT 2, numT (2 ^ 40)]
+
+/-- con-leche: none — a loop of three rounds that returns `z`. -/
+private def loopT (z : ConLeche.Expr) : ConLeche.Expr := natRecT z (.bvar 0) (numT 3)
+
+/-- con-leche: none — the twin's `whnf` with the loops on and off answers as con-leche's specification
+does, whose answer is `v` (`none`: refused); and a loop was specialised where they are on. -/
+private def loopAnswers (e : ConLeche.Expr) (v : Option ConLeche.Expr) : Bool :=
+  let spec := ConLeche.whnf {} false mulCL 0 e
+  [false, true].all fun on =>
+    let run := runLit maxNatSizeDefault on do
+      let fe ← mkIFEnvLits ⟨← internConsts mulCL.consts, []⟩
+      let r ← whnf MU fe F 0 (← internExprT e)
+      pure (r, ← hasSpecs)
+    match run, spec, v with
+    | .ok ((r, specs), s), .ok w, some v => denoteE s.store r == some w && w == v && specs == on
+    | .error a, .error b, none => errEq a b
+    | _, _, _ => false
+
+#guard loopAnswers (loopT (numT 5)) (some (numT 5))
+-- the operation has a further argument, seen by the loop or not: it is unfolded, never computed
+#guard loopAnswers (.app (loopT (appsT (.const ConLeche.natMulName []) [refusedT, numT 0])) (numT 7))
+  (some (.app zeroE (numT 7)))
+#guard loopAnswers
+  (.app (.letE natTy (numT 1) (loopT (appsT (.const ConLeche.natMulName []) [refusedT, numT 0]))) (numT 7))
+  (some (.app zeroE (numT 7)))
+-- without it the operation is computed, and refused
+#guard loopAnswers (loopT (appsT (.const ConLeche.natMulName []) [refusedT, numT 0])) none
+
+end Literals
 
 end ConRon.Arena

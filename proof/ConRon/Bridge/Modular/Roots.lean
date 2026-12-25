@@ -133,7 +133,7 @@ theorem name_exact {st : EStore} {x : Arena.NeedsSt} {xP : ConLeche.Cached.Needs
 theorem litNeeds_exact {s s' : AState} {l : Literal} {acc r : List NIdx} (hp : PinsOK s)
     {accP : List ConLeche.Name} (hacc : denoteNList s.store.ns acc = some accP)
     (hrun : Arena.litNeeds l acc s = .ok (r, s')) :
-    s' = s ∧ denoteNList s.store.ns r = some (accP ++ ConLeche.Cached.litNeeds l) := by
+    s' = s ∧ denoteNList s.store.ns r = some (accP ++ ConLeche.litNeeds l) := by
   simp only [Arena.litNeeds] at hrun
   obtain ⟨ns, s1, h1, h2⟩ := AM.bind_ok hrun
   obtain ⟨hs1, hns⟩ := strLitNames_den hp h1

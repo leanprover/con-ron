@@ -237,7 +237,7 @@ theorem CRel.ofRead {s' : AState} (h : CRel env fe s cs)
   checkOK := ⟨hst, ⟨by rw [hc]; exact h.twin.lvlEq.mono hx, by rw [hc]; exact h.twin.lvlsEq.mono hx,
       by rw [hc]; exact h.twin.constTy.mono hx, by rw [hc]; exact h.twin.constVal.mono hx,
       by rw [hc]; exact h.twin.ruleBody.mono hx, hL, hN, hLs,
-      by rw [hc]; exact h.twin.knot.mono hx⟩, h.pins.mono hx hp, h.ienv.mono hx⟩
+      by rw [hc]; exact h.twin.knot.mono hx⟩, h.pins.mono hx hp, h.ienv.mono hx, trivial⟩
   con := h.con
   maxNat := by rw [hp]; exact h.maxNat
   flag := by rw [hp]; exact h.flag

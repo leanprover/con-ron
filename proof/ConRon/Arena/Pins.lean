@@ -326,13 +326,13 @@ def pinSortOne : AM EIdx := do
   if pinsReady s then pure s.pins.sortOne
   else fail (.internal "arena: reserved-name pins not interned")
 
-/-- con-leche: ConLeche/Cached/StateC.lean:429-433 maxNatSizeM — the run's
+/-- con-leche: ConLeche/Cached/StateC.lean:407-411 maxNatSizeM — the run's
 maximum `Nat` size, read off the record, which it leaves as it is. -/
 @[inline] def maxNatSizeM : AM Nat := do
   let s ← get
   pure s.pins.maxNatSize
 
-/-- con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs — whether the run installs the
+/-- con-leche: ConLeche/Kernel/Env.lean:108-115 CheckConfig.installs — whether the run installs the
 axioms its input declares, read off the record. -/
 @[inline] def allowAxiomsM : AM Bool := do
   let s ← get

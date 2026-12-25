@@ -29,6 +29,8 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
+variable {lim : Nat}
+
 /-! ## The slots, unfolded once -/
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1918-1923 whnfCoreI — the
@@ -82,7 +84,7 @@ stored. -/
 theorem coreKnot_whnfRule_succ (mode : CheckMode) (eager : Bool) (fe : IFEnv) (fuel d : Nat)
     (i : EIdx) :
     (coreKnot mode eager fe id (fuel + 1)).whnfRule d i =
-      whnfBodyIn (coreKnot mode eager fe id fuel) fe d i := by
+      whnfRuleBody (coreKnot mode eager fe id fuel) fe d i := by
   rw [ConRon.Arena.coreKnot]; rfl
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1916-1979 coreKnotI — the `infer`
@@ -187,7 +189,7 @@ private theorem knot_rel (hR : RulesOK env) : ∀ (f : Nat) (eager : Bool),
     · intro s cs i e d hs hi
       show Sim _ _ _ _ _ _ (Cached.whnfRuleI mode (mkFEnv env) eager d e)
       rw [coreKnot_whnfRule_succ, Cached.whnfRuleI]
-      exact hin d hs hi
+      exact whnfRuleLoop_sim K d _ hs hi
     · intro s cs i e d hs hi
       show Sim _ _ _ _ _ _ (Cached.inferI mode (mkFEnv env) eager false d e)
       rw [coreKnot_infer_succ, Cached.inferI]
@@ -227,35 +229,33 @@ variable {eager : Bool} {r : CoreFnsA}
 
 /-- con-leche: none — between two calls, the state invariant is a con-leche state in step that
 satisfies con-leche's invariant. -/
-private theorem crel_of_checkOK {s : AState} (h : CheckOK eager env fe s) :
-    ∃ cs, CRel env fe s cs ∧ Cached.CSOK .verified eager env cs := by
+private theorem crel_of_checkOK {s : AState} (h : CheckOK (.backed lim eager) env fe s) :
+    ∃ cs, CRel env fe s cs ∧ Cached.CSOK (.verified lim) eager env cs := by
   obtain ⟨cs, h1, h2⟩ := h.caches.knot
-  -- the maximum `Nat` size and the loops' flag are no part of the invariant
-  refine ⟨{ cs with
-      maxNatSize := s.pins.maxNatSize
-      loops := { cs.loops with enabled := s.pins.loopPartialEval } },
+  -- the loops' flag is no part of the invariant
+  refine ⟨{ cs with loops := { cs.loops with enabled := s.pins.loopPartialEval } },
     ⟨⟨h.state, ⟨h.caches.lvlEq, h.caches.lvlsEq,
       h.caches.constTy, h.caches.constVal, h.caches.ruleBody, h.caches.readL, h.caches.readN,
       h.caches.readLs, ⟨{ h1.plain with loops := h1.plain.loops.enabled _ }, h1.eager⟩⟩,
-      h.pins, h.ienv⟩, ?_, rfl, rfl⟩, ?_⟩
+      h.pins, h.ienv, trivial⟩, ?_, h.limit.trans h2.limit.symm, rfl⟩, ?_⟩
   · exact ⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩
   · exact ⟨⟨⟨h2.eqv⟩, h2.constTy, h2.constVal, h2.ruleBody, h2.instC⟩,
-      { h2.plain with loops := h2.plain.loops.enabled _ }, h2.eager⟩
+      ⟨{ h2.plain with loops := h2.plain.loops.enabled _ }, h2.eager⟩, h2.limit⟩
 
 private theorem checkOK_of_crel {s : AState} {cs : Cached.CState} (h : CRel env fe s cs)
-    (h2 : Cached.CSOK .verified eager env cs) : CheckOK eager env fe s :=
+    (h2 : Cached.CSOK (.verified lim) eager env cs) : CheckOK (.backed lim eager) env fe s :=
   have t := h.twin
   ⟨h.state, ⟨t.lvlEq, t.lvlsEq, t.constTy, t.constVal, t.ruleBody, t.readL, t.readN, t.readLs,
-    ⟨cs, h.inStep, h2⟩⟩, h.pins, h.ienv⟩
+    ⟨cs, h.inStep, h2⟩⟩, h.pins, h.ienv, h.maxNat.trans h2.limit⟩
 
 /-- con-leche: none — a slot that answers a term, from its two halves. -/
 private theorem slotE {s₀ : AState} {d : Nat} {e : Expr} {m : AM EIdx}
-    {c : Cached.CheckCM Expr} {op : Nat → Expr → CheckM Expr} (hok : CheckOK eager env fe s₀)
+    {c : Cached.CheckCM Expr} {op : Nat → Expr → CheckM Expr} (hok : CheckOK (.backed lim eager) env fe s₀)
     (h : ∀ {cs}, CRel env fe s₀ cs → Sim env fe DenE s₀ cs m c)
-    (hc : ∀ {cs}, Cached.CSOK .verified eager env cs →
-      Cached.SimC .verified eager env cs (Cached.RelEC d) c (op d e)) :
+    (hc : ∀ {cs}, Cached.CSOK (.verified lim) eager env cs →
+      Cached.SimC (.verified lim) eager env cs (Cached.RelEC d) c (op d e)) :
     ⦃fun s => s = s₀⦄ m
-    ⦃fun r s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun r s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         SimE op d e s'.store r; ⊤⦄ :=
   AM.triple_of_run (P := fun s => s = s₀) (by
     rintro s r s' rfl hr
@@ -266,12 +266,12 @@ private theorem slotE {s₀ : AState} {d : Nat} {e : Expr} {m : AM EIdx}
 
 /-- con-leche: none — a slot that answers a verdict. -/
 private theorem slotV {s₀ : AState} {d : Nat} {a b : Expr} {m : AM Bool}
-    {c : Cached.CheckCM Bool} {op : Nat → Expr → Expr → CheckM Bool} (hok : CheckOK eager env fe s₀)
+    {c : Cached.CheckCM Bool} {op : Nat → Expr → Expr → CheckM Bool} (hok : CheckOK (.backed lim eager) env fe s₀)
     (h : ∀ {cs}, CRel env fe s₀ cs → Sim env fe EqV s₀ cs m c)
-    (hc : ∀ {cs}, Cached.CSOK .verified eager env cs →
-      Cached.SimC .verified eager env cs Cached.RelVC c (op d a b)) :
+    (hc : ∀ {cs}, Cached.CSOK (.verified lim) eager env cs →
+      Cached.SimC (.verified lim) eager env cs Cached.RelVC c (op d a b)) :
     ⦃fun s => s = s₀⦄ m
-    ⦃fun x s' => CheckOK eager env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
+    ⦃fun x s' => CheckOK (.backed lim eager) env fe s' ∧ Ext s₀.store s'.store ∧ s'.pins = s₀.pins ∧
         SimV op d a b x; ⊤⦄ :=
   AM.triple_of_run (P := fun s => s = s₀) (by
     rintro s r s' rfl hr
@@ -285,30 +285,30 @@ end Compose
 /-- con-leche: ConLeche/Verify/Cached/KnotC.lean ssimC — **THEOREM 1 AT EVERY TWIN FUEL AND BOTH
 FLAGS**: the knot in step with con-leche's cached core, whose answers are the pure checker's. -/
 theorem knot_spec {eager : Bool} {env : Env} {fe : IFEnv} (henv : ConLeche.EnvWF env) (f : Nat) :
-    KnotSpec eager env fe f :=
+    KnotSpec lim eager env fe f :=
   have K : KnotRel env fe _ _ := knot_rel (.of_envWF henv) f eager
   have C := Cached.ssimC (eager := eager) env henv
   { whnfCore := fun {c} _ d _ _ hok hi hw => slotE hok
       (fun hs => K.whnfCore (at' := .ofCheap c) d (Cached.CoreAt.ofCheap_isCheap c)
         (Cached.CoreAt.ofCheap_inLoops c) hs hi)
-      (op := fun d e => ConLeche.whnfCore .verified eager env d e c)
-      fun hs => C.whnfCore hs rfl hw
-    whnf := fun _ d _ _ hok hi hw => slotE hok (fun hs => K.whnf d hs hi) fun hs => C.whnf hs rfl hw
+      (op := fun d e => ConLeche.whnfCore (.verified lim) eager env d e c)
+      fun hs => C.whnfCore_sim hs rfl hw
+    whnf := fun _ d _ _ hok hi hw => slotE hok (fun hs => K.whnf d hs hi) fun hs => C.whnf_sim hs rfl hw
     infer := fun _ d _ _ hok hi hw =>
-      slotE hok (fun hs => K.infer d hs hi) fun hs => C.infer hs rfl hw
+      slotE hok (fun hs => K.infer d hs hi) fun hs => C.infer_sim hs rfl hw
     inferIO := fun _ d _ _ hok hi hw =>
-      slotE hok (fun hs => K.inferIO d hs hi) fun hs => C.inferIO hs rfl hw
+      slotE hok (fun hs => K.inferIO d hs hi) fun hs => C.inferIO_sim hs rfl hw
     defeq := fun _ d _ _ _ _ hok hi hj ha hb =>
-      slotV hok (fun hs => K.defeq d hs hi hj) fun hs => C.defeq hs rfl rfl ha hb
+      slotV hok (fun hs => K.defeq d hs hi hj) fun hs => C.defeq_sim hs rfl rfl ha hb
     defeqE := fun _ d _ _ _ _ hok hi hj ha hb =>
-      slotV hok (fun hs => K.defeqE d hs hi hj) fun hs => C.defeqE hs rfl rfl ha hb }
+      slotV hok (fun hs => K.defeqE d hs hi hj) fun hs => C.defeqE_sim hs rfl rfl ha hb }
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1960-1963 checkFuel — **what the
 Checker tier takes as its hypothesis**: the knot at the fuel the seven entry
 points of `Arena/Core.lean` are called with. -/
 theorem knot_spec_checkFuel {eager : Bool} {env : Env} {fe : IFEnv}
     (henv : ConLeche.EnvWF env) :
-    KnotSpec eager env fe ConRon.Arena.checkFuel :=
+    KnotSpec lim eager env fe ConRon.Arena.checkFuel :=
   knot_spec henv _
 
 section Census

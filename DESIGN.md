@@ -77632,3 +77632,73 @@ then carry `--no-loop-partial-evaluation`, as con-leche's do.
 
 **What failed first.**  The census of unused declarations found 27, of which 13 are lemmas of the forms (deleted) and 14 `rfl`
 lemmas of the simp sets (allowlisted, as for #223).
+
+### Task #225 — Theorem 1 ends at con-leche's specification; con-leche sync f5224f949 → 3b185563c (its #690, #692, #693) (2026-12-25)
+
+con-leche's specification is complete now: `checkDeclsPure` is the check of a whole file, `checkChallengePure` that of
+a challenge, and its cached checker accepts exactly what they accept (`checkDecls_iff`, `checkChallenge_iff`).
+con-ron used to stop before that: at the fold of `checkDecl`, and for a comparison and for the axioms' check at
+statements of its own.  Theorem 1 of every run ends at con-leche's two functions now.
+
+#### The executable changes (con-leche's #690)
+
+* `refuse_big_major` (`refuseBigMajorM`): a `Nat` literal over the maximum size is refused where it is taken for a
+  constructor application, in the plain path (`lit_to_ctor_if_nat`) and in the loops (`loop_rule_whnf`).
+* `whnf_rule_loop`: a rule's body whose head is an operation on literals is not unfolded, because the rule may be applied to
+  further arguments when it fires (`is_pending_lit_op`'s `body`).  Tests: `loop_rule_with_a_further_argument` and
+  `a_big_major_is_refused` in the Rust, their twins in `Arena/CoreTest.lean`; the first is con-leche's `LoopRuleFurther`.
+* The configuration record has the fields of con-leche's in their order.  con-leche builds it as three records, one
+  extending the other (`CoreConfig`, `CheckConfig`, `Config`); the twin uses con-leche's record itself, the Rust has one flat
+  struct, since Rust has no record extension and no function takes a part of it.
+* Renamed after con-leche: `same_statement`, `copy_of`, `refines`.
+* **A difference removed.**  A modular run infers the reach's flags; con-leche does so at the default maximum `Nat` size
+  (it starts from the empty state), con-ron did at the run's (`--max-nat-size`).  This was invisible before: the
+  specification had no size.  `flags_state` is a worker's state at the default size now.
+
+#### Theorem 1
+
+* **One check phase.**  `Bridge/Checker/Pooled.lean` had a pooled run for a plain file, and `Compare/` a second one for a
+  challenge, with a relation for the challenge's records (`MixedStep`) and its model.  There is one now, at an optional solution
+  (`pooled_run`): it ends at con-leche's `CheckRun`, the records' `checkRecord` one after the other.  The `.olean` run
+  and the run from a context are the same theorem with other jobs.
+* **The justification** (`Compare/{Needs,Mates,Cone,Justify}.lean`) is proved against `Solution.justifies`.
+  con-ron's own copies of what an entry of the environment reads (`specConst` and three more, with their lemmas) are con-leche's
+  `ConstantInfo.needs` and its companions.  `justifies` asks for sharing at every reachable name, so an accepting walk
+  need only show a closed set of shared names.
+* **The axioms' check** ends at `axiomBehind … = none`, not at a predicate of con-ron's (`NoAxiomBehind`).
+* **The stages** (`stages_accept`, `stagesO_accept`, `stagesC_accept`, `stagesOC_accept`) conclude that
+  `checkDeclsPure` and `checkChallengePure` accept; con-leche's `model_exists`, `solution_model_exists` and
+  `checkDecls_sound` do the rest.
+* **Deleted**: `Checker/PoolFrom`, `Compare/{Model,Pooled,PooledOleans,Record}`, `Ruled`, `RecordsStored`,
+  `Frontend/Capstone` (1,745 lines).
+
+**Statements.**  The main theorems (`MainTheorem.lean`) are unchanged.  The staged lemmas of the modular runs
+(`Stages.model_modular` and its compared forms) say that all workers run at one maximum `Nat` size, any one: con-leche's
+`WorkerAccepted` names the size now, and `closure_sees_isModel` joins workers of one size.  The premise says what a run does,
+where all workers get the one command line's option.
+
+**Numbers** (`instructions:u`, one run each, `--jobs=1`, against master `ac64d917`).
+
+| input | before | now |
+|---|---:|---:|
+| `Init`, 61,002 declarations | 174.707 G | 174.781 G (+0.04 %) |
+| `grind-field-kernel-cancel` | 12.471 G | 12.518 G (+0.4 %) |
+| `gf3-matrix-product` | 43.388 G | 43.395 G (+0.02 %) |
+| `magma-list-deep-n21` | 1.964 G | 1.994 G (+1.5 %) |
+
+con-leche measured +0.4 % on `grind-ring-5` for the refusal's test in the loops' fast path; here the cost was not taken apart.
+
+**Lines** before and after: the Rust 161,241 → 161,483, the twin 43,247 → 43,398, `Bridge` 116,022 → 114,507 (−1,515),
+`Refine2` 156,039 → 156,125, `MainTheorem` 11,678 → 11,624.
+
+**Tests.**  `diff-e2e.sh`: 917 of 917 with the option on and off.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the
+scheduler), as before; with the option off the five cases more that pin the workers' command lines, as before.
+
+**What failed first.**  The census of unused declarations found one lemma (deleted).  `refuse_big_nat` and `refuse_big_major` had the lockstep judgement of a total read (`LSV`), but they can fail
+(`LSR`).  The staged modular lemmas exposed the difference about the flags' size, above.
+
+**For con-agua**, which runs con-ron with loops off and axioms not allowed: `refuse_big_major` in
+`lit_to_ctor_if_nat`, the three renames and the order of `Config`'s fields reach it, and `flags_state` if it runs a worker.
+
+**Not done.**  con-leche's equivalences would give con-ron more about rejects only together with a completeness of the
+twin: Theorems 1 and 2 say what an accept means, and con-ron may stop with `Native` where con-leche has a verdict.

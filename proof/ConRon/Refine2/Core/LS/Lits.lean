@@ -247,13 +247,6 @@ attribute [local simp] ConRon.Refine.LiteralWF
   obtain ⟨hwf, rfl⟩ := hR
   lockstep
 
-@[lockstep] theorem lit_to_ctor_if_nat_ls {pers st fe lfe h lst}
-    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
-    LS pers (fun a b => b = absEIdx a) (arena.core.lit_to_ctor_if_nat pers st fe h) lst
-      (litToCtorIfNat lfe (absEIdx h)) := by
-  rw [arena.core.lit_to_ctor_if_nat, litToCtorIfNat, hctx.natLit]
-  lockstep
-
 /-! ## The maximum `Nat` size -/
 
 /-- `max_nat_size` against `maxNatSizeM`: the pin record's field, and the
@@ -288,6 +281,30 @@ theorem LS.allow_skip {α β : Type} {pers lst} {R : α → β → Prop} {m} {k 
       (natSizeRefused (ConRon.Refine.Nat.toNat n)) := by
   apply LSV.ofLS
   rw [arena.core.nat_size_refused, natSizeRefused]
+  lockstep
+
+@[lockstep] theorem refuse_big_nat_ls {pers st n lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hn : ConRon.Refine.Nat.NatWF n) :
+    LSR pers (fun _ _ => True) (arena.core.refuse_big_nat st n) st lst
+      (refuseBigNat (ConRon.Refine.Nat.toNat n)) := by
+  apply LSR.of_LS
+  rw [arena.core.refuse_big_nat, refuseBigNat]
+  lockstep
+
+@[lockstep] theorem refuse_big_major_ls {pers st fe lfe h lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LSR pers (fun _ _ => True) (arena.core.refuse_big_major pers st fe h) st lst
+      (refuseBigMajor lfe (absEIdx h)) := by
+  apply LSR.of_LS
+  rw [arena.core.refuse_big_major, refuseBigMajor, hctx.natLit]
+  lockstep
+
+@[lockstep] theorem lit_to_ctor_if_nat_ls {pers st fe lfe h lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st) (hctx : CoreCtx pers fe lfe) :
+    LS pers (fun a b => b = absEIdx a) (arena.core.lit_to_ctor_if_nat pers st fe h) lst
+      (litToCtorIfNat lfe (absEIdx h)) := by
+  rw [arena.core.lit_to_ctor_if_nat, litToCtorIfNat, hctx.natLit]
   lockstep
 
 @[lockstep] theorem pow_refused_ls {pers st a b lst}

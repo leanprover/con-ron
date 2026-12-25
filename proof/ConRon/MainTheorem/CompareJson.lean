@@ -427,7 +427,7 @@ theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
     exact (solution_failed_ne h hc).elim
   | Ok ixS =>
   obtain ⟨st7, tierS, frozenS, h6S, h7S, h8S, hruleS⟩ := check_phase_ok hpool hph
-  rw [(Prod.mk.inj hver).1] at h8S
+  rw [(Prod.mk.inj hver.1).1] at h8S
   obtain ⟨⟨r9, st9⟩, h4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   cases r9 with
   | Err e =>
@@ -460,11 +460,11 @@ theorem compare_json_zero (hfs : AnswersAs io fs) (hpool : PoolSound io) {s s' :
   obtain ⟨ixC, rfl⟩ := compare_verdict_zero h hc
   cases settled_ok hst
   obtain ⟨st11, tierC, frozenC, h6, h7, h8, hruleC⟩ := check_phase_ok hpool hph2
-  rw [(Prod.mk.inj hver).1] at h8
+  rw [(Prod.mk.inj hver.1).1] at h8
   obtain ⟨bC, hbC, chunksC, srcC', hreadsC, h3, hcatC⟩ := read_export_ok hfs hqc hrc
   obtain ⟨bS, hbS, chunksS, srcS', hreadsS, h3S, hcatS⟩ := read_export_ok hfs hqs hrs
   exact ⟨bC, bS, hbC, hbS, CompareJsonStages.intro h1 h2 hreadsC hreadsS hcatC hcatS h3 h3S hdup h4S hpins h5
-    (Prod.mk.inj hver).2 h6S h7S h8S hruleS h4 hsorry hside hsol hinst h6 h7 h8 hruleC⟩
+    (Prod.mk.inj hver.1).2 h6S h7S h8S hruleS h4 hsorry hside hsol hinst h6 h7 h8 hruleC⟩
 
 /-- **`compare_args` at two files and no `--olean` flag, 0**: the usage checks passed, and the
 run is `compare_json` of the two. -/

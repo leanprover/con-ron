@@ -45,18 +45,20 @@ namespace ConRon.Bridge
 
 set_option autoImplicit false
 
+variable {lim : Nat}
+
 /-! ## Carrying the invariant across a step -/
 
 /-- con-leche: none — `FoldOK` across a `CoreStep`, which is what every core consumer hands
 back. -/
 theorem FoldOK.ofCore {env : Env} {fe : IFEnv} {s s' : AState}
-    (h : FoldOK env fe s) (hc : CoreStep env fe s s') :
-    FoldOK env fe s' := h.step hc.ok hc.pins
+    (h : FoldOK lim env fe s) (hc : CoreStep lim env fe s s') :
+    FoldOK lim env fe s' := h.step hc.ok hc.pins
 
 /-- con-leche: none — `FoldOK` at an index with the same view: the own index row for row, the
 lookups, the table map, the frozen layer and the list. -/
 theorem FoldOK.sameView {env : Env} {fe fe' : IFEnv} {s : AState}
-    (h : FoldOK env fe s) (hsv : ConRon.Bridge.IFEnv.SameView fe' fe) : FoldOK env fe' s where
+    (h : FoldOK lim env fe s) (hsv : ConRon.Bridge.IFEnv.SameView fe' fe) : FoldOK lim env fe' s where
   check := h.check.congr_find hsv.find hsv.tbls hsv.base (hsv.flags h.check.ienv.flags)
   envWF := h.envWF
   tblShape := by rw [hsv.env]; exact h.tblShape
@@ -70,7 +72,7 @@ theorem FoldOK.sameView {env : Env} {fe fe' : IFEnv} {s : AState}
 /-- con-leche: none — **the index a value arm hands back answers the environment it built**: the
 record pushed on an index that answers `env` (`IFEnvOK.pushStored`). -/
 theorem FoldOK.push_ienv {env : Env} {fe : IFEnv} {s : AState} {ci : IConstantInfo}
-    {c : ConstantInfo} (h : FoldOK env fe s) (hci : Frontend.denoteCI s.store ci = some c) :
+    {c : ConstantInfo} (h : FoldOK lim env fe s) (hci : Frontend.denoteCI s.store ci = some c) :
     IFEnvOK ⟨c :: env.consts, env.tables⟩ (fe.push ci) s :=
   h.check.ienv.pushStored h.check.state h.gate (TablesStored.of_envWF h.envWF) hci
 
@@ -80,36 +82,36 @@ One lemma per clause of con-leche's `checkDeclKind`, in the shape the arm's last
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the `.thmDecl`
 arm). -/
-theorem checkDecl_thm_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_thm_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c = .ok ())
-    (h2 : ConLeche.checkThmVal (ConLeche.pureOps μ) env c x = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.thmDecl c x)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c = .ok ())
+    (h2 : ConLeche.checkThmVal (ConLeche.pureOps cfg) env c x = .ok env') :
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.thmDecl c x)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, h1, h2, bind, Except.bind]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.opaqueDecl` arm) with the compiler-trust gate NOT taken. -/
-theorem checkDecl_opaque_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_opaque_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env2 : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
-    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false true = .ok ())
+    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = false) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, Bool.false_eq_true, ite_false, bind,
     Except.bind, pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind (the
 `.opaqueDecl` arm) with the compiler-trust gate TAKEN. -/
-theorem checkDecl_opaque_pin_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_opaque_pin_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env2 : Env} {c : ConstantVal} {x : Expr}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false true = .ok ())
-    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps μ) env c x = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false true = .ok ())
+    (h2 : ConLeche.checkOpaqueVal (ConLeche.pureOps cfg) env c x = .ok env2)
     (h3 : ConLeche.reduceOpNames.contains c.name = true)
-    (h4 : ConLeche.checkReducePin (ConLeche.pureOps μ) env env2 c.name x
+    (h4 : ConLeche.checkReducePin (ConLeche.pureOps cfg) env env2 c.name x
       = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.opaqueDecl c x)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.opaqueDecl c x)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_true, bind, Except.bind,
     pure, Except.pure]
@@ -120,20 +122,20 @@ name list contains the definition's name, then the `String.ofList`/`Char.ofNat` 
 definition. -/
 theorem checkDecl_defn_pure {allow : Bool} {pinsP : List NatOpPinSet} {env env2 : Env}
     {c : ConstantVal} {x : Expr} {hint : ReducibilityHint}
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps .verified) env c true = .ok ())
-    (h2 : ConLeche.checkDefnVal (ConLeche.pureOps .verified) env c x hint = .ok env2)
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps (.verified lim)) env c true = .ok ())
+    (h2 : ConLeche.checkDefnVal (ConLeche.pureOps (.verified lim)) env c x hint = .ok env2)
     (h3 : ConLeche.natOpNames.contains c.name = true →
       (ConLeche.natOpGuard env2 c.name && ConLeche.natOpStoredOk env2 c.name) = true ∧
       ∃ cv' v' hint', env2.find? c.name = some (.defnInfo cv' v' hint') ∧
-        ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
+        ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 2
           ((ConLeche.natOpEquations 0 c.name).map fun eq =>
             (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true)
     (h4 : ConLeche.byteOpNames.contains c.name = true →
-      ConLeche.checkByteOp (ConLeche.pureOps .verified) env env2 c.name = .ok ())
+      ConLeche.checkByteOp (ConLeche.pureOps (.verified lim)) env env2 c.name = .ok ())
     (h5 : ConLeche.natDivModNames.contains c.name = true →
-      ConLeche.checkDivModPin (ConLeche.pureOps .verified) pinsP env env2 c.name = .ok ())
-    (h6 : ConLeche.checkOfListGate (ConLeche.pureOps .verified) pinsP env env2 c.name = .ok ()) :
-    ConLeche.checkDeclKind (ConLeche.pureOps .verified) allow pinsP env (.defnDecl c x hint)
+      ConLeche.checkDivModPin (ConLeche.pureOps (.verified lim)) pinsP env env2 c.name = .ok ())
+    (h6 : ConLeche.checkOfListGate (ConLeche.pureOps (.verified lim)) pinsP env env2 c.name = .ok ()) :
+    ConLeche.checkDeclKind (ConLeche.pureOps (.verified lim)) allow pinsP env (.defnDecl c x hint)
       = .ok env2 := by
   simp only [ConLeche.checkDeclKind, h1, h2, bind, Except.bind, h6]
   cases hn : ConLeche.natOpNames.contains c.name <;>
@@ -149,36 +151,36 @@ theorem checkDecl_defn_pure {allow : Bool} {pinsP : List NatOpPinSet} {env env2 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — the
 `Quot.sound` record: the quotient package's own record, compared with its pin and
 installed at its names. -/
-theorem checkDecl_axiom_quotSound_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_quotSound_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal}
     (hnm : c.name = ConLeche.quotSoundName)
     (h : ConLeche.checkQuotRecord (m := CheckM) env .sound c = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, hnm, ite_true]; exact h
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — a standard
 axiom, installed. -/
-theorem checkDecl_axiom_std_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_std_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, ite_true, bind, Except.bind,
     pure, Except.pure]
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind —
 `Lean.trustCompiler`, installed. -/
-theorem checkDecl_axiom_trust_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_trust_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : c.name = ConLeche.trustCompilerName)
     (h4 : ConLeche.trustCompilerOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   have hnm' : ¬ (ConLeche.trustCompilerName = ConLeche.quotSoundName) := h3 ▸ hnm
   simp only [ConLeche.checkDeclKind, h1, h2, h3, h4, ite_eq_right hnm', Bool.false_eq_true,
@@ -186,16 +188,16 @@ theorem checkDecl_axiom_trust_pure {μ : CheckMode} {allow : Bool}
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:27-164 checkDeclKind — an
 `ofReduce*` axiom, installed. -/
-theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_ofReduce_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : ¬ (c.name = ConLeche.trustCompilerName))
     (h4 : c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName)
     (h5 : ConLeche.ofReduceAxOk env c = true) :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok ⟨.axiomInfo c :: env.consts, env.tables⟩ := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2, h5, Bool.false_eq_true,
     ite_false, ite_true, ite_eq_right h3, ite_eq_left h4, bind, Except.bind, pure,
@@ -203,17 +205,17 @@ theorem checkDecl_axiom_ofReduce_pure {μ : CheckMode} {allow : Bool}
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:28-36 checkOtherAxiom — any other axiom: the
 non-standard axioms' arm (`sorryAx`'s record among them) decides. -/
-theorem checkDecl_axiom_other_pure {μ : CheckMode} {allow : Bool}
+theorem checkDecl_axiom_other_pure {cfg : CoreConfig} {allow : Bool}
     {pinsP : List NatOpPinSet} {env env' : Env} {c : ConstantVal}
     (hnm : ¬ (c.name = ConLeche.quotSoundName))
-    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps μ) env c false false true = .ok ())
+    (h1 : ConLeche.checkConstantVal (ConLeche.pureOps cfg) env c false false true = .ok ())
     (h2 : ConLeche.stdAxiomOk env c = false)
     (h3 : ¬ (c.name = ConLeche.trustCompilerName))
     (h4 : ¬ (c.name = ConLeche.ofReduceNatName ∨
       c.name = ConLeche.ofReduceBoolName))
     (h5 : ¬ (c.name = ConLeche.propextName ∨ c.name = ConLeche.choiceName))
     (h6 : ConLeche.checkOtherAxiom (m := CheckM) allow env c = .ok env') :
-    ConLeche.checkDeclKind (ConLeche.pureOps μ) allow pinsP env (.axiomDecl c)
+    ConLeche.checkDeclKind (ConLeche.pureOps cfg) allow pinsP env (.axiomDecl c)
       = .ok env' := by
   simp only [ConLeche.checkDeclKind, ite_eq_right hnm, h1, h2,
     Bool.false_eq_true, ite_false, ite_eq_right h3, ite_eq_right h4, ite_eq_right h5,
@@ -223,7 +225,7 @@ theorem checkDecl_axiom_other_pure {μ : CheckMode} {allow : Bool}
 
 /-- con-leche: ConLeche/Kernel/TrustAxioms.lean:212-217 computedName — the name test, as a run. -/
 theorem computedName_run {env : Env} {fe : IFEnv} {s s' : AState} {n : NIdx} {nm : ConLeche.Name}
-    {b : Bool} (hck : CheckOK false env fe s) (hn : denoteN s.store.ns n = some nm)
+    {b : Bool} (hck : CheckOK lim env fe s) (hn : denoteN s.store.ns n = some nm)
     (h : Arena.computedName n s = .ok (b, s')) : s' = s ∧ b = ConLeche.computedName nm := by
   unfold Arena.computedName at h
   obtain ⟨b1, s₁, h1, k1⟩ := AM.bind_ok h
@@ -251,7 +253,7 @@ theorem computedName_run {env : Env} {fe : IFEnv} {s s' : AState} {n : NIdx} {nm
 record**: the state as it was, con-leche's answer at the run's flag, and the index at the
 environment it built, but for `sorryAx`'s record, which may build none. -/
 theorem checkOtherAxiom_run {env : Env} {fe fe' : IFEnv} {s s' : AState} {cv : IConstantVal}
-    {c : ConstantVal} (hok : FoldOK env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
+    {c : ConstantVal} (hok : FoldOK lim env fe s) (hcv : Frontend.denoteCV s.store cv = some c)
     (h : Arena.checkOtherAxiom fe cv s = .ok (fe', s')) :
     s' = s ∧ ∃ env', ConLeche.checkOtherAxiom (m := CheckM) s.pins.allowAxioms env c = .ok env' ∧
       (¬ c.name = ConLeche.sorryAxName → IFEnvOK env' fe' s) := by
@@ -287,16 +289,16 @@ theorem checkDeclKind_bridge_thm
     {fe fe' : IFEnv} {s s' : AState} {cv : IConstantVal} {value : EIdx}
     {c : ConstantVal} {x : Expr}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s)
+    (hok : FoldOK lim env fe s)
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : Arena.checkDeclKind .verified pins fe (.thmDecl cv value) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.thmDecl c x) fe' s s' := by
+    DeclKindOut lim pinsP env (.thmDecl c x) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
   have hcA : Frontend.denoteCV s1.store cv = some c := denoteCV_ext hcv hstep1.ext
-  have hok1 : FoldOK env fe s1 := hok.ofCore hstep1
+  have hok1 : FoldOK lim env fe s1 := hok.ofCore hstep1
   have hv1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨ci, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hstep2, rfl, hci2, -, -, hpure2⟩ :=
@@ -312,22 +314,22 @@ theorem checkDeclKind_bridge_opaque
     {fe fe' : IFEnv} {s s' : AState} {cv : IConstantVal} {value : EIdx}
     {c : ConstantVal} {x : Expr}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s)
+    (hok : FoldOK lim env fe s)
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : Arena.checkDeclKind .verified pins fe (.opaqueDecl cv value) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.opaqueDecl c x) fe' s s' := by
+    DeclKindOut lim pinsP env (.opaqueDecl c x) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
   have hcA : Frontend.denoteCV s1.store cv = some c := denoteCV_ext hcv hstep1.ext
-  have hok1 : FoldOK env fe s1 := hok.ofCore hstep1
+  have hok1 : FoldOK lim env fe s1 := hok.ofCore hstep1
   have hv1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨ci, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hstep2, rfl, hci2, hcw2, hsh2, hpure2⟩ :=
     checkOpaqueVal_bridge hk hok1 hcA (checkConstantVal_typeWF hpure1) hv1 g2
   have hx2 : Ext s1.store s2.store := hstep2.ext
-  have hok2 : FoldOK env fe s2 := hok1.ofCore hstep2
+  have hok2 : FoldOK lim env fe s2 := hok1.ofCore hstep2
   have hnm2 : denoteN s2.store.ns cv.name = some c.name :=
     denoteN_ext (denoteCV_inv hcA).1 hx2
   have hv2 : denoteE s2.store value = some x := denote_ext hv1 hx2
@@ -373,27 +375,27 @@ theorem checkDeclKind_bridge_defn
     {fe fe' : IFEnv} {s s' : AState} {cv : IConstantVal} {value : EIdx}
     {hint : ReducibilityHint} {c : ConstantVal} {x : Expr}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s) (hpins : PinsDenote s.store pins pinsP)
+    (hok : FoldOK lim env fe s) (hpins : PinsDenote s.store pins pinsP)
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hv : denoteE s.store value = some x)
     (hrun : Arena.checkDeclKind .verified pins fe (.defnDecl cv value hint) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+    DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨_, s1, g1, r1⟩ := AM.bind_ok hrun
   obtain ⟨hstep1, hpure1⟩ := checkConstantVal_bridge_of_fold hk hok hcv g1
   have hcA : Frontend.denoteCV s1.store cv = some c := denoteCV_ext hcv hstep1.ext
-  have hok1 : FoldOK env fe s1 := hok.ofCore hstep1
+  have hok1 : FoldOK lim env fe s1 := hok.ofCore hstep1
   have hv1 : denoteE s1.store value = some x := denote_ext hv hstep1.ext
   obtain ⟨ci, s2, g2, r2⟩ := AM.bind_ok r1
   obtain ⟨hstep2, rfl, hci2, hcw2, hsh2, hpure2⟩ :=
     checkDefnVal_bridge hk hok1 hcA (checkConstantVal_typeWF hpure1) hv1 g2
-  have hok2 : FoldOK env fe s2 := hok1.ofCore hstep2
+  have hok2 : FoldOK lim env fe s2 := hok1.ofCore hstep2
   have hnm2 : denoteN s2.store.ns cv.name = some c.name :=
     denoteN_ext (denoteCV_inv hcA).1 hstep2.ext
   have hx2 : Ext s.store s2.store := hstep1.ext.trans hstep2.ext
   have hp2 : s2.pins = s.pins := by rw [hstep2.pins, hstep1.pins]
   -- what every gate reads at a later state of a view of `fe`
-  have at_ : ∀ {fe₄ : IFEnv} {s₄ : AState}, FoldOK env fe₄ s₄ → Ext s2.store s₄.store →
+  have at_ : ∀ {fe₄ : IFEnv} {s₄ : AState}, FoldOK lim env fe₄ s₄ → Ext s2.store s₄.store →
       denoteN s₄.store.ns cv.name = some c.name ∧
       StepOK ⟨.defnInfo c x hint :: env.consts, env.tables⟩
         (fe₄.push (.defnInfo cv value hint)) s₄ ∧ PinsDenote s₄.store pins pinsP := by
@@ -402,26 +404,26 @@ theorem checkDeclKind_bridge_defn
       hok₄.toStepOK.push hok₄.check.state (denoteCI_ext hci2 hx₄) hsh2 hcw2,
       PinsDenote.mono (hx2.trans hx₄) _ _ hpins⟩
   -- (4) the `String.ofList`/`Char.ofNat` gate, at every definition, then the push
-  have tailO : ∀ (fe₆ : IFEnv) (s₆ : AState), FoldOK env fe₆ s₆ → Ext s2.store s₆.store →
+  have tailO : ∀ (fe₆ : IFEnv) (s₆ : AState), FoldOK lim env fe₆ s₆ → Ext s2.store s₆.store →
       s₆.pins = s2.pins →
       (ConLeche.natOpNames.contains c.name = true →
         (ConLeche.natOpGuard ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name &&
           ConLeche.natOpStoredOk ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name) = true ∧
         ∃ cv' v' hint', (⟨.defnInfo c x hint :: env.consts, env.tables⟩ : Env).find? c.name =
             some (.defnInfo cv' v' hint') ∧
-          ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
+          ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 2
             ((ConLeche.natOpEquations 0 c.name).map fun eq =>
               (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true) →
       (ConLeche.byteOpNames.contains c.name = true →
-        ConLeche.checkByteOp (ConLeche.pureOps .verified) env
+        ConLeche.checkByteOp (ConLeche.pureOps (.verified lim)) env
           ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name = .ok ()) →
       (ConLeche.natDivModNames.contains c.name = true →
-        ConLeche.checkDivModPin (ConLeche.pureOps .verified) pinsP env
+        ConLeche.checkDivModPin (ConLeche.pureOps (.verified lim)) pinsP env
           ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name = .ok ()) →
       (do
           let y ← Arena.checkOfListGate .verified pins fe₆ (.defnInfo cv value hint) cv.name
           pure (y.push (.defnInfo cv value hint))) s₆ = .ok (fe', s') →
-      DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+      DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
     intro fe₆ s₆ hok₆ hx₆ hp₆ hG hB hD r₆
     obtain ⟨hnm₆, hok₆', hpins₆⟩ := at_ hok₆ hx₆
     obtain ⟨fe₇, s₇, g₇, r₇⟩ := AM.bind_ok r₆
@@ -429,23 +431,23 @@ theorem checkDeclKind_bridge_defn
     rw [hs₇]
     obtain ⟨hstep₇, hsv₇, hO⟩ :=
       checkOfListGate_bridge hk hok₆.check hok₆.envWF hok₆' rfl hpins₆ hnm₆ g₇
-    have hok₇ : FoldOK env fe₇ s₇ := (hok₆.ofCore hstep₇).sameView hsv₇
+    have hok₇ : FoldOK lim env fe₇ s₇ := (hok₆.ofCore hstep₇).sameView hsv₇
     exact ⟨hstep₇.ok.state, (hx2.trans hx₆).trans hstep₇.ext, by rw [hstep₇.pins, hp₆, hp2], _,
       checkDecl_defn_pure hpure1 hpure2 hG hB hD hO,
       fun _ => hok₇.push_ienv (denoteCI_ext hci2 (hx₆.trans hstep₇.ext))⟩
   -- (3) the `Nat.div`/`Nat.mod` gate
-  have tailD : ∀ (fe₅ : IFEnv) (s₅ : AState), FoldOK env fe₅ s₅ → Ext s2.store s₅.store →
+  have tailD : ∀ (fe₅ : IFEnv) (s₅ : AState), FoldOK lim env fe₅ s₅ → Ext s2.store s₅.store →
       s₅.pins = s2.pins →
       (ConLeche.natOpNames.contains c.name = true →
         (ConLeche.natOpGuard ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name &&
           ConLeche.natOpStoredOk ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name) = true ∧
         ∃ cv' v' hint', (⟨.defnInfo c x hint :: env.consts, env.tables⟩ : Env).find? c.name =
             some (.defnInfo cv' v' hint') ∧
-          ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
+          ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 2
             ((ConLeche.natOpEquations 0 c.name).map fun eq =>
               (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true) →
       (ConLeche.byteOpNames.contains c.name = true →
-        ConLeche.checkByteOp (ConLeche.pureOps .verified) env
+        ConLeche.checkByteOp (ConLeche.pureOps (.verified lim)) env
           ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name = .ok ()) →
       (do
           let d ← Arena.natDivModNames
@@ -457,7 +459,7 @@ theorem checkDeclKind_bridge_defn
             let y ← pure fe₅
             let y ← Arena.checkOfListGate .verified pins y (.defnInfo cv value hint) cv.name
             pure (y.push (.defnInfo cv value hint))) s₅ = .ok (fe', s') →
-      DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+      DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
     intro fe₅ s₅ hok₅ hx₅ hp₅ hG hB r₅
     obtain ⟨hnm₅, hok₅', hpins₅⟩ := at_ hok₅ hx₅
     obtain ⟨ds, s₅', g₅, k₅⟩ := AM.bind_ok r₅
@@ -475,14 +477,14 @@ theorem checkDeclKind_bridge_defn
     · exact tailO fe₅ s₅ hok₅ hx₅ hp₅ hG hB (fun h => absurd (hcont ▸ h) hno)
         (AM.pure_bind_ok k₆)
   -- (2) the byte array gate
-  have tailB : ∀ (fe₄ : IFEnv) (s₄ : AState), FoldOK env fe₄ s₄ → Ext s2.store s₄.store →
+  have tailB : ∀ (fe₄ : IFEnv) (s₄ : AState), FoldOK lim env fe₄ s₄ → Ext s2.store s₄.store →
       s₄.pins = s2.pins →
       (ConLeche.natOpNames.contains c.name = true →
         (ConLeche.natOpGuard ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name &&
           ConLeche.natOpStoredOk ⟨.defnInfo c x hint :: env.consts, env.tables⟩ c.name) = true ∧
         ∃ cv' v' hint', (⟨.defnInfo c x hint :: env.consts, env.tables⟩ : Env).find? c.name =
             some (.defnInfo cv' v' hint') ∧
-          ConLeche.certifyEqs ((ConLeche.pureOps .verified).isDefEq env) 2
+          ConLeche.certifyEqs ((ConLeche.pureOps (.verified lim)).isDefEq env) 2
             ((ConLeche.natOpEquations 0 c.name).map fun eq =>
               (Expr.substConst0 c.name v' eq.1, Expr.substConst0 c.name v' eq.2)) = .ok true) →
       (do
@@ -509,7 +511,7 @@ theorem checkDeclKind_bridge_defn
               let y ← pure y
               let y ← Arena.checkOfListGate .verified pins y (.defnInfo cv value hint) cv.name
               pure (y.push (.defnInfo cv value hint))) s₄ = .ok (fe', s') →
-      DeclKindOut pinsP env (.defnDecl c x hint) fe' s s' := by
+      DeclKindOut lim pinsP env (.defnDecl c x hint) fe' s s' := by
     intro fe₄ s₄ hok₄ hx₄ hp₄ hG r₄
     obtain ⟨hnm₄, hok₄', -⟩ := at_ hok₄ hx₄
     obtain ⟨bs, s₄', g₄, k₄⟩ := AM.bind_ok r₄
@@ -547,10 +549,10 @@ theorem checkDeclKind_bridge_ind
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env}
     {fe fe' : IFEnv} {s s' : AState} {block : List IConstantInfo}
     {b : List ConstantInfo} {nP : Nat}
-    (hind : IndSpec) (hok : FoldOK env fe s)
+    (hind : IndSpec) (hok : FoldOK lim env fe s)
     (hb : Frontend.denoteCIList s.store block = some b)
     (hrun : Arena.checkDeclKind .verified pins fe (.indDecl block nP) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.indDecl b nP) fe' s s' := by
+    DeclKindOut lim pinsP env (.indDecl b nP) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨hst, hx, hp, env', hrun', hie⟩ := hind.run (pinsP := pinsP) hok hb hrun
   exact ⟨hst, hx, hp, env', hrun', fun _ => hie⟩
@@ -561,10 +563,10 @@ theorem checkDeclKind_bridge_axiom
     {pins : List INatOpPinSet} {pinsP : List NatOpPinSet} {env : Env}
     {fe fe' : IFEnv} {s s' : AState} {cv : IConstantVal} {c : ConstantVal}
     (hk : CoreSpec Arena.checkFuel)
-    (hok : FoldOK env fe s) (_hpins : PinsDenote s.store pins pinsP)
+    (hok : FoldOK lim env fe s) (_hpins : PinsDenote s.store pins pinsP)
     (hcv : Frontend.denoteCV s.store cv = some c)
     (hrun : Arena.checkDeclKind .verified pins fe (.axiomDecl cv) s = .ok (fe', s')) :
-    DeclKindOut pinsP env (.axiomDecl c) fe' s s' := by
+    DeclKindOut lim pinsP env (.axiomDecl c) fe' s s' := by
   simp only [Arena.checkDeclKind] at hrun
   obtain ⟨hnm, hlps, hty⟩ := denoteCV_inv hcv
   -- the `Quot.sound` record's own comparison, first
@@ -586,11 +588,11 @@ theorem checkDeclKind_bridge_axiom
     obtain ⟨hstep2, hpure2⟩ :=
       checkConstantVal_bridge_of_fold hk hok hcv g2
     have hcA : Frontend.denoteCV s2.store cv = some c := denoteCV_ext hcv hstep2.ext
-    have hok2 : FoldOK env fe s2 := hok.ofCore hstep2
+    have hok2 : FoldOK lim env fe s2 := hok.ofCore hstep2
     -- the standard-axiom shape test
     obtain ⟨b3, s3, g3, r3⟩ := AM.bind_ok r2
     obtain ⟨hst3, hx3, hc3, hp3, he3⟩ := stdAxiomOk_run hok2 hcA g3
-    have hok3 : FoldOK env fe s3 :=
+    have hok3 : FoldOK lim env fe s3 :=
       hok2.step (hok2.check.mono hst3 hx3 hc3 hp3) hp3
     have hcA3 : Frontend.denoteCV s3.store cv = some c := denoteCV_ext hcA hx3
     have hnmA3 : denoteN s3.store.ns cv.name = some c.name :=

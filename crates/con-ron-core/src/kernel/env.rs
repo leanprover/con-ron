@@ -97,7 +97,7 @@ pub fn exprs_copy_from(es: &Vec<Expr>, i: usize, out: Vec<Expr>) -> Vec<Expr> {
 // The stored-constant records (`Env.lean:197-496`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:84-88 ConstantVal
+/// con-leche: ConLeche/Kernel/Env.lean:118-122 ConstantVal
 /// Data common to all constants.  Deviation: the field `type` is `ty` —
 /// `type` is a Rust keyword (task #6's modulo rule).
 pub struct ConstantVal {
@@ -106,7 +106,7 @@ pub struct ConstantVal {
     pub ty: Expr,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:90-122 RecRuleFire
+/// con-leche: ConLeche/Kernel/Env.lean:124-156 RecRuleFire
 /// How a stored recursor rule fires (read off the recursor's record; the
 /// parse placeholder is `.plain`): `.plain` at a member major, `.nested lvls
 /// pins` at an outside one (the comparands of a case-3 fire), `.levels lvls`
@@ -118,7 +118,7 @@ pub enum RecRuleFire {
     Levels(Vec<Level>),
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule
+/// con-leche: ConLeche/Kernel/Env.lean:158-175 RecRule
 /// One iota rule of a recursor: the record's three fields, as Lean's
 /// `RecursorRule` has them, and `fire`, read off the recursor's record (the
 /// parse placeholder `.plain`).
@@ -129,7 +129,7 @@ pub struct RecRule {
     pub rhs: Expr,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:149-153 ReducibilityHint
+/// con-leche: ConLeche/Kernel/Env.lean:183-187 ReducibilityHint
 /// The reducibility hint of a definition.  Deviation: `opaque` and `abbrev`
 /// are spelled `Opaque`/`Abbrev` (the Lean writes them in `«»` because they
 /// are Lean keywords; they are not Rust ones, but the constructor case is
@@ -140,7 +140,7 @@ pub enum ReducibilityHint {
     Regular(u64),
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:149-153 ReducibilityHint
+/// con-leche: ConLeche/Kernel/Env.lean:183-187 ReducibilityHint
 /// The copy.
 pub fn reducibility_hint_dup(h: &ReducibilityHint) -> ReducibilityHint {
     match h {
@@ -150,7 +150,7 @@ pub fn reducibility_hint_dup(h: &ReducibilityHint) -> ReducibilityHint {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:160-165 ReducibilityHint.lt
+/// con-leche: ConLeche/Kernel/Env.lean:194-199 ReducibilityHint.lt
 /// `h₁.lt h₂`: `h₁` is strictly less eager to unfold than `h₂`.  The cited
 /// five arms overlap, so they are read *in order*: the first arm matching a
 /// pair wins.  Spelled here as one nested match in the same order, with
@@ -171,7 +171,7 @@ pub fn reducibility_hint_lt(h1: &ReducibilityHint, h2: &ReducibilityHint) -> boo
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:175-177 ReducibilityHint.sameRegular
+/// con-leche: ConLeche/Kernel/Env.lean:209-211 ReducibilityHint.sameRegular
 /// Both hints are `regular` at the *same* height.
 pub fn reducibility_hint_same_regular(h1: &ReducibilityHint, h2: &ReducibilityHint) -> bool {
     match h1 {
@@ -185,7 +185,7 @@ pub fn reducibility_hint_same_regular(h1: &ReducibilityHint, h2: &ReducibilityHi
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:181-184 BasisKind
+/// con-leche: ConLeche/Kernel/Env.lean:215-218 BasisKind
 /// The trusted basis inductives.
 pub enum BasisKind {
     EqK,
@@ -195,7 +195,7 @@ pub enum BasisKind {
     QuotK,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:181-184 BasisKind
+/// con-leche: ConLeche/Kernel/Env.lean:215-218 BasisKind
 /// The copy.
 pub fn basis_kind_dup(k: &BasisKind) -> BasisKind {
     match k {
@@ -207,7 +207,7 @@ pub fn basis_kind_dup(k: &BasisKind) -> BasisKind {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:186-194 IndFlags
+/// con-leche: ConLeche/Kernel/Env.lean:220-228 IndFlags
 /// An inductive type's declared feature flags (lean4export 3.2.0): inputs
 /// the block's check validates, never recomputes.
 pub struct IndFlags {
@@ -223,7 +223,7 @@ pub struct IndFlags {
     pub has_large_elim: bool,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:186-194 IndFlags
+/// con-leche: ConLeche/Kernel/Env.lean:220-228 IndFlags
 /// The copy.
 pub fn ind_flags_dup(f: &IndFlags) -> IndFlags {
     IndFlags {
@@ -235,7 +235,7 @@ pub fn ind_flags_dup(f: &IndFlags) -> IndFlags {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:186-194 IndFlags
+/// con-leche: ConLeche/Kernel/Env.lean:220-228 IndFlags
 /// The copy of an optional flag record.
 pub fn ind_flags_opt_dup(f: &Option<IndFlags>) -> Option<IndFlags> {
     match f {
@@ -244,7 +244,7 @@ pub fn ind_flags_opt_dup(f: &Option<IndFlags>) -> Option<IndFlags> {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:196-242 IndCaps
+/// con-leche: ConLeche/Kernel/Env.lean:230-276 IndCaps
 /// Definitional capabilities of a stored inductive type that its block alone
 /// decides, read off the block's records.  The family's result sort is on no
 /// record, so what depends on it is computed where it is read.  Every field of
@@ -270,7 +270,7 @@ pub struct IndCaps {
     pub flags: Option<IndFlags>,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:196-242 IndCaps
+/// con-leche: ConLeche/Kernel/Env.lean:230-276 IndCaps
 /// The cited structure's *field defaults*, which Rust has not: `eta :=
 /// false`, `never_zero := false`, `flags := none`, every count `0`, every
 /// list empty.
@@ -286,7 +286,7 @@ pub fn ind_caps_default() -> IndCaps {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:303-327 ConstantInfo
+/// con-leche: ConLeche/Kernel/Env.lean:337-361 ConstantInfo
 /// Information stored about an accepted constant.  A constructor carries its
 /// family's name (official's `ConstructorVal.induct`).  A recursor carries its
 /// record's K flag (official's `recursor_val::is_k`), the `bool` before its
@@ -305,7 +305,7 @@ pub enum ConstantInfo {
 // above) — what the two pinned-basis guards read (`kernel::basis_pins`)
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Kernel/Env.lean:186-194 IndFlags
+/// con-leche: ConLeche/Kernel/Env.lean:220-228 IndFlags
 /// Lean's `deriving DecidableEq` on `IndFlags`, field by field.
 pub fn ind_flags_beq(a: &IndFlags, b: &IndFlags) -> bool {
     a.is_impredicative == b.is_impredicative
@@ -315,7 +315,7 @@ pub fn ind_flags_beq(a: &IndFlags, b: &IndFlags) -> bool {
         && a.has_large_elim == b.has_large_elim
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:186-194 IndFlags
+/// con-leche: ConLeche/Kernel/Env.lean:220-228 IndFlags
 /// Lean's `deriving DecidableEq` on `Option IndFlags`.
 pub fn ind_flags_opt_beq(a: &Option<IndFlags>, b: &Option<IndFlags>) -> bool {
     match a {
@@ -330,7 +330,7 @@ pub fn ind_flags_opt_beq(a: &Option<IndFlags>, b: &Option<IndFlags>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:143-153 ReducibilityHint
+/// con-leche: ConLeche/Kernel/Env.lean:177-187 ReducibilityHint
 /// Lean's `deriving DecidableEq` on `ReducibilityHint`.
 pub fn reducibility_hint_beq(a: &ReducibilityHint, b: &ReducibilityHint) -> bool {
     match a {
@@ -349,7 +349,7 @@ pub fn reducibility_hint_beq(a: &ReducibilityHint, b: &ReducibilityHint) -> bool
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:329-340 QuotKind
+/// con-leche: ConLeche/Kernel/Env.lean:363-374 QuotKind
 /// Which of the four quotient constants a `#QUOT` record declares — the
 /// record's `kind` field, decoded — plus `Sound`, which is not a kind the
 /// decoder reads but the slot `Quot.sound`'s own axiom record is compared at
@@ -362,7 +362,7 @@ pub enum QuotKind {
     Sound,
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:342-345 QuotKind.slot
+/// con-leche: ConLeche/Kernel/Env.lean:376-379 QuotKind.slot
 /// The quotient constant's position in the pinned block.
 ///
 /// Deviation: the cited `Nat` is a `u64` (§3.3).

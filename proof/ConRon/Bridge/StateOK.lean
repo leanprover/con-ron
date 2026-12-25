@@ -875,6 +875,7 @@ structure CheckOK (k : KnotInv) (env : Env) (fe : IFEnv) (s : AState) :
   caches : CacheOK k env s
   pins : PinsOK s
   ienv : IFEnvOK env fe s
+  limit : k.Limit s.pins.maxNatSize
 
 /-- con-leche: ConLeche/Verify/EnvBound.lean:102 mkFEnv_strLit — the index's
 string-literal flag, at a checking state: `strLitStored` of the environment. -/
@@ -1027,6 +1028,7 @@ theorem CheckOK.mono {k : KnotInv} {env : Env} {fe : IFEnv}
   caches := h.caches.mono hx hc
   pins := h.pins.mono hx hp
   ienv := h.ienv.mono hx
+  limit := hp ▸ h.limit
 
 /-! ### The LEVEL-VERDICT frame
 
@@ -1132,6 +1134,7 @@ theorem CheckOK.monoF {k : KnotInv} {env : Env} {fe : IFEnv}
   caches := h.caches.monoF hx hf
   pins := h.pins.mono hx hp
   ienv := h.ienv.mono hx
+  limit := hp ▸ h.limit
 
 /-! ## The stored constant's NAME
 

@@ -31,6 +31,7 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Arena.Frontend ConRon.Bridge ConRon.Bridge.Frontend
 open ConRon.Bridge.Frontend.Olean ConRon.Bridge.Inductives
 
+
 /-- con-leche: ConLeche/Driver/Reach.lean:104-107 exprOk — **an expression's syntactic
 clauses**, read back: the twin's answer is upstream's, the store, caches and pins unmoved. -/
 theorem exprOk_run {s s' : AState} {lps : List NIdx} {ks : List ConLeche.Name} {k : Nat}
@@ -144,7 +145,7 @@ theorem CStep.same {s s' : AState} (hok : ModOK s) (e : s'.store = s.store)
     by rw [e]; exact Ext.refl _, p⟩, by rw [e]⟩
 
 theorem CStep.of_check {s s' : AState}
-    (h : CheckOK false Env.empty (driverFE s.pins) s') (hx : Ext s.store s'.store)
+    (h : CheckOK s.pins.maxNatSize Env.empty (driverFE s.pins) s') (hx : Ext s.store s'.store)
     (p : s'.pins = s.pins) (hal : s.pins.allowAxioms = false)
     (hx' : s'.store.scratchOn = s.store.scratchOn) : CStep s s' :=
   ⟨⟨ModOK.of_check h p hal, hx, p⟩, hx'⟩
@@ -587,7 +588,7 @@ theorem constsOk_run : ∀ {L : List IConstantInfo} {LC : List ConstantInfo} {s 
     obtain ⟨c1, hx⟩ := constOk_run hok h1 k1
     obtain ⟨b', s2, k3, k4⟩ := AM.bind_ok k2
     obtain ⟨hck2, hx2, hp2, hb'⟩ := AM.of_run (P := fun t => t = s1)
-      (Q := fun r t => CheckOK false Env.empty (driverFE s1.pins) t ∧ Ext s1.store t.store ∧
+      (Q := fun r t => CheckOK s1.pins.maxNatSize Env.empty (driverFE s1.pins) t ∧ Ext s1.store t.store ∧
         t.pins = s1.pins ∧ r = ConLeche.litShapeOk x)
       rfl k3 (litShapeOk_run s1 c x c1.ok (denoteCI_ext h1 c1.ext))
     have c2 : CStep s1 s2 := CStep.of_check hck2 hx2 hp2 c1.ok.noAxioms
