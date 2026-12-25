@@ -532,7 +532,7 @@ proves it of the positional reads over the snapshot.  `hpins` holds at every
 pin text, as con-leche's theorems hold at every pin list; the main theorems
 apply it at the embedded `PINS_TEXT`, which is what the driver decodes (an
 opaque constant of the model, §8.1).  `cfg` is the run's configuration
-([`Config`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/config.rs#L17-L30)):
+([`Config`](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/config.rs#L18-L31)):
 the lemma holds at every maximum `Nat` size, with and without the partial
 evaluation of loops, and for a run that allows no axioms
 (`hcfg`).  `h6`, `h7` and `h8` are the check phase: the stream's index, the
@@ -921,7 +921,7 @@ The parse, the pin walk and the stream's index (§6.3) write the persistent tier
 directly.  Each record's check then runs inside a **bracket** on a worker's own
 store: `enter_record` empties the scratch tier and the memos, and
 `leave_record` empties the scratch tier again and flushes the caches
-([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16435-L16454)).
+([the bracket](https://github.com/leanprover/con-ron/blob/master/crates/con-ron-core/src/arena/core.rs#L16558-L16577)).
 Nothing a check builds outlives it: what a declaration adds to the environment
 is read off the record itself when the index is built, so no term ever has to
 move from the scratch tier to the persistent one.  Dropping the tier leaves

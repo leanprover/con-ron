@@ -207,7 +207,7 @@ pub trait CheckerIo: CheckerFs + WorkerNotes + Sized + Sync {
     /// con-leche: ConLeche/Driver/Cli.lean:325-552 runArgs
     /// A usage error's two lines.
     fn usage(&self, b: &Bad);
-    /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+    /// con-leche: ConLeche/Cached/Config.lean:45-48 Config.tag
     /// **The configuration of the run that starts**, which every verdict line
     /// names (`Config.tag`, `axiomNote`): told once, before anything is checked,
     /// where con-leche hands the text to every line.

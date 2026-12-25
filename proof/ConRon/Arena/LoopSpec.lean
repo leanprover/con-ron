@@ -63,7 +63,7 @@ def instRevRangeAt (opn : Bool) (t : EIdx) (args : Array EIdx) (s i : Nat) : AM 
   if opn then instantiateLiftFast coreWalkFuel t (eidxCopyUpto args i s #[]) 0
   else instantiateRevRange coreWalkFuel t args s i 0
 
-/-- con-leche: ConLeche/Cached/StateC.lean:458-462 mkAppRange — `f` applied to the arguments `args[i:j]`. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:436-440 mkAppRange — `f` applied to the arguments `args[i:j]`. -/
 def mkAppRange (f : EIdx) (args : Array EIdx) (i j : Nat) : AM EIdx := do
   if h : i < j ∧ i < args.size then do
     let g ← internAppE f args[i]
@@ -913,7 +913,8 @@ def litOpArity? (c : NIdx) : AM (Option Nat) := do
     let bs ← byteArraySizeName
     if c == bg then pure (some 2) else if c == bs then pure (some 1) else pure none
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:494-500 isPendingLitOp — an operation the core computes on
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:494-501 isPendingLitOp — an operation the core computes on
+-- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove LoopSpec.isPendingLitOp_bridge, then delete this line
 literals that is not to be unfolded yet in a loop's rule. -/
 def isPendingLitOp (opn : Bool) (c : NIdx) (nargs : Nat) : AM Bool := do
   match ← litOpArity? c with
@@ -922,7 +923,7 @@ def isPendingLitOp (opn : Bool) (c : NIdx) (nargs : Nat) : AM Bool := do
 
 mutual
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo — add the definitions `e` mentions to
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo — add the definitions `e` mentions to
 `acc.2` (a memoised walk, `acc.1` the nodes seen). -/
 def calleesGo (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array NIdx →
     AM (Std.HashMap EIdx Bool × Array NIdx)
@@ -940,7 +941,7 @@ def calleesGo (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array NId
     | some _ => pure acc
     | none => calleesNode fe fuel e acc
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo — its clauses, past the memo. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo — its clauses, past the memo. -/
 def calleesNode (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array NIdx →
     AM (Std.HashMap EIdx Bool × Array NIdx)
   | 0, _, _ => fail (.internal "fuel exhausted: callees")
@@ -964,13 +965,13 @@ def calleesNode (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array N
 
 end
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo — the definitions `e` mentions, after
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:503-527 calleesGo — the definitions `e` mentions, after
 `out`. -/
 def callees (fe : IFEnv) (e : EIdx) (out : Array NIdx) : AM (Array NIdx) := do
   let r ← calleesGo fe coreWalkFuel e (∅, out)
   pure r.2
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:532-551 hotClosure — the names `work[i:]` become hot, and
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:533-552 hotClosure — the names `work[i:]` become hot, and
 with a definition without λs the definitions in its value, transitively: `work` grows. -/
 def hotClosure (fe : IFEnv) : Nat → Array NIdx → Nat → AM Unit
   | 0, _, _ => fail (.internal "fuel exhausted: hotClosure")
@@ -989,7 +990,7 @@ def hotClosure (fe : IFEnv) : Nat → Array NIdx → Nat → AM Unit
         | _ => hotClosure fe fuel work (i + 1)
     else pure ()
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:547-551 markHotM — the definitions a normalised body
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:548-552 markHotM — the definitions a normalised body
 mentions are hot. -/
 def markHot (fe : IFEnv) (e : EIdx) : AM Unit := do
   let work ← callees fe e #[]

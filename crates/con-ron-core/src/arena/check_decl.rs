@@ -135,6 +135,7 @@ pub fn check_decl_kind(
 }
 
 /// con-leche: ConLeche/Kernel/CheckDecl.lean:202-215 checkDecl
+/// con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove check_decl::check_decl_refines, then delete this line
 /// con-leche: ConLeche/Cached/ParsedC.lean:479-489 checkDeclC
 /// Lean twin: `proof/ConRon/Arena/CheckDecl.lean:191-208 checkDecl` — **check a single
 /// declaration**: at the declaration storing `String`, its UTF-8 certificates

@@ -84,7 +84,7 @@ fn roots_label(roots: &Vec<Name>) -> String {
     shown.join(" ")
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:47-50 _root_.ConLeche.CheckMode.flag
+/// con-leche: ConLeche/Cached/Config.lean:40-43 _root_.ConLeche.CheckMode.flag
 /// The mode's flag.
 pub fn mode_flag(m: &CheckMode) -> &'static str {
     match m {
@@ -93,7 +93,7 @@ pub fn mode_flag(m: &CheckMode) -> &'static str {
     }
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+/// con-leche: ConLeche/Cached/Config.lean:45-48 Config.tag
 /// **The configuration as the verdict lines name it**: the mode's flag, and
 /// `--allow-axioms` where it is set, so that such a run is never read as one
 /// whose accept shows that the whole input has a model.
@@ -101,16 +101,16 @@ pub fn config_tag(cfg: &Config) -> String {
     format!("{}{}", mode_flag(&cfg.mode), if cfg.allow_axioms { " --allow-axioms" } else { "" })
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:57-59 axiomsWith
+/// con-leche: ConLeche/Cached/Config.lean:50-52 axiomsWith
 /// What an accept line of a run that allows axioms says where the checked input
 /// declares non-standard ones.
 pub const AXIOMS_WITH: &str = ", with non-standard axioms";
 
-/// con-leche: ConLeche/Cached/Config.lean:61-62 axiomsWithout
+/// con-leche: ConLeche/Cached/Config.lean:54-55 axiomsWithout
 /// And where it declares none.
 pub const AXIOMS_WITHOUT: &str = ", without non-standard axioms";
 
-/// con-leche: ConLeche/Cached/Config.lean:64-68 axiomNote
+/// con-leche: ConLeche/Cached/Config.lean:57-61 axiomNote
 /// **What an accept line says of the axioms** where the run allows them.
 pub fn axiom_note(allow_axioms: bool, found: bool) -> &'static str {
     match (allow_axioms, found) {
@@ -138,7 +138,7 @@ impl StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+    /// con-leche: ConLeche/Cached/Config.lean:45-48 Config.tag
     /// The run's configuration, as `run_config` told it.
     fn tag(&self) -> String {
         match self.cfg.get() {
@@ -147,7 +147,7 @@ impl StdIo {
         }
     }
 
-    /// con-leche: ConLeche/Cached/Config.lean:64-68 axiomNote
+    /// con-leche: ConLeche/Cached/Config.lean:57-61 axiomNote
     /// An accept line's note on the axioms.
     fn axiom_note(&self, found: bool) -> &'static str {
         axiom_note(matches!(self.cfg.get(), Some((_, true))), found)
@@ -565,7 +565,7 @@ impl CheckerIo for StdIo {
         let _ = (self.hooks.usage)(&msg);
     }
 
-    /// con-leche: ConLeche/Cached/Config.lean:52-55 Config.tag
+    /// con-leche: ConLeche/Cached/Config.lean:45-48 Config.tag
     fn run_config(&self, cfg: &Config) {
         let _ = self.cfg.set((config_tag(cfg), cfg.allow_axioms));
     }

@@ -209,7 +209,7 @@ pub fn intern_all_pins(
     }
 }
 
-/// con-leche: ConLeche/Cached/Config.lean:38-45 Config.installs
+/// con-leche: ConLeche/Cached/Config.lean:31-38 Config.installs
 /// Lean twin: `proof/ConRon/Arena/Checker.lean:174-179 challengeInstalls` — **a
 /// challenge installs no axiom of its input**, whatever the configuration: an
 /// axiom there is a hole the solution fills, and so is a `sorry`.  Called

@@ -668,21 +668,21 @@
    725      verdict_of(io, &pers, st, prepared.decls, verdict, file_records, found)
    726  }
 
-== crates/con-ron-core/src/arena/config.rs#L17-L30
-    17  pub struct Config {
-    18      /// the check mode (`--verified`, `--trusted`)
-    19      pub mode: CheckMode,
-    20      /// the largest `Nat` numeral, in bytes, the core takes in or computes
-    21      /// (`--max-nat-size`)
-    22      pub max_nat_size: Nat,
-    23      /// evaluate loops partially (`--[no-]loop-partial-evaluation`): the core
-    24      /// specialises a recursor that loops to its prefix, and head-normalises its
-    25      /// rules once.  Verdicts do not depend on it
-    26      pub loop_partial_eval: bool,
-    27      /// accept every well-formed axiom, `sorryAx` among them, as an ordinary
-    28      /// constant (`--allow-axioms`): for a caller that checks the axioms itself
-    29      pub allow_axioms: bool,
-    30  }
+== crates/con-ron-core/src/arena/config.rs#L18-L31
+    18  pub struct Config {
+    19      /// the check mode (`--verified`, `--trusted`)
+    20      pub mode: CheckMode,
+    21      /// the largest `Nat` numeral, in bytes, the core takes in or computes
+    22      /// (`--max-nat-size`)
+    23      pub max_nat_size: Nat,
+    24      /// evaluate loops partially (`--[no-]loop-partial-evaluation`): the core
+    25      /// specialises a recursor that loops to its prefix, and head-normalises its
+    26      /// rules once.  Verdicts do not depend on it
+    27      pub loop_partial_eval: bool,
+    28      /// accept every well-formed axiom, `sorryAx` among them, as an ordinary
+    29      /// constant (`--allow-axioms`): for a caller that checks the axioms itself
+    30      pub allow_axioms: bool,
+    31  }
 
 == proof/ConRon/MainTheorem/Stages.lean#L617-L643
    617  theorem model_exists (V : Type w) [ConLeche.SetTheory V]
@@ -1459,7 +1459,7 @@
 
 == crates/con-ron-core/src/arena/monad.rs#L298-L320
    298  
-   299  /// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+   299  /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
    300  /// Lean twin: `proof/ConRon/Arena/Monad.lean:118-135 AState` — the checker
    301  /// state of (C): the arena, the per-call memo tables and — since task
    302  /// #97-P4c — the per-declaration caches (`whnfCore`, `whnf`, the two infer
@@ -1711,27 +1711,27 @@
   1125  theorem denoteE_inj {st : EStore} (h : StoreWF st) {i j : EIdx} {x : Expr}
   1126      (hi : denoteE st i = some x) (hj : denoteE st j = some x) : i = j := by
 
-== crates/con-ron-core/src/arena/core.rs#L16435-L16454
- 16435  /// its eleven journals — P3 needs it to state that flushing is sound.
- 16436  pub fn flush_caches(st: &mut AState) {
- 16437      st.caches.reset();
- 16438  }
- 16439  
- 16440  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
- 16441  /// Lean twin: `proof/ConRon/Arena/Core.lean:4304-4312 dropScratch` —
- 16442  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
- 16443  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
- 16444  /// worker's store is frozen for its whole life, so between two jobs it is
- 16445  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
- 16446  /// is interned there.
- 16447  pub fn leave_record(st: &mut AState) {
- 16448      flush_caches(st);
- 16449      st.store.clear_scratch();
- 16450  }
- 16451  
- 16452  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
- 16453  /// Lean twin: `proof/ConRon/Arena/Core.lean:4314-4321 enterScratch` —
- 16454  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
+== crates/con-ron-core/src/arena/core.rs#L16558-L16577
+ 16558  /// its eleven journals — P3 needs it to state that flushing is sound.
+ 16559  pub fn flush_caches(st: &mut AState) {
+ 16560      st.caches.reset();
+ 16561  }
+ 16562  
+ 16563  /// con-leche: none — **a job's bracket, closed** (DESIGN.md §8.3)
+ 16564  /// Lean twin: `proof/ConRon/Arena/Core.lean:4304-4312 dropScratch` —
+ 16565  /// the twin's `dropScratch` on a store that STAYS frozen (task #98-FREEZE): the
+ 16566  /// caches flushed and the scratch tiers emptied, the flag untouched.  A
+ 16567  /// worker's store is frozen for its whole life, so between two jobs it is
+ 16568  /// frozen with an empty scratch tier where the twin's is scratch-off; nothing
+ 16569  /// is interned there.
+ 16570  pub fn leave_record(st: &mut AState) {
+ 16571      flush_caches(st);
+ 16572      st.store.clear_scratch();
+ 16573  }
+ 16574  
+ 16575  /// con-leche: none — **a job's bracket, opened** (DESIGN.md §8.3)
+ 16576  /// Lean twin: `proof/ConRon/Arena/Core.lean:4314-4321 enterScratch` —
+ 16577  /// the twin's `enterScratch` on an already frozen store (task #98-FREEZE): the
 
 == crates/con-ron-core/src/arena/checker.rs#L66-L89
     66  
@@ -1940,7 +1940,7 @@
    687  pub const WALK_MEMO_KEEP: usize = 1 << 16;
    688  
    689  /// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
-   690  /// con-leche: ConLeche/Cached/StateC.lean:778-780 constsResolveFC
+   690  /// con-leche: ConLeche/Cached/StateC.lean:756-758 constsResolveFC
    691  /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
    692  /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
    693  /// **the parked walk memo, moved out of the state and emptied** (task
@@ -1984,7 +1984,7 @@
    731  }
 
 == crates/con-ron-core/src/arena/core_state.rs#L530-L594
-   530  /// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+   530  /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
    531  /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-229 Caches` — the
    532  /// per-declaration caches of the arena checker, in one record beside
    533  /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:

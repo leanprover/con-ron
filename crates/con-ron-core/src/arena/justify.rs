@@ -288,7 +288,7 @@ pub fn table_beq_p(a: Option<&IProjTable>, b: Option<&IProjTable>) -> bool {
     }
 }
 
-/// con-leche: ConLeche/Kernel/Env.lean:448-451 isStmtKind
+/// con-leche: ConLeche/Kernel/Env.lean:465-468 isStmtKind
 /// Lean twin: `proof/ConRon/Arena/Justify.lean:108-112 IConstantInfo.isStmtKind` — a
 /// definition, theorem or axiom: the kinds whose copies may differ by a value.
 pub fn is_stmt_kind(ci: &IConstantInfo) -> bool {

@@ -69,7 +69,7 @@ use std::vec::Vec;
 // hashing), mixed pairwise as Lean's `instHashableProd` mixes.
 // ---------------------------------------------------------------------------
 
-/// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+/// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:195-197 Caches.defeqC` — the
 /// ORDERED pair of expression handles the `defeq` verdict is stored at.
 pub struct EIdxPair {
@@ -171,7 +171,7 @@ pub fn lsidx_pair(a: &LsIdx, b: &LsIdx) -> LsIdxPair {
     LsIdxPair { a: a.dup2(), b: b.dup2() }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+/// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:202-203 Caches.constTyC` — a
 /// stored constant's name together with a universe-argument list: the key of
 /// the two instantiated-constant caches.
@@ -206,7 +206,7 @@ pub fn nls_key(n: &NIdx, us: &LsIdx) -> NLsKey {
     NLsKey { n: n.dup2(), us: us.dup2() }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+/// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:206-209 Caches.ruleBodyC` — the
 /// TRIPLE a rule's peeled body is determined by: the recursor, the rule's
 /// constructor and the levels.
@@ -436,11 +436,11 @@ impl LoopState {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:610-618 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:588-596 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:146-147 ILoopState.empty` — the per-declaration
 /// flush, in place.  A declaration without a loop has written none of the tables but `hyps`.
 impl LoopState {
-    /// con-leche: ConLeche/Cached/StateC.lean:610-618 CState.flushed
+    /// con-leche: ConLeche/Cached/StateC.lean:588-596 CState.flushed
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:146-147 ILoopState.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.hyps);
@@ -510,11 +510,11 @@ impl ModeMemos {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:610-618 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:588-596 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:168-170 ModeMemos.empty` — the
 /// per-declaration flush of a set, in place.
 impl ModeMemos {
-    /// con-leche: ConLeche/Cached/StateC.lean:610-618 CState.flushed
+    /// con-leche: ConLeche/Cached/StateC.lean:588-596 CState.flushed
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:168-170 ModeMemos.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);
@@ -527,7 +527,7 @@ impl ModeMemos {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+/// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:172-229 Caches` — the
 /// per-declaration caches of the arena checker, in one record beside
 /// `arena::monad`'s per-call `Memos`.  Keeping the two apart is deliberate:
@@ -593,7 +593,7 @@ pub struct Caches {
     pub loops: LoopState,
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+/// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty` — the
 /// empty cache set: what a fresh run and every capped table start from.
 /// `ron::HashMap::new` allocates nothing (task #35), so the empty tables
@@ -601,7 +601,7 @@ pub struct Caches {
 /// start from; the per-declaration flush is `Caches::reset` below, which
 /// reaches the same value without freeing the buckets.
 impl Caches {
-    /// con-leche: ConLeche/Cached/StateC.lean:364-406 CState
+    /// con-leche: ConLeche/Cached/StateC.lean:342-384 CState
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty`.
     pub fn empty() -> Caches {
         Caches {
@@ -687,7 +687,7 @@ pub fn reset_map<K, V>(m: &mut HashMap<K, V>) {
 pub const WALK_MEMO_KEEP: usize = 1 << 16;
 
 /// con-leche: ConLeche/Cached/ExprOpsC.lean:2520-2524 allLevelParamsDefinedC
-/// con-leche: ConLeche/Cached/StateC.lean:778-780 constsResolveFC
+/// con-leche: ConLeche/Cached/StateC.lean:756-758 constsResolveFC
 /// Lean twin: the `∅` that `proof/ConRon/Arena/CheckerBase.lean`'s
 /// `allLevelParamsDefined` and `constsResolveFFast` start their walk from —
 /// **the parked walk memo, moved out of the state and emptied** (task
@@ -730,12 +730,12 @@ pub fn take_walk_memo<K, V>(slot: &mut HashMap<K, V>) -> HashMap<K, V> {
     }
 }
 
-/// con-leche: ConLeche/Cached/StateC.lean:610-618 CState.flushed
+/// con-leche: ConLeche/Cached/StateC.lean:588-596 CState.flushed
 /// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty` — the
 /// per-declaration flush, as an in-place reset of the tables rather
 /// than fresh records.  `Caches::empty` stays for `AState::init`.
 impl Caches {
-    /// con-leche: ConLeche/Cached/StateC.lean:610-618 CState.flushed
+    /// con-leche: ConLeche/Cached/StateC.lean:588-596 CState.flushed
     /// Lean twin: `proof/ConRon/Arena/CoreState.lean:231-234 Caches.empty`.
     pub fn reset(&mut self) {
         reset_map(&mut self.whnf_core_c);
