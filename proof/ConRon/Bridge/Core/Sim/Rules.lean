@@ -25,6 +25,11 @@ set_option autoImplicit false
 open ConLeche ConRon.Arena ConRon.Bridge Std.WP
 open scoped Lean.Order
 
+/-- con-leche: none — the run's flag for the partial evaluation of loops, at a state.  No step
+changes it: `sim` carries this over with the relations, for the steps that put tables with their own
+copy of the flag aside and back (`takeLoops`, `enterEager`). -/
+@[expose] def FlagIs (s : AState) (b : Bool) : Prop := s.pins.loopPartialEval = b
+
 /-- con-leche: none — what a step may do to the twin's state beside the caches: the store grows,
 the pins stay. -/
 structure Grow (s s' : AState) : Prop where
@@ -70,6 +75,7 @@ theorem Sim.fail {e : Arena.CheckError} {c : Cached.CheckCM β} :
 theorem Sim.bind {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ} {g : β → Cached.CheckCM δ}
     (h : Sim env fe dv s cs m c)
     (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
+      s'.pins = s.pins →
       Sim env fe dw s' cs' (f a) (g b)) :
     Sim env fe dw s cs (m >>= f) (c >>= g) := by
   intro r s' hr
@@ -80,7 +86,7 @@ theorem Sim.bind {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ} {g : β 
     obtain ⟨a, s₁⟩ := p
     rw [hm] at hr
     obtain ⟨b, cs₁, hc, hd, hs₁, hx₁⟩ := h a s₁ hm
-    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a b s₁ cs₁ hd hs₁ hx₁.ext r s' hr
+    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a b s₁ cs₁ hd hs₁ hx₁.ext hx₁.pins r s' hr
     exact ⟨v, cs', by simp only [hc]; exact hv, hd', hs', hx₁.trans hx'⟩
 
 /-- con-leche: none — a branching step on both sides, its answer related as its
@@ -88,6 +94,7 @@ type says. -/
 theorem Sim.bindR [SimRel α β dv] {m : AM α} {c : Cached.CheckCM β} {f : α → AM γ}
     {g : β → Cached.CheckCM δ} (h : Sim env fe dv s cs m c)
     (hk : ∀ a b s' cs', dv s'.store a b → CRel env fe s' cs' → Ext s.store s'.store →
+      s'.pins = s.pins →
       Sim env fe dw s' cs' (f a) (g b)) :
     Sim env fe dw s cs (m >>= f) (c >>= g) := Sim.bind h hk
 
@@ -95,6 +102,7 @@ theorem Sim.bindR [SimRel α β dv] {m : AM α} {c : Cached.CheckCM β} {f : α 
 theorem Sim.twin {m : AM α} {v : β} {f : α → AM γ} {c : Cached.CheckCM δ}
     (h : Sim env fe dv s cs m (Pure.pure v))
     (hk : ∀ a s', dv s'.store a v → CRel env fe s' cs → Ext s.store s'.store →
+      s'.pins = s.pins →
       Sim env fe dw s' cs (f a) c) :
     Sim env fe dw s cs (m >>= f) c := by
   intro r s' hr
@@ -106,7 +114,7 @@ theorem Sim.twin {m : AM α} {v : β} {f : α → AM γ} {c : Cached.CheckCM δ}
     rw [hm] at hr
     obtain ⟨b, cs₁, hc, hd, hs₁, hx₁⟩ := h a s₁ hm
     cases hc
-    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a s₁ hd hs₁ hx₁.ext r s' hr
+    obtain ⟨v, cs', hv, hd', hs', hx'⟩ := hk a s₁ hd hs₁ hx₁.ext hx₁.pins r s' hr
     exact ⟨v, cs', hv, hd', hs', hx₁.trans hx'⟩
 
 /-- con-leche: none — a step of the twin that reads. -/

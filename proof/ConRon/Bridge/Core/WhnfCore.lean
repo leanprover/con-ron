@@ -224,7 +224,7 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
         rw [List.take_add_one, List.getElem?_eq_getElem (by simpa using hiA)]; simp
       rw [getElem!_pos nodes i hin]
       have hnode := H.nodes i hin
-      refine Sim.twin (internAppRebuilt_sim hs hv ha fun h => ?_) fun ap s₁ hap hs₁ hx => ?_
+      refine Sim.twin (internAppRebuilt_sim hs hv ha fun h => ?_) fun ap s₁ hap hs₁ hx _ => ?_
       · rw [htk, Expr.mkAppN_append_one] at hnode; rwa [H.same h]
       have hnode := (RelMono.mono hx hnode : DenE _ _ _)
       have H₁ : SpineInv h₀ A as nodes (i + 1) hd (va.push as[i]) (ap == nodes[i]) s₁.store ap
@@ -281,7 +281,7 @@ theorem whnfCoreStepApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (hs : C
   refine Sim.read (getAppSpine_rd hs he) fun sp hsp => ?_
   obtain ⟨h1, h2, h3, h4⟩ := hsp
   have h2 := denEs_iff.mpr h2
-  refine Sim.bind (K.whnfCore d hc hl hs h1) fun v v' s₁ cs₁ hv hs₁ hx => ?_
+  refine Sim.bind (K.whnfCore d hc hl hs h1) fun v v' s₁ cs₁ hv hs₁ hx _ => ?_
   refine Sim.read (headAndArgs_rd hs₁ hv) fun hv' ⟨h5, h6⟩ => ?_
   refine whnfApp_sim hR K d hl (h₀ := e'.getAppFn) _ (Nat.le_refl _) hs₁ ⟨hv, h5, h6, ?_, h3,
     fun j hj => ?_, fun h => ?_⟩

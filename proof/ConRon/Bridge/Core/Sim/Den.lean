@@ -23,62 +23,14 @@ set_option autoImplicit false
 
 open ConLeche ConRon.Arena ConRon.Bridge
 
-/-- con-leche: none — the relation survives the growth of the store. -/
-class RelMono {α β : Type} (dv : EStore → α → β → Prop) : Prop where
-  mono : ∀ {st st' : EStore} {a : α} {b : β}, Ext st st' → dv st a b → dv st' a b
-
 /-- con-leche: none — the relation the answers of a branching step are related by. -/
 class SimRel (α β : Type) (dv : outParam (EStore → α → β → Prop))
-
-/-- con-leche: none — an answer that names no handle. -/
-@[expose] def EqV {α : Type} : EStore → α → α → Prop := fun _ => Eq
-theorem EqV.iff {st : EStore} {a b : Bool} (h : EqV st a b) : a = true ↔ b = true := by
-  cases h; exact Iff.rfl
-/-- con-leche: none — a name handle denotes a name. -/
-@[expose] def DenN (st : EStore) (h : NIdx) (n : ConLeche.Name) : Prop := denoteN st.ns h = some n
-/-- con-leche: none — a level handle denotes a level. -/
-@[expose] def DenL (st : EStore) (h : LIdx) (u : Level) : Prop := denoteL st.ls h = some u
-/-- con-leche: none — a level-list handle denotes a list of levels. -/
-@[expose] def DenLs (st : EStore) (h : LsIdx) (us : List Level) : Prop :=
-  denoteLs st.lss h = some us
-
-/-- con-leche: none — two lists, element for element. -/
-inductive ListRel {α β : Type} (dv : EStore → α → β → Prop) (st : EStore) :
-    List α → List β → Prop
-  | nil : ListRel dv st [] []
-  | cons {a : α} {b : β} {as : List α} {bs : List β} :
-      dv st a b → ListRel dv st as bs → ListRel dv st (a :: as) (b :: bs)
-
-/-- con-leche: none — an optional datum. -/
-inductive OptRel {α β : Type} (dv : EStore → α → β → Prop) (st : EStore) :
-    Option α → Option β → Prop
-  | none : OptRel dv st none none
-  | some {a : α} {b : β} : dv st a b → OptRel dv st (some a) (some b)
-
-/-- con-leche: none — an array, by its list. -/
-@[expose] def ArrRel {α β : Type} (dv : EStore → α → β → Prop) (st : EStore) (a : Array α)
-    (b : Array β) : Prop := ListRel dv st a.toList b.toList
 
 /-- con-leche: none — a stored constant's common data. -/
 structure DenCV (st : EStore) (c : IConstantVal) (c' : ConstantVal) : Prop where
   name : DenN st c.name c'.name
   lps : ListRel DenN st c.levelParams c'.levelParams
   type : DenE st c.type c'.type
-
-/-- con-leche: none — a rule's firing mode. -/
-inductive DenFire (st : EStore) : IRecRuleFire → RecRuleFire → Prop
-  | plain : DenFire st .plain .plain
-  | nested {ls : List LIdx} {ls' : List Level} {ps : List EIdx} {ps' : List Expr} :
-      ListRel DenL st ls ls' → ListRel DenE st ps ps' → DenFire st (.nested ls ps) (.nested ls' ps')
-  | levels {ls : List LIdx} {ls' : List Level} : ListRel DenL st ls ls' →
-      DenFire st (.levels ls) (.levels ls')
-
-/-- con-leche: none — a recursor rule. -/
-structure DenRule (st : EStore) (r : IRecRule) (r' : RecRule) : Prop where
-  ctor : DenN st r.ctor r'.ctor
-  nfields : r.nfields = r'.nfields
-  fire : DenFire st r.fire r'.fire
-  rhs : DenE st r.rhs r'.rhs
 
 /-- con-leche: none — an inductive's capabilities. -/
 structure DenCaps (st : EStore) (c : IIndCaps) (c' : IndCaps) : Prop where
@@ -138,30 +90,8 @@ inductive ViewRel (st : EStore) : ENodeView → Expr → Prop
 section Mono
 variable {α β : Type} {dv : EStore → α → β → Prop}
 
-instance : RelMono (@EqV α) := ⟨fun _ h => h⟩
-instance : RelMono DenE := ⟨fun hx h => hx.expr _ _ h⟩
-instance : RelMono DenN := ⟨fun hx h => denoteN_ext h hx⟩
-instance : RelMono DenL := ⟨fun hx h => denoteL_ext h hx⟩
-instance : RelMono DenLs := ⟨fun hx h => denoteLs_ext h hx⟩
-
-theorem ListRel.imp {dw : EStore → α → β → Prop} {st st' : EStore} (h : ∀ a b, dv st a b → dw st' a b) :
-    ∀ {as : List α} {bs : List β}, ListRel dv st as bs → ListRel dw st' as bs
-  | _, _, .nil => .nil
-  | _, _, .cons h1 h2 => .cons (h _ _ h1) (h2.imp h)
-
-instance [RelMono dv] : RelMono (ListRel dv) := ⟨fun hx h => h.imp fun _ _ => RelMono.mono hx⟩
-instance [RelMono dv] : RelMono (ArrRel dv) := ⟨fun hx h => h.imp fun _ _ => RelMono.mono hx⟩
-instance [RelMono dv] : RelMono (OptRel dv) :=
-  ⟨fun hx h => by cases h with | none => exact .none | some h => exact .some (RelMono.mono hx h)⟩
 instance : RelMono DenCV :=
   ⟨fun hx h => ⟨RelMono.mono hx h.name, RelMono.mono hx h.lps, RelMono.mono hx h.type⟩⟩
-instance : RelMono DenFire := ⟨fun hx h => by
-  cases h with
-  | plain => exact .plain
-  | nested h1 h2 => exact .nested (RelMono.mono hx h1) (RelMono.mono hx h2)
-  | levels h => exact .levels (RelMono.mono hx h)⟩
-instance : RelMono DenRule :=
-  ⟨fun hx h => ⟨RelMono.mono hx h.ctor, h.nfields, RelMono.mono hx h.fire, RelMono.mono hx h.rhs⟩⟩
 instance : RelMono DenCaps := ⟨fun hx h => ⟨h.eta, RelMono.mono hx h.all, h.nparams, h.nIdx,
   RelMono.mono hx h.ctors, h.neverZero, h.flags⟩⟩
 instance : RelMono DenTbl :=

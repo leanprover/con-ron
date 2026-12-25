@@ -183,7 +183,7 @@ theorem projGuardRows_sim (hs : CRel env fe s cs) {e : IProjEntry} {p : ProjEntr
         | some rows => Arena.checkGuardRows r g rows 0
         | none => fail (.invalid "projection from a propositional structure must be a proposition"))
       (Cached.checkProjRowsI (mkFEnv env) rc p us' g) := by
-  refine Sim.twin (projGuardRows_sim hs he hu) fun o s₁ ho hs₁ _ => ?_
+  refine Sim.twin (projGuardRows_sim hs he hu) fun o s₁ ho hs₁ _ _ => ?_
   rw [projGuardRowsC_eq] at ho
   unfold Cached.checkProjRowsI
   rw [mkFEnv_find?]
@@ -212,7 +212,7 @@ theorem projGuardRows_sim (hs : CRel env fe s cs) {e : IProjEntry} {p : ProjEntr
   cases h with | none => exact Sim.fail | some h => ?_
   cases h with
   | indInfo hc hp =>
-    refine Sim.bind (projGuardSort_sim K hs hc hp hu) fun o o' s₁ cs₁ ho hs₁ hx => ?_
+    refine Sim.bind (projGuardSort_sim K hs hc hp hu) fun o o' s₁ cs₁ ho hs₁ hx _ => ?_
     cases ho with
     | none => exact Sim.pure hs₁ rfl
     | some h => cases h; exact checkProjRows_sim K hs₁ (denoteProjEntry_ext he hx) (RelMono.mono hx hu) _

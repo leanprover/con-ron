@@ -54,26 +54,10 @@ structure IConstantVal where
   type : EIdx
   deriving DecidableEq, Repr, Inhabited
 
-/-! ## Recursor rules -/
+/-! ## Recursor rules
 
-/-- con-leche: ConLeche/Kernel/Env.lean:90-122 RecRuleFire — how a stored
-recursor rule fires.  `.nested`'s and `.levels`'s lists become handle lists;
-the parse writes the placeholder `.plain`. -/
-inductive IRecRuleFire where
-  | plain
-  | nested (lvls : List LIdx) (pins : List EIdx)
-  | levels (lvls : List LIdx)
-  deriving DecidableEq, Repr, Inhabited
-
-/-- con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule — one iota rule of a
-recursor: the record's three fields and `fire`, read off the recursor's record
-(the parse placeholder `.plain`), exactly as con-leche's. -/
-structure IRecRule where
-  ctor : NIdx
-  nfields : Nat
-  fire : IRecRuleFire
-  rhs : EIdx
-  deriving DecidableEq, Repr, Inhabited
+`IRecRuleFire` and `IRecRule` are in `Arena/CoreState.lean`: a specialised recursor's record,
+part of the checker's state, keeps its rules. -/
 
 /-! ## Inductive capabilities -/
 

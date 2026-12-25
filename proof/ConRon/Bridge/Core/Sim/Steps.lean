@@ -240,6 +240,9 @@ theorem CRel.ofRead {s' : AState} (h : CRel env fe s cs)
       by rw [hc]; exact h.twin.knot.mono hx⟩, h.pins.mono hx hp, h.ienv.mono hx⟩
   con := h.con
   maxNat := by rw [hp]; exact h.maxNat
+  flag := by rw [hp]; exact h.flag
+  stored := h.stored
+  eagerStored := h.eagerStored
 
 @[sim] theorem instLPFast_sim (hs : CRel env fe s cs) {e : EIdx} (hks : ListRel DenN s.store ks ks')
     (hus : DenLs s.store us us') (he : DenE s.store e e') :
@@ -412,7 +415,7 @@ theorem pureMemo_sim {tm m : AM α} {v : β} {look : Option α} {upd : AState �
   | none =>
     intro r s' hr
     rw [tmiss h] at hr
-    refine Sim.twin (dw := dv) hbody (fun a s₁ ha hs₁ hx => ?_) r s' hr
+    refine Sim.twin (dw := dv) hbody (fun a s₁ ha hs₁ hx _ => ?_) r s' hr
     obtain ⟨h1, h3, h2⟩ := hupd a s₁ ha hs₁ hx
     intro r s' hr; cases hr
     exact ⟨v, cs, rfl, by rw [h1]; exact ha, h2, Grow.of_store h1 h3⟩
@@ -554,26 +557,13 @@ theorem Cn.of_triple {β : Type} {c : Cached.CheckCM β} {b : β} (hs : CRel env
       (rl.foldedBody c cv.levelParams ls rP) :=
   .of_triple hs (Cached.ruleBodyAtM_spec_of_find hs.con hf hrl)
 
-/-! ### The loops' state, which is empty -/
+/-! ### Outside of `whnf`'s loop no recursor runs specialised -/
 
-variable (hs : CRel env fe s cs)
-include hs
+@[sim] theorem isHotM_cn (hs : CRel env fe s cs) {at' : Cached.CoreAt} (hl : at'.inLoops = false) :
+    Cn env fe s cs (Cached.isHotM at') false := by
+  unfold Cached.isHotM; rw [hl]; exact ⟨cs, rfl, hs⟩
 
-theorem hasSpecsM_cn : Cn env fe s cs Cached.hasSpecsM false :=
-  ⟨cs, by show Except.ok (_, _) = _; rw [hs.loops]; rfl, hs⟩
-
-@[sim] theorem isHotM_cn (at' : Cached.CoreAt) : Cn env fe s cs (Cached.isHotM at') false := by
-  unfold Cached.isHotM; split
-  · exact hasSpecsM_cn hs
-  · exact ⟨cs, rfl, hs⟩
-
-@[sim] theorem markHypsM_cn (c : ConLeche.Name) (e : Expr) :
-    Cn env fe s cs (Cached.markHypsM c e) () :=
-  ⟨cs, by
-    show (if cs.loops.enabled then Cached.markHypsGo c e else Pure.pure ()) cs = _
-    rw [hs.loops]; rfl, hs⟩
-
-@[sim] theorem maxNatSizeM_cn : Cn env fe s cs Cached.maxNatSizeM s.pins.maxNatSize :=
+@[sim] theorem maxNatSizeM_cn (hs : CRel env fe s cs) : Cn env fe s cs Cached.maxNatSizeM s.pins.maxNatSize :=
   ⟨cs, by rw [hs.maxNat]; rfl, hs⟩
 
 end ConMemo

@@ -53,6 +53,99 @@ namespace ConRon.Arena
 
 open ConLeche
 
+/-! ## Recursor rules -/
+
+/-- con-leche: ConLeche/Kernel/Env.lean:90-122 RecRuleFire — how a stored
+recursor rule fires.  `.nested`'s and `.levels`'s lists become handle lists;
+the parse writes the placeholder `.plain`. -/
+inductive IRecRuleFire where
+  | plain
+  | nested (lvls : List LIdx) (pins : List EIdx)
+  | levels (lvls : List LIdx)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- con-leche: ConLeche/Kernel/Env.lean:124-141 RecRule — one iota rule of a
+recursor: the record's three fields and `fire`, read off the recursor's record
+(the parse placeholder `.plain`), exactly as con-leche's. -/
+structure IRecRule where
+  ctor : NIdx
+  nfields : Nat
+  fire : IRecRuleFire
+  rhs : EIdx
+  deriving DecidableEq, Repr, Inhabited
+
+/-! ## The loops' state (`Arena/LoopSpec.lean`) -/
+
+/-- con-leche: ConLeche/Cached/StateC.lean:133-163 SpecRec — **a specialised recursor**: the
+recursor `recN.{us}` at a fixed prefix, and projections of its result.  With `R` its constant
+(`specConst`), `R p₁ … p_k i⃗ x = (recN.{us} prefix[p⃗] i⃗ x).projs`: the prefix is over `k` loose
+bound variables (the parameters, the last one `#0`). -/
+structure ISpecRec where
+  recN : NIdx
+  us : LsIdx
+  /-- The number of parameters. -/
+  k : Nat
+  /-- The recursor's prefix, over the parameters. -/
+  pre : Array EIdx
+  /-- The recursor at its prefix, `recN.{us} pre`, with the specialised recursors in the prefix
+  unfolded. -/
+  out : EIdx
+  /-- The recursor's record: the position of its major premise, the length of its prefix, its K
+  flag and its rules. -/
+  mI : Nat
+  rP : Nat
+  isK : Bool
+  rules : List IRecRule
+  /-- The number of parameters of the rules' constructors, one type's (`ctorParams`). -/
+  nP : Nat
+  /-- The rules are those for `Nat.zero` and `Nat.succ`, in this order (`isNatRules`). -/
+  isNat : Bool
+  /-- The projections of the recursor's result, innermost first. -/
+  projs : List (NIdx × Nat)
+  /-- The specialised recursor without the projections (its own number if it has none). -/
+  root : Nat
+
+/-- con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState — **the loops of a declaration**: what
+the core has found to loop and has specialised so far.  Whether loops are looked for at all
+(con-leche's `enabled`) is the run's constant here (`Pins.loopPartialEval`). -/
+structure ILoopState where
+  /-- The induction hypotheses that ι steps have produced: reducing one of them is a loop. -/
+  hyps : Std.HashMap EIdx Bool
+  /-- There is one. -/
+  hasHyps : Bool
+  /-- The specialised recursors, by number. -/
+  specs : Array ISpecRec
+  /-- Their numbers, by the recursor at its prefix and the number of its parameters. -/
+  specIx : Std.HashMap (EIdx × Nat) Nat
+  /-- The projected ones, by number and projection. -/
+  projIx : Std.HashMap (Nat × NIdx × Nat) Nat
+  /-- The normalised rules, by number, constructor and number of extra arguments: the λ-closed body
+  over the parameters and the constructor's fields. -/
+  ruleC : Std.HashMap (Nat × NIdx × Nat) EIdx
+  /-- The hot definitions: those a loop's normalised rules call. -/
+  hot : Std.HashMap NIdx Bool
+  /-- The hot definitions' normalised values, by name, levels and number of extra arguments. -/
+  hotC : Std.HashMap (NIdx × LsIdx × Nat) EIdx
+  /-- The memos of `whnfCore` and `whnf` inside `whnf`'s loop once a recursor is specialised: their
+  terms can mention specialised recursors (`Caches.whnfCoreC` and `Caches.whnfC` have none). -/
+  coreC : Std.HashMap EIdx EIdx
+  whnfC : Std.HashMap EIdx EIdx
+  /-- While a rule or definition body is normalised: the memos for the terms with loose bound
+  variables, which mean something for that body only, and the variable that is the field of the rule
+  for `Nat.succ`, if the body is that rule's (`openMajorView`). -/
+  openCoreC : Std.HashMap EIdx EIdx
+  openWhnfC : Std.HashMap EIdx EIdx
+  natVar : Option Nat
+  /-- The memo of `unspec`: a term with its specialised recursors unfolded, `none` where it has
+  none. -/
+  outC : Std.HashMap EIdx (Option EIdx)
+  /-- The way back: the terms with a specialised recursor that `unspec` has unfolded, by what it made
+  of them. -/
+  inC : Std.HashMap EIdx EIdx
+
+/-- con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState — no loop yet. -/
+def ILoopState.empty : ILoopState := ⟨∅, false, #[], ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, none, ∅, ∅⟩
+
 /-! ## The record -/
 
 /-- con-leche: ConLeche/Cached/StateC.lean:220-232 ModeMemos — **the
@@ -69,10 +162,12 @@ structure ModeMemos where
   inferC : Std.HashMap EIdx EIdx
   inferIOC : Std.HashMap EIdx EIdx
   defeqC : Std.HashMap (EIdx × EIdx) Bool
+  /-- The loops' tables (`ILoopState`). -/
+  loops : ILoopState
 
 /-- con-leche: ConLeche/Cached/StateC.lean:220-232 ModeMemos — the empty set
 (each of con-leche's six fields defaults to `{}`). -/
-def ModeMemos.empty : ModeMemos := ⟨∅, ∅, ∅, ∅, ∅, ∅⟩
+def ModeMemos.empty : ModeMemos := ⟨∅, ∅, ∅, ∅, ∅, ∅, ILoopState.empty⟩
 
 /-- con-leche: ConLeche/Cached/StateC.lean:364-406 CState — the
 per-declaration caches of the arena checker, in one record beside
@@ -130,17 +225,20 @@ structure Caches where
   apart from them: an eager entry never serves a plain query, nor the other
   way round. -/
   eagerMemos : ModeMemos
+  /-- The declaration's loops (con-leche `CState.loops`). -/
+  loops : ILoopState
 
 /-- con-leche: ConLeche/Cached/StateC.lean:364-406 CState — the empty
 cache set: what a fresh run and every declaration start from. -/
-def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ModeMemos.empty⟩
+def Caches.empty : Caches := ⟨∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ModeMemos.empty,
+  ILoopState.empty⟩
 
 instance : Inhabited Caches := ⟨Caches.empty⟩
 
 /-- con-leche: ConLeche/Cached/StateC.lean:622-624 CState.modeMemos — the
 plain tower's mode memos, read out of the record. -/
 def Caches.modeMemos (c : Caches) : ModeMemos :=
-  ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC⟩
+  ⟨c.whnfCoreC, c.whnfCoreCheapC, c.whnfC, c.inferC, c.inferIOC, c.defeqC, c.loops⟩
 
 /-! ## The pin table (task #97-P6-4a) -/
 
@@ -182,10 +280,15 @@ structure Pins where
   `--allow-axioms`, but in a challenge checked with a solution, whose axioms are holes the solution
   fills (`challengeInstalls`).  Set and copied as `maxNatSize` is. -/
   allowAxioms : Bool
+  /-- **Whether the core evaluates loops partially** (con-leche's `LoopState.enabled`,
+  `--[no-]loop-partial-evaluation`): read where an ι step looks for induction hypotheses
+  (`Arena/LoopSpec.lean`'s `markHyps`) and where `whnf` enters its loop (`Arena/Core.lean`'s
+  `whnfTop`).  Set and copied as `maxNatSize` is. -/
+  loopPartialEval : Bool
 
 /-- con-leche: none — the UNFILLED table: the initial state's value, and the
 one `pinAt` refuses. -/
-def Pins.empty : Pins := ⟨#[], [], ⟨0⟩, ⟨0⟩, ⟨0⟩, maxNatSizeDefault, false⟩
+def Pins.empty : Pins := ⟨#[], [], ⟨0⟩, ⟨0⟩, ⟨0⟩, maxNatSizeDefault, false, true⟩
 
 instance : Inhabited Pins := ⟨Pins.empty⟩
 

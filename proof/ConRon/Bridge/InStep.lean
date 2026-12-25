@@ -27,7 +27,7 @@ con-leche state is in step whose entries con-leche's own invariant justifies
 -/
 module
 
-public import ConRon.Bridge.Rel
+public import ConRon.Bridge.Den
 public import ConLeche.Cached.StateC
 public import ConLeche.Verify.Cached.SimC
 
@@ -127,19 +127,9 @@ end Table
 
 /-! ## The memo sets -/
 
-/-- con-leche: none — a handle denotes a term, as a relation. -/
-@[expose] def DenE (st : EStore) (h : EIdx) (e : Expr) : Prop := denoteE st h = some e
-
 /-- con-leche: none — a pair of handles denotes a pair of terms (`defeq`'s key). -/
 @[expose] def DenEE (st : EStore) (k : EIdx × EIdx) (p : Expr × Expr) : Prop :=
   denoteE st k.1 = some p.1 ∧ denoteE st k.2 = some p.2
-
-theorem DenE.fun {st : EStore} : ∀ a e e', DenE st a e → DenE st a e' → e = e' :=
-  fun _ _ _ h h' => Option.some.inj (h.symm.trans h')
-
-theorem DenE.inj {st : EStore} (hwf : StoreWF st) :
-    ∀ a a' e, DenE st a e → DenE st a' e → a = a' :=
-  fun _ _ _ h h' => denoteE_inj hwf h h'
 
 theorem DenEE.fun {st : EStore} : ∀ a e e', DenEE st a e → DenEE st a e' → e = e' :=
   fun _ _ _ h h' => Prod.ext (DenE.fun _ _ _ h.1 h'.1) (DenE.fun _ _ _ h.2 h'.2)
@@ -148,8 +138,82 @@ theorem DenEE.inj {st : EStore} (hwf : StoreWF st) :
     ∀ a a' e, DenEE st a e → DenEE st a' e → a = a' :=
   fun _ _ _ h h' => Prod.ext (DenE.inj hwf _ _ _ h.1 h'.1) (DenE.inj hwf _ _ _ h.2 h'.2)
 
+/-! ## The loops' tables -/
+
+section Loops
+
+open Core
+
+/-- con-leche: ConLeche/Cached/StateC.lean:133-163 SpecRec — a specialised recursor's record. -/
+structure DenSpec (st : EStore) (r : ISpecRec) (r' : Cached.SpecRec) : Prop where
+  recN : DenN st r.recN r'.recN
+  us : DenLs st r.us r'.us
+  k : r.k = r'.k
+  pre : ArrRel DenE st r.pre r'.pre
+  out : DenE st r.out r'.out
+  mI : r.mI = r'.mI
+  rP : r.rP = r'.rP
+  isK : r.isK = r'.isK
+  rules : ListRel DenRule st r.rules r'.rules
+  nP : r.nP = r'.nP
+  isNat : r.isNat = r'.isNat
+  projs : ListRel DenProj st r.projs r'.projs
+  root : r.root = r'.root
+
+instance : RelMono DenSpec := ⟨fun hx h => ⟨RelMono.mono hx h.recN, RelMono.mono hx h.us, h.k,
+  RelMono.mono hx h.pre, RelMono.mono hx h.out, h.mI, h.rP, h.isK, RelMono.mono hx h.rules, h.nP,
+  h.isNat, RelMono.mono hx h.projs, h.root⟩⟩
+
+/-- con-leche: none — the tables that say nothing with their values. -/
+abbrev AnyV {V W : Type} : V → W → Prop := fun _ _ => True
+
+/-- con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState — **the loops' tables, in step**: the
+same entries, under the same numbers.  A miss changes behaviour here, not only work: which recursors
+are specialised, and which number each one gets, decides the terms the core goes on with.  The
+flag `enabled` is the run's constant in the twin (`CRel.flag`). -/
+structure LoopRel (st : EStore) (l : ILoopState) (c : Cached.LoopState) : Prop where
+  hyps : TblRel (DenE st) AnyV l.hyps c.hyps
+  hasHyps : l.hasHyps = !c.hyps.isEmpty
+  specs : ArrRel DenSpec st l.specs c.specs
+  specIx : TblRel (DenEK st) Eq l.specIx c.specIx
+  projIx : TblRel (DenKNK st) Eq l.projIx c.projIx
+  ruleC : TblRel (DenKNK st) (DenE st) l.ruleC c.ruleC
+  hot : TblRel (DenN st) AnyV l.hot c.hot
+  hotC : TblRel (DenNLsK st) (DenE st) l.hotC c.hotC
+  coreC : TblRel (DenE st) (DenE st) l.coreC c.coreC
+  whnfC : TblRel (DenE st) (DenE st) l.whnfC c.whnfC
+  openCoreC : TblRel (DenE st) (DenE st) l.openCoreC c.openCoreC
+  openWhnfC : TblRel (DenE st) (DenE st) l.openWhnfC c.openWhnfC
+  natVar : l.natVar = c.natVar
+  outC : TblRel (DenE st) (OptRel DenE st) l.outC c.outC
+  inC : TblRel (DenE st) (DenE st) l.inC c.inC
+
+theorem LoopRel.empty {st : EStore} {b : Bool} : LoopRel st ILoopState.empty { enabled := b } :=
+  ⟨.empty, by simp [ILoopState.empty], .nil, .empty, .empty, .empty, .empty, .empty, .empty, .empty,
+    .empty, .empty, rfl, .empty, .empty⟩
+
+theorem LoopRel.mono {st st' : EStore} {l : ILoopState} {c : Cached.LoopState}
+    (h : LoopRel st l c) (hx : Ext st st') : LoopRel st' l c := by
+  have k : ∀ a b, DenE st a b → DenE st' a b := fun a b => hx.expr a b
+  have kn : ∀ a b, DenKNK st a b → DenKNK st' a b := fun _ _ => RelMono.mono hx
+  exact ⟨h.hyps.mono k fun _ _ h => h, h.hasHyps, RelMono.mono hx h.specs,
+    h.specIx.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h, h.projIx.mono kn fun _ _ h => h,
+    h.ruleC.mono kn k, h.hot.mono (fun _ _ => RelMono.mono hx) fun _ _ h => h,
+    h.hotC.mono (fun _ _ => RelMono.mono hx) k, h.coreC.mono k k, h.whnfC.mono k k,
+    h.openCoreC.mono k k, h.openWhnfC.mono k k, h.natVar, h.outC.mono k fun _ _ => RelMono.mono hx,
+    h.inC.mono k k⟩
+
+theorem LoopRel.enabled {st : EStore} {l : ILoopState} {c : Cached.LoopState} (h : LoopRel st l c)
+    (b : Bool) : LoopRel st l { c with enabled := b } :=
+  ⟨h.hyps, h.hasHyps, h.specs, h.specIx, h.projIx, h.ruleC, h.hot, h.hotC, h.coreC, h.whnfC,
+    h.openCoreC, h.openWhnfC, h.natVar, h.outC, h.inC⟩
+
+end Loops
+
+/-! ## The whole memo sets -/
+
 /-- con-leche: ConLeche/Cached/StateC.lean:122-134 ModeMemos — the six
-mode-dependent tables, in step. -/
+mode-dependent tables, in step, and the loops'. -/
 structure ModeRel (st : EStore) (mm : Arena.ModeMemos) (cm : Cached.ModeMemos) : Prop where
   whnfCore : TblRel (DenE st) (DenE st) mm.whnfCoreC cm.whnfCoreC
   whnfCoreCheap : TblRel (DenE st) (DenE st) mm.whnfCoreCheapC cm.whnfCoreCheapC
@@ -157,30 +221,28 @@ structure ModeRel (st : EStore) (mm : Arena.ModeMemos) (cm : Cached.ModeMemos) :
   infer : TblRel (DenE st) (DenE st) mm.inferC cm.inferC
   inferIO : TblRel (DenE st) (DenE st) mm.inferIOC cm.inferIOC
   defeq : TblRel (DenEE st) Eq mm.defeqC cm.defeqC
+  loops : LoopRel st mm.loops cm.loops
 
-theorem ModeRel.empty {st : EStore} {l : Cached.LoopState} :
-    ModeRel st Arena.ModeMemos.empty { loops := l } :=
-  ⟨.empty, .empty, .empty, .empty, .empty, .empty⟩
+theorem ModeRel.empty {st : EStore} {b : Bool} :
+    ModeRel st Arena.ModeMemos.empty { loops := { enabled := b } } :=
+  ⟨.empty, .empty, .empty, .empty, .empty, .empty, .empty⟩
 
 theorem ModeRel.mono {st st' : EStore} {mm : Arena.ModeMemos} {cm : Cached.ModeMemos}
     (h : ModeRel st mm cm) (hx : Ext st st') : ModeRel st' mm cm := by
   have k : ∀ a b, DenE st a b → DenE st' a b := fun a b => hx.expr a b
   exact ⟨h.whnfCore.mono k k, h.whnfCoreCheap.mono k k, h.whnf.mono k k, h.infer.mono k k,
-    h.inferIO.mono k k, h.defeq.mono (fun a b h => ⟨k _ _ h.1, k _ _ h.2⟩) fun _ _ h => h⟩
+    h.inferIO.mono k k, h.defeq.mono (fun a b h => ⟨k _ _ h.1, k _ _ h.2⟩) fun _ _ h => h,
+    h.loops.mono hx⟩
 
 /-- con-leche: none — **the twin's memos of the knot and a con-leche state are in step**: the
-mode memos `mm` and the eager tower's stored set `em` hold the same entries, and con-leche's loops'
-state is empty: the twin has no partial evaluation of loops, so con-leche runs with it off
-(`loopPartialEval := false`; the flag of the stored set is set on entry). -/
+mode memos `mm` and the eager tower's stored set `em` hold the same entries. -/
 structure InStep (st : EStore) (mm em : Arena.ModeMemos) (cs : Cached.CState) : Prop where
   plain : ModeRel st mm cs.modeMemos
   eager : ModeRel st em cs.eagerMemos
-  loops : cs.loops = { enabled := false }
-  eagerLoops : ∃ b, cs.eagerMemos.loops = { enabled := b }
 
 theorem InStep.mono {st st' : EStore} {mm em : Arena.ModeMemos} {cs : Cached.CState}
     (h : InStep st mm em cs) (hx : Ext st st') : InStep st' mm em cs :=
-  ⟨h.plain.mono hx, h.eager.mono hx, h.loops, h.eagerLoops⟩
+  ⟨h.plain.mono hx, h.eager.mono hx⟩
 
 /-- con-leche: none — what the state invariant says about the knot's memos.  A `Bool` stands for
 `.backed`: the tower's flag. -/
@@ -209,7 +271,7 @@ theorem KnotInv.Holds.mono {env : Env} {st st' : EStore} {mm em : Arena.ModeMemo
 any environment. -/
 theorem KnotInv.Holds.empty {env : Env} {st : EStore} :
     (KnotInv.backed false).Holds env st ModeMemos.empty ModeMemos.empty :=
-  ⟨(Cached.CState.init { loopPartialEval := false }).flushed,
-    ⟨.empty, .empty, rfl, ⟨true, rfl⟩⟩, Cached.flushC_csok (Cached.LevelTablesOK.fresh _)⟩
+  ⟨(Cached.CState.init {}).flushed, ⟨.empty, .empty⟩,
+    Cached.flushC_csok (Cached.LevelTablesOK.fresh _)⟩
 
 end ConRon.Bridge
