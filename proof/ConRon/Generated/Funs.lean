@@ -27534,7 +27534,7 @@ def arena.loop_spec.M_FUEL_CALLEES : Array Std.U32 23#usize :=
     ]
 
 /-- [con_ron_core::arena::loop_spec::seen_get]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2204:0-2209:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2221:0-2226:1
     Visibility: public -/
 def arena.loop_spec.seen_get
   (seen : ron.hashmap2.HashMap2 arena.handle.EIdx Bool) (e : arena.handle.EIdx)
@@ -27552,7 +27552,7 @@ def arena.loop_spec.seen_get
 mutual
 
 /-- [con_ron_core::arena::loop_spec::callees_go]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2168:0-2200:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2185:0-2217:1
     Visibility: public -/
 def arena.loop_spec.callees_go
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -27609,7 +27609,7 @@ def arena.loop_spec.callees_go
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::callees_node]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2213:0-2267:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2230:0-2284:1
     Visibility: public -/
 def arena.loop_spec.callees_node
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -27705,7 +27705,7 @@ partial_fixpoint
 end
 
 /-- [con_ron_core::arena::loop_spec::callees]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2272:0-2281:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2289:0-2298:1
     Visibility: public -/
 def arena.loop_spec.callees
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -27754,7 +27754,7 @@ def arena.loop_spec.hot_set
     }
 
 /-- [con_ron_core::arena::loop_spec::hot_closure]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2286:0-2320:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2303:0-2337:1
     Visibility: public -/
 def arena.loop_spec.hot_closure
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -27833,7 +27833,7 @@ def arena.loop_spec.hot_closure
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::mark_hot]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2325:0-2330:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2342:0-2347:1
     Visibility: public -/
 def arena.loop_spec.mark_hot
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -27954,7 +27954,7 @@ def arena.core.nat_bin_op_of_name
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::arena::loop_spec::lit_op_arity]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2128:0-2152:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2145:0-2169:1
     Visibility: public -/
 def arena.loop_spec.lit_op_arity
   (st : arena.monad.AState) (c : arena.handle.NIdx) :
@@ -27987,7 +27987,7 @@ def arena.loop_spec.lit_op_arity
   | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
 
 /-- [con_ron_core::arena::loop_spec::is_pending_lit_op]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2157:0-2163:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2174:0-2180:1
     Visibility: public -/
 def arena.loop_spec.is_pending_lit_op
   (st : arena.monad.AState) (opn : Bool) (c : arena.handle.NIdx)
@@ -28007,7 +28007,7 @@ def arena.loop_spec.is_pending_lit_op
   | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
 
 /-- [con_ron_core::arena::loop_spec::leave_body]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2119:0-2123:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2136:0-2140:1
     Visibility: public -/
 def arena.loop_spec.leave_body
   (st : arena.monad.AState) (b : arena.loop_spec.BodySave) :
@@ -28033,7 +28033,7 @@ def arena.loop_spec.leave_body
     }
 
 /-- [con_ron_core::arena::loop_spec::enter_body]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2109:0-2115:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2126:0-2132:1
     Visibility: public -/
 def arena.loop_spec.enter_body
   (st : arena.monad.AState) (v : Option Std.U64) :
@@ -28539,7 +28539,7 @@ def arena.loop_spec.inst_rev_range_at
       args s i 0#u64
 
 /-- [con_ron_core::arena::loop_spec::inst_pre]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1803:0-1825:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1820:0-1842:1
     Visibility: public -/
 def arena.loop_spec.inst_pre
   (pers : arena.store.PersTier) (st : arena.monad.AState) (opn : Bool)
@@ -28567,7 +28567,7 @@ def arena.loop_spec.inst_pre
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::any_non_bvar]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1788:0-1798:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1805:0-1815:1
     Visibility: public -/
 def arena.loop_spec.any_non_bvar
   (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize) (k : Std.Usize) :
@@ -28591,7 +28591,7 @@ def arena.loop_spec.any_non_bvar
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::set_eidx]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1780:0-1784:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1797:0-1801:1
     Visibility: public -/
 def arena.loop_spec.set_eidx
   (args : alloc.vec.Vec arena.handle.EIdx) (i : Std.Usize)
@@ -28607,7 +28607,7 @@ def arena.loop_spec.set_eidx
   arena.expr_ops.eidx_copy_upto args i2 i3 out1
 
 /-- [con_ron_core::arena::loop_spec::app_vars]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1715:0-1735:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1732:0-1752:1
     Visibility: public -/
 def arena.loop_spec.app_vars
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -28844,7 +28844,7 @@ def arena.loop_spec.spec_at
   else ok none
 
 /-- [con_ron_core::arena::loop_spec::get_proj_specs]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1693:0-1710:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1710:0-1727:1
     Visibility: public -/
 def arena.loop_spec.get_proj_specs
   (st : arena.monad.AState) (i : Std.U64)
@@ -30062,7 +30062,7 @@ def arena.loop_spec.over_params
     | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::arena::core::M_FUEL_HLB]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12762:0-12765:2
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12746:0-12749:2
     Visibility: public -/
 @[global_simps, irreducible]
 def arena.core.M_FUEL_HLB : Array Std.U32 29#usize :=
@@ -30074,7 +30074,7 @@ def arena.core.M_FUEL_HLB : Array Std.U32 29#usize :=
     ]
 
 /-- [con_ron_core::arena::core::has_loose_bvar_b_ins]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12781:0-12789:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12765:0-12773:1
     Visibility: public -/
 def arena.core.has_loose_bvar_b_ins
   (e : arena.handle.EIdx) (i : Std.U64)
@@ -30090,7 +30090,7 @@ def arena.core.has_loose_bvar_b_ins
   ok (b, memo1)
 
 /-- [con_ron_core::arena::core::hlb_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12771:0-12776:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12755:0-12760:1
     Visibility: public -/
 def arena.core.hlb_probe
   (memo : ron.hashmap2.HashMap2 arena.monad.EIdxNat Bool)
@@ -30108,7 +30108,7 @@ def arena.core.hlb_probe
 mutual
 
 /-- [con_ron_core::arena::core::has_loose_bvar_b_go]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12800:0-12839:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12784:0-12823:1
     Visibility: public -/
 def arena.core.has_loose_bvar_b_go
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -30218,7 +30218,7 @@ def arena.core.has_loose_bvar_b_go
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::has_loose_bvar_b_node]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12845:0-12881:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12829:0-12865:1
     Visibility: public -/
 def arena.core.has_loose_bvar_b_node
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -30295,7 +30295,7 @@ partial_fixpoint
 end
 
 /-- [con_ron_core::arena::core::has_loose_bvar_b_fast]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12886:0-12896:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12870:0-12880:1
     Visibility: public -/
 def arena.core.has_loose_bvar_b_fast
   (pers : arena.store.PersTier) (st : arena.monad.AState) (i : Std.U64)
@@ -30466,7 +30466,7 @@ def arena.loop_spec.spec_const
   | core.result.Result.Err er => ok (core.result.Result.Err er, st)
 
 /-- [con_ron_core::arena::loop_spec::spec_app]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1742:0-1776:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1759:0-1793:1
     Visibility: public -/
 def arena.loop_spec.spec_app
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -30715,7 +30715,7 @@ def arena.loop_spec.specialisable
 mutual
 
 /-- [con_ron_core::arena::loop_spec::specialise]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1831:0-1857:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1848:0-1874:1
     Visibility: public -/
 def arena.loop_spec.specialise
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -30757,7 +30757,7 @@ def arena.loop_spec.specialise
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::specialise_const]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1862:0-1911:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1879:0-1928:1
     Visibility: public -/
 def arena.loop_spec.specialise_const
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -30852,7 +30852,7 @@ def arena.loop_spec.specialise_const
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::specialise_spec]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1916:0-1961:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1933:0-1978:1
     Visibility: public -/
 def arena.loop_spec.specialise_spec
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -30932,7 +30932,7 @@ def arena.loop_spec.specialise_spec
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::specialise_head]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1966:0-2004:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1983:0-2021:1
     Visibility: public -/
 def arena.loop_spec.specialise_head
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -31030,6 +31030,55 @@ def arena.loop_spec.app_bvars
       | core.result.Result.Ok g => arena.loop_spec.app_bvars pers st2 g i
       | core.result.Result.Err _ => ok (r1, st2)
     | core.result.Result.Err _ => ok (r, st1)
+partial_fixpoint
+
+/-- [con_ron_core::arena::loop_spec::spec_rule_body_at]:
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1653:0-1675:1
+    Visibility: public -/
+def arena.loop_spec.spec_rule_body_at
+  (pers : arena.store.PersTier) (st : arena.monad.AState) (i : Std.U64)
+  (sr : arena.core_state.SpecRec) (nfields : Std.U64)
+  (body : arena.handle.EIdx) :
+  Result ((core.result.Result arena.handle.EIdx kernel.core_types.CheckError)
+    × arena.monad.AState)
+  := do
+  let (r, st1) ← arena.loop_spec.spec_const pers st i
+  match r with
+  | core.result.Result.Ok c =>
+    let (r1, st2) ← arena.loop_spec.app_bvars pers st1 c sr.k
+    match r1 with
+    | core.result.Result.Ok r2 =>
+      let i1 := alloc.vec.Vec.len sr.pre
+      let i2 ← i1 + 1#usize
+      let vs0 := alloc.vec.Vec.with_capacity arena.handle.EIdx i2
+      let vs01 ← alloc.vec.Vec.push vs0 r2
+      let i3 := alloc.vec.Vec.len sr.pre
+      let vs ← arena.expr_ops.eidx_copy_upto sr.pre i3 0#usize vs01
+      arena.expr_ops.instantiate_lift_fast pers st2 arena.core.CORE_WALK_FUEL
+        body vs nfields
+    | core.result.Result.Err _ => ok (r1, st2)
+  | core.result.Result.Err _ => ok (r, st1)
+
+/-- [con_ron_core::arena::core::find_rule]:
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8422:0-8430:1
+    Visibility: public -/
+def arena.core.find_rule
+  (rules : alloc.vec.Vec arena.env.IRecRule) (c : arena.handle.NIdx)
+  (i : Std.Usize) :
+  Result (Option Std.Usize)
+  := do
+  let i1 := alloc.vec.Vec.len rules
+  if i >= i1
+  then ok none
+  else
+    let ir ←
+      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+        arena.env.IRecRule) rules i
+    let b ← arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2 ir.ctor c
+    if b
+    then ok (some i)
+    else let i2 ← i + 1#usize
+         arena.core.find_rule rules c i2
 partial_fixpoint
 
 /-- [con_ron_core::arena::expr_ops::M_FUEL_FOLD_PREFIX]
@@ -31470,7 +31519,7 @@ def arena.core.rule_body_at
   | some r => ok (core.result.Result.Ok r, st)
 
 /-- [con_ron_core::arena::loop_spec::spec_rule_body]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1655:0-1688:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1681:0-1705:1
     Visibility: public -/
 def arena.loop_spec.spec_rule_body
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -31525,29 +31574,27 @@ def arena.loop_spec.spec_rule_body
         arena.monad.fail arena.handle.EIdx
           (kernel.core_types.CheckError.Internal v)
       ok (r, st)
-    | arena.env.IConstantInfo.RecInfo cv _ r_p _ _ =>
-      let (r, st1) ←
-        arena.core.rule_body_at pers st sr.rec_n rl.ctor cv.level_params 
-          rl.rhs r_p rl.nfields sr.us
-      match r with
-      | core.result.Result.Ok body =>
-        let (r1, st2) ← arena.loop_spec.spec_const pers st1 i
-        match r1 with
-        | core.result.Result.Ok c =>
-          let (r2, st3) ← arena.loop_spec.app_bvars pers st2 c sr.k
-          match r2 with
-          | core.result.Result.Ok r3 =>
-            let i1 := alloc.vec.Vec.len sr.pre
-            let i2 ← i1 + 1#usize
-            let vs0 := alloc.vec.Vec.with_capacity arena.handle.EIdx i2
-            let vs01 ← alloc.vec.Vec.push vs0 r3
-            let i3 := alloc.vec.Vec.len sr.pre
-            let vs ← arena.expr_ops.eidx_copy_upto sr.pre i3 0#usize vs01
-            arena.expr_ops.instantiate_lift_fast pers st3
-              arena.core.CORE_WALK_FUEL body vs rl.nfields
-          | core.result.Result.Err _ => ok (r2, st3)
-        | core.result.Result.Err _ => ok (r1, st2)
-      | core.result.Result.Err _ => ok (r, st1)
+    | arena.env.IConstantInfo.RecInfo cv _ r_p _ rules =>
+      let o1 ← arena.core.find_rule rules rl.ctor 0#usize
+      match o1 with
+      | none =>
+        let s ← lift (Array.to_slice arena.loop_spec.M_SPEC_RULE_BODY)
+        let v ← kernel.core_types.code_points s
+        let r ←
+          arena.monad.fail arena.handle.EIdx
+            (kernel.core_types.CheckError.Internal v)
+        ok (r, st)
+      | some j =>
+        let rs ←
+          alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
+            arena.env.IRecRule) rules j
+        let (r, st1) ←
+          arena.core.rule_body_at pers st sr.rec_n rl.ctor cv.level_params
+            rs.rhs r_p rs.nfields sr.us
+        match r with
+        | core.result.Result.Ok body =>
+          arena.loop_spec.spec_rule_body_at pers st1 i sr rl.nfields body
+        | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::arena::loop_spec::with_lam_body]:
     Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 1607:0-1629:1
@@ -32820,7 +32867,7 @@ def arena.core.M_FUEL_DEFEQ : Array Std.U32 21#usize :=
     ]
 
 /-- [con_ron_core::arena::core::leave_eager]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16266:0-16285:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16250:0-16269:1
     Visibility: public -/
 def arena.core.leave_eager
   (st : arena.monad.AState) (saved : Option arena.core_state.ModeMemos) :
@@ -32884,7 +32931,7 @@ def arena.core_state.ModeMemos.empty : Result arena.core_state.ModeMemos := do
     }
 
 /-- [con_ron_core::arena::core::enter_eager]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16239:0-16257:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16223:0-16241:1
     Visibility: public -/
 def arena.core.enter_eager
   (st : arena.monad.AState) (eager : Bool) :
@@ -33006,7 +33053,7 @@ def arena.core_state.EIdxPair.Insts.Con_ron_coreRonHashmapHashable :
 }
 
 /-- [con_ron_core::arena::core::defeq_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15944:0-15949:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15928:0-15933:1
     Visibility: public -/
 def arena.core.defeq_probe
   (st : arena.monad.AState) (k : arena.core_state.EIdxPair) :
@@ -33022,7 +33069,7 @@ def arena.core.defeq_probe
   | some _ => ok o
 
 /-- [con_ron_core::arena::core::infer_io_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15934:0-15939:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15918:0-15923:1
     Visibility: public -/
 def arena.core.infer_io_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -33039,7 +33086,7 @@ def arena.core.infer_io_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::infer_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15924:0-15929:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15908:0-15913:1
     Visibility: public -/
 def arena.core.infer_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -33056,7 +33103,7 @@ def arena.core.infer_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::whnf_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15915:0-15920:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15899:0-15904:1
     Visibility: public -/
 def arena.core.whnf_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -33073,7 +33120,7 @@ def arena.core.whnf_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::defeq_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15886:0-15889:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15870:0-15873:1
     Visibility: public -/
 def arena.core.defeq_set
   (st : arena.monad.AState) (a : arena.handle.EIdx) (b : arena.handle.EIdx)
@@ -33089,7 +33136,7 @@ def arena.core.defeq_set
   ok { st with caches := { st.caches with defeq_c := hm } }
 
 /-- [con_ron_core::arena::core::infer_io_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15878:0-15880:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15862:0-15864:1
     Visibility: public -/
 def arena.core.infer_io_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -33105,7 +33152,7 @@ def arena.core.infer_io_set
   ok { st with caches := { st.caches with infer_io_c := hm } }
 
 /-- [con_ron_core::arena::core::infer_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15870:0-15872:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15854:0-15856:1
     Visibility: public -/
 def arena.core.infer_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -33120,7 +33167,7 @@ def arena.core.infer_set
   ok { st with caches := { st.caches with infer_c := hm } }
 
 /-- [con_ron_core::arena::core::whnf_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15863:0-15865:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15847:0-15849:1
     Visibility: public -/
 def arena.core.whnf_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -33135,7 +33182,7 @@ def arena.core.whnf_set
   ok { st with caches := { st.caches with whnf_c := hm } }
 
 /-- [con_ron_core::arena::core::whnf_stuck_tag]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15829:0-15844:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15813:0-15828:1
     Visibility: public -/
 def arena.core.whnf_stuck_tag (e : arena.handle.EIdx) : Result Bool := do
   let t ← arena.handle.EIdx.tag e
@@ -33155,7 +33202,7 @@ def arena.core.whnf_stuck_tag (e : arena.handle.EIdx) : Result Bool := do
              else ok false
 
 /-- [con_ron_core::arena::core::whnf_core_stuck_tag]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15791:0-15804:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15775:0-15788:1
     Visibility: public -/
 def arena.core.whnf_core_stuck_tag (e : arena.handle.EIdx) : Result Bool := do
   let t ← arena.handle.EIdx.tag e
@@ -33172,7 +33219,7 @@ def arena.core.whnf_core_stuck_tag (e : arena.handle.EIdx) : Result Bool := do
            else ok true
 
 /-- [con_ron_core::arena::core::PEEL_FUEL]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15751:0-15751:36
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15735:0-15735:36
     Visibility: public -/
 @[global_simps, irreducible] def arena.core.PEEL_FUEL : Std.U64 := 16777216#u64
 
@@ -33203,13 +33250,13 @@ def arena.core.M_FUEL_DEFEQ_LOOP : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::arena::core::DEFEQ_LOOP_FUEL]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15188:0-15188:53
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15172:0-15172:53
     Visibility: public -/
 @[global_simps, irreducible]
 def arena.core.DEFEQ_LOOP_FUEL : Std.U64 := 4611686018427387904#u64
 
 /-- [con_ron_core::arena::core::head_is_proj]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14866:0-14871:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14850:0-14855:1
     Visibility: public -/
 def arena.core.head_is_proj
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33305,7 +33352,7 @@ def arena.monad.intern_e_lit
   ok (r, { st with store := e })
 
 /-- [con_ron_core::arena::core::nat_pred]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14768:0-14814:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14752:0-14798:1
     Visibility: public -/
 def arena.core.nat_pred
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33393,7 +33440,7 @@ def arena.core.nat_pred
     else ok (core.result.Result.Ok none, st)
 
 /-- [con_ron_core::arena::core::is_nat_zero]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14741:0-14762:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14725:0-14746:1
     Visibility: public -/
 def arena.core.is_nat_zero
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33459,7 +33506,7 @@ def arena.core.is_nat_zero
     else ok (core.result.Result.Ok false, st)
 
 /-- [con_ron_core::arena::core::BINDERS_FUEL]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14533:0-14533:50
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14517:0-14517:50
     Visibility: public -/
 @[global_simps, irreducible]
 def arena.core.BINDERS_FUEL : Std.U64 := 4611686018427387904#u64
@@ -33479,7 +33526,7 @@ def arena.expr_ops.has_fvar_fast
   | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
 
 /-- [con_ron_core::arena::core::defeq_no_fvars]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14492:0-14506:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14476:0-14490:1
     Visibility: public -/
 def arena.core.defeq_no_fvars
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33502,7 +33549,7 @@ def arena.core.defeq_no_fvars
   | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::arena::core::lazy_fold_ok]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14514:0-14526:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14498:0-14510:1
     Visibility: public -/
 def arena.core.lazy_fold_ok
   (pers : arena.store.PersTier) (st : arena.monad.AState) (eager : Bool)
@@ -33549,7 +33596,7 @@ def arena.core.M_BVAR_INFER : Array Std.U32 39#usize :=
     ]
 
 /-- [con_ron_core::arena::core::infer_pis_out]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14033:0-14049:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14017:0-14033:1
     Visibility: public -/
 def arena.core.infer_pis_out
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33577,7 +33624,7 @@ def arena.core.infer_pis_out
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_lams_out]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13909:0-13929:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13893:0-13913:1
     Visibility: public -/
 def arena.core.infer_lams_out
   (pers : arena.store.PersTier) (st : arena.monad.AState) (d : Std.U64)
@@ -33787,7 +33834,7 @@ def arena.core.proj_miss_error
       ok (kernel.core_types.CheckError.Invalid v)
 
 /-- [con_ron_core::arena::core::infer_proj_miss]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13515:0-13529:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13499:0-13513:1
     Visibility: public -/
 def arena.core.infer_proj_miss
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33879,7 +33926,7 @@ def arena.core.byte_table_ok
   | core.result.Result.Err e => ok (core.result.Result.Err e, st)
 
 /-- [con_ron_core::arena::core::infer_lit_bytes]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13392:0-13410:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13376:0-13394:1
     Visibility: public -/
 def arena.core.infer_lit_bytes
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -33948,7 +33995,7 @@ def arena.core.str_table_ok
   | core.result.Result.Err e => ok (core.result.Result.Err e, st)
 
 /-- [con_ron_core::arena::core::infer_lit_str]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13365:0-13383:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13349:0-13367:1
     Visibility: public -/
 def arena.core.infer_lit_str
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34152,7 +34199,7 @@ def arena.core.nat_size_refused
   ron.nat.size_bytes_gt n n1
 
 /-- [con_ron_core::arena::core::infer_lit_nat]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13337:0-13355:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13321:0-13339:1
     Visibility: public -/
 def arena.core.infer_lit_nat
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34351,7 +34398,7 @@ def arena.core.const_ty_at
   | some r => ok (core.result.Result.Ok r, st)
 
 /-- [con_ron_core::arena::core::infer_const]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13301:0-13327:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13285:0-13311:1
     Visibility: public -/
 def arena.core.infer_const
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34400,7 +34447,7 @@ def arena.core.M_FVAR : Array Std.U32 26#usize :=
     ]
 
 /-- [con_ron_core::arena::core::infer_fvar]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13286:0-13292:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13270:0-13276:1
     Visibility: public -/
 def arena.core.infer_fvar
   (idx : Std.U64) (ty : arena.handle.EIdx) (depth : Std.U64) :
@@ -34416,7 +34463,7 @@ def arena.core.infer_fvar
     arena.monad.fail arena.handle.EIdx (kernel.core_types.CheckError.Invalid v)
 
 /-- [con_ron_core::arena::core::infer_sort]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13273:0-13278:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13257:0-13262:1
     Visibility: public -/
 def arena.core.infer_sort
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34432,7 +34479,7 @@ def arena.core.infer_sort
   | core.result.Result.Err e => ok (core.result.Result.Err e, st1)
 
 /-- [con_ron_core::arena::core::infer_lam_result]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13255:0-13266:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13239:0-13250:1
     Visibility: public -/
 def arena.core.infer_lam_result
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34497,7 +34544,7 @@ def arena.core_state.take_walk_memo
        ok (m1, slot1)
 
 /-- [con_ron_core::arena::core::M_FUEL_HLBI]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12900:0-12903:2
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12884:0-12887:2
     Visibility: public -/
 @[global_simps, irreducible]
 def arena.core.M_FUEL_HLBI : Array Std.U32 30#usize :=
@@ -34511,7 +34558,7 @@ def arena.core.M_FUEL_HLBI : Array Std.U32 30#usize :=
 mutual
 
 /-- [con_ron_core::arena::core::has_loose_bvar_in_go]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12913:0-12953:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12897:0-12937:1
     Visibility: public -/
 def arena.core.has_loose_bvar_in_go
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34625,7 +34672,7 @@ def arena.core.has_loose_bvar_in_go
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::has_loose_bvar_in_node]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12959:0-12996:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12943:0-12980:1
     Visibility: public -/
 def arena.core.has_loose_bvar_in_node
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34703,7 +34750,7 @@ partial_fixpoint
 end
 
 /-- [con_ron_core::arena::core::has_loose_bvar_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13001:0-13020:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12985:0-13004:1
     Visibility: public -/
 def arena.core.has_loose_bvar_in
   (pers : arena.store.PersTier) (st : arena.monad.AState) (d : Std.U64)
@@ -34727,7 +34774,7 @@ def arena.core.has_loose_bvar_in
     | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
 
 /-- [con_ron_core::arena::core::proj_guard_fast]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13101:0-13130:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13085:0-13114:1
     Visibility: public -/
 def arena.core.proj_guard_fast
   (pers : arena.store.PersTier) (st : arena.monad.AState) (k : Std.U64)
@@ -34769,7 +34816,7 @@ def arena.core.proj_guard_fast
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::proj_guard_rows_go]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13052:0-13090:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13036:0-13074:1
     Visibility: public -/
 def arena.core.proj_guard_rows_go
   (pers : arena.store.PersTier) (st : arena.monad.AState) (k : Std.U64)
@@ -34826,7 +34873,7 @@ def arena.core.proj_guard_rows_go
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::proj_guard_rows_at]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13174:0-13196:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13158:0-13180:1
     Visibility: public -/
 def arena.core.proj_guard_rows_at
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34878,7 +34925,7 @@ def arena.expr_ops.cons_eidx
   arena.expr_ops.eidx_copy_upto xs i2 0#usize out1
 
 /-- [con_ron_core::arena::core::open_pis_raw_go]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12694:0-12732:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12678:0-12716:1
     Visibility: public -/
 def arena.core.open_pis_raw_go
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34936,7 +34983,7 @@ def arena.core.open_pis_raw_go
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::proj_guard_rows]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13147:0-13168:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13131:0-13152:1
     Visibility: public -/
 def arena.core.proj_guard_rows
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -34982,7 +35029,7 @@ def arena.core.M_PROJ_NO_SORT : Array Std.U32 54#usize :=
     ]
 
 /-- [con_ron_core::arena::core::open_whnf_c_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11976:0-11978:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11960:0-11962:1
     Visibility: public -/
 def arena.core.open_whnf_c_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -35005,7 +35052,7 @@ def arena.core.open_whnf_c_set
     }
 
 /-- [con_ron_core::arena::core::loop_whnf_c_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11970:0-11972:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11954:0-11956:1
     Visibility: public -/
 def arena.core.loop_whnf_c_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -35027,7 +35074,7 @@ def arena.core.loop_whnf_c_set
     }
 
 /-- [con_ron_core::arena::core::whnf_store_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12503:0-12515:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12487:0-12499:1
     Visibility: public -/
 def arena.core.whnf_store_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35048,7 +35095,7 @@ def arena.core.whnf_store_in
   | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
 
 /-- [con_ron_core::arena::core::open_whnf_c_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12009:0-12014:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11993:0-11998:1
     Visibility: public -/
 def arena.core.open_whnf_c_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -35066,7 +35113,7 @@ def arena.core.open_whnf_c_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::loop_whnf_c_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12000:0-12005:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11984:0-11989:1
     Visibility: public -/
 def arena.core.loop_whnf_c_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -35084,7 +35131,7 @@ def arena.core.loop_whnf_c_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::whnf_lookup_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12482:0-12499:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12466:0-12483:1
     Visibility: public -/
 def arena.core.whnf_lookup_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35125,7 +35172,7 @@ def arena.core.M_FUEL_WHNF_LOOP : Array Std.U32 25#usize :=
     ]
 
 /-- [con_ron_core::arena::core::WHNF_LOOP_FUEL]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12196:0-12196:52
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12180:0-12180:52
     Visibility: public -/
 @[global_simps, irreducible]
 def arena.core.WHNF_LOOP_FUEL : Std.U64 := 4611686018427387904#u64
@@ -35143,7 +35190,7 @@ def arena.core.M_FUEL_WHNF_CORE_LOOP : Array Std.U32 29#usize :=
     ]
 
 /-- [con_ron_core::arena::core::whnf_core_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15896:0-15901:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15880:0-15885:1
     Visibility: public -/
 def arena.core.whnf_core_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -35160,7 +35207,7 @@ def arena.core.whnf_core_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::open_core_c_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11991:0-11996:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11975:0-11980:1
     Visibility: public -/
 def arena.core.open_core_c_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -35178,7 +35225,7 @@ def arena.core.open_core_c_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::core_c_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11982:0-11987:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11966:0-11971:1
     Visibility: public -/
 def arena.core.core_c_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -35196,7 +35243,7 @@ def arena.core.core_c_probe
     ok (some e1)
 
 /-- [con_ron_core::arena::core::whnf_core_lookup_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12093:0-12114:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12077:0-12098:1
     Visibility: public -/
 def arena.core.whnf_core_lookup_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35231,7 +35278,7 @@ def arena.core.whnf_core_lookup_in
     ok (core.result.Result.Ok o, st)
 
 /-- [con_ron_core::arena::core::whnf_core_lookup_in_at]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12118:0-12129:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12102:0-12113:1
     Visibility: public -/
 def arena.core.whnf_core_lookup_in_at
   (pers : arena.store.PersTier) (st : arena.monad.AState) (key : Bool)
@@ -35244,7 +35291,7 @@ def arena.core.whnf_core_lookup_in_at
   else ok (core.result.Result.Ok none, st)
 
 /-- [con_ron_core::arena::core::open_core_c_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11964:0-11966:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11948:0-11950:1
     Visibility: public -/
 def arena.core.open_core_c_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -35267,7 +35314,7 @@ def arena.core.open_core_c_set
     }
 
 /-- [con_ron_core::arena::core::core_c_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11958:0-11960:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11942:0-11944:1
     Visibility: public -/
 def arena.core.core_c_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -35289,7 +35336,7 @@ def arena.core.core_c_set
     }
 
 /-- [con_ron_core::arena::core::store_core_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12019:0-12031:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12003:0-12015:1
     Visibility: public -/
 def arena.core.store_core_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35310,7 +35357,7 @@ def arena.core.store_core_in
   | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
 
 /-- [con_ron_core::arena::core::store_keys_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12036:0-12051:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12020:0-12035:1
     Visibility: public -/
 def arena.core.store_keys_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35335,7 +35382,7 @@ def arena.core.store_keys_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_core_cheap_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15856:0-15858:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15840:0-15842:1
     Visibility: public -/
 def arena.core.whnf_core_cheap_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -35383,7 +35430,7 @@ def arena.core.whnf_core_store_cheap_keys
   arena.core.whnf_core_store_cheap_keys_loop st pend_c v i
 
 /-- [con_ron_core::arena::core::whnf_core_set]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15849:0-15851:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15833:0-15835:1
     Visibility: public -/
 def arena.core.whnf_core_set
   (st : arena.monad.AState) (e : arena.handle.EIdx) (r : arena.handle.EIdx) :
@@ -35450,7 +35497,7 @@ def arena.core.whnf_core_store_chain
       arena.core.whnf_core_store_cheap_keys st1 pend_c 0#usize v
 
 /-- [con_ron_core::arena::core::store_chain_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12056:0-12071:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12040:0-12055:1
     Visibility: public -/
 def arena.core.store_chain_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35471,7 +35518,7 @@ def arena.core.store_chain_in
       ok (core.result.Result.Ok (), st1)
 
 /-- [con_ron_core::arena::core::store_answer_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12076:0-12087:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12060:0-12071:1
     Visibility: public -/
 def arena.core.store_answer_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -35499,7 +35546,7 @@ def arena.core.M_BVAR_WHNF : Array Std.U32 34#usize :=
     ]
 
 /-- [con_ron_core::arena::core::whnf_core_step_let_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11885:0-11906:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11869:0-11890:1
     Visibility: public -/
 def arena.core.whnf_core_step_let_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -36233,7 +36280,7 @@ def arena.core.is_whnf_answer
   | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::arena::core::proj_closed_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11733:0-11754:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11717:0-11738:1
     Visibility: public -/
 def arena.core.proj_closed_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -36306,7 +36353,7 @@ def arena.core.is_nat_succ_app
   else ok (core.result.Result.Ok false)
 
 /-- [con_ron_core::arena::core::proj_open_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11698:0-11728:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11682:0-11712:1
     Visibility: public -/
 def arena.core.proj_open_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -36344,46 +36391,6 @@ def arena.core.proj_open_in
           ok (core.result.Result.Ok (arena.core.WhnfStep.Cont m), st1)
       | core.result.Result.Err er => ok (core.result.Result.Err er, st1)
   | core.result.Result.Err er => ok (core.result.Result.Err er, st)
-
-/-- [con_ron_core::arena::core::M_FUEL_WHNF_SPINE]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 153:0-156:2
-    Visibility: public -/
-@[global_simps, irreducible]
-def arena.core.M_FUEL_WHNF_SPINE : Array Std.U32 27#usize :=
-  Array.make 27#usize [
-    102#u32, 117#u32, 101#u32, 108#u32, 32#u32, 101#u32, 120#u32, 104#u32,
-    97#u32, 117#u32, 115#u32, 116#u32, 101#u32, 100#u32, 58#u32, 32#u32,
-    103#u32, 101#u32, 116#u32, 65#u32, 112#u32, 112#u32, 83#u32, 112#u32,
-    105#u32, 110#u32, 101#u32
-    ]
-
-/-- [con_ron_core::arena::core::iota_num_args]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11416:0-11427:1
-    Visibility: public -/
-def arena.core.iota_num_args
-  (pers : arena.store.PersTier) (st : arena.monad.AState) (fuel : Std.U64)
-  (e : arena.handle.EIdx) (n : Std.U64) :
-  Result (core.result.Result Std.U64 kernel.core_types.CheckError)
-  := do
-  if fuel = 0#u64
-  then
-    let s ← lift (Array.to_slice arena.core.M_FUEL_WHNF_SPINE)
-    let v ← kernel.core_types.code_points s
-    arena.monad.fail Std.U64 (kernel.core_types.CheckError.Internal v)
-  else
-    let i ← arena.handle.EIdx.tag e
-    if i = arena.handle.ETAG_APP
-    then
-      let o ← arena.monad.view_app pers st e
-      match o with
-      | none => arena.monad.fail_dangling_e Std.U64
-      | some p =>
-        let (f, _) := p
-        let i1 ← fuel - 1#u64
-        let i2 ← n + 1#u64
-        arena.core.iota_num_args pers st i1 f i2
-    else ok (core.result.Result.Ok n)
-partial_fixpoint
 
 /-- [con_ron_core::arena::core::M_LOOP_PREFIX]
     Source: 'crates/con-ron-core/src/arena/core.rs', lines 145:0-149:2
@@ -36698,28 +36705,6 @@ def ron.nat.sub (a : ron.nat.Nat) (b : ron.nat.Nat) : Result ron.nat.Nat := do
     let v := alloc.vec.Vec.with_capacity Std.U64 i1
     let v1 ← ron.nat.sub_from a.limbs b.limbs 0#usize i 0#u64 v
     ron.nat.norm v1
-
-/-- [con_ron_core::arena::core::find_rule]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 8422:0-8430:1
-    Visibility: public -/
-def arena.core.find_rule
-  (rules : alloc.vec.Vec arena.env.IRecRule) (c : arena.handle.NIdx)
-  (i : Std.Usize) :
-  Result (Option Std.Usize)
-  := do
-  let i1 := alloc.vec.Vec.len rules
-  if i >= i1
-  then ok none
-  else
-    let ir ←
-      alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-        arena.env.IRecRule) rules i
-    let b ← arena.handle.NIdx.Insts.Con_ron_coreRonHashmapEq2.eq2 ir.ctor c
-    if b
-    then ok (some i)
-    else let i2 ← i + 1#usize
-         arena.core.find_rule rules c i2
-partial_fixpoint
 
 /-- [con_ron_core::arena::core::rule_at_major]:
     Source: 'crates/con-ron-core/src/arena/core.rs', lines 10764:0-10819:1
@@ -37074,7 +37059,7 @@ def arena.loop_spec.hyps_set
     }
 
 /-- [con_ron_core::arena::loop_spec::mark_hyp]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2013:0-2040:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2030:0-2057:1
     Visibility: public -/
 def arena.loop_spec.mark_hyp
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -37110,7 +37095,7 @@ def arena.loop_spec.mark_hyp
   | core.result.Result.Err er => ok (core.result.Result.Err er, st)
 
 /-- [con_ron_core::arena::loop_spec::mark_hyps_go]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2044:0-2066:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2061:0-2083:1
     Visibility: public -/
 def arena.loop_spec.mark_hyps_go
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -37144,7 +37129,7 @@ def arena.loop_spec.mark_hyps_go
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::mark_hyps]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2073:0-2079:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2090:0-2096:1
     Visibility: public -/
 def arena.loop_spec.mark_hyps
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -37226,7 +37211,7 @@ def arena.core.iota_fire_in
   | core.result.Result.Err _ => ok (r, st)
 
 /-- [con_ron_core::arena::core::whnf_core_cheap_probe]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15906:0-15911:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15890:0-15895:1
     Visibility: public -/
 def arena.core.whnf_core_cheap_probe
   (st : arena.monad.AState) (e : arena.handle.EIdx) :
@@ -37456,6 +37441,18 @@ def arena.core.head_and_args
   else
     let e ← arena.handle.EIdx.Insts.Con_ron_coreRonHashmapDup.dup2 v
     ok (core.result.Result.Ok (e, alloc.vec.Vec.new arena.handle.EIdx))
+
+/-- [con_ron_core::arena::core::M_FUEL_WHNF_SPINE]
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 153:0-156:2
+    Visibility: public -/
+@[global_simps, irreducible]
+def arena.core.M_FUEL_WHNF_SPINE : Array Std.U32 27#usize :=
+  Array.make 27#usize [
+    102#u32, 117#u32, 101#u32, 108#u32, 32#u32, 101#u32, 120#u32, 104#u32,
+    97#u32, 117#u32, 115#u32, 116#u32, 101#u32, 100#u32, 58#u32, 32#u32,
+    103#u32, 101#u32, 116#u32, 65#u32, 112#u32, 112#u32, 83#u32, 112#u32,
+    105#u32, 110#u32, 101#u32
+    ]
 
 /-- [con_ron_core::arena::core::get_app_spine_go]:
     Source: 'crates/con-ron-core/src/arena/core.rs', lines 9097:0-9128:1
@@ -39165,7 +39162,7 @@ def arena.core.pi_residual
 partial_fixpoint
 
 /-- [con_ron_core::arena::loop_spec::rule_nat_var]:
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2084:0-2095:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2101:0-2112:1
     Visibility: public -/
 def arena.loop_spec.rule_nat_var
   (st : arena.monad.AState) (first : Bool) (ctor : arena.handle.NIdx) :
@@ -45967,7 +45964,7 @@ def arena.core.unfold_hot
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::unfold_loop]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11433:0-11479:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11417:0-11463:1
     Visibility: public -/
 def arena.core.unfold_loop
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -45994,7 +45991,7 @@ def arena.core.unfold_loop
         match r1 with
         | core.result.Result.Ok o1 =>
           let r2 ←
-            arena.core.iota_num_args pers st1 arena.core.CORE_WALK_FUEL e 0#u64
+            arena.prop_read.num_args pers st1 arena.core.CORE_WALK_FUEL e
           match r2 with
           | core.result.Result.Ok nargs =>
             let (r3, st2) ← arena.loop_spec.is_pending_lit_op st1 o1 n nargs
@@ -46017,7 +46014,7 @@ def arena.core.unfold_loop
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_app_iota_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11484:0-11528:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11468:0-11512:1
     Visibility: public -/
 def arena.core.whnf_app_iota_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46077,7 +46074,7 @@ def arena.core.whnf_app_iota_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_app_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11534:0-11578:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11518:0-11562:1
     Visibility: public -/
 def arena.core.whnf_app_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46140,7 +46137,7 @@ def arena.core.whnf_app_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_stuck_spec]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11583:0-11611:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11567:0-11595:1
     Visibility: public -/
 def arena.core.whnf_stuck_spec
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46178,7 +46175,7 @@ def arena.core.whnf_stuck_spec
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_stuck_rec]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11617:0-11659:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11601:0-11643:1
     Visibility: public -/
 def arena.core.whnf_stuck_rec
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46231,7 +46228,7 @@ def arena.core.whnf_stuck_rec
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_stuck_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11663:0-11693:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11647:0-11677:1
     Visibility: public -/
 def arena.core.whnf_stuck_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46285,7 +46282,7 @@ def arena.core.whnf_stuck_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::proj_in_loop]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11760:0-11790:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11744:0-11774:1
     Visibility: public -/
 def arena.core.proj_in_loop
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46318,7 +46315,7 @@ def arena.core.proj_in_loop
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_core_head_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11797:0-11844:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11781:0-11828:1
     Visibility: public -/
 def arena.core.whnf_core_head_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46370,7 +46367,7 @@ def arena.core.whnf_core_head_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_core_step_app_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11850:0-11880:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11834:0-11864:1
     Visibility: public -/
 def arena.core.whnf_core_step_app_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46409,7 +46406,7 @@ def arena.core.whnf_core_step_app_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_core_step_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11911:0-11954:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 11895:0-11938:1
     Visibility: public -/
 def arena.core.whnf_core_step_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46475,7 +46472,7 @@ def arena.core.whnf_core_step_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_core_loop_in]: loop 0:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12149:4-12187:5
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12133:4-12171:5
     Visibility: public -/
 @[rust_loop]
 def arena.core.whnf_core_loop_in_loop
@@ -46536,7 +46533,7 @@ def arena.core.whnf_core_loop_in_loop
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_core_loop_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12133:0-12188:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12117:0-12172:1
     Visibility: public -/
 def arena.core.whnf_core_loop_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46552,7 +46549,7 @@ def arena.core.whnf_core_loop_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_step]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12211:0-12238:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12195:0-12222:1
     Visibility: public -/
 def arena.core.whnf_step
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46591,7 +46588,7 @@ def arena.core.whnf_step
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_loop]: loop 0:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12261:4-12274:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12245:4-12258:1
     Visibility: public -/
 @[rust_loop]
 def arena.core.whnf_loop_loop
@@ -46624,7 +46621,7 @@ def arena.core.whnf_loop_loop
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_loop]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12247:0-12274:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12231:0-12258:1
     Visibility: public -/
 def arena.core.whnf_loop
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46639,7 +46636,7 @@ def arena.core.whnf_loop
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_body]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12279:0-12291:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12263:0-12275:1
     Visibility: public -/
 def arena.core.whnf_body
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46654,7 +46651,7 @@ def arena.core.whnf_body
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::delta_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12296:0-12312:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12280:0-12296:1
     Visibility: public -/
 def arena.core.delta_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46671,7 +46668,7 @@ def arena.core.delta_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_step_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12317:0-12349:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12301:0-12333:1
     Visibility: public -/
 def arena.core.whnf_step_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46712,7 +46709,7 @@ def arena.core.whnf_step_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_loop_in]: loop 0:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12368:4-12381:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12352:4-12365:1
     Visibility: public -/
 @[rust_loop]
 def arena.core.whnf_loop_in_loop
@@ -46746,7 +46743,7 @@ def arena.core.whnf_loop_in_loop
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_loop_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12354:0-12381:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12338:0-12365:1
     Visibility: public -/
 def arena.core.whnf_loop_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46761,7 +46758,7 @@ def arena.core.whnf_loop_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_body_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12385:0-12397:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12369:0-12381:1
     Visibility: public -/
 def arena.core.whnf_body_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46776,7 +46773,7 @@ def arena.core.whnf_body_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_enter]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12402:0-12422:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12386:0-12406:1
     Visibility: public -/
 def arena.core.whnf_enter
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46798,7 +46795,7 @@ def arena.core.whnf_enter
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_through]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12427:0-12452:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12411:0-12436:1
     Visibility: public -/
 def arena.core.whnf_through
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46827,7 +46824,7 @@ def arena.core.whnf_through
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::whnf_top]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12458:0-12478:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12442:0-12462:1
     Visibility: public -/
 def arena.core.whnf_top
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46850,7 +46847,7 @@ def arena.core.whnf_top
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::ensure_sort]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12520:0-12542:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12504:0-12526:1
     Visibility: public -/
 def arena.core.ensure_sort
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46883,7 +46880,7 @@ def arena.core.ensure_sort
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::check_guard_rows]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12551:0-12592:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12535:0-12576:1
     Visibility: public -/
 def arena.core.check_guard_rows
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -46945,7 +46942,7 @@ def arena.core.check_guard_rows
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::proj_guard_sort]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12603:0-12647:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12587:0-12631:1
     Visibility: public -/
 def arena.core.proj_guard_sort
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47006,7 +47003,7 @@ def arena.core.proj_guard_sort
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::check_proj_guard]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13206:0-13234:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13190:0-13218:1
     Visibility: public -/
 def arena.core.check_proj_guard
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47078,7 +47075,7 @@ def arena.core.check_proj_guard
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_forall]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13417:0-13459:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13401:0-13443:1
     Visibility: public -/
 def arena.core.infer_forall
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47128,7 +47125,7 @@ def arena.core.infer_forall
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_proj]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13469:0-13508:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13453:0-13492:1
     Visibility: public -/
 def arena.core.infer_proj
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47179,7 +47176,7 @@ def arena.core.infer_proj
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_proj_at]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13540:0-13579:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13524:0-13563:1
     Visibility: public -/
 def arena.core.infer_proj_at
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47241,7 +47238,7 @@ def arena.core.infer_proj_at
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_lam]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13586:0-13626:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13570:0-13610:1
     Visibility: public -/
 def arena.core.infer_lam
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47285,7 +47282,7 @@ def arena.core.infer_lam
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_lam_open]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13634:0-13657:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13618:0-13641:1
     Visibility: public -/
 def arena.core.infer_lam_open
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47316,7 +47313,7 @@ def arena.core.infer_lam_open
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_let]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13665:0-13695:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13649:0-13679:1
     Visibility: public -/
 def arena.core.infer_let
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47365,7 +47362,7 @@ def arena.core.infer_let
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_let_io]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13702:0-13719:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13686:0-13703:1
     Visibility: public -/
 def arena.core.infer_let_io
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47385,7 +47382,7 @@ def arena.core.infer_let_io
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_arg]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13727:0-13745:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13711:0-13729:1
     Visibility: public -/
 def arena.core.defeq_arg
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47405,7 +47402,7 @@ def arena.core.defeq_arg
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_spine]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13763:0-13848:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13747:0-13832:1
     Visibility: public -/
 def arena.core.infer_spine
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47525,7 +47522,7 @@ def arena.core.infer_spine
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_app]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13854:0-13875:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13838:0-13859:1
     Visibility: public -/
 def arena.core.infer_app
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47550,7 +47547,7 @@ def arena.core.infer_app
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_lams_leaf]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13938:0-13965:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13922:0-13949:1
     Visibility: public -/
 def arena.core.infer_lams_leaf
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47584,7 +47581,7 @@ def arena.core.infer_lams_leaf
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_lams]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13975:0-14025:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13959:0-14009:1
     Visibility: public -/
 def arena.core.infer_lams
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47652,7 +47649,7 @@ def arena.core.infer_lams
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_pis_leaf]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14058:0-14088:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14042:0-14072:1
     Visibility: public -/
 def arena.core.infer_pis_leaf
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47688,7 +47685,7 @@ def arena.core.infer_pis_leaf
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_pis]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14098:0-14151:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14082:0-14135:1
     Visibility: public -/
 def arena.core.infer_pis
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47762,7 +47759,7 @@ def arena.core.infer_pis
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_body]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14160:0-14196:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14144:0-14180:1
     Visibility: public -/
 def arena.core.infer_body
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47812,7 +47809,7 @@ def arena.core.infer_body
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_body_io]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14211:0-14250:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14195:0-14234:1
     Visibility: public -/
 def arena.core.infer_body_io
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47864,7 +47861,7 @@ def arena.core.infer_body_io
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_forall_io]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14257:0-14286:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14241:0-14270:1
     Visibility: public -/
 def arena.core.infer_forall_io
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47905,7 +47902,7 @@ def arena.core.infer_forall_io
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_forall_io_at]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14293:0-14323:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14277:0-14307:1
     Visibility: public -/
 def arena.core.infer_forall_io_at
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47948,7 +47945,7 @@ def arena.core.infer_forall_io_at
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_app_io_at]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14329:0-14353:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14313:0-14337:1
     Visibility: public -/
 def arena.core.infer_app_io_at
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -47973,7 +47970,7 @@ def arena.core.infer_app_io_at
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::infer_spine_io]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14361:0-14414:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14345:0-14398:1
     Visibility: public -/
 def arena.core.infer_spine_io
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48045,7 +48042,7 @@ def arena.core.infer_spine_io
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_spine]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14428:0-14485:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14412:0-14469:1
     Visibility: public -/
 def arena.core.defeq_spine
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48127,7 +48124,7 @@ def arena.core.defeq_spine
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_binders_inner]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14541:0-14571:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14525:0-14555:1
     Visibility: public -/
 def arena.core.defeq_binders_inner
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48167,7 +48164,7 @@ def arena.core.defeq_binders_inner
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_domain]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14579:0-14601:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14563:0-14585:1
     Visibility: public -/
 def arena.core.defeq_domain
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48192,7 +48189,7 @@ def arena.core.defeq_domain
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_binders]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14615:0-14667:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14599:0-14651:1
     Visibility: public -/
 def arena.core.defeq_binders
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48257,7 +48254,7 @@ def arena.core.defeq_binders
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::quick_defeq]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14677:0-14736:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14661:0-14720:1
     Visibility: public -/
 def arena.core.quick_defeq
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48817,7 +48814,7 @@ def arena.core.quick_defeq
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_offset]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14821:0-14861:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14805:0-14845:1
     Visibility: public -/
 def arena.core.defeq_offset
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48951,7 +48948,7 @@ def arena.core.defeq_offset
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::try_unfold_proj_app]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14878:0-14903:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14862:0-14887:1
     Visibility: public -/
 def arena.core.try_unfold_proj_app
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -48981,7 +48978,7 @@ def arena.core.try_unfold_proj_app
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::delta_quick]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14927:0-14945:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14911:0-14929:1
     Visibility: public -/
 def arena.core.delta_quick
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49008,7 +49005,7 @@ def arena.core.delta_quick
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_one]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14951:0-14978:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14935:0-14962:1
     Visibility: public -/
 def arena.core.lazy_delta_one
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49041,7 +49038,7 @@ def arena.core.lazy_delta_one
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_side]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14987:0-15011:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14971:0-14995:1
     Visibility: public -/
 def arena.core.lazy_delta_side
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49066,7 +49063,7 @@ def arena.core.lazy_delta_side
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_side_proj]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15019:0-15043:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15003:0-15027:1
     Visibility: public -/
 def arena.core.lazy_delta_side_proj
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49092,7 +49089,7 @@ def arena.core.lazy_delta_side_proj
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_unfold_both]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15048:0-15083:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15032:0-15067:1
     Visibility: public -/
 def arena.core.lazy_delta_unfold_both
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49133,7 +49130,7 @@ def arena.core.lazy_delta_unfold_both
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_both]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15089:0-15134:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15073:0-15118:1
     Visibility: public -/
 def arena.core.lazy_delta_both
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49191,7 +49188,7 @@ def arena.core.lazy_delta_both
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_step]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15141:0-15170:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15125:0-15154:1
     Visibility: public -/
 def arena.core.lazy_delta_step
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49282,7 +49279,7 @@ def arena.core.lazy_delta_step
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_nat]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15194:0-15240:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15178:0-15224:1
     Visibility: public -/
 def arena.core.lazy_delta_nat
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49339,7 +49336,7 @@ def arena.core.lazy_delta_nat
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_reduction]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15249:0-15283:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15233:0-15267:1
     Visibility: public -/
 def arena.core.lazy_delta_reduction
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49403,7 +49400,7 @@ def arena.core.lazy_delta_reduction
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_proj_fields]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15289:0-15312:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15273:0-15296:1
     Visibility: public -/
 def arena.core.lazy_delta_proj_fields
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49433,7 +49430,7 @@ def arena.core.lazy_delta_proj_fields
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::lazy_delta_proj_reduction]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15320:0-15352:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15304:0-15336:1
     Visibility: public -/
 def arena.core.lazy_delta_proj_reduction
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49471,7 +49468,7 @@ def arena.core.lazy_delta_proj_reduction
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_proj_pair]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15359:0-15394:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15343:0-15378:1
     Visibility: public -/
 def arena.core.defeq_proj_pair
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49549,7 +49546,7 @@ def arena.core.defeq_proj_pair
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_apps]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15400:0-15450:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15384:0-15434:1
     Visibility: public -/
 def arena.core.defeq_apps
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49606,7 +49603,7 @@ def arena.core.defeq_apps
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_stuck]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15460:0-15520:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15444:0-15504:1
     Visibility: public -/
 def arena.core.defeq_stuck
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -49943,7 +49940,7 @@ def arena.core.defeq_stuck
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_after_lazy]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15527:0-15571:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15511:0-15555:1
     Visibility: public -/
 def arena.core.defeq_after_lazy
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50038,7 +50035,7 @@ def arena.core.defeq_after_lazy
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_after_whnf]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15578:0-15605:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15562:0-15589:1
     Visibility: public -/
 def arena.core.defeq_after_whnf
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50070,7 +50067,7 @@ def arena.core.defeq_after_whnf
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_lazy]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15615:0-15648:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15599:0-15632:1
     Visibility: public -/
 def arena.core.defeq_lazy
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50113,7 +50110,7 @@ def arena.core.defeq_lazy
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_ctor_right]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15658:0-15680:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15642:0-15664:1
     Visibility: public -/
 def arena.core.defeq_ctor_right
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50141,7 +50138,7 @@ def arena.core.defeq_ctor_right
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_ctor_left]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15687:0-15709:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15671:0-15693:1
     Visibility: public -/
 def arena.core.defeq_ctor_left
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50169,7 +50166,7 @@ def arena.core.defeq_ctor_left
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::defeq_body]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15719:0-15744:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15703:0-15728:1
     Visibility: public -/
 def arena.core.defeq_body
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50205,7 +50202,7 @@ def arena.core.defeq_body
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_whnf_core]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15959:0-15976:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15943:0-15960:1
     Visibility: public -/
 def arena.core.knot_whnf_core
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50230,7 +50227,7 @@ def arena.core.knot_whnf_core
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_whnf]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15982:0-16009:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15966:0-15993:1
     Visibility: public -/
 def arena.core.knot_whnf
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50271,7 +50268,7 @@ def arena.core.knot_whnf
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_whnf_core_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16014:0-16030:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15998:0-16014:1
     Visibility: public -/
 def arena.core.knot_whnf_core_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50296,7 +50293,7 @@ def arena.core.knot_whnf_core_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_whnf_in]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16035:0-16067:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16019:0-16051:1
     Visibility: public -/
 def arena.core.knot_whnf_in
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50342,7 +50339,7 @@ def arena.core.knot_whnf_in
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_whnf_rule]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16072:0-16088:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16056:0-16072:1
     Visibility: public -/
 def arena.core.knot_whnf_rule
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50367,7 +50364,7 @@ def arena.core.knot_whnf_rule
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_infer]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16098:0-16125:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16082:0-16109:1
     Visibility: public -/
 def arena.core.knot_infer
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50407,7 +50404,7 @@ def arena.core.knot_infer
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_infer_io]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16137:0-16166:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16121:0-16150:1
     Visibility: public -/
 def arena.core.knot_infer_io
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50447,7 +50444,7 @@ def arena.core.knot_infer_io
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_infer_at]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16177:0-16194:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16161:0-16178:1
     Visibility: public -/
 def arena.core.knot_infer_at
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50463,7 +50460,7 @@ def arena.core.knot_infer_at
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_defeq]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16201:0-16228:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16185:0-16212:1
     Visibility: public -/
 def arena.core.knot_defeq
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50497,7 +50494,7 @@ def arena.core.knot_defeq
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::knot_defeq_e]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16303:0-16337:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16287:0-16321:1
     Visibility: public -/
 def arena.core.knot_defeq_e
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50537,7 +50534,7 @@ partial_fixpoint
 end
 
 /-- [con_ron_core::arena::core::whnf]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16373:0-16383:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16357:0-16367:1
     Visibility: public -/
 def arena.core.whnf
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50549,7 +50546,7 @@ def arena.core.whnf
   arena.core.knot_whnf pers st mode false arena.core.LANE_FULL fuel fe depth e
 
 /-- [con_ron_core::arena::core::CHECK_FUEL]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16352:0-16352:48
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16336:0-16336:48
     Visibility: public -/
 @[global_simps, irreducible]
 def arena.core.CHECK_FUEL : Std.U64 := 4611686018427387904#u64
@@ -50873,7 +50870,7 @@ def arena.inductives.block_tail.M_REDUCT_DIFFERS : Array Std.U32 63#usize :=
     ]
 
 /-- [con_ron_core::arena::core::is_def_eq_core]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16406:0-16417:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16390:0-16401:1
     Visibility: public -/
 def arena.core.is_def_eq_core
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50886,7 +50883,7 @@ def arena.core.is_def_eq_core
     b
 
 /-- [con_ron_core::arena::core::ensure_sort_core]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16422:0-16432:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16406:0-16416:1
     Visibility: public -/
 def arena.core.ensure_sort_core
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -50899,7 +50896,7 @@ def arena.core.ensure_sort_core
     e
 
 /-- [con_ron_core::arena::core::infer_type_core]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16391:0-16401:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16375:0-16385:1
     Visibility: public -/
 def arena.core.infer_type_core
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -53801,7 +53798,7 @@ def arena.core_state.Caches.reset
     }
 
 /-- [con_ron_core::arena::core::flush_caches]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16452:0-16454:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16436:0-16438:1
     Visibility: public -/
 def arena.core.flush_caches
   (st : arena.monad.AState) : Result arena.monad.AState := do
@@ -54837,7 +54834,7 @@ def arena.inductives.stream_recs.rec_ty_opened
       | core.result.Result.Err _ => ok (r, st1)
 
 /-- [con_ron_core::arena::core::open_pis_at_fvars]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12654:0-12683:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12638:0-12667:1
     Visibility: public -/
 def arena.core.open_pis_at_fvars
   (pers : arena.store.PersTier) (st : arena.monad.AState) (n : Std.U64)
@@ -57609,7 +57606,7 @@ def arena.inductives.gen_rec.class_rec_of
 partial_fixpoint
 
 /-- [con_ron_core::arena::core::open_pis_at_fvars_f]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12741:0-12758:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 12725:0-12742:1
     Visibility: public -/
 def arena.core.open_pis_at_fvars_f
   (pers : arena.store.PersTier) (st : arena.monad.AState) (n : Std.U64)
@@ -66432,7 +66429,7 @@ def arena.inductives.positivity.nest_field_kind_is_ordinary
   | arena.inductives.positivity.NestFieldKind.Nested _ => ok false
 
 /-- [con_ron_core::arena::core::struct_used_later]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13027:0-13039:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 13011:0-13023:1
     Visibility: public -/
 def arena.core.struct_used_later
   (pers : arena.store.PersTier) (st : arena.monad.AState)
@@ -84665,7 +84662,7 @@ def arena.monad.Memos.reset
     }
 
 /-- [con_ron_core::arena::core::enter_record]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16472:0-16475:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16456:0-16459:1
     Visibility: public -/
 def arena.core.enter_record
   (st : arena.monad.AState) : Result arena.monad.AState := do
@@ -84674,7 +84671,7 @@ def arena.core.enter_record
   ok { st with store := e, memos := m }
 
 /-- [con_ron_core::arena::core::leave_record]:
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16463:0-16466:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 16447:0-16450:1
     Visibility: public -/
 def arena.core.leave_record
   (st : arena.monad.AState) : Result arena.monad.AState := do

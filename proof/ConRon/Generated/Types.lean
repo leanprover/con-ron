@@ -1277,7 +1277,7 @@ inductive arena.core.NatBinOp where
 | ShiftRight : arena.core.NatBinOp
 
 /-- [con_ron_core::arena::loop_spec::BodySave]
-    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2100:0-2104:1
+    Source: 'crates/con-ron-core/src/arena/loop_spec.rs', lines 2117:0-2121:1
     Visibility: public -/
 structure arena.loop_spec.BodySave where
   open_core_c : ron.hashmap2.HashMap2 arena.handle.EIdx arena.handle.EIdx
@@ -1293,7 +1293,7 @@ structure arena.expr_ops.InstRange where
   k : Std.Usize
 
 /-- [con_ron_core::arena::core::LazyResA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15175:0-15182:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 15159:0-15166:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.LazyResA where
@@ -1301,7 +1301,7 @@ inductive arena.core.LazyResA where
 | Unknown : arena.handle.EIdx → arena.handle.EIdx → arena.core.LazyResA
 
 /-- [con_ron_core::arena::core::DeltaStepA]
-    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14908:0-14921:1
+    Source: 'crates/con-ron-core/src/arena/core.rs', lines 14892:0-14905:1
     Visibility: public -/
 @[discriminant isize]
 inductive arena.core.DeltaStepA where
