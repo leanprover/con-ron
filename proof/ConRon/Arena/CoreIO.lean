@@ -35,7 +35,6 @@ namespace ConRon.Arena
 open ConLeche
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreIO.coreKnotIO_bridge, then delete this line
 con-leche: ConLeche/Kernel/Core.lean:141-147 CoreFns.ioView — **the io
 knot** (the leaf lane).  Its own `inferIO` slot is the io body again: the io
 grade is idempotent, there being nothing below io to select. -/

@@ -199,9 +199,9 @@ theorem any_non_bvar_aux (args : alloc.vec.Vec arena.handle.EIdx) (k : Std.Usize
   lockstep
 
 @[lockstep] theorem is_pending_lit_op_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
-    (hinv : AStateInv pers st) (opn : Bool) (c : arena.handle.NIdx) (nargs : Std.U64) :
-    LS pers (fun a b => b = a) (arena.loop_spec.is_pending_lit_op st opn c nargs) lst
-      (isPendingLitOp opn (absNIdx c) (absU nargs)) := by
+    (hinv : AStateInv pers st) (body opn : Bool) (c : arena.handle.NIdx) (nargs : Std.U64) :
+    LS pers (fun a b => b = a) (arena.loop_spec.is_pending_lit_op st body opn c nargs) lst
+      (isPendingLitOp body opn (absNIdx c) (absU nargs)) := by
   rw [arena.loop_spec.is_pending_lit_op, isPendingLitOp]
   lockstep
 

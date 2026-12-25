@@ -914,11 +914,12 @@ def litOpArity? (c : NIdx) : AM (Option Nat) := do
     if c == bg then pure (some 2) else if c == bs then pure (some 1) else pure none
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:494-501 isPendingLitOp — an operation the core computes on
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove LoopSpec.isPendingLitOp_bridge, then delete this line
-literals that is not to be unfolded yet in a loop's rule. -/
-def isPendingLitOp (opn : Bool) (c : NIdx) (nargs : Nat) : AM Bool := do
+literals that is not to be unfolded: an argument is a variable (`opn`) or missing, and can be a literal
+later.  At the head of a body (`body`), which may be applied to further arguments, one at its number of
+arguments is left alone too: only its instance is computed, or unfolded. -/
+def isPendingLitOp (body opn : Bool) (c : NIdx) (nargs : Nat) : AM Bool := do
   match ← litOpArity? c with
-  | some n => pure (opn || nargs < n)
+  | some n => pure (opn || nargs < n || body && nargs == n)
   | none => pure false
 
 mutual

@@ -188,7 +188,6 @@ ConLeche/Kernel/Inductives/SumParts.lean InductiveShape A block member read as o
 # ported" as the rest of the already-uncovered `Cached/*.lean` tier this
 # ledger shows.
 
-ConLeche/Cached/CoreC.lean litToCtorIfNatI Was the second citation on `kernel/core_k.rs`'s `lit_to_ctor_if_nat` (deleted, task #105 sweep: dead, the retired `cached` checker's only caller is gone).
 ConLeche/Cached/ExprOpsC.lean MemoXP.insert Was the citation on `kernel/expr_ops.rs`'s `memo1_insert_if`/`memo_e_record` (deleted, task #105 sweep, as `MemoXP` above).
 ConLeche/Cached/ExprOpsC.lean MemoXP.shared Was the citation on `kernel/expr_ops.rs`'s `memo1_get_if`/`memo_e_probe` (deleted, task #105 sweep, as `MemoXP` above).
 ConLeche/Cached/ExprOpsC.lean MemoXP0 Was the citation on `kernel/expr_ops.rs`'s `memo_e_probe` (deleted, task #105 sweep, as `MemoXP` above).
@@ -367,3 +366,11 @@ ConLeche/Cached/CoreOrderC.lean * The order on the records of core functions tha
 ConLeche/Kernel/CheckMOrder.lean * The order on `CheckM` whose least fixed points the core is: proof-side structure, no code.
 ConLeche/Cached/AxiomRule.lean certNames The names `certReads` lists, as a specification; no code runs it.
 ConLeche/Cached/AxiomRule.lean declIndex Which record declares a name: the port's `nat_op_ground::hoist_name_index`, which the hoist has already (`arena::axiom_rule::axiom_rule`).
+
+# ---------------------------------------------------------------------------
+# The limit on the size of `Nat` numerals in the specification (task #225,
+# con-leche's #690)
+# ---------------------------------------------------------------------------
+ConLeche/Kernel/CoreDefs.lean natNameRefusal The refusal before computing, stated by the operation's name for the specification (task #225, upstream #690); the port runs the cached core's form over the operation (`natOpRefusal`: `arena::core::pow_guard`, `shift_left_guard`), which con-leche proves equal.
+ConLeche/Kernel/CoreDefs.lean natNameResultRefused The refusal after computing, by name, for the specification (task #225, upstream #690); the port's is the cached core's `natResultRefused` (`arena::core::lit_nat_sized`).
+ConLeche/Kernel/Env.lean CoreConfig.verified The verified configuration at a limit: the theorems about the specification are about it (task #225, upstream #690); the port reads the mode and the limit apart.

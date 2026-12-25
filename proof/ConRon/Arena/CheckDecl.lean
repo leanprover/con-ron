@@ -189,7 +189,6 @@ def strGateAfter (fe₂ : IFEnv) (d : IDeclaration) : AM Unit := do
   else pure ()
 
 /-- con-leche: ConLeche/Kernel/CheckDecl.lean:202-215 checkDecl
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CheckDecl.checkDecl_bridge, then delete this line
 con-leche: ConLeche/Cached/ParsedC.lean:479-489 checkDeclC
 **Check a single declaration**: at the declaration storing `String`, its UTF-8
 certificates first (`strGateBefore`); its own checks (`checkDeclKind`); at the
@@ -213,7 +212,6 @@ def checkDecl (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 /-- con-leche: ConLeche/Cached/Decls.lean:42-48 declStep
 The cited solution `J` is absent: `none` on this path (`checkRecordC … none` = `checkDeclStepC`).
 con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CheckDecl.checkDeclStep_bridge, then delete this line
 **One record of the fold**: the record's check from a
 fresh memo state (`flushCaches`, an empty `Memos`: the cited `checkDeclStepC`'s
 `{}`).  The scratch tier stays OFF, so what the record pushes is persistent and
@@ -232,7 +230,6 @@ def checkDeclStep (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv)
 /-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls
 con-leche: ConLeche/Cached/Decls.lean:74-96 checkDeclsWith
 con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CheckDecl.checkDeclsPureGo_bridge, then delete this line
 The fold over a list of records, one `checkDeclStep` each: `checkDeclsWith … none`
 (no solution, so `sideRecords none ds = ds`).  con-leche's
 `ds.foldlM (declStep mode pins)` takes a closure, which DESIGN §3.4 forbids, so the fold
@@ -245,7 +242,6 @@ def checkDeclsPureGo (mode : CheckMode) (pins : List INatOpPinSet) (fe : IFEnv) 
 /-- con-leche: ConLeche/Cached/Decls.lean:98-102 checkDecls
 con-leche: ConLeche/Cached/Decls.lean:74-96 checkDeclsWith
 con-leche: ConLeche/Kernel/CheckDecl.lean:217-221 checkDeclsPure
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CheckDecl.checkDeclsPure_bridge, then delete this line
 **The spec fold**: from the empty environment, without a solution (`checkDecls`). -/
 def checkDeclsPure (mode : CheckMode) (pins : List INatOpPinSet)
     (ds : List IDeclaration) : AM IFEnv := do

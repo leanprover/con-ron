@@ -224,7 +224,6 @@ def whnfArg (r : CoreFnsA) (fe : IFEnv) (hot : Bool) (depth : Nat) (e : EIdx) : 
 /-! ## Structural-`Nat` literal acceleration, in the knot -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:157-227 reduceNat
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.reduceNatByteSize_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:559-630 reduceNatI
 `ByteArray.size` on a byte array literal (official `reduce_byte_array_size`):
 the argument head-normalised, then, at a byte array literal, its size where its
@@ -242,7 +241,6 @@ def reduceNatByteSize (r : CoreFnsA) (fe : IFEnv) (hot : Bool) (depth : Nat) (b 
   | none => pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:157-227 reduceNat
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.reduceNatByteGet_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:559-630 reduceNatI
 `ByteArray.getAsNat!` on a byte array literal and a `Nat` literal (official
 `reduce_byte_array_get_as_nat`): the byte array first, the index only behind a
@@ -263,7 +261,6 @@ def reduceNatByteGet (r : CoreFnsA) (fe : IFEnv) (hot : Bool) (depth : Nat) (a b
       else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:157-227 reduceNat
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.reduceNat_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:559-630 reduceNatI — literal
 acceleration (the official kernel's `reduceNat`, run in the `whnf` loop
 *before* delta-unfolding).  The divergence audit's D15 is preserved: the
@@ -958,7 +955,6 @@ def structUnitCert (r : CoreFnsA) (fe : IFEnv)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:529-555 etaCert — eta
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.etaCert_bridge, then delete this line
 certification for a one-sided λ against a stuck term `b`: `b`'s head must be
 neutral (`ioNeutral`), its type a ∀ whose domain is the λ's; the bodies are
 compared at a fresh variable, and at the verified mode the λ body's FULL-grade
@@ -1065,7 +1061,6 @@ def etaFabArgsE (T : NIdx) (targs : List EIdx) (major : EIdx) (nF : Nat) :
 con-leche's `Core.lean`:1311-1832. -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.fabScopeOk_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:956-1027 majorToCtorI — the scope guard
 the two rescue branches share (cf. `annotateProjElim`): the fabricated major
 is well-scoped, closed under loose bvars, and mentions no free variable the
@@ -1085,7 +1080,6 @@ def fabScopeOk (depth : Nat) (fab major : EIdx) : AM Bool := do
   else leafGuard coreWalkFuel fab major
 
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.majorToCtorRescue_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:956-1027 majorToCtorI — **the
 stuck-major rescue** (`to_cnstr_when_K` and `to_cnstr_when_structure`) at a
 recursor's major premise that is not a constructor application: it may still
@@ -1163,7 +1157,6 @@ def majorToCtorRescue (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
   | _ => pure major
 
 /-- con-leche: ConLeche/Kernel/Core.lean:617-720 majorToCtor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.majorToCtor_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:956-1027 majorToCtorI — the rescue,
 answering with the result classified (`MajorView`): the major's own
 classification where it is a constructor application; otherwise
@@ -1180,7 +1173,6 @@ def majorToCtor (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   if x == major then pure (.stuck x) else ctorView fe x
 
 /-- con-leche: ConLeche/Kernel/Core.lean:741-825 prepareMajor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.prepareMajorWhnf_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1029-1050 prepareMajorI — the non-K path
 past a rescue that produced no constructor (or produced `Nat.succ x`):
 head-normalize the major, convert a `Nat` literal one layer (`litToCtorIfNat`),
@@ -1193,7 +1185,6 @@ def prepareMajorWhnf (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat
   majorToCtor mode r fe depth recName isK rules major₁
 
 /-- con-leche: ConLeche/Kernel/Core.lean:741-825 prepareMajor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.prepareMajorProof_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1029-1050 prepareMajorI — the non-K path
 past a rescue that produced no constructor (or `Nat.succ x`): a major that is
 a proof (`majorIsProof`, con-leche task #658) is left as found and the redex
@@ -1205,7 +1196,6 @@ def prepareMajorProof (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
   else prepareMajorWhnf mode r fe depth recName isK rules vE.expr
 
 /-- con-leche: ConLeche/Kernel/Core.lean:741-825 prepareMajor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.prepareMajor_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1029-1050 prepareMajorI — the major
 premise's preparation before a rule fires, answering with the result
 classified (`MajorView`): at a K-flagged recursor (the record's `isK`) the K
@@ -1319,7 +1309,6 @@ def iotaValsAt (pn : EIdx) (args : Array EIdx) (p : Nat) (margs : Array EIdx) (q
   eidxCopyUpto margs margs.size q (eidxCopyUpto args p 0 #[pn])
 
 /-- con-leche: ConLeche/Kernel/Core.lean:827-924 iotaRec
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.iotaRecAt_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1052-1143 iotaRecI — **the ι step at the
 stored recursor `c`**, its record (`cv mI rP isK rules`) found by the caller,
 at the levels `us`, which the caller has checked against the record, on the
@@ -1438,7 +1427,6 @@ def headAndArgs (v : EIdx) : AM (EIdx × Array EIdx) := do
   else pure (v, #[])
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1042-1091 whnfCoreBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfCoreStuckTag_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:365-373 whnfCoreEasy — **the head
 kinds `whnfCoreBody` returns unchanged, off the handle's TAG**: `sort`, `fvar`,
 `forallE`, `lam`, `const` and `lit` are the body's own first six clauses and
@@ -1455,7 +1443,6 @@ pure e` for the six tags. -/
   else true
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1129-1135 whnfBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfStuckTag_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:479-487 whnfEasy — **the head kinds
 `whnfBody` returns unchanged**, the same test one rung up: `sort`, `fvar`,
 `lam`, `forallE` and `lit`.  Deviation: `whnfEasy` leaves `lam` to the memo
@@ -1551,7 +1538,6 @@ def whnfAppIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:827-924 iotaRec
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.iotaRecSpine_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1145-1159 iotaRecAtI — **the ι step at a
 spine `e`** (the dispatch of `iotaRec`): the head and the arguments read off the
 term (`headAndArgs`), then `whnfAppIota`'s gate and step. -/
@@ -1561,7 +1547,6 @@ def iotaRecSpine (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   whnfAppIota mode r fe depth e hd args args.size
 
 /-- con-leche: ConLeche/Kernel/Core.lean:926-955 recEtaTele
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.recEtaTele_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1442-1466 recEtaTeleI — **the
 η-expansion of a partially applied recursor, ι-reduced** (official's
 `eta_expand_iota_reduce_recursor`, lean4#15374): `f`, of type `T`, applied to
@@ -1598,7 +1583,6 @@ def recEtaTele (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) :
     else pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:957-974 recEtaCert
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.recEtaCert_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1468-1479 recEtaCertI — **recursor η**
 (official's `try_eta_expansion_core` arm since lean4#15374): `b` a partially
 applied recursor (`recEtaPartial`), expanded and ι-reduced to `λ x⃗. r` along
@@ -1617,7 +1601,6 @@ def recEtaCert (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     | some lam => r.defeq depth a lam
 
 /-- con-leche: ConLeche/Kernel/Core.lean:976-987 stuckIrrel
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.stuckIrrel_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1481-1490 stuckIrrelI — the fallback for
 structurally distinct stuck terms: recursor η in either direction, structural
 eta in either direction, unit-likeness, else proof irrelevance. -/
@@ -1745,7 +1728,6 @@ def projCertAt (fe : IFEnv) (verified : Bool) (c : NIdx) (args : List EIdx) :
   if verified then projCert fe c args else pure true
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1012-1040 reduceProjCore
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.reduceProjCore_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:316-337 reduceProjCoreF — **the
 projection rule on a reduced scrutinee** (the official kernel's
 `reduce_proj_core`): a literal scrutinee's own projection (`litProj?`,
@@ -1783,7 +1765,6 @@ def reduceProjCore (mode : CheckMode) (fe : IFEnv)
   | none => pure none
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1042-1091 whnfCoreBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfCoreStepProj_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1609-1670 whnfCoreStepI — the `.proj`
 clause of the step: the scrutinee by `whnf`, or — in the CHEAP mode (official
 `cheap_proj`) — by the cheap `whnfCore`, then the projection rule: a fired
@@ -1810,7 +1791,6 @@ def whnfCoreStepApp (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool
   whnfApp mode r fe depth v hv.1 hv.2 same sp.2.1 sp.2.2 0
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1042-1091 whnfCoreBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfCoreStep_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1609-1670 whnfCoreStepI — **one
 head-normalization step** (β, ι, projection, ζ — **no δ**), returning the head
 normal form or the term to continue with.  Only the spine head's
@@ -1975,7 +1955,6 @@ def whnfCoreLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (cheap : Bool)
           whnfCoreLoop mode r fe cheap depth n e' pend1 pendC1
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1042-1091 whnfCoreBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfCoreBody_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1719-1722 whnfCoreBodyI — the
 head-normalization body: the loop at its own step budget.  `cheap` is the
 official kernel's `cheap_proj`: a projection's scrutinee is reduced by
@@ -2274,15 +2253,14 @@ def ruleAtAnswer (fe : IFEnv) (sr : ISpecRec) (w : EIdx) :
       else pure (some x)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1341-1357 loopRuleI — a closed major premise of a recursor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.loopRuleWhnf_bridge, then delete this line
-with two rules, head-normalised. -/
+with two rules, head-normalised; a literal over the maximum size is refused before it is a rule's. -/
 def loopRuleWhnf (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec) (major : EIdx) :
     AM (Option (IRecRule × Array EIdx)) := do
   let w ← r.whnfIn depth major
+  refuseBigMajor fe w
   ruleAtAnswer fe sr w
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1341-1357 loopRuleI — a closed major premise of a recursor
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.loopRuleTwo_bridge, then delete this line
 with two rules: head-normalised, unless it is a constructor application already. -/
 def loopRuleTwo (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec) (major : EIdx) :
     AM (Option (IRecRule × Array EIdx)) := do
@@ -2293,7 +2271,6 @@ def loopRuleTwo (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec) (major
     | none => loopRuleWhnf r fe depth sr major
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1341-1357 loopRuleI — **the rule that a specialised
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.loopRule_bridge, then delete this line
 recursor fires at `major`**, and the arguments of the constructor. -/
 def loopRule (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec)
     (major : EIdx) : AM (Option (IRecRule × Array EIdx)) := do
@@ -2422,7 +2399,6 @@ def hotValue (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (n : NIdx) (us : LsIdx) (
     pure b
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1418-1440 unfoldLoopI — a hot definition's stored value `v`,
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.unfoldHotAt_bridge, then delete this line
 with no more λs than `e` has arguments, through its normalised value. -/
 def unfoldHotAt (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) (n : NIdx) (us : LsIdx)
     (opn : Bool) (v : EIdx) : AM (Option EIdx) := do
@@ -2438,7 +2414,6 @@ def unfoldHotAt (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) (n : NIdx) 
   else unfoldDefinition fe e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1418-1440 unfoldLoopI — a hot definition through its
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.unfoldHot_bridge, then delete this line
 normalised value. -/
 def unfoldHot (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) (n : NIdx) (us : LsIdx)
     (opn : Bool) : AM (Option EIdx) := do
@@ -2454,10 +2429,10 @@ def unfoldHot (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) (n : NIdx) (u
   | _ => pure none
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1418-1440 unfoldLoopI — **δ in `whnf`**, once a recursor is
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.unfoldLoop_bridge, then delete this line
 specialised: a hot definition through its normalised value, any other one as it is stored.  An
-operation the core computes on literals is left alone until its arguments are there. -/
-def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option EIdx) := do
+operation the core computes on literals is left alone until its arguments are there, at the head of a
+body (`body`) also where they are. -/
+def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (body : Bool) (e : EIdx) : AM (Option EIdx) := do
   let h ← getAppFn coreWalkFuel e
   if h.tag == ETag.const then
     match ← viewConst h with
@@ -2465,7 +2440,7 @@ def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option
     | some (n, us) => do
       let o ← isOpen e
       let nargs ← numArgs coreWalkFuel e
-      if ← isPendingLitOp o n nargs then pure none
+      if ← isPendingLitOp body o n nargs then pure none
       else if ← isHotName n then unfoldHot r fe depth e n us o
       else unfoldDefinition fe e
   else pure none
@@ -2762,9 +2737,7 @@ from its decimal string at every use otherwise. -/
 @[noinline] def whnfLoopFuel : Nat := 4611686018427387904  -- 2^62
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1109-1127 whnfStep
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfStep_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1781-1799 whnfLoopI — one iteration of
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfStep_bridge, then delete this line
 the reduction loop: head-normalize, try literal acceleration, unfold one
 definition.  A literal the acceleration computed is the answer at once
 (`.done`), as the official kernel's `whnf` returns `reduce_nat`'s value; any
@@ -2784,9 +2757,7 @@ def whnfStep (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) :
     | none => pure (.done e₁)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1129-1135 whnfBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfLoop_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:1781-1799 whnfLoopI — the reduction loop:
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfLoop_bridge, then delete this line
 iterate `whnfStep` on its own step budget, so the whole chain costs one knot
 level however many steps it takes, in constant native stack. -/
 def whnfLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
@@ -2797,19 +2768,16 @@ def whnfLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EId
     | .cont e' => whnfLoop r fe depth n e'
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1129-1135 whnfBody — the reduction
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfBody_bridge, then delete this line
 loop's body: run `whnfLoop` at its own step budget. -/
 def whnfBody (r : CoreFnsA) (fe : IFEnv) : Nat → EIdx → AM EIdx :=
   fun depth e => whnfLoop r fe depth whnfLoopFuel e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1781-1799 whnfLoopI — δ in the loop that looks for loops (an
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.deltaIn_bridge, then delete this line
 operation's argument can have specialised the first recursor). -/
 def deltaIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option EIdx) := do
-  if ← hasSpecs then unfoldLoop r fe depth e else unfoldDefinition fe e
+  if ← hasSpecs then unfoldLoop r fe depth false e else unfoldDefinition fe e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1781-1799 whnfLoopI — one iteration of the reduction loop
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfStepIn_bridge, then delete this line
 that looks for loops and runs them specialised. -/
 def whnfStepIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM WhnfStep := do
   let e₁ ← r.whnfCoreIn depth e
@@ -2822,7 +2790,6 @@ def whnfStepIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM WhnfSte
     | none => pure (.done e₁)
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1781-1799 whnfLoopI — the reduction loop that runs loops
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnfLoopIn_bridge, then delete this line
 specialised. -/
 def whnfLoopIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: whnf loop")
@@ -2834,6 +2801,22 @@ def whnfLoopIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM E
 /-- con-leche: ConLeche/Cached/CoreC.lean:1815-1817 whnfBodyI — in the loop. -/
 def whnfBodyIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx :=
   whnfLoopIn r fe depth whnfLoopFuel e
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1801-1812 whnfRuleLoopI — **`whnf`'s loop on a body** that is
+stored: the rule of a specialised recursor or the value of a hot definition, reached with any number of
+further arguments, which the loop cannot see.  Its steps are those that do not depend on them: an operation
+on literals at the head is left alone (its instance is computed, or unfolded). -/
+def whnfRuleLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
+  | 0, _ => fail (.internal "fuel exhausted: whnf loop")
+  | n + 1, e => do
+    let e₁ ← r.whnfCoreIn depth e
+    match ← unfoldLoop r fe depth true e₁ with
+    | some e₂ => whnfRuleLoop r fe depth n e₂
+    | none => pure e₁
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:1801-1812 whnfRuleLoopI — at the loop's budget. -/
+def whnfRuleBody (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx :=
+  whnfRuleLoop r fe depth whnfLoopFuel e
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:1819-1828 whnfEnterI — the loop's answer for a term from
 outside: as the loop knows it, if it came from there. -/
@@ -3149,7 +3132,6 @@ def checkProjGuard (r : CoreFnsA) (fe : IFEnv) (entry : IProjEntry) (us : LsIdx)
   | _ => fail (.invalid "projection from a propositional structure must be a proposition")
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1202-1313 inferBody — the λ clause's
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.inferLamResult_bridge, then delete this line
 result, `.forallE ty (bt.abstract1 depth)`.  con-leche writes it once at
 the end of a clause with three exits; the arena names it, so the three exits
 share one spelling and no arm is duplicated (DESIGN §8.4's Rust shape). -/
@@ -3436,7 +3418,6 @@ def inferProj (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sn : NIdx) (i : Nat)
   else fail (.invalid "invalid projection: not a structure-like type, or no such field")
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1202-1313 inferBody — the inference
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.inferBody_bridge, then delete this line
 body.  The `.const` clause reads the stored type through `constTyAt`, so a
 constant inferred twice at the same levels pays the level substitution
 once. -/
@@ -3515,7 +3496,6 @@ def inferBody (r : CoreFnsA) (fe : IFEnv) :
       fail (.notImplemented "inferType beyond the supported fragment")
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1315-1412 inferBodyIO — **the io
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.inferBodyIO_bridge, then delete this line
 inference body**, official's `infer_only`: `inferBody` with the application,
 ∀, λ and `let` clauses changed — no argument check (`inferSpineIO`), the
 binder clauses chained, no domain-sort run at the λ, and a `let` infers its
@@ -3635,7 +3615,6 @@ def defeqSpine (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (a b : EIdx) :
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1650-1683 lazyDeltaReduction — the
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqNoFvars_bridge, then delete this line
 literal-acceleration guard: *both* sides free of free variables, mirroring
 the official kernel's `lazy_delta_reduction`.  The arena reads the `O(1)`
 eager per-node fvar range where the specification walks. -/
@@ -3646,7 +3625,6 @@ def defeqNoFvars (a b : EIdx) : AM Bool := do
     pure !y
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1650-1683 lazyDeltaReduction — **the
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.lazyFoldOk_bridge, then delete this line
 literal fold's guard**: the eager flag (official
 `m_eager_reduce`) or both sides free of free variables — official's
 `(!has_fvar(t_n) && !has_fvar(s_n)) || m_eager_reduce`.  Under the flag the
@@ -3663,7 +3641,6 @@ every use otherwise). -/
 @[noinline] def bindersFuel : Nat := 4611686018427387904  -- 2^62
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1449-1456 defeqBindersInner
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqBindersInner_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2156-2165 defeqBindersInnerI — the
 innermost level of `defeqBinders`: the opened bodies, and for two
 λ-telescopes at the verified mode their FULL-grade types (the λ check). -/
@@ -3689,7 +3666,6 @@ def defeqDomain (r : CoreFnsA) (depth : Nat) (fvs : Array EIdx) (ty₁ ty₂ dom
     r.defeq depth dom₁ dom₂
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1464-1487 defeqBinders
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqBinders_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2175-2190 defeqBindersI —
 **binder-telescope congruence** (the official kernel's `is_def_eq_binding`):
 two ∀-telescopes (`lam = false`) or two λ-telescopes (`lam = true`) are peeled
@@ -3722,7 +3698,6 @@ def defeqBinders (mode : CheckMode) (r : CoreFnsA) (lam : Bool) :
         defeqBindersInner mode r lam depth b₁ b₂
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1489-1511 quickDefEq
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.quickDefEq_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2192-2207 quickDefEqI — **the easy
 cases** (the official kernel's `quick_is_def_eq`): the syntactic fast path,
 and the pairs decided on the spot — two sorts, two literals, two `∀`s and two
@@ -3836,7 +3811,6 @@ inductive DeltaStepA where
   | unknown
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1565-1570 deltaQuick
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.deltaQuick_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2228-2234 deltaQuickI — the end of a
 lazy-delta step: `quickDefEq` on the new pair. -/
 def deltaQuick (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
@@ -3847,7 +3821,6 @@ def deltaQuick (mode : CheckMode) (r : CoreFnsA) (depth : Nat) (a b : EIdx) :
   | none => pure (.cont a b)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1572-1641 lazyDeltaStep
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.lazyDeltaStep_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2236-2290 lazyDeltaStepI — **one
 lazy-delta step** (the official kernel's `lazy_delta_reduction_step`): unfold
 the side with the greater height (both at equal hints, after the same-head
@@ -3928,7 +3901,6 @@ verdict.  Effectively unbounded since con-leche task #330: `2^62`. -/
 @[noinline] def defeqLoopFuel : Nat := 4611686018427387904  -- 2^62
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1650-1683 lazyDeltaReduction
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.lazyDeltaReduction_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2292-2316 lazyDeltaReductionI — **the
 lazy-delta loop** (the official kernel's `lazy_delta_reduction`): per
 iteration the offset check, the fvar-guarded literal acceleration — whose
@@ -3959,7 +3931,6 @@ def lazyDeltaReduction (mode : CheckMode) (eager : Bool) (r : CoreFnsA) (fe : IF
     | .unknown => pure (.unknown a b)
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1685-1703 lazyDeltaProjReduction
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.lazyDeltaProjReduction_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2318-2332 lazyDeltaProjReductionI —
 **`a.i =?= b.i` by its scrutinees** (the official kernel's
 `lazy_delta_proj_reduction`): lazy-delta steps on the two scrutinees; when
@@ -3982,7 +3953,6 @@ def lazyDeltaProjReduction (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv)
       | none => r.defeq depth a b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1705-1714 defeqProjPair
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqProjPair_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2334-2343 defeqProjPairI — the
 proj/proj check of `is_def_eq_core`: two projections at the same slot go
 through `lazyDeltaProjReduction` on their scrutinees. -/
@@ -3998,7 +3968,6 @@ def defeqProjPair (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else pure false
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1716-1762 defeqStuck
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqStuck_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2345-2377 defeqStuckI — **the stuck
 comparison** (the tail of the official kernel's `is_def_eq_core`): the same
 free variable, the same constant at equivalent levels, the application spine,
@@ -4040,7 +4009,6 @@ def defeqStuck (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   | _, _ => stuckIrrel mode r fe depth a b
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1764-1815 defeqLazy
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqLazy_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2379-2401 defeqLazyI — **the lazy
 comparison**, the official kernel's `is_def_eq_core` past its syntactic fast
 path and its eq-true clause, clause for clause except con-leche task #333's
@@ -4074,7 +4042,6 @@ def defeqLazy (mode : CheckMode) (eager : Bool) (r : CoreFnsA) (fe : IFEnv)
   else r.defeq depth a₂ b₂
 
 /-- con-leche: ConLeche/Kernel/Core.lean:1817-1859 defeqBody
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.defeqBody_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2403-2423 defeqBodyI — **the
 definitional-equality body** (the official kernel's `is_def_eq_core`): the
 syntactic fast path, the constructor shortcut, then the lazy comparison
@@ -4183,15 +4150,10 @@ the six fields; nothing moves when `enterEager` moved nothing. -/
                defeqC := mm.defeqC, loops := mm.loops } }
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:55-63 whnfCore
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.coreKnot_bridge, then delete this line
 con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.coreKnot_bridge, then delete this line
 con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.coreKnot_bridge, then delete this line
 con-leche: ConLeche/Kernel/TypeChecker.lean:82-89 inferTypeIO
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.coreKnot_bridge, then delete this line
 con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.coreKnot_bridge, then delete this line
 con-leche: ConLeche/Cached/CoreC.lean:2695-2702 whnfCoreI
 con-leche: ConLeche/Cached/CoreC.lean:2704-2714 whnfI
 con-leche: ConLeche/Cached/CoreC.lean:2744-2761 inferI
@@ -4252,7 +4214,7 @@ def coreKnot (mode : CheckMode) (eager : Bool) (fe : IFEnv) (wrap : CoreFnsA →
             let x ← whnfBodyIn (coreKnot mode eager fe wrap fuel) fe d e
             whnfStoreIn e x
             pure x
-        whnfRule := fun d e => whnfBodyIn (coreKnot mode eager fe wrap fuel) fe d e
+        whnfRule := fun d e => whnfRuleBody (coreKnot mode eager fe wrap fuel) fe d e
         infer := fun d e => do
           match (← get).caches.inferC[e]? with
           | some x => pure x
@@ -4309,7 +4271,6 @@ because the arena has ONE knot (deviation 5): con-leche's `pureFns` is
 over handles and the seven entries call it. -/
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:101-105 pureFns — the core, tied
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.pureFnsA_bridge, then delete this line
 at `AM`, fuel in the knot.  Named `pureFnsA` because the arena's is the
 MEMOIZED knot; con-leche's `pureFns` is its unmemoized specification, whose
 verdicts the memo does not change (DESIGN §8.3: the memo answers what the
@@ -4318,7 +4279,6 @@ def pureFnsA (mode : CheckMode) (eager : Bool) (fe : IFEnv) : Nat → CoreFnsA :
   coreKnot mode eager fe id
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:65-71 whnf
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.whnf_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:162-164 opW — the full
 reduction loop (fueled; the cited `opW` is this at `checkFuel`). -/
 def whnf (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat) (e : EIdx) :
@@ -4326,7 +4286,6 @@ def whnf (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat) (e : EIdx) :
   (pureFnsA mode false fe fuel).whnf depth e
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:73-80 inferTypeCore
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.inferTypeCore_bridge, then delete this line
 con-leche: ConLeche/Cached/CheckerC.lean:157-160 opI —
 full-grade type inference (fueled): the declaration front door's entry (the
 cited `opI` is this at `checkFuel`). -/
@@ -4335,14 +4294,12 @@ def inferTypeCore (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat)
   (pureFnsA mode false fe fuel).infer depth e
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:91-97 isDefEqCore —
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.isDefEqCore_bridge, then delete this line
 definitional equality (fueled). -/
 def isDefEqCore (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat)
     (a b : EIdx) : AM Bool :=
   (pureFnsA mode false fe fuel).defeq depth a b
 
 /-- con-leche: ConLeche/Kernel/TypeChecker.lean:107-109 ensureSortCore —
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove Core.ensureSortCore_bridge, then delete this line
 `ensureSort` over the knot (fueled). -/
 def ensureSortCore (mode : CheckMode) (fe : IFEnv) (fuel depth : Nat)
     (e : EIdx) : AM LIdx :=

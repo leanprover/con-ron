@@ -13,7 +13,7 @@ use crate::kernel::env::CheckMode;
 use crate::ron::nat::Nat;
 
 /// con-leche: ConLeche/Cached/Config.lean:21-29 Config
-/// con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove config::Config_refines, then delete this line
+/// con-leche: ConLeche/Kernel/Env.lean:86-94 CoreConfig
 /// **The checker's configuration.**
 pub struct Config {
     /// the check mode (`--verified`, `--trusted`)
@@ -31,7 +31,6 @@ pub struct Config {
 }
 
 /// con-leche: ConLeche/Cached/Config.lean:21-29 Config
-/// con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove config::config_default_refines, then delete this line
 /// The defaults: the shipped checker's without flags.
 pub fn config_default() -> Config {
     Config {

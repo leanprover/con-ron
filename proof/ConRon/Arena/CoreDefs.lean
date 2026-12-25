@@ -573,13 +573,49 @@ def constsResolve (fe : IFEnv) : Nat → EIdx → AM Bool
     | .proj s _ sub => do
       if (fe.find? s).isSome then constsResolve fe fuel sub else pure false
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:303-308 litToCtorIfNat — convert a
-`Nat`-literal major premise to constructor form, one layer. -/
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-887 natSizeBytes — the official
+kernel's size of a numeral in bytes (`lean_nat_size_in_bytes`): 8 bytes per
+started 64 bits, and at least 8. -/
+def natSizeBytes (n : Nat) : Nat := 8 * (n.log2 / 64 + 1)
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-887 natSizeBytes
+con-leche: ConLeche/Cached/StateC.lean:407-411 maxNatSizeM — whether the numeral
+`n` is above the run's maximum `Nat` size, `natSizeBytes n > maxNatSize`. -/
+def natSizeRefused (n : Nat) : AM Bool := do
+  let m ← maxNatSizeM
+  pure (decide (natSizeBytes n > m))
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:60-68 refuseBigMajorM — **a numeral over the run's
+maximum size is refused** as a major premise. -/
+def refuseBigNat (n : Nat) : AM Unit := do
+  if ← natSizeRefused n then
+    fail (.invalid "the kernel refused a `Nat` numeral because its size exceeds the maximum; raise it with --max-nat-size")
+  else pure ()
+
+/-- con-leche: ConLeche/Cached/CoreC.lean:60-68 refuseBigMajorM — **the refusal of a `Nat` literal
+over the maximum size as a major premise**: wherever one is taken for a constructor application, in
+the plain path (`litToCtorIfNat`) and in the loops (`loopRuleWhnf`). -/
+def refuseBigMajor (fe : IFEnv) (h : EIdx) : AM Unit := do
+  if h.tag == ETag.lit then
+    match ← viewLit h with
+    | none => failDanglingE
+    | some (.natVal n) => if fe.natLit then refuseBigNat n else pure ()
+    | some _ => pure ()
+  else pure ()
+
+/-- con-leche: ConLeche/Kernel/CoreDefs.lean:303-308 litToCtorIfNat
+con-leche: ConLeche/Kernel/Core.lean:722-731 natMajorToCtor
+con-leche: ConLeche/Cached/CoreC.lean:70-75 litToCtorIfNatI — convert a
+`Nat`-literal major premise to constructor form, one layer; one over the maximum
+size is refused. -/
 def litToCtorIfNat (fe : IFEnv) (h : EIdx) : AM EIdx := do
   if h.tag == ETag.lit then
     match ← view h with
     | .lit (.natVal n) => do
-      if fe.natLit then natLitToConstructor n else pure h
+      if fe.natLit then do
+        refuseBigNat n
+        natLitToConstructor n
+      else pure h
     | _ => pure h
   else pure h
 
@@ -1350,18 +1386,6 @@ def natOpEquations (d : Nat) (c : NIdx) : AM (List (EIdx × EIdx)) := do
     pure [(l1, bT), (l2, bF), (l3, r3)]
   else pure []
 
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-887 natSizeBytes — the official
-kernel's size of a numeral in bytes (`lean_nat_size_in_bytes`): 8 bytes per
-started 64 bits, and at least 8. -/
-def natSizeBytes (n : Nat) : Nat := 8 * (n.log2 / 64 + 1)
-
-/-- con-leche: ConLeche/Kernel/CoreDefs.lean:884-887 natSizeBytes
-con-leche: ConLeche/Cached/StateC.lean:407-411 maxNatSizeM — whether the numeral
-`n` is above the run's maximum `Nat` size, `natSizeBytes n > maxNatSize`. -/
-def natSizeRefused (n : Nat) : AM Bool := do
-  let m ← maxNatSizeM
-  pure (decide (natSizeBytes n > m))
-
 /-- con-leche: ConLeche/Cached/StateC.lean:331-340 natResultRefused
 con-leche: ConLeche/Kernel/CoreDefs.lean:893-896 natNumeralTooBig
 con-leche: ConLeche/Cached/CoreC.lean:559-630 reduceNatI — a computed numeral,
@@ -1375,7 +1399,6 @@ def litNatSized (n : Nat) : AM (Option EIdx) := do
     pure (some x)
 
 /-- con-leche: ConLeche/Cached/StateC.lean:313-329 natOpRefusal — `a ^ b` has
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreDefs.powRefused_bridge, then delete this line
 at most `natSizeBytes a * b` bytes, and a base `≤ 1` gives `0` or `1`. -/
 def powRefused (a b : Nat) : AM Bool := do
   if a ≤ 1 then pure false
@@ -1385,7 +1408,6 @@ def powRefused (a b : Nat) : AM Bool := do
     pure (decide (natSizeBytes a > m / b))
 
 /-- con-leche: ConLeche/Cached/StateC.lean:313-329 natOpRefusal
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreDefs.powGuard_bridge, then delete this line
 con-leche: ConLeche/Kernel/CoreDefs.lean:889-891 natCountMax
 con-leche: ConLeche/Kernel/CoreDefs.lean:898-901 natCountTooBig — the cited
 `Nat.pow` clause: an exponent above `natCountMax` is refused whatever the base,
@@ -1398,14 +1420,12 @@ def powGuard (a b : Nat) : AM Unit := do
   else pure ()
 
 /-- con-leche: ConLeche/Cached/StateC.lean:313-329 natOpRefusal —
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreDefs.shiftLeftRefused_bridge, then delete this line
 `natSizeBytes a + b / 8 + 1 > maxNatSize`, the `/ 8` a shift. -/
 def shiftLeftRefused (a b : Nat) : AM Bool := do
   let m ← maxNatSizeM
   pure (decide (m < natSizeBytes a + Nat.shiftRight b 3 + 1))
 
 /-- con-leche: ConLeche/Cached/StateC.lean:313-329 natOpRefusal — the cited
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreDefs.shiftLeftGuard_bridge, then delete this line
 `Nat.shiftLeft` clause: `0 <<< b = 0` computes; otherwise an amount above
 `natCountMax` is refused, and so is a result above the maximum size
 (`shiftLeftRefused`). -/
@@ -1427,7 +1447,6 @@ inductive NatBinOp where
 
 /-- con-leche: ConLeche/Cached/StateC.lean:296-311 NatBinOp.result
 con-leche: ConLeche/Cached/StateC.lean:313-329 natOpRefusal
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreDefs.natBinOpResult_bridge, then delete this line
 con-leche: ConLeche/Cached/StateC.lean:331-340 natResultRefused — the reduct
 of `op` on literal arguments.  `ron::Nat` is con-leche's `Nat` here, and a
 literal is a `Literal` value in a `lit` node.  The refusals are by operation,
@@ -1995,7 +2014,6 @@ def natBinOpOfName? (c : NIdx) : AM (Option NatBinOp) := do
 /-! ## The rules of a recursor, read -/
 
 /-- con-leche: ConLeche/Kernel/Core.lean:827-924 iotaRec — the rule lookup
--- con-leche: CHANGED since f5224f94 — re-port, re-test, re-prove CoreDefs.findRule_bridge, then delete this line
 `rules.find? (fun r' => r'.ctor == cj)`, as a named recursion (DESIGN
 §3.4). -/
 def findRule : List IRecRule → NIdx → Option IRecRule
