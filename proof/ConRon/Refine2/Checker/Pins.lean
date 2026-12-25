@@ -465,10 +465,10 @@ theorem intern_reserved_pins_refines {pers st lst} {o}
   refine AOut₀.ok (lst' := { lst6 with pins :=
       { names := (absNIdxL hs).toArray, reserved := absNIdxL rs,
         emptyLevels := absLsIdx us, zeroLevel := absLIdx z, sortOne := absEIdx s1,
-        maxNatSize := maxNatSizeDefault, allowAxioms := false } })
+        maxNatSize := maxNatSizeDefault, allowAxioms := false, loopPartialEval := true } })
     rfl ?_ ⟨hinv6.store, hinv6.memos, hinv6.caches⟩
   exact ⟨hrel6.store, hrel6.memos, hrel6.caches,
-    ⟨by simp [absNIdxL], rfl, rfl, rfl, rfl, by rw [hmv]; rfl, hmwf, rfl⟩⟩
+    ⟨by simp [absNIdxL], rfl, rfl, rfl, rfl, by rw [hmv]; rfl, hmwf, rfl, rfl⟩⟩
 
 /-- `pins_ready` ⊑ `pinsReady` — a length test, because an unfilled table is
 EMPTY and not a sentinel handle. -/

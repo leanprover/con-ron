@@ -38,6 +38,33 @@ open ConRon.Arena ConRon.Refine2
       ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnf (absU depth) (absEIdx e)) :=
   LS.ofSim₀ fun _ h => hk.whnf hrel hinv hctx hf h
 
+@[lockstep] theorem knot_whnf_core_in_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth e lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.knot_whnf_core_in pers st mode eager lane fu fe depth e) lst
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnfCoreIn (absU depth) (absEIdx e)) :=
+  LS.ofSim₀ fun _ h => hk.whnfCoreIn hrel hinv hctx hf h
+
+@[lockstep] theorem knot_whnf_in_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth e lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.knot_whnf_in pers st mode eager lane fu fe depth e) lst
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnfIn (absU depth) (absEIdx e)) :=
+  LS.ofSim₀ fun _ h => hk.whnfIn hrel hinv hctx hf h
+
+@[lockstep] theorem knot_whnf_rule_ls {f : Nat} (hk : KnotRel f)
+    {pers st mode eager lane fu fe lfe depth e lst}
+    (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hctx : CoreCtx pers fe lfe) (hf : absU fu = f) :
+    LS pers (fun a b => b = absEIdx a)
+      (arena.core.knot_whnf_rule pers st mode eager lane fu fe depth e) lst
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnfRule (absU depth) (absEIdx e)) :=
+  LS.ofSim₀ fun _ h => hk.whnfRule hrel hinv hctx hf h
+
 @[lockstep] theorem knot_infer_ls {f : Nat} (hk : KnotRel f)
     {pers st mode eager lane fu fe lfe depth e lst}
     (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)

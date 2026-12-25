@@ -482,17 +482,18 @@ theorem enter_eager_run (hrel : AStateRel₀ pers st lst)
     have he := hrel.caches.eagerMemos
     have hie := hinv.caches.eagerMemos
     refine ⟨_, _, rfl, ⟨⟨hrel.caches.whnfCoreC, hrel.caches.whnfCoreCheapC,
-        hrel.caches.whnfC, hrel.caches.inferC, hrel.caches.inferIOC, hrel.caches.defeqC⟩,
+        hrel.caches.whnfC, hrel.caches.inferC, hrel.caches.inferIOC, hrel.caches.defeqC,
+        hrel.caches.loops⟩,
       ⟨hinv.caches.whnfCoreC, hinv.caches.whnfCoreCheapC, hinv.caches.whnfC,
-        hinv.caches.inferC, hinv.caches.inferIOC, hinv.caches.defeqC⟩⟩,
+        hinv.caches.inferC, hinv.caches.inferIOC, hinv.caches.defeqC, hinv.caches.loops⟩⟩,
       { hrel with caches := { hrel.caches with
           whnfCoreC := he.whnfCoreC, whnfCoreCheapC := he.whnfCoreCheapC,
           whnfC := he.whnfC, inferC := he.inferC, inferIOC := he.inferIOC,
-          defeqC := he.defeqC, eagerMemos := hr0 } },
+          defeqC := he.defeqC, eagerMemos := hr0, loops := he.loops } },
       { hinv with caches := { hinv.caches with
           whnfCoreC := hie.whnfCoreC, whnfCoreCheapC := hie.whnfCoreCheapC,
           whnfC := hie.whnfC, inferC := hie.inferC, inferIOC := hie.inferIOC,
-          defeqC := hie.defeqC, eagerMemos := hi0 } }⟩
+          defeqC := hie.defeqC, eagerMemos := hi0, loops := hie.loops } }⟩
 
 /-- `arena::core::leave_eager` against `Arena.leaveEager`: related saved values
 put back into related states give related states. -/
@@ -522,17 +523,17 @@ theorem leave_eager_run (hrel : AStateRel₀ pers st lst)
         { hrel with caches := { hrel.caches with
             whnfCoreC := hmm.whnfCoreC, whnfCoreCheapC := hmm.whnfCoreCheapC,
             whnfC := hmm.whnfC, inferC := hmm.inferC, inferIOC := hmm.inferIOC,
-            defeqC := hmm.defeqC,
+            defeqC := hmm.defeqC, loops := hmm.loops,
             eagerMemos := ⟨hrel.caches.whnfCoreC, hrel.caches.whnfCoreCheapC,
               hrel.caches.whnfC, hrel.caches.inferC, hrel.caches.inferIOC,
-              hrel.caches.defeqC⟩ } }
+              hrel.caches.defeqC, hrel.caches.loops⟩ } }
         { hinv with caches := { hinv.caches with
             whnfCoreC := hmi.whnfCoreC, whnfCoreCheapC := hmi.whnfCoreCheapC,
             whnfC := hmi.whnfC, inferC := hmi.inferC, inferIOC := hmi.inferIOC,
-            defeqC := hmi.defeqC,
+            defeqC := hmi.defeqC, loops := hmi.loops,
             eagerMemos := ⟨hinv.caches.whnfCoreC, hinv.caches.whnfCoreCheapC,
               hinv.caches.whnfC, hinv.caches.inferC, hinv.caches.inferIOC,
-              hinv.caches.defeqC⟩ } }
+              hinv.caches.defeqC, hinv.caches.loops⟩ } }
 
 end ModeMemos
 

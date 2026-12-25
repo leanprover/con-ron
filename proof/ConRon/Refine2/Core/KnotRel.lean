@@ -169,6 +169,28 @@ structure KnotRel (f : Nat) : Prop where
     Sim₀ absEIdx pers lst o
       ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnf
         (absU depth) (absEIdx e))
+  /-- `whnf`'s loop's own head normalisation (con-leche's `CoreAt.loops`). -/
+  whnfCoreIn : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    absU fu = f →
+    arena.core.knot_whnf_core_in pers st mode eager lane fu fe depth e = ok o →
+    Sim₀ absEIdx pers lst o
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnfCoreIn
+        (absU depth) (absEIdx e))
+  whnfIn : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    absU fu = f →
+    arena.core.knot_whnf_in pers st mode eager lane fu fe depth e = ok o →
+    Sim₀ absEIdx pers lst o
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnfIn
+        (absU depth) (absEIdx e))
+  whnfRule : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    absU fu = f →
+    arena.core.knot_whnf_rule pers st mode eager lane fu fe depth e = ok o →
+    Sim₀ absEIdx pers lst o
+      ((laneKnot (ConRon.Refine.absMode mode) eager lfe lane f).whnfRule
+        (absU depth) (absEIdx e))
   infer : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
     AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
     absU fu = f →
@@ -254,10 +276,38 @@ structure BodyRel (f : Nat) : Prop where
   whnf : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
     AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
     absU fu = f →
-    arena.core.whnf_body pers st mode eager lane fu fe depth e = ok o →
+    arena.core.whnf_top pers st mode eager lane fu fe depth e = ok o →
     Sim₀ absEIdx pers lst o
-      (whnfBody (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+      (whnfTop (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
         (absU depth) (absEIdx e))
+  /-- The head normalisation of `whnf`'s loop, at its own step budget. -/
+  whnfCoreIn : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    absU fu = f →
+    arena.core.whnf_core_loop_in pers st mode eager lane fu fe depth
+      arena.core.WHNF_CORE_LOOP_FUEL e = ok o →
+    Sim₀ absEIdx pers lst o
+      (whnfCoreLoopIn (ConRon.Refine.absMode mode)
+        (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe (absU depth)
+        whnfCoreLoopFuel (absEIdx e) #[] #[])
+  /-- The reduction loop that runs loops specialised. -/
+  whnfBodyIn : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
+    absU fu = f →
+    arena.core.whnf_body_in pers st mode eager lane fu fe depth e = ok o →
+    Sim₀ absEIdx pers lst o
+      (whnfBodyIn (laneKnot (ConRon.Refine.absMode mode) eager lfe lane f) lfe
+        (absU depth) (absEIdx e))
+  /-- The memo of `whnf` inside its loop: no knot call, but tests of an open term, which are
+  walks. -/
+  whnfLookupIn : ∀ {pers st e lst o},
+    AStateRel₀ pers st lst → AStateInv pers st →
+    arena.core.whnf_lookup_in pers st e = ok o →
+    Sim₀ (Option.map absEIdx) pers lst o (whnfLookupIn (absEIdx e))
+  whnfStoreIn : ∀ {pers st e r lst o},
+    AStateRel₀ pers st lst → AStateInv pers st →
+    arena.core.whnf_store_in pers st e r = ok o →
+    Sim₀ (fun _ => ()) pers lst o (whnfStoreIn (absEIdx e) (absEIdx r))
   infer : ∀ {pers st mode eager lane fu fe lfe depth e lst o},
     AStateRel₀ pers st lst → AStateInv pers st → CoreCtx pers fe lfe →
     absU fu = f →

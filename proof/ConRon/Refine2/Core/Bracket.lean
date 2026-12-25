@@ -364,6 +364,49 @@ theorem reset_map_nil {K V : Type} [DecidableEq K]
   rw [arena.core_state.reset_map] at h
   exact (ConRon.Refine.HashMap2.clear_fit_refines hinv h).2.1
 
+/-- `arena::core_state::LoopState::reset`: every table emptied. -/
+theorem loop_state_reset {rl rl' : arena.core_state.LoopState} (hinv : LoopStateInv rl)
+    (h : arena.core_state.LoopState.reset rl = ok rl') :
+    LoopStateRel rl' ILoopState.empty ∧ LoopStateInv rl' := by
+  rw [arena.core_state.LoopState.reset] at h
+  obtain ⟨t0, e0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t1, e1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t2, e2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t3, e3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t4, e4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t5, e5, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t6, e6, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t7, e7, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t8, e8, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t9, e9, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t10, e10, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨t11, e11, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain rfl := (Result.ok_injective h).symm
+  exact ⟨⟨reset_map_rel hinv.hyps e0, rfl, rfl,
+      reset_map_rel hinv.specIx e1,
+      reset_map_rel hinv.projIx e2,
+      reset_map_rel hinv.ruleC e3,
+      reset_map_rel hinv.hot e4,
+      reset_map_rel hinv.hotC e5,
+      reset_map_rel hinv.coreC e6,
+      reset_map_rel hinv.whnfC e7,
+      reset_map_rel hinv.openCoreC e8,
+      reset_map_rel hinv.openWhnfC e9, rfl,
+      reset_map_rel hinv.outC e10,
+      reset_map_rel hinv.inC e11⟩,
+    ⟨reset_map_inv hinv.hyps e0,
+      reset_map_inv hinv.specIx e1,
+      reset_map_inv hinv.projIx e2,
+      reset_map_inv hinv.ruleC e3,
+      reset_map_inv hinv.hot e4,
+      reset_map_inv hinv.hotC e5,
+      reset_map_inv hinv.coreC e6,
+      reset_map_inv hinv.whnfC e7,
+      reset_map_inv hinv.openCoreC e8,
+      reset_map_inv hinv.openWhnfC e9,
+      reset_map_inv hinv.outC e10,
+      reset_map_inv hinv.inC e11⟩⟩
+
 theorem mode_memos_reset {rm rm' : arena.core_state.ModeMemos} (hinv : ModeMemosInv rm)
     (h : arena.core_state.ModeMemos.reset rm = ok rm') :
     ModeMemosRel rm' ModeMemos.empty ∧ ModeMemosInv rm' := by
@@ -374,16 +417,15 @@ theorem mode_memos_reset {rm rm' : arena.core_state.ModeMemos} (hinv : ModeMemos
   obtain ⟨t3, e3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t4, e4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t5, e5, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have hst : rm' = {
-    whnf_core_c := t0, whnf_core_cheap_c := t1, whnf_c := t2,
-    infer_c := t3, infer_io_c := t4, defeq_c := t5 } := (Result.ok_injective h).symm
-  subst hst
+  obtain ⟨t6, e6, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain rfl := (Result.ok_injective h).symm
+  obtain ⟨r6, i6⟩ := loop_state_reset hinv.loops e6
   exact ⟨⟨reset_map_rel hinv.whnfCoreC e0, reset_map_rel hinv.whnfCoreCheapC e1,
       reset_map_rel hinv.whnfC e2, reset_map_rel hinv.inferC e3,
-      reset_map_rel hinv.inferIOC e4, reset_map_rel hinv.defeqC e5⟩,
+      reset_map_rel hinv.inferIOC e4, reset_map_rel hinv.defeqC e5, r6⟩,
     ⟨reset_map_inv hinv.whnfCoreC e0, reset_map_inv hinv.whnfCoreCheapC e1,
       reset_map_inv hinv.whnfC e2, reset_map_inv hinv.inferC e3,
-      reset_map_inv hinv.inferIOC e4, reset_map_inv hinv.defeqC e5⟩⟩
+      reset_map_inv hinv.inferIOC e4, reset_map_inv hinv.defeqC e5, i6⟩⟩
 
 theorem caches_reset {rm rm' : arena.core_state.Caches} (hinv : CachesInv rm)
     (h : arena.core_state.Caches.reset rm = ok rm') :
@@ -404,27 +446,12 @@ theorem caches_reset {rm rm' : arena.core_state.Caches} (hinv : CachesInv rm)
   obtain ⟨t12, e12, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t13, e13, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨t14, e14, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
-  have hst : rm' = {
-    whnf_core_c := t0,
-    whnf_core_cheap_c := t1,
-    whnf_c := t2,
-    infer_c := t3,
-    infer_io_c := t4,
-    defeq_c := t5,
-    lvl_eq_c := t6,
-    lvls_eq_c := t7,
-    const_ty_c := t8,
-    const_val_c := t9,
-    rule_body_c := t10,
-    read_l_c := t11,
-    read_n_c := t12,
-    read_ls_c := t13,
-    eager_memos := t14
-  } := (Result.ok_injective h).symm
-  subst hst
+  obtain ⟨t15, e15, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain rfl := (Result.ok_injective h).symm
+  obtain ⟨r15, i15⟩ := loop_state_reset hinv.loops e15
   obtain ⟨r14, i14⟩ := mode_memos_reset hinv.eagerMemos e14
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, r14⟩,
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, i14⟩⟩
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, r14, r15⟩,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, i14, i15⟩⟩
   exacts [reset_map_rel hinv.whnfCoreC e0,
     reset_map_rel hinv.whnfCoreCheapC e1,
     reset_map_rel hinv.whnfC e2,

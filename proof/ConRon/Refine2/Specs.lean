@@ -10908,6 +10908,43 @@ Finding 14's two halves and the binder composition of §2. -/
 
 /-! ### The fresh memo tables -/
 
+/-- `arena::core_state::LoopState::empty` against `ILoopState.empty`. -/
+theorem loop_state_empty {rl : arena.core_state.LoopState}
+    (h : arena.core_state.LoopState.empty = ok rl) :
+    LoopStateRel rl ILoopState.empty ∧ LoopStateInv rl := by
+  rw [arena.core_state.LoopState.empty] at h
+  obtain ⟨m0, hm0, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m1, hm1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m2, hm2, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m3, hm3, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m4, hm4, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m5, hm5, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m6, hm6, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨m7, hm7, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  have h' := Result.ok_injective h
+  subst h'
+  obtain ⟨i0, -, n0⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable) hm0
+  obtain ⟨i1, -, n1⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.monad.EIdxNat.Insts.Con_ron_coreRonHashmapHashable) hm1
+  obtain ⟨i2, -, n2⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapHashable) hm2
+  obtain ⟨i3, -, n3⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.core_state.SpecKey.Insts.Con_ron_coreRonHashmapHashable) hm3
+  obtain ⟨i4, -, n4⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.handle.NIdx.Insts.Con_ron_coreRonHashmapHashable) hm4
+  obtain ⟨i5, -, n5⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.core_state.HotKey.Insts.Con_ron_coreRonHashmapHashable) hm5
+  obtain ⟨i6, -, n6⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable) hm6
+  obtain ⟨i7, -, n7⟩ := ConRon.Refine.HashMap2.new_refines
+    (HashableInst := arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable) hm7
+  exact ⟨⟨ConRon.Refine.HashMap2.RelOn_empty n0, rfl, rfl, ConRon.Refine.HashMap2.RelOn_empty n1, ConRon.Refine.HashMap2.RelOn_empty n2,
+      ConRon.Refine.HashMap2.RelOn_empty n3, ConRon.Refine.HashMap2.RelOn_empty n4, ConRon.Refine.HashMap2.RelOn_empty n5,
+      ConRon.Refine.HashMap2.RelOn_empty n6, ConRon.Refine.HashMap2.RelOn_empty n6, ConRon.Refine.HashMap2.RelOn_empty n6,
+      ConRon.Refine.HashMap2.RelOn_empty n6, rfl, ConRon.Refine.HashMap2.RelOn_empty n7, ConRon.Refine.HashMap2.RelOn_empty n6⟩,
+    ⟨i0, i1, i2, i3, i4, i5, i6, i6, i6, i6, i7, i6⟩⟩
+
 /-- `arena::core_state::ModeMemos::empty` against `ModeMemos.empty`: six
 fresh tables, related to six `∅` and well-formed. -/
 theorem mode_memos_empty {rm : arena.core_state.ModeMemos}
@@ -10916,15 +10953,17 @@ theorem mode_memos_empty {rm : arena.core_state.ModeMemos}
   rw [arena.core_state.ModeMemos.empty] at h
   obtain ⟨m, hm, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   obtain ⟨m1, hm1, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
+  obtain ⟨l, hl, h⟩ := ConRon.Refine.bind_eq_ok_iff.mp h
   have h' := Result.ok_injective h
   subst h'
+  obtain ⟨lr, li⟩ := loop_state_empty hl
   obtain ⟨i0, -, n0⟩ := ConRon.Refine.HashMap2.new_refines
     (HashableInst := arena.handle.EIdx.Insts.Con_ron_coreRonHashmapHashable) hm
   obtain ⟨i1, -, n1⟩ := ConRon.Refine.HashMap2.new_refines
     (HashableInst := arena.core_state.EIdxPair.Insts.Con_ron_coreRonHashmapHashable) hm1
   exact ⟨⟨ConRon.Refine.HashMap2.RelOn_empty n0, ConRon.Refine.HashMap2.RelOn_empty n0,
       ConRon.Refine.HashMap2.RelOn_empty n0, ConRon.Refine.HashMap2.RelOn_empty n0,
-      ConRon.Refine.HashMap2.RelOn_empty n0, ConRon.Refine.HashMap2.RelOn_empty n1⟩,
-    ⟨i0, i0, i0, i0, i0, i1⟩⟩
+      ConRon.Refine.HashMap2.RelOn_empty n0, ConRon.Refine.HashMap2.RelOn_empty n1, lr⟩,
+    ⟨i0, i0, i0, i0, i0, i1, li⟩⟩
 
 end ConRon.Refine2
