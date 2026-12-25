@@ -18,6 +18,7 @@ public import ConLeche.Driver.Compare
 import ConRon.Bridge.Specs
 import ConRon.Bridge.Frontend.Olean.Records
 import ConRon.Bridge.Checker.Names
+import ConLeche.Verify.Cached.IndWalksC
 import ConRon.Bridge.Frontend.Rel
 
 public section
@@ -61,7 +62,7 @@ theorem readHole_run {F : ConLeche.FS} {pk : ConRon.Arena.Frontend.Olean.OleanPi
     obtain ⟨rfl, hb⟩ := mentionsConst_run hst3.ok (denoteN_ext hsa hst3.ext) hdx h9
     obtain ⟨h11, rfl⟩ := AM.pure_ok h10
     cases h11
-    exact ⟨hst2.trans hst3, hc1, fun h => ⟨x, hva, hb ▸ h⟩⟩
+    exact ⟨hst2.trans hst3, hc1, fun h => ⟨x, hva, by rw [Expr.mentionsAnyConstC_spec, ← hb]; exact h⟩⟩
   · obtain ⟨h7, rfl⟩ := AM.pure_ok h6
     cases h7
     exact ⟨hst2, hc, by simp⟩

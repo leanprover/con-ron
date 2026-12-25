@@ -10,17 +10,17 @@ twin's `Arena/Main.lean` `compareOleanPipeline`), without `--constant`, runs on 
       → the solution's `--olean` check phase (no solution) → sideRecordsGo
       → the challenge's `--olean` check phase at `solutionOf`
 
-`stagesOC_model`: the challenge's checked records, each reference filled with the snapshot's
-value, have an environment with a model; `stagesOC_no_False`: no theorem of the challenge's
-closure (read through `cr`, by the specification `InClosure`/`ViewOf`) has type `False`.
-Nothing is concluded about the solution.  `Bridge/Stages.lean`'s `stagesO_frame` with the second
-read, the holes (`Compare/Holes.lean`) and the two check phases
-(`Arena.pooledOleanAccepts_bridge`, `Compare/PooledOleans.lean`'s
-`Arena.pooledOleanAcceptsJ_bridge`), and `Compare/Model.lean`'s `mixed_model`.
+`stagesOC_accept`: con-leche's specification accepts the solution's filled stream, and the
+challenge's filled records have an accepting run of it with the solution.  `stagesOC_model`: the
+challenge's checked records, each reference filled with the snapshot's value, have an environment
+with a model; `stagesOC_no_False`: no theorem of the challenge's closure (read through `cr`, by the
+specification `InClosure`/`ViewOf`) has type `False`.  Nothing is concluded about the solution.
+
+It is `Bridge/Stages.lean`'s `stagesO_frame` with the second read, the holes (`Compare/Holes.lean`)
+and two check phases, both `Arena.pooledOleanAccepts_bridge`, the challenge's at the solution.
 -/
 module
 
-public import ConRon.Bridge.Compare.PooledOleans
 public import ConRon.Bridge.Compare.Holes
 public import ConRon.Bridge.Compare.Stages
 public import ConLeche.Verify.Driver.CompareRun
@@ -30,7 +30,13 @@ import ConLeche.Verify.Frontend.Prepare
 import ConLeche.Verify.Driver.Reach
 import ConLeche.Verify.Driver.Copies
 import ConLeche.Verify.Cached.Fill
-import ConLeche.Verify.Cached.IndWalksC
+import ConLeche.Verify.CheckDecls
+import ConLeche.Verify.CheckerF
+import ConLeche.Verify.Cached.Cone
+import ConLeche.Verify.Cached.DeclsComplete
+import ConLeche.Verify.Cached.PureRun
+import ConLeche.Semantics.DeclWF
+import ConLeche.Model.Solution
 
 public section
 
@@ -43,16 +49,15 @@ open ConRon.Bridge.Frontend
 
 universe w
 
-variable {lim : Nat}
-
-/-- con-leche: ConLeche/Cached/Justify.lean:135-142 recordMates — filling theorem values changes
-no record mate (`fillDecl` keeps every inductive block). -/
-theorem recordMates_fillDecl (f : Expr → Expr) (ds : List Declaration) :
-    ConLeche.Cached.recordMates (ds.map (ConLeche.Cached.fillDecl f)).toArray =
-      ConLeche.Cached.recordMates ds.toArray := by
-  simp only [ConLeche.Cached.recordMates, List.foldl_toArray', List.foldl_map]
+/-- con-leche: ConLeche/Kernel/Justify.lean Solution.mates — filling theorem values changes no mates
+(`fillDecl` keeps every inductive block). -/
+theorem mates_fillDecl (f : Expr → Expr) (E : Env) (ds : List Declaration) :
+    ConLeche.Solution.mates ⟨E, ds.map (ConLeche.Cached.fillDecl f)⟩ =
+      ConLeche.Solution.mates ⟨E, ds⟩ := by
+  funext n
+  simp only [ConLeche.Solution.mates, List.flatMap_map]
   congr 1
-  funext m d
+  funext d
   cases d <;> rfl
 
 /-- con-leche: ConLeche/Driver/Compare.lean:132-138 chalRecords — **a theorem of type `False`
@@ -76,8 +81,7 @@ theorem false_const_of_thm (holes : Std.HashSet Nat) (f : Expr → Expr)
     exact ⟨.axiomInfo cv, by
       simp [ConLeche.sideRecord, ConLeche.Cached.fillDecl, ConLeche.declConstants, hq, hs],
       hty⟩
-  · have hm : ConLeche.Expr.mentionsAnyConstC [ConLeche.sorryAxName] (.bvar code) = false := by
-      rw [ConLeche.Expr.mentionsAnyConstC_spec]; rfl
+  · have hm : ConLeche.Expr.mentionsAnyConst [ConLeche.sorryAxName] (.bvar code) = false := rfl
     exact ⟨.thmInfo cv, by
       simp [ConLeche.sideRecord, hm, ConLeche.Cached.fillDecl, ConLeche.declConstants],
       hty⟩
@@ -102,7 +106,7 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     (hDS : prepareD pre rdS.decls rdS.usedOf sC₂ = .ok (prepS, sD₂))
     (hE : internAllPins pins cfg sD₂ = .ok (ipins, sE)) :
     sE.store.scratchOn = false ∧ DriverOK sE ∧ PersPins sE ∧
-      sE.pins.allowAxioms = cfg.allowAxioms ∧
+      sE.pins.allowAxioms = cfg.allowAxioms ∧ sE.pins.maxNatSize = cfg.maxNatSize ∧
       PinsDenote sE.store ipins pins ∧ PersPinSets ipins ∧
       (∀ x ∈ prepS.decls.toList, PersDecl x) ∧ (∀ x ∈ prepC.decls.toList, PersDecl x) ∧
       StoreWF sC.store ∧ sC.store.scratchOn = false ∧ Ext sC.store sE.store ∧
@@ -184,7 +188,7 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
   have h17 := h16.trans hstD₂
   have hoffD₂ : sD₂.store.scratchOn = false := by rw [h17.scratch]; exact hoffA
   -- the pins
-  obtain ⟨hokP, hxP, hpinsP, hppP, hipins, hpps, hoffP, hcachesP, -, halP⟩ :=
+  obtain ⟨hokP, hxP, hpinsP, hppP, hipins, hpps, hoffP, hcachesP, -, halP, hlimP⟩ :=
     internAllPins_run hstD₂.ok (hpinsA.mono h17.ext h17.pins) (hppA.mono h17.pins) hoffD₂ hE
   have hxCE : Ext sC.store sE.store :=
     (hstD.ext.trans (hstC₂.ext.trans hstD₂.ext)).trans hxP
@@ -192,7 +196,7 @@ theorem stagesOC_frame {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
   refine ⟨hoffP, DriverOK.start hokP hpinsP
       (((CacheOK.of_empty (s := sA) (by rw [hcachesA]; exact hc0)).monoF
             h17.ext h17.cframe).mono hxP hcachesP),
-    hppP, halP, hipins, hpps, fun x hx => hpersDS x (by simpa using hx),
+    hppP, halP, hlimP, hipins, hpps, fun x hx => hpersDS x (by simpa using hx),
     fun x hx => hpersDC x (by simpa using hx),
     hstC.ok.wf, hoffC, hxCE, hpk.nulls,
     hstC₂.ok.wf, hoffC₂, PExt.of_ext hxC₂E, hpkS.nulls,
@@ -264,13 +268,14 @@ theorem challengeRecords_run {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     hpersR (fun _ h => nomatch h) (hpersH (fun _ h => nomatch h) hpdC),
     fun code hc => (hread code hc).resolve_left (by simp), hotherS⟩
 
-/-- con-leche: ConLeche/Model/IsModelCompareOlean.lean compare_oleans_isModelOfSolved — **the two runs
-of a compared `--olean` run, as pure facts**: with each reference filled with a value, the pure
-fold accepts the solution's stream, at the run's configuration, and the challenge's checked
-records are a run with that solution, in which no axiom of the challenge is installed.  Beside
-it, what the reader puts in the challenge's records, which cover the closure's constants, and the
-closure's views. -/
-theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
+/-- con-leche: ConLeche/Kernel/CheckDecls.lean:53-61 CheckRun
+con-leche: ConLeche/Verify/Driver/CompareRun.lean solChecked, chalChecked — **THEOREM 1 at the compared
+run's pipeline, on `--olean`**: with each reference filled with the snapshot's value there, con-leche's
+specification accepts the solution's stream, and the challenge's checked records, in which each hole is
+the axiom of its statement, have an accepting run of it with that solution; where axioms are allowed,
+none is behind what the checker computes with in the challenge either.  Beside it, what the reader puts
+in the challenge's records, which cover the closure's constants, and the closures' views. -/
+theorem stagesOC_accept (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     {F : FS} {cr sr : ConLeche.Frontend.Olean.Roots}
     (hcr : cr.bare = cr) (hsr : sr.bare = sr)
     {c s : ConLeche.Name} {pins : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
@@ -324,49 +329,38 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
       ConLeche.Frontend.Olean.ClosureRead sr F #[s] rdPS ∧
       ConLeche.Driver.HolesRead cr F rdPC.values holes ∧
       (∀ d ∈ preC.decls.toList, ∃ n ∈ d.names, n ∈ ConLeche.builtinNames) ∧
-      ConLeche.checkDeclsPure (.verified lim) (ConLeche.pureOps (.verified lim)) cfg.allowAxioms pins
-        ((ConLeche.Frontend.prepareD preC rdPS.decls
-          (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf sr F rdPS.values)))) =
-        .ok (ConLeche.streamEnv ((ConLeche.Frontend.prepareD preC rdPS.decls
-          (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf sr F rdPS.values))))
-          (allowAxioms := cfg.allowAxioms)) ∧
       denoteDecls sH.store recsC = some (((ConLeche.Frontend.prepareD preC rdPC.decls
           (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
         (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord) ∧
-      Compare.MixedRun pins
-        ⟨mkFEnv (ConLeche.streamEnv ((ConLeche.Frontend.prepareD preC rdPS.decls
-          (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf sr F rdPS.values))))
-            (allowAxioms := cfg.allowAxioms)),
-          ConLeche.Cached.recordMates ((((ConLeche.Frontend.prepareD preC rdPC.decls
-          (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values)))).toArray⟩
-        ((((ConLeche.Frontend.prepareD preC rdPC.decls
-          (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))))
-        Env.empty (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC rdPC.decls
-          (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))))) ∧
-      (cfg.allowAxioms = true →
-        NoAxiomBehind pins ((ConLeche.Frontend.prepareD preC rdPS.decls
-          (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList.map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf sr F rdPS.values)))) ∧
-        NoAxiomBehind pins ((((ConLeche.Frontend.prepareD preC rdPC.decls
-          (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
-          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
-          (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))))) := by
-  obtain ⟨hoff, hst, hpp, hal, hipins, hpps, hpdS, hpdH, hwfC, hoffC, hxC, hnu, hwfC₂, hoffC₂, hxC₂,
+      let dsS := (ConLeche.Driver.solChecked preC sr F rdPS).toList
+      let envS := streamEnv dsS (allowAxioms := cfg.allowAxioms)
+      let rs := (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList
+      checkDeclsPure (verifiedCfg cfg).toCheckConfig pins dsS = .ok envS ∧
+      CheckRun (verifiedCfg cfg).toCheckConfig pins (some ⟨envS, rs⟩) rs Env.empty (streamEnv rs) ∧
+      (cfg.allowAxioms = true → axiomBehind pins rs = none) := by
+  obtain ⟨hoff, hst, hpp, hal, hlim, hipins, hpps, hpdS, hpdH, hwfC, hoffC, hxC, hnu, hwfC₂, hoffC₂, hxC₂,
     hnuS, preC, rdPC, rdPS, hvals, hvalsS, hU, hdenC, hdenS, hthm,
     hcov, hviews, hviewsS, hknown, hreadC, hreadS⟩ := stagesOC_frame hcr hsr hA hB hRC hRS hC hD hCS hDS hE
-  -- the solution: the pure fold accepts its filled stream
-  obtain ⟨hpure, hvfS⟩ := (Arena.pooledOleanAccepts_bridge hk hind hst hoff hpp hpps hipins hpdS
-    hdenS hwfC₂ hoffC₂ hxC₂ hvalsS hnuS hsr hFS)
-  rw [hal] at hpure
+  -- the records are con-leche's
+  have eS : fillStream sr F rdPS.values (ConLeche.Frontend.prepareD preC rdPS.decls
+      (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList =
+        (ConLeche.Driver.solChecked preC sr F rdPS).toList := by
+    simp only [fillStream, fillRef_valueOf, ConLeche.Driver.solChecked, Array.toList_map]
+    rfl
+  let envS := streamEnv (ConLeche.Driver.solChecked preC sr F rdPS).toList
+    (allowAxioms := cfg.allowAxioms)
+  have eC : fillStream cr F rdPC.values (((ConLeche.Frontend.prepareD preC rdPC.decls
+      (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
+        (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord) =
+        (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList := by
+    simp only [fillStream, fillRef_valueOf, ConLeche.Driver.chalChecked, ConLeche.Driver.chalRecords,
+      Array.toList_map, ConLeche.Cached.sideRecordsC_toList, ConLeche.sideRecords]
+    rfl
+  -- the solution's check phase
+  obtain ⟨hrunS, hvfS⟩ := Arena.pooledOleanAccepts_bridge (cfg := (verifiedCfg cfg).toCheckConfig)
+    (J := none) (S := none) hk hind rfl hlim hal hst hoff hpp hpps hipins trivial hpdS hdenS hwfC₂
+    hoffC₂ hxC₂ hvalsS hnuS hsr (pooledOleanAccepts_eq_J .. ▸ hFS)
+  rw [eS] at hrunS
   obtain ⟨partsS, hidxS, -⟩ := hFS
   obtain ⟨hstF, hxF, hpF, hoffF, hIS, hpIS⟩ :=
     buildIndex_run constsSpec tablesSpec hst hpp hoff hpdS hdenS hidxS
@@ -397,25 +391,28 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
   have hstF' : DriverOK sH' := DriverOK.of_parse hstF₂ hstO
   have hoffF' : sH'.store.scratchOn = false := by rw [hstO.scratch]; exact hoffF₂
   have hxFO := hxF₂.trans hstO.ext
-  obtain ⟨hstI, hsI, -, halI, hppI⟩ := challengeInstalls_run hinst hstF'
+  obtain ⟨hstI, hsI, -, halI, hlimI, hppI⟩ := challengeInstalls_run hinst hstF'
   -- the challenge's check phase
-  let fS := fillStream sr F rdPS.values (ConLeche.Frontend.prepareD preC rdPS.decls
-          (ConLeche.Driver.usedOf (some (sr, rdPS)))).decls.toList
-  have hIS' : IndexDenotes sH''.store IS (ConLeche.Cached.buildIndex cfg.allowAxioms fS.toArray) := by
-    simp only [fS, fillStream, ← List.map_toArray, ConLeche.Cached.buildIndex_fill]
-    rw [hsI]
+  have hIS' : IndexDenotes sH''.store IS (ConLeche.Cached.buildIndex cfg.allowAxioms
+      (ConLeche.Driver.solChecked preC sr F rdPS).toList.toArray) := by
+    rw [Array.toArray_toList, ConLeche.Driver.solChecked, ConLeche.Cached.buildIndex_fill, hsI,
+      ← Array.toArray_toList (xs := (ConLeche.Frontend.prepareD _ _ _).decls)]
     exact hIS.pmono hpIS (PExt.of_ext hxFO)
-  have hmates : MatesRel sH''.store (solutionOf IS recsC).mates
-      (ConLeche.Cached.recordMates (fillStream cr F rdPC.values dsP).toArray) := by
-    rw [hsI, fillStream, recordMates_fillDecl]
-    exact (solutionOf_mates hstF₂.state.wf hdenR hpR).mono hstO.ext
-  obtain ⟨hrun, hvf⟩ := Arena.pooledOleanAcceptsJ_bridge (pinsP := pins) (dsS := fS) (dsP := dsP)
-    hk hind hstI (by rw [hsI]; exact hoffF') halI
+  have hmates : MatesRel sH''.store (Arena.solutionOf IS recsC).mates
+      (ConLeche.Solution.mates ⟨envS, (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList⟩) := by
+    rw [hsI, ← eC, fillStream, mates_fillDecl]
+    exact (solutionOf_mates hstF₂.state.wf _ hdenR hpR).mono hstO.ext
+  obtain ⟨hrunC, hvf⟩ := Arena.pooledOleanAccepts_bridge (cfg := (verifiedCfg cfg).toCheckConfig)
+    (J := some (Arena.solutionOf IS recsC))
+    (S := some ⟨envS, (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList⟩) (dsP := dsP)
+    hk hind rfl (by rw [hlimI, hstO.pins, hpF₂, hpF]; exact hlim) halI hstI
+    (by rw [hsI]; exact hoffF')
     (hppI ((hpp.mono hpF).mono (hstO.pins.trans hpF₂))) hpps
     (by rw [hsI]; exact PinsDenote.mono (hxF.trans hxFO) ipins pins hipins)
+    ⟨⟨_, _, rfl, hIS', hpIS, recsConsts_nodup (hrunS.nodup rfl)⟩, hmates⟩
     (by simpa using hpR) (by rw [hsI]; exact denoteDecls_ext hstO.ext _ _ hdenR) hwfC hoffC
-    (by rw [hsI]; exact hxCF.trans (PExt.of_ext hstO.ext)) hvals
-    hnu hcr hIS' hpIS (pure_nodup hpure) hmates hFC
+    (by rw [hsI]; exact hxCF.trans (PExt.of_ext hstO.ext)) hvals hnu hcr hFC
+  rw [eC] at hrunC
   -- the challenge's views: every value its read lists is a checked theorem's, read by its job, or
   -- a hole's, or read by the pass over the others (upstream's `compareG_accept`)
   have hviewsC := hviews fun code hc => by
@@ -441,7 +438,8 @@ theorem stagesOC_runs (hk : CoreSpec Arena.checkFuel) (hind : IndSpec)
     (PinsDenote.mono ((hxF.trans hxFO).trans (hsI ▸ hxZ)) _ _ hipins)
     (denoteDecls_ext hxZ _ _ hdenI) hruleC
   exact ⟨hstF₂.state.wf, preC, rdPC, rdPS, hthm, hcov, hviewsC, hviewsS, hreadC hviewsC,
-    hreadS hviewsS, hread, hknown, hpure, hdenR, hrun, fun ha => ⟨haxS ha, haxC ha⟩⟩
+    hreadS hviewsS, hread, hknown, hdenR, checkDeclsPureWith_ok.mpr ⟨hrunS, fun ha => eS ▸ haxS ha⟩,
+    hrunC, fun ha => eC ▸ haxC ha⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **the compared `--olean` run's
 challenge, at the pipeline**: what the reader puts in its records, and: the challenge's checked records, each reference
@@ -499,12 +497,26 @@ theorem stagesOC_core (V : Type w) [ConLeche.SetTheory V]
         (ConLeche.streamEnv ((((ConLeche.Frontend.prepareD preC dsR usedC).decls.toList.map
           (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
           (ConLeche.Cached.fillDecl (fillRef val)))) := by
-  obtain ⟨hwf, preC, rdPC, rdPS, hthm, -, -, -, -, -, -, -, hpure, hden, hrun, -⟩ :=
-    stagesOC_runs hk hind hcr hsr hA hB hRC hRS hC hD hCS hDS hE hFS (axiomRule_off hcfg) hotherS hsorry
+  obtain ⟨hwf, preC, rdPC, rdPS, hthm, -, -, -, -, -, -, -, hden, hS, hrun, -⟩ :=
+    stagesOC_accept hk hind hcr hsr hA hB hRC hRS hC hD hCS hDS hE hFS (axiomRule_off hcfg) hotherS hsorry
       hholes hhole hside hOC hinst hFC (axiomRule_off hcfg)
-  rw [hcfg] at hpure hrun
-  exact ⟨hwf, preC, rdPC.decls, _, _, hthm, hden,
-    Compare.mixed_model (pinsP := pins) V hpure hrun, Compare.mixed_nodup hrun⟩
+  have hm := ConLeche.Model.Solution.solution_envModel_run (V := V) (cfg := verifiedCfg cfg) rfl hcfg
+    (dsS := ConLeche.Driver.solChecked preC sr F rdPS)
+    (rs := ConLeche.Driver.chalChecked preC _ holes cr F rdPC)
+    ((ConLeche.Cached.checkDecls_iff rfl).mpr hS)
+    (.of_checkRun rfl (ConLeche.Cached.solutionOfC_ofOption _ _) hrun ConLeche.Semantics.EnvWF.empty 0)
+  have hnd := hrun.nodup rfl
+  have eC : ∀ envS, (ConLeche.Driver.chalChecked preC envS holes cr F rdPC).toList =
+      (((ConLeche.Frontend.prepareD preC rdPC.decls
+        (ConLeche.Driver.usedOf (some (cr, rdPC)))).decls.toList.map
+          (ConLeche.Driver.holeRecord holes)).map ConLeche.sideRecord).map
+        (ConLeche.Cached.fillDecl (fillRef (valueOf cr F rdPC.values))) := fun envS => by
+    simp only [fillRef_valueOf, ConLeche.Driver.chalChecked, ConLeche.Driver.chalRecords,
+      Array.toList_map, ConLeche.Cached.sideRecordsC_toList, ConLeche.sideRecords]
+    rfl
+  rw [mkFEnv_env, eC] at hm
+  rw [eC] at hnd
+  exact ⟨hwf, preC, rdPC.decls, _, _, hthm, hden, hm, hnd⟩
 
 /-- con-leche: ConLeche/MainTheorem.lean:93 main_compare_model — **the compared `--olean` run's
 challenge has a model, at the pipeline**: the challenge's checked records, each reference
@@ -616,6 +628,6 @@ theorem stagesOC_no_False (V : Type w) [ConLeche.SetTheory V]
         (ConLeche.Cached.fillDecl (fillRef val)))).consts :=
     (ConLeche.Driver.mem_streamEnv_consts _ _).2
       (.inl ⟨_, List.mem_map_of_mem (List.mem_map_of_mem (List.mem_map_of_mem hmem')), hk'⟩)
-  exact ConLeche.Model.no_constant_of_False mp (ConLeche.Driver.find?_of_nodup hnd hcs) hkty
+  exact no_False_constant mp hnd hcs hkty
 
 end ConRon.Bridge

@@ -812,7 +812,8 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
     StateOK s' ∧ Ext s.store s'.store ∧ PinsOK s' ∧ PersPins s' ∧
       PinsDenote s'.store r ps ∧ PersPinSets r ∧
       s'.store.scratchOn = false ∧
-      s'.caches = s.caches ∧ s'.memos = s.memos ∧ s'.pins.allowAxioms = cfg.allowAxioms := by
+      s'.caches = s.caches ∧ s'.memos = s.memos ∧ s'.pins.allowAxioms = cfg.allowAxioms ∧
+      s'.pins.maxNatSize = cfg.maxNatSize := by
   simp only [Arena.internAllPins] at hrun
   -- the maximum `Nat` size and the axioms' flag into the pin record: the store, the memos, the
   -- caches and every pinned handle stay
@@ -834,6 +835,7 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
   intro hrun
   have hst1 : s1.store = s.store := by rw [← hs1]
   have hal1 : s1.pins.allowAxioms = cfg.allowAxioms := by rw [← hs1]
+  have hlim1 : s1.pins.maxNatSize = cfg.maxNatSize := by rw [← hs1]
   have hca1 : s1.caches = s.caches := by rw [← hs1]
   have hme1 : s1.memos = s.memos := by rw [← hs1]
   have hpins1 : PinsOK s1 := by subst hs1; cases hpins; constructor <;> assumption
@@ -844,9 +846,9 @@ theorem internAllPins_run {ps : List NatOpPinSet} {cfg : ConLeche.Cached.Config}
       PinsDenote s'.store r ps ∧ PersPinSets r ∧
       s'.store.scratchOn = false ∧
       s'.caches = s1.caches ∧ s'.memos = s1.memos ∧ s'.pins = s1.pins by
-    rw [hst1, hca1, hme1, ← hal1] at *; exact ⟨H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1,
+    rw [hst1, hca1, hme1, ← hal1, ← hlim1] at *; exact ⟨H.1, H.2.1, H.2.2.1, H.2.2.2.1, H.2.2.2.2.1,
       H.2.2.2.2.2.1, H.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2.1, H.2.2.2.2.2.2.2.2.1,
-      by rw [H.2.2.2.2.2.2.2.2.2]⟩
+      by rw [H.2.2.2.2.2.2.2.2.2], by rw [H.2.2.2.2.2.2.2.2.2]⟩
   have a0 : Frontend.IStepS s1 s1 := Frontend.IStepS.refl hok1
   obtain ⟨_, u0, q0, w0⟩ := AM.bind_ok hrun
   have a1 := a0.trans (BasisKind.decls_sstep a0.ok q0)
