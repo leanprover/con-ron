@@ -562,6 +562,20 @@ theorem take_loops_run (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers 
     { hrel with caches := { hrel.caches with loops := hr } },
     { hinv with caches := { hinv.caches with loops := hi } }⟩
 
+/-- The step `take_loops`: a total Rust step that answers and writes. -/
+theorem LS.take_loops {γ δ : Type} {R : γ → δ → Prop}
+    {k : arena.core_state.LoopState × arena.monad.AState →
+      Result (core.result.Result γ kernel.core_types.CheckError × arena.monad.AState)}
+    {g : ILoopState → AM δ} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hk : ∀ l ll st1 lst1, LoopsRel l ll → AStateRel₀ pers st1 lst1 → AStateInv pers st1 →
+      LS pers R (k (l, st1)) lst1 (g ll)) :
+    LS pers R (Std.bind (arena.loop_spec.take_loops st) k) lst (takeLoops >>= g) := by
+  intro o st' hm
+  obtain ⟨⟨l, st1⟩, h1, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
+  obtain ⟨ll, lst1, hx, hl, hrel1, hinv1⟩ := take_loops_run hrel hinv h1
+  rw [run_bind_ok hx]
+  exact hk l ll st1 lst1 hl hrel1 hinv1 o st' hm
+
 /-- What `enter_body` hands out. -/
 structure BodySaveRel (b : arena.loop_spec.BodySave) (lb : IBodySave) : Prop where
   openCoreC : RelOn (fun _ => True) b.open_core_c lb.openCoreC absEIdx absEIdx
@@ -591,6 +605,21 @@ theorem enter_body_run (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers 
         natVar := rfl } } },
     { hinv with caches := { hinv.caches with loops := { hi with
         openCoreC := i0, openWhnfC := i0 } } }⟩
+
+/-- The step `enter_body`. -/
+theorem LS.enter_body {γ δ : Type} {R : γ → δ → Prop} {v : Option Std.U64}
+    {k : arena.loop_spec.BodySave × arena.monad.AState →
+      Result (core.result.Result γ kernel.core_types.CheckError × arena.monad.AState)}
+    {g : IBodySave → AM δ} (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
+    (hk : ∀ b lb st1 lst1, BodySaveRel b lb → AStateRel₀ pers st1 lst1 → AStateInv pers st1 →
+      LS pers R (k (b, st1)) lst1 (g lb)) :
+    LS pers R (Std.bind (arena.loop_spec.enter_body st v) k) lst
+      (enterBody (Option.map absU v) >>= g) := by
+  intro o st' hm
+  obtain ⟨⟨b, st1⟩, h1, hm⟩ := ConRon.Refine.bind_eq_ok_iff.mp hm
+  obtain ⟨lb, lst1, hx, hl, hrel1, hinv1⟩ := enter_body_run hrel hinv h1
+  rw [run_bind_ok hx]
+  exact hk b lb st1 lst1 hl hrel1 hinv1 o st' hm
 
 @[lockstep] theorem leave_body_ls (hrel : AStateRel₀ pers st lst) (hinv : AStateInv pers st)
     {b : arena.loop_spec.BodySave} {lb : IBodySave} (h : BodySaveRel b lb) :
