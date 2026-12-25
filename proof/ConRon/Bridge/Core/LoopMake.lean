@@ -419,15 +419,6 @@ theorem newSpecM_run (sr : Nat → Cached.SpecRec) (ix : Nat → Cached.LoopStat
       loops := ix cs.loops.specs.size
         { cs.loops with specs := cs.loops.specs.push (sr cs.loops.specs.size) } }) := rfl
 
-theorem SpecsStored.push {l : Cached.LoopState} {sr : Cached.SpecRec} {l' : Cached.LoopState}
-    (h : SpecsStored env l) (hs : StoredRec env sr.recN sr.mI sr.rP sr.isK sr.rules)
-    (hl : l'.specs = l.specs.push sr) : SpecsStored env l' := by
-  intro x hx
-  rw [hl, Array.mem_push] at hx
-  rcases hx with hx | rfl
-  · exact h x hx
-  · exact hs
-
 theorem DenSpec.push {st : EStore} {l : Array ISpecRec} {l' : Array Cached.SpecRec} {sr : ISpecRec}
     {sr' : Cached.SpecRec} (h : ArrRel DenSpec st l l') (h1 : DenSpec st sr sr') :
     ArrRel DenSpec st (l.push sr) (l'.push sr') := by
@@ -442,7 +433,7 @@ theorem DenSpec.push {st : EStore} {l : Array ISpecRec} {l' : Array Cached.SpecR
 theorem newSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {mI rP nP k : Nat} {isK : Bool} {rs : List IRecRule}
     {rs' : List RecRule} {pre : Array EIdx} {pre' : Array Expr} {key : EIdx} {key' : Expr}
-    (hf : StoredRec env c' mI rP isK rs') (hc : DenN s.store c c')
+    (hc : DenN s.store c c')
     (hus : DenLs s.store us us') (hr : ListRel DenRule s.store rs rs')
     (hp : ArrRel DenE s.store pre pre') (hk : DenE s.store key key') :
     Sim env fe EqV s cs (newSpec c us mI rP isK rs nP k pre key) (do
@@ -480,12 +471,11 @@ theorem newSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us 
       (simp only [hM] at hrun; cases hrun; exact ⟨rfl, rfl⟩)
   obtain ⟨rfl, rfl⟩ := hrun'
   refine ⟨_, _, newSpecM_run _ _ _, hsz, ?_, .of_store rfl rfl⟩
-  refine hs₁.setLoops ?_ ?_ ?_
+  refine hs₁.setLoops ?_ ?_
   · exact { hl with
       specs := DenSpec.push hl.specs ⟨hc, hus, rfl, hp, ho, rfl, rfl, rfl, hr, rfl, rfl, .nil, hsz⟩
       specIx := h2 }
   · rfl
-  · exact hs₁.stored.push hf rfl
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — with its parts named. -/
 theorem getSpecM_eq (c : ConLeche.Name) (us : List Level) (mI rP : Nat) (isK : Bool)
@@ -508,7 +498,7 @@ recursor at the same prefix**, the tables in step before and after. -/
 @[sim] theorem getSpec_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {mI rP nP : Nat} {isK : Bool} {rs : List IRecRule}
     {rs' : List RecRule} {pre : Array EIdx} {pre' : Array Expr}
-    (hf : StoredRec env c' mI rP isK rs') (hc : DenN s.store c c')
+    (hc : DenN s.store c c')
     (hus : DenLs s.store us us') (hr : ListRel DenRule s.store rs rs')
     (hp : ArrRel DenE s.store pre pre') :
     Sim env fe EqV s cs (getSpec c us mI rP isK rs nP pre)
@@ -554,20 +544,15 @@ recursor at the same prefix**, the tables in step before and after. -/
   | some h => cases h; exact Sim.pure hs₅ rfl
   | none =>
     have := Sim.bind (g := fun i => (pure (i, ps) : Cached.CheckCM _))
-      (newSpec_sim (nP := nP) (k := ps.length) hs₅ hf hc hus hr hp₁ hkey)
+      (newSpec_sim (mI := mI) (rP := rP) (isK := isK) (nP := nP) (k := ps.length) hs₅ hc hus hr hp₁ hkey)
       (f := fun i => pure (i, ps)) (dw := EqV) fun a b s' cs' h1 h2 _ _ => Sim.pure h2 (by cases h1; rfl)
     simpa only [bind_assoc] using this
-
-@[sim_grind →] theorem StoredRec.of {c : ConLeche.Name} {cv : ConstantVal} {mI rP : Nat} {isK : Bool}
-    {rs : List RecRule} (h : env.find? c = some (.recInfo cv mI rP isK rs)) :
-    StoredRec env c mI rP isK rs := ⟨cv, h⟩
 
 /-! ## The projected ones -/
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:328-335 getProjSpecM -/
 @[sim] theorem getProjSpec_sim (hs : CRel env fe s cs) (i : Nat) {sr : ISpecRec} {sr' : Cached.SpecRec}
     {sn : NIdx} {sn' : ConLeche.Name} (j : Nat) (hr : DenSpec s.store sr sr')
-    (hst : StoredRec env sr'.recN sr'.mI sr'.rP sr'.isK sr'.rules)
     (hn : DenN s.store sn sn') :
     Sim env fe EqV s cs (getProjSpec i sr sn j) (Cached.getProjSpecM i sr' sn' j) := by
   unfold getProjSpec Cached.getProjSpecM
@@ -583,11 +568,10 @@ recursor at the same prefix**, the tables in step before and after. -/
     cases hrun
     have hsz : s.caches.loops.specs.size = cs.loops.specs.size := hs.loops.specs.size
     refine ⟨_, _, newSpecM_run _ _ _, hsz, ?_, .of_store rfl rfl⟩
-    refine hs.setLoops ?_ ?_ ?_
+    refine hs.setLoops ?_ ?_
     · exact { hs.loops with
         specs := DenSpec.push hs.loops.specs { hr with projs := hr.projs.append (.cons ⟨hn, rfl⟩ .nil) }
         projIx := hs.loops.projIx.insert DenKNK.fun (DenKNK.inj hs.state.wf) ⟨rfl, hn, rfl⟩ hsz }
     · rfl
-    · exact SpecsStored.push (sr := { sr' with projs := sr'.projs ++ [(sn', j)] }) hs.stored hst rfl
 
 end ConRon.Bridge.Core

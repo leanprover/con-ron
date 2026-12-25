@@ -195,12 +195,12 @@ theorem recordOut_run (hs : CRel env fe s cs) {i : EIdx} {e : Expr} {r : Option 
   cases hr with
   | none =>
     cases h
-    refine ⟨hs.setLoops { hl with outC := ho, inC := ?_ } rfl hs.stored, .of_store rfl rfl⟩
+    refine ⟨hs.setLoops { hl with outC := ho, inC := ?_ } rfl, .of_store rfl rfl⟩
     show TblRel _ _ _ t.2
     rw [← h2]; exact hl.inC
   | some h3 =>
     cases h
-    refine ⟨hs.setLoops { hl with outC := ho, inC := ?_ } rfl hs.stored, .of_store rfl rfl⟩
+    refine ⟨hs.setLoops { hl with outC := ho, inC := ?_ } rfl, .of_store rfl rfl⟩
     have := hl.inC.insert DenE.fun (DenE.inj hs.state.wf) h3 hi
     rwa [h2] at this
 

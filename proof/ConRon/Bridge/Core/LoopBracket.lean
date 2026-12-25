@@ -35,7 +35,7 @@ theorem Sim.inBody {v : Option Nat} {m : AM EIdx} {c : Cached.CheckCM Expr} {k :
   have h1 := h _ _ (hs.setLoops
     (l' := { s.caches.loops with openCoreC := ∅, openWhnfC := ∅, natVar := v })
     (c := { cs.loops with openCoreC := {}, openWhnfC := {}, natVar := v })
-    { hl with openCoreC := .empty, openWhnfC := .empty, natVar := rfl } rfl hs.stored) rfl
+    { hl with openCoreC := .empty, openWhnfC := .empty, natVar := rfl } rfl) rfl
   intro r s' hr
   obtain ⟨b, s₁, hb, hr⟩ := AM.bind_ok hr
   cases hb
@@ -50,7 +50,6 @@ theorem Sim.inBody {v : Option Nat} {m : AM EIdx} {c : Cached.CheckCM Expr} {k :
       natVar := s.caches.loops.natVar }) (c := { cs₂.loops with
       openCoreC := cs.loops.openCoreC, openWhnfC := cs.loops.openWhnfC, natVar := cs.loops.natVar })
     { hl₂ with openCoreC := hlx.openCoreC, openWhnfC := hlx.openWhnfC, natVar := hlx.natVar } rfl
-      hs₂.stored
   obtain ⟨x, cs', hx, h2, h3, h4⟩ := (fun h => hk w w' _ _ h hs₃ hx₂.ext hx₂.pins) hd _ _ hr
   refine ⟨x, cs', ?_, h2, h3, ⟨hx₂.ext.trans h4.ext, h4.pins.trans hx₂.pins⟩⟩
   have hin : Cached.inBodyM v c cs = .ok (w', { cs₂ with loops := { cs₂.loops with
@@ -70,8 +69,7 @@ theorem Sim.outside {m : AM α} {c : Cached.CheckCM β} {k : α → AM γ}
       s'.pins = s.pins → Sim env fe dw s' cs' (k a) (g b)) :
     Sim env fe dw s cs (do let l ← takeLoops; let w ← m; putLoops l; k w)
       (Cached.outsideM c >>= g) := by
-  have h1 := h _ _ (hs.setLoops (c := { enabled := cs.loops.enabled }) .empty rfl
-    (fun _ h => absurd h (Array.not_mem_empty _))) rfl
+  have h1 := h _ _ (hs.setLoops (c := { enabled := cs.loops.enabled }) .empty rfl) rfl
   intro r s' hr
   obtain ⟨b, s₁, hb, hr⟩ := AM.bind_ok hr
   cases hb
@@ -80,7 +78,7 @@ theorem Sim.outside {m : AM α} {c : Cached.CheckCM β} {k : α → AM γ}
   cases hu
   obtain ⟨w', cs₂, hc, hd, hs₂, hx₂⟩ := h1 _ _ hw
   have hs₃ := hs₂.setLoops (c := cs.loops) (hs.loops.mono hx₂.ext) (by
-    rw [hs₂.flag, hs.flag, hx₂.pins]) hs.stored
+    rw [hs₂.flag, hs.flag, hx₂.pins])
   obtain ⟨x, cs', hx, h2, h3, h4⟩ := (fun h => hk w w' _ _ h hs₃ hx₂.ext hx₂.pins) hd _ _ hr
   refine ⟨x, cs', ?_, h2, h3, ⟨hx₂.ext.trans h4.ext, h4.pins.trans hx₂.pins⟩⟩
   have hin : Cached.outsideM c cs = .ok (w', { cs₂ with loops := cs.loops }) := by

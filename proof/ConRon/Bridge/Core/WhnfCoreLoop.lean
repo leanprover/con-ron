@@ -178,7 +178,7 @@ theorem storePlain_sim (hs : CRel env fe s cs) {ks kc : Array EIdx} {es ec : Lis
     whnfCoreStoreCheapKeys_run kc r _ 0 _ rfl, List.drop_zero] at hx
   cases hx
   refine ⟨(), _, rfl, rfl, hs.setModes rfl rfl { hs.plain with whnfCore := ?_, whnfCoreCheap := ?_ }
-    hs.eager rfl hs.stored hs.eagerStored, .of_store rfl rfl⟩
+    hs.eager rfl, .of_store rfl rfl⟩
   · exact insertMany hs.state.wf hs.plain.whnfCore hk hr
       (fun i => foldl_insert_getElem? _ _ _ _) (fun e => foldl_insert_getElem? _ _ _ _)
   · exact insertMany hs.state.wf hs.plain.whnfCoreCheap hkc hr

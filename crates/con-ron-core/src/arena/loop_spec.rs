@@ -6,7 +6,7 @@
 //! representation.  The functions of the knot (`loop_iota`, `spec_rule`, `hot_value`) are in
 //! `arena::core`.
 
-use crate::arena::core::{
+use crate::arena::core::{find_rule, 
     bool_false_name, bool_true_name, byte_array_get_as_nat_name, byte_array_size_name, has_loose_bvar_b_fast,
     iota_no_cert, nat_add_name, nat_beq_name, nat_bin_op_of_name, nat_ble_name, nat_div_name, nat_gcd_name,
     nat_land_name, nat_lor_name, nat_mod_name, nat_mul_name, nat_pow_name, nat_shift_left_name,
@@ -1648,10 +1648,36 @@ pub fn app_bvars(pers: &PersTier, st: &mut AState, f: &EIdx, k: u64) -> Result<E
 }
 
 /// con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM
+/// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:1-1 specRuleBodyAt` — the stored rule's body `body` at
+/// the prefix, with the specialised recursor at its parameters for the induction hypotheses' prefix.
+pub fn spec_rule_body_at(
+    pers: &PersTier,
+    st: &mut AState,
+    i: u64,
+    sr: &SpecRec,
+    nfields: u64,
+    body: &EIdx,
+) -> Result<EIdx, CheckError> {
+    match spec_const(pers, st, i) {
+        Err(er) => Err(er),
+        Ok(c) => {
+            match app_bvars(pers, st, &c, sr.k) {
+                Err(er) => Err(er),
+                Ok(r) => {
+                    let mut vs0: Vec<EIdx> = Vec::with_capacity(sr.pre.len() + 1);
+                    vs0.push(r);
+                    let vs: Vec<EIdx> = eidx_copy_upto(&sr.pre, sr.pre.len(), 0, vs0);
+                    instantiate_lift_fast(pers, st, CORE_WALK_FUEL, body, &vs, nfields)
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM
 /// Lean twin: `proof/ConRon/Arena/LoopSpec.lean:1-1 specRuleBody` — **the rule of the specialised
 /// recursor number `i`** (`sr`, without projections) for the constructor of `rl`, before
-/// normalisation: the stored rule's body at the prefix, with the specialised recursor at its
-/// parameters for the induction hypotheses' prefix.
+/// normalisation.
 pub fn spec_rule_body(
     pers: &PersTier,
     st: &mut AState,
@@ -1661,23 +1687,14 @@ pub fn spec_rule_body(
     rl: &IRecRule,
 ) -> Result<EIdx, CheckError> {
     match env::ifenv_find(pers, fe, &sr.rec_n) {
-        Some(IConstantInfo::RecInfo(cv, _, r_p, _, _)) => {
-            match rule_body_at(pers, st, &sr.rec_n, &rl.ctor, &cv.level_params, &rl.rhs, *r_p, rl.nfields, &sr.us) {
-                Err(er) => Err(er),
-                Ok(body) => {
-                    match spec_const(pers, st, i) {
+        Some(IConstantInfo::RecInfo(cv, _, r_p, _, rules)) => {
+            match find_rule(rules, &rl.ctor, 0) {
+                None => fail(CheckError::Internal(code_points(&M_SPEC_RULE_BODY))),
+                Some(j) => {
+                    let rs = &rules[j];
+                    match rule_body_at(pers, st, &sr.rec_n, &rl.ctor, &cv.level_params, &rs.rhs, *r_p, rs.nfields, &sr.us) {
                         Err(er) => Err(er),
-                        Ok(c) => {
-                            match app_bvars(pers, st, &c, sr.k) {
-                                Err(er) => Err(er),
-                                Ok(r) => {
-                                    let mut vs0: Vec<EIdx> = Vec::with_capacity(sr.pre.len() + 1);
-                                    vs0.push(r);
-                                    let vs: Vec<EIdx> = eidx_copy_upto(&sr.pre, sr.pre.len(), 0, vs0);
-                                    instantiate_lift_fast(pers, st, CORE_WALK_FUEL, &body, &vs, rl.nfields)
-                                }
-                            }
-                        }
+                        Ok(body) => spec_rule_body_at(pers, st, i, sr, rl.nfields, &body),
                     }
                 }
             }

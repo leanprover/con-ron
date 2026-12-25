@@ -691,17 +691,24 @@ def appBVars (f : EIdx) : Nat → AM EIdx
     let g ← internAppE f b
     appBVars g k
 
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM — the stored rule's body `body` at
+the prefix, with the specialised recursor at its parameters for the induction hypotheses' prefix. -/
+def specRuleBodyAt (i : Nat) (sr : ISpecRec) (nfields : Nat) (body : EIdx) : AM EIdx := do
+  let c ← specConst i
+  let R ← appBVars c sr.k
+  instantiateLiftFast coreWalkFuel body (eidxCopyUpto sr.pre sr.pre.size 0 #[R]) nfields
+
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM — **the rule of the specialised
-recursor number `i`** (`sr`, without projections) for the constructor of `rl`, before normalisation:
-the stored rule's body at the prefix, with the specialised recursor at its parameters for the
-induction hypotheses' prefix. -/
+recursor number `i`** (`sr`, without projections) for the constructor of `rl`, before normalisation.
+The rule is read off the stored recursor, as con-leche's `ruleBodyAtM` does. -/
 def specRuleBody (fe : IFEnv) (i : Nat) (sr : ISpecRec) (rl : IRecRule) : AM EIdx := do
   match fe.find? sr.recN with
-  | some (.recInfo cv _ rP _ _) => do
-    let body ← ruleBodyAt sr.recN rl.ctor cv.levelParams rl.rhs rP rl.nfields sr.us
-    let c ← specConst i
-    let R ← appBVars c sr.k
-    instantiateLiftFast coreWalkFuel body (eidxCopyUpto sr.pre sr.pre.size 0 #[R]) rl.nfields
+  | some (.recInfo cv _ rP _ rules) =>
+    match findRule rules rl.ctor with
+    | none => fail (.internal "specRuleBody: the recursor is not stored")
+    | some rs => do
+      let body ← ruleBodyAt sr.recN rl.ctor cv.levelParams rs.rhs rP rs.nfields sr.us
+      specRuleBodyAt i sr rl.nfields body
   | _ => fail (.internal "specRuleBody: the recursor is not stored")
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:388-394 getProjSpecsM — the specialised recursor number

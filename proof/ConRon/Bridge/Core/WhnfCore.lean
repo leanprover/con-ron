@@ -226,6 +226,16 @@ theorem whnfApp_sim (hR : RulesOK env) (K : KnotRel env fe r rc) (d : Nat) {at' 
       simp only [htag, Bool.false_eq_true, ite_false]
       exact next
 
+@[sim] theorem iotaRecSpine_sim (hR : RulesOK env) (K : KnotRel env fe r rc)
+    (hs : CRel env fe s cs) (d : Nat) {a : EIdx} {a' : Expr} (ha : DenE s.store a a') :
+    Sim env fe (OptRel DenE) s cs (Arena.iotaRecSpine mode r fe d a)
+      (Cached.iotaRecAtI mode (mkFEnv env) rc d a') := by
+  unfold Arena.iotaRecSpine Cached.iotaRecAtI Arena.whnfAppIota
+  refine Sim.read (headAndArgs_rd hs ha) fun ⟨hd, args⟩ ⟨h1, h2⟩ => ?_
+  dsimp only at h1 h2 ⊢
+  have hsz : args.size = a'.getAppArgs.length := by rw [← h2.length, Array.length_toList]
+  sim
+
 /-! ## The projection and the step -/
 
 @[simrel] theorem isStuckHead_rel (hs : CRel env fe s cs) {h : EIdx} {e : Expr}

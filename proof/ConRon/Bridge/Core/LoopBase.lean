@@ -538,39 +538,38 @@ include hs
 /-- con-leche: none — one table of the loops changed on both sides. -/
 theorem setLoops_sim {l' : ILoopState} {g : Cached.LoopState → Cached.LoopState} {m : AM Unit}
     (hm : m s = .ok ((), { s with caches := { s.caches with loops := l' } }))
-    (hl : LoopRel s.store l' (g cs.loops)) (he : (g cs.loops).enabled = cs.loops.enabled)
-    (hsp : (g cs.loops).specs = cs.loops.specs) :
+    (hl : LoopRel s.store l' (g cs.loops)) (he : (g cs.loops).enabled = cs.loops.enabled) :
     Sim env fe EqV s cs m (Cached.modifyLoops g) := by
   intro r s' hr
   rw [hm] at hr; cases hr
-  exact ⟨(), _, rfl, rfl, hs.setLoops hl he (by unfold SpecsStored; rw [hsp]; exact hs.stored),
+  exact ⟨(), _, rfl, rfl, hs.setLoops hl he,
     .of_store rfl rfl⟩
 
 @[sim] theorem specIxSet_sim (h : DenE s.store i e) :
     Sim env fe EqV s cs (specIxSet (i, a) b)
       (Cached.modifyLoops fun l => { l with specIx := l.specIx.insert (e, a) b }) :=
   setLoops_sim hs rfl { hs.loops with
-    specIx := hs.loops.specIx.insert DenEK.fun (DenEK.inj hs.state.wf) ⟨h, rfl⟩ rfl } rfl rfl
+    specIx := hs.loops.specIx.insert DenEK.fun (DenEK.inj hs.state.wf) ⟨h, rfl⟩ rfl } rfl
 
 @[sim] theorem ruleCSet_sim (h : DenN s.store n n') (hv : DenE s.store i e) :
     Sim env fe EqV s cs (ruleCSet (a, n, b) i)
       (Cached.modifyLoops fun l => { l with ruleC := l.ruleC.insert (a, n', b) e }) :=
   setLoops_sim hs rfl { hs.loops with
-    ruleC := hs.loops.ruleC.insert DenKNK.fun (DenKNK.inj hs.state.wf) ⟨rfl, h, rfl⟩ hv } rfl rfl
+    ruleC := hs.loops.ruleC.insert DenKNK.fun (DenKNK.inj hs.state.wf) ⟨rfl, h, rfl⟩ hv } rfl
 
 @[sim] theorem hotCSet_sim {us : LsIdx} {us' : List Level} (h : DenN s.store n n')
     (hu : DenLs s.store us us') (hv : DenE s.store i e) :
     Sim env fe EqV s cs (hotCSet (n, us, a) i)
       (Cached.modifyLoops fun l => { l with hotC := l.hotC.insert (n', us', a) e }) :=
   setLoops_sim hs rfl { hs.loops with
-    hotC := hs.loops.hotC.insert DenNLsK.fun (DenNLsK.inj hs) ⟨h, hu, rfl⟩ hv } rfl rfl
+    hotC := hs.loops.hotC.insert DenNLsK.fun (DenNLsK.inj hs) ⟨h, hu, rfl⟩ hv } rfl
 
 @[sim] theorem hypsSet_sim (h : DenE s.store i e) :
     Sim env fe EqV s cs (hypsSet i)
       (Cached.modifyLoops fun l => { l with hyps := l.hyps.insert e () }) :=
   setLoops_sim hs rfl { hs.loops with
     hyps := hs.loops.hyps.insert DenE.fun (DenE.inj hs.state.wf) h trivial
-    hasHyps := by simp } rfl rfl
+    hasHyps := by simp } rfl
 
 end Write
 

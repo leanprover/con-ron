@@ -352,7 +352,7 @@ theorem CRel.setHot {h : Std.HashMap ConLeche.Name Unit} {t : Std.HashMap NIdx B
     (hs : CRel env fe s cs) (ht : TblRel (DenN s.store) AnyV t h) :
     CRel env fe { s with caches := { s.caches with loops := { s.caches.loops with hot := t } } }
       { cs with loops := { cs.loops with hot := h } } :=
-  hs.setLoops { hs.loops with hot := ht } rfl hs.stored
+  hs.setLoops { hs.loops with hot := ht } rfl
 
 theorem _root_.ConRon.Bridge.TblRel.sameKeys {K K' V V' : Type} [BEq K] [LawfulBEq K] [Hashable K] [LawfulHashable K]
     [BEq K'] [LawfulBEq K'] [Hashable K'] [LawfulHashable K'] {dk : K → K' → Prop}

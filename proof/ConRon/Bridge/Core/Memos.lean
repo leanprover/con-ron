@@ -61,7 +61,7 @@ include hs
   intro _ _ h; cases h
   exact ⟨(), _, rfl, rfl, hs.setModes rfl rfl
     { hs.plain with whnf := hs.plain.whnf.insert DenE.fun (DenE.inj hs.state.wf) hi hr }
-    hs.eager rfl hs.stored hs.eagerStored, .of_store rfl rfl⟩
+    hs.eager rfl, .of_store rfl rfl⟩
 
 @[sim] theorem inferSet_sim (hi : DenE s.store i e) (hr : DenE s.store r' v) :
     Sim env fe EqV s cs (inferSet i r')
@@ -69,7 +69,7 @@ include hs
   intro _ _ h; cases h
   exact ⟨(), _, rfl, rfl, hs.setModes rfl rfl
     { hs.plain with infer := hs.plain.infer.insert DenE.fun (DenE.inj hs.state.wf) hi hr }
-    hs.eager rfl hs.stored hs.eagerStored, .of_store rfl rfl⟩
+    hs.eager rfl, .of_store rfl rfl⟩
 
 @[sim] theorem inferIOSet_sim (hi : DenE s.store i e) (hr : DenE s.store r' v) :
     Sim env fe EqV s cs (inferIOSet i r')
@@ -77,7 +77,7 @@ include hs
   intro _ _ h; cases h
   exact ⟨(), _, rfl, rfl, hs.setModes rfl rfl
     { hs.plain with inferIO := hs.plain.inferIO.insert DenE.fun (DenE.inj hs.state.wf) hi hr }
-    hs.eager rfl hs.stored hs.eagerStored, .of_store rfl rfl⟩
+    hs.eager rfl, .of_store rfl rfl⟩
 
 @[sim] theorem defeqSet_sim {j : EIdx} {f : Expr} {b : Bool} (hi : DenE s.store i e)
     (hj : DenE s.store j f) :
@@ -88,21 +88,21 @@ include hs
     { hs.plain with
       defeq := hs.plain.defeq.insert (a := (i, j)) (e := (e, f)) DenEE.fun
         (DenEE.inj hs.state.wf) ⟨hi, hj⟩ rfl }
-    hs.eager rfl hs.stored hs.eagerStored, .of_store rfl rfl⟩
+    hs.eager rfl, .of_store rfl rfl⟩
 
 end
 
 /-! ## The eager tower -/
 
-/-- con-leche: none — a tower's saved memos: in step, their loops' recursors stored. -/
-@[expose] def SavedMemos (env : Env) (b : Bool) (st : EStore) (m : Arena.ModeMemos)
+/-- con-leche: none — a tower's saved memos: in step. -/
+@[expose] def SavedMemos (b : Bool) (st : EStore) (m : Arena.ModeMemos)
     (c : Cached.ModeMemos) : Prop :=
-  ModeRel st m c ∧ c.loops.enabled = b ∧ SpecsStored env c.loops
+  ModeRel st m c ∧ c.loops.enabled = b
 
-instance {b : Bool} : RelMono (SavedMemos env b) := ⟨fun hx h => ⟨h.1.mono hx, h.2⟩⟩
+instance {b : Bool} : RelMono (SavedMemos b) := ⟨fun hx h => ⟨h.1.mono hx, h.2⟩⟩
 
 @[sim] theorem enterEager_sim (hs : CRel env fe s cs) {b : Bool} (hb : FlagIs s b) :
-    Sim env fe (OptRel (SavedMemos env b)) s cs (Arena.enterEager eager)
+    Sim env fe (OptRel (SavedMemos b)) s cs (Arena.enterEager eager)
       (modifyGet (Cached.CState.enterEager eager)) := by
   subst hb
   cases eager with
@@ -111,14 +111,14 @@ instance {b : Bool} : RelMono (SavedMemos env b) := ⟨fun hx h => ⟨h.1.mono h
     intro r s' hr
     cases hr
     have he := hs.eager
-    exact ⟨some cs.modeMemos, _, rfl, .some ⟨hs.plain, hs.flag, hs.stored⟩,
+    exact ⟨some cs.modeMemos, _, rfl, .some ⟨hs.plain, hs.flag⟩,
       hs.setModes rfl rfl ⟨he.whnfCore, he.whnfCoreCheap, he.whnf, he.infer, he.inferIO, he.defeq,
-        he.loops.enabled _⟩ (ModeRel.empty (b := true)) rfl hs.eagerStored (fun _ h => by simp at h),
+        he.loops.enabled _⟩ (ModeRel.empty (b := true)) rfl,
       .of_store rfl rfl⟩
 
 /-- con-leche: ConLeche/Cached/StateC.lean:642-648 CState.leaveEager -/
 @[sim] theorem leaveEager_sim (hs : CRel env fe s cs) {o : Option Arena.ModeMemos}
-    {co : Option Cached.ModeMemos} {b : Bool} (h : OptRel (SavedMemos env b) s.store o co)
+    {co : Option Cached.ModeMemos} {b : Bool} (h : OptRel (SavedMemos b) s.store o co)
     (hb : FlagIs s b) :
     Sim env fe EqV s cs (Arena.leaveEager o) (modify (·.leaveEager co)) := by
   intro r s' hr
@@ -129,6 +129,6 @@ instance {b : Bool} : RelMono (SavedMemos env b) := ⟨fun hx h => ⟨h.1.mono h
     cases hr
     exact ⟨(), _, rfl, rfl, hs.setModes rfl rfl
       ⟨h.1.whnfCore, h.1.whnfCoreCheap, h.1.whnf, h.1.infer, h.1.inferIO, h.1.defeq, h.1.loops⟩
-      hs.plain (h.2.1.trans hs.flag.symm) h.2.2 hs.stored, .of_store rfl rfl⟩
+      hs.plain (h.2.trans hs.flag.symm), .of_store rfl rfl⟩
 
 end ConRon.Bridge.Core

@@ -241,8 +241,6 @@ theorem CRel.ofRead {s' : AState} (h : CRel env fe s cs)
   con := h.con
   maxNat := by rw [hp]; exact h.maxNat
   flag := by rw [hp]; exact h.flag
-  stored := h.stored
-  eagerStored := h.eagerStored
 
 @[sim] theorem instLPFast_sim (hs : CRel env fe s cs) {e : EIdx} (hks : ListRel DenN s.store ks ks')
     (hus : DenLs s.store us us') (he : DenE s.store e e') :

@@ -23,20 +23,15 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState}
 
 /-! ## The specialised recursor at a spine's head -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:91-95 specHeadM — a number and its record, a stored
-recursor's. -/
-@[expose] def DenHead (env : Env) (st : EStore) (p : Nat × ISpecRec) (p' : Nat × Cached.SpecRec) :
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:91-95 specHeadM — a number and its record. -/
+@[expose] def DenHead (st : EStore) (p : Nat × ISpecRec) (p' : Nat × Cached.SpecRec) :
     Prop :=
-  p.1 = p'.1 ∧ DenSpec st p.2 p'.2 ∧ StoredRec env p'.2.recN p'.2.mI p'.2.rP p'.2.isK p'.2.rules
+  p.1 = p'.1 ∧ DenSpec st p.2 p'.2
 
-instance : RelMono (DenHead env) := ⟨fun hx h => ⟨h.1, RelMono.mono hx h.2.1, h.2.2⟩⟩
-
-theorem stored_of_get (hs : CRel env fe s cs) {i : Nat} {sr : Cached.SpecRec}
-    (h : cs.loops.specs[i]? = some sr) : StoredRec env sr.recN sr.mI sr.rP sr.isK sr.rules :=
-  hs.stored sr (Array.mem_of_getElem? h)
+instance : RelMono DenHead := ⟨fun hx h => ⟨h.1, RelMono.mono hx h.2⟩⟩
 
 @[sim] theorem specHead_sim (hs : CRel env fe s cs) {i : EIdx} {e : Expr} (h : DenE s.store i e) :
-    Sim env fe (OptRel (DenHead env)) s cs (Arena.specHead i) (Cached.specHeadM e) := by
+    Sim env fe (OptRel DenHead) s cs (Arena.specHead i) (Cached.specHeadM e) := by
   unfold Arena.specHead Cached.specHeadM
   refine Sim.read (getAppFn_rd _ hs h) fun hd hhd => ?_
   refine Sim.twin (specNum?_sim hs hhd) fun o s₁ ho hs₁ hx _ => ?_
@@ -48,13 +43,12 @@ theorem stored_of_get (hs : CRel env fe s cs) {i : Nat} {sr : Cached.SpecRec}
     subst ho
     show Sim _ _ _ _ _ _ (pure (cs.loops.specs[k]?.map (k, ·)))
     have h1 := specs_rel hs₁ k
-    have h2 := fun sr => stored_of_get hs₁ (i := k) (sr := sr)
-    revert h1 h2
+    revert h1
     generalize s₁.caches.loops.specs[k]? = a; generalize cs.loops.specs[k]? = b
-    intro h1 h2
+    intro h1
     cases h1 with
     | none => exact Sim.pure hs₁ .none
-    | some h1 => exact Sim.pure hs₁ (.some ⟨rfl, h1, h2 _ rfl⟩)
+    | some h1 => exact Sim.pure hs₁ (.some ⟨rfl, h1⟩)
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:337-350 foldProjM -/
 @[sim] theorem foldProj_sim (hs : CRel env fe s cs) {sn : NIdx} {sn' : ConLeche.Name} (j : Nat)
@@ -69,9 +63,9 @@ theorem stored_of_get (hs : CRel env fe s cs) {i : Nat} {sr : Cached.SpecRec}
   | none => sim
   | @some p p' hp =>
     obtain ⟨k, sr⟩ := p; obtain ⟨k', sr'⟩ := p'
-    obtain ⟨h1, h2, h3⟩ := hp
+    obtain ⟨h1, h2⟩ := hp
     cases h1
-    dsimp only at h2 h3 ⊢
+    dsimp only at h2 ⊢
     rw [h2.majorPos]
     simp only [beq_iff_eq]
     sim
@@ -181,42 +175,62 @@ theorem range_foldl (n : Nat) (f : Expr) :
   | cons p ps ih =>
     intro f f' s cs hs h; unfold appVars; rw [List.foldl_cons]; sim
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM -/
-@[sim] theorem specRuleBody_sim (hs : CRel env fe s cs) (i : Nat) {sr : ISpecRec} {sr' : Cached.SpecRec}
-    {rl : IRecRule} {rl' : RecRule} (hr : DenSpec s.store sr sr')
-    (hst : StoredRec env sr'.recN sr'.mI sr'.rP sr'.isK sr'.rules) (hl : DenRule s.store rl rl')
-    (hf : sr'.rules.find? (fun r => r.ctor == rl'.ctor) = some rl') :
-    Sim env fe DenE s cs (specRuleBody fe i sr rl)
-      (Cached.specRuleBodyM (mkFEnv env) i sr' rl') := by
-  obtain ⟨cv, hst⟩ := hst
-  unfold specRuleBody Cached.specRuleBodyM
-  have hfr := find?_rel hs hr.recN
-  rw [hst] at hfr
-  revert hfr
-  generalize fe.find? sr.recN = a
-  intro hfr
-  cases hfr with | some hfr =>
-  cases hfr with | recInfo hcv hrs =>
-  dsimp only
-  have hrn := hr.recN; have hus := hr.us; have hct := hl.ctor; have hlps := hcv.lps
-  have hrhs := hl.rhs
-  have hnf := hl.nfields
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM — the body at the prefix. -/
+theorem specRuleBodyAt_sim (hs : CRel env fe s cs) (i : Nat) {sr : ISpecRec} {sr' : Cached.SpecRec}
+    (hr : DenSpec s.store sr sr') (n : Nat) {body : EIdx} {body' : Expr} (hb : DenE s.store body body') :
+    Sim env fe DenE s cs (specRuleBodyAt i sr n body)
+      (pure (Expr.instantiateLiftC body' (sr'.pre.toList.reverse ++ [(List.range sr'.k).foldl
+        (fun f q => .app f (.mkBvar (sr'.k - 1 - q))) (Cached.specConst i)]) n)) := by
+  unfold specRuleBodyAt
   have hpre := hr.pre
-  refine Sim.con (ruleBodyAtM_cn hs hst hf) fun cs₁ hs₁ => ?_
-  refine Sim.twin (ruleBodyAt_sim hs₁ hst hf hnf hrn hct hlps hrhs hus) fun body s₂ hb hs₂ hx _ => ?_
-  have hpre := (RelMono.mono hx hpre : ArrRel DenE _ _ _)
-  refine Sim.twin (specConst_sim hs₂ i) fun c s₃ hc hs₃ hx₃ _ => ?_
+  refine Sim.twin (specConst_sim hs i) fun c s₃ hc hs₃ hx₃ _ => ?_
   refine Sim.twin (appBVars_sim sr.k hs₃ hc) fun R s₄ hR hs₄ hx₄ _ => ?_
   have hx := hx₃.trans hx₄
   have hpre := (RelMono.mono hx hpre : ArrRel DenE _ _ _)
   rw [← range_foldl, hr.k] at hR
-  rw [Expr.instantiateLiftC_spec, hnf]
+  rw [Expr.instantiateLiftC_spec]
   refine instantiateLiftFast_sim hs₄ (hx.expr _ _ hb) ?_ _
   have := eidxCopyUpto_rel (k := sr.pre.size) (i := 0) hpre (out := #[R]) (.cons hR .nil)
   rw [List.reverse_append, List.reverse_reverse, List.reverse_singleton]
   rw [List.drop_zero, Nat.sub_zero, List.take_of_length_le (by
     rw [Array.length_toList]; exact Nat.le_of_eq hpre.size.symm)] at this
   exact this
+
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM -/
+@[sim] theorem specRuleBody_sim (hs : CRel env fe s cs) (i : Nat) {sr : ISpecRec} {sr' : Cached.SpecRec}
+    {rl : IRecRule} {rl' : RecRule} (hr : DenSpec s.store sr sr') (hl : DenRule s.store rl rl') :
+    Sim env fe DenE s cs (specRuleBody fe i sr rl)
+      (Cached.specRuleBodyM (mkFEnv env) i sr' rl') := by
+  unfold specRuleBody Cached.specRuleBodyM
+  have hfr := find?_rel hs hr.recN
+  revert hfr
+  generalize fe.find? sr.recN = a
+  cases hst : env.find? sr'.recN with
+  | none => intro hfr; cases hfr; exact Sim.fail
+  | some ci =>
+    intro hfr
+    cases hfr with | some hfr =>
+    cases hfr with
+    | recInfo hcv hrs =>
+      rename_i rs rs'
+      dsimp only
+      have hfd := findRule_rel hs hl.ctor hrs
+      revert hfd
+      generalize Arena.findRule rs rl.ctor = o
+      cases hf : List.find? (fun r => r.ctor == rl'.ctor) rs' with
+      | none => intro hfd; cases hfd; exact Sim.fail
+      | some rs₀ =>
+        intro hfd
+        cases hfd with
+        | some hfd =>
+          obtain ⟨hl₀, _⟩ := hfd
+          dsimp only
+          refine Sim.con (ruleBodyAtM_cn hs hst hf) fun cs₁ hs₁ => ?_
+          refine Sim.twin (ruleBodyAt_sim hs₁ hst hf hl₀.nfields hr.recN hl.ctor hcv.lps hl₀.rhs hr.us)
+            fun body s₂ hb hs₂ hx _ => ?_
+          rw [hl.nfields]
+          exact specRuleBodyAt_sim hs₂ i (RelMono.mono hx hr) _ hb
+    | _ => exact Sim.fail
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:388-394 getProjSpecsM -/
 @[sim] theorem getProjSpecs_sim : ∀ {ps : List (NIdx × Nat)} {ps' : List (ConLeche.Name × Nat)} {i : Nat}
@@ -235,17 +249,16 @@ theorem range_foldl (n : Nat) (f : Expr) :
     refine Sim.conGet (Sim.read (specAt_rd i) fun o ho => ?_)
     subst ho
     have h3 := specs_rel hs i
-    have h4 := fun sr => stored_of_get hs (i := i) (sr := sr)
-    generalize s.caches.loops.specs[i]? = a at h3 ⊢; generalize cs.loops.specs[i]? = b at h3 h4 ⊢
+    generalize s.caches.loops.specs[i]? = a at h3 ⊢; generalize cs.loops.specs[i]? = b at h3 ⊢
     cases h3 with
     | none => exact Sim.fail
-    | some h3 => have h4 := h4 _ rfl; sim
+    | some h3 => sim
 
 /-- con-leche: ConLeche/Cached/LoopSpec.lean:396-405 specAppM -/
 @[sim] theorem specApp_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name} {us : LsIdx}
     {us' : List Level} {mI rP nP nP' : Nat} {isK : Bool} {rs : List IRecRule}
     {rs' : List RecRule} {pre as : Array EIdx} {pre' A : Array Expr} {ps : List (NIdx × Nat)}
-    {ps' : List (ConLeche.Name × Nat)} (hf : StoredRec env c' mI rP isK rs') (hc : DenN s.store c c')
+    {ps' : List (ConLeche.Name × Nat)} (hc : DenN s.store c c')
     (hus : DenLs s.store us us') (hr : ListRel DenRule s.store rs rs') (hnp : EqV s.store nP nP')
     (hp : ArrRel DenE s.store pre pre') (hps : ListRel DenProj s.store ps ps')
     (ha : ArrRel DenE s.store as A) (n : Nat) :
@@ -509,7 +522,7 @@ theorem specialiseConst_sim {n : Nat} (ih : SpecialiseOK env fe n) (hs : CRel en
           have ha := (RelMono.mono hx' ha : ArrRel DenE _ _ _)
           have hset := setEidx_rel ha h1 hm
           have hcp := ctorParams_rel hs hrs
-          have hsa := specApp_sim (ps := []) (ps' := []) hs₂ (StoredRec.of hfc) (RelMono.mono hxx hc)
+          have hsa := specApp_sim (mI := mI) (rP := rP) (isK := isK) (ps := []) (ps' := []) hs₂ (RelMono.mono hxx hc)
             (RelMono.mono hxx hus) (RelMono.mono hxx hrs) (hcp : EqV s₂.store _ _)
             (extract_rel ha 0 rP) .nil hset rP
           have hss : (setEidx as.toArray mI major).size = as.toArray.size := by
@@ -545,8 +558,8 @@ theorem specialiseSpec_sim {n : Nat} (ih : SpecialiseOK env fe n) (hs : CRel env
   | none => exact Sim.pure hs₁ hi
   | @some p p' hp =>
     obtain ⟨k, sr⟩ := p; obtain ⟨k', sr'⟩ := p'
-    obtain ⟨_, h2, h3⟩ := hp
-    dsimp only at h2 h3 ⊢
+    obtain ⟨_, h2⟩ := hp
+    dsimp only at h2 ⊢
     refine Sim.read (getAppArgs_rd _ hs₁ hi) fun as has => ?_
     have ha := argsArr_rel has
     have hsz := ha.size
@@ -604,7 +617,7 @@ theorem specialiseSpec_sim {n : Nat} (ih : SpecialiseOK env fe n) (hs : CRel env
         have h1 := (RelMono.mono hx₄ h1 : DenE _ _ _)
         have hset := setEidx_rel ha h1 hm
         rw [h2.mI, h2.rP, h2.isK]
-        have hsa := specApp_sim hs₄ h3 h2.recN h2.us h2.rules (h2.nP : EqV s₄.store _ _) hp h2.projs hset sr'.k
+        have hsa := specApp_sim (mI := sr'.mI) (rP := sr'.rP) (isK := sr'.isK) hs₄ h2.recN h2.us h2.rules (h2.nP : EqV s₄.store _ _) hp h2.projs hset sr'.k
         have hss : (setEidx as.toArray sr'.majorPos major).size = as.toArray.size := by
           rw [hset.size, hsz]; simp
         unfold specApp at hsa ⊢

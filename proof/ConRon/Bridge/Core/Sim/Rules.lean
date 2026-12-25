@@ -178,6 +178,14 @@ theorem Sim.ite {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Ca
   · rw [ite_eq_left hp, ite_eq_left (h.mp hp)]; exact ht hp (h.mp hp)
   · rw [ite_eq_right hp, ite_eq_right (fun hq => hp (h.mpr hq))]; exact hf hp (fun hq => hp (h.mpr hq))
 
+/-- con-leche: none — a test on both sides, the twin's negated. -/
+theorem Sim.ite' {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Cached.CheckCM δ}
+    (h : ¬ p ↔ q) (ht : ¬ p → q → Sim env fe dw s cs a c) (hf : p → ¬ q → Sim env fe dw s cs b d) :
+    Sim env fe dw s cs (if p then b else a) (if q then c else d) := by
+  by_cases hp : p
+  · rw [ite_eq_left hp, ite_eq_right (fun hq => h.mpr hq hp)]; exact hf hp (fun hq => h.mpr hq hp)
+  · rw [ite_eq_right hp, ite_eq_left (h.mp hp)]; exact ht hp (h.mp hp)
+
 /-- con-leche: none — the test under a bind on con-leche's side alone. -/
 theorem Sim.iteR {p q : Prop} [Decidable p] [Decidable q] {a b : AM γ} {c d : Cached.CheckCM β}
     {k : β → Cached.CheckCM δ}
