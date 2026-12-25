@@ -63,15 +63,17 @@ theorem prefixBVars_eq (pre : List Expr) : Cached.prefixBVars pre =
       exact h.2.2.1 a ha j (by rw [← Expr.hasLooseBVarB_eq]; exact hj)
 
 /-- con-leche: none — an entry of a vector, against con-leche's list. -/
-theorem _root_.ConRon.Bridge.Core.ListRel.drop_getElem {st : EStore} {as : Array EIdx} {l : List Expr}
-    {i : Nat} (hi : i < as.size) (h : ListRel DenE st (as.toList.drop i) l) :
-    ∃ x l', l = x :: l' ∧ DenE st as[i] x ∧ ListRel DenE st (as.toList.drop (i + 1)) l' := by
+theorem _root_.ConRon.Bridge.Core.ListRel.drop_getElem {α β : Type} {R : EStore → α → β → Prop}
+    {st : EStore} {as : Array α} {l : List β}
+    {i : Nat} (hi : i < as.size) (h : ListRel R st (as.toList.drop i) l) :
+    ∃ x l', l = x :: l' ∧ R st as[i] x ∧ ListRel R st (as.toList.drop (i + 1)) l' := by
   rw [List.drop_eq_getElem_cons (by simpa using hi)] at h
   cases h with
   | cons h1 h2 => exact ⟨_, _, rfl, by simpa using h1, h2⟩
 
-theorem ListRel.drop_nil {st : EStore} {as : Array EIdx} {l : List Expr} {i : Nat}
-    (hi : ¬ i < as.size) (h : ListRel DenE st (as.toList.drop i) l) : l = [] := by
+theorem ListRel.drop_nil {α β : Type} {R : EStore → α → β → Prop}
+    {st : EStore} {as : Array α} {l : List β} {i : Nat}
+    (hi : ¬ i < as.size) (h : ListRel R st (as.toList.drop i) l) : l = [] := by
   rw [List.drop_eq_nil_of_le (by simp; omega)] at h
   cases h; rfl
 

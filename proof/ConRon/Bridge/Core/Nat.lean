@@ -21,7 +21,6 @@ variable {env : Env} {fe : IFEnv} {s : AState} {cs : Cached.CState} {r : CoreFns
 
 @[sim_simp] theorem whnfArgI_full (d : Nat) (e : Expr) :
     Cached.whnfArgI (mkFEnv env) rc .full d e = rc.whnf d e := rfl
-attribute [sim_simp] Cached.nameIsC_eq
 
 @[sim] theorem rawNatLit?_sim (hs : CRel env fe s cs) {a : EIdx} {a' : Expr}
     (ha : DenE s.store a a') : Sim env fe (OptRel EqV) s cs (Arena.rawNatLit? a)
@@ -48,19 +47,6 @@ attribute [sim_simp] Cached.nameIsC_eq
     else do
       let x ← internE (.lit (.natVal n))
       pure (some x)) := rfl
-
-/-- con-leche: none — the operations of the two sides. -/
-@[sim] theorem natBinOpOfName?_sim (hs : CRel env fe s cs) {c : NIdx} {c' : ConLeche.Name}
-    (hc : DenN s.store c c') :
-    Sim env fe (OptRel fun _ op op' => op' = natBinOpSpec op) s cs (Arena.natBinOpOfName? c)
-      (pure (Cached.NatBinOp.ofName? c')) := by
-  intro o s' hr
-  obtain ⟨rfl, h⟩ := run_of_triple (natBinOpOfName?_spec s c c' hs.checkOK hc) hr
-  refine ⟨_, cs, rfl, ?_, hs, .refl _⟩
-  rw [← h]
-  cases o with
-  | none => exact .none
-  | some op => exact .some rfl
 
 /-- con-leche: ConLeche/Cached/CoreC.lean:592-602 reduceNatI — the refusals and the result. -/
 theorem natBinOpResult_sim (hs : CRel env fe s cs) (op : Arena.NatBinOp) (a b : Nat) :
