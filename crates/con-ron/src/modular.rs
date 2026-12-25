@@ -118,14 +118,15 @@ pub fn path_args(trusted: &str, dirs: &str) -> Vec<String> {
 }
 
 /// con-leche: ConLeche/Driver/Schedule/Worker.lean:58-62 configArgs
-/// **The configuration's flags, as the workers get them.**  Upstream's
-/// `--no-loop-partial-evaluation` is not among them: a worker is this binary,
-/// which has no such evaluation.
+/// **The configuration's flags, as the workers get them.**
 pub fn config_args(cfg: &Config) -> Vec<String> {
     let mut v = vec![
         crate::std_io::mode_flag(&cfg.mode).to_string(),
         format!("--max-nat-size={}", con_ron_dump::natdec::to_decimal(&cfg.max_nat_size)),
     ];
+    if !cfg.loop_partial_eval {
+        v.push("--no-loop-partial-evaluation".to_string());
+    }
     if cfg.allow_axioms {
         v.push("--allow-axioms".to_string());
     }

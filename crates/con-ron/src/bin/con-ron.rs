@@ -77,8 +77,8 @@ Options:
   --trusted           Skip the checks only the proof needs; outside the theorem
   --jobs=N            Worker threads (default: hardware threads, at most 16)
   --max-nat-size=N    Largest Nat numeral in bytes (default 134217728)
-  --no-loop-partial-evaluation
-                      No partial evaluation of loops; con-ron has none yet
+  --[no-]loop-partial-evaluation
+                      Specialise recursors that loop (default: on)
   --[no-]allow-axioms Accept non-standard axioms; weaker theorem (off)
   --progress[=PACE]   Progress on stderr; PACE is N declarations, P% or Ss
   --compare           Check SOLUTION, then CHALLENGE with its axioms and

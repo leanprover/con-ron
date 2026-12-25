@@ -83,7 +83,15 @@
 
 use crate::arena::core_state::{
     eidx_pair, lidx_pair,
-    lsidx_pair, nls_key, nnls_key, EIdxPair, LIdxPair, LsIdxPair, ModeMemos, NLsKey, NNLsKey,
+    lsidx_pair, nls_key, nnls_key, EIdxPair, LIdxPair, LoopState, LsIdxPair, ModeMemos, NLsKey, NNLsKey,
+    hot_key, spec_key, SpecRec,
+};
+use crate::arena::loop_spec::{
+    clamp_to, close_lams, ctor_params, enter_body, enter_loop, fold_head, fold_proj, get_spec, has_specs, hot_c_probe,
+    hot_c_set, inst_rev_range_at, is_hot_name, is_hyp, is_open, is_pending_lit_op, lam_count, leave_body, lit_ops_ok,
+    major_pos, mark_hot, mark_hyps, mentions_spec, mk_app_range, mk_projs, put_loops, rule_c_probe, rule_c_set,
+    rule_nat_var, spec_at, spec_ix_probe, spec_num, spec_rule_body, specialisable, specialise, take_loops, unspec,
+    with_lam_body, BodySave,
 };
 use crate::arena::env;
 use crate::arena::env::{
@@ -91,7 +99,7 @@ use crate::arena::env::{
 };
 use crate::arena::expr_ops::{
     abstract1_fast, abstract_range_fast, cons_eidx, drop_args, fold_prefix_fast, get_app_args, get_app_fn,
-    has_fvar_fast, instantiate1_fast, instantiate_list_fast, instantiate_rev_range, lam_body, inst_lp_fast, inst_spine, binder_pair,
+    eidx_copy_upto, has_fvar_fast, instantiate1_fast, instantiate_list_fast, lam_body, inst_lp_fast, inst_spine, binder_pair,
     leaf_guard, loose_bvars_bounded_fast, mk_app_n, mk_app_n_from, pi_result,
     snoc_eidx_of,
     take_eidx, take_eidx_n, wscoped_b_fast,
@@ -123,6 +131,7 @@ use crate::ron::hashmap2::HashMap2 as HashMap;
 use crate::ron::hashmap::{Dup, Eq2};
 use crate::ron::nat;
 use crate::ron::nat::Nat;
+use crate::ron::ptr;
 use crate::ron::ptr::P;
 use std::vec::Vec;
 use crate::arena::store::PersTier;
@@ -130,6 +139,14 @@ use crate::arena::store::PersTier;
 // ---------------------------------------------------------------------------
 // The messages of this module's declines
 // ---------------------------------------------------------------------------
+
+/// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
+/// `"loopIota: the prefix is longer than the spine"`, as code points.
+pub const M_LOOP_PREFIX: [u32; 45] = [
+    108, 111, 111, 112, 73, 111, 116, 97, 58, 32, 116, 104, 101, 32, 112, 114, 101, 102, 105,
+    120, 32, 105, 115, 32, 108, 111, 110, 103, 101, 114, 32, 116, 104, 97, 110, 32, 116, 104,
+    101, 32, 115, 112, 105, 110, 101,
+];
 
 /// con-leche: none — the port stores every Lean `String` as `Vec<u32>` code points (DESIGN.md §3.3)
 /// `"fuel exhausted: getAppSpine"`, as code points.
@@ -5404,6 +5421,259 @@ pub fn get_d_eidx(xs: &Vec<EIdx>, i: u64, dflt: &EIdx) -> EIdx {
 }
 
 // ---------------------------------------------------------------------------
+// Loops: reading a major premise (con-leche's `Cached/CoreC.lean`, "Loops")
+// ---------------------------------------------------------------------------
+
+/// con-leche: ConLeche/Cached/CoreC.lean:228-243 headNormalisedFirst
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 headNormalisedFirst` — **the major premises that are
+/// head-normalised first**: those of a family that is never a proposition and no structure.
+pub fn head_normalised_first(pers: &PersTier, fe: &IFEnv, rules: &Vec<IRecRule>) -> bool {
+    if rules_never_zero(pers, fe, rules) {
+        if rules.len() == 1 {
+            head_normalised_one(pers, fe, &rules[0].ctor)
+        } else {
+            true
+        }
+    } else {
+        false
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:228-243 headNormalisedFirst
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 headNormalisedOne` — at a single rule, of the
+/// constructor `ctor`: its family is no structure.
+pub fn head_normalised_one(pers: &PersTier, fe: &IFEnv, ctor: &NIdx) -> bool {
+    match env::ifenv_find(pers, fe, ctor) {
+        Some(IConstantInfo::CtorInfo(cvj, _, _, t)) => match env::ifenv_find(pers, fe, t) {
+            Some(IConstantInfo::IndInfo(cvt, caps)) => {
+                match eta_rescue_table(env::ifenv_find_table(pers, fe, t), ctor, cvj, cvt, caps) {
+                    Some(_) => false,
+                    None => true,
+                }
+            }
+            Some(_) => true,
+            None => true,
+        },
+        Some(_) => true,
+        None => true,
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:245-254 isAppliedLit
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 isAppliedLit` — a literal or a truth value, applied to
+/// arguments.
+pub fn is_applied_lit(pers: &PersTier, st: &mut AState, e: &EIdx) -> Result<bool, CheckError> {
+    if e.tag() == ETAG_APP {
+        match get_app_fn(pers, st, CORE_WALK_FUEL, e) {
+            Err(er) => Err(er),
+            Ok(h) => {
+                let t: u32 = h.tag();
+                if t == ETAG_LIT {
+                    Ok(true)
+                } else if t == ETAG_CONST {
+                    match view_const_name(pers, st, &h) {
+                        None => fail_dangling_e(),
+                        Some(c) => {
+                            match bool_true_name(st) {
+                                Err(er) => Err(er),
+                                Ok(tn) => {
+                                    match bool_false_name(st) {
+                                        Err(er) => Err(er),
+                                        Ok(fnm) => Ok(c.eq2(&tn) || c.eq2(&fnm)),
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
+        }
+    } else {
+        Ok(false)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:256-268 isOpenCtor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 isOpenCtor` — **can an open constructor application
+/// `e` be a major premise as it stands?**  `Nat.succ t` only where `t` is a literal, or the
+/// variable `nv`, known to be a field.
+pub fn is_open_ctor(
+    pers: &PersTier,
+    st: &mut AState,
+    nv: Option<u64>,
+    e: &EIdx,
+) -> Result<bool, CheckError> {
+    match is_nat_succ_app(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(true) => {
+            match view_app(pers, st, e) {
+                None => fail_dangling_e(),
+                Some((_, a)) => {
+                    let t: u32 = a.tag();
+                    if t == ETAG_LIT {
+                        Ok(true)
+                    } else if t == ETAG_BVAR {
+                        match view_bvar(pers, st, &a) {
+                            None => fail_dangling_e(),
+                            Some(i) => {
+                                match nv {
+                                    None => Ok(false),
+                                    Some(n) => Ok(n == i),
+                                }
+                            }
+                        }
+                    } else {
+                        Ok(false)
+                    }
+                }
+            }
+        },
+        Ok(false) => {
+            match is_applied_lit(pers, st, e) {
+                Err(er) => Err(er),
+                Ok(b) => Ok(!b),
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:270-272 openMajorView
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 openMajorView` — the view of an open major premise.
+pub fn open_major_view(pers: &PersTier, st: &mut AState, v: MajorView) -> Result<MajorView, CheckError> {
+    let nv: Option<u64> = st.caches.loops.nat_var;
+    let x: EIdx = major_view_expr(&v);
+    match is_open_ctor(pers, st, nv, &x) {
+        Err(er) => Err(er),
+        Ok(true) => Ok(v),
+        Ok(false) => Ok(MajorView::Stuck(x)),
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:274-276 SpecRec.natVar
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 specNatVar` — the variable of `open_major_view` in
+/// the rule `rl` of a specialised recursor.
+pub fn spec_nat_var(
+    pers: &PersTier,
+    st: &AState,
+    fe: &IFEnv,
+    sr: &SpecRec,
+    rl: &IRecRule,
+) -> Result<Option<u64>, CheckError> {
+    rule_nat_var(st, !sr.is_k && head_normalised_first(pers, fe, &sr.rules), &rl.ctor)
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:278-294 isWhnfAnswer
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 isWhnfAnswer` — is `e`, an answer of `whnf`'s loop,
+/// `whnf`'s answer?
+pub fn is_whnf_answer(pers: &PersTier, st: &mut AState, fe: &IFEnv, e: &EIdx) -> Result<bool, CheckError> {
+    match is_applied_lit(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(true) => Ok(false),
+        Ok(false) => {
+            match get_app_fn(pers, st, CORE_WALK_FUEL, e) {
+                Err(er) => Err(er),
+                Ok(h) => {
+                    let t: u32 = h.tag();
+                    if t == ETAG_CONST {
+                        match view_const_name(pers, st, &h) {
+                            None => fail_dangling_e(),
+                            Some(c) => {
+                                match env::ifenv_find(pers, fe, &c) {
+                                    None => Ok(false),
+                                    Some(IConstantInfo::RecInfo(_, _, _, _, _)) => Ok(false),
+                                    Some(IConstantInfo::DefnInfo(_, _, _)) => Ok(false),
+                                    Some(_) => Ok(true),
+                                }
+                            }
+                        }
+                    } else if t == ETAG_FVAR {
+                        match spec_num(pers, st, &h) {
+                            Err(er) => Err(er),
+                            Ok(None) => Ok(true),
+                            Ok(Some(_)) => Ok(false),
+                        }
+                    } else if t == ETAG_LAM {
+                        Ok(e.tag() == ETAG_LAM)
+                    } else {
+                        Ok(t == ETAG_SORT || t == ETAG_FORALL_E || t == ETAG_LIT)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:537-548 whnfArgI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfArg` — `whnf` of an argument of an operation
+/// computed on literals.  Inside `whnf`'s loop (`hot`), where the loop's answer for a closed
+/// argument is not `whnf`'s, `whnf` is asked, on the term it stands for.
+pub fn whnf_arg(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    hot: bool,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if hot {
+        whnf_arg_in(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    } else {
+        knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:537-548 whnfArgI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfArgIn` — inside `whnf`'s loop.
+pub fn whnf_arg_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    match knot_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, e) {
+        Err(er) => Err(er),
+        Ok(w) => {
+            if w.tag() == ETAG_LIT {
+                Ok(w)
+            } else if is_open(pers, st, e) {
+                Ok(w)
+            } else {
+                match is_whnf_answer(pers, st, fe, &w) {
+                    Err(er) => Err(er),
+                    Ok(true) => Ok(w),
+                    Ok(false) => {
+                        match unspec(pers, st, e) {
+                            Err(er) => Err(er),
+                            Ok(out) => {
+                                let l: LoopState = take_loops(st);
+                                match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, &out) {
+                                    Err(er) => Err(er),
+                                    Ok(x) => {
+                                        put_loops(st, l);
+                                        Ok(x)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // `reduceNat` (`Core.lean:1122-1172`)
 // ---------------------------------------------------------------------------
 
@@ -5421,6 +5691,7 @@ pub fn reduce_nat(
     lane: u32,
     fuel: u64,
     fe: &IFEnv,
+    hot: bool,
     depth: u64,
     e: &EIdx,
 ) -> Result<Option<EIdx>, CheckError> {
@@ -5430,13 +5701,13 @@ pub fn reduce_nat(
             Some((f, b)) => match view(pers, st, &f) {
                 Err(er) => Err(er),
                 Ok(ENodeView::Const(c, us)) => {
-                    reduce_nat_succ(pers, st, mode, eager, lane, fuel, fe, depth, &c, &us, &b)
+                    reduce_nat_succ(pers, st, mode, eager, lane, fuel, fe, hot, depth, &c, &us, &b)
                 }
                 Ok(ENodeView::App(g, a)) => if g.tag() == ETAG_CONST {
                     match view_const(pers, st, &g) {
                         None => fail_dangling_e(),
                         Some((c, us)) => {
-                            reduce_nat_bin(pers, st, mode, eager, lane, fuel, fe, depth, &c, &us, &a, &b)
+                            reduce_nat_bin(pers, st, mode, eager, lane, fuel, fe, hot, depth, &c, &us, &a, &b)
                         },
                     }
                 } else {
@@ -5463,6 +5734,7 @@ pub fn reduce_nat_succ(
     lane: u32,
     fuel: u64,
     fe: &IFEnv,
+    hot: bool,
     depth: u64,
     c: &NIdx,
     us: &LsIdx,
@@ -5478,7 +5750,7 @@ pub fn reduce_nat_succ(
                     Err(er) => Err(er),
                     Ok(ns) => {
                         if c.eq2(&ns) && fe.nat_lit {
-                            match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+                            match whnf_arg(pers, st, mode, eager, lane, fuel, fe, hot, depth, b) {
                                 Err(er) => Err(er),
                                 Ok(w) => match raw_nat_lit(pers, st, &w) {
                                     Err(er) => Err(er),
@@ -5493,7 +5765,7 @@ pub fn reduce_nat_succ(
                                 Err(er) => Err(er),
                                 Ok(sz) => {
                                     if c.eq2(&sz) {
-                                        reduce_nat_byte_size(pers, st, mode, eager, lane, fuel, fe, depth, b)
+                                        reduce_nat_byte_size(pers, st, mode, eager, lane, fuel, fe, hot, depth, b)
                                     } else {
                                         Ok(None)
                                     }
@@ -5524,6 +5796,7 @@ pub fn reduce_nat_bin(
     lane: u32,
     fuel: u64,
     fe: &IFEnv,
+    hot: bool,
     depth: u64,
     c: &NIdx,
     us: &LsIdx,
@@ -5542,20 +5815,20 @@ pub fn reduce_nat_bin(
                         Err(er) => Err(er),
                         Ok(gt) => {
                             if c.eq2(&gt) {
-                                reduce_nat_byte_get(pers, st, mode, eager, lane, fuel, fe, depth, a, b)
+                                reduce_nat_byte_get(pers, st, mode, eager, lane, fuel, fe, hot, depth, a, b)
                             } else {
                                 Ok(None)
                             }
                         }
                     },
                     Ok(Some(op)) => {
-                        match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, a) {
+                        match whnf_arg(pers, st, mode, eager, lane, fuel, fe, hot, depth, a) {
                             Err(er) => Err(er),
                             Ok(wa) => match raw_nat_lit(pers, st, &wa) {
                                 Err(er) => Err(er),
                                 Ok(None) => Ok(None),
                                 Ok(Some(n1)) => {
-                                    match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+                                    match whnf_arg(pers, st, mode, eager, lane, fuel, fe, hot, depth, b) {
                                         Err(er) => Err(er),
                                         Ok(wb) => match raw_nat_lit(pers, st, &wb) {
                                             Err(er) => Err(er),
@@ -5588,10 +5861,11 @@ pub fn reduce_nat_byte_size(
     lane: u32,
     fuel: u64,
     fe: &IFEnv,
+    hot: bool,
     depth: u64,
     b: &EIdx,
 ) -> Result<Option<EIdx>, CheckError> {
-    match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+    match whnf_arg(pers, st, mode, eager, lane, fuel, fe, hot, depth, b) {
         Err(er) => Err(er),
         Ok(w) => match raw_byte_lit(pers, st, &w) {
             Err(er) => Err(er),
@@ -5620,16 +5894,17 @@ pub fn reduce_nat_byte_get(
     lane: u32,
     fuel: u64,
     fe: &IFEnv,
+    hot: bool,
     depth: u64,
     a: &EIdx,
     b: &EIdx,
 ) -> Result<Option<EIdx>, CheckError> {
-    match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, a) {
+    match whnf_arg(pers, st, mode, eager, lane, fuel, fe, hot, depth, a) {
         Err(er) => Err(er),
         Ok(wa) => match raw_byte_lit(pers, st, &wa) {
             Err(er) => Err(er),
             Ok(None) => Ok(None),
-            Ok(Some(ba)) => match knot_whnf(pers, st, mode, eager, lane, fuel, fe, depth, b) {
+            Ok(Some(ba)) => match whnf_arg(pers, st, mode, eager, lane, fuel, fe, hot, depth, b) {
                 Err(er) => Err(er),
                 Ok(wb) => match raw_nat_lit(pers, st, &wb) {
                     Err(er) => Err(er),
@@ -8409,7 +8684,10 @@ pub fn iota_rec_reduct(
                         let vals: Vec<EIdx> = iota_vals_at(&pn, args, p, margs, q);
                         match instantiate_list_fast(pers, st, CORE_WALK_FUEL, &body, &vals, 0) {
                             Err(er) => Err(er),
-                            Ok(x) => Ok(Some(x)),
+                            Ok(x) => match mark_hyps(pers, st, rec_c, &x) {
+                                Err(er) => Err(er),
+                                Ok(()) => Ok(Some(x)),
+                            },
                         }
                     }
                 }
@@ -9162,7 +9440,7 @@ pub fn whnf_app(
         if v.tag() == ETAG_LAM {
             match view_bind(pers, st, v) {
                 None => fail_dangling_e(),
-                Some((_, body)) => beta_peel(pers, st, &body, i, args, i + 1),
+                Some((_, body)) => beta_peel(pers, st, false, &body, i, args, i + 1),
             }
         } else {
             match intern_app_rebuilt(pers, st, &node, same, v, &a) {
@@ -9205,23 +9483,24 @@ pub fn whnf_app(
 pub fn beta_peel(
     pers: &PersTier,
     st: &mut AState,
+    opn: bool,
     t: &EIdx,
     s: usize,
     args: &Vec<EIdx>,
     i: usize,
 ) -> Result<WhnfStep, CheckError> {
     if i >= args.len() {
-        match instantiate_rev_range(pers, st, CORE_WALK_FUEL, t, args, s, i, 0) {
+        match inst_rev_range_at(pers, st, opn, t, args, s, i) {
             Err(e) => Err(e),
             Ok(e2) => Ok(WhnfStep::Cont(e2)),
         }
     } else if t.tag() == ETAG_LAM {
         match view_bind(pers, st, t) {
             None => fail_dangling_e(),
-            Some((_, body)) => beta_peel(pers, st, &body, s, args, i + 1),
+            Some((_, body)) => beta_peel(pers, st, opn, &body, s, args, i + 1),
         }
     } else {
-        match instantiate_rev_range(pers, st, CORE_WALK_FUEL, t, args, s, i, 0) {
+        match inst_rev_range_at(pers, st, opn, t, args, s, i) {
             Err(e) => Err(e),
             Ok(e2) => match mk_app_n_from(pers, st, &e2, args, i) {
                 Err(e) => Err(e),
@@ -9738,6 +10017,2098 @@ pub fn whnf_core_body(
     whnf_core_loop(pers, st, mode, eager, lane, fuel, fe, cheap, depth, WHNF_CORE_LOOP_FUEL, e)
 }
 
+// ---------------------------------------------------------------------------
+// Loops: `whnf`'s own, with its recursors specialised (con-leche's
+// `Cached/CoreC.lean`)
+//
+// con-leche's `whnfCoreI` takes who asks (`CoreAt`); here what `whnf`'s loop
+// asks (`.loops`) is an entry of its own (`knot_whnf_core_in`) over functions
+// of their own, and `knot_whnf_core` is the lazy δ comparison's (`.full`,
+// `.cheap`).  The two share the ι step, the projection rule and the β step;
+// what is left of the plain ones costs nothing where loops are not specialised.
+// ---------------------------------------------------------------------------
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1152-1163 rescueInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 rescueInLoop` — the rescue of a major premise for a
+/// closed term of `whnf`'s loop, on the term that it stands for.
+pub fn rescue_in_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    rec_name: &NIdx,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    major: &EIdx,
+) -> Result<MajorView, CheckError> {
+    match unspec(pers, st, major) {
+        Err(er) => Err(er),
+        Ok(out) => {
+            let l: LoopState = take_loops(st);
+            match major_to_ctor(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, &out) {
+                Err(er) => Err(er),
+                Ok(v) => {
+                    put_loops(st, l);
+                    if major_view_is_ctor(&v) {
+                        Ok(v)
+                    } else {
+                        Ok(MajorView::Stuck(major.dup2()))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 proofInLoop` — is the closed major premise `e` of
+/// `whnf`'s loop a proof?  Asked of the term that it stands for.
+pub fn proof_in_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+) -> Result<bool, CheckError> {
+    match unspec(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(out) => {
+            let l: LoopState = take_loops(st);
+            match major_is_proof(pers, st, mode, eager, lane, fuel, fe, depth, rules, &out) {
+                Err(er) => Err(er),
+                Ok(b) => {
+                    put_loops(st, l);
+                    Ok(b)
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 prepareOpen` — an open major premise.
+pub fn prepare_open(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    is_k: bool,
+    first: bool,
+    major: &EIdx,
+    v: MajorView,
+) -> Result<MajorView, CheckError> {
+    if major_view_is_ctor(&v) {
+        if first || is_k {
+            open_major_view(pers, st, v)
+        } else {
+            match is_nat_succ_app(pers, st, major) {
+                Err(er) => Err(er),
+                Ok(true) => Ok(MajorView::Stuck(major.dup2())),
+                Ok(false) => open_major_view(pers, st, v),
+            }
+        }
+    } else if first {
+        match knot_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, major) {
+            Err(er) => Err(er),
+            Ok(w) => {
+                match lit_to_ctor_if_nat(pers, st, fe, &w) {
+                    Err(er) => Err(er),
+                    Ok(w1) => {
+                        match ctor_view(pers, st, fe, &w1) {
+                            Err(er) => Err(er),
+                            Ok(v1) => open_major_view(pers, st, v1),
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        Ok(v)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 prepareWhnfIn` — a closed major premise,
+/// head-normalised by the loop.
+pub fn prepare_whnf_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    rec_name: &NIdx,
+    is_k: bool,
+    first: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+) -> Result<MajorView, CheckError> {
+    match knot_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, e) {
+        Err(er) => Err(er),
+        Ok(w) => {
+            match is_whnf_answer(pers, st, fe, &w) {
+                Err(er) => Err(er),
+                Ok(true) => {
+                    match lit_to_ctor_if_nat(pers, st, fe, &w) {
+                        Err(er) => Err(er),
+                        Ok(w1) => {
+                            match ctor_view(pers, st, fe, &w1) {
+                                Err(er) => Err(er),
+                                Ok(v) => {
+                                    if major_view_is_ctor(&v) || first {
+                                        Ok(v)
+                                    } else {
+                                        rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, &w1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                Ok(false) => Ok(MajorView::Stuck(w)),
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 prepareClosed` — a closed major premise past the
+/// first rescue: a proof stays as it is.
+pub fn prepare_closed(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    rec_name: &NIdx,
+    is_k: bool,
+    first: bool,
+    rules: &Vec<IRecRule>,
+    v: MajorView,
+) -> Result<MajorView, CheckError> {
+    let x: EIdx = major_view_expr(&v);
+    if first {
+        prepare_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, &x)
+    } else {
+        match proof_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rules, &x) {
+            Err(er) => Err(er),
+            Ok(true) => Ok(v),
+            Ok(false) => {
+                prepare_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, &x)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 prepareAfter` — a closed major premise's view `v`, at a
+/// recursor that is not K: a constructor application is ready, but for `Nat.succ x`.
+pub fn prepare_after(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    rec_name: &NIdx,
+    is_k: bool,
+    first: bool,
+    rules: &Vec<IRecRule>,
+    v: MajorView,
+) -> Result<MajorView, CheckError> {
+    if major_view_is_ctor(&v) {
+        match is_nat_succ_app(pers, st, &major_view_expr(&v)) {
+            Err(er) => Err(er),
+            Ok(true) => {
+                prepare_closed(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v)
+            },
+            Ok(false) => Ok(v),
+        }
+    } else {
+        prepare_closed(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 prepareInLoop` — **the preparation of a major premise
+/// inside `whnf`'s loop** (`prepare_major`).  One with loose bound variables is neither rescued
+/// nor asked whether it is a proof, and is head-normalised only where every instance is, before
+/// anything else (`head_normalised_first`).
+pub fn prepare_in_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    rec_name: &NIdx,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    major: &EIdx,
+) -> Result<MajorView, CheckError> {
+    match ctor_view(pers, st, fe, major) {
+        Err(er) => Err(er),
+        Ok(v) => {
+            let first: bool = !is_k && head_normalised_first(pers, fe, rules);
+            if is_open(pers, st, major) {
+                prepare_open(pers, st, mode, eager, lane, fuel, fe, depth, is_k, first, major, v)
+            } else if is_k {
+                if major_view_is_ctor(&v) {
+                    Ok(v)
+                } else {
+                    rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major)
+                }
+            } else if major_view_is_ctor(&v) || first {
+                prepare_after(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v)
+            } else {
+                match rescue_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, rules, major) {
+                    Err(er) => Err(er),
+                    Ok(v1) => {
+                        prepare_after(pers, st, mode, eager, lane, fuel, fe, depth, rec_name, is_k, first, rules, v1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaFireIn` — the rule `rl` fires without a
+/// certificate: its body at the redex's prefix node, the leading arguments and the fields.
+#[allow(clippy::too_many_arguments)]
+pub fn iota_fire_in(
+    pers: &PersTier,
+    st: &mut AState,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    r_p: u64,
+    cn_p: u64,
+    rl: &IRecRule,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+    margs: &Vec<EIdx>,
+) -> Result<EIdx, CheckError> {
+    match drop_args(pers, st, sub_nat(args.len() as u64, r_p), e) {
+        Err(er) => Err(er),
+        Ok(pn) => {
+            match rule_body_at(pers, st, c, &rl.ctor, &cv.level_params, &rl.rhs, r_p, rl.nfields, us) {
+                Err(er) => Err(er),
+                Ok(body) => {
+                    let vs: Vec<EIdx> = iota_vals_at(&pn, args, clamp_to(r_p, args.len()), margs, clamp_to(cn_p, margs.len()));
+                    let o: bool = is_open(pers, st, e);
+                    match inst_rev_range_at(pers, st, o, &body, &vs, 0, vs.len()) {
+                        Err(er) => Err(er),
+                        Ok(red) => {
+                            match mark_hyps(pers, st, c, &red) {
+                                Err(er) => Err(er),
+                                Ok(()) => Ok(red),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaOutside` — the ι step of the term that the closed
+/// redex, the spine `e` of `n` arguments cut after `m_i + 1` of them, stands for.
+pub fn iota_outside(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    m_i: u64,
+    e: &EIdx,
+    n: u64,
+) -> Result<Option<EIdx>, CheckError> {
+    match drop_args(pers, st, sub_nat(n, m_i + 1), e) {
+        Err(er) => Err(er),
+        Ok(e1) => {
+            match unspec(pers, st, &e1) {
+                Err(er) => Err(er),
+                Ok(out) => {
+                    let l: LoopState = take_loops(st);
+                    match iota_rec_spine(pers, st, mode, eager, lane, fuel, fe, depth, &out) {
+                        Err(er) => Err(er),
+                        Ok(x) => {
+                            put_loops(st, l);
+                            Ok(x)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaInLoopAt` — at the prepared major premise `v`.
+#[allow(clippy::too_many_arguments)]
+pub fn iota_in_loop_at(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+    v: &MajorView,
+) -> Result<Option<EIdx>, CheckError> {
+    match v {
+        MajorView::Ctor(major, cj, _, cvj, cn_p, _, induct) => match find_rule(rules, cj, 0) {
+            None => Ok(None),
+            Some(k) => {
+                let rl: IRecRule = env::i_rec_rule_dup(&rules[k]);
+                match get_app_args(pers, st, CORE_WALK_FUEL, major) {
+                    Err(er) => Err(er),
+                    Ok(margs) => {
+                        if margs.len() as u64 != *cn_p + rl.nfields {
+                            Ok(None)
+                        } else if iota_no_cert(pers, fe, is_k, induct, rec_fire_level_count(&rl, &cvj.level_params)) {
+                            match iota_fire_in(pers, st, c, us, cv, r_p, *cn_p, &rl, e, args, &margs) {
+                                Err(er) => Err(er),
+                                Ok(red) => Ok(Some(red)),
+                            }
+                        } else if is_open(pers, st, e) {
+                            Ok(None)
+                        } else {
+                            iota_outside(pers, st, mode, eager, lane, fuel, fe, depth, m_i, e, args.len() as u64)
+                        }
+                    }
+                }
+            }
+        },
+        MajorView::Stuck(_) => Ok(None),
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaInLoop` — **the ι step inside `whnf`'s loop**,
+/// once a recursor is specialised: with loose bound variables, only where the rule needs no
+/// certificate; where it needs one, the step of the term that the redex stands for.
+#[allow(clippy::too_many_arguments)]
+pub fn iota_in_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+) -> Result<Option<EIdx>, CheckError> {
+    match peel_pis(pers, st, m_i + 1, &cv.ty) {
+        Err(er) => Err(er),
+        Ok(None) => Ok(None),
+        Ok(Some(_)) => {
+            match intern_e_bvar(pers, st, 0) {
+                Err(er) => Err(er),
+                Ok(b0) => {
+                    let major: EIdx = get_d_eidx(args, m_i, &b0);
+                    match prepare_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, c, is_k, rules, &major) {
+                        Err(er) => Err(er),
+                        Ok(v) => {
+                            iota_in_loop_at(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args, &v)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1237-1246 normBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 normBody` — head-normalise a body that is stored, and
+/// specialise what is stuck in it.
+pub fn norm_body(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    v: Option<u64>,
+    body: &EIdx,
+) -> Result<EIdx, CheckError> {
+    let b: BodySave = enter_body(st, v);
+    match knot_whnf_rule(pers, st, mode, eager, lane, fuel, fe, depth, body) {
+        Err(er) => Err(er),
+        Ok(w) => {
+            leave_body(st, b);
+            match specialise(pers, st, fe, CORE_WALK_FUEL, &w) {
+                Err(er) => Err(er),
+                Ok(w1) => {
+                    match mark_hot(pers, st, fe, &w1) {
+                        Err(er) => Err(er),
+                        Ok(()) => Ok(w1),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1248-1257 normUnderLamsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 normExtra` — past the λs of the variables: `ex` more
+/// λs will be applied, so what is under each of them is normalised too.
+pub fn norm_extra(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    ex: u64,
+    v: Option<u64>,
+    b: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if ex == 0 {
+        Ok(b.dup2())
+    } else if b.tag() == ETAG_LAM {
+        match view_bind(pers, st, b) {
+            None => fail_dangling_e(),
+            Some((ty, b1)) => {
+                let v1: Option<u64> = under_lam(v);
+                match norm_body(pers, st, mode, eager, lane, fuel, fe, depth, v1, &b1) {
+                    Err(er) => Err(er),
+                    Ok(b2) => {
+                        match norm_extra(pers, st, mode, eager, lane, fuel, fe, depth, ex - 1, v1, &b2) {
+                            Err(er) => Err(er),
+                            Ok(b3) => intern_e_lam(pers, st, ty, b3),
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        Ok(b.dup2())
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1248-1257 normUnderLamsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 underLam` — the variable `v`, seen from under one
+/// more λ.
+pub fn under_lam(v: Option<u64>) -> Option<u64> {
+    match v {
+        None => None,
+        Some(i) => Some(i + 1),
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1248-1257 normUnderLamsI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 normUnderLams` — normalise a λ-closed body under its
+/// first `n` λs: the body itself has been, but the λs it begins with have not, and `ex` more of
+/// them will be applied.
+pub fn norm_under_lams(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    v: Option<u64>,
+    ex: u64,
+    n: u64,
+    b: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if n == 0 {
+        norm_extra(pers, st, mode, eager, lane, fuel, fe, depth, ex, v, b)
+    } else if b.tag() == ETAG_LAM {
+        match view_bind(pers, st, b) {
+            None => fail_dangling_e(),
+            Some((ty, b1)) => {
+                match norm_under_lams(pers, st, mode, eager, lane, fuel, fe, depth, v, ex, n - 1, &b1) {
+                    Err(er) => Err(er),
+                    Ok(b2) => intern_e_lam(pers, st, ty, b2),
+                }
+            }
+        }
+    } else {
+        Ok(b.dup2())
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1259-1270 normRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 normRule` — normalise the body `body` of a rule and
+/// store it, λ-closed over `n` variables: head-normalised, and under as many of its own λs as
+/// there are further arguments.  The raw body is stored first: a firing during its own
+/// normalisation reads that.
+#[allow(clippy::too_many_arguments)]
+pub fn norm_rule(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    i: u64,
+    ctor: &NIdx,
+    ex: u64,
+    v: Option<u64>,
+    n: u64,
+    body: &EIdx,
+) -> Result<EIdx, CheckError> {
+    match close_lams(pers, st, n, body) {
+        Err(er) => Err(er),
+        Ok(raw) => {
+            rule_c_set(st, spec_key(i, ctor, ex), &raw);
+            match norm_body(pers, st, mode, eager, lane, fuel, fe, depth, v, body) {
+                Err(er) => Err(er),
+                Ok(w) => {
+                    match close_lams(pers, st, n, &w) {
+                        Err(er) => Err(er),
+                        Ok(cl) => {
+                            match norm_under_lams(pers, st, mode, eager, lane, fuel, fe, depth, v, ex, n, &cl) {
+                                Err(er) => Err(er),
+                                Ok(b) => {
+                                    rule_c_set(st, spec_key(i, ctor, ex), &b);
+                                    Ok(b)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1272-1281 specRuleRootI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 specRuleRoot` — the rule of the specialised recursor
+/// number `i` (`sr`, without projections) for the constructor of `rl`, λ-closed over its
+/// parameters and the constructor's fields, where its result is applied to `ex` arguments.  Made
+/// on first use.
+pub fn spec_rule_root(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    i: u64,
+    sr: &SpecRec,
+    rl: &IRecRule,
+    ex: u64,
+) -> Result<EIdx, CheckError> {
+    match rule_c_probe(st, &spec_key(i, &rl.ctor, ex)) {
+        Some(b) => Ok(b),
+        None => {
+            match spec_rule_body(pers, st, fe, i, sr, rl) {
+                Err(er) => Err(er),
+                Ok(body) => {
+                    match spec_nat_var(pers, st, fe, sr, rl) {
+                        Err(er) => Err(er),
+                        Ok(v) => {
+                            norm_rule(pers, st, mode, eager, lane, fuel, fe, depth, i, &rl.ctor, ex, v, sr.k + rl.nfields, &body)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1283-1297 specRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 specRuleProj` — the rule of the recursor `root` that
+/// `sr` stands for projections of, projected.
+pub fn spec_rule_proj(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    i: u64,
+    sr: &SpecRec,
+    root: &SpecRec,
+    rl: &IRecRule,
+    ex: u64,
+) -> Result<EIdx, CheckError> {
+    let n: u64 = sr.k + rl.nfields;
+    match spec_rule_root(pers, st, mode, eager, lane, fuel, fe, depth, sr.root, root, rl, 0) {
+        Err(er) => Err(er),
+        Ok(b) => {
+            match lam_body(pers, st, n, &b) {
+                Err(er) => Err(er),
+                Ok(b1) => {
+                    match mk_projs(pers, st, &b1, &sr.projs, 0) {
+                        Err(er) => Err(er),
+                        Ok(body) => {
+                            match spec_nat_var(pers, st, fe, sr, rl) {
+                                Err(er) => Err(er),
+                                Ok(v) => {
+                                    norm_rule(pers, st, mode, eager, lane, fuel, fe, depth, i, &rl.ctor, ex, v, n, &body)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1283-1297 specRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 specRule` — **the rule of a specialised recursor**:
+/// one that stands for projections has the rule of the recursor without them, projected.
+pub fn spec_rule(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    i: u64,
+    sr: &SpecRec,
+    rl: &IRecRule,
+    ex: u64,
+) -> Result<EIdx, CheckError> {
+    match rule_c_probe(st, &spec_key(i, &rl.ctor, ex)) {
+        Some(b) => Ok(b),
+        None => {
+            if sr.projs.len() == 0 {
+                spec_rule_root(pers, st, mode, eager, lane, fuel, fe, depth, i, sr, rl, ex)
+            } else {
+                match spec_at(st, sr.root) {
+                    None => spec_rule_root(pers, st, mode, eager, lane, fuel, fe, depth, i, sr, rl, ex),
+                    Some(root) => spec_rule_proj(pers, st, mode, eager, lane, fuel, fe, depth, i, sr, &root, rl, ex),
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1299-1312 ruleAtMajor
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 ruleAtMajor` — **the rule that the major premise `m`
+/// fires**, and the arguments of its constructor.
+pub fn rule_at_major(
+    pers: &PersTier,
+    st: &AState,
+    sr: &SpecRec,
+    m: &EIdx,
+) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
+    match get_app_fn(pers, st, CORE_WALK_FUEL, m) {
+        Err(er) => Err(er),
+        Ok(h) => {
+            if h.tag() == ETAG_CONST {
+                match view_const_name(pers, st, &h) {
+                    None => fail_dangling_e(),
+                    Some(cj) => {
+                        match find_rule(&sr.rules, &cj, 0) {
+                            None => Ok(None),
+                            Some(k) => {
+                                let rl: IRecRule = env::i_rec_rule_dup(&sr.rules[k]);
+                                match get_app_args(pers, st, CORE_WALK_FUEL, m) {
+                                    Err(er) => Err(er),
+                                    Ok(margs) => {
+                                        if margs.len() as u64 != sr.n_p + rl.nfields {
+                                            Ok(None)
+                                        } else {
+                                            match pin_nat_succ(st) {
+                                                Err(er) => Err(er),
+                                                Ok(ns) => {
+                                                    if cj.eq2(&ns) {
+                                                        match is_nat_succ_app(pers, st, m) {
+                                                            Err(er) => Err(er),
+                                                            Ok(true) => {
+                                                                if rl.nfields == 1 {
+                                                                    Ok(Some((rl, margs)))
+                                                                } else {
+                                                                    Ok(None)
+                                                                }
+                                                            },
+                                                            Ok(false) => Ok(None),
+                                                        }
+                                                    } else {
+                                                        Ok(Some((rl, margs)))
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Ok(None)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1314-1320 ruleAtNat
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 ruleAtNat` — `rule_at_major` at the literal `n`,
+/// which is not built as a constructor application where the rules are `Nat`'s.
+pub fn rule_at_nat(
+    pers: &PersTier,
+    st: &mut AState,
+    sr: &SpecRec,
+    n: &Nat,
+) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
+    if sr.is_nat && nat::is_zero(n) && 0 < sr.rules.len() {
+        Ok(Some((env::i_rec_rule_dup(&sr.rules[0]), Vec::new())))
+    } else if sr.is_nat && !nat::is_zero(n) && 1 < sr.rules.len() {
+        match intern_e_lit(pers, st, Literal::NatVal(ptr::new(nat::sub(n, &nat::one())))) {
+            Err(er) => Err(er),
+            Ok(l) => {
+                let mut margs: Vec<EIdx> = Vec::with_capacity(1);
+                margs.push(l);
+                Ok(Some((env::i_rec_rule_dup(&sr.rules[1]), margs)))
+            }
+        }
+    } else {
+        match nat_lit_to_constructor(pers, st, n) {
+            Err(er) => Err(er),
+            Ok(m) => rule_at_major(pers, st, sr, &m),
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1322-1331 ruleAtAnswer
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 ruleAtAnswer` — `rule_at_major` at an answer of
+/// `whnf`'s loop: none at an applied truth value.
+pub fn rule_at_answer(
+    pers: &PersTier,
+    st: &mut AState,
+    fe: &IFEnv,
+    sr: &SpecRec,
+    w: &EIdx,
+) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
+    if w.tag() == ETAG_LIT {
+        match view_lit(pers, st, w) {
+            None => fail_dangling_e(),
+            Some(Literal::NatVal(n)) => {
+                if fe.nat_lit {
+                    rule_at_nat(pers, st, sr, &n)
+                } else {
+                    Ok(None)
+                }
+            }
+            Some(_) => Ok(None),
+        }
+    } else {
+        match rule_at_major(pers, st, sr, w) {
+            Err(er) => Err(er),
+            Ok(None) => Ok(None),
+            Ok(Some((rl, margs))) => {
+                if margs.len() == 0 {
+                    Ok(Some((rl, margs)))
+                } else {
+                    match is_applied_lit(pers, st, w) {
+                        Err(er) => Err(er),
+                        Ok(true) => Ok(None),
+                        Ok(false) => Ok(Some((rl, margs))),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1333-1347 loopRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopRuleWhnf` — a closed major premise of a recursor
+/// with two rules, head-normalised.
+pub fn loop_rule_whnf(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    sr: &SpecRec,
+    major: &EIdx,
+) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
+    match knot_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, major) {
+        Err(er) => Err(er),
+        Ok(w) => rule_at_answer(pers, st, fe, sr, &w),
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1333-1347 loopRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopRuleTwo` — a closed major premise of a recursor
+/// with two rules: head-normalised, unless it is a constructor application already.
+pub fn loop_rule_two(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    sr: &SpecRec,
+    major: &EIdx,
+) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
+    match is_nat_succ_app(pers, st, major) {
+        Err(er) => Err(er),
+        Ok(true) => {
+            loop_rule_whnf(pers, st, mode, eager, lane, fuel, fe, depth, sr, major)
+        },
+        Ok(false) => {
+            match rule_at_major(pers, st, sr, major) {
+                Err(er) => Err(er),
+                Ok(Some(x)) => Ok(Some(x)),
+                Ok(None) => loop_rule_whnf(pers, st, mode, eager, lane, fuel, fe, depth, sr, major),
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1333-1347 loopRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopRule` — **the rule that a specialised recursor
+/// fires at `major`**, and the arguments of the constructor.
+pub fn loop_rule(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    sr: &SpecRec,
+    major: &EIdx,
+) -> Result<Option<(IRecRule, Vec<EIdx>)>, CheckError> {
+    if !sr.is_k && 1 < sr.rules.len() && !is_open(pers, st, major) {
+        loop_rule_two(pers, st, mode, eager, lane, fuel, fe, depth, sr, major)
+    } else {
+        match prepare_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, &sr.rec_n, sr.is_k, &sr.rules, major) {
+            Err(er) => Err(er),
+            Ok(MajorView::Ctor(m, _, _, _, _, _, _)) => rule_at_major(pers, st, sr, &m),
+            Ok(MajorView::Stuck(_)) => Ok(None),
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1349-1364 specIotaI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 specIotaFire` — the rule `rl` at the parameters, the
+/// fields `margs` and the arguments past the major premise, at position `p`.
+#[allow(clippy::too_many_arguments)]
+pub fn spec_iota_fire(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    i: u64,
+    sr: &SpecRec,
+    args: &Vec<EIdx>,
+    p: usize,
+    rl: &IRecRule,
+    margs: &Vec<EIdx>,
+) -> Result<EIdx, CheckError> {
+    match spec_rule(pers, st, mode, eager, lane, fuel, fe, depth, i, sr, rl, (args.len() - (p + 1)) as u64) {
+        Err(er) => Err(er),
+        Ok(b) => {
+            match mk_app_range(pers, st, &b, args, 0, clamp_to(sr.k, args.len())) {
+                Err(er) => Err(er),
+                Ok(f1) => {
+                    match mk_app_n_from(pers, st, &f1, margs, clamp_to(sr.n_p, margs.len())) {
+                        Err(er) => Err(er),
+                        Ok(f2) => mk_app_n_from(pers, st, &f2, args, p + 1),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1349-1364 specIotaI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 specIota` — **the ι step of a specialised recursor**,
+/// number `i`, on the arguments `args`: the rule at the parameters and the fields.  The reduct is
+/// a β-redex: the memo of the head normalisation then finds the reduct of an equal firing.
+pub fn spec_iota(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    i: u64,
+    args: &Vec<EIdx>,
+) -> Result<Option<EIdx>, CheckError> {
+    match spec_at(st, i) {
+        None => Ok(None),
+        Some(sr) => {
+            let p: usize = clamp_to(major_pos(&sr), args.len());
+            if p < args.len() {
+                match loop_rule(pers, st, mode, eager, lane, fuel, fe, depth, &sr, &args[p]) {
+                    Err(er) => Err(er),
+                    Ok(None) => Ok(None),
+                    Ok(Some((rl, margs))) => {
+                        match spec_iota_fire(pers, st, mode, eager, lane, fuel, fe, depth, i, &sr, args, p, &rl, &margs) {
+                            Err(er) => Err(er),
+                            Ok(x) => Ok(Some(x)),
+                        }
+                    }
+                }
+            } else {
+                Ok(None)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1374-1387 loopIotaI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopLitsOk` — may a recursor be specialised here?
+/// Asked of the environment once, before the first one.
+pub fn loop_lits_ok(pers: &PersTier, st: &mut AState, fe: &IFEnv) -> Result<bool, CheckError> {
+    if has_specs(st) {
+        Ok(true)
+    } else {
+        lit_ops_ok(pers, st, fe)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1374-1387 loopIotaI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopIotaNew` — the recursor is specialised to its
+/// prefix `args[..r_p]` here, on the second round; `tail` are the arguments past the prefix.
+#[allow(clippy::too_many_arguments)]
+pub fn loop_iota_new(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+    tail: &Vec<EIdx>,
+) -> Result<Option<EIdx>, CheckError> {
+    if is_hyp(st, e) {
+        match loop_lits_ok(pers, st, fe) {
+            Err(er) => Err(er),
+            Ok(false) => Ok(None),
+            Ok(true) => match specialisable(pers, st, fe, cv, us, m_i, r_p, is_k, rules) {
+                Err(er) => Err(er),
+                Ok(false) => Ok(None),
+                Ok(true) => {
+                    let pre: Vec<EIdx> = eidx_copy_upto(args, clamp_to(r_p, args.len()), 0, Vec::new());
+                    match get_spec(pers, st, c, us, m_i, r_p, is_k, rules, ctor_params(pers, fe, rules), pre) {
+                        Err(er) => Err(er),
+                        Ok(p) => spec_iota(pers, st, mode, eager, lane, fuel, fe, depth, p.0, tail),
+                    }
+                }
+            },
+        }
+    } else {
+        Ok(None)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1374-1387 loopIotaI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopIota` — **the second round of a loop**: the redex
+/// `c.{us} args[..m_i + 1]`, the prefix of the spine `e` of the arguments `args`, applied to the
+/// rest of them and to `rest[i..]`, fires through the recursor specialised to its prefix, where
+/// there is one already, or where an earlier ι step has produced the redex as an induction
+/// hypothesis.
+#[allow(clippy::too_many_arguments)]
+pub fn loop_iota(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+    rest: &Vec<EIdx>,
+    i: usize,
+) -> Result<Option<EIdx>, CheckError> {
+    if (args.len() as u64) < r_p {
+        fail(CheckError::Internal(code_points(&M_LOOP_PREFIX)))
+    } else {
+        match drop_args(pers, st, sub_nat(args.len() as u64, r_p), e) {
+            Err(er) => Err(er),
+            Ok(pn) => {
+                let tail0: Vec<EIdx> = eidx_copy_upto(args, args.len(), clamp_to(r_p, args.len()), Vec::new());
+                let tail: Vec<EIdx> = eidx_copy_upto(rest, rest.len(), i, tail0);
+                match spec_ix_probe(st, &eidx_nat_key(&pn, 0)) {
+                    Some(j) => spec_iota(pers, st, mode, eager, lane, fuel, fe, depth, j, &tail),
+                    None => {
+                        match drop_args(pers, st, sub_nat(args.len() as u64, m_i + 1), e) {
+                            Err(er) => Err(er),
+                            Ok(e1) => {
+                                loop_iota_new(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, &e1, args, &tail)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1229-1235 iotaAtI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaAt` — the ι step at the spine `e` as it stands:
+/// the loop's own once a recursor is specialised.
+#[allow(clippy::too_many_arguments)]
+pub fn iota_at(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+) -> Result<Option<EIdx>, CheckError> {
+    if has_specs(st) {
+        iota_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args)
+    } else {
+        let sargs: Vec<EIdx> = take_eidx(args, clamp_to(m_i + 1, args.len()));
+        iota_rec_at(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args.len() as u64, &sargs)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI
+/// con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaPlainIn` — the ι step as it stands (`iota_at`),
+/// its answer applied to all arguments past the major premise.
+#[allow(clippy::too_many_arguments)]
+pub fn iota_plain_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+    rest: &Vec<EIdx>,
+    i: usize,
+) -> Result<Option<EIdx>, CheckError> {
+    match iota_at(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args) {
+        Err(er) => Err(er),
+        Ok(None) => Ok(None),
+        Ok(Some(x)) => {
+            match mk_app_n_from(pers, st, &x, args, clamp_to(m_i + 1, args.len())) {
+                Err(er) => Err(er),
+                Ok(y) => {
+                    match mk_app_n_from(pers, st, &y, rest, i) {
+                        Err(er) => Err(er),
+                        Ok(z) => Ok(Some(z)),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI
+/// con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaLoops` — **the ι step of `whnf`'s loop** at the
+/// stored recursor `c`, on the spine `e` of the arguments `args`, more than `m_i` of them, which
+/// is applied to `rest[i..]`: through a specialised recursor (`loop_iota`), or as it stands
+/// (`iota_plain_in`).
+#[allow(clippy::too_many_arguments)]
+pub fn iota_loops(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+    args: &Vec<EIdx>,
+    rest: &Vec<EIdx>,
+    i: usize,
+) -> Result<Option<EIdx>, CheckError> {
+    if st.caches.loops.has_hyps {
+        match loop_iota(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args, rest, i) {
+            Err(er) => Err(er),
+            Ok(Some(x)) => Ok(Some(x)),
+            Ok(None) => iota_plain_in(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args, rest, i),
+        }
+    } else {
+        iota_plain_in(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, args, rest, i)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1389-1404 hotValueI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 hotValue` — the value `v` of the hot definition
+/// `n.{us}`, head-normalised under its `k` leading λs, for an application to `nargs` arguments.
+/// Made on first use.
+#[allow(clippy::too_many_arguments)]
+pub fn hot_value(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    n: &NIdx,
+    us: &LsIdx,
+    v: &EIdx,
+    k: u64,
+    nargs: u64,
+) -> Result<EIdx, CheckError> {
+    match hot_c_probe(st, &hot_key(n, us, nargs)) {
+        Some(b) => Ok(b),
+        None => {
+            hot_c_set(st, hot_key(n, us, nargs), v);
+            match lam_body(pers, st, k, v) {
+                Err(er) => Err(er),
+                Ok(body) => {
+                    match norm_body(pers, st, mode, eager, lane, fuel, fe, depth, None, &body) {
+                        Err(er) => Err(er),
+                        Ok(w) => {
+                            match with_lam_body(pers, st, k, v, &w) {
+                                Err(er) => Err(er),
+                                Ok(v1) => {
+                                    match norm_under_lams(pers, st, mode, eager, lane, fuel, fe, depth, None, sub_nat(nargs, k), k, &v1) {
+                                        Err(er) => Err(er),
+                                        Ok(b) => {
+                                            hot_c_set(st, hot_key(n, us, nargs), &b);
+                                            Ok(b)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 unfoldHotAt` — a hot definition's stored value `v`,
+/// with no more λs than `e` has arguments, through its normalised value.
+#[allow(clippy::too_many_arguments)]
+pub fn unfold_hot_at(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+    n: &NIdx,
+    us: &LsIdx,
+    opn: bool,
+    v: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    match lam_count(pers, st, v) {
+        Err(er) => Err(er),
+        Ok(k) => {
+            match get_app_args(pers, st, CORE_WALK_FUEL, e) {
+                Err(er) => Err(er),
+                Ok(args) => {
+                    if k <= args.len() as u64 {
+                        match hot_value(pers, st, mode, eager, lane, fuel, fe, depth, n, us, v, k, args.len() as u64) {
+                            Err(er) => Err(er),
+                            Ok(b) => {
+                                match lam_body(pers, st, k, &b) {
+                                    Err(er) => Err(er),
+                                    Ok(b1) => {
+                                        let q: usize = clamp_to(k, args.len());
+                                        match inst_rev_range_at(pers, st, opn, &b1, &args, 0, q) {
+                                            Err(er) => Err(er),
+                                            Ok(x) => {
+                                                match mk_app_n_from(pers, st, &x, &args, q) {
+                                                    Err(er) => Err(er),
+                                                    Ok(y) => Ok(Some(y)),
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        unfold_definition(pers, st, fe, e)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 unfoldHot` — a hot definition through its normalised
+/// value.
+#[allow(clippy::too_many_arguments)]
+pub fn unfold_hot(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+    n: &NIdx,
+    us: &LsIdx,
+    opn: bool,
+) -> Result<Option<EIdx>, CheckError> {
+    match env::ifenv_find(pers, fe, n) {
+        Some(IConstantInfo::DefnInfo(cv, value, _)) => {
+            match view_ls_len(pers, st, us) {
+                None => fail_dangling_ls(),
+                Some(usl) => {
+                    if usl != cv.level_params.len() {
+                        Ok(None)
+                    } else {
+                        match const_val_at(pers, st, n, &cv.level_params, value, us) {
+                            Err(er) => Err(er),
+                            Ok(v) => {
+                                unfold_hot_at(pers, st, mode, eager, lane, fuel, fe, depth, e, n, us, opn, &v)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Some(_) => Ok(None),
+        None => Ok(None),
+    }
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:466-470 iotaNumArgs
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 iotaNumArgs` — `n` and the length of an application
+/// spine, without building its arguments.
+pub fn iota_num_args(pers: &PersTier, st: &AState, fuel: u64, e: &EIdx, n: u64) -> Result<u64, CheckError> {
+    if fuel == 0 {
+        fail(CheckError::Internal(code_points(&M_FUEL_WHNF_SPINE)))
+    } else if e.tag() == ETAG_APP {
+        match view_app(pers, st, e) {
+            None => fail_dangling_e(),
+            Some((f, _)) => iota_num_args(pers, st, fuel - 1, &f, n + 1),
+        }
+    } else {
+        Ok(n)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1406-1428 unfoldLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 unfoldLoop` — **δ in `whnf`**, once a recursor is
+/// specialised: a hot definition through its normalised value, any other one as it is stored.  An
+/// operation the core computes on literals is left alone until its arguments are there.
+pub fn unfold_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    match get_app_fn(pers, st, CORE_WALK_FUEL, e) {
+        Err(er) => Err(er),
+        Ok(h) => {
+            if h.tag() == ETAG_CONST {
+                match view_const(pers, st, &h) {
+                    None => fail_dangling_e(),
+                    Some((n, us)) => {
+                        let o: bool = is_open(pers, st, e);
+                        match iota_num_args(pers, st, CORE_WALK_FUEL, e, 0) {
+                            Err(er) => Err(er),
+                            Ok(nargs) => {
+                                match is_pending_lit_op(st, o, &n, nargs) {
+                                    Err(er) => Err(er),
+                                    Ok(true) => Ok(None),
+                                    Ok(false) => {
+                                        if is_hot_name(st, &n) {
+                                            unfold_hot(pers, st, mode, eager, lane, fuel, fe, depth, e, &n, &us, o)
+                                        } else {
+                                            unfold_definition(pers, st, fe, e)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Ok(None)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfAppIotaIn` — the ι step of `whnf_app_in`'s loop
+/// at the application `node = hd vargs` it has accumulated, which is applied to `rest[i..]`.
+pub fn whnf_app_iota_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    node: &EIdx,
+    hd: &EIdx,
+    vargs: &Vec<EIdx>,
+    rest: &Vec<EIdx>,
+    i: usize,
+) -> Result<Option<EIdx>, CheckError> {
+    if hd.tag() == ETAG_CONST {
+        match view_const(pers, st, hd) {
+            None => fail_dangling_e(),
+            Some((c, us)) => {
+                match env::ifenv_find(pers, fe, &c) {
+                    Some(IConstantInfo::RecInfo(cv, m_i, r_p, is_k, rules)) => {
+                        if vargs.len() as u64 != *m_i + 1 {
+                            Ok(None)
+                        } else {
+                            match view_ls_len(pers, st, &us) {
+                                None => fail_dangling_ls(),
+                                Some(usl) => {
+                                    if usl != cv.level_params.len() {
+                                        Ok(None)
+                                    } else {
+                                        iota_loops(pers, st, mode, eager, lane, fuel, fe, depth, &c, &us, cv, *m_i, *r_p, *is_k, rules, node, vargs, rest, i)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Some(_) => Ok(None),
+                    None => Ok(None),
+                }
+            }
+        }
+    } else {
+        Ok(None)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfAppIn` — `whnf_app` in `whnf`'s loop: `opn`, a
+/// value may be open; the ι step is `iota_loops`.
+#[allow(clippy::too_many_arguments)]
+pub fn whnf_app_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    opn: bool,
+    v: &EIdx,
+    hd: &EIdx,
+    vargs: Vec<EIdx>,
+    same: bool,
+    args: &Vec<EIdx>,
+    nodes: &Vec<EIdx>,
+    i: usize,
+) -> Result<WhnfStep, CheckError> {
+    if i >= args.len() {
+        Ok(WhnfStep::Done(v.dup2()))
+    } else {
+        let a: EIdx = args[i].dup2();
+        let node: EIdx = nodes[i].dup2();
+        if v.tag() == ETAG_LAM {
+            match view_bind(pers, st, v) {
+                None => fail_dangling_e(),
+                Some((_, body)) => beta_peel(pers, st, opn, &body, i, args, i + 1),
+            }
+        } else {
+            match intern_app_rebuilt(pers, st, &node, same, v, &a) {
+                Err(er) => Err(er),
+                Ok(ap) => {
+                    let same2: bool = ap.eq2(&node);
+                    let mut va: Vec<EIdx> = vargs;
+                    va.push(a);
+                    match whnf_app_iota_in(pers, st, mode, eager, lane, fuel, fe, depth, &ap, hd, &va, args, i + 1) {
+                        Err(er) => Err(er),
+                        Ok(None) => whnf_app_in(pers, st, mode, eager, lane, fuel, fe, depth, opn, &ap, hd, va, same2, args, nodes, i + 1),
+                        Ok(Some(e2)) => Ok(WhnfStep::Cont(e2)),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfStuckSpec` — in `whnf`'s loop, at a specialised
+/// recursor's constant `h`.
+pub fn whnf_stuck_spec(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    h: &EIdx,
+    e: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match spec_num(pers, st, h) {
+        Err(er) => Err(er),
+        Ok(None) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(Some(i)) => {
+            match get_app_args(pers, st, CORE_WALK_FUEL, e) {
+                Err(er) => Err(er),
+                Ok(args) => {
+                    match spec_iota(pers, st, mode, eager, lane, fuel, fe, depth, i, &args) {
+                        Err(er) => Err(er),
+                        Ok(None) => Ok(WhnfStep::Done(e.dup2())),
+                        Ok(Some(x)) => Ok(WhnfStep::Cont(x)),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfStuckRec` — in `whnf`'s loop, at a stored
+/// recursor `c`.
+#[allow(clippy::too_many_arguments)]
+pub fn whnf_stuck_rec(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    c: &NIdx,
+    us: &LsIdx,
+    cv: &IConstantVal,
+    m_i: u64,
+    r_p: u64,
+    is_k: bool,
+    rules: &Vec<IRecRule>,
+    e: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match view_ls_len(pers, st, us) {
+        None => fail_dangling_ls(),
+        Some(usl) => {
+            if usl != cv.level_params.len() {
+                Ok(WhnfStep::Done(e.dup2()))
+            } else {
+                match get_app_args(pers, st, CORE_WALK_FUEL, e) {
+                    Err(er) => Err(er),
+                    Ok(sargs) => {
+                        if m_i + 1 <= sargs.len() as u64 {
+                            let none: Vec<EIdx> = Vec::new();
+                            match iota_loops(pers, st, mode, eager, lane, fuel, fe, depth, c, us, cv, m_i, r_p, is_k, rules, e, &sargs, &none, 0) {
+                                Err(er) => Err(er),
+                                Ok(None) => Ok(WhnfStep::Done(e.dup2())),
+                                Ok(Some(x)) => Ok(WhnfStep::Cont(x)),
+                            }
+                        } else {
+                            Ok(WhnfStep::Done(e.dup2()))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfStuckIn` — `whnf_stuck` in `whnf`'s loop.
+pub fn whnf_stuck_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    h: &EIdx,
+    e: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    if h.tag() == ETAG_CONST {
+        match view_const(pers, st, h) {
+            None => fail_dangling_e(),
+            Some((c, us)) => {
+                match env::ifenv_find(pers, fe, &c) {
+                    Some(IConstantInfo::RecInfo(cv, m_i, r_p, is_k, rules)) => {
+                        whnf_stuck_rec(pers, st, mode, eager, lane, fuel, fe, depth, &c, &us, cv, *m_i, *r_p, *is_k, rules, e)
+                    }
+                    Some(_) => Ok(WhnfStep::Done(e.dup2())),
+                    None => Ok(WhnfStep::Done(e.dup2())),
+                }
+            }
+        }
+    } else if h.tag() == ETAG_FVAR {
+        whnf_stuck_spec(pers, st, mode, eager, lane, fuel, fe, depth, h, e)
+    } else {
+        Ok(WhnfStep::Done(e.dup2()))
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 projOpenIn` — the projection of an open scrutinee: a
+/// stuck one keeps the normalised scrutinee `c`.
+pub fn proj_open_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    sn: &NIdx,
+    i: u64,
+    c: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match is_nat_succ_app(pers, st, c) {
+        Err(er) => Err(er),
+        Ok(true) => {
+            match intern_e_proj(pers, st, sn.dup2(), i, c.dup2()) {
+                Err(er) => Err(er),
+                Ok(x) => Ok(WhnfStep::Done(x)),
+            }
+        },
+        Ok(false) => {
+            match reduce_proj_core(pers, st, mode, fe, sn, i, c) {
+                Err(er) => Err(er),
+                Ok(Some(m)) => Ok(WhnfStep::Cont(m)),
+                Ok(None) => {
+                    match intern_e_proj(pers, st, sn.dup2(), i, c.dup2()) {
+                        Err(er) => Err(er),
+                        Ok(x) => Ok(WhnfStep::Done(x)),
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 projClosedIn` — the projection `e` of a closed
+/// scrutinee, whose answer is `c`.
+pub fn proj_closed_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    fe: &IFEnv,
+    e: &EIdx,
+    sn: &NIdx,
+    i: u64,
+    c: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match is_whnf_answer(pers, st, fe, c) {
+        Err(er) => Err(er),
+        Ok(true) => {
+            match reduce_proj_core(pers, st, mode, fe, sn, i, c) {
+                Err(er) => Err(er),
+                Ok(Some(m)) => Ok(WhnfStep::Cont(m)),
+                Ok(None) => Ok(WhnfStep::Done(e.dup2())),
+            }
+        },
+        Ok(false) => Ok(WhnfStep::Done(e.dup2())),
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 projInLoop` — **the projection inside `whnf`'s loop**
+/// `e = pe.i`, once a recursor is specialised: folded into the loop, or fired on the loop's
+/// answer for the scrutinee.
+pub fn proj_in_loop(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+    sn: &NIdx,
+    i: u64,
+    pe: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match fold_proj(pers, st, sn, i, pe) {
+        Err(er) => Err(er),
+        Ok(Some(f)) => Ok(WhnfStep::Cont(f)),
+        Ok(None) => {
+            match knot_whnf_in(pers, st, mode, eager, lane, fuel, fe, depth, pe) {
+                Err(er) => Err(er),
+                Ok(c) => {
+                    if is_open(pers, st, pe) {
+                        proj_open_in(pers, st, mode, fe, sn, i, &c)
+                    } else {
+                        proj_closed_in(pers, st, mode, fe, e, sn, i, &c)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreHeadIn` — the `.app` clause in `whnf`'s loop,
+/// past the projection that folds: the spine's head `hd` normalised; `hot`, a recursor is
+/// specialised.
+#[allow(clippy::too_many_arguments)]
+pub fn whnf_core_head_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    hot: bool,
+    e: &EIdx,
+    hd: &EIdx,
+    args: &Vec<EIdx>,
+    nodes: &Vec<EIdx>,
+) -> Result<WhnfStep, CheckError> {
+    match knot_whnf_core_in(pers, st, mode, eager, lane, fuel, fe, depth, hd) {
+        Err(er) => Err(er),
+        Ok(v) => {
+            let same: bool = v.eq2(hd);
+            match head_and_args(pers, st, &v) {
+                Err(er) => Err(er),
+                Ok(hv) => {
+                    if hot {
+                        match spec_num(pers, st, &hv.0) {
+                            Err(er) => Err(er),
+                            Ok(Some(_)) => {
+                                match mk_app_n_from(pers, st, &v, args, 0) {
+                                    Err(er) => Err(er),
+                                    Ok(x) => whnf_stuck_in(pers, st, mode, eager, lane, fuel, fe, depth, &hv.0, &x),
+                                }
+                            }
+                            Ok(None) => {
+                                let o: bool = is_open(pers, st, e);
+                                whnf_app_in(pers, st, mode, eager, lane, fuel, fe, depth, o, &v, &hv.0, hv.1, same, args, nodes, 0)
+                            }
+                        }
+                    } else {
+                        whnf_app_in(pers, st, mode, eager, lane, fuel, fe, depth, false, &v, &hv.0, hv.1, same, args, nodes, 0)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreStepAppIn` — the `.app` clause in `whnf`'s
+/// loop at a head that is not its own head normal form: a projection head that folds into its
+/// loop keeps its spine; a loop fires on its whole spine.
+pub fn whnf_core_step_app_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match get_app_spine(pers, st, CORE_WALK_FUEL, e) {
+        Err(er) => Err(er),
+        Ok(sp) => {
+            if has_specs(st) {
+                match fold_head(pers, st, &sp.0) {
+                    Err(er) => Err(er),
+                    Ok(Some(f)) => {
+                        match mk_app_n_from(pers, st, &f, &sp.1, 0) {
+                            Err(er) => Err(er),
+                            Ok(x) => Ok(WhnfStep::Cont(x)),
+                        }
+                    }
+                    Ok(None) => whnf_core_head_in(pers, st, mode, eager, lane, fuel, fe, depth, true, e, &sp.0, &sp.1, &sp.2),
+                }
+            } else {
+                whnf_core_head_in(pers, st, mode, eager, lane, fuel, fe, depth, false, e, &sp.0, &sp.1, &sp.2)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreStepLetIn` — a let-expression in `whnf`'s
+/// loop: a value with loose bound variables is not copied to its occurrences.
+pub fn whnf_core_step_let_in(
+    pers: &PersTier,
+    st: &mut AState,
+    e: &EIdx,
+    v: &EIdx,
+    b: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    if has_specs(st) && is_open(pers, st, v) {
+        Ok(WhnfStep::Done(e.dup2()))
+    } else {
+        match instantiate1_fast(pers, st, CORE_WALK_FUEL, b, v, 0) {
+            Err(er) => Err(er),
+            Ok(x) => Ok(WhnfStep::Cont(x)),
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreStepIn` — **one head-normalization step of
+/// `whnf`'s loop** (`whnf_core_step`).
+pub fn whnf_core_step_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    h: &EIdx,
+    e: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match view(pers, st, e) {
+        Err(er) => Err(er),
+        Ok(ENodeView::Sort(_)) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(ENodeView::FVar(_, _)) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(ENodeView::ForallE(_, _)) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(ENodeView::Lam(_, _)) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(ENodeView::Const(_, _)) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(ENodeView::Lit(_)) => Ok(WhnfStep::Done(e.dup2())),
+        Ok(ENodeView::App(_, _)) => {
+            if is_stuck_head(h) {
+                whnf_stuck_in(pers, st, mode, eager, lane, fuel, fe, depth, h, e)
+            } else {
+                whnf_core_step_app_in(pers, st, mode, eager, lane, fuel, fe, depth, e)
+            }
+        }
+        Ok(ENodeView::Proj(sn, i, pe)) => {
+            if has_specs(st) {
+                proj_in_loop(pers, st, mode, eager, lane, fuel, fe, depth, e, &sn, i, &pe)
+            } else {
+                whnf_core_step_proj(pers, st, mode, eager, lane, fuel, fe, false, depth, e, &sn, i, &pe)
+            }
+        }
+        Ok(ENodeView::LetE(_, v, b)) => whnf_core_step_let_in(pers, st, e, &v, &b),
+        Ok(ENodeView::BVar(_)) => {
+            if has_specs(st) {
+                Ok(WhnfStep::Done(e.dup2()))
+            } else {
+                fail(CheckError::NotImplemented(code_points(&M_BVAR_WHNF)))
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:426-435 LoopState.storeCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 coreCSet`.
+pub fn core_c_set(st: &mut AState, e: &EIdx, r: &EIdx) {
+    let _ = st.caches.loops.core_c.insert(e.dup2(), r.dup2());
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:426-435 LoopState.storeCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 openCoreCSet` — an open term.
+pub fn open_core_c_set(st: &mut AState, e: &EIdx, r: &EIdx) {
+    let _ = st.caches.loops.open_core_c.insert(e.dup2(), r.dup2());
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:437-446 LoopState.storeWhnf
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopWhnfCSet`.
+pub fn loop_whnf_c_set(st: &mut AState, e: &EIdx, r: &EIdx) {
+    let _ = st.caches.loops.whnf_c.insert(e.dup2(), r.dup2());
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:437-446 LoopState.storeWhnf
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 openWhnfCSet` — an open term.
+pub fn open_whnf_c_set(st: &mut AState, e: &EIdx, r: &EIdx) {
+    let _ = st.caches.loops.open_whnf_c.insert(e.dup2(), r.dup2());
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 coreCProbe`.
+pub fn core_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
+    match st.caches.loops.core_c.get(e) {
+        Some(r) => Some(r.dup2()),
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 openCoreCProbe`.
+pub fn open_core_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
+    match st.caches.loops.open_core_c.get(e) {
+        Some(r) => Some(r.dup2()),
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 loopWhnfCProbe`.
+pub fn loop_whnf_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
+    match st.caches.loops.whnf_c.get(e) {
+        Some(r) => Some(r.dup2()),
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 openWhnfCProbe`.
+pub fn open_whnf_c_probe(st: &AState, e: &EIdx) -> Option<EIdx> {
+    match st.caches.loops.open_whnf_c.get(e) {
+        Some(r) => Some(r.dup2()),
+        None => None,
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:426-435 LoopState.storeCore
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeCoreIn` — store an answer of `whnf_core` inside
+/// `whnf`'s loop.
+pub fn store_core_in(pers: &PersTier, st: &mut AState, e: &EIdx, r: &EIdx) {
+    if is_open(pers, st, e) {
+        open_core_c_set(st, e, r)
+    } else {
+        core_c_set(st, e, r)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:448-458 storeChainI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeKeysIn` — the keys `pend[i..]` map to `v` in the
+/// loops' memos.
+pub fn store_keys_in(pers: &PersTier, st: &mut AState, pend: &Vec<EIdx>, i: usize, v: &EIdx) {
+    let mut j: usize = i;
+    loop {
+        if j >= pend.len() {
+            return;
+        }
+        store_core_in(pers, st, &pend[j], v);
+        j = j + 1;
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:448-458 storeChainI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 storeChainIn` — store a finished chain of `whnf`'s
+/// loop: in the loops' memos once a recursor is specialised, else as any other.
+pub fn store_chain_in(pers: &PersTier, st: &mut AState, pend: &Vec<EIdx>, pend_c: &Vec<EIdx>, v: &EIdx) {
+    if pend.len() == 0 {
+    } else if has_specs(st) {
+        store_keys_in(pers, st, pend, 0, v);
+    } else {
+        whnf_core_store_chain(st, false, pend, pend_c, v);
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:460-472 whnfCoreLookupI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreLookupIn` — the memo of `whnf_core` in
+/// `whnf`'s loop: the loops' own, and then the plain one, where no term mentions a specialised
+/// recursor.
+pub fn whnf_core_lookup_in(pers: &PersTier, st: &AState, e: &EIdx) -> Option<EIdx> {
+    if has_specs(st) {
+        if is_open(pers, st, e) {
+            open_core_c_probe(st, e)
+        } else {
+            match core_c_probe(st, e) {
+                Some(x) => Some(x),
+                None => {
+                    if mentions_spec(pers, st, e) {
+                        None
+                    } else {
+                        whnf_core_probe(st, e)
+                    }
+                }
+            }
+        }
+    } else {
+        whnf_core_probe(st, e)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreLookupInAt` — the loop's lookup.
+pub fn whnf_core_lookup_in_at(pers: &PersTier, st: &AState, key: bool, e: &EIdx) -> Option<EIdx> {
+    if key {
+        whnf_core_lookup_in(pers, st, e)
+    } else {
+        None
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfCoreLoopIn` — `whnf_core_loop` in `whnf`'s loop.
+pub fn whnf_core_loop_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    n: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    let mut k: u64 = n;
+    let mut cur: EIdx = e.dup2();
+    let mut pend: Vec<EIdx> = Vec::new();
+    let mut pend_c: Vec<EIdx> = Vec::new();
+    loop {
+        if k == 0 {
+            return fail(CheckError::Internal(code_points(&M_FUEL_WHNF_CORE_LOOP)));
+        }
+        if whnf_core_stuck_tag(&cur) {
+            store_chain_in(pers, st, &pend, &pend_c, &cur);
+            return Ok(cur);
+        }
+        match get_app_fn(pers, st, CORE_WALK_FUEL, &cur) {
+            Err(er) => return Err(er),
+            Ok(h) => {
+                let key: bool = whnf_core_key(&h, &cur);
+                match whnf_core_lookup_in_at(pers, st, key, &cur) {
+                    Some(r) => {
+                        let none_c: Vec<EIdx> = Vec::new();
+                        store_chain_in(pers, st, &pend, &none_c, &r);
+                        return Ok(r);
+                    }
+                    None => {
+                        let safe: bool = whnf_core_cheap_safe(&h, &cur);
+                        match whnf_core_step_in(pers, st, mode, eager, lane, fuel, fe, depth, &h, &cur) {
+                            Err(er) => return Err(er),
+                            Ok(WhnfStep::Done(v)) => {
+                                let stb: bool = whnf_core_stores_done(key, &cur, &v);
+                                let pend2: Vec<EIdx> = push_key(stb, &cur, pend);
+                                let pend_c2: Vec<EIdx> = push_cheap_key(safe, stb, &cur, pend_c);
+                                store_chain_in(pers, st, &pend2, &pend_c2, &v);
+                                return Ok(v);
+                            }
+                            Ok(WhnfStep::Cont(e2)) => {
+                                pend = push_key(key, &cur, pend);
+                                pend_c = push_cheap_key(safe, key, &cur, pend_c);
+                                cur = e2;
+                                k = k - 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// con-leche: none — con-leche's loop is a `partial_fixpoint` without a budget (its task #684)
 /// Lean twin: `proof/ConRon/Arena/Core.lean:3856-3862 whnfLoopFuel` — step budget of
 /// the `whnf` reduction loop.  Literal-acceleration and delta steps are
@@ -9772,7 +12143,7 @@ pub fn whnf_step(
 ) -> Result<WhnfStep, CheckError> {
     match knot_whnf_core(pers, st, mode, eager, lane, fuel, fe, false, depth, e) {
         Err(er) => Err(er),
-        Ok(e1) => match reduce_nat(pers, st, mode, eager, lane, fuel, fe, depth, &e1) {
+        Ok(e1) => match reduce_nat(pers, st, mode, eager, lane, fuel, fe, false, depth, &e1) {
             Err(er) => Err(er),
             Ok(Some(e2)) => if e2.tag() == ETAG_LIT {
                 Ok(WhnfStep::Done(e2))
@@ -9839,6 +12210,218 @@ pub fn whnf_body(
     e: &EIdx,
 ) -> Result<EIdx, CheckError> {
     whnf_loop(pers, st, mode, eager, lane, fuel, fe, depth, WHNF_LOOP_FUEL, e)
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1766-1788 whnfLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 deltaIn` — δ in the loop that looks for loops (an
+/// operation's argument can have specialised the first recursor).
+pub fn delta_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<Option<EIdx>, CheckError> {
+    if has_specs(st) {
+        unfold_loop(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    } else {
+        unfold_definition(pers, st, fe, e)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1766-1788 whnfLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfStepIn` — one iteration of the reduction loop
+/// that looks for loops and runs them specialised.
+pub fn whnf_step_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<WhnfStep, CheckError> {
+    match knot_whnf_core_in(pers, st, mode, eager, lane, fuel, fe, depth, e) {
+        Err(er) => Err(er),
+        Ok(e1) => {
+            let hot: bool = has_specs(st);
+            match reduce_nat(pers, st, mode, eager, lane, fuel, fe, hot, depth, &e1) {
+                Err(er) => Err(er),
+                Ok(Some(e2)) => {
+                    if e2.tag() == ETAG_LIT {
+                        Ok(WhnfStep::Done(e2))
+                    } else {
+                        Ok(WhnfStep::Cont(e2))
+                    }
+                }
+                Ok(None) => match delta_in(pers, st, mode, eager, lane, fuel, fe, depth, &e1) {
+                    Err(er) => Err(er),
+                    Ok(Some(e2)) => Ok(WhnfStep::Cont(e2)),
+                    Ok(None) => Ok(WhnfStep::Done(e1)),
+                },
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1766-1788 whnfLoopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfLoopIn` — the reduction loop that runs loops
+/// specialised.
+pub fn whnf_loop_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    n: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    let mut k: u64 = n;
+    let mut cur: EIdx = e.dup2();
+    loop {
+        if k == 0 {
+            return fail(CheckError::Internal(code_points(&M_FUEL_WHNF_LOOP)));
+        }
+        match whnf_step_in(pers, st, mode, eager, lane, fuel, fe, depth, &cur) {
+            Err(er) => return Err(er),
+            Ok(WhnfStep::Done(v)) => return Ok(v),
+            Ok(WhnfStep::Cont(e2)) => {
+                cur = e2;
+                k = k - 1;
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1790-1792 whnfBodyI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfBodyIn` — in the loop.
+pub fn whnf_body_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    whnf_loop_in(pers, st, mode, eager, lane, fuel, fe, depth, WHNF_LOOP_FUEL, e)
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1794-1803 whnfEnterI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfEnter` — the loop's answer for a term from
+/// outside: as the loop knows it, if it came from there.
+pub fn whnf_enter(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if has_specs(st) {
+        let e2: EIdx = enter_loop(st, e);
+        match loop_whnf_c_probe(st, &e2) {
+            Some(x) => Ok(x),
+            None => whnf_body_in(pers, st, mode, eager, lane, fuel, fe, depth, &e2),
+        }
+    } else {
+        whnf_body_in(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1805-1814 whnfTopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfThrough` — `whnf` through the loop: an answer
+/// that is not `whnf`'s is computed again without specialisation; one that is leaves the loop.
+pub fn whnf_through(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    match whnf_enter(pers, st, mode, eager, lane, fuel, fe, depth, e) {
+        Err(er) => Err(er),
+        Ok(w) => {
+            if has_specs(st) {
+                match is_whnf_answer(pers, st, fe, &w) {
+                    Err(er) => Err(er),
+                    Ok(true) => unspec(pers, st, &w),
+                    Ok(false) => whnf_body(pers, st, mode, eager, lane, fuel, fe, depth, e),
+                }
+            } else {
+                Ok(w)
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:1805-1814 whnfTopI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfTop` — **`whnf` of a term outside the loop**.  A
+/// term with a loose bound variable (none that the checker builds) does not enter the loop, nor
+/// does any where the configuration does not evaluate loops partially.
+pub fn whnf_top(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if st.pins.loop_partial_eval && !is_open(pers, st, e) {
+        whnf_through(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    } else {
+        whnf_body(pers, st, mode, eager, lane, fuel, fe, depth, e)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:480-487 lookupInM
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfLookupIn` — the memo of `whnf` inside its loop.
+pub fn whnf_lookup_in(pers: &PersTier, st: &AState, e: &EIdx) -> Option<EIdx> {
+    if is_open(pers, st, e) {
+        open_whnf_c_probe(st, e)
+    } else {
+        match loop_whnf_c_probe(st, e) {
+            Some(x) => Some(x),
+            None => {
+                if mentions_spec(pers, st, e) {
+                    None
+                } else {
+                    whnf_probe(st, e)
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:489-492 storeInM
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 whnfStoreIn`.
+pub fn whnf_store_in(pers: &PersTier, st: &mut AState, e: &EIdx, r: &EIdx) {
+    if is_open(pers, st, e) {
+        open_whnf_c_set(st, e, r)
+    } else {
+        loop_whnf_c_set(st, e, r)
+    }
 }
 
 /// con-leche: ConLeche/Kernel/Core.lean:1108-1114 ensureSort
@@ -12534,7 +15117,7 @@ pub fn lazy_delta_nat(
         Err(e) => Err(e),
         Ok(nf) => {
             let ra = if nf {
-                reduce_nat(pers, st, mode, eager, lane, fuel, fe, depth, a)
+                reduce_nat(pers, st, mode, eager, lane, fuel, fe, false, depth, a)
             } else {
                 Ok(None)
             };
@@ -12546,7 +15129,7 @@ pub fn lazy_delta_nat(
                 },
                 Ok(None) => {
                     let rb = if nf {
-                        reduce_nat(pers, st, mode, eager, lane, fuel, fe, depth, b)
+                        reduce_nat(pers, st, mode, eager, lane, fuel, fe, false, depth, b)
                     } else {
                         Ok(None)
                     };
@@ -13324,7 +15907,7 @@ pub fn knot_whnf(
     } else {
         match whnf_probe(st, e) {
             Some(r) => Ok(r),
-            None => match whnf_body(pers, st, mode, eager, LANE_FULL, fuel - 1, fe, depth, e) {
+            None => match whnf_top(pers, st, mode, eager, LANE_FULL, fuel - 1, fe, depth, e) {
                 Err(er) => Err(er),
                 Ok(r) => {
                     whnf_set(st, e, &r);
@@ -13332,6 +15915,82 @@ pub fn knot_whnf(
                 }
             },
         }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:2655-2662 whnfCoreI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 coreKnot` — **the `whnfCoreIn` slot**: the head
+/// normalisation that `whnf`'s loop asks for.
+pub fn knot_whnf_core_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    _lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if fuel == 0 {
+        fail(CheckError::Internal(code_points(&M_FUEL_WHNF_CORE)))
+    } else {
+        whnf_core_loop_in(pers, st, mode, eager, LANE_FULL, fuel - 1, fe, depth, WHNF_CORE_LOOP_FUEL, e)
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:2676-2694 whnfInI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 coreKnot` — **the `whnfIn` slot**: `whnf` inside its
+/// own loop, once a recursor is specialised.
+pub fn knot_whnf_in(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    _lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if fuel == 0 {
+        fail(CheckError::Internal(code_points(&M_FUEL_WHNF)))
+    } else if whnf_stuck_tag(e) {
+        Ok(e.dup2())
+    } else {
+        match whnf_lookup_in(pers, st, e) {
+            Some(r) => Ok(r),
+            None => {
+                match whnf_body_in(pers, st, mode, eager, LANE_FULL, fuel - 1, fe, depth, e) {
+                    Err(er) => Err(er),
+                    Ok(r) => {
+                        whnf_store_in(pers, st, e, &r);
+                        Ok(r)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// con-leche: ConLeche/Cached/CoreC.lean:2696-2705 whnfRuleI
+/// Lean twin: `proof/ConRon/Arena/Core.lean:1-1 coreKnot` — **the `whnfRule` slot**: `whnf`'s loop on
+/// a body that is stored, past the memo.
+pub fn knot_whnf_rule(
+    pers: &PersTier,
+    st: &mut AState,
+    mode: &CheckMode,
+    eager: bool,
+    _lane: u32,
+    fuel: u64,
+    fe: &IFEnv,
+    depth: u64,
+    e: &EIdx,
+) -> Result<EIdx, CheckError> {
+    if fuel == 0 {
+        fail(CheckError::Internal(code_points(&M_FUEL_WHNF)))
+    } else {
+        whnf_body_in(pers, st, mode, eager, LANE_FULL, fuel - 1, fe, depth, e)
     }
 }
 
@@ -13499,6 +16158,7 @@ pub fn enter_eager(st: &mut AState, eager: bool) -> Option<ModeMemos> {
             infer_c: core::mem::replace(&mut st.caches.infer_c, em.infer_c),
             infer_io_c: core::mem::replace(&mut st.caches.infer_io_c, em.infer_io_c),
             defeq_c: core::mem::replace(&mut st.caches.defeq_c, em.defeq_c),
+            loops: core::mem::replace(&mut st.caches.loops, em.loops),
         })
     }
 }
@@ -13524,6 +16184,7 @@ pub fn leave_eager(st: &mut AState, saved: Option<ModeMemos>) {
                 infer_c: core::mem::replace(&mut st.caches.infer_c, mm.infer_c),
                 infer_io_c: core::mem::replace(&mut st.caches.infer_io_c, mm.infer_io_c),
                 defeq_c: core::mem::replace(&mut st.caches.defeq_c, mm.defeq_c),
+                loops: core::mem::replace(&mut st.caches.loops, mm.loops),
             };
             st.caches.eager_memos = em;
         }

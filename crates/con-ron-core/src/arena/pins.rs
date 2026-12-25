@@ -297,6 +297,12 @@ pub struct Pins {
     /// (`checker::challenge_installs`).  The run's other constant, set and
     /// copied as `max_nat_size` is.
     pub allow_axioms: bool,
+    /// **Whether the core evaluates loops partially** (con-leche's
+    /// `LoopState.enabled`, `--[no-]loop-partial-evaluation`): read where an ι
+    /// step looks for induction hypotheses (`arena::loop_spec::mark_hyps`) and
+    /// where `whnf` enters its loop (`arena::core::whnf_top`).  Set and copied as
+    /// `max_nat_size` is.
+    pub loop_partial_eval: bool,
 }
 
 /// con-leche: none — the arena's own pin table (DESIGN.md §8.3, task #97c)
@@ -313,6 +319,7 @@ impl Pins {
             sort_one: EIdx::of_word(0),
             max_nat_size: max_nat_size_default(),
             allow_axioms: false,
+            loop_partial_eval: true,
         }
     }
 }
@@ -428,6 +435,7 @@ pub fn intern_reserved_pins(pers: &PersTier, st: &mut AState) -> Result<(), Chec
                                 sort_one: s1,
                                 max_nat_size: max_nat_size_default(),
                                 allow_axioms: false,
+                                loop_partial_eval: true,
                             };
                             Ok(())
                         }

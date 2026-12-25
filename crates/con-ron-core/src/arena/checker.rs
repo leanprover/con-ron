@@ -118,6 +118,7 @@ pub fn pins_dup(p: &Pins) -> Pins {
         sort_one: p.sort_one.dup2(),
         max_nat_size: nat::clone(&p.max_nat_size),
         allow_axioms: p.allow_axioms,
+        loop_partial_eval: p.loop_partial_eval,
     }
 }
 
@@ -179,10 +180,11 @@ pub fn run_job(
 /// the guards compare by handle, and the `Nat`-operation pin variants, whose
 /// interned form is the checker's pin-list parameter (con-leche's task #304).
 /// First, what a check reads of the configuration goes into the pin record: the
-/// maximum `Nat` size (`Pins::max_nat_size`) and whether axioms are installed
-/// (`Pins::allow_axioms`).  con-leche hands the one to every declaration's fresh
-/// state (`CState.init`) and the other to the functions that read it
-/// (`Config.installs`); here every worker copies both with the pins
+/// maximum `Nat` size (`Pins::max_nat_size`), whether axioms are installed
+/// (`Pins::allow_axioms`) and whether loops are partially evaluated
+/// (`Pins::loop_partial_eval`).  con-leche hands the first and the last to every
+/// declaration's fresh state (`CState.init`) and the other to the functions that
+/// read it (`Config.installs`); here every worker copies them with the pins
 /// (`worker_state`) and no job writes them.  The size is stored normalised
 /// (`nat::norm`), whatever limbs the caller hands in, so every comparison
 /// against it reads it as the number it denotes.
@@ -194,6 +196,7 @@ pub fn intern_all_pins(
 ) -> Result<Vec<INatOpPinSet>, CheckError> {
     st.pins.max_nat_size = nat::norm(nat::clone(&cfg.max_nat_size).limbs);
     st.pins.allow_axioms = cfg.allow_axioms;
+    st.pins.loop_partial_eval = cfg.loop_partial_eval;
     match intern_all_basis(pers, st, 0) {
         Err(e) => Err(e),
         Ok(()) => match intern_all_axiom_pins(pers, st) {
