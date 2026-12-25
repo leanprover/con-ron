@@ -77595,3 +77595,27 @@ about the environment at all.
 **Theorems.**  Theorems 1 and 2 cover all of the new code, with the option on and off.  The capstones' statements are unchanged; they
 are at the default configuration, in which loops are evaluated partially now.  No new hole, no axiom.
 
+**Numbers** (`instructions:u`, one run each, `--jobs=1` but for Mathlib at 16; before is `49ac9879`).
+
+| input | before | loops on (default) | loops off |
+|---|---:|---:|---:|
+| Mathlib v4.37.0, `--olean`, 808,943 declarations | 3,655.6 G | 3,749.4 G (+2.6 %) | 3,671.0 G (+0.4 %) |
+| `Init` | 178.04 G | 174.71 G (−1.9 %) | 179.26 G (+0.7 %) |
+| `grind-field-kernel-cancel` | 17.734 G | 12.471 G (−30 %) | 18.013 G |
+| `grind-ring-5` | 7.010 G | 6.091 G (−13 %) | 7.070 G |
+| `gf3-matrix-product` | 42.254 G | 43.388 G (+2.7 %) | 42.292 G |
+| `magma-list-deep-n21` | 8.800 G | 1.964 G (−78 %) | 8.879 G |
+| `magma-list-pair-n7` | 8.998 G | 4.919 G (−45 %) | 9.064 G |
+| `magma-string-n4` | 4.860 G | 4.863 G | 4.899 G |
+| `magma-string-pair-n9` | 16.972 G | 9.555 G (−44 %) | 17.133 G |
+| `shared-subterm` | 0.3686 G | 0.3534 G (−4 %) | 0.3699 G |
+| `church-numerals` | 0.3837 G | 0.3843 G | 0.3844 G |
+| `discarded-argument-match` | 0.3973 G | 0.4274 G (+7.6 %) | 0.3987 G |
+
+con-leche reports Mathlib +3.1 %, `Init` 0, `grind-field-kernel-cancel` −31 %, `magma-list-deep-n21` −78 % and
+`gf3-matrix-product` +4 %.  Mathlib's peak memory is the same (3.0 GB).  With the option off the cost is a
+different inlining of the shared functions, spread over all of them; no single function accounts for it.
+
+`gf3-matrix-product` was +8.6 % at first.  The field of a literal's constructor form was computed as `nat::sub(n, 1)`,
+one pass over all limbs, where the plain path has `nat::pred`, a copy that stops at the first borrow.
+

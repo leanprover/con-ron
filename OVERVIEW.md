@@ -496,7 +496,7 @@ every Rust slice is), so on every line its answer is con-leche's
 and [`scan_line_fwd_agrees`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Refine2/Frontend/Scan/Total.lean#L1129-L1135)).
 
 **The staged lemma of a lean4export file**
-([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L657-L684)),
+([`no_False_declaration`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L666-L693)),
 which `main_no_False` is proved from, with the implicit arguments left out:
 
 ```lean
@@ -540,7 +540,7 @@ frozen tier, and the worker map's accept, `ParallelAll`: lists of record
 positions, one per worker, that together cover every record, each in
 increasing order, each worker's fold of the verified `run_job` over its list
 accepting.  `model_exists`
-([here](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L608-L634))
+([here](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L617-L643))
 takes the same premises without `hfalse` and concludes
 
 ```lean
@@ -548,7 +548,7 @@ takes the same premises without `hfalse` and concludes
 ```
 
 where
-[`RustDenotes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L499-L503)
+[`RustDenotes`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L508-L512)
 says that the records the Rust checked, read in a twin state related to the
 Rust's final state, denote a con-leche stream, and that `env` is that stream's
 environment.  The statement goes through the twin because the Rust store is
@@ -606,9 +606,9 @@ which is `main_modular`'s premise.
 ### 3.2 The `.olean` path
 
 `main_oleans` is proved from the `--olean` staged lemmas,
-[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L821-L863)
+[`no_False_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L830-L872)
 and
-[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L872-L906),
+[`model_exists_oleans`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L881-L915),
 on the same three axioms.  They take the calls of §3's staged lemma with the stream's two
 replaced by the `.olean` reader's: `hroots`, the roots' names interned one by
 one, and `h3`, the whole read of their import closure.  Soundness, with the
@@ -683,9 +683,9 @@ challenge's jobs run with the solution (`justify::solution_of`, `run_job` at
 statement, up to a renaming of the level parameters, and everything its type
 reads is the same constant in both files up to that renaming (con-leche's
 `justifyWhy`).  `main_compare_json_model` is proved from two staged lemmas,
-[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1276-L1324)
+[`model_exists_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1285-L1333)
 and
-[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1350-L1399),
+[`no_False_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1359-L1408),
 on the same three axioms.  Their premises are the calls of the verified
 driver's `compare_json::compare_json`, one each, in its order (the module note
 of §4b in `MainTheorem/Stages.lean` maps each to its call): §3's calls, with a second `parse_source` (`h3S`, the solution's file, into the
@@ -729,9 +729,9 @@ the challenge's lookup (the trusted path when there is one) and the solution
 `S`'s at the solution's, and checks them as §3.3 does, after reading each
 theorem the challenge's file marks as a hole as the axiom of its statement
 (`compare::hole_records`).  Its two theorems,
-[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1657-L1739)
+[`no_False_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1666-L1748)
 and
-[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1745-L1820),
+[`model_exists_oleans_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L1754-L1829),
 take the premises of §3.2 with the one read replaced by the compared run's
 calls (the names `C` and `S` interned, the challenge's read with its homes,
 its preparation and holes, the solution's read, preparation and check phase,
@@ -755,7 +755,7 @@ each module's worker (`worker::check_module`, one process per module under
 each from fresh start values) reads what Lean loads for the module, its own
 records and the context the reach takes from the loaded modules, and checks
 the own records against the context.
-[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2662-L2715)
+[`model_modular`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2671-L2724)
 takes one premise per call of the graph check and, for every module of the
 headers' closure, one per call of its worker, all on one snapshot `F` of the
 files (`SnapshotOf`), and concludes con-leche's family of models over the
@@ -785,8 +785,8 @@ establishes.
 
 `--modular --compare` and `--module --compare` check a challenge `C` with
 its solution `S` loaded whole (`import all S` added to `C`'s header):
-[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2721-L2826) and
-[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2833-L2915) take the compared
+[`model_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2730-L2835) and
+[`no_False_modular_compare`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/MainTheorem/Stages.lean#L2842-L2924) take the compared
 graph check's calls, a plain worker's at every module but `C` and the
 compare worker's at `C` (with the compare worker's walk of `C`'s closure
 through the trusted path, `compare_module::chal_walk`), and conclude
