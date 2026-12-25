@@ -77536,3 +77536,12 @@ are on the census's allowlist.  Lines before and after the task: `Bridge` 123,89
 **con-leche's #689**, landed there while this task was in its gates, is ported too: a recursor with two rules or
 more has no proof as a major premise, so `rules_never_zero` looks nothing up.  The two commits after it change its
 whitepaper only.
+
+### Task #224 — con-leche's partial evaluation of loops; con-leche sync acac8a3fe → f5224f949 (its #691) (2026-12-25)
+
+#### The sync
+
+con-leche's #691 changes how a *specialised* recursor finds its rule (`loopRuleI`, `ruleAtMajor`,
+`ruleAtNat`, `ruleAtAnswer`), code this port does not have yet.  `start f5224f949`: no finding, 200
+citations moved, 917 of 917 fixtures agree at the new pin.  No Rust, twin or proof changed.  The four new
+functions are uncovered with the rest of the loops, and come with the port below.
