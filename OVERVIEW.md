@@ -830,7 +830,7 @@ The proofs use the walks and stages of the runs without the flag.  What is new i
 the axioms' check after each check phase (§6.4), which is part of con-leche's
 specification: an accept of it gives that `axiomBehind` finds no non-standard axiom
 behind what the checker computes with
-([`axiomRule_run`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/AxiomRule.lean#L797-L804)).
+([`axiomRule_run`](https://github.com/leanprover/con-ron/blob/master/proof/ConRon/Bridge/Compare/AxiomRule.lean#L780-L787)).
 No theorem covers `--allow-axioms` with the
 modular modes, which do not make this check.
 

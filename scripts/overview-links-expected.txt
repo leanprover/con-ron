@@ -1492,15 +1492,15 @@
    374          (Olean.ClosureEntry r.chalRoots fs #[C]) :=
    375    compare_solved_of_canGive V hc hs h.conforming
 
-== proof/ConRon/Bridge/Compare/AxiomRule.lean#L797-L804
-   797  theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
-   798      {dsP : List Declaration} {ps : List INatOpPinSet} {psP : List NatOpPinSet} {c : σ}
-   799      {allow : Bool} {s s' : AState} (hc : Inv c) (hx : Ext st0 s.store) (hok : StateOK s)
-   800      (hoff : s.store.scratchOn = false) (hp : PinsOK s) (hps : PinsDenote s.store ps psP)
-   801      (hds : denoteDecls s.store ds.toList = some dsP)
-   802      (h : Arena.axiomRule val c allow ps ds s = .ok ((), s')) :
-   803      ParseStep s s' ∧ (allow = true →
-   804        axiomBehind psP (dsP.map (ConLeche.Cached.fillDecl f)) = none) := by
+== proof/ConRon/Bridge/Compare/AxiomRule.lean#L780-L787
+   780  theorem axiomRule_run (hval : ValueSpec val st0 Inv f) {ds : Array IDeclaration}
+   781      {dsP : List Declaration} {ps : List INatOpPinSet} {psP : List NatOpPinSet} {c : σ}
+   782      {allow : Bool} {s s' : AState} (hc : Inv c) (hx : Ext st0 s.store) (hok : StateOK s)
+   783      (hoff : s.store.scratchOn = false) (hp : PinsOK s) (hps : PinsDenote s.store ps psP)
+   784      (hds : denoteDecls s.store ds.toList = some dsP)
+   785      (h : Arena.axiomRule val c allow ps ds s = .ok ((), s')) :
+   786      ParseStep s s' ∧ (allow = true →
+   787        axiomBehind psP (dsP.map (ConLeche.Cached.fillDecl f)) = none) := by
 
 == crates/con-ron-core/src/arena/monad.rs#L298-L320
    298  

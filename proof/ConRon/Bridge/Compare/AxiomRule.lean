@@ -61,23 +61,6 @@ private theorem denoteDeclArray_size {st : EStore} {ds : Array IDeclaration}
     ds.size = xs.size :=
   denoteDecls_length _ _ (denoteDeclArray_iff.mp h)
 
-private theorem denoteNList_mem {st : NStore} :
-    ∀ {hs : List NIdx} {xs : List ConLeche.Name}, Arena.Frontend.denoteNList st hs = some xs →
-      ∀ y ∈ xs, ∃ h ∈ hs, denoteN st h = some y
-  | [], xs, h, y, hy => by
-    simp only [Arena.Frontend.denoteNList, Option.some.injEq] at h
-    subst h; cases hy
-  | a :: hs, xs, h, y, hy => by
-    simp only [Arena.Frontend.denoteNList] at h
-    split at h
-    · next x xs' h1 h2 =>
-      obtain rfl := Option.some.inj h
-      rcases List.mem_cons.mp hy with rfl | hy
-      · exact ⟨a, List.mem_cons_self, h1⟩
-      · obtain ⟨k, hk, h3⟩ := denoteNList_mem h2 y hy
-        exact ⟨k, List.mem_cons_of_mem _ hk, h3⟩
-    · exact nomatch h
-
 private theorem NeedsInvT.empty (st : EStore) :
     NeedsInvT st Arena.NeedsSt.empty.seen Arena.NeedsSt.empty.acc := fun _ _ h => by
   simp [Arena.NeedsSt.empty] at h

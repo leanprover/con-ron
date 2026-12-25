@@ -77688,13 +77688,13 @@ where all workers get the one command line's option.
 
 con-leche measured +0.4 % on `grind-ring-5` for the refusal's test in the loops' fast path; here the cost was not taken apart.
 
-**Lines** before and after: the Rust 161,241 → 161,483, the twin 43,247 → 43,398, `Bridge` 116,022 → 114,524 (−1,498),
+**Lines** before and after: the Rust 161,241 → 161,483, the twin 43,247 → 43,398, `Bridge` 116,022 → 114,507 (−1,515),
 `Refine2` 156,039 → 156,125, `MainTheorem` 11,678 → 11,624.
 
 **Tests.**  `diff-e2e.sh`: 917 of 917 with the option on and off.  `diff-olean.sh`: 779 of 801, the other 22 not ported (the
 scheduler), as before; with the option off the five cases more that pin the workers' command lines, as before.
 
-**What failed first.**  `refuse_big_nat` and `refuse_big_major` had the lockstep judgement of a total read (`LSV`), but they can fail
+**What failed first.**  The census of unused declarations found one lemma (deleted).  `refuse_big_nat` and `refuse_big_major` had the lockstep judgement of a total read (`LSV`), but they can fail
 (`LSR`).  The staged modular lemmas exposed the difference about the flags' size, above.
 
 **For con-agua**, which runs con-ron with loops off and axioms not allowed: `refuse_big_major` in
