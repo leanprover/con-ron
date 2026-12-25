@@ -6,8 +6,8 @@
 //! representation.  The functions of the knot (`loop_iota`, `spec_rule`, `hot_value`) are in
 //! `arena::core`.
 
-use crate::arena::core::{find_rule, 
-    bool_false_name, bool_true_name, byte_array_get_as_nat_name, byte_array_size_name, has_loose_bvar_b_fast,
+use crate::arena::core::{
+    bool_false_name, bool_true_name, byte_array_get_as_nat_name, byte_array_size_name, find_rule, has_loose_bvar_b_fast,
     iota_no_cert, nat_add_name, nat_beq_name, nat_bin_op_of_name, nat_ble_name, nat_div_name, nat_gcd_name,
     nat_land_name, nat_lor_name, nat_mod_name, nat_mul_name, nat_pow_name, nat_shift_left_name,
     nat_shift_right_name, nat_sub_name, nat_xor_name, rec_fire_level_count, rule_body_at, zero_level,
@@ -26,8 +26,8 @@ use crate::arena::monad::{
     intern_e_forall_e, intern_e_fvar, intern_e_lam, intern_e_let_e, intern_e_proj, intern_e_sort, view, view_app,
     view_bind, view_const, view_const_name, view_fvar_idx, view_fvar_ty, view_ls_len, view_proj, AState, EIdxNat,
 };
-use crate::arena::prop_read::peel_pis;
 use crate::arena::pins::{pin_nat_succ, pin_nat_zero};
+use crate::arena::prop_read::peel_pis;
 use crate::arena::store::{ENodeView, PersTier};
 use crate::kernel::core_types::{add_word, code_points, CheckError};
 use crate::kernel::expr;

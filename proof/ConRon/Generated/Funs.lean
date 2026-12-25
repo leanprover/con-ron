@@ -36667,45 +36667,6 @@ def arena.core.loop_lits_ok
   then ok (core.result.Result.Ok true, st)
   else arena.loop_spec.lit_ops_ok pers st fe
 
-/-- [con_ron_core::ron::nat::sub_from]:
-    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 296:0-315:1 -/
-def ron.nat.sub_from
-  (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) (i : Std.Usize)
-  (n : Std.Usize) (borrow : Std.U64) (out : alloc.vec.Vec Std.U64) :
-  Result (alloc.vec.Vec Std.U64)
-  := do
-  if i >= n
-  then ok out
-  else
-    let x ← ron.nat.limb a i
-    let y ← ron.nat.limb b i
-    let (d1, o1) ← lift (core.num.U64.overflowing_sub x y)
-    let (d2, o2) ← lift (core.num.U64.overflowing_sub d1 borrow)
-    let bo ← if o1
-               then ok 1#u64
-               else if o2
-                    then ok 1#u64
-                    else ok 0#u64
-    let out1 ← alloc.vec.Vec.push out d2
-    let i1 ← i + 1#usize
-    ron.nat.sub_from a b i1 n bo out1
-partial_fixpoint
-
-/-- [con_ron_core::ron::nat::sub]:
-    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 286:0-292:1
-    Visibility: public -/
-def ron.nat.sub (a : ron.nat.Nat) (b : ron.nat.Nat) : Result ron.nat.Nat := do
-  let c ← ron.nat.cmp a b
-  match c with
-  | ron.nat.Cmp.Lt => ron.nat.zero
-  | ron.nat.Cmp.Eq => ron.nat.zero
-  | ron.nat.Cmp.Gt =>
-    let i := alloc.vec.Vec.len a.limbs
-    let i1 := alloc.vec.Vec.len a.limbs
-    let v := alloc.vec.Vec.with_capacity Std.U64 i1
-    let v1 ← ron.nat.sub_from a.limbs b.limbs 0#usize i 0#u64 v
-    ron.nat.norm v1
-
 /-- [con_ron_core::arena::core::rule_at_major]:
     Source: 'crates/con-ron-core/src/arena/core.rs', lines 10764:0-10819:1
     Visibility: public -/
@@ -36837,9 +36798,8 @@ def arena.core.rule_at_nat
             let i1 := alloc.vec.Vec.len sr.rules
             if 1#usize < i1
             then
-              let n1 ← ron.nat.one
-              let n2 ← ron.nat.sub n n1
-              let a ← ron.ptr.new n2
+              let n1 ← ron.nat.pred n
+              let a ← ron.ptr.new n1
               let (r, st1) ←
                 arena.monad.intern_e_lit pers st (kernel.expr.Literal.NatVal a)
               match r with
@@ -36884,9 +36844,8 @@ def arena.core.rule_at_nat
           let i := alloc.vec.Vec.len sr.rules
           if 1#usize < i
           then
-            let n1 ← ron.nat.one
-            let n2 ← ron.nat.sub n n1
-            let a ← ron.ptr.new n2
+            let n1 ← ron.nat.pred n
+            let a ← ron.ptr.new n1
             let (r, st1) ←
               arena.monad.intern_e_lit pers st (kernel.expr.Literal.NatVal a)
             match r with
@@ -36930,9 +36889,8 @@ def arena.core.rule_at_nat
         let i := alloc.vec.Vec.len sr.rules
         if 1#usize < i
         then
-          let n1 ← ron.nat.one
-          let n2 ← ron.nat.sub n n1
-          let a ← ron.ptr.new n2
+          let n1 ← ron.nat.pred n
+          let a ← ron.ptr.new n1
           let (r, st1) ←
             arena.monad.intern_e_lit pers st (kernel.expr.Literal.NatVal a)
           match r with
@@ -39598,6 +39556,45 @@ def ron.nat.land (a : ron.nat.Nat) (b : ron.nat.Nat) : Result ron.nat.Nat := do
   let v := alloc.vec.Vec.with_capacity Std.U64 n
   let v1 ← ron.nat.and_from a.limbs b.limbs 0#usize n v
   ron.nat.norm v1
+
+/-- [con_ron_core::ron::nat::sub_from]:
+    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 296:0-315:1 -/
+def ron.nat.sub_from
+  (a : alloc.vec.Vec Std.U64) (b : alloc.vec.Vec Std.U64) (i : Std.Usize)
+  (n : Std.Usize) (borrow : Std.U64) (out : alloc.vec.Vec Std.U64) :
+  Result (alloc.vec.Vec Std.U64)
+  := do
+  if i >= n
+  then ok out
+  else
+    let x ← ron.nat.limb a i
+    let y ← ron.nat.limb b i
+    let (d1, o1) ← lift (core.num.U64.overflowing_sub x y)
+    let (d2, o2) ← lift (core.num.U64.overflowing_sub d1 borrow)
+    let bo ← if o1
+               then ok 1#u64
+               else if o2
+                    then ok 1#u64
+                    else ok 0#u64
+    let out1 ← alloc.vec.Vec.push out d2
+    let i1 ← i + 1#usize
+    ron.nat.sub_from a b i1 n bo out1
+partial_fixpoint
+
+/-- [con_ron_core::ron::nat::sub]:
+    Source: 'crates/con-ron-core/src/ron/nat.rs', lines 286:0-292:1
+    Visibility: public -/
+def ron.nat.sub (a : ron.nat.Nat) (b : ron.nat.Nat) : Result ron.nat.Nat := do
+  let c ← ron.nat.cmp a b
+  match c with
+  | ron.nat.Cmp.Lt => ron.nat.zero
+  | ron.nat.Cmp.Eq => ron.nat.zero
+  | ron.nat.Cmp.Gt =>
+    let i := alloc.vec.Vec.len a.limbs
+    let i1 := alloc.vec.Vec.len a.limbs
+    let v := alloc.vec.Vec.with_capacity Std.U64 i1
+    let v1 ← ron.nat.sub_from a.limbs b.limbs 0#usize i 0#u64 v
+    ron.nat.norm v1
 
 /-- [con_ron_core::ron::nat::dm_correct]: loop 0:
     Source: 'crates/con-ron-core/src/ron/nat.rs', lines 873:4-876:5 -/

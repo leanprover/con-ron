@@ -10830,7 +10830,7 @@ pub fn rule_at_nat(
     if sr.is_nat && nat::is_zero(n) && 0 < sr.rules.len() {
         Ok(Some((env::i_rec_rule_dup(&sr.rules[0]), Vec::new())))
     } else if sr.is_nat && !nat::is_zero(n) && 1 < sr.rules.len() {
-        match intern_e_lit(pers, st, Literal::NatVal(ptr::new(nat::sub(n, &nat::one())))) {
+        match intern_e_lit(pers, st, Literal::NatVal(ptr::new(nat::pred(n)))) {
             Err(er) => Err(er),
             Ok(l) => {
                 let mut margs: Vec<EIdx> = Vec::with_capacity(1);
