@@ -43,14 +43,14 @@ def clampTo (n m : Nat) : Nat := if n < m then n else m
 
 /-! ## Open values -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen — `e` has a loose bound variable.  The
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:49-50 isOpen — `e` has a loose bound variable.  The
 cached bound, recomputed where it is saturated (`bvarB`): under that many binders a closed term can
 have a saturated one. -/
 def isOpen (e : EIdx) : AM Bool := do
   let b ← bvarB coreWalkFuel e
   pure (b != 0)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:47-51 isOpen — is one of `args[i:]` open? -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:49-50 isOpen — is one of `args[i:]` open? -/
 def anyOpen (args : Array EIdx) (i : Nat) : AM Bool := do
   if h : i < args.size then do
     if ← isOpen args[i] then pure true else anyOpen args (i + 1)
@@ -63,7 +63,7 @@ def instRevRangeAt (opn : Bool) (t : EIdx) (args : Array EIdx) (s i : Nat) : AM 
   if opn then instantiateLiftFast coreWalkFuel t (eidxCopyUpto args i s #[]) 0
   else instantiateRevRange coreWalkFuel t args s i 0
 
-/-- con-leche: ConLeche/Cached/StateC.lean mkAppRange — `f` applied to the arguments `args[i:j]`. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:458-462 mkAppRange — `f` applied to the arguments `args[i:j]`. -/
 def mkAppRange (f : EIdx) (args : Array EIdx) (i j : Nat) : AM EIdx := do
   if h : i < j ∧ i < args.size then do
     let g ← internAppE f args[i]
@@ -73,11 +73,11 @@ termination_by j - i
 
 /-! ## The specialised recursors' constants -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:60-63 specBase — the number the specialised recursors
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:59-62 specBase — the number the specialised recursors
 are counted from: past what the derived word's free-variable range can hold. -/
 def specBase : Nat := 32768
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:65-69 specConst — **the constant of the specialised
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:64-68 specConst — **the constant of the specialised
 recursor number `i`**: a free variable typed by a free variable of the same index. -/
 def specConst (i : Nat) : AM EIdx := do
   let z ← zeroLevel
@@ -105,7 +105,7 @@ def specNum? (e : EIdx) : AM (Option Nat) := do
         else pure none
   else pure none
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:76-78 mentionsSpec — can `e` mention a specialised
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:75-77 mentionsSpec — can `e` mention a specialised
 recursor? -/
 def mentionsSpec (e : EIdx) : AM Bool := do
   let der ← derivedE e
@@ -144,7 +144,7 @@ the next number. -/
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     specIx := s.caches.loops.specIx.insert k i } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.specIx — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.specIx — the entry at a key. -/
 def specIxProbe (k : EIdx × Nat) : AM (Option Nat) := do
   pure (← get).caches.loops.specIx[k]?
 
@@ -160,7 +160,7 @@ def specIxSetIfNew (k : EIdx × Nat) (i : Nat) : AM Unit := do
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     projIx := s.caches.loops.projIx.insert k i } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.projIx — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.projIx — the entry at a key. -/
 def projIxProbe (k : Nat × NIdx × Nat) : AM (Option Nat) := do
   pure (← get).caches.loops.projIx[k]?
 
@@ -169,7 +169,7 @@ def projIxProbe (k : Nat × NIdx × Nat) : AM (Option Nat) := do
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     ruleC := s.caches.loops.ruleC.insert k b } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.ruleC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.ruleC — the entry at a key. -/
 def ruleCProbe (k : Nat × NIdx × Nat) : AM (Option EIdx) := do
   pure (← get).caches.loops.ruleC[k]?
 
@@ -178,7 +178,7 @@ def ruleCProbe (k : Nat × NIdx × Nat) : AM (Option EIdx) := do
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     hotC := s.caches.loops.hotC.insert k b } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.hotC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.hotC — the entry at a key. -/
 def hotCProbe (k : NIdx × LsIdx × Nat) : AM (Option EIdx) := do
   pure (← get).caches.loops.hotC[k]?
 
@@ -187,7 +187,7 @@ def hotCProbe (k : NIdx × LsIdx × Nat) : AM (Option EIdx) := do
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     hot := s.caches.loops.hot.insert c true } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.hot — is the definition hot? -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.hot — is the definition hot? -/
 def isHotName (c : NIdx) : AM Bool := do
   pure (← get).caches.loops.hot[c]?.isSome
 
@@ -196,35 +196,35 @@ def isHotName (c : NIdx) : AM Bool := do
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     hyps := s.caches.loops.hyps.insert e true, hasHyps := true } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.hyps — has an ι step produced `e` as an
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.hyps — has an ι step produced `e` as an
 induction hypothesis? -/
 def isHyp (e : EIdx) : AM Bool := do
   pure (← get).caches.loops.hyps[e]?.isSome
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:473-476 ifHypsM — has an ι step produced an induction
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:466-469 ifHypsM — has an ι step produced an induction
 hypothesis at all?  The test alone; the branch is the caller's. -/
 def hasHyps : AM Bool := do
   pure (← get).caches.loops.hasHyps
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:113-118 recordOut — `e` unfolds to something else. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:109-114 recordOut — `e` unfolds to something else. -/
 @[noinline] def outCSet (e : EIdx) (r : Option EIdx) : AM Unit :=
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     outC := s.caches.loops.outC.insert e r } } }
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:113-118 recordOut — the way back. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:109-114 recordOut — the way back. -/
 @[noinline] def inCSet (r e : EIdx) : AM Unit :=
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     inC := s.caches.loops.inC.insert r e } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.outC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.outC — the entry at a key. -/
 def outCProbe (e : EIdx) : AM (Option (Option EIdx)) := do
   pure (← get).caches.loops.outC[e]?
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.inC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.inC — the entry at a key. -/
 def inCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.inC[e]?
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:113-118 recordOut — record that `e` unfolds to `r`, in
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:109-114 recordOut — record that `e` unfolds to `r`, in
 both directions. -/
 def recordOut (e : EIdx) (r : Option EIdx) : AM Unit := do
   outCSet e r
@@ -234,7 +234,7 @@ def recordOut (e : EIdx) (r : Option EIdx) : AM Unit := do
 
 /-! ## Unfolding one -/
 
-/-- con-leche: ConLeche/Cached/StateC.lean SpecRec.majorPos — the position of the major premise
+/-- con-leche: ConLeche/Cached/StateC.lean:158-159 SpecRec.majorPos — the position of the major premise
 among a specialised recursor's arguments. -/
 @[inline] def ISpecRec.majorPos (sr : ISpecRec) : Nat := sr.k + (sr.mI - sr.rP)
 
@@ -387,7 +387,7 @@ def unspecNode : Nat → EIdx → AM (Option EIdx)
 
 end
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:173-182 unspecM — **a term that leaves `whnf`'s loop**
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:178-187 unspecM — **a term that leaves `whnf`'s loop**
 mentions no specialised recursor: each one unfolded. -/
 def unspec (e : EIdx) : AM EIdx := do
   if ← hasSpecs then do
@@ -395,14 +395,14 @@ def unspec (e : EIdx) : AM EIdx := do
     pure (orSelf r e)
   else pure e
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:184-189 enterLoopM — a term that enters `whnf`'s loop,
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:189-194 enterLoopM — a term that enters `whnf`'s loop,
 as the loop knows it if it came from there. -/
 def enterLoop (e : EIdx) : AM EIdx := do
   match ← inCProbe e with
   | none => pure e
   | some x => pure x
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:191-198 outsideM — the loops' tables set aside, for a
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:196-202 outsideM — the loops' tables set aside, for a
 call of the core outside of the loop. -/
 @[noinline] def takeLoops : AM ILoopState := do
   let s ← get
@@ -410,13 +410,13 @@ call of the core outside of the loop. -/
   set { s with caches := { s.caches with loops := ILoopState.empty } }
   pure l
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:191-198 outsideM — and put back. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:196-202 outsideM — and put back. -/
 @[noinline] def putLoops (l : ILoopState) : AM Unit :=
   modify fun s => { s with caches := { s.caches with loops := l } }
 
 /-! ## Making one -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:207-214 ctorParams — the number of parameters of the
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:211-217 ctorParams — the number of parameters of the
 constructor of the first rule. -/
 def ctorParams (fe : IFEnv) : List IRecRule → Nat
   | rl :: _ =>
@@ -425,7 +425,7 @@ def ctorParams (fe : IFEnv) : List IRecRule → Nat
     | _ => 0
   | [] => 0
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:216-222 isNatRules — are the rules those for `Nat.zero`
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:219-225 isNatRules — are the rules those for `Nat.zero`
 and `Nat.succ`, in this order? -/
 def isNatRules (nP : Nat) (rules : List IRecRule) : AM Bool := do
   match rules with
@@ -435,7 +435,7 @@ def isNatRules (nP : Nat) (rules : List IRecRule) : AM Bool := do
     pure (rz.ctor == nz && rs.ctor == ns && nP == 0 && rz.nfields == 0 && rs.nfields == 1)
   | _ => pure false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:224-234 specialisable — its test of the rules. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:227-237 specialisable — its test of the rules. -/
 def specialisableRules (fe : IFEnv) (isK : Bool) (nP : Nat) : List IRecRule → Bool
   | [] => true
   | rl :: rs =>
@@ -446,7 +446,7 @@ def specialisableRules (fe : IFEnv) (isK : Bool) (nP : Nat) : List IRecRule → 
       else false
     | _ => false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:224-234 specialisable — a recursor whose every rule
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:227-237 specialisable — a recursor whose every rule
 fires without a certificate, at the levels `us`, and whose rules' constructors have the same number
 of parameters. -/
 def specialisable (fe : IFEnv) (cv : IConstantVal) (us : LsIdx) (mI rP : Nat) (isK : Bool)
@@ -461,7 +461,7 @@ def specialisable (fe : IFEnv) (cv : IConstantVal) (us : LsIdx) (mI rP : Nat) (i
       | none => pure false
       | some _ => pure (specialisableRules fe isK (ctorParams fe rules) rules)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:236-261 litOpsOk — the operations computed on
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:239-259 litOpsOk — the operations computed on
 literals. -/
 def litOpNames : AM (List NIdx) := do
   let ad ← natAddName; let su ← natSubName; let mu ← natMulName
@@ -472,7 +472,7 @@ def litOpNames : AM (List NIdx) := do
   let bs ← byteArraySizeName; let bg ← byteArrayGetAsNatName
   pure [ad, su, mu, po, be, bl, di, mo, gc, la, lo, xo, sl, sr, bs, bg]
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:236-261 litOpsOk — each name is a definition where it is
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:239-259 litOpsOk — each name is a definition where it is
 stored. -/
 def allDefnOrAbsent (fe : IFEnv) : List NIdx → Bool
   | [] => true
@@ -482,7 +482,7 @@ def allDefnOrAbsent (fe : IFEnv) : List NIdx → Bool
     | some (.defnInfo _ _ _) => allDefnOrAbsent fe ns
     | some _ => false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:236-261 litOpsOk — a truth value is a constructor
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:239-259 litOpsOk — a truth value is a constructor
 without fields where it is stored. -/
 def plainCtorOrAbsent (fe : IFEnv) (n : NIdx) : Bool :=
   match fe.find? n with
@@ -490,20 +490,20 @@ def plainCtorOrAbsent (fe : IFEnv) (n : NIdx) : Bool :=
   | some (.ctorInfo cv _ _ _) => !(cv.type.tag == ETag.forallE)
   | some _ => false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:236-261 litOpsOk — a constructor, or not stored. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:239-259 litOpsOk — a constructor, or not stored. -/
 def ctorOrAbsent (fe : IFEnv) (n : NIdx) : Bool :=
   match fe.find? n with
   | none => true
   | some (.ctorInfo _ _ _ _) => true
   | some _ => false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:236-261 litOpsOk — stored as a constructor. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:239-259 litOpsOk — stored as a constructor. -/
 def isStoredCtor (fe : IFEnv) (n : NIdx) : Bool :=
   match fe.find? n with
   | some (.ctorInfo _ _ _ _) => true
   | _ => false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:236-261 litOpsOk — the constants the core computes with
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:239-259 litOpsOk — the constants the core computes with
 are what it takes them for, where they are stored.  Loops are specialised only then. -/
 def litOpsOk (fe : IFEnv) : AM Bool := do
   let ops ← litOpNames
@@ -516,7 +516,7 @@ def litOpsOk (fe : IFEnv) : AM Bool := do
       && isStoredCtor fe nz)
   else pure false
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:286-291 prefixBVars — the largest loose bound of
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:282-287 prefixBVars — the largest loose bound of
 `pre[i:]` and `n`. -/
 def maxBVar (pre : Array EIdx) (i n : Nat) : AM Nat := do
   if h : i < pre.size then do
@@ -533,7 +533,7 @@ def anyLoose (j : Nat) (pre : Array EIdx) (i : Nat) : AM Bool := do
   else pure false
 termination_by pre.size - i
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:286-291 prefixBVars — the loose variables below `n` of
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:282-287 prefixBVars — the loose variables below `n` of
 a prefix, after those in `out`, largest first. -/
 def prefixBVars (pre : Array EIdx) : Nat → List Nat → AM (List Nat)
   | 0, out => pure out
@@ -541,7 +541,7 @@ def prefixBVars (pre : Array EIdx) : Nat → List Nat → AM (List Nat)
     if ← anyLoose n pre 0 then prefixBVars pre n (out ++ [n])
     else prefixBVars pre n out
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:293-298 renumber — the values, in push order (the one for
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:289-294 renumber — the values, in push order (the one for
 `#(n - 1)` first), of the bound variables below `n`: the `q`-th of the `k` parameters, `ps` the ones
 from there on, is `#(k - 1 - q)`; any other is not used. -/
 def renumber : Nat → List Nat → Array EIdx → AM (Array EIdx)
@@ -559,7 +559,7 @@ def renumber : Nat → List Nat → Array EIdx → AM (Array EIdx)
         let b ← internBVarE 0
         renumber n (p :: ps') (out.push b)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — `pre[i:]` over the renumbered
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:302-319 getSpecM — `pre[i:]` over the renumbered
 variables `vs`, after `out`. -/
 def instLiftAll (vs pre : Array EIdx) (i : Nat) (out : Array EIdx) : AM (Array EIdx) := do
   if h : i < pre.size then do
@@ -568,7 +568,7 @@ def instLiftAll (vs pre : Array EIdx) (i : Nat) (out : Array EIdx) : AM (Array E
   else pure out
 termination_by pre.size - i
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — the prefix over its parameters
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:302-319 getSpecM — the prefix over its parameters
 `ps`. -/
 def overParams (ps : List Nat) (pre : Array EIdx) : AM (Array EIdx) := do
   match ps with
@@ -577,8 +577,8 @@ def overParams (ps : List Nat) (pre : Array EIdx) : AM (Array EIdx) := do
     let vs ← renumber (p + 1) ps #[]
     instLiftAll vs pre 0 #[]
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:300-305 newSpecM
-con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — its making: the next number for the
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:296-300 newSpecM
+con-leche: ConLeche/Cached/LoopSpec.lean:302-319 getSpecM — its making: the next number for the
 recursor at the prefix `pre`, which is the term `key`. -/
 def newSpec (c : NIdx) (us : LsIdx) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (nP k : Nat)
     (pre : Array EIdx) (key : EIdx) : AM Nat := do
@@ -591,7 +591,7 @@ def newSpec (c : NIdx) (us : LsIdx) (mI rP : Nat) (isK : Bool) (rules : List IRe
   specIxSetIfNew (out, k) i
   pure i
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:307-326 getSpecM — **the specialised recursor of
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:302-319 getSpecM — **the specialised recursor of
 `c.{us} pre`**, made on first use: its number, and the bound variables that are its parameters'
 values here. -/
 def getSpec (c : NIdx) (us : LsIdx) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (nP : Nat)
@@ -608,7 +608,7 @@ def getSpec (c : NIdx) (us : LsIdx) (mI rP : Nat) (isK : Bool) (rules : List IRe
     let i ← newSpec c us mI rP isK rules nP k pre1 key
     pure (i, ps)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:328-335 getProjSpecM — the projection `(sn, j)` of the
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:321-327 getProjSpecM — the projection `(sn, j)` of the
 specialised recursor number `i`, made on first use. -/
 def getProjSpec (i : Nat) (sr : ISpecRec) (sn : NIdx) (j : Nat) : AM Nat := do
   match ← projIxProbe (i, sn, j) with
@@ -619,7 +619,7 @@ def getProjSpec (i : Nat) (sr : ISpecRec) (sn : NIdx) (j : Nat) : AM Nat := do
     projIxSet (i, sn, j) i'
     pure i'
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:337-350 foldProjM — **a projection folded into the
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:329-340 foldProjM — **a projection folded into the
 loop**: `(R p⃗ i⃗ x).j` is the projected recursor's application. -/
 def foldProj (sn : NIdx) (j : Nat) (b : EIdx) : AM (Option EIdx) := do
   match ← specHead b with
@@ -633,7 +633,7 @@ def foldProj (sn : NIdx) (j : Nat) (b : EIdx) : AM (Option EIdx) := do
       pure (some x)
     else pure none
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:352-356 foldHeadM — `foldProj` at a spine's head. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:342-346 foldHeadM — `foldProj` at a spine's head. -/
 def foldHead (h : EIdx) : AM (Option EIdx) := do
   if h.tag == ETag.proj then
     match ← viewProj h with
@@ -643,20 +643,20 @@ def foldHead (h : EIdx) : AM (Option EIdx) := do
 
 /-! ## Specialising a normalised body -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:360-364 closeLams — `n` λs of domain `z` around `b`. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:350-354 closeLams — `n` λs of domain `z` around `b`. -/
 def closeLamsNAt (z : EIdx) : Nat → EIdx → AM EIdx
   | 0, b => pure b
   | n + 1, b => do
     let x ← internLamE z b
     closeLamsNAt z n x
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:360-364 closeLams — `n` λs around `b`. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:350-354 closeLams — `n` λs around `b`. -/
 def closeLamsN (n : Nat) (b : EIdx) : AM EIdx := do
   let u ← zeroLevel
   let z ← internSortE u
   closeLamsNAt z n b
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:366-369 lamCount — `n` and the number of leading λs. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:356-359 lamCount — `n` and the number of leading λs. -/
 def lamCountFrom : Nat → EIdx → Nat → AM Nat
   | 0, _, _ => fail (.internal "fuel exhausted: lamCount")
   | fuel + 1, e, n => do
@@ -666,10 +666,10 @@ def lamCountFrom : Nat → EIdx → Nat → AM Nat
       | some (_, b) => lamCountFrom fuel b (n + 1)
     else pure n
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:366-369 lamCount — the number of leading λs. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:356-359 lamCount — the number of leading λs. -/
 def lamCount (e : EIdx) : AM Nat := lamCountFrom coreWalkFuel e 0
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:371-374 withLamBody — `v` with the body under its `k`
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:361-364 withLamBody — `v` with the body under its `k`
 leading λs replaced by `w`. -/
 def withLamBody : Nat → EIdx → EIdx → AM EIdx
   | 0, _, w => pure w
@@ -682,7 +682,7 @@ def withLamBody : Nat → EIdx → EIdx → AM EIdx
         internLamE ty x
     else pure w
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM — `f` applied to the bound
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:366-374 specRuleBodyM — `f` applied to the bound
 variables `#(k - 1) … #0`. -/
 def appBVars (f : EIdx) : Nat → AM EIdx
   | 0 => pure f
@@ -691,14 +691,14 @@ def appBVars (f : EIdx) : Nat → AM EIdx
     let g ← internAppE f b
     appBVars g k
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM — the stored rule's body `body` at
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:366-374 specRuleBodyM — the stored rule's body `body` at
 the prefix, with the specialised recursor at its parameters for the induction hypotheses' prefix. -/
 def specRuleBodyAt (i : Nat) (sr : ISpecRec) (nfields : Nat) (body : EIdx) : AM EIdx := do
   let c ← specConst i
   let R ← appBVars c sr.k
   instantiateLiftFast coreWalkFuel body (eidxCopyUpto sr.pre sr.pre.size 0 #[R]) nfields
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-386 specRuleBodyM — **the rule of the specialised
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:366-374 specRuleBodyM — **the rule of the specialised
 recursor number `i`** (`sr`, without projections) for the constructor of `rl`, before normalisation.
 The rule is read off the stored recursor, as con-leche's `ruleBodyAtM` does. -/
 def specRuleBody (fe : IFEnv) (i : Nat) (sr : ISpecRec) (rl : IRecRule) : AM EIdx := do
@@ -711,7 +711,7 @@ def specRuleBody (fe : IFEnv) (i : Nat) (sr : ISpecRec) (rl : IRecRule) : AM EId
       specRuleBodyAt i sr rl.nfields body
   | _ => fail (.internal "specRuleBody: the recursor is not stored")
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:388-394 getProjSpecsM — the specialised recursor number
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:376-382 getProjSpecsM — the specialised recursor number
 `i`, projected by `projs`. -/
 def getProjSpecs (i : Nat) : List (NIdx × Nat) → AM Nat
   | [] => pure i
@@ -722,7 +722,7 @@ def getProjSpecs (i : Nat) : List (NIdx × Nat) → AM Nat
       getProjSpecs i' projs
     | none => fail (.internal "getProjSpecs: no such specialised recursor")
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-405 specAppM — `f` applied to the bound variables
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:384-392 specAppM — `f` applied to the bound variables
 `ps`. -/
 def appVars (f : EIdx) : List Nat → AM EIdx
   | [] => pure f
@@ -731,7 +731,7 @@ def appVars (f : EIdx) : List Nat → AM EIdx
     let g ← internAppE f b
     appVars g ps
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-405 specAppM — the recursor `c.{us}` at the prefix
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:384-392 specAppM — the recursor `c.{us}` at the prefix
 `pre`, projected (`projs`) and applied to `args[s:]`, as its specialised recursor's application. -/
 def specApp (c : NIdx) (us : LsIdx) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (nP : Nat)
     (pre : Array EIdx) (projs : List (NIdx × Nat)) (args : Array EIdx) (s : Nat) : AM EIdx := do
@@ -741,11 +741,11 @@ def specApp (c : NIdx) (us : LsIdx) (mI rP : Nat) (isK : Bool) (rules : List IRe
   let f ← appVars h p.2
   mkAppNFrom f args s
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseM — `args` with `x` at position `i`. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-424 specialiseM — `args` with `x` at position `i`. -/
 def setEidx (args : Array EIdx) (i : Nat) (x : EIdx) : Array EIdx :=
   eidxCopyUpto args args.size (i + 1) ((eidxCopyUpto args i 0 #[]).push x)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseM — is one of `args[i:k]` no
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-424 specialiseM — is one of `args[i:k]` no
 variable? -/
 def anyNonBVar (args : Array EIdx) (i k : Nat) : Bool :=
   if h : i < k ∧ i < args.size then
@@ -753,7 +753,7 @@ def anyNonBVar (args : Array EIdx) (i k : Nat) : Bool :=
   else false
 termination_by k - i
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseM — `pre[i:]` at the parameters
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-424 specialiseM — `pre[i:]` at the parameters
 `args[:k]`, after `out`. -/
 def instPre (opn : Bool) (pre args : Array EIdx) (k i : Nat) (out : Array EIdx) :
     AM (Array EIdx) := do
@@ -765,7 +765,7 @@ termination_by pre.size - i
 
 mutual
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseM — **specialise what a
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-424 specialiseM — **specialise what a
 head-normalised body is stuck on**: the recursor at its head, through projections and major premises,
 becomes its specialised recursor. -/
 def specialise (fe : IFEnv) : Nat → EIdx → AM EIdx
@@ -777,7 +777,7 @@ def specialise (fe : IFEnv) : Nat → EIdx → AM EIdx
     else if h.tag == ETag.fvar then specialiseSpec fe fuel e
     else pure e
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseM — at a constant: a stored recursor
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-424 specialiseM — at a constant: a stored recursor
 that can be specialised. -/
 def specialiseConst (fe : IFEnv) : Nat → EIdx → EIdx → AM EIdx
   | 0, _, _ => fail (.internal "fuel exhausted: specialise")
@@ -799,7 +799,7 @@ def specialiseConst (fe : IFEnv) : Nat → EIdx → EIdx → AM EIdx
         else pure e
       | _ => pure e
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseM — at a specialised recursor: one
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:396-424 specialiseM — at a specialised recursor: one
 with a parameter that is no variable here is specialised to its value too. -/
 def specialiseSpec (fe : IFEnv) : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: specialise")
@@ -820,7 +820,7 @@ def specialiseSpec (fe : IFEnv) : Nat → EIdx → AM EIdx
         else pure e
       else pure e
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:407-463 specialiseHeadM — the spine `e` with the
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:434-442 specialiseHeadM — the spine `e` with the
 projection at its head specialised. -/
 def specialiseHead (fe : IFEnv) : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: specialise")
@@ -845,7 +845,7 @@ end
 
 /-! ## The hypotheses and the hot definitions -/
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:442-449 markHypM — record `a` where it is an induction
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:448-454 markHypM — record `a` where it is an induction
 hypothesis: closed, and headed by the recursor `c`. -/
 def markHyp (c : NIdx) (a : EIdx) : AM Unit := do
   let h ← getAppFn coreWalkFuel a
@@ -858,7 +858,7 @@ def markHyp (c : NIdx) (a : EIdx) : AM Unit := do
       else pure ()
   else pure ()
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:451-454 markHypsGo — along the spine. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:456-459 markHypsGo — along the spine. -/
 def markHypsGo (c : NIdx) : Nat → EIdx → AM Unit
   | 0, _ => fail (.internal "fuel exhausted: markHyps")
   | fuel + 1, e => do
@@ -870,26 +870,26 @@ def markHypsGo (c : NIdx) : Nat → EIdx → AM Unit
         markHypsGo c fuel f
     else pure ()
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:456-459 markHypsM — record the induction hypotheses among
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:461-464 markHypsM — record the induction hypotheses among
 the arguments of an ι step's reduct.  The flag is the run's (`Pins.loopPartialEval`, con-leche's
 `LoopState.enabled`). -/
 def markHyps (c : NIdx) (e : EIdx) : AM Unit := do
   if (← get).pins.loopPartialEval then markHypsGo c coreWalkFuel e else pure ()
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:467-470 ruleNatVar — the variable that is the field, in a
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:471-474 ruleNatVar — the variable that is the field, in a
 rule for `Nat.succ`. -/
 def ruleNatVar (first : Bool) (ctor : NIdx) : AM (Option Nat) := do
   let ns ← pinNatSucc
   pure (if first && ctor == ns then some 0 else none)
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:472-484 inBodyM — the memos for open terms and the
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:476-486 inBodyM — the memos for open terms and the
 variable, set aside for the normalisation of one body. -/
 structure IBodySave where
   openCoreC : Std.HashMap EIdx EIdx
   openWhnfC : Std.HashMap EIdx EIdx
   natVar : Option Nat
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:472-484 inBodyM — into a body in which `v` is the field
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:476-486 inBodyM — into a body in which `v` is the field
 of the rule for `Nat.succ`. -/
 @[noinline] def enterBody (v : Option Nat) : AM IBodySave := do
   let s ← get
@@ -898,12 +898,12 @@ of the rule for `Nat.succ`. -/
     { l with openCoreC := ∅, openWhnfC := ∅, natVar := v } } }
   pure ⟨l.openCoreC, l.openWhnfC, l.natVar⟩
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:472-484 inBodyM — and out of it. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:476-486 inBodyM — and out of it. -/
 @[noinline] def leaveBody (b : IBodySave) : AM Unit :=
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     openCoreC := b.openCoreC, openWhnfC := b.openWhnfC, natVar := b.natVar } } }
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:486-490 litOpArity? — the number of arguments of an
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:488-492 litOpArity? — the number of arguments of an
 operation the core computes on literals. -/
 def litOpArity? (c : NIdx) : AM (Option Nat) := do
   match ← natBinOpOfName? c with
@@ -913,7 +913,7 @@ def litOpArity? (c : NIdx) : AM (Option Nat) := do
     let bs ← byteArraySizeName
     if c == bg then pure (some 2) else if c == bs then pure (some 1) else pure none
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:492-498 isPendingLitOp — an operation the core computes on
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:494-500 isPendingLitOp — an operation the core computes on
 literals that is not to be unfolded yet in a loop's rule. -/
 def isPendingLitOp (opn : Bool) (c : NIdx) (nargs : Nat) : AM Bool := do
   match ← litOpArity? c with
@@ -922,7 +922,7 @@ def isPendingLitOp (opn : Bool) (c : NIdx) (nargs : Nat) : AM Bool := do
 
 mutual
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:500-530 calleesGo — add the definitions `e` mentions to
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo — add the definitions `e` mentions to
 `acc.2` (a memoised walk, `acc.1` the nodes seen). -/
 def calleesGo (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array NIdx →
     AM (Std.HashMap EIdx Bool × Array NIdx)
@@ -940,7 +940,7 @@ def calleesGo (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array NId
     | some _ => pure acc
     | none => calleesNode fe fuel e acc
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:500-530 calleesGo — its clauses, past the memo. -/
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo — its clauses, past the memo. -/
 def calleesNode (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array NIdx →
     AM (Std.HashMap EIdx Bool × Array NIdx)
   | 0, _, _ => fail (.internal "fuel exhausted: callees")
@@ -964,7 +964,7 @@ def calleesNode (fe : IFEnv) : Nat → EIdx → Std.HashMap EIdx Bool × Array N
 
 end
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:500-530 calleesGo — the definitions `e` mentions, after
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:502-526 calleesGo — the definitions `e` mentions, after
 `out`. -/
 def callees (fe : IFEnv) (e : EIdx) (out : Array NIdx) : AM (Array NIdx) := do
   let r ← calleesGo fe coreWalkFuel e (∅, out)
@@ -989,7 +989,7 @@ def hotClosure (fe : IFEnv) : Nat → Array NIdx → Nat → AM Unit
         | _ => hotClosure fe fuel work (i + 1)
     else pure ()
 
-/-- con-leche: ConLeche/Cached/LoopSpec.lean:553-558 markHotM — the definitions a normalised body
+/-- con-leche: ConLeche/Cached/LoopSpec.lean:547-551 markHotM — the definitions a normalised body
 mentions are hot. -/
 def markHot (fe : IFEnv) (e : EIdx) : AM Unit := do
   let work ← callees fe e #[]

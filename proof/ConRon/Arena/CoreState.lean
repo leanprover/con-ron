@@ -105,7 +105,7 @@ structure ISpecRec where
   /-- The specialised recursor without the projections (its own number if it has none). -/
   root : Nat
 
-/-- con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState — **the loops of a declaration**: what
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState — **the loops of a declaration**: what
 the core has found to loop and has specialised so far.  Whether loops are looked for at all
 (con-leche's `enabled`) is the run's constant here (`Pins.loopPartialEval`). -/
 structure ILoopState where
@@ -143,7 +143,7 @@ structure ILoopState where
   of them. -/
   inC : Std.HashMap EIdx EIdx
 
-/-- con-leche: ConLeche/Cached/StateC.lean:181-226 LoopState — no loop yet. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState — no loop yet. -/
 def ILoopState.empty : ILoopState := ⟨∅, false, #[], ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, ∅, none, ∅, ∅⟩
 
 /-! ## The record -/

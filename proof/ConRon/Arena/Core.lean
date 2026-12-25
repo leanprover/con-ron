@@ -132,7 +132,7 @@ def headNormalisedFirst (fe : IFEnv) (rules : List IRecRule) : Bool :=
     | _ => true
   else false
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:245-254 isAppliedLit — a literal or a truth value, applied
+/-- con-leche: ConLeche/Cached/CoreC.lean:244-253 isAppliedLit — a literal or a truth value, applied
 to arguments. -/
 def isAppliedLit (e : EIdx) : AM Bool := do
   if e.tag == ETag.app then do
@@ -148,7 +148,7 @@ def isAppliedLit (e : EIdx) : AM Bool := do
     else pure false
   else pure false
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:256-268 isOpenCtor — **can an open constructor application
+/-- con-leche: ConLeche/Cached/CoreC.lean:255-265 isOpenCtor — **can an open constructor application
 `e` be a major premise as it stands?**  `Nat.succ t` only where `t` is a literal, or the variable
 `nv`, known to be a field. -/
 def isOpenCtor (nv : Option Nat) (e : EIdx) : AM Bool := do
@@ -169,13 +169,13 @@ def isOpenCtor (nv : Option Nat) (e : EIdx) : AM Bool := do
     let b ← isAppliedLit e
     pure (!b)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:270-272 openMajorView — the view of an open major
+/-- con-leche: ConLeche/Cached/CoreC.lean:267-269 openMajorView — the view of an open major
 premise. -/
 def openMajorView (v : MajorView) : AM MajorView := do
   let nv := (← get).caches.loops.natVar
   if ← isOpenCtor nv v.expr then pure v else pure (.stuck v.expr)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:274-276 SpecRec.natVar — the variable of `openMajorView` in
+/-- con-leche: ConLeche/Cached/CoreC.lean:271-273 SpecRec.natVar — the variable of `openMajorView` in
 the rule `rl` of a specialised recursor. -/
 def specNatVar (fe : IFEnv) (sr : ISpecRec) (rl : IRecRule) : AM (Option Nat) :=
   ruleNatVar (!sr.isK && headNormalisedFirst fe sr.rules) rl.ctor
@@ -1981,7 +1981,7 @@ def rescueInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   putLoops l
   if v.isCtor then pure v else pure (.stuck major)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI — is the closed major premise `e`
+/-- con-leche: ConLeche/Cached/CoreC.lean:1163-1198 prepareInLoopI — is the closed major premise `e`
 of `whnf`'s loop a proof?  Asked of the term that it stands for. -/
 def proofInLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rules : List IRecRule) (e : EIdx) :
     AM Bool := do
@@ -1991,7 +1991,7 @@ def proofInLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (rules : List IRecRule
   putLoops l
   pure b
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI — an open major premise. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1163-1198 prepareInLoopI — an open major premise. -/
 def prepareOpen (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (isK first : Bool) (major : EIdx)
     (v : MajorView) : AM MajorView := do
   if v.isCtor then
@@ -2005,7 +2005,7 @@ def prepareOpen (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (isK first : Bool) (ma
     openMajorView v1
   else pure v
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI — a closed major premise,
+/-- con-leche: ConLeche/Cached/CoreC.lean:1163-1198 prepareInLoopI — a closed major premise,
 head-normalised by the loop. -/
 def prepareWhnfIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK first : Bool) (rules : List IRecRule) (e : EIdx) : AM MajorView := do
@@ -2017,7 +2017,7 @@ def prepareWhnfIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     else rescueInLoop mode r fe depth recName isK rules w1
   else pure (.stuck w)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI — a closed major premise past the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1163-1198 prepareInLoopI — a closed major premise past the
 first rescue: a proof stays as it is. -/
 def prepareClosed (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK first : Bool) (rules : List IRecRule) (v : MajorView) :
@@ -2026,7 +2026,7 @@ def prepareClosed (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
   else if ← proofInLoop r fe depth rules v.expr then pure v
   else prepareWhnfIn mode r fe depth recName isK first rules v.expr
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI — a closed major premise's view
+/-- con-leche: ConLeche/Cached/CoreC.lean:1163-1198 prepareInLoopI — a closed major premise's view
 `v`, at a recursor that is not K: a constructor application is ready, but for `Nat.succ x`. -/
 def prepareAfter (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (recName : NIdx) (isK first : Bool) (rules : List IRecRule) (v : MajorView) :
@@ -2036,7 +2036,7 @@ def prepareAfter (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     else pure v
   else prepareClosed mode r fe depth recName isK first rules v
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1165-1199 prepareInLoopI — **the preparation of a major
+/-- con-leche: ConLeche/Cached/CoreC.lean:1163-1198 prepareInLoopI — **the preparation of a major
 premise inside `whnf`'s loop** (`prepareMajor`).  One with loose bound variables is neither rescued nor
 asked whether it is a proof, and is head-normalised only where every instance is, before anything
 else (`headNormalisedFirst`). -/
@@ -2052,7 +2052,7 @@ def prepareInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     let v1 ← rescueInLoop mode r fe depth recName isK rules major
     prepareAfter mode r fe depth recName isK first rules v1
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI — the rule `rl` fires without a
+/-- con-leche: ConLeche/Cached/CoreC.lean:1200-1228 iotaInLoopI — the rule `rl` fires without a
 certificate: its body at the redex's prefix node, the leading arguments and the fields. -/
 def iotaFireIn (c : NIdx) (us : LsIdx) (cv : IConstantVal) (rP cnP : Nat) (rl : IRecRule)
     (e : EIdx) (args margs : Array EIdx) : AM EIdx := do
@@ -2064,7 +2064,7 @@ def iotaFireIn (c : NIdx) (us : LsIdx) (cv : IConstantVal) (rP cnP : Nat) (rl : 
   markHyps c red
   pure red
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI — the ι step of the term that the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1200-1228 iotaInLoopI — the ι step of the term that the
 closed redex, the spine `e` of `n` arguments cut after `mI + 1` of them, stands for. -/
 def iotaOutside (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth mI : Nat) (e : EIdx)
     (n : Nat) : AM (Option EIdx) := do
@@ -2075,7 +2075,7 @@ def iotaOutside (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth mI : Nat) 
   putLoops l
   pure x
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI — at the prepared major premise. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1200-1228 iotaInLoopI — at the prepared major premise. -/
 def iotaInLoopAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (c : NIdx) (us : LsIdx) (cv : IConstantVal) (mI rP : Nat) (isK : Bool)
     (rules : List IRecRule) (e : EIdx) (args : Array EIdx) : MajorView → AM (Option EIdx)
@@ -2092,7 +2092,7 @@ def iotaInLoopAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       else iotaOutside mode r fe depth mI e args.size
   | .stuck _ => pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1201-1227 iotaInLoopI — **the ι step inside `whnf`'s
+/-- con-leche: ConLeche/Cached/CoreC.lean:1200-1228 iotaInLoopI — **the ι step inside `whnf`'s
 loop**, once a recursor is specialised: with loose bound variables, only where the rule needs no
 certificate; where it needs one, the step of the term that the redex stands for. -/
 def iotaInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
@@ -2164,7 +2164,7 @@ def normRule (r : CoreFnsA) (fe : IFEnv) (depth i : Nat) (ctor : NIdx) (ex : Nat
   ruleCSet (i, ctor, ex) b
   pure b
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1272-1281 specRuleRootI — the rule of the specialised
+/-- con-leche: ConLeche/Cached/CoreC.lean:1271-1281 specRuleRootI — the rule of the specialised
 recursor number `i` (`sr`, without projections) for the constructor of `rl`, λ-closed over its
 parameters and the constructor's fields, where its result is applied to `ex` arguments.  Made on
 first use. -/
@@ -2252,14 +2252,14 @@ def ruleAtAnswer (fe : IFEnv) (sr : ISpecRec) (w : EIdx) :
       else if ← isAppliedLit w then pure none
       else pure (some x)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1333-1347 loopRuleI — a closed major premise of a recursor
+/-- con-leche: ConLeche/Cached/CoreC.lean:1332-1345 loopRuleI — a closed major premise of a recursor
 with two rules, head-normalised. -/
 def loopRuleWhnf (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec) (major : EIdx) :
     AM (Option (IRecRule × Array EIdx)) := do
   let w ← r.whnfIn depth major
   ruleAtAnswer fe sr w
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1333-1347 loopRuleI — a closed major premise of a recursor
+/-- con-leche: ConLeche/Cached/CoreC.lean:1332-1345 loopRuleI — a closed major premise of a recursor
 with two rules: head-normalised, unless it is a constructor application already. -/
 def loopRuleTwo (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec) (major : EIdx) :
     AM (Option (IRecRule × Array EIdx)) := do
@@ -2269,7 +2269,7 @@ def loopRuleTwo (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec) (major
     | some x => pure (some x)
     | none => loopRuleWhnf r fe depth sr major
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1333-1347 loopRuleI — **the rule that a specialised
+/-- con-leche: ConLeche/Cached/CoreC.lean:1332-1345 loopRuleI — **the rule that a specialised
 recursor fires at `major`**, and the arguments of the constructor. -/
 def loopRule (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : ISpecRec)
     (major : EIdx) : AM (Option (IRecRule × Array EIdx)) := do
@@ -2280,7 +2280,7 @@ def loopRule (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (sr : 
     | .ctor m _ _ _ _ _ _ => ruleAtMajor sr m
     | .stuck _ => pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1349-1364 specIotaI — the rule `rl` at the parameters, the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1347-1364 specIotaI — the rule `rl` at the parameters, the
 fields `margs` and the arguments past the major premise, at position `p`. -/
 def specIotaFire (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr : ISpecRec)
     (args : Array EIdx) (p : Nat) (rl : IRecRule) (margs : Array EIdx) : AM EIdx := do
@@ -2289,7 +2289,7 @@ def specIotaFire (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat) (sr : ISpec
   let f2 ← mkAppNFrom f1 margs (clampTo sr.nP margs.size)
   mkAppNFrom f2 args (p + 1)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1349-1364 specIotaI — **the ι step of a specialised
+/-- con-leche: ConLeche/Cached/CoreC.lean:1347-1364 specIotaI — **the ι step of a specialised
 recursor**, number `i`, on the arguments `args`: the rule at the parameters and the fields.  The
 reduct is a β-redex: the memo of the head normalisation then finds the reduct of an equal firing. -/
 def specIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : Nat)
@@ -2306,12 +2306,12 @@ def specIota (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (i : N
         pure (some x)
     else pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1374-1387 loopIotaI — may a recursor be specialised here?
+/-- con-leche: ConLeche/Cached/CoreC.lean:1373-1388 loopIotaI — may a recursor be specialised here?
 Asked of the environment once, before the first one. -/
 def loopLitsOk (fe : IFEnv) : AM Bool := do
   if ← hasSpecs then pure true else litOpsOk fe
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1374-1387 loopIotaI — the recursor is specialised to its
+/-- con-leche: ConLeche/Cached/CoreC.lean:1373-1388 loopIotaI — the recursor is specialised to its
 prefix `args[:rP]` here, on the second round; `tail` are the arguments past the prefix. -/
 def loopIotaNew (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c : NIdx) (us : LsIdx)
     (cv : IConstantVal) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (e : EIdx)
@@ -2326,7 +2326,7 @@ def loopIotaNew (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c 
     else pure none
   else pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1374-1387 loopIotaI — **the second round of a loop**: the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1373-1388 loopIotaI — **the second round of a loop**: the
 redex `c.{us} args[:mI + 1]`, the prefix of the spine `e` of the arguments `args`, applied to the rest
 of them and to `rest[i:]`, fires through the recursor specialised to its prefix, where there is one
 already, or where an earlier ι step has produced the redex as an induction hypothesis. -/
@@ -2354,8 +2354,8 @@ def iotaAt (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c : NId
     iotaRecAt mode r fe depth c us cv mI rP isK rules e args.size
       (takeEidx args (clampTo (mI + 1) args.size))
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI
-con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI — the ι step as it stands (`iotaAt`), its
+/-- con-leche: ConLeche/Cached/CoreC.lean:1506-1547 whnfAppI
+con-leche: ConLeche/Cached/CoreC.lean:1549-1579 whnfStuckI — the ι step as it stands (`iotaAt`), its
 answer applied to all arguments past the major premise. -/
 def iotaPlainIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c : NIdx) (us : LsIdx)
     (cv : IConstantVal) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (e : EIdx)
@@ -2367,8 +2367,8 @@ def iotaPlainIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c 
     let z ← mkAppNFrom y rest i
     pure (some z)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI
-con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI — **the ι step of `whnf`'s loop** at the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1506-1547 whnfAppI
+con-leche: ConLeche/Cached/CoreC.lean:1549-1579 whnfStuckI — **the ι step of `whnf`'s loop** at the
 stored recursor `c`, on the spine `e` of the arguments `args`, more than `mI` of them, which is applied
 to `rest[i:]`: through a specialised recursor (`loopIota`), or as it stands (`iotaPlainIn`). -/
 def iotaLoops (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c : NIdx) (us : LsIdx)
@@ -2443,7 +2443,7 @@ def unfoldLoop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option
       else unfoldDefinition fe e
   else pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI — the ι step of `whnfAppIn`'s loop at the
+/-- con-leche: ConLeche/Cached/CoreC.lean:1506-1547 whnfAppI — the ι step of `whnfAppIn`'s loop at the
 application `node = hd vargs` it has accumulated, which is applied to `rest[i:]`. -/
 def whnfAppIotaIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
     (node hd : EIdx) (vargs rest : Array EIdx) (i : Nat) : AM (Option EIdx) := do
@@ -2463,7 +2463,7 @@ def whnfAppIotaIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat)
       | _ => pure none
   else pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1466-1506 whnfAppI — `whnfApp` in `whnf`'s loop: `opn`, a
+/-- con-leche: ConLeche/Cached/CoreC.lean:1506-1547 whnfAppI — `whnfApp` in `whnf`'s loop: `opn`, a
 value may be open; the ι step is `iotaLoops`. -/
 def whnfAppIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (opn : Bool)
     (v hd : EIdx) (vargs : Array EIdx) (same : Bool) (args nodes : Array EIdx)
@@ -2485,7 +2485,7 @@ def whnfAppIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (opn 
   else pure (.done v)
 termination_by args.size - i
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI — in `whnf`'s loop, at a specialised
+/-- con-leche: ConLeche/Cached/CoreC.lean:1549-1579 whnfStuckI — in `whnf`'s loop, at a specialised
 recursor's constant `h`. -/
 def whnfStuckSpec (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (h e : EIdx) :
     AM WhnfStep := do
@@ -2497,7 +2497,7 @@ def whnfStuckSpec (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (
     | none => pure (.done e)
     | some x => pure (.cont x)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI — in `whnf`'s loop, at a stored
+/-- con-leche: ConLeche/Cached/CoreC.lean:1549-1579 whnfStuckI — in `whnf`'s loop, at a stored
 recursor `c`. -/
 def whnfStuckRec (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c : NIdx) (us : LsIdx)
     (cv : IConstantVal) (mI rP : Nat) (isK : Bool) (rules : List IRecRule) (e : EIdx) :
@@ -2513,7 +2513,7 @@ def whnfStuckRec (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (c
       | some x => pure (.cont x)
     else pure (.done e)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1508-1538 whnfStuckI — `whnfStuck` in `whnf`'s loop. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1549-1579 whnfStuckI — `whnfStuck` in `whnf`'s loop. -/
 def whnfStuckIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (h e : EIdx) :
     AM WhnfStep := do
   if h.tag == ETag.const then
@@ -2527,7 +2527,7 @@ def whnfStuckIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (h 
   else if h.tag == ETag.fvar then whnfStuckSpec mode r fe depth h e
   else pure (.done e)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI — the projection of an open scrutinee:
+/-- con-leche: ConLeche/Cached/CoreC.lean:1581-1595 projInLoopI — the projection of an open scrutinee:
 a stuck one keeps the normalised scrutinee `c`. -/
 def projOpenIn (mode : CheckMode) (fe : IFEnv) (sn : NIdx) (i : Nat) (c : EIdx) :
     AM WhnfStep := do
@@ -2541,7 +2541,7 @@ def projOpenIn (mode : CheckMode) (fe : IFEnv) (sn : NIdx) (i : Nat) (c : EIdx) 
       let x ← internProjE sn i c
       pure (.done x)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI — the projection `e` of a closed
+/-- con-leche: ConLeche/Cached/CoreC.lean:1581-1595 projInLoopI — the projection `e` of a closed
 scrutinee, whose answer is `c`. -/
 def projClosedIn (mode : CheckMode) (fe : IFEnv) (e : EIdx) (sn : NIdx) (i : Nat) (c : EIdx) :
     AM WhnfStep := do
@@ -2551,7 +2551,7 @@ def projClosedIn (mode : CheckMode) (fe : IFEnv) (e : EIdx) (sn : NIdx) (i : Nat
     | none => pure (.done e)
   else pure (.done e)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1575-1598 projInLoopI — **the projection inside `whnf`'s
+/-- con-leche: ConLeche/Cached/CoreC.lean:1581-1595 projInLoopI — **the projection inside `whnf`'s
 loop** `e = pe.i`, once a recursor is specialised: folded into the loop, or fired on the loop's answer
 for the scrutinee. -/
 def projInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx)
@@ -2563,7 +2563,7 @@ def projInLoop (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e :
     if ← isOpen pe then projOpenIn mode fe sn i c
     else projClosedIn mode fe e sn i c
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI — the `.app` clause in `whnf`'s
+/-- con-leche: ConLeche/Cached/CoreC.lean:1597-1658 whnfCoreStepI — the `.app` clause in `whnf`'s
 loop, past the projection that folds: the spine's head `hd` normalised; `hot`, a recursor is
 specialised. -/
 def whnfCoreHeadIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (hot : Bool)
@@ -2581,7 +2581,7 @@ def whnfCoreHeadIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) 
       whnfAppIn mode r fe depth o v hv.1 hv.2 same args nodes 0
   else whnfAppIn mode r fe depth false v hv.1 hv.2 same args nodes 0
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI — the `.app` clause in `whnf`'s
+/-- con-leche: ConLeche/Cached/CoreC.lean:1597-1658 whnfCoreStepI — the `.app` clause in `whnf`'s
 loop at a head that is not its own head normal form: a projection head that folds into its loop keeps
 its spine; a loop fires on its whole spine. -/
 def whnfCoreStepAppIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) :
@@ -2595,7 +2595,7 @@ def whnfCoreStepAppIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Na
     | none => whnfCoreHeadIn mode r fe depth true e sp.1 sp.2.1 sp.2.2
   else whnfCoreHeadIn mode r fe depth false e sp.1 sp.2.1 sp.2.2
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI — a let-expression in `whnf`'s
+/-- con-leche: ConLeche/Cached/CoreC.lean:1597-1658 whnfCoreStepI — a let-expression in `whnf`'s
 loop: a value with loose bound variables is not copied to its occurrences. -/
 def whnfCoreStepLetIn (e v b : EIdx) : AM WhnfStep := do
   let hot ← hasSpecs
@@ -2605,7 +2605,7 @@ def whnfCoreStepLetIn (e v b : EIdx) : AM WhnfStep := do
     let x ← instantiate1Fast coreWalkFuel b v 0
     pure (.cont x)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1600-1670 whnfCoreStepI — **one head-normalization step of
+/-- con-leche: ConLeche/Cached/CoreC.lean:1597-1658 whnfCoreStepI — **one head-normalization step of
 `whnf`'s loop** (`whnfCoreStep`). -/
 def whnfCoreStepIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (h e : EIdx) :
     AM WhnfStep := do
@@ -2643,19 +2643,19 @@ def whnfCoreStepIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) 
   modify fun s => { s with caches := { s.caches with loops := { s.caches.loops with
     openWhnfC := s.caches.loops.openWhnfC.insert e r } } }
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.coreC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.coreC — the entry at a key. -/
 def coreCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.coreC[e]?
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.openCoreC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.openCoreC — the entry at a key. -/
 def openCoreCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.openCoreC[e]?
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.whnfC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.whnfC — the entry at a key. -/
 def loopWhnfCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.whnfC[e]?
 
-/-- con-leche: ConLeche/Cached/StateC.lean LoopState.openWhnfC — the entry at a key. -/
+/-- con-leche: ConLeche/Cached/StateC.lean:183-218 LoopState.openWhnfC — the entry at a key. -/
 def openWhnfCProbe (e : EIdx) : AM (Option EIdx) := do
   pure (← get).caches.loops.openWhnfC[e]?
 
@@ -2681,7 +2681,7 @@ def storeChainIn (pend pendC : Array EIdx) (v : EIdx) : AM Unit := do
     if ← hasSpecs then storeKeysIn pend 0 v
     else whnfCoreStoreChain false pend pendC v
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI — a finished chain, stored, and its
+/-- con-leche: ConLeche/Cached/CoreC.lean:1660-1705 whnfCoreLoopI — a finished chain, stored, and its
 answer. -/
 def storeAnswerIn (pend pendC : Array EIdx) (v : EIdx) : AM EIdx := do
   storeChainIn pend pendC v
@@ -2698,11 +2698,11 @@ def whnfCoreLookupIn (e : EIdx) : AM (Option EIdx) := do
       | none => if ← mentionsSpec e then pure none else whnfCoreLookup false e
   else whnfCoreLookup false e
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI — the loop's lookup. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1660-1705 whnfCoreLoopI — the loop's lookup. -/
 def whnfCoreLookupInAt (key : Bool) (e : EIdx) : AM (Option EIdx) :=
   if key then whnfCoreLookupIn e else pure none
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1672-1720 whnfCoreLoopI — `whnfCoreLoop` in `whnf`'s loop. -/
+/-- con-leche: ConLeche/Cached/CoreC.lean:1660-1705 whnfCoreLoopI — `whnfCoreLoop` in `whnf`'s loop. -/
 def whnfCoreLoopIn (mode : CheckMode) (r : CoreFnsA) (fe : IFEnv) (depth : Nat) :
     Nat → EIdx → Array EIdx → Array EIdx → AM EIdx
   | 0, _, _, _ => fail (.internal "fuel exhausted: whnfCore loop")
@@ -2770,12 +2770,12 @@ loop's body: run `whnfLoop` at its own step budget. -/
 def whnfBody (r : CoreFnsA) (fe : IFEnv) : Nat → EIdx → AM EIdx :=
   fun depth e => whnfLoop r fe depth whnfLoopFuel e
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1766-1788 whnfLoopI — δ in the loop that looks for loops (an
+/-- con-leche: ConLeche/Cached/CoreC.lean:1769-1787 whnfLoopI — δ in the loop that looks for loops (an
 operation's argument can have specialised the first recursor). -/
 def deltaIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM (Option EIdx) := do
   if ← hasSpecs then unfoldLoop r fe depth e else unfoldDefinition fe e
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1766-1788 whnfLoopI — one iteration of the reduction loop
+/-- con-leche: ConLeche/Cached/CoreC.lean:1769-1787 whnfLoopI — one iteration of the reduction loop
 that looks for loops and runs them specialised. -/
 def whnfStepIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM WhnfStep := do
   let e₁ ← r.whnfCoreIn depth e
@@ -2787,7 +2787,7 @@ def whnfStepIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM WhnfSte
     | some e₂ => pure (.cont e₂)
     | none => pure (.done e₁)
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1766-1788 whnfLoopI — the reduction loop that runs loops
+/-- con-leche: ConLeche/Cached/CoreC.lean:1769-1787 whnfLoopI — the reduction loop that runs loops
 specialised. -/
 def whnfLoopIn (r : CoreFnsA) (fe : IFEnv) (depth : Nat) : Nat → EIdx → AM EIdx
   | 0, _ => fail (.internal "fuel exhausted: whnf loop")
@@ -2810,7 +2810,7 @@ def whnfEnter (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx := 
     | none => whnfBodyIn r fe depth e'
   else whnfBodyIn r fe depth e
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1805-1814 whnfTopI — `whnf` through the loop: an answer that
+/-- con-leche: ConLeche/Cached/CoreC.lean:1802-1813 whnfTopI — `whnf` through the loop: an answer that
 is not `whnf`'s is computed again without specialisation; one that is leaves the loop. -/
 def whnfThrough (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx := do
   let w ← whnfEnter r fe depth e
@@ -2819,7 +2819,7 @@ def whnfThrough (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx :
     else whnfBody r fe depth e
   else pure w
 
-/-- con-leche: ConLeche/Cached/CoreC.lean:1805-1814 whnfTopI — **`whnf` of a term outside the loop**.
+/-- con-leche: ConLeche/Cached/CoreC.lean:1802-1813 whnfTopI — **`whnf` of a term outside the loop**.
 A term with a loose bound variable (none that the checker builds) does not enter the loop, nor does
 any where the configuration does not evaluate loops partially. -/
 def whnfTop (r : CoreFnsA) (fe : IFEnv) (depth : Nat) (e : EIdx) : AM EIdx := do

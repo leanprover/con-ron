@@ -1342,7 +1342,8 @@ theorem challenge_installs_refines {pers st st' lst} (hrel : AStateRel₀ pers s
   cases Result.ok_injective h
   exact ⟨_, rfl, ⟨hrel.store, hrel.memos, hrel.caches,
     ⟨hrel.pins.names, hrel.pins.reserved, hrel.pins.emptyLevels, hrel.pins.zeroLevel,
-      hrel.pins.sortOne, hrel.pins.maxNatSize, hrel.pins.maxNatSizeWF, rfl⟩⟩,
+      hrel.pins.sortOne, hrel.pins.maxNatSize, hrel.pins.maxNatSizeWF, rfl,
+      hrel.pins.loopPartialEval⟩⟩,
     ⟨hinv.store, hinv.memos, hinv.caches⟩⟩
 
 /-- info: 'ConRon.Refine2.all_basis_kinds_refines' depends on axioms: [propext, Classical.choice, Quot.sound] -/

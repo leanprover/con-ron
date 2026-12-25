@@ -334,11 +334,6 @@ open Lockstep in
         (absEIdxL params) (absEIdxL pd) (absEIdx ctor_body)) := by
   rw [arena.inductives.iota_read.iota_parts_at_body, iotaPartsAtBody]
   lockstep
-  all_goals
-    obtain hd := ‹absEIdxList _ = List.drop _ _›
-    simp only [absEIdxList] at hd
-    rw [← hd]
-    lockstep
 
 open Lockstep in
 @[lockstep] theorem iota_parts_at_ls {pers st lst} (hrel : AStateRel₀ pers st lst)
