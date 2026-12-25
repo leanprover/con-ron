@@ -365,7 +365,7 @@ attribute [local lockstep_simp] absIRecRule_ctor absIRecRule_nfields
     rw [e1, decide_eq_true_eq] at hd'
     rw [e1, hd, hd', hc]
     rw [Bool.eq_iff_iff]
-    simp only [BEq.rfl, Bool.true_and, decide_eq_true_eq, UScalar.ofNat_val_eq]
+    simp only [BEq.rfl, Bool.true_and, decide_eq_true_eq]
     exact ⟨fun h => UScalar.eq_of_val_eq (by simpa using h), fun h => by rw [h]; rfl⟩
 
 end Rules
